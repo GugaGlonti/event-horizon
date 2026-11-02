@@ -321,7 +321,7 @@ mid-growth, keeping brightness in the widening beams. There is no separate brigh
 full-length hold. Physical surge starts at 42%, the crossing impulse
 at 90%, and tunnel coverage at 94%. Over 60% of departure translation precedes half cloud coverage.
 The persistent star field supplies every trail; star beams exchange with cloud-only transit under
-near-white exposure. Star heads reset invisibly under the opaque tunnel. A small full-screen quad
+near-white exposure. Star sources retain their sky coordinates under the opaque tunnel. A small full-screen quad
 renders optical scatter after the foreground; the independent 80 m world mask preserves readiness.
 
 One optical timeline covers three seconds of entry plus 0.42 seconds of flash recovery during early
@@ -485,7 +485,8 @@ depend only on sky radius, never system seed or frame time. Stars occupy 35–10
 Projecting a finite forward endpoint produces depth-dependent ray length. Each billboard keeps
 its source at the unmodified star position; the signed outward projection is clamped nonnegative,
 so its ray extends only toward the viewer. The former virtual head translation and inward scatter
-are removed. Normal stars render behind celestial bodies; rays share the 80 m optical boundary.
+are removed. Normal stars and rays stay at sky depth, so solid planets and moons occlude them.
+They draw before atmosphere and the tunnel; the tunnel retains its independent 80 m boundary.
 Width grows in CSS viewport pixels, with a perspective flare toward the viewer. Fixed white cores,
 soft cyan edges and diffuse blue halos brighten through increasing width and overlap rather
 than changing color or scaling up ray radiance. A round source glow blooms around the fixed star;
@@ -494,7 +495,7 @@ only the ray extends outward. At zero growth the circular star point remains.
 beam/cloud exchange without washing out the main buildup. Foreground lighting still follows the
 full beam envelope. Three-second entry/reversed exit and readiness gates remain unchanged.
 Reduced motion zeros stretch and exposure, and the tunnel stays beam-free. Geometry, buffers,
-draw count and the foreground boundary are retained; there is no new particle stream, texture,
+draw count and the tunnel's foreground boundary are retained; there is no new particle stream, texture,
 render target or accumulating star simulation.
 
 Continuous-growth verification (2026-11-02): `npm run check` passed lint, 596 tests, strict typecheck and
@@ -582,10 +583,11 @@ It follows the craft's nominal cockpit pose while the camera impulse moves relat
 During jumps, glass highlights share the continuous journey clock with the tunnel lamps, avoiding a
 reflection reset when the destination world changes.
 
-The transparent depth-tested tunnel mask draws after celestial transparency (order 10), preserving
-nearby opaque ship/cockpit depth at a logarithmic 80 m boundary. Star trails draw next (20): normal
-stars stay celestial, while stretched optical exposures approach that same foreground boundary;
-glass highlights follow (25) and exhaust draws last (30). Fiber owns every declarative geometry,
+The transparent star field draws at sky depth (order -6), behind solid planets, moons and other
+opaque geometry. Atmospheric sky (-5) and celestial transparency (0) composite over the stars and
+their stretched rays. The depth-tested tunnel mask follows (10), preserving nearby opaque
+ship/cockpit depth at a logarithmic 80 m boundary. Glass highlights follow (25), exhaust (30),
+then the depth-independent crossing flash (40). Fiber owns every declarative geometry,
 material and light. These are ordered scene draws plus the single local shadow map, without
 post-processing.
 

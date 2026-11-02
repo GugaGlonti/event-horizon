@@ -87,9 +87,10 @@ Length and width grow together for three seconds. Brightening comes from thicker
 overlap, with fixed ray color and radiance. Full-screen scatter is reserved for the top 10% of bloom
 near the crossing; the middle of the buildup remains clear of white screen wash. The physical surge
 starts at 42% (1.26 seconds), its crossing impulse at 90% (2.7 seconds), and tunnel coverage at 94%
-(2.82 seconds). Over 60% of departure translation precedes half cloud coverage. Stretched beams
-share the tunnel's logarithmic 80 m optical boundary; ordinary stars remain behind celestial
-geometry. Hull, cockpit and exhaust retain foreground depth.
+(2.82 seconds). Over 60% of departure translation precedes half cloud coverage. Both ordinary stars
+and stretched beams stay at sky depth, so solid planets and moons occlude them. Atmosphere and
+the tunnel draw over the star field; the tunnel retains its independent logarithmic 80 m boundary.
+Hull, cockpit and exhaust retain foreground depth. The crossing flash still overexposes the scene.
 
 One canonical optical time advances through entry and its 0.42-second flash recovery, holds during
 cruise and runs backward on exit. Beam width samples the growth curve directly, so they cannot
@@ -169,6 +170,15 @@ blue cloud depth and illuminated foreground surfaces. Inspected primary referenc
 The effect is an original procedural interpretation; film images/footage are not bundled.
 The [requested Andor clip at 0:07](https://www.youtube.com/watch?v=_y92SdOjJ2M&t=7s) was also inspected
 in the browser for cloud detail, blue pulses and directional hull illumination.
+
+## Celestial occlusion verification — 3 November 2026
+
+`npm run check` passed lint, all 606 tests, strict typecheck and the production build. Chrome
+completed Solara → Vesper → Aether → Solara in chase and cockpit views, including a 390×844
+return, map focus containment, alignment abort and reset. Entry and exit captures show solid
+celestial silhouettes blocking the streaks while the crossing flash still covers the scene.
+The warning/error console was empty. This was visual verification, not a performance profile;
+OS reduced motion and audible playback were not manually verified.
 
 ## Forward-only beam verification — 3 November 2026
 

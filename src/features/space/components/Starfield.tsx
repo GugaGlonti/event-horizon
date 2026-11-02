@@ -53,7 +53,6 @@ export function Starfield({ radius, session }: { radius: number; session: Flight
     () => ({
       uStretch: { value: 0 },
       uVisibility: { value: 1 },
-      uForegroundDepth: { value: 0 },
       uAtmosphere: { value: 0 },
       uRadius: { value: radius },
       uDirection: { value: new Vector3(0, 0, -1) },
@@ -73,8 +72,6 @@ export function Starfield({ radius, session }: { radius: number; session: Flight
       target.uAtmosphere.value = jump.busy
         ? 0
         : Math.min(1, session.planetaryReadout.density * 1.4);
-    if (target.uForegroundDepth)
-      target.uForegroundDepth.value = (2 * Math.log2(81)) / Math.log2(camera.far + 1) - 1;
     uniforms.uViewport.value.set(size.width, size.height);
     if (jump.busy) {
       uniforms.uDirection.value.copy(session.journey.direction);
@@ -86,7 +83,7 @@ export function Starfield({ radius, session }: { radius: number; session: Flight
     } else uniforms.uVanishing.value.set(0, 0);
   });
   return (
-    <mesh visible={visible} renderOrder={20} frustumCulled={false}>
+    <mesh visible={visible} renderOrder={-6} frustumCulled={false}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[field.positions, 3]} />
         <bufferAttribute attach="attributes-aCorner" args={[field.corners, 2]} />
@@ -102,7 +99,7 @@ export function Starfield({ radius, session }: { radius: number; session: Flight
         depthWrite={false}
         toneMapped={false}
         vertexShader={`
-          uniform float uStretch, uRadius, uForegroundDepth;
+          uniform float uStretch, uRadius;
           uniform vec3 uDirection;
           uniform vec2 uViewport, uVanishing;
           attribute vec2 aCorner; attribute float aSeed, aSize;
@@ -136,8 +133,9 @@ export function Starfield({ radius, session }: { radius: number; session: Flight
             vec2 offset = (direction * along + normal * aCorner.y * width * perspective)
               * 2.0 / uViewport;
             clip.xy = (ndc + offset) * clip.w;
-            // Match the tunnel's logarithmic 80 m boundary while retaining foreground depth.
-            clip.z = clip.w * mix(0.9999999, uForegroundDepth, smoothstep(0.05, 0.85, uStretch));
+            // Stars and their stretched exposures stay at sky depth. Solid bodies occlude
+            // every part of a ray; atmosphere and the tunnel composite over it afterward.
+            clip.z = clip.w * 0.9999999;
             gl_Position = view.z < -1.0 ? clip : vec4(2.0, 2.0, 2.0, 1.0);
             vCorner = aCorner;
             vBrightness = 0.3 + pow(aSeed, 2.0) * 0.7;

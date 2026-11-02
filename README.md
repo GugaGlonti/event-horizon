@@ -380,7 +380,8 @@ source never slides along the ray, and no beam extends backward toward the cente
 thickness grow together on one three-second curve; their increasing width and overlap create the
 brightening while the white/blue color profile stays fixed. Full-screen scatter only seals the
 remaining gaps near the crossing peak. There is no early white screen wash, separate brightening
-stage or white hold. The physical surge starts at 1.26 seconds, its crossing impulse at 2.7 seconds,
+stage or white hold. Planets and moons occlude the stretched stars; only the crossing flash
+overexposes the whole scene. The physical surge starts at 1.26 seconds, its crossing impulse at 2.7 seconds,
 and the cloud mask closes over 2.82–3 seconds. Over 60% of departure translation precedes half
 cloud coverage.
 
