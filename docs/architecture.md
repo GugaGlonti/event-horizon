@@ -557,14 +557,20 @@ the complete batch. Effects freeze with the paused celestial clock; reduced moti
 particles and the wake while freezing flame flow and retaining steady lamps/halos. Fiber disposes batch geometry and
 materials; shared hull resources retain their existing library ownership.
 
-The tunnel samples three scales of 3D value noise on three bounded, far-to-near depth shells.
-Broad folds, domain-warped wisps and fine luminous filaments create forward flow without an atan
-seam, volume raymarch or extra star streaks. `hyperspaceTunnelMotion` supplies a negative texture
-clock so fixed cloud features approach the camera and expand outward. Bends advect with the clouds.
-One reused CPU sine/cosine pair rotates wall sampling at 0.2 rad/s. Per-shell shader twists add
-differential shear and depth-varying folds to that common rotation; no extra noise samples or draws
-are added. The held journey clock freezes both effects, and reduced motion supplies a static
-sample. Camera movement retains the separate occasional-hiccup envelope.
+The tunnel integrates a procedural 3D density field front-to-back with at most sixteen increasing
+raymarch steps. Broad density, domain-warped detail and an uneven hollow corridor create overlapping
+billows rather than continuous luminous strands. Exponential absorption attenuates distant clouds
+and the cyan core; density-based shading and an interior light envelope approximate cloud lighting.
+This is a bounded visual volume, not full light transport or cloud shadow raytracing. Up to two noise
+samples per step replace the former ten per pixel; opaque rays terminate early, empty corridor
+samples skip detail, and zero-coverage pixels discard before marching. Projected footprint fades
+unresolved detail. There are no new draws, textures, render targets or temporal accumulation.
+`hyperspaceTunnelMotion` supplies a negative texture clock so fixed cloud features approach the
+camera and expand outward. Bends advect with the clouds. One reused CPU sine/cosine pair rotates
+the field at 1.1 rad/s (about 63°/s); depth-varying twists deform the cloud volume. The held journey
+clock freezes both effects, and reduced motion supplies a static sample. Camera movement retains
+the separate occasional-hiccup envelope. The independent world mask retains exact opacity and
+destination readiness regardless of the volume's accumulated transmission.
 `hyperspaceLighting` samples bounded smooth light pools
 from the journey clock; both the wall shader and foreground lamps consume that same sample.
 One broad camera-relative spotlight drifts along an asymmetric path and casts soft shadows, with a

@@ -117,8 +117,14 @@ that projection could use the previous frame's camera/origin while star vertices
 frame at draw time, making long streaks shake during rapid origin shifts. Both projections now use
 the same frame; the intended occasional camera hiccups remain.
 
-Three cloud scales now provide broad dark folds, creased wisps and fine luminous filaments on
-far-to-near shells. Blue light pools pulse and drift around the walls; the same explicit clock and
+The tunnel integrates a 3D density field with sixteen bounded front-to-back steps. Uneven billows
+overlap and absorb light, with irregular dark gaps and concentrated blue/cyan glow. A hollow,
+bending corridor exposes the luminous center through translucent cloud layers. Projected footprint
+fades unresolved distant detail. The volume uses up to two noise samples per step, skips detail in
+empty space and stops when transmission falls below 2.5%; it needs no new draw, texture or render
+target. Its lighting is approximate, not cloud shadow raytracing. The independent world mask remains
+fully opaque during destination preparation regardless of cloud density.
+Blue light pools pulse and drift around the walls; the same explicit clock and
 sample drive a broad, asymmetrically drifting spotlight and dim opposite fill on the ship. System light fades with tunnel
 coverage, letting the hull, wings and canopy cast readable moving shadows. A single 512×512 soft
 shadow map covers only the visible player hull/cockpit, with a 32 m light frustum. Its depth material
@@ -127,8 +133,8 @@ jumps, freezes on journey holds and has no normal-flight shadow pass; Fiber disp
 
 Cloud features now travel from the vanishing point toward the camera, expanding outward instead of
 receding into the center. The texture scroll clock is negative; bends move with the sampled cloud
-field. A common 0.2 rad/s (about 11.5°/s) clockwise rotation uses a CPU-computed sine/cosine pair;
-per-shell differential twists and depth-varying folds add shear without extra noise samples or draws.
+field. A common 1.1 rad/s (about 63°/s) clockwise rotation uses a CPU-computed sine/cosine pair;
+advected bends and depth-varying twists deform the cloud volume.
 Glass reflections share the journey clock with tunnel lighting across system commit.
 The camera retains its occasional hiccups. Reduced motion
 freezes both cloud travel and spin, and neither has an independent animation clock.
@@ -170,6 +176,21 @@ blue cloud depth and illuminated foreground surfaces. Inspected primary referenc
 The effect is an original procedural interpretation; film images/footage are not bundled.
 The [requested Andor clip at 0:07](https://www.youtube.com/watch?v=_y92SdOjJ2M&t=7s) was also inspected
 in the browser for cloud detail, blue pulses and directional hull illumination.
+
+## Volumetric tunnel verification — 3 November 2026
+
+`npm run check` passed lint, all 606 tests, strict typecheck and the production build. Motion tests
+cover forward cloud travel, smooth 62–64°/s rotation through wraps, held clocks and reduced-motion
+suppression. Chrome completed Solara → Vesper → Aether → Solara in chase and cockpit, including
+a 390×844 cockpit return, chart focus containment, alignment abort and reset. The warning/error
+console was empty. The requested Andor clip and supplied texture frames informed the cloud shapes;
+no reference media is bundled.
+
+A short cockpit transit check collected eight FPS-counter readings over roughly eight seconds,
+without screenshot capture: 120–122 FPS at 1920×1080 CSS and a 1920×1080 canvas (render DPR 1),
+in local Chrome. This is a limited HUD-sampled check, not GPU timing, a 60-second profile, cold
+generation, a DPR 1.5 result or a broader hardware guarantee. OS reduced motion and audible
+playback were not manually verified.
 
 ## Celestial occlusion verification — 3 November 2026
 
@@ -278,7 +299,7 @@ overflow. Map Tab focus, disabled maps during jumps, abort during moving departu
 checked. A final 1920×1080 cockpit Solara → Vesper jump checked the corrected speed/FOV handoff.
 The warning/error console was empty.
 
-The cloud shader rework adds no noise samples, textures or shadow maps; the later beam-flash iteration
+The historical cloud shader rework added no noise samples, textures or shadow maps; the later beam-flash iteration
 adds one temporary scatter draw. An interim warm
 60-second Chrome cockpit sample at 1920×1080 CSS / DPR 1 on Apple M2 Pro / 32 GiB recorded
 8.3 / 9.5 / 13.7 ms p50 / p95 / p99 over 7,175 frames, valid/complete. It included one Solara → Vesper

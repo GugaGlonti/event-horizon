@@ -386,8 +386,10 @@ and the cloud mask closes over 2.82–3 seconds. Over 60% of departure translati
 cloud coverage.
 
 White immediately recovers into layered blue clouds over the first 0.42 seconds of transit. No
-star beams remain in the tunnel. Clouds rush toward the ship around an 11-degree-per-second
-clockwise swirl; pulsing blue light casts soft shadows across the hull and cockpit.
+star beams remain in the tunnel. Volumetric cloud billows rush toward the ship around a
+63-degree-per-second clockwise swirl. Uneven density lets nearby clouds obscure distant folds;
+cyan light fades through the vapor toward a luminous center. Pulsing blue light casts soft shadows
+across the hull and cockpit.
 
 Entry and exit share one 3.42-second optical sequence. Exit runs it backward: the tunnel brightens
 for 0.42 seconds, then beam contraction and recovery from white happen together over exactly
