@@ -50,40 +50,52 @@ const fragment = /* glsl */ `
           mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
   }
   void main() {
+    if (uOpacity <= 0.0) discard;
     vec2 ray = (vUv * 2.0 - 1.0 + uDrift) * uLens;
     float radius = max(length(ray), 0.025);
     vec2 radial = ray / radius;
-    vec2 turning = mat2(uSpin.x, uSpin.y, -uSpin.y, uSpin.x) * radial;
-    vec3 color = vec3(0.002, 0.006, 0.025);
+    vec3 direction = normalize(vec3(ray, 1.0));
+    float footprint = max(length(dFdx(direction)), length(dFdy(direction)));
     float keyPool = pow(max(0.0, dot(radial, normalize(uLightDirection))), 3.0);
     float fillPool = pow(max(0.0, dot(radial, -normalize(uLightDirection))), 2.0);
-    // Far-to-near shells: broad folds, creased wisps and fine luminous filaments.
-    for (int layer = 0; layer < 3; layer++) {
-      float shell = 10.0 - float(layer) * 3.5;
-      float depth = min(240.0, shell / radius);
-      // Negative flowTime brings fixed cloud features to smaller depth and larger screen radius.
-      float z = depth - uFlowTime * (22.0 + float(layer) * 9.0);
-      // Independent shearing folds keep the corridor from reading as one rotating image.
-      float twist = -uFlowTime * (float(layer) - 1.0) * 0.045
-        + sin(z * 0.035 + float(layer) * 1.7) * 0.16;
-      vec2 wallRay = mat2(cos(twist), sin(twist), -sin(twist), cos(twist)) * turning;
-      vec2 bend = vec2(sin(z * 0.09 + 0.6), cos(z * 0.06)) * vec2(0.5, 0.35);
-      vec3 p = vec3(wallRay * (2.6 + float(layer) * 0.7) + bend, z * 0.1 + float(layer) * 19.0);
-      float broad = noise(p * 0.65);
-      float detail = noise(p * 2.3 + broad * 0.8);
-      float fine = noise(p * 7.0 + vec3(detail, broad, detail) * 1.5);
-      float cloud = smoothstep(0.25, 0.8, broad * 0.55 + detail * 0.3 + fine * 0.15);
-      float wisps = pow(1.0 - abs(detail * 2.0 - 1.0), 7.0) * smoothstep(0.3, 0.7, broad);
-      float filaments = pow(smoothstep(0.45, 0.83, fine), 3.0) * wisps;
-      float depthFade = exp(-depth * 0.008);
-      float light = 0.3 + keyPool * (0.45 + uPulse.x * 1.8) + fillPool * uPulse.y * 0.6;
-      vec3 wall = mix(vec3(0.003, 0.012, 0.045), vec3(0.025, 0.15, 0.43), cloud * cloud);
-      wall += vec3(0.045, 0.32, 0.67) * wisps * light;
-      wall += vec3(0.3, 0.82, 1.0) * filaments * light * 1.6;
-      color = mix(color, wall * depthFade, 0.55 + cloud * 0.3);
+    vec3 volume = vec3(0.0);
+    float transmission = 1.0;
+    float depth = 2.4;
+    // Integrate a real density volume front-to-back. Sixteen increasing steps cover nearby
+    // billows and the distant throat; opaque rays stop early, without a render target.
+    for (int step = 0; step < 16; step++) {
+      vec3 position = direction * depth;
+      // Negative flowTime brings fixed cloud features toward the viewer.
+      float z = position.z - uFlowTime * 22.0;
+      vec2 bend = vec2(sin(z * 0.055 + 0.6), cos(z * 0.042)) * vec2(0.65, 0.45);
+      vec2 wall = mat2(uSpin.x, uSpin.y, -uSpin.y, uSpin.x) * (position.xy - bend);
+      float twist = z * 0.018 + sin(z * 0.08) * 0.4;
+      wall = mat2(cos(twist), sin(twist), -sin(twist), cos(twist)) * wall;
+      vec3 p = vec3(wall, z * 0.35);
+      float broad = noise(p * 0.42);
+      float boundary = smoothstep(3.8, 6.2, length(wall) + (broad - 0.5) * 3.2);
+      if (boundary > 0.001) {
+        float detail = noise(p * 1.2 + vec3(broad, -broad, broad) * 0.9);
+        detail = mix(0.5, detail, 1.0 - smoothstep(0.2, 0.8, footprint * depth));
+        float cloud = smoothstep(0.38, 0.8, broad * 0.65 + detail * 0.35);
+        float density = boundary * cloud * 0.16;
+        float opacity = 1.0 - exp(-density * depth * 0.28);
+        float innerLight = (1.0 - exp(-depth * 0.1)) * exp(-depth * 0.018) * 0.7;
+        float light = 0.08 + keyPool * (0.2 + uPulse.x * 1.2)
+          + fillPool * uPulse.y * 0.2 + innerLight;
+        float shade = 0.25 + (1.0 - broad) * 0.8;
+        float illumination = 0.2 + detail * detail * 1.8;
+        vec3 scatter = vec3(0.001, 0.008, 0.024)
+          + vec3(0.004, 0.45, 0.58) * cloud * illumination * shade * light * 1.6;
+        volume += transmission * opacity * scatter;
+        transmission *= 1.0 - opacity;
+      }
+      if (transmission < 0.025) break;
+      depth *= 1.28;
     }
-    float mist = noise(vec3(ray * 8.0, uFlowTime * 0.45));
-    color += mix(vec3(0.015, 0.05, 0.12), vec3(0.09, 0.28, 0.42), mist) * exp(-radius * 5.0) * 0.65;
+    vec3 distant = vec3(0.002, 0.025, 0.065)
+      + vec3(0.08, 0.65, 0.55) * exp(-dot(ray, ray) * 850.0) * (0.75 + uPulse.y * 0.15);
+    vec3 color = volume + transmission * distant;
     color *= 1.0 - smoothstep(0.55, 1.7, radius) * 0.2;
     // One spatial wipe runs forward on entry and backward on exit, beneath the white peak.
     // Both endpoints are exact, preserving the opaque handoff.
@@ -164,9 +176,13 @@ export function HyperspaceTunnel({ session }: { session: FlightSession }) {
       1 / camera.projectionMatrix.elements[5],
     );
     if (light.current) {
-      light.current.color.setRGB(0.13 + exposure * 0.87, 0.34 + exposure * 0.66, 1);
+      light.current.color.setRGB(
+        0.07 + exposure * 0.93,
+        0.3 + exposure * 0.7,
+        0.55 + exposure * 0.45,
+      );
       light.current.intensity =
-        jump.coverage * 0.12 +
+        jump.coverage * 0.08 +
         (1 - jump.coverage) * (reduced ? 0 : jumpStretch(jump) * 0.6) +
         exposure * 1.8;
     }
@@ -181,15 +197,15 @@ export function HyperspaceTunnel({ session }: { session: FlightSession }) {
         .addScaledVector(right, lamps.x)
         .addScaledVector(up, lamps.y)
         .addScaledVector(back, lamps.z);
-      const blueRed = 0.2 + lamps.pulse * 0.15;
-      const blueGreen = 0.52 + lamps.pulse * 0.18;
+      const blueRed = 0.1 + lamps.pulse * 0.12;
+      const blueGreen = 0.62 + lamps.pulse * 0.12;
       reflection.current.color.setRGB(
         blueRed + (1 - blueRed) * exposure,
         blueGreen + (1 - blueGreen) * exposure,
         1,
       );
       reflection.current.intensity =
-        jump.coverage * (180 + lamps.pulse * 900) +
+        jump.coverage * (120 + lamps.pulse * 700) +
         (reduced ? 0 : jumpStretch(jump) * 18) +
         exposure * 1400;
       reflection.current.shadow.needsUpdate = !session.exploration.isSuspended;
