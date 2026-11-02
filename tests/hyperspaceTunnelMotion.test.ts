@@ -9,17 +9,15 @@ function sample(): TunnelMotionSample {
 }
 
 describe('hyperspace tunnel motion', () => {
-  it('brings cloud features closer and expands their projected radius on every shell', () => {
+  it('brings fixed cloud features closer and expands them at near and far volume depths', () => {
     const motion = sample();
-    for (let layer = 0; layer < 3; layer++) {
-      const shell = 10 - layer * 3.5;
-      const speed = 22 + layer * 9;
+    for (const initialDepth of [40, 80, 160]) {
       let previous = 0;
       for (let frame = 0; frame <= 120; frame++) {
         sampleTunnelMotion(frame / 120, false, motion);
         // Invert z = depth - flowTime * speed for a fixed feature in the cloud field.
-        const depth = 100 + motion.flowTime * speed;
-        const radius = shell / depth;
+        const depth = initialDepth + motion.flowTime * 22;
+        const radius = 3 / depth;
         expect(depth).toBeGreaterThan(0);
         expect(radius).toBeGreaterThan(previous);
         previous = radius;
@@ -27,7 +25,7 @@ describe('hyperspace tunnel motion', () => {
     }
   });
 
-  it('turns the walls smoothly at about eleven degrees per second, including angle wraps', () => {
+  it('turns the walls smoothly at about sixty-three degrees per second, including angle wraps', () => {
     const motion = sample();
     sampleTunnelMotion(0, false, motion);
     for (let frame = 1; frame < 6000; frame++) {
@@ -37,7 +35,9 @@ describe('hyperspace tunnel motion', () => {
         before.spinCos * motion.spinSin - before.spinSin * motion.spinCos,
         before.spinCos * motion.spinCos + before.spinSin * motion.spinSin,
       );
-      expect(turn).toBeCloseTo(0.2 / 120, 10);
+      const degreesPerSecond = (turn * 120 * 180) / Math.PI;
+      expect(degreesPerSecond).toBeGreaterThan(62);
+      expect(degreesPerSecond).toBeLessThan(64);
       expect(Math.hypot(motion.spinCos, motion.spinSin)).toBeCloseTo(1, 10);
     }
   });
