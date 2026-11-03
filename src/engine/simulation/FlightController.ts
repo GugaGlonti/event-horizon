@@ -221,7 +221,7 @@ export class FlightController {
       orientation.lengthSq() < 0.001 ||
       !Number.isFinite(forwardSpeed) ||
       forwardSpeed < 0 ||
-      forwardSpeed > this.config.maxSpeed
+      forwardSpeed > this.config.boostMaxSpeed
     ) {
       throw new RangeError('Arrival pose must be finite with a nonzero quaternion.');
     }
@@ -229,7 +229,7 @@ export class FlightController {
     this.orientation.copy(orientation).normalize();
     this.velocity.set(0, 0, -forwardSpeed).applyQuaternion(this.orientation);
     this.angularVelocity.set(0, 0, 0);
-    this.throttle = forwardSpeed / this.config.maxSpeed;
+    this.throttle = Math.min(1, forwardSpeed / this.config.maxSpeed);
     this.boosting = false;
     Object.assign(this.surface, createSurfaceState());
     this.travelMode = 'normal';

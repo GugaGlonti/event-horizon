@@ -19,6 +19,23 @@ function pose(controller: FlightController) {
 }
 
 describe('arcade flight simulation', () => {
+  it('accepts boost-speed arrival momentum with bounded throttle and smoothly sheds excess speed', () => {
+    const ship = new FlightController(FLIGHT_CONFIG);
+    const position = new Vector3(5000, 100, -2000);
+    const orientation = new Quaternion();
+    ship.relocate(position, orientation, FLIGHT_CONFIG.boostMaxSpeed);
+    expect(ship.speed).toBeCloseTo(FLIGHT_CONFIG.boostMaxSpeed);
+    expect(ship.enginePower).toBe(1);
+    expect(ship.isBoosting).toBe(false);
+    ship.step(createFlightInput(), dt);
+    expect(ship.speed).toBeGreaterThan(FLIGHT_CONFIG.maxSpeed);
+    expect(ship.speed).toBeCloseTo(
+      FLIGHT_CONFIG.boostMaxSpeed - FLIGHT_CONFIG.boostDeceleration * dt,
+    );
+    expect(() => ship.relocate(position, orientation, FLIGHT_CONFIG.boostMaxSpeed + 1)).toThrow();
+    expect(ship.enginePower).toBeLessThanOrEqual(1);
+  });
+
   it('uses the same throttle speed targets with stabilization on or off', () => {
     const a = new FlightController(FLIGHT_CONFIG),
       b = new FlightController(FLIGHT_CONFIG);
