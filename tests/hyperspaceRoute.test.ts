@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { EXIT_COAST_DISTANCE, HYPERSPACE_MOTION } from '@/engine/navigation/HyperspaceController';
+import { HYPERSPACE_MOTION } from '@/engine/navigation/HyperspaceController';
 import {
   departureObstruction,
   departureWindow,
@@ -21,8 +21,29 @@ describe('galactic jump routes', () => {
     for (const destination of SYSTEMS.filter((system) => system.id !== source.id)) {
       it(`${source.name} → ${destination.name} faces along the route and arrives from the source`, () => {
         const direction = travelDirection(source, destination);
+        const sourceWorld = new SystemRuntime(source, 130);
+        const departure = new Vector3().fromArray(sourceWorld.arrival().position);
+        const horizon = departureWindow(source, destination);
+        const launch = planDepartureDirection(
+          sourceWorld,
+          departure,
+          direction,
+          HYPERSPACE_MOTION.entryDistanceM,
+          horizon,
+        );
+        expect(launch).not.toBeNull();
+        if (!launch) throw new Error('No clear departure heading.');
+        expect(
+          departureObstruction(
+            sourceWorld,
+            departure,
+            launch,
+            HYPERSPACE_MOTION.entryDistanceM,
+            horizon,
+          ),
+        ).toBeNull();
         const world = new SystemRuntime(destination, 130);
-        const arrival = routeArrival(world, direction, EXIT_COAST_DISTANCE);
+        const arrival = routeArrival(world, direction, HYPERSPACE_MOTION.exitDistanceM);
         const anchor = world.positions.get(destination.defaultTargetId);
         expect(anchor).toBeDefined();
         const forward = new Vector3(0, 0, -1).applyQuaternion(arrival.orientation);
@@ -37,9 +58,9 @@ describe('galactic jump routes', () => {
         expect(
           departureObstruction(
             world,
-            arrival.position.clone().addScaledVector(direction, -EXIT_COAST_DISTANCE),
+            arrival.position.clone().addScaledVector(direction, -HYPERSPACE_MOTION.exitDistanceM),
             direction,
-            EXIT_COAST_DISTANCE + 1000,
+            HYPERSPACE_MOTION.exitDistanceM + 1000,
           ),
         ).toBeNull();
         expect(travelDistance(source, destination)).toBeCloseTo(
@@ -120,28 +141,27 @@ describe('galactic jump routes', () => {
     const route = travelDirection(source, destination);
     const horizon = departureWindow(source, destination);
     expect(
-      departureObstruction(world, position, route, HYPERSPACE_MOTION.departureDistance, horizon)
-        ?.id,
+      departureObstruction(world, position, route, HYPERSPACE_MOTION.entryDistanceM, horizon)?.id,
     ).toBe('pelagos');
     const launch = planDepartureDirection(
       world,
       position,
       route,
-      HYPERSPACE_MOTION.departureDistance,
+      HYPERSPACE_MOTION.entryDistanceM,
       horizon,
     );
     expect(launch).not.toBeNull();
     if (!launch) throw new Error('Expected a clear heading.');
     expect(launch.length()).toBeCloseTo(1);
     expect(
-      departureObstruction(world, position, launch, HYPERSPACE_MOTION.departureDistance, horizon),
+      departureObstruction(world, position, launch, HYPERSPACE_MOTION.entryDistanceM, horizon),
     ).toBeNull();
     expect(
       planDepartureDirection(
         world,
         position,
         launch,
-        HYPERSPACE_MOTION.departureDistance,
+        HYPERSPACE_MOTION.entryDistanceM,
         horizon,
       )?.distanceTo(launch),
     ).toBeLessThan(1e-12);
@@ -150,7 +170,7 @@ describe('galactic jump routes', () => {
         world,
         world.positions.get('pelagos') ?? position,
         route,
-        HYPERSPACE_MOTION.departureDistance,
+        HYPERSPACE_MOTION.entryDistanceM,
         horizon,
       ),
     ).toBeNull();

@@ -3,8 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   HYPERSPACE_ENTRY,
   HYPERSPACE_EXIT,
+  HYPERSPACE_MOTION,
   HYPERSPACE_TIMING,
   HyperspaceController,
+  hyperspaceArrivalRemainingDistance,
+  hyperspaceDepartureDistance,
+  hyperspaceReentrySpeed,
 } from '@/engine/navigation/HyperspaceController';
 import { routeArrival, travelDirection } from '@/engine/navigation/hyperspaceRoute';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
@@ -26,36 +30,86 @@ function setup() {
 
 describe('continuous jump motion', () => {
   it('keeps departure speed increasing through the stretch and crossing without a parked beat', () => {
-    const { motion, jump, position, orientation } = setup();
-    jump.phase = 'ACCELERATING';
     let previousSpeed = 0;
-    const previous = position.clone();
+    let previousDistance = 0;
     const dt = HYPERSPACE_TIMING.ACCELERATING / 240;
     for (let frame = 1; frame <= 240; frame++) {
-      jump.elapsed = frame * dt;
-      motion.sample(jump, position, orientation);
-      const speed = position.distanceTo(previous) / dt;
+      const distance = hyperspaceDepartureDistance(frame / 240);
+      const speed = (distance - previousDistance) / dt;
       expect(speed).toBeGreaterThan(previousSpeed);
-      previous.copy(position);
+      previousDistance = distance;
       previousSpeed = speed;
     }
   });
 
-  it('creeps forward during the stretch, then surges along the aligned route', () => {
+  it('accelerates before the ignition cue without a second motion onset', () => {
+    const cue = HYPERSPACE_ENTRY.ignitionStart;
+    const delta = 0.00001;
+    const before = hyperspaceDepartureDistance(cue - delta);
+    const atCue = hyperspaceDepartureDistance(cue);
+    const after = hyperspaceDepartureDistance(cue + delta);
+    expect(before).toBeGreaterThan(0);
+    expect(atCue).toBeGreaterThan(before);
+    expect(after).toBeGreaterThan(atCue);
+    expect((after - atCue) / (atCue - before)).toBeGreaterThan(1);
+    expect((after - atCue) / (atCue - before)).toBeLessThan(1.01);
+  });
+
+  it('travels along the aligned route with one late acceleration burst', () => {
     const { motion, jump, position, orientation } = setup();
     const launch = position.clone();
     jump.phase = 'ACCELERATING';
-    jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * HYPERSPACE_ENTRY.ignitionStart;
-    motion.sample(jump, position, orientation);
-    expect(position.distanceTo(launch)).toBeGreaterThan(1000);
-    expect(position.distanceTo(launch)).toBeLessThan(2000);
-    jump.elapsed =
-      HYPERSPACE_TIMING.ACCELERATING *
-      (HYPERSPACE_ENTRY.ignitionStart + (1 - HYPERSPACE_ENTRY.ignitionStart) * 0.6);
+    jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * 0.99;
     motion.sample(jump, position, orientation);
     const travel = position.clone().sub(launch);
-    expect(travel.length()).toBeGreaterThan(30000);
+    expect(travel.length()).toBeGreaterThan(JUMP_MOTION.entryDistanceM * 0.5);
     expect(travel.clone().normalize().dot(motion.direction)).toBeCloseTo(1);
+  });
+
+  it.each([8, 20, 30])(
+    'keeps both distances and resume speed fixed at easing %i',
+    (easeExponent) => {
+      const tuning = { ...HYPERSPACE_MOTION, exitDistanceM: 50_000_000_000, easeExponent };
+      expect(hyperspaceDepartureDistance(-1, tuning)).toBe(0);
+      expect(hyperspaceDepartureDistance(1, tuning)).toBe(tuning.entryDistanceM);
+      expect(hyperspaceDepartureDistance(2, tuning)).toBe(tuning.entryDistanceM);
+      expect(hyperspaceArrivalRemainingDistance(-1, tuning)).toBe(tuning.exitDistanceM);
+      expect(hyperspaceArrivalRemainingDistance(1, tuning)).toBe(0);
+      expect(hyperspaceArrivalRemainingDistance(2, tuning)).toBe(0);
+      const dt = 0.001;
+      const startSpeed =
+        (tuning.exitDistanceM -
+          hyperspaceArrivalRemainingDistance(dt / HYPERSPACE_TIMING.EXITING, tuning)) /
+        dt;
+      const endSpeed =
+        hyperspaceArrivalRemainingDistance(1 - dt / HYPERSPACE_TIMING.EXITING, tuning) / dt;
+      expect(startSpeed / hyperspaceReentrySpeed(tuning)).toBeCloseTo(1, 10);
+      expect(endSpeed).toBeCloseTo(tuning.resumeSpeedMps, 3);
+      expect(startSpeed).toBeGreaterThan(endSpeed);
+      const atBraking = HYPERSPACE_TIMING.EXITING * HYPERSPACE_EXIT.brakingStart;
+      const beforeBraking = hyperspaceArrivalRemainingDistance(
+        (atBraking - dt) / HYPERSPACE_TIMING.EXITING,
+        tuning,
+      );
+      const afterBraking = hyperspaceArrivalRemainingDistance(
+        (atBraking + dt) / HYPERSPACE_TIMING.EXITING,
+        tuning,
+      );
+      expect((beforeBraking - afterBraking) / (2 * dt) / startSpeed).toBeCloseTo(1, 2);
+    },
+  );
+
+  it('derives reentry speed from the selected exit distance', () => {
+    const reference = {
+      ...HYPERSPACE_MOTION,
+      exitDistanceM: 6_480_261,
+      easeExponent: 30,
+      resumeSpeedMps: 100,
+    };
+    const longer = { ...reference, exitDistanceM: reference.exitDistanceM * 2 };
+    expect(hyperspaceReentrySpeed(reference)).toBeCloseTo(8_000_000, 5);
+    expect(hyperspaceReentrySpeed(longer)).toBeGreaterThan(hyperspaceReentrySpeed(reference));
+    expect(hyperspaceArrivalRemainingDistance(0, longer)).toBe(longer.exitDistanceM);
   });
 
   it('aligns before ignition, stays continuous at entry, and bounds departure distance', () => {
@@ -73,7 +127,7 @@ describe('continuous jump motion', () => {
     expect(orientation.angleTo(aligned)).toBeLessThan(1e-7);
     jump.elapsed = HYPERSPACE_TIMING.ACCELERATING;
     motion.sample(jump, position, orientation);
-    expect(position.distanceTo(start)).toBeCloseTo(JUMP_MOTION.departureDistance);
+    expect(position.distanceTo(start)).toBeCloseTo(JUMP_MOTION.entryDistanceM);
     const threshold = position.clone();
     jump.phase = 'HYPERSPACE';
     jump.elapsed = 1000;
@@ -90,7 +144,7 @@ describe('continuous jump motion', () => {
     const before = position.clone();
     jump.elapsed = HYPERSPACE_TIMING.EXITING;
     motion.sample(jump, position, orientation);
-    expect(position.distanceTo(before) / 0.0001).toBeCloseTo(JUMP_MOTION.exitSpeed, 2);
+    expect(position.distanceTo(before) / 0.0001).toBeCloseTo(JUMP_MOTION.resumeSpeedMps, 2);
     const lastFrame = position.clone();
     motion.finish(position, orientation);
     expect(position.distanceTo(lastFrame)).toBeLessThan(1e-9);
@@ -133,18 +187,19 @@ describe('continuous jump motion', () => {
     expect(motion.direction.distanceTo(route)).toBeLessThan(1e-8);
   });
 
-  it('accelerates heavily before tunnel coverage and brakes while the arrival is visible', () => {
+  it('moves before tunnel coverage and retains fast arrival coasting through reveal', () => {
     const { motion, jump, position, orientation, destination } = setup();
     const launch = position.clone();
     jump.phase = 'ACCELERATING';
     jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * HYPERSPACE_ENTRY.tunnelStart;
     motion.sample(jump, position, orientation);
     expect(jump.coverage).toBe(0);
-    expect(position.distanceTo(launch)).toBeGreaterThan(JUMP_MOTION.departureDistance * 0.4);
+    const uncoveredDistance = position.distanceTo(launch);
+    expect(uncoveredDistance).toBeGreaterThan(JUMP_MOTION.entryDistanceM * 0.1);
     jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * ((1 + HYPERSPACE_ENTRY.tunnelStart) / 2);
     motion.sample(jump, position, orientation);
     expect(jump.coverage).toBeCloseTo(0.5);
-    expect(position.distanceTo(launch)).toBeGreaterThan(JUMP_MOTION.departureDistance * 0.6);
+    expect(position.distanceTo(launch)).toBeGreaterThan(uncoveredDistance);
     motion.arrive(new SystemRuntime(destination));
     jump.phase = 'EXITING';
     jump.elapsed =
@@ -154,18 +209,16 @@ describe('continuous jump motion', () => {
     jump.elapsed += 0.001;
     motion.sample(jump, position, orientation);
     expect(jump.coverage).toBeLessThan(0.5);
-    expect(position.distanceTo(before) / 0.001).toBeCloseTo(JUMP_MOTION.arrivalSpeed, 2);
+    expect(position.distanceTo(before) / 0.001 / hyperspaceReentrySpeed()).toBeCloseTo(1, 10);
   });
 
   it('puts most departure motion in the late burst and decreases exit speed toward cruise', () => {
     const { motion, jump, position, orientation, destination } = setup();
     const launch = position.clone();
     jump.phase = 'ACCELERATING';
-    jump.elapsed =
-      HYPERSPACE_TIMING.ACCELERATING *
-      (HYPERSPACE_ENTRY.ignitionStart + (1 - HYPERSPACE_ENTRY.ignitionStart) * 0.5);
+    jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * 0.5;
     motion.sample(jump, position, orientation);
-    expect(position.distanceTo(launch)).toBeLessThan(JUMP_MOTION.departureDistance * 0.01);
+    expect(position.distanceTo(launch)).toBeLessThan(JUMP_MOTION.entryDistanceM * 0.01);
 
     motion.arrive(new SystemRuntime(destination));
     jump.phase = 'EXITING';
@@ -177,11 +230,11 @@ describe('continuous jump motion', () => {
       jump.elapsed += 0.00001;
       motion.sample(jump, position, orientation);
       const speed = position.distanceTo(before) / 0.00001;
-      expect(speed).toBeLessThan(previousSpeed);
-      expect(speed).toBeGreaterThanOrEqual(JUMP_MOTION.exitSpeed - 0.001);
+      expect(speed).toBeLessThanOrEqual(previousSpeed + 0.001);
+      expect(speed).toBeGreaterThanOrEqual(JUMP_MOTION.resumeSpeedMps - 0.001);
       previousSpeed = speed;
     }
-    expect(previousSpeed).toBeCloseTo(JUMP_MOTION.exitSpeed, 2);
+    expect(previousSpeed).toBeCloseTo(JUMP_MOTION.resumeSpeedMps, 2);
   });
 
   it('sweeps the arrival planet across the view while the tunnel is revealing real space', () => {
@@ -198,7 +251,7 @@ describe('continuous jump motion', () => {
     motion.arrive(world);
     const jump = new HyperspaceController();
     jump.phase = 'EXITING';
-    jump.elapsed = HYPERSPACE_TIMING.EXITING * 0.28;
+    jump.elapsed = HYPERSPACE_TIMING.EXITING * HYPERSPACE_EXIT.revealEnd;
     motion.sample(jump, position, orientation);
     const before = new Vector3().subVectors(center, position).normalize();
     jump.elapsed = HYPERSPACE_TIMING.EXITING * 0.6;

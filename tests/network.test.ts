@@ -1,6 +1,8 @@
 import { Quaternion as ThreeQuaternion, Vector3 as ThreeVector } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
+import { HYPERSPACE_MOTION } from '@/engine/navigation/HyperspaceController';
+import { departureObstruction, travelDirection } from '@/engine/navigation/hyperspaceRoute';
 import { InputQueue, neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { Prediction, predict } from '@/engine/network/Prediction';
@@ -9,6 +11,7 @@ import { SnapshotBuffer } from '@/engine/network/SnapshotBuffer';
 import { FLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
+import { SYSTEMS } from '@/engine/world/systems';
 
 const moving = (seq: number) => ({
   ...neutralInput(seq),
@@ -239,6 +242,23 @@ describe('authority and delayed prediction regressions', () => {
 });
 
 describe('authoritative arrival handoff', () => {
+  it('checks the full configured exit corridor and resumes at the shared flight speed', () => {
+    const source = SYSTEMS.find((system) => system.id === 'solara');
+    if (!source) throw new Error('Missing source.');
+    const destination = new MultiplayerWorld('ignis');
+    const pilot = destination.addPlayer('p', 'Pilot', undefined, source.id);
+    const direction = travelDirection(source, destination.system.definition);
+    expect(
+      departureObstruction(
+        destination.system,
+        pilot.ship.position.clone().addScaledVector(direction, -HYPERSPACE_MOTION.exitDistanceM),
+        direction,
+        HYPERSPACE_MOTION.exitDistanceM + 1000,
+      ),
+    ).toBeNull();
+    expect(pilot.ship.controller.speed).toBeCloseTo(HYPERSPACE_MOTION.resumeSpeedMps);
+  });
+
   it('preserves flight reserves and rechecks occupancy before releasing a destination hold', () => {
     const source = new MultiplayerWorld('solara'),
       pilot = source.addPlayer('p', 'Pilot');

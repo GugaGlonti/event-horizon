@@ -19,13 +19,19 @@ export const HYPERSPACE_TIMING = Object.freeze({
   maxFrameTime: 0.1,
 });
 
+interface HyperspaceMotion {
+  readonly entryDistanceM: number;
+  readonly exitDistanceM: number;
+  readonly easeExponent: number;
+  readonly resumeSpeedMps: number;
+}
+
+/** Real-space cinematic travel; initial reentry speed is derived from distance and timing. */
 export const HYPERSPACE_MOTION = Object.freeze({
-  departureDistance: 1_800_000,
-  departureLeadInDistance: 6_000,
-  departureExponent: 8,
-  arrivalSpeed: 800_000,
-  arrivalExponent: 10,
-  exitSpeed: 100,
+  entryDistanceM: 5_000_000_000_000,
+  exitDistanceM: 5_000_000_000_000,
+  easeExponent: 30,
+  resumeSpeedMps: 360,
 });
 
 /** Galactic catalogue coordinates are light years; one more light year adds 0.12 seconds. */
@@ -61,48 +67,46 @@ export const HYPERSPACE_EXIT = Object.freeze({
   brakingStart: reverseEntryProgress(HYPERSPACE_ENTRY.impactStart),
   settle: 1,
 });
-export const EXIT_COAST_DISTANCE =
-  HYPERSPACE_TIMING.EXITING *
-  (HYPERSPACE_MOTION.arrivalSpeed * HYPERSPACE_EXIT.brakingStart +
-    HYPERSPACE_MOTION.exitSpeed * (1 - HYPERSPACE_EXIT.brakingStart) +
-    ((HYPERSPACE_MOTION.arrivalSpeed - HYPERSPACE_MOTION.exitSpeed) *
-      (1 - HYPERSPACE_EXIT.brakingStart)) /
-      HYPERSPACE_MOTION.arrivalExponent);
+const EXIT_COAST_SECONDS = HYPERSPACE_TIMING.EXITING * HYPERSPACE_EXIT.brakingStart;
+const EXIT_BRAKING_SECONDS = HYPERSPACE_TIMING.EXITING - EXIT_COAST_SECONDS;
 const JOURNEY_PHASES = ['ALIGNMENT', 'ACCELERATING', 'HYPERSPACE', 'EXITING'] as const;
 
-/** Keep the physical surge short while stars have time to stretch before ignition. */
-export function entrySurge(progress: number) {
-  return Math.max(
-    0,
-    Math.min(1, (progress - HYPERSPACE_ENTRY.ignitionStart) / (1 - HYPERSPACE_ENTRY.ignitionStart)),
+/** One continuous ease-in across the full acceleration phase, with no separate creep or delay. */
+export function hyperspaceDepartureDistance(
+  progress: number,
+  motion: HyperspaceMotion = HYPERSPACE_MOTION,
+) {
+  const p = Math.max(0, Math.min(1, progress));
+  return motion.entryDistanceM * p ** motion.easeExponent;
+}
+
+/** Solve the integrated coast/braking curve so changing easing preserves the chosen distance. */
+export function hyperspaceReentrySpeed(motion: HyperspaceMotion = HYPERSPACE_MOTION) {
+  return (
+    (motion.exitDistanceM -
+      motion.resumeSpeedMps * EXIT_BRAKING_SECONDS * (1 - 1 / motion.easeExponent)) /
+    (EXIT_COAST_SECONDS + EXIT_BRAKING_SECONDS / motion.easeExponent)
   );
 }
 
-/** Strong ease-in: most real-space distance is covered by the final ignition burst. */
-export function hyperspaceDepartureDistance(progress: number) {
+/** Sample backward from the final pose to retain precision when a very long exit slows down. */
+export function hyperspaceArrivalRemainingDistance(
+  progress: number,
+  motion: HyperspaceMotion = HYPERSPACE_MOTION,
+) {
   const p = Math.max(0, Math.min(1, progress));
+  if (p === 0) return motion.exitDistanceM;
+  const elapsed = p * HYPERSPACE_TIMING.EXITING;
+  const reentrySpeed = hyperspaceReentrySpeed(motion);
+  if (elapsed < EXIT_COAST_SECONDS) return motion.exitDistanceM - reentrySpeed * elapsed;
+  const remainingSeconds = (1 - p) * HYPERSPACE_TIMING.EXITING;
+  const remainingBraking = remainingSeconds / EXIT_BRAKING_SECONDS;
   return (
-    HYPERSPACE_MOTION.departureLeadInDistance * p * p +
-    (HYPERSPACE_MOTION.departureDistance - HYPERSPACE_MOTION.departureLeadInDistance) *
-      entrySurge(p) ** HYPERSPACE_MOTION.departureExponent
-  );
-}
-
-/** Keep the incoming coast fast through reveal, then heavily ease out in visible real space. */
-export function hyperspaceArrivalDistance(progress: number) {
-  const p = Math.max(0, Math.min(1, progress));
-  const braking = Math.max(0, p - HYPERSPACE_EXIT.brakingStart);
-  const coast = braking / (1 - HYPERSPACE_EXIT.brakingStart);
-  return (
-    HYPERSPACE_MOTION.arrivalSpeed *
-      HYPERSPACE_TIMING.EXITING *
-      Math.min(p, HYPERSPACE_EXIT.brakingStart) +
-    HYPERSPACE_MOTION.exitSpeed * HYPERSPACE_TIMING.EXITING * braking +
-    ((HYPERSPACE_MOTION.arrivalSpeed - HYPERSPACE_MOTION.exitSpeed) *
-      HYPERSPACE_TIMING.EXITING *
-      (1 - HYPERSPACE_EXIT.brakingStart) *
-      (1 - (1 - coast) ** HYPERSPACE_MOTION.arrivalExponent)) /
-      HYPERSPACE_MOTION.arrivalExponent
+    motion.resumeSpeedMps * remainingSeconds +
+    ((reentrySpeed - motion.resumeSpeedMps) *
+      EXIT_BRAKING_SECONDS *
+      remainingBraking ** motion.easeExponent) /
+      motion.easeExponent
   );
 }
 
@@ -177,8 +181,11 @@ export class HyperspaceController {
   }
   get intensity() {
     if (this.phase === 'ALIGNMENT') return this.progress * 0.08;
-    if (this.phase === 'ACCELERATING')
-      return 0.08 + smoothRamp(0, 0.85, entrySurge(this.progress)) * 0.92;
+    if (this.phase === 'ACCELERATING') {
+      const ignition =
+        (this.progress - HYPERSPACE_ENTRY.ignitionStart) / (1 - HYPERSPACE_ENTRY.ignitionStart);
+      return 0.08 + smoothRamp(0, 0.85, ignition) * 0.92;
+    }
     if (this.phase === 'HYPERSPACE') return 1;
     if (this.phase === 'EXITING')
       return 1 - smoothRamp(HYPERSPACE_EXIT.brakingStart, HYPERSPACE_EXIT.settle, this.progress);

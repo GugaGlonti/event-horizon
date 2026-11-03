@@ -1,8 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import {
-  EXIT_COAST_DISTANCE,
   type HyperspaceController,
-  hyperspaceArrivalDistance,
+  hyperspaceArrivalRemainingDistance,
   hyperspaceDepartureDistance,
   smoothRamp,
 } from '@/engine/navigation/HyperspaceController';
@@ -11,7 +10,6 @@ import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { GAME_CONFIG } from '@/features/flight/config';
 
 export const JUMP_MOTION = GAME_CONFIG.hyperspace;
-export { EXIT_COAST_DISTANCE } from '@/engine/navigation/HyperspaceController';
 
 /** Bounded analytical cinematic poses. Hyperspeed never enters normal flight integration. */
 export class HyperspaceFlight {
@@ -47,13 +45,13 @@ export class HyperspaceFlight {
   arrive(world: SystemRuntime) {
     this.direction.copy(this.routeDirection);
     routeOrientation(this.direction, this.arrivalOrientation);
-    const pose = routeArrival(world, this.direction, EXIT_COAST_DISTANCE);
-    this.arrival.copy(pose.position).addScaledVector(this.direction, -EXIT_COAST_DISTANCE);
+    const pose = routeArrival(world, this.direction, JUMP_MOTION.exitDistanceM);
+    this.arrival.copy(pose.position);
   }
 
   setArrival(position: readonly number[], orientation: readonly number[]) {
     this.direction.copy(this.routeDirection);
-    this.arrival.fromArray(position).addScaledVector(this.direction, -EXIT_COAST_DISTANCE);
+    this.arrival.fromArray(position);
     this.arrivalOrientation.fromArray(orientation);
   }
 
@@ -73,7 +71,9 @@ export class HyperspaceFlight {
       }
     } else if (jump.phase === 'EXITING') {
       orientation.copy(this.arrivalOrientation);
-      position.copy(this.arrival).addScaledVector(this.direction, hyperspaceArrivalDistance(p));
+      position
+        .copy(this.arrival)
+        .addScaledVector(this.direction, -hyperspaceArrivalRemainingDistance(p));
     } else {
       // Settle onto the galactic arrival bearing while the world is fully masked.
       if (jump.phase === 'HYPERSPACE')
@@ -83,15 +83,13 @@ export class HyperspaceFlight {
           smoothRamp(0, 0.2, p),
         );
       const distance =
-        jump.phase === 'ACCELERATING'
-          ? hyperspaceDepartureDistance(p)
-          : JUMP_MOTION.departureDistance;
+        jump.phase === 'ACCELERATING' ? hyperspaceDepartureDistance(p) : JUMP_MOTION.entryDistanceM;
       position.copy(this.departure).addScaledVector(this.direction, distance);
     }
   }
 
   finish(position: Vector3, orientation: Quaternion) {
-    position.copy(this.arrival).addScaledVector(this.direction, EXIT_COAST_DISTANCE);
+    position.copy(this.arrival);
     orientation.copy(this.arrivalOrientation);
     this.active = false;
   }

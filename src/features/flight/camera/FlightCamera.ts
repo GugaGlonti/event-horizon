@@ -47,7 +47,7 @@ export class FlightCamera {
       ? jump.phase === 'EXITING'
         ? MathUtils.lerp(
             this.jumpSpeedFov,
-            config.speedFov * Math.min(1, JUMP_MOTION.exitSpeed / FLIGHT_CONFIG.boostMaxSpeed),
+            config.speedFov * Math.min(1, JUMP_MOTION.resumeSpeedMps / FLIGHT_CONFIG.boostMaxSpeed),
             smoothRamp(HYPERSPACE_EXIT.brakingStart, 1, jump.progress),
           )
         : this.jumpSpeedFov

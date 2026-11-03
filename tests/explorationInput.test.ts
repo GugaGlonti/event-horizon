@@ -1,6 +1,10 @@
 import { Quaternion, Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HYPERSPACE_ENTRY, HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
+import {
+  HYPERSPACE_ENTRY,
+  HYPERSPACE_MOTION,
+  HYPERSPACE_TIMING,
+} from '@/engine/navigation/HyperspaceController';
 import { travelDirection } from '@/engine/navigation/hyperspaceRoute';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
@@ -228,17 +232,16 @@ describe('exploration input integration', () => {
     expect(new Vector3(0, 0, -1).applyQuaternion(session.orientation).dot(direction)).toBeCloseTo(
       1,
     );
-    expect(session.controller.speed).toBeCloseTo(100);
+    expect(session.controller.speed).toBeCloseTo(HYPERSPACE_MOTION.resumeSpeedMps);
     expect(useFlightStore.getState().cameraMode).toBe('cockpit');
     expect(useFlightStore.getState().phase).toBe('flying');
     expect(useExplorationStore.getState().arrival).toMatch(/Welcome to Vesper/);
     advance(1);
-    // Near-planet gravity can add a small radial component after the exact 100 m/s handoff.
-    expect(session.controller.speed).toBeCloseTo(100 - FLIGHT_CONFIG.deceleration, 0);
-    const speed = session.controller.speed;
+    expect(session.controller.speed).toBeLessThan(HYPERSPACE_MOTION.resumeSpeedMps);
+    const throttle = session.controller.enginePower;
     key('KeyW');
     advance(1);
-    expect(session.controller.speed).toBeGreaterThan(speed);
+    expect(session.controller.enginePower).toBeGreaterThan(throttle);
   });
 
   it('holds an opaque destination until that scene reports readiness, then restores flight', async () => {
@@ -262,7 +265,7 @@ describe('exploration input integration', () => {
     )
       advance(1 / 120);
     expect(useFlightStore.getState().phase).toBe('flying');
-    expect(session.controller.speed).toBeCloseTo(100);
+    expect(session.controller.speed).toBeCloseTo(HYPERSPACE_MOTION.resumeSpeedMps);
   });
 });
 

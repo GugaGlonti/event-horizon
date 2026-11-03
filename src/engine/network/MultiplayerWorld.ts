@@ -11,7 +11,6 @@ import { Encounter } from '@/engine/combat/Encounter';
 import { encounterSpace } from '@/engine/combat/encounterSpace';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import {
-  EXIT_COAST_DISTANCE,
   HYPERSPACE_MOTION,
   HYPERSPACE_TIMING,
   hyperspaceDuration,
@@ -106,7 +105,7 @@ export class MultiplayerWorld {
       routeArrival(
         this.system,
         travelDirection(source, this.system.definition),
-        EXIT_COAST_DISTANCE,
+        HYPERSPACE_MOTION.exitDistanceM,
         horizon,
       );
     const arrival = this.system.arrival();
@@ -118,12 +117,19 @@ export class MultiplayerWorld {
         .copy(base)
         .add(new Vector3((i % 8) * 90, Math.floor(i / 64) * 140, (Math.floor(i / 8) % 8) * 90));
       const direction = route && source && travelDirection(source, this.system.definition);
-      const start = direction && position.clone().addScaledVector(direction, -EXIT_COAST_DISTANCE);
+      const start =
+        direction && position.clone().addScaledVector(direction, -HYPERSPACE_MOTION.exitDistanceM);
       if (
         this.safe(position) &&
         (!direction ||
           !start ||
-          !departureObstruction(this.system, start, direction, EXIT_COAST_DISTANCE + 1000, horizon))
+          !departureObstruction(
+            this.system,
+            start,
+            direction,
+            HYPERSPACE_MOTION.exitDistanceM + 1000,
+            horizon,
+          ))
       )
         return { position, orientation };
     }
@@ -147,7 +153,11 @@ export class MultiplayerWorld {
     if (this.simulation.ships.size >= 42) this.traffic.clear();
     const ship = new CombatShip(id, 'player', PLAYER_SHIP);
     if (health?.flight) ship.controller.restore(health.flight);
-    ship.controller.relocate(pose.position, pose.orientation, sourceId ? 100 : 0);
+    ship.controller.relocate(
+      pose.position,
+      pose.orientation,
+      sourceId ? HYPERSPACE_MOTION.resumeSpeedMps : 0,
+    );
     ship.sync();
     ship.previous.copy(ship.position);
     ship.previousOrientation.copy(ship.orientation);
@@ -236,7 +246,7 @@ export class MultiplayerWorld {
         this.system,
         pilot.ship.position,
         travelDirection(this.system.definition, target),
-        HYPERSPACE_MOTION.departureDistance,
+        HYPERSPACE_MOTION.entryDistanceM,
         departureWindow(this.system.definition, target),
       ) !== null
     );

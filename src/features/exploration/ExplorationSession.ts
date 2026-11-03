@@ -15,7 +15,7 @@ import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { StarSystemDefinition } from '@/engine/world/worldTypes';
 import { loadSystem, SYSTEMS } from '@/features/exploration/data/systems';
 import { HyperdriveAudio } from '@/features/exploration/HyperdriveAudio';
-import { EXIT_COAST_DISTANCE, JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
+import { JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
 import {
   type DepartureGuidance,
   type MapView,
@@ -151,7 +151,7 @@ export class ExplorationSession {
       this.world,
       this.lastPosition,
       this.direction,
-      JUMP_MOTION.departureDistance,
+      JUMP_MOTION.entryDistanceM,
       departureWindow(this.world.definition, target),
     );
     if (!launch) {
@@ -176,7 +176,7 @@ export class ExplorationSession {
       this.world,
       this.lastPosition,
       this.direction,
-      JUMP_MOTION.departureDistance,
+      JUMP_MOTION.entryDistanceM,
       horizon,
     );
     const obstruction =
@@ -185,7 +185,7 @@ export class ExplorationSession {
         this.world,
         this.lastPosition,
         this.direction,
-        JUMP_MOTION.departureDistance,
+        JUMP_MOTION.entryDistanceM,
         horizon,
       );
     if (
@@ -197,7 +197,7 @@ export class ExplorationSession {
           this.world,
           this.departureWaypoint,
           this.direction,
-          JUMP_MOTION.departureDistance,
+          JUMP_MOTION.entryDistanceM,
           horizon,
         ))
     ) {
@@ -214,7 +214,7 @@ export class ExplorationSession {
           this.world,
           waypoint,
           this.direction,
-          JUMP_MOTION.departureDistance,
+          JUMP_MOTION.entryDistanceM,
           horizon,
         )
       )
@@ -222,7 +222,7 @@ export class ExplorationSession {
           this.world,
           this.lastPosition,
           this.direction,
-          JUMP_MOTION.departureDistance,
+          JUMP_MOTION.entryDistanceM,
           horizon,
         );
       this.departureWaypoint = waypoint ? new Vector3().copy(waypoint) : null;
@@ -314,7 +314,7 @@ export class ExplorationSession {
             throw new Error('Destination identity does not match the flight plan.');
           this.prepared = new SystemRuntime(definition, this.clock);
           this.prepared.arrival();
-          routeArrival(this.prepared, this.direction, EXIT_COAST_DISTANCE);
+          routeArrival(this.prepared, this.direction, JUMP_MOTION.exitDistanceM);
           this.jump.prepared = true;
         })
         .catch((error: unknown) => {
@@ -412,7 +412,7 @@ export class ExplorationSession {
         }
         this.prepared.update(this.clock);
         try {
-          routeArrival(this.prepared, this.direction, EXIT_COAST_DISTANCE);
+          routeArrival(this.prepared, this.direction, JUMP_MOTION.exitDistanceM);
         } catch (error) {
           this.fail(error instanceof Error ? error.message : 'Arrival corridor unavailable.');
           return;
@@ -422,7 +422,7 @@ export class ExplorationSession {
         this.world.update(this.clock);
         this.navigation.select(this.world.definition.defaultTargetId, this.world);
         this.callbacks.onCommit(this.world);
-        const arrival = routeArrival(this.world, this.direction, EXIT_COAST_DISTANCE);
+        const arrival = routeArrival(this.world, this.direction, JUMP_MOTION.exitDistanceM);
         this.lastPosition.copy(arrival.position);
         this.lastOrientation.copy(arrival.orientation);
       }

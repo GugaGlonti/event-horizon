@@ -125,7 +125,7 @@ export class FlightSession {
       onRestore: () => {
         this.combat.setWorld(this.exploration.world);
         this.journey.finish(this.position, this.orientation);
-        this.controller.relocate(this.position, this.orientation, JUMP_MOTION.exitSpeed);
+        this.controller.relocate(this.position, this.orientation, JUMP_MOTION.resumeSpeedMps);
         if (this.multiplayer?.enabled) this.multiplayer.restoreArrival();
         this.travelPermit = null;
         this.snapPose(false);
