@@ -1,7 +1,11 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { AdditiveBlending, type ShaderMaterial, Vector2, Vector3 } from 'three';
-import { jumpStarVisibility, jumpStretch } from '@/features/exploration/hyperspaceVisuals';
+import {
+  jumpExposure,
+  jumpStarVisibility,
+  jumpStretch,
+} from '@/features/exploration/hyperspaceVisuals';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useSceneStore } from '@/stores/sceneStore';
@@ -52,6 +56,7 @@ export function Starfield({ radius, session }: { radius: number; session: Flight
   const uniforms = useMemo(
     () => ({
       uStretch: { value: 0 },
+      uBeamBrightness: { value: 0 },
       uVisibility: { value: 1 },
       uAtmosphere: { value: 0 },
       uRadius: { value: radius },
@@ -66,6 +71,7 @@ export function Starfield({ radius, session }: { radius: number; session: Flight
     if (!target) return;
     const jump = session.exploration.jump;
     if (target.uStretch) target.uStretch.value = reduced ? 0 : jumpStretch(jump);
+    if (target.uBeamBrightness) target.uBeamBrightness.value = jumpExposure(jump, reduced);
     if (target.uVisibility)
       target.uVisibility.value = reduced ? 1 - jump.coverage : jumpStarVisibility(jump);
     if (target.uAtmosphere)
@@ -144,7 +150,7 @@ export function Starfield({ radius, session }: { radius: number; session: Flight
           }
         `}
         fragmentShader={`
-          uniform float uStretch, uVisibility, uAtmosphere;
+          uniform float uStretch, uBeamBrightness, uVisibility, uAtmosphere;
           varying vec2 vCorner; varying float vBrightness, vAlong, vTrailLength, vSize, vWidth, vAcross;
           void main() {
             if (uVisibility < 0.001) discard;
@@ -164,8 +170,11 @@ export function Starfield({ radius, session }: { radius: number; session: Flight
             float halo = exp(-across * across * 1.4);
             vec3 beamColor = vec3(2.2) * core + vec3(0.42, 0.72, 1.0) * edge * 0.42
               + vec3(0.18, 0.45, 0.8) * halo * 0.18;
-            vec3 color = max(vec3(0.9, 0.96, 1.0) * source, beamColor * beam)
-              + vec3(0.2, 0.48, 0.72) * sourceHalo * 0.35;
+            // The real star keeps its normal radiance while its extended core and blue glow
+            // follow the same eased crossing envelope as stretch, reversed on exit.
+            vec3 color = max(vec3(0.9, 0.96, 1.0) * source,
+              beamColor * beam * uBeamBrightness)
+              + vec3(0.2, 0.48, 0.72) * sourceHalo * 0.35 * uBeamBrightness;
             float fade = uVisibility * (1.0 - uAtmosphere);
             gl_FragColor = vec4(color, vBrightness * fade);
           }

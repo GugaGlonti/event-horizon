@@ -18,6 +18,30 @@ import {
 } from '@/features/exploration/hyperspaceVisuals';
 
 describe('hyperspace visual timing', () => {
+  it('eases beam brightness slowly at both ends while exit reverses the same curve', () => {
+    const entry = new HyperspaceController();
+    const exit = new HyperspaceController();
+    entry.phase = 'ACCELERATING';
+    exit.phase = 'EXITING';
+    const duration = HYPERSPACE_TIMING.ACCELERATING;
+    const brightness = (progress: number) => {
+      entry.elapsed = duration * progress;
+      exit.elapsed = HYPERSPACE_TIMING.EXITING - entry.elapsed;
+      const value = jumpExposure(entry);
+      expect(jumpExposure(exit)).toBeCloseTo(value, 12);
+      return value;
+    };
+    expect(brightness(0)).toBe(0);
+    expect(brightness(1)).toBe(1);
+    const startChange = brightness(0.01) - brightness(0);
+    const middleChange = brightness(0.505) - brightness(0.495);
+    const endChange = brightness(1) - brightness(0.99);
+    expect(startChange).toBeGreaterThan(0);
+    expect(endChange).toBeGreaterThan(0);
+    expect(startChange).toBeLessThan(middleChange * 0.03);
+    expect(endChange).toBeLessThan(middleChange * 0.03);
+  });
+
   it.each(['ACCELERATING', 'EXITING'] as const)(
     'reaches white at one instant and immediately fades without a hold during %s',
     (phase) => {
