@@ -188,16 +188,33 @@ export function routeArrival(
   const right = new Vector3(1, 0, 0).applyQuaternion(orientation);
   const up = new Vector3(0, 1, 0).applyQuaternion(orientation);
   const position = new Vector3();
+  const start = new Vector3();
+  const holdingDistance = Math.max(4800, anchor.radius * 0.55);
+  const lateralClearance = jumpBodyRadius(world, anchor, horizon) + 22000;
   for (let attempt = 0; attempt < 24; attempt += 1) {
-    const distance = Math.max(4800, anchor.radius * 0.55) + attempt * 2200;
+    const distance = holdingDistance + attempt * 2200;
     position.copy(center).addScaledVector(direction, -distance);
-    const lateralClearance = jumpBodyRadius(world, anchor, horizon) + 22000;
     position.addScaledVector(right, lateralClearance);
     position.addScaledVector(up, 2500 + attempt * 500);
     // Both offline and multiplayer present the lead-in behind this final holding point.
-    const start = position.clone().addScaledVector(direction, -coastDistance);
+    start.copy(position).addScaledVector(direction, -coastDistance);
     if (!departureObstruction(world, start, direction, coastDistance + 1000, horizon))
       return { position, orientation };
+  }
+  // A long lead-in can cross another planet or star far upstream. Try other sides of the
+  // arrival anchor before moving farther out, preserving the galactic heading and full sweep.
+  for (let ring = 1; ring <= 3; ring += 1) {
+    for (let spoke = 0; spoke < 8; spoke += 1) {
+      const around = (spoke * Math.PI) / 4;
+      position
+        .copy(center)
+        .addScaledVector(direction, -holdingDistance)
+        .addScaledVector(right, lateralClearance * ring * Math.cos(around))
+        .addScaledVector(up, 2500 + lateralClearance * ring * Math.sin(around));
+      start.copy(position).addScaledVector(direction, -coastDistance);
+      if (!departureObstruction(world, start, direction, coastDistance + 1000, horizon))
+        return { position, orientation };
+    }
   }
   throw new Error('No clear arrival corridor was found.');
 }

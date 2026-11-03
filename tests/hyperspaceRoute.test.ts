@@ -79,6 +79,38 @@ describe('galactic jump routes', () => {
     ).toBeNull();
   });
 
+  it('finds another side of the arrival planet when a long lead-in crosses its star', () => {
+    const source = SYSTEMS.find((system) => system.id === 'solara');
+    const destination = SYSTEMS.find((system) => system.id === 'ignis');
+    if (!source || !destination) throw new Error('Missing fixtures.');
+    const world = new SystemRuntime(destination, 130);
+    const direction = travelDirection(source, destination);
+    const coastDistance = 7_920_243;
+    const short = routeArrival(world, direction, 1000);
+    expect(
+      departureObstruction(
+        world,
+        short.position.clone().addScaledVector(direction, -coastDistance),
+        direction,
+        coastDistance + 1000,
+      )?.id,
+    ).toBe('ignis-star');
+    const long = routeArrival(world, direction, coastDistance);
+    expect(
+      departureObstruction(
+        world,
+        long.position.clone().addScaledVector(direction, -coastDistance),
+        direction,
+        coastDistance + 1000,
+      ),
+    ).toBeNull();
+    expect(new Vector3(0, 0, -1).applyQuaternion(long.orientation).dot(direction)).toBeCloseTo(1);
+    const anchor = destination.bodies.find((body) => body.id === destination.defaultTargetId);
+    const center = anchor && world.positions.get(anchor.id);
+    if (!anchor || !center) throw new Error('Missing anchor.');
+    expect(long.position.distanceTo(center)).toBeLessThan(anchor.radius * 3);
+  });
+
   it('aligns a long departure beside a blocking planet without crossing its bounds', () => {
     const source = SYSTEMS[0],
       destination = SYSTEMS[1];
