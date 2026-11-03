@@ -30,7 +30,7 @@ skipping the journey.
 ## Departing near a planet or facility
 
 Alignment first chooses a clear local launch bearing: the galactic bearing, then at most forty cone
-headings and a reverse bearing. Every candidate checks the full 1,800 km sweep. A planet beside the
+headings and a reverse bearing. Every candidate checks the full configured entry sweep. A planet beside the
 ship can sweep out of view during the burst; heading settles onto the galactic arrival direction
 under full tunnel coverage. The client and server share this bounded search.
 
@@ -54,13 +54,15 @@ guidance and a bounded screen bearing remain available on larger viewports.
 
 ## Collision and transition guarantees
 
-- Departure validates the whole 1,800 km cinematic sweep and the source-side transit/preparation window.
+- Departure validates the whole configured entry sweep and the source-side transit/preparation window.
 - Bounds include maximum terrain/engineered foundation height, physical atmosphere height, rings,
   camera margin and orbital motion of every ancestor. Moving/rotating facilities use cached collision
   extents and conservative motion bounds.
 - Arrival validates both sides of the holding point, including the backwards client lead-in and
   authoritative occupied-spawn offsets. Receiver clearance includes the remaining distance-scaled
   transit, readiness timeout and exit. Corridors are checked again at commit and confirmation.
+  If the preferred holding points have blocked long lead-ins, a bounded search tries eight sides
+  at each of three lateral clearances around the anchor, preserving the galactic arrival heading.
 - Preparation and destination-frame readiness retain independent twelve-second timeouts. The system
   switches under full tunnel coverage; a stale source frame cannot reveal the destination.
 - Offline cancellation before commit keeps the source; multiplayer cancellation before admission
@@ -70,24 +72,47 @@ guidance and a bounded screen bearing remain available on larger viewports.
 
 ## Cinematic presentation
 
-Real-space motion uses the game's compressed world scale. Departure covers 1,800 km with a
-small quadratic lead-in plus eighth-power ease-in: forward creep during the stretch, then a steep
-late burst. Arrival retains 800 km/s through the world reveal, then brakes over the final 2.7
-seconds with a ninth-power velocity falloff. Both offline and online journeys use a near-planet endpoint with the derived
-792 km coast behind it; normal flight resumes at exactly 100 m/s. Bodies grow and move across the
-view from actual ship translation. The physics integrator never receives cinematic speeds. The
+Real-space motion uses the game's compressed world scale: rotate/align → accelerate → hyperspace →
+decelerate → normal flight. Departure covers its configured distance with one continuous power ease-in
+across the full three-second acceleration phase. There is no separate creep setting or delayed
+physical surge. Arrival retains its derived reentry speed through the world reveal, then brakes over
+the final 2.7 seconds. Both offline and online journeys use a near-planet endpoint with the entire
+configured exit distance behind it; normal flight resumes at the selected speed. Exit samples
+remaining distance backward from that endpoint to avoid precision loss near the end of a very long
+path. Bodies grow and move across the view from actual ship translation.
+The physics integrator never receives cinematic speeds. The
 requested [supercut moments](https://www.youtube.com/watch?v=qckDs0ODemg&t=142s) were inspected in the
 browser; film footage is not bundled.
+
+Tune the four fields of `HYPERSPACE_MOTION` in `src/engine/navigation/HyperspaceController.ts`:
+
+| Field            | Meaning                                                                           |
+| ---------------- | --------------------------------------------------------------------------------- |
+| `entryDistanceM` | Total real-space acceleration distance in metres.                                 |
+| `exitDistanceM`  | Total real-space exit distance in metres.                                         |
+| `easeExponent`   | Shared power-curve sharpness; higher delays entry motion and front-loads braking. |
+| `resumeSpeedMps` | Normal-flight handoff speed in m/s, from zero through the shared boost limit.     |
+
+Initial reentry speed is derived from exit distance, coast/braking timing and easing. Changing
+`easeExponent` preserves both selected distances and the resume speed. Timing remains in
+`HYPERSPACE_TIMING`: entry is three seconds and exit 3.42 seconds. The initial exit coast preserves
+planetary motion through reveal before visible braking; the optical/audio cue timings are independent
+of the simplified physical entry curve. A boost-speed handoff keeps throttle bounded to 100% and
+lets normal flight shed excess cruise speed smoothly.
 
 The persistent 12,000-star field supplies every beam. Its original projected star point stays
 anchored while only the forward endpoint approaches the viewer, extending outward from the
 vanishing point. Signed projection clamps away reverse extension; there is no virtual star-head
 translation or inward scatter. The ray keeps a soft white core, pale cyan edges and diffuse blue bloom.
-Length and width grow together for three seconds. Brightening comes from thicker cores and their
-overlap, with fixed ray color and radiance. Full-screen scatter is reserved for the top 10% of bloom
-near the crossing; the middle of the buildup remains clear of white screen wash. The physical surge
-starts at 42% (1.26 seconds), its crossing impulse at 90% (2.7 seconds), and tunnel coverage at 94%
-(2.82 seconds). Over 60% of departure translation precedes half cloud coverage. Both ordinary stars
+Length, width and beam radiance grow together on a three-second ease-in/out curve, then reverse on
+exit. White cores and blue source glow ease in slowly, brighten fastest around the middle, and ease
+into the white peak; exit dims them along the reversed curve. Ordinary source stars retain their
+normal radiance, and the white/blue ray color stays fixed. Thicker cores and their overlap complete
+the buildup. Full-screen scatter is reserved for the top 10% of bloom
+near the crossing; the middle of the buildup remains clear of white screen wash. Acceleration starts
+immediately after alignment. The audio/lighting ignition cue stays at 42% (1.26 seconds), its crossing
+impulse at 90% (2.7 seconds), and tunnel coverage at 94% (2.82 seconds). The steep easing concentrates
+most departure translation into the final crossing. Both ordinary stars
 and stretched beams stay at sky depth, so solid planets and moons occlude them. Atmosphere and
 the tunnel draw over the star field; the tunnel retains its independent logarithmic 80 m boundary.
 Hull, cockpit and exhaust retain foreground depth. The crossing flash still overexposes the scene.
@@ -107,7 +132,7 @@ the white fade start together. Heavy braking, engine release and the camera/audi
 0.72 seconds, after the world mask clears. Lens widening holds through the reveal before settling;
 chase-camera spacing follows the braking beat. The departure impulse begins with the late visible
 surge and carries its short decay across tunnel entry. Optical trails cannot release the world mask. The analytical coast still ends at
-exactly 100 m/s. Seeded smooth noise varies camera translation/rotation, cloud drift and reflected
+the configured resume speed. Seeded smooth noise varies camera translation/rotation, cloud drift and reflected
 light between journeys. Camera/tunnel turbulence occurs in brief 0.45–0.7 second hiccups, with
 seeded onset times and at least two seconds of complete rest between events. All camera axes share
 the same event envelope, so most cruise is fully steady. Entry/exit recoil remains separate.
@@ -144,7 +169,7 @@ moving highlights, retaining steady blue illumination and a uniform opacity tran
 dependencies or audio assets were added. Normal-flight audio ownership and gestures are unchanged.
 
 The camera retains its pre-jump speed/FOV contribution through the masked world relocation, then
-blends toward the 100 m/s cruise contribution during braking. Both cameras preserve their lens at
+blends toward the configured resume-speed contribution during braking. Both cameras preserve their lens at
 system commit and control handoff. This removes a 3.33-degree cockpit FOV step that chase damping
 had previously concealed.
 
@@ -167,7 +192,7 @@ reflection share the bloom envelope. The scatter quad adds one draw/two triangle
 with no render target, texture or noise sample. Both complete optical sequences last 3.42 seconds;
 the merged beam/white effect occupies exactly three seconds each way. Exit timings derive from entry.
 Shared authority and client coast integrals/corridor checks use the shortened exit, while the
-endpoint still hands off at 100 m/s.
+endpoint hands off at the configured resume speed.
 
 The visual direction follows the requested modern-film cues: screen-filling white/cyan streaks,
 blue cloud depth and illuminated foreground surfaces. Inspected primary references were the
@@ -176,6 +201,80 @@ blue cloud depth and illuminated foreground surfaces. Inspected primary referenc
 The effect is an original procedural interpretation; film images/footage are not bundled.
 The [requested Andor clip at 0:07](https://www.youtube.com/watch?v=_y92SdOjJ2M&t=7s) was also inspected
 in the browser for cloud detail, blue pulses and directional hull illumination.
+
+## Eased beam radiance verification — 3 November 2026
+
+`Starfield` now applies the existing eased crossing exposure to the white trail cores and blue
+source glow through its mounted material uniform. Ordinary source-star radiance stays steady.
+Length, width and radiance share the same three-second timeline, reversed on exit; there is no
+extra brightening phase, draw, resource or timing change. The white peak, beam-free transit,
+depth occlusion and reduced-motion suppression retain their existing paths.
+
+`npm run check` passed lint, 615 tests across 43 files, strict TypeScript checking and production
+build. The added envelope regression checks slow brightness changes at both endpoints, faster
+mid-curve change and mirrored exit values. Chrome completed Solara → Vesper → Aether → Solara in
+chase/cockpit, including 390×844 without horizontal overflow. Entry/exit captures, map focus,
+alignment abort, reset and a clean warning/error console were checked. Focus loss held the first
+journey, and explicit resume completed it. OS reduced motion and audible playback were not manually
+rechecked; no new performance benchmark was made for this shader-only follow-up.
+
+## Simplified distance-based motion — 3 November 2026
+
+`npm run check` passed lint, all 614 tests across 43 files, strict TypeScript checking and the
+production build, including nine real-socket integration tests. Pure motion regressions exercise
+8/20/30 easing with fixed exit distances, coast/braking continuity, exact endpoints and stable
+resume derivatives on a 50,000,000,000 m exit. Authority checks the entire exit corridor and uses
+the same resume setting; boost-speed relocation bounds throttle and rejects speeds above its limit.
+
+Chrome completed Solara → Vesper → Aether → Solara in chase/cockpit, with 50,000,000,000 m entry
+and exit distances, live easing adjustments between 15 and 20, and a 360 m/s resume speed.
+The masked handoff and camera following remained intact. The 390×844 return had no horizontal
+overflow; chart Tab focus, map suppression, alignment abort and reset were exercised, and the
+warning/error console was empty. Audio playback, OS reduced motion and a multiplayer browser
+journey were not manually rechecked. The source configuration remains the tuning reference.
+
+Before committing, `npm run check` passed again with 5,000,000,000,000 m entry/exit distances,
+easing 30 and a 360 m/s resume speed: 615 tests, lint, strict TypeScript and production build.
+The coast-speed regression uses a relative comparison at this scale; endpoint/resume checks retain
+their absolute tolerances. This larger live tuning was not rechecked in the browser.
+
+Three-second real-SDK Combat load samples ran on an Apple M2 Pro / 32 GiB with Node 25.9.0.
+Server and clients shared one process on loopback, with no injected latency, no test suite running
+and agent QA tabs closed. Observed authority rates were 29.87 / 30.00 / 29.99 Hz. These short normal
+Combat samples do not measure simultaneous transfers, rendering, Internet latency or sustained
+capacity. Binary rates exclude WebSocket/TCP headers; CPU is percent of one core.
+
+| Clients | Mean / max tick ms | Down / up KiB/s per client | p95 ack ms | CPU % | RSS MiB | Overruns |
+| ------- | ------------------ | -------------------------- | ---------- | ----- | ------- | -------- |
+| 2       | 4.538 / 8.749      | 189.3 / 4.5                | 27         | 27.4  | 193.3   | 0        |
+| 8       | 6.284 / 9.744      | 446.1 / 4.5                | 46         | 31.2  | 215.8   | 0        |
+| 16      | 8.233 / 21.541     | 713.3 / 4.5                | 53         | 39.8  | 233.1   | 0        |
+
+## Longer real-space paths — 3 November 2026
+
+The preceding distance-only iteration used 30/30 easing. `npm run check` passed lint, 607 tests across 43 files,
+TypeScript checking and production build, including nine real-socket integration tests.
+Route tests cover all ninety directed catalogue routes, the full 18,000 km departures and
+derived receiver sweeps, plus a regression for finding another arrival side when a star blocks
+the preferred long approach. Motion tests retain continuous poses, endpoint/100 m/s handoff and
+visible planetary movement; near-cruise derivatives allow floating-point tolerance.
+
+Before the subsequent easing changes, Chrome completed Solara → Vesper → Aether → Solara and
+Solara → Ignis through ordinary UI controls. Chase/cockpit, masked handoff, map suppression/focus,
+alignment abort and reset were exercised. The 390×844 view had no horizontal overflow; the warning/error
+console was empty. That iteration's final 30/30 visual motion was not rechecked in the browser.
+
+The same earlier distance-only configuration ran three-second, real-SDK Combat load samples on
+an Apple M2 Pro / 32 GiB, Node 22.20.0, loopback, server and clients in one process. QA tabs were
+closed and tests were not running. These samples do not exercise simultaneous transfers or measure
+the new arrival search, Internet latency, sustained capacity or renderer performance. Binary rates
+exclude WebSocket/TCP headers; CPU is percent of one core.
+
+| Clients | Mean / max tick ms | Down / up KiB/s per client | p95 ack ms | CPU % | RSS MiB | Overruns |
+| ------- | ------------------ | -------------------------- | ---------- | ----- | ------- | -------- |
+| 2       | 4.864 / 15.002     | 193.0 / 4.5                | 35         | 27.8  | 177.3   | 0        |
+| 8       | 6.327 / 13.742     | 446.2 / 4.5                | 47         | 35.6  | 187.0   | 0        |
+| 16      | 9.082 / 14.899     | 712.2 / 4.5                | 55         | 49.5  | 162.8   | 0        |
 
 ## Volumetric tunnel verification — 3 November 2026
 

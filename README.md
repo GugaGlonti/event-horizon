@@ -367,23 +367,27 @@ transit before the destination scene becomes visible. No hyperspeed enters norma
 Hyperdrive audio stays silent during alignment. Its recorded and synthesized spool-up builds during
 the first 1.26 seconds of acceleration, then carries into the existing ignition and transit mix.
 
-The ship covers 1,800 km in real space with a small forward creep and heavy eighth-power entry ease-in. Alignment selects a
-clear launch bearing beside obstructing bodies; the galactic arrival bearing settles under the
-opaque tunnel. Arrival coasts at 800 km/s through the reveal, then brakes with a heavy ease-out
-after the world mask clears while the optical fade continues, handing control back at 100 m/s.
-The roughly 792 km incoming path ends
-near the destination planet, so bodies grow and sweep past as the ship slows.
+The motion sequence is alignment/rotation → continuous acceleration → hyperspace → deceleration →
+normal flight. Entry covers its configured distance with one continuous ease-in across three seconds.
+Alignment selects a clear launch bearing beside obstructing bodies; the galactic arrival bearing
+settles under the opaque tunnel. Exit covers its configured distance, coasting through the reveal
+before heavy braking and a return to the configured normal-flight speed. Initial reentry speed is
+derived from distance, timing and easing. The incoming path ends near the destination planet, so bodies grow and
+sweep past as the ship slows. `HYPERSPACE_MOTION` exposes `entryDistanceM`, `exitDistanceM`, a shared
+`easeExponent`, and `resumeSpeedMps`; changing the easing preserves both chosen distances. Resume
+speed accepts up to the shared boost limit; excess cruise speed decays smoothly after handoff.
 
 The persistent 12,000-star field produces soft white beams with pale cyan edges. Each beam starts
 at its original star and extends only toward the viewer, outward from the vanishing point. The
 source never slides along the ray, and no beam extends backward toward the center. Length and
-thickness grow together on one three-second curve; their increasing width and overlap create the
-brightening while the white/blue color profile stays fixed. Full-screen scatter only seals the
+thickness and beam radiance grow together on one three-second ease-in/out curve, reversed on exit.
+The white cores and blue glow brighten gradually while ordinary source stars and the white/blue
+color profile stay steady. Increasing width and overlap complete the buildup. Full-screen scatter only seals the
 remaining gaps near the crossing peak. There is no early white screen wash, separate brightening
 stage or white hold. Planets and moons occlude the stretched stars; only the crossing flash
-overexposes the whole scene. The physical surge starts at 1.26 seconds, its crossing impulse at 2.7 seconds,
-and the cloud mask closes over 2.82–3 seconds. Over 60% of departure translation precedes half
-cloud coverage.
+overexposes the whole scene. Acceleration starts immediately after alignment; the audio/lighting
+ignition cue remains at 1.26 seconds, the crossing impulse at 2.7 seconds, and the cloud mask closes
+over 2.82–3 seconds.
 
 White immediately recovers into layered blue clouds over the first 0.42 seconds of transit. No
 star beams remain in the tunnel. Volumetric cloud billows rush toward the ship around a

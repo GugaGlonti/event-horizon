@@ -296,7 +296,7 @@ behind the existing resume/abort prompt; `HyperspaceStatus` still owns journey n
 departure guidance. The SVG adds no Three.js resources, physics changes or network fields.
 
 The shared departure planner first checks the galactic bearing, then at most forty cone headings
-and the reverse bearing for a clear 1,800 km sweep. Alignment follows the selected local bearing; no
+and the reverse bearing for a clear configured entry sweep. Alignment follows the selected local bearing; no
 client-authored direction enters authority. Inside an atmosphere/facility, blocked plans remain
 outside the jump state machine and network authorization. The pure `hyperspaceDeparture` planner
 compares ten boundary escape candidates per attempt, preferring a short outward point with a clear
@@ -306,20 +306,35 @@ Guidance refreshes after 0.5 seconds or 500 m of movement; launch availability p
 flight, then accepts Tab or the HUD button when the lane is clear. Cancellation/destination changes
 clear the suggestion. Compact layouts reserve room for the guidance banner and flight instruments.
 
-`HyperspaceFlight` samples analytical alignment/bank, a quadratic forward creep plus an eighth-power
-departure surge and a heavy arrival ease-out. Arrival retains 800 km/s through the reveal; braking begins at 0.72 seconds of exit, after
-world coverage reaches zero while the optical fade continues. Its ninth-power velocity falloff matches the 100 m/s physics handoff. Shared
-scalar distance functions supply the path and derived coast extent (about 792 km). Offline and
-multiplayer both use a near-planet final pose with the lead-in behind it. Normal physics never
-integrates hyperspeed. Offline abort adopts the currently displayed safe pose with zero speed; network
-cancellation follows the authoritative admission/recovery path.
+`HyperspaceFlight` samples analytical alignment/bank, one continuous entry ease-in, and a heavy
+arrival ease-out. Shared `HYPERSPACE_MOTION` defines entry/exit distances in metres, one easing
+exponent and the normal-flight resume speed in m/s. Entry uses `entryDistanceM * progress^exponent`
+across the full acceleration phase, with no separate creep or delayed physical surge. Reentry speed
+is solved from `exitDistanceM` and the integrated coast/braking curve, so tuning easing preserves
+both travel distances. It retains the derived reentry speed through the reveal; braking begins
+at 0.72 seconds of exit, after world coverage reaches zero while the optical fade continues.
+The velocity falloff matches the configured resume speed. Exit sampling stores the final anchor and
+adds analytically integrated remaining distance backward, preserving endpoint precision even for
+very long paths. Offline and multiplayer both check the complete configured exit lead-in behind a
+near-planet final pose and consume the shared resume speed. Relocation accepts momentum up to the
+shared boost limit with throttle bounded to one, then ordinary flight sheds excess cruise speed
+smoothly. Normal physics never integrates hyperspeed. Offline abort adopts the
+currently displayed safe pose with zero speed; network cancellation follows authoritative recovery.
+
+Arrival preserves the existing twenty-four preferred holding-point candidates. If their extended
+lead-ins cross another body, a bounded fallback checks eight azimuths at each of three lateral
+clearances around the destination anchor. Every candidate retains the galactic heading and checks
+the entire incoming sweep with the same conservative motion bounds; failure still rejects the route.
 
 The three-second entry grows beam length, width, glow and whitening together from its first frame
-through the white peak. `jumpExposure` samples the same growth as `jumpStretch` for beam thickness
-and hull lighting. `jumpFlash` derives a narrow near-peak scatter envelope; it stays zero during
+through the white peak. `jumpExposure` samples the same eased growth as `jumpStretch` for beam
+radiance and hull lighting. `Starfield` updates the mounted material's `uBeamBrightness` each frame;
+the white beam cores and blue source glow use it while ordinary star radiance stays steady. Exit
+reverses the same envelope, and reduced motion disables the beam radiance contribution.
+`jumpFlash` derives a narrow near-peak scatter envelope; it stays zero during
 mid-growth, keeping brightness in the widening beams. There is no separate brightening stage or
-full-length hold. Physical surge starts at 42%, the crossing impulse
-at 90%, and tunnel coverage at 94%. Over 60% of departure translation precedes half cloud coverage.
+full-length hold. Physical acceleration spans the entire phase; the audio/lighting ignition cue
+remains at 42%, the crossing impulse at 90%, and tunnel coverage at 94%.
 The persistent star field supplies every trail; star beams exchange with cloud-only transit under
 near-white exposure. Star sources retain their sky coordinates under the opaque tunnel. A small full-screen quad
 renders optical scatter after the foreground; the independent 80 m world mask preserves readiness.
