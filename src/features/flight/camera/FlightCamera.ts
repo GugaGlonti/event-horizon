@@ -14,8 +14,10 @@ import type { FlightSession } from '@/features/flight/FlightSession';
 import { JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
 import type { CameraMode } from '@/stores/flightStore';
 
-// Half turn about the ship's local up axis.
-const rearRotation = new Quaternion(0, 1, 0, 0);
+// Face aft, then tilt down about the rear camera's local right axis.
+const rearRotation = new Quaternion(0, 1, 0, 0).multiply(
+  new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -GAME_CONFIG.camera.rearPitchDown),
+);
 
 /** Presentation-only follow controller. It never writes to the flight controller. */
 export class FlightCamera {

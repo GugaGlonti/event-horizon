@@ -101,7 +101,7 @@ describe('flight presentation boundaries', () => {
     expect(session.orientation.equals(new Quaternion())).toBe(true);
   });
 
-  it('looks along the rolled ship’s aft axis without changing its orientation', () => {
+  it('frames the rear view above the rolled ship and tilts down toward it', () => {
     const session = new FlightSession();
     const camera = new PerspectiveCamera();
     const rig = new FlightCamera();
@@ -113,11 +113,15 @@ describe('flight presentation boundaries', () => {
     const up = new Vector3(0, 1, 0).applyQuaternion(rotation);
     rig.update(camera, session, 'cockpit', 1 / 60, true);
     rig.update(camera, session, 'rear', 1 / 60, true);
-    expect(camera.getWorldDirection(new Vector3()).distanceTo(aft)).toBeLessThan(1e-10);
-    expect(new Vector3(0, 1, 0).applyQuaternion(camera.quaternion).distanceTo(up)).toBeLessThan(
-      1e-10,
-    );
-    expect(camera.position.clone().sub(session.renderPosition).dot(aft)).toBeLessThan(0);
+    const direction = camera.getWorldDirection(new Vector3());
+    const pitch = GAME_CONFIG.camera.rearPitchDown;
+    expect(direction.dot(aft)).toBeCloseTo(Math.cos(pitch), 10);
+    expect(direction.dot(up)).toBeCloseTo(-Math.sin(pitch), 10);
+    const right = new Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+    expect(right.distanceTo(new Vector3().crossVectors(aft, up))).toBeLessThan(1e-10);
+    const offset = camera.position.clone().sub(session.renderPosition);
+    expect(offset.dot(up)).toBeCloseTo(GAME_CONFIG.camera.rearHeight);
+    expect(offset.dot(aft)).toBeLessThan(0);
     expect(session.orientation.equals(rotation)).toBe(true);
     rig.update(camera, session, 'chase', 1 / 60, true);
     expect(camera.getWorldDirection(new Vector3()).dot(aft)).toBeCloseTo(-1);

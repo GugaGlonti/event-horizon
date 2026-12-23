@@ -794,9 +794,8 @@ are checked before every guided step. Approach obstruction releases the lease ra
 `FlightCamera` follows interpolated ship translation before damping the framing offset, with origin
 compensation applied separately. Constant high speed cannot accumulate a velocity-dependent chase
 gap. Reset still snaps; turn damping, camera sweeps, hyperspace impulses and view-matrix publication
-retain their existing ownership. Rear view places the camera ahead of the ship and rotates it around
-the ship's local up axis. The ship stays visible and the HUD hides forward aiming
-cues while the camera faces aft.
+retain their existing ownership. Rear view places the camera ahead of and above the ship, facing aft
+with a slight downward tilt. The ship stays visible and the HUD hides forward aiming cues.
 
 Engine visuals consume actual throttle (0..1) and a distinct boost range. Axial flame ribbons
 face the view around the engine axis. Procedural tongues and narrow hot cores give the fire shape

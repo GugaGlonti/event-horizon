@@ -17,7 +17,8 @@ export const GAME_CONFIG = {
   hyperspace: HYPERSPACE_MOTION,
   camera: {
     chaseOffset: [0, 3.8, 15] as const,
-    rearHeight: 2.4,
+    rearHeight: 4.4,
+    rearPitchDown: 0.14,
     cockpitOffset: [0, 0.8, -1.8] as const,
     positionDamping: 7,
     rotationDamping: 5,
