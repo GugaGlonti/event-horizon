@@ -6,6 +6,11 @@ import type { StationDefinition } from '@/engine/stations/stationTypes';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { CelestialDefinition, StarSystemDefinition } from '@/engine/world/worldTypes';
 
+export const ARRIVAL_CORRIDOR_EXIT_MARGIN = 1_000;
+const ARRIVAL_ALTITUDE_OFFSET = 2_500;
+const BODY_CORRIDOR_PADDING = 200;
+const STATION_CORRIDOR_PADDING = 80;
+
 export function travelDistance(source: StarSystemDefinition, destination: StarSystemDefinition) {
   return new Vector3()
     .fromArray(source.galacticPosition)
@@ -46,7 +51,7 @@ export function jumpBodyRadius(world: SystemRuntime, body: CelestialDefinition, 
       body.radius + (body.atmosphere?.height ?? 0),
     ) +
     orbitalMotion(world, body, seconds) +
-    200
+    BODY_CORRIDOR_PADDING
   );
 }
 
@@ -67,7 +72,11 @@ export function jumpStationBounds(
       Math.abs(parent.rotation.speed) *
       (parent.radius + station.surfaceAnchor.elevation + extent) *
       seconds;
-  return { center: pose.position, radius: extent + motion + 80, moving: motion > 0 };
+  return {
+    center: pose.position,
+    radius: extent + motion + STATION_CORRIDOR_PADDING,
+    moving: motion > 0,
+  };
 }
 
 export function travelDirection(
@@ -195,10 +204,18 @@ export function routeArrival(
     const distance = holdingDistance + attempt * 2200;
     position.copy(center).addScaledVector(direction, -distance);
     position.addScaledVector(right, lateralClearance);
-    position.addScaledVector(up, 2500 + attempt * 500);
+    position.addScaledVector(up, ARRIVAL_ALTITUDE_OFFSET + attempt * 500);
     // Both offline and multiplayer present the lead-in behind this final holding point.
     start.copy(position).addScaledVector(direction, -coastDistance);
-    if (!departureObstruction(world, start, direction, coastDistance + 1000, horizon))
+    if (
+      !departureObstruction(
+        world,
+        start,
+        direction,
+        coastDistance + ARRIVAL_CORRIDOR_EXIT_MARGIN,
+        horizon,
+      )
+    )
       return { position, orientation };
   }
   // A long lead-in can cross another planet or star far upstream. Try other sides of the
@@ -210,9 +227,17 @@ export function routeArrival(
         .copy(center)
         .addScaledVector(direction, -holdingDistance)
         .addScaledVector(right, lateralClearance * ring * Math.cos(around))
-        .addScaledVector(up, 2500 + lateralClearance * ring * Math.sin(around));
+        .addScaledVector(up, ARRIVAL_ALTITUDE_OFFSET + lateralClearance * ring * Math.sin(around));
       start.copy(position).addScaledVector(direction, -coastDistance);
-      if (!departureObstruction(world, start, direction, coastDistance + 1000, horizon))
+      if (
+        !departureObstruction(
+          world,
+          start,
+          direction,
+          coastDistance + ARRIVAL_CORRIDOR_EXIT_MARGIN,
+          horizon,
+        )
+      )
         return { position, orientation };
     }
   }

@@ -9,6 +9,8 @@ import {
 import { traceStation } from '@/engine/stations/stationGeometry';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 
+const WAYPOINT_CLEARANCE_MARGIN = 150;
+
 /** Find the shortest clear local escape among bounded capsule-boundary candidates.
  * A launch point is outside every obstacle swept backwards along the departure lane.
  * Suggestions never steer or move the ship, and the actual launch is revalidated.
@@ -22,11 +24,13 @@ export function findDepartureWaypoint(
 ) {
   const volumes = world.definition.bodies.flatMap((body) => {
     const center = world.positions.get(body.id);
-    return center ? [{ center, radius: jumpBodyRadius(world, body, horizon) + 150 }] : [];
+    return center
+      ? [{ center, radius: jumpBodyRadius(world, body, horizon) + WAYPOINT_CLEARANCE_MARGIN }]
+      : [];
   });
   for (const station of world.definition.stations ?? []) {
     const bounds = jumpStationBounds(world, station, horizon);
-    volumes.push({ center: bounds.center, radius: bounds.radius + 150 });
+    volumes.push({ center: bounds.center, radius: bounds.radius + WAYPOINT_CLEARANCE_MARGIN });
   }
   const orientation = routeOrientation(direction);
   const right = new Vector3(1, 0, 0).applyQuaternion(orientation);
