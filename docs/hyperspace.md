@@ -20,7 +20,8 @@ arrival use the physical galactic coordinates.
 
 The Kestrel marker and trail use the 10 Hz traveled-distance snapshot. They stay at departure
 during alignment and entry, follow the plotted curve in transit and reach the destination during
-arrival. Distance, ETA, phase and **Abort jump** sit alongside the chart.
+arrival. The chart pans automatically with the ship. Distance, ETA and phase sit alongside the
+chart. To cancel a jump, open the flight menu with **Esc** and choose **Abort jump**.
 Arrival waits display HOLD. Escape opens or closes the flight menu. Offline, the menu, focus loss,
 and visibility loss hold the jump. It resumes when the menu is closed and the game is visible and
 focused. Multiplayer jumps continue while the menu is open. The bounded-delta clock limits

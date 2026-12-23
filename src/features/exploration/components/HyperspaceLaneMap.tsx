@@ -1,5 +1,4 @@
-import { useId, useMemo } from 'react';
-import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react';
 import { SYSTEMS } from '@/features/exploration/data/systems';
 import {
   chartPointStyle,
@@ -12,8 +11,11 @@ import {
 } from '@/features/exploration/hyperspaceLane';
 import { useExplorationStore } from '@/stores/explorationStore';
 
-export function HyperspaceLaneMap({ onAbort }: { onAbort: () => void }) {
+export function HyperspaceLaneMap() {
   const gridId = useId();
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const plotRef = useRef<HTMLDivElement>(null);
+  const shipFraction = useRef(0);
   const jump = useExplorationStore((state) => state.jump);
   const source = SYSTEMS.find((system) => system.id === jump.sourceId);
   const destination = SYSTEMS.find((system) => system.id === jump.destinationId);
@@ -28,12 +30,44 @@ export function HyperspaceLaneMap({ onAbort }: { onAbort: () => void }) {
     })).filter(({ point }) => insideChartViewport(point, orientation.viewport));
     return { route, orientation, systems };
   }, [source, destination]);
-  if (!source || !destination || !chart) return null;
-
   const progress = hyperspaceLaneProgress(jump.distanceTraveled, jump.distance);
+  const traveled = chart && traveledChartRoute(chart.route, progress);
+  const shipPoint = chart && traveled && chart.orientation.project(traveled.point);
+  const shipY =
+    chart && shipPoint
+      ? (shipPoint.y - chart.orientation.viewport.y) / chart.orientation.viewport.height
+      : 0;
+  const followShip = useCallback(() => {
+    const viewport = viewportRef.current;
+    const plot = plotRef.current;
+    if (!viewport || !plot) return;
+    // Keep more of the course ahead of the ship in view while it moves upward.
+    const height = viewport.clientHeight;
+    const offset = shipFraction.current * plot.offsetHeight - height * 0.65;
+    const limit = Math.max(0, plot.offsetHeight - height);
+    plot.style.transform = `translateY(${-Math.max(0, Math.min(offset, limit))}px)`;
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!chart) return;
+    shipFraction.current = shipY;
+    followShip();
+  }, [chart, shipY, followShip]);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    const plot = plotRef.current;
+    if (!chart || !viewport || !plot) return;
+    const observer = new ResizeObserver(followShip);
+    observer.observe(viewport);
+    observer.observe(plot);
+    return () => observer.disconnect();
+  }, [chart, followShip]);
+
+  if (!source || !destination || !chart || !traveled || !shipPoint) return null;
   const { route, orientation, systems } = chart;
   const { viewport } = orientation;
-  const traveled = traveledChartRoute(route, progress);
+  const plotWidth = `max(100cqw, ${(135 * viewport.width) / viewport.height}cqh)`;
   const held = jump.suspended || jump.waiting;
   const remaining = Math.max(0, Math.ceil(jump.remainingSeconds));
   const eta = `${Math.floor(remaining / 60)
@@ -54,7 +88,7 @@ export function HyperspaceLaneMap({ onAbort }: { onAbort: () => void }) {
   return (
     <section
       aria-label="Hyperspace lane map"
-      className="absolute top-24 right-5 bottom-12 flex w-[40%] flex-col font-mono max-[1000px]:right-3 max-[1000px]:w-[44%]"
+      className="pointer-events-none absolute top-24 right-5 bottom-12 flex w-[min(56%,64rem)] flex-col font-mono max-[1000px]:right-3"
     >
       <div
         aria-hidden="true"
@@ -65,18 +99,23 @@ export function HyperspaceLaneMap({ onAbort }: { onAbort: () => void }) {
           <h2 className="text-sm tracking-[0.18em] text-instrument">Hyperspace lane</h2>
           <p className="mt-1 text-[11px] tracking-wider text-copy">{phase}</p>
         </div>
-        <InstrumentButton variant="hud" onClick={onAbort} className="pointer-events-auto shrink-0">
-          Abort jump
-        </InstrumentButton>
+        <p className="text-[11px] tracking-wider text-copy">
+          <kbd className="text-instrument">Esc</kbd> / Flight menu
+        </p>
       </header>
-      <div className="relative grid min-h-0 flex-1 place-items-center pl-6 [container-type:size] max-[1000px]:pl-5">
+      <div
+        ref={viewportRef}
+        className="relative min-h-0 flex-1 overflow-clip [container-type:size]"
+      >
         <div
+          ref={plotRef}
           role="img"
           aria-label={`${source.name} to ${destination.name}. Kestrel at ${Math.round(progress * 100)} percent of the lane.`}
           className="relative"
           style={{
             aspectRatio: viewport.width / viewport.height,
-            width: `min(100cqw, ${(100 * viewport.width) / viewport.height}cqh)`,
+            width: plotWidth,
+            marginLeft: `calc(66cqw + ${viewport.x / viewport.width} * ${plotWidth})`,
           }}
         >
           <svg
@@ -160,7 +199,7 @@ export function HyperspaceLaneMap({ onAbort }: { onAbort: () => void }) {
             })}
             <div
               className="instrument-glow absolute grid size-6 -translate-1/2 place-items-center rounded-full border border-instrument text-instrument"
-              style={chartPointStyle(orientation.project(traveled.point), viewport)}
+              style={chartPointStyle(shipPoint, viewport)}
             >
               <span className="size-1.5 rounded-full bg-current" />
             </div>

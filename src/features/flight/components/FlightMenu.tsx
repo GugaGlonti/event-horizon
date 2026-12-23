@@ -91,6 +91,14 @@ export function FlightMenu({ session }: { session: FlightSession }) {
               Press <kbd className="text-instrument">Esc</kbd> to{' '}
               {multiplayer ? 'close the menu' : 'resume'}.
             </p>
+            {jumping && (
+              <InstrumentButton
+                onClick={() => session.exploration.cancelJump()}
+                className="mt-3 self-start"
+              >
+                Abort jump
+              </InstrumentButton>
+            )}
             <MultiplayerPanel session={session} />
             <h3 className="mt-5 border-b border-line pb-2 text-[10px] tracking-widest">
               Flight controls

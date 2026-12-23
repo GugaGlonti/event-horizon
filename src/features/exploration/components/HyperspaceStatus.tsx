@@ -2,10 +2,9 @@ import { HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
 import { DepartureGuidance } from '@/features/exploration/components/DepartureGuidance';
 import { HyperspaceLaneMap } from '@/features/exploration/components/HyperspaceLaneMap';
 import { SYSTEMS } from '@/features/exploration/data/systems';
-import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
 
-export function HyperspaceStatus({ session }: { session: FlightSession }) {
+export function HyperspaceStatus() {
   const jump = useExplorationStore((state) => state.jump);
   const arrival = useExplorationStore((state) => state.arrival);
   const destination = SYSTEMS.find((system) => system.id === jump.destinationId);
@@ -26,7 +25,7 @@ export function HyperspaceStatus({ session }: { session: FlightSession }) {
                   : `Travelling to ${destination?.name} through hyperspace.`}
         </p>
       )}
-      {busy && <HyperspaceLaneMap onAbort={() => session.exploration.cancelJump()} />}
+      {busy && <HyperspaceLaneMap />}
       {arrival && (
         <p
           role="status"

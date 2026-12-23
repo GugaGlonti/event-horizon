@@ -394,7 +394,8 @@ includes alignment, entry, transit and exit, excluding cooldown. Destination pre
 can extend it. The galaxy chart plots a course around other system markers. During a jump, a
 borderless map on the right zooms in on that course and the systems around it, with departure
 at the bottom and destination at the top. The Kestrel marker and its trail advance with actual
-light-year distance at 10 Hz. The map also shows distance, arrival ETA, and **Abort jump**.
+light-year distance at 10 Hz. The map follows the ship automatically and shows the distance and
+arrival ETA. Press **Esc** to open the flight menu.
 Arrival waits show **HOLD**. Offline, opening the flight menu, losing focus, or hiding the tab
 freezes the map and clocks. The jump continues automatically when the menu is closed and the
 game is visible and focused. Multiplayer travel continues with the flight menu open.
@@ -470,7 +471,7 @@ suppress trails, turbulence, recoil, animated clouds/light, exposure and dynamic
 
 Arrival preserves damage, fuel, energy, trip distance and camera preference, then restores
 keyboard flight in Sublight at 2,000 m/s and full throttle. W and S adjust that setting.
-The lane map's **Abort jump** button cancels safely. Before destination admission or activation,
+The flight menu's **Abort jump** action cancels safely. Before destination admission or activation,
 the source remains active. After multiplayer admission or offline commit, the destination remains
 active. Reset and unmount invalidate asynchronous work so late results cannot revive a cancelled
 journey. The matching

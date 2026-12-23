@@ -307,6 +307,7 @@ HUD snapshots publish at 10 Hz. Shared motion constants and the exit integral li
 rounds that path and rotates the live chart around it so the destination is above departure.
 It splits the route at the traveled light-year fraction, giving the trail and ship marker a common
 endpoint. Both update from the 10 Hz journey snapshot.
+The map uses that same marker position to pan the chart in its clipped DOM viewport.
 The map remains visible while offline flight is paused. `HyperspaceStatus` owns journey notifications
 and departure guidance. The curve belongs to the HUD presentation.
 
@@ -409,8 +410,8 @@ across handoffs. The old keyed SystemScene releases its owned resources.
 On cooldown entry, normal keyboard flight can resume when the flight menu is closed.
 Camera mode, fuel and combat energy survive. Both authority and offline arrivals resume in
 Sublight at its normal cruise ceiling and full throttle. The arrival notice lasts three seconds.
-Alignment is a small HUD readout. A held journey shows HOLD on the lane map, which also provides the
-abort control. `HyperdriveAudio` owns the gesture-resumed context
+Alignment is a small HUD readout. A held journey shows HOLD on the lane map. The flight menu
+provides the abort control. `HyperdriveAudio` owns the gesture-resumed context
 and master compressor.
 `audio/HyperdriveRecordings` fetches four bundled WAV stems on mount without opening a context,
 then decodes/caches them per context. Spool pitch rises during early acceleration; its loop

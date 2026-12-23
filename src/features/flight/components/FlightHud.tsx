@@ -472,7 +472,7 @@ export function FlightHud({
         <PlanetaryHud session={session} planet={surfaceGuidance} station={nearbyStation} />
       )}
       <CombatHud session={session} />
-      <HyperspaceStatus session={session} />
+      <HyperspaceStatus />
       <p id="scene-instructions" className="sr-only">
         Up arrow pitches the nose down and Down arrow pitches the nose up. Left and Right arrows
         roll left and right. Q and E yaw left and right. W and S set Sublight throttle. In Combat,
