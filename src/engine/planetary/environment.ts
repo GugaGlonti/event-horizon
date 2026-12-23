@@ -1,7 +1,7 @@
 import { Vector3 } from '@/engine/math/linear';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
-import { bodyRotation, surfaceDirection } from './coordinates';
+import { bodyRotation, surfaceArc, surfaceDirection } from './coordinates';
 import type { Biome, WeatherKind } from './environmentTypes';
 import { describeSurface } from './surfaceDescription';
 
@@ -66,7 +66,7 @@ export function restrictedAirspace(
     body.restrictedZones?.find(
       (zone) =>
         altitude < zone.ceiling &&
-        surfaceDirection(zone.latitude, zone.longitude).distanceTo(local) * body.radius <
+        surfaceArc(surfaceDirection(zone.latitude, zone.longitude), local) * body.radius <
           zone.radius,
     ) ?? null
   );

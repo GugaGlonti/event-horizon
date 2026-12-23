@@ -69,6 +69,7 @@ export const useExplorationStore = create<ExplorationState>()(() => ({
     targetId: 'pelagos',
     distance: 0,
     surfaceDistance: 0,
+    groundTrack: null,
     bearingX: 0,
     bearingY: 0,
     behind: false,

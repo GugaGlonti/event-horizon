@@ -1,3 +1,4 @@
+import type { StationDefinition } from '@/engine/stations/stationTypes';
 import type { BodyKind, StarSystemDefinition } from '@/engine/world/worldTypes';
 export interface NavigationContact {
   id: string;
@@ -5,6 +6,8 @@ export interface NavigationContact {
   kind: BodyKind | 'station' | 'landing-zone' | 'surface-poi' | 'capital' | 'city' | 'outpost';
   radius: number;
   parentId?: string;
+  surface?: boolean;
+  stationType?: StationDefinition['type'];
 }
 export function navigationContacts(system: StarSystemDefinition): NavigationContact[] {
   return [
@@ -19,6 +22,8 @@ export function navigationContacts(system: StarSystemDefinition): NavigationCont
       id: station.id,
       name: station.name,
       kind: 'station' as const,
+      stationType: station.type,
+      surface: Boolean(station.surfaceAnchor),
       radius: 0,
       ...(station.parentId ? { parentId: station.parentId } : {}),
     })),
@@ -33,6 +38,7 @@ export function navigationContacts(system: StarSystemDefinition): NavigationCont
               ? ('city' as const)
               : ('outpost' as const),
         radius: 0,
+        surface: true,
         parentId: body.id,
       })),
       ...(body.landingZones ?? []).map((zone) => ({
@@ -40,6 +46,7 @@ export function navigationContacts(system: StarSystemDefinition): NavigationCont
         name: zone.name,
         kind: 'landing-zone' as const,
         radius: 0,
+        surface: true,
         parentId: body.id,
       })),
       ...(body.pointsOfInterest ?? []).map((poi) => ({
@@ -47,6 +54,7 @@ export function navigationContacts(system: StarSystemDefinition): NavigationCont
         name: poi.name,
         kind: 'surface-poi' as const,
         radius: 0,
+        surface: true,
         parentId: body.id,
       })),
     ]),

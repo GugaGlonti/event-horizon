@@ -1,11 +1,14 @@
 import { Quaternion, Vector3 } from '@/engine/math/linear';
+import { bodyRotation } from '@/engine/planetary/coordinates';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { navigationContacts } from './contacts';
+import { surfaceNavigation } from './surfaceNavigation';
 
 export interface NavigationSnapshot {
   readonly targetId: string | null;
   readonly distance: number;
   readonly surfaceDistance: number;
+  readonly groundTrack: ReturnType<typeof surfaceNavigation> | null;
   readonly bearingX: number;
   readonly bearingY: number;
   readonly behind: boolean;
@@ -73,6 +76,17 @@ export class NavigationComputer {
       (candidate) => candidate.id === this.targetId,
     );
     const distance = target ? position.distanceTo(target) : 0;
+    const surface = body?.surface && system.definition.bodies.find((b) => b.id === body.parentId);
+    const center = surface && system.positions.get(surface.id);
+    let groundTrack: NavigationSnapshot['groundTrack'] = null;
+    if (surface && center && target && !center.equals(position)) {
+      const local = bodyRotation(surface, system.time, this.inverse).invert();
+      groundTrack = surfaceNavigation(
+        surface.radius,
+        new Vector3().subVectors(position, center).applyQuaternion(local),
+        new Vector3().subVectors(target, center).applyQuaternion(local),
+      );
+    }
     this.direction
       .copy(target ?? position)
       .sub(position)
@@ -90,6 +104,7 @@ export class NavigationComputer {
       targetId: this.targetId,
       distance,
       surfaceDistance: Math.max(0, distance - (body?.radius ?? 0)),
+      groundTrack,
       bearingX: x,
       bearingY: y,
       behind: this.direction.z > 0,

@@ -27,6 +27,25 @@ export function surfaceCoordinates(direction: Readonly<Vector3>) {
     longitude: Math.atan2(direction.z, direction.x),
   };
 }
+/** Great-circle angle between unit surface directions in radians. */
+export function surfaceArc(a: Readonly<Vector3>, b: Readonly<Vector3>) {
+  return 2 * Math.asin(Math.min(1, a.distanceTo(b) / 2));
+}
+
+/** Points on a small circle, measured clockwise from grid north. */
+export function surfaceCircle(latitude: number, longitude: number, angle: number, segments = 64) {
+  const center = surfaceDirection(latitude, longitude);
+  const east = new Vector3(-Math.sin(longitude), 0, Math.cos(longitude));
+  const north = new Vector3().crossVectors(east, center);
+  return Array.from({ length: segments + 1 }, (_, index) => {
+    const bearing = (index / segments) * Math.PI * 2;
+    return center
+      .clone()
+      .multiplyScalar(Math.cos(angle))
+      .addScaledVector(north, Math.cos(bearing) * Math.sin(angle))
+      .addScaledVector(east, Math.sin(bearing) * Math.sin(angle));
+  });
+}
 /** Stable at both poles. Columns east/up/south form the ship's local basis. */
 export function tangentFrame(up: Readonly<Vector3>, heading = 0, out = new Quaternion()) {
   const east = new Vector3().crossVectors(new Vector3(0, 1, 0), up);
