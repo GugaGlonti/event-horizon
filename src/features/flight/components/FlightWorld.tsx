@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { type Group, PerspectiveCamera } from 'three';
 import { FrameCapture } from '@/engine/rendering/FrameCapture';
 import { createShadowDepthMaterial } from '@/engine/rendering/shadowDepth';
-import { sublightBoostFraction } from '@/engine/simulation/config';
+import { SUBLIGHT_CONFIG, sublightBoostFraction } from '@/engine/simulation/config';
 import { CombatScene } from '@/features/combat/components/CombatScene';
 import { HyperspaceTunnel } from '@/features/exploration/rendering/HyperspaceTunnel';
 import { SystemScene } from '@/features/exploration/rendering/SystemScene';
@@ -19,7 +19,9 @@ import { useCombatLighting } from '@/features/flight/useCombatLighting';
 import { terrainMetrics } from '@/features/planets/rendering/PlanetTerrain';
 import { visualMetrics } from '@/features/planets/rendering/visualBudget';
 import { Starfield } from '@/features/space/components/Starfield';
+import { EngineTrailBatch } from '@/features/spacecraft/components/EngineTrailBatch';
 import { Starfighter } from '@/features/spacecraft/components/Starfighter';
+import { EngineTrail, EngineTrailEmitter } from '@/features/spacecraft/engineTrail';
 import { EngineBoostAnimation } from '@/features/spacecraft/shipEffects';
 import { useSpacecraftModels } from '@/features/spacecraft/useSpacecraftModels';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -44,6 +46,10 @@ export function FlightWorld({ session }: { session: FlightSession }) {
   const engineBoost = useRef(new EngineBoostAnimation());
   const effectTime = useRef(0);
   const jumpExhaust = useRef(createJumpExhaustAppearance());
+  const [trail] = useState(
+    () => new EngineTrail(SUBLIGHT_CONFIG.maxSpeed, SUBLIGHT_CONFIG.boostMaxSpeed),
+  );
+  const [playerTrail] = useState(() => new EngineTrailEmitter());
   const spacecraft = useSpacecraftModels();
   const cockpit = useRef<Group>(null);
   const sky = useRef<Group>(null);
@@ -144,7 +150,22 @@ export function FlightWorld({ session }: { session: FlightSession }) {
               : 'combat',
           );
     engineAppearance.current.speed = jump.busy ? jumpExhaust.current.speed : controller.speed;
+    trail.beginFrame(
+      effectTime.current,
+      session.origin.position,
+      session.exploration.world,
+      session.resetVersion,
+      !reducedMotion,
+    );
     const player = session.combat.simulation.player;
+    playerTrail.sample(
+      trail,
+      jump.busy || player.health.destroyed ? null : player,
+      spacecraft.player.engines,
+      session.position,
+      session.orientation,
+      engineAppearance.current,
+    );
     sky.current?.position.copy(session.renderPosition);
     if (camera instanceof PerspectiveCamera) {
       const dt = Math.min(delta, GAME_CONFIG.maxFrameTime);
@@ -193,7 +214,9 @@ export function FlightWorld({ session }: { session: FlightSession }) {
         spacecraft={spacecraft}
         effectTimeRef={effectTime}
         reducedMotion={reducedMotion}
+        trail={trail}
       />
+      <EngineTrailBatch trail={trail} />
       <HyperspaceTunnel session={session} />
     </>
   );

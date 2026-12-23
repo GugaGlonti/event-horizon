@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { type RefObject, useMemo, useRef } from 'react';
+import { type RefObject, useMemo, useRef, useState } from 'react';
 import {
   AdditiveBlending,
   Color,
@@ -13,6 +13,7 @@ import { leadTime } from '@/engine/combat/targeting';
 import { sublightBoostFraction } from '@/engine/simulation/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { Starfighter } from '@/features/spacecraft/components/Starfighter';
+import { type EngineTrail, EngineTrailEmitter } from '@/features/spacecraft/engineTrail';
 import { EngineBoostAnimation } from '@/features/spacecraft/shipEffects';
 import type { SpacecraftModel, SpacecraftModels } from '@/features/spacecraft/useSpacecraftModels';
 import { useCombatStore } from '@/stores/combatStore';
@@ -29,6 +30,7 @@ function EnemySlot({
   hull,
   effectTimeRef,
   reducedMotion,
+  trail,
 }: {
   session: FlightSession;
   slots: ReadonlyArray<string | null>;
@@ -36,10 +38,12 @@ function EnemySlot({
   hull: SpacecraftModel;
   effectTimeRef: RefObject<number>;
   reducedMotion: boolean;
+  trail: EngineTrail;
 }) {
   const model = useRef<Group>(null);
   const engineAppearance = useRef({ power: 0.3, tint: 0, speed: 0 });
   const engineBoost = useRef(new EngineBoostAnimation());
+  const [trailEmitter] = useState(() => new EngineTrailEmitter());
   const scratch = useMemo(() => ({ position: new Vector3(), orientation: new Quaternion() }), []);
   useFrame(() => {
     if (!model.current) return;
@@ -52,6 +56,7 @@ function EnemySlot({
       session.origin.toRender(scratch.position, model.current.position);
       if (model.current.position.lengthSq() > 60000 ** 2) {
         model.current.position.set(0, 0, 0);
+        trailEmitter.stop();
         return;
       }
       model.current.visible = true;
@@ -69,7 +74,15 @@ function EnemySlot({
           : 'combat',
       );
       engineAppearance.current.speed = controller.speed;
-    }
+      trailEmitter.sample(
+        trail,
+        ship.transferring || model.current.position.lengthSq() > 5_000 ** 2 ? null : ship,
+        hull.engines,
+        scratch.position,
+        scratch.orientation,
+        engineAppearance.current,
+      );
+    } else trailEmitter.stop();
   }, -0.5);
   return (
     <Starfighter
@@ -93,11 +106,13 @@ export function CombatScene({
   spacecraft,
   effectTimeRef,
   reducedMotion,
+  trail,
 }: {
   session: FlightSession;
   spacecraft: SpacecraftModels;
   effectTimeRef: RefObject<number>;
   reducedMotion: boolean;
+  trail: EngineTrail;
 }) {
   const enemySlots = useMemo<Array<string | null>>(
     () => Array(ENCOUNTER_CONFIG.maximumEnemies).fill(null),
@@ -200,6 +215,7 @@ export function CombatScene({
           hull={slot % 2 === 0 ? spacecraft.striker : spacecraft.insurgent}
           effectTimeRef={effectTimeRef}
           reducedMotion={reducedMotion}
+          trail={trail}
         />
       ))}
       {remoteSlots.map((slot) => (
@@ -211,6 +227,7 @@ export function CombatScene({
           hull={spacecraft.player}
           effectTimeRef={effectTimeRef}
           reducedMotion={reducedMotion}
+          trail={trail}
         />
       ))}
       <instancedMesh ref={bolts} args={[undefined, undefined, 192]} frustumCulled={false}>
