@@ -24,6 +24,9 @@ and combat/planet-label overlap in compact viewports. Existing four-weapon behav
 
 ## Acceptance record
 
+The controls below describe the Milestone 4 build. See the [current controls](../README.md#controls)
+for keyboard piloting and the Sublight startup default.
+
 | Specification area              | Implemented ownership and evidence                                                                                                                                                                                                            |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. Repository inspection        | Existing README, AGENTS, architecture, simulation/input/world/journey/render/audio and tests audited; existing spacecraft work preserved.                                                                                                     |

@@ -7,17 +7,20 @@ Milestones 6–7 retain the shared simulation and Node/Colyseus authority and ad
 terrain LOD, landing and station operations. See [planetary architecture and configuration](planetary-exploration.md)
 for scale, deterministic terrain, coordinates, docking, ownership and extension recipes, and
 [multiplayer architecture](multiplayer.md) for transport lifecycle and authority boundaries.
-The [approach tuning record](planetary-approach.md) describes faster descent, shared landing assistance
-and the later pacing/verification changes.
-F selects stabilized Travel or Combat. Travel automatically combines clear-space transit and
-terrain/station/traffic approach braking; Combat enables shields and weapons at lower speeds.
-The existing flight reserve supplies combat weapons, shield upkeep/regeneration and boost; Travel
-consumes no energy. Complete mode/reserve snapshots precede flight-only reconciliation. Internal
-`travelMode` tracks automatic forward/transit/surface handling, including surface coasting for shared simulation/AI commands. Player gear procedures use G.
+The [approach tuning record](planetary-approach.md) describes earlier pacing and verification.
+F selects stabilized Sublight or Combat. R/V provide manual vertical control, using the planetary
+frame near landable surfaces. Combat enables shields and weapons at lower speeds. Complete mode
+and reserve snapshots precede flight-only reconciliation. Internal `travelMode` distinguishes
+normal Combat flight, Sublight transit and surface coasting. G handles docking and powered takeoff.
 W/S leave coasting; reset, arrival, grounding and docking clear surface handling. Tab confirms a
 pure contextual suggestion, published with existing HUD telemetry. See [flight modes](flight-modes.md).
 
 ## Dependencies and ownership
+
+The browser entry point checks device identity before loading the flight app. Mobile browsers on
+phones and tablets display a desktop-browser notice. Detection uses user-agent and client-hint
+signals and accounts for iPadOS reporting a Mac user agent. Window size alone does not determine
+platform support.
 
 ```text
 App → FlightSession → FlightInputManager + FixedStepLoop + FlightController + HyperspaceFlight
@@ -57,23 +60,24 @@ objects. Feature orchestration composes engine services and supplies browser ada
 
 Metres, seconds and radians; local forward -Z, up +Y, right +X. Positive input pitch raises the nose,
 yaw turns right, roll banks right. Combined body rates integrate a normalized quaternion. Keyboard
-Up/Down are inverted pitch, Left/Right roll, and Q/E yaw; mouse motion remains pitch/yaw.
+Up/Down are inverted pitch, Left/Right roll, and Q/E yaw.
 Holding W gradually raises stored throttle from 0 to 100%. Releasing W gradually returns throttle to
 zero and slows the full velocity vector at normal deceleration. S lowers throttle and applies stronger
 braking, taking priority over thrust/boost. Holding S engages bounded reverse thrust once requested
 and stored throttle reach zero. Both slow the ship with or without assistance. Boost needs W held.
-Braking caps stored throttle at the remaining forward cruise speed. A/D command local lateral velocity; the browser no longer binds manual lift. Shared
-vertical input remains available to AI and simulation fixtures. Translation jets use configurable acceleration/speed; braking takes
+Braking caps stored throttle at the remaining forward cruise speed. A/D command local lateral
+velocity and R/V command manual vertical movement. Translation jets use configurable speed and acceleration. Braking takes
 priority over every axis until the reverse command engages at zero throttle.
-Left mouse/Space fires, B begins a patrol, N/Tab cycles hostile contacts, and X clears combat/navigation targets.
-G chooses a validated landing zone or free berth and confirms takeoff/undock when secured. UI clicks are excluded from firing; Tab retains normal
+Space fires in Combat, B begins a patrol, N/Tab cycles hostile contacts, and X clears combat/navigation targets.
+G chooses a nearby free berth and confirms takeoff or undocking when secured. Tab retains normal
 button/map focus traversal and Escape pauses regardless of focused HUD controls.
 
 `FlightController.step(input, dt)` owns logical position, velocity, orientation, throttle, boost and
 assistance. It does not read clocks, stores or input devices. `copyTransform` copies into scratch
 objects; scalar telemetry is detached. `relocate` validates a finite pose and optional bounded forward
 speed, setting matching throttle while preserving reserve, assistance and trip distance. Its default
-stops momentum; jump completion uses 100 m/s. Full reset restores reserve separately.
+stops momentum. Jump completion enters Sublight at the normal cruise ceiling. Full reset restores
+fuel separately.
 
 `FlightSession` runs physics at 120 Hz, caps catch-up to 0.1 seconds/12 ticks, and discards suspension
 backlog. Previous/current endpoints interpolate the presented logical pose. Reset replaces both
@@ -122,6 +126,11 @@ comes from consecutive analytical orbit positions. Up to 24 contacts are process
 pileup freezes remaining travel instead of tunneling. True celestial positions are restored from the
 analytical runtime after solving. All collision math uses logical doubles and never the render origin.
 Impact damage is bounded, energy-scaled arcade tuning with a 12 m/s harmless-contact threshold.
+
+`FlightSession` publishes the earliest predicted contact on the existing 10 Hz HUD cadence.
+The engine forecast reuses the sphere, terrain and facility sweeps in logical space. In multiplayer,
+it compares the predicted pilot pose with ships present in the latest snapshot. The warning is
+advisory and estimates time to contact from current velocities.
 
 Rapier was evaluated against its official [CCD documentation](https://rapier.rs/docs/user_guides/javascript/rigid_bodies/)
 and [determinism contract](https://rapier.rs/docs/user_guides/javascript/determinism/). It offers richer
@@ -218,12 +227,16 @@ rebuilds celestial colliders at the matching runtime's current time; existing ma
 are unchanged. Player damage persists across jumps. Teardown clears entities and closes audio;
 reattachment rebuilds colliders for React Strict Mode.
 
-`combatStore` contains only 10 Hz detached readouts, discrete sound preference and HUD projections.
+`combatStore` holds 10 Hz detached readouts, discrete sound and respawn state, and HUD projections.
 `CombatScene` updates reused refs and fixed-capacity instance buffers for asteroids, lasers and effects;
 Fiber owns their geometry/material lifetime. Ten reusable enemy model slots hide unused/far transforms.
-Combat projections follow the readout cadence after camera update. Death shows a keyboard-focusable
-respawn action. Camera impact offsets are bounded, decay with simulation time and respect reduced
-motion. `CombatAudio` uses gesture-started synthesis, consumes each effect ID once, caps transient voices at ten,
+Combat projections follow the readout cadence after camera update. On death, `FlightSession` releases
+input and gives the local wreck its own visible-frame clock before enabling respawn. The clock
+advances visual effects during the offline hold and keeps the local blast independent of snapshot
+expiry in multiplayer. `FlightCamera` frames the wreck using terrain and facility collision queries.
+The blast renderer batches smoke, glows and ember streaks with logarithmic depth.
+Camera impact offsets are bounded, decay with simulation time and respect reduced motion.
+`CombatAudio` renders its cue buffers after a gesture, consumes each effect ID once, caps transient voices at ten,
 and stops/disconnects nodes on pause/mute/departure/disposal; audio never gates simulation.
 
 Multiplayer authority consumes these same ship/weapon/AI rules through `engine/network/MultiplayerWorld`.
@@ -235,7 +248,7 @@ world time continues. Combat rewind remains future work. See [the complete netwo
 ## Logical coordinates and render origin
 
 Each system has its own logical coordinate frame. Positions and radii are gameplay metres with 138–405 km planets
-and 25.5–54 km moons. Combat cruise/boost remains 180/360 m/s; Travel covers longer distances. Definitions use parent-relative tuples or circular
+and 25.5–54 km moons. Combat cruises at 180 m/s and boosts to 260 m/s. Sublight covers longer distances under a shared braking envelope. Definitions use parent-relative tuples or circular
 orbital parameters. `SystemRuntime` validates/sorts parents once and reuses CPU `Vector3` positions.
 A moon inherits its parent's translated position, without inheriting the parent's axial spin.
 
@@ -276,7 +289,7 @@ an operation generation and abort its signal; late success/failure cannot affect
 `HyperspaceController` owns explicit IDLE → ALIGNMENT → ACCELERATING → HYPERSPACE → EXITING → COOLDOWN
 → IDLE transitions. Exported timing is configurable. Its only inputs are a validated destination,
 preparation readiness and bounded dt. It never changes a world, ship, camera, audio node or store.
-Alignment remains silent; recorded and synthesized spool-up starts with acceleration and reaches
+Alignment remains silent. The converter bed starts with acceleration and reaches
 full charge at its existing 42% ignition threshold. Gesture-time audio setup and destination
 preparation still begin during alignment, without advancing or delaying the journey clock.
 
@@ -286,14 +299,13 @@ active elapsed time, so readiness holds can show HOLD without falsifying the fli
 HUD snapshots publish at 10 Hz. Shared motion constants and the exit integral live in
 `engine/navigation/HyperspaceController.ts`; feature configuration reuses them.
 
-`HyperspaceLaneMap` consumes those snapshots without a separate animation clock or new store state.
-The pure feature-owned `hyperspaceLane` helper projects catalogue galactic positions into a
-route-relative frame, with departure at zero and destination at one. The SVG foreshortens lateral
-context, clips range rings and filters off-chart/crowded system labels. The ship marker uses traveled
-distance rather than total cinematic progress, so alignment cannot advance it down the lane. Its
-small 100 ms transform interpolation stops on holds and for reduced motion. The map remains visible
-behind the existing resume/abort prompt; `HyperspaceStatus` still owns journey notifications and
-departure guidance. The SVG adds no Three.js resources, physics changes or network fields.
+`GalaxyMap` and `HyperspaceLaneMap` draw the same route using the catalogue's chart coordinates.
+`chartRouting` finds the shortest plotted path around the padded system markers. `hyperspaceLane`
+rounds that path and rotates the live chart around it so the destination is above departure.
+It splits the route at the traveled light-year fraction, giving the trail and ship marker a common
+endpoint. Both update from the 10 Hz journey snapshot.
+The map remains visible while offline flight is paused. `HyperspaceStatus` owns journey notifications
+and departure guidance. The curve belongs to the HUD presentation.
 
 The shared departure planner first checks the galactic bearing, then at most forty cone headings
 and the reverse bearing for a clear configured entry sweep. Alignment follows the selected local bearing; no
@@ -327,8 +339,13 @@ clearances around the destination anchor. Every candidate retains the galactic h
 the entire incoming sweep with the same conservative motion bounds; failure still rejects the route.
 
 The three-second entry grows beam length, width, glow and whitening together from its first frame
-through the white peak. `jumpExposure` samples the same eased growth as `jumpStretch` for beam
-radiance and hull lighting. `Starfield` updates the mounted material's `uBeamBrightness` each frame;
+through the white peak. From normalized crossing time `p`, `jumpStretch` uses `1 - (1 - p)^4`
+for immediate beam extension, easing to full length. `jumpExposure` uses the fourth power of the
+smooth ramp for extra beam width, radiance and hull lighting. Thin trails retain 25% core radiance
+from their first extension, so the late brightening cannot hide the start of stretching. Brightness
+retains zero slope at both endpoints; neither curve has an early full-length hold. The shared
+crossing time reverses both curves exactly on exit.
+`Starfield` updates the mounted material's `uBeamBrightness` each frame; beam widening,
 the white beam cores and blue source glow use it while ordinary star radiance stays steady. Exit
 reverses the same envelope, and reduced motion disables the beam radiance contribution.
 `jumpFlash` derives a narrow near-peak scatter envelope; it stays zero during
@@ -349,8 +366,9 @@ motion suppresses trails and flashes and uses a uniform opacity blend.
 `hyperspaceVisuals` owns
 continuous envelopes, recoil, rattle and smooth seeded noise. Per-journey variation affects only
 presentation. Camera impulses and small rotations are removed before each follow update, preventing
-accumulation. The camera publishes its final world/view matrices before later frame callbacks sample
-star projections, keeping their vanishing point coherent across render-origin shifts and impulses.
+accumulation. The camera publishes its final world/view matrices before rendering. Star vertices,
+their exposed endpoints and the travel direction at infinity share the same GPU projection;
+there is no separate finite-distance CPU vanishing point to introduce parallax or frame mismatch.
 Reduced motion suppresses these effects; active journey time drives clouds without a
 separate render clock.
 
@@ -378,25 +396,28 @@ coverage clears. Lens widening holds through reveal before settling; chase-camer
 follows the analytical braking path without accumulating a speed-dependent gap. Optical visibility
 never changes world-mask coverage or destination readiness.
 `FlightCamera` retains the pre-jump speed/FOV contribution through masked relocation, then blends
-it toward the normal 100 m/s contribution during braking. Cockpit's immediate lens updates and
+it toward the Sublight speed contribution during braking. Cockpit's immediate lens updates and
 chase's damped updates preserve FOV at both system commit and the normal-flight handoff.
 The analytical distance integral exactly matches the final pose and handoff velocity. Gameplay
 motion values live in engine/navigation/HyperspaceController.ts and the full swept corridor uses those same bounds. Celestial assets use
 procedural geometry/shaders. The shared spacecraft GLB library stays mounted
 across handoffs. The old keyed SystemScene releases its owned resources.
 
-On cooldown entry, normal keyboard flight returns; pointer-lock recapture needs another user gesture.
-Camera mode, flight mode and shared energy reserve survive. The arrival notice lasts three seconds. Alignment is
-a small HUD readout; transit has no central overlay or phase percentages. A held journey shows explicit
-resume/abort controls. `HyperdriveAudio` owns the gesture-resumed context and master compressor.
-`audio/HyperdriveRecordings` fetches four bundled CC0 WAV stems on mount without opening a context,
+On cooldown entry, normal keyboard flight can resume when the flight menu is closed.
+Camera mode, fuel and combat energy survive. Both authority and offline arrivals resume in
+Sublight at its normal cruise ceiling and full throttle. The arrival notice lasts three seconds.
+Alignment is a small HUD readout. A held journey shows HOLD on the lane map, which also provides the
+abort control. `HyperdriveAudio` owns the gesture-resumed context
+and master compressor.
+`audio/HyperdriveRecordings` fetches four bundled WAV stems on mount without opening a context,
 then decodes/caches them per context. Spool pitch rises during early acceleration; its loop
-crossfades into a phased machinery bed across ignition. Recorded entry/exit pressure and relay attacks fire once each.
+crossfades into a low airframe bed across ignition. The departure contactor and arrival brake cues each fire once.
 Exit audio waits for reveal progress, including while renderer readiness holds the scene opaque.
-Quiet motor/sub synthesis reinforces the recordings; the existing full synthesized mix remains the
-fallback on fetch/decode failure. No audio promise gates simulation or renderer readiness.
+Synthesized converter and airframe loops reinforce the sampled beds and carry playback through
+fetch or decode failure. Two bounded synthesized strikes cover unavailable crossing samples. Audio
+loading is independent of simulation and renderer readiness.
 
-Suspension mutes the master and defers cue triggering until explicit resume. Abort stops/disconnects
+Suspension mutes the master and defers cue triggering until the journey resumes. Abort stops/disconnects
 all voices and invalidates late decode callbacks; encoded/decoded buffers survive for the next jump.
 Teardown additionally aborts fetching, releases caches and closes the context. A missed sampled cue
 uses synthesis immediately and is never replayed when decoding finishes. The next mount can prepare
@@ -405,36 +426,42 @@ deterministic Node authoring recipe; there is no runtime audio dependency or thi
 
 Failure before commit keeps the source runtime and current cinematic pose. HYPERSPACE readiness has a 12-second deadline.
 Cancel before commit retains the source; cancel after commit holds at the destination. Both paths
-release restrictions and require an explicit flight resume. Blur/visibility loss holds an active
-journey; **Resume journey** continues it. Bounded dt prevents hidden-tab catch-up. Renderer failure
+release restrictions. The flight menu, blur and visibility loss hold offline journeys.
+`FlightSession` resumes them when the menu is closed and the game is visible and focused.
+Multiplayer travel follows the normal menu behavior and keeps running. Bounded dt prevents
+hidden-tab catch-up. Renderer failure
 cancels travel and disables launch/map actions. Reset cancels first, then respawns in the current
 system. No queued callback may revive a disposed session.
 
 ## Flight audio
 
-`FlightSession` composes a single `engine/audio/FlightAudioMix` with player engine and combat
-adapters. The mix owns the gesture-resumed context, engine/weapons/traffic channels, low-frequency
-filter and common compressor. Important weapon/hit activity ducks the two continuous beds with an
-18 ms attack and 240 ms release. Adapters dispose their own nodes; the session closes the shared
-context after disposing both. Hyperdrive audio remains a separately owned, mutually exclusive journey
-effect. Sound never gates physics, preparation or frame readiness.
+`FlightSession` composes a single `engine/audio/FlightAudioMix` with player engine, combat and
+collision alert adapters. The mix owns the gesture-resumed context, engine, weapons, traffic and
+alert channels, low-frequency filter and common compressor. Important weapon, hit and alert cues
+duck the two continuous beds with an 18 ms attack and 240 ms release. The session closes the shared
+context after the adapters dispose their nodes. Hyperdrive audio owns a separate context.
+
+`CollisionAudio` synthesizes a single caution chime and a repeating imminent warning on the shared
+context. Only one alert voice plays at a time. The imminent warning loops on the audio clock until
+the pilot slows or changes course, leaves active flight, or mutes collision audio.
 
 `EngineSoundModel` consumes a reused scalar input (actual throttle, requested thrust, speed,
 brake/translation, boost/reserve and camera). It adds audio-only spool inertia, single boost/release
-edges and a smooth cabin blend. Coasting does not imply thrust. `EngineAudio` fetches six local CC0
-stems without opening a context, caches decoding and mixes slightly offset twin turbines, machinery,
-boost, jets and short transients. Quiet sine reinforcement doubles as an asset-failure fallback.
-The mix has restrained idle/tonal levels, rolled-off highs and subtle boost modulation.
+edges and a smooth cabin blend. `EngineAudio` prefetches seven local samples and decodes once per
+context. It mixes slightly offset twin turbines, machinery, boost, jets and short transients. The
+canopy loop starts only at audible atmospheric flow and follows density and relative speed. Quiet
+shaft and winding tones also cover sample loading or failure.
 Pause invalidates async attachment and schedules short gain fades/source stops; ended callbacks
 disconnect owned nodes. Fading voices count toward a hard cap, even when a suspended context delays
 ended callbacks. Teardown aborts fetching and releases caches. Settings survive reset.
 
 `CombatAudio` consumes a read-only structural audio projection supplied at composition, not stores
-or DOM input. Seven original filtered pressure/crack buffers are generated once per context. Effect
+or DOM input. Eight original cues combine filtered pressure, mechanical transients and damped structural modes.
+Their buffers are generated once per context. Effect
 IDs are consumed while muted; stale cues are skipped. Up to ten transient voices prioritize player
-hits/explosions over lower-priority distant fire. The three nearest moving hostile engines are
+hits/explosions over lower-priority distant fire. The three nearest moving engines are
 selected within 1.1 km with small retention hysteresis; culled voices fade. The player turbine buffer
-can be shared without transferring its ownership; seeded pressure texture is the fallback.
+can be shared without transferring its ownership. The fallback models rotor and blade vibration.
 
 `SpatialAudioProjection` computes bounded listener-relative positions and a smooth inverse-distance
 envelope from logical coordinates, independent of render origin. HRTF panners supply direction;
@@ -451,34 +478,29 @@ live HUD uses open instrument groups, short reference rules, a continuous bottom
 and the shared button's `hud` variant for quiet header controls. Full frames remain on maps, menus,
 and warnings. Speed digits, slim engine bars, and the circular scope provide different visual weights.
 The wireframe ship is a static SVG illustration. A pointer-transparent CSS CRT texture is static, with
-no flicker, animation, filters on the WebGL scene, or additional renderer resources. Narrow layouts
-stack the navigation instrument below velocity/propulsion and allow briefing/map content to scroll.
+no flicker, animation, filters on the WebGL scene, or additional renderer resources. Briefing and map
+content can scroll in smaller desktop windows.
 
-`PlanetMarkersProjection` runs after the camera rig and samples on the existing chart publication
-cadence, plus discrete camera/viewport changes. `PlanetMarkerProjector` converts logical planet
-positions through the current render origin and camera matrices, while measuring surface ranges from
-the logical ship. Its detached `planetMarkers` read model is presentation-only. Off-screen rocky/gas
-planets within the configured range receive edge arrows; rear contacts preserve their turn direction
-and carry an AFT label. Labels reserve the combat instrument columns and heading/lower banks and
-hide when no usable area remains. They are spaced along their edge, prioritizing nearest contacts
-when space is exhausted. A selected planet's edge arrow replaces its
-interior bearing marker. Maps, paused flight, and jumps suppress the arrows; system identity guards
-prevent stale markers from appearing after a handoff. No additional timer or per-frame store updates
-are introduced.
+`PlanetMarkersProjection` runs after the camera rig each frame. `PlanetMarkerProjector` projects the
+selected navigation contact, the current Tab suggestion, and nearby off-screen planets through the
+active camera and render origin. Visible selected and suggested contacts receive targeting brackets.
+Off-screen bearings intersect the viewport perimeter, and rear contacts keep their turn direction
+and carry an AFT label. The layout spaces cues along their edge and gives selected and suggested
+contacts priority. The bounded DOM marker layer updates positions and arrow angles through refs
+and reads distances from the 10 Hz chart publication.
 
-`FlightInputManager` installs movement, wheel and context-menu listeners only while piloting, cleans
-held state on pause, and rejects late pointer capture after pause/disposal. Keyboard fallback is
-preserved. `FlightSession.attach` owns a separate discrete navigation shortcut listener so M/L can
-also close paused maps. Repeated keys, modifiers and text-editing targets are ignored. T/X cycle/clear
-a target only outside maps and jumps. Escape closes a map or aborts travel. Active jumps block map
-opening and normal flight capture.
+`FlightInputManager` installs flight key listeners only while piloting and clears held state on
+pause. `FlightSession.attach` owns focus, visibility and discrete shortcuts for maps and the pause
+menu. T/X cycle or clear targets outside maps and jumps. Escape closes a map or toggles the pause
+menu. Active jumps block maps and normal flight controls.
 
-Maps pause before opening, release pointer lock and contain keyboard focus. Backdrop/panel stacking
-prevents input reaching the world. Closing a map restores focus and the briefing; it does not silently
-resume. Local-map **Resume keyboard flight** is an explicit action. Selected destinations/targets use
-pressed states; current-system, missing-selection, unready and cooldown jumps are disabled with a
-visible reason. Target HUD distances are surface distances; the marker is a ship-relative bearing,
-not an exact camera-space lock-on reticle.
+Flight begins when the renderer is ready and the window is visible and focused. Audio unlocks on
+user input. Maps contain keyboard focus and pause normal flight. Closing a map or returning focus
+restores previously active flight with neutral controls. A map opened from the Escape menu
+returns there on close. Selected destinations and targets use pressed states. Current-system,
+missing-selection, unready and cooldown jumps show why the action is disabled. Target HUD
+distances are surface distances. The instrument scope shows ship-relative bearing and the scene
+marker follows the active camera.
 
 ## Rendering and resource lifetime
 
@@ -497,15 +519,21 @@ uniform references between frames. One persistent 12,000-star galactic catalogue
 trail billboards across all systems. Its 48,000 vertices fit 16-bit indices. The normal sky already
 contains every star used by the jump, and the same angular pattern survives the world handoff. Buffers
 depend only on sky radius, never system seed or frame time. Stars occupy 35–100% of that virtual radius.
-Projecting a finite forward endpoint produces depth-dependent ray length. Each billboard keeps
+Projecting a finite forward endpoint produces ray length. Endpoint travel scales with each star's
+camera-space depth, reaching 98–99.5% of it at full stretch; a 0.5% remaining-depth floor bounds
+projection near the camera. This lets distant stars' tails clear the viewport early, rather than
+remaining short because their virtual depth exceeds a fixed sky-radius displacement. Each billboard keeps
 its source at the unmodified star position; the signed outward projection is clamped nonnegative,
 so its ray extends only toward the viewer. The former virtual head translation and inward scatter
 are removed. Normal stars and rays stay at sky depth, so solid planets and moons occlude them.
 They draw before atmosphere and the tunnel; the tunnel retains its independent 80 m boundary.
-Width grows in CSS viewport pixels, with a perspective flare toward the viewer. Fixed white cores,
-soft cyan edges and diffuse blue halos brighten through increasing width and overlap rather
-than changing color or scaling up ray radiance. A round source glow blooms around the fixed star;
-only the ray extends outward. At zero growth the circular star point remains.
+Width grows in CSS viewport pixels, with a perspective flare toward the viewer. The fragment
+profile uses interpolated signed perpendicular pixel distance and reconstructs the local flare
+from distance along the ray. Normalized corner coordinates would skew the core across the two
+triangles of a tapered billboard; pixel coordinates keep it collinear. Fixed white cores, soft
+cyan edges and diffuse blue halos brighten through the late width/radiance envelope. A round
+source glow blooms around the fixed star; only the ray extends outward. At zero growth the
+circular star point remains.
 `jumpFlash` maps only the top 10% of beam bloom to full-screen scatter, preserving the white-covered
 beam/cloud exchange without washing out the main buildup. Foreground lighting still follows the
 full beam envelope. Three-second entry/reversed exit and readiness gates remain unchanged.
@@ -540,8 +568,7 @@ when an earlier enemy is removed. Each hull is one opaque textured mesh (3,512�
 The offline asset recipe rotates +Z source noses to -Z, centers/scales every vertex inside a 4.8m
 radius, transforms measured engine mounts and embeds one 1024px JPEG. A restrained emissive texture
 lift preserves panel detail in shade. Existing 5m gameplay spheres and -6m weapon origins are unchanged.
-The chase camera stands slightly farther back to frame the wider player hull. Portrait framing
-extends only the aft offset, keeping the hull above the taller instrument bank.
+The chase camera stands slightly farther back to frame the wider player hull.
 
 The library shares geometry/materials/textures across all ships and persists across resets and jumps.
 Hull meshes suppress Fiber disposal. The last library owner disposes each shared GPU resource once,
@@ -555,22 +582,41 @@ view-dependent rim, retaining the original texture and environmental lighting. T
 scene lights, shadow maps, external textures or post-processing. Player lighting is cyan; hostile
 lighting is amber, including the nose/wing lamps visible during head-on approaches.
 
-`ShipEffects` owns one declarative instanced-quad batch/material per craft: blue nozzle
-discs, soft camera-facing halos, four flame ribbons, eighteen analytic particles and eight wake
-ribbons per engine, plus running-lamp glows. The largest hull is capped at 200 quads / 108 particles. Particle
-seeds/attributes are built once; mounted shader uniforms consume engine power, CSS viewport height
-and explicit world time through refs. FlightWorld updates the clock at priority -2, slots synchronize
-at -1, hostile poses/power update at -0.5, and sprite uniforms follow at 0. No per-frame allocations,
-React state, geometry creation or growing emission history are needed.
+`ShipEffects` owns one declarative instanced-quad batch per craft with nozzle discs,
+camera-facing halos, one compact plume and 144 spark slots per engine, plus running lamps. The
+largest hull uses at most 890 quads. Each plume integrates its ellipsoid in at most eight samples
+and uses the first luminous sample for logarithmic depth. Mounted shader uniforms consume engine
+power, speed, CSS viewport height and explicit world time through refs. Sparks start just beyond
+each nozzle lip. Seeded bursts vary their timing and strength, and each spark has its own size,
+lifetime and curved path. Distant nozzles render fewer sparks.
+Speed scales the plume, ember streaks and the spread of the wider bursts. The eased boost blend
+shifts blue flames and glow to amber in Combat. Sublight uses the selected boost setting and
+continues from amber at minimum boost to crimson at maximum.
+A minimum screen footprint keeps distant engine and running lights readable, capped at an 8 m
+optical radius and faded beyond combat ranges.
 
-Plumes/particles expand aft from fixed local nozzle anchors and stay within a bounded local envelope,
-independent of render-origin changes. Ions have a small capped screen footprint, including when a
-boost tail approaches the chase camera. A small minimum screen footprint makes distant engine/running
-lights readable, capped at an 8m optical radius and faded beyond combat ranges. All sprites depth-test
-against hulls/solid worlds and render at the existing exhaust order 30. Hidden/destroyed ships hide
-the complete batch. Effects freeze with the paused celestial clock; reduced motion suppresses moving
-particles and the wake while freezing flame flow and retaining steady lamps/halos. Fiber disposes batch geometry and
-materials; shared hull resources retain their existing library ownership.
+`FlightWorld` owns one shared instanced contrail batch. Each emitter samples its moving nozzles
+into a ring of at most 12,288 stretched particles. Each endpoint retains its double-precision
+system position and a rearward offset from the nozzle orientation, thrust and speed at emission.
+Extra clearance ramps in between one-quarter and full normal Sublight speed. The drift settles
+after 0.1 world seconds. The particles retain their emission tint, widen and fade over 0.75–3
+world seconds based on speed at emission. Emitters sample by time or distance and subdivide long
+frame-to-frame paths into shorter sections using the sampled positions and emission times. A live
+tip fills the interval between samples. The trail shares the plume's tinted skirt and brighter
+core, with tight overlapping caps at the nozzle and between samples. Positions convert to
+render-relative coordinates on upload.
+Resets, world changes and reduced motion clear the batch. Ship removal, throttle cuts and jumps
+end emission and leave prior particles to fade. FlightWorld updates the clock and player
+emitter at priority -2,
+slots synchronize at -1, NPC/guest poses and emitters update at -0.5, and both batches update at 0.
+The shaders use logarithmic depth and render at exhaust order 30. Fiber disposes the batch geometry
+and materials. Shared hull resources retain their existing library ownership.
+
+During jumps, FlightWorld samples the cinematic phase and passes a bounded exhaust appearance to
+the player hull. The ship batch adds one wake quad per player nozzle and reuses the existing spark
+slots for the departure and arrival bursts. These local effects stay inside the tunnel's foreground
+depth boundary. The wake grows and heats through entry, stays white-hot in transit and recedes at the
+Sublight handoff. The destination commit clears source particles through the existing world key.
 
 The tunnel integrates a procedural 3D density field front-to-back with at most sixteen increasing
 raymarch steps. Broad density, domain-warped detail and an uneven hollow corridor create overlapping
@@ -660,7 +706,7 @@ and broader hardware profiling are future improvements, not a promise of univers
    normalized quaternion. Use [0,0,0,1] to face -Z. Check the visible ring extent and other moons too.
    Assign arrivalId and defaultTargetId. Add optional atmospheres/rings using the same renderer.
 5. Extend validation/orbit/arrival tests with the new data. Run `npm run check`, inspect the local
-   chart, fly near its primary world, then jump in/out in both camera modes and a narrow viewport.
+   chart, fly near its primary world, then jump in/out in both camera modes and a smaller desktop window.
 
 Adding a surface pattern requires a typed pattern, validation entry and one shared shader branch;
 never fork the entire system renderer for a single world. Planetary LOD is presentation layered over
@@ -711,15 +757,29 @@ Only the nearest city streams full-detail blocks; distant proxies and night foot
 Cached rotated box bounds reject irrelevant sweeps before the existing precise solver. Decorative
 vegetation and small rocks never enter authority or network snapshots.
 
+Catalogue preparation defaults omitted planet fields and retains explicit landing eligibility, ocean
+settings, hazards and warning zones. The shared spherical zone geometry drives chart outlines and
+AGL warnings. Surface navigation projects both the ship and the selected beacon into the current
+body frame to compute ground range, grid bearing and elevation. The existing ship-relative bearing
+scope continues to point to the 3D beacon.
+
+Orbital roles supply distinct collision-box layouts that the station renderer uses directly.
+Approach, leases, services and release use the same station simulation for every role. Surface
+departure preflight splits the terrain sweep into at most eight pieces to keep conservative
+advancement useful when starting at a small moon's pad. The complete segment is still tested
+against facilities and ships. Courier waypoints follow the station frame and run on shared flight
+commands. Arrival and transit stay behind the city, with release near the 12 km activation boundary.
+
 See [visual generation and acceptance](planetary-visual-generation.md) for budgets, benchmark
-commands, reference scenes, actual results and remaining limits. Protocol v5 marks the incompatible
-surface/collision revision without expanding the snapshot payload.
+commands, reference scenes, actual results and remaining limits. The Milestones 6–7 catalogue
+update advanced the protocol version while preserving its snapshot shape.
 
 
-## Contextual gear, engine effects and high-speed framing
+## Docking, engine effects and high-speed framing
 
-`FlightSession` resolves G into existing zone/berth intentions in both flight modes and publishes its
-label at the normal 10 Hz HUD cadence. Landing remains controller-owned. `StationSimulation` owns
+`FlightSession` resolves G into docking, takeoff or undocking intentions in both flight modes and
+publishes its label at the normal 10 Hz HUD cadence. `FlightController` resolves manual terrain
+contact. `StationSimulation` owns
 the entire docking approach: a swept, acceleration-limited path to the moving approach marker,
 alignment to the berth and existing final capture. It uses the existing replicated docking phases
 and flight-locked pose/velocity snapshots. No client coordinates or new protocol fields are accepted.
@@ -730,15 +790,13 @@ are checked before every guided step. Approach obstruction releases the lease ra
 `FlightCamera` follows interpolated ship translation before damping the framing offset, with origin
 compensation applied separately. Constant high speed cannot accumulate a velocity-dependent chase
 gap. Reset still snaps; turn damping, camera sweeps, hyperspace impulses and view-matrix publication
-retain their existing ownership.
+retain their existing ownership. Rear view places the camera ahead of the ship and rotates it around
+the ship's local up axis. The ship stays visible and the HUD hides forward aiming
+cues while the camera faces aft.
 
-Engine visuals consume actual throttle (0..1) and a distinct boost range. One fixed instanced quad
-batch per ship contains measured nozzles, lamps, four tapered blue flame ribbons, eighteen ions and
-eight overlapping wake ribbons per engine. Axial ribbons face the view around the engine axis;
-procedural, advecting tongues and narrow hot cores give the fire shape without animated textures.
-The trail is an attached exhaust wake, not retained world-space history.
-Particles and trail are suppressed by reduced motion. Mounted material refs receive scalar uniforms;
-no per-frame geometry/resources or additional draw calls are introduced.
+Engine visuals consume actual throttle (0..1) and a distinct boost range. Axial flame ribbons
+face the view around the engine axis. Procedural tongues and narrow hot cores give the fire shape
+without animated textures. See the ship effects section above for the current contrail behavior.
 
 Blue-fire shader verification (2026-11-02): `npm run check` passed all 595 tests, lint, strict
 typecheck and the production build. Chrome checks covered idle/full throttle and boost against
@@ -746,8 +804,6 @@ planet/space backgrounds, both cameras, pause and narrow layouts. A warm 60-seco
 Travel run at 1920×1080 CSS / render DPR 1 on an Apple M2 Pro (19 GPU cores) recorded 6,970 frames:
 median 8.3 ms, p95 13.5 ms and p99 17.0 ms, peaking at 29 draws / 29,864 triangles. This clear-space
 sample included a camera switch and brief gaps between held boost intervals. It is not the DPR 1.5
-surface reference profile or a universal hardware guarantee. The local wake stays attached to the
-engine; it does not record a persistent contrail through turns. Reduced-motion behavior was checked
-in the shader path; browser OS motion preferences, native mouse capture and all-system flybys were
-not exercised. No browser warnings/errors were captured. No new assets, textures, draw calls or
-per-frame allocations were added.
+surface reference profile or a universal hardware guarantee. This sample predates persistent
+contrails. It exercised the reduced-motion shader path. Browser OS motion preferences, native mouse
+capture and all-system flybys were outside its scope. No browser warnings/errors were captured.

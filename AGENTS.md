@@ -1,6 +1,8 @@
 # Event Horizon — agent instructions
 
 Event Horizon is a TypeScript/React browser space flight, exploration and multiplayer combat game.
+The game supports desktop browsers only. Phones and tablets are unsupported and must receive the
+desktop-browser notice before any flight code loads. Do not add mobile layouts or touch piloting.
 Milestones 6–7 now include ten systems, shared archetype terrain/oceans/climates/weather, civilizations,
 deterministic cities, planetary charts, surface spaceports and bounded ambient traffic. Existing
 Pelagos landing, orbital hangars, offline flight and authoritative multiplayer remain supported.
@@ -40,7 +42,7 @@ without a task requirement. Current scope and verification limits live in docs/g
   scheduling, detached serializable snapshots and bounded attributed gameplay events/entity lifetime;
   no React, browser, renderer, stores or feature imports.
 - `src/features/combat`: encounter/world adaptation, HUD projections, effects and optional audio.
-- `src/engine/input`: keyboard and pointer-lock adapter, input snapshots, event lifecycle.
+- `src/engine/input`: keyboard adapter, input snapshots, event lifecycle.
 - `src/engine/world`: serializable definitions, validation, analytical hierarchy/orbits, render origin.
   systems.ts composes the original catalogue, expandedSystems.ts and planetProfiles.ts. Existing
   settlementAnchors.ts records pin named surface locations across generation revisions.
@@ -67,7 +69,7 @@ without a task requirement. Current scope and verification limits live in docs/g
 - Prefer named exports. The lazy scene uses a default export for `React.lazy`.
 - Use `@/` source aliases, two-space indentation, LF, and roughly 100-character lines.
 - Keep types near their owner; create shared type modules only when multiple modules need them.
-- Use semantic HTML, accessible names, keyboard-visible focus, and responsive layouts.
+- Use semantic HTML, accessible names, keyboard-visible focus, and layouts that adapt to desktop windows.
 - Prefer Tailwind utilities in components for layout, spacing, typography, colors, responsive styles,
   interaction states, focus, and reduced motion. Keep CSS for theme tokens, shared variants, global
   defaults, or effects that are clearer as custom CSS. Do not recreate utility styles with `@apply`
@@ -120,11 +122,14 @@ without a task requirement. Current scope and verification limits live in docs/g
   departure/reset/disposal. Encounter delays consume active fixed ticks; preserve patrol slot IDs on
   respawn and revalidate spawn clearance against the current world. Practice remains finite. Preserve player
   damage across jumps, and clear held fire on every pause path.
-- Pause and clear held keys/mouse on Escape, focus loss, visibility loss, pointer-lock release, or
-  renderer error. Remove active listeners when paused and all listeners on unmount. Handle async
-  pointer-lock failures/grants without resuming disposed or paused sessions.
-- Preserve keyboard-only piloting when pointer lock is unavailable. Never require mouse capture to
-  read controls or exit the game. Reset flight must also reset interpolation and snap the camera.
+- Pause and clear held flight keys on Escape, focus loss, visibility loss, or renderer error.
+  Preserve the selected Sublight throttle and offline velocity when releasing controls. In
+  multiplayer, a pause supersedes queued steering and fire while server physics keeps running.
+  Remove active listeners when paused and all listeners on unmount. Open the pause menu only on
+  Escape outside maps, including during jumps. Normal flight resumes after map close or focus and
+  visibility return when the pilot was already flying. Start piloting when the renderer is ready and the
+  window is visible and focused. Unlock audio on user input. Piloting uses the keyboard.
+  Menus and maps retain pointer interaction. Reset flight must reset interpolation and snap the camera.
 - Keep logical double-precision system coordinates independent of the 1024 m render-origin grid.
   Rebase the camera's existing position before follow damping. Compute HUD distances in logical space.
   Cull/zero far celestial/beacon render transforms; camera-relative effects must remain bounded.
@@ -155,46 +160,60 @@ without a task requirement. Current scope and verification limits live in docs/g
   planets, moons and foreground geometry. Composite atmosphere and the tunnel over the star field;
   keep the tunnel's logarithmic 80 m boundary independent of trail visibility and readiness.
 - Preserve T navigation and N/Tab combat targeting; X clears navigation and combat targets. G owns
-  contextual auto landing/docking/takeoff/undocking in both modes. R/V/K/U/P/I/J/H are unbound.
+  contextual docking, takeoff, undocking and docking cancellation in both modes. R/V command
+  manual lift and descent. K/U/P/I/J/H are unbound.
   Tab confirms contextual actions during flight.
-  Left mouse and Space fire only while active; HUD clicks must not fire. Escape works even with a
+  Space fires only during active Combat. Escape works even with a
   button focused, and Tab retains normal focus navigation inside maps and from focused controls.
 - Navigation shortcuts are separate discrete listeners owned by FlightSession, including while maps
-  pause movement listeners. Maps release pointer lock and contain focus. Block maps/normal steering
-  during jumps; hold journeys on blur/visibility and resume explicitly. Keyboard flight returns on
-  arrival; mouse recapture requires a user gesture. Preserve the inverted pitch and arrow-roll/QE-yaw
-  mapping unless requested otherwise.
+  pause movement listeners. Maps contain focus. Block maps and steering during jumps. Offline jumps
+  pause while the flight menu is open or the game loses focus or visibility. They resume when the
+  menu is closed and the game is visible and focused. Multiplayer travel follows the normal
+  multiplayer convention of releasing controls while the server keeps running.
+  Keyboard flight returns after arrival when the usual flight input conditions are met. Preserve
+  the inverted pitch and arrow-roll/QE-yaw mapping unless requested otherwise.
 
 ## Planetary and docking contracts
 
 - Use shared `engine/planetary/config.ts` for gravity assistance, drag, atmospheric handling, transit
-  and precision gear jets. Planetary forces run inside the existing FlightController, once per tick.
+  and manual descent limits. Planetary forces run inside the existing FlightController, once per tick.
   Keep the terrain response velocity when feeding corrected motion through the sphere solver.
 - Surface state includes a rotating body-local anchor/orientation. Never teleport to simulate entry,
   landing or takeoff. Landing requires safe velocity/attitude/slope and nearby-ship clearance.
 - StationSimulation owns exclusive leases, capture, services and continuous undocking. Free leases on
   removal/destruction. Keep docked leases through reconnect grace; release approaching disconnects.
   Flight-locked ships cannot fire or steer. Repair only live docked ships through validated intentions.
-- Planetary approach uses stopping-distance terrain/station lookahead. Shared lift commands are planet-relative near
-  landable worlds and retain persistent surface coasting for simulation/AI, with a shared altitude/gear
-  speed envelope. Browser flight leaves lift unbound; G selects a validated landing zone or free berth.
-  F selects Travel/Combat; both retain stabilization/compensation. Travel automatically selects transit/approach.
-  Weapons and shields are offline in Travel; Combat shares energy with boost. Tab suggests validated operations. Release retains radial momentum; damp tangent
+- Shared lift commands are planet-relative near landable worlds and retain persistent surface
+  coasting with an altitude-based speed envelope. R/V control vertical motion. Landing occurs at
+  safe terrain contact under pilot control. G selects a validated free berth while airborne.
+  New pilots start in Sublight. F requests Sublight or Combat. Both retain stabilization and gravity
+  compensation. W/S adjust a persistent throttle in Sublight. In Combat, W applies thrust,
+  S brakes before reversing, and releasing both keys slows the ship to a stop.
+  Sublight holds the selected speed up to its shared normal ceiling, currently 2,000 m/s. At full
+  normal throttle, Shift raises the setting in the boost range up to 3,000 m/s and S lowers it.
+  Keep contact collision sweeps active. Hyperspace hands off in Sublight at the normal ceiling
+  with full throttle.
+  Combat engages after braking to its speed envelope. Weapons and shields use combat energy.
+  Thrust and boost burn fuel. Empty tanks cut manual thrust in both modes. Tab suggests
+  validated operations. Surface coasting retains radial momentum; damp tangent
   drift without erasing coasting. W/S leave surface mode; reset, relocation, docking and grounding
-  clear it. Keep terrain/station lookahead active while coasting. Preserve ordinary space controls.
-  Landing assist is a validated selected-zone intention, not client-authored motion; keep it in full
-  snapshots/replay. Cancel on manual movement, every input-mode pause callback, maps and disconnect.
+  clear it. Preserve ordinary space controls.
+  Cancel unfinished docking on manual movement, pause, maps or disconnect.
   ETA is a 10 Hz estimate of continuing the shared descent profile, not guaranteed arrival time.
-- Protocol v6 transports validated flight-mode intentions, shared energy, automatic handling/traffic clearance,
-  full surface/lock/landing-assist state, docking state and bounded shared occupancy. Keep
+- The versioned protocol transports validated local flight-mode intentions, throttle adjustment
+  and selected throttle, fuel, combat energy, surface state, docking state and
+  bounded shared occupancy. Keep
   positions as doubles; clients never assign coordinates, landing outcomes or repairs. Share seeds.
 - Civilization/settlement generation and biome/weather queries remain pure engine/planetary code.
+  Preserve explicit landing eligibility, ocean settings and hazard/airspace lists when applying
+  archetype defaults. Solid terrain collision is independent of landing eligibility.
   Validate developed capitals/regional counts, dry/sloped placement, spacing, surface anchors and budgets.
   City collision boxes come from the same seeded layout as rendering. Terrain grading and ocean
   boundaries remain shared; liquid contacts cannot ground a ship. Surface port velocity includes spin.
   Weather uses body-local coordinates, seeds and explicit world time; never use Date.now/Math.random.
 - Ambient traffic is authoritative near cities (one/two/three per outpost/regional/capital, maximum
-  three overall), command-driven and non-firing. It uses the existing friendly hull archetype; the
+  three overall), command-driven and non-firing. Routes cross the local area behind pad approaches
+  and finish near the 12 km boundary. Traffic uses the existing friendly hull archetype; the
   network players count remains connected guests. Keep total ships <=42, clear traffic on departure,
   bound destroyed-slot cooldowns, and keep distant decorative traffic outside the gameplay range.
 - Navigation IDs span bodies, stations, cities, zones and landmarks. Keep chart/HUD ranges and safe hyperspace
@@ -264,7 +283,9 @@ without a task requirement. Current scope and verification limits live in docs/g
 - `npm run format` applies formatting, import organization, and safe lint fixes. `npm run check`
   runs lint, tests, and a type-checked build. Keep all scripts working.
 - For multiplayer changes, run real-server integration tests and 2/8/16-client load tests where feasible;
-  report tick time, binary bandwidth, latency, CPU/RSS and overruns. For visual/input changes, verify the running app, controls, narrow viewport, and browser console.
+  report tick time, binary bandwidth, latency, CPU/RSS and overruns. For visual/input changes, verify
+  the running app, controls, smaller desktop windows, and browser console. For startup changes, also
+  verify the unsupported-device notice with phone and tablet emulation.
   Unit tests and successful compilation do not prove WebGL rendering works.
 - For exploration changes, exercise target selection and the Solara → Vesper → Aether → Solara
   journey, both cameras, map suppression/focus, abort/reset, and the fully masked system handoff.

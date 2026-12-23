@@ -9,7 +9,8 @@ Colyseus authority; it retains the offline game and the existing React/Three.js 
 
 ## Run locally
 
-Use the Node/npm prerequisites from the README. After `npm ci`, run these in separate terminals:
+Multiplayer uses the desktop browser client. Phones and tablets are unsupported. Use the Node/npm
+prerequisites from the README. After `npm ci`, run these in separate terminals:
 
 ```bash
 npm run server
@@ -17,18 +18,19 @@ npm run dev
 ```
 
 Open `http://127.0.0.1:43170` in two tabs or windows. The authority listens at
-`ws://127.0.0.1:43172`. Enter different callsigns in the flight briefing and choose
-**Connect multiplayer**, then **Keyboard flight**. Both guests join the public Solara instance. The
-room starts its arrival patrol after eight seconds of engaged controls. Practice target starts a
-stationary shared enemy instead. Use G to acquire ahead, N/Tab to cycle ships, Space/left mouse to
-fire, 1–4 to select weapons, and C for cameras. Remote pilot markers include names and distance.
+`ws://127.0.0.1:43172`. Press **Esc**, enter different callsigns, and choose
+**Connect multiplayer**. Press **Esc** again to fly. Both guests join the public Solara instance in
+Sublight. The room starts its arrival patrol after eight seconds of engaged controls. Practice
+target starts a stationary shared enemy. Press F for Combat, Space to fire, 1–4 to select weapons,
+N or Tab to select hostile ships, and C for cameras. Remote pilot markers include names and distance.
 PvP is enabled between guests; hostiles do not damage other hostiles. The existing cannon heat,
 missile, railgun, flak, sphere collision and shield/hull rules all run on the server.
 
 The HUD shows connection, pilot count, session kills/deaths and errors. Escape opens controls;
-Disconnect is available in the briefing and the flight/death HUD. **Menus, charts and focus loss
+Disconnect is available in the pause menu and the flight/death HUD. **Menus, charts and focus loss
 release your controls and send neutral input; they do not pause the multiplayer world or prevent
-incoming damage.** Respawn is a server request, permitted only for a destroyed ship. It restores
+incoming damage.** Hyperspace continues with the flight menu open. Respawn is a server request,
+permitted only for a destroyed ship. It restores
 keyboard flight at a clear arrival with three seconds of protection. Reset flight remains an offline
 action; it cannot reset a live authoritative ship.
 
@@ -103,9 +105,9 @@ as client prediction. Other configured rates divide each authority tick into app
 substeps, with the identical subdivision on predicting clients. Colyseus bounds fixed-tick catch-up
 to five steps; packet arrival never advances simulation.
 
-The join payload declares protocol version 5, callsign, system/instance and an optional single-use
+The join payload declares the protocol version, callsign, system/instance and an optional single-use
 travel ticket. Client messages are `input` or `action`; actions include travel, cancel-travel, ready,
-respawn, encounter, gear, landing-assist zone/cancel, takeoff, docking request/capture/cancel,
+respawn, encounter, takeoff, docking request/capture/cancel,
 undock, services and ping.
 Server messages are welcome, snapshot (including confirmed combat
 events and input acknowledgement), travel permit, error and pong. Unknown versions, extra input
@@ -115,8 +117,9 @@ limited to 4096 bytes inbound. Joins accept bounded plain callsigns, not HTML or
 Each player has an eight-command queue, monotonic sequence checks, a bounded forward sequence gap
 and token-bucket limits (90 inputs/second, burst 30); Colyseus additionally caps total messages at
 120/second. Actions have a separate five/second bucket with burst ten. Old/duplicate/out-of-order
-commands are ignored. Commands time out to neutral after 250 ms, including lost focus or a dropped
-connection. The server owns all movement, weapon origins/configuration/cooldowns/heat, targets,
+commands are ignored. A pause replaces queued steering and fire with released controls. Active
+commands time out after 250 ms. A dropped connection also clears thrust. The server owns all
+movement, weapon origins/configuration/cooldowns/heat, targets,
 collisions, damage and death. There is no client position/hit/damage message.
 
 Snapshots include all near ships and combat targets at the configured rate, with distant ship states
@@ -145,8 +148,9 @@ Identity, statistics, rooms and tickets are in process memory and are lost on se
 Travel tickets last 30 seconds, are destination-bound and consumed once. A source ship becomes
 noncombatant while transferring, and a request starts a 13-second server cooldown, including aborted
 requests, to prevent invulnerability toggling. The destination computes a clear route/spawn, carries
-health, boost reserve, flight distance and statistics, removes the source ship and its projectiles/targets, and holds the new ship
-until ready. Safe arrival checks include other ships and revalidate occupancy at release. Swept
+health, fuel, combat energy, flight distance and statistics. It removes the source ship and its
+projectiles and holds the arriving ship in Sublight at 2,000 m/s and full throttle until ready.
+Safe arrival checks include other ships and revalidate occupancy at release. Swept
 clearance includes the backwards cinematic lead-in, spawn offsets, terrain, atmosphere, rings and
 moving bodies/facilities. The receiver's time window includes the client's remaining distance-scaled
 transit, scene-readiness wait and exit. A locally blocked course shows flight guidance before a
@@ -202,24 +206,24 @@ Next: Missions, Contracts & Player Progression.
 Later: larger battles, squadrons, missions and persistent progression, backed by longer load tests
 and smaller/delta snapshots rather than speculative distributed infrastructure.
 
-Protocol v6 retains the planetary fields introduced in v4 and replicates body-local surface attachments, gear/travel-mode/flight-lock state,
-per-ship docking phase and the shared bounded port roster. Landing, takeoff, docking, undocking and
-free services are strict intentions validated by the same authority as combat. No client may send
-poses, terrain outcomes, repair amounts or occupancy mutations.
-Landing assist replicates a selected zone ID; shared physics computes the entire trajectory.
-Manual input, pause/timeouts, disconnect and invalid capture conditions cancel it. Older clients and
-servers must update together. The full snapshot owns `travelMode` (`normal`, `transit`, `surface`)
+The current protocol replicates body-local surface attachments, travel mode, flight lock,
+per-ship docking phase and the bounded port roster. The authority computes manual touchdown
+from ordinary flight inputs. Takeoff, docking, undocking and services use validated intentions.
+Clients and servers must update together. The full snapshot owns `travelMode` (`normal`, `transit`, `surface`)
 instead of the previous transit boolean. Only shared input/action processing selects it; clients
 cannot assign that automatic handling or send pose mutations. The input carries only a validated
 `flightMode` intention (`travel` or `combat`), which always enables stabilization. F selects that intention.
-The old assistance boolean and transit action are rejected. Shared energy uses complete authoritative
-reserve snapshots; prediction never replays weapons or shield spending. Released V/R retain
-surface coasting; neutral/menu input does not erase inertia while the server advances.
+Full snapshots include the selected throttle, fuel and combat energy.
+Prediction replays thrust and fuel burn. Weapons, shields and fuel services are authoritative.
+Paused pilots keep the selected Sublight throttle while the server advances. Combat slows with
+thrust released. An expired active command or a disconnected pilot cuts thrust.
+Docking remains guided by the shared authority.
 See [approach verification](planetary-approach.md).
 
 
 Surface generation revision 2 changes shared terrain and modular building collision geometry.
-Protocol v6 rejects older clients; restart server/client builds together. The catalogue retains
+Protocol v19 gates the speed-based fuel model shared by authority and prediction. Restart server and client
+builds together. The catalogue retains
 existing settlement and spaceport anchors. Surface descriptions, maps, vegetation and render meshes
 are regenerated locally, never added to ordinary snapshots. Facility sweeps cache conservative
 rotated bounds before testing oriented boxes, including radius padding at rotated corners.
