@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { InstrumentHeading } from '@/components/ui/InstrumentHeading';
 import { navigationContacts } from '@/engine/navigation/contacts';
 import {
   bodyLabel,
@@ -9,13 +9,7 @@ import { SYSTEMS } from '@/features/exploration/data/systems';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
 
-export function NavigationHud({
-  session,
-  children,
-}: {
-  session: FlightSession;
-  children?: ReactNode;
-}) {
+export function NavigationHud({ session, compact }: { session: FlightSession; compact: boolean }) {
   const systemId = useExplorationStore((state) => state.systemId);
   const navigation = useExplorationStore((state) => state.navigation);
   const system = SYSTEMS.find((candidate) => candidate.id === systemId);
@@ -27,19 +21,15 @@ export function NavigationHud({
   );
   const ground = navigation.groundTrack;
   return (
-    <section
-      aria-label="Navigation target"
-      className={`w-full min-w-0 max-w-88 justify-self-end ${children ? 'border-y border-phosphor/35 bg-linear-to-l from-console/90 via-console/75 to-console/45 px-3 py-2' : ''}`}
-    >
-      <div className="mb-2 flex items-center gap-2 text-[10px] tracking-[0.16em] text-phosphor-dim">
-        <span aria-hidden="true" className="h-px w-4 bg-phosphor/50" />
+    <section aria-label="Navigation target" className="w-full min-w-0 max-w-88">
+      <InstrumentHeading>
         <span>Navigation</span>
         <span className="ml-auto text-phosphor/60">{target ? 'TRACK' : 'FREE'}</span>
-      </div>
+      </InstrumentHeading>
       <div className="flex items-center gap-3">
         <svg
           viewBox="0 0 100 100"
-          className={`${children ? 'size-16' : 'size-20'} shrink-0 text-phosphor/80`}
+          className={`aspect-square max-w-1/2 shrink-0 text-phosphor/80 [@media(max-height:650px)]:w-30 ${compact ? 'w-35' : 'w-36'}`}
           fill="none"
           stroke="currentColor"
           strokeWidth="0.7"
@@ -92,7 +82,6 @@ export function NavigationHud({
           </p>
         </div>
       </div>
-      {children}
     </section>
   );
 }

@@ -3,6 +3,7 @@ import type { PlanetaryReadout } from '@/engine/planetary/telemetry';
 import type { StationReadout } from '@/engine/stations/telemetry';
 import { formatDistance } from '@/features/exploration/components/LocalSystemMap';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { PlanetaryInstruments } from '@/features/planets/PlanetaryInstruments';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 import { useRenderStatsStore } from '@/stores/renderStatsStore';
 
@@ -10,10 +11,12 @@ export function PlanetaryHud({
   session,
   planet,
   station,
+  combatPriority,
 }: {
   session: FlightSession;
   planet: PlanetaryReadout | null;
   station: StationReadout | null;
+  combatPriority: boolean;
 }) {
   const rtt = useMultiplayerStore((s) => s.rtt),
     tickRate = useMultiplayerStore((s) => s.tickRate),
@@ -24,13 +27,14 @@ export function PlanetaryHud({
   return (
     <section
       aria-label="Planetary and docking guidance"
-      className="pointer-events-auto absolute top-36 right-6 w-max max-h-[calc(100svh-390px)] max-w-[min(43%,18rem)] overflow-y-auto overscroll-contain px-2 text-right text-xs tracking-wider [@media(max-height:650px)]:top-28"
+      className={`pointer-events-auto absolute top-36 right-6 max-h-[calc(100svh-354px)] max-w-[min(43%,18rem)] overflow-y-auto overscroll-contain px-2 text-right text-xs tracking-wider max-[999px]:top-48 max-[999px]:max-h-[calc(100svh-402px)] max-[999px]:max-w-[30%] ${planet ? 'w-72' : 'w-max'}`}
     >
       {planet && (
         <>
           <p className="text-instrument">
             {planet.bodyName} / {planet.density > 0.001 ? 'ATMOSPHERE' : 'ORBIT'}
           </p>
+          <PlanetaryInstruments planet={planet} combatPriority={combatPriority} />
           <div>
             <InstrumentButton
               variant="hud"

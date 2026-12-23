@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { InstrumentHeading } from '@/components/ui/InstrumentHeading';
 import { SegmentReadout } from '@/components/ui/SegmentReadout';
 import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { sublightBoostFraction } from '@/engine/simulation/config';
@@ -22,7 +23,6 @@ import type { FlightSession } from '@/features/flight/FlightSession';
 import { getFuelRange } from '@/features/flight/flightInstruments';
 import { useCombatLighting } from '@/features/flight/useCombatLighting';
 import { PlanetaryHud } from '@/features/planets/PlanetaryHud';
-import { PlanetaryInstruments } from '@/features/planets/PlanetaryInstruments';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
@@ -133,9 +133,6 @@ function ThrottleGauge({
   );
 }
 
-const instrumentTitleClassName =
-  "mb-3 flex items-center gap-2 text-[10px] tracking-[0.16em] text-phosphor-dim before:h-px before:w-4 before:bg-phosphor/50 before:content-['']";
-
 export function FlightHud({
   session,
   markersRef,
@@ -212,10 +209,8 @@ export function FlightHud({
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-space/15 via-space/5 to-transparent"
       />
-      <header
-        className={`absolute inset-x-8 top-6 flex items-center justify-between gap-x-6 ${busy ? 'bg-console/85 px-3 py-2' : ''}`}
-      >
-        <div className="flex min-w-0 items-center gap-3">
+      <header className="absolute inset-x-8 top-6 flex items-start justify-between gap-x-4">
+        <div className="flex min-h-9 min-w-0 items-center gap-3">
           <div
             aria-hidden="true"
             className="border-r border-line pr-3 text-base tracking-tighter text-phosphor/60"
@@ -230,50 +225,93 @@ export function FlightHud({
           </div>
           <FpsCounter />
         </div>
-        <div className="hidden text-right text-[11px] tracking-wider min-[1100px]:block">
+        <div className="hidden pt-1 text-right text-[11px] tracking-wider min-[1100px]:block">
           <p className="text-[10px] text-phosphor-dim">Sector 07 / charted reaches</p>
           <p className="mt-1 text-instrument">Local space : {system?.name}</p>
         </div>
-        <nav aria-label="Flight panels" className="pointer-events-auto flex gap-2">
-          <InstrumentButton
-            variant="hud"
-            aria-label="Open local system map"
-            disabled={!ready || busy}
-            onClick={() => session.exploration.openMap('local')}
-            className="min-w-0"
-          >
-            <kbd className="text-instrument">L</kbd> System
-          </InstrumentButton>
-          <InstrumentButton
-            variant="hud"
-            aria-label="Open galaxy map"
-            disabled={!ready || busy}
-            onClick={() => session.exploration.openMap('galaxy')}
-            className="min-w-0"
-          >
-            <kbd className="text-instrument">M</kbd> Galaxy
-          </InstrumentButton>
-          {active && (
-            <span className="self-center text-[10px] tracking-wider text-phosphor-dim">
-              <kbd className="text-instrument">ESC</kbd> Pause
-            </span>
+        <div className="flex max-w-1/2 flex-col items-end gap-1">
+          <nav aria-label="Flight panels" className="pointer-events-auto flex gap-2">
+            <InstrumentButton
+              variant="hud"
+              aria-label="Open local system map"
+              disabled={!ready || busy}
+              onClick={() => session.exploration.openMap('local')}
+              className="min-w-0"
+            >
+              <kbd className="text-instrument">L</kbd> System
+            </InstrumentButton>
+            <InstrumentButton
+              variant="hud"
+              aria-label="Open galaxy map"
+              disabled={!ready || busy}
+              onClick={() => session.exploration.openMap('galaxy')}
+              className="min-w-0"
+            >
+              <kbd className="text-instrument">M</kbd> Galaxy
+            </InstrumentButton>
+            {active && (
+              <span className="self-center text-[10px] tracking-wider text-phosphor-dim">
+                <kbd className="text-instrument">ESC</kbd> Pause
+              </span>
+            )}
+          </nav>
+          <div className="flex min-h-8 items-center gap-x-3 text-[10px] tracking-wider">
+            <p className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className={`size-1.5 shrink-0 ${combatLighting ? 'bg-combat shadow-[0_0_8px_var(--color-combat)]' : busy ? 'bg-instrument' : 'bg-phosphor'} ${active && !combatLighting ? 'hud-heartbeat' : ''}`}
+              />
+              <span role="status" className={combatLighting ? 'font-bold text-combat' : undefined}>
+                {busy
+                  ? 'Hyperspace active'
+                  : combatLighting
+                    ? 'Combat active'
+                    : active && telemetry.brakingForCombat && flightMode === 'combat'
+                      ? 'Braking to Combat'
+                      : active
+                        ? 'Flight active'
+                        : 'Standby'}
+              </span>
+            </p>
+            {!busy && (
+              <div className="pointer-events-auto flex gap-2 whitespace-nowrap">
+                <button
+                  type="button"
+                  aria-label={`Switch camera (${cameraLabel})`}
+                  onClick={toggleCamera}
+                  className="cursor-pointer px-1 py-2 hover:text-instrument focus-visible:outline-2 focus-visible:outline-focus"
+                >
+                  <kbd className="text-instrument">C</kbd> / {cameraLabel}
+                </button>
+                <button
+                  type="button"
+                  aria-label="Switch Sublight or Combat mode"
+                  title="Sublight cruises between bodies. Combat enables weapons, shields and fuel-burning boost."
+                  aria-pressed={flightMode === 'combat'}
+                  onClick={session.toggleFlightMode}
+                  disabled={!active}
+                  className={`cursor-pointer border-l px-2 py-2 hover:text-instrument focus-visible:outline-2 focus-visible:outline-focus ${combatLighting ? 'border-combat/60 bg-combat/10 text-combat' : 'border-line'}`}
+                >
+                  <kbd className="text-instrument">F</kbd> / {modeLabel}
+                </button>
+              </div>
+            )}
+          </div>
+          {showGuidance && !departure && (
+            <InstrumentButton
+              variant="hud"
+              onClick={session.dockingAction}
+              className="pointer-events-auto max-w-full py-2 text-[10px]"
+            >
+              <kbd className="text-instrument">G</kbd> /{' '}
+              <span className="truncate">{dockingAction}</span>
+            </InstrumentButton>
           )}
-        </nav>
+        </div>
       </header>
-
-      {showGuidance && !departure && (
-        <InstrumentButton
-          variant="hud"
-          onClick={session.dockingAction}
-          className="pointer-events-auto absolute top-16 right-8 min-h-9 max-w-[min(36rem,calc(100%-4rem))] py-2 text-[10px]"
-        >
-          <kbd className="text-instrument">G</kbd> /{' '}
-          <span className="truncate">{dockingAction}</span>
-        </InstrumentButton>
-      )}
       {!busy && (
         <>
-          <div className="absolute inset-x-8 top-24 z-10 flex flex-col items-center gap-2 [@media(max-height:650px)]:top-20">
+          <div className="absolute inset-x-8 top-36 z-10 flex flex-col items-center gap-2 min-[1000px]:top-24 min-[1000px]:[@media(max-height:650px)]:top-20">
             {showGuidance && <ContextActionControl session={session} />}
             <section
               aria-label="Orientation"
@@ -332,11 +370,9 @@ export function FlightHud({
               </p>
             )}
           </div>
-          <div className="absolute inset-x-8 bottom-16 grid grid-cols-[1fr_1.1fr_0.8fr_1.3fr] items-end gap-x-6">
+          <div className="absolute inset-x-8 bottom-4 grid grid-cols-[1fr_1.1fr_1.3fr_0.8fr] items-start gap-x-6">
             <section aria-label="Flight telemetry" className="min-w-0">
-              <div className={`${instrumentTitleClassName}`}>
-                <span>Velocity</span>
-              </div>
+              <InstrumentHeading>Velocity</InstrumentHeading>
               <div className="flex items-end gap-3 pb-3">
                 <SegmentReadout
                   label="Speed"
@@ -361,9 +397,7 @@ export function FlightHud({
               <SpeedTrendIndicator trend={speedTrend} active={active} />
             </section>
             <section aria-label="Ship systems" className="min-w-0 max-w-72">
-              <div className={instrumentTitleClassName}>
-                <span>Propulsion</span>
-              </div>
+              <InstrumentHeading>Propulsion</InstrumentHeading>
               <div className="space-y-3">
                 <ThrottleGauge
                   normal={Math.min(throttle, 1)}
@@ -394,10 +428,9 @@ export function FlightHud({
                 )}
               </div>
             </section>
+            <NavigationHud session={session} compact={!sublight} />
             <section aria-label="Airframe configuration" className="min-w-0">
-              <div className={instrumentTitleClassName}>
-                <span>KST-01</span>
-              </div>
+              <InstrumentHeading>KST-01</InstrumentHeading>
               <div className="flex items-center gap-2">
                 <ShipSchematic className="h-20 w-[45%] text-phosphor/60" />
                 <dl className="space-y-3 text-[10px]">
@@ -414,62 +447,17 @@ export function FlightHud({
                 </dl>
               </div>
             </section>
-            <NavigationHud session={session}>
-              {surfaceGuidance && (
-                <PlanetaryInstruments
-                  planet={surfaceGuidance}
-                  combatPriority={combatLighting && combatContact}
-                />
-              )}
-            </NavigationHud>
           </div>
           {!departure && <NavigationMarkers ref={markersRef} />}
         </>
       )}
-      <footer className="absolute inset-x-8 bottom-3 flex min-h-9 items-center justify-between gap-x-3 text-[10px] tracking-wider">
-        <p className="flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className={`size-1.5 ${combatLighting ? 'bg-combat shadow-[0_0_8px_var(--color-combat)]' : busy ? 'bg-instrument' : 'bg-phosphor'} ${active && !combatLighting ? 'hud-heartbeat' : ''}`}
-          />
-          <span role="status" className={combatLighting ? 'font-bold text-combat' : undefined}>
-            {busy
-              ? 'Hyperspace active'
-              : combatLighting
-                ? 'Combat active'
-                : active && telemetry.brakingForCombat && flightMode === 'combat'
-                  ? 'Braking to Combat'
-                  : active
-                    ? 'Flight active'
-                    : 'Standby'}
-          </span>
-        </p>
-        {!busy && (
-          <div className="pointer-events-auto flex gap-2">
-            <button
-              type="button"
-              aria-label={`Switch camera (${cameraLabel})`}
-              onClick={toggleCamera}
-              className="cursor-pointer px-1 py-2 hover:text-instrument focus-visible:outline-2 focus-visible:outline-focus"
-            >
-              <kbd className="text-instrument">C</kbd> / {cameraLabel}
-            </button>
-            <button
-              type="button"
-              aria-label="Switch Sublight or Combat mode"
-              title="Sublight cruises between bodies. Combat enables weapons, shields and fuel-burning boost."
-              aria-pressed={flightMode === 'combat'}
-              onClick={session.toggleFlightMode}
-              disabled={!active}
-              className={`cursor-pointer border-l px-2 py-2 hover:text-instrument focus-visible:outline-2 focus-visible:outline-focus ${combatLighting ? 'border-combat/60 bg-combat/10 text-combat' : 'border-line'}`}
-            >
-              <kbd className="text-instrument">F</kbd> / {modeLabel}
-            </button>
-          </div>
-        )}
-      </footer>
       {showGuidance && (
-        <PlanetaryHud session={session} planet={surfaceGuidance} station={nearbyStation} />
+        <PlanetaryHud
+          session={session}
+          planet={surfaceGuidance}
+          station={nearbyStation}
+          combatPriority={combatLighting && combatContact}
+        />
       )}
       <CombatHud session={session} />
       <HyperspaceStatus />
