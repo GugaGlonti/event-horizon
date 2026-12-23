@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { sweepSphere } from '@/engine/physics/spheres';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { orbitalOffset, type SystemRuntime } from '@/engine/world/SystemRuntime';
-import type { DockingPortDefinition, StationDefinition } from './stationTypes';
+import type { DockingPhase, DockingPortDefinition, StationDefinition } from './stationTypes';
 
 export function stationPose(world: SystemRuntime, station: StationDefinition) {
   const position = new Vector3().fromArray(station.position);
@@ -64,6 +64,7 @@ export function portPose(
 ) {
   const pose = stationPose(world, station);
   return {
+    angularVelocity: pose.angularVelocity,
     velocity: pose.velocity.add(
       new Vector3().crossVectors(
         pose.angularVelocity,
@@ -80,6 +81,10 @@ export function portPose(
       .add(pose.position),
     orientation: pose.orientation.clone().multiply(new Quaternion().fromArray(port.orientation)),
   };
+}
+
+export function dockingGuidancePoint(pose: ReturnType<typeof portPose>, phase: DockingPhase) {
+  return phase === 'requested' || phase === 'approaching' ? pose.approach : pose.position;
 }
 const colliderCache = new WeakMap<
   StationDefinition,
@@ -140,6 +145,7 @@ export function traceStation(
   end: Readonly<Vector3>,
   radius: number,
   dt = 0,
+  poseTime: 'start' | 'end' = 'end',
 ) {
   let hit: { fraction: number; normal: Vector3; stationId: string; velocity: Vector3 } | null =
     null;
@@ -152,7 +158,7 @@ export function traceStation(
       data = colliders(station);
     const local = new Vector3()
       .subVectors(start, pose.position)
-      .addScaledVector(pose.velocity, dt)
+      .addScaledVector(pose.velocity, poseTime === 'end' ? dt : 0)
       .applyQuaternion(inverse);
     const delta = new Vector3()
       .subVectors(end, start)

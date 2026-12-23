@@ -49,6 +49,24 @@ export class SystemRuntime {
     this.update(time);
   }
 
+  bodyPositionAt(body: CelestialDefinition, time: number, out: Vector3) {
+    out.set(0, 0, 0);
+    const offset = new Vector3();
+    let current: CelestialDefinition | undefined = body;
+    while (current) {
+      out.add(
+        current.orbit
+          ? orbitalOffset(current.orbit, time, offset)
+          : offset.fromArray(current.position ?? [0, 0, 0]),
+      );
+      const parentId: string | undefined = current.parentId;
+      current = parentId
+        ? this.definition.bodies.find((candidate) => candidate.id === parentId)
+        : undefined;
+    }
+    return out;
+  }
+
   update(time: number) {
     if (!Number.isFinite(time) || time < 0)
       throw new RangeError('System time must be finite and nonnegative.');

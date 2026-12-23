@@ -47,3 +47,20 @@ export const PLANETARY_FLIGHT_CONFIG: Readonly<PlanetaryFlightConfig> = Object.f
   landingVerticalSpeed: 3,
   landingGroundSpeed: 5,
 });
+
+export const SURFACE_FLIGHT_CONFIG = Object.freeze({
+  liftMaxAltitude: 60_000,
+  cruiseSteeringScale: 0.62,
+  touchdownSpeedAltitude: 4,
+  contactClearance: 5,
+  contactSeparation: 0.05,
+  minLandingAlignment: 0.96,
+  minLandingSlopeAlignment: 0.985,
+  landingSettleSeconds: 0.8,
+  takeoffSpoolSeconds: 0.7,
+  takeoffAcceleration: 16,
+  takeoffReleaseAltitude: 30,
+  impactSpeedThreshold: 3,
+  minimumReportedImpactSpeed: 13,
+  surfaceRestitution: 0.08,
+});

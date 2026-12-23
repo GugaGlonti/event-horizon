@@ -3,6 +3,7 @@ import { sweepSphere } from '@/engine/physics/spheres';
 import { traceStation } from '@/engine/stations/stationGeometry';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
+import { SURFACE_FLIGHT_CONFIG } from './config';
 import { bodyRotation, surfaceDirection } from './coordinates';
 import { weatherAt } from './environment';
 import {
@@ -132,45 +133,77 @@ export class PlanetaryEnvironment {
   }
   /** Conservative advancement over a height field with a configured slope bound. */
   trace(start: Readonly<Vector3>, end: Readonly<Vector3>, radius: number) {
-    let earliest: number | null = null;
+    return this.traceTerrain(start, end, radius, 0)?.fraction ?? null;
+  }
+
+  /** Forecast an unsafe contact along a straight world-space path. */
+  forecastImpact(start: Readonly<Vector3>, end: Readonly<Vector3>, seconds: number) {
+    return this.traceTerrain(start, end, SURFACE_FLIGHT_CONFIG.contactClearance, seconds);
+  }
+
+  private traceTerrain(
+    start: Readonly<Vector3>,
+    end: Readonly<Vector3>,
+    radius: number,
+    seconds: number,
+  ) {
+    let earliest: { fraction: number; body: CelestialDefinition } | null = null;
     const direction = new Vector3(),
       point = new Vector3(),
+      offset = new Vector3(),
       inverse = new Quaternion();
     for (const body of this.world.definition.bodies) {
       if (!body.terrain) continue;
       const center = this.world.positions.get(body.id);
       if (!center) continue;
-      direction.subVectors(end, start);
+      offset.subVectors(start, center);
+      if (seconds === 0) direction.subVectors(end, start);
+      else {
+        // Approximate the path by a chord in the moving terrain's own frame.
+        const future = this.world.time + seconds;
+        this.world.bodyPositionAt(body, future, point);
+        direction.subVectors(end, point).applyQuaternion(bodyRotation(body, future).invert());
+        offset.applyQuaternion(bodyRotation(body, this.world.time, inverse).invert());
+        direction.sub(offset);
+        inverse.identity();
+      }
       const length = direction.length();
       if (!length) continue;
       const broad = sweepSphere(
-        start.x - center.x,
-        start.y - center.y,
-        start.z - center.z,
+        offset.x,
+        offset.y,
+        offset.z,
         direction.x,
         direction.y,
         direction.z,
         body.radius + maximumTerrainHeight(body) + radius,
       );
       if (broad === null) continue;
-      bodyRotation(body, this.world.time, inverse).invert();
+      if (seconds === 0) bodyRotation(body, this.world.time, inverse).invert();
       const slopeBound =
         1 + (6 * body.terrain.relief * body.terrain.frequency * body.terrain.octaves) / body.radius;
       let t = broad;
       let iteration = 0;
-      for (; iteration < 128 && t <= (earliest ?? 1); iteration++) {
-        point.copy(start).addScaledVector(direction, t).sub(center);
+      for (; iteration < 128 && t <= (earliest?.fraction ?? 1); iteration++) {
+        point.copy(offset).addScaledVector(direction, t);
         const distance = point.length();
         point.divideScalar(distance || 1).applyQuaternion(inverse);
         const clearance = distance - body.radius - surfaceHeight(body, point) - radius;
         if (clearance <= 0.002) {
-          earliest = t;
+          if (seconds > 0) {
+            const liquid = body.ocean && terrainHeight(body, point) <= body.ocean.level;
+            const normal = liquid ? point : terrainNormal(body, point);
+            if (-direction.dot(normal) <= SURFACE_FLIGHT_CONFIG.impactSpeedThreshold * seconds)
+              break;
+          }
+          earliest = { fraction: t, body };
           break;
         }
         t += Math.max(1e-8, clearance / (length * slopeBound));
       }
       // A nearly tangent sweep may exhaust the work budget. Hold at the last safe point.
-      if (iteration === 128 && t <= (earliest ?? 1)) earliest = t;
+      if (seconds === 0 && iteration === 128 && t <= (earliest?.fraction ?? 1))
+        earliest = { fraction: t, body };
     }
     return earliest;
   }
