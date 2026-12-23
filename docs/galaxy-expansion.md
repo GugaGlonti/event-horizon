@@ -1,7 +1,162 @@
 # Galaxy expansion and inhabited worlds
 
-Implementation and verification record, 2 November 2026. This extends the original
-[Milestones 6–7 record](milestones-6-7.md); its earlier measurements describe the earlier build.
+This extends the [original Milestones 6–7 record](milestones-6-7.md). The 2 November
+implementation and measurements below describe the earlier build.
+
+## Milestones 6–7 completion
+
+The catalogue now has 10 systems, 69 bodies, 48 eligible landing surfaces, 46 settlements,
+54 facilities and 81 exclusive pads and berths. Existing body, station, berth and settlement IDs,
+the original settlement anchors and landing zones, Pelagos's fixed orientation and all arrival
+anchors survive the update. The milestone used protocol v7 to require matching client and
+server catalogues for prediction and collision, with the same snapshot shape and dependencies.
+
+| Role         | Representative      | Location and profile                                                                     |
+| ------------ | ------------------- | ---------------------------------------------------------------------------------------- |
+| Gateway      | Elysion Gateway     | Open double tower gate above Elysium's northern approach                                 |
+| Refinery     | Ignis Refinery      | Process deck and staggered stacks above Forge. Kharon's refinery sits above Slag         |
+| Research     | Nivalis Observatory | Instrument spine and asymmetric detector wings above Boreal                              |
+| Trade        | Meridian Exchange   | Cargo halls beside a central concourse above Concord. Pelagia has a second trade outpost |
+| Lunar survey | Lyra Survey         | Working single-pad outpost on a rotating moon in Solara                                  |
+
+Choose orbital facilities on the **L** chart and surface destinations on the **Y** chart. The
+surface list and bearing HUD show great-circle ground range, grid bearing and target elevation above
+the body's reference radius. The scope still points to the 3D beacon. Spaceports use the first
+approach beacon for targeting, and **G** chooses a free, clear berth within 2.5 km. **Tab** can
+confirm a suggested flight action. **G** also departs from a secured pad or berth. Docked repair,
+shield recharge and weapon cooling use the same services at every role. Trading is a station
+purpose. **F** selects Travel or Combat, **C** changes cameras and **M** opens the galaxy map.
+
+Scoria demonstrates a solid world closed to landing. Terrain and collision remain enabled.
+Moon surveys retain their contact IDs and use seeded locations with impact basins, scarps, massifs
+and ice rifts. Pelagos retains its authored geography and fixed local illumination. The local
+day/night cycle runs on rotating settled worlds such as Concord.
+
+Catalogue entries may use the following fields. Omit a field to inherit its archetype or city
+default. Restricted radii are great-circle metres and ceilings are metres above the terrain
+or liquid surface. Warning geometry does not alter flight or docking clearance.
+
+```ts
+landable: false,
+ocean: null,
+hazards: ['Ash visibility'],
+restrictedZones: [
+  { id: 'survey-airspace', name: 'Survey Industrial Airspace',
+    latitude: -0.93, longitude: -0.87, radius: 780, ceiling: 1100 },
+],
+// Use hazards: [] or restrictedZones: [] to suppress generated entries.
+```
+
+Port Helios retains its 560 m civic landmark and three-pad apron. Pelagos Haven has a 140 m
+landmark, a smaller footprint and two pads. The same building recipes still drive collision,
+nearby detail and distant proxies. Workers generate nine links from shared terrain. The immediate
+baseline contained three.
+
+- Pelagos has Port Helios–Haven and Pelagos Fields–Works.
+- Concord has Concord Haven–Watch.
+- Rime and Boreal each connect their two outposts.
+- Sirocco and Verdant each connect their regional city to both outposts.
+
+Roads join city streets and sample bounded detours. Water crossings over roughly 1 km stopped
+Port Helios links to Reach, Heights, Fields and Works, and Concord's capital links to Haven,
+Heights and Watch. Distance excluded Concord's other capital spokes and all of Elysium's.
+Water or steep grades blocked the sampled Thalassa links.
+The short-inlet bridge deck is covered by a deterministic fixture. The nine catalogue links are
+dry under the current field. Road decks have no vehicle physics.
+
+Couriers enter from behind the pad corridors, pass the local city and exit near the 12 km traffic
+boundary. Running out of observers or losing a ship clears its active slot. Completed routes
+wait 20 seconds before a new courier spawns and destroyed couriers retain the 120-second cooldown. The authority
+still caps local traffic at three, keeps the combined 42-ship limit and prioritizes players.
+A stuck route expires after seven active minutes.
+
+### Completion verification
+
+The final working-tree `npm run check` passed lint, **652 tests in 44 files**, TypeScript and
+the production build with the concurrent flight, input and protocol changes included.
+The isolated milestone checkout passed the same command with **630 tests in 43 files**.
+Vite printed its existing chunk-size advisory. The focused working-tree run of
+`tests/galaxyExpansion.test.ts`, `tests/stations.test.ts` and `tests/planetaryVisuals.test.ts`
+passed all 54 tests. The isolated milestone suite
+exercised all ninety directed hyperspace routes, the full approach/capture/departure of each
+changed berth, zone boundaries across the longitude seam, the new planetary overrides, the lunar
+beacon's rotating frame, deterministic roads and courier routes. Two real clients shared capital
+occupancy, took turns capturing and departing, observed courier motion and saw the courier
+roster clear when both pilots left. Expanded-system socket transfers retained guest state and
+removed source entities. The separate `npm run test:integration` run passed all nine cases.
+
+Chrome flew from the ordinary Solara start through the atmosphere to Port Helios without
+placement fixtures. The run charted the city, selected the spaceport beacon, requested Pad 3 with
+**G**, completed capture, invoked **Repair hull** and undocked with **G**. The first approach
+reached 1.9 km AGL over the city with streamed terrain and buildings. A separate chart check
+at 390×844 CSS confirmed Tab stayed within the 366 px dialog and that the document had no
+horizontal overflow. Both chase and cockpit were exercised. The browser warning/error queries
+were empty during these checks. The run also showed the Port Helios civic warning below its
+1.5 km ceiling. Fixture-free keyboard replays reached
+[Pelagos Haven at about 1 km AGL](verification/milestones-6-7-2026-12-23/pelagos-haven.jpg) and began
+final alignment at Solara Orbital's East Berth. The browser process closed during that alignment.
+The orbital departure and contrasting-system visit were exercised separately. The full sequence
+through both systems in one session remains unverified. The Chrome automation reported an
+active-tab change followed by a screen-capture failure.
+
+Two Chrome clients used the `city` placement fixture in the same Solara room. The first
+captured Pad 1. The second saw its lease and **G** assigned the second pilot Pad 2. A
+headless Chrome repeat completed both captures and both departures. Each client saw the other
+and both leases cleared on departure. The integration suite also exercised live courier motion and
+lease reuse. A separate headless browser used the lunar approach fixture and normal **G** commands
+to capture and depart from Lyra Survey Pad 1, with repair available while docked.
+
+A fresh Chrome client transferred through the galaxy map from Solara to Nivalis on the loopback
+authority. The `deep` fixture positioned the source ship before the jump. The client reached
+cooldown in Nivalis with no jump error, then cycled the navigation target to Hoarfrost and fired
+the cannon in Combat after a server respawn. The Boreal city views used the QA clock and city
+placement fixtures. They show [dawn](verification/milestones-6-7-2026-12-23/boreal-dawn.jpg),
+[dusk](verification/milestones-6-7-2026-12-23/boreal-dusk.jpg) and
+[night lighting](verification/milestones-6-7-2026-12-23/boreal-night.jpg) on a rotating inhabited
+world. A production-preview client observed [snow with 3.2 km visibility](verification/milestones-6-7-2026-12-23/boreal-snow.jpg)
+at 175 m AGL and the [orbital city view](verification/milestones-6-7-2026-12-23/boreal-orbital-night.jpg)
+at 13.6 km AGL. The weather and night approach used explicit simulation-time and position fixtures.
+
+The production-preview client also completed automatic capture, repair and departure with normal
+controls at Nivalis Observatory, Ignis Refinery, Meridian Exchange and Elysion Gateway.
+Each orbital approach started from the QA station fixture. The client jumped between the systems
+through the galaxy map. Browser warning/error queries returned no entries during those checks.
+Approach views show all four station profiles. [Research](verification/milestones-6-7-2026-12-23/nivalis-observatory.jpg)
+· [refinery](verification/milestones-6-7-2026-12-23/ignis-refinery.jpg)
+· [trade](verification/milestones-6-7-2026-12-23/meridian-exchange.jpg)
+· [gateway](verification/milestones-6-7-2026-12-23/elysion-gateway.jpg).
+
+[Port Helios approach and pad captures](verification/milestones-6-7-2026-12-23/) include the
+development HUD. The 60-second frame-interval captures used the isolated milestone checkout
+and Chrome 159.0.8154.113 at
+1920×1080 CSS, DPR 1.5 and a 2880×1620 drawing buffer. The cold streaming descent completed but
+failed the profiler's visibility/frame-gap validity check. The warm city run included automatic
+approach, capture and the docked view. Peak allocation is the tracked planetary estimate.
+
+| Scene                               | Valid | Frames | p50 / p95 / p99 ms | Peak draws / triangles | Peak tracked MiB |
+| ----------------------------------- | ----- | -----: | -----------------: | ---------------------: | ---------------: |
+| Cold orbital descent to Port Helios | No    |  5,011 |  8.5 / 27.6 / 55.5 |          124 / 132,778 |              5.2 |
+| Warm Port Helios approach and pad   | Yes   |  6,939 |  8.3 / 10.7 / 25.2 |          122 / 108,002 |              6.3 |
+| Warm Boreal city at night           | Yes   |  7,194 |   8.3 / 9.4 / 11.0 |            97 / 85,826 |              6.2 |
+
+[Frame capture data](verification/milestones-6-7-2026-12-23/frame-captures.json) includes streaming
+and cache counters. These measurements cover frame intervals on one local renderer.
+
+The city load harness used `LOAD_SCENARIO=city LOAD_SECONDS=10 npm run test:load -- 2 8 16`.
+It ran on Apple M2 Pro, 12 CPU / 19 GPU cores and 32 GiB, macOS 26.6.2 and Node 22.20.0.
+Server and real SDK bots shared one process on loopback with zero injected latency. The city
+fixture started the bots near Port Helios in Combat. Binary rates are per client before
+WebSocket/TCP overhead. One core is 100% CPU, and RSS covers the whole process.
+
+| Clients | Actual Hz | Mean / max tick ms | Overruns | Down / up KiB/s | p95 input ack ms | CPU % | RSS MiB |
+| ------: | --------: | -----------------: | -------: | --------------: | ---------------: | ----: | ------: |
+|       2 |     29.99 |      2.001 / 17.23 |        0 |      99.2 / 4.3 |               38 |  11.1 |   163.6 |
+|       8 |     29.98 |      5.339 / 85.16 |        2 |     295.1 / 4.3 |               49 |  22.5 |   184.0 |
+|      16 |     29.95 |     10.889 / 49.55 |        1 |     553.6 / 4.3 |               63 |  47.0 |   239.1 |
+
+[Raw load results](verification/milestones-6-7-city-load-2026-12-23.json) include message sizes
+and RSS deltas. The 8- and 16-client runs recorded tick overruns. Short loopback samples leave
+sustained room capacity, WAN latency and transfer saturation unmeasured.
 
 ## Implemented scope
 
@@ -134,13 +289,11 @@ range and targetable spaceports. Normal navigation retains direct logical range/
 zones warn below their ceiling without adding factions, policing or reputation. The HUD reports
 weather/visibility and restrictions at the existing telemetry cadence.
 
-Fly with the existing controls: W/S thrust/brake, arrows pitch/roll, Q/E yaw, A/D strafe, R/V surface
-lift/descent, F stabilized Travel/Combat, Tab contextual actions, K gear, J selected-zone landing assist,
-P request/capture, I cancel, U takeoff/undock, C cameras, Escape pause. Travel now handles
-transit/approach automatically; see [flight modes and shared energy](flight-modes.md). At a city, select its **Target spaceport**,
-request a pad within 2.5 km of the approach, and enter the final envelope below 45 m, 3 m/s and 7°.
-Use docked services, then U to depart through the clear corridor. Space/left mouse and weapons 1–4
-retain combat bindings. Selecting a city alone does not grant clearance or teleport the ship.
+Start in Sublight. W/S adjust throttle, the arrows pitch and roll, Q/E yaw and A/D strafe.
+F switches local flight mode, Tab confirms contextual actions, C cycles cameras and Escape pauses
+offline flight. Space fires in Combat and 1–4 select weapons. At a city, choose **Target spaceport**
+and press G within 2.5 km of the approach to request docking. G also handles departure after using
+docked services. See [flight modes and shared energy](flight-modes.md).
 
 ## Configuration and extension examples
 

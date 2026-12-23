@@ -1,0 +1,87 @@
+{
+  "browser": "Chrome 159.0.8154.113",
+  "hardware": "Apple M2 Pro, Mac14,10, 12 CPU / 19 GPU cores, 32 GiB",
+  "os": "macOS 26.6.2",
+  "viewportCss": [1920, 1080],
+  "devicePixelRatio": 1.5,
+  "profiles": {
+    "approach": {
+      "seconds": 60,
+      "frames": 5011,
+      "p50": 8.5,
+      "p95": 27.6,
+      "p99": 55.5,
+      "valid": false,
+      "complete": true,
+      "peaks": {
+        "calls": 124,
+        "triangles": 132778,
+        "scenery": 0,
+        "cells": 0,
+        "blocks": 16,
+        "visualBytes": 5455949.333333334
+      },
+      "calls": 95,
+      "triangles": 114950,
+      "geometries": 233,
+      "textures": 9,
+      "patches": 126,
+      "cache": 170,
+      "width": 2880,
+      "height": 1620,
+      "workerMs": 2.299999952316284
+    },
+    "city-pad": {
+      "seconds": 60,
+      "frames": 6939,
+      "p50": 8.3,
+      "p95": 10.7,
+      "p99": 25.2,
+      "valid": true,
+      "complete": true,
+      "peaks": {
+        "calls": 122,
+        "triangles": 108002,
+        "visualBytes": 6651541.333333334,
+        "scenery": 0,
+        "cells": 32,
+        "blocks": 16
+      },
+      "calls": 101,
+      "triangles": 106434,
+      "geometries": 278,
+      "textures": 9,
+      "patches": 150,
+      "cache": 256,
+      "workerMs": 2.299999952316284,
+      "width": 2880,
+      "height": 1620
+    },
+    "boreal-night": {
+      "seconds": 60,
+      "frames": 7194,
+      "p50": 8.3,
+      "p95": 9.4,
+      "p99": 11,
+      "valid": true,
+      "complete": true,
+      "peaks": {
+        "calls": 97,
+        "triangles": 85826,
+        "visualBytes": 6547757.333333334,
+        "scenery": 98,
+        "cells": 32,
+        "blocks": 10
+      },
+      "calls": 56,
+      "triangles": 68166,
+      "geometries": 283,
+      "textures": 14,
+      "patches": 111,
+      "cache": 256,
+      "workerMs": 1.7999999523162842,
+      "width": 2880,
+      "height": 1620
+    }
+  }
+}
