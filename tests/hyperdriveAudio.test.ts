@@ -243,7 +243,7 @@ describe('hyperdrive audio lifecycle', () => {
       audio.start();
       const context = AudioContextStub.instances[0];
       if (!context) throw new Error('Audio context did not start.');
-      if (recorded) await vi.waitFor(() => expect(context.sources).toHaveLength(6));
+      if (recorded) await vi.waitFor(() => expect(context.sources).toHaveLength(4));
       const voices = context.sources.length;
       const jump = new HyperspaceController();
       expect(jump.request('solara', 'vesper', ['solara', 'vesper'])).toBe(true);
@@ -259,10 +259,10 @@ describe('hyperdrive audio lifecycle', () => {
       jump.elapsed = 0;
       audio.update(jump, false);
       expect(context.gains[0]?.gain.setTargetAtTime).toHaveBeenLastCalledWith(0.75, 0, 0.04);
-      const initialPitch = context.sources[0]?.frequency.setTargetAtTime.mock.lastCall?.[0];
+      const initialPitch = context.sources[0]?.playbackRate.setTargetAtTime.mock.lastCall?.[0];
       jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * HYPERSPACE_ENTRY.ignitionStart * 0.9;
       audio.update(jump, false);
-      expect(context.sources[0]?.frequency.setTargetAtTime.mock.lastCall?.[0]).toBeGreaterThan(
+      expect(context.sources[0]?.playbackRate.setTargetAtTime.mock.lastCall?.[0]).toBeGreaterThan(
         initialPitch,
       );
       expect(context.sources).toHaveLength(voices);
@@ -280,30 +280,30 @@ describe('hyperdrive audio lifecycle', () => {
     audio.start();
     const context = AudioContextStub.instances[0];
     if (!context) throw new Error('Audio context did not start.');
-    await vi.waitFor(() => expect(context.sources).toHaveLength(6));
+    await vi.waitFor(() => expect(context.sources).toHaveLength(4));
     const jump = new HyperspaceController();
     jump.phase = 'ACCELERATING';
     jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * 0.6;
     audio.update(jump, true);
-    expect(context.sources).toHaveLength(6);
+    expect(context.sources).toHaveLength(4);
     audio.update(jump, false);
-    expect(context.sources).toHaveLength(6);
+    expect(context.sources).toHaveLength(4);
     jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * (HYPERSPACE_ENTRY.impactStart + 0.01);
     audio.update(jump, false);
-    expect(context.sources).toHaveLength(7);
+    expect(context.sources).toHaveLength(5);
     audio.update(jump, false);
-    expect(context.sources).toHaveLength(7);
+    expect(context.sources).toHaveLength(5);
     jump.phase = 'EXITING';
     jump.elapsed = 0;
     audio.update(jump, false);
-    expect(context.sources).toHaveLength(7);
+    expect(context.sources).toHaveLength(5);
     jump.elapsed = HYPERSPACE_TIMING.EXITING * (HYPERSPACE_EXIT.brakingStart + 0.01);
     audio.update(jump, true);
-    expect(context.sources).toHaveLength(7);
+    expect(context.sources).toHaveLength(5);
     expect(context.gains[0]?.gain.setTargetAtTime).toHaveBeenLastCalledWith(0, 0, 0.04);
     audio.update(jump, false);
     audio.update(jump, false);
-    expect(context.sources).toHaveLength(8);
+    expect(context.sources).toHaveLength(6);
     audio.dispose();
     for (const voice of context.sources) expect(voice.disconnect).toHaveBeenCalledOnce();
   });

@@ -117,12 +117,16 @@ export class HyperdriveRecordings {
         ? 1 - smoothRamp(HYPERSPACE_EXIT.brakingStart, HYPERSPACE_EXIT.settle, jump.progress)
         : 1;
     const active = accelerating || jump.phase === 'HYPERSPACE' || jump.phase === 'EXITING';
-    const spool = active ? (0.2 + charge * 0.66) * (1 - ignition) : 0;
-    const transit = active ? (0.025 + charge * 0.045 + ignition * 0.68) * release : 0;
+    const spool = active ? (0.19 + charge * 0.67) * (1 - ignition) : 0;
+    const transit = active ? (0.012 + charge * 0.034 + ignition * 0.67) * release : 0;
     this.spool.gain.gain.setTargetAtTime(spool, time, 0.045);
     this.spool.source.playbackRate.setTargetAtTime(0.58 + charge ** 2 * 0.83, time, 0.06);
     this.transit.gain.gain.setTargetAtTime(transit, time, 0.06);
-    this.transit.source.playbackRate.setTargetAtTime(0.88 + jump.intensity * 0.16, time, 0.09);
+    this.transit.source.playbackRate.setTargetAtTime(
+      0.71 + jump.intensity * 0.15 + release * 0.14,
+      time,
+      0.09,
+    );
   }
 
   /** A missed cue uses synthesis immediately; decoded assets never replay stale impacts. */
