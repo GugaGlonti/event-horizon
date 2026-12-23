@@ -276,7 +276,9 @@ export function HyperspaceLaneMap({ exploration }: { exploration: ExplorationSes
             </>
           )}
         </div>
-        <dl className="absolute inset-x-0 bottom-12 flex justify-between gap-3 tabular-nums">
+      </div>
+      {activeJump && (
+        <dl className="absolute bottom-12 left-8 flex gap-x-8 tabular-nums">
           <div>
             <dt className="text-[11px] tracking-widest text-copy">Distance traveled</dt>
             <dd className="mt-1 whitespace-nowrap text-xl leading-none text-phosphor">
@@ -284,12 +286,12 @@ export function HyperspaceLaneMap({ exploration }: { exploration: ExplorationSes
               <span className="text-sm text-copy">/ {jump.distance.toFixed(1)} LY</span>
             </dd>
           </div>
-          <div className="text-right">
+          <div>
             <dt className="text-[11px] tracking-widest text-copy">Arrival ETA</dt>
             <dd className="mt-1 text-xl leading-none text-instrument">{held ? 'HOLD' : eta}</dd>
           </div>
         </dl>
-      </div>
+      )}
       <progress aria-label="Lane distance traveled" value={progress} max={1} className="sr-only" />
     </section>
   );
