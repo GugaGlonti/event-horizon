@@ -1,12 +1,19 @@
 import { useMemo, useState } from 'react';
 import { InstrumentButton, instrumentButtonClassName } from '@/components/ui/InstrumentButton';
 import { Vector3 } from '@/engine/math/linear';
-import { bodyRotation, surfaceCoordinates, surfaceDirection } from '@/engine/planetary/coordinates';
+import { navigationContacts } from '@/engine/navigation/contacts';
+import { surfaceNavigation } from '@/engine/navigation/surfaceNavigation';
+import {
+  bodyRotation,
+  surfaceCircle,
+  surfaceCoordinates,
+  surfaceDirection,
+} from '@/engine/planetary/coordinates';
 import { surfaceBiome } from '@/engine/planetary/environment';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
-import { formatDistance } from './LocalSystemMap';
+import { formatBearing, formatDistance } from './LocalSystemMap';
 
 const biomeColors = {
   ocean: '#102f3c',
@@ -21,6 +28,38 @@ const biomeColors = {
   basalt: '#36343a',
   lava: '#ab5834',
 };
+function project(latitude: number, longitude: number) {
+  return [50 + (longitude / Math.PI) * 50, 50 - (latitude / Math.PI) * 100] as const;
+}
+
+function AirspaceBoundaries({ body }: { body: CelestialDefinition }) {
+  return (body.restrictedZones ?? []).map((zone) => {
+    let previous = project(zone.latitude, zone.longitude)[0];
+    const points = surfaceCircle(zone.latitude, zone.longitude, zone.radius / body.radius)
+      .map((direction) => {
+        const { latitude, longitude } = surfaceCoordinates(direction);
+        const [x, y] = project(latitude, longitude);
+        // Keep each segment on the same side of the longitude seam as its predecessor.
+        previous = x + 100 * Math.round((previous - x) / 100);
+        return `${previous * 4.8},${y * 2.4}`;
+      })
+      .join(' ');
+    return (
+      <g key={zone.id} className="text-instrument" fill="none" stroke="currentColor">
+        {[-480, 0, 480].map((shift) => (
+          <polyline
+            key={shift}
+            points={points}
+            transform={`translate(${shift} 0)`}
+            strokeWidth="1.25"
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+      </g>
+    );
+  });
+}
+
 function SurfaceChart({ body }: { body: CelestialDefinition }) {
   const cells = useMemo(
     () =>
@@ -65,25 +104,31 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
   const world = session.exploration.world,
     bodies = world.definition.bodies.filter((b) => b.kind !== 'star' && b.kind !== 'gas-giant');
   const [bodyId, setBodyId] = useState(() => {
-    const target = bodies.find(
-      (b) =>
-        b.id === targetId ||
-        b.settlements?.some((c) => c.id === targetId) ||
-        world.definition.stations?.some((s) => s.id === targetId && s.parentId === b.id),
-    );
+    const contact = navigationContacts(world.definition).find((c) => c.id === targetId);
+    const target = bodies.find((b) => b.id === (contact?.surface ? contact.parentId : targetId));
     return target?.id ?? session.planetaryReadout.bodyId ?? bodies[0]?.id;
   });
   const body = bodies.find((b) => b.id === bodyId) ?? bodies[0];
   if (!body) return <p className="p-8">No solid worlds charted.</p>;
   const center = world.positions.get(body.id) ?? new Vector3();
-  const local = new Vector3()
-    .fromArray(chart.ship)
-    .sub(center)
-    .normalize()
-    .applyQuaternion(bodyRotation(body, world.time).invert());
+  const inverse = bodyRotation(body, world.time).invert();
+  const local = new Vector3().fromArray(chart.ship).sub(center).applyQuaternion(inverse);
   const coordinates = surfaceCoordinates(local);
-  const project = (latitude: number, longitude: number) =>
-    [50 + (longitude / Math.PI) * 50, 50 - (latitude / Math.PI) * 100] as const;
+  const track = (id: string) => {
+    const position = world.positions.get(id);
+    if (!position || local.lengthSq() === 0) return null;
+    return surfaceNavigation(
+      body.radius,
+      local,
+      position.clone().sub(center).applyQuaternion(inverse),
+    );
+  };
+  const describeTrack = (id: string) => {
+    const data = track(id);
+    return data
+      ? `${formatDistance(data.range)} GND / ${formatBearing(data.bearing)} / ${formatDistance(data.elevation)} ELEV`
+      : '';
+  };
   const locations = [
     ...(body.settlements ?? []).map((city) => ({
       ...city,
@@ -103,7 +148,7 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
   ];
   const player = project(coordinates.latitude, coordinates.longitude);
   return (
-    <div className="p-5 tablet:p-8">
+    <div className="p-8">
       <fieldset className="flex flex-wrap gap-2" aria-label="Survey planet">
         {bodies.map((b) => (
           <button
@@ -117,12 +162,13 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
           </button>
         ))}
       </fieldset>
-      <div className="mt-6 grid gap-6 tablet:grid-cols-[1.5fr_1fr]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-6">
         <div>
           <h3 className="text-2xl">{body.name}</h3>
           <p className="mt-2 text-xs text-phosphor-dim">
             {body.archetype} / {body.civilization?.replaceAll('_', ' ')} / R{' '}
             {formatDistance(body.radius)}
+            {!body.landable && ' / Landing unavailable'}
           </p>
           <div className="relative mt-4 aspect-2/1 overflow-hidden border border-line">
             <svg
@@ -132,18 +178,8 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
               aria-hidden="true"
             >
               <SurfaceChart body={body} />
+              <AirspaceBoundaries body={body} />
             </svg>
-            {(body.restrictedZones ?? []).map((zone) => {
-              const p = project(zone.latitude, zone.longitude);
-              return (
-                <span
-                  key={zone.id}
-                  title={zone.name}
-                  style={{ left: `${p[0]}%`, top: `${p[1]}%` }}
-                  className="pointer-events-none absolute size-9 -translate-1/2 rounded-full border border-instrument bg-instrument/20"
-                />
-              );
-            })}
             {locations.map((location) => {
               const p = project(location.latitude, location.longitude);
               return (
@@ -180,60 +216,60 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
             POSITION {((coordinates.latitude * 180) / Math.PI).toFixed(2)}° /{' '}
             {((coordinates.longitude * 180) / Math.PI).toFixed(2)}°
           </p>
-          <p className="mt-2 text-xs text-instrument">{body.hazards?.join(' / ')}</p>
+          {!!body.hazards?.length && (
+            <p className="mt-2 text-xs text-instrument">{body.hazards.join(' / ')}</p>
+          )}
+          {!!body.restrictedZones?.length && (
+            <ul aria-label="Restricted airspace" className="mt-2 space-y-1 text-xs text-instrument">
+              {body.restrictedZones.map((zone) => (
+                <li key={zone.id}>
+                  {zone.name} · below {formatDistance(zone.ceiling)} AGL
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <aside aria-label="Planetary destinations">
-          <p className="text-xs text-phosphor-dim">Surface destinations / ground range</p>
+          <p className="text-xs text-phosphor-dim">
+            Surface destinations / grid bearing / elevation above datum
+          </p>
           <div className="mt-3 grid gap-2">
-            {locations.map((location) => {
-              const distance =
-                Math.acos(
-                  Math.max(
-                    -1,
-                    Math.min(1, local.dot(surfaceDirection(location.latitude, location.longitude))),
-                  ),
-                ) * body.radius;
-              return (
-                <div key={location.id} className="border border-line p-3">
-                  <button
-                    type="button"
-                    onClick={() => session.exploration.selectTarget(location.id)}
-                    aria-pressed={targetId === location.id}
-                    className="w-full cursor-pointer text-left text-xs focus-visible:outline-2 focus-visible:outline-focus aria-pressed:text-instrument"
+            {locations.map((location) => (
+              <div key={location.id} className="border border-line p-3">
+                <button
+                  type="button"
+                  onClick={() => session.exploration.selectTarget(location.id)}
+                  aria-pressed={targetId === location.id}
+                  className="w-full cursor-pointer text-left text-xs focus-visible:outline-2 focus-visible:outline-focus aria-pressed:text-instrument"
+                >
+                  <span className="block">{location.name}</span>
+                  <span className="mt-1 block text-[10px] text-phosphor-dim">
+                    {location.label} / {describeTrack(location.id)}
+                  </span>
+                </button>
+                {location.spaceport && (
+                  <InstrumentButton
+                    variant="hud"
+                    className="mt-2"
+                    aria-pressed={targetId === location.spaceport}
+                    onClick={() => session.exploration.selectTarget(location.spaceport)}
                   >
-                    <span className="block">{location.name}</span>
+                    Target spaceport
                     <span className="mt-1 block text-[10px] text-phosphor-dim">
-                      {location.label} / {formatDistance(distance)}
+                      {describeTrack(location.spaceport)}
                     </span>
-                  </button>
-                  {location.spaceport && (
-                    <InstrumentButton
-                      variant="hud"
-                      className="mt-2"
-                      aria-pressed={targetId === location.spaceport}
-                      onClick={() => session.exploration.selectTarget(location.spaceport)}
-                    >
-                      Target spaceport
-                    </InstrumentButton>
-                  )}
-                </div>
-              );
-            })}
+                  </InstrumentButton>
+                )}
+              </div>
+            ))}
             {!locations.length && (
               <p className="text-xs text-phosphor-dim">
-                Uninhabited survey world. Natural terrain landing available on safe dry ground.
+                {body.landable
+                  ? 'Natural terrain landing available on safe dry ground.'
+                  : 'No surface destinations charted.'}
               </p>
             )}
           </div>
-          <InstrumentButton
-            className="mt-5"
-            onClick={() => {
-              session.exploration.closeMap();
-              session.startKeyboard();
-            }}
-          >
-            Resume keyboard flight
-          </InstrumentButton>
         </aside>
       </div>
     </div>

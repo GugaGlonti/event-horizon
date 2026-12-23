@@ -8,11 +8,23 @@ import { useExplorationStore } from '@/stores/explorationStore';
 export function formatDistance(metres: number) {
   return metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres)} m`;
 }
-export function bodyLabel(body: Pick<NavigationContact, 'kind'>) {
+export function formatBearing(bearing: number | null) {
+  return bearing === null ? '—' : `${String(Math.round(bearing) % 360).padStart(3, '0')}°`;
+}
+export function bodyLabel(body: Pick<NavigationContact, 'kind' | 'stationType'>) {
   if (body.kind === 'capital') return 'Capital';
   if (body.kind === 'city') return 'Regional city';
   if (body.kind === 'outpost') return 'Outpost';
-  if (body.kind === 'station') return 'Station';
+  if (body.kind === 'station') {
+    if (!body.stationType) return 'Station';
+    return {
+      orbital: 'Orbital gateway',
+      industrial: 'Industrial station',
+      research: 'Research station',
+      trading: 'Trading outpost',
+      surface: 'Spaceport',
+    }[body.stationType];
+  }
   if (body.kind === 'landing-zone') return 'Landing zone';
   if (body.kind === 'surface-poi') return 'Surface landmark';
   return body.kind === 'gas-giant'
@@ -30,11 +42,7 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
   const targetId = useExplorationStore((state) => state.navigation.targetId);
   const system = SYSTEMS.find((candidate) => candidate.id === systemId);
   if (!system) return null;
-  const contacts = navigationContacts(system).filter(
-    (contact) =>
-      !['capital', 'city', 'outpost', 'surface-poi', 'landing-zone'].includes(contact.kind) &&
-      !system.stations?.some((s) => s.id === contact.id && s.type === 'surface'),
-  );
+  const contacts = navigationContacts(system).filter((contact) => !contact.surface);
   const range =
     Math.max(1, ...chart.bodies.map((body) => Math.hypot(body.position[0], body.position[2]))) *
     1.2;
@@ -65,8 +73,8 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
   };
   const player = project(chart.ship);
   return (
-    <div className="grid grid-cols-1 tablet:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-      <div className="border-b border-line p-5 tablet:border-r tablet:border-b-0 tablet:p-8">
+    <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="border-r border-line p-8">
         <div className="flex justify-between font-mono text-[10px] tracking-widest text-phosphor-dim">
           <span>{system.name.toUpperCase()} / LOCAL CHART</span>
           <span>{contacts.length} CONTACTS</span>
@@ -161,7 +169,7 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
           surface. Select a contact to track it.
         </p>
       </div>
-      <aside className="p-5 tablet:p-8" aria-label="Local celestial bodies">
+      <aside className="p-8" aria-label="Local celestial bodies">
         <h3 className="text-2xl font-bold tracking-[0.06em]">{system.name}</h3>
         <p className="mt-2 text-xs leading-relaxed normal-case text-phosphor-dim">
           {system.description}
@@ -205,16 +213,6 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
             className={instrumentButtonClassName}
           >
             Clear target <kbd className="ml-2 text-phosphor-dim">X</kbd>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              session.exploration.closeMap();
-              session.startKeyboard();
-            }}
-            className={`${instrumentButtonClassName} border-phosphor/60 text-phosphor`}
-          >
-            Resume keyboard flight
           </button>
         </div>
       </aside>
