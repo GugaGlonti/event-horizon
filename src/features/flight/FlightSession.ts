@@ -305,6 +305,7 @@ export class FlightSession {
   attach(target: HTMLElement) {
     this.manager?.dispose();
     this.engineAudio.prepare();
+    this.combat.audio.prepare();
     this.exploration.mount(this.position, this.orientation);
     this.combat.setWorld(this.exploration.world);
     const store = useFlightStore.getState();
@@ -914,6 +915,7 @@ export class FlightSession {
       state.cameraMode === 'cockpit',
       this.engineAudio.trafficBuffer,
       this.multiplayer.network.latest?.playerId,
+      this.manager?.firing ?? false,
     );
     this.combatActivity = this.combat.audio.activity;
     if (this.journey.active && this.exploration.jump.busy)

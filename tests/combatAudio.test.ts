@@ -2,8 +2,11 @@ import { Quaternion, Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
 import type { CombatEvent, WeaponSlot } from '@/engine/combat/combatTypes';
+import { PLAYER_SHIP } from '@/engine/combat/config';
+import { Vector3 as EngineVector } from '@/engine/math/linear';
 import type {
   AudioEffect,
+  AudioProjectile,
   AudioShip,
   CombatAudioFrame,
 } from '@/features/combat/audio/combatAudioTypes';
@@ -25,12 +28,18 @@ function ship(id: string, distance = 0): AudioShip {
   };
 }
 function scene() {
-  const player = ship('player');
+  const player = {
+    ...ship('player'),
+    weapon: 1 as WeaponSlot,
+    railgunCharge: 0,
+    config: PLAYER_SHIP,
+  };
   const ships = new Map<string, AudioShip>([[player.id, player]]),
     effects: AudioEffect[] = [],
+    projectiles: AudioProjectile[] = [],
     events: CombatEvent[] = [];
-  const frame = { time: 0, player, ships, effects, events } satisfies CombatAudioFrame;
-  return { frame, ships, effects, events };
+  const frame = { time: 0, player, ships, projectiles, effects, events } satisfies CombatAudioFrame;
+  return { frame, ships, projectiles, effects, events };
 }
 function effect(id: number, kind: string, distance = 0, team = 'player'): AudioEffect {
   return { id, kind, team, age: 0, position: new Vector3(0, 0, -distance) };
@@ -43,6 +52,26 @@ function fire(
   time = 0,
 ): CombatEvent {
   return { id, kind: 'fired', weapon, shipId, time, position: [0, 0, -distance] };
+}
+async function unlockRecorded(mix?: FlightAudioMix) {
+  const lengths = {
+    shot: 140,
+    'missile-launch': 155,
+    'missile-flight': 300,
+    'railgun-charge': 800,
+    'railgun-shot': 1230,
+    'flak-shot': 255,
+  };
+  const audio = new CombatAudio(mix, async (name) => new ArrayBuffer(lengths[name]));
+  audio.unlock();
+  const context = ContextStub.instances[0];
+  if (!context) throw new Error('Missing context.');
+  context.decodeAudioData.mockImplementation(async (bytes) => ({
+    id: bytes.byteLength,
+    duration: bytes.byteLength / 1000,
+  }));
+  await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledTimes(6));
+  return { audio, context };
 }
 beforeEach(() => {
   ContextStub.instances = [];
@@ -233,13 +262,10 @@ describe('combat mix and nearby traffic', () => {
     audio.dispose();
   });
 
-  it('plays every confirmed weapon with a centered attack, including the first shot during unlock', () => {
+  it('plays every confirmed recorded attack centered, including the first shot during unlock', async () => {
     const mix = new FlightAudioMix();
-    const audio = new CombatAudio(mix);
+    const { audio, context } = await unlockRecorded(mix);
     const { frame, effects, events } = scene();
-    mix.unlock();
-    const context = ContextStub.instances[0];
-    if (!context) throw new Error('Missing context.');
     context.state = 'suspended';
     events.push(fire(1, 1, 'guest', 26));
     audio.update(frame, true, 1 / 60, true, null, 'guest');
@@ -250,7 +276,7 @@ describe('combat mix and nearby traffic', () => {
     effects.push(effect(1, 'railgun-shot'));
     audio.update(frame, true, 1 / 60, true, null, 'guest');
     expect(context.sources).toHaveLength(4);
-    for (const [index, duration] of [0.16, 0.56, 0.46, 0.32].entries())
+    for (const [index, duration] of [0.14, 0.155, 1.23, 0.255].entries())
       expect(context.sources[index]?.buffer?.duration).toBeCloseTo(duration, 3);
     expect(context.panners).toHaveLength(0);
     for (const source of context.sources) {
@@ -260,6 +286,98 @@ describe('combat mix and nearby traffic', () => {
     }
     audio.dispose();
     mix.dispose();
+  });
+
+  it('starts the railgun at the live charge offset and ends the buildup on discharge or release', async () => {
+    const { audio, context } = await unlockRecorded();
+    const { frame, events } = scene();
+    frame.player.weapon = 3;
+    frame.player.railgunCharge = 0.2;
+    context.currentTime = 1;
+    audio.update(frame, true);
+    const charge = context.sources[0];
+    expect(charge?.start).toHaveBeenCalledWith(1, 0.2);
+    expect(charge?.playbackRate.value).toBe(1);
+
+    frame.player.railgunCharge = 0.5;
+    context.currentTime = 1.3;
+    audio.update(frame, true);
+    expect(context.sources).toHaveLength(1);
+
+    context.currentTime = 1.5;
+    frame.player.railgunCharge = 0.54;
+    audio.update(frame, true);
+    const resynced = context.sources[1];
+    expect(charge?.stop).toHaveBeenCalledOnce();
+    expect(resynced?.start).toHaveBeenCalledWith(1.5, 0.54);
+
+    frame.player.railgunCharge = 0;
+    frame.time = 0.8;
+    events.push(fire(1, 3, 'player', 0, 0.8));
+    audio.update(frame, true);
+    expect(resynced?.stop).toHaveBeenCalledOnce();
+    expect(context.sources[2]?.buffer?.duration).toBeCloseTo(1.23);
+
+    frame.player.railgunCharge = 0.05;
+    audio.update(frame, true);
+    const interrupted = context.sources[3];
+    audio.update(frame, true, 1 / 60, false, null, 'player', false);
+    expect(interrupted?.stop).toHaveBeenCalledOnce();
+    expect(context.sources).toHaveLength(4);
+    audio.dispose();
+  });
+
+  it('pans and attenuates the live missile across snapshots, then stops the scream at impact', async () => {
+    const { audio, context } = await unlockRecorded();
+    const { frame, projectiles, events } = scene();
+    const missile = {
+      id: 8,
+      kind: 'missile',
+      position: new EngineVector(0, 0, -12),
+      velocity: new EngineVector(0, 0, -320),
+    } satisfies AudioProjectile;
+    events.push(fire(1, 2));
+    projectiles.push(missile);
+    audio.update(frame, true);
+    const [attack, scream] = context.sources;
+    const gain = scream?.connect.mock.lastCall?.[0]?.connect.mock.lastCall?.[0];
+    const nearGain = gain?.gain.setTargetAtTime.mock.lastCall?.[0] ?? 0;
+    expect(attack?.loop).toBe(false);
+    expect(scream?.loop).toBe(true);
+    expect(scream?.start).toHaveBeenCalledOnce();
+    expect(nearGain).toBeGreaterThan(0.5);
+    projectiles[0] = { ...missile, position: new EngineVector(180, 0, -640) };
+    audio.update(frame, true);
+    expect(context.sources).toHaveLength(2);
+    expect(context.panners[0]?.positionX.setTargetAtTime.mock.lastCall?.[0]).toBe(180);
+    expect(scream?.playbackRate.setTargetAtTime.mock.lastCall?.[0]).toBeLessThan(1);
+    expect(gain?.gain.setTargetAtTime.mock.lastCall?.[0]).toBeLessThan(nearGain * 0.2);
+    projectiles.length = 0;
+    audio.update(frame, true);
+    expect(scream?.stop).toHaveBeenCalledOnce();
+    context.finishStopped();
+    expect(scream?.disconnect).toHaveBeenCalledOnce();
+    audio.dispose();
+  });
+
+  it('tracks only the three nearest missiles and stops their loops on mute', async () => {
+    const { audio, context } = await unlockRecorded();
+    const { frame, projectiles } = scene();
+    for (const distance of [21, 350, 60, 2000, 110, 30]) {
+      projectiles.push({
+        id: distance,
+        kind: 'missile',
+        position: new EngineVector(0, 0, -distance),
+        velocity: new EngineVector(0, 0, -320),
+      });
+    }
+    audio.update(frame, true);
+    expect(context.panners.map((node) => node.positionZ.value)).toEqual([-21, -30, -60]);
+    audio.update(frame, false);
+    context.finishStopped();
+    expect(context.sources).toHaveLength(3);
+    expect(context.sources.every((source) => source.onended === null)).toBe(true);
+    audio.dispose();
   });
 
   it('bounds weapon voices, prioritizes player hits, and culls inaudible remote events', () => {

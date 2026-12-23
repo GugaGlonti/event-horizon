@@ -361,13 +361,14 @@ heavier boost pressure, and easing off leaves a valve release and spool-down. Br
 translation use the maneuvering jets. Canopy airflow responds to atmospheric density and
 air-relative speed. Cockpit view softens high frequencies and wind through the enclosure.
 
-**Combat audio on/off** controls weapon cues and nearby ships. Cannon fire has a short recoil and
-action cycle. Missile launch has a latch and motor rush. Railgun fire rings through its mounts and
-flak has a shorter, hollow report. Confirmed shots play even if their muzzle flash expires between
-multiplayer snapshots. Your weapons play centered, while nearby ships and impacts use directional
-cues. Shield discharge, hull impact, missile detonation and ship destruction have separate sounds.
-Nearby motion uses distance-filtered cues with bounded pitch shift. The mix keeps at most three
-moving ships within 1.1 km audible at once.
+**Combat audio on/off** controls weapon cues and nearby ships. The gun has a short twin-edged pulse,
+and flak fires a cluster of electrical snaps. The railgun buildup follows the pilot's live
+0.8-second charge and cuts off if the charge is interrupted. Missile ignition plays at launch.
+The motor scream follows the moving missile with directional panning, distance attenuation and
+bounded pitch shift until the projectile hits, expires or leaves audible range. Confirmed shots
+play even if their muzzle flash expires between multiplayer snapshots. Your weapon attacks play
+centered. Shield discharge, hull impact, missile detonation and ship destruction have separate
+sounds. The mix follows up to three nearby missiles and three moving ships.
 
 Flight and combat share a gesture-unlocked mix. Player fire and close hits briefly lower the
 continuous beds. Pause, maps, reset, destruction and departure silence normal-flight audio. The

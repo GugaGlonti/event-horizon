@@ -52,9 +52,12 @@ repository. The game serves all mastered stems locally.
   pressure, maneuvering jets, canopy airflow and short actuator one-shots.
 - Hyperdrive pairs a loaded rotary converter with a lower airframe vibration bed. A bright
   electrical flare marks entry, and a descending pressure wave marks exit braking.
-- Combat and nearby-engine fallback textures use deterministic procedural synthesis. Weapons have
-  separate impulses, mode frequencies and time envelopes. The hyperdrive also has its own synthesized
-  fallback beds and one-shots.
+- The gun, missile, railgun and flak recordings were generated for Event Horizon with OpenAI AudioGen
+  and edited as 32 kHz PCM. The combat asset manifest records the approved audition hashes and
+  stem cuts. The railgun audition is split at 0.8 seconds. The missile ignition is a short attack,
+  followed by a mono loop from the motor scream with a 100 ms overlap for spatial playback.
+- Combat impacts, nearby-engine fallback and fallback weapon attacks use deterministic procedural
+  synthesis. The hyperdrive also has synthesized fallback beds and one-shots.
 
 To remaster the stems, pass the directory containing `propulsion.wav`, `airflow.wav`, `actuators.wav`,
 `hyperdrive.wav`, `hyperdrive-entry.wav` and `hyperdrive-exit.wav`:

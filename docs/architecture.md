@@ -236,8 +236,11 @@ advances visual effects during the offline hold and keeps the local blast indepe
 expiry in multiplayer. `FlightCamera` frames the wreck using terrain and facility collision queries.
 The blast renderer batches smoke, glows and ember streaks with logarithmic depth.
 Camera impact offsets are bounded, decay with simulation time and respect reduced motion.
-`CombatAudio` renders its cue buffers after a gesture, consumes each effect ID once, caps transient voices at ten,
-and stops/disconnects nodes on pause/mute/departure/disposal; audio never gates simulation.
+`CombatAudio` decodes local weapon stems after a gesture and consumes each effect ID once. The railgun
+charge follows the local pilot's simulation charge. Up to three missile motor voices follow live
+projectile IDs, positions and velocities from the same read model used in both flight modes. Both
+share the ten-voice weapon budget with fire and impact cues. Pause, mute, departure and disposal
+stop the voices and release their nodes. Audio never gates simulation.
 
 Multiplayer authority consumes these same ship/weapon/AI rules through `engine/network/MultiplayerWorld`.
 `server/createServer` validates intentions and owns room ticks, guest reconnection and transfers.

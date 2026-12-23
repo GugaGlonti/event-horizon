@@ -1,0 +1,77 @@
+{
+  "format": "32000 Hz PCM16",
+  "sources": {
+    "default-gun.wav": "01981eb665d943c89a18b858a73a46e1ff44c12ae9d7a55b7997dc5df2a6be58",
+    "railgun.wav": "046237dfbc92956a78d6d9cdc5beb428dd4ce7000019787457e799717a1b6c7d",
+    "laser-scattergun.wav": "d04d542db2ae1b5dbd3730c504b7ff35fd1a7402543b725287fb7a7b70d2bc65",
+    "homing-missile.wav": "d440a364c15d6850c7eae2fa181abeddccc0e8073675848c07c637b92efb54d5"
+  },
+  "files": [
+    {
+      "name": "gun",
+      "source": "default-gun",
+      "start": 0.02,
+      "seconds": 0.14,
+      "channels": 2,
+      "loop": false,
+      "peak": 0.77,
+      "rms": 0.1681,
+      "sha256": "83801a25e0c57e056a45d08058c70dfd72cc6af3f17f24ffe6bdc851401a40b5"
+    },
+    {
+      "name": "railgun-charge",
+      "source": "railgun",
+      "start": 0,
+      "seconds": 0.8,
+      "channels": 2,
+      "loop": false,
+      "peak": 0.34,
+      "rms": 0.0798,
+      "sha256": "20616a469fe39c7a6911fcf94e919894e2649724a402df679a5aec77054e0f1f"
+    },
+    {
+      "name": "railgun-shot",
+      "source": "railgun",
+      "start": 0.8,
+      "seconds": 1.23,
+      "channels": 2,
+      "loop": false,
+      "peak": 0.84,
+      "rms": 0.1817,
+      "sha256": "125f82fd96f5dda93391de3b36bb22cbe19454f4f03ff7c9e39c0c7504e3882c"
+    },
+    {
+      "name": "flak",
+      "source": "laser-scattergun",
+      "start": 0,
+      "seconds": 0.255,
+      "channels": 2,
+      "loop": false,
+      "peak": 0.82,
+      "rms": 0.1946,
+      "sha256": "d04d542db2ae1b5dbd3730c504b7ff35fd1a7402543b725287fb7a7b70d2bc65"
+    },
+    {
+      "name": "missile-launch",
+      "source": "homing-missile",
+      "start": 0,
+      "seconds": 0.155,
+      "channels": 2,
+      "loop": false,
+      "peak": 0.78,
+      "rms": 0.2273,
+      "sha256": "297c7753fa83be5af381d9bd9306fa99a8c7bd2354df036876de8c97441b3542"
+    },
+    {
+      "name": "missile-flight",
+      "source": "homing-missile",
+      "start": 0.32,
+      "seconds": 0.3,
+      "channels": 1,
+      "loop": true,
+      "peak": 0.69,
+      "rms": 0.1802,
+      "sha256": "41b9c0e3485e9ea3d8c0aff50ee10974b4d912a38f6e425e90a938f0c27ad3a2"
+    }
+  ]
+}
