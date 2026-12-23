@@ -1,6 +1,5 @@
 import { HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
 import { DepartureGuidance } from '@/features/exploration/components/DepartureGuidance';
-import { HyperspaceLaneMap } from '@/features/exploration/components/HyperspaceLaneMap';
 import { SYSTEMS } from '@/features/exploration/data/systems';
 import { useExplorationStore } from '@/stores/explorationStore';
 
@@ -25,7 +24,6 @@ export function HyperspaceStatus() {
                   : `Travelling to ${destination?.name} through hyperspace.`}
         </p>
       )}
-      <HyperspaceLaneMap />
       {arrival && (
         <p
           role="status"

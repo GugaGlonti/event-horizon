@@ -237,7 +237,7 @@ export function frameChartCourse(route: ChartRoute) {
   const { project } = headingUpChartView(route.start, heading, { x: 0, y: 0 }, 1);
   // A curve stays inside the convex hull of its controls. Leave room for the nearby systems.
   const points = route.segments.flatMap(({ start, first, second, end }) =>
-    [start, first, second, end].map(project),
+    [start, first, second, end].map((point) => project(point)),
   );
   const length = segmentDistance(route.start, route.end);
   const sidePadding = Math.max(116, length * 0.3);
@@ -260,10 +260,11 @@ export function headingUpChartView(
   const sin = Math.sin(angle) * scale;
   const offsetX = anchor.x - cos * ship.x + sin * ship.y;
   const offsetY = anchor.y - sin * ship.x - cos * ship.y;
-  const project = ({ x, y }: ChartPoint): ChartPoint => ({
-    x: cos * x - sin * y + offsetX,
-    y: sin * x + cos * y + offsetY,
-  });
+  const project = ({ x, y }: ChartPoint, out: ChartPoint = { x: 0, y: 0 }) => {
+    out.x = cos * x - sin * y + offsetX;
+    out.y = sin * x + cos * y + offsetY;
+    return out;
+  };
   return {
     project,
     transform: `matrix(${cos} ${sin} ${-sin} ${cos} ${offsetX} ${offsetY})`,

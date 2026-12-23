@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SYSTEMS } from '@/features/exploration/data/systems';
+import type { ExplorationSession } from '@/features/exploration/ExplorationSession';
 import {
   frameChartCourse,
   galaxyChartPoint,
@@ -12,21 +13,30 @@ import {
 import { useExplorationStore } from '@/stores/explorationStore';
 
 const fadeDurationMs = 1600;
+const frameIntervalMs = 1000 / 60;
 type ExplorationState = ReturnType<typeof useExplorationStore.getState>;
 
 function activeLane({ jump }: ExplorationState) {
   return jump.phase === 'IDLE' || jump.phase === 'COOLDOWN' ? null : jump;
 }
 
-export function HyperspaceLaneMap() {
+export function HyperspaceLaneMap({ exploration }: { exploration: ExplorationSession }) {
   const gridId = useId();
   const routeFadeId = `${gridId}-route-fade`;
   const routeMaskId = `${gridId}-route-mask`;
   const viewportRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<SVGPatternElement>(null);
+  const courseRef = useRef<SVGGElement>(null);
+  const trailRef = useRef<SVGPathElement>(null);
+  const systemsRef = useRef<HTMLDivElement>(null);
+  const displayedProgress = useRef(0);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const activeJump = useExplorationStore(activeLane);
   const [leavingJump, setLeavingJump] = useState<ExplorationState['jump'] | null>(null);
   const jump = activeJump ?? leavingJump;
+  const activePhase = activeJump?.phase;
+  const arrived = jump?.phase === 'COOLDOWN';
+  const moving = activeJump?.phase === 'HYPERSPACE' && !activeJump.suspended && !activeJump.waiting;
   const source = SYSTEMS.find((system) => system.id === jump?.sourceId);
   const destination = SYSTEMS.find((system) => system.id === jump?.destinationId);
   const chart = useMemo(() => {
@@ -75,18 +85,69 @@ export function HyperspaceLaneMap() {
     return () => observer.disconnect();
   }, [chart]);
 
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    const course = courseRef.current;
+    const trail = trailRef.current;
+    const systems = systemsRef.current?.children;
+    if (!chart || !grid || !course || !trail || !systems) return;
+
+    const anchor = { x: size.width * 0.64, y: size.height * 0.64 };
+    const scale = Math.max(
+      size.width / chart.frame.width,
+      (1.35 * size.height) / chart.frame.height,
+    );
+    const position = { x: 0, y: 0 };
+    const liveProgress = () =>
+      hyperspaceLaneProgress(exploration.jump.distanceTraveled, exploration.jump.distance);
+    const draw = (progress: number) => {
+      const { path, point, heading } = traveledChartRoute(chart.route, progress);
+      const view = headingUpChartView(point, heading, anchor, scale);
+      grid.setAttribute('patternTransform', view.transform);
+      course.setAttribute('transform', view.transform);
+      trail.setAttribute('d', path);
+      for (let index = 0; index < chart.systems.length; index += 1) {
+        const system = chart.systems[index];
+        const marker = systems[index];
+        if (!system || !(marker instanceof HTMLElement)) continue;
+        view.project(system.point, position);
+        marker.style.transform = `translate(${position.x}px, ${position.y}px)`;
+        marker.toggleAttribute('data-label-left', position.x > size.width * 0.7);
+      }
+      displayedProgress.current = progress;
+    };
+
+    // On abort, fade from the last drawn pose. Arrival uses the completed course.
+    draw(activePhase ? liveProgress() : arrived ? 1 : displayedProgress.current);
+    if (!moving) return;
+
+    let nextFrameAt: number | undefined;
+    const frame = (timestamp: number) => {
+      if (nextFrameAt === undefined || timestamp + 0.5 >= nextFrameAt) {
+        if (nextFrameAt === undefined || timestamp - nextFrameAt >= frameIntervalMs)
+          nextFrameAt = timestamp;
+        nextFrameAt += frameIntervalMs;
+        if (exploration.jump.phase === 'HYPERSPACE' && !exploration.isSuspended) {
+          const progress = liveProgress();
+          if (progress !== displayedProgress.current) draw(progress);
+        }
+      }
+      request = requestAnimationFrame(frame);
+    };
+    let request = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(request);
+  }, [activePhase, arrived, chart, exploration, moving, size]);
+
   if (!jump || !source || !destination || !chart) return null;
   const progress = hyperspaceLaneProgress(jump.distanceTraveled, jump.distance);
-  const { route, frame, systems } = chart;
-  const traveled = traveledChartRoute(route, progress);
+  const { route, systems } = chart;
   const anchor = { x: size.width * 0.64, y: size.height * 0.64 };
-  const scale = Math.max(size.width / frame.width, (1.35 * size.height) / frame.height);
-  const orientation = headingUpChartView(traveled.point, traveled.heading, anchor, scale);
   const held = jump.suspended || jump.waiting;
   const remaining = Math.max(0, Math.ceil(jump.remainingSeconds));
   const eta = `${Math.floor(remaining / 60)
     .toString()
     .padStart(2, '0')}:${(remaining % 60).toString().padStart(2, '0')}`;
+
   const phase = held
     ? jump.suspended
       ? 'FLIGHT ON HOLD'
@@ -125,7 +186,7 @@ export function HyperspaceLaneMap() {
         aria-label={`${source.name} to ${destination.name}. Kestrel at ${Math.round(progress * 100)} percent of the lane.`}
         className="relative min-h-0 flex-1 overflow-clip"
       >
-        {scale > 0 && (
+        {size.width > 0 && size.height > 0 && (
           <>
             <svg
               viewBox={`0 0 ${size.width} ${size.height}`}
@@ -149,11 +210,11 @@ export function HyperspaceLaneMap() {
                   <rect width={size.width} height={size.height} fill={`url(#${routeFadeId})`} />
                 </mask>
                 <pattern
+                  ref={gridRef}
                   id={gridId}
                   width="100"
                   height="60"
                   patternUnits="userSpaceOnUse"
-                  patternTransform={orientation.transform}
                 >
                   <path
                     d="M100 0H0V60"
@@ -172,7 +233,7 @@ export function HyperspaceLaneMap() {
                 className="[mask-image:radial-gradient(ellipse,black_30%,transparent_73%)]"
               />
               <g mask={`url(#${routeMaskId})`}>
-                <g transform={orientation.transform}>
+                <g ref={courseRef}>
                   <path
                     d={route.path}
                     fill="none"
@@ -189,33 +250,29 @@ export function HyperspaceLaneMap() {
                     strokeDasharray="4 5"
                     vectorEffect="non-scaling-stroke"
                   />
-                  {progress > 0 && (
-                    <path
-                      d={traveled.path}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  )}
+                  <path
+                    ref={trailRef}
+                    d={route.move}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
                 </g>
               </g>
             </svg>
-            <div aria-hidden="true">
-              {systems.map(({ system, point: position }) => {
-                const point = orientation.project(position);
+            <div ref={systemsRef} aria-hidden="true">
+              {systems.map(({ system }) => {
                 const arriving = system.id === destination.id;
                 const endpoint = arriving || system.id === source.id;
-                const labelSide = point.x > size.width * 0.7 ? 'right-2.5' : 'left-2.5';
                 const labelPosition = endpoint
                   ? `${arriving ? 'bottom-3' : 'top-3'} left-0 -translate-x-1/2 text-xs tracking-widest`
-                  : `top-0 -translate-y-1/2 text-[11px] ${labelSide}`;
+                  : 'top-0 left-2.5 -translate-y-1/2 text-[11px] group-data-[label-left]:right-2.5 group-data-[label-left]:left-auto';
                 return (
                   <div
                     key={system.id}
-                    className={`absolute ${arriving ? 'text-instrument' : endpoint ? 'text-phosphor' : 'text-phosphor-dim'}`}
-                    style={{ left: point.x, top: point.y }}
+                    className={`group absolute top-0 left-0 ${arriving ? 'text-instrument' : endpoint ? 'text-phosphor' : 'text-phosphor-dim'}`}
                   >
                     <span
                       className={`absolute -translate-1/2 rounded-full ${endpoint ? 'size-3 border border-current bg-console' : 'size-1.5 bg-current'}`}
@@ -226,14 +283,15 @@ export function HyperspaceLaneMap() {
                   </div>
                 );
               })}
-              <div
-                className="instrument-glow absolute grid size-6 -translate-1/2 place-items-center rounded-full border border-instrument text-instrument"
-                style={{ left: anchor.x, top: anchor.y }}
-              >
-                <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 fill-current">
-                  <path d="M8 1 14 14 8 11 2 14Z" />
-                </svg>
-              </div>
+            </div>
+            <div
+              aria-hidden="true"
+              className="instrument-glow absolute grid size-6 -translate-1/2 place-items-center rounded-full border border-instrument text-instrument"
+              style={{ left: anchor.x, top: anchor.y }}
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 fill-current">
+                <path d="M8 1 14 14 8 11 2 14Z" />
+              </svg>
             </div>
           </>
         )}

@@ -395,8 +395,9 @@ includes alignment, entry, transit and exit, excluding cooldown. Destination pre
 can extend it. The galaxy chart plots a course around other system markers. During a jump, a
 borderless map on the right zooms in on that course and the systems around it. The Kestrel stays
 fixed and points up while the map turns around it, showing the direction of travel at the top.
-The tunnel follows the same plotted bends. The trail advances with actual light-year distance
-at 10 Hz. The map shows distance and arrival ETA. Press **Esc** to open the flight menu.
+The tunnel follows the same plotted bends. The chart and trail update at up to 60 FPS using
+actual light-year distance. Distance and arrival ETA update at 10 Hz. Press **Esc** to open the
+flight menu.
 Arrival waits show **HOLD**. Offline, opening the flight menu, losing focus, or hiding the tab
 freezes the map and clocks. The jump continues automatically when the menu is closed and the
 game is visible and focused. Multiplayer travel continues with the flight menu open.

@@ -5,6 +5,7 @@ import { SegmentReadout } from '@/components/ui/SegmentReadout';
 import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { sublightBoostFraction } from '@/engine/simulation/config';
 import { CombatHud } from '@/features/combat/components/CombatHud';
+import { HyperspaceLaneMap } from '@/features/exploration/components/HyperspaceLaneMap';
 import { HyperspaceStatus } from '@/features/exploration/components/HyperspaceStatus';
 import { formatDistance } from '@/features/exploration/components/LocalSystemMap';
 import { NavigationHud } from '@/features/exploration/components/NavigationHud';
@@ -209,6 +210,7 @@ export function FlightHud({
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-space/15 via-space/5 to-transparent"
       />
+      <HyperspaceLaneMap exploration={session.exploration} />
       <header className="absolute inset-x-8 top-6 flex items-start justify-between gap-x-4">
         <div className="flex min-h-9 min-w-0 items-center gap-3">
           <div
