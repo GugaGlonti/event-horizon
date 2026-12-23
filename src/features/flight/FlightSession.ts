@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
+import type { CombatEffect } from '@/engine/combat/combatTypes';
 import { PLAYER_SHIP } from '@/engine/combat/config';
 import { FlightInputManager } from '@/engine/input/FlightInputManager';
 import type { JoinOptions, TravelPermit } from '@/engine/network/protocol';
@@ -41,6 +42,7 @@ const shipConfirmations: Partial<Record<GameplayAction['kind'], string>> = {
   takeoff: 'Takeoff initiated',
   undock: 'Undocking initiated',
 };
+const DESTRUCTION_PLAYBACK_SECONDS = 2.3;
 
 /** One player session. Logical poses stay in system coordinates; GPU poses use renderOrigin. */
 export class FlightSession {
@@ -76,6 +78,10 @@ export class FlightSession {
   readonly origin = new RenderOrigin();
   readonly orientation = new Quaternion();
   readonly multiplayer: MultiplayerSession;
+  private wreck: CombatEffect | null = null;
+  get destruction(): Readonly<CombatEffect> | null {
+    return this.wreck;
+  }
   private awaitingRespawn = false;
   private travelPermit: TravelPermit | null = null;
   readonly exploration: ExplorationSession;
@@ -303,6 +309,7 @@ export class FlightSession {
       document.removeEventListener('visibilitychange', this.onVisibility);
       this.resumePending = false;
       this.windowBlurred = false;
+      this.clearDestruction();
       manager.dispose();
       this.multiplayer.disconnect();
       this.exploration.dispose();
@@ -460,6 +467,7 @@ export class FlightSession {
   }
   private suspendFlight = () => {
     if (useFlightStore.getState().phase !== 'flying') {
+      if (this.wreck) this.combat.audio.stop();
       return;
     }
     this.resumePending = true;
@@ -509,6 +517,7 @@ export class FlightSession {
       this.multiplayer.network.action({ kind: 'respawn' });
       return;
     }
+    this.clearDestruction();
     this.exploration.cancelJump();
     this.exploration.closeMap();
     this.controller.reset();
@@ -714,6 +723,7 @@ export class FlightSession {
     this.startFlight();
   };
   respawn = () => {
+    if (!useCombatStore.getState().respawnReady) return;
     if (this.multiplayer.enabled) {
       this.pause();
       this.awaitingRespawn = true;
@@ -737,10 +747,45 @@ export class FlightSession {
     useFlightStore.getState().setRendererReady(false);
   };
 
+  private beginDestruction() {
+    const simulation = this.combat.simulation;
+    if (this.wreck || !simulation.player.health.destroyed || this.exploration.jump.busy) return;
+    const id = this.multiplayer.network.latest?.playerId ?? simulation.player.id;
+    const event = simulation.events.findLast(
+      (candidate) => candidate.kind === 'destroyed' && candidate.shipId === id,
+    );
+    const point = event ? new Vector3().fromArray(event.position) : simulation.player.position;
+    const explosion = simulation.effects.findLast(
+      (effect) =>
+        effect.kind === 'explosion' &&
+        effect.team === 'player' &&
+        effect.position.distanceToSquared(point) < 0.01,
+    );
+    // Keep the local blast on a presentation clock even when snapshots replace the effect list.
+    this.wreck = {
+      id: explosion?.id ?? event?.id ?? 0,
+      kind: 'explosion',
+      team: 'player',
+      position: new Vector3().copy(point),
+      age: 0,
+      lifetime: DESTRUCTION_PLAYBACK_SECONDS,
+    };
+    this.pause();
+    this.exploration.closeMap();
+    useFlightStore.setState({ pauseMenuOpen: false });
+    this.combat.publish();
+  }
+
+  private clearDestruction() {
+    if (this.wreck) this.combat.audio.stop();
+    this.wreck = null;
+    this.awaitingRespawn = false;
+    useCombatStore.setState({ respawnReady: false });
+  }
+
   private step = (dt: number) => {
     if (this.combat.simulation.player.health.destroyed) {
-      this.stopFlight();
-      this.combat.publish();
+      this.beginDestruction();
       return;
     }
     this.previousPosition.copy(this.currentPosition);
@@ -748,14 +793,13 @@ export class FlightSession {
     this.controller.setFlightMode(useFlightStore.getState().flightMode);
     this.exploration.advanceWorld(dt);
     this.combat.step(this.input, this.manager?.firing ?? false, dt);
-    if (this.combat.simulation.player.health.destroyed) {
-      this.stopFlight();
-      this.combat.publish();
-    }
+    this.beginDestruction();
     this.controller.copyTransform(this.currentPosition, this.currentOrientation);
   };
 
   advance(delta: number, reducedMotion = false) {
+    const wreck = this.wreck;
+    this.beginDestruction();
     const state = useFlightStore.getState();
     const flying = state.phase === 'flying' && !this.exploration.jump.busy;
     if (this.multiplayer.enabled) {
@@ -783,9 +827,8 @@ export class FlightSession {
         if (!flying && !this.exploration.jump.busy)
           this.exploration.syncPose(this.position, this.orientation);
       }
-      if (this.combat.simulation.player.health.destroyed && flying) this.stopFlight();
       if (this.awaitingRespawn && !this.combat.simulation.player.health.destroyed) {
-        this.awaitingRespawn = false;
+        this.clearDestruction();
         this.snapPose();
         this.resumePending = true;
         this.resumeFlight();
@@ -804,6 +847,20 @@ export class FlightSession {
         this.combat.publish();
       }
     } else this.loop.reset();
+    if (wreck && wreck === this.wreck) {
+      if (!this.combat.simulation.player.health.destroyed) this.clearDestruction();
+      else if (!document.hidden && !this.windowBlurred && wreck.age < wreck.lifetime) {
+        const dt = Math.min(delta, GAME_CONFIG.maxFrameTime, wreck.lifetime - wreck.age);
+        const sound = useCombatStore.getState().sound;
+        if (sound && wreck.age === 0 && dt > 0) this.combat.audio.playDestructionCue('explosion');
+        wreck.age += dt;
+        if (!this.multiplayer.enabled) this.combat.simulation.advanceVisuals(dt);
+        if (wreck.age >= wreck.lifetime) {
+          useCombatStore.setState({ respawnReady: true });
+          if (sound) this.combat.audio.playDestructionCue('reveal');
+        }
+      }
+    }
     this.exploration.advance(delta, this.position, this.orientation, flying, true);
     this.combat.audio.update(
       this.combat.simulation,

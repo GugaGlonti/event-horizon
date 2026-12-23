@@ -39,6 +39,7 @@ export interface CombatMarker {
 }
 interface CombatState {
   readout: CombatReadout;
+  respawnReady: boolean;
   marker: CombatMarker | null;
   sound: boolean;
 }
@@ -63,6 +64,7 @@ export const useCombatStore = create<CombatState>()(() => ({
     status: 'B / Start patrol encounter',
     target: null,
   },
+  respawnReady: false,
   marker: null,
   sound: true,
 }));

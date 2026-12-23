@@ -1,5 +1,7 @@
-import { MathUtils, type PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { MathUtils, Matrix4, type PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import type { Vector3 as LogicalVector } from '@/engine/math/linear';
 import { HYPERSPACE_EXIT, smoothRamp } from '@/engine/navigation/HyperspaceController';
+import { SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { traceStation } from '@/engine/stations/stationGeometry';
 import {
   jumpKick,
@@ -28,6 +30,11 @@ export class FlightCamera {
   private readonly back = new Vector3();
   private readonly lastImpulse = new Vector3();
   private readonly lastRotation = new Quaternion();
+  private readonly wreckOffset = new Vector3();
+  private readonly wreckUp = new Vector3();
+  private readonly wreckSurface = new SurfaceSample();
+  private readonly wreckView = new Matrix4();
+  private framedWreck: FlightSession['destruction'] = null;
   private jumping = false;
   private jumpSpeedFov = 0;
   private mode: CameraMode | null = null;
@@ -64,6 +71,25 @@ export class FlightCamera {
     this.lastImpulse.set(0, 0, 0);
     camera.position.add(this.previousOrigin).sub(session.origin.position);
     this.previousOrigin.copy(session.origin.position);
+    const wreck = session.destruction;
+    if (wreck) {
+      if (wreck !== this.framedWreck) this.frameWreck(session, wreck.position);
+      this.framedWreck = wreck;
+      this.mode = null;
+      this.jumping = false;
+      session.origin.toRender(wreck.position, this.targetPosition);
+      const pullback = reducedMotion ? 1 : MathUtils.lerp(0.72, 1, smoothRamp(0, 1.7, wreck.age));
+      camera.position.copy(this.targetPosition).addScaledVector(this.wreckOffset, pullback);
+      this.wreckView.lookAt(camera.position, this.targetPosition, this.wreckUp);
+      camera.quaternion.setFromRotationMatrix(this.wreckView);
+      if (camera.fov !== config.chaseFov) {
+        camera.fov = config.chaseFov;
+        camera.updateProjectionMatrix();
+      }
+      camera.updateMatrixWorld();
+      return;
+    }
+    this.framedWreck = null;
     // Follow translation exactly at any speed; damping applies only to the framing offset.
     if (this.mode !== null && session.resetVersion === this.resetVersion) {
       this.movement.copy(session.position).sub(this.previousShip);
@@ -160,5 +186,35 @@ export class FlightCamera {
     this.resetVersion = session.resetVersion;
     this.previousShip.copy(session.position);
     this.jumping = jump.busy;
+  }
+
+  private frameWreck(session: FlightSession, point: Readonly<LogicalVector>) {
+    const environment = session.controller.environment;
+    const surface = environment?.sample(point, this.wreckSurface);
+    this.wreckUp.set(0, 1, 0).applyQuaternion(session.orientation);
+    if (surface && surface.altitude < 90)
+      this.wreckUp.set(surface.normal.x, surface.normal.y, surface.normal.z);
+    this.back.set(0, 0, 1).applyQuaternion(session.orientation).projectOnPlane(this.wreckUp);
+    if (this.back.lengthSq() < 0.01)
+      this.back.set(1, 0, 0).applyQuaternion(session.orientation).projectOnPlane(this.wreckUp);
+    this.back.normalize();
+    this.right.crossVectors(this.wreckUp, this.back);
+    let bestClearance = -1;
+    for (let side = 0; side < 4; side++) {
+      this.movement
+        .copy(this.back)
+        .multiplyScalar(side < 2 ? 46 : -46)
+        .addScaledVector(this.right, side % 2 === 0 ? 26 : -26)
+        .addScaledVector(this.wreckUp, 26);
+      this.logicalCamera.copy(point).add(this.movement);
+      const terrain = environment?.trace(point, this.logicalCamera, 1);
+      const station = traceStation(session.exploration.world, point, this.logicalCamera, 1);
+      const clearance = Math.min(terrain ?? 1, station?.fraction ?? 1);
+      if (clearance > bestClearance) {
+        bestClearance = clearance;
+        this.wreckOffset.copy(this.movement).multiplyScalar(Math.max(0.015, clearance - 0.03));
+      }
+      if (clearance === 1) break;
+    }
   }
 }

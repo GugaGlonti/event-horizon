@@ -161,6 +161,48 @@ describe('multiplayer browser adapter without WebGL', () => {
       flight: { throttleAdjust: 0 },
     });
   });
+
+  it('lets the local wreck finish on the presentation clock after its snapshot effect expires', () => {
+    vi.stubGlobal('document', { hidden: false });
+    try {
+      const session = new FlightSession();
+      const world = new MultiplayerWorld('solara');
+      const pilot = world.addPlayer('own', 'Own');
+      const receive = (first = false) => {
+        const snapshot = world.snapshot('own', 6000);
+        session.multiplayer.network.latest = snapshot;
+        transport.receivers[0]?.(snapshot, first);
+      };
+      session.multiplayer.enabled = true;
+      receive(true);
+      pilot.ship.health.invulnerability = 0;
+      world.simulation.damage(pilot.ship, 500);
+      receive();
+      session.advance(0.1);
+      const wreck = session.destruction;
+      if (!wreck) throw new Error('Expected local wreck');
+      expect(wreck.age).toBe(0);
+      expect(useCombatStore.getState().respawnReady).toBe(false);
+      expect(transport.sent.at(-1)).toMatchObject({ fire: false, paused: true });
+
+      world.simulation.advanceVisuals(3);
+      receive();
+      expect(session.combat.simulation.effects).toHaveLength(0);
+      session.advance(0.1);
+      expect(session.destruction).toBe(wreck);
+      expect(wreck.age).toBeCloseTo(0.1);
+      for (let frame = 0; frame < 23; frame++) session.advance(0.1);
+      expect(useCombatStore.getState().respawnReady).toBe(true);
+
+      world.respawn('own');
+      receive();
+      session.advance(0.1);
+      expect(session.destruction).toBeNull();
+      expect(useCombatStore.getState().respawnReady).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 it('keeps paused multiplayer charts on authoritative celestial time at 10 Hz', () => {

@@ -290,25 +290,67 @@ describe('integrated combat lifecycle', () => {
     advance(0.1);
     expect(session.combat.simulation.ships.size).toBe(1);
   });
-  it('pauses on player death, suppresses flight/maps/encounters and respawns safely', () => {
-    key('KeyB');
-    session.combat.simulation.player.health.invulnerability = 0;
-    session.combat.simulation.damage(session.combat.simulation.player, 500);
-    advance(0.1);
-    // Death from authoritative damage must be detected even before the next simulation tick.
-    expect(useFlightStore.getState().phase).toBe('paused');
-    expect(useCombatStore.getState().readout.dead).toBe(true);
-    key('KeyM');
-    expect(useExplorationStore.getState().overlay).toBeNull();
-    key('Escape');
-    expect(useFlightStore.getState().phase).toBe('paused');
-    session.respawn();
-    expect(useFlightStore.getState().phase).toBe('flying');
-    expect(session.combat.simulation.player.health.hull).toBe(100);
-    expect(session.combat.simulation.player.health.invulnerability).toBe(3);
-    expect(session.controller.speed).toBe(0);
-    expect(session.combat.simulation.ships.size).toBe(1);
-  });
+  it.each([true, false])(
+    'pauses on death and respawns safely with combat audio set to %s',
+    (sound) => {
+      useCombatStore.setState({ sound });
+      const cue = vi.spyOn(session.combat.audio, 'playDestructionCue');
+      key('KeyB');
+      key('Space');
+      session.combat.simulation.player.health.invulnerability = 0;
+      session.combat.simulation.damage(session.combat.simulation.player, 500);
+      session.advance(0);
+      const time = session.combat.simulation.time;
+      const worldTime = session.exploration.world.time;
+      const wreck = session.destruction;
+      if (!wreck) throw new Error('Expected local wreck');
+      expect(useFlightStore.getState().phase).toBe('paused');
+      expect(useCombatStore.getState()).toMatchObject({
+        readout: { dead: true },
+        respawnReady: false,
+      });
+      key('KeyM');
+      expect(useExplorationStore.getState().overlay).toBeNull();
+      key('Escape');
+      expect(useFlightStore.getState().phase).toBe('paused');
+      session.respawn();
+      expect(session.combat.simulation.player.health.destroyed).toBe(true);
+
+      Object.assign(document, { hidden: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      const elapsed = wreck.age;
+      advance(3);
+      expect(wreck.age).toBe(elapsed);
+      expect(cue).not.toHaveBeenCalled();
+      Object.assign(document, { hidden: false });
+      document.dispatchEvent(new Event('visibilitychange'));
+      advance(1.5);
+      expect(wreck.age).toBeCloseTo(elapsed + 1.5);
+      expect(useCombatStore.getState().respawnReady).toBe(false);
+      expect(cue.mock.calls).toEqual(sound ? [['explosion']] : []);
+      advance(1);
+      expect(useCombatStore.getState().respawnReady).toBe(true);
+      const expectedCues = sound ? [['explosion'], ['reveal']] : [];
+      expect(cue.mock.calls).toEqual(expectedCues);
+      const stop = vi.spyOn(session.combat.audio, 'stop');
+      target.dispatchEvent(new Event('blur'));
+      expect(stop).toHaveBeenCalledOnce();
+      target.dispatchEvent(new Event('focus'));
+      advance(0.1);
+      expect(cue.mock.calls).toEqual(expectedCues);
+      expect(session.combat.simulation.time).toBe(time);
+      expect(session.exploration.world.time).toBe(worldTime);
+      expect(session.combat.simulation.projectiles).toHaveLength(0);
+      session.respawn();
+      expect(session.destruction).toBeNull();
+      expect(useCombatStore.getState().respawnReady).toBe(false);
+      expect(useFlightStore.getState().phase).toBe('flying');
+      expect(session.combat.simulation.player.health.hull).toBe(100);
+      expect(session.combat.simulation.player.health.invulnerability).toBe(3);
+      expect(session.controller.speed).toBe(0);
+      expect(session.combat.simulation.ships.size).toBe(1);
+    },
+  );
   it('stops audio immediately on focus loss and clears held fire before any further render', () => {
     const stop = vi.spyOn(session.combat.audio, 'stop');
     key('KeyF');

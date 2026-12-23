@@ -4,9 +4,11 @@ import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { WEAPON_CHOICES } from '../config';
+import { DestructionScreen } from './DestructionScreen';
 
 export function CombatHud({ session }: { session: FlightSession }) {
   const readout = useCombatStore((state) => state.readout);
+  const respawnReady = useCombatStore((state) => state.respawnReady);
   const marker = useCombatStore((state) => state.marker);
   const phase = useFlightStore((state) => state.phase);
   const flightMode = useFlightStore((state) => state.flightMode);
@@ -17,27 +19,11 @@ export function CombatHud({ session }: { session: FlightSession }) {
   const offscreenLabel = rearView ? 'FORE' : 'AFT / TURN';
   const missileLock = readout.weapon === 2 && readout.missileLocked;
   if (overlay || busy) return null;
-  if (readout.dead)
-    return (
-      <div className="pointer-events-auto absolute inset-0 z-30 grid place-items-center bg-space/80 p-6">
-        <section
-          aria-labelledby="destruction-title"
-          className="w-full max-w-md border border-instrument bg-console p-6"
-        >
-          <p className="text-xs tracking-widest text-instrument">Flight recorder / Signal lost</p>
-          <h2 id="destruction-title" className="mt-4 text-2xl">
-            Kestrel destroyed.
-          </h2>
-          <p className="mt-4 text-sm leading-6 normal-case text-phosphor-dim">
-            {readout.kills} contacts destroyed. Respawn at a safe arrival in this system with full
-            shields, hull and three seconds of protection. Flight resumes in this system.
-          </p>
-          <InstrumentButton primary onClick={session.respawn} className="mt-6 w-full" autoFocus>
-            Respawn / keyboard flight
-          </InstrumentButton>
-        </section>
-      </div>
-    );
+  if (readout.dead) {
+    return respawnReady ? (
+      <DestructionScreen kills={readout.kills} onRespawn={session.respawn} />
+    ) : null;
+  }
   if (phase !== 'flying') return null;
   return (
     <>

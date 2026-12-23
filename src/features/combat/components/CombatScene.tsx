@@ -20,6 +20,7 @@ import { useCombatStore } from '@/stores/combatStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { ENCOUNTER_CONFIG } from '../config';
 import { syncEnemySlots } from '../enemySlots';
+import { ExplosionEffects } from './ExplosionEffects';
 import { WeaponEffects } from './WeaponEffects';
 
 function EnemySlot({
@@ -140,9 +141,7 @@ export function CombatScene({
   }, -1);
   const bolts = useRef<InstancedMesh>(null),
     rocks = useRef<InstancedMesh>(null);
-  const flashes = useRef<InstancedMesh>(null);
   const halos = useRef<InstancedMesh>(null);
-  const particles = useRef<InstancedMesh>(null);
   const scratch = useMemo(
     () => ({
       object: new Object3D(),
@@ -206,72 +205,6 @@ export function CombatScene({
       rocks.current.count = count;
       rocks.current.instanceMatrix.needsUpdate = true;
     }
-    if (flashes.current) {
-      let count = 0;
-      if (!hidden)
-        for (const effect of simulation.effects) {
-          const progress = effect.age / effect.lifetime;
-          const radius =
-            effect.kind === 'explosion'
-              ? 5 + progress * 28
-              : effect.kind === 'detonation'
-                ? 3 + progress * 16
-                : effect.kind === 'shield'
-                  ? 6
-                  : effect.kind === 'shot' ||
-                      effect.kind === 'railgun-shot' ||
-                      effect.kind === 'flak-shot' ||
-                      effect.kind === 'missile-launch'
-                    ? (effect.kind === 'missile-launch' ? 2 : 1) * (1 - progress)
-                    : 1 + progress * 4;
-          object.position.copy(effect.position).sub(session.origin.position);
-          if (object.position.lengthSq() > 60000 ** 2) continue;
-          object.quaternion.identity();
-          object.scale.setScalar(radius);
-          object.updateMatrix();
-          flashes.current.setMatrixAt(count, object.matrix);
-          color.set(effect.kind === 'shield' ? '#75dfff' : '#ffbb65').multiplyScalar(1 - progress);
-          flashes.current.setColorAt(count++, color);
-        }
-      flashes.current.count = count;
-      flashes.current.instanceMatrix.needsUpdate = true;
-      if (flashes.current.instanceColor) flashes.current.instanceColor.needsUpdate = true;
-    }
-    if (particles.current) {
-      let count = 0;
-      if (!hidden && !reducedMotion)
-        for (const effect of simulation.effects) {
-          if (
-            effect.kind !== 'impact' &&
-            effect.kind !== 'explosion' &&
-            effect.kind !== 'detonation'
-          )
-            continue;
-          const progress = effect.age / effect.lifetime;
-          const explosion = effect.kind === 'explosion' || effect.kind === 'detonation';
-          for (let index = 0; index < 12; index++) {
-            // Seeded radial sparks/debris are analytical, bounded and frozen by simulation time.
-            const angle = index * 2.399963 + effect.id;
-            const y = 1 - (2 * (index + 0.5)) / 12;
-            const ring = Math.sqrt(1 - y * y);
-            direction.set(Math.cos(angle) * ring, y, Math.sin(angle) * ring);
-            object.position
-              .copy(effect.position)
-              .sub(session.origin.position)
-              .addScaledVector(direction, (explosion ? 38 : 15) * effect.age);
-            if (object.position.lengthSq() > 60000 ** 2) continue;
-            object.rotation.set(angle, angle * 0.7, angle * progress);
-            object.scale.setScalar((explosion ? 1.1 : 0.35) * (1 - progress));
-            object.updateMatrix();
-            particles.current.setMatrixAt(count, object.matrix);
-            color.set(index % 3 === 0 ? '#b36d35' : '#ffd09a').multiplyScalar(1 - progress);
-            particles.current.setColorAt(count++, color);
-          }
-        }
-      particles.current.count = count;
-      particles.current.instanceMatrix.needsUpdate = true;
-      if (particles.current.instanceColor) particles.current.instanceColor.needsUpdate = true;
-    }
   });
   return (
     <>
@@ -311,10 +244,6 @@ export function CombatScene({
           toneMapped={false}
         />
       </instancedMesh>
-      <instancedMesh ref={particles} args={[undefined, undefined, 1152]} frustumCulled={false}>
-        <tetrahedronGeometry args={[1]} />
-        <meshBasicMaterial toneMapped={false} />
-      </instancedMesh>
       <instancedMesh
         ref={rocks}
         args={[undefined, undefined, ENCOUNTER_CONFIG.asteroids]}
@@ -323,16 +252,7 @@ export function CombatScene({
         <dodecahedronGeometry args={[1, 1]} />
         <meshStandardMaterial color="#6a6460" roughness={0.95} />
       </instancedMesh>
-      <instancedMesh ref={flashes} args={[undefined, undefined, 96]} frustumCulled={false}>
-        <icosahedronGeometry args={[1, 1]} />
-        <meshBasicMaterial
-          wireframe
-          transparent
-          opacity={0.65}
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </instancedMesh>
+      <ExplosionEffects session={session} reducedMotion={reducedMotion} />
       <WeaponEffects session={session} />
       <CombatProjection session={session} />
     </>
