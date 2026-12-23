@@ -112,6 +112,15 @@ export const ENCOUNTER_CONFIG = {
 } as const;
 export const TARGETING_CONFIG = { range: 3500, aheadAngle: Math.PI / 3 } as const;
 
+/** Simulation budgets also enforced by the snapshot schema. */
+export const COMBAT_ENTITY_LIMITS = Object.freeze({
+  ships: 42,
+  projectiles: 192,
+  effects: 96,
+  events: 128,
+  tracers: 32,
+});
+
 export const WEAPON_CHOICES = [
   { slot: 1, label: 'Gun' },
   { slot: 2, label: 'Missiles' },

@@ -23,6 +23,7 @@ import {
   type ShipCommand,
   type ShipConfig,
 } from './combatTypes';
+import { COMBAT_ENTITY_LIMITS, ENCOUNTER_CONFIG, TARGETING_CONFIG } from './config';
 import { impactDamage } from './damage';
 import { ShipAi } from './ShipAi';
 import { leadTime, nearestAhead, type TargetingConfig, validTarget } from './targeting';
@@ -67,7 +68,7 @@ export class CombatSimulation {
     config: ShipConfig,
     aiConfig: AiConfig,
     controller?: FlightController,
-    targeting: TargetingConfig = { range: 3500, aheadAngle: Math.PI / 3 },
+    targeting: TargetingConfig = TARGETING_CONFIG,
   ) {
     this.aiConfig = aiConfig;
     this.targeting = targeting;
@@ -84,9 +85,10 @@ export class CombatSimulation {
     protection = 0,
   ) {
     if (
-      [...this.ships.values()].filter((s) => s.team === 'hostile').length >= 10 ||
+      [...this.ships.values()].filter((s) => s.team === 'hostile').length >=
+        ENCOUNTER_CONFIG.maximumEnemies ||
       this.ships.has(id) ||
-      this.ships.size >= 42
+      this.ships.size >= COMBAT_ENTITY_LIMITS.ships
     )
       return null;
     const ship = new CombatShip(id, 'hostile', config);
@@ -156,7 +158,7 @@ export class CombatSimulation {
   }
 
   private event(shipId: string, position: Readonly<Vector3>, detail: CombatEventDetail) {
-    if (this.events.length >= 128) this.events.shift();
+    if (this.events.length >= COMBAT_ENTITY_LIMITS.events) this.events.shift();
     this.events.push({
       id: ++this.eventSequence,
       time: this.time,
@@ -171,7 +173,7 @@ export class CombatSimulation {
     position: Readonly<Vector3>,
     team: CombatShip['team'],
   ) {
-    if (this.effects.length >= 96) this.effects.shift();
+    if (this.effects.length >= COMBAT_ENTITY_LIMITS.effects) this.effects.shift();
     this.effects.push({
       id: ++this.sequence,
       kind,
@@ -240,7 +242,11 @@ export class CombatSimulation {
         : ship.weapon === 1 && laser.firingMode === 'synchronized'
           ? laser.hardpoints.length
           : 1;
-    if (ship.weapon !== 3 && this.projectiles.length + projectileCount > 192) return;
+    if (
+      ship.weapon !== 3 &&
+      this.projectiles.length + projectileCount > COMBAT_ENTITY_LIMITS.projectiles
+    )
+      return;
     const energyCost =
       FLIGHT_MODE_CONFIG.weaponCost[ship.weapon] * (ship.weapon === 1 ? projectileCount : 1);
     if (!ship.controller.consumeEnergy(energyCost)) return;
@@ -262,7 +268,7 @@ export class CombatSimulation {
       this.end.copy(this.point).addScaledVector(this.direction, railgun.range);
       this.trace(this.point, this.end, ship.id, ship.team, railgun.radius, 0);
       this.end.lerpVectors(this.point, this.end, this.hitFraction);
-      if (this.tracers.length >= 32) this.tracers.shift();
+      if (this.tracers.length >= COMBAT_ENTITY_LIMITS.tracers) this.tracers.shift();
       this.tracers.push({
         id: ++this.sequence,
         owner: ship.id,
