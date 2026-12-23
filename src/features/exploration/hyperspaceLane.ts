@@ -189,14 +189,18 @@ export function orientChartRoute(route: ChartRoute) {
   );
   const length = segmentDistance(route.start, route.end);
   const sidePadding = Math.max(116, length * 0.3);
-  const x = Math.min(...points.map((point) => point.x)) - sidePadding;
+  const courseLeft = Math.min(...points.map((point) => point.x));
+  const courseRight = Math.max(...points.map((point) => point.x));
+  const x = courseLeft - sidePadding;
   const y = Math.min(...points.map((point) => point.y)) - 72;
-  const right = Math.max(...points.map((point) => point.x)) + sidePadding;
+  const right = courseRight + sidePadding;
   const bottom = Math.max(...points.map((point) => point.y)) + Math.max(90, length * 0.18);
   return {
     project,
     transform: `matrix(${cos} ${sin} ${-sin} ${cos} ${offsetX} ${offsetY})`,
     viewport: { x, y, width: right - x, height: bottom - y },
+    courseLeft,
+    courseRight,
   };
 }
 
@@ -217,11 +221,20 @@ export function insideChartViewport({ x, y }: ChartPoint, viewport: ChartViewpor
   );
 }
 
-/** Keep the plotted position unless a wide bend takes the ship near a side edge. */
-export function horizontalChartPan(shipX: number, viewportWidth: number) {
+/** Frame the entire course across the chart when it fits. Follow the ship on wider courses. */
+export function horizontalChartPan(
+  shipX: number,
+  viewportWidth: number,
+  courseLeft = shipX,
+  courseRight = shipX,
+) {
   const left = viewportWidth * 0.28;
   const right = viewportWidth * 0.8;
-  return Math.max(left, Math.min(shipX, right)) - shipX;
+  const shipPan = Math.max(left, Math.min(shipX, right)) - shipX;
+  const margin = Math.min(20, viewportWidth * 0.08);
+  const minPan = margin - courseLeft;
+  const maxPan = viewportWidth - margin - courseRight;
+  return minPan <= maxPan ? Math.max(minPan, Math.min(shipPan, maxPan)) : shipPan;
 }
 
 /** Distance progress, independent of alignment time, entry animation and arrival readiness waits. */

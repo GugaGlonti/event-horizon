@@ -45,18 +45,24 @@ export function HyperspaceLaneMap() {
   const followShip = useCallback(() => {
     const viewport = viewportRef.current;
     const plot = plotRef.current;
-    if (!viewport || !plot) return;
+    if (!chart || !viewport || !plot) return;
     // Keep more of the course ahead of the ship in view while it moves upward.
     const height = viewport.clientHeight;
     const offset = shipFraction.current.y * plot.offsetHeight - height * 0.65;
     const limit = Math.max(0, plot.offsetHeight - height);
+    const { courseLeft, courseRight, viewport: chartViewport } = chart.orientation;
+    const plotWidth = plot.offsetWidth;
+    const plotLeft = plot.offsetLeft;
+    const chartScale = plotWidth / chartViewport.width;
     const x = horizontalChartPan(
-      plot.offsetLeft + shipFraction.current.x * plot.offsetWidth,
+      plotLeft + shipFraction.current.x * plotWidth,
       viewport.clientWidth,
+      plotLeft + (courseLeft - chartViewport.x) * chartScale,
+      plotLeft + (courseRight - chartViewport.x) * chartScale,
     );
     const y = -Math.max(0, Math.min(offset, limit));
     plot.style.transform = `translate(${x}px, ${y}px)`;
-  }, []);
+  }, [chart]);
 
   useLayoutEffect(() => {
     if (!chart) return;

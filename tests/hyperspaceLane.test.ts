@@ -138,6 +138,18 @@ describe('shared galaxy chart routes', () => {
     expect(horizontalChartPan(shipPosition(outward, 1), width)).toBe(0);
   });
 
+  it('keeps a bend in view after the ship passes it when the course fits horizontally', () => {
+    const width = 450;
+    const shipX = 297;
+    const courseLeft = 260;
+    const courseRight = 620;
+    const offset = horizontalChartPan(shipX, width, courseLeft, courseRight);
+    expect(offset).toBeLessThan(0);
+    expect(courseLeft + offset).toBeGreaterThan(0);
+    expect(courseRight + offset).toBeLessThan(width);
+    expect(horizontalChartPan(510, width, -20, 620)).toBeCloseTo(width * 0.8 - 510);
+  });
+
   it('advances only with traveled distance and stays bounded on holds and arrival', () => {
     expect(hyperspaceLaneProgress(0, 48.5)).toBe(0);
     expect(hyperspaceLaneProgress(24.25, 48.5)).toBe(0.5);
