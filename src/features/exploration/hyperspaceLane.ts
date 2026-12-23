@@ -217,6 +217,13 @@ export function insideChartViewport({ x, y }: ChartPoint, viewport: ChartViewpor
   );
 }
 
+/** Keep the plotted position unless a wide bend takes the ship near a side edge. */
+export function horizontalChartPan(shipX: number, viewportWidth: number) {
+  const left = viewportWidth * 0.28;
+  const right = viewportWidth * 0.8;
+  return Math.max(left, Math.min(shipX, right)) - shipX;
+}
+
 /** Distance progress, independent of alignment time, entry animation and arrival readiness waits. */
 export function hyperspaceLaneProgress(traveled: number, distance: number) {
   if (!Number.isFinite(traveled) || !Number.isFinite(distance) || distance <= 0) return 0;

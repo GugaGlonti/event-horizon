@@ -4,6 +4,7 @@ import {
   chartPointStyle,
   galaxyChartPoint,
   galaxyChartRoute,
+  horizontalChartPan,
   hyperspaceLaneProgress,
   insideChartViewport,
   orientChartRoute,
@@ -15,7 +16,7 @@ export function HyperspaceLaneMap() {
   const gridId = useId();
   const viewportRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<HTMLDivElement>(null);
-  const shipFraction = useRef(0);
+  const shipFraction = useRef({ x: 0, y: 0 });
   const jump = useExplorationStore((state) => state.jump);
   const source = SYSTEMS.find((system) => system.id === jump.sourceId);
   const destination = SYSTEMS.find((system) => system.id === jump.destinationId);
@@ -33,6 +34,10 @@ export function HyperspaceLaneMap() {
   const progress = hyperspaceLaneProgress(jump.distanceTraveled, jump.distance);
   const traveled = chart && traveledChartRoute(chart.route, progress);
   const shipPoint = chart && traveled && chart.orientation.project(traveled.point);
+  const shipX =
+    chart && shipPoint
+      ? (shipPoint.x - chart.orientation.viewport.x) / chart.orientation.viewport.width
+      : 0;
   const shipY =
     chart && shipPoint
       ? (shipPoint.y - chart.orientation.viewport.y) / chart.orientation.viewport.height
@@ -43,16 +48,22 @@ export function HyperspaceLaneMap() {
     if (!viewport || !plot) return;
     // Keep more of the course ahead of the ship in view while it moves upward.
     const height = viewport.clientHeight;
-    const offset = shipFraction.current * plot.offsetHeight - height * 0.65;
+    const offset = shipFraction.current.y * plot.offsetHeight - height * 0.65;
     const limit = Math.max(0, plot.offsetHeight - height);
-    plot.style.transform = `translateY(${-Math.max(0, Math.min(offset, limit))}px)`;
+    const x = horizontalChartPan(
+      plot.offsetLeft + shipFraction.current.x * plot.offsetWidth,
+      viewport.clientWidth,
+    );
+    const y = -Math.max(0, Math.min(offset, limit));
+    plot.style.transform = `translate(${x}px, ${y}px)`;
   }, []);
 
   useLayoutEffect(() => {
     if (!chart) return;
-    shipFraction.current = shipY;
+    shipFraction.current.x = shipX;
+    shipFraction.current.y = shipY;
     followShip();
-  }, [chart, shipY, followShip]);
+  }, [chart, shipX, shipY, followShip]);
 
   useEffect(() => {
     const viewport = viewportRef.current;

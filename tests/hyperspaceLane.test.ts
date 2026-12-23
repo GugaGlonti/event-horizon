@@ -4,6 +4,7 @@ import {
   chartPointStyle,
   galaxyChartPoint,
   galaxyChartRoute,
+  horizontalChartPan,
   hyperspaceLaneProgress,
   insideChartViewport,
   orientChartRoute,
@@ -110,6 +111,31 @@ describe('shared galaxy chart routes', () => {
     const half = traveledChartRoute(route, 0.5);
     expect(half.point).not.toEqual(route.start);
     expect(half.path.endsWith(`${half.point.x} ${half.point.y}`)).toBe(true);
+  });
+
+  it('pans either way when a wide bend takes the ship beyond the viewport', () => {
+    const width = 450;
+    const height = 1000;
+    const first = system('solara');
+    const second = system('ignis');
+    const outward = galaxyChartRoute(first, second, SYSTEMS);
+    const inward = galaxyChartRoute(second, first, SYSTEMS);
+    if (!outward || !inward) throw new Error('Missing course.');
+    const shipPosition = (route: typeof outward, progress: number) => {
+      const { project, viewport } = orientChartRoute(route);
+      const plotWidth = Math.max(width, (1.35 * height * viewport.width) / viewport.height);
+      const point = project(traveledChartRoute(route, progress).point);
+      return width * 0.66 + (point.x / viewport.width) * plotWidth;
+    };
+
+    const rightBend = shipPosition(outward, 0.59);
+    const leftBend = shipPosition(inward, 0.41);
+    expect(rightBend).toBeGreaterThan(width);
+    expect(leftBend).toBeLessThan(0);
+    expect(rightBend + horizontalChartPan(rightBend, width)).toBeCloseTo(width * 0.8);
+    expect(leftBend + horizontalChartPan(leftBend, width)).toBeCloseTo(width * 0.28);
+    expect(horizontalChartPan(shipPosition(outward, 0), width)).toBe(0);
+    expect(horizontalChartPan(shipPosition(outward, 1), width)).toBe(0);
   });
 
   it('advances only with traveled distance and stays bounded on holds and arrival', () => {
