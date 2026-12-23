@@ -559,7 +559,7 @@ describe('exploration input integration', () => {
 });
 
 describe('logical flight arrivals', () => {
-  it('stops momentum while preserving boost reserve, assistance, and trip distance', () => {
+  it('stops momentum while preserving fuel, assistance, and trip distance', () => {
     const controller = new FlightController(FLIGHT_CONFIG);
     controller.setAssistance(false);
     for (let step = 0; step < 20; step += 1)
@@ -576,7 +576,7 @@ describe('logical flight arrivals', () => {
       throttle: 0,
       boosting: false,
       assistance: false,
-      energy: previous.energy,
+      fuel: previous.fuel,
       distance: previous.distance,
     });
     expect(() => controller.relocate(new Vector3(Number.NaN, 0, 0), new Quaternion())).toThrow();

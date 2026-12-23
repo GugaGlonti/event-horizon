@@ -58,7 +58,6 @@ export const useFlightStore = create<FlightState>()((set) => ({
   telemetry: {
     speed: 0,
     throttle: 0,
-    energy: 1,
     fuel: 1,
     fuelBurnRate: 0,
     boostReady: false,

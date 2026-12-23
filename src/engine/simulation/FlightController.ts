@@ -27,7 +27,6 @@ import type {
   TravelMode,
 } from './flightTypes';
 
-const ENERGY_TOLERANCE = 1e-9;
 const ORIENTATION_DRIFT_TOLERANCE = 1e-10;
 const MIN_ARRIVAL_ORIENTATION_LENGTH_SQUARED = 0.001;
 const VELOCITY_SETTLE_TOLERANCE = Math.sqrt(FLIGHT_RESPONSE.velocitySettleToleranceSquared);
@@ -83,8 +82,6 @@ export class FlightController {
   private readonly rotationAxis = new Vector3();
   private readonly rotation = new Quaternion();
   private throttle = 0;
-  private energy = 1;
-  private energyDelay = 0;
   private fuel = 1;
   private lastFuelBurnRate = 0;
   private boosting = false;
@@ -157,29 +154,17 @@ export class FlightController {
     );
   }
 
-  get energyReserve() {
-    return this.energy;
-  }
-
   refuel() {
     this.fuel = 1;
     this.lastFuelBurnRate = 0;
   }
 
   get shieldsEnabled() {
-    return this.flightMode === 'combat' && !this.brakingForCombat && this.energy > ENERGY_TOLERANCE;
+    return this.flightMode === 'combat' && !this.brakingForCombat;
   }
 
   get weaponsEnabled() {
     return this.shieldsEnabled;
-  }
-
-  consumeEnergy(amount: number, delayRecharge = true) {
-    if (!Number.isFinite(amount) || amount < 0 || amount > this.energy + ENERGY_TOLERANCE)
-      return false;
-    this.energy = Math.max(0, this.energy - amount);
-    if (delayRecharge) this.energyDelay = this.config.energyRechargeDelay;
-    return true;
   }
 
   setAssistance(enabled: boolean) {
@@ -196,8 +181,6 @@ export class FlightController {
     this.orientation.identity();
     this.angularVelocity.set(0, 0, 0);
     this.throttle = 0;
-    this.energy = 1;
-    this.energyDelay = 0;
     this.refuel();
     this.boosting = false;
     this.distance = 0;
@@ -225,8 +208,6 @@ export class FlightController {
       orientation: this.orientation.toArray(),
       angularVelocity: this.angularVelocity.toArray(),
       throttle: this.throttle,
-      energy: this.energy,
-      energyDelay: this.energyDelay,
       fuel: this.fuel,
       boosting: this.boosting,
       assistance: this.assistance,
@@ -251,8 +232,6 @@ export class FlightController {
       this.orientation.normalize();
     this.angularVelocity.fromArray(state.angularVelocity);
     this.throttle = state.throttle;
-    this.energy = state.energy;
-    this.energyDelay = state.energyDelay;
     this.fuel = state.fuel;
     this.lastFuelBurnRate = 0;
     this.boosting = state.boosting;
@@ -265,13 +244,13 @@ export class FlightController {
     this.flightLocked = state.flightLocked;
   }
 
-  /** Collision solver handoff; never resets engine reserve or orientation. */
+  /** Collision solver handoff; preserves fuel and orientation. */
   resolveMotion(position: Readonly<Vector3>, velocity: Readonly<Vector3>) {
     this.position.copy(position);
     this.velocity.copy(velocity);
   }
 
-  /** Safe handoff: preserve reserve/assist/distance, optionally retaining bounded forward cruise. */
+  /** Preserve fuel, assistance and distance, optionally retaining bounded forward cruise. */
   relocate(
     position: Readonly<Vector3>,
     orientation: Readonly<Quaternion>,
@@ -387,9 +366,6 @@ export class FlightController {
       throw new RangeError('Flight dt must be finite and nonnegative.');
     if (dt === 0) return;
     this.lastFuelBurnRate = 0;
-    this.energyDelay = Math.max(0, this.energyDelay - dt);
-    if (this.energyDelay === 0)
-      this.energy = Math.min(1, this.energy + this.config.energyRecharge * dt);
     this.impactSpeed = 0;
     if (this.flightLocked) return;
     const field = this.environment;
@@ -865,7 +841,6 @@ export class FlightController {
     return {
       speed: this.speed,
       throttle: this.throttle,
-      energy: this.energy,
       fuel: this.fuel,
       fuelBurnRate: this.lastFuelBurnRate,
       boostReady:
@@ -879,7 +854,7 @@ export class FlightController {
       selectedThrottle: this.selectedThrottle,
       sublightLimit: this.sublightSpeedLimit,
       brakingForCombat: this.brakingForCombat,
-      combatActive: this.flightMode === 'combat' && !this.brakingForCombat,
+      combatActive: this.shieldsEnabled,
       brakingDistance: this.speed ** 2 / (2 * SUBLIGHT_CONFIG.braking),
     };
   }

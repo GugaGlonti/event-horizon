@@ -200,7 +200,7 @@ Press **Esc** during flight or hyperspace to open or close the flight menu. Menu
 loss release held controls and preserve the selected Sublight throttle. Offline flight resumes with
 its previous velocity. Multiplayer keeps moving under server physics, so a ship in Sublight keeps
 cruising and a ship in Combat slows as usual when thrust is released. **Reset flight** returns the
-craft to a safe arrival in its current system with replenished fuel and combat energy. Camera and
+craft to a safe arrival in its current system with replenished fuel. Camera and
 local flight-mode preferences survive reset.
 
 - **Hyperspace** takes you between systems. Plot and confirm a jump on the galaxy map. Keyboard
@@ -220,7 +220,8 @@ and then reverses at up to 60 m/s. F switches modes at the current speed. Enteri
 the throttle to the current forward speed. Entering Combat above its envelope brakes continuously
 before weapons and shields activate.
 
-Engine power builds and tapers as speed changes. Weapons and shields use rechargeable combat energy.
+Engine power builds and tapers as speed changes. Weapons follow their cooldown, charge and heat
+limits. Shields regenerate after a delay following damage.
 Thrust and manual jets burn fuel. Boost fuel use rises with actual forward speed. An empty tank
 cuts thrust and the ship coasts gradually to a stop. Docked ships can refuel. Press Tab or click
 the top-center control to confirm the suggested target, ship procedure, or cleared jump.
@@ -469,7 +470,7 @@ the brief crossing flashes overexpose the complete scene.
 Reduced-motion preferences
 suppress trails, turbulence, recoil, animated clouds/light, exposure and dynamic FOV.
 
-Arrival preserves damage, fuel, energy, trip distance and camera preference, then restores
+Arrival preserves damage, fuel, trip distance and camera preference, then restores
 keyboard flight in Sublight at 2,000 m/s and full throttle. W and S adjust that setting.
 The flight menu's **Abort jump** action cancels safely. Before destination admission or activation,
 the source remains active. After multiplayer admission or offline commit, the destination remains

@@ -18,10 +18,6 @@ export function flightSubsteps(tickRate: number) {
 export const FLIGHT_MODE_CONFIG = Object.freeze({
   combatBraking: 600,
   combatEntrySpeedTolerance: 1,
-  // Fractions of one rechargeable reserve, shared by weapons and shields.
-  shieldUpkeep: 0.02,
-  shieldRegenerationCost: 0.004,
-  weaponCost: { 1: 0.04, 2: 0.18, 3: 0.3, 4: 0.12 },
 });
 
 export const FUEL_CONFIG = Object.freeze({
@@ -87,8 +83,6 @@ export const FLIGHT_CONFIG: FlightConfig = Object.freeze({
   boostMaxSpeed: 260,
   boostAcceleration: 100,
   boostDeceleration: 32,
-  energyRecharge: 0.14,
-  energyRechargeDelay: 1.2,
   angularAcceleration: [5, 5, 5.5] as const,
   maxAngularSpeed: [1.5, 1.42, 1.9] as const,
   assistedAngularDamping: 7,

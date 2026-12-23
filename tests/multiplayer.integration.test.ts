@@ -140,7 +140,6 @@ describe('real authoritative room protocol', () => {
       expect(
         travel.events.some((event) => event.shipId === pilot.id && event.kind === 'fired'),
       ).toBe(false);
-      expect(own(travel)?.flight.energy).toBe(1);
       pilot.ship.health.invulnerability = 0;
       room.world.simulation.damage(pilot.ship, 10);
       expect(pilot.ship.health.hull).toBe(90);
@@ -152,7 +151,6 @@ describe('real authoritative room protocol', () => {
         (snapshot) => Math.hypot(...(own(snapshot)?.flight.velocity ?? [])) > 400,
       );
       expect(own(cruising)?.flight.fuel).toBeLessThan(1);
-      expect(own(cruising)?.flight.energy).toBe(1);
       expect(own(cruising)?.firing).toBe(false);
       throttleAdjust = 0;
       mode = 'combat';
@@ -164,7 +162,6 @@ describe('real authoritative room protocol', () => {
           Math.hypot(...(own(snapshot)?.flight.velocity ?? [])) > FLIGHT_CONFIG.boostMaxSpeed + 1,
       );
       expect(own(braking)?.firing).toBe(false);
-      expect(own(braking)?.flight.energy).toBe(1);
       expect(pilot.ship.controller.shieldsEnabled).toBe(false);
       const combat = await until<WorldSnapshot>(
         client,
@@ -174,7 +171,8 @@ describe('real authoritative room protocol', () => {
           snapshot.projectiles.some((shot) => shot.owner === pilot.id),
       );
       expect(own(combat)?.flight.assistance).toBe(true);
-      expect(own(combat)?.flight.energy).toBeLessThan(0.99);
+      expect(own(combat)?.flight.fuel).toBe(own(braking)?.flight.fuel);
+      expect(snapshotSchema.safeParse(combat).success).toBe(true);
       room.world.simulation.damage(pilot.ship, 10);
       expect(pilot.ship.health.hull).toBe(90);
       expect(pilot.ship.health.shields).toBe(90);

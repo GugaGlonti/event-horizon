@@ -17,9 +17,6 @@ import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 
 const idle = { flight: createFlightInput(), fire: false };
-function reserve(controller: FlightController, charge: number) {
-  controller.restore({ ...controller.snapshot(), energy: charge, energyDelay: 100 });
-}
 
 describe('Travel and Combat flight', () => {
   it.each(['travel', 'combat'] as const)('keeps %s angular damping stabilized', (mode) => {
@@ -306,13 +303,11 @@ describe('Travel and Combat flight', () => {
     (weapon) => {
       const world = new CombatSimulation(PLAYER_SHIP, AI_CONFIG);
       world.player.controller.setFlightMode('travel');
-      reserve(world.player.controller, 0.4);
       world.player.health.shields = 50;
       world.player.health.sinceDamage = 100;
       for (let i = 0; i < 120; i++) world.step({ ...idle, fire: true, weapon }, 1 / 120);
       expect(world.events.filter((event) => event.kind === 'fired')).toHaveLength(0);
       expect(world.player.railgunCharge).toBe(0);
-      expect(world.player.controller.energyReserve).toBe(0.4);
       expect(world.player.health.shields).toBe(50);
       world.damage(world.player, 10);
       expect(world.player.health.hull).toBe(90);
@@ -325,51 +320,38 @@ describe('Travel and Combat flight', () => {
     },
   );
 
-  it.each([1, 2, 3, 4] as const)(
-    'charges shared energy for a slot %s shot, plus shield upkeep',
-    (weapon) => {
+  it.each([
+    [2, 9],
+    [3, 5],
+    [4, 16],
+  ] as const)(
+    'fires slot %s on its cooldown and charge timing with an empty fuel tank',
+    (weapon, expectedShots) => {
       const world = new CombatSimulation(PLAYER_SHIP, AI_CONFIG);
-      reserve(world.player.controller, 1);
-      const ticks = weapon === 3 ? 96 : 1;
-      for (let i = 0; i < ticks; i++) world.step({ ...idle, fire: true, weapon }, 1 / 120);
-      expect(world.events.filter((event) => event.kind === 'fired')).toHaveLength(1);
-      expect(world.player.controller.energyReserve).toBeCloseTo(
-        1 - FLIGHT_MODE_CONFIG.weaponCost[weapon] - (FLIGHT_MODE_CONFIG.shieldUpkeep * ticks) / 120,
-        5,
-      );
+      const { controller } = world.player;
+      controller.restore({ ...controller.snapshot(), fuel: 0 });
+      for (let i = 0; i < 12 * 120; i++) world.step({ ...idle, fire: true, weapon }, 1 / 120);
+      expect(world.events.filter((event) => event.kind === 'fired')).toHaveLength(expectedShots);
     },
   );
 
-  it('limits shield regeneration to available energy and exposes an unshielded hull at zero', () => {
+  it('regenerates shields after the damage delay while firing with an empty fuel tank', () => {
     const world = new CombatSimulation(PLAYER_SHIP, AI_CONFIG);
-    reserve(world.player.controller, 0.003);
-    world.player.health.shields = 50;
-    world.player.health.sinceDamage = 100;
-    world.step(idle, 0.1);
-    expect(world.player.health.shields).toBeCloseTo(50.25);
-    expect(world.player.controller.energyReserve).toBeCloseTo(0);
+    const { controller, health } = world.player;
+    controller.restore({ ...controller.snapshot(), fuel: 0 });
+    world.damage(world.player, 60);
+    expect(health.shields).toBe(40);
+    const firing = { ...idle, fire: true, weapon: 4 as const };
+    for (let i = 0; i < 4 * 120; i++) world.step(firing, 1 / 120);
+    expect(health.shields).toBeCloseTo(40);
+    for (let i = 0; i < 120; i++) world.step(firing, 1 / 120);
+    expect(health.shields).toBeCloseTo(50);
     world.damage(world.player, 10);
-    expect(world.player.health.hull).toBe(90);
-    expect(world.player.health.shields).toBeCloseTo(50.25);
-    expect(world.player.controller.consumeEnergy(-1)).toBe(false);
-    expect(world.player.controller.consumeEnergy(Infinity)).toBe(false);
+    expect(health.hull).toBe(100);
+    expect(health.shields).toBeCloseTo(40);
   });
 
-  it('uses fuel for boost and energy for weapons, then recharges energy only', () => {
-    const world = new CombatSimulation(PLAYER_SHIP, AI_CONFIG);
-    reserve(world.player.controller, 0.5);
-    world.step({ flight: { ...idle.flight, throttle: 1, boost: true }, fire: true }, 0.1);
-    expect(world.player.controller.energyReserve).toBeCloseTo(0.5 - 0.04 - 0.002);
-    const fuel = world.player.controller.getTelemetry().fuel;
-    expect(fuel).toBeCloseTo(1 - FUEL_CONFIG.combatBurn * 0.1, 8);
-    for (let i = 0; i < 120; i++) world.step(idle, 1 / 120);
-    const before = world.player.controller.energyReserve;
-    for (let i = 0; i < 240; i++) world.step(idle, 1 / 120);
-    expect(world.player.controller.energyReserve).toBeGreaterThan(before);
-    expect(world.player.controller.getTelemetry().fuel).toBe(fuel);
-  });
-
-  it('restores mode and energy before replaying only flight, across delayed mode changes', () => {
+  it('restores flight mode and fuel across delayed mode changes during reconciliation', () => {
     const authority = new FlightController(PLAYER_SHIP.flight),
       local = new FlightController(PLAYER_SHIP.flight);
     const prediction = new Prediction(local);

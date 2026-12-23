@@ -148,7 +148,7 @@ Identity, statistics, rooms and tickets are in process memory and are lost on se
 Travel tickets last 30 seconds, are destination-bound and consumed once. A source ship becomes
 noncombatant while transferring, and a request starts a 13-second server cooldown, including aborted
 requests, to prevent invulnerability toggling. The destination computes a clear route/spawn, carries
-health, fuel, combat energy, flight distance and statistics. It removes the source ship and its
+health, fuel, flight distance and statistics. It removes the source ship and its
 projectiles and holds the arriving ship in Sublight at 2,000 m/s and full throttle until ready.
 Safe arrival checks include other ships and revalidate occupancy at release. Swept
 clearance includes the backwards cinematic lead-in, spawn offsets, terrain, atmosphere, rings and
@@ -213,7 +213,7 @@ Clients and servers must update together. The full snapshot owns `travelMode` (`
 instead of the previous transit boolean. Only shared input/action processing selects it; clients
 cannot assign that automatic handling or send pose mutations. The input carries only a validated
 `flightMode` intention (`travel` or `combat`), which always enables stabilization. F selects that intention.
-Full snapshots include the selected throttle, fuel and combat energy.
+Full snapshots include the selected throttle and fuel.
 Prediction replays thrust and fuel burn. Weapons, shields and fuel services are authoritative.
 Paused pilots keep the selected Sublight throttle while the server advances. Combat slows with
 thrust released. An expired active command or a disconnected pilot cuts thrust.
@@ -222,8 +222,8 @@ See [approach verification](planetary-approach.md).
 
 
 Surface generation revision 2 changes shared terrain and modular building collision geometry.
-Protocol v19 gates the speed-based fuel model shared by authority and prediction. Restart server and client
-builds together. The catalogue retains
+Protocol v20 removes the combat reserve from flight snapshots. Restart server and client builds
+together. The catalogue retains
 existing settlement and spaceport anchors. Surface descriptions, maps, vegetation and render meshes
 are regenerated locally, never added to ordinary snapshots. Facility sweeps cache conservative
 rotated bounds before testing oriented boxes, including radius padding at rotated corners.

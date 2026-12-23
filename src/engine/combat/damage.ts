@@ -33,11 +33,10 @@ export class ShipHealth {
     return true;
   }
 
-  step(dt: number, shieldsEnabled = true, regenerationBudget = Infinity) {
+  step(dt: number, shieldsEnabled = true) {
     this.invulnerability = Math.max(0, this.invulnerability - dt);
     const before = this.sinceDamage;
     this.sinceDamage += dt;
-    const shields = this.shields;
     if (!this.destroyed && shieldsEnabled) {
       const regenerationTime = Math.max(
         0,
@@ -45,10 +44,9 @@ export class ShipHealth {
       );
       this.shields = Math.min(
         this.config.shields,
-        this.shields + Math.min(regenerationBudget, this.config.regeneration * regenerationTime),
+        this.shields + this.config.regeneration * regenerationTime,
       );
     }
-    return this.shields - shields;
   }
 }
 

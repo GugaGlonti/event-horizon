@@ -67,10 +67,9 @@ guidance. Detailed guidance and a bounded screen bearing remain available on lar
   at each of three lateral clearances around the anchor, preserving the galactic arrival heading.
 - Preparation and destination-frame readiness retain independent twelve-second timeouts. The system
   switches under full tunnel coverage; a stale source frame cannot reveal the destination.
-- Offline cancellation before commit keeps the source; multiplayer cancellation before admission
-  keeps the source. After admission/commit, the existing recovery path keeps a safe destination. Health, reserve, statistics, camera and validated input ownership remain
-  on their existing authority paths. Matching updated client/server code is required; no new wire
-  fields or protocol version are introduced by this iteration.
+- Offline cancellation before commit and multiplayer cancellation before admission keep the source.
+  After admission or commit, recovery keeps the destination. Travel preserves health, fuel,
+  statistics and camera mode. Multiplayer requires matching client and server builds.
 
 ## Cinematic presentation
 

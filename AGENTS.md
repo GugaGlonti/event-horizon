@@ -193,7 +193,8 @@ without a task requirement. Current scope and verification limits live in docs/g
   normal throttle, Shift raises the setting in the boost range up to 3,000 m/s and S lowers it.
   Keep contact collision sweeps active. Hyperspace hands off in Sublight at the normal ceiling
   with full throttle.
-  Combat engages after braking to its speed envelope. Weapons and shields use combat energy.
+  Combat engages after braking to its speed envelope. Weapons follow cooldown, charge and heat
+  limits. Shields regenerate at the configured rate after the damage delay while Combat is active.
   Thrust and boost burn fuel. Empty tanks cut manual thrust in both modes. Tab suggests
   validated operations. Surface coasting retains radial momentum; damp tangent
   drift without erasing coasting. W/S leave surface mode; reset, relocation, docking and grounding
@@ -201,7 +202,7 @@ without a task requirement. Current scope and verification limits live in docs/g
   Cancel unfinished docking on manual movement, pause, maps or disconnect.
   ETA is a 10 Hz estimate of continuing the shared descent profile, not guaranteed arrival time.
 - The versioned protocol transports validated local flight-mode intentions, throttle adjustment
-  and selected throttle, fuel, combat energy, surface state, docking state and
+  and selected throttle, fuel, surface state, docking state and
   bounded shared occupancy. Keep
   positions as doubles; clients never assign coordinates, landing outcomes or repairs. Share seeds.
 - Civilization/settlement generation and biome/weather queries remain pure engine/planetary code.

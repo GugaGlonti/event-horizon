@@ -423,9 +423,6 @@ export function FlightHud({
                     </div>
                   </dl>
                 </div>
-                {flightMode === 'combat' && (
-                  <Meter label="COMBAT ENERGY" value={telemetry.energy} />
-                )}
               </div>
             </section>
             <NavigationHud session={session} compact={!sublight} />

@@ -13,8 +13,8 @@ import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
 import { type DockingState, STATION_SERVICES } from '@/engine/stations/stationTypes';
 import { NETWORK_TICK_RATE } from './config';
 
-// v19 changes the fuel model shared by authority and prediction.
-export const PROTOCOL_VERSION = 19;
+// v20 removes the combat reserve and recharge delay from flight snapshots.
+export const PROTOCOL_VERSION = 20;
 export const ROOM_NAME = 'star-system';
 const axis = z.number().finite().min(-1).max(1);
 const id = z.string().min(1).max(80);
@@ -178,8 +178,6 @@ const flightStateSchema = z.strictObject({
   orientation: quat,
   angularVelocity: vec,
   throttle: scalar,
-  energy: scalar,
-  energyDelay: scalar,
   fuel: scalar.min(0).max(1),
   boosting: z.boolean(),
   assistance: z.boolean(),

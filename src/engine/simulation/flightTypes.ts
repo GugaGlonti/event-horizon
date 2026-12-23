@@ -38,8 +38,6 @@ export interface FlightConfig extends FlightManeuvering {
   readonly boostMaxSpeed: number;
   readonly boostAcceleration: number;
   readonly boostDeceleration: number;
-  readonly energyRecharge: number;
-  readonly energyRechargeDelay: number;
   readonly unassistedAngularDamping: number;
   readonly reverseMaxSpeed: number;
   readonly combatManeuvering?: FlightManeuvering;
@@ -51,7 +49,6 @@ export interface FlightTelemetry {
   readonly throttle: number;
   /** Sublight power selection. One is full normal power and boost settings exceed one. */
   readonly selectedThrottle: number;
-  readonly energy: number;
   readonly fuel: number;
   /** Tank fraction used per simulation second. Null means no measurement is available. */
   readonly fuelBurnRate: number | null;

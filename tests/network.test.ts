@@ -271,7 +271,7 @@ describe('authoritative arrival handoff', () => {
     expect(pilot.ship.controller.speed).toBeCloseTo(HYPERSPACE_MOTION.resumeSpeedMps);
   });
 
-  it('preserves reserves and rechecks occupancy before releasing a Sublight arrival', () => {
+  it('preserves fuel and rechecks occupancy before releasing a Sublight arrival', () => {
     const source = new MultiplayerWorld('solara'),
       pilot = source.addPlayer('p', 'Pilot');
     pilot.ship.controller.setFlightMode('combat');
@@ -288,11 +288,11 @@ describe('authoritative arrival handoff', () => {
       flightMode: 'travel',
       selectedThrottle: 1,
       fuel: flight.fuel,
-      energy: flight.energy,
     });
     expect(arrived.ship.controller.snapshot().distance).toBe(flight.distance);
     expect(arrived.ship.controller.speed).toBeCloseTo(SUBLIGHT_CONFIG.maxSpeed);
     expect(arrived.ship.health.hull).toBe(84);
+    expect(arrived.ship.health.shields).toBe(72);
     arrived.ship.transferring = true;
     const blocker = destination.addPlayer('blocker', 'Blocker');
     blocker.ship.controller.relocate(arrived.ship.position, arrived.ship.orientation);

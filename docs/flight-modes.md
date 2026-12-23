@@ -38,7 +38,7 @@ At 2,000 m/s, the 414 km Pelagos–Lyra center distance takes about three and a 
 the 6,253 km Pelagos–Cairn center distance takes about 52 minutes. Actual flight times depend on
 departure position, route and approach.
 
-## Fuel and combat energy
+## Fuel
 
 At full command, normal thrust can burn 0.15% of a tank per second in Combat or 0.25% in Sublight.
 Boost adds up to 9.75% per second, scaled by forward thrust, the boost setting, and actual forward
@@ -57,10 +57,12 @@ Select **Refuel** at a secured berth. An empty tank cuts manual thrust in both m
 retains its momentum and coasts gradually toward zero. A jump with an empty tank still hands off
 at 2,000 m/s before coasting down.
 
-Weapons and shields use combat energy. Guns cost 4% per projectile, missiles 18%, railgun shots
-30%, and flak salvos 12%. Active shields consume 2% per second plus 0.4% per regenerated shield
-point. Energy recharges at 14% per second, beginning 1.2 seconds after weapon spending. In
-Sublight the weapons and shields are offline and the hull is vulnerable.
+## Weapons and shields
+
+Weapons follow their cooldowns, cannon heat and railgun charge time. The Kestrel's shield begins
+regenerating four seconds after damage and restores 10 points per second while Combat is active.
+Weapons and shields work with an empty fuel tank. In Sublight they are offline and damage goes
+directly to the hull.
 
 ## Tuning reference
 
@@ -77,21 +79,33 @@ Sublight the weapons and shields are offline and the hull is vulnerable.
 
 ## Authority and verification
 
-The protocol carries local mode, W/S and boost intentions, Sublight throttle selection, fuel and
-combat energy. Flight snapshots include engine acceleration so prediction can replay the thrust
+The protocol carries local mode, W/S and boost intentions, Sublight throttle selection and fuel.
+Flight snapshots include engine acceleration so prediction can replay the thrust
 envelope and fuel burn. The server validates refueling, transfers and weapon availability.
 Pausing releases steering and weapons and preserves the Sublight
 setting, including any selected boost. Offline velocity is held until resume. Multiplayer keeps
 simulating with released controls.
 
 Real-socket tests exercise throttle and boost selection, Combat braking, weapon availability, arrival
-and transfer recovery. Five-second station-area Sublight samples used local loopback and one Node
-22.20 process on macOS for the server and SDK clients. Bandwidth measures binary payloads per
-client. CPU is a percentage of one core.
+and transfer recovery. Bandwidth measures binary payloads per client. CPU is a percentage of one
+core. CPU and RSS include the authority and SDK clients in the same Node process.
+
+### Protocol v20
+
+`LOAD_SCENARIO=station npm run test:load` ran ten-second station-area Combat samples over local
+loopback on an Apple M2 Pro with Node 22.20.0. All three groups averaged 30 authority ticks per
+second. These timings describe short local sessions.
+
+| Clients | Mean / max tick | Down / up per client | p95 input ack |       CPU / RSS | Overruns |
+| ------: | --------------: | -------------------: | ------------: | --------------: | -------: |
+|       2 | 1.42 / 31.55 ms |     81.7 / 5.0 KiB/s |         38 ms |  9.9% / 162 MiB |        0 |
+|       8 | 3.28 / 11.82 ms |    249.4 / 5.0 KiB/s |         43 ms | 18.9% / 167 MiB |        0 |
+|      16 | 7.42 / 34.89 ms |    519.8 / 5.0 KiB/s |         69 ms | 39.0% / 197 MiB |        1 |
 
 ### Protocol v19
 
-Station-area load with SDK clients. Chrome checks covered the Propulsion HUD separately.
+The v19 and v18 samples ran five seconds in station-area Sublight over local loopback in one Node
+22.20 process on macOS. Chrome checks covered the Propulsion HUD separately.
 
 | Clients | Mean / max tick | Down / up per client | p95 input ack |       CPU / RSS | Overruns |
 | ------: | --------------: | -------------------: | ------------: | --------------: | -------: |

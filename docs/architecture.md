@@ -9,8 +9,8 @@ for scale, deterministic terrain, coordinates, docking, ownership and extension 
 [multiplayer architecture](multiplayer.md) for transport lifecycle and authority boundaries.
 The [approach tuning record](planetary-approach.md) describes earlier pacing and verification.
 F selects stabilized Sublight or Combat. R/V provide manual vertical control, using the planetary
-frame near landable surfaces. Combat enables shields and weapons at lower speeds. Complete mode
-and reserve snapshots precede flight-only reconciliation. Internal `travelMode` distinguishes
+frame near landable surfaces. Combat enables shields and weapons at lower speeds. Complete flight
+snapshots include mode and fuel for flight-only reconciliation. Internal `travelMode` distinguishes
 normal Combat flight, Sublight transit and surface coasting. G handles docking and powered takeoff.
 W/S leave coasting; reset, arrival, grounding and docking clear surface handling. Tab confirms a
 pure contextual suggestion, published with existing HUD telemetry. See [flight modes](flight-modes.md).
@@ -75,7 +75,7 @@ button/map focus traversal and Escape pauses regardless of focused HUD controls.
 `FlightController.step(input, dt)` owns logical position, velocity, orientation, throttle, boost and
 assistance. It does not read clocks, stores or input devices. `copyTransform` copies into scratch
 objects; scalar telemetry is detached. `relocate` validates a finite pose and optional bounded forward
-speed, setting matching throttle while preserving reserve, assistance and trip distance. Its default
+speed, setting matching throttle while preserving fuel, assistance and trip distance. Its default
 stops momentum. Jump completion enters Sublight at the normal cruise ceiling. Full reset restores
 fuel separately.
 
@@ -408,7 +408,7 @@ procedural geometry/shaders. The shared spacecraft GLB library stays mounted
 across handoffs. The old keyed SystemScene releases its owned resources.
 
 On cooldown entry, normal keyboard flight can resume when the flight menu is closed.
-Camera mode, fuel and combat energy survive. Both authority and offline arrivals resume in
+Camera mode and fuel survive. Both authority and offline arrivals resume in
 Sublight at its normal cruise ceiling and full throttle. The arrival notice lasts three seconds.
 Alignment is a small HUD readout. A held journey shows HOLD on the lane map. The flight menu
 provides the abort control. `HyperdriveAudio` owns the gesture-resumed context

@@ -5,7 +5,6 @@ import { Encounter } from '@/engine/combat/Encounter';
 import { encounterSpace } from '@/engine/combat/encounterSpace';
 import { missileCanLock } from '@/engine/combat/weapons';
 import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
-import { FLIGHT_MODE_CONFIG } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import type { FlightInput } from '@/engine/simulation/flightTypes';
 import { AmbientTraffic } from '@/engine/stations/AmbientTraffic';
@@ -258,9 +257,7 @@ export class CombatSession {
       readout: {
         weapon: player.weapon,
         shieldsEnabled: player.controller.shieldsEnabled,
-        weaponsEnabled:
-          player.controller.weaponsEnabled &&
-          player.controller.energyReserve >= FLIGHT_MODE_CONFIG.weaponCost[player.weapon],
+        weaponsEnabled: player.controller.weaponsEnabled,
         weaponCooldown: player.cooldown,
         heat: player.heat,
         overheated: player.overheated,

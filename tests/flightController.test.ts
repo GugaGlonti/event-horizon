@@ -65,7 +65,7 @@ describe('arcade flight simulation', () => {
     expect(ship.getTelemetry()).toMatchObject({
       speed: 0,
       throttle: 0,
-      energy: 1,
+      fuel: 1,
       boosting: false,
       distance: 0,
     });
@@ -128,7 +128,6 @@ describe('arcade flight simulation', () => {
       expect(speed).toBeGreaterThan(FLIGHT_CONFIG.maxSpeed - FLIGHT_CONFIG.brakeDeceleration * 0.5);
       expect(speed).toBeLessThan(FLIGHT_CONFIG.maxSpeed - FLIGHT_CONFIG.deceleration * 0.5);
       expect(ship.getTelemetry().boosting).toBe(false);
-      expect(ship.getTelemetry().energy).toBe(1);
       expect(ship.enginePower).toBeLessThan(0.1);
       fly(ship, 1);
       expect(ship.speed).toBeLessThan(speed - 10);
@@ -161,7 +160,6 @@ describe('arcade flight simulation', () => {
     const boostFuelUsed = fuelAtCruise - ship.getTelemetry().fuel;
     expect(boostFuelUsed).toBeGreaterThan(0.03);
     expect(boostFuelUsed).toBeLessThan(0.04);
-    expect(ship.getTelemetry().energy).toBe(1);
     expect(ship.getTelemetry().boosting).toBe(true);
     const speed = ship.speed;
     ship.step({ ...createFlightInput(), throttle: 1 }, dt);
@@ -427,7 +425,6 @@ describe('six-degree translation', () => {
       expect(ship.speed).toBeLessThan(FLIGHT_CONFIG.maxSpeed - 20);
       expect(ship.copyVelocity(new Vector3()).z).toBeLessThan(0);
       expect(ship.getTelemetry().boosting).toBe(false);
-      expect(ship.getTelemetry().energy).toBe(1);
       for (let tick = 0; tick < 1200; tick++) {
         ship.step(input, dt);
         if (ship.enginePower > 0) expect(ship.copyVelocity(new Vector3()).z).toBeLessThanOrEqual(0);

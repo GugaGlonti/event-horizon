@@ -7,7 +7,6 @@ import {
   sweepSphere,
 } from '@/engine/physics/spheres';
 import type { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
-import { FLIGHT_MODE_CONFIG } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import type { StationSimulation } from '@/engine/stations/StationSimulation';
 import { traceStation } from '@/engine/stations/stationGeometry';
@@ -263,9 +262,6 @@ export class CombatSimulation {
       this.projectiles.length + projectileCount > COMBAT_ENTITY_LIMITS.projectiles
     )
       return;
-    const energyCost =
-      FLIGHT_MODE_CONFIG.weaponCost[ship.weapon] * (ship.weapon === 1 ? projectileCount : 1);
-    if (!ship.controller.consumeEnergy(energyCost)) return;
     this.direction.set(0, 0, -1).applyQuaternion(ship.orientation);
     this.point
       .set(0, ship.weapon === 2 ? -0.4 : 0, -6)
@@ -576,17 +572,7 @@ export class CombatSimulation {
       ship.sync();
       ship.previous.copy(ship.position);
       ship.previousOrientation.copy(ship.orientation);
-      if (!ship.health.destroyed && !ship.transferring && ship.controller.shieldsEnabled)
-        ship.controller.consumeEnergy(
-          Math.min(ship.controller.energyReserve, FLIGHT_MODE_CONFIG.shieldUpkeep * dt),
-          false,
-        );
-      const regenerated = ship.health.step(
-        dt,
-        ship.controller.shieldsEnabled,
-        ship.controller.energyReserve / FLIGHT_MODE_CONFIG.shieldRegenerationCost,
-      );
-      ship.controller.consumeEnergy(regenerated * FLIGHT_MODE_CONFIG.shieldRegenerationCost, false);
+      ship.health.step(dt, ship.controller.shieldsEnabled);
       ship.hitFlash = Math.max(0, ship.hitFlash - dt);
       ship.cooldown = Math.max(0, ship.cooldown - dt);
       ship.heat = Math.max(0, ship.heat - ship.config.laser.heat.coolingRate * dt);

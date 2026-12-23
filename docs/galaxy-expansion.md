@@ -293,7 +293,7 @@ Start in Sublight. W/S adjust throttle, the arrows pitch and roll, Q/E yaw and A
 F switches local flight mode, Tab confirms contextual actions, C cycles cameras and Escape pauses
 offline flight. Space fires in Combat and 1–4 select weapons. At a city, choose **Target spaceport**
 and press G within 2.5 km of the approach to request docking. G also handles departure after using
-docked services. See [flight modes and shared energy](flight-modes.md).
+docked services. See [flight modes and fuel](flight-modes.md).
 
 ## Configuration and extension examples
 
