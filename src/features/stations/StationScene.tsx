@@ -11,9 +11,18 @@ import {
   Quaternion,
   Vector3,
 } from 'three';
-import { portPose, stationPose } from '@/engine/stations/stationGeometry';
+import { stationPose } from '@/engine/stations/stationGeometry';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { DockingGuide } from '@/features/stations/DockingGuide';
+
+const stationLivery = {
+  orbital: '#829aac',
+  industrial: '#af784d',
+  research: '#6f9aba',
+  trading: '#9e9290',
+  surface: '#8992a2',
+};
 
 function Station({ station, session }: { station: StationDefinition; session: FlightSession }) {
   const group = useRef<Group>(null),
@@ -55,7 +64,13 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
         hull.current.setMatrixAt(i, matrix);
         hull.current.setColorAt(
           i,
-          new Color(box.role === 'hangar' ? '#758c98' : box.role === 'arm' ? '#a58e65' : '#8992a2'),
+          new Color(
+            box.role === 'hangar'
+              ? '#758c98'
+              : box.role === 'arm'
+                ? '#a58e65'
+                : stationLivery[station.type],
+          ),
         );
       }
       hull.current.instanceMatrix.needsUpdate = true;
@@ -97,7 +112,15 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
         </mesh>
       )}
       <group ref={details}>
-        <mesh position={[0, 100, station.type === 'orbital' ? 242 : 5]}>
+        <mesh
+          position={
+            station.id === 'solara-orbital'
+              ? [0, 100, 242]
+              : station.type === 'surface'
+                ? [0, 100, 5]
+                : [0, 45, 136]
+          }
+        >
           <planeGeometry args={[150, 19]} />
           <meshBasicMaterial map={resources.texture} />
         </mesh>
@@ -152,33 +175,6 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
           </>
         )}
       </group>
-    </group>
-  );
-}
-function DockingGuide({ session }: { session: FlightSession }) {
-  const group = useRef<Group>(null);
-  useFrame(() => {
-    if (!group.current) return;
-    const state = session.stationReadout,
-      world = session.exploration.world;
-    const station = world.definition.stations?.find((p) => p.id === state.stationId),
-      port = station?.ports.find((p) => p.id === state.portId);
-    group.current.visible = Boolean(
-      station && port && ['approaching', 'aligning'].includes(state.phase),
-    );
-    if (!station || !port) return;
-    const pose = portPose(world, station, port);
-    group.current.position
-      .fromArray(state.waypoint ?? pose.approach.toArray())
-      .sub(session.origin.position);
-    group.current.quaternion.copy(pose.orientation);
-  });
-  return (
-    <group ref={group}>
-      <mesh>
-        <ringGeometry args={[16, 16.5, 4]} />
-        <meshBasicMaterial color="#eac76b" transparent opacity={0.8} depthWrite={false} />
-      </mesh>
     </group>
   );
 }
