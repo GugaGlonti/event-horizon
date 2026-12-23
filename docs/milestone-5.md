@@ -59,8 +59,8 @@ Two independent browser tabs ran the game against the local authority. Across th
 
 The desktop views were inspected at the actual embedded-browser sizes (1043×1193 and 1280×720).
 A requested 390×844 viewport override had no effect: DOM measurements remained desktop sized.
-**Narrow-viewport verification for this milestone remains unexecuted.** The responsive styles remain,
-and Milestone 4's historical mobile-layout record is not treated as new evidence. Native pointer
+**Narrow-viewport verification for this milestone remains unexecuted.** Milestone 4 recorded
+historical narrow-viewport checks. The current game supports desktop browsers only. Native pointer
 capture, perceived audio quality, a video/frame-time assessment of interpolation, reduced-motion
 hardware coverage, real WAN jitter/loss and long-duration reconnect/transfer soak testing remain
 manual verification limits. The 75 ms harness is a controlled local impairment, not a WAN test.

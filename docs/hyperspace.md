@@ -11,21 +11,20 @@ another four seconds after keyboard flight returns. Solara → Vesper is 48.5 LY
 before control returns; Solara → Aether is 63.0 LY and about 20.6 seconds. Preparation/readiness holds
 can extend those estimates.
 
-The live lane map stays visible through alignment, stretch, transit and exit. It replaces the telemetry
-panel with a route-relative galactic chart: departure/destination beacons, nearby systems, a traveled
-trail, distance ticks, range rings and a moving Kestrel marker. Galactic coordinates supply the
-projection; lateral context is foreshortened for an oblique schematic. Neighboring dots are catalogue
-systems, not intermediate stops or newly invented connections. Range rings mark quarter/half of
-the route distance around the current position.
+The live lane map stays on the right side of the HUD through alignment, stretch, transit and exit.
+It zooms in on the galaxy chart's plotted course and rotates the route and nearby systems together,
+putting departure at the bottom and destination at the top.
+Chart routes use short detours with rounded turns to clear intervening systems, such as Vesper
+and Umbra on a Pelagia to Nivalis course. The turns are part of the display. Jump timing and
+arrival use the physical galactic coordinates.
 
-The marker uses traveled light years rather than elapsed cinematic time: it stays at departure during
-alignment/stretch, crosses the lane during transit and remains at destination during arrival. Distance,
-ETA, phase and Abort / Esc remain legible beside the map. Wide layouts place it at the lower right;
-narrow layouts use a compact bottom chart. The existing 10 Hz snapshot drives it, with a short marker
-interpolation suppressed for reduced motion and holds. No animation timer, network field or flight
-state was added. Arrival waits display HOLD. Explicit focus/visibility suspension freezes the map
-behind the existing resume/abort prompt. The bounded-delta clock prevents a suspended tab from
-skipping the journey.
+The Kestrel marker and trail use the 10 Hz traveled-distance snapshot. They stay at departure
+during alignment and entry, follow the plotted curve in transit and reach the destination during
+arrival. Distance, ETA, phase and **Abort jump** sit alongside the chart.
+Arrival waits display HOLD. Escape opens or closes the flight menu. Offline, the menu, focus loss,
+and visibility loss hold the jump. It resumes when the menu is closed and the game is visible and
+focused. Multiplayer jumps continue while the menu is open. The bounded-delta clock limits
+catch-up after a tab switch.
 
 ## Departing near a planet or facility
 
@@ -48,9 +47,9 @@ after 0.5 seconds or 500 m of movement. This is a local escape planner, not a gl
 overlapping facilities may require manual repositioning. If no candidate is available the HUD requests outward flight while it
 recalculates. Suggestions never steer, teleport, or author authority coordinates.
 
-Below 1100 CSS pixels the bearing becomes a compact banner, leaving hull and altitude instruments
-unobstructed. Ordinary body markers and the duplicate Tab prompt yield to launch guidance. Detailed
-guidance and a bounded screen bearing remain available on larger viewports.
+In desktop windows below 1100 CSS pixels the bearing becomes a compact banner, leaving hull and
+altitude instruments unobstructed. Ordinary body markers and the duplicate Tab prompt yield to launch
+guidance. Detailed guidance and a bounded screen bearing remain available on larger viewports.
 
 ## Collision and transition guarantees
 
@@ -91,23 +90,31 @@ Tune the four fields of `HYPERSPACE_MOTION` in `src/engine/navigation/Hyperspace
 | `entryDistanceM` | Total real-space acceleration distance in metres.                                 |
 | `exitDistanceM`  | Total real-space exit distance in metres.                                         |
 | `easeExponent`   | Shared power-curve sharpness; higher delays entry motion and front-loads braking. |
-| `resumeSpeedMps` | Normal-flight handoff speed in m/s, from zero through the shared boost limit.     |
+| `resumeSpeedMps` | Local-flight handoff speed, set by the shared 2,000 m/s Sublight ceiling.         |
 
 Initial reentry speed is derived from exit distance, coast/braking timing and easing. Changing
 `easeExponent` preserves both selected distances and the resume speed. Timing remains in
 `HYPERSPACE_TIMING`: entry is three seconds and exit 3.42 seconds. The initial exit coast preserves
 planetary motion through reveal before visible braking; the optical/audio cue timings are independent
-of the simplified physical entry curve. A boost-speed handoff keeps throttle bounded to 100% and
-lets normal flight shed excess cruise speed smoothly.
+of the simplified physical entry curve. Offline and multiplayer hand off in Sublight at 100% throttle.
+W and S adjust the selection, and F switches local modes.
 
 The persistent 12,000-star field supplies every beam. Its original projected star point stays
 anchored while only the forward endpoint approaches the viewer, extending outward from the
 vanishing point. Signed projection clamps away reverse extension; there is no virtual star-head
 translation or inward scatter. The ray keeps a soft white core, pale cyan edges and diffuse blue bloom.
-Length, width and beam radiance grow together on a three-second ease-in/out curve, then reverse on
-exit. White cores and blue source glow ease in slowly, brighten fastest around the middle, and ease
-into the white peak; exit dims them along the reversed curve. Ordinary source stars retain their
-normal radiance, and the white/blue ray color stays fixed. Thicker cores and their overlap complete
+Length uses `1 - (1 - p)^4` from normalized crossing time `p`, starting on the first acceleration
+tick without a gentle onset. Thin trails retain 25% core radiance so the late bloom does not hide
+their extension. Extra widening and radiance use `s^4`, where `s` is the three-second smooth ramp.
+Halfway through, stretch reaches 93.75% while the added brightness/widening envelope reaches 6.25%.
+Endpoint travel scales with each star's own camera-space depth, approaching 98–99.5% of that depth
+at full stretch. A 0.5% remaining-depth floor bounds projection. Distant stars' trails now leave
+the viewport earlier instead of remaining short under a fixed sky-radius displacement.
+Long, thin beams appear immediately, then broaden and brighten into the white peak.
+Stretch keeps growing until the peak, without an early full-length hold.
+Exit reverses both curves. White cores and blue source glow share the brightness buildup.
+Ordinary source stars retain their normal radiance, and the white/blue ray color stays fixed.
+Thicker cores and their overlap complete
 the buildup. Full-screen scatter is reserved for the top 10% of bloom
 near the crossing; the middle of the buildup remains clear of white screen wash. Acceleration starts
 immediately after alignment. The audio/lighting ignition cue stays at 42% (1.26 seconds), its crossing
@@ -116,6 +123,16 @@ most departure translation into the final crossing. Both ordinary stars
 and stretched beams stay at sky depth, so solid planets and moons occlude them. Atmosphere and
 the tunnel draw over the star field; the tunnel retains its independent logarithmic 80 m boundary.
 Hull, cockpit and exhaust retain foreground depth. The crossing flash still overexposes the scene.
+
+The source contrail fades during alignment. The nozzle exhaust starts building as soon as
+acceleration begins, from blue through amber and crimson to a white-hot cyan peak. The ship-local
+wake lengthens and carries the earlier emission colors aft as sparks intensify. Past the crossing
+flash, the engines sustain
+white-hot thrust, a blue-white wake and active sparks through transit. Once the destination is revealed,
+the existing braking cue releases a single outward spark burst and a blue cockpit reflection.
+The wake cools and gives way to a fresh world-space contrail at the Sublight handoff. The wake
+and burst use the ready-gated cinematic clock. Reduced motion keeps the color change and hides
+the wake and sparks.
 
 One canonical optical time advances through entry and its 0.42-second flash recovery, holds during
 cruise and runs backward on exit. Beam width samples the growth curve directly, so they cannot
@@ -137,10 +154,12 @@ light between journeys. Camera/tunnel turbulence occurs in brief 0.45–0.7 seco
 seeded onset times and at least two seconds of complete rest between events. All camera axes share
 the same event envelope, so most cruise is fully steady. Entry/exit recoil remains separate.
 Impulses are removed before the next camera update and never feed physics.
-The final camera matrices update before the starfield samples its vanishing point. Previously,
-that projection could use the previous frame's camera/origin while star vertices used the current
-frame at draw time, making long streaks shake during rapid origin shifts. Both projections now use
-the same frame; the intended occasional camera hiccups remain.
+The final camera matrices update before rendering. The shader projects the travel direction at
+infinity with the same matrices as the stars and exposed endpoints, avoiding finite-anchor parallax
+and a separate CPU projection. The bright core uses signed perpendicular pixel distance, with the
+local perspective flare reconstructed along the ray. This avoids the diagonal kink caused by
+interpolating normalized corner coordinates across a tapered billboard's two triangles.
+The intended occasional camera hiccups remain.
 
 The tunnel integrates a 3D density field with sixteen bounded front-to-back steps. Uneven billows
 overlap and absorb light, with irregular dark gaps and concentrated blue/cyan glow. A hollow,
@@ -201,6 +220,50 @@ blue cloud depth and illuminated foreground surfaces. Inspected primary referenc
 The effect is an original procedural interpretation; film images/footage are not bundled.
 The [requested Andor clip at 0:07](https://www.youtube.com/watch?v=_y92SdOjJ2M&t=7s) was also inspected
 in the browser for cloud detail, blue pulses and directional hull illumination.
+
+## Straight beam profile and faster reach verification — 3 November 2026
+
+The reach follow-up uses fourth-power ease-out for length and depth-relative endpoint travel.
+It reaches 68.36% extension after 0.75 seconds and 93.75% halfway through, while the independent
+brightness envelope is unchanged. In-app captures about 0.5 seconds into acceleration show long
+trails clearing screen edges in chase/cockpit and 390×844. `npm run check` passed all 617 tests,
+lint, strict TypeScript and production build. Solara → Vesper → Aether → Solara, cloud-only transit,
+map Tab focus and reset passed with no horizontal overflow or browser warnings/errors.
+
+Before the reach follow-up, an isolated browser GPU probe rendered the actual game shaders on a single tapered quad, then
+sampled peak radiance normal to its mathematical centerline at five positions. A control restored
+the old normalized-corner profile while keeping the same geometry. Maximum offsets were:
+
+| Viewport | Old profile | Corrected pixel profile |
+| -------- | ----------- | ----------------------- |
+| 512×512  | 6.00 px     | 0.25 px                 |
+| 768×512  | 6.50 px     | 0.50 px                 |
+| 390×844  | 5.00 px     | 0.25 px                 |
+
+The probe passed in all three shapes; this is an isolated GPU regression, not a full-scene quality
+or performance measurement. `npm run check` passed lint, 617 tests, strict TypeScript and production
+build. The in-app browser completed Solara → Vesper → Aether → Solara in chase/cockpit, with entry,
+exit and cloud-only transit captures. The 390×844 return had no horizontal overflow. Map Tab focus,
+alignment abort and reset passed; the warning/error console was empty. Audio playback, OS reduced
+motion and multiplayer browser journeys were not manually rechecked. Timings and easing were unchanged
+by the profile correction; no new draw, geometry, texture or render target was added to the game.
+
+## Immediate stretch and later brightening verification — 3 November 2026
+
+The preceding onset iteration used separate curves on the same three-second clock: immediate quadratic
+ease-out extension from normalized time, with fourth-power late widening/extra radiance. Thin
+trails retain 25% core radiance from their first extension. Midway values are 75% extension and
+6.25% of the added brightness/widening envelope. Both reverse exactly on exit and retain the
+existing masked beam/cloud exchange.
+
+All 617 tests passed, including first-tick extension before brightening, stronger early stretching
+and mirrored exit. Lint, strict TypeScript and production build also passed. The in-app browser
+completed Solara → Vesper → Aether → Solara with chase/cockpit, entry/exit captures and cloud-only
+transit. Captures about 0.15 seconds after acceleration began showed readable trails. The 390×844
+return had no horizontal overflow; map Tab focus passed, and the warning/error console was empty.
+Alignment abort/reset passed in the preceding curve iteration; those, audio playback, OS reduced
+motion and multiplayer browser journeys were not manually rechecked for this onset follow-up.
+No new performance benchmark was made.
 
 ## Eased beam radiance verification — 3 November 2026
 
