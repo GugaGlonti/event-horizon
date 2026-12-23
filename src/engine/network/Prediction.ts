@@ -1,12 +1,20 @@
 import { Vector3 } from '@/engine/math/linear';
+import { flightSubsteps } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
+import { NETWORK_TICK_RATE } from './config';
+import { RELEASED_FLIGHT_CONTROLS } from './InputQueue';
 import type { FlightState, NetworkInput } from './protocol';
 
+const MAX_PREDICTION_INPUTS = 120;
+const CORRECTION_THRESHOLD_SQUARED = 0.01;
+const MAX_VISUAL_CORRECTION = 50;
+const SNAP_DISTANCE = 250;
+
 export function predict(controller: FlightController, input: NetworkInput, tickRate: number) {
-  if (input.paused) controller.requestLandingAssist(null);
   controller.setFlightMode(input.flightMode);
-  const substeps = Math.max(1, Math.round(120 / tickRate));
-  for (let i = 0; i < substeps; i++) controller.step(input.flight, 1 / tickRate / substeps);
+  const flight = input.paused ? RELEASED_FLIGHT_CONTROLS : input.flight;
+  const substeps = flightSubsteps(tickRate);
+  for (let i = 0; i < substeps; i++) controller.step(flight, 1 / tickRate / substeps);
 }
 export class Prediction {
   private history: NetworkInput[] = [];
@@ -14,13 +22,13 @@ export class Prediction {
   readonly visualOffset = new Vector3();
   readonly controller: FlightController;
   tickRate: number;
-  constructor(controller: FlightController, tickRate = 30) {
+  constructor(controller: FlightController, tickRate: number = NETWORK_TICK_RATE.default) {
     this.controller = controller;
     this.tickRate = tickRate;
   }
   apply(input: NetworkInput) {
     this.history.push(input);
-    if (this.history.length > 120) this.history.shift();
+    if (this.history.length > MAX_PREDICTION_INPUTS) this.history.shift();
     predict(this.controller, input, this.tickRate);
   }
   reconcile(state: FlightState, ack: number) {
@@ -32,8 +40,10 @@ export class Prediction {
     const error = new Vector3()
       .fromArray(before.position)
       .sub(new Vector3().fromArray(after.position));
-    if (error.lengthSq() > 0.01) this.corrections++;
-    if (error.lengthSq() < 250 ** 2) this.visualOffset.add(error).clampLength(0, 50);
+    const errorSquared = error.lengthSq();
+    if (errorSquared > CORRECTION_THRESHOLD_SQUARED) this.corrections++;
+    if (errorSquared < SNAP_DISTANCE ** 2)
+      this.visualOffset.add(error).clampLength(0, MAX_VISUAL_CORRECTION);
     else this.visualOffset.set(0, 0, 0);
   }
   reset() {

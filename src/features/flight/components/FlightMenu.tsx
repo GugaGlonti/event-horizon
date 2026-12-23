@@ -6,32 +6,33 @@ import { MultiplayerPanel } from '@/features/multiplayer/MultiplayerPanel';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
+import { useMultiplayerStore } from '@/stores/multiplayerStore';
 
 const controls = [
-  ['W', 'Accelerate / release to coast'],
-  ['S', 'Brake, then reverse at zero throttle'],
+  ['W / S', 'Sublight throttle up/down • Combat thrust / brake and reverse'],
   ['↑ / ↓', 'Nose down / up'],
   ['← / →', 'Roll left / right'],
   ['Q / E', 'Yaw left / right'],
-  ['MOUSE', 'Pitch & yaw'],
-  ['SHIFT + W', 'Engine boost'],
-  ['MOUSE / SPACE', 'Fire selected weapon'],
+  ['SHIFT', 'Raise the Sublight boost setting or boost with W in Combat'],
+  ['SPACE', 'Fire selected weapon in Combat'],
   ['1 / 2 / 3 / 4', 'Gun / missiles / railgun / flak'],
   ['A / D', 'Strafe left / right'],
   ['B / N', 'Start patrol / cycle hostile'],
-  ['G', 'Auto land / dock / take off / undock; press again to cancel approach'],
-  ['TAB', 'Suggested target, docking, landing or takeoff'],
-  ['C / F', 'Camera / Travel or Combat (both stabilized)'],
+  ['R / V', 'Raise / lower the ship'],
+  ['G', 'Dock / take off / undock or cancel docking'],
+  ['TAB', 'Confirm the action at the top center of the HUD'],
+  ['C', 'Cycle chase, cockpit and rear view'],
+  ['F', 'Request Sublight or Combat'],
   ['M / L / Y', 'Galaxy / local / planetary chart'],
   ['T / X', 'Cycle navigation / clear navigation and combat target'],
-  ['ESC', 'Pause / release mouse'],
+  ['ESC', 'Open / close flight menu'],
 ] as const;
 
 export function FlightMenu({ session }: { session: FlightSession }) {
   const hostiles = useCombatStore((state) => state.readout.hostiles);
   const dead = useCombatStore((state) => state.readout.dead);
   const sound = useCombatStore((state) => state.sound);
-  const phase = useFlightStore((state) => state.phase);
+  const pauseMenuOpen = useFlightStore((state) => state.pauseMenuOpen);
   const ready = useFlightStore((state) => state.rendererReady);
   const notice = useFlightStore((state) => state.notice);
   const flightMode = useFlightStore((state) => state.flightMode);
@@ -39,103 +40,77 @@ export function FlightMenu({ session }: { session: FlightSession }) {
   const overlay = useExplorationStore((state) => state.overlay);
   const jumpPhase = useExplorationStore((state) => state.jump.phase);
   const systemId = useExplorationStore((state) => state.systemId);
+  const multiplayer = useMultiplayerStore((state) => state.status !== 'offline');
   const system = SYSTEMS.find((candidate) => candidate.id === systemId);
-  if (dead || phase === 'flying' || overlay || (jumpPhase !== 'IDLE' && jumpPhase !== 'COOLDOWN'))
-    return null;
+  const jumping = jumpPhase !== 'IDLE' && jumpPhase !== 'COOLDOWN';
+  if (dead || !pauseMenuOpen || overlay) return null;
+  const canStartEncounter = ready && !jumping && (multiplayer || hostiles === 0);
 
   return (
-    <div className="pointer-events-auto absolute inset-0 z-20 grid place-items-center bg-[#020603a6] p-3 tablet:p-8">
+    <div className="pointer-events-auto absolute inset-0 z-35 grid place-items-center bg-[#020603a6] p-8">
       <section
         aria-labelledby="flight-menu-title"
-        className="max-h-[calc(100svh-24px)] w-full max-w-4xl overflow-y-auto border border-phosphor/65 bg-console shadow-[0_0_40px_#0009]"
+        className="max-h-[calc(100svh-64px)] w-full max-w-4xl overflow-y-auto border border-phosphor/65 bg-console shadow-[0_0_40px_#0009]"
       >
-        <header className="flex items-center justify-between gap-3 border-b border-phosphor/65 bg-phosphor/10 px-4 py-2 text-[11px] font-bold tracking-[0.1em] tablet:px-6">
-          <span>EH / Pilot interface</span>
-          <span className="text-instrument">
-            {phase === 'ready' ? 'Input required' : 'Flight suspended'}
-          </span>
-        </header>
-        <div className="grid tablet:grid-cols-[0.8fr_1.6fr]">
+        <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)]">
           <aside
-            className="crt-grid flex items-center gap-4 border-b border-line p-4 tablet:flex-col tablet:items-stretch tablet:gap-0 tablet:border-r tablet:border-b-0 tablet:p-6"
+            className="crt-grid flex min-w-0 flex-col border-r border-line p-6"
             aria-label="Ship configuration"
           >
             <div className="min-w-0 flex-1">
               <p className="text-[10px] tracking-[0.18em] text-phosphor-dim">
                 Single-seat starfighter
               </p>
-              <p className="mt-1 text-3xl font-bold tracking-[0.12em] tablet:mt-3 tablet:text-4xl">
-                Kestrel
-              </p>
+              <p className="mt-3 text-4xl font-bold tracking-[0.12em]">Kestrel</p>
               <p className="mt-2 text-[11px] tracking-[0.12em] text-instrument">
                 KST — 01 / FLIGHT SYSTEM
               </p>
             </div>
-            <ShipSchematic className="h-25 w-28 shrink-0 text-phosphor tablet:my-7 tablet:h-auto tablet:w-full" />
-            <dl className="hidden space-y-4 border-t border-line pt-5 text-[11px] tablet:block">
+            <ShipSchematic className="my-7 h-auto w-full shrink-0 text-phosphor" />
+            <dl className="space-y-4 border-t border-line pt-5 text-[11px]">
               <div className="flex justify-between">
                 <dt className="text-phosphor-dim">LOCAL SPACE</dt>
                 <dd>{system?.name}</dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-phosphor-dim">FLIGHT MODE</dt>
-                <dd>{flightMode.toUpperCase()}</dd>
+                <dd>{flightMode === 'travel' ? 'SUBLIGHT' : 'COMBAT'}</dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-phosphor-dim">HYPERDRIVE</dt>
-                <dd>{jumpPhase === 'COOLDOWN' ? 'COOLING' : 'STANDBY'}</dd>
+                <dd>{jumping ? 'ACTIVE' : jumpPhase === 'COOLDOWN' ? 'COOLING' : 'STANDBY'}</dd>
               </div>
             </dl>
-            <div aria-hidden="true" className="mt-auto hidden pt-8 tablet:block">
-              <div className="instrument-hatch h-2 text-phosphor/45" />
-              <p className="mt-3 text-[10px] tracking-[0.18em] text-phosphor-dim">
-                Combat program / 04
-              </p>
-            </div>
           </aside>
-          <div className="flex flex-col p-4 tablet:p-6">
-            <p className="text-[10px] tracking-[0.18em] text-phosphor-dim">
-              Command terminal / manual control
-            </p>
-            <h2
-              id="flight-menu-title"
-              className="mt-3 text-2xl font-bold tracking-[0.06em] tablet:text-3xl"
-            >
-              {phase === 'ready' ? 'Awaiting pilot.' : 'Flight paused.'}
+          <div className="flex min-w-0 flex-col p-6">
+            <h2 id="flight-menu-title" className="text-3xl font-bold tracking-[0.06em]">
+              {multiplayer ? 'Flight menu' : 'Flight paused'}
             </h2>
-            <p className="mt-3 max-w-lg text-[12px] leading-5 normal-case text-phosphor-dim">
-              {phase === 'ready'
-                ? `Welcome to ${system?.name ?? 'Solara'}. F switches between stabilized Combat and fast Travel. Tab suggests targets. G automatically lands, docks, takes off or undocks. Weapons and shields are off in Travel. Choose Practice target for a stationary contact, or consult the charts to plot a jump.`
-                : `Controls suspended in ${system?.name ?? 'the current system'}. Select an input mode to resume flight.`}
+            <p className="mt-2 text-xs normal-case text-phosphor-dim">
+              Press <kbd className="text-instrument">Esc</kbd> to{' '}
+              {multiplayer ? 'close the menu' : 'resume'}.
             </p>
             <MultiplayerPanel session={session} />
-            <div className="order-2 mt-5 flex justify-between border-b border-line pb-2 text-[10px] tracking-widest tablet:order-none">
-              <span>Control reference</span>
-              <span className="text-phosphor-dim">DESKTOP / KEYBOARD</span>
-            </div>
-            <dl
-              id="flight-controls"
-              className="order-2 mt-1 grid grid-cols-1 min-[480px]:grid-cols-2 min-[480px]:gap-x-5 tablet:order-none"
-            >
+            <h3 className="mt-5 border-b border-line pb-2 text-[10px] tracking-widest">
+              Flight controls
+            </h3>
+            <dl id="flight-controls" className="mt-1 grid grid-cols-2 gap-x-5">
               {controls.map(([key, action]) => (
                 <div
                   key={key}
-                  className="flex items-center justify-between gap-3 border-b border-line/55 py-2.5 text-[11px] min-[480px]:items-start min-[480px]:justify-start"
+                  className="flex items-start gap-3 border-b border-line/55 py-2.5 text-[11px]"
                 >
                   <dt className="w-19 shrink-0 font-bold text-instrument">
                     <kbd>{key}</kbd>
                   </dt>
-                  <dd className="text-right normal-case text-phosphor-dim min-[480px]:text-left">
-                    {action}
-                  </dd>
+                  <dd className="normal-case text-phosphor-dim">{action}</dd>
                 </div>
               ))}
             </dl>
-            <p className="order-2 mt-4 border-l-2 border-instrument/70 pl-3 text-[11px] leading-5 normal-case text-phosphor-dim tablet:order-none">
-              Hold W to build throttle. Release W to slow down; hold S to brake, then reverse once
-              throttle reaches zero. Mouse steering recenters gently. Release Shift after boost
-              depletion to rearm in Combat. Weapons, shields and boost share rechargeable energy.
-              Travel uses no energy. Hold Space to charge the railgun; releasing early cancels.
+            <p className="mt-4 border-l-2 border-instrument/70 pl-3 text-[11px] leading-5 normal-case text-phosphor-dim">
+              In Sublight, release W and S to hold the selected throttle. In Combat, hold W to
+              accelerate and S to brake, then reverse. Release both to slow to a stop. Thrust burns
+              fuel, and boost burns it faster. Refuel while docked.
             </p>
             {notice && (
               <p
@@ -145,32 +120,18 @@ export function FlightMenu({ session }: { session: FlightSession }) {
                 {notice}
               </p>
             )}
-            <div className="mt-5 grid gap-2 min-[480px]:grid-cols-2">
-              <InstrumentButton primary disabled={!ready} onClick={session.startKeyboard}>
-                {ready ? 'Keyboard flight' : 'Preparing flight deck…'}
-              </InstrumentButton>
-              <InstrumentButton disabled={!ready} onClick={session.startMouse}>
-                {phase === 'ready' ? 'Fly with mouse' : 'Resume with mouse'}
-              </InstrumentButton>
-            </div>
             <div className="mt-3 flex flex-wrap gap-2">
               <InstrumentButton
-                disabled={!ready || (!session.multiplayer.enabled && hostiles > 0)}
+                disabled={!canStartEncounter}
                 className="flex-1"
-                onClick={() => {
-                  session.startEncounter(true);
-                  session.startKeyboard();
-                }}
+                onClick={() => session.startEncounter(true)}
               >
                 Practice target
               </InstrumentButton>
               <InstrumentButton
-                disabled={!ready || (!session.multiplayer.enabled && hostiles > 0)}
+                disabled={!canStartEncounter}
                 className="flex-1"
-                onClick={() => {
-                  session.startEncounter();
-                  session.startKeyboard();
-                }}
+                onClick={() => session.startEncounter()}
               >
                 Engage patrol / B
               </InstrumentButton>
@@ -179,6 +140,7 @@ export function FlightMenu({ session }: { session: FlightSession }) {
                 onClick={() => {
                   useCombatStore.setState({ sound: !sound });
                   if (sound) session.combat.audio.stop();
+                  else session.combat.audio.unlock();
                 }}
               >
                 Combat audio {sound ? 'on' : 'off'}
@@ -189,14 +151,14 @@ export function FlightMenu({ session }: { session: FlightSession }) {
                 Engine audio {engineSound ? 'on' : 'off'}
               </InstrumentButton>
               <InstrumentButton
-                disabled={!ready}
+                disabled={!ready || jumping}
                 onClick={() => session.exploration.openMap('local')}
                 className="flex-1"
               >
                 <kbd className="text-instrument">L</kbd> Local system
               </InstrumentButton>
               <InstrumentButton
-                disabled={!ready}
+                disabled={!ready || jumping}
                 onClick={() => session.exploration.openMap('galaxy')}
                 className="flex-1"
               >
@@ -212,12 +174,6 @@ export function FlightMenu({ session }: { session: FlightSession }) {
             </div>
           </div>
         </div>
-        <footer className="flex justify-between gap-3 border-t border-line px-4 py-2 text-[10px] tracking-wider text-phosphor-dim tablet:px-6">
-          <span>Event Horizon / onboard computer</span>
-          <span className="hidden min-[480px]:inline">
-            {ready ? 'Ready for departure' : 'Initializing'}
-          </span>
-        </footer>
       </section>
     </div>
   );

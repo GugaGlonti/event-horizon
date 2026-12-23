@@ -1,44 +1,44 @@
+import type { LandingPhase } from '@/engine/planetary/planetTypes';
 import type { FlightMode } from '@/engine/simulation/flightTypes';
 import type { GameplayAction } from '@/engine/simulation/shipActions';
+import { DOCKING_CONFIG } from '@/engine/stations/config';
 import type { StationReadout } from '@/engine/stations/telemetry';
 
 export type ContextAction =
   | { kind: 'ship'; label: string; action: GameplayAction }
-  | { kind: 'target'; label: string; targetId: string }
-  | { kind: 'combat-target'; label: string }
+  | { kind: 'target'; label: string; targetId: string; detail?: string }
+  | { kind: 'combat-target'; label: string; targetId: string }
   | { kind: 'guidance'; label: string; notice: string };
 
-interface GearContext {
-  landed: boolean;
-  takingOff?: boolean;
-  landingAssist: string | null;
+interface DockingContext {
+  surfacePhase: LandingPhase;
   docking: StationReadout;
-  landingZone: { id: string; name: string } | null;
 }
 
 /** G confirms one validated procedure; a second press cancels an unfinished approach. */
-export function suggestGearAction(context: GearContext): ContextAction {
-  const { docking } = context;
+export function suggestDockingAction(
+  { surfacePhase, docking }: DockingContext,
+  { requireRequestSpeed = false } = {},
+): ContextAction {
   if (docking.phase === 'docked')
     return { kind: 'ship', label: 'Undock', action: { kind: 'undock' } };
-  if (context.landed) return { kind: 'ship', label: 'Take off', action: { kind: 'takeoff' } };
-  if (context.takingOff || docking.phase === 'undocking')
+  if (surfacePhase === 'landed')
+    return { kind: 'ship', label: 'Take off', action: { kind: 'takeoff' } };
+  if (surfacePhase === 'landing')
+    return { kind: 'guidance', label: 'Touchdown', notice: 'Wait for the ship to settle.' };
+  if (surfacePhase === 'taking-off' || docking.phase === 'undocking')
     return {
       kind: 'guidance',
-      label: context.takingOff ? 'Taking off' : 'Undocking',
-      notice: 'Gear procedure in progress. Flight controls return when clear.',
+      label: surfacePhase === 'taking-off' ? 'Taking off' : 'Undocking',
+      notice: 'Flight controls return when clear.',
     };
   if (docking.phase !== 'undocked')
     return { kind: 'ship', label: 'Cancel docking', action: { kind: 'cancel-docking' } };
-  if (context.landingAssist)
-    return {
-      kind: 'ship',
-      label: 'Cancel landing',
-      action: { kind: 'landing-assist', zoneId: null },
-    };
-  // A nearby berth takes priority over the landing zone underneath a surface spaceport.
   const port = docking.ports.some(
-    (candidate) => !candidate.occupant && candidate.approachDistance <= 2500,
+    (candidate) =>
+      !candidate.occupant &&
+      candidate.approachDistance <= DOCKING_CONFIG.requestRange &&
+      (!requireRequestSpeed || candidate.relativeSpeed < DOCKING_CONFIG.requestMaxSpeed),
   );
   if (docking.stationId && port)
     return {
@@ -46,52 +46,49 @@ export function suggestGearAction(context: GearContext): ContextAction {
       label: `Dock / ${docking.stationName}`,
       action: { kind: 'dock', stationId: docking.stationId },
     };
-  if (context.landingZone)
-    return {
-      kind: 'ship',
-      label: `Land / ${context.landingZone.name}`,
-      action: { kind: 'landing-assist', zoneId: context.landingZone.id },
-    };
   return {
     kind: 'guidance',
-    label: 'Land / dock',
-    notice:
-      'Fly within 2.5 km of a free berth, or below 2.5 km altitude and within 1 km of a landing zone at under 150 m/s. G handles the approach.',
+    label: 'Dock',
+    notice: `Approach within ${DOCKING_CONFIG.requestRange / 1000} km of a free berth at under ${DOCKING_CONFIG.requestMaxSpeed} m/s, then press G to dock.`,
   };
 }
 
-/** Tab handles targets and can confirm an available gear procedure in Travel. */
+/** Tab handles targets and can confirm docking or takeoff in Sublight. */
 export function suggestContextAction(
-  context: GearContext & {
+  context: DockingContext & {
     mode: FlightMode;
     contact: { id: string; name: string } | null;
-    hasCombatTarget: boolean;
+    combatTarget: { id: string; hasTarget: boolean } | null;
   },
-): ContextAction {
-  const gear = suggestGearAction(context);
-  if (
-    context.landed ||
-    context.takingOff ||
-    context.landingAssist ||
-    context.docking.phase !== 'undocked'
-  )
-    return gear;
-  if (context.mode === 'combat')
-    return {
-      kind: 'combat-target',
-      label: context.hasCombatTarget ? 'Next combat target' : 'Acquire combat target',
-    };
-  if (gear.kind === 'ship') return gear;
+): ContextAction | null {
+  const docking = suggestDockingAction(context, { requireRequestSpeed: true });
+  if (context.surfacePhase !== 'flying' || context.docking.phase !== 'undocked') return docking;
+  if (context.mode === 'combat') {
+    const target = context.combatTarget;
+    return target
+      ? {
+          kind: 'combat-target',
+          label: target.hasTarget ? 'Next combat target' : 'Acquire combat target',
+          targetId: target.id,
+        }
+      : null;
+  }
+  if (docking.kind === 'ship') return docking;
+  const slowForBerth = context.docking.ports.some(
+    (port) =>
+      !port.occupant &&
+      port.approachDistance <= DOCKING_CONFIG.requestRange &&
+      port.relativeSpeed >= DOCKING_CONFIG.requestMaxSpeed,
+  );
+  const speedNotice = `Dock below ${DOCKING_CONFIG.requestMaxSpeed} m/s relative to the berth.`;
   if (context.contact)
     return {
       kind: 'target',
       label: `Select ${context.contact.name}`,
       targetId: context.contact.id,
+      ...(slowForBerth ? { detail: speedNotice } : {}),
     };
-  return {
-    kind: 'guidance',
-    label: 'Navigation guidance',
-    notice:
-      'Point toward a destination and press Tab to select it. G handles landing and docking. F switches to Combat.',
-  };
+  return slowForBerth
+    ? { kind: 'guidance', label: 'Docking speed high', notice: speedNotice }
+    : null;
 }

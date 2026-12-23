@@ -140,8 +140,6 @@ export class StarSystemRoom extends Room {
     const pilot = this.world.pilots.get(peer.id);
     if (!pilot) return;
     switch (action.data.kind) {
-      case 'landing-gear':
-      case 'landing-assist':
       case 'takeoff':
       case 'dock':
       case 'capture':
@@ -167,7 +165,7 @@ export class StarSystemRoom extends Room {
       case 'ready':
         for (const [key, ticket] of this.tickets)
           if (ticket.id === peer.id && ticket.source === this) this.tickets.delete(key);
-        if (!this.world.releasePlayer(peer.id))
+        if (!this.world.releasePlayer(peer.id, true))
           this.error(client, 'ARRIVAL', 'Arrival is occupied. Holding safely; retry when clear.');
         break;
       case 'cancel-travel':

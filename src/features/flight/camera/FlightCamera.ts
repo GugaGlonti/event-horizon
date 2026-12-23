@@ -12,10 +12,14 @@ import type { FlightSession } from '@/features/flight/FlightSession';
 import { JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
 import type { CameraMode } from '@/stores/flightStore';
 
+// Half turn about the ship's local up axis.
+const rearRotation = new Quaternion(0, 1, 0, 0);
+
 /** Presentation-only follow controller. It never writes to the flight controller. */
 export class FlightCamera {
   private readonly logicalCamera = new Vector3();
   private readonly targetPosition = new Vector3();
+  private readonly targetOrientation = new Quaternion();
   private readonly previousOrigin = new Vector3();
   private readonly previousShip = new Vector3();
   private readonly movement = new Vector3();
@@ -67,11 +71,13 @@ export class FlightCamera {
     }
     const offset = mode === 'cockpit' ? config.cockpitOffset : config.chaseOffset;
     this.targetPosition.fromArray(offset);
-    if (mode === 'chase') {
-      // Back away without lowering the hull behind the taller portrait instrument bank.
-      this.targetPosition.z *= Math.max(1, config.narrowScreenAspect / camera.aspect);
+    if (mode === 'rear') {
+      this.targetPosition.y = config.rearHeight;
+      this.targetPosition.z *= -1;
     }
     this.targetPosition.applyQuaternion(session.orientation).add(session.renderPosition);
+    this.targetOrientation.copy(session.orientation);
+    if (mode === 'rear') this.targetOrientation.multiply(rearRotation);
     if (
       !jump.busy &&
       (session.planetaryReadout.altitude < 250 || session.stationReadout.distance < 1000)
@@ -100,10 +106,10 @@ export class FlightCamera {
       mode === 'cockpit' || mode !== this.mode || session.resetVersion !== this.resetVersion;
     if (snap) {
       camera.position.copy(this.targetPosition);
-      camera.quaternion.copy(session.orientation);
+      camera.quaternion.copy(this.targetOrientation);
     } else {
       camera.position.lerp(this.targetPosition, 1 - Math.exp(-config.positionDamping * dt));
-      camera.quaternion.slerp(session.orientation, 1 - Math.exp(-config.rotationDamping * dt));
+      camera.quaternion.slerp(this.targetOrientation, 1 - Math.exp(-config.rotationDamping * dt));
     }
     const baseFov = mode === 'cockpit' ? config.cockpitFov : config.chaseFov;
     const targetFov =

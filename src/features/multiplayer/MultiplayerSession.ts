@@ -1,13 +1,20 @@
 import { CombatShip } from '@/engine/combat/combatTypes';
-import { ENEMY_SHIP, PLAYER_SHIP, PRACTICE_TARGET } from '@/engine/combat/config';
+import {
+  COMBAT_ENTITY_LIMITS,
+  ENEMY_SHIP,
+  PLAYER_SHIP,
+  PRACTICE_TARGET,
+  TARGETING_CONFIG,
+} from '@/engine/combat/config';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
-import { neutralInput } from '@/engine/network/InputQueue';
+import { neutralInput, RELEASED_FLIGHT_CONTROLS } from '@/engine/network/InputQueue';
 import { Prediction } from '@/engine/network/Prediction';
 import type { JoinOptions, NetworkInput, WorldSnapshot } from '@/engine/network/protocol';
 import { SnapshotBuffer } from '@/engine/network/SnapshotBuffer';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import type { FlightInput, FlightMode } from '@/engine/simulation/flightTypes';
 import type { CombatSession } from '@/features/combat/CombatSession';
+import { GAME_CONFIG } from '@/features/flight/config';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 import { NetworkSession } from './NetworkSession';
 
@@ -26,6 +33,8 @@ export class MultiplayerSession {
   private elapsed = 0;
   private publication = 0;
   private lastReceived = 0;
+  private fuelSample: { fuel: number; time: number } | null = null;
+  private measuredFuelBurnRate: number | null = null;
   private readonly combat: CombatSession;
   private readonly busy: () => boolean;
   private readonly onFirst: (snapshot: WorldSnapshot) => void;
@@ -53,6 +62,9 @@ export class MultiplayerSession {
     this.combat.depart();
     void this.network.connect(name, systemId);
   }
+  get fuelBurnRate() {
+    return this.network.active && this.network.latest ? this.measuredFuelBurnRate : null;
+  }
   private receive = (snapshot: WorldSnapshot, first: boolean) => {
     this.lastReceived = performance.now() / 1000;
     this.prediction.tickRate = snapshot.tickRate;
@@ -68,6 +80,17 @@ export class MultiplayerSession {
     const simulation = this.combat.simulation;
     const local = snapshot.ships.find((ship) => ship.id === snapshot.playerId);
     const respawned = simulation.player.health.destroyed && local && local.hull > 0;
+    // Measure against server time so prediction corrections and packet spacing do not affect burn.
+    const previousFuel = first || respawned ? null : this.fuelSample;
+    this.fuelSample =
+      local && local.hull > 0 && !local.transferring
+        ? { fuel: local.flight.fuel, time: snapshot.time }
+        : null;
+    const fuel = this.fuelSample;
+    this.measuredFuelBurnRate =
+      previousFuel && fuel && fuel.time > previousFuel.time
+        ? Math.max(0, (previousFuel.fuel - fuel.fuel) / (fuel.time - previousFuel.time))
+        : null;
     if (local && !this.busy()) {
       if (respawned) this.prediction.reset();
       if (first || local.hull <= 0 || local.transferring)
@@ -126,7 +149,7 @@ export class MultiplayerSession {
       !selected ||
       selected.health.destroyed ||
       selected.transferring ||
-      selected.position.distanceTo(simulation.player.position) > 3500
+      selected.position.distanceTo(simulation.player.position) > TARGETING_CONFIG.range
     )
       simulation.targetId = null;
     simulation.kills = snapshot.kills;
@@ -139,8 +162,12 @@ export class MultiplayerSession {
         position: new Vector3().fromArray(effect.position),
       })),
     );
-    simulation.events.length = 0;
-    simulation.events.push(...snapshot.events);
+    // Effects describe the latest visible frame. Events can arrive several snapshots per frame.
+    if (first) simulation.events.length = 0;
+    const lastEvent = simulation.events.at(-1)?.id ?? 0;
+    for (const event of snapshot.events) if (event.id > lastEvent) simulation.events.push(event);
+    const overflow = simulation.events.length - COMBAT_ENTITY_LIMITS.events;
+    if (overflow > 0) simulation.events.splice(0, overflow);
     simulation.tracers.length = 0;
     simulation.tracers.push(
       ...snapshot.tracers.map((trace) => ({
@@ -201,12 +228,12 @@ export class MultiplayerSession {
       if (!this.network.active || this.busy()) continue;
       const command: NetworkInput = {
         ...neutralInput(++this.sequence),
-        flight: paused ? neutralInput().flight : { ...flight },
+        flight: paused ? RELEASED_FLIGHT_CONTROLS : { ...flight },
         fire: !paused && fire,
         paused,
         flightMode,
         weapon: this.combat.requestedWeapon,
-        targetId: simulation.targetId,
+        targetId: paused ? null : simulation.targetId,
       };
       this.prediction.controller.copyTransform(this.previousPosition, this.previousOrientation);
       if (!simulation.player.health.destroyed && !simulation.player.transferring)
@@ -235,8 +262,8 @@ export class MultiplayerSession {
       if (now - this.lastReceived < 0.15) shot.position.addScaledVector(shot.velocity, dt);
     }
     this.publication += dt;
-    if (this.publication >= 0.1) {
-      this.publication %= 0.1;
+    if (this.publication >= GAME_CONFIG.telemetryInterval) {
+      this.publication %= GAME_CONFIG.telemetryInterval;
       useMultiplayerStore.setState({
         fps: delta > 0 ? Math.round(1 / delta) : 0,
         delay: Math.round((now - this.lastReceived) * 1000),
@@ -245,12 +272,13 @@ export class MultiplayerSession {
       this.combat.publish();
     }
   }
-  pause() {
+  pause(flightMode: FlightMode) {
     if (!this.enabled || !this.network.active || !this.network.latest) return;
     const input = {
       ...neutralInput(++this.sequence),
+      flight: RELEASED_FLIGHT_CONTROLS,
       weapon: this.combat.simulation.player.weapon,
-      flightMode: this.prediction.controller.flightMode,
+      flightMode,
     };
     this.network.send(input);
   }
@@ -290,5 +318,6 @@ export class MultiplayerSession {
     this.names.clear();
     this.combat.targetNames = null;
     this.combat.depart();
+    this.combat.audio.resetEvents();
   }
 }

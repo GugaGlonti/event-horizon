@@ -1,5 +1,12 @@
 export type SpeedTrend = 'accelerating' | 'decelerating' | 'steady';
 
+/** Metres remaining if speed and fuel use hold at their current values. */
+export function getFuelRange(speed: number, fuel: number, burnRate: number | null) {
+  if (fuel <= 0) return 0;
+  if (burnRate === null || burnRate <= 0) return null;
+  return (fuel / burnRate) * speed;
+}
+
 /** Speed magnitude works in forward/reverse; a small dead band rejects settled-speed noise. */
 export function getSpeedTrend(previousSpeed: number, speed: number, seconds: number): SpeedTrend {
   if (

@@ -118,9 +118,8 @@ describe('shared planetary flight', () => {
     controller.environment?.sample(position.clone().lerp(end, hit ?? 0), sample);
     expect(sample.altitude).toBeCloseTo(5, 1);
   });
-  it('lands with gear, safe speed and orientation, then physically builds takeoff thrust', () => {
+  it('lands at safe speed and attitude, then physically builds takeoff thrust', () => {
     const { controller, up, position } = nearSurface(5.01);
-    controller.landingGear = true;
     controller.resolveMotion(position, up.clone().multiplyScalar(-1));
     const input = createFlightInput();
     for (let i = 0; i < 150; i++) controller.step(input, 1 / 120);
@@ -142,7 +141,6 @@ describe('shared planetary flight', () => {
   });
   it('rejects unsafe orientation as an impact, preserving flight state', () => {
     const { controller, up, position } = nearSurface(5.01);
-    controller.landingGear = true;
     controller.relocate(
       position,
       new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), up.clone().negate()),
@@ -155,7 +153,6 @@ describe('shared planetary flight', () => {
   it('restores landing state and reproduces terrain contacts after reconciliation', () => {
     const a = nearSurface(5.01),
       b = nearSurface(5.01);
-    a.controller.landingGear = true;
     a.controller.resolveMotion(a.position, a.up.clone().multiplyScalar(-1));
     a.controller.step(createFlightInput(), 1 / 120);
     b.controller.restore(a.controller.snapshot());
@@ -221,49 +218,56 @@ it('copies analytical body rotation across renderer math without private-field c
   expect(render.toArray()).toEqual(engine.toArray());
   expect(new RenderVector(0, 1, 0).applyQuaternion(render).length()).toBeCloseTo(1);
 });
-it('levels deployed landing gear gradually while retaining explicit pilot pitch commands', () => {
+it('leaves surface approach attitude under manual control', () => {
   const { controller, position } = nearSurface(1000);
   controller.relocate(position, new Quaternion());
-  controller.landingGear = true;
   const initial = controller.snapshot().orientation;
-  for (let i = 0; i < 600; i++) controller.step(createFlightInput(), 1 / 120);
-  expect(controller.snapshot().orientation).not.toEqual(initial);
-  const telemetry = planetaryTelemetry(controller);
-  expect(telemetry.guidance).toBe('Landing envelope safe');
+  for (let i = 0; i < 120; i++) controller.step({ ...createFlightInput(), lift: -1 }, 1 / 120);
+  expect(controller.snapshot().orientation).toEqual(initial);
   controller.step({ ...createFlightInput(), pitch: 1 }, 1 / 120);
   expect(controller.snapshot().angularVelocity[0]).toBeGreaterThan(0);
 });
 
-import { planetaryTelemetry } from '@/engine/planetary/telemetry';
-
-it('flies continuously from orbit through a meaningful atmosphere to a safe landing', () => {
-  const { controller, world } = nearSurface(22000);
-  controller.landingGear = true;
-  let time = 0,
-    enteredAt = 0;
-  const sample = new SurfaceSample();
-  while (time < 450 && controller.surface.phase !== 'landed') {
-    controller.environment?.sample(new Vector3().fromArray(controller.snapshot().position), sample);
-    if (!enteredAt && sample.density > 0) enteredAt = time;
-    const input = createFlightInput();
-    input.lift = -1;
-    world.update(time);
-    controller.step(input, 1 / 120);
-    time += 1 / 120;
-  }
-  expect(controller.surface.phase).toBe('landed');
-  expect(enteredAt).toBeGreaterThan(5);
-  expect(time - enteredAt).toBeGreaterThan(15);
-  expect(time).toBeGreaterThanOrEqual(45);
-  expect(time).toBeLessThanOrEqual(75);
-  expect(controller.impactSpeed).toBe(0);
-}, 15000);
+it.each([
+  { mode: 'travel', minSeconds: 30, maxSeconds: 75 },
+  { mode: 'combat', minSeconds: 75, maxSeconds: 110 },
+] as const)(
+  'flies continuously from orbit to a safe landing in $mode',
+  ({ mode, minSeconds, maxSeconds }) => {
+    const { controller, world } = nearSurface(22000);
+    controller.setFlightMode(mode);
+    let time = 0,
+      enteredAt = 0;
+    const sample = new SurfaceSample();
+    while (time < 450 && controller.surface.phase !== 'landed') {
+      controller.environment?.sample(
+        new Vector3().fromArray(controller.snapshot().position),
+        sample,
+      );
+      if (!enteredAt && sample.density > 0) enteredAt = time;
+      const input = createFlightInput();
+      input.lift = -1;
+      world.update(time);
+      controller.step(input, 1 / 120);
+      time += 1 / 120;
+    }
+    expect(controller.surface.phase).toBe('landed');
+    expect(enteredAt).toBeGreaterThan(5);
+    expect(time - enteredAt).toBeGreaterThan(15);
+    expect(time).toBeGreaterThanOrEqual(minSeconds);
+    expect(time).toBeLessThanOrEqual(maxSeconds);
+    expect(controller.impactSpeed).toBe(0);
+  },
+  15000,
+);
 
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 
 it('retains the terrain impact response after the shared sphere solver advances the ship', () => {
   const world = new MultiplayerWorld('solara'),
     pilot = world.addPlayer('impact', 'Impact');
+  pilot.ship.controller.setFlightMode('combat');
+  pilot.inputs.clear('combat');
   const zone = required(pelagos.landingZones?.[0]),
     up = surfaceDirection(zone.latitude, zone.longitude),
     center = required(world.system.positions.get(pelagos.id));
@@ -289,7 +293,6 @@ it('keeps landed position and orientation attached to a rotating reference frame
     center = required(world.positions.get(body.id));
   const point = center.clone().addScaledVector(up, body.radius + zone.elevation + 5.01);
   controller.relocate(point, tangentFrame(up));
-  controller.landingGear = true;
   controller.surface.phase = 'landed';
   controller.surface.bodyId = body.id;
   controller.surface.anchor = up.toArray();

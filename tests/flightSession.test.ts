@@ -16,7 +16,7 @@ describe('flight presentation boundaries', () => {
 
   it('publishes telemetry at the configured cadence instead of every render frame', () => {
     const session = new FlightSession();
-    useFlightStore.getState().setInputMode('keyboard');
+    useFlightStore.getState().setFlightActive(true);
     let publications = 0;
     const unsubscribe = useFlightStore.subscribe((state, previous) => {
       if (state.telemetry !== previous.telemetry) publications += 1;
@@ -67,20 +67,44 @@ describe('flight presentation boundaries', () => {
     expect(session.orientation.equals(new Quaternion())).toBe(true);
   });
 
-  it('frames a narrow chase view above the instruments without changing the ship pose', () => {
+  it('looks along the rolled ship’s aft axis without changing its orientation', () => {
     const session = new FlightSession();
-    const pose = session.position.clone();
-    const camera = new PerspectiveCamera(62, 0.5);
-    new FlightCamera().update(camera, session, 'chase', 1 / 60, false);
-    expect(camera.position.z - session.renderPosition.z).toBeGreaterThan(
-      GAME_CONFIG.camera.chaseOffset[2],
+    const camera = new PerspectiveCamera();
+    const rig = new FlightCamera();
+    const rotation = new Quaternion()
+      .setFromAxisAngle(new Vector3(0, 1, 0), 0.8)
+      .multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), 0.6));
+    session.orientation.copy(rotation);
+    const aft = new Vector3(0, 0, 1).applyQuaternion(rotation);
+    const up = new Vector3(0, 1, 0).applyQuaternion(rotation);
+    rig.update(camera, session, 'cockpit', 1 / 60, true);
+    rig.update(camera, session, 'rear', 1 / 60, true);
+    expect(camera.getWorldDirection(new Vector3()).distanceTo(aft)).toBeLessThan(1e-10);
+    expect(new Vector3(0, 1, 0).applyQuaternion(camera.quaternion).distanceTo(up)).toBeLessThan(
+      1e-10,
     );
-    camera.updateMatrixWorld();
-    const hullCenter = session.renderPosition.clone().project(camera);
-    expect(hullCenter.y).toBeGreaterThan(-0.35);
-    expect(hullCenter.y).toBeLessThan(0);
-    expect(session.position.equals(pose)).toBe(true);
+    expect(camera.position.clone().sub(session.renderPosition).dot(aft)).toBeLessThan(0);
+    expect(session.orientation.equals(rotation)).toBe(true);
+    rig.update(camera, session, 'chase', 1 / 60, true);
+    expect(camera.getWorldDirection(new Vector3()).dot(aft)).toBeCloseTo(-1);
   });
+
+  it.each(['chase', 'rear'] as const)(
+    'keeps the %s follow offset when a desktop window is resized',
+    (mode) => {
+      const session = new FlightSession();
+      const pose = session.position.clone();
+      const camera = new PerspectiveCamera(62, 16 / 9);
+      const rig = new FlightCamera();
+      rig.update(camera, session, mode, 1 / 60, true);
+      const position = camera.position.clone();
+      camera.aspect = 800 / 1000;
+      camera.updateProjectionMatrix();
+      rig.update(camera, session, mode, 1 / 60, true);
+      expect(camera.position.distanceTo(position)).toBeLessThan(1e-10);
+      expect(session.position.equals(pose)).toBe(true);
+    },
+  );
 
   it('rebases the chase camera without changing its logical position or introducing a follow jump', () => {
     const session = new FlightSession();
@@ -185,7 +209,7 @@ describe('flight presentation boundaries', () => {
     }
   });
 
-  it.each(['chase', 'cockpit'] as const)(
+  it.each(['chase', 'cockpit', 'rear'] as const)(
     'keeps the %s star projection coherent before rendering across rapid origin shifts',
     (mode) => {
       const session = new FlightSession();
@@ -193,13 +217,14 @@ describe('flight presentation boundaries', () => {
       const rig = new FlightCamera();
       const direction = new Vector3(0.3, 0.14, -1).normalize();
       session.orientation.setFromUnitVectors(new Vector3(0, 0, -1), direction);
+      const viewDirection = direction.clone().multiplyScalar(mode === 'rear' ? -1 : 1);
       session.exploration.jump.phase = 'ACCELERATING';
       rig.update(camera, session, mode, 1 / 60, false);
       camera.updateMatrixWorld();
       const axis = new Vector3();
       const baseline = session.renderPosition
         .clone()
-        .addScaledVector(direction, GAME_CONFIG.environment.starRadius)
+        .addScaledVector(viewDirection, GAME_CONFIG.environment.starRadius)
         .project(camera);
       for (let frame = 0; frame < 20; frame += 1) {
         session.position.addScaledVector(direction, 100000);
@@ -209,7 +234,7 @@ describe('flight presentation boundaries', () => {
         // Star uniforms are sampled before Three updates matrices for the actual draw.
         axis
           .copy(session.renderPosition)
-          .addScaledVector(direction, GAME_CONFIG.environment.starRadius);
+          .addScaledVector(viewDirection, GAME_CONFIG.environment.starRadius);
         const beforeDraw = axis.clone().project(camera);
         camera.updateMatrixWorld();
         const atDraw = axis.clone().project(camera);
@@ -219,7 +244,7 @@ describe('flight presentation boundaries', () => {
     },
   );
 
-  it.each(['chase', 'cockpit'] as const)(
+  it.each(['chase', 'cockpit', 'rear'] as const)(
     'preserves the %s camera offset and FOV across the masked system handoff',
     async (mode) => {
       const session = new FlightSession();

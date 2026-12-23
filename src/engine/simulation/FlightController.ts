@@ -1,25 +1,47 @@
 import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
+import { descentSpeedLimit } from '@/engine/planetary/approach';
 import {
-  approachSpeedLimit,
-  gearTranslationSpeed,
-  surfaceDescentSpeed,
-} from '@/engine/planetary/approach';
-import { PLANETARY_FLIGHT_CONFIG, type PlanetaryFlightConfig } from '@/engine/planetary/config';
+  PLANETARY_FLIGHT_CONFIG,
+  type PlanetaryFlightConfig,
+  SURFACE_FLIGHT_CONFIG,
+} from '@/engine/planetary/config';
 import { tangentFrame } from '@/engine/planetary/coordinates';
 import { type PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { createSurfaceState } from '@/engine/planetary/planetTypes';
 import { terrainHeight } from '@/engine/planetary/terrain';
-import { FLIGHT_MODE_CONFIG } from './config';
+import {
+  FLIGHT_MODE_CONFIG,
+  FLIGHT_RESPONSE,
+  fuelBurnRate,
+  MAX_SUBLIGHT_THROTTLE,
+  MIN_FLIGHT_SPEED,
+  SUBLIGHT_CONFIG,
+  sublightBoostFraction,
+} from './config';
 import type {
   FlightConfig,
   FlightInput,
+  FlightManeuvering,
   FlightMode,
   FlightTelemetry,
   TravelMode,
 } from './flightTypes';
 
+const ENERGY_TOLERANCE = 1e-9;
+const ORIENTATION_DRIFT_TOLERANCE = 1e-10;
+const MIN_ARRIVAL_ORIENTATION_LENGTH_SQUARED = 0.001;
+const VELOCITY_SETTLE_TOLERANCE = Math.sqrt(FLIGHT_RESPONSE.velocitySettleToleranceSquared);
+
+function jetPower(input: Readonly<FlightInput>) {
+  return Math.min(1, Math.hypot(input.strafe, input.lift));
+}
+
 function approach(current: number, target: number, amount: number) {
   return current + MathUtils.clamp(target - current, -amount, amount);
+}
+
+function responseBlend(dt: number, response: number) {
+  return -Math.expm1(-dt / response);
 }
 
 function angularRate(
@@ -30,20 +52,18 @@ function angularRate(
   damping: number,
   dt: number,
 ) {
-  return Math.abs(input) > 0.001
-    ? approach(current, MathUtils.clamp(input, -1, 1) * limit, acceleration * dt)
-    : current * Math.exp(-damping * dt);
+  if (Math.abs(input) <= FLIGHT_RESPONSE.steeringDeadzone) return current * Math.exp(-damping * dt);
+  const target = MathUtils.clamp(input, -1, 1) * limit;
+  const change = (target - current) * responseBlend(dt, FLIGHT_RESPONSE.steering);
+  return current + MathUtils.clamp(change, -acceleration * dt, acceleration * dt);
 }
 
 /** No React, browser, rendering, global store, clock, or randomness dependency. */
 export class FlightController {
   environment: PlanetaryEnvironment | null = null;
   readonly surface = createSurfaceState();
-  landingGear = false;
-  landingAssist: string | null = null;
   travelMode: TravelMode = 'normal';
   flightMode: FlightMode = 'combat';
-  trafficClearance = Infinity;
   flightLocked = false;
   impactSpeed = 0;
   landingClearance = true;
@@ -58,16 +78,19 @@ export class FlightController {
   private readonly forward = new Vector3();
   private readonly lateral = new Vector3();
   private readonly translation = new Vector3();
+  private readonly driveAcceleration = new Vector3();
+  private readonly requestedAcceleration = new Vector3();
   private readonly rotationAxis = new Vector3();
   private readonly rotation = new Quaternion();
   private throttle = 0;
-  /** Shared combat energy; full snapshots retain the original reserve field names. */
-  private boostCharge = 1;
-  private boostDelay = 0;
-  private boostExhausted = false;
+  private energy = 1;
+  private energyDelay = 0;
+  private fuel = 1;
+  private lastFuelBurnRate = 0;
   private boosting = false;
   private assistance = true;
   private distance = 0;
+  private selectedThrottle = 0;
 
   constructor(
     config: FlightConfig,
@@ -87,32 +110,75 @@ export class FlightController {
     return this.boosting;
   }
 
+  private get sublightSpeedLimit() {
+    if (this.fuel <= 0) return MIN_FLIGHT_SPEED;
+    return this.flightMode === 'travel' && this.boosting
+      ? SUBLIGHT_CONFIG.boostMaxSpeed
+      : SUBLIGHT_CONFIG.maxSpeed;
+  }
+
   get transit() {
     return this.travelMode === 'transit';
   }
 
   setFlightMode(mode: FlightMode) {
-    this.flightMode = mode;
+    if (mode !== this.flightMode) {
+      const enginePower = this.throttle;
+      this.flightMode = mode;
+      this.forward.set(0, 0, -1).applyQuaternion(this.orientation);
+      this.matchThrottle(this.velocity.dot(this.forward));
+      this.throttle = enginePower;
+      this.boosting = false;
+    }
     this.assistance = true;
     if (this.travelMode !== 'surface') this.travelMode = mode === 'travel' ? 'transit' : 'normal';
   }
 
+  private matchThrottle(forwardSpeed: number) {
+    this.selectedThrottle =
+      this.flightMode === 'travel'
+        ? MathUtils.clamp(forwardSpeed / SUBLIGHT_CONFIG.maxSpeed, 0, MAX_SUBLIGHT_THROTTLE)
+        : 0;
+    this.throttle = this.fuel > 0 ? Math.min(1, this.selectedThrottle) : 0;
+  }
+
+  get throttleSetting() {
+    return this.selectedThrottle;
+  }
+
+  clearThrottle() {
+    this.selectedThrottle = 0;
+  }
+
+  get brakingForCombat() {
+    return (
+      this.flightMode === 'combat' &&
+      this.speed > this.config.boostMaxSpeed + FLIGHT_MODE_CONFIG.combatEntrySpeedTolerance
+    );
+  }
+
   get energyReserve() {
-    return this.boostCharge;
+    return this.energy;
+  }
+
+  refuel() {
+    this.fuel = 1;
+    this.lastFuelBurnRate = 0;
   }
 
   get shieldsEnabled() {
-    return this.flightMode === 'combat' && this.boostCharge > 1e-9;
+    return this.flightMode === 'combat' && !this.brakingForCombat && this.energy > ENERGY_TOLERANCE;
   }
 
   get weaponsEnabled() {
-    return this.shieldsEnabled && this.speed <= this.config.boostMaxSpeed + 1;
+    return this.shieldsEnabled;
   }
 
   consumeEnergy(amount: number, delayRecharge = true) {
-    if (!Number.isFinite(amount) || amount < 0 || amount > this.boostCharge + 1e-9) return false;
-    this.boostCharge = Math.max(0, this.boostCharge - amount);
-    if (delayRecharge) this.boostDelay = this.config.boostRechargeDelay;
+    if (!Number.isFinite(amount) || amount < 0 || amount > this.energy + ENERGY_TOLERANCE)
+      return false;
+    this.energy = Math.max(0, this.energy - amount);
+    if (delayRecharge) this.energyDelay = this.config.energyRechargeDelay;
     return true;
   }
 
@@ -122,21 +188,20 @@ export class FlightController {
 
   reset() {
     Object.assign(this.surface, createSurfaceState());
-    this.landingGear = false;
     this.travelMode = this.flightMode === 'travel' ? 'transit' : 'normal';
-    this.trafficClearance = Infinity;
-    this.landingAssist = null;
     this.flightLocked = false;
     this.position.set(0, 0, 0);
     this.velocity.set(0, 0, 0);
+    this.driveAcceleration.set(0, 0, 0);
     this.orientation.identity();
     this.angularVelocity.set(0, 0, 0);
     this.throttle = 0;
-    this.boostCharge = 1;
-    this.boostDelay = 0;
-    this.boostExhausted = false;
+    this.energy = 1;
+    this.energyDelay = 0;
+    this.refuel();
     this.boosting = false;
     this.distance = 0;
+    this.clearThrottle();
   }
 
   copyTransform(
@@ -156,23 +221,22 @@ export class FlightController {
     return {
       position: this.position.toArray(),
       velocity: this.velocity.toArray(),
+      driveAcceleration: this.driveAcceleration.toArray(),
       orientation: this.orientation.toArray(),
       angularVelocity: this.angularVelocity.toArray(),
       throttle: this.throttle,
-      boostCharge: this.boostCharge,
-      boostDelay: this.boostDelay,
-      boostExhausted: this.boostExhausted,
+      energy: this.energy,
+      energyDelay: this.energyDelay,
+      fuel: this.fuel,
       boosting: this.boosting,
       assistance: this.assistance,
       flightMode: this.flightMode,
-      trafficClearance: Math.min(100000, this.trafficClearance),
+      selectedThrottle: this.selectedThrottle,
       distance: this.distance,
       surface: {
         ...this.surface,
         anchor: this.surface.anchor ? ([...this.surface.anchor] as [number, number, number]) : null,
       },
-      landingGear: this.landingGear,
-      landingAssist: this.landingAssist,
       travelMode: this.travelMode,
       flightLocked: this.flightLocked,
     };
@@ -181,21 +245,22 @@ export class FlightController {
   restore(state: ReturnType<FlightController['snapshot']>) {
     this.position.fromArray(state.position);
     this.velocity.fromArray(state.velocity);
+    this.driveAcceleration.fromArray(state.driveAcceleration);
     this.orientation.fromArray(state.orientation);
-    if (Math.abs(this.orientation.lengthSq() - 1) > 1e-10) this.orientation.normalize();
+    if (Math.abs(this.orientation.lengthSq() - 1) > ORIENTATION_DRIFT_TOLERANCE)
+      this.orientation.normalize();
     this.angularVelocity.fromArray(state.angularVelocity);
     this.throttle = state.throttle;
-    this.boostCharge = state.boostCharge;
-    this.boostDelay = state.boostDelay;
-    this.boostExhausted = state.boostExhausted;
+    this.energy = state.energy;
+    this.energyDelay = state.energyDelay;
+    this.fuel = state.fuel;
+    this.lastFuelBurnRate = 0;
     this.boosting = state.boosting;
     this.assistance = state.assistance;
     this.flightMode = state.flightMode;
-    this.trafficClearance = state.trafficClearance;
+    this.selectedThrottle = state.flightMode === 'travel' ? state.selectedThrottle : 0;
     this.distance = state.distance;
     Object.assign(this.surface, state.surface);
-    this.landingGear = state.landingGear;
-    this.landingAssist = state.landingAssist;
     this.travelMode = state.travelMode;
     this.flightLocked = state.flightLocked;
   }
@@ -207,7 +272,14 @@ export class FlightController {
   }
 
   /** Safe handoff: preserve reserve/assist/distance, optionally retaining bounded forward cruise. */
-  relocate(position: Readonly<Vector3>, orientation: Readonly<Quaternion>, forwardSpeed = 0) {
+  relocate(
+    position: Readonly<Vector3>,
+    orientation: Readonly<Quaternion>,
+    forwardSpeed = MIN_FLIGHT_SPEED,
+    flightMode = this.flightMode,
+  ) {
+    const maxSpeed =
+      flightMode === 'travel' ? SUBLIGHT_CONFIG.boostMaxSpeed : this.config.boostMaxSpeed;
     if (
       ![
         position.x,
@@ -218,22 +290,24 @@ export class FlightController {
         orientation.z,
         orientation.w,
       ].every(Number.isFinite) ||
-      orientation.lengthSq() < 0.001 ||
+      orientation.lengthSq() < MIN_ARRIVAL_ORIENTATION_LENGTH_SQUARED ||
       !Number.isFinite(forwardSpeed) ||
-      forwardSpeed < 0 ||
-      forwardSpeed > this.config.boostMaxSpeed
+      forwardSpeed < MIN_FLIGHT_SPEED ||
+      forwardSpeed > maxSpeed
     ) {
       throw new RangeError('Arrival pose must be finite with a nonzero quaternion.');
     }
     this.position.copy(position);
     this.orientation.copy(orientation).normalize();
     this.velocity.set(0, 0, -forwardSpeed).applyQuaternion(this.orientation);
+    this.driveAcceleration.set(0, 0, 0);
     this.angularVelocity.set(0, 0, 0);
-    this.throttle = Math.min(1, forwardSpeed / this.config.maxSpeed);
+    this.flightMode = flightMode;
+    this.matchThrottle(forwardSpeed);
     this.boosting = false;
+    this.lastFuelBurnRate = 0;
     Object.assign(this.surface, createSurfaceState());
-    this.travelMode = 'normal';
-    this.landingAssist = null;
+    this.travelMode = flightMode === 'travel' ? 'transit' : 'normal';
     this.flightLocked = false;
   }
 
@@ -244,15 +318,17 @@ export class FlightController {
     enginePower = 0,
   ) {
     this.flightLocked = true;
+    this.clearThrottle();
     this.travelMode = 'normal';
-    this.landingAssist = null;
     this.position.copy(position);
     this.orientation.copy(orientation);
     if (velocity) this.velocity.copy(velocity);
     else this.velocity.set(0, 0, 0);
+    this.driveAcceleration.set(0, 0, 0);
     this.angularVelocity.set(0, 0, 0);
     this.throttle = Number.isFinite(enginePower) ? Math.max(0, Math.min(1, enginePower)) : 0;
     this.boosting = false;
+    this.lastFuelBurnRate = 0;
   }
 
   requestTakeoff() {
@@ -262,88 +338,9 @@ export class FlightController {
     return true;
   }
 
-  landingAssistReason(zoneId: string) {
-    if (!this.environment) return 'No planetary environment.';
-    const sample = this.environment.sample(this.position, this.surfaceSample);
-    const zone = sample.body?.landingZones?.find((zone) => zone.id === zoneId);
-    if (!sample.body?.landable || !zone) return 'Select a landing zone on this planet.';
-    if (this.flightLocked || !['flying', 'approaching'].includes(this.surface.phase))
-      return 'Take off or undock before using landing assistance.';
-    if (!this.assistance) return 'Enable flight assistance / F.';
-    if (!this.landingClearance) return 'Landing area obstructed by traffic.';
-    const target = this.environment.world.positions.get(zone.id);
-    if (
-      !target ||
-      this.position.distanceTo(target) >
-        Math.hypot(
-          this.planetaryConfig.landingAssistAltitude,
-          this.planetaryConfig.landingAssistRange,
-        )
-    )
-      return 'Approach the selected landing zone.';
-    this.translation.subVectors(target, this.position);
-    this.translation.addScaledVector(sample.up, -this.translation.dot(sample.up));
-    if (
-      sample.altitude > this.planetaryConfig.landingAssistAltitude ||
-      this.translation.length() > this.planetaryConfig.landingAssistRange
-    )
-      return 'Land assist requires altitude below 2.5 km and zone range below 1 km.';
-    if (
-      this.landingAssist !== zoneId &&
-      this.velocity.clone().sub(sample.velocity).length() > this.planetaryConfig.landingAssistSpeed
-    )
-      return 'Slow below 150 m/s for landing assistance.';
-    return null;
-  }
-
-  requestLandingAssist(zoneId: string | null) {
-    if (zoneId === null) {
-      if (this.landingAssist && ['flying', 'approaching'].includes(this.surface.phase))
-        this.landingGear = false;
-      this.landingAssist = null;
-      return null;
-    }
-    const reason = this.landingAssistReason(zoneId);
-    if (reason) return reason;
-    this.landingAssist = zoneId;
-    this.landingGear = true;
-    this.travelMode = 'normal';
-    return null;
-  }
-
-  private assistedLanding(sample: SurfaceSample, dt: number) {
-    const target = this.landingAssist && this.environment?.world.positions.get(this.landingAssist);
-    if (!target) return;
-    this.translation.subVectors(target, this.position);
-    this.translation.addScaledVector(sample.up, -this.translation.dot(sample.up));
-    const distance = this.translation.length();
-    this.translation.multiplyScalar(0.8).clampLength(0, 60);
-    const level = tangentFrame(sample.up);
-    this.forward
-      .set(0, 0, -1)
-      .applyQuaternion(this.orientation)
-      .applyQuaternion(level.clone().invert());
-    tangentFrame(sample.up, Math.atan2(-this.forward.x, -this.forward.z), level);
-    this.orientation.slerp(level, 1 - Math.exp(-2.5 * dt));
-    const aligned =
-      this.forward.set(0, 1, 0).applyQuaternion(this.orientation).dot(sample.up) > 0.995;
-    const speed = Math.min(
-      surfaceDescentSpeed(sample.altitude - 5, true, this.planetaryConfig),
-      this.flightMode === 'combat' ? this.config.boostMaxSpeed : Infinity,
-    );
-    const descent = aligned && distance < 10 ? -speed : 0;
-    this.translation.add(sample.velocity).addScaledVector(sample.up, descent);
-    this.lateral
-      .subVectors(this.translation, this.velocity)
-      .clampLength(0, this.planetaryConfig.descentAcceleration * dt);
-    this.velocity.add(this.lateral);
-    this.throttle = 0;
-    this.boosting = false;
-    this.angularVelocity.set(0, 0, 0);
-  }
-
   private grounded(dt: number) {
     const sample = this.surfaceSample;
+    const surface = SURFACE_FLIGHT_CONFIG;
     if (!sample.body || !this.surface.anchor) return false;
     if (!['landing', 'landed', 'taking-off'].includes(this.surface.phase)) return false;
     this.travelMode = 'normal';
@@ -353,9 +350,12 @@ export class FlightController {
       .copy(sample.center)
       .addScaledVector(
         sample.up,
-        sample.body.radius + terrainHeight(sample.body, sample.local) + 5.05,
+        sample.body.radius +
+          terrainHeight(sample.body, sample.local) +
+          (surface.contactClearance + surface.contactSeparation),
       );
     this.throttle = 0;
+    this.driveAcceleration.set(0, 0, 0);
     this.boosting = false;
     this.angularVelocity.set(0, 0, 0);
     this.surface.timer += dt;
@@ -364,20 +364,19 @@ export class FlightController {
       this.orientation
         .copy(sample.rotation)
         .multiply(this.rotation.fromArray(this.surface.orientation));
-    if (this.surface.phase === 'landing' && this.surface.timer >= 0.8) {
+    if (this.surface.phase === 'landing' && this.surface.timer >= surface.landingSettleSeconds) {
       this.surface.phase = 'landed';
       this.surface.timer = 0;
     }
     if (this.surface.phase === 'taking-off') {
-      const powered = Math.max(0, this.surface.timer - 0.7);
-      const height = 8 * powered * powered;
+      const powered = Math.max(0, this.surface.timer - surface.takeoffSpoolSeconds);
+      const height = (surface.takeoffAcceleration / 2) * powered * powered;
       this.position.addScaledVector(sample.up, height);
-      this.velocity.addScaledVector(sample.up, 16 * powered);
-      if (height > 30) {
+      this.velocity.addScaledVector(sample.up, surface.takeoffAcceleration * powered);
+      if (height > surface.takeoffReleaseAltitude) {
         this.surface.phase = 'flying';
         this.surface.anchor = null;
         this.surface.orientation = null;
-        this.landingGear = false;
       }
     }
     return true;
@@ -387,164 +386,99 @@ export class FlightController {
     if (!Number.isFinite(dt) || dt < 0)
       throw new RangeError('Flight dt must be finite and nonnegative.');
     if (dt === 0) return;
-    this.boostDelay = Math.max(0, this.boostDelay - dt);
-    if (this.boostDelay === 0)
-      this.boostCharge = Math.min(1, this.boostCharge + this.config.boostRecharge * dt);
+    this.lastFuelBurnRate = 0;
+    this.energyDelay = Math.max(0, this.energyDelay - dt);
+    if (this.energyDelay === 0)
+      this.energy = Math.min(1, this.energy + this.config.energyRecharge * dt);
     this.impactSpeed = 0;
     if (this.flightLocked) return;
     const field = this.environment;
     const sample = this.surfaceSample;
     field?.sample(this.position, sample);
     if (field && this.grounded(dt)) return;
-    if (this.landingAssist) {
-      const override =
-        input.throttle ||
-        input.brake ||
-        input.boost ||
-        input.reverse ||
-        Math.abs(input.pitch) +
-          Math.abs(input.yaw) +
-          Math.abs(input.roll) +
-          Math.abs(input.strafe) +
-          Math.abs(input.lift) >
-          0.001;
-      if (override || this.landingAssistReason(this.landingAssist)) this.requestLandingAssist(null);
-      else {
-        this.motionStart.copy(this.position);
-        this.assistedLanding(sample, dt);
-        this.finishMotion(field, sample, dt);
-        return;
-      }
-    }
-    const nearSurface = Boolean(field && sample.body?.landable && sample.altitude < 60000);
+    const hasFuel = this.fuel > 0;
+    const wasCoasting = this.travelMode === 'surface';
+    const nearSurface = Boolean(
+      field && sample.body?.landable && sample.altitude < SURFACE_FLIGHT_CONFIG.liftMaxAltitude,
+    );
     // Surface coasting is automatic handling inside either stabilized flight mode.
-    if (!nearSurface || input.throttle > 0 || input.brake || input.reverse) {
+    if (
+      !nearSurface ||
+      !hasFuel ||
+      input.throttle > 0 ||
+      input.throttleAdjust ||
+      input.brake ||
+      input.reverse
+    ) {
       if (this.travelMode === 'surface') this.travelMode = 'normal';
     } else if (input.lift) this.travelMode = 'surface';
     if (this.travelMode !== 'surface')
       this.travelMode = this.flightMode === 'travel' ? 'transit' : 'normal';
     const surfaceTravel = this.travelMode === 'surface';
+    if (surfaceTravel !== wasCoasting) this.driveAcceleration.set(0, 0, 0);
+    const travel = this.flightMode === 'travel';
+    const combatBrake = !travel && (input.throttleAdjust ?? 0) < 0;
+    const brake = input.brake || combatBrake;
     // Unassisted gravity is not erased by the space controller's automatic engine braking.
     const fallingSpeed =
-      field && sample.gravity > 0 && !this.assistance && !input.brake && !surfaceTravel
+      field && !travel && sample.gravity > 0 && !this.assistance && !brake && !surfaceTravel
         ? this.velocity.dot(sample.up)
         : 0;
     if (fallingSpeed) this.velocity.addScaledVector(sample.up, -fallingSpeed);
     this.motionStart.copy(this.position);
     const density = field ? sample.density : 0;
-    let transitFactor =
-      this.transit && !this.landingGear
-        ? 1 +
-          (this.planetaryConfig.transitMultiplier - 1) *
-            MathUtils.clamp(
-              Math.min(
-                field ? sample.transitClearance : Infinity,
-                this.trafficClearance,
-                field ? sample.altitude - (sample.body?.atmosphere?.height ?? 0) - 2000 : Infinity,
-              ) / this.planetaryConfig.transitRamp,
-              0,
-              1,
-            )
-        : 1;
-    const planetaryApproach = Boolean(
-      field &&
-        sample.body?.landable &&
-        sample.altitude < 60000 &&
-        this.transit &&
-        !this.landingGear,
-    );
-    if (field && planetaryApproach) {
-      this.forward.copy(this.velocity);
-      if (this.forward.lengthSq() < 1) this.forward.set(0, 0, -1).applyQuaternion(this.orientation);
-      this.forward.normalize();
-      const lookahead = Math.max(
-        this.planetaryConfig.approachClearance +
-          this.planetaryConfig.approachMaxSpeed ** 2 / (2 * this.planetaryConfig.approachBraking),
-        this.speed ** 2 / (2 * this.planetaryConfig.approachBraking) + this.speed * 2,
-      );
-      const clearance = Math.min(
-        sample.altitude - 5,
-        sample.transitClearance,
-        this.trafficClearance,
-        field.flightClearance(this.position, this.forward, lookahead),
-      );
-      transitFactor =
-        approachSpeedLimit(clearance, this.config.maxSpeed, this.planetaryConfig) /
-        this.config.maxSpeed;
-    }
-    const speedFactor = transitFactor * (1 - density * this.planetaryConfig.densitySpeedReduction);
-    let surfaceJetSpeed = 0;
+    let surfaceJetSpeed = MIN_FLIGHT_SPEED;
     if (field && surfaceTravel) {
-      this.translation.copy(this.velocity).sub(sample.velocity);
-      const descending = input.lift < 0 || this.translation.dot(sample.up) < -0.5;
-      const lookahead = Math.max(
-        this.planetaryConfig.descentMaxSpeed ** 2 / (2 * this.planetaryConfig.descentBraking) + 100,
-        this.translation.lengthSq() / (2 * this.planetaryConfig.descentBraking) +
-          this.translation.length() * 2,
-      );
-      const corridor = descending
-        ? field.flightClearance(
-            this.position,
-            this.translation.lengthSq() > 1
-              ? this.translation.normalize()
-              : this.translation.copy(sample.up).negate(),
-            lookahead,
-          )
-        : Infinity;
-      surfaceJetSpeed = surfaceDescentSpeed(
-        Math.min(sample.altitude - 5, corridor),
-        this.landingGear,
+      surfaceJetSpeed = descentSpeedLimit(
+        sample.altitude - SURFACE_FLIGHT_CONFIG.contactClearance,
         this.planetaryConfig,
       );
-      if (this.flightMode === 'combat')
-        surfaceJetSpeed = Math.min(surfaceJetSpeed, this.config.boostMaxSpeed);
+      if (!travel) surfaceJetSpeed = Math.min(surfaceJetSpeed, this.config.boostMaxSpeed);
     }
     const config = this.config;
     const previousSpeed = this.speed;
-    const throttleTarget = input.brake ? 0 : MathUtils.clamp(input.throttle, 0, 1);
-    this.throttle = approach(this.throttle, throttleTarget, config.throttleRate * dt);
-
-    if (!input.boost && this.boostCharge >= config.boostMinimumCharge) this.boostExhausted = false;
-    this.boosting =
-      input.boost &&
-      !input.brake &&
-      throttleTarget > 0 &&
-      this.throttle > 0 &&
-      (this.flightMode === 'travel' || (!this.boostExhausted && this.boostCharge > 0));
-    if (this.boosting && this.flightMode === 'combat') {
-      this.boostCharge = Math.max(0, this.boostCharge - config.boostDrain * dt);
-      this.boostDelay = config.boostRechargeDelay;
-      if (this.boostCharge === 0) this.boostExhausted = true;
-    }
-
+    const brakingForCombat = this.brakingForCombat;
+    const maneuvering =
+      !travel && !brakingForCombat && !surfaceTravel
+        ? (config.combatManeuvering ?? config)
+        : config;
     const damping = this.assistance
-      ? config.assistedAngularDamping
+      ? maneuvering.assistedAngularDamping
       : config.unassistedAngularDamping;
-    const acceleration = config.angularAcceleration;
-    const handling = 1 / (1 + (density * this.speed) / this.planetaryConfig.handlingSpeed);
-    const limit = config.maxAngularSpeed;
+    const acceleration = maneuvering.angularAcceleration;
+    const sublight = (travel || brakingForCombat) && !surfaceTravel;
+    const handlingSpeed =
+      this.planetaryConfig.handlingSpeed *
+      (sublight ? SUBLIGHT_CONFIG.atmosphericHandlingScale : 1);
+    const handling = 1 / (1 + (density * previousSpeed) / handlingSpeed);
+    const steering = sublight
+      ? SUBLIGHT_CONFIG.steeringScale
+      : travel || brakingForCombat
+        ? SURFACE_FLIGHT_CONFIG.cruiseSteeringScale
+        : 1;
+    const limit = maneuvering.maxAngularSpeed;
     this.angularVelocity.set(
       angularRate(
         this.angularVelocity.x,
         input.pitch,
-        limit[0] * handling,
-        acceleration[0],
+        limit[0] * handling * steering,
+        acceleration[0] * steering,
         damping,
         dt,
       ),
       angularRate(
         this.angularVelocity.y,
         -input.yaw,
-        limit[1] * handling,
-        acceleration[1],
+        limit[1] * handling * steering,
+        acceleration[1] * steering,
         damping,
         dt,
       ),
       angularRate(
         this.angularVelocity.z,
         -input.roll,
-        limit[2] * handling,
-        acceleration[2],
+        limit[2] * handling * steering,
+        acceleration[2] * steering,
         damping,
         dt,
       ),
@@ -555,113 +489,256 @@ export class FlightController {
       this.rotation.setFromAxisAngle(this.rotationAxis, angularSpeed * dt);
       this.orientation.multiply(this.rotation).normalize();
     }
-    if (
-      field &&
-      this.assistance &&
-      this.landingGear &&
-      sample.altitude < 60000 &&
-      Math.abs(input.pitch) + Math.abs(input.roll) < 0.001
-    ) {
-      const level = tangentFrame(sample.up);
-      const heading = this.forward
-        .set(0, 0, -1)
-        .applyQuaternion(this.orientation)
-        .applyQuaternion(level.clone().invert());
-      tangentFrame(sample.up, Math.atan2(-heading.x, -heading.z), level);
-      this.orientation.slerp(level, 1 - Math.exp(-1.6 * dt));
-    }
-
     if (surfaceTravel) {
+      this.clearThrottle();
       this.coastSurface(input, sample, surfaceJetSpeed, dt);
       this.finishMotion(field, sample, dt);
       return;
     }
 
     this.forward.set(0, 0, -1).applyQuaternion(this.orientation);
-    const forwardSpeed = this.velocity.dot(this.forward);
-    // A held brake/reverse command becomes reverse thrust only after stored power reaches zero.
-    const reversing = input.reverse && throttleTarget === 0 && this.throttle === 0;
-    const braking = input.brake && !reversing;
-    const translating = input.strafe !== 0 || input.lift !== 0 || reversing;
-    if (this.assistance && !translating) {
-      this.lateral.copy(this.velocity).addScaledVector(this.forward, -forwardSpeed);
-      this.velocity.addScaledVector(this.lateral, Math.expm1(-config.lateralDamping * dt));
-    }
-    if (braking || throttleTarget === 0) {
-      // Translation jets can hold a lateral/reverse command while main throttle is released.
-      const speed = translating && !braking ? Math.abs(forwardSpeed) : this.speed;
-      const deceleration = braking ? config.brakeDeceleration : config.deceleration;
-      if (speed > 0) {
-        if (translating && !braking)
-          this.velocity.addScaledVector(
-            this.forward,
-            -Math.sign(forwardSpeed) * Math.min(speed, deceleration * dt),
-          );
-        else this.velocity.multiplyScalar(Math.max(0, speed - deceleration * dt) / speed);
-      }
-      if (braking) {
-        // Braking also sheds stored power so pressing W again starts from the reduced speed.
-        this.throttle = Math.min(
-          this.throttle,
-          Math.max(0, this.velocity.dot(this.forward)) / config.maxSpeed,
-        );
-      }
-    } else {
-      const targetSpeed =
-        this.throttle * (this.boosting ? config.boostMaxSpeed : config.maxSpeed) * speedFactor;
-      const thrust = MathUtils.clamp(
-        targetSpeed - forwardSpeed,
-        -(planetaryApproach ? this.planetaryConfig.approachBraking : config.deceleration) * dt,
-        (this.boosting ? config.boostAcceleration : config.acceleration) *
-          Math.sqrt(transitFactor) *
-          dt,
+    if (travel) {
+      this.stepSublight(input, dt);
+    } else if (!hasFuel) {
+      this.coastWithoutFuel(FLIGHT_RESPONSE.combatCoastBraking, FLIGHT_RESPONSE.combatSpool, dt);
+    } else if (brakingForCombat) {
+      this.updateEnginePower(0, FLIGHT_RESPONSE.sublightSpool, dt);
+      this.boosting = false;
+      this.translation.copy(this.velocity).multiplyScalar(config.maxSpeed / previousSpeed);
+      this.followVelocity(
+        FLIGHT_MODE_CONFIG.combatBraking,
+        FLIGHT_RESPONSE.combatVelocity,
+        FLIGHT_RESPONSE.combatSpool,
+        dt,
       );
-      this.velocity.addScaledVector(this.forward, thrust);
-    }
-    // Boost exit sheds excess speed progressively; normal thrust cannot exceed maxSpeed.
-    const desiredLimit =
-      (this.boosting && !planetaryApproach ? config.boostMaxSpeed : config.maxSpeed) * speedFactor;
-    const brakingRate = planetaryApproach
-      ? this.planetaryConfig.approachBraking
-      : this.flightMode === 'combat' && previousSpeed > config.boostMaxSpeed + 1
-        ? FLIGHT_MODE_CONFIG.combatBraking
-        : config.boostDeceleration * (this.transit ? 16 : 1);
-    const speedLimit = Math.max(desiredLimit, previousSpeed - brakingRate * dt);
-    this.velocity.clampLength(0, speedLimit);
-    if (!braking) {
-      this.translation
-        .set(input.strafe, input.lift, 0)
-        .clampLength(0, 1)
-        .multiplyScalar(
-          this.landingGear && field
-            ? gearTranslationSpeed(sample.altitude, config.strafeMaxSpeed, this.planetaryConfig)
-            : config.strafeMaxSpeed,
-        );
-      if (reversing) this.translation.z = config.reverseMaxSpeed;
-      this.translation.applyQuaternion(this.orientation);
-      this.lateral
-        .copy(this.velocity)
-        .addScaledVector(this.forward, -this.velocity.dot(this.forward));
-      if (reversing) this.lateral.copy(this.velocity);
-      this.translation.sub(this.lateral).clampLength(0, config.strafeAcceleration * dt);
-      if (input.strafe || input.lift || reversing) this.velocity.add(this.translation);
-      this.velocity.clampLength(0, speedLimit);
-    }
+      this.velocity.clampLength(0, previousSpeed);
+    } else this.stepCombat(input, maneuvering, combatBrake, dt);
+
     if (field && sample.body) {
       if (fallingSpeed) this.velocity.addScaledVector(sample.up, fallingSpeed);
-      this.environmentForces(sample, dt);
+      this.applyGravity(sample, dt);
     }
     this.finishMotion(field, sample, dt);
   }
 
-  private environmentForces(sample: SurfaceSample, dt: number) {
+  private stepCombat(
+    input: Readonly<FlightInput>,
+    maneuvering: FlightManeuvering,
+    combatBrake: boolean,
+    dt: number,
+  ) {
+    const config = this.config;
+    const response = FLIGHT_RESPONSE.combatVelocity;
+    const spool = FLIGHT_RESPONSE.combatSpool;
+    const brake = input.brake || combatBrake;
+    const throttleTarget = brake
+      ? 0
+      : MathUtils.clamp(input.throttleAdjust ?? input.throttle, 0, 1);
+    this.boosting = input.boost && throttleTarget > 0;
+    const speed = this.speed;
+    const forwardSpeed = this.velocity.dot(this.forward);
+    const reversing =
+      (input.reverse || combatBrake) &&
+      throttleTarget === 0 &&
+      (brake || this.throttle === 0) &&
+      (forwardSpeed < 0 || speed <= config.brakeDeceleration * dt);
+    const braking = brake && !reversing;
+    const translating = input.strafe !== 0 || input.lift !== 0 || reversing;
+    const speedLimit = this.boosting ? config.boostMaxSpeed : config.maxSpeed;
+    const deceleration = speed > speedLimit ? config.boostDeceleration : config.deceleration;
+    const forwardTarget = reversing ? -config.reverseMaxSpeed : throttleTarget * speedLimit;
+    const forwardPower =
+      forwardSpeed > forwardTarget + VELOCITY_SETTLE_TOLERANCE ? 0 : throttleTarget;
+    const translationPower = braking ? 0 : Math.max(jetPower(input), Number(reversing));
+    const burn = fuelBurnRate(
+      'combat',
+      forwardPower,
+      translationPower,
+      Number(this.boosting),
+      forwardSpeed,
+    );
+    const poweredDt = this.poweredTime(burn, dt);
+    this.updateEnginePower(throttleTarget, spool, poweredDt);
+
+    this.lateral.copy(this.velocity).addScaledVector(this.forward, -forwardSpeed);
+    if (this.assistance && !translating) {
+      this.velocity.addScaledVector(this.lateral, Math.expm1(-maneuvering.lateralDamping * dt));
+    }
+    if (braking || (!translating && throttleTarget === 0)) {
+      this.translation.set(0, 0, 0);
+      this.followVelocity(braking ? config.brakeDeceleration : deceleration, response, spool, dt);
+      this.velocity.clampLength(0, speed);
+      return;
+    }
+
+    if (!this.assistance && !translating) this.translation.copy(this.lateral);
+    else
+      this.translation
+        .set(input.strafe, input.lift, 0)
+        .clampLength(0, 1)
+        .multiplyScalar(maneuvering.strafeMaxSpeed)
+        .applyQuaternion(this.orientation);
+    this.translation
+      .addScaledVector(this.forward, forwardTarget)
+      .clampLength(0, speedLimit)
+      .sub(this.velocity);
+
+    const forwardError = this.translation.dot(this.forward);
+    const acceleration = this.boosting ? config.boostAcceleration : config.acceleration;
+    const forwardRate = reversing
+      ? maneuvering.strafeAcceleration
+      : forwardError < 0 || throttleTarget === 0
+        ? deceleration
+        : acceleration;
+    const forwardResponse = reversing ? FLIGHT_RESPONSE.translation : response;
+    this.requestedAcceleration
+      .copy(this.translation)
+      .addScaledVector(this.forward, -forwardError)
+      .multiplyScalar(1 / FLIGHT_RESPONSE.translation)
+      .clampLength(0, maneuvering.strafeAcceleration)
+      .addScaledVector(
+        this.forward,
+        MathUtils.clamp(forwardError / forwardResponse, -forwardRate, forwardRate),
+      );
+    this.applyDrive(poweredDt, spool);
+    this.velocity.clampLength(MIN_FLIGHT_SPEED, Math.max(speed, speedLimit));
+    if (poweredDt < dt)
+      this.coastWithoutFuel(FLIGHT_RESPONSE.combatCoastBraking, spool, dt - poweredDt);
+  }
+
+  private stepSublight(input: Readonly<FlightInput>, dt: number) {
+    const travel = SUBLIGHT_CONFIG;
+    const adjustment = input.throttleAdjust;
+    if (input.brake) this.clearThrottle();
+    else if (adjustment === null) this.selectedThrottle = MathUtils.clamp(input.throttle, 0, 1);
+    else {
+      const raisingBoost =
+        input.boost && this.fuel > 0 && this.selectedThrottle >= 1 && adjustment >= 0;
+      const upperLimit = raisingBoost ? MAX_SUBLIGHT_THROTTLE : Math.max(1, this.selectedThrottle);
+      this.selectedThrottle = MathUtils.clamp(
+        this.selectedThrottle + (raisingBoost ? 1 : adjustment) * this.config.throttleRate * dt,
+        0,
+        upperLimit,
+      );
+    }
+    if (this.fuel <= 0) {
+      this.coastWithoutFuel(
+        FLIGHT_RESPONSE.sublightCoastBraking,
+        FLIGHT_RESPONSE.sublightSpool,
+        dt,
+      );
+      return;
+    }
+    const boost = sublightBoostFraction(this.selectedThrottle);
+    this.boosting = boost > 0;
+    const speed = this.speed;
+    const limit = this.sublightSpeedLimit;
+    const throttle = Math.min(1, this.selectedThrottle);
+    const setSpeed = Math.min(this.selectedThrottle * travel.maxSpeed, limit);
+    const forwardSpeed = this.velocity.dot(this.forward);
+    const forwardPower = forwardSpeed > setSpeed + VELOCITY_SETTLE_TOLERANCE ? 0 : throttle;
+    const translationScale = MathUtils.clamp(1 - speed / travel.maxSpeed, 0, 1);
+    const translationPower = input.brake ? 0 : jetPower(input) * translationScale;
+    const burn = fuelBurnRate('travel', forwardPower, translationPower, boost, forwardSpeed);
+    const poweredDt = this.poweredTime(burn, dt);
+    this.updateEnginePower(throttle, FLIGHT_RESPONSE.sublightSpool, poweredDt);
+    this.translation
+      .set(input.brake ? 0 : input.strafe, input.brake ? 0 : input.lift, 0)
+      .clampLength(0, 1)
+      .multiplyScalar(this.config.strafeMaxSpeed * translationScale)
+      .applyQuaternion(this.orientation)
+      .addScaledVector(this.forward, setSpeed)
+      .clampLength(0, limit);
+    const targetSpeed = this.translation.length();
+    const braking = !input.brake && speed > travel.maxSpeed ? travel.boostBraking : travel.braking;
+    let rate = speed > targetSpeed ? braking : travel.acceleration;
+    let spool = FLIGHT_RESPONSE.sublightSpool;
+    this.translation.sub(this.velocity);
+    this.requestedAcceleration
+      .copy(this.translation)
+      .multiplyScalar(1 / FLIGHT_RESPONSE.sublightVelocity);
+    const correction = this.translation.length();
+    if (speed > 0 && correction > 0) {
+      // The steering jets respond sooner than the main drive.
+      const along = this.translation.dot(this.velocity) / speed;
+      const alignment = along / correction;
+      const lateralShare = Math.max(0, 1 - alignment * alignment);
+      this.lateral.copy(this.translation).addScaledVector(this.velocity, -along / speed);
+      this.requestedAcceleration.addScaledVector(
+        this.lateral,
+        1 / FLIGHT_RESPONSE.translation - 1 / FLIGHT_RESPONSE.sublightVelocity,
+      );
+      rate += (travel.turnAcceleration - rate) * lateralShare;
+      spool += (FLIGHT_RESPONSE.steering - spool) * lateralShare;
+    }
+    this.requestedAcceleration.clampLength(0, rate);
+    this.applyDrive(poweredDt, spool);
+    this.velocity.clampLength(MIN_FLIGHT_SPEED, Math.max(speed, targetSpeed));
+    if (poweredDt < dt)
+      this.coastWithoutFuel(
+        FLIGHT_RESPONSE.sublightCoastBraking,
+        FLIGHT_RESPONSE.sublightSpool,
+        dt - poweredDt,
+      );
+  }
+
+  private poweredTime(burn: number, dt: number) {
+    const cost = burn * dt;
+    if (cost <= this.fuel) {
+      this.fuel -= cost;
+      this.lastFuelBurnRate = burn;
+      return dt;
+    }
+    // Spend the final fuel on part of the tick and coast for the rest.
+    const duration = this.fuel / burn;
+    this.lastFuelBurnRate = this.fuel / dt;
+    this.fuel = 0;
+    return duration;
+  }
+
+  private updateEnginePower(target: number, spool: number, dt: number) {
+    this.throttle += (target - this.throttle) * responseBlend(dt, spool);
+    if (Math.abs(target - this.throttle) < FLIGHT_RESPONSE.throttleSettleTolerance)
+      this.throttle = target;
+  }
+
+  private followVelocity(rate: number, response: number, spool: number, dt: number) {
+    this.translation.sub(this.velocity);
+    this.requestedAcceleration
+      .copy(this.translation)
+      .multiplyScalar(1 / response)
+      .clampLength(0, rate);
+    this.applyDrive(dt, spool);
+  }
+
+  private applyDrive(dt: number, spool: number) {
+    this.driveAcceleration.lerp(this.requestedAcceleration, responseBlend(dt, spool));
+    const errorSquared = this.translation.lengthSq();
+    if (
+      errorSquared < FLIGHT_RESPONSE.velocitySettleToleranceSquared ||
+      this.driveAcceleration.dot(this.translation) * dt >= errorSquared
+    ) {
+      this.velocity.add(this.translation);
+      this.driveAcceleration.set(0, 0, 0);
+    } else this.velocity.addScaledVector(this.driveAcceleration, dt);
+  }
+
+  private coastWithoutFuel(rate: number, spool: number, dt: number) {
+    this.boosting = false;
+    this.updateEnginePower(0, spool, dt);
+    const speed = this.speed;
+    if (speed > 0) {
+      // Only carry forward braking already acting along the coasting direction.
+      const braking = MathUtils.clamp(this.driveAcceleration.dot(this.velocity) / speed, -rate, 0);
+      this.driveAcceleration.copy(this.velocity).multiplyScalar(braking / speed);
+    } else this.driveAcceleration.set(0, 0, 0);
+    this.translation.set(0, 0, 0);
+    this.followVelocity(rate, FLIGHT_RESPONSE.sublightVelocity, spool, dt);
+  }
+
+  private applyGravity(sample: SurfaceSample, dt: number) {
     const compensation = this.assistance ? this.planetaryConfig.gravityCompensation : 0;
     this.velocity.addScaledVector(sample.acceleration, (1 - compensation) * dt);
-    this.lateral.copy(this.velocity).sub(sample.velocity).sub(sample.wind);
-    this.velocity.addScaledVector(
-      this.lateral,
-      Math.expm1(-sample.density * this.planetaryConfig.drag * dt),
-    );
   }
 
   /** Planet-relative coasting retains radial momentum; stabilization only damps tangent drift. */
@@ -673,29 +750,41 @@ export class FlightController {
   ) {
     this.throttle = 0;
     this.boosting = false;
+    const poweredDt = this.poweredTime(fuelBurnRate(this.flightMode, 0, jetPower(input)), dt);
+    this.requestedAcceleration.set(0, 0, 0);
     this.lateral.copy(this.velocity).sub(sample.velocity);
     const radial = this.lateral.dot(sample.up);
     this.lateral.addScaledVector(sample.up, -radial);
     if (input.strafe) {
-      const jet = this.landingGear
-        ? gearTranslationSpeed(sample.altitude, this.config.strafeMaxSpeed, this.planetaryConfig)
-        : this.config.strafeMaxSpeed;
-      this.translation.set(input.strafe * jet, 0, 0).applyQuaternion(this.orientation);
-      this.translation.sub(this.lateral).clampLength(0, this.config.strafeAcceleration * dt);
-      this.velocity.add(this.translation);
+      this.requestedAcceleration
+        .set(input.strafe * this.config.strafeMaxSpeed, 0, 0)
+        .applyQuaternion(this.orientation)
+        .sub(this.lateral)
+        .multiplyScalar(1 / FLIGHT_RESPONSE.translation)
+        .clampLength(0, this.config.strafeAcceleration);
     } else if (this.assistance) {
       this.velocity.addScaledVector(this.lateral, Math.expm1(-this.config.lateralDamping * dt));
     }
     if (input.lift)
-      this.velocity.addScaledVector(
+      this.requestedAcceleration.addScaledVector(
         sample.up,
         MathUtils.clamp(
-          input.lift * limit - radial,
-          -this.planetaryConfig.descentAcceleration * dt,
-          this.planetaryConfig.descentAcceleration * dt,
+          (input.lift * limit - radial) / FLIGHT_RESPONSE.translation,
+          -this.planetaryConfig.descentAcceleration,
+          this.planetaryConfig.descentAcceleration,
         ),
       );
-    this.environmentForces(sample, dt);
+    this.driveAcceleration.lerp(
+      this.requestedAcceleration,
+      responseBlend(poweredDt, FLIGHT_RESPONSE.combatSpool),
+    );
+    this.velocity.addScaledVector(this.driveAcceleration, poweredDt);
+    this.applyGravity(sample, dt);
+    this.lateral.copy(this.velocity).sub(sample.velocity).sub(sample.wind);
+    this.velocity.addScaledVector(
+      this.lateral,
+      Math.expm1(-sample.density * this.planetaryConfig.drag * dt),
+    );
     const current = this.velocity.dot(sample.up) - sample.velocity.dot(sample.up);
     const governed = approach(
       current,
@@ -705,9 +794,7 @@ export class FlightController {
     this.velocity.addScaledVector(sample.up, governed - current);
     this.lateral.copy(this.velocity).sub(sample.velocity).addScaledVector(sample.up, -governed);
     const ground = this.lateral.length();
-    const groundLimit = this.landingGear
-      ? gearTranslationSpeed(sample.altitude, this.config.maxSpeed, this.planetaryConfig)
-      : this.config.maxSpeed;
+    const groundLimit = this.config.maxSpeed;
     if (ground > groundLimit)
       this.velocity.addScaledVector(
         this.lateral,
@@ -718,7 +805,8 @@ export class FlightController {
   private finishMotion(field: PlanetaryEnvironment | null, sample: SurfaceSample, dt: number) {
     this.position.addScaledVector(this.velocity, dt);
     if (field) {
-      const hit = field.trace(this.motionStart, this.position, 5);
+      const surface = SURFACE_FLIGHT_CONFIG;
+      const hit = field.trace(this.motionStart, this.position, surface.contactClearance);
       if (hit !== null) {
         this.position.lerpVectors(this.motionStart, this.position, hit);
         field.sample(this.position, sample);
@@ -730,19 +818,17 @@ export class FlightController {
           sample.body?.landable &&
           !sample.liquid &&
           this.landingClearance &&
-          this.landingGear &&
           Math.abs(vertical) <= this.planetaryConfig.landingVerticalSpeed &&
           horizontal <= this.planetaryConfig.landingGroundSpeed &&
-          up.dot(sample.normal) >= 0.96 &&
-          sample.up.dot(sample.normal) >= 0.985;
+          up.dot(sample.normal) >= surface.minLandingAlignment &&
+          sample.up.dot(sample.normal) >= surface.minLandingSlopeAlignment;
         if (safe) {
-          this.landingAssist = null;
           this.surface.phase = 'landing';
           this.surface.bodyId = sample.body?.id ?? null;
           this.surface.timer = 0;
           this.surface.anchor = sample.local.toArray();
           const target = tangentFrame(sample.normal);
-          // Retain surface heading while leveling the gear onto the local tangent.
+          // Preserve heading as the hull settles onto the local tangent.
           const forward = new Vector3(0, 0, -1)
             .applyQuaternion(this.orientation)
             .applyQuaternion(target.clone().invert());
@@ -754,14 +840,21 @@ export class FlightController {
             .toArray();
           this.grounded(0);
         } else {
-          this.landingAssist = null;
-          this.impactSpeed = Math.abs(vertical) > 3 ? Math.max(13, Math.abs(vertical)) : 0;
-          if (vertical < 0) this.velocity.addScaledVector(sample.normal, -vertical * 1.08);
-          this.position.addScaledVector(sample.normal, 0.05);
+          const impact = Math.abs(vertical);
+          this.impactSpeed =
+            impact > surface.impactSpeedThreshold
+              ? Math.max(surface.minimumReportedImpactSpeed, impact)
+              : 0;
+          if (vertical < 0)
+            this.velocity.addScaledVector(
+              sample.normal,
+              -vertical * (1 + surface.surfaceRestitution),
+            );
+          this.position.addScaledVector(sample.normal, surface.contactSeparation);
         }
       } else {
         this.surface.bodyId = sample.body?.id ?? null;
-        this.surface.phase = this.landingGear && sample.altitude < 250 ? 'approaching' : 'flying';
+        this.surface.phase = 'flying';
       }
     }
     this.distance += this.speed * dt;
@@ -772,13 +865,22 @@ export class FlightController {
     return {
       speed: this.speed,
       throttle: this.throttle,
-      boostCharge: this.boostCharge,
-      boostReady: this.flightMode === 'travel' || (!this.boostExhausted && this.boostCharge > 0),
+      energy: this.energy,
+      fuel: this.fuel,
+      fuelBurnRate: this.lastFuelBurnRate,
+      boostReady:
+        this.fuel > 0 &&
+        (this.flightMode === 'travel' ? this.selectedThrottle >= 1 : !this.brakingForCombat),
       boosting: this.boosting,
       assistance: this.assistance,
       distance: this.distance,
       heading: (Math.atan2(this.forward.x, -this.forward.z) * MathUtils.RAD2DEG + 360) % 360,
       pitch: Math.asin(MathUtils.clamp(this.forward.y, -1, 1)) * MathUtils.RAD2DEG,
+      selectedThrottle: this.selectedThrottle,
+      sublightLimit: this.sublightSpeedLimit,
+      brakingForCombat: this.brakingForCombat,
+      combatActive: this.flightMode === 'combat' && !this.brakingForCombat,
+      brakingDistance: this.speed ** 2 / (2 * SUBLIGHT_CONFIG.braking),
     };
   }
 }

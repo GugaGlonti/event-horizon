@@ -29,7 +29,7 @@ export interface SurfacePointDefinition {
   readonly latitude: number;
   readonly longitude: number;
 }
-export type LandingPhase = 'flying' | 'approaching' | 'landing' | 'landed' | 'taking-off';
+export type LandingPhase = 'flying' | 'landing' | 'landed' | 'taking-off';
 export interface SurfaceState {
   phase: LandingPhase;
   bodyId: string | null;

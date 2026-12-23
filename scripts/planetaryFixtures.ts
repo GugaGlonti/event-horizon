@@ -121,8 +121,6 @@ export function placeVerificationPilots(world: MultiplayerWorld, scenario: Verif
     }
     ship.controller.relocate(point, orientation);
     ship.controller.resolveMotion(point, velocity);
-    ship.controller.landingGear =
-      scenario === 'land' || scenario === 'low' || scenario === 'descent';
     if (scenario === 'land')
       ship.controller.resolveMotion(
         point,

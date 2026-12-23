@@ -242,7 +242,7 @@ describe('exploration transactions', () => {
     expect(events.onCommit).not.toHaveBeenCalled();
   });
 
-  it('holds a journey on focus loss and resumes explicitly without skipping phases', async () => {
+  it('keeps the active phase and elapsed time during a hold', async () => {
     const { session } = create();
     session.selectDestination('vesper');
     session.beginJump();
@@ -306,7 +306,7 @@ describe('network-approved journey preparation', () => {
     expect(events.onDepart).not.toHaveBeenCalled();
     expect(events.onError).toHaveBeenCalledOnce();
   });
-  it('holds an approval arriving after focus loss until the pilot explicitly resumes', async () => {
+  it('keeps a journey on hold when approval arrives during suspension', async () => {
     const { session } = create();
     let approve!: (allowed: boolean) => void;
     session.authorizeJump = () =>

@@ -141,16 +141,32 @@ export class CombatSimulation {
   }
 
   cycleTarget() {
+    this.targetId = this.nextTargetId();
+  }
+
+  private nextTargetId() {
     const nearby = [...this.ships.values()].filter((ship) =>
       validTarget(ship, this.player, this.targeting.range),
     );
     const index = nearby.findIndex((ship) => ship.id === this.targetId);
-    this.targetId = nearby[(index + 1) % nearby.length]?.id ?? null;
+    return nearby[(index + 1) % nearby.length]?.id ?? null;
+  }
+
+  private aheadTargetId() {
+    this.direction.set(0, 0, -1).applyQuaternion(this.player.orientation);
+    return nearestAhead(this.ships.values(), this.player, this.direction, this.targeting);
   }
 
   targetAhead() {
-    this.direction.set(0, 0, -1).applyQuaternion(this.player.orientation);
-    this.targetId = nearestAhead(this.ships.values(), this.player, this.direction, this.targeting);
+    this.targetId = this.aheadTargetId();
+  }
+
+  suggestTarget() {
+    const current = this.targetId ? this.ships.get(this.targetId) : undefined;
+    const hasTarget =
+      current !== undefined && validTarget(current, this.player, this.targeting.range);
+    const id = hasTarget ? this.nextTargetId() : (this.aheadTargetId() ?? this.nextTargetId());
+    return id && id !== this.targetId ? { id, hasTarget } : null;
   }
 
   clearTarget() {
@@ -182,9 +198,9 @@ export class CombatSimulation {
       age: 0,
       lifetime:
         kind === 'explosion'
-          ? 1.5
+          ? 2.3
           : kind === 'detonation'
-            ? 0.7
+            ? 1.15
             : kind === 'shot' || kind === 'railgun-shot' || kind === 'flak-shot'
               ? 0.07
               : 0.35,
@@ -519,16 +535,7 @@ export class CombatSimulation {
     }
   }
 
-  step(command: ShipCommand, dt: number, commands?: ReadonlyMap<string, ShipCommand>) {
-    if (!Number.isFinite(dt) || dt <= 0 || dt > 0.1) throw new RangeError('Invalid combat tick.');
-    if (command.weapon && command.weapon !== this.player.weapon) {
-      this.player.railgunCharge = 0;
-      this.player.weapon = command.weapon;
-    }
-    Object.assign(this.player.command.flight, command.flight);
-    this.player.command.fire = command.fire;
-    this.player.command.weapon = this.player.weapon;
-    this.time += dt;
+  advanceVisuals(dt: number) {
     this.impact *= Math.exp(-8 * dt);
     for (let index = this.effects.length - 1; index >= 0; index--) {
       const effect = this.effects[index];
@@ -544,6 +551,19 @@ export class CombatSimulation {
         if (tracer.age >= tracer.lifetime) this.tracers.splice(index, 1);
       }
     }
+  }
+
+  step(command: ShipCommand, dt: number, commands?: ReadonlyMap<string, ShipCommand>) {
+    if (!Number.isFinite(dt) || dt <= 0 || dt > 0.1) throw new RangeError('Invalid combat tick.');
+    if (command.weapon && command.weapon !== this.player.weapon) {
+      this.player.railgunCharge = 0;
+      this.player.weapon = command.weapon;
+    }
+    Object.assign(this.player.command.flight, command.flight);
+    this.player.command.fire = command.fire;
+    this.player.command.weapon = this.player.weapon;
+    this.time += dt;
+    this.advanceVisuals(dt);
     this.bodies.length = 0;
     for (const ship of this.ships.values()) {
       const input =
@@ -600,14 +620,6 @@ export class CombatSimulation {
       }
       const input = commands || ship !== this.player ? ship.command.flight : command.flight;
       ship.controller.environment = ship.stationary ? null : this.environment;
-      ship.controller.trafficClearance = Infinity;
-      for (const other of this.ships.values()) {
-        if (other !== ship && !other.health.destroyed && !other.transferring)
-          ship.controller.trafficClearance = Math.min(
-            ship.controller.trafficClearance,
-            Math.max(0, other.position.distanceTo(ship.position) - 1000),
-          );
-      }
       ship.controller.landingClearance = ![...this.ships.values()].some(
         (other) =>
           other !== ship &&

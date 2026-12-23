@@ -57,7 +57,6 @@ function EnemySlot({
         model.current.position.set(0, 0, 0);
         return;
       }
-      gear.current = ship.controller.landingGear;
       model.current.visible = true;
       model.current.quaternion.copy(scratch.orientation);
       shield.current.position.copy(model.current.position);

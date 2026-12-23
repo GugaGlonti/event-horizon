@@ -111,11 +111,10 @@ export function FlightWorld({ session }: { session: FlightSession }) {
       stats.elapsed = stats.frames = 0;
     }
     session.advance(delta, reducedMotion);
-    gear.current = session.controller.landingGear;
     effectTime.current = session.exploration.world.time;
     if (ship.current) {
       ship.current.visible =
-        cameraMode === 'chase' && !session.combat.simulation.player.health.destroyed;
+        cameraMode !== 'cockpit' && !session.combat.simulation.player.health.destroyed;
       ship.current.position.copy(session.renderPosition);
       ship.current.quaternion.copy(session.orientation);
     }
@@ -133,6 +132,8 @@ export function FlightWorld({ session }: { session: FlightSession }) {
       const dt = Math.min(delta, GAME_CONFIG.maxFrameTime);
       cameraController.update(camera, session, cameraMode, dt, reducedMotion);
       if (cockpit.current) {
+        cockpit.current.visible =
+          cameraMode === 'cockpit' && !session.combat.simulation.player.health.destroyed;
         cockpit.current.position
           .fromArray(GAME_CONFIG.camera.cockpitOffset)
           .applyQuaternion(session.orientation)
@@ -146,7 +147,11 @@ export function FlightWorld({ session }: { session: FlightSession }) {
     <>
       <SystemScene key={systemId} session={session} />
       <group ref={sky}>
-        <Starfield session={session} radius={GAME_CONFIG.environment.starRadius} />
+        <Starfield
+          session={session}
+          radius={GAME_CONFIG.environment.starRadius}
+          rearView={cameraMode === 'rear'}
+        />
       </group>
       <Starfighter
         shadowDepth={shadowDepth}
@@ -155,7 +160,7 @@ export function FlightWorld({ session }: { session: FlightSession }) {
         enginePowerRef={enginePower}
         effectTimeRef={effectTime}
         model={spacecraft.player}
-        visible={cameraMode === 'chase'}
+        visible={cameraMode !== 'cockpit'}
         reducedMotion={reducedMotion}
       />
       <CockpitFrame

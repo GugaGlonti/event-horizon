@@ -1,11 +1,11 @@
 import type { AiConfig, ShipConfig } from '@/engine/combat/combatTypes';
-import { FLIGHT_CONFIG } from '@/engine/simulation/config';
+import { FLIGHT_CONFIG, KESTREL_FLIGHT_CONFIG } from '@/engine/simulation/config';
 
 export const PLAYER_SHIP: ShipConfig = {
   name: 'Kestrel',
   mass: 12,
   radius: 5,
-  flight: FLIGHT_CONFIG,
+  flight: KESTREL_FLIGHT_CONFIG,
   defense: { shields: 100, hull: 100, regeneration: 10, regenerationDelay: 4 },
   missile: {
     interval: 1.4,

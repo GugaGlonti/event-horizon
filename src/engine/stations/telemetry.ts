@@ -1,6 +1,18 @@
 import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
-import { portPose, stationPose } from './stationGeometry';
+import { Vector3, type VectorLike } from '@/engine/math/linear';
+import { dockingGuidancePoint, portPose, stationPose } from './stationGeometry';
 import { createDockingState } from './stationTypes';
+
+export function dockingClosingSpeed(
+  position: VectorLike,
+  velocity: VectorLike,
+  waypoint: VectorLike,
+  berthVelocity: VectorLike,
+) {
+  const bearing = new Vector3().subVectors(waypoint, position).normalize();
+  return new Vector3().subVectors(velocity, berthVelocity).dot(bearing);
+}
+
 export function stationTelemetry(
   simulation: CombatSimulation,
   id: string,
@@ -24,6 +36,12 @@ export function stationTelemetry(
   }
   const port = station?.ports.find((p) => p.id === state.portId);
   const pose = operations && station && port ? portPose(operations.world, station, port) : null;
+  const waypoint = pose && dockingGuidancePoint(pose, state.phase);
+  let waypointVelocity = pose?.velocity;
+  if (pose && waypoint && waypoint !== pose.position) {
+    const offset = new Vector3().subVectors(waypoint, pose.position);
+    waypointVelocity = offset.crossVectors(pose.angularVelocity, offset).add(pose.velocity);
+  }
   const distance =
     ship && station && operations
       ? stationPose(operations.world, station).position.distanceTo(ship.position)
@@ -38,26 +56,25 @@ export function stationTelemetry(
     captureDistance: ship && pose ? ship.position.distanceTo(pose.position) : Infinity,
     approachDistance: ship && pose ? ship.position.distanceTo(pose.approach) : Infinity,
     alignment: ship && pose ? (ship.orientation.angleTo(pose.orientation) * 180) / Math.PI : 180,
-    speed: ship
-      ? pose
-        ? ship.velocity.clone().sub(pose.velocity).length()
-        : ship.velocity.length()
-      : 0,
+    speed: ship ? (pose ? ship.velocity.distanceTo(pose.velocity) : ship.velocity.length()) : 0,
+    closingSpeed:
+      ship && waypoint && waypointVelocity
+        ? dockingClosingSpeed(ship.position, ship.velocity, waypoint, waypointVelocity)
+        : 0,
     ports:
-      station?.ports.map((p) => ({
-        id: p.id,
-        name: p.name,
-        kind: p.kind,
-        occupant: operations?.occupancy.get(`${station.id}/${p.id}`) ?? null,
-        approachDistance:
-          ship && operations
-            ? ship.position.distanceTo(portPose(operations.world, station, p).approach)
-            : Infinity,
-      })) ?? [],
+      station?.ports.map((port) => {
+        const berth = operations && portPose(operations.world, station, port);
+        return {
+          id: port.id,
+          name: port.name,
+          kind: port.kind,
+          occupant: operations?.occupancy.get(`${station.id}/${port.id}`) ?? null,
+          approachDistance: ship && berth ? ship.position.distanceTo(berth.approach) : Infinity,
+          relativeSpeed: ship && berth ? ship.velocity.distanceTo(berth.velocity) : Infinity,
+        };
+      }) ?? [],
     services: station?.services ?? [],
-    waypoint: pose
-      ? (state.phase === 'approaching' ? pose.approach : pose.position).toArray()
-      : null,
+    waypoint: waypoint?.toArray() ?? null,
   };
 }
 export type StationReadout = ReturnType<typeof stationTelemetry>;

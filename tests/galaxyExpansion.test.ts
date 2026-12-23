@@ -6,6 +6,7 @@ import {
   routeArrival,
   travelDirection,
 } from '@/engine/navigation/hyperspaceRoute';
+import { NavigationComputer } from '@/engine/navigation/NavigationComputer';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import {
   actionSchema,
@@ -19,7 +20,13 @@ import {
   generateTransportRoutes,
   settlementSuitability,
 } from '@/engine/planetary/cities';
-import { surfaceDirection } from '@/engine/planetary/coordinates';
+import {
+  bodyRotation,
+  surfaceArc,
+  surfaceCircle,
+  surfaceDirection,
+  tangentFrame,
+} from '@/engine/planetary/coordinates';
 import {
   daylightAt,
   restrictedAirspace,
@@ -32,10 +39,12 @@ import { FLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { portPose, stationPose, traceStation } from '@/engine/stations/stationGeometry';
+import { configurePlanet, populateSystem } from '@/engine/world/planetProfiles';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SETTLEMENT_ANCHORS } from '@/engine/world/settlementAnchors';
 import { SYSTEMS } from '@/engine/world/systems';
 import { validateSystem } from '@/engine/world/validateSystem';
+import type { CelestialDefinition } from '@/engine/world/worldTypes';
 
 function required<T>(value: T | null | undefined): T {
   if (value === undefined || value === null) throw new Error('Missing fixture');
@@ -136,6 +145,111 @@ describe('expanded galaxy and shared cities', () => {
 });
 
 describe('physical environment consistency', () => {
+  it('prepares explicit oceans, empty warnings and an ineligible solid body with terrain collision', () => {
+    const base = required(SYSTEMS.find((system) => system.id === 'umbra-system'));
+    const hush = required(base.bodies.find((body) => body.id === 'hush'));
+    const ocean = { level: 90, color: '#183456' };
+    const configured = populateSystem({
+      ...base,
+      bodies: base.bodies.map((body) =>
+        body === hush
+          ? { ...hush, landable: false, ocean, hazards: [], restrictedZones: [] }
+          : body,
+      ),
+    });
+    const world = new SystemRuntime(JSON.parse(JSON.stringify(configured)));
+    const body = required(world.definition.bodies.find((body) => body.id === hush.id));
+    expect(body).toMatchObject({
+      landable: false,
+      ocean,
+      hazards: [],
+      restrictedZones: [],
+      terrain: hush.terrain,
+    });
+    const temperate = configurePlanet({ ...pelagos, ocean, restrictedZones: [] });
+    expect(temperate.ocean).toEqual(ocean);
+    expect(temperate.restrictedZones).toEqual([]);
+    expect(configurePlanet({ ...pelagos, ocean: null }).ocean).toBeNull();
+    for (const other of base.bodies.filter(
+      (body) => body.kind === 'star' || body.kind === 'gas-giant',
+    ))
+      expect(configurePlanet({ ...other, landable: true }).landable).toBe(false);
+    const environment = new PlanetaryEnvironment(world);
+    const local = surfaceDirection(0.1, 0.3);
+    const up = local.clone().applyQuaternion(bodyRotation(body, world.time));
+    const center = required(world.positions.get(body.id));
+    const position = center
+      .clone()
+      .addScaledVector(up, body.radius + surfaceHeight(body, local) + 5.01);
+    expect(
+      environment.trace(position, position.clone().addScaledVector(up, -30), 5),
+    ).not.toBeNull();
+    const controller = new FlightController(FLIGHT_CONFIG);
+    controller.environment = environment;
+    controller.relocate(position, tangentFrame(up));
+    controller.resolveMotion(position, up.clone().negate());
+    for (let i = 0; i < 10; i++) controller.step(createFlightInput(), 1 / 120);
+    expect(controller.surface.phase).not.toMatch(/landed|landing/);
+    const actual = new Vector3();
+    controller.copyTransform(actual, new Quaternion());
+    const sample = environment.sample(actual, new SurfaceSample());
+    expect(sample.body?.id).toBe(body.id);
+    expect(sample.altitude).toBeGreaterThanOrEqual(4.99);
+  });
+
+  it('shares authored chart boundaries and warning ceilings across the longitude seam', () => {
+    const zone = {
+      id: 'test-zone',
+      name: 'Research Airspace',
+      latitude: 0.83,
+      longitude: Math.PI - 0.001,
+      radius: 3000,
+      ceiling: 725,
+    };
+    const body = configurePlanet({ ...pelagos, restrictedZones: [zone] });
+    expect(body.restrictedZones).toEqual([zone]);
+    const center = surfaceDirection(zone.latitude, zone.longitude);
+    const angle = zone.radius / body.radius;
+    const boundary = surfaceCircle(zone.latitude, zone.longitude, angle);
+    expect(boundary.some((point) => point.z < 0)).toBe(true);
+    for (const point of boundary)
+      expect(surfaceArc(center, point) * body.radius).toBeCloseTo(zone.radius, 6);
+    for (const point of surfaceCircle(zone.latitude, zone.longitude, angle * 0.999)) {
+      expect(restrictedAirspace(body, point, 724)).toBe(zone);
+      expect(restrictedAirspace(body, point, 725)).toBeNull();
+    }
+    for (const point of surfaceCircle(zone.latitude, zone.longitude, angle * 1.001))
+      expect(restrictedAirspace(body, point, 0)).toBeNull();
+  });
+
+  it('keeps ground range, grid bearing and approach elevation fixed in a rotating moon frame', () => {
+    const world = new SystemRuntime(solara);
+    const lyra = required(solara.bodies.find((body) => body.id === 'lyra'));
+    const station = required(solara.stations?.find((station) => station.parentId === lyra.id));
+    const navigation = new NavigationComputer();
+    const sample = (time: number) => {
+      world.update(time);
+      const location = surfaceDirection(-0.2, -1.1)
+        .multiplyScalar(lyra.radius + 3200)
+        .applyQuaternion(bodyRotation(lyra, time))
+        .add(required(world.positions.get(lyra.id)));
+      return required(navigation.sample(world, location, new Quaternion()).groundTrack);
+    };
+    expect(navigation.select(station.id, world)).toBe(true);
+    const from = sample(0);
+    const later = sample(2400);
+    expect(from.range).toBeGreaterThan(6000);
+    expect(from.bearing).toBeGreaterThan(85);
+    expect(from.bearing).toBeLessThan(100);
+    expect(from.elevation).toBeGreaterThan(required(station.surfaceAnchor).elevation + 175);
+    expect(later.range).toBeCloseTo(from.range, 6);
+    expect(later.bearing).toBeCloseTo(required(from.bearing), 6);
+    expect(later.elevation).toBeCloseTo(from.elevation, 6);
+    const moons = SYSTEMS.flatMap((s) => s.bodies).filter((body) => body.kind === 'moon');
+    const surveys = moons.map((moon) => required(moon.pointsOfInterest?.[0]));
+    expect(new Set(surveys.map((point) => point.latitude)).size).toBe(moons.length);
+    expect(new Set(surveys.map((point) => point.landform)).size).toBe(4);
+  });
   it('classifies coast, ocean and archetype biomes using deterministic shared heights', () => {
     const seen = new Set<string>();
     for (const body of SYSTEMS.flatMap((s) => s.bodies).filter((b) => b.terrain))
@@ -209,7 +323,6 @@ describe('physical environment consistency', () => {
       .addScaledVector(up, pelagos.radius + surfaceHeight(pelagos, up) + 5.01);
     controller.relocate(point, new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), up));
     controller.resolveMotion(point, up.clone().negate());
-    controller.landingGear = true;
     controller.step(createFlightInput(), 1 / 120);
     expect(controller.surface.phase).not.toBe('landed');
     expect(controller.surface.phase).not.toBe('landing');
@@ -312,5 +425,77 @@ it('generates bounded deterministic transport links above the shared terrain', (
       }
     }
   }
-  expect(count).toBeGreaterThan(0);
+  expect(count).toBeGreaterThan(3);
+  expect(generateTransportRoutes(pelagos).map((route) => route.id)).toContain(
+    'pelagos-capital-0-to-pelagos-regional-2',
+  );
+});
+
+it('bridges a short sampled inlet and keeps the deck over the ocean', () => {
+  const body: CelestialDefinition = {
+    ...pelagos,
+    id: 'bridge-survey',
+    radius: 15000,
+    landingZones: [],
+    settlements: [],
+  };
+  const sample = required(pelagos.settlements?.[1]);
+  const latitude = -1;
+  const anchor = (id: string, longitude: number) => ({
+    ...sample,
+    id,
+    latitude,
+    longitude,
+    radius: 180,
+    elevation: terrainHeight(body, surfaceDirection(latitude, longitude)),
+  });
+  const route = required(
+    generateTransportRoutes({
+      ...body,
+      settlements: [anchor('west', -2.28), anchor('east', -2.03)],
+    })[0],
+  );
+  expect(route.bridges).toBe(1);
+  const sea = required(body.ocean).level;
+  const wetPoints = route.points
+    .map((point) => new Vector3().fromArray(point))
+    .filter((point) => terrainHeight(body, point.clone().normalize()) <= sea);
+  expect(wetPoints.length).toBeGreaterThan(0);
+  expect(wetPoints.every((point) => point.length() >= body.radius + sea + 7.99)).toBe(true);
+});
+
+it('flies each courier through local transit, departs near the area edge and releases the slot', () => {
+  const world = new MultiplayerWorld('solara');
+  const station = required(
+    world.system.definition.stations?.find((s) => s.id === 'pelagos-capital-0-spaceport'),
+  );
+  const pose = stationPose(world.system, station);
+  const dt = 1 / 120;
+  const neutrals = { flight: createFlightInput(), fire: false };
+  world.traffic.update(dt, [pose.position]);
+  const couriers = [...world.simulation.ships.values()];
+  expect(couriers).toHaveLength(3);
+  const completed = new Set<string>();
+  const transit = new Set<string>();
+  const local = new Vector3();
+  const inverse = pose.orientation.clone().invert();
+  for (let tick = 0; tick < 120 * 225 && completed.size < couriers.length; tick++) {
+    world.traffic.update(dt, [pose.position]);
+    world.simulation.step(neutrals, dt);
+    for (const ship of couriers) {
+      if (completed.has(ship.id)) continue;
+      local.copy(ship.position).sub(pose.position).applyQuaternion(inverse);
+      if (Math.abs(local.x) < 200 && local.y > 900 && local.z < -1800) transit.add(ship.id);
+      if (world.simulation.ships.get(ship.id) === ship) continue;
+      expect(local.length()).toBeGreaterThan(11500);
+      expect(local.length()).toBeLessThan(12000);
+      expect(ship.health.hull).toBe(100);
+      expect(ship.command.fire).toBe(false);
+      completed.add(ship.id);
+    }
+  }
+  expect(completed.size).toBe(3);
+  expect(transit.size).toBe(3);
+  world.traffic.update(dt, []);
+  expect(world.simulation.ships.size).toBe(0);
 });

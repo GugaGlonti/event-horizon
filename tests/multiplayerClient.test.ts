@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CombatEvent } from '@/engine/combat/combatTypes';
+import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import type { NetworkInput, WorldSnapshot } from '@/engine/network/protocol';
-import { FLIGHT_CONFIG } from '@/engine/simulation/config';
+import { FLIGHT_CONFIG, FUEL_CONFIG, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { CombatSession } from '@/features/combat/CombatSession';
@@ -61,13 +63,66 @@ beforeEach(() => {
   transport.sent.length = 0;
 });
 describe('multiplayer browser adapter without WebGL', () => {
+  it('measures burn from server fuel and time across snapshots, refueling and joins', () => {
+    const { session, world, receive } = setup();
+    const pilot = world.pilots.get('own');
+    if (!pilot) throw new Error('Missing local pilot');
+    expect(session.fuelBurnRate).toBeNull();
+    pilot.ship.controller.relocate(
+      new Vector3(0, 1_500_000, 0),
+      new Quaternion(),
+      SUBLIGHT_CONFIG.boostMaxSpeed,
+      'travel',
+    );
+    pilot.inputs.clear('travel', false);
+    pilot.ship.sync();
+    for (let tick = 0; tick < 3; tick++) world.step();
+    receive();
+    expect(session.fuelBurnRate).toBeCloseTo(FUEL_CONFIG.maxBoostBurn, 8);
+    pilot.ship.controller.refuel();
+    world.step();
+    receive();
+    expect(session.fuelBurnRate).toBe(0);
+    world.step();
+    receive(true);
+    expect(session.fuelBurnRate).toBeNull();
+  });
+
   it('keeps a newly requested weapon when an older authoritative snapshot arrives', () => {
-    const { session, combat, input, receive } = setup();
+    const { session, world, combat, input, receive } = setup();
+    world.pilots.get('own')?.ship.controller.setFlightMode('combat');
+    receive();
     combat.selectWeapon(3);
     receive();
     session.advance(1 / 30, input, true, false, 'combat');
     expect(transport.sent.at(-1)?.weapon).toBe(3);
     expect(combat.simulation.player.weapon).toBe(3);
+  });
+  it('keeps confirmed shots across consecutive snapshots after their flashes expire', () => {
+    const { world, combat, session } = setup();
+    const snapshot = world.snapshot('own', 6000);
+    const shot: CombatEvent = {
+      id: 100,
+      kind: 'fired',
+      weapon: 1,
+      time: 0.05,
+      shipId: 'own',
+      position: [0, 0, 0],
+    };
+    const secondShot: CombatEvent = { ...shot, id: 101, weapon: 4, time: 0.15 };
+    const deliver = (tick: number, events: CombatEvent[]) => {
+      const state = { ...snapshot, tick, time: tick / snapshot.tickRate, events, effects: [] };
+      session.network.latest = state;
+      transport.receivers[0]?.(state, false);
+    };
+    deliver(4, [shot]);
+    deliver(8, [shot, secondShot]);
+    deliver(9, []);
+    expect(combat.simulation.effects).toEqual([]);
+    expect(combat.simulation.events.filter((event) => event.kind === 'fired')).toEqual([
+      shot,
+      secondShot,
+    ]);
   });
   it('renders the practice archetype with correct defenses and clears destroyed player targets', () => {
     const { combat, world, receive } = setup();
@@ -98,9 +153,13 @@ describe('multiplayer browser adapter without WebGL', () => {
     expect(step).not.toHaveBeenCalled();
     expect(publish.mock.calls.length).toBeGreaterThanOrEqual(9);
     expect(publish.mock.calls.length).toBeLessThanOrEqual(10);
-    session.pause();
-    expect(transport.sent.at(-1)?.fire).toBe(false);
-    expect(transport.sent.at(-1)?.paused).toBe(true);
+    session.pause('travel');
+    expect(transport.sent.at(-1)).toMatchObject({
+      fire: false,
+      paused: true,
+      flightMode: 'travel',
+      flight: { throttleAdjust: 0 },
+    });
   });
 });
 

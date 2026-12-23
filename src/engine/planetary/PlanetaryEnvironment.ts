@@ -1,6 +1,5 @@
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { sweepSphere } from '@/engine/physics/spheres';
-import { traceStation } from '@/engine/stations/stationGeometry';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { SURFACE_FLIGHT_CONFIG } from './config';
@@ -31,21 +30,12 @@ export class SurfaceSample {
   gravity = 0;
   zoneId: string | null = null;
   zoneDistance = Infinity;
-  transitClearance = Infinity;
 }
 /** Lightweight analytical authority. It never builds or inspects rendered terrain patches. */
 export class PlanetaryEnvironment {
   readonly world: SystemRuntime;
-  private readonly lookahead = new Vector3();
   constructor(world: SystemRuntime) {
     this.world = world;
-  }
-  /** A bounded forward sweep sees ridges and facilities before the speed envelope commits. */
-  flightClearance(position: Readonly<Vector3>, direction: Readonly<Vector3>, distance: number) {
-    this.lookahead.copy(position).addScaledVector(direction, distance);
-    const terrain = this.trace(position, this.lookahead, 10);
-    const station = traceStation(this.world, position, this.lookahead, 25);
-    return Math.min(terrain ?? 1, station?.fraction ?? 1) * distance;
   }
   sample(position: Readonly<Vector3>, out: SurfaceSample) {
     out.body = null;
@@ -56,18 +46,12 @@ export class PlanetaryEnvironment {
     out.acceleration.set(0, 0, 0);
     out.zoneId = null;
     out.zoneDistance = Infinity;
-    out.transitClearance = Infinity;
-    for (const station of this.world.definition.stations ?? []) {
-      const center = this.world.positions.get(station.id);
-      if (center)
-        out.transitClearance = Math.min(out.transitClearance, position.distanceTo(center) - 2000);
-    }
     let nearest = Infinity;
     for (const body of this.world.definition.bodies) {
-      if (!body.gravity) continue;
       const center = this.world.positions.get(body.id);
       if (!center) continue;
       const distance = position.distanceTo(center);
+      if (!body.gravity) continue;
       const gravity = gravityAcceleration(body, distance);
       if (gravity > 0)
         out.acceleration.addScaledVector(

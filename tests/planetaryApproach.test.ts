@@ -1,20 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { neutralInput } from '@/engine/network/InputQueue';
-import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { Prediction, predict } from '@/engine/network/Prediction';
-import { actionSchema, snapshotSchema } from '@/engine/network/protocol';
-import { approachSpeedLimit, descentEta, descentSpeedLimit } from '@/engine/planetary/approach';
+import { descentEta, descentSpeedLimit } from '@/engine/planetary/approach';
 import { PLANETARY_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
 import { planetaryTelemetry } from '@/engine/planetary/telemetry';
-import { FLIGHT_CONFIG } from '@/engine/simulation/config';
+import { FLIGHT_CONFIG, FUEL_CONFIG, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
-import { performGameplayAction } from '@/engine/simulation/shipActions';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
+import { descentTape } from '@/features/planets/descentTape';
 
 function fixture(altitude: number) {
   const definition = SYSTEMS[0];
@@ -33,41 +31,96 @@ function fixture(altitude: number) {
   return { controller, world, up, point, body, zone };
 }
 
-describe('planetary approach envelope', () => {
-  it('keeps planetary scale while allowing fast entry with a continuous stopping-distance envelope', () => {
-    const limit = (height: number) => approachSpeedLimit(height, 180, PLANETARY_FLIGHT_CONFIG);
-    expect(limit(22000)).toBe(1400);
-    expect(limit(14000)).toBe(1400);
-    expect(limit(300)).toBe(180);
-    expect(limit(301) - limit(300)).toBeLessThan(1);
-    for (let h = 301; h < 20000; h += 100)
-      expect(
-        (limit(h) ** 2 - 180 ** 2) / (2 * PLANETARY_FLIGHT_CONFIG.approachBraking),
-      ).toBeLessThanOrEqual(h - 300 + 1e-8);
+describe('descent tape', () => {
+  it('separates climb, permitted descent and overspeed on the same live scale', () => {
+    expect(descentTape(4, 8).needle).toBeLessThan(50);
+    expect(descentTape(0, 8).needle).toBe(50);
+    const safe = descentTape(-4, 8);
+    expect(safe.needle).toBeLessThan(safe.limit);
+    const atLimit = descentTape(-8, 8);
+    expect(atLimit.needle).toBeCloseTo(atLimit.limit);
+    const fast = descentTape(-120, 8);
+    expect(fast.needle).toBeGreaterThan(fast.limit);
+    expect(fast.needle).toBeLessThan(100);
   });
-  it('finds a terrain obstacle on the forward corridor before contact', () => {
-    const f = fixture(1000);
-    expect(
-      f.controller.environment?.flightClearance(f.point, f.up.clone().negate(), 5000),
-    ).toBeCloseTo(990, 0);
+});
+
+describe('Sublight planetary approach', () => {
+  it('holds full speed toward Pelagos terrain until an actual collision', () => {
+    const f = fixture(500);
+    const towardGround = f.up.clone().negate();
+    const orientation = new Quaternion().setFromUnitVectors(new Vector3(0, 0, -1), towardGround);
+    f.controller.relocate(f.point, orientation, SUBLIGHT_CONFIG.maxSpeed);
+    const command = { ...createFlightInput(), throttleAdjust: 0 };
+    for (let tick = 0; tick < 120; tick++) {
+      f.controller.step(command, 1 / 120);
+      if (f.controller.impactSpeed) break;
+      expect(f.controller.speed).toBeGreaterThanOrEqual(SUBLIGHT_CONFIG.maxSpeed - 1);
+      expect(f.controller.getTelemetry().sublightLimit).toBe(SUBLIGHT_CONFIG.maxSpeed);
+    }
+    expect(f.controller.impactSpeed).toBeGreaterThan(SUBLIGHT_CONFIG.maxSpeed - 100);
+    expect(f.controller.surface.phase).not.toBe('landed');
   });
-  it('extends Travel cruise into the atmosphere and brakes excess speed progressively', () => {
-    const f = fixture(12000);
-    for (let i = 0; i < 1200; i++)
+
+  it('accelerates to full speed in the atmosphere at low altitude', () => {
+    const f = fixture(500);
+    expect(planetaryTelemetry(f.controller).density).toBeGreaterThan(0.5);
+    for (let i = 0; i < 1440; i++)
       f.controller.step({ ...createFlightInput(), throttle: 1 }, 1 / 120);
-    expect(f.controller.speed).toBeGreaterThan(700);
-    const low = fixture(500);
-    low.controller.resolveMotion(
-      low.point,
-      new Vector3(0, 0, -900).applyQuaternion(tangentFrame(low.up)),
-    );
-    low.controller.step({ ...createFlightInput(), throttle: 1 }, 1 / 120);
-    expect(low.controller.speed).toBeGreaterThan(890);
-    expect(low.controller.speed).toBeLessThan(900);
+    expect(f.controller.speed).toBeGreaterThan(SUBLIGHT_CONFIG.maxSpeed - 10);
+    expect(f.controller.getTelemetry().sublightLimit).toBe(SUBLIGHT_CONFIG.maxSpeed);
+  });
+
+  it('can change heading near the surface at full Sublight cruise', () => {
+    const f = fixture(500);
+    const start = tangentFrame(f.up);
+    const orientation = new Quaternion();
+    f.controller.relocate(f.point, start, SUBLIGHT_CONFIG.maxSpeed);
+    expect(planetaryTelemetry(f.controller).density).toBeGreaterThan(0.5);
+    const input = { ...createFlightInput(), yaw: 1, throttleAdjust: 0 };
+    for (let tick = 0; tick < 120; tick++) f.controller.step(input, 1 / 120);
+    f.controller.copyTransform(new Vector3(), orientation);
+    const yaw = (start.angleTo(orientation) * 180) / Math.PI;
+    expect(yaw).toBeGreaterThan(7);
+    expect(yaw).toBeLessThan(25);
   });
 });
 
 describe('stabilization and speed modes', () => {
+  it.each([
+    ['combat', FUEL_CONFIG.combatBurn],
+    ['travel', FUEL_CONFIG.sublightBurn],
+  ] as const)('charges %s surface jets proportionally and coasts for free', (mode, normalBurn) => {
+    const { controller, up } = fixture(30000);
+    controller.setFlightMode(mode);
+    const liftAndStrafe = { ...createFlightInput(), lift: 0.3, strafe: -0.4 };
+    const dt = 1 / 120;
+    for (let tick = 0; tick < 120; tick++) controller.step(liftAndStrafe, dt);
+    expect(controller.travelMode).toBe('surface');
+    expect(controller.copyVelocity(new Vector3()).dot(up)).toBeGreaterThan(50);
+    const fuel = controller.getTelemetry().fuel;
+    expect(fuel).toBeCloseTo(1 - 0.5 * normalBurn, 8);
+    for (let tick = 0; tick < 120; tick++) controller.step(createFlightInput(), dt);
+    expect(controller.travelMode).toBe('surface');
+    expect(controller.getTelemetry().fuel).toBe(fuel);
+  });
+
+  it('limits the final surface jet impulse to the fuel remaining in the tick', () => {
+    const { controller, up } = fixture(30000);
+    const full = fixture(30000).controller;
+    const dt = 1 / 120;
+    controller.restore({ ...controller.snapshot(), fuel: 0.25 * FUEL_CONFIG.sublightBurn * dt });
+    const input = { ...createFlightInput(), lift: 1 };
+    controller.step(input, dt);
+    full.step(input, dt);
+    expect(controller.getTelemetry().fuel).toBe(0);
+    const climb = controller.copyVelocity(new Vector3()).dot(up);
+    expect(climb).toBeLessThan(full.copyVelocity(new Vector3()).dot(up));
+    controller.step(input, dt);
+    expect(controller.travelMode).toBe('transit');
+    expect(controller.copyVelocity(new Vector3()).dot(up)).toBeLessThan(climb);
+  });
+
   it.each([-1, 1])(
     'retains %s radial travel after V/R release across low-level damping changes',
     (lift) => {
@@ -83,11 +136,10 @@ describe('stabilization and speed modes', () => {
     },
   );
   it.each([true, false])(
-    'keeps terrain braking with stabilization %s and safely lands a released descent',
+    'keeps the altitude-based descent profile with stabilization %s',
     (stabilized) => {
       const f = fixture(12000);
       f.controller.setAssistance(stabilized);
-      f.controller.landingGear = true;
       for (let i = 0; i < 1020; i++)
         f.controller.step({ ...createFlightInput(), lift: -1 }, 1 / 120);
       expect(f.controller.speed).toBeGreaterThan(700);
@@ -103,7 +155,7 @@ describe('stabilization and speed modes', () => {
       expect(f.controller.travelMode).toBe('normal');
     },
   );
-  it('retains automatic approach speeds when stabilization is toggled', () => {
+  it('retains full cruise speed when stabilization is toggled', () => {
     const f = fixture(30000);
     for (let i = 0; i < 1200; i++)
       f.controller.step({ ...createFlightInput(), throttle: 1 }, 1 / 120);
@@ -111,7 +163,7 @@ describe('stabilization and speed modes', () => {
       f.controller.setAssistance(stabilized);
       for (let i = 0; i < 240; i++)
         f.controller.step({ ...createFlightInput(), throttle: 1 }, 1 / 120);
-      expect(f.controller.speed).toBeGreaterThan(700);
+      expect(f.controller.speed).toBeCloseTo(SUBLIGHT_CONFIG.maxSpeed, 0);
       expect(f.controller.travelMode).toBe('transit');
     }
   });
@@ -128,14 +180,7 @@ describe('stabilization and speed modes', () => {
       expect(f.controller.speed).toBeLessThan(speed);
     },
   );
-  it('keeps gear independent of surface travel and clears the mode on reference handoffs', () => {
-    const world = new MultiplayerWorld('solara'),
-      pilot = world.addPlayer('p', 'Pilot');
-    pilot.ship.controller.travelMode = 'surface';
-    expect(
-      performGameplayAction(world.simulation, pilot.id, { kind: 'landing-gear', enabled: true }),
-    ).toBeNull();
-    expect(pilot.ship.controller.travelMode).toBe('surface');
+  it('clears surface coasting on reference handoffs', () => {
     const f = fixture(61000);
     f.controller.travelMode = 'surface';
     f.controller.step(createFlightInput(), 1 / 120);
@@ -145,7 +190,7 @@ describe('stabilization and speed modes', () => {
     expect(f.controller.travelMode).toBe('transit');
     f.controller.travelMode = 'surface';
     f.controller.relocate(f.point, tangentFrame(f.up));
-    expect(f.controller.travelMode).toBe('normal');
+    expect(f.controller.travelMode).toBe('transit');
   });
   it('restores the selected mode before delayed prediction replays released controls', () => {
     const a = fixture(30000),
@@ -176,89 +221,13 @@ describe('stabilization and speed modes', () => {
   });
 });
 
-describe('optional landing assistance', () => {
-  it.each(['travel', 'combat'] as const)(
-    'validates a nearby zone and lands within the %s descent envelope',
-    (mode) => {
-      const f = fixture(1800);
-      f.controller.setFlightMode(mode);
-      f.controller.relocate(f.point.clone().add(new Vector3(0, 55, 0)), new Quaternion());
-      expect(f.controller.requestLandingAssist('forged')).toMatch(/Select/);
-      expect(f.controller.requestLandingAssist(f.zone.id)).toBeNull();
-      expect(f.controller.landingGear).toBe(true);
-      let time = 0;
-      let peakSpeed = 0;
-      while (time < 45 && f.controller.surface.phase !== 'landed') {
-        f.world.update(time);
-        f.controller.step(createFlightInput(), 1 / 120);
-        peakSpeed = Math.max(peakSpeed, f.controller.speed);
-        time += 1 / 120;
-      }
-      expect(f.controller.surface.phase).toBe('landed');
-      expect(f.controller.landingAssist).toBeNull();
-      expect(f.controller.impactSpeed).toBe(0);
-      expect(time).toBeGreaterThan(5);
-      if (mode === 'combat') expect(peakSpeed).toBeLessThanOrEqual(361);
-      else expect(peakSpeed).toBeGreaterThan(360);
-      expect(f.controller.copyVelocity(new Vector3()).length()).toBeLessThan(0.01);
-    },
-  );
-  it('rejects distant, fast, obstructed or unassisted capture and gives manual inputs priority', () => {
-    const distant = fixture(22000);
-    expect(distant.controller.requestLandingAssist(distant.zone.id)).not.toBeNull();
-    const f = fixture(100);
-    f.controller.setAssistance(false);
-    expect(f.controller.requestLandingAssist(f.zone.id)).toMatch(/Enable/);
-    f.controller.setAssistance(true);
-    f.controller.landingClearance = false;
-    expect(f.controller.requestLandingAssist(f.zone.id)).toMatch(/obstructed/);
-    f.controller.landingClearance = true;
-    f.controller.resolveMotion(f.point, f.up.clone().multiplyScalar(-200));
-    expect(f.controller.requestLandingAssist(f.zone.id)).toMatch(/Slow/);
-    f.controller.resolveMotion(f.point, new Vector3());
-    expect(f.controller.requestLandingAssist(f.zone.id)).toBeNull();
-    f.controller.step({ ...createFlightInput(), yaw: 1 }, 1 / 120);
-    expect(f.controller.landingAssist).toBeNull();
-    expect(f.controller.landingGear).toBe(false);
-    expect(f.controller.requestLandingAssist(f.zone.id)).toBeNull();
-    f.controller.landingClearance = false;
-    f.controller.step(createFlightInput(), 1 / 120);
-    expect(f.controller.landingAssist).toBeNull();
-  });
-  it('reconciles the complete assist state and cancels on paused intentions', () => {
-    const a = fixture(100),
-      b = fixture(100);
-    a.controller.requestLandingAssist(a.zone.id);
-    b.controller.restore(a.controller.snapshot());
-    const command = { ...neutralInput(1), paused: false };
-    for (let i = 0; i < 10; i++) {
-      predict(a.controller, command, 30);
-      predict(b.controller, command, 30);
-    }
-    expect(a.controller.snapshot()).toEqual(b.controller.snapshot());
-    predict(b.controller, { ...command, paused: true }, 30);
-    expect(b.controller.landingAssist).toBeNull();
-    expect(b.controller.landingGear).toBe(false);
-    const world = new MultiplayerWorld('solara');
-    world.addPlayer('p', 'Pilot');
-    expect(snapshotSchema.safeParse(world.snapshot('p', 6000)).success).toBe(true);
-    expect(actionSchema.safeParse({ kind: 'landing-assist', zoneId: a.zone.id }).success).toBe(
-      true,
-    );
-    expect(
-      actionSchema.safeParse({ kind: 'landing-assist', zoneId: a.zone.id, position: [0, 0, 0] })
-        .success,
-    ).toBe(false);
-  });
-});
-
 describe('planet-relative descent', () => {
   it('shows finite profile-based ETA only while descending and warns before an unsafe approach', () => {
     const f = fixture(20000);
-    expect(descentEta(20000, 0, true, PLANETARY_FLIGHT_CONFIG)).toBeNull();
-    expect(descentEta(Infinity, 100, true, PLANETARY_FLIGHT_CONFIG)).toBeNull();
-    expect(descentEta(20000, 900, true, PLANETARY_FLIGHT_CONFIG)).toBeGreaterThan(20);
-    expect(descentEta(20000, 900, true, PLANETARY_FLIGHT_CONFIG)).toBeLessThan(80);
+    expect(descentEta(20000, 0, PLANETARY_FLIGHT_CONFIG)).toBeNull();
+    expect(descentEta(Infinity, 100, PLANETARY_FLIGHT_CONFIG)).toBeNull();
+    expect(descentEta(20000, 900, PLANETARY_FLIGHT_CONFIG)).toBeGreaterThan(20);
+    expect(descentEta(20000, 900, PLANETARY_FLIGHT_CONFIG)).toBeLessThan(80);
     const high = planetaryTelemetry(f.controller);
     expect(high.descentEta).toBeNull();
     f.controller.resolveMotion(f.point, f.up.clone().multiplyScalar(-700));
@@ -270,9 +239,8 @@ describe('planet-relative descent', () => {
     expect(warning.brakingDistance).toBeGreaterThan(warning.altitude);
     expect(warning.approachStage).toBe('FINAL APPROACH');
   });
-  it('leaves deployed gear responsive until final approach and settles safely at contact', () => {
+  it('responds to manual descent and settles safely at contact', () => {
     const f = fixture(120);
-    f.controller.landingGear = true;
     for (let i = 0; i < 120; i++) f.controller.step({ ...createFlightInput(), lift: -1 }, 1 / 120);
     expect(-f.controller.copyVelocity(new Vector3()).dot(f.up)).toBeGreaterThan(40);
     let seconds = 1;

@@ -10,10 +10,12 @@ export function CombatHud({ session }: { session: FlightSession }) {
   const marker = useCombatStore((state) => state.marker);
   const phase = useFlightStore((state) => state.phase);
   const flightMode = useFlightStore((state) => state.flightMode);
+  const rearView = useFlightStore((state) => state.cameraMode === 'rear');
   const overlay = useExplorationStore((state) => state.overlay);
   const jump = useExplorationStore((state) => state.jump.phase);
-  const departure = useExplorationStore((state) => Boolean(state.departure));
   const busy = jump !== 'IDLE' && jump !== 'COOLDOWN';
+  const offscreenLabel = rearView ? 'FORE' : 'AFT / TURN';
+  const missileLock = readout.weapon === 2 && readout.missileLocked;
   if (overlay || busy) return null;
   if (readout.dead)
     return (
@@ -46,21 +48,73 @@ export function CombatHud({ session }: { session: FlightSession }) {
       />
       <section
         aria-label="Combat systems"
-        className={`absolute left-4 max-w-[43%] text-[10px] tracking-wider tablet:left-8 tablet:w-56 tablet:max-w-none tablet:text-xs ${departure ? 'top-48 min-[1100px]:top-36' : 'top-52 tablet:top-36 [@media(max-height:650px)]:top-28'}`}
+        className="pointer-events-auto absolute top-36 left-8 w-56 max-h-[calc(100svh-390px)] overflow-y-auto overscroll-contain text-xs tracking-wider [@media(max-height:650px)]:top-28"
       >
-        <p className="mb-2 text-phosphor-dim [@media(max-height:650px)]:mb-1">
-          DEFENSE {readout.invulnerable ? '/ PROTECTED' : '/ LIVE'}
-        </p>
-        {readout.shieldsEnabled ? (
-          <DefenseGauge label="Shield" value={readout.shields} />
-        ) : (
-          <p className="text-instrument">SHIELDS OFFLINE</p>
+        {flightMode === 'combat' && (
+          <section
+            aria-label="Combat target and weapon status"
+            className="mb-2 border-y border-line bg-linear-to-r from-console/90 to-console/55 px-2.5 py-2"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="min-w-0 truncate text-sm text-instrument" title={readout.target?.name}>
+                {readout.target?.name ?? 'No target'}
+              </p>
+              {readout.target && (
+                <p className="shrink-0 text-[10px] tabular-nums text-phosphor-dim">
+                  {Math.round(readout.target.distance)} m
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-[10px]">
+              <p className="text-phosphor-dim">
+                {readout.target?.state ?? `${readout.hostiles} hostile contacts`}
+              </p>
+              {readout.weapon === 2 && (
+                <p className={missileLock ? 'text-instrument' : 'text-phosphor-dim'}>
+                  {missileLock ? 'Missile locked' : 'Missile unguided'}
+                </p>
+              )}
+            </div>
+            <DefenseGauge label="Cannon heat" value={readout.heat} warning />
+            <p className="mt-1 text-[10px] text-instrument">
+              {readout.overheated
+                ? 'Overheated / cooling'
+                : !readout.weaponsEnabled
+                  ? 'Weapons / standby'
+                  : readout.weaponCooldown > 0
+                    ? 'Weapon cycling'
+                    : 'Weapon ready'}
+            </p>
+            {readout.target && (
+              <div className="grid grid-cols-2 gap-3 text-[10px] text-phosphor-dim">
+                <DefenseGauge label="TGT shield" value={readout.target.shields} />
+                <DefenseGauge label="TGT hull" value={readout.target.hull} />
+              </div>
+            )}
+          </section>
         )}
-        <DefenseGauge label="Hull" value={readout.hull} />
+        <p
+          className={`mb-2 [@media(max-height:650px)]:mb-1 ${readout.damage > 0 ? 'text-instrument' : 'text-phosphor-dim'}`}
+        >
+          Defense{' '}
+          {readout.damage > 0
+            ? '/ Incoming damage'
+            : readout.invulnerable
+              ? '/ Protected'
+              : '/ Live'}
+        </p>
+        <div className={flightMode === 'combat' ? 'grid grid-cols-2 items-center gap-3' : ''}>
+          {readout.shieldsEnabled ? (
+            <DefenseGauge label="Shield" value={readout.shields} />
+          ) : (
+            <p className="text-instrument">Shields offline</p>
+          )}
+          <DefenseGauge label="Hull" value={readout.hull} />
+        </div>
         {flightMode === 'travel' ? (
           <div className="mt-3 text-phosphor-dim">
             <p>
-              TRAVEL / WEAPONS OFFLINE
+              SUBLIGHT / WEAPONS OFFLINE
               <br />F / Combat systems
             </p>
             {readout.hostiles > 0 && (
@@ -69,19 +123,6 @@ export function CombatHud({ session }: { session: FlightSession }) {
           </div>
         ) : (
           <>
-            <DefenseGauge label="Laser heat" value={readout.heat} warning />
-            <p className="mt-1 text-[10px] text-instrument">
-              {readout.overheated
-                ? 'OVERHEATED / COOLING'
-                : readout.damage > 0
-                  ? 'INCOMING DAMAGE'
-                  : !readout.weaponsEnabled
-                    ? 'WEAPONS / BRAKING OR LOW ENERGY'
-                    : 'CANNONS READY'}
-            </p>
-            <p className="mt-3 text-instrument [@media(max-height:650px)]:mt-1">
-              {readout.hostiles} CONTACTS / {readout.kills} KILLS
-            </p>
             <p className="mt-3 text-[10px] text-phosphor-dim [@media(max-height:650px)]:mt-1">
               WEAPON / {WEAPON_CHOICES.find((choice) => choice.slot === readout.weapon)?.label}
             </p>
@@ -134,46 +175,28 @@ export function CombatHud({ session }: { session: FlightSession }) {
             {readout.weapon === 4 && (
               <p className="mt-1 text-[10px] text-instrument">CLOSE RANGE / 325 M</p>
             )}
-            {readout.weapon === 2 && (
-              <p className="mt-1 text-[10px] text-instrument">
-                {readout.missileLocked ? 'TARGET LOCKED' : 'NO LOCK / UNGUIDED'}
-              </p>
-            )}
             <p className="mt-2 max-w-56 text-[10px] leading-4 text-phosphor-dim [@media(max-height:650px)]:hidden">
-              {readout.status}
+              {readout.status} / {readout.kills} kills
             </p>
-            <p className="mt-2 hidden text-[10px] text-phosphor-dim tablet:block">
-              MOUSE / SPACE: FIRE · TAB: ACQUIRE · N: NEXT · X: CLEAR
+            <p className="mt-2 text-[10px] text-phosphor-dim [@media(max-height:650px)]:hidden">
+              SPACE / FIRE · N / NEXT · X / CLEAR
             </p>
-            {readout.target && (
-              <section
-                aria-label="Combat target"
-                className="mt-3 border-t border-line pt-2 text-[10px] tracking-wider"
-              >
-                <p className="text-instrument">
-                  {readout.target.name} / {Math.round(readout.target.distance)} M
-                </p>
-                <p className="mt-2 text-phosphor-dim">{readout.target.state} / N: NEXT</p>
-                <div className="mt-2">
-                  <DefenseGauge label="TGT Shield" value={readout.target.shields} />
-                  <DefenseGauge label="TGT Hull" value={readout.target.hull} />
-                </div>
-              </section>
-            )}
           </>
         )}
       </section>
       {flightMode === 'combat' && (
         <>
-          <div
-            aria-hidden="true"
-            className="absolute top-1/2 left-1/2 size-8 -translate-1/2 text-phosphor/80"
-          >
-            <span className="absolute top-1/2 -left-2 h-px w-3 bg-current" />
-            <span className="absolute top-1/2 -right-2 h-px w-3 bg-current" />
-            <span className="absolute -top-2 left-1/2 h-3 w-px bg-current" />
-            <span className="absolute top-1/2 left-1/2 size-0.5 bg-current" />
-          </div>
+          {!rearView && (
+            <div
+              aria-hidden="true"
+              className="absolute top-1/2 left-1/2 size-8 -translate-1/2 text-phosphor/80"
+            >
+              <span className="absolute top-1/2 -left-2 h-px w-3 bg-current" />
+              <span className="absolute top-1/2 -right-2 h-px w-3 bg-current" />
+              <span className="absolute -top-2 left-1/2 h-3 w-px bg-current" />
+              <span className="absolute top-1/2 left-1/2 size-0.5 bg-current" />
+            </div>
+          )}
           {marker && (
             <>
               <div
@@ -182,10 +205,16 @@ export function CombatHud({ session }: { session: FlightSession }) {
                 style={{ left: marker.x, top: marker.y }}
               >
                 <span className="absolute top-11 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px]">
-                  {marker.aft ? 'AFT / TURN' : marker.edge ? 'CONTACT' : 'HOSTILE'}
+                  {marker.aft
+                    ? offscreenLabel
+                    : marker.edge
+                      ? 'CONTACT'
+                      : missileLock
+                        ? 'LOCKED'
+                        : 'HOSTILE'}
                 </span>
               </div>
-              {marker.leadX !== null && marker.leadY !== null && (
+              {!rearView && marker.leadX !== null && marker.leadY !== null && (
                 <div
                   role="img"
                   aria-label={readout.weapon === 3 ? 'Railgun aim point' : 'Aim lead indicator'}

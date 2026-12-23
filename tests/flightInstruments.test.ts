@@ -1,9 +1,33 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { FLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
-import { getSpeedTrend } from '@/features/flight/flightInstruments';
+import { getFuelRange, getSpeedTrend } from '@/features/flight/flightInstruments';
 import { useFlightStore } from '@/stores/flightStore';
+
+describe('fuel instruments', () => {
+  it('estimates metres remaining from the tank fraction, speed and measured burn', () => {
+    expect(getFuelRange(3000, 0.54, 0.1)).toBeCloseTo(16200);
+    expect(getFuelRange(3000, 0.27, 0.1)).toBeCloseTo(8100);
+    expect(getFuelRange(0, 0.54, 0.1)).toBe(0);
+    expect(getFuelRange(3000, 0, 0)).toBe(0);
+    expect(getFuelRange(3000, 0.54, 0)).toBeNull();
+    expect(getFuelRange(3000, 0.54, null)).toBeNull();
+  });
+
+  it('reports the real fuel burn during boost and zero during braking', () => {
+    const ship = new FlightController(FLIGHT_CONFIG);
+    ship.relocate(new Vector3(), new Quaternion(), FLIGHT_CONFIG.boostMaxSpeed);
+    ship.step({ ...createFlightInput(), throttle: 1, boost: true }, 1 / 120);
+    const boost = ship.getTelemetry();
+    expect(boost.fuelBurnRate).toBeCloseTo((1 - boost.fuel) * 120, 10);
+    expect(boost.fuelBurnRate).toBeCloseTo(0.00995, 10);
+    ship.step({ ...createFlightInput(), brake: true }, 1 / 120);
+    expect(ship.getTelemetry().fuelBurnRate).toBe(0);
+    expect(ship.getTelemetry().fuel).toBe(boost.fuel);
+  });
+});
 
 describe('flight speed indicators', () => {
   beforeEach(() => {
@@ -40,7 +64,7 @@ describe('flight speed indicators', () => {
   it('shows deceleration into a stop, then acceleration and steady speed in reverse', () => {
     const controller = new FlightController(FLIGHT_CONFIG);
     const store = useFlightStore.getState();
-    store.setInputMode('keyboard');
+    store.setFlightActive(true);
     for (let tick = 0; tick < 720; tick++)
       controller.step({ ...createFlightInput(), throttle: 1 }, 1 / 120);
     store.publishTelemetry(controller.getTelemetry());
@@ -49,7 +73,11 @@ describe('flight speed indicators', () => {
     for (let tick = 0; tick < 12; tick++) controller.step(reverse, 1 / 120);
     store.publishTelemetry(controller.getTelemetry(), 0.1);
     expect(useFlightStore.getState().speedTrend).toBe('decelerating');
-    for (let tick = 0; tick < 300; tick++) controller.step(reverse, 1 / 120);
+    const velocity = new Vector3();
+    for (let tick = 0; tick < 600 && controller.copyVelocity(velocity).z < 1; tick++)
+      controller.step(reverse, 1 / 120);
+    expect(controller.copyVelocity(velocity).z).toBeGreaterThanOrEqual(1);
+    expect(controller.speed).toBeLessThan(10);
     store.publishTelemetry(controller.getTelemetry());
     for (let tick = 0; tick < 12; tick++) controller.step(reverse, 1 / 120);
     store.publishTelemetry(controller.getTelemetry(), 0.1);
@@ -64,15 +92,15 @@ describe('flight speed indicators', () => {
   it('clears activity on pause/resume and discontinuous arrival or reset snapshots', () => {
     const store = useFlightStore.getState();
     const telemetry = store.telemetry;
-    store.setInputMode('keyboard');
+    store.setFlightActive(true);
     store.publishTelemetry({ ...telemetry, speed: 45 }, 0.1);
     expect(useFlightStore.getState().speedTrend).toBe('accelerating');
-    store.setInputMode(null);
+    store.setFlightActive(false);
     expect(useFlightStore.getState().speedTrend).toBe('steady');
     // Multiplayer still publishes while menus release controls.
     store.publishTelemetry({ ...telemetry, speed: 80 }, 0.1);
     expect(useFlightStore.getState().speedTrend).toBe('steady');
-    store.setInputMode('keyboard');
+    store.setFlightActive(true);
     expect(useFlightStore.getState().speedTrend).toBe('steady');
     store.publishTelemetry({ ...telemetry, speed: 75 }, 0.1);
     expect(useFlightStore.getState().speedTrend).toBe('decelerating');

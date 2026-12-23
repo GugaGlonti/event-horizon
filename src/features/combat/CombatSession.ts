@@ -201,8 +201,7 @@ export class CombatSession {
   private updateStatus() {
     const hostiles = [...this.simulation.ships.values()].filter((s) => s.team === 'hostile').length;
     if (this.encounter.mode === 'complete') this.status = 'Sector clear / B for patrol';
-    else if (this.encounter.mode === 'practice')
-      this.status = 'Practice target / Mouse or Space to fire';
+    else if (this.encounter.mode === 'practice') this.status = 'Practice target / Space to fire';
     else if (this.encounter.mode === 'patrol') {
       const next = this.encounter.nextRespawn;
       this.status =

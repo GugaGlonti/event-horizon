@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
+import { PLAYER_SHIP } from '@/engine/combat/config';
 import { FlightInputManager } from '@/engine/input/FlightInputManager';
 import type { JoinOptions, TravelPermit } from '@/engine/network/protocol';
 import { planetaryTelemetry } from '@/engine/planetary/telemetry';
@@ -7,6 +8,7 @@ import { FixedStepLoop } from '@/engine/simulation/FixedStepLoop';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { type GameplayAction, performGameplayAction } from '@/engine/simulation/shipActions';
+import { DOCKING_CONFIG } from '@/engine/stations/config';
 import { stationTelemetry } from '@/engine/stations/telemetry';
 import { RenderOrigin } from '@/engine/world/RenderOrigin';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
@@ -19,19 +21,26 @@ import {
   engineTranslationEffort,
 } from '@/features/flight/audio/EngineSoundModel';
 import { loadEngineAssets } from '@/features/flight/audio/engineAssets';
-import { FLIGHT_CONFIG, GAME_CONFIG } from '@/features/flight/config';
+import { GAME_CONFIG } from '@/features/flight/config';
 import {
   type ContextAction,
   suggestContextAction,
-  suggestGearAction,
+  suggestDockingAction,
 } from '@/features/flight/contextAction';
 import { HyperspaceFlight, JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
 import { MultiplayerSession } from '@/features/multiplayer/MultiplayerSession';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
-import { useFlightStore } from '@/stores/flightStore';
+import { type ContextFeedback, useFlightStore } from '@/stores/flightStore';
 import { usePlanetaryStore } from '@/stores/planetaryStore';
 import { useStationStore } from '@/stores/stationStore';
+
+const shipConfirmations: Partial<Record<GameplayAction['kind'], string>> = {
+  dock: 'Docking requested',
+  'cancel-docking': 'Docking cancelled',
+  takeoff: 'Takeoff initiated',
+  undock: 'Undocking initiated',
+};
 
 /** One player session. Logical poses stay in system coordinates; GPU poses use renderOrigin. */
 export class FlightSession {
@@ -46,27 +55,22 @@ export class FlightSession {
     );
   }
   private publishPlanetary() {
-    useStationStore.setState({
-      readout: stationTelemetry(
-        this.combat.simulation,
-        'player',
-        this.exploration.navigation.targetId,
-      ),
-    });
+    const readout = stationTelemetry(
+      this.combat.simulation,
+      'player',
+      this.exploration.navigation.targetId,
+    );
+    useStationStore.setState({ readout });
     usePlanetaryStore.setState({
-      readout: planetaryTelemetry(this.controller, this.exploration.navigation.targetId),
+      readout: planetaryTelemetry(this.controller),
     });
-    const departure = useExplorationStore.getState().departure;
+    const docking = this.dockingContext(readout);
     useFlightStore.setState({
-      gearAction: suggestGearAction(this.gearContext()).label,
-      contextAction: departure
-        ? departure.ready
-          ? 'Engage hyperdrive'
-          : 'Follow launch waypoint'
-        : this.contextSuggestion().label,
+      dockingAction: suggestDockingAction(docking).label,
+      contextAction: this.contextSuggestion(docking),
     });
   }
-  readonly controller = new FlightController(FLIGHT_CONFIG);
+  readonly controller = new FlightController(PLAYER_SHIP.flight);
   readonly position = new Vector3();
   readonly renderPosition = new Vector3();
   readonly origin = new RenderOrigin();
@@ -92,21 +96,30 @@ export class FlightSession {
   );
   private input = createFlightInput();
   private manager: FlightInputManager | null = null;
+  private resumePending = false;
+  private windowBlurred = false;
   private telemetryElapsed = 0;
 
   constructor() {
+    this.controller.setFlightMode(useFlightStore.getState().flightMode);
     this.combat = new CombatSession(this.controller, this.input);
     this.combat.audio.connect(this.audioMix);
     this.exploration = new ExplorationSession({
       onGuide: () => {
         this.multiplayer?.network.cancelTravel();
         this.travelPermit = null;
-        if (!this.exploration.isSuspended) this.startKeyboard();
+        useFlightStore.setState({ pauseMenuOpen: false });
+        this.resumePending = true;
+        if (!this.exploration.isSuspended) this.resumeFlight();
         this.publishPlanetary();
       },
-      onPause: this.pause,
+      onPause: this.suspendFlight,
+      onMapClose: this.resumeFlight,
       onDepart: (direction, launchDirection) => {
-        if (useFlightStore.getState().engineSound) this.engineAudio.unlock();
+        this.resumePending = true;
+        if (useExplorationStore.getState().overlay)
+          useFlightStore.setState({ pauseMenuOpen: false });
+        this.unlockFlightAudio();
         this.combat.depart();
         this.journey.begin(this.position, this.orientation, direction, launchDirection);
       },
@@ -125,12 +138,18 @@ export class FlightSession {
       onRestore: () => {
         this.combat.setWorld(this.exploration.world);
         this.journey.finish(this.position, this.orientation);
-        this.controller.relocate(this.position, this.orientation, JUMP_MOTION.resumeSpeedMps);
+        this.controller.relocate(
+          this.position,
+          this.orientation,
+          JUMP_MOTION.resumeSpeedMps,
+          'travel',
+        );
         if (this.multiplayer?.enabled) this.multiplayer.restoreArrival();
+        useFlightStore.getState().setFlightMode(this.controller.flightMode);
         this.travelPermit = null;
         this.snapPose(false);
         useFlightStore.getState().publishTelemetry(this.controller.getTelemetry());
-        this.startKeyboard();
+        this.resumeFlight();
       },
       onError: (message) => {
         if (this.multiplayer?.enabled) {
@@ -157,6 +176,7 @@ export class FlightSession {
           this.multiplayer.restoreArrival();
           this.snapPose();
         }
+        this.resumeFlight();
         useFlightStore.getState().setNotice(message);
       },
     });
@@ -171,7 +191,10 @@ export class FlightSession {
           this.combat.setWorld(this.exploration.world);
         }
         const own = snapshot.ships.find((ship) => ship.id === snapshot.playerId);
-        if (own) this.controller.restore(own.flight);
+        if (own) {
+          this.controller.restore(own.flight);
+          useFlightStore.getState().setFlightMode(own.flight.flightMode);
+        }
         if (own?.transferring) this.multiplayer.restoreArrival();
         this.snapPose();
       },
@@ -179,7 +202,6 @@ export class FlightSession {
     this.exploration.canDepart = () =>
       this.controller.flightLocked ||
       this.controller.surface.phase !== 'flying' ||
-      this.controller.landingAssist ||
       (this.combat.simulation.stations?.state('player').phase ?? 'undocked') !== 'undocked'
         ? 'Take off or undock before engaging hyperdrive.'
         : null;
@@ -248,43 +270,39 @@ export class FlightSession {
     this.combat.setWorld(this.exploration.world);
     const store = useFlightStore.getState();
     store.publishTelemetry(this.controller.getTelemetry());
-    const manager = new FlightInputManager(
-      target,
-      {
-        onMode: (mode) => {
-          if (mode === null) this.cancelLandingAssistance();
-          if (mode === null) this.multiplayer.pause();
-          if (mode === null) this.engineAudio.stop();
-          if (mode === null) {
-            this.combat.audio.stop();
-            this.combat.cancelWeaponCharge();
-          }
-          this.loop.reset();
-          this.controller.copyTransform(this.currentPosition, this.currentOrientation);
-          this.previousPosition.copy(this.currentPosition);
-          this.previousOrientation.copy(this.currentOrientation);
-          useFlightStore.getState().setInputMode(mode);
-        },
-        onCamera: store.toggleCamera,
-        onFlightMode: this.toggleFlightMode,
-        onWeapon: (slot) => this.combat.selectWeapon(slot),
-        onError: store.setNotice,
+    const manager = new FlightInputManager(target, {
+      onActiveChange: (active) => {
+        if (!active) this.clearFlightControls();
+        this.loop.reset();
+        this.controller.copyTransform(this.currentPosition, this.currentOrientation);
+        this.previousPosition.copy(this.currentPosition);
+        this.previousOrientation.copy(this.currentOrientation);
+        useFlightStore.getState().setFlightActive(active);
       },
-      GAME_CONFIG.input.mouseSensitivity,
-      GAME_CONFIG.input.mouseReturnRate,
-    );
+      onCamera: store.toggleCamera,
+      onFlightMode: this.toggleFlightMode,
+      onWeapon: (slot) => this.combat.selectWeapon(slot),
+    });
     this.manager = manager;
+    this.windowBlurred = !document.hasFocus();
     window.addEventListener('keydown', this.onNavigationKey);
-    window.addEventListener('blur', this.suspendJourney);
+    window.addEventListener('click', this.unlockFlightAudio);
+    window.addEventListener('blur', this.onBlur);
+    window.addEventListener('focus', this.onFocus);
     document.addEventListener('visibilitychange', this.onVisibility);
+    this.resumeFlight();
     return () => {
       if (this.manager !== manager) {
         manager.dispose();
         return;
       }
       window.removeEventListener('keydown', this.onNavigationKey);
-      window.removeEventListener('blur', this.suspendJourney);
+      window.removeEventListener('click', this.unlockFlightAudio);
+      window.removeEventListener('blur', this.onBlur);
+      window.removeEventListener('focus', this.onFocus);
       document.removeEventListener('visibilitychange', this.onVisibility);
+      this.resumePending = false;
+      this.windowBlurred = false;
       manager.dispose();
       this.multiplayer.disconnect();
       this.exploration.dispose();
@@ -298,17 +316,33 @@ export class FlightSession {
 
   private onNavigationKey = (event: KeyboardEvent) => {
     const tag = (event.target as HTMLElement | null)?.tagName;
+    if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+    const overlay = useExplorationStore.getState().overlay;
+    if (event.code === 'Escape') {
+      if (overlay) {
+        event.preventDefault();
+        this.exploration.closeMap();
+      } else {
+        const { phase, pauseMenuOpen, rendererReady } = useFlightStore.getState();
+        if (phase === 'ready' || !rendererReady || this.combat.simulation.player.health.destroyed)
+          return;
+        event.preventDefault();
+        if (pauseMenuOpen) this.resumePending = true;
+        else this.pause();
+        useFlightStore.setState({ pauseMenuOpen: !pauseMenuOpen });
+        this.syncJourneyPause();
+        if (pauseMenuOpen) this.resumeFlight();
+      }
+      return;
+    }
     if (
-      event.repeat ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.altKey ||
       tag === 'INPUT' ||
       tag === 'TEXTAREA' ||
       tag === 'SELECT' ||
       (event.target as HTMLElement | null)?.isContentEditable
     )
       return;
+    this.unlockFlightAudio();
     if (['KeyB', 'KeyN', 'KeyG', 'Tab'].includes(event.code)) {
       if (
         event.code === 'Tab' &&
@@ -327,27 +361,17 @@ export class FlightSession {
         this.contextAction();
         return;
       }
-      if (event.code === 'KeyG') this.gearAction();
+      if (event.code === 'KeyG') this.dockingAction();
       else if (event.code === 'KeyB') this.startEncounter();
       else {
         if (this.controller.flightMode !== 'combat') return;
         this.combat.simulation.cycleTarget();
         this.combat.publish();
+        this.publishPlanetary();
       }
       return;
     }
     const keys = GAME_CONFIG.navigationKeys;
-    const overlay = useExplorationStore.getState().overlay;
-    if (event.code === 'Escape') {
-      if (this.exploration.jump.busy) {
-        event.preventDefault();
-        this.exploration.cancelJump();
-      } else if (overlay) {
-        event.preventDefault();
-        this.exploration.closeMap();
-      }
-      return;
-    }
     if (
       ![keys.galaxy, keys.local, keys.planetary, keys.nextTarget, keys.clearTarget].some(
         (code) => code === event.code,
@@ -377,58 +401,87 @@ export class FlightSession {
         this.combat.simulation.clearTarget();
         this.combat.publish();
       }
+      this.publishPlanetary();
     }
   };
-  private suspendJourney = () => {
-    this.exploration.suspend();
+  private onBlur = () => {
+    this.windowBlurred = true;
+    this.suspendFlight();
+    this.syncJourneyPause();
+  };
+  private onFocus = () => {
+    this.windowBlurred = false;
+    this.syncJourneyPause();
+    this.resumeFlight();
   };
   private onVisibility = () => {
-    if (document.hidden) this.exploration.suspend();
+    if (document.hidden) this.suspendFlight();
+    this.syncJourneyPause();
+    if (!document.hidden) this.resumeFlight();
   };
 
-  startMouse = () => {
+  private syncJourneyPause() {
     if (
+      !this.multiplayer.enabled &&
+      (this.windowBlurred || document.hidden || useFlightStore.getState().pauseMenuOpen)
+    )
+      this.exploration.suspend();
+    else this.exploration.resumeJourney();
+  }
+
+  private resumeFlight = () => {
+    if (this.resumePending && !useFlightStore.getState().pauseMenuOpen) this.startFlight();
+  };
+
+  private startFlight() {
+    const { phase, rendererReady } = useFlightStore.getState();
+    if (phase === 'flying') {
+      this.resumePending = false;
+      return;
+    }
+    if (
+      this.manager &&
+      rendererReady &&
+      !this.windowBlurred &&
+      !document.hidden &&
       !this.exploration.jump.busy &&
       !useExplorationStore.getState().overlay &&
       !this.combat.simulation.player.health.destroyed
     ) {
-      this.unlockAudio();
-      if (useFlightStore.getState().engineSound) this.engineAudio.unlock();
-      void this.manager?.requestMouse();
+      this.resumePending = false;
+      if (phase === 'paused') this.combat.audio.stop();
+      this.manager.startKeyboard();
     }
-  };
-  startKeyboard = () => {
-    if (
-      !this.exploration.jump.busy &&
-      !useExplorationStore.getState().overlay &&
-      !this.combat.simulation.player.health.destroyed
-    ) {
-      this.unlockAudio();
-      if (useFlightStore.getState().engineSound) this.engineAudio.unlock();
-      this.manager?.startKeyboard();
-    }
-  };
-  private cancelLandingAssistance() {
+  }
+  private cancelDockingApproach() {
     const docking = this.combat.simulation.stations?.state('player').phase;
     if (docking && !['undocked', 'docked', 'undocking'].includes(docking))
       this.shipAction({ kind: 'cancel-docking' });
-    if (this.controller.landingAssist) {
-      if (this.multiplayer?.enabled)
-        this.multiplayer.network.action({ kind: 'landing-assist', zoneId: null });
-      this.controller.requestLandingAssist(null);
-      this.publishPlanetary();
-    }
   }
-  pause = () => {
-    this.cancelLandingAssistance();
-    this.multiplayer?.pause();
+  private suspendFlight = () => {
+    if (useFlightStore.getState().phase !== 'flying') {
+      return;
+    }
+    this.resumePending = true;
+    this.stopFlight();
+  };
+  private pause = () => {
+    this.resumePending = false;
+    this.stopFlight();
+  };
+  private stopFlight() {
+    if (this.manager?.pause()) return;
+    this.clearFlightControls();
+    this.loop.reset();
+    useFlightStore.getState().setFlightActive(false);
+  }
+  private clearFlightControls() {
+    this.cancelDockingApproach();
+    this.multiplayer.pause(useFlightStore.getState().flightMode);
     this.engineAudio.stop();
     this.combat.audio.stop();
     this.combat.cancelWeaponCharge();
-    this.manager?.pause();
-    this.loop.reset();
-    useFlightStore.getState().setInputMode(null);
-  };
+  }
   connectMultiplayer = (name: string) => {
     this.pause();
     this.exploration.cancelJump();
@@ -443,10 +496,12 @@ export class FlightSession {
     this.multiplayer.connect(name, this.exploration.world.definition.id as JoinOptions['systemId']);
   };
   disconnectMultiplayer = () => {
+    const resume = useFlightStore.getState().phase === 'flying';
     this.pause();
     this.multiplayer.disconnect();
     this.exploration.authorizeJump = null;
     this.reset();
+    if (resume) this.startFlight();
   };
   reset = () => {
     this.pause();
@@ -464,24 +519,36 @@ export class FlightSession {
     this.exploration.syncPose(this.position, this.orientation);
     useFlightStore.setState({ notice: null, telemetry: this.controller.getTelemetry() });
   };
-  private unlockAudio() {
-    if (useCombatStore.getState().sound) this.combat.audio.unlock();
-  }
+  private unlockFlightAudio = () => {
+    const { engineSound, rendererReady } = useFlightStore.getState();
+    if (!rendererReady || this.audioMix.context?.state === 'running') return;
+    if (engineSound) this.engineAudio.unlock();
+    else if (useCombatStore.getState().sound) this.combat.audio.unlock();
+  };
   toggleEngineSound = () => {
     const enabled = !useFlightStore.getState().engineSound;
     useFlightStore.setState({ engineSound: enabled });
-    if (!enabled) this.engineAudio.stop();
+    if (enabled) this.engineAudio.unlock();
+    else this.engineAudio.stop();
   };
 
-  private updateEngineAudio(delta: number) {
+  private updateFlightAudio(delta: number) {
     const state = useFlightStore.getState();
+    const flying = state.phase === 'flying' && !this.exploration.jump.busy;
     const input = this.engineSoundInput;
     input.throttle = this.controller.enginePower;
-    input.requestedThrottle = this.input.throttle;
+    input.requestedThrottle =
+      this.controller.flightMode === 'travel'
+        ? this.controller.throttleSetting
+        : Math.max(0, this.input.throttleAdjust ?? this.input.throttle);
     input.speed = this.controller.speed;
     input.boosting = this.controller.isBoosting;
-    input.boostReserve = state.telemetry.boostCharge;
-    input.braking = this.input.brake && !(this.input.reverse && input.throttle === 0);
+    input.boostReserve = state.telemetry.fuel;
+    input.braking =
+      this.controller.brakingForCombat ||
+      (this.input.throttleAdjust ?? 0) < 0 ||
+      (this.input.brake &&
+        (this.controller.flightMode === 'travel' || !(this.input.reverse && input.throttle === 0)));
     input.translation = engineTranslationEffort(this.input);
     input.cockpit = state.cameraMode === 'cockpit';
     input.density = this.planetaryReadout.density;
@@ -489,73 +556,77 @@ export class FlightSession {
       this.planetaryReadout.verticalSpeed,
       this.planetaryReadout.groundSpeed,
     );
-    this.engineAudio.update(
-      input,
-      delta,
-      state.engineSound && state.phase === 'flying' && !this.exploration.jump.busy,
-    );
+    this.engineAudio.update(input, delta, state.engineSound && flying);
     this.audioMix.update(this.combatActivity, delta);
   }
-  shipAction = (action: GameplayAction) => {
-    if (this.exploration.jump.busy || this.combat.simulation.player.health.destroyed) return;
+  shipAction = (action: GameplayAction, reportFailure = useFlightStore.getState().setNotice) => {
+    if (this.exploration.jump.busy || this.combat.simulation.player.health.destroyed) return false;
+    let error = null;
     if (this.multiplayer.enabled) this.multiplayer.network.action(action);
     else {
-      const error = performGameplayAction(this.combat.simulation, 'player', action);
-      if (error) useFlightStore.getState().setNotice(error);
+      error = performGameplayAction(this.combat.simulation, 'player', action);
+      if (error) reportFailure(error);
     }
     this.publishPlanetary();
+    return error === null;
   };
-  private gearContext() {
-    const selected = this.exploration.navigation.targetId;
-    const zones = this.exploration.world.definition.bodies.flatMap(
-      (body) => body.landingZones ?? [],
-    );
-    const preferred =
-      zones.find((zone) => zone.id === selected) ??
-      zones.find((zone) => zone.id === this.planetaryReadout.zoneId);
-    const nearest = zones.find((zone) => zone.id === this.planetaryReadout.zoneId);
-    const zone = [preferred, nearest].find(
-      (candidate) => candidate && this.controller.landingAssistReason(candidate.id) === null,
-    );
-    let docking = this.stationReadout;
+  private dockingContext(
+    docking = stationTelemetry(
+      this.combat.simulation,
+      'player',
+      this.exploration.navigation.targetId,
+    ),
+  ) {
     if (
       docking.phase === 'undocked' &&
-      !docking.ports.some((port) => !port.occupant && port.approachDistance <= 2500)
+      !docking.ports.some(
+        (port) => !port.occupant && port.approachDistance <= DOCKING_CONFIG.requestRange,
+      )
     )
       docking = stationTelemetry(this.combat.simulation, 'player', null);
     return {
-      landed: this.controller.surface.phase === 'landed',
-      takingOff: this.controller.surface.phase === 'taking-off',
-      landingAssist: this.controller.landingAssist,
+      surfacePhase: this.controller.surface.phase,
       docking,
-      landingZone: zone ?? null,
     };
   }
-  private contextSuggestion() {
-    return suggestContextAction({
-      ...this.gearContext(),
-      mode: this.controller.flightMode,
-      contact: this.exploration.navigation.suggest(
-        this.exploration.world,
-        this.position,
-        this.orientation,
-      ),
-      hasCombatTarget: this.combat.simulation.targetId !== null,
+  private contextSuggestion(docking = this.dockingContext()) {
+    const mode = this.controller.flightMode;
+    const suggestion = suggestContextAction({
+      ...docking,
+      mode,
+      contact:
+        mode === 'travel'
+          ? this.exploration.navigation.suggest(
+              this.exploration.world,
+              this.position,
+              this.orientation,
+            )
+          : null,
+      combatTarget: mode === 'combat' ? this.combat.simulation.suggestTarget() : null,
     });
+    if (suggestion?.kind === 'ship' && this.multiplayer.enabled && !this.multiplayer.network.active)
+      return {
+        kind: 'guidance',
+        label: 'Connection unavailable',
+        notice: 'Reconnect to use ship controls.',
+      } as const;
+    return suggestion;
   }
-  private confirmShipSuggestion(suggestion: ContextAction) {
+  private confirmShipSuggestion(
+    suggestion: ContextAction,
+    reportFailure = useFlightStore.getState().setNotice,
+  ) {
     if (suggestion.kind === 'ship') {
       if (suggestion.action.kind === 'dock')
         this.exploration.selectTarget(suggestion.action.stationId);
-      if (suggestion.action.kind === 'landing-assist' && suggestion.action.zoneId)
-        this.exploration.selectTarget(suggestion.action.zoneId);
       this.manager?.clearFire();
       this.combat.cancelWeaponCharge();
-      this.shipAction(suggestion.action);
-    } else if (suggestion.kind === 'guidance')
-      useFlightStore.getState().setNotice(suggestion.notice);
+      return this.shipAction(suggestion.action, reportFailure);
+    }
+    if (suggestion.kind === 'guidance') reportFailure(suggestion.notice);
+    return false;
   }
-  gearAction = () => {
+  dockingAction = () => {
     if (
       useFlightStore.getState().phase !== 'flying' ||
       this.exploration.jump.busy ||
@@ -563,9 +634,12 @@ export class FlightSession {
       this.combat.simulation.player.health.destroyed
     )
       return;
-    this.confirmShipSuggestion(suggestGearAction(this.gearContext()));
+    this.confirmShipSuggestion(suggestDockingAction(this.dockingContext()));
     this.publishPlanetary();
   };
+  private showContextFeedback(message: string, status: ContextFeedback['status']) {
+    useFlightStore.setState({ contextFeedback: { message, status } });
+  }
   contextAction = () => {
     if (
       useFlightStore.getState().phase !== 'flying' ||
@@ -576,32 +650,55 @@ export class FlightSession {
       return;
     const departure = useExplorationStore.getState().departure;
     if (departure) {
-      if (departure.ready) this.exploration.beginJump();
-      else
-        useFlightStore
-          .getState()
-          .setNotice('Follow the amber launch waypoint. Tab engages when the lane is clear.');
+      if (this.exploration.awaitingJumpClearance) return;
+      if (!departure.ready) {
+        this.showContextFeedback('Launch lane obstructed', 'blocked');
+        return;
+      }
+      const requested = this.exploration.beginJump();
+      if (requested && this.multiplayer.enabled)
+        this.showContextFeedback('Awaiting jump clearance', 'pending');
+      else if (!requested) {
+        const error = useExplorationStore.getState().error;
+        if (error) this.showContextFeedback(error, 'blocked');
+      }
       return;
     }
     const suggestion = this.contextSuggestion();
-    if (suggestion.kind === 'ship') this.confirmShipSuggestion(suggestion);
-    else if (suggestion.kind === 'target') this.exploration.selectTarget(suggestion.targetId);
-    else if (suggestion.kind === 'combat-target') {
-      if (this.combat.simulation.targetId) this.combat.simulation.cycleTarget();
-      else {
-        this.combat.simulation.targetAhead();
-        if (!this.combat.simulation.targetId) this.combat.simulation.cycleTarget();
+    if (!suggestion || suggestion.kind === 'guidance') {
+      useFlightStore.setState({ contextAction: suggestion });
+      return;
+    }
+    if (suggestion.kind === 'ship') {
+      if (
+        this.confirmShipSuggestion(suggestion, (error) =>
+          this.showContextFeedback(error, 'blocked'),
+        )
+      ) {
+        this.showContextFeedback(
+          this.multiplayer.enabled
+            ? 'Request sent'
+            : (shipConfirmations[suggestion.action.kind] ?? 'Command accepted'),
+          this.multiplayer.enabled ? 'pending' : 'confirmed',
+        );
       }
+    } else if (suggestion.kind === 'target') {
+      this.exploration.selectTarget(suggestion.targetId);
+      if (this.exploration.navigation.targetId === suggestion.targetId)
+        this.showContextFeedback('Navigation target selected', 'confirmed');
+    } else {
+      this.combat.simulation.targetId = suggestion.targetId;
       this.combat.publish();
-    } else useFlightStore.getState().setNotice(suggestion.notice);
+      this.showContextFeedback('Target tracked', 'confirmed');
+    }
     this.publishPlanetary();
   };
   toggleFlightMode = () => {
     if (this.exploration.jump.busy || this.combat.simulation.player.health.destroyed) return;
-    this.cancelLandingAssistance();
+    this.cancelDockingApproach();
     const mode = useFlightStore.getState().flightMode === 'combat' ? 'travel' : 'combat';
     useFlightStore.getState().setFlightMode(mode);
-    this.controller.setFlightMode(mode);
+    if (!this.multiplayer.enabled) this.controller.setFlightMode(mode);
     this.manager?.clearFire();
     this.combat.cancelWeaponCharge();
     if (mode === 'travel') this.combat.simulation.clearTarget();
@@ -610,9 +707,11 @@ export class FlightSession {
   };
   startEncounter = (practice = false) => {
     if (this.exploration.jump.busy || this.combat.simulation.player.health.destroyed) return;
-    if (this.controller.flightMode !== 'combat') this.toggleFlightMode();
+    if (useFlightStore.getState().flightMode !== 'combat') this.toggleFlightMode();
     if (this.multiplayer.enabled) this.multiplayer.network.action({ kind: 'encounter', practice });
     else this.combat.startEncounter(practice);
+    this.publishPlanetary();
+    this.startFlight();
   };
   respawn = () => {
     if (this.multiplayer.enabled) {
@@ -622,10 +721,15 @@ export class FlightSession {
       return;
     }
     this.reset();
-    this.startKeyboard();
+    this.startFlight();
   };
   markReady = () => {
-    useFlightStore.getState().setRendererReady(true);
+    const store = useFlightStore.getState();
+    store.setRendererReady(true);
+    if (!store.pauseMenuOpen) {
+      this.resumePending = true;
+      this.resumeFlight();
+    }
   };
   rendererFailed = () => {
     this.pause();
@@ -635,7 +739,7 @@ export class FlightSession {
 
   private step = (dt: number) => {
     if (this.combat.simulation.player.health.destroyed) {
-      this.pause();
+      this.stopFlight();
       this.combat.publish();
       return;
     }
@@ -645,7 +749,7 @@ export class FlightSession {
     this.exploration.advanceWorld(dt);
     this.combat.step(this.input, this.manager?.firing ?? false, dt);
     if (this.combat.simulation.player.health.destroyed) {
-      this.pause();
+      this.stopFlight();
       this.combat.publish();
     }
     this.controller.copyTransform(this.currentPosition, this.currentOrientation);
@@ -655,7 +759,7 @@ export class FlightSession {
     const state = useFlightStore.getState();
     const flying = state.phase === 'flying' && !this.exploration.jump.busy;
     if (this.multiplayer.enabled) {
-      if (flying) this.input = this.manager?.sample(delta) ?? this.input;
+      if (flying) this.input = this.manager?.sample() ?? this.input;
       this.multiplayer.advance(
         delta,
         this.input,
@@ -670,20 +774,24 @@ export class FlightSession {
       }
       this.telemetryElapsed += Math.min(delta, GAME_CONFIG.maxFrameTime);
       if (this.telemetryElapsed >= GAME_CONFIG.telemetryInterval) {
-        state.publishTelemetry(this.controller.getTelemetry(), this.telemetryElapsed);
+        state.publishTelemetry(
+          { ...this.controller.getTelemetry(), fuelBurnRate: this.multiplayer.fuelBurnRate },
+          this.telemetryElapsed,
+        );
         this.publishPlanetary();
         this.telemetryElapsed %= GAME_CONFIG.telemetryInterval;
         if (!flying && !this.exploration.jump.busy)
           this.exploration.syncPose(this.position, this.orientation);
       }
+      if (this.combat.simulation.player.health.destroyed && flying) this.stopFlight();
       if (this.awaitingRespawn && !this.combat.simulation.player.health.destroyed) {
         this.awaitingRespawn = false;
         this.snapPose();
-        this.startKeyboard();
+        this.resumePending = true;
+        this.resumeFlight();
       }
-      if (this.combat.simulation.player.health.destroyed && flying) this.pause();
     } else if (flying) {
-      this.input = this.manager?.sample(delta) ?? this.input;
+      this.input = this.manager?.sample() ?? this.input;
       const alpha = this.loop.advance(delta, this.step);
       this.combat.simulation.alpha = alpha;
       this.position.lerpVectors(this.previousPosition, this.currentPosition, alpha);
@@ -703,12 +811,13 @@ export class FlightSession {
       delta,
       state.cameraMode === 'cockpit',
       this.engineAudio.trafficBuffer,
+      this.multiplayer.network.latest?.playerId,
     );
     this.combatActivity = this.combat.audio.activity;
     if (this.journey.active && this.exploration.jump.busy)
       this.journey.sample(this.exploration.jump, this.position, this.orientation, reducedMotion);
     this.origin.update(this.position);
     this.origin.toRender(this.position, this.renderPosition);
-    this.updateEngineAudio(delta);
+    this.updateFlightAudio(delta);
   }
 }

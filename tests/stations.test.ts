@@ -3,7 +3,9 @@ import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
+import { DOCKING_CONFIG } from '@/engine/stations/config';
 import { portPose, stationPose, traceStation } from '@/engine/stations/stationGeometry';
+import { stationTelemetry } from '@/engine/stations/telemetry';
 import { SYSTEMS } from '@/engine/world/systems';
 
 function fixture(system = 'solara') {
@@ -34,6 +36,58 @@ describe('authoritative station operations', () => {
     expect(fixture().station.ports.some((p) => p.kind === 'hangar')).toBe(true);
     expect(fixture('vesper').station.type).toBe('industrial');
   });
+  const addedBerths = SYSTEMS.flatMap((system) =>
+    (system.stations ?? [])
+      .filter(
+        (station) =>
+          station.ports.some((port) => port.id === 'berth-1') || station.parentId === 'lyra',
+      )
+      .flatMap((station) => station.ports.map((port) => [system.id, station.id, port.id] as const)),
+  );
+  it.each(addedBerths)(
+    'flies the complete berth corridor in %s, %s/%s',
+    (systemId, stationId, portId) => {
+      const world = new MultiplayerWorld(systemId);
+      const a = world.addPlayer('approach', 'Approach');
+      const b = world.addPlayer('waiting', 'Waiting');
+      const station = world.system.definition.stations?.find((station) => station.id === stationId);
+      const port = station?.ports.find((port) => port.id === portId);
+      const operations = world.simulation.stations;
+      if (!station || !port || !operations) throw new Error('Missing berth fixture.');
+      const pose = portPose(world.system, station, port);
+      const approach = pose.approach
+        .clone()
+        .add(new Vector3(0, 0, 180).applyQuaternion(pose.orientation));
+      a.ship.controller.relocate(approach, pose.orientation);
+      a.ship.controller.resolveMotion(approach, pose.velocity);
+      a.ship.sync();
+      b.ship.controller.relocate(
+        approach.clone().add(new Vector3(90, 0, 0).applyQuaternion(pose.orientation)),
+        pose.orientation,
+      );
+      b.ship.sync();
+      expect(traceStation(world.system, approach, pose.position, a.ship.radius + 0.25)).toBeNull();
+      expect(operations.request(a.id, station.id, port.id)).toBeNull();
+      expect(operations.request(b.id, station.id, port.id)).toMatch(/occupied/);
+      const command = { flight: createFlightInput(), fire: false };
+      for (let tick = 0; tick < 120 * 50 && operations.state(a.id).phase !== 'docked'; tick++) {
+        world.system.update(tick / 120);
+        world.simulation.step(command, 1 / 120);
+      }
+      expect(operations.state(a.id).phase).toBe('docked');
+      expect(operations.undock(a.id)).toBeNull();
+      for (let tick = 0; tick < 120 * 6 && operations.state(a.id).phase !== 'undocked'; tick++) {
+        world.system.update(world.system.time + 1 / 120);
+        world.simulation.step(command, 1 / 120);
+      }
+      expect(operations.state(a.id).phase).toBe('undocked');
+      expect(operations.occupancy.size).toBe(0);
+      expect(a.ship.health.hull).toBe(100);
+      expect(
+        a.ship.position.distanceTo(portPose(world.system, station, port).approach),
+      ).toBeLessThan(12);
+    },
+  );
   it('rejects distant requests, exclusively assigns ports, and releases timed-out clearances', () => {
     const f = fixture();
     f.move('a', f.pose.approach.clone().add(new Vector3(3000, 0, 0)));
@@ -58,9 +112,29 @@ describe('authoritative station operations', () => {
       expect(f.a.ship.command.fire).toBe(false);
     }
     expect(f.operations.state('a').phase).toBe('docked');
-    expect(f.a.ship.controller.landingGear).toBe(true);
     expect(f.a.ship.position.distanceTo(f.pose.position)).toBeLessThan(0.01);
     expect(f.operations.occupancy.get(`${f.station.id}/${f.port.id}`)).toBe('a');
+  });
+
+  it('reports signed closing speed toward the assigned approach point relative to the berth', () => {
+    const f = fixture('vesper');
+    const direction = new Vector3(0, 0, -1).applyQuaternion(f.pose.orientation);
+    const start = f.pose.approach.clone().addScaledVector(direction, -40);
+    f.move('a', start);
+    expect(f.operations.request('a', f.station.id, f.port.id)).toBeNull();
+
+    const transverse = new Vector3(1, 0, 0).applyQuaternion(f.pose.orientation);
+    for (const speed of [20, 0, -12]) {
+      const velocity = f.pose.velocity
+        .clone()
+        .addScaledVector(direction, speed)
+        .addScaledVector(transverse, 9);
+      f.a.ship.controller.resolveMotion(start, velocity);
+      f.a.ship.sync();
+      const readout = stationTelemetry(f.world.simulation, 'a', null);
+      expect(readout.waypoint).toEqual(f.pose.approach.toArray());
+      expect(readout.closingSpeed).toBeCloseTo(speed);
+    }
   });
 
   it('releases an automatic approach on manual movement or paused network input', () => {
@@ -70,7 +144,6 @@ describe('authoritative station operations', () => {
     f.operations.cancelOnInput('a', { ...createFlightInput(), yaw: 1 });
     expect(f.operations.state('a').phase).toBe('undocked');
     expect(f.a.ship.controller.flightLocked).toBe(false);
-    expect(f.a.ship.controller.landingGear).toBe(false);
     f.operations.request('a', f.station.id, f.port.id);
     f.a.inputs.accept({ ...neutralInput(1), paused: true });
     f.world.step();
@@ -109,7 +182,6 @@ describe('authoritative station operations', () => {
     expect(f.operations.assist('a')).toBeNull();
     for (let i = 0; i < 241; i++) f.operations.step(1 / 120);
     expect(f.operations.state('a').phase).toBe('docked');
-    expect(f.a.ship.controller.landingGear).toBe(true);
     expect(f.a.ship.position.distanceTo(f.pose.position)).toBeLessThan(0.001);
     expect(f.a.ship.controller.flightLocked).toBe(true);
   });
@@ -118,18 +190,21 @@ describe('authoritative station operations', () => {
     f.a.ship.health.hull = 40;
     f.a.ship.health.shields = 10;
     f.a.ship.heat = 0.8;
+    f.a.ship.controller.restore({ ...f.a.ship.controller.snapshot(), fuel: 0.25 });
     expect(f.operations.service('a', 'repair')).toMatch(/docked/);
+    expect(f.operations.service('a', 'fuel')).toMatch(/docked/);
     f.operations.request('a', f.station.id, f.port.id);
     f.operations.step(0.01);
     f.move('a', f.pose.position.clone().add(new Vector3(0, 0, 10)));
     f.operations.assist('a');
     for (let i = 0; i < 241; i++) f.operations.step(1 / 120);
     expect(f.a.ship.health.hull).toBe(40);
-    for (const service of ['repair', 'shields', 'weapons'] as const)
+    for (const service of ['repair', 'shields', 'weapons', 'fuel'] as const)
       expect(f.operations.service('a', service)).toBeNull();
     expect(f.a.ship.health.hull).toBe(100);
     expect(f.a.ship.health.shields).toBe(100);
     expect(f.a.ship.heat).toBe(0);
+    expect(f.a.ship.controller.getTelemetry().fuel).toBe(1);
     f.move('b', f.pose.position.clone().lerp(f.pose.approach, 0.2));
     expect(f.operations.undock('a')).toMatch(/obstructed/);
     f.move('b', f.pose.approach.clone().add(new Vector3(80, 0, 0)));
@@ -138,7 +213,6 @@ describe('authoritative station operations', () => {
     expect(f.operations.state('a').phase).toBe('undocked');
     expect(f.operations.occupancy.size).toBe(0);
     expect(f.a.ship.controller.flightLocked).toBe(false);
-    expect(f.a.ship.controller.landingGear).toBe(false);
     expect(f.a.ship.position.distanceTo(f.pose.position)).toBeGreaterThan(100);
     f.move('a', f.pose.approach.clone().add(new Vector3(0, 100, 0)));
     expect(f.operations.request('b', f.station.id, f.port.id)).toBeNull();
@@ -201,7 +275,7 @@ it('completes automatic docking to an analytically moving station', () => {
 
 it('measures approach speed in the moving station frame', () => {
   const f = fixture();
-  const moving = { ...f.station, orbit: { radius: 300, period: 1200, phase: 0, inclination: 0 } };
+  const moving = { ...f.station, orbit: { radius: 300, period: 9, phase: 0, inclination: 0 } };
   const system = new SystemRuntime({
     ...f.world.system.definition,
     stations: [
@@ -211,8 +285,21 @@ it('measures approach speed in the moving station frame', () => {
   });
   const operations = new StationSimulation(system, f.world.simulation.ships),
     pose = portPose(system, moving, f.port);
+  f.world.simulation.stations = operations;
   f.move('a', pose.approach);
   f.move('b', pose.approach.clone().add(new Vector3(80, 0, 0)));
+  const limit = DOCKING_CONFIG.requestMaxSpeed;
+  f.a.ship.controller.resolveMotion(
+    pose.approach,
+    pose.velocity.clone().add(new Vector3(limit, 0, 0)),
+  );
+  f.a.ship.sync();
+  expect(stationTelemetry(f.world.simulation, 'a', moving.id).ports[0]?.relativeSpeed).toBe(limit);
+  expect(operations.request('a', moving.id, f.port.id)).toMatch(/Slow below 150 m\/s/);
+  f.a.ship.controller.resolveMotion(pose.approach, pose.velocity);
+  f.a.ship.sync();
+  expect(f.a.ship.velocity.length()).toBeGreaterThan(limit);
+  expect(stationTelemetry(f.world.simulation, 'a', moving.id).ports[0]?.relativeSpeed).toBe(0);
   expect(operations.request('a', moving.id, f.port.id)).toBeNull();
   operations.step(0.01);
   const point = pose.position.clone().add(new Vector3(0, 0, 20));

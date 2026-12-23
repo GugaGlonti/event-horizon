@@ -9,6 +9,8 @@ export interface FlightInput {
   roll: number;
   /** Requested throttle, 0..1; stored engine power approaches it gradually. */
   throttle: number;
+  /** Signed W/S input for Sublight adjustment or Combat thrust/braking. Null uses direct commands. */
+  throttleAdjust: number | null;
   boost: boolean;
   /** Slows velocity and lowers stored throttle; yields to reverse at zero stored throttle. */
   brake: boolean;
@@ -18,7 +20,16 @@ export interface FlightInput {
   reverse: boolean;
 }
 
-export interface FlightConfig {
+export interface FlightManeuvering {
+  readonly angularAcceleration: readonly [number, number, number];
+  readonly maxAngularSpeed: readonly [number, number, number];
+  readonly assistedAngularDamping: number;
+  readonly lateralDamping: number;
+  readonly strafeAcceleration: number;
+  readonly strafeMaxSpeed: number;
+}
+
+export interface FlightConfig extends FlightManeuvering {
   readonly maxSpeed: number;
   readonly acceleration: number;
   readonly deceleration: number;
@@ -27,29 +38,31 @@ export interface FlightConfig {
   readonly boostMaxSpeed: number;
   readonly boostAcceleration: number;
   readonly boostDeceleration: number;
-  readonly boostDrain: number;
-  readonly boostRecharge: number;
-  readonly boostRechargeDelay: number;
-  readonly boostMinimumCharge: number;
-  readonly angularAcceleration: readonly [number, number, number];
-  readonly maxAngularSpeed: readonly [number, number, number];
-  readonly assistedAngularDamping: number;
+  readonly energyRecharge: number;
+  readonly energyRechargeDelay: number;
   readonly unassistedAngularDamping: number;
-  readonly lateralDamping: number;
-  readonly strafeAcceleration: number;
-  readonly strafeMaxSpeed: number;
   readonly reverseMaxSpeed: number;
+  readonly combatManeuvering?: FlightManeuvering;
 }
 
 /** Scalar snapshots cannot mutate the simulation's vectors or quaternion. */
 export interface FlightTelemetry {
   readonly speed: number;
   readonly throttle: number;
-  readonly boostCharge: number;
+  /** Sublight power selection. One is full normal power and boost settings exceed one. */
+  readonly selectedThrottle: number;
+  readonly energy: number;
+  readonly fuel: number;
+  /** Tank fraction used per simulation second. Null means no measurement is available. */
+  readonly fuelBurnRate: number | null;
   readonly boostReady: boolean;
   readonly boosting: boolean;
   readonly heading: number;
   readonly pitch: number;
+  readonly sublightLimit: number;
+  readonly brakingDistance: number;
+  readonly brakingForCombat: boolean;
+  readonly combatActive: boolean;
   readonly assistance: boolean;
   readonly distance: number;
 }
@@ -60,6 +73,7 @@ export function createFlightInput(): FlightInput {
     yaw: 0,
     roll: 0,
     throttle: 0,
+    throttleAdjust: null,
     boost: false,
     brake: false,
     strafe: 0,

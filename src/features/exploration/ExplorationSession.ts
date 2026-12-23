@@ -24,6 +24,7 @@ import {
 
 interface Callbacks {
   onPause: () => void;
+  onMapClose?: () => void;
   onDepart: (direction: Readonly<Vector3>, launchDirection: Readonly<Vector3>) => void;
   onCommit: (system: SystemRuntime) => void;
   onRestore: () => void;
@@ -71,6 +72,10 @@ export class ExplorationSession {
     return this.suspended;
   }
 
+  get awaitingJumpClearance() {
+    return this.authorizing;
+  }
+
   mount(
     position: Readonly<Vector3> = this.lastPosition,
     orientation: Readonly<Quaternion> = this.lastOrientation,
@@ -98,7 +103,9 @@ export class ExplorationSession {
   closeMap = () => {
     if (this.authorizing)
       this.cancelJump('Travel request cancelled. Holding in the current system.');
+    if (!useExplorationStore.getState().overlay) return;
     useExplorationStore.setState({ overlay: null });
+    this.callbacks.onMapClose?.();
   };
   selectDestination = (id: string) => {
     if (!this.jump.busy && !this.authorizing && SYSTEMS.some((system) => system.id === id)) {
@@ -357,12 +364,13 @@ export class ExplorationSession {
     this.publish();
   };
   suspend = () => {
-    if (!this.jump.busy && !this.authorizing) return;
+    if (this.suspended || (!this.jump.busy && !this.authorizing)) return;
     this.suspended = true;
     this.audio.update(this.jump, true);
     this.publish();
   };
   resumeJourney = () => {
+    if (!this.suspended) return;
     this.suspended = false;
     this.publish();
   };
@@ -430,7 +438,7 @@ export class ExplorationSession {
         this.audio.stop();
         this.arrivalElapsed = 3;
         useExplorationStore.setState({
-          arrival: `Welcome to ${this.world.definition.name}. Keyboard flight restored.`,
+          arrival: `Welcome to ${this.world.definition.name}.`,
         });
         this.callbacks.onRestore();
       }

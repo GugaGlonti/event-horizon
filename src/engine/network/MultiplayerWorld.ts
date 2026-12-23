@@ -2,10 +2,12 @@ import { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import { CombatShip, type ShipCommand } from '@/engine/combat/combatTypes';
 import {
   AI_CONFIG,
+  COMBAT_ENTITY_LIMITS,
   ENCOUNTER_CONFIG,
   ENEMY_SHIP,
   PLAYER_SHIP,
   PRACTICE_TARGET,
+  TARGETING_CONFIG,
 } from '@/engine/combat/config';
 import { Encounter } from '@/engine/combat/Encounter';
 import { encounterSpace } from '@/engine/combat/encounterSpace';
@@ -16,6 +18,7 @@ import {
   hyperspaceDuration,
 } from '@/engine/navigation/HyperspaceController';
 import {
+  ARRIVAL_CORRIDOR_EXIT_MARGIN,
   departureObstruction,
   departureWindow,
   planDepartureDirection,
@@ -24,10 +27,12 @@ import {
   travelDistance,
 } from '@/engine/navigation/hyperspaceRoute';
 import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
+import { DEFAULT_PLAYER_FLIGHT_MODE, flightSubsteps } from '@/engine/simulation/config';
 import { AmbientTraffic } from '@/engine/stations/AmbientTraffic';
 import { StationSimulation } from '@/engine/stations/StationSimulation';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
+import { NETWORK_TICK_RATE } from './config';
 import { InputQueue, neutralInput } from './InputQueue';
 import { type FlightState, PROTOCOL_VERSION, type ShipState, type WorldSnapshot } from './protocol';
 
@@ -53,7 +58,11 @@ export class MultiplayerWorld {
   private readonly commands = new Map<string, ShipCommand>();
   readonly instanceId: string;
   readonly tickRate: number;
-  constructor(systemId: string, instanceId = 'public', tickRate = 30) {
+  constructor(
+    systemId: string,
+    instanceId = 'public',
+    tickRate: number = NETWORK_TICK_RATE.default,
+  ) {
     this.instanceId = instanceId;
     this.tickRate = tickRate;
     const definition = SYSTEMS.find((system) => system.id === systemId);
@@ -127,7 +136,7 @@ export class MultiplayerWorld {
             this.system,
             start,
             direction,
-            HYPERSPACE_MOTION.exitDistanceM + 1000,
+            HYPERSPACE_MOTION.exitDistanceM + ARRIVAL_CORRIDOR_EXIT_MARGIN,
             horizon,
           ))
       )
@@ -150,14 +159,18 @@ export class MultiplayerWorld {
   ) {
     if (this.pilots.has(id)) throw new Error('Duplicate player.');
     const pose = this.safePose(sourceId);
-    if (this.simulation.ships.size >= 42) this.traffic.clear();
+    if (this.simulation.ships.size >= COMBAT_ENTITY_LIMITS.ships) this.traffic.clear();
     const ship = new CombatShip(id, 'player', PLAYER_SHIP);
     if (health?.flight) ship.controller.restore(health.flight);
-    ship.controller.relocate(
-      pose.position,
-      pose.orientation,
-      sourceId ? HYPERSPACE_MOTION.resumeSpeedMps : 0,
-    );
+    else ship.controller.setFlightMode(DEFAULT_PLAYER_FLIGHT_MODE);
+    if (sourceId) {
+      ship.controller.relocate(
+        pose.position,
+        pose.orientation,
+        HYPERSPACE_MOTION.resumeSpeedMps,
+        'travel',
+      );
+    } else ship.controller.relocate(pose.position, pose.orientation);
     ship.sync();
     ship.previous.copy(ship.position);
     ship.previousOrientation.copy(ship.orientation);
@@ -182,7 +195,7 @@ export class MultiplayerWorld {
     this.simulation.ships.set(id, ship);
     return pilot;
   }
-  releasePlayer(id: string) {
+  releasePlayer(id: string, ready = false) {
     const pilot = this.pilots.get(id);
     if (!pilot) return false;
     if (!pilot.ship.transferring) {
@@ -201,7 +214,7 @@ export class MultiplayerWorld {
       ship.previous.copy(ship.position);
       ship.previousOrientation.copy(ship.orientation);
       ship.transferring = false;
-      pilot.inputs.clear();
+      pilot.inputs.clear(ship.controller.flightMode, !ready);
       return true;
     }
     return false;
@@ -220,9 +233,11 @@ export class MultiplayerWorld {
     const pilot = this.pilots.get(id);
     if (!pilot?.ship.health.destroyed || pilot.ship.transferring) return false;
     const { name, kills, deaths } = pilot;
-    pilot.inputs.clear();
+    const flightMode = pilot.ship.controller.flightMode;
+    pilot.inputs.clear(flightMode);
     this.removePlayer(id);
     const replacement = this.addPlayer(id, name, { shields: 100, hull: 100, kills, deaths });
+    replacement.ship.controller.setFlightMode(flightMode);
     replacement.inputs = pilot.inputs;
     return true;
   }
@@ -237,7 +252,6 @@ export class MultiplayerWorld {
       pilot.ship.transferring ||
       pilot.travelCooldown > 0 ||
       pilot.ship.controller.surface.phase !== 'flying' ||
-      pilot.ship.controller.landingAssist ||
       this.simulation.stations?.state(id).phase !== 'undocked'
     )
       return false;
@@ -285,7 +299,7 @@ export class MultiplayerWorld {
           orientation,
           practice,
           slot.id,
-          practice ? 0 : 3,
+          practice ? 0 : ENCOUNTER_CONFIG.spawnProtection,
         ) !== null
       );
     }
@@ -303,12 +317,10 @@ export class MultiplayerWorld {
       const command = active
         ? input
         : { ...neutralInput(), flightMode: ship.controller.flightMode };
-      if (command.paused || !active) {
-        ship.controller.requestLandingAssist(null);
-        this.simulation.stations?.cancel(ship.id);
-      }
-      if (!input.paused && pilot.connected && !ship.health.destroyed) hasActive = true;
+      const modeChanged = command.flightMode !== ship.controller.flightMode;
       ship.controller.setFlightMode(command.flightMode);
+      if (command.paused || !active || modeChanged) this.simulation.stations?.cancel(ship.id);
+      if (!input.paused && pilot.connected && !ship.health.destroyed) hasActive = true;
       ship.targetId = command.flightMode === 'combat' ? command.targetId : null;
       const target = ship.targetId && this.simulation.ships.get(ship.targetId);
       if (
@@ -316,7 +328,7 @@ export class MultiplayerWorld {
         target === ship ||
         target.transferring ||
         target.health.destroyed ||
-        ship.position.distanceTo(target.position) > 3500
+        ship.position.distanceTo(target.position) > TARGETING_CONFIG.range
       )
         ship.targetId = null;
       this.commands.set(pilot.id, {
@@ -326,7 +338,7 @@ export class MultiplayerWorld {
       });
       pilot.travelCooldown = Math.max(0, pilot.travelCooldown - dt);
     }
-    const substeps = Math.max(1, Math.round(120 / this.tickRate)),
+    const substeps = flightSubsteps(this.tickRate),
       subDt = dt / substeps;
     for (let sub = 0; sub < substeps; sub++) {
       this.time += subDt;

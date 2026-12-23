@@ -47,26 +47,31 @@ function createStars(radius: number) {
   return { positions, corners, seeds, sizes, indices };
 }
 
-export function Starfield({ radius, session }: { radius: number; session: FlightSession }) {
+export function Starfield({
+  radius,
+  session,
+  rearView,
+}: {
+  radius: number;
+  session: FlightSession;
+  rearView: boolean;
+}) {
   const field = useMemo(() => createStars(radius), [radius]);
   const material = useRef<ShaderMaterial>(null);
   const visible = useSceneStore((state) => state.starsVisible);
   const reduced = useReducedMotion();
-  const axis = useMemo(() => new Vector3(), []);
   const uniforms = useMemo(
     () => ({
       uStretch: { value: 0 },
       uBeamBrightness: { value: 0 },
       uVisibility: { value: 1 },
       uAtmosphere: { value: 0 },
-      uRadius: { value: radius },
       uDirection: { value: new Vector3(0, 0, -1) },
       uViewport: { value: new Vector2(1000, 1000) },
-      uVanishing: { value: new Vector2() },
     }),
-    [radius],
+    [],
   );
-  useFrame(({ camera, size }) => {
+  useFrame(({ size }) => {
     const target = material.current?.uniforms;
     if (!target) return;
     const jump = session.exploration.jump;
@@ -80,13 +85,8 @@ export function Starfield({ radius, session }: { radius: number; session: Flight
         : Math.min(1, session.planetaryReadout.density * 1.4);
     uniforms.uViewport.value.set(size.width, size.height);
     if (jump.busy) {
-      uniforms.uDirection.value.copy(session.journey.direction);
-      axis
-        .copy(session.renderPosition)
-        .addScaledVector(session.journey.direction, radius)
-        .project(camera);
-      uniforms.uVanishing.value.set(axis.x, axis.y);
-    } else uniforms.uVanishing.value.set(0, 0);
+      uniforms.uDirection.value.copy(session.journey.direction).multiplyScalar(rearView ? -1 : 1);
+    }
   });
   return (
     <mesh visible={visible} renderOrder={-6} frustumCulled={false}>
@@ -105,30 +105,38 @@ export function Starfield({ radius, session }: { radius: number; session: Flight
         depthWrite={false}
         toneMapped={false}
         vertexShader={`
-          uniform float uStretch, uRadius;
+          uniform float uStretch, uBeamBrightness;
           uniform vec3 uDirection;
-          uniform vec2 uViewport, uVanishing;
+          uniform vec2 uViewport;
           attribute vec2 aCorner; attribute float aSeed, aSize;
-          varying vec2 vCorner; varying float vBrightness, vAlong, vTrailLength, vSize, vWidth, vAcross;
+          varying float vBrightness, vAlong, vTrailLength, vSize, vWidth, vAcross, vHeadRadius;
           void main() {
             vec3 travelAxis = (viewMatrix * vec4(uDirection, 0.0)).xyz;
+            // A direction at infinity has no chase-camera translation or finite-anchor parallax.
+            // Use the same current projection for the vanishing point and both ray endpoints.
+            vec4 axisClip = projectionMatrix * vec4(travelAxis, 0.0);
+            vec2 vanishing = axisClip.xy / max(axisClip.w, 0.001);
             // The source is always the original star. Only its exposed endpoint moves closer.
             vec4 view = modelViewMatrix * vec4(position, 1.0);
             vec4 clip = projectionMatrix * view;
             vec2 ndc = clip.xy / max(clip.w, 0.001);
-            vec2 radialPixels = (ndc - uVanishing) * uViewport * 0.5;
+            vec2 radialPixels = (ndc - vanishing) * uViewport * 0.5;
             float headRadius = length(radialPixels);
             vec2 direction = headRadius > 0.001 ? radialPixels / headRadius : vec2(0.0, 1.0);
             vec2 normal = vec2(-direction.y, direction.x);
-            vec3 exposed = view.xyz - travelAxis * uStretch * uRadius * (0.18 + aSeed * 0.42);
-            exposed.z = min(exposed.z, view.z * 0.12);
+            // Bring every star's endpoint toward the camera relative to its own depth.
+            // A radius-based displacement left distant stars' tails stranded on screen.
+            float travel = max(1.0, -view.z) * uStretch * (0.98 + aSeed * 0.015)
+              / max(0.1, -travelAxis.z);
+            vec3 exposed = view.xyz - travelAxis * travel;
+            exposed.z = min(exposed.z, view.z * 0.005);
             vec4 exposedClip = projectionMatrix * vec4(exposed, 1.0);
             vec2 exposedNdc = exposedClip.xy / max(exposedClip.w, 0.001);
             // Signed distance rejects any projection toward the vanishing point.
             float trail = clamp(dot((exposedNdc - ndc) * uViewport * 0.5, direction),
               0.0, length(uViewport) * 1.5);
             float outward = (aCorner.x + 1.0) * 0.5;
-            float width = aSize * 2.35 + min(uViewport.x, uViewport.y) * 0.05 * uStretch
+            float width = aSize * 2.35 + min(uViewport.x, uViewport.y) * 0.05 * uBeamBrightness
               * (0.45 + aSeed * 0.55);
             // A circular source halo has room to bloom around the star. The ray itself starts
             // at zero and has no negative-length segment.
@@ -143,18 +151,22 @@ export function Starfield({ radius, session }: { radius: number; session: Flight
             // every part of a ray; atmosphere and the tunnel composite over it afterward.
             clip.z = clip.w * 0.9999999;
             gl_Position = view.z < -1.0 ? clip : vec4(2.0, 2.0, 2.0, 1.0);
-            vCorner = aCorner;
             vBrightness = 0.3 + pow(aSeed, 2.0) * 0.7;
             vAlong = along; vTrailLength = trail; vSize = aSize;
             vWidth = width; vAcross = aCorner.y * width * perspective;
+            vHeadRadius = headRadius;
           }
         `}
         fragmentShader={`
           uniform float uStretch, uBeamBrightness, uVisibility, uAtmosphere;
-          varying vec2 vCorner; varying float vBrightness, vAlong, vTrailLength, vSize, vWidth, vAcross;
+          varying float vBrightness, vAlong, vTrailLength, vSize, vWidth, vAcross, vHeadRadius;
           void main() {
             if (uVisibility < 0.001) discard;
-            float across = abs(vCorner.y);
+            // Pixel offsets interpolate affinely across both triangles of the tapered quad.
+            // Normalized corner coordinates bend the core along their shared diagonal.
+            float perspective = mix(1.0,
+              clamp(1.0 + max(0.0, vAlong) / max(1.0, vHeadRadius), 1.0, 3.0), uStretch);
+            float across = abs(vAcross) / max(0.001, vWidth * perspective);
             float feather = 1.0 - smoothstep(0.7, 1.0, across);
             float sourceRadius = mix(vSize * 0.85, vWidth * 0.35, uStretch);
             float sourceDistance = vAlong * vAlong + vAcross * vAcross;
@@ -170,10 +182,11 @@ export function Starfield({ radius, session }: { radius: number; session: Flight
             float halo = exp(-across * across * 1.4);
             vec3 beamColor = vec3(2.2) * core + vec3(0.42, 0.72, 1.0) * edge * 0.42
               + vec3(0.18, 0.45, 0.8) * halo * 0.18;
-            // The real star keeps its normal radiance while its extended core and blue glow
-            // follow the same eased crossing envelope as stretch, reversed on exit.
+            // A thin exposure of the star is readable from the first extension. Only the
+            // extra radiance, widening and blue glow wait for the late brightness surge.
+            float beamRadiance = mix(0.25, 1.0, uBeamBrightness);
             vec3 color = max(vec3(0.9, 0.96, 1.0) * source,
-              beamColor * beam * uBeamBrightness)
+              beamColor * beam * beamRadiance)
               + vec3(0.2, 0.48, 0.72) * sourceHalo * 0.35 * uBeamBrightness;
             float fade = uVisibility * (1.0 - uAtmosphere);
             gl_FragColor = vec4(color, vBrightness * fade);

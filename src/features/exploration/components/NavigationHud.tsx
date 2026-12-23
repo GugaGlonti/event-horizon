@@ -1,11 +1,22 @@
+import type { ReactNode } from 'react';
 import { navigationContacts } from '@/engine/navigation/contacts';
-import { bodyLabel, formatDistance } from '@/features/exploration/components/LocalSystemMap';
+import {
+  bodyLabel,
+  formatBearing,
+  formatDistance,
+} from '@/features/exploration/components/LocalSystemMap';
 import { SYSTEMS } from '@/features/exploration/data/systems';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 
-export function NavigationHud({ session }: { session: FlightSession }) {
+export function NavigationHud({
+  session,
+  children,
+}: {
+  session: FlightSession;
+  children?: ReactNode;
+}) {
   const systemId = useExplorationStore((state) => state.systemId);
   const navigation = useExplorationStore((state) => state.navigation);
   const system = SYSTEMS.find((candidate) => candidate.id === systemId);
@@ -15,10 +26,11 @@ export function NavigationHud({ session }: { session: FlightSession }) {
   const nearest = (system ? navigationContacts(system) : []).find(
     (body) => body.id === navigation.nearestId,
   );
+  const ground = navigation.groundTrack;
   return (
     <section
       aria-label="Navigation target"
-      className="pointer-events-auto col-span-2 min-w-0 tablet:col-span-1 tablet:w-full tablet:max-w-88 tablet:justify-self-end"
+      className={`w-full min-w-0 max-w-88 justify-self-end ${children ? 'border-y border-phosphor/35 bg-linear-to-l from-console/90 via-console/75 to-console/45 px-3 py-2' : ''}`}
     >
       <div className="mb-2 flex items-center gap-2 text-[10px] tracking-[0.16em] text-phosphor-dim">
         <span aria-hidden="true" className="h-px w-4 bg-phosphor/50" />
@@ -28,7 +40,7 @@ export function NavigationHud({ session }: { session: FlightSession }) {
       <div className="flex items-center gap-3">
         <svg
           viewBox="0 0 100 100"
-          className="size-16 shrink-0 text-phosphor/80 tablet:size-20"
+          className={`${children ? 'size-16' : 'size-20'} shrink-0 text-phosphor/80`}
           fill="none"
           stroke="currentColor"
           strokeWidth="0.7"
@@ -52,18 +64,25 @@ export function NavigationHud({ session }: { session: FlightSession }) {
         <div className="min-w-0 flex-1">
           <button
             type="button"
-            onClick={() => session.exploration.openMap('local')}
+            onClick={() => session.exploration.openMap(target?.surface ? 'planetary' : 'local')}
             aria-label="Choose navigation target"
-            className="block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-focus"
+            className="pointer-events-auto block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-focus"
           >
             <span className="block truncate text-base tracking-wider text-phosphor">
               {target?.name ?? 'No target'}
             </span>
             <span className="mt-1 block text-xs text-instrument">
-              {target
-                ? `${formatDistance(navigation.surfaceDistance)} / SURFACE`
-                : 'L / SELECT CONTACT'}
+              {ground
+                ? `${formatDistance(ground.range)} GND / ${formatBearing(ground.bearing)}`
+                : target
+                  ? `${formatDistance(navigation.surfaceDistance)} / ${target.kind === 'station' ? 'RANGE' : 'SURFACE'}`
+                  : 'L / SELECT CONTACT'}
             </span>
+            {ground && (
+              <span className="mt-1 block text-[10px] text-phosphor-dim">
+                {formatDistance(ground.elevation)} TARGET ELEV
+              </span>
+            )}
           </button>
           <p className="mt-2 text-[10px] leading-4 text-phosphor-dim">
             {target
@@ -74,6 +93,7 @@ export function NavigationHud({ session }: { session: FlightSession }) {
           </p>
         </div>
       </div>
+      {children}
     </section>
   );
 }

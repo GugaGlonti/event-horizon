@@ -1,32 +1,35 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FlightSession } from '@/features/flight/FlightSession';
+import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 
 let windowTarget: EventTarget;
-let documentTarget: EventTarget & { hidden: boolean; pointerLockElement: HTMLElement | null };
+let documentTarget: EventTarget & { hidden: boolean; hasFocus: () => boolean };
 const cleanups: (() => void)[] = [];
-function setup() {
+function setup(rendererFirst = false) {
   const session = new FlightSession();
   const update = vi.spyOn(session.engineAudio, 'update').mockImplementation(() => {});
   const unlock = vi.spyOn(session.engineAudio, 'unlock').mockImplementation(() => {});
   const stop = vi.spyOn(session.engineAudio, 'stop');
   const dispose = vi.spyOn(session.engineAudio, 'dispose');
-  cleanups.push(session.attach({ focus: vi.fn() } as unknown as HTMLElement));
-  session.markReady();
-  return { session, update, unlock, stop, dispose };
+  const focus = vi.fn();
+  if (rendererFirst) session.markReady();
+  cleanups.push(session.attach({ focus } as unknown as HTMLElement));
+  if (!rendererFirst) session.markReady();
+  return { session, update, unlock, stop, dispose, focus };
 }
 function key(type: string, code: string) {
   windowTarget.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code }));
 }
 beforeEach(() => {
   useFlightStore.setState(useFlightStore.getInitialState(), true);
+  useCombatStore.setState(useCombatStore.getInitialState(), true);
   useExplorationStore.setState(useExplorationStore.getInitialState(), true);
   windowTarget = new EventTarget();
   documentTarget = Object.assign(new EventTarget(), {
     hidden: false,
-    pointerLockElement: null as HTMLElement | null,
-    exitPointerLock: vi.fn(),
+    hasFocus: () => true,
   });
   vi.stubGlobal('window', windowTarget);
   vi.stubGlobal('document', documentTarget);
@@ -40,12 +43,42 @@ afterEach(() => {
 });
 
 describe('engine audio session boundaries', () => {
+  it.each([false, true])(
+    'starts flight after input and renderer are ready (renderer first: %s)',
+    (rendererFirst) => {
+      const { focus, unlock } = setup(rendererFirst);
+      expect(useFlightStore.getState()).toMatchObject({
+        phase: 'flying',
+        flightMode: 'travel',
+        pauseMenuOpen: false,
+      });
+      expect(focus).toHaveBeenCalledOnce();
+      expect(unlock).not.toHaveBeenCalled();
+      windowTarget.dispatchEvent(new Event('click'));
+      expect(unlock).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('waits for a visible, focused window before enabling flight', () => {
+    documentTarget.hidden = true;
+    documentTarget.hasFocus = () => false;
+    const { focus } = setup();
+    expect(useFlightStore.getState().phase).toBe('ready');
+    expect(focus).not.toHaveBeenCalled();
+    documentTarget.hidden = false;
+    documentTarget.dispatchEvent(new Event('visibilitychange'));
+    expect(useFlightStore.getState().phase).toBe('ready');
+    windowTarget.dispatchEvent(new Event('focus'));
+    expect(useFlightStore.getState().phase).toBe('flying');
+    expect(focus).toHaveBeenCalledOnce();
+  });
+
   it.each(['Escape', 'blur', 'visibility'])(
-    'cancels landing assistance on the %s input pause path',
+    'cancels a docking approach on the %s input pause path',
     (path) => {
       const { session } = setup();
-      session.startKeyboard();
-      session.controller.landingAssist = 'pelagos-survey-base';
+      session.dockingAction();
+      expect(session.stationReadout.phase).toBe('requested');
       if (path === 'Escape') key('keydown', 'Escape');
       else if (path === 'blur') windowTarget.dispatchEvent(new Event('blur'));
       else {
@@ -54,15 +87,19 @@ describe('engine audio session boundaries', () => {
         documentTarget.hidden = false;
       }
       expect(useFlightStore.getState().phase).toBe('paused');
-      expect(session.controller.landingAssist).toBeNull();
-      session.startKeyboard();
+      expect(session.stationReadout.phase).toBe('undocked');
+      if (path === 'Escape') key('keydown', 'Escape');
+      else if (path === 'blur') windowTarget.dispatchEvent(new Event('focus'));
+      else documentTarget.dispatchEvent(new Event('visibilitychange'));
+      expect(useFlightStore.getState().phase).toBe('flying');
       session.advance(1 / 120);
-      expect(session.controller.landingAssist).toBeNull();
+      expect(session.stationReadout.phase).toBe('undocked');
     },
   );
   it('passes actual throttle/boost/brake and camera state without publishing frame-rate stores', () => {
     const { session, update, unlock } = setup();
-    session.startKeyboard();
+    expect(unlock).not.toHaveBeenCalled();
+    key('keydown', 'KeyF');
     expect(unlock).toHaveBeenCalledOnce();
     key('keydown', 'KeyW');
     key('keydown', 'ShiftLeft');
@@ -77,6 +114,7 @@ describe('engine audio session boundaries', () => {
       0.1,
       true,
     );
+    for (let frame = 0; frame < 10; frame++) session.advance(0.1);
     key('keyup', 'KeyW');
     key('keyup', 'ShiftLeft');
     key('keydown', 'KeyS');
@@ -84,7 +122,7 @@ describe('engine audio session boundaries', () => {
     session.advance(0.1);
     expect(update).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        requestedThrottle: 0,
+        requestedThrottle: session.controller.throttleSetting,
         boosting: false,
         braking: true,
         cockpit: true,
@@ -96,32 +134,30 @@ describe('engine audio session boundaries', () => {
 
   it('stops on blur/visibility, maps, mute, reset, renderer failure and teardown', () => {
     const { session, update, stop, dispose } = setup();
-    session.startKeyboard();
     windowTarget.dispatchEvent(new Event('blur'));
     expect(stop).toHaveBeenCalled();
     session.advance(0.1);
     expect(update.mock.lastCall?.[2]).toBe(false);
-    session.startKeyboard();
+    windowTarget.dispatchEvent(new Event('focus'));
     documentTarget.hidden = true;
     documentTarget.dispatchEvent(new Event('visibilitychange'));
     expect(useFlightStore.getState().phase).toBe('paused');
     documentTarget.hidden = false;
-    session.startKeyboard();
+    documentTarget.dispatchEvent(new Event('visibilitychange'));
     session.exploration.openMap('local');
-    session.startKeyboard();
     expect(useFlightStore.getState().phase).toBe('paused');
     session.advance(0.1);
     expect(update.mock.lastCall?.[2]).toBe(false);
     session.exploration.closeMap();
-    session.startKeyboard();
     session.toggleEngineSound();
     session.advance(0.1);
     expect(useFlightStore.getState().engineSound).toBe(false);
     expect(update.mock.lastCall?.[2]).toBe(false);
+    key('keydown', 'Escape');
     session.reset();
     expect(useFlightStore.getState().engineSound).toBe(false);
     session.toggleEngineSound();
-    session.startKeyboard();
+    key('keydown', 'Escape');
     session.rendererFailed();
     session.advance(0.1);
     expect(update.mock.lastCall?.[2]).toBe(false);

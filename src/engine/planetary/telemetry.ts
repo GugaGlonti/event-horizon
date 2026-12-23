@@ -1,11 +1,17 @@
-import { Quaternion, Vector3 } from '@/engine/math/linear';
+import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
 import type { FlightController } from '@/engine/simulation/FlightController';
-import { descentEta, surfaceDescentSpeed } from './approach';
+import { descentEta, descentSpeedLimit } from './approach';
+import { SURFACE_FLIGHT_CONFIG } from './config';
 import { tangentFrame } from './coordinates';
 import { restrictedAirspace, weatherAt } from './environment';
 import { SurfaceSample } from './PlanetaryEnvironment';
 
-export function planetaryTelemetry(controller: FlightController, targetId: string | null = null) {
+const SURFACE_APPROACH_ALTITUDE = 3_000;
+const BRAKE_WARNING_SPEED_MARGIN = 8;
+const BRAKE_WARNING_DISTANCE_MARGIN = 5;
+
+export function planetaryTelemetry(controller: FlightController) {
+  const surface = SURFACE_FLIGHT_CONFIG;
   const position = new Vector3(),
     orientation = new Quaternion();
   controller.copyTransform(position, orientation);
@@ -13,65 +19,65 @@ export function planetaryTelemetry(controller: FlightController, targetId: strin
   controller.environment?.sample(position, sample);
   const velocity = controller.copyVelocity(new Vector3()).sub(sample.velocity);
   const vertical = velocity.dot(sample.up);
-  const ground = velocity.addScaledVector(sample.up, -vertical).length();
-  const clearance = Math.max(0, sample.altitude - 5),
+  const ground = velocity.clone().addScaledVector(sample.up, -vertical).length();
+  const normalSpeed = velocity.dot(sample.normal);
+  const contactVertical = Math.abs(normalSpeed);
+  const contactGround = velocity.addScaledVector(sample.normal, -normalSpeed).length();
+  const clearance = Math.max(0, sample.altitude - surface.contactClearance),
     downSpeed = Math.max(0, -vertical);
-  const descentLimit = surfaceDescentSpeed(
-    clearance,
-    controller.landingGear,
-    controller.planetaryConfig,
-  );
+  const descentLimit = descentSpeedLimit(clearance, controller.planetaryConfig);
   const brakingDistance = downSpeed ** 2 / (2 * controller.planetaryConfig.descentBraking);
   const localForward = new Vector3(0, 0, -1)
     .applyQuaternion(orientation)
     .applyQuaternion(tangentFrame(sample.up).invert());
   const zone = sample.body?.landingZones?.find((p) => p.id === sample.zoneId);
+  const restricted = sample.body && restrictedAirspace(sample.body, sample.local, sample.altitude);
   const alignment = new Vector3(0, 1, 0).applyQuaternion(orientation).dot(sample.normal);
+  const slopeAlignment = sample.normal.dot(sample.up);
   const safe = Boolean(
     sample.body?.landable &&
       !sample.liquid &&
-      controller.landingGear &&
-      Math.abs(vertical) <= controller.planetaryConfig.landingVerticalSpeed &&
-      ground <= controller.planetaryConfig.landingGroundSpeed &&
-      alignment >= 0.96 &&
-      sample.normal.dot(sample.up) >= 0.985,
+      controller.landingClearance &&
+      contactVertical <= controller.planetaryConfig.landingVerticalSpeed &&
+      contactGround <= controller.planetaryConfig.landingGroundSpeed &&
+      alignment >= surface.minLandingAlignment &&
+      slopeAlignment >= surface.minLandingSlopeAlignment,
   );
   return {
     weather: sample.body
       ? weatherAt(sample.body, controller.environment?.world.time ?? 0, sample.local)
       : null,
-    restricted: sample.body
-      ? (restrictedAirspace(sample.body, sample.local, sample.altitude)?.name ?? null)
-      : null,
+    restricted: restricted ?? null,
     bodyId: sample.body?.id ?? null,
+    landingAvailable: sample.body?.landable ?? false,
     bodyName: sample.body?.name ?? '',
     altitude: sample.altitude,
+    clearance,
     density: sample.density,
     gravity: sample.gravity,
     verticalSpeed: vertical,
     descentLimit,
     brakingDistance,
-    brakeNow: downSpeed > descentLimit + 8 || brakingDistance > clearance + 5,
+    brakeNow:
+      downSpeed > descentLimit + BRAKE_WARNING_SPEED_MARGIN ||
+      brakingDistance > clearance + BRAKE_WARNING_DISTANCE_MARGIN,
     descentEta:
-      controller.surface.phase === 'landed'
-        ? 0
-        : descentEta(clearance, downSpeed, controller.landingGear, controller.planetaryConfig),
+      controller.travelMode === 'surface'
+        ? descentEta(clearance, downSpeed, controller.planetaryConfig)
+        : null,
     approachStage:
-      clearance < 100
+      clearance < controller.planetaryConfig.descentFinalAltitude
         ? 'FINAL APPROACH'
-        : clearance < 3000
+        : clearance < SURFACE_APPROACH_ALTITUDE
           ? 'SURFACE APPROACH'
           : clearance < (sample.body?.atmosphere?.height ?? 0)
             ? 'ATMOSPHERIC ENTRY'
             : 'ORBITAL APPROACH',
     groundSpeed: ground,
-    heading: ((Math.atan2(-localForward.x, -localForward.z) * 180) / Math.PI + 360) % 360,
+    heading: (Math.atan2(-localForward.x, -localForward.z) * MathUtils.RAD2DEG + 360) % 360,
     phase: controller.surface.phase,
-    gear: controller.landingGear,
     transit: controller.transit,
     travelMode: controller.travelMode,
-    landingAssist: controller.landingAssist,
-    assistReason: targetId ? controller.landingAssistReason(targetId) : 'Select a landing zone.',
     zoneId: zone?.id ?? null,
     zoneName: zone?.name ?? '',
     zoneDistance: Math.hypot(sample.zoneDistance, sample.altitude),
@@ -81,15 +87,15 @@ export function planetaryTelemetry(controller: FlightController, targetId: strin
       ? 'Surface unavailable'
       : sample.liquid
         ? 'Ocean surface / select dry land or a spaceport'
-        : !controller.landingGear
-          ? 'Deploy gear / K'
-          : ground > controller.planetaryConfig.landingGroundSpeed
+        : !controller.landingClearance
+          ? 'Touchdown area obstructed'
+          : contactGround > controller.planetaryConfig.landingGroundSpeed
             ? 'Reduce ground speed'
-            : Math.abs(vertical) > controller.planetaryConfig.landingVerticalSpeed
+            : contactVertical > controller.planetaryConfig.landingVerticalSpeed
               ? 'Reduce descent rate'
-              : alignment < 0.96
+              : alignment < surface.minLandingAlignment
                 ? 'Level with horizon'
-                : sample.normal.dot(sample.up) < 0.985
+                : slopeAlignment < surface.minLandingSlopeAlignment
                   ? 'Terrain too steep'
                   : 'Landing envelope safe',
   };

@@ -1,3 +1,5 @@
+import { SUBLIGHT_CONFIG } from '@/engine/simulation/config';
+
 export type JumpPhase =
   | 'IDLE'
   | 'ALIGNMENT'
@@ -31,7 +33,7 @@ export const HYPERSPACE_MOTION = Object.freeze({
   entryDistanceM: 5_000_000_000_000,
   exitDistanceM: 5_000_000_000_000,
   easeExponent: 30,
-  resumeSpeedMps: 360,
+  resumeSpeedMps: SUBLIGHT_CONFIG.maxSpeed,
 });
 
 /** Galactic catalogue coordinates are light years; one more light year adds 0.12 seconds. */

@@ -18,9 +18,9 @@
   --color-phosphor: #71ff87;
   --color-phosphor-dim: #8bbb94;
   --color-instrument: #ffbd66;
+  --color-combat: #ff968a;
   --color-console: #07100c;
   --color-line: #396947;
-  --breakpoint-tablet: 47.5625rem;
   --breakpoint-wide: 100rem;
   --background-image-vignette: linear-gradient(
     0deg,
@@ -33,13 +33,20 @@
   --background-image-scene-message: radial-gradient(ellipse at center, #161c27, #080b10 70%);
 }
 
+[data-combat-lighting="true"] {
+  --color-phosphor: var(--color-combat);
+  --color-phosphor-dim: #e2aaa1;
+  --color-copy: #ffe1d9;
+  --color-line: #97524b;
+}
+
 @utility phosphor-glow {
   text-shadow:
     0 1px 2px #000,
     0 -1px 2px #000,
     1px 0 2px #000,
     -1px 0 2px #000,
-    0 0 10px #73f59b35;
+    0 0 10px color-mix(in srgb, currentColor 20%, transparent);
 }
 
 @utility instrument-glow {
@@ -123,18 +130,11 @@
   }
 }
 
-@custom-variant short-mobile (@media (width < 47.5625rem) and (height <= 43.75rem));
-@custom-variant short-desktop (@media (width >= 47.5625rem) and (height <= 38.75rem));
-
 @layer base {
   :root {
     @apply bg-space font-sans text-copy antialiased scheme-dark;
     font-synthesis: weight;
     text-rendering: optimizeLegibility;
-  }
-
-  body {
-    @apply min-w-80;
   }
 
   ::selection {

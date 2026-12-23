@@ -6,9 +6,14 @@ import { departureObstruction, travelDirection } from '@/engine/navigation/hyper
 import { InputQueue, neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { Prediction, predict } from '@/engine/network/Prediction';
-import { inputSchema, joinSchema, snapshotSchema } from '@/engine/network/protocol';
+import {
+  inputSchema,
+  joinSchema,
+  PROTOCOL_VERSION,
+  snapshotSchema,
+} from '@/engine/network/protocol';
 import { SnapshotBuffer } from '@/engine/network/SnapshotBuffer';
-import { FLIGHT_CONFIG } from '@/engine/simulation/config';
+import { FLIGHT_CONFIG, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { SYSTEMS } from '@/engine/world/systems';
@@ -16,6 +21,7 @@ import { SYSTEMS } from '@/engine/world/systems';
 const moving = (seq: number) => ({
   ...neutralInput(seq),
   paused: false,
+  flightMode: 'combat' as const,
   flight: { ...neutralInput().flight, throttle: 1 },
 });
 describe('shared multiplayer rules', () => {
@@ -32,6 +38,9 @@ describe('shared multiplayer rules', () => {
   });
   it('validates versions, finite bounded axes and rejects arbitrary state', () => {
     expect(joinSchema.safeParse({ v: 99, name: 'Pilot', systemId: 'solara' }).success).toBe(false);
+    const join = { v: PROTOCOL_VERSION, name: 'Pilot', systemId: 'solara' };
+    expect(joinSchema.safeParse(join).success).toBe(true);
+    expect(joinSchema.safeParse({ ...join, v: PROTOCOL_VERSION - 1 }).success).toBe(false);
     for (const invalid of [
       { ...moving(1), position: [0, 0, 0] },
       { ...moving(1), travelMode: 'surface' },
@@ -175,7 +184,10 @@ describe('authority and delayed prediction regressions', () => {
     const replacement = world.pilots.get(pilot.id);
     if (!replacement) throw new Error('pilot');
     expect(replacement.inputs.ack).toBe(250);
-    expect(replacement.inputs.accept({ ...neutralInput(251), fire: true })).toBe(true);
+    expect(replacement.ship.controller.flightMode).toBe('combat');
+    expect(
+      replacement.inputs.accept({ ...neutralInput(251), flightMode: 'combat', fire: true }),
+    ).toBe(true);
     world.step();
     expect(replacement.ship.command.fire).toBe(false);
   });
@@ -259,10 +271,11 @@ describe('authoritative arrival handoff', () => {
     expect(pilot.ship.controller.speed).toBeCloseTo(HYPERSPACE_MOTION.resumeSpeedMps);
   });
 
-  it('preserves flight reserves and rechecks occupancy before releasing a destination hold', () => {
+  it('preserves reserves and rechecks occupancy before releasing a Sublight arrival', () => {
     const source = new MultiplayerWorld('solara'),
       pilot = source.addPlayer('p', 'Pilot');
-    pilot.ship.controller.step({ ...createFlightInput(), throttle: 1, boost: true }, 0.1);
+    pilot.ship.controller.setFlightMode('combat');
+    pilot.ship.controller.step({ ...createFlightInput(), throttle: 1 }, 0.1);
     const flight = pilot.ship.controller.snapshot();
     const destination = new MultiplayerWorld('vesper');
     const arrived = destination.addPlayer(
@@ -271,8 +284,14 @@ describe('authoritative arrival handoff', () => {
       { shields: 72, hull: 84, kills: 2, deaths: 1, flight },
       'solara',
     );
-    expect(arrived.ship.controller.snapshot().boostCharge).toBe(flight.boostCharge);
+    expect(arrived.ship.controller.snapshot()).toMatchObject({
+      flightMode: 'travel',
+      selectedThrottle: 1,
+      fuel: flight.fuel,
+      energy: flight.energy,
+    });
     expect(arrived.ship.controller.snapshot().distance).toBe(flight.distance);
+    expect(arrived.ship.controller.speed).toBeCloseTo(SUBLIGHT_CONFIG.maxSpeed);
     expect(arrived.ship.health.hull).toBe(84);
     arrived.ship.transferring = true;
     const blocker = destination.addPlayer('blocker', 'Blocker');
@@ -284,20 +303,76 @@ describe('authoritative arrival handoff', () => {
   });
 });
 
-it('neutralizes paused and timed-out thrust while preserving the selected flight mode', () => {
+it('retains the Sublight ceiling with a station and another ship directly ahead', () => {
+  const world = new MultiplayerWorld('solara');
+  const pilot = world.addPlayer('pilot', 'Pilot');
+  const other = world.addPlayer('other', 'Other');
+  const station = world.system.positions.get('solara-orbital');
+  if (!station) throw new Error('Missing Solara Orbital.');
+  const orientation = new Quaternion();
+  pilot.ship.controller.relocate(
+    station.clone().add(new Vector3(0, 0, 1700)),
+    orientation,
+    SUBLIGHT_CONFIG.maxSpeed,
+  );
+  other.ship.controller.relocate(station.clone().add(new Vector3(0, 0, 1250)), orientation);
+  pilot.ship.sync();
+  other.ship.sync();
+  pilot.inputs.clear('travel', false);
+  world.step();
+  expect(pilot.ship.controller.getTelemetry().sublightLimit).toBe(SUBLIGHT_CONFIG.maxSpeed);
+  expect(pilot.ship.controller.speed).toBeCloseTo(SUBLIGHT_CONFIG.maxSpeed, 0);
+});
+
+it('releases queued steering and fire on pause, even with a full input queue', () => {
   const queue = new InputQueue();
-  queue.accept({
-    ...neutralInput(1),
+  for (let seq = 1; seq <= 8; seq++)
+    expect(queue.accept({ ...moving(seq), fire: true })).toBe(true);
+  expect(queue.accept({ ...moving(8), paused: true })).toBe(false);
+  expect(queue.accept({ ...moving(9), paused: true })).toBe(true);
+  expect(queue.accept(moving(8))).toBe(false);
+  expect(queue.step(1 / 30)).toMatchObject({
+    seq: 9,
     paused: true,
-    flightMode: 'travel',
-    weapon: 3,
-    fire: true,
-    flight: { ...createFlightInput(), throttle: 1 },
+    flightMode: 'combat',
+    fire: false,
+    flight: { throttleAdjust: 0, throttle: 0 },
   });
-  const paused = queue.step(1 / 30);
-  expect(paused.flightMode).toBe('travel');
-  expect(paused.weapon).toBe(3);
-  expect(paused.fire).toBe(false);
-  expect(paused.flight.throttle).toBe(0);
-  expect(queue.step(1).flightMode).toBe('travel');
+  expect(queue.ack).toBe(9);
+});
+
+it('matches paused Sublight prediction to authority and stops on a stale active command', () => {
+  const world = new MultiplayerWorld('solara');
+  const pilot = world.addPlayer('pilot', 'Pilot');
+  const authority = pilot.ship.controller;
+  const local = new FlightController(FLIGHT_CONFIG);
+  const throttle = 0.4;
+  const speed = throttle * SUBLIGHT_CONFIG.maxSpeed;
+  local.environment = world.simulation.environment;
+  authority.relocate(new Vector3(0, 1_500_000, 0), new Quaternion(), speed);
+  pilot.ship.sync();
+  local.restore(authority.snapshot());
+  const pause = { ...neutralInput(1), fire: true, flight: { ...createFlightInput(), yaw: 1 } };
+  expect(pilot.inputs.accept(pause)).toBe(true);
+  for (let i = 0; i < 30; i++) {
+    world.step();
+    predict(local, pause, world.tickRate);
+  }
+  expect(local.snapshot()).toEqual(authority.snapshot());
+  expect(authority.throttleSetting).toBe(throttle);
+  expect(authority.speed).toBeCloseTo(speed);
+  expect(pilot.ship.command.fire).toBe(false);
+
+  const resume = {
+    ...neutralInput(2),
+    paused: false,
+    flight: { ...createFlightInput(), throttleAdjust: 0 },
+  };
+  expect(pilot.inputs.accept(resume)).toBe(true);
+  world.step();
+  expect(authority.throttleSetting).toBe(throttle);
+  for (let i = 0; i < 15; i++) world.step();
+  expect(authority.flightMode).toBe('travel');
+  expect(authority.throttleSetting).toBe(0);
+  expect(authority.speed).toBeLessThan(speed);
 });

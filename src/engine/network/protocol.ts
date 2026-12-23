@@ -6,10 +6,15 @@ const systemIdSchema = z
   .refine((value) => SYSTEMS.some((system) => system.id === value), 'Unknown star system.');
 
 import type { CombatEvent } from '@/engine/combat/combatTypes';
+import { COMBAT_ENTITY_LIMITS } from '@/engine/combat/config';
+import { MAX_SUBLIGHT_THROTTLE } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
-import type { DockingState } from '@/engine/stations/stationTypes';
+import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
+import { type DockingState, STATION_SERVICES } from '@/engine/stations/stationTypes';
+import { NETWORK_TICK_RATE } from './config';
 
-export const PROTOCOL_VERSION = 6;
+// v19 changes the fuel model shared by authority and prediction.
+export const PROTOCOL_VERSION = 19;
 export const ROOM_NAME = 'star-system';
 const axis = z.number().finite().min(-1).max(1);
 const id = z.string().min(1).max(80);
@@ -30,6 +35,7 @@ export const flightInputSchema = z.strictObject({
   yaw: axis,
   roll: axis,
   throttle: z.number().min(0).max(1),
+  throttleAdjust: axis.nullable(),
   boost: z.boolean(),
   brake: z.boolean(),
   strafe: axis,
@@ -46,14 +52,12 @@ export const inputSchema = z.strictObject({
   flightMode: z.enum(['travel', 'combat']),
 });
 export const gameplayActionSchemas = [
-  z.strictObject({ kind: z.literal('landing-gear'), enabled: z.boolean() }),
-  z.strictObject({ kind: z.literal('landing-assist'), zoneId: id.nullable() }),
   z.strictObject({ kind: z.literal('takeoff') }),
   z.strictObject({ kind: z.literal('dock'), stationId: id, portId: id.optional() }),
   z.strictObject({ kind: z.literal('capture') }),
   z.strictObject({ kind: z.literal('cancel-docking') }),
   z.strictObject({ kind: z.literal('undock') }),
-  z.strictObject({ kind: z.literal('service'), service: z.enum(['repair', 'shields', 'weapons']) }),
+  z.strictObject({ kind: z.literal('service'), service: z.enum(STATION_SERVICES) }),
 ] as const;
 export const actionSchema = z.discriminatedUnion('kind', [
   ...gameplayActionSchemas,
@@ -170,26 +174,25 @@ const quat = z.tuple([scalar, scalar, scalar, scalar]);
 const flightStateSchema = z.strictObject({
   position: vec,
   velocity: vec,
+  driveAcceleration: vec,
   orientation: quat,
   angularVelocity: vec,
   throttle: scalar,
-  boostCharge: scalar,
-  boostDelay: scalar,
-  boostExhausted: z.boolean(),
+  energy: scalar,
+  energyDelay: scalar,
+  fuel: scalar.min(0).max(1),
   boosting: z.boolean(),
   assistance: z.boolean(),
   flightMode: z.enum(['travel', 'combat']),
-  trafficClearance: scalar.min(0).max(100000),
+  selectedThrottle: scalar.min(0).max(MAX_SUBLIGHT_THROTTLE),
   distance: scalar,
   surface: z.strictObject({
-    phase: z.enum(['flying', 'approaching', 'landing', 'landed', 'taking-off']),
+    phase: z.enum(['flying', 'landing', 'landed', 'taking-off']),
     bodyId: id.nullable(),
     timer: scalar,
     anchor: vec.nullable(),
     orientation: quat.nullable(),
   }),
-  landingGear: z.boolean(),
-  landingAssist: id.nullable(),
   travelMode: z.enum(['normal', 'transit', 'surface']),
   flightLocked: z.boolean(),
 });
@@ -232,14 +235,16 @@ export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
   instanceId: id,
   playerId: id,
   ack: scalar,
-  tickRate: scalar.min(10).max(60),
+  tickRate: scalar.min(NETWORK_TICK_RATE.min).max(NETWORK_TICK_RATE.max),
   players: scalar,
   kills: scalar,
   deaths: scalar,
   tickMs: scalar,
   overruns: scalar,
-  roster: z.array(id).max(42),
-  ports: z.array(z.strictObject({ stationId: id, portId: id, occupant: id.nullable() })).max(32),
+  roster: z.array(id).max(COMBAT_ENTITY_LIMITS.ships),
+  ports: z
+    .array(z.strictObject({ stationId: id, portId: id, occupant: id.nullable() }))
+    .max(MAX_SYSTEM_PORTS),
   ships: z
     .array(
       z.strictObject({
@@ -263,7 +268,7 @@ export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
         shieldHit: z.boolean(),
       }),
     )
-    .max(42),
+    .max(COMBAT_ENTITY_LIMITS.ships),
   projectiles: z
     .array(
       z.strictObject({
@@ -276,7 +281,7 @@ export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
         life: scalar,
       }),
     )
-    .max(192),
+    .max(COMBAT_ENTITY_LIMITS.projectiles),
   effects: z
     .array(
       z.strictObject({
@@ -297,8 +302,8 @@ export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
         lifetime: scalar,
       }),
     )
-    .max(96),
-  events: z.array(eventSchema).max(128),
+    .max(COMBAT_ENTITY_LIMITS.effects),
+  events: z.array(eventSchema).max(COMBAT_ENTITY_LIMITS.events),
   tracers: z
     .array(
       z.strictObject({
@@ -311,7 +316,7 @@ export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
         lifetime: scalar,
       }),
     )
-    .max(32),
+    .max(COMBAT_ENTITY_LIMITS.tracers),
 });
 export const welcomeSchema: z.ZodType<Welcome> = z.strictObject({
   v: z.literal(PROTOCOL_VERSION),

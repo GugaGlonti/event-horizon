@@ -1,24 +1,36 @@
 import { create } from 'zustand';
-import type { InputMode } from '@/engine/input/FlightInputManager';
+import { DEFAULT_PLAYER_FLIGHT_MODE } from '@/engine/simulation/config';
 import type { FlightMode, FlightTelemetry } from '@/engine/simulation/flightTypes';
+import type { ContextAction } from '@/features/flight/contextAction';
 import { getSpeedTrend, type SpeedTrend } from '@/features/flight/flightInstruments';
 
-export type CameraMode = 'chase' | 'cockpit';
+export type CameraMode = 'chase' | 'cockpit' | 'rear';
 export type FlightPhase = 'ready' | 'flying' | 'paused';
+export type ContextFeedback = {
+  message: string;
+  status: 'confirmed' | 'pending' | 'blocked';
+};
+
+const nextCameraMode: Record<CameraMode, CameraMode> = {
+  chase: 'cockpit',
+  cockpit: 'rear',
+  rear: 'chase',
+};
 
 interface FlightState {
   phase: FlightPhase;
-  inputMode: InputMode | null;
+  pauseMenuOpen: boolean;
   cameraMode: CameraMode;
   flightMode: FlightMode;
   engineSound: boolean;
   rendererReady: boolean;
   notice: string | null;
-  contextAction: string;
-  gearAction: string;
+  contextAction: ContextAction | null;
+  contextFeedback: ContextFeedback | null;
+  dockingAction: string;
   telemetry: FlightTelemetry;
   speedTrend: SpeedTrend;
-  setInputMode: (mode: InputMode | null) => void;
+  setFlightActive: (active: boolean) => void;
   toggleCamera: () => void;
   setFlightMode: (mode: FlightMode) => void;
   setRendererReady: (ready: boolean) => void;
@@ -28,35 +40,42 @@ interface FlightState {
 
 export const useFlightStore = create<FlightState>()((set) => ({
   phase: 'ready',
-  inputMode: null,
+  pauseMenuOpen: false,
   cameraMode: 'chase',
-  flightMode: 'combat',
+  flightMode: DEFAULT_PLAYER_FLIGHT_MODE,
   engineSound: true,
   rendererReady: false,
   notice: null,
-  contextAction: 'Acquire combat target',
-  gearAction: 'Land / dock',
+  contextAction: null,
+  contextFeedback: null,
+  dockingAction: 'Dock',
   speedTrend: 'steady',
   telemetry: {
     speed: 0,
     throttle: 0,
-    boostCharge: 1,
-    boostReady: true,
+    energy: 1,
+    fuel: 1,
+    fuelBurnRate: 0,
+    boostReady: false,
     boosting: false,
     heading: 0,
     pitch: 0,
+    selectedThrottle: 0,
+    sublightLimit: 0,
+    brakingDistance: 0,
+    brakingForCombat: false,
+    combatActive: false,
     assistance: true,
     distance: 0,
   },
-  setInputMode: (inputMode) =>
+  setFlightActive: (active) =>
     set((state) => ({
-      inputMode,
       speedTrend: 'steady',
-      phase: inputMode ? 'flying' : state.phase === 'ready' ? 'ready' : 'paused',
-      ...(inputMode ? { notice: null } : {}),
+      contextFeedback: null,
+      phase: active ? 'flying' : state.phase === 'ready' ? 'ready' : 'paused',
+      ...(active ? { notice: null, pauseMenuOpen: false } : {}),
     })),
-  toggleCamera: () =>
-    set((state) => ({ cameraMode: state.cameraMode === 'chase' ? 'cockpit' : 'chase' })),
+  toggleCamera: () => set((state) => ({ cameraMode: nextCameraMode[state.cameraMode] })),
   setFlightMode: (flightMode) => set({ flightMode }),
   setRendererReady: (rendererReady) => set({ rendererReady }),
   setNotice: (notice) => set({ notice }),

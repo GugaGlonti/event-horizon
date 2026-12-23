@@ -36,12 +36,11 @@ beforeEach(() => {
   vi.stubGlobal('window', target);
   vi.stubGlobal(
     'document',
-    Object.assign(new EventTarget(), { hidden: false, pointerLockElement: null }),
+    Object.assign(new EventTarget(), { hidden: false, hasFocus: () => true }),
   );
   session = new FlightSession();
   detach = session.attach({ focus: vi.fn() } as unknown as HTMLElement);
   session.markReady();
-  session.startKeyboard();
 });
 afterEach(() => {
   detach();
@@ -65,6 +64,7 @@ describe('integrated combat lifecycle', () => {
   });
 
   it('honors Escape with a HUD or map button focused while preserving Tab focus navigation', () => {
+    key('KeyF');
     const buttonKey = (code: string) => {
       const event = Object.assign(new Event('keydown', { cancelable: true }), { code });
       Object.defineProperty(event, 'target', { value: { tagName: 'BUTTON' } });
@@ -77,7 +77,8 @@ describe('integrated combat lifecycle', () => {
     expect(session.combat.simulation.projectiles).toHaveLength(0);
     buttonKey('Escape');
     expect(useFlightStore.getState().phase).toBe('paused');
-    session.startKeyboard();
+    expect(useFlightStore.getState().pauseMenuOpen).toBe(true);
+    buttonKey('Escape');
     key('KeyL');
     buttonKey('Escape');
     expect(useExplorationStore.getState().overlay).toBeNull();
@@ -102,6 +103,46 @@ describe('integrated combat lifecycle', () => {
     expect(menuTab.defaultPrevented).toBe(false);
   });
 
+  it('only offers acquisition when a valid contact is in range and hides cycling for the last contact', () => {
+    key('KeyF');
+    expect(useFlightStore.getState().contextAction).toBeNull();
+    key('Tab');
+    expect(useFlightStore.getState().contextFeedback).toBeNull();
+
+    session.startEncounter(true);
+    const simulation = session.combat.simulation;
+    const id = simulation.targetId;
+    const contact = id && simulation.ships.get(id);
+    if (!contact) throw new Error('Practice contact missing.');
+    expect(useFlightStore.getState().contextAction).toBeNull();
+    key('KeyX');
+    expect(useFlightStore.getState().contextAction).toMatchObject({
+      label: 'Acquire combat target',
+      targetId: id,
+    });
+    key('Tab');
+    expect(simulation.targetId).toBe(id);
+    expect(useFlightStore.getState().contextAction).toBeNull();
+    expect(useFlightStore.getState().contextFeedback).toMatchObject({ status: 'confirmed' });
+
+    key('KeyX');
+    contact.position.x += simulation.targeting.range * 2;
+    key('Tab');
+    expect(simulation.targetId).toBeNull();
+    expect(useFlightStore.getState().contextAction).toBeNull();
+  });
+
+  it('cycles to the contact that the Tab prompt offers', () => {
+    session.startEncounter();
+    const original = session.combat.simulation.targetId;
+    const action = useFlightStore.getState().contextAction;
+    expect(action).toMatchObject({ kind: 'combat-target', label: 'Next combat target' });
+    key('Tab');
+    expect(session.combat.simulation.targetId).not.toBe(original);
+    if (action?.kind === 'combat-target')
+      expect(session.combat.simulation.targetId).toBe(action.targetId);
+  });
+
   it('freezes reinforcement timers in maps and cancels pending respawns on hyperspace departure', () => {
     session.startEncounter();
     session.combat.simulation.player.health.invulnerability = 100;
@@ -117,7 +158,6 @@ describe('integrated combat lifecycle', () => {
     advance(20);
     expect(session.combat.encounter.nextRespawn).toBe(remaining);
     key('Escape');
-    session.startKeyboard();
     session.exploration.selectDestination('vesper');
     expect(session.exploration.beginJump()).toBe(true);
     expect(session.combat.encounter.mode).toBe('dormant');
@@ -153,13 +193,13 @@ describe('integrated combat lifecycle', () => {
     expect(session.combat.simulation.targetId).not.toBe(first);
   });
   it('publishes selected weapons immediately and suppresses selection in maps and jumps', () => {
+    key('KeyF');
     key('Digit2');
     expect(useCombatStore.getState().readout.weapon).toBe(2);
     key('KeyL');
     key('Digit4');
     expect(session.combat.simulation.player.weapon).toBe(2);
     key('Escape');
-    session.startKeyboard();
     key('Digit3');
     expect(useCombatStore.getState().readout.weapon).toBe(3);
     key('Space');
@@ -182,6 +222,7 @@ describe('integrated combat lifecycle', () => {
   it.each(['escape', 'blur', 'map', 'visibility'] as const)(
     'cancels a railgun charge immediately on %s without firing after resume',
     (reason) => {
+      key('KeyF');
       key('Digit3');
       key('Space');
       advance(0.4);
@@ -199,8 +240,9 @@ describe('integrated combat lifecycle', () => {
       expect(useCombatStore.getState().readout.weaponCharge).toBe(0);
       advance(1);
       expect(session.combat.simulation.tracers).toHaveLength(0);
-      if (reason === 'map') key('Escape');
-      session.startKeyboard();
+      if (reason === 'map' || reason === 'escape') key('Escape');
+      if (reason === 'blur') target.dispatchEvent(new Event('focus'));
+      if (reason === 'visibility') document.dispatchEvent(new Event('visibilitychange'));
       advance(0.6);
       expect(session.combat.simulation.player.railgunCharge).toBe(0);
       expect(session.combat.simulation.tracers).toHaveLength(0);
@@ -227,7 +269,6 @@ describe('integrated combat lifecycle', () => {
     key('KeyB');
     expect(session.combat.simulation.ships.size).toBe(2);
     key('Escape');
-    session.startKeyboard();
     advance(3);
     expect(session.combat.simulation.projectiles).toHaveLength(0);
   });
@@ -246,7 +287,6 @@ describe('integrated combat lifecycle', () => {
       session.exploration.world.definition.bodies.length,
     );
     expect(session.combat.simulation.player.health.shields).toBe(75);
-    session.startKeyboard();
     advance(0.1);
     expect(session.combat.simulation.ships.size).toBe(1);
   });
@@ -260,7 +300,7 @@ describe('integrated combat lifecycle', () => {
     expect(useCombatStore.getState().readout.dead).toBe(true);
     key('KeyM');
     expect(useExplorationStore.getState().overlay).toBeNull();
-    session.startKeyboard();
+    key('Escape');
     expect(useFlightStore.getState().phase).toBe('paused');
     session.respawn();
     expect(useFlightStore.getState().phase).toBe('flying');
@@ -271,11 +311,13 @@ describe('integrated combat lifecycle', () => {
   });
   it('stops audio immediately on focus loss and clears held fire before any further render', () => {
     const stop = vi.spyOn(session.combat.audio, 'stop');
+    key('KeyF');
     key('Space');
     target.dispatchEvent(new Event('blur'));
     expect(stop).toHaveBeenCalled();
     expect(useFlightStore.getState().phase).toBe('paused');
-    session.startKeyboard();
+    expect(useFlightStore.getState().pauseMenuOpen).toBe(false);
+    target.dispatchEvent(new Event('focus'));
     advance(0.2);
     expect(session.combat.simulation.projectiles).toHaveLength(0);
   });
@@ -292,7 +334,6 @@ describe('integrated combat lifecycle', () => {
     expect(session.combat.simulation.ships.size).toBe(1);
     detach = session.attach({ focus: vi.fn() } as unknown as HTMLElement);
     session.markReady();
-    session.startKeyboard();
     key('KeyB');
     expect(session.combat.simulation.ships.size).toBe(6);
   });

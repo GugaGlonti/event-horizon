@@ -119,7 +119,7 @@ export function MultiplayerHud({ session }: { session: FlightSession }) {
     return null;
   return (
     <div className="pointer-events-none absolute inset-0 z-30 font-mono text-[10px] uppercase text-phosphor">
-      <div className="absolute top-14 left-4 w-[calc(100%-2rem)] tablet:top-22 tablet:left-8 tablet:w-auto">
+      <div className="absolute top-22 left-8 max-w-[calc(100%-4rem)]">
         <div className="flex items-center gap-3">
           <p role="status" className="min-w-0 flex-1 truncate">
             {name} / {status} / {players} pilots / K {kills} D {deaths}

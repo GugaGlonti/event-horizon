@@ -6,8 +6,10 @@ import {
   HYPERSPACE_TIMING,
 } from '@/engine/navigation/HyperspaceController';
 import { travelDirection } from '@/engine/navigation/hyperspaceRoute';
+import { SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
+import { DOCKING_CONFIG } from '@/engine/stations/config';
 import { SYSTEMS } from '@/features/exploration/data/systems';
 import { FLIGHT_CONFIG } from '@/features/flight/config';
 import { FlightSession } from '@/features/flight/FlightSession';
@@ -16,11 +18,7 @@ import { useFlightStore } from '@/stores/flightStore';
 
 let session: FlightSession;
 let windowTarget: EventTarget;
-let doc: EventTarget & {
-  pointerLockElement: HTMLElement | null;
-  hidden: boolean;
-  exitPointerLock: () => void;
-};
+let doc: EventTarget & { hidden: boolean };
 let detach = () => {};
 function key(code: string, repeat = false) {
   windowTarget.dispatchEvent(
@@ -40,9 +38,8 @@ beforeEach(() => {
   useExplorationStore.setState({ soundEnabled: false });
   windowTarget = new EventTarget();
   doc = Object.assign(new EventTarget(), {
-    pointerLockElement: null as HTMLElement | null,
     hidden: false,
-    exitPointerLock: vi.fn(),
+    hasFocus: () => true,
   });
   vi.stubGlobal('window', windowTarget);
   vi.stubGlobal('document', doc);
@@ -50,7 +47,6 @@ beforeEach(() => {
   session = new FlightSession();
   detach = session.attach(target);
   session.markReady();
-  session.startKeyboard();
 });
 afterEach(() => {
   detach();
@@ -58,30 +54,49 @@ afterEach(() => {
 });
 
 describe('exploration input integration', () => {
-  it('restores controls for a blocked departure and confirms the cleared lane with Tab', () => {
-    session.exploration.openMap('galaxy');
-    session.exploration.syncPose(new Vector3(0, 0, 1300), new Quaternion());
-    session.exploration.selectDestination('vesper');
-    session.exploration.beginJump();
-    expect(useFlightStore.getState().phase).toBe('flying');
-    expect(useExplorationStore.getState().overlay).toBeNull();
-    expect(useFlightStore.getState().contextAction).toBe('Follow launch waypoint');
-    key('KeyF');
-    expect(session.controller.flightMode).toBe('travel');
-    const waypoint = useExplorationStore.getState().departure?.waypoint;
-    if (!waypoint) throw new Error('Missing launch waypoint.');
-    session.exploration.syncPose(new Vector3().fromArray(waypoint), new Quaternion());
-    expect(session.exploration.jump.phase).toBe('IDLE');
-    key('Tab');
-    expect(session.exploration.jump.phase).toBe('ALIGNMENT');
-    expect(useExplorationStore.getState().departure).toBeNull();
-  });
+  it.each(['Tab', 'click'] as const)(
+    'uses %s to confirm only a cleared departure lane',
+    (input) => {
+      const confirm = input === 'Tab' ? () => key('Tab') : session.contextAction;
+      session.exploration.openMap('galaxy');
+      session.exploration.syncPose(new Vector3(0, 0, 1300), new Quaternion());
+      session.exploration.selectDestination('vesper');
+      session.exploration.beginJump();
+      expect(useFlightStore.getState().phase).toBe('flying');
+      expect(useExplorationStore.getState().overlay).toBeNull();
+      expect(useExplorationStore.getState().departure).toMatchObject({ ready: false });
+      expect(session.controller.flightMode).toBe('travel');
+      confirm();
+      expect(session.exploration.jump.phase).toBe('IDLE');
+      expect(useExplorationStore.getState().departure).toMatchObject({ ready: false });
+      expect(useFlightStore.getState().contextFeedback?.status).toBe('blocked');
+      const waypoint = useExplorationStore.getState().departure?.waypoint;
+      if (!waypoint) throw new Error('Missing launch waypoint.');
+      session.exploration.syncPose(new Vector3().fromArray(waypoint), new Quaternion());
+      expect(session.exploration.jump.phase).toBe('IDLE');
+      expect(useExplorationStore.getState().departure).toMatchObject({ ready: true });
+      confirm();
+      expect(session.exploration.jump.phase).toBe('ALIGNMENT');
+      expect(useExplorationStore.getState().departure).toBeNull();
+    },
+  );
 
-  it('toggles stabilized Travel/Combat on F and clears held fire across both switches', () => {
+  it('starts in Sublight and clears held fire when switching modes with F', () => {
+    expect(useFlightStore.getState().flightMode).toBe('travel');
+    expect(useFlightStore.getState().telemetry.combatActive).toBe(false);
+    expect(session.controller.flightMode).toBe('travel');
+    expect(session.controller.weaponsEnabled).toBe(false);
+    key('Space');
+    advance(0.2);
+    expect(session.combat.simulation.events.some((event) => event.kind === 'fired')).toBe(false);
+    key('KeyF');
+    expect(useFlightStore.getState().flightMode).toBe('combat');
+    expect(session.controller.snapshot().assistance).toBe(true);
+    advance(0.2);
+    expect(session.combat.simulation.events.some((event) => event.kind === 'fired')).toBe(false);
     key('Space');
     key('KeyF');
     expect(useFlightStore.getState().flightMode).toBe('travel');
-    expect(session.controller.snapshot().assistance).toBe(true);
     key('KeyF');
     expect(useFlightStore.getState().flightMode).toBe('combat');
     advance(0.2);
@@ -91,14 +106,29 @@ describe('exploration input integration', () => {
     expect(session.combat.simulation.events.some((event) => event.kind === 'fired')).toBe(true);
   });
 
+  it('cycles chase, cockpit and rear view with C and ignores held-key repeats', () => {
+    expect(useFlightStore.getState().cameraMode).toBe('chase');
+    key('KeyC');
+    expect(useFlightStore.getState().cameraMode).toBe('cockpit');
+    key('KeyC', true);
+    expect(useFlightStore.getState().cameraMode).toBe('cockpit');
+    key('KeyC');
+    expect(useFlightStore.getState().cameraMode).toBe('rear');
+    key('KeyC');
+    expect(useFlightStore.getState().cameraMode).toBe('chase');
+  });
+
   it('uses Tab for contextual docking while leaving focused-control and map focus alone', () => {
-    key('KeyF');
     const before = session.exploration.navigation.targetId;
     key('Tab');
     const selected = session.exploration.navigation.targetId;
     expect(selected).not.toBe(before);
     expect(selected).toBe(session.stationReadout.stationId);
     expect(session.stationReadout.phase).toBe('requested');
+    expect(useFlightStore.getState().contextFeedback).toEqual({
+      message: 'Docking requested',
+      status: 'confirmed',
+    });
     const focused = Object.assign(new Event('keydown', { cancelable: true }), { code: 'Tab' });
     Object.defineProperty(focused, 'target', { value: { tagName: 'BUTTON' } });
     windowTarget.dispatchEvent(focused);
@@ -107,12 +137,85 @@ describe('exploration input integration', () => {
     key('KeyL');
     key('Tab');
     expect(session.exploration.navigation.targetId).toBe(selected);
+    expect(useFlightStore.getState().contextFeedback).toBeNull();
+  });
+
+  it('uses Tab to select a navigation target if the ship gains speed after the Dock prompt', () => {
+    expect(useFlightStore.getState().contextAction).toMatchObject({ action: { kind: 'dock' } });
+    const pilot = session.combat.simulation.player;
+    const speed = DOCKING_CONFIG.requestMaxSpeed + 100;
+    session.controller.resolveMotion(pilot.position, new Vector3(0, 0, speed));
+    pilot.sync();
+
+    const before = session.exploration.navigation.targetId;
+    key('Tab');
+
+    expect(session.exploration.navigation.targetId).not.toBe(before);
+    expect(session.stationReadout.phase).toBe('undocked');
+    expect(useFlightStore.getState().contextAction).toMatchObject({
+      kind: 'target',
+      detail: expect.stringContaining(`${DOCKING_CONFIG.requestMaxSpeed} m/s`),
+    });
+    expect(useFlightStore.getState().contextFeedback).toMatchObject({
+      status: 'confirmed',
+      message: 'Navigation target selected',
+    });
+    expect(useFlightStore.getState().notice).toBeNull();
+  });
+
+  it('uses Tab to cancel a docking request and offers Dock again', () => {
+    key('Tab');
+    expect(useFlightStore.getState().contextAction).toMatchObject({ label: 'Cancel docking' });
+    key('Tab');
+    expect(session.stationReadout.phase).toBe('undocked');
+    expect(useFlightStore.getState().contextAction).toMatchObject({ action: { kind: 'dock' } });
+    expect(useFlightStore.getState().contextFeedback?.message).toBe('Docking cancelled');
+  });
+
+  it('uses Tab to undock a secured berth and reports the transition', () => {
+    key('Tab');
+    const docking = session.combat.simulation.stations?.states.get('player');
+    if (!docking) throw new Error('Docking fixture missing.');
+    docking.phase = 'docked';
+    key('Tab');
+    expect(session.stationReadout.phase).toBe('undocking');
+    expect(useFlightStore.getState().contextAction).toMatchObject({
+      kind: 'guidance',
+      label: 'Undocking',
+    });
+    expect(useFlightStore.getState().contextFeedback?.message).toBe('Undocking initiated');
+  });
+
+  it('uses Tab to take off from a landed surface state and reports the transition', () => {
+    session.controller.surface.phase = 'landed';
+    key('Tab');
+    expect(session.controller.surface.phase).toBe('taking-off');
+    expect(useFlightStore.getState().contextAction).toMatchObject({
+      kind: 'guidance',
+      label: 'Taking off',
+    });
+    expect(useFlightStore.getState().contextFeedback?.message).toBe('Takeoff initiated');
+  });
+
+  it('reports an obstructed docking request at the contextual control', () => {
+    const operations = session.combat.simulation.stations;
+    if (!operations) throw new Error('Station fixture missing.');
+    const station = session.stationReadout;
+    // The eligibility readout checks range and relative speed. Authority still checks clearance.
+    const request = vi.spyOn(operations, 'request').mockReturnValue('Docking berth obstructed.');
+    key('Tab');
+    expect(request).toHaveBeenCalledWith('player', station.stationId, undefined);
+    expect(useFlightStore.getState().contextFeedback).toEqual({
+      message: 'Docking berth obstructed.',
+      status: 'blocked',
+    });
+    expect(useFlightStore.getState().notice).toBeNull();
   });
 
   it('uses G for automatic docking in Combat, cancels on a second press, and retires old procedure keys', () => {
-    for (const code of ['KeyR', 'KeyV', 'KeyK', 'KeyU', 'KeyP', 'KeyI', 'KeyJ', 'KeyH']) key(code);
+    key('KeyF');
+    for (const code of ['KeyK', 'KeyU', 'KeyP', 'KeyI', 'KeyJ', 'KeyH']) key(code);
     expect(session.stationReadout.phase).toBe('undocked');
-    expect(session.controller.landingGear).toBe(false);
     key('KeyG');
     expect(session.stationReadout.phase).toBe('requested');
     key('KeyG');
@@ -128,29 +231,102 @@ describe('exploration input integration', () => {
   it.each([
     ['KeyM', 'galaxy'],
     ['KeyL', 'local'],
-  ])(
-    'opens %s safely, clears held thrust, and closes without resuming implicitly',
-    (shortcut, view) => {
-      key('KeyW');
-      advance(1);
-      const throttle = session.controller.enginePower,
-        position = session.position.clone();
-      key(shortcut);
-      expect(useExplorationStore.getState().overlay).toBe(view);
-      expect(useFlightStore.getState().phase).toBe('paused');
-      advance(10);
-      expect(session.position.equals(position)).toBe(true);
-      expect(session.controller.enginePower).toBe(throttle);
-      key(shortcut, true);
-      expect(useExplorationStore.getState().overlay).toBe(view);
-      key(shortcut);
-      expect(useExplorationStore.getState().overlay).toBeNull();
-      expect(useFlightStore.getState().phase).toBe('paused');
-      session.startKeyboard();
-      advance(1);
-      expect(session.controller.enginePower).toBe(0);
-    },
-  );
+    ['KeyY', 'planetary'],
+  ])('opens %s safely and resumes without held input when the chart closes', (shortcut, view) => {
+    key('KeyW');
+    advance(1);
+    const power = session.controller.enginePower,
+      throttle = session.controller.throttleSetting,
+      position = session.position.clone();
+    key(shortcut);
+    expect(useExplorationStore.getState().overlay).toBe(view);
+    expect(useFlightStore.getState().phase).toBe('paused');
+    expect(useFlightStore.getState().pauseMenuOpen).toBe(false);
+    advance(10);
+    expect(session.position.equals(position)).toBe(true);
+    expect(session.controller.enginePower).toBe(power);
+    key(shortcut, true);
+    expect(useExplorationStore.getState().overlay).toBe(view);
+    key(shortcut);
+    expect(useExplorationStore.getState().overlay).toBeNull();
+    expect(useFlightStore.getState().phase).toBe('flying');
+    key('KeyW', true);
+    advance(1);
+    expect(session.controller.throttleSetting).toBe(throttle);
+    expect(session.controller.enginePower).toBeGreaterThan(power);
+    expect(session.controller.enginePower).toBeCloseTo(throttle);
+  });
+
+  it('resumes from Escape with the same Sublight throttle and velocity', () => {
+    session.controller.relocate(new Vector3(0, 1_500_000, 0), new Quaternion());
+    session.combat.simulation.player.sync();
+    key('KeyW');
+    advance(1);
+    windowTarget.dispatchEvent(Object.assign(new Event('keyup'), { code: 'KeyW' }));
+    advance(2);
+    const before = session.controller.snapshot();
+    const speed = session.controller.speed;
+    expect(speed).toBeGreaterThan(400);
+
+    key('Escape');
+    advance(3);
+    expect(session.controller.snapshot()).toEqual(before);
+    key('Escape');
+    expect(useFlightStore.getState().phase).toBe('flying');
+    expect(session.controller.snapshot()).toEqual(before);
+    advance(1);
+    expect(session.controller.throttleSetting).toBe(before.selectedThrottle);
+    expect(session.controller.speed).toBeGreaterThanOrEqual(speed);
+    advance(2);
+    expect(session.controller.speed).toBeCloseTo(
+      before.selectedThrottle * SUBLIGHT_CONFIG.maxSpeed,
+      0,
+    );
+  });
+
+  it('resumes when a switched map closes, but preserves an Escape-opened pause menu', () => {
+    session.exploration.openMap('local');
+    windowTarget.dispatchEvent(new Event('blur'));
+    windowTarget.dispatchEvent(new Event('focus'));
+    expect(useFlightStore.getState().phase).toBe('paused');
+    session.exploration.openMap('galaxy');
+    session.exploration.closeMap();
+    expect(useFlightStore.getState()).toMatchObject({ phase: 'flying', pauseMenuOpen: false });
+
+    key('Escape');
+    expect(useFlightStore.getState()).toMatchObject({ phase: 'paused', pauseMenuOpen: true });
+    key('KeyL');
+    key('Escape');
+    expect(useExplorationStore.getState().overlay).toBeNull();
+    expect(useFlightStore.getState()).toMatchObject({ phase: 'paused', pauseMenuOpen: true });
+    key('Escape', true);
+    expect(useFlightStore.getState().phase).toBe('paused');
+    key('Escape');
+    expect(useFlightStore.getState()).toMatchObject({ phase: 'flying', pauseMenuOpen: false });
+  });
+
+  it('resumes piloting only after focus and visibility return, without opening the menu', () => {
+    key('KeyW');
+    advance(1);
+    const throttle = session.controller.throttleSetting;
+    windowTarget.dispatchEvent(new Event('blur'));
+    doc.hidden = true;
+    doc.dispatchEvent(new Event('visibilitychange'));
+    expect(useFlightStore.getState()).toMatchObject({ phase: 'paused', pauseMenuOpen: false });
+    windowTarget.dispatchEvent(new Event('focus'));
+    expect(useFlightStore.getState().phase).toBe('paused');
+    doc.hidden = false;
+    doc.dispatchEvent(new Event('visibilitychange'));
+    expect(useFlightStore.getState()).toMatchObject({ phase: 'flying', pauseMenuOpen: false });
+    key('KeyW', true);
+    advance(0.5);
+    expect(session.controller.throttleSetting).toBe(throttle);
+
+    key('Escape');
+    windowTarget.dispatchEvent(new Event('blur'));
+    windowTarget.dispatchEvent(new Event('focus'));
+    expect(useFlightStore.getState()).toMatchObject({ phase: 'paused', pauseMenuOpen: true });
+  });
 
   it('cycles/clears targets and releases all map shortcuts on disposal', () => {
     key('KeyT');
@@ -160,15 +336,18 @@ describe('exploration input integration', () => {
     key('KeyL');
     key('Escape');
     expect(useExplorationStore.getState().overlay).toBeNull();
+    expect(useFlightStore.getState()).toMatchObject({ phase: 'flying', pauseMenuOpen: false });
     detach();
     key('KeyM');
     expect(useExplorationStore.getState().overlay).toBeNull();
     expect(useFlightStore.getState().rendererReady).toBe(false);
   });
 
-  it('suppresses steering and menus during a jump, then Escape cancels to a paused safe pose', () => {
+  it('uses the normal Escape menu to pause and resume an offline jump', async () => {
     session.exploration.selectDestination('vesper');
-    session.exploration.beginJump();
+    expect(session.exploration.beginJump()).toBe(true);
+    const { jump } = session.exploration;
+    await vi.waitFor(() => expect(jump.prepared).toBe(true));
     const position = session.position.clone();
     key('KeyW');
     key('ArrowDown');
@@ -178,10 +357,112 @@ describe('exploration input integration', () => {
     expect(useExplorationStore.getState().overlay).toBeNull();
     expect(session.controller.enginePower).toBe(0);
     expect(session.position.equals(position)).toBe(true);
+    const elapsed = jump.elapsed;
+
     key('Escape');
-    expect(session.exploration.jump.phase).toBe('IDLE');
-    expect(useFlightStore.getState().phase).toBe('paused');
-    expect(session.exploration.world.definition.id).toBe('solara');
+    expect(useFlightStore.getState()).toMatchObject({ phase: 'paused', pauseMenuOpen: true });
+    expect(useExplorationStore.getState().jump.suspended).toBe(true);
+    windowTarget.dispatchEvent(new Event('blur'));
+    windowTarget.dispatchEvent(new Event('focus'));
+    advance(20);
+    expect(jump.elapsed).toBe(elapsed);
+    expect(jump.phase).toBe('ALIGNMENT');
+
+    key('Escape');
+    expect(useFlightStore.getState()).toMatchObject({ phase: 'paused', pauseMenuOpen: false });
+    expect(useExplorationStore.getState().jump.suspended).toBe(false);
+    advance(jump.journeyDuration);
+    expect(useFlightStore.getState()).toMatchObject({ phase: 'flying', pauseMenuOpen: false });
+    expect(session.exploration.world.definition.id).toBe('vesper');
+  });
+
+  it('continues a multiplayer jump through arrival with the Escape menu open', async () => {
+    session.multiplayer.enabled = true;
+    session.exploration.authorizeJump = async () => true;
+    session.exploration.selectDestination('vesper');
+    expect(session.exploration.beginJump()).toBe(true);
+    key('Escape');
+    const { jump } = session.exploration;
+    await vi.waitFor(() => expect(jump.prepared).toBe(true));
+    expect(useFlightStore.getState().pauseMenuOpen).toBe(true);
+
+    key('Escape');
+    expect(useFlightStore.getState().pauseMenuOpen).toBe(false);
+    key('Escape');
+    expect(useFlightStore.getState().pauseMenuOpen).toBe(true);
+    windowTarget.dispatchEvent(new Event('blur'));
+    doc.hidden = true;
+    doc.dispatchEvent(new Event('visibilitychange'));
+    advance(0.5);
+    expect(useExplorationStore.getState().jump.suspended).toBe(false);
+    expect(jump.elapsed).toBeCloseTo(0.5);
+    doc.hidden = false;
+    doc.dispatchEvent(new Event('visibilitychange'));
+    windowTarget.dispatchEvent(new Event('focus'));
+
+    advance(jump.journeyDuration);
+    expect(session.exploration.world.definition.id).toBe('vesper');
+    expect(useFlightStore.getState()).toMatchObject({ phase: 'paused', pauseMenuOpen: true });
+    key('Escape');
+    expect(useFlightStore.getState()).toMatchObject({ phase: 'flying', pauseMenuOpen: false });
+  });
+
+  it.each(['focus', 'visibility'] as const)(
+    'resumes a held jump automatically when %s returns last',
+    async (last) => {
+      session.exploration.selectDestination('vesper');
+      expect(session.exploration.beginJump()).toBe(true);
+      const { jump } = session.exploration;
+      await vi.waitFor(() => expect(jump.prepared).toBe(true));
+      advance(1);
+      const elapsed = jump.elapsed;
+
+      windowTarget.dispatchEvent(new Event('blur'));
+      doc.hidden = true;
+      doc.dispatchEvent(new Event('visibilitychange'));
+      const restoreFocus = () => windowTarget.dispatchEvent(new Event('focus'));
+      const restoreVisibility = () => {
+        doc.hidden = false;
+        doc.dispatchEvent(new Event('visibilitychange'));
+      };
+      if (last === 'focus') restoreVisibility();
+      else restoreFocus();
+      advance(10);
+      expect(jump.elapsed).toBe(elapsed);
+      expect(useExplorationStore.getState().jump.suspended).toBe(true);
+
+      if (last === 'focus') restoreFocus();
+      else restoreVisibility();
+      expect(useExplorationStore.getState().jump.suspended).toBe(false);
+      expect(jump.elapsed).toBe(elapsed);
+      advance(0.5);
+      expect(jump.elapsed).toBeCloseTo(elapsed + 0.5);
+      expect(jump.phase).toBe('ALIGNMENT');
+
+      advance(jump.journeyDuration);
+      expect(session.exploration.world.definition.id).toBe('vesper');
+      expect(useFlightStore.getState().phase).toBe('flying');
+    },
+  );
+
+  it('resumes when focus returns while a jump is still awaiting network approval', async () => {
+    let approve!: (allowed: boolean) => void;
+    session.exploration.authorizeJump = () =>
+      new Promise<boolean>((resolve) => {
+        approve = resolve;
+      });
+    session.exploration.selectDestination('vesper');
+    expect(session.exploration.beginJump()).toBe(true);
+    windowTarget.dispatchEvent(new Event('blur'));
+    expect(session.exploration.isSuspended).toBe(true);
+    windowTarget.dispatchEvent(new Event('focus'));
+    approve(true);
+    await vi.waitFor(() => expect(session.exploration.jump.prepared).toBe(true));
+
+    advance(0.5);
+    expect(session.exploration.jump.phase).toBe('ALIGNMENT');
+    expect(session.exploration.jump.elapsed).toBeCloseTo(0.5);
+    expect(useExplorationStore.getState().jump.suspended).toBe(false);
   });
 
   it('suspends jumps on visibility loss and reset cancels the pending transaction', () => {
@@ -198,6 +479,10 @@ describe('exploration input integration', () => {
     expect(session.exploration.jump.phase).toBe('IDLE');
     expect(session.position.toArray()).toEqual([...session.exploration.world.arrival().position]);
     expect(useFlightStore.getState().telemetry.speed).toBe(0);
+    doc.hidden = false;
+    doc.dispatchEvent(new Event('visibilitychange'));
+    advance(1);
+    expect(session.exploration.jump.phase).toBe('IDLE');
   });
 
   it('aborts a moving departure at its displayed pose without returning to the launch point', () => {
@@ -209,7 +494,7 @@ describe('exploration input integration', () => {
     advance(HYPERSPACE_TIMING.ALIGNMENT + HYPERSPACE_TIMING.ACCELERATING * movingProgress);
     const abortPosition = session.position.clone();
     expect(abortPosition.distanceTo(launch)).toBeGreaterThan(100);
-    key('Escape');
+    session.exploration.cancelJump();
     advance(1);
     const physics = new Vector3();
     session.controller.copyTransform(physics, new Quaternion());
@@ -218,8 +503,10 @@ describe('exploration input integration', () => {
     expect(session.controller.speed).toBe(0);
   });
 
-  it('hands off arrival at a safe pose, preserves camera preference and restores keyboard controls', async () => {
+  it('exits from Combat into full Sublight cruise, preserving camera and keyboard control', async () => {
     useFlightStore.getState().toggleCamera();
+    key('KeyF');
+    expect(useFlightStore.getState().flightMode).toBe('combat');
     session.exploration.selectDestination('vesper');
     session.exploration.beginJump();
     await vi.waitFor(() => expect(session.exploration.jump.prepared).toBe(true));
@@ -232,16 +519,18 @@ describe('exploration input integration', () => {
     expect(new Vector3(0, 0, -1).applyQuaternion(session.orientation).dot(direction)).toBeCloseTo(
       1,
     );
-    expect(session.controller.speed).toBeCloseTo(HYPERSPACE_MOTION.resumeSpeedMps);
+    expect(session.controller.speed).toBeCloseTo(SUBLIGHT_CONFIG.maxSpeed);
+    expect(session.controller.throttleSetting).toBe(1);
     expect(useFlightStore.getState().cameraMode).toBe('cockpit');
     expect(useFlightStore.getState().phase).toBe('flying');
     expect(useExplorationStore.getState().arrival).toMatch(/Welcome to Vesper/);
     advance(1);
-    expect(session.controller.speed).toBeLessThan(HYPERSPACE_MOTION.resumeSpeedMps);
-    const throttle = session.controller.enginePower;
-    key('KeyW');
+    expect(session.controller.speed).toBeCloseTo(HYPERSPACE_MOTION.resumeSpeedMps, 1);
+    expect(useFlightStore.getState().flightMode).toBe('travel');
+    const setting = session.controller.throttleSetting;
+    key('KeyS');
     advance(1);
-    expect(session.controller.enginePower).toBeGreaterThan(throttle);
+    expect(session.controller.throttleSetting).toBeLessThan(setting);
   });
 
   it('holds an opaque destination until that scene reports readiness, then restores flight', async () => {
@@ -287,7 +576,7 @@ describe('logical flight arrivals', () => {
       throttle: 0,
       boosting: false,
       assistance: false,
-      boostCharge: previous.boostCharge,
+      energy: previous.energy,
       distance: previous.distance,
     });
     expect(() => controller.relocate(new Vector3(Number.NaN, 0, 0), new Quaternion())).toThrow();

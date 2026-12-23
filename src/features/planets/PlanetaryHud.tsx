@@ -1,43 +1,40 @@
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import type { PlanetaryReadout } from '@/engine/planetary/telemetry';
+import type { StationReadout } from '@/engine/stations/telemetry';
 import { formatDistance } from '@/features/exploration/components/LocalSystemMap';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import { useExplorationStore } from '@/stores/explorationStore';
-import { useFlightStore } from '@/stores/flightStore';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
-import { usePlanetaryStore } from '@/stores/planetaryStore';
 import { useRenderStatsStore } from '@/stores/renderStatsStore';
-import { useStationStore } from '@/stores/stationStore';
 
-export function PlanetaryHud({ session }: { session: FlightSession }) {
+export function PlanetaryHud({
+  session,
+  planet,
+  station,
+}: {
+  session: FlightSession;
+  planet: PlanetaryReadout | null;
+  station: StationReadout | null;
+}) {
   const rtt = useMultiplayerStore((s) => s.rtt),
     tickRate = useMultiplayerStore((s) => s.tickRate),
     corrections = useMultiplayerStore((s) => s.corrections);
   const stats = useRenderStatsStore(),
     debug = useMultiplayerStore((s) => s.debug);
-  const planet = usePlanetaryStore((s) => s.readout),
-    station = useStationStore((s) => s.readout);
-  const phase = useFlightStore((s) => s.phase),
-    overlay = useExplorationStore((s) => s.overlay),
-    jump = useExplorationStore((s) => s.jump.phase);
-  const departure = useExplorationStore((state) => Boolean(state.departure));
-  if (phase !== 'flying' || overlay || !['IDLE', 'COOLDOWN'].includes(jump)) return null;
-  const surface = planet && planet.altitude < 60000,
-    nearStation = station?.stationId && (station.distance < 5000 || station.phase !== 'undocked');
+  if (!planet && !station && !(import.meta.env.DEV && debug)) return null;
   return (
     <section
-      data-flight-scroll
       aria-label="Planetary and docking guidance"
-      className={`pointer-events-auto absolute max-h-[max(100px,calc(100svh-530px))] overflow-y-auto overscroll-contain pr-1 right-4 w-[43%] max-w-72 text-[10px] tracking-wider tablet:max-h-[calc(100svh-390px)] tablet:right-8 tablet:text-xs ${departure ? 'top-48 min-[1100px]:top-36' : 'top-52 tablet:top-36 [@media(max-height:650px)]:top-28'}`}
+      className="pointer-events-auto absolute top-36 right-6 w-max max-h-[calc(100svh-390px)] max-w-[min(43%,18rem)] overflow-y-auto overscroll-contain px-2 text-right text-xs tracking-wider [@media(max-height:650px)]:top-28"
     >
-      {surface && (!nearStation || station.phase === 'undocked') && (
+      {planet && (
         <>
           <p className="text-instrument">
             {planet.bodyName} / {planet.density > 0.001 ? 'ATMOSPHERE' : 'ORBIT'}
           </p>
-          <div className={departure ? 'hidden min-[1100px]:block' : ''}>
+          <div>
             <InstrumentButton
               variant="hud"
-              className="mt-2"
+              className="mt-2 pr-0"
               onClick={() => session.exploration.openMap('planetary')}
             >
               Y / Planetary map
@@ -45,82 +42,34 @@ export function PlanetaryHud({ session }: { session: FlightSession }) {
           </div>
           {planet.restricted && (
             <p role="alert" className="mt-2 text-instrument">
-              RESTRICTED / {planet.restricted}
-            </p>
-          )}
-          {planet.weather && (
-            <p className={`mt-2 text-phosphor-dim ${departure ? 'hidden min-[1100px]:block' : ''}`}>
-              {planet.weather.intensity > 0.15 ? planet.weather.kind.toUpperCase() : 'CLEAR'} / VIS{' '}
-              {formatDistance(planet.weather.visibility)}
-            </p>
-          )}
-          <dl className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1">
-            <dt className="text-phosphor-dim">HANDLING</dt>
-            <dd>
-              {planet.landingAssist
-                ? 'LAND ASSIST'
-                : planet.travelMode === 'surface'
-                  ? 'COAST'
-                  : planet.transit
-                    ? 'AUTO APPROACH'
-                    : 'COMBAT'}
-            </dd>
-            <dt className="text-phosphor-dim">ALT / AGL</dt>
-            <dd>{formatDistance(Math.max(0, planet.altitude - 5))}</dd>
-            <dt className="text-phosphor-dim">VERT</dt>
-            <dd>{planet.verticalSpeed.toFixed(1)} m/s</dd>
-            <dt className="text-phosphor-dim">GROUND</dt>
-            <dd>{planet.groundSpeed.toFixed(1)} m/s</dd>
-            <dt className="text-phosphor-dim">GRAVITY</dt>
-            <dd>{planet.gravity.toFixed(1)} m/s²</dd>
-            <dt className="text-phosphor-dim">SURFACE HDG</dt>
-            <dd>{Math.round(planet.heading) % 360}°</dd>
-            {planet.descentEta !== null && planet.phase !== 'landed' && (
-              <>
-                <dt className="text-phosphor-dim">DESCENT ETA</dt>
-                <dd>~{Math.ceil(planet.descentEta)} s</dd>
-              </>
-            )}
-          </dl>
-          {planet.phase !== 'landed' && planet.phase !== 'taking-off' && (
-            <p role={planet.brakeNow ? 'alert' : undefined} className="mt-2 text-instrument">
-              {planet.brakeNow ? 'BRAKE / S — descent too fast' : planet.approachStage}
-              {planet.verticalSpeed < -3 && (
-                <span className="mt-1 block text-phosphor-dim">
-                  STOP {formatDistance(planet.brakingDistance)} / V LIMIT{' '}
-                  {Math.round(planet.descentLimit)} m/s
-                </span>
-              )}
-            </p>
-          )}
-          <p className="mt-2 text-instrument">{planet.phase.toUpperCase()}</p>
-          {planet.gear && (
-            <p className={`mt-1 ${planet.safe ? 'text-phosphor' : 'text-instrument'}`}>
-              {planet.guidance}
+              RESTRICTED / {planet.restricted.name} / BELOW{' '}
+              {formatDistance(planet.restricted.ceiling)} AGL
             </p>
           )}
           {planet.zoneId && (
             <button
               type="button"
-              className="mt-2 text-left text-phosphor underline decoration-phosphor/30 underline-offset-3 focus-visible:outline-2 focus-visible:outline-focus"
+              className="mt-2 text-right text-phosphor underline decoration-phosphor/30 underline-offset-3 focus-visible:outline-2 focus-visible:outline-focus"
               onClick={() => session.exploration.selectTarget(planet.zoneId)}
             >
               {planet.zoneName} / {formatDistance(planet.zoneDistance)}
             </button>
           )}
           <p className="mt-2 text-phosphor-dim">
-            {planet.landingAssist
-              ? 'Auto landing / G or manual movement cancels'
+            {!planet.landingAvailable
+              ? 'Surface landing unavailable'
               : planet.phase === 'landed'
-                ? 'G / Automatic takeoff'
+                ? 'G / Take off'
                 : planet.phase === 'taking-off'
-                  ? 'Automatic takeoff / controls return when clear'
-                  : 'Fly low near a landing zone / G to land'}
+                  ? 'Takeoff in progress'
+                  : planet.phase === 'flying'
+                    ? 'R / V · Raise / lower the ship'
+                    : null}
           </p>
         </>
       )}
-      {nearStation && (
-        <div className={surface ? 'mt-4 border-t border-line pt-3' : ''}>
+      {station && (
+        <div className={planet ? 'mt-4 border-t border-line pt-3' : ''}>
           <p className="text-instrument">
             {station.stationName} / {formatDistance(station.distance)}
           </p>
@@ -135,18 +84,21 @@ export function PlanetaryHud({ session }: { session: FlightSession }) {
           ) : station.phase === 'docked' ? (
             <>
               <p className="mt-2 text-phosphor-dim">Berth secured / services free</p>
-              <div className="mt-2 flex flex-wrap gap-1">
+              <div className="mt-2 flex flex-wrap justify-end gap-1">
                 {station.services.map((service) => (
                   <InstrumentButton
                     key={service}
                     variant="hud"
+                    className="pr-0 text-right"
                     onClick={() => session.shipAction({ kind: 'service', service })}
                   >
                     {service === 'repair'
                       ? 'Repair hull'
                       : service === 'shields'
                         ? 'Recharge shields'
-                        : 'Cool weapons'}
+                        : service === 'fuel'
+                          ? 'Refuel'
+                          : 'Cool weapons'}
                   </InstrumentButton>
                 ))}
               </div>
@@ -161,6 +113,12 @@ export function PlanetaryHud({ session }: { session: FlightSession }) {
               <p>
                 ALIGN {station.alignment.toFixed(1)}° / REL {station.speed.toFixed(1)} m/s
               </p>
+              {station.phase !== 'undocking' && (
+                <p className="sr-only">
+                  {station.closingSpeed <= -0.05 ? 'Opening' : 'Closing'}{' '}
+                  {Math.abs(station.closingSpeed).toFixed(1)} m/s
+                </p>
+              )}
               <p className="mt-2 text-phosphor-dim">
                 {station.phase === 'undocking'
                   ? 'Clearing berth / controls return when clear'
@@ -171,7 +129,7 @@ export function PlanetaryHud({ session }: { session: FlightSession }) {
         </div>
       )}
       {import.meta.env.DEV && debug && (
-        <div className="mt-2 hidden text-[10px] text-phosphor-dim tablet:block">
+        <div className="mt-2 text-[10px] text-phosphor-dim">
           RTT {Math.round(rtt)} ms / {tickRate} Hz / corrections {corrections} /{' '}
           {stats.fps.toFixed(0)} FPS / {stats.frameMs.toFixed(1)} ms / {stats.drawCalls} calls /{' '}
           {stats.triangles} tris / {stats.geometries} geo / {stats.textures} tex / terrain{' '}

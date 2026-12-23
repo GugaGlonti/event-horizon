@@ -1,13 +1,12 @@
 import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
+import type { StationService } from '@/engine/stations/stationTypes';
 export type GameplayAction =
-  | { kind: 'landing-gear'; enabled: boolean }
-  | { kind: 'landing-assist'; zoneId: string | null }
   | { kind: 'takeoff' }
   | { kind: 'dock'; stationId: string; portId?: string | undefined }
   | { kind: 'capture' }
   | { kind: 'cancel-docking' }
   | { kind: 'undock' }
-  | { kind: 'service'; service: 'repair' | 'shields' | 'weapons' };
+  | { kind: 'service'; service: StationService };
 /** The same intention validation is used by offline composition and the room authority. */
 export function performGameplayAction(
   simulation: CombatSimulation,
@@ -18,19 +17,6 @@ export function performGameplayAction(
     stations = simulation.stations;
   if (!ship || ship.health.destroyed || ship.transferring) return 'Ship is unavailable.';
   switch (action.kind) {
-    case 'landing-gear':
-      if (
-        !['flying', 'approaching'].includes(ship.controller.surface.phase) ||
-        ship.controller.flightLocked
-      )
-        return 'Gear is locked during landing or docking.';
-      ship.controller.landingGear = action.enabled;
-      if (!action.enabled) ship.controller.landingAssist = null;
-      return null;
-    case 'landing-assist':
-      if (stations && stations.state(id).phase !== 'undocked')
-        return 'Cancel docking before landing assistance.';
-      return ship.controller.requestLandingAssist(action.zoneId);
     case 'takeoff':
       if (
         [...simulation.ships.values()].some(
@@ -43,7 +29,6 @@ export function performGameplayAction(
         return 'Takeoff clearance obstructed.';
       return ship.controller.requestTakeoff() ? null : 'Takeoff requires a landed ship.';
     case 'dock':
-      if (ship.controller.landingAssist) return 'Cancel landing assistance before docking.';
       return stations
         ? stations.request(id, action.stationId, action.portId)
         : 'Docking unavailable.';
