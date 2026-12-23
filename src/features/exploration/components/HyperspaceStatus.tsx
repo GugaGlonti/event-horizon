@@ -25,7 +25,7 @@ export function HyperspaceStatus() {
                   : `Travelling to ${destination?.name} through hyperspace.`}
         </p>
       )}
-      {busy && <HyperspaceLaneMap />}
+      <HyperspaceLaneMap />
       {arrival && (
         <p
           role="status"

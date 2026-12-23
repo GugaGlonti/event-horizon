@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { SYSTEMS } from '@/features/exploration/data/systems';
 import {
-  chartPointStyle,
+  type ChartCourseSample,
+  frameChartCourse,
   galaxyChartPoint,
   galaxyChartRoute,
-  horizontalChartPan,
+  headingUpChartView,
   hyperspaceLaneProgress,
   insideChartViewport,
-  orientChartRoute,
+  sampleChartCourse,
   traveledChartRoute,
 } from '@/features/exploration/hyperspaceLane';
 
@@ -25,13 +26,13 @@ describe('shared galaxy chart routes', () => {
         const route = galaxyChartRoute(source, destination, SYSTEMS);
         const reverse = galaxyChartRoute(destination, source, SYSTEMS);
         if (!route || !reverse) throw new Error(`No route from ${source.id} to ${destination.id}`);
-        expect(chartPointStyle(route.start)).toEqual({
-          left: `${source.chartPosition[0]}%`,
-          top: `${source.chartPosition[1]}%`,
+        expect(route.start).toEqual({
+          x: source.chartPosition[0] * 10,
+          y: source.chartPosition[1] * 6,
         });
         expect(route.end).toEqual(galaxyChartPoint(destination));
         expect(route.distance).toBeCloseTo(reverse.distance);
-        const view = orientChartRoute(route);
+        const view = frameChartCourse(route);
         const departure = view.project(route.start);
         const arrival = view.project(route.end);
         expect(departure.x).toBeCloseTo(arrival.x);
@@ -55,7 +56,7 @@ describe('shared galaxy chart routes', () => {
     const route = galaxyChartRoute(system('pelagia'), system('nivalis'), SYSTEMS);
     if (!route) throw new Error('Missing course.');
     expect(route.segments.length).toBeGreaterThan(1);
-    const view = orientChartRoute(route);
+    const view = frameChartCourse(route);
     const obstacles = [system('vesper'), system('umbra-system')].map(galaxyChartPoint);
     expect(
       obstacles.every((point) => insideChartViewport(view.project(point), view.viewport)),
@@ -80,7 +81,7 @@ describe('shared galaxy chart routes', () => {
     const behind = { id: 'behind', chartPosition: [26, 63] as const };
     const route = galaxyChartRoute(source, destination, [source, destination, behind]);
     if (!route) throw new Error('Missing course.');
-    const view = orientChartRoute(route);
+    const view = frameChartCourse(route);
     const point = view.project(galaxyChartPoint(behind));
     expect(point.y).toBeGreaterThan(view.project(route.start).y);
     expect(insideChartViewport(point, view.viewport)).toBe(true);
@@ -106,48 +107,68 @@ describe('shared galaxy chart routes', () => {
   it('uses the traveled portion of the course and returns the full path at arrival', () => {
     const route = galaxyChartRoute(system('pelagia'), system('nivalis'), SYSTEMS);
     if (!route) throw new Error('Missing course.');
-    expect(traveledChartRoute(route, 0)).toEqual({ path: route.move, point: route.start });
-    expect(traveledChartRoute(route, 1)).toEqual({ path: route.path, point: route.end });
+    expect(traveledChartRoute(route, 0)).toMatchObject({ path: route.move, point: route.start });
+    expect(traveledChartRoute(route, 1)).toMatchObject({ path: route.path, point: route.end });
     const half = traveledChartRoute(route, 0.5);
     expect(half.point).not.toEqual(route.start);
     expect(half.path.endsWith(`${half.point.x} ${half.point.y}`)).toBe(true);
   });
 
-  it('pans either way when a wide bend takes the ship beyond the viewport', () => {
-    const width = 450;
-    const height = 1000;
-    const first = system('solara');
-    const second = system('ignis');
-    const outward = galaxyChartRoute(first, second, SYSTEMS);
-    const inward = galaxyChartRoute(second, first, SYSTEMS);
-    if (!outward || !inward) throw new Error('Missing course.');
-    const shipPosition = (route: typeof outward, progress: number) => {
-      const { project, viewport } = orientChartRoute(route);
-      const plotWidth = Math.max(width, (1.35 * height * viewport.width) / viewport.height);
-      const point = project(traveledChartRoute(route, progress).point);
-      return width * 0.66 + (point.x / viewport.width) * plotWidth;
-    };
-
-    const rightBend = shipPosition(outward, 0.59);
-    const leftBend = shipPosition(inward, 0.41);
-    expect(rightBend).toBeGreaterThan(width);
-    expect(leftBend).toBeLessThan(0);
-    expect(rightBend + horizontalChartPan(rightBend, width)).toBeCloseTo(width * 0.8);
-    expect(leftBend + horizontalChartPan(leftBend, width)).toBeCloseTo(width * 0.28);
-    expect(horizontalChartPan(shipPosition(outward, 0), width)).toBe(0);
-    expect(horizontalChartPan(shipPosition(outward, 1), width)).toBe(0);
+  it('samples the same positions and bearings for the map and forward tunnel lookahead', () => {
+    const route = galaxyChartRoute(system('aether'), system('nivalis'), SYSTEMS);
+    if (!route) throw new Error('Missing course.');
+    const sample: ChartCourseSample = { x: 0, y: 0, heading: 0, segmentIndex: 0, parameter: 0 };
+    for (let step = 0; step <= 100; step += 1) {
+      const progress = step / 100;
+      const map = traveledChartRoute(route, progress);
+      sampleChartCourse(route, progress * route.distance, sample);
+      expect(sample.x).toBeCloseTo(map.point.x, 8);
+      expect(sample.y).toBeCloseTo(map.point.y, 8);
+      expect(sample.heading).toBeCloseTo(map.heading, 8);
+    }
+    sampleChartCourse(route, route.distance + 20, sample);
+    const map = traveledChartRoute(route, 1);
+    expect(sample.x - map.point.x).toBeCloseTo(Math.cos(map.heading) * 20);
+    expect(sample.y - map.point.y).toBeCloseTo(Math.sin(map.heading) * 20);
   });
 
-  it('keeps a bend in view after the ship passes it when the course fits horizontally', () => {
-    const width = 450;
-    const shipX = 297;
-    const courseLeft = 260;
-    const courseRight = 620;
-    const offset = horizontalChartPan(shipX, width, courseLeft, courseRight);
-    expect(offset).toBeLessThan(0);
-    expect(courseLeft + offset).toBeGreaterThan(0);
-    expect(courseRight + offset).toBeLessThan(width);
-    expect(horizontalChartPan(510, width, -20, 620)).toBeCloseTo(width * 0.8 - 510);
+  it('keeps the ship at the same anchor and the local course pointed up through turns', () => {
+    const anchor = { x: 320, y: 440 };
+    for (const [source, destination] of [
+      [system('aether'), system('nivalis')],
+      [system('nivalis'), system('aether')],
+    ] as const) {
+      const route = galaxyChartRoute(source, destination, SYSTEMS);
+      if (!route) throw new Error('Missing course.');
+      for (let step = 0; step < 100; step += 1) {
+        const progress = step / 100;
+        const sample = traveledChartRoute(route, progress);
+        const ahead = traveledChartRoute(route, progress + 0.0001);
+        const { project } = headingUpChartView(sample.point, sample.heading, anchor, 1.5);
+        expect(project(sample.point).x).toBeCloseTo(anchor.x);
+        expect(project(sample.point).y).toBeCloseTo(anchor.y);
+        expect(project(ahead.point).x).toBeCloseTo(anchor.x);
+        expect(project(ahead.point).y).toBeLessThan(anchor.y);
+      }
+
+      const arrival = traveledChartRoute(route, 1);
+      const before = traveledChartRoute(route, 0.9999);
+      const { project } = headingUpChartView(arrival.point, arrival.heading, anchor, 1.5);
+      expect(project(before.point).x).toBeCloseTo(anchor.x);
+      expect(project(before.point).y).toBeGreaterThan(anchor.y);
+    }
+  });
+
+  it('preserves the forward heading as a rounded turn rejoins the next leg', () => {
+    const route = galaxyChartRoute(system('solara'), system('ignis'), SYSTEMS);
+    if (!route) throw new Error('Missing course.');
+    expect(route.segments.length).toBeGreaterThan(1);
+    for (const segment of route.segments.slice(0, -1)) {
+      const fraction = segment.endDistance / route.distance;
+      const before = traveledChartRoute(route, fraction - 0.000001);
+      const after = traveledChartRoute(route, fraction + 0.000001);
+      expect(Math.cos(after.heading - before.heading)).toBeCloseTo(1, 5);
+    }
   });
 
   it('advances only with traveled distance and stays bounded on holds and arrival', () => {

@@ -1,90 +1,87 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SYSTEMS } from '@/features/exploration/data/systems';
 import {
-  chartPointStyle,
+  frameChartCourse,
   galaxyChartPoint,
   galaxyChartRoute,
-  horizontalChartPan,
+  headingUpChartView,
   hyperspaceLaneProgress,
   insideChartViewport,
-  orientChartRoute,
   traveledChartRoute,
 } from '@/features/exploration/hyperspaceLane';
 import { useExplorationStore } from '@/stores/explorationStore';
 
+const fadeDurationMs = 1600;
+type ExplorationState = ReturnType<typeof useExplorationStore.getState>;
+
+function activeLane({ jump }: ExplorationState) {
+  return jump.phase === 'IDLE' || jump.phase === 'COOLDOWN' ? null : jump;
+}
+
 export function HyperspaceLaneMap() {
   const gridId = useId();
+  const routeFadeId = `${gridId}-route-fade`;
+  const routeMaskId = `${gridId}-route-mask`;
   const viewportRef = useRef<HTMLDivElement>(null);
-  const plotRef = useRef<HTMLDivElement>(null);
-  const shipFraction = useRef({ x: 0, y: 0 });
-  const jump = useExplorationStore((state) => state.jump);
-  const source = SYSTEMS.find((system) => system.id === jump.sourceId);
-  const destination = SYSTEMS.find((system) => system.id === jump.destinationId);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const activeJump = useExplorationStore(activeLane);
+  const [leavingJump, setLeavingJump] = useState<ExplorationState['jump'] | null>(null);
+  const jump = activeJump ?? leavingJump;
+  const source = SYSTEMS.find((system) => system.id === jump?.sourceId);
+  const destination = SYSTEMS.find((system) => system.id === jump?.destinationId);
   const chart = useMemo(() => {
     if (!source || !destination) return null;
     const route = galaxyChartRoute(source, destination, SYSTEMS);
     if (!route) return null;
-    const orientation = orientChartRoute(route);
+    const frame = frameChartCourse(route);
     const systems = SYSTEMS.map((system) => ({
       system,
-      point: orientation.project(galaxyChartPoint(system)),
-    })).filter(({ point }) => insideChartViewport(point, orientation.viewport));
-    return { route, orientation, systems };
+      point: galaxyChartPoint(system),
+    })).filter(({ point }) => insideChartViewport(frame.project(point), frame.viewport));
+    return { route, frame: frame.viewport, systems };
   }, [source, destination]);
-  const progress = hyperspaceLaneProgress(jump.distanceTraveled, jump.distance);
-  const traveled = chart && traveledChartRoute(chart.route, progress);
-  const shipPoint = chart && traveled && chart.orientation.project(traveled.point);
-  const shipX =
-    chart && shipPoint
-      ? (shipPoint.x - chart.orientation.viewport.x) / chart.orientation.viewport.width
-      : 0;
-  const shipY =
-    chart && shipPoint
-      ? (shipPoint.y - chart.orientation.viewport.y) / chart.orientation.viewport.height
-      : 0;
-  const followShip = useCallback(() => {
-    const viewport = viewportRef.current;
-    const plot = plotRef.current;
-    if (!chart || !viewport || !plot) return;
-    // Keep more of the course ahead of the ship in view while it moves upward.
-    const height = viewport.clientHeight;
-    const offset = shipFraction.current.y * plot.offsetHeight - height * 0.65;
-    const limit = Math.max(0, plot.offsetHeight - height);
-    const { courseLeft, courseRight, viewport: chartViewport } = chart.orientation;
-    const plotWidth = plot.offsetWidth;
-    const plotLeft = plot.offsetLeft;
-    const chartScale = plotWidth / chartViewport.width;
-    const x = horizontalChartPan(
-      plotLeft + shipFraction.current.x * plotWidth,
-      viewport.clientWidth,
-      plotLeft + (courseLeft - chartViewport.x) * chartScale,
-      plotLeft + (courseRight - chartViewport.x) * chartScale,
-    );
-    const y = -Math.max(0, Math.min(offset, limit));
-    plot.style.transform = `translate(${x}px, ${y}px)`;
-  }, [chart]);
 
-  useLayoutEffect(() => {
-    if (!chart) return;
-    shipFraction.current.x = shipX;
-    shipFraction.current.y = shipY;
-    followShip();
-  }, [chart, shipX, shipY, followShip]);
+  useLayoutEffect(
+    () =>
+      useExplorationStore.subscribe((state, previous) => {
+        const departed = activeLane(previous);
+        const active = activeLane(state);
+        if (active && !departed) setLeavingJump(null);
+        if (departed && !active && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          setLeavingJump(state.jump.phase === 'COOLDOWN' ? state.jump : departed);
+        }
+      }),
+    [],
+  );
 
   useEffect(() => {
-    const viewport = viewportRef.current;
-    const plot = plotRef.current;
-    if (!chart || !viewport || !plot) return;
-    const observer = new ResizeObserver(followShip);
-    observer.observe(viewport);
-    observer.observe(plot);
-    return () => observer.disconnect();
-  }, [chart, followShip]);
+    if (!leavingJump) return;
+    const timer = window.setTimeout(() => setLeavingJump(null), fadeDurationMs);
+    return () => window.clearTimeout(timer);
+  }, [leavingJump]);
 
-  if (!source || !destination || !chart || !traveled || !shipPoint) return null;
-  const { route, orientation, systems } = chart;
-  const { viewport } = orientation;
-  const plotWidth = `max(100cqw, ${(135 * viewport.width) / viewport.height}cqh)`;
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    if (!chart || !viewport) return;
+    const measure = () => {
+      const { clientWidth: width, clientHeight: height } = viewport;
+      setSize((current) =>
+        current.width === width && current.height === height ? current : { width, height },
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [chart]);
+
+  if (!jump || !source || !destination || !chart) return null;
+  const progress = hyperspaceLaneProgress(jump.distanceTraveled, jump.distance);
+  const { route, frame, systems } = chart;
+  const traveled = traveledChartRoute(route, progress);
+  const anchor = { x: size.width * 0.64, y: size.height * 0.64 };
+  const scale = Math.max(size.width / frame.width, (1.35 * size.height) / frame.height);
+  const orientation = headingUpChartView(traveled.point, traveled.heading, anchor, scale);
   const held = jump.suspended || jump.waiting;
   const remaining = Math.max(0, Math.ceil(jump.remainingSeconds));
   const eta = `${Math.floor(remaining / 60)
@@ -98,14 +95,16 @@ export function HyperspaceLaneMap() {
       ? 'ALIGNMENT'
       : jump.phase === 'ACCELERATING'
         ? 'ENTERING LANE'
-        : jump.phase === 'EXITING'
+        : jump.phase === 'EXITING' || jump.phase === 'COOLDOWN'
           ? 'ARRIVAL / DECELERATING'
           : 'IN TRANSIT';
 
   return (
     <section
       aria-label="Hyperspace lane map"
-      className="pointer-events-none absolute top-24 right-5 bottom-12 flex w-[min(56%,64rem)] flex-col font-mono max-[1000px]:right-3"
+      aria-hidden={activeJump ? undefined : true}
+      className={`pointer-events-none absolute top-24 right-5 bottom-12 flex w-[min(56%,64rem)] flex-col font-mono transition-opacity ease-in-out motion-reduce:transition-none max-[1000px]:right-3 ${activeJump ? 'opacity-100 motion-safe:starting:opacity-0' : 'opacity-0'}`}
+      style={{ transitionDuration: `${fadeDurationMs}ms` }}
     >
       <div
         aria-hidden="true"
@@ -122,106 +121,122 @@ export function HyperspaceLaneMap() {
       </header>
       <div
         ref={viewportRef}
-        className="relative min-h-0 flex-1 overflow-clip [container-type:size]"
+        role="img"
+        aria-label={`${source.name} to ${destination.name}. Kestrel at ${Math.round(progress * 100)} percent of the lane.`}
+        className="relative min-h-0 flex-1 overflow-clip"
       >
-        <div
-          ref={plotRef}
-          role="img"
-          aria-label={`${source.name} to ${destination.name}. Kestrel at ${Math.round(progress * 100)} percent of the lane.`}
-          className="relative"
-          style={{
-            aspectRatio: viewport.width / viewport.height,
-            width: plotWidth,
-            marginLeft: `calc(66cqw + ${viewport.x / viewport.width} * ${plotWidth})`,
-          }}
-        >
-          <svg
-            viewBox={`${viewport.x} ${viewport.y} ${viewport.width} ${viewport.height}`}
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            className="absolute inset-0 size-full text-phosphor"
-          >
-            <defs>
-              <pattern id={gridId} width="100" height="60" patternUnits="userSpaceOnUse">
-                <path
-                  d="M100 0H0V60"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeOpacity="0.22"
-                  strokeWidth="1"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </pattern>
-            </defs>
-            <rect
-              x={viewport.x}
-              y={viewport.y}
-              width={viewport.width}
-              height={viewport.height}
-              fill={`url(#${gridId})`}
-              className="[mask-image:radial-gradient(ellipse,black_30%,transparent_73%)]"
-            />
-            <g transform={orientation.transform}>
-              <path
-                d={route.path}
-                fill="none"
-                stroke="var(--color-space)"
-                strokeWidth="5"
-                strokeOpacity="0.8"
-                vectorEffect="non-scaling-stroke"
-              />
-              <path
-                d={route.path}
-                fill="none"
-                stroke="var(--color-instrument)"
-                strokeWidth="1.5"
-                strokeDasharray="4 5"
-                vectorEffect="non-scaling-stroke"
-              />
-              {progress > 0 && (
-                <path
-                  d={traveled.path}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  vectorEffect="non-scaling-stroke"
-                />
-              )}
-            </g>
-          </svg>
-          <div aria-hidden="true">
-            {systems.map(({ system, point }) => {
-              const arriving = system.id === destination.id;
-              const endpoint = arriving || system.id === source.id;
-              const labelSide =
-                point.x > viewport.x + viewport.width * 0.7 ? 'right-2.5' : 'left-2.5';
-              const labelPosition = endpoint
-                ? `${arriving ? 'bottom-3' : 'top-3'} left-0 -translate-x-1/2 text-xs tracking-widest`
-                : `top-0 -translate-y-1/2 text-[11px] ${labelSide}`;
-              return (
-                <div
-                  key={system.id}
-                  className={`absolute ${arriving ? 'text-instrument' : endpoint ? 'text-phosphor' : 'text-phosphor-dim'}`}
-                  style={chartPointStyle(point, viewport)}
-                >
-                  <span
-                    className={`absolute -translate-1/2 rounded-full ${endpoint ? 'size-3 border border-current bg-console' : 'size-1.5 bg-current'}`}
-                  />
-                  <span className={`absolute whitespace-nowrap ${labelPosition}`}>
-                    {system.name}
-                  </span>
-                </div>
-              );
-            })}
-            <div
-              className="instrument-glow absolute grid size-6 -translate-1/2 place-items-center rounded-full border border-instrument text-instrument"
-              style={chartPointStyle(shipPoint, viewport)}
+        {scale > 0 && (
+          <>
+            <svg
+              viewBox={`0 0 ${size.width} ${size.height}`}
+              aria-hidden="true"
+              className="absolute inset-0 size-full text-phosphor"
             >
-              <span className="size-1.5 rounded-full bg-current" />
+              <defs>
+                <linearGradient id={routeFadeId} x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="64%" stopColor="white" />
+                  <stop offset="80%" stopColor="white" stopOpacity="0.18" />
+                  <stop offset="94%" stopColor="white" stopOpacity="0" />
+                </linearGradient>
+                <mask
+                  id={routeMaskId}
+                  maskUnits="userSpaceOnUse"
+                  x="0"
+                  y="0"
+                  width={size.width}
+                  height={size.height}
+                >
+                  <rect width={size.width} height={size.height} fill={`url(#${routeFadeId})`} />
+                </mask>
+                <pattern
+                  id={gridId}
+                  width="100"
+                  height="60"
+                  patternUnits="userSpaceOnUse"
+                  patternTransform={orientation.transform}
+                >
+                  <path
+                    d="M100 0H0V60"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeOpacity="0.22"
+                    strokeWidth="1"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </pattern>
+              </defs>
+              <rect
+                width={size.width}
+                height={size.height}
+                fill={`url(#${gridId})`}
+                className="[mask-image:radial-gradient(ellipse,black_30%,transparent_73%)]"
+              />
+              <g mask={`url(#${routeMaskId})`}>
+                <g transform={orientation.transform}>
+                  <path
+                    d={route.path}
+                    fill="none"
+                    stroke="var(--color-space)"
+                    strokeWidth="5"
+                    strokeOpacity="0.8"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <path
+                    d={route.path}
+                    fill="none"
+                    stroke="var(--color-instrument)"
+                    strokeWidth="1.5"
+                    strokeDasharray="4 5"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  {progress > 0 && (
+                    <path
+                      d={traveled.path}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  )}
+                </g>
+              </g>
+            </svg>
+            <div aria-hidden="true">
+              {systems.map(({ system, point: position }) => {
+                const point = orientation.project(position);
+                const arriving = system.id === destination.id;
+                const endpoint = arriving || system.id === source.id;
+                const labelSide = point.x > size.width * 0.7 ? 'right-2.5' : 'left-2.5';
+                const labelPosition = endpoint
+                  ? `${arriving ? 'bottom-3' : 'top-3'} left-0 -translate-x-1/2 text-xs tracking-widest`
+                  : `top-0 -translate-y-1/2 text-[11px] ${labelSide}`;
+                return (
+                  <div
+                    key={system.id}
+                    className={`absolute ${arriving ? 'text-instrument' : endpoint ? 'text-phosphor' : 'text-phosphor-dim'}`}
+                    style={{ left: point.x, top: point.y }}
+                  >
+                    <span
+                      className={`absolute -translate-1/2 rounded-full ${endpoint ? 'size-3 border border-current bg-console' : 'size-1.5 bg-current'}`}
+                    />
+                    <span className={`absolute whitespace-nowrap ${labelPosition}`}>
+                      {system.name}
+                    </span>
+                  </div>
+                );
+              })}
+              <div
+                className="instrument-glow absolute grid size-6 -translate-1/2 place-items-center rounded-full border border-instrument text-instrument"
+                style={{ left: anchor.x, top: anchor.y }}
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 fill-current">
+                  <path d="M8 1 14 14 8 11 2 14Z" />
+                </svg>
+              </div>
             </div>
-          </div>
-        </div>
+          </>
+        )}
       </div>
       <dl className="relative flex justify-between gap-3 tabular-nums">
         <div>
