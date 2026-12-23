@@ -4,13 +4,14 @@ import { serverConfig } from '../server/config';
 import { createGameServer } from '../server/createServer';
 import {
   placeVerificationPilots,
-  setVerificationNight,
+  setVerificationLight,
+  setVerificationWeather,
   verificationScenarios,
 } from './planetaryFixtures';
 
-const game = await createGameServer({ ...serverConfig({}), host: '127.0.0.1' });
+const game = await createGameServer({ ...serverConfig(), host: '127.0.0.1' });
 console.info(
-  `QA authority: ws://127.0.0.1:${game.port}. Commands: status, deep, orbit, entry, descent, low, land, station, hangar, city, city-pad, coast, forest, ridge, night, damage, exit.`,
+  `QA authority: ws://127.0.0.1:${game.port}. Commands: ${verificationScenarios.join(', ')}, day, night, dawn, dusk, weather, status, damage, exit.`,
 );
 const input = createInterface({ input: process.stdin, output: process.stdout });
 input.on('line', (line) => {
@@ -43,11 +44,19 @@ input.on('line', (line) => {
       );
       continue;
     }
-    if (command === 'night') {
+    if (command === 'day' || command === 'night' || command === 'dawn' || command === 'dusk') {
       console.info(
-        setVerificationNight(world)
-          ? 'Night city fixture ready.'
-          : 'Reference body has no rotating settled night.',
+        setVerificationLight(world, command)
+          ? `${world.system.definition.name}: ${command} city fixture ready.`
+          : 'Reference body has no rotating settled day/night cycle.',
+      );
+      continue;
+    }
+    if (command === 'weather') {
+      console.info(
+        setVerificationWeather(world)
+          ? `${world.system.definition.name}: city weather fixture ready.`
+          : 'Reference city has no atmospheric weather.',
       );
       continue;
     }

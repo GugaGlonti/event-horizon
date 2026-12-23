@@ -9,6 +9,7 @@ import {
 import { generateSettlements } from '@/engine/planetary/cities';
 import { generateCityLayout, selectCityBlocks } from '@/engine/planetary/cityLayout';
 import { surfaceDirection } from '@/engine/planetary/coordinates';
+import { weatherAt } from '@/engine/planetary/environment';
 import { foundationRadius } from '@/engine/planetary/foundations';
 import {
   buildSceneryCell,
@@ -44,7 +45,11 @@ import {
   reserveVisualBytes,
   visualMetrics,
 } from '@/features/planets/rendering/visualBudget';
-import { placeVerificationPilots, setVerificationNight } from '../scripts/planetaryFixtures';
+import {
+  placeVerificationPilots,
+  setVerificationLight,
+  setVerificationWeather,
+} from '../scripts/planetaryFixtures';
 import anchors from './fixtures/planetaryAnchors.json';
 
 function required<T>(value: T | undefined | null): T {
@@ -104,10 +109,22 @@ describe('surface revision and preserved chart', () => {
   });
 });
 describe('rotating QA fixtures', () => {
+  it('finds a reproducible snowfall above the Boreal reference city', () => {
+    const world = new MultiplayerWorld('nivalis');
+    const body = required(world.system.definition.bodies.find((body) => body.id === 'boreal'));
+    const city = required(body.settlements?.[0]);
+    expect(placeVerificationPilots(world, 'lunar')).toBe(false);
+    expect(setVerificationWeather(world)).toBe(true);
+    const weather = weatherAt(body, world.time, surfaceDirection(city.latitude, city.longitude));
+    expect(weather.kind).toBe('snow');
+    expect(weather.intensity).toBeGreaterThan(0.9);
+    expect(weather.visibility).toBeLessThan(4000);
+  });
+
   it('uses the body/station frame and relative velocity at night without protocol fixtures', () => {
     const world = new MultiplayerWorld('vesper');
     const pilot = world.addPlayer('night-pilot', 'Night');
-    expect(setVerificationNight(world)).toBe(true);
+    expect(setVerificationLight(world, 'night')).toBe(true);
     expect(placeVerificationPilots(world, 'city')).toBe(true);
     const body = required(world.system.definition.bodies.find((body) => body.landable));
     const city = required(body.settlements?.[0]);

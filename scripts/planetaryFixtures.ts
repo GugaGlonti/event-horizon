@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import type { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
+import { daylightAt, weatherAt } from '@/engine/planetary/environment';
 import { terrainHeight } from '@/engine/planetary/terrain';
 import { portPose, stationPose } from '@/engine/stations/stationGeometry';
 export const verificationScenarios = [
@@ -13,7 +14,10 @@ export const verificationScenarios = [
   'station',
   'hangar',
   'city',
+  'city-approach',
   'city-pad',
+  'regional',
+  'lunar',
   'coast',
   'forest',
   'ridge',
@@ -21,19 +25,25 @@ export const verificationScenarios = [
 export type VerificationScenario = (typeof verificationScenarios)[number];
 /** Server-side test fixtures only. No client action can call this function. */
 export function placeVerificationPilots(world: MultiplayerWorld, scenario: VerificationScenario) {
+  const { bodies, defaultTargetId } = world.system.definition;
   const body =
-    world.system.definition.bodies.find((p) => p.landable) ??
-    world.system.definition.bodies.find((p) => p.id === world.system.definition.defaultTargetId);
+    scenario === 'lunar'
+      ? bodies.find((body) => body.kind === 'moon' && body.landable && body.settlements?.length)
+      : (bodies.find((body) => body.landable) ??
+        bodies.find((body) => body.id === defaultTargetId));
+  const city =
+    scenario === 'regional'
+      ? body?.settlements?.find((city) => city.kind === 'regional')
+      : body?.settlements?.[0];
   const zone = body?.landingZones?.[0],
     center = body && world.system.positions.get(body.id),
-    station =
-      scenario === 'city' || scenario === 'city-pad'
-        ? world.system.definition.stations?.find(
-            (s) => s.type === 'surface' && s.parentId === body?.id,
-          )
-        : world.system.definition.stations?.[0],
+    station = ['city', 'city-approach', 'city-pad', 'regional', 'lunar'].includes(scenario)
+      ? world.system.definition.stations?.find((s) => s.id === `${city?.id}-spaceport`)
+      : world.system.definition.stations?.[0],
     port = station?.ports[0];
   if (!body || !center) return false;
+  if ((scenario === 'lunar' || scenario === 'regional' || scenario === 'city-approach') && !port)
+    return false;
   world.encounter.clear();
   for (const [id, ship] of world.simulation.ships)
     if (ship.team === 'hostile') world.simulation.ships.delete(id);
@@ -93,22 +103,25 @@ export function placeVerificationPilots(world: MultiplayerWorld, scenario: Verif
     );
     const velocity = new Vector3().crossVectors(angularVelocity, point.clone().sub(center));
     if (
-      (scenario === 'station' ||
-        scenario === 'hangar' ||
-        scenario === 'city' ||
-        scenario === 'city-pad') &&
+      ['station', 'hangar', 'city', 'city-approach', 'city-pad', 'regional', 'lunar'].includes(
+        scenario,
+      ) &&
       station &&
       port
     ) {
       const pose = portPose(world.system, station, port);
       point
         .copy(
-          scenario === 'station' || scenario === 'city'
-            ? pose.approach
-            : pose.position.clone().add(new Vector3(0, 0, 20).applyQuaternion(pose.orientation)),
+          scenario === 'hangar' || scenario === 'city-pad'
+            ? pose.position.clone().add(new Vector3(0, 0, 20).applyQuaternion(pose.orientation))
+            : pose.approach,
         )
         .add(new Vector3(i * 70, 0, 0).applyQuaternion(pose.orientation));
       orientation.copy(pose.orientation);
+      if (scenario === 'city-approach') {
+        point.add(new Vector3(0, 13500, 11500).applyQuaternion(pose.orientation));
+        orientation.multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -0.75));
+      }
       const facility = stationPose(world.system, station);
       velocity
         .copy(facility.velocity)
@@ -121,11 +134,13 @@ export function placeVerificationPilots(world: MultiplayerWorld, scenario: Verif
     }
     ship.controller.relocate(point, orientation);
     ship.controller.resolveMotion(point, velocity);
-    if (scenario === 'land')
+    if (scenario === 'land') {
+      ship.controller.travelMode = 'surface';
       ship.controller.resolveMotion(
         point,
         velocity.clone().addScaledVector(up.clone().applyQuaternion(rotation), -1),
       );
+    }
     ship.health.hull = 100;
     ship.health.shields = 100;
     ship.health.invulnerability = 120;
@@ -141,12 +156,14 @@ export function placeVerificationPilots(world: MultiplayerWorld, scenario: Verif
   return true;
 }
 
-/** Advance a rotating world to a reproducible night at its first settlement, then use city fixture. */
-export function setVerificationNight(world: MultiplayerWorld) {
+/** Sample explicit world times for a rotating first settlement, then use the city fixture. */
+export function setVerificationLight(
+  world: MultiplayerWorld,
+  light: 'day' | 'night' | 'dawn' | 'dusk',
+) {
   const body = world.system.definition.bodies.find((body) => body.landable);
   const city = body?.settlements?.[0];
-  const star = world.system.definition.bodies.find((body) => body.kind === 'star');
-  if (!body || !city || !star || body.rotation.speed === 0) return false;
+  if (!body || !city || body.rotation.speed === 0) return false;
   const local = surfaceDirection(city.latitude, city.longitude),
     base = world.time,
     period = (Math.PI * 2) / Math.abs(body.rotation.speed);
@@ -155,18 +172,42 @@ export function setVerificationNight(world: MultiplayerWorld) {
   for (let i = 0; i < 128; i++) {
     const candidate = base + (period * i) / 128;
     world.system.update(candidate);
-    const center = world.system.positions.get(body.id),
-      sun = world.system.positions.get(star.id);
-    if (!center || !sun) continue;
-    const day = local
-      .clone()
-      .applyQuaternion(bodyRotation(body, candidate))
-      .dot(sun.clone().sub(center).normalize());
-    if (day < best) {
-      best = day;
+    const day = daylightAt(world.system, body, local);
+    let score = light === 'night' ? day : -day;
+    if (light === 'dawn' || light === 'dusk') {
+      world.system.update(candidate + period / 512);
+      const rising = daylightAt(world.system, body, local) > day;
+      if (rising !== (light === 'dawn')) continue;
+      score = Math.abs(day);
+    }
+    if (score < best) {
+      best = score;
       time = candidate;
     }
   }
+  return placeCityAtTime(world, time);
+}
+
+/** Place the survey pilot in a reproducible weather cell over the first settled reference city. */
+export function setVerificationWeather(world: MultiplayerWorld) {
+  const body = world.system.definition.bodies.find((candidate) => candidate.landable);
+  const city = body?.settlements?.[0];
+  const climate = body?.climate;
+  if (!body?.atmosphere || !city || !climate?.weather.length) return false;
+  const direction = surfaceDirection(city.latitude, city.longitude);
+  let time = world.time;
+  let intensity = 0;
+  for (let i = 0; i < climate.weather.length * 3 * 24; i++) {
+    const candidate = world.time + (climate.period * i) / 24;
+    const weather = weatherAt(body, candidate, direction);
+    if (weather.intensity <= intensity) continue;
+    intensity = weather.intensity;
+    time = candidate;
+  }
+  return intensity > 0.15 && placeCityAtTime(world, time);
+}
+
+function placeCityAtTime(world: MultiplayerWorld, time: number) {
   world.traffic.clear();
   world.time = time;
   world.system.update(time);
