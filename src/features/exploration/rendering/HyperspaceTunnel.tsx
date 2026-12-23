@@ -22,6 +22,7 @@ import {
 import {
   jumpExposure,
   jumpFlash,
+  jumpKick,
   jumpStretch,
   jumpTurbulence,
 } from '@/features/exploration/hyperspaceVisuals';
@@ -215,7 +216,10 @@ export function HyperspaceTunnel({ session }: { session: FlightSession }) {
           .addScaledVector(right, -lamps.x * 0.7)
           .addScaledVector(up, -lamps.y * 0.5)
           .addScaledVector(back, 2);
-        fill.current.intensity = jump.coverage * (10 + lamps.fill * 35) + exposure * 120;
+        const brakingGlow =
+          jump.phase === 'EXITING' && jump.arrivalReady && !reduced ? jumpKick(jump) * 55 : 0;
+        fill.current.intensity =
+          jump.coverage * (10 + lamps.fill * 35) + exposure * 120 + brakingGlow;
       }
     }
   });

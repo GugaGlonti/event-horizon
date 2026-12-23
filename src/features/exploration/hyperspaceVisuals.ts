@@ -6,13 +6,20 @@ import {
   smoothRamp,
 } from '@/engine/navigation/HyperspaceController';
 
-/** Beam length, width and whitening grow together for three seconds, then reverse on exit. */
-export function jumpStretch(jump: HyperspaceController) {
+const BEAM_BRIGHTNESS_EXPONENT = 4;
+
+function crossingGrowth(jump: HyperspaceController) {
   return smoothRamp(
     HYPERSPACE_ENTRY.stretchStart,
     HYPERSPACE_ENTRY.flashPeak,
     jump.crossingTime / HYPERSPACE_TIMING.ACCELERATING,
   );
+}
+
+/** Immediate extension at acceleration onset, easing to full length with a mirrored exit. */
+export function jumpStretch(jump: HyperspaceController) {
+  const progress = Math.max(0, Math.min(1, jump.crossingTime / HYPERSPACE_TIMING.ACCELERATING));
+  return 1 - (1 - progress) ** 4;
 }
 
 export function jumpKick(jump: HyperspaceController) {
@@ -33,12 +40,15 @@ export function jumpStarVisibility(jump: HyperspaceController) {
   );
 }
 
-/** Beam bloom peaks once without holding white; exit reverses the same rise and immediate fade. */
+/** Brightness surges later than stretch, with a soft white peak and exactly reversed exit. */
 export function jumpExposure(jump: HyperspaceController, reduced = false) {
   if (reduced) return 0;
   const time = jump.crossingTime;
   const peak = HYPERSPACE_TIMING.ACCELERATING * HYPERSPACE_ENTRY.flashPeak;
-  return jumpStretch(jump) * (1 - smoothRamp(peak, HYPERSPACE_TIMING.EXITING, time));
+  return (
+    crossingGrowth(jump) ** BEAM_BRIGHTNESS_EXPONENT *
+    (1 - smoothRamp(peak, HYPERSPACE_TIMING.EXITING, time))
+  );
 }
 
 /** Full-scene scatter closes only the remaining gaps near the thick beams' white peak. */
