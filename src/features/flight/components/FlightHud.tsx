@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { SegmentReadout } from '@/components/ui/SegmentReadout';
 import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
@@ -5,8 +6,11 @@ import { sublightBoostFraction } from '@/engine/simulation/config';
 import { CombatHud } from '@/features/combat/components/CombatHud';
 import { HyperspaceStatus } from '@/features/exploration/components/HyperspaceStatus';
 import { formatDistance } from '@/features/exploration/components/LocalSystemMap';
-import { NavigationHud, NavigationMarker } from '@/features/exploration/components/NavigationHud';
-import { NearbyPlanetMarkers } from '@/features/exploration/components/NearbyPlanetMarkers';
+import { NavigationHud } from '@/features/exploration/components/NavigationHud';
+import {
+  NavigationMarkers,
+  type NavigationMarkerView,
+} from '@/features/exploration/components/NavigationMarkers';
 import { SYSTEMS } from '@/features/exploration/data/systems';
 import { CollisionAlert } from '@/features/flight/components/CollisionAlert';
 import { ContextActionControl } from '@/features/flight/components/ContextActionControl';
@@ -132,7 +136,13 @@ function ThrottleGauge({
 const instrumentTitleClassName =
   "mb-3 flex items-center gap-2 text-[10px] tracking-[0.16em] text-phosphor-dim before:h-px before:w-4 before:bg-phosphor/50 before:content-['']";
 
-export function FlightHud({ session }: { session: FlightSession }) {
+export function FlightHud({
+  session,
+  markersRef,
+}: {
+  session: FlightSession;
+  markersRef: Ref<NavigationMarkerView>;
+}) {
   const combatLighting = useCombatLighting();
   const combatContact = useCombatStore(
     (state) =>
@@ -413,12 +423,7 @@ export function FlightHud({ session }: { session: FlightSession }) {
               )}
             </NavigationHud>
           </div>
-          {!departure && (
-            <>
-              <NavigationMarker />
-              <NearbyPlanetMarkers />
-            </>
-          )}
+          {!departure && <NavigationMarkers ref={markersRef} />}
         </>
       )}
       <footer className="absolute inset-x-8 bottom-3 flex min-h-9 items-center justify-between gap-x-3 text-[10px] tracking-wider">

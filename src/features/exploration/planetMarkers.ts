@@ -1,23 +1,25 @@
 import { type PerspectiveCamera, Vector3 } from 'three';
+import { type NavigationContact, navigationContacts } from '@/engine/navigation/contacts';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
+import type { StarSystemDefinition } from '@/engine/world/worldTypes';
 
-export interface PlanetMarker {
-  readonly id: string;
-  readonly name: string;
-  readonly surfaceDistance: number;
-  readonly x: number;
-  readonly y: number;
-  readonly angle: number;
-  readonly behind: boolean;
-  readonly edge: 'left' | 'right' | 'top' | 'bottom';
+type MarkerEdge = 'left' | 'right' | 'top' | 'bottom';
+type MarkerRole = 'selected' | 'suggested' | 'nearby';
+
+export interface NavigationMarker {
+  id: string;
+  name: string;
+  surfaceDistance: number;
+  x: number;
+  y: number;
+  angle: number;
+  behind: boolean;
+  edge: MarkerEdge | null;
+  role: MarkerRole;
 }
 
-export interface PlanetMarkerSnapshot {
-  readonly systemId: string;
-  readonly items: readonly PlanetMarker[];
-}
-
-export const PLANET_MARKER_SIZE = { width: 140, height: 44, gap: 8 } as const;
+export const PLANET_MARKER_SIZE = { width: 152, height: 56, gap: 10 } as const;
+export const MARKER_EDGE_INSET = { x: 26, y: 62 } as const;
 
 interface Viewport {
   readonly width: number;
@@ -29,101 +31,170 @@ interface PlanetMarkerConfig {
   readonly limit: number;
 }
 
-/** Camera presentation only. All distances are measured from the logical ship position. */
+interface MarkerSelection {
+  readonly selectedId: string | null;
+  readonly suggestedId: string | null;
+  readonly showNearby: boolean;
+}
+
+const nearbyOnly: MarkerSelection = { selectedId: null, suggestedId: null, showNearby: true };
+const priority = { selected: 0, suggested: 1, nearby: 2 } as const;
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+
+/** Projects navigation cues through the active camera and reuses the result buffers each frame. */
 export class PlanetMarkerProjector {
   private readonly viewPosition = new Vector3();
+  private readonly candidatePool: NavigationMarker[] = [];
+  private readonly candidates: NavigationMarker[] = [];
+  private readonly markers: NavigationMarker[] = [];
+  private definition: StarSystemDefinition | null = null;
+  private contacts: NavigationContact[] = [];
   private readonly config: PlanetMarkerConfig;
 
   constructor(config: PlanetMarkerConfig) {
     this.config = config;
   }
 
-  /** Call after the active camera's world/projection matrices have been updated. */
+  /** Read after the camera update and consume before the next sample. */
   sample(
     world: SystemRuntime,
     ship: Readonly<Vector3>,
     camera: Readonly<PerspectiveCamera>,
     origin: { readonly x: number; readonly y: number; readonly z: number },
     viewport: Viewport,
-  ): readonly PlanetMarker[] {
+    selection = nearbyOnly,
+  ): readonly Readonly<NavigationMarker>[] {
+    const { candidates, markers } = this;
+    candidates.length = 0;
+    markers.length = 0;
     const { width, height } = viewport;
-    const tablet = width >= 761;
-    const margin = tablet ? 24 : 12;
-    // Reserve the complete combat instrument columns as well as the compass and lower bank.
-    const left = margin + PLANET_MARKER_SIZE.width / 2;
-    const right = width - left;
-    const top = (tablet ? 400 : 458) + PLANET_MARKER_SIZE.height / 2;
-    const bottom = height - (tablet ? 216 : 340) - PLANET_MARKER_SIZE.height / 2;
-    if (!Number.isFinite(width + height) || right <= left || bottom <= top) return [];
-    const centreX = (left + right) / 2;
-    const centreY = (top + bottom) / 2;
-    const halfWidth = (right - left) / 2;
-    const halfHeight = (bottom - top) / 2;
-    const projection = camera.projectionMatrix.elements;
-    const candidates: PlanetMarker[] = [];
+    const centreX = width / 2;
+    const centreY = height / 2;
+    const edgeWidth = centreX - MARKER_EDGE_INSET.x;
+    const edgeHeight = centreY - MARKER_EDGE_INSET.y;
+    const labelHalfWidth = PLANET_MARKER_SIZE.width / 2;
+    const labelHalfHeight = PLANET_MARKER_SIZE.height / 2;
+    if (
+      !Number.isFinite(width + height) ||
+      edgeWidth <= labelHalfWidth ||
+      edgeHeight <= labelHalfHeight
+    )
+      return markers;
 
-    for (const body of world.definition.bodies) {
-      if (body.kind !== 'rocky' && body.kind !== 'gas-giant') continue;
-      const position = world.positions.get(body.id);
+    if (this.definition !== world.definition) {
+      this.contacts = navigationContacts(world.definition);
+      this.definition = world.definition;
+    }
+    const projection = camera.projectionMatrix.elements;
+    for (const contact of this.contacts) {
+      const { id, kind, radius, name } = contact;
+      const role =
+        id === selection.selectedId
+          ? 'selected'
+          : id === selection.suggestedId
+            ? 'suggested'
+            : 'nearby';
+      if (
+        role === 'nearby' &&
+        (!selection.showNearby || (kind !== 'rocky' && kind !== 'gas-giant'))
+      )
+        continue;
+      const position = world.positions.get(id);
       if (!position) continue;
-      const surfaceDistance = Math.max(0, ship.distanceTo(position) - body.radius);
-      if (surfaceDistance > this.config.range) continue;
+      const surfaceDistance = Math.max(0, ship.distanceTo(position) - radius);
+      if (role === 'nearby' && surfaceDistance > this.config.range) continue;
+
       this.viewPosition.copy(position).sub(origin).applyMatrix4(camera.matrixWorldInverse);
       const { x, y, z } = this.viewPosition;
       const behind = z >= 0;
-      const projectedX = x * (projection[0] ?? 1);
-      const projectedY = -y * (projection[5] ?? 1);
-      if (!behind) {
-        const screenX = ((projectedX / -z + 1) * width) / 2;
-        const screenY = ((projectedY / -z + 1) * height) / 2;
-        if (screenX >= left && screenX <= right && screenY >= top && screenY <= bottom) continue;
-      }
-      // Do not perspective-divide rear contacts: that would mirror their turn direction.
-      let dx = (projectedX * width) / 2;
-      let dy = (projectedY * height) / 2;
-      if (Math.hypot(dx, dy) < 0.001) {
-        dx = 0;
-        dy = 1;
-      }
-      const horizontal = Math.abs(dx) / halfWidth;
-      const vertical = Math.abs(dy) / halfHeight;
-      const scale = 1 / Math.max(horizontal, vertical);
-      candidates.push({
-        id: body.id,
-        name: body.name,
-        surfaceDistance,
-        x: centreX + dx * scale,
-        y: centreY + dy * scale,
-        angle: (Math.atan2(dy, dx) * 180) / Math.PI,
-        behind,
-        edge: horizontal > vertical ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'top' : 'bottom',
-      });
+      const dx = x * (projection[0] ?? 1) * centreX;
+      let dy = -y * (projection[5] ?? 1) * centreY;
+      if (behind && dx === 0 && dy === 0) dy = 1;
+      const offScreen = behind || Math.abs(dx) > -z * centreX || Math.abs(dy) > -z * centreY;
+      if (role === 'nearby' && !offScreen) continue;
+
+      const horizontal = Math.abs(dx) / edgeWidth;
+      const vertical = Math.abs(dy) / edgeHeight;
+      const edge = offScreen
+        ? horizontal > vertical
+          ? dx < 0
+            ? 'left'
+            : 'right'
+          : dy < 0
+            ? 'top'
+            : 'bottom'
+        : null;
+      // The unmirrored bearing points toward the turn for contacts behind the camera.
+      const scale = offScreen ? Math.max(horizontal, vertical) : -z;
+      const index = candidates.length;
+      this.candidatePool[index] ??= {
+        id: '',
+        name: '',
+        surfaceDistance: 0,
+        x: 0,
+        y: 0,
+        angle: 0,
+        behind: false,
+        edge: null,
+        role: 'nearby',
+      };
+      const candidate = this.candidatePool[index];
+      candidate.id = id;
+      candidate.name = name;
+      candidate.surfaceDistance = surfaceDistance;
+      candidate.x = centreX + dx / scale;
+      candidate.y = centreY + dy / scale;
+      candidate.angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+      candidate.behind = behind;
+      candidate.edge = edge;
+      candidate.role = role;
+      candidates.push(candidate);
     }
 
-    candidates.sort((a, b) => a.surfaceDistance - b.surfaceDistance || a.id.localeCompare(b.id));
-    const markers: PlanetMarker[] = [];
+    candidates.sort(
+      (a, b) =>
+        priority[a.role] - priority[b.role] ||
+        a.surfaceDistance - b.surfaceDistance ||
+        a.id.localeCompare(b.id),
+    );
+    let nearbyCount = 0;
     for (const candidate of candidates) {
-      if (markers.length >= this.config.limit) break;
-      const vertical = candidate.edge === 'left' || candidate.edge === 'right';
+      if (candidate.role === 'nearby' && nearbyCount >= this.config.limit) break;
+      const { x, y, edge } = candidate;
+      const vertical = edge === 'left' || edge === 'right';
       const spacing =
         (vertical ? PLANET_MARKER_SIZE.height : PLANET_MARKER_SIZE.width) + PLANET_MARKER_SIZE.gap;
-      // Prefer the true bearing, then the closest free space along the same edge.
-      for (let attempt = 0; attempt <= this.config.limit * 2; attempt += 1) {
+      const attempts = edge ? markers.length * 2 + 1 : 1;
+      for (let attempt = 0; attempt < attempts; attempt++) {
         const offset = Math.ceil(attempt / 2) * (attempt % 2 === 0 ? 1 : -1) * spacing;
-        const marker = {
-          ...candidate,
-          x: vertical ? candidate.x : Math.max(left, Math.min(right, candidate.x + offset)),
-          y: vertical ? Math.max(top, Math.min(bottom, candidate.y + offset)) : candidate.y,
-        };
-        const overlaps = markers.some(
-          (other) =>
-            Math.abs(marker.x - other.x) < PLANET_MARKER_SIZE.width + PLANET_MARKER_SIZE.gap &&
-            Math.abs(marker.y - other.y) < PLANET_MARKER_SIZE.height + PLANET_MARKER_SIZE.gap,
-        );
-        if (!overlaps) {
-          markers.push(marker);
-          break;
-        }
+        const nextX =
+          edge && !vertical
+            ? clamp(
+                x + offset,
+                MARKER_EDGE_INSET.x + labelHalfWidth,
+                width - MARKER_EDGE_INSET.x - labelHalfWidth,
+              )
+            : x;
+        const nextY = vertical
+          ? clamp(
+              y + offset,
+              MARKER_EDGE_INSET.y + labelHalfHeight,
+              height - MARKER_EDGE_INSET.y - labelHalfHeight,
+            )
+          : y;
+        if (
+          markers.some(
+            (other) =>
+              Math.abs(nextX - other.x) < PLANET_MARKER_SIZE.width + PLANET_MARKER_SIZE.gap &&
+              Math.abs(nextY - other.y) < PLANET_MARKER_SIZE.height + PLANET_MARKER_SIZE.gap,
+          )
+        )
+          continue;
+        candidate.x = nextX;
+        candidate.y = nextY;
+        markers.push(candidate);
+        if (candidate.role === 'nearby') nearbyCount++;
+        break;
       }
     }
     return markers;

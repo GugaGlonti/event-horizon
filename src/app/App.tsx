@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { SceneMessage } from '@/components/ui/SceneMessage';
 import { ExplorationOverlay } from '@/features/exploration/components/ExplorationOverlay';
+import type { NavigationMarkerView } from '@/features/exploration/components/NavigationMarkers';
 import { FlightHud } from '@/features/flight/components/FlightHud';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { MultiplayerHud } from '@/features/multiplayer/MultiplayerPanel';
@@ -10,6 +11,7 @@ const SpaceScene = lazy(() => import('@/features/space/components/SpaceScene'));
 
 export function App() {
   const viewport = useRef<HTMLElement>(null);
+  const markersRef = useRef<NavigationMarkerView>(null);
   const [session] = useState(() => new FlightSession());
 
   useEffect(() => {
@@ -32,14 +34,14 @@ export function App() {
               </SceneMessage>
             }
           >
-            <SpaceScene session={session} />
+            <SpaceScene session={session} markersRef={markersRef} />
           </Suspense>
         </div>
         <div
           className="pointer-events-none absolute inset-0 -z-1 bg-vignette shadow-vignette"
           aria-hidden="true"
         />
-        <FlightHud session={session} />
+        <FlightHud session={session} markersRef={markersRef} />
         <MultiplayerHud session={session} />
         <ExplorationOverlay session={session} />
         <div aria-hidden="true" className="crt-overlay absolute inset-0 z-50" />

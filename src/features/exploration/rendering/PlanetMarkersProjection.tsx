@@ -1,58 +1,52 @@
 import { useFrame } from '@react-three/fiber';
-import { useRef, useState } from 'react';
+import { type RefObject, useState } from 'react';
 import { PerspectiveCamera } from 'three';
+import type { NavigationMarkerView } from '@/features/exploration/components/NavigationMarkers';
 import { PlanetMarkerProjector } from '@/features/exploration/planetMarkers';
 import { GAME_CONFIG } from '@/features/flight/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 
-export function PlanetMarkersProjection({ session }: { session: FlightSession }) {
+export function PlanetMarkersProjection({
+  session,
+  markersRef,
+}: {
+  session: FlightSession;
+  markersRef: RefObject<NavigationMarkerView | null>;
+}) {
   const [projector] = useState(() => new PlanetMarkerProjector(GAME_CONFIG.planetMarkers));
-  const previous = useRef({
-    chart: null as ReturnType<typeof useExplorationStore.getState>['chart'] | null,
-    width: 0,
-    height: 0,
-    mode: '',
-  });
   useFrame(({ camera, size }) => {
+    const view = markersRef.current;
+    if (!view) return;
     const exploration = useExplorationStore.getState();
-    const flight = useFlightStore.getState();
     if (
-      flight.phase !== 'flying' ||
       exploration.overlay ||
+      exploration.departure ||
       session.exploration.jump.busy ||
       !(camera instanceof PerspectiveCamera)
     ) {
-      previous.current.chart = null;
+      view.hide();
       return;
     }
-    const last = previous.current;
-    if (
-      last.chart === exploration.chart &&
-      last.width === size.width &&
-      last.height === size.height &&
-      last.mode === flight.cameraMode
-    )
-      return;
-    // Follow the existing 10 Hz navigation publication; no second timer or frame-rate store writes.
-    last.chart = exploration.chart;
-    last.width = size.width;
-    last.height = size.height;
-    last.mode = flight.cameraMode;
-    camera.updateMatrixWorld();
-    useExplorationStore.setState({
-      planetMarkers: {
-        systemId: session.exploration.world.definition.id,
-        items: projector.sample(
-          session.exploration.world,
-          session.position,
-          camera,
-          session.origin.position,
-          size,
-        ),
+    const { world, navigation } = session.exploration;
+    const flight = useFlightStore.getState();
+    const flying = flight.phase === 'flying';
+    const action = flight.contextAction;
+    // FlightWorld has already updated the rendered camera and origin for this frame.
+    const markers = projector.sample(
+      world,
+      session.position,
+      camera,
+      session.origin.position,
+      size,
+      {
+        selectedId: navigation.targetId,
+        suggestedId: flying && action?.kind === 'target' ? action.targetId : null,
+        showNearby: flying,
       },
-    });
+    );
+    view.present(markers, exploration.chart.bodies, size);
   }, -1);
   return null;
 }

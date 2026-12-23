@@ -2,7 +2,11 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/features/exploration/data/systems';
-import { PLANET_MARKER_SIZE, PlanetMarkerProjector } from '@/features/exploration/planetMarkers';
+import {
+  MARKER_EDGE_INSET,
+  PLANET_MARKER_SIZE,
+  PlanetMarkerProjector,
+} from '@/features/exploration/planetMarkers';
 import { GAME_CONFIG } from '@/features/flight/config';
 
 function setup(width = 1440, height = 900, limit: number = GAME_CONFIG.planetMarkers.limit) {
@@ -39,9 +43,21 @@ function setup(width = 1440, height = 900, limit: number = GAME_CONFIG.planetMar
       if (!position) throw new Error(`Missing fixture body ${id}.`);
       position.set(x, y, z);
     },
-    sample: () => {
+    sample: (selectedId: string | null = null, suggestedId: string | null = null) => {
       camera.updateMatrixWorld();
-      return projector.sample(world, ship, camera, origin, viewport);
+      return projector.sample(world, ship, camera, origin, viewport, {
+        selectedId,
+        suggestedId,
+        showNearby: true,
+      });
+    },
+    target: (id = 'pelagos') => {
+      camera.updateMatrixWorld();
+      return projector.sample(world, ship, camera, origin, viewport, {
+        selectedId: id,
+        suggestedId: null,
+        showNearby: false,
+      })[0];
     },
   };
 }
@@ -50,6 +66,8 @@ describe('nearby planet edge markers', () => {
   it('leaves visible planets to the scene and existing selected-target marker', () => {
     const view = setup();
     view.place('pelagos', 0, 0, -4000);
+    expect(view.sample()).toEqual([]);
+    view.place('pelagos', 0, 2300, -4000);
     expect(view.sample()).toEqual([]);
   });
 
@@ -73,6 +91,14 @@ describe('nearby planet edge markers', () => {
       expect(Number.isFinite(marker?.x)).toBe(true);
       expect(Number.isFinite(marker?.y)).toBe(true);
       expect(Number.isFinite(marker?.angle)).toBe(true);
+      const perimeter = {
+        left: ['x', MARKER_EDGE_INSET.x],
+        right: ['x', 1440 - MARKER_EDGE_INSET.x],
+        top: ['y', MARKER_EDGE_INSET.y],
+        bottom: ['y', 900 - MARKER_EDGE_INSET.y],
+      } as const;
+      const [axis, expected] = perimeter[edge];
+      expect(marker?.[axis]).toBeCloseTo(expected);
     },
   );
 
@@ -119,23 +145,28 @@ describe('nearby planet edge markers', () => {
     }
   });
 
-  it('prioritizes the nearest label when a compact viewport cannot fit all contacts', () => {
-    const view = setup(390, 844);
+  it('keeps the arrows on the perimeter in a short desktop window', () => {
+    const view = setup(1280, 704);
     view.place('pelagos', 5000, 0, -1000);
     view.place('cairn', 7000, 0, -1000);
     view.place('aureole', 9000, 0, -1000);
     const markers = view.sample();
-    expect(markers.map((marker) => marker.id)).toEqual(['pelagos']);
-    const marker = markers[0];
-    expect(marker?.x).toBeLessThanOrEqual(390 - 12 - PLANET_MARKER_SIZE.width / 2);
-    expect(marker?.y).toBeGreaterThanOrEqual(458 + PLANET_MARKER_SIZE.height / 2);
-    expect(marker?.y).toBeLessThanOrEqual(844 - 340 - PLANET_MARKER_SIZE.height / 2);
+    expect(markers.map((marker) => marker.id)).toEqual(['pelagos', 'cairn', 'aureole']);
+    expect(markers.every((marker) => marker.x === 1280 - MARKER_EDGE_INSET.x)).toBe(true);
+  });
+
+  it('keeps the selected contact when a crowded edge cannot fit the other labels', () => {
+    const view = setup(640, 280);
+    view.place('pelagos', 5000, 0, -1000);
+    view.place('cairn', 7000, 0, -1000);
+    view.place('aureole', 9000, 0, -1000);
+    expect(view.sample('aureole').map((marker) => marker.id)).toEqual(['aureole']);
   });
 
   it.each([
     [0, 0],
-    [320, 560],
-    [320, 640],
+    [180, 900],
+    [1280, 150],
     [NaN, 900],
     [1440, Infinity],
   ])('hides labels when viewport %s × %s has no usable flight area', (width, height) => {
@@ -158,15 +189,81 @@ describe('nearby planet edge markers', () => {
     expect(view.ship.toArray()).toEqual([0, 0, 0]);
   });
 
+  it('moves and rotates an off-screen arrow as the camera rolls around a stationary ship', () => {
+    const view = setup();
+    view.place('pelagos', 6000, 0, -1000);
+    const before = { ...view.sample()[0] };
+    view.camera.rotateZ(-0.02);
+    const after = view.sample()[0];
+    expect(after?.edge).toBe('right');
+    expect(after?.x).toBe(before.x);
+    expect(after?.y).toBeLessThan(before.y ?? 0);
+    expect(after?.angle).toBeLessThan(before.angle ?? 0);
+  });
+
   it('keeps marker positions and logical surface distances unchanged across render-origin rebases', () => {
     const view = setup();
     view.ship.set(1e12, 200, -1e12);
     view.camera.position.copy(view.ship).add(new Vector3(0, 3, 12));
     view.place('pelagos', view.ship.x + 6000, 200, view.ship.z - 1000);
-    const before = view.sample()[0];
+    const before = { ...view.sample()[0] };
     view.origin.set(view.ship.x + 1024, 0, view.ship.z - 1024);
     view.camera.position.sub(view.origin);
     const after = view.sample()[0];
     expect(after).toEqual(before);
+  });
+});
+
+describe('selected target marker', () => {
+  it('tracks the visible body through camera movement and zoom', () => {
+    const view = setup();
+    view.place('pelagos', 400, 200, -4000);
+    const point = new Vector3(400, 200, -4000).project(view.camera);
+    const initial = { ...view.target() };
+    expect(initial.behind).toBe(false);
+    expect(initial.x).toBeCloseTo((1 + point.x) * 720);
+    expect(initial.y).toBeCloseTo((1 - point.y) * 450);
+
+    view.camera.rotateY(0.05);
+    const turned = { ...view.target() };
+    expect(turned.x).toBeGreaterThan(initial.x ?? 0);
+    view.camera.fov = 40;
+    view.camera.updateProjectionMatrix();
+    expect(view.target()?.x).toBeGreaterThan(turned.x ?? 0);
+  });
+
+  it('preserves the turn direction when a target is behind the camera', () => {
+    const view = setup();
+    view.place('pelagos', 6000, 0, 4000);
+    expect(view.target()).toMatchObject({
+      name: 'Pelagos',
+      behind: true,
+      edge: 'right',
+      x: 1440 - MARKER_EDGE_INSET.x,
+      y: 450,
+    });
+    expect(view.target('unknown')).toBeUndefined();
+  });
+
+  it('projects selected and suggested navigation contacts with distinct roles and no duplicates', () => {
+    const view = setup();
+    view.place('solara-orbital', -1400, 0, -4000);
+    view.place('pelagos', 6000, 0, -1000);
+    const markers = view.sample('solara-orbital', 'pelagos');
+    expect(markers).toMatchObject([
+      { id: 'solara-orbital', role: 'selected', edge: null },
+      { id: 'pelagos', role: 'suggested', edge: 'right', x: 1440 - MARKER_EDGE_INSET.x },
+    ]);
+    expect(view.sample('pelagos', 'pelagos').filter(({ id }) => id === 'pelagos')).toHaveLength(1);
+  });
+
+  it('keeps the selected target fixed on screen when the origin rebases', () => {
+    const view = setup();
+    view.camera.position.set(1e12, 200, -1e12);
+    view.place('pelagos', 1e12 + 400, 0, -1e12 - 4000);
+    const initial = { ...view.target() };
+    view.origin.set(1e12, 0, -1e12);
+    view.camera.position.sub(view.origin);
+    expect(view.target()).toEqual(initial);
   });
 });

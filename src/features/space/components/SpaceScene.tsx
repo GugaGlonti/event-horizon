@@ -1,11 +1,19 @@
+import type { RefObject } from 'react';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
+import type { NavigationMarkerView } from '@/features/exploration/components/NavigationMarkers';
 import { PlanetMarkersProjection } from '@/features/exploration/rendering/PlanetMarkersProjection';
 import { FlightWorld } from '@/features/flight/components/FlightWorld';
 import { GAME_CONFIG } from '@/features/flight/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { RemotePilotProjection } from '@/features/multiplayer/RemotePilotProjection';
 
-export default function SpaceScene({ session }: { session: FlightSession }) {
+export default function SpaceScene({
+  session,
+  markersRef,
+}: {
+  session: FlightSession;
+  markersRef: RefObject<NavigationMarkerView | null>;
+}) {
   return (
     <SceneCanvas
       shadows="soft"
@@ -19,7 +27,7 @@ export default function SpaceScene({ session }: { session: FlightSession }) {
       }}
     >
       <FlightWorld session={session} />
-      <PlanetMarkersProjection session={session} />
+      <PlanetMarkersProjection session={session} markersRef={markersRef} />
       <RemotePilotProjection session={session} />
     </SceneCanvas>
   );
