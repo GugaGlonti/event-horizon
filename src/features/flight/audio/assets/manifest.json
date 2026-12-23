@@ -1,62 +1,80 @@
 {
-  "idle": {
-    "seconds": 3,
-    "loop": true,
-    "bytes": 384044,
-    "peak": 0.42886483189066243,
-    "rms": 0.09999999999999983,
-    "dc": 1.0040344568483054e-18,
-    "seam": 0.010287645381609811,
-    "sha256": "9fdefe2a0e85f0d0966f44985e68afdaee87a5b39fb651816c4c3dd086b79935"
+  "format": "32000 Hz stereo PCM16",
+  "sources": {
+    "propulsion.wav": "1abebc03ace3800ffd5e0d32f54aa97c9e3b24ad60ec452c06f284196125528d",
+    "airflow.wav": "2eb5742a84d51d6d3e24fe1120048d861a614b31c48373c9073458434fea7564",
+    "actuators.wav": "65efbc881664ef7f2c4dd3a7a6df52dc4ac0aedc85de9fc858630512c8f7de68"
   },
-  "turbine": {
-    "seconds": 2.5,
-    "loop": true,
-    "bytes": 320044,
-    "peak": 0.46910848358260565,
-    "rms": 0.14000000000000185,
-    "dc": 6.657868700798985e-19,
-    "seam": 0.016468104823535418,
-    "sha256": "94e92884570500d1bb616d880f6d6c647c11a7952a8f297e466fb4c18fbd7db0"
-  },
-  "boost": {
-    "seconds": 2.2,
-    "loop": true,
-    "bytes": 281644,
-    "peak": 0.6214486406267968,
-    "rms": 0.15000000000000002,
-    "dc": -2.167812961967835e-18,
-    "seam": 0.030458339512226734,
-    "sha256": "1f71aa43fe2d19d28b3142fc33938435237ff00c3effbd55ea711c1cda6bed3c"
-  },
-  "jets": {
-    "seconds": 1.6,
-    "loop": true,
-    "bytes": 204844,
-    "peak": 0.46175813424557255,
-    "rms": 0.12000000000000048,
-    "dc": 3.4811021253078335e-18,
-    "seam": 0.02997649517175538,
-    "sha256": "0e20f3025eca9290cc5e7a8666f62ebc8b6d5b46991950f527cba3b00a4af36c"
-  },
-  "engage": {
-    "seconds": 0.3,
-    "loop": false,
-    "bytes": 38444,
-    "peak": 0.82,
-    "rms": 0.0807260507577001,
-    "dc": 3.738321223707799e-9,
-    "seam": 1.852460699591487e-7,
-    "sha256": "80e5f68f422fecbe294f8fab8a1d4eed71a54a007279d025f2e3ed562e7142ee"
-  },
-  "release": {
-    "seconds": 0.7,
-    "loop": false,
-    "bytes": 89644,
-    "peak": 0.6441227952074049,
-    "rms": 0.09999999999999998,
-    "dc": -4.500686494146127e-9,
-    "seam": 0.0000037117828649388237,
-    "sha256": "6f4e43c77723df943cede10a027b890e46a83f3fab15d9e60178b4d4a60806c2"
-  }
+  "files": [
+    {
+      "name": "idle",
+      "source": "propulsion",
+      "start": 1.63,
+      "seconds": 2.16,
+      "loop": true,
+      "peak": 0.3637,
+      "rms": 0.13,
+      "sha256": "b6ad23e1cd5f5ef3e84c3b0af15f2adb4fbc4f5bf3f1e10de0fa81de9dcbebbd"
+    },
+    {
+      "name": "turbine",
+      "source": "propulsion",
+      "start": 4.18,
+      "seconds": 3.38,
+      "loop": true,
+      "peak": 0.7616,
+      "rms": 0.157,
+      "sha256": "ab65374fa67e4c7986690e8a864efc9ee575fca2704b2cc1132fcf6823c0b726"
+    },
+    {
+      "name": "boost",
+      "source": "propulsion",
+      "start": 8.44,
+      "seconds": 3.18,
+      "loop": true,
+      "peak": 0.79,
+      "rms": 0.1714,
+      "sha256": "adc04ecd6fcf043ad8c664d0ed9acd2cdc499a7bda76737bc3efd3e23457de16"
+    },
+    {
+      "name": "jets",
+      "source": "propulsion",
+      "start": 12.35,
+      "seconds": 3.09,
+      "loop": true,
+      "peak": 0.7254,
+      "rms": 0.14,
+      "sha256": "f0f86d561ab29f7ce72bccdf5901c138f4e0209daf68ebe5f75712a726a66f11"
+    },
+    {
+      "name": "airflow",
+      "source": "airflow",
+      "start": 0.61,
+      "seconds": 4.25,
+      "loop": true,
+      "peak": 0.6186,
+      "rms": 0.153,
+      "sha256": "b1047f9eca184900fb4be990155a0b11803030a346d072ba7202da2fe7cef401"
+    },
+    {
+      "name": "engage",
+      "source": "actuators",
+      "start": 0.094,
+      "seconds": 0.34,
+      "loop": false,
+      "peak": 0.79,
+      "rms": 0.1127,
+      "sha256": "3227e44ea975a172ed7be3d19c4a0fb89c0706960f095d0f89b364b9c01b91ab"
+    },
+    {
+      "name": "release",
+      "source": "actuators",
+      "start": 3.46,
+      "seconds": 1.06,
+      "loop": false,
+      "peak": 0.7763,
+      "rms": 0.105,
+      "sha256": "8750ae145e97250ddebe2c2a4a42879bea6882b8c2db7f98b63416dc0429ce27"
+    }
+  ]
 }

@@ -2,12 +2,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-describe('bundled spacecraft recordings', () => {
+describe('bundled spacecraft samples', () => {
   it.each([
     ...['spool', 'transit', 'entry', 'exit'].map(
       (name) => ['exploration', name, name === 'spool' || name === 'transit'] as const,
     ),
-    ...['idle', 'turbine', 'boost', 'jets', 'engage', 'release'].map(
+    ...['idle', 'turbine', 'boost', 'jets', 'airflow', 'engage', 'release'].map(
       (name) => ['flight', name, !['engage', 'release'].includes(name)] as const,
     ),
   ])('%s/%s decodes as bounded, non-silent stereo PCM', (feature, name, looping) => {
@@ -26,7 +26,8 @@ describe('bundled spacecraft recordings', () => {
       energy = 0,
       dc = 0,
       stereoDifference = 0,
-      maximumStep = 0;
+      maximumLeftStep = 0,
+      maximumRightStep = 0;
     for (let i = 0; i < frames; i++) {
       const left = bytes.readInt16LE(44 + i * 4) / 32768;
       const right = bytes.readInt16LE(46 + i * 4) / 32768;
@@ -34,17 +35,31 @@ describe('bundled spacecraft recordings', () => {
       energy += left * left + right * right;
       dc += left + right;
       stereoDifference += Math.abs(left - right);
-      if (i > 0)
-        maximumStep = Math.max(maximumStep, Math.abs(left - bytes.readInt16LE(40 + i * 4) / 32768));
+      if (i > 0) {
+        maximumLeftStep = Math.max(
+          maximumLeftStep,
+          Math.abs(left - bytes.readInt16LE(40 + i * 4) / 32768),
+        );
+        maximumRightStep = Math.max(
+          maximumRightStep,
+          Math.abs(right - bytes.readInt16LE(42 + i * 4) / 32768),
+        );
+      }
     }
     expect(peak).toBeLessThan(0.83);
     expect(Math.sqrt(energy / (frames * 2))).toBeGreaterThan(0.07);
     expect(Math.abs(dc / (frames * 2))).toBeLessThan(0.0001);
     expect(stereoDifference / frames).toBeGreaterThan(0.005);
     if (looping) {
-      const seam = Math.abs(bytes.readInt16LE(44) - bytes.readInt16LE(bytes.length - 4)) / 32768;
-      // A loop boundary must be smaller than ordinary adjacent-sample movement, not a new impulse.
-      expect(seam).toBeLessThan(maximumStep * 0.5);
+      for (const [offset, step] of [
+        [0, maximumLeftStep],
+        [2, maximumRightStep],
+      ] as const) {
+        const seam =
+          Math.abs(bytes.readInt16LE(44 + offset) - bytes.readInt16LE(bytes.length - 4 + offset)) /
+          32768;
+        expect(seam).toBeLessThan(step * 0.5);
+      }
     } else {
       expect(Math.abs(bytes.readInt16LE(44))).toBeLessThan(2);
       expect(Math.abs(bytes.readInt16LE(bytes.length - 4))).toBeLessThan(2);

@@ -1,42 +1,50 @@
 {
-  "spool": {
-    "seconds": 2.4,
-    "loop": true,
-    "bytes": 307244,
-    "peak": 0.577398881834059,
-    "rms": 0.1700000000000013,
-    "dc": -9.628618793481684e-19,
-    "seam": 0.01765454456298688,
-    "sha256": "e29ee40c18bfc09e4114a2ba5023428ecd561ecf09817b8dbabc7f04a74738fe"
+  "format": "32000 Hz stereo PCM16",
+  "sources": {
+    "hyperdrive.wav": "9ea875d54de3b6d842ad1ed70122ff188eb99e7e9b8d07082693c0cea565b9f9",
+    "hyperdrive-entry.wav": "760692f318a8068e9993050c4de697c0d9920250ae30665e19495f4019d356d8",
+    "hyperdrive-exit.wav": "a8d7d86b37dd1233b59595935b1c1dcd4563d7f77e13efb9ff5d8664737de041"
   },
-  "transit": {
-    "seconds": 3.6,
-    "loop": true,
-    "bytes": 460844,
-    "peak": 0.7324688008802961,
-    "rms": 0.17000000000000026,
-    "dc": 3.155148788840872e-18,
-    "seam": 0.024682674952938147,
-    "sha256": "6ea1f5386a209b0fc048d951eaecb5d6e717f38a3315f751718d9e5ec23b1cef"
-  },
-  "entry": {
-    "seconds": 1.5,
-    "loop": false,
-    "bytes": 192044,
-    "peak": 0.82,
-    "rms": 0.10515043314325709,
-    "dc": -5.1547634663918964e-8,
-    "seam": 0.00001732401341422855,
-    "sha256": "bc69157862a23b5e0862f24682cf37eb3ae6dc8ee5b78e3cf9a2263d6ae73a73"
-  },
-  "exit": {
-    "seconds": 1.05,
-    "loop": false,
-    "bytes": 134444,
-    "peak": 0.82,
-    "rms": 0.08908033612504193,
-    "dc": 2.430951372376407e-10,
-    "seam": 1.386824337766803e-7,
-    "sha256": "94522d38f84084ffb66b38355b7cce81cd8ddf631516321daa55606602812455"
-  }
+  "files": [
+    {
+      "name": "spool",
+      "source": "hyperdrive",
+      "start": 0.23,
+      "seconds": 3.48,
+      "loop": true,
+      "peak": 0.5424,
+      "rms": 0.154,
+      "sha256": "b6275c212d1ff79e0c255d6b8ed983f977dee72fab06e1a3a46ea11be70d28f1"
+    },
+    {
+      "name": "transit",
+      "source": "hyperdrive",
+      "start": 4.13,
+      "seconds": 3.6,
+      "loop": true,
+      "peak": 0.6855,
+      "rms": 0.173,
+      "sha256": "5d7a84dd72dba7376e5ca042292b46dd1600e6105ac481d600be9374756b815f"
+    },
+    {
+      "name": "entry",
+      "source": "hyperdrive-entry",
+      "start": 0.305,
+      "seconds": 1.15,
+      "loop": false,
+      "peak": 0.7158,
+      "rms": 0.147,
+      "sha256": "dfcfbd2e6b4c861de55e433288d7b91a197b2f3bb849d72907281373000da0a3"
+    },
+    {
+      "name": "exit",
+      "source": "hyperdrive-exit",
+      "start": 0.298,
+      "seconds": 1.27,
+      "loop": false,
+      "peak": 0.5208,
+      "rms": 0.12,
+      "sha256": "a71152399cc44d1b3ced11c868ef31b0d1380c44fb4829f20c22665eccf6dc9f"
+    }
+  ]
 }
