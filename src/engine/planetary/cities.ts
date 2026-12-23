@@ -1,8 +1,10 @@
+import { Vector3 } from '@/engine/math/linear';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
 import type { CelestialDefinition, Position3 } from '@/engine/world/worldTypes';
 import { generateCityLayout } from './cityLayout';
-import { surfaceDirection } from './coordinates';
+import { surfaceArc, surfaceDirection, tangentFrame } from './coordinates';
 import type { Civilization, SettlementDefinition } from './environmentTypes';
+import { foundationRadius } from './foundations';
 
 import { seededRandom } from './seededRandom';
 import { naturalTerrainHeight, terrainHeight, terrainNormal } from './terrain';
@@ -92,7 +94,11 @@ export function generateSettlements(
             : `${body.name} ${['Reach', 'Haven', 'Heights', 'Fields', 'Works', 'Watch'][i - 1] ?? 'Survey'}`,
         kind,
         purpose:
-          kind === 'capital' ? 'administration' : (purposes[i % purposes.length] ?? 'research'),
+          kind === 'capital'
+            ? 'administration'
+            : body.kind === 'moon' && i === 0
+              ? 'research'
+              : (purposes[i % purposes.length] ?? 'research'),
         latitude,
         longitude,
         elevation: Math.max(site.height, (body.ocean?.level ?? 0) + 100),
@@ -164,42 +170,119 @@ export interface TransportRoute {
   readonly points: readonly Position3[];
   readonly bridges: number;
 }
-/** Terrain-following links on the same landmass; long ocean crossings are deliberately omitted. */
+/** Join the end of a main street, clear of the civic center and the pad apron. */
+function streetExit(body: CelestialDefinition, city: SettlementDefinition, toward: Vector3) {
+  const up = surfaceDirection(city.latitude, city.longitude);
+  const frame = tangentFrame(up);
+  const local = toward.clone().applyQuaternion(frame.clone().invert());
+  const x = Math.abs(local.x) >= Math.abs(local.z) ? Math.sign(local.x) : 0;
+  const z = x ? 0 : Math.sign(local.z);
+  const block = Math.min(400, city.radius * 0.5);
+  const edge = foundationRadius(city, Math.atan2(z, x)) * 0.98;
+  const extent = Math.max(0, Math.floor(edge / block - 0.9) + 1) * block;
+  return up
+    .multiplyScalar(body.radius + city.elevation)
+    .add(new Vector3(x * extent, 0, z * extent).applyQuaternion(frame))
+    .normalize();
+}
+
+function transportLink(
+  body: CelestialDefinition,
+  from: SettlementDefinition,
+  to: SettlementDefinition,
+): TransportRoute | null {
+  const start = streetExit(body, from, surfaceDirection(to.latitude, to.longitude));
+  const end = streetExit(body, to, surfaceDirection(from.latitude, from.longitude));
+  const angle = surfaceArc(start, end);
+  if (angle > 1.4) return null;
+  const across = new Vector3().crossVectors(start, end).normalize();
+  const segments = Math.min(256, Math.max(32, Math.ceil((angle * body.radius) / 350)));
+  const sea = body.ocean?.level ?? -Infinity;
+  // Bounded detours on either side of the direct link keep short connections on dry ground.
+  for (const bend of [
+    0, 0.065, -0.065, 0.14, -0.14, 0.23, -0.23, 0.32, -0.32, 0.45, -0.45, 0.55, -0.55,
+  ]) {
+    const points: Position3[] = [];
+    let bridges = 0;
+    let wetRun = 0;
+    let previous: Vector3 | null = null;
+    let previousHeight = 0;
+    let previousWet = false;
+    for (let i = 0; i <= segments; i++) {
+      const progress = i / segments;
+      const direction = start
+        .clone()
+        .lerp(end, progress)
+        .addScaledVector(across, Math.sin(Math.PI * progress) * angle * bend)
+        .normalize();
+      const height = terrainHeight(body, direction);
+      const wet = height <= sea;
+      const deck = Math.max(height, sea + 6) + 2;
+      const length = previous ? surfaceArc(previous, direction) * body.radius : 0;
+      if (wet || previousWet) wetRun += length * (wet && previousWet ? 1 : 0.5);
+      // Sampled relief can be steep near surveyed plateaus. Reject cliff faces and long water runs.
+      if (wetRun > 1000 || (previous && Math.abs(deck - previousHeight) > length * 0.65)) break;
+      if (wet && !previousWet) bridges++;
+      if (!wet) wetRun = 0;
+      points.push(
+        direction
+          .clone()
+          .multiplyScalar(body.radius + deck)
+          .toArray(),
+      );
+      previous = direction;
+      previousHeight = deck;
+      previousWet = wet;
+    }
+    if (points.length === segments + 1) return { id: `${from.id}-to-${to.id}`, points, bridges };
+  }
+  return null;
+}
+
+/** Prefer direct capital links; try regional connections if water or grade blocks them. */
 export function generateTransportRoutes(body: CelestialDefinition): TransportRoute[] {
   const cities = body.settlements ?? [];
   const hub = cities.find((c) => c.kind === 'capital') ?? cities[0];
   if (!hub) return [];
-  const start = surfaceDirection(hub.latitude, hub.longitude);
   const routes: TransportRoute[] = [];
-  for (const city of cities.filter((c) => c !== hub).slice(0, 5)) {
-    const end = surfaceDirection(city.latitude, city.longitude);
-    const angle = Math.acos(Math.max(-1, Math.min(1, start.dot(end))));
-    if (angle > 1.4) continue;
-    const points: Position3[] = [];
-    let bridges = 0,
-      wetRun = 0,
-      suitable = true;
-    const segments = Math.min(256, Math.max(32, Math.ceil((angle * body.radius) / 500)));
-    for (let i = 0; i <= segments; i++) {
-      const direction = start
-        .clone()
-        .lerp(end, i / segments)
-        .normalize();
-      const height = terrainHeight(body, direction);
-      const wet = body.ocean && height <= body.ocean.level;
-      wetRun = wet ? wetRun + (angle * body.radius) / segments : 0;
-      if (wetRun > 1000) {
-        suitable = false;
-        break;
-      }
-      if (wet) bridges++;
-      points.push(
-        direction
-          .multiplyScalar(body.radius + Math.max(height, (body.ocean?.level ?? -Infinity) + 6) + 1)
-          .toArray(),
-      );
+  const connected = [hub];
+  const destinations = cities
+    .filter((city) => city !== hub)
+    .sort((a, b) => Number(a.kind === 'outpost') - Number(b.kind === 'outpost'));
+  for (const city of destinations) {
+    const route = transportLink(body, hub, city);
+    if (!route) continue;
+    routes.push(route);
+    connected.push(city);
+    if (routes.length === 5) return routes;
+  }
+  for (const city of destinations) {
+    if (connected.includes(city)) continue;
+    const target = surfaceDirection(city.latitude, city.longitude);
+    const candidates = connected
+      .slice(1)
+      .map((from) => ({
+        from,
+        distance: target.distanceTo(surfaceDirection(from.latitude, from.longitude)),
+      }))
+      .sort((a, b) => a.distance - b.distance);
+    for (const { from } of candidates) {
+      const route = transportLink(body, from, city);
+      if (!route) continue;
+      routes.push(route);
+      connected.push(city);
+      break;
     }
-    if (suitable) routes.push({ id: `${hub.id}-to-${city.id}`, points, bridges });
+    if (routes.length === 5) return routes;
+  }
+  // Isolated regions may still share a landmass even when neither can reach the capital.
+  const isolated = destinations.filter((city) => !connected.includes(city));
+  for (const [index, city] of isolated.entries()) {
+    for (const neighbor of isolated.slice(index + 1)) {
+      const route = transportLink(body, city, neighbor);
+      if (route) routes.push(route);
+      if (routes.length === 5) return routes;
+    }
   }
   return routes;
 }
