@@ -33,14 +33,14 @@ export interface SpacecraftModels {
 function hull(
   scene: Object3D,
   engines: SpacecraftModel['engines'],
-  engineColor: string,
+  lampColor: string,
 ): SpacecraftModel {
   const mesh = scene.children[0];
   if (!(mesh instanceof Mesh) || !(mesh.material instanceof MeshStandardMaterial)) {
     throw new Error('The spacecraft asset must contain one textured standard-material hull.');
   }
-  const lighting = createHullLighting(mesh.geometry, engineColor);
-  illuminateHull(mesh.material, engines, lighting);
+  const lighting = createHullLighting(mesh.geometry, lampColor);
+  illuminateHull(mesh.material, lighting);
   return { geometry: mesh.geometry, material: mesh.material, engines, lighting };
 }
 

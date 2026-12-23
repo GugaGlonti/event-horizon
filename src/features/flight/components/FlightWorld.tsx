@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { type Group, PerspectiveCamera } from 'three';
 import { FrameCapture } from '@/engine/rendering/FrameCapture';
 import { createShadowDepthMaterial } from '@/engine/rendering/shadowDepth';
+import { sublightBoostFraction } from '@/engine/simulation/config';
 import { CombatScene } from '@/features/combat/components/CombatScene';
 import { HyperspaceTunnel } from '@/features/exploration/rendering/HyperspaceTunnel';
 import { SystemScene } from '@/features/exploration/rendering/SystemScene';
@@ -10,6 +11,11 @@ import { FlightCamera } from '@/features/flight/camera/FlightCamera';
 import { CockpitFrame } from '@/features/flight/components/CockpitFrame';
 import { GAME_CONFIG } from '@/features/flight/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import {
+  createJumpExhaustAppearance,
+  sampleJumpExhaust,
+} from '@/features/flight/hyperspaceExhaust';
+import { useCombatLighting } from '@/features/flight/useCombatLighting';
 import { terrainMetrics } from '@/features/planets/rendering/PlanetTerrain';
 import { visualMetrics } from '@/features/planets/rendering/visualBudget';
 import { Starfield } from '@/features/space/components/Starfield';
@@ -34,10 +40,10 @@ export function FlightWorld({ session }: { session: FlightSession }) {
     blocks: 0,
   });
   const ship = useRef<Group>(null);
-  const gear = useRef(false);
-  const enginePower = useRef(0.25);
+  const engineAppearance = useRef({ power: 0.25, tint: 0, speed: 0 });
   const engineBoost = useRef(new EngineBoostAnimation());
   const effectTime = useRef(0);
+  const jumpExhaust = useRef(createJumpExhaustAppearance());
   const spacecraft = useSpacecraftModels();
   const cockpit = useRef<Group>(null);
   const sky = useRef<Group>(null);
@@ -47,6 +53,7 @@ export function FlightWorld({ session }: { session: FlightSession }) {
   useEffect(() => () => shadowDepth.dispose(), [shadowDepth]);
   const cameraMode = useFlightStore((state) => state.cameraMode);
   const reducedMotion = useReducedMotion();
+  const combatLighting = useCombatLighting();
   const systemId = useExplorationStore((state) => state.systemId);
 
   useFrame((state, delta) => {
@@ -118,22 +125,32 @@ export function FlightWorld({ session }: { session: FlightSession }) {
       ship.current.position.copy(session.renderPosition);
       ship.current.quaternion.copy(session.orientation);
     }
+    const controller = session.controller;
     const normalEnginePower = engineBoost.current.update(
-      session.controller.enginePower,
-      session.controller.isBoosting,
+      controller.enginePower,
+      controller.isBoosting,
       effectTime.current,
       reducedMotion,
     );
-    enginePower.current = session.exploration.jump.busy
-      ? 0.7 + session.exploration.jump.intensity * 4
-      : normalEnginePower;
+    const jump = session.exploration.jump;
+    sampleJumpExhaust(jump, jumpExhaust.current, reducedMotion);
+    engineAppearance.current.power = jump.busy ? jumpExhaust.current.power : normalEnginePower;
+    engineAppearance.current.tint =
+      jump.busy && jump.phase !== 'ALIGNMENT'
+        ? jumpExhaust.current.tint
+        : engineBoost.current.exhaustTint(
+            controller.flightMode === 'travel'
+              ? sublightBoostFraction(controller.throttleSetting)
+              : 'combat',
+          );
+    engineAppearance.current.speed = jump.busy ? jumpExhaust.current.speed : controller.speed;
+    const player = session.combat.simulation.player;
     sky.current?.position.copy(session.renderPosition);
     if (camera instanceof PerspectiveCamera) {
       const dt = Math.min(delta, GAME_CONFIG.maxFrameTime);
       cameraController.update(camera, session, cameraMode, dt, reducedMotion);
       if (cockpit.current) {
-        cockpit.current.visible =
-          cameraMode === 'cockpit' && !session.combat.simulation.player.health.destroyed;
+        cockpit.current.visible = cameraMode === 'cockpit' && !player.health.destroyed;
         cockpit.current.position
           .fromArray(GAME_CONFIG.camera.cockpitOffset)
           .applyQuaternion(session.orientation)
@@ -156,18 +173,20 @@ export function FlightWorld({ session }: { session: FlightSession }) {
       <Starfighter
         shadowDepth={shadowDepth}
         modelRef={ship}
-        gearRef={gear}
-        enginePowerRef={enginePower}
+        engineAppearance={engineAppearance}
+        jumpExhaust={jumpExhaust}
         effectTimeRef={effectTime}
         model={spacecraft.player}
         visible={cameraMode !== 'cockpit'}
         reducedMotion={reducedMotion}
+        combatLighting={combatLighting}
       />
       <CockpitFrame
         frameRef={cockpit}
         visible={cameraMode === 'cockpit'}
         session={session}
         shadowDepth={shadowDepth}
+        combatLighting={combatLighting}
       />
       <CombatScene
         session={session}

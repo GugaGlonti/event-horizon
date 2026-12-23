@@ -1,32 +1,34 @@
 import type { RefObject } from 'react';
 import type { Group, Material } from 'three';
+import type { EngineAppearance, JumpExhaustAppearance } from '../shipEffects';
 import type { SpacecraftModel } from '../useSpacecraftModels';
-import { LandingGear } from './LandingGear';
 import { ShipEffects } from './ShipEffects';
 
 interface StarfighterProps {
   modelRef: RefObject<Group | null>;
-  enginePowerRef: RefObject<number>;
+  engineAppearance: RefObject<EngineAppearance>;
+  jumpExhaust?: RefObject<JumpExhaustAppearance>;
   effectTimeRef: RefObject<number>;
   model: SpacecraftModel;
   visible: boolean;
   reducedMotion: boolean;
   effectPhase?: number;
-  gearRef?: RefObject<boolean>;
   shadowDepth?: Material;
+  combatLighting?: boolean;
 }
 
 /** Shared opaque hull and per-ship, depth-tested lighting/exhaust instances. */
 export function Starfighter({
   modelRef,
-  enginePowerRef,
+  engineAppearance,
+  jumpExhaust,
   effectTimeRef,
   model,
   visible,
   reducedMotion,
   effectPhase = 0,
-  gearRef,
   shadowDepth,
+  combatLighting = false,
 }: StarfighterProps) {
   return (
     <group ref={modelRef} visible={visible}>
@@ -38,14 +40,15 @@ export function Starfighter({
         receiveShadow={Boolean(shadowDepth)}
         customDepthMaterial={shadowDepth}
       />
-      {gearRef && <LandingGear deployed={gearRef} reducedMotion={reducedMotion} />}
       <ShipEffects
         model={model}
         modelRef={modelRef}
-        enginePowerRef={enginePowerRef}
+        engineAppearance={engineAppearance}
+        jumpExhaust={jumpExhaust}
         effectTimeRef={effectTimeRef}
         reducedMotion={reducedMotion}
         phase={effectPhase}
+        combatLighting={combatLighting}
       />
     </group>
   );

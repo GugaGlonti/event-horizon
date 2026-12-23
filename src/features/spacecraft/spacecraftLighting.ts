@@ -65,18 +65,11 @@ export function createHullLighting(geometry: BufferGeometry, color: string): Hul
 }
 
 /** Local light spill and a quiet rim keep ships readable without adding global scene lights. */
-export function illuminateHull(
-  material: MeshStandardMaterial,
-  engines: readonly EngineMount[],
-  lighting: HullLighting,
-) {
-  const positions = [
-    ...engines.map((mount) => new Vector4(mount.x, mount.y, mount.z + 0.15, mount.radius * 3.5)),
-    ...lighting.markers.map(({ position, normal }) => {
-      const source = position.clone().addScaledVector(normal, 0.12);
-      return new Vector4(source.x, source.y, source.z, 0.65);
-    }),
-  ];
+export function illuminateHull(material: MeshStandardMaterial, lighting: HullLighting) {
+  const positions = lighting.markers.map(({ position, normal }) => {
+    const source = position.clone().addScaledVector(normal, 0.12);
+    return new Vector4(source.x, source.y, source.z, 0.65);
+  });
   const count = positions.length;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uHullLamps = { value: positions };

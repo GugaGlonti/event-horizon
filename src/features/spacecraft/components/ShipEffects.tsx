@@ -3,7 +3,10 @@ import { type RefObject, useMemo, useRef } from 'react';
 import { AdditiveBlending, type Group, type ShaderMaterial } from 'three';
 import {
   createShipEffectAttributes,
-  particleReach,
+  type EngineAppearance,
+  exhaustPlumeLength,
+  exhaustSpeedFactor,
+  type JumpExhaustAppearance,
   shipEffectFragment,
   shipEffectVertex,
   visualEnginePower,
@@ -16,42 +19,76 @@ const indices = new Uint16Array([0, 1, 2, 0, 2, 3]);
 export function ShipEffects({
   model,
   modelRef,
-  enginePowerRef,
+  engineAppearance,
+  jumpExhaust,
   effectTimeRef,
   reducedMotion,
   phase,
+  combatLighting,
 }: {
   model: SpacecraftModel;
   modelRef: RefObject<Group | null>;
-  enginePowerRef: RefObject<number>;
+  engineAppearance: RefObject<EngineAppearance>;
+  jumpExhaust: RefObject<JumpExhaustAppearance> | undefined;
   effectTimeRef: RefObject<number>;
   reducedMotion: boolean;
   phase: number;
+  combatLighting: boolean;
 }) {
   const material = useRef<ShaderMaterial>(null);
   const attributes = useMemo(
-    () => createShipEffectAttributes(model.engines, model.lighting),
-    [model],
+    () => createShipEffectAttributes(model.engines, model.lighting, Boolean(jumpExhaust)),
+    [model, jumpExhaust],
   );
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
       uPower: { value: 0 },
-      uReach: { value: particleReach(0) },
+      uExhaustTint: { value: 0 },
+      uPlumeLength: { value: 0 },
+      uSpeedFactor: { value: 0 },
+      uJumpWhite: { value: 0 },
+      uJumpDrive: { value: 0 },
+      uJumpWake: { value: 0 },
+      uWakeLength: { value: 0 },
+      uWakeTailTint: { value: 0 },
+      uWakeTailWhite: { value: 0 },
+      uSparkGain: { value: 1 },
+      uBurstAge: { value: -1 },
+      uBurstSpread: { value: 0 },
       uMotion: { value: 1 },
       uPhase: { value: phase },
       uViewportHeight: { value: 900 },
+      uCombatLights: { value: 0 },
     }),
     [phase],
   );
   useFrame(({ size }) => {
     if (!material.current || !modelRef.current?.visible) return;
     const target = material.current.uniforms;
-    const power = visualEnginePower(enginePowerRef.current);
-    if (target.uTime) target.uTime.value = effectTimeRef.current % 1024;
-    if (target.uPower) target.uPower.value = power;
-    if (target.uReach) target.uReach.value = particleReach(power);
+    const { power, tint, speed } = engineAppearance.current;
+    const renderedPower = visualEnginePower(power);
+    const speedFactor = exhaustSpeedFactor(speed);
+    const jump = jumpExhaust?.current;
+    if (target.uTime) target.uTime.value = (jump?.time ?? effectTimeRef.current) % 1024;
+    if (target.uPower) target.uPower.value = renderedPower;
+    if (target.uExhaustTint) target.uExhaustTint.value = tint;
+    if (target.uPlumeLength)
+      target.uPlumeLength.value = exhaustPlumeLength(renderedPower, speedFactor);
+    if (target.uSpeedFactor) target.uSpeedFactor.value = speedFactor;
+    if (jump) {
+      if (target.uJumpWhite) target.uJumpWhite.value = jump.white;
+      if (target.uJumpDrive) target.uJumpDrive.value = jump.drive;
+      if (target.uJumpWake) target.uJumpWake.value = jump.wake;
+      if (target.uWakeLength) target.uWakeLength.value = jump.wakeLength;
+      if (target.uWakeTailTint) target.uWakeTailTint.value = jump.wakeTailTint;
+      if (target.uWakeTailWhite) target.uWakeTailWhite.value = jump.wakeTailWhite;
+      if (target.uSparkGain) target.uSparkGain.value = jump.sparks;
+      if (target.uBurstAge) target.uBurstAge.value = jump.burstAge;
+      if (target.uBurstSpread) target.uBurstSpread.value = jump.burstSpread;
+    }
     if (target.uMotion) target.uMotion.value = reducedMotion ? 0 : 1;
+    if (target.uCombatLights) target.uCombatLights.value = combatLighting ? 1 : 0;
     if (target.uViewportHeight) target.uViewportHeight.value = Math.max(1, size.height);
   });
   return (
@@ -63,7 +100,7 @@ export function ShipEffects({
         <instancedBufferAttribute attach="attributes-aColor" args={[attributes.colors, 3]} />
         <instancedBufferAttribute
           attach="attributes-aParameters"
-          args={[attributes.parameters, 4]}
+          args={[attributes.parameters, 3]}
         />
       </instancedBufferGeometry>
       <shaderMaterial

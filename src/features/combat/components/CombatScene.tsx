@@ -5,13 +5,12 @@ import {
   Color,
   type Group,
   type InstancedMesh,
-  type Mesh,
-  type MeshBasicMaterial,
   Object3D,
   Quaternion,
   Vector3,
 } from 'three';
 import { leadTime } from '@/engine/combat/targeting';
+import { sublightBoostFraction } from '@/engine/simulation/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { Starfighter } from '@/features/spacecraft/components/Starfighter';
 import { EngineBoostAnimation } from '@/features/spacecraft/shipEffects';
@@ -39,15 +38,12 @@ function EnemySlot({
   reducedMotion: boolean;
 }) {
   const model = useRef<Group>(null);
-  const gear = useRef(false);
-  const enginePower = useRef(0.3);
+  const engineAppearance = useRef({ power: 0.3, tint: 0, speed: 0 });
   const engineBoost = useRef(new EngineBoostAnimation());
-  const shield = useRef<Mesh>(null),
-    material = useRef<MeshBasicMaterial>(null);
   const scratch = useMemo(() => ({ position: new Vector3(), orientation: new Quaternion() }), []);
   useFrame(() => {
-    if (!model.current || !shield.current) return;
-    model.current.visible = shield.current.visible = false;
+    if (!model.current) return;
+    model.current.visible = false;
     model.current.position.set(0, 0, 0);
     const id = slots[slot];
     const ship = id ? session.combat.simulation.ships.get(id) : undefined;
@@ -60,44 +56,31 @@ function EnemySlot({
       }
       model.current.visible = true;
       model.current.quaternion.copy(scratch.orientation);
-      shield.current.position.copy(model.current.position);
-      shield.current.visible = ship.hitFlash > 0;
-      if (material.current) {
-        material.current.opacity = ship.hitFlash * 1.4;
-        material.current.color.set(ship.shieldHit ? '#77dfff' : '#ffac55');
-      }
-      enginePower.current = engineBoost.current.update(
-        ship.controller.enginePower,
-        ship.controller.isBoosting,
+      const controller = ship.controller;
+      engineAppearance.current.power = engineBoost.current.update(
+        controller.enginePower,
+        controller.isBoosting,
         effectTimeRef.current,
         reducedMotion,
       );
+      engineAppearance.current.tint = engineBoost.current.exhaustTint(
+        controller.flightMode === 'travel'
+          ? sublightBoostFraction(controller.throttleSetting)
+          : 'combat',
+      );
+      engineAppearance.current.speed = controller.speed;
     }
   }, -0.5);
   return (
-    <>
-      <Starfighter
-        modelRef={model}
-        gearRef={gear}
-        enginePowerRef={enginePower}
-        effectTimeRef={effectTimeRef}
-        model={hull}
-        visible={false}
-        reducedMotion={reducedMotion}
-        effectPhase={slot * 0.37}
-      />
-      <mesh ref={shield} visible={false}>
-        <sphereGeometry args={[6, 12, 8]} />
-        <meshBasicMaterial
-          ref={material}
-          color="#77dfff"
-          transparent
-          opacity={0}
-          wireframe
-          depthWrite={false}
-        />
-      </mesh>
-    </>
+    <Starfighter
+      modelRef={model}
+      engineAppearance={engineAppearance}
+      effectTimeRef={effectTimeRef}
+      model={hull}
+      visible={false}
+      reducedMotion={reducedMotion}
+      effectPhase={slot * 0.37}
+    />
   );
 }
 

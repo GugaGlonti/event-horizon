@@ -50,11 +50,13 @@ export function CockpitFrame({
   visible,
   session,
   shadowDepth,
+  combatLighting,
 }: {
   frameRef: RefObject<Group | null>;
   visible: boolean;
   session: FlightSession;
   shadowDepth: Material;
+  combatLighting: boolean;
 }) {
   const glass = useRef<ShaderMaterial>(null);
   const reduced = useReducedMotion();
@@ -131,7 +133,10 @@ export function CockpitFrame({
               rotation={[-Math.PI / 2 - 0.22, 0, 0]}
             >
               <planeGeometry args={[0.022, 0.09 + index * 0.024]} />
-              <meshBasicMaterial color={side < 0 ? '#73c9c5' : '#d3b16b'} toneMapped={false} />
+              <meshBasicMaterial
+                color={combatLighting ? '#ff6a58' : side < 0 ? '#73c9c5' : '#d3b16b'}
+                toneMapped={false}
+              />
             </mesh>
           ))}
         </group>
@@ -154,7 +159,7 @@ export function CockpitFrame({
       </mesh>
       <mesh position={[0, -0.96, -1.45]}>
         <boxGeometry args={[0.5, 0.012, 0.04]} />
-        <meshBasicMaterial color="#74c9bf" toneMapped={false} />
+        <meshBasicMaterial color={combatLighting ? '#ff5347' : '#74c9bf'} toneMapped={false} />
       </mesh>
       <mesh position={[0, 0.05, -2.18]} renderOrder={25}>
         <planeGeometry args={[3.4, 2.6]} />

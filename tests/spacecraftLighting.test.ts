@@ -2,14 +2,19 @@
 import { readFileSync } from 'node:fs';
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import {
+  MAX_SUBLIGHT_THROTTLE,
+  SUBLIGHT_CONFIG,
+  sublightBoostFraction,
+} from '@/engine/simulation/config';
 import manifest from '@/features/spacecraft/assets/manifest.json';
 import {
   createShipEffectAttributes,
   EngineBoostAnimation,
   engineEffectPower,
-  PARTICLES_PER_ENGINE,
-  particleReach,
-  TRAIL_LAYERS,
+  exhaustPlumeLength,
+  exhaustSpeedFactor,
+  SPARKS_PER_ENGINE,
   visualEnginePower,
 } from '@/features/spacecraft/shipEffects';
 import { createHullLighting } from '@/features/spacecraft/spacecraftLighting';
@@ -64,29 +69,36 @@ describe('spacecraft visibility effects', () => {
         expect(nearest).toBeLessThan(0.036);
       }
       const attributes = createShipEffectAttributes(metadata.engines, lighting);
-      expect(attributes.count).toBeLessThanOrEqual(200);
+      expect(attributes.count).toBeLessThanOrEqual(890);
       const kinds = Array.from(
         { length: attributes.count },
-        (_, i) => attributes.parameters[i * 4 + 1],
+        (_, i) => attributes.parameters[i * 3 + 1],
       );
-      expect(kinds.filter((kind) => kind === 3)).toHaveLength(
-        metadata.engines.length * PARTICLES_PER_ENGINE,
+      expect(kinds.filter((kind) => kind === 2)).toHaveLength(metadata.engines.length);
+      expect(kinds.filter((kind) => kind === 3)).toHaveLength(metadata.engines.length);
+      expect(kinds.filter((kind) => kind === 4)).toHaveLength(
+        metadata.engines.length * SPARKS_PER_ENGINE,
       );
-      expect(kinds.filter((kind) => kind === 5)).toHaveLength(
-        metadata.engines.length * TRAIL_LAYERS,
+      const sparkRadii = Array.from(attributes.parameters).filter(
+        (_, index) => index % 3 === 0 && attributes.parameters[index + 1] === 4,
       );
+      for (let first = 0; first < sparkRadii.length; first += SPARKS_PER_ENGINE) {
+        const nozzleRadii = sparkRadii.slice(first, first + SPARKS_PER_ENGINE);
+        expect(new Set(nozzleRadii).size).toBeGreaterThan(SPARKS_PER_ENGINE * 0.9);
+        expect(Math.max(...nozzleRadii)).toBeGreaterThan(3 * Math.min(...nozzleRadii));
+      }
       expect(attributes.origins.length).toBe(attributes.count * 3);
-      expect(attributes.parameters.length).toBe(attributes.count * 4);
+      expect(attributes.parameters.length).toBe(attributes.count * 3);
       expect(
         [...attributes.origins, ...attributes.colors, ...attributes.parameters].every(
           Number.isFinite,
         ),
       ).toBe(true);
       expect(createShipEffectAttributes(metadata.engines, lighting)).toEqual(attributes);
-      // Instances start at a measured nozzle or surface lamp. The shader expands only bounded tails.
+      // Glow and plumes start at their mounts. Sparks start just beyond the nozzle lip.
       for (let index = 0; index < attributes.count; index++) {
         point.fromArray(attributes.origins, index * 3);
-        const kind = attributes.parameters[index * 4 + 1];
+        const kind = attributes.parameters[index * 3 + 1];
         const color = attributes.colors.slice(index * 3, index * 3 + 3);
         if (kind === 1) {
           expect([...color]).toEqual(lighting.color.toArray().map(Math.fround));
@@ -95,12 +107,14 @@ describe('spacecraft visibility effects', () => {
         expect(color[2]).toBeGreaterThan((color[1] ?? 0) * 3);
         expect(color[1]).toBeGreaterThan(color[0] ?? 0);
         expect(
-          metadata.engines.some(
-            (mount) =>
+          metadata.engines.some((mount) => {
+            const aft = point.z - mount.z;
+            return (
               Math.abs(point.x - mount.x) < 1e-5 &&
               Math.abs(point.y - mount.y) < 1e-5 &&
-              Math.abs(point.z - mount.z) < 0.061,
-          ),
+              (kind === 4 ? aft > 0.095 && aft < 0.22 : Math.abs(aft) < 0.061)
+            );
+          }),
         ).toBe(true);
       }
       geometry.dispose();
@@ -120,14 +134,60 @@ describe('spacecraft visibility effects', () => {
     expect(engineEffectPower(Infinity, false)).toBe(0);
   });
 
-  it('bounds GPU power and particle travel through idle, boost and invalid input', () => {
-    expect(particleReach(2.4)).toBeGreaterThan(particleReach(0.25));
-    expect(particleReach(1000)).toBeLessThanOrEqual(15);
-    expect(particleReach(-100)).toBeGreaterThan(0);
+  it('bounds GPU power through idle, boost and invalid input', () => {
+    expect(visualEnginePower(2.4)).toBeGreaterThan(visualEnginePower(0.25));
+    expect(visualEnginePower(1000)).toBe(5);
+    expect(visualEnginePower(-100)).toBe(0);
     for (const invalid of [NaN, Infinity, -Infinity]) {
       expect(visualEnginePower(invalid)).toBe(0);
-      expect(Number.isFinite(particleReach(invalid))).toBe(true);
     }
+  });
+
+  it('uses the Sublight boost setting to move from amber to crimson at the same engine power', () => {
+    const animation = new EngineBoostAnimation();
+    animation.update(1, false, 0);
+    expect(animation.exhaustTint(sublightBoostFraction(1))).toBe(0);
+
+    animation.update(1, true, 0);
+    animation.update(1, true, 0.4);
+    expect(animation.exhaustTint(sublightBoostFraction(1))).toBe(1);
+    expect(
+      animation.exhaustTint(sublightBoostFraction((1 + MAX_SUBLIGHT_THROTTLE) / 2)),
+    ).toBeCloseTo(1.5);
+    expect(animation.exhaustTint(sublightBoostFraction(MAX_SUBLIGHT_THROTTLE))).toBe(2);
+
+    animation.update(1, false, 0.8);
+    expect(animation.exhaustTint(sublightBoostFraction(1))).toBeCloseTo(0);
+  });
+
+  it('eases Combat boost up to amber and back to blue', () => {
+    const animation = new EngineBoostAnimation();
+    animation.update(1, false, 0);
+    expect(animation.exhaustTint('combat')).toBe(0);
+
+    animation.update(1, true, 0.2);
+    expect(animation.exhaustTint('combat')).toBeCloseTo(0.5);
+    expect(animation.update(1, true, 0.4)).toBe(2.4);
+    expect(animation.exhaustTint('combat')).toBe(1);
+
+    animation.update(1, false, 0.6);
+    expect(animation.exhaustTint('combat')).toBeCloseTo(0.5);
+    animation.update(1, false, 0.8);
+    expect(animation.exhaustTint('combat')).toBeCloseTo(0);
+  });
+
+  it('grows a compact nozzle plume with actual speed and keeps a coasting idle dark', () => {
+    const lowSpeed = exhaustSpeedFactor(50);
+    const combatSpeed = exhaustSpeedFactor(260);
+    const fast = exhaustSpeedFactor(SUBLIGHT_CONFIG.boostMaxSpeed);
+    expect(lowSpeed).toBeGreaterThan(0);
+    expect(combatSpeed).toBeGreaterThan(lowSpeed);
+    expect(fast).toBeGreaterThan(combatSpeed);
+    expect(exhaustPlumeLength(0, fast)).toBe(0);
+    expect(exhaustPlumeLength(1, lowSpeed)).toBeLessThan(exhaustPlumeLength(1, combatSpeed));
+    expect(exhaustPlumeLength(1, combatSpeed)).toBeLessThan(exhaustPlumeLength(1, fast));
+    expect(exhaustPlumeLength(2.4, fast)).toBeGreaterThan(exhaustPlumeLength(1, fast));
+    expect(exhaustPlumeLength(5, exhaustSpeedFactor(1_000_000))).toBeLessThan(2);
   });
 
   it.each([false, true])('eases both ends of the boost transition from %s', (boosting) => {
@@ -135,11 +195,16 @@ describe('spacecraft visibility effects', () => {
     const start = engineEffectPower(1, boosting);
     const end = engineEffectPower(1, !boosting);
     expect(animation.update(1, boosting, 0)).toBe(start);
+    expect(animation.boostMix).toBe(Number(boosting));
     expect(animation.update(1, !boosting, 0)).toBe(start);
     const samples = [start];
+    const boostMixes = [animation.boostMix];
     for (const time of [0.1, 0.2, 0.3, 0.4]) {
       samples.push(animation.update(1, !boosting, time));
+      boostMixes.push(animation.boostMix);
     }
+    expect(boostMixes[2]).toBeCloseTo(0.5);
+    expect(boostMixes[4]).toBeCloseTo(Number(!boosting));
     expect(samples[2]).toBeCloseTo((start + end) / 2);
     expect(samples[4]).toBeCloseTo(end);
     const changes = samples.slice(1).map((power, i) => Math.abs(power - (samples[i] ?? 0)));
