@@ -21,6 +21,8 @@ import {
   createTunnelCourseSample,
   sampleTunnelCourse,
   sampleTunnelMotion,
+  TUNNEL_STORM,
+  TUNNEL_STREAMS,
   TUNNEL_VOLUME,
   type TunnelMotionSample,
 } from '@/features/exploration/hyperspaceTunnelMotion';
@@ -45,67 +47,142 @@ const fragment = /* glsl */ `
   uniform float uCourse[${TUNNEL_VOLUME.steps}];
   uniform vec2 uLens, uDrift, uLightDirection, uPulse, uSpin;
   varying vec2 vUv;
-  float hash(vec3 p) {
-    p = fract(p * 0.1031); p += dot(p, p.yzx + 33.33);
-    return fract((p.x + p.y) * p.z);
+  vec3 gradient(vec3 cell) {
+    vec3 hash = fract(cell * vec3(0.1031, 0.1030, 0.0973));
+    hash += dot(hash, hash.yxz + 33.33);
+    return fract((hash.xxy + hash.yxx) * hash.zyx) * 2.0 - 1.0;
   }
-  float noise(vec3 p) {
-    vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x),
-          mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
-      mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
-          mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+  float lobe(vec3 cell, vec3 offset) {
+    float falloff = max(0.6 - dot(offset, offset), 0.0);
+    falloff *= falloff;
+    return falloff * falloff * dot(gradient(cell), offset);
   }
+  // Rounded gradient lobes on a tetrahedral lattice avoid the blocky silhouettes of value noise.
+  float cloudNoise(vec3 p) {
+    vec3 cell = floor(p + dot(p, vec3(1.0 / 3.0)));
+    vec3 a = p - cell + dot(cell, vec3(1.0 / 6.0));
+    vec3 order = step(a.yzx, a);
+    vec3 reverseOrder = 1.0 - order.zxy;
+    vec3 nearCorner = min(order, reverseOrder);
+    vec3 farCorner = max(order, reverseOrder);
+    return clamp(0.5 + 16.0 * (
+      lobe(cell, a) +
+      lobe(cell + nearCorner, a - nearCorner + 1.0 / 6.0) +
+      lobe(cell + farCorner, a - farCorner + 1.0 / 3.0) +
+      lobe(cell + 1.0, a - 0.5)
+    ), 0.0, 1.0);
+  }
+
+  // Perspective accelerates the streaks toward the edges. Seed their shape by position in
+  // the flow, so every streak holds together as it flies by and patterns freeze on pause.
+  float lightStreams(vec2 ray, float speed, float lanes, float radius, float width, float seed) {
+    float r = length(ray);
+    if (r <= 0.08) return 0.0;
+    float heading = atan(ray.y, ray.x + 0.00001) / 6.2831853;
+    float depth = radius / r;
+    float line = heading * lanes + log2(1.0 + r * 3.0) * 0.72;
+    float lane = mod(floor(line), lanes);
+    vec3 channel = 0.5 + 0.5 * gradient(vec3(lane, seed, -11.0));
+    float travelSpeed = speed * mix(0.83, 1.17, channel.x);
+    float spacing = mix(125.0, 205.0, channel.y);
+    float travel = (depth - uFlowTime * travelSpeed) / spacing + channel.z;
+    vec3 streak = 0.5 + 0.5 * gradient(vec3(lane, floor(travel), seed));
+    float head = mix(0.03, 0.23, streak.x);
+    float tail = head + mix(0.26, 0.68, streak.y);
+    float packet = fract(travel);
+    float passage = smoothstep(head, head + 0.11, packet)
+      * (1.0 - smoothstep(head + 0.12, tail, packet));
+    float position = fract(line);
+    float across = position - mix(0.16, 0.84, streak.z);
+    float blur = across / (width * mix(0.57, 1.32, streak.y));
+    float glow = exp2(-3.0 * blur * blur) + 0.23 * exp2(-0.41 * blur * blur);
+    float visible = smoothstep(0.08, 0.38, r) * (1.0 - smoothstep(1.55, 2.55, r));
+    float edge = smoothstep(0.0, 0.14, min(position, 1.0 - position));
+    float brightness = smoothstep(0.08, 0.3, streak.y) * (0.17 + streak.x * streak.x);
+    return edge * glow * passage * visible * brightness;
+  }
+
   void main() {
     if (uOpacity <= 0.0) discard;
     vec2 ray = (vUv * 2.0 - 1.0 + uDrift) * uLens;
-    float radius = max(length(ray), 0.025);
-    vec2 radial = ray / radius;
+    vec2 throat = ray - vec2(uThroat, 0.0);
     vec3 direction = normalize(vec3(ray, 1.0));
     float pathScale = 1.0 / direction.z;
     float footprint = max(length(dFdx(direction)), length(dFdy(direction)));
-    float keyPool = pow(max(0.0, dot(radial, normalize(uLightDirection))), 3.0);
-    float fillPool = pow(max(0.0, dot(radial, -normalize(uLightDirection))), 2.0);
+    vec2 lightDirection = normalize(uLightDirection);
+    mat2 spin = mat2(uSpin.x, uSpin.y, -uSpin.y, uSpin.x);
+    float cloudTravel = -uFlowTime * ${TUNNEL_STORM.cloudSpeed}.0;
+    float wispTravel = -uFlowTime * ${TUNNEL_STORM.wispSpeed}.0;
     vec3 volume = vec3(0.0);
     float transmission = 1.0;
     float depth = ${TUNNEL_VOLUME.nearDepth};
     // Sample depth planes shared with the CPU's course samples. Opaque rays stop early.
     for (int step = 0; step < ${TUNNEL_VOLUME.steps}; step++) {
       float range = depth * pathScale;
-      // Negative flowTime brings fixed cloud features toward the viewer.
-      float z = depth - uFlowTime * 22.0;
-      vec2 wall = mat2(uSpin.x, uSpin.y, -uSpin.y, uSpin.x)
-        * (ray * depth - vec2(uCourse[step], 0.0));
-      float twist = z * 0.018 + sin(z * 0.08) * 0.4;
-      wall = mat2(cos(twist), sin(twist), -sin(twist), cos(twist)) * wall;
-      vec3 p = vec3(wall, z * 0.35);
-      float broad = noise(p * 0.42);
-      float boundary = smoothstep(3.8, 6.2, length(wall) + (broad - 0.5) * 3.2);
-      if (boundary > 0.001) {
-        float detail = noise(p * 1.2 + vec3(broad, -broad, broad) * 0.9);
-        detail = mix(0.5, detail, 1.0 - smoothstep(0.2, 0.8, footprint * range));
-        float cloud = smoothstep(0.38, 0.8, broad * 0.65 + detail * 0.35);
-        float density = boundary * cloud * 0.16;
-        float opacity = 1.0 - exp(-density * range * 0.28);
-        float innerLight = (1.0 - exp(-range * 0.1)) * exp(-range * 0.018) * 0.7;
-        float light = 0.08 + keyPool * (0.2 + uPulse.x * 1.2)
-          + fillPool * uPulse.y * 0.2 + innerLight;
-        float shade = 0.25 + (1.0 - broad) * 0.8;
-        float illumination = 0.2 + detail * detail * 1.8;
-        vec3 scatter = vec3(0.001, 0.008, 0.024)
-          + vec3(0.004, 0.45, 0.58) * cloud * illumination * shade * light * 1.6;
+      vec2 local = ray * depth - vec2(uCourse[step], 0.0);
+      float radius = length(local);
+      // The open eye stays volume-free. Each slice carries the same helical storm bands.
+      if (radius > 3.1) {
+        float z = depth + cloudTravel;
+        vec2 wall = spin * local;
+        float bank = cloudNoise(vec3(wall * 0.081, z * 0.046));
+        float winding = 0.62 * log2(radius / depth)
+          + depth * 0.0105 + uFlowTime * 0.102 + (bank - 0.5) * 0.26;
+        vec2 spiral = mat2(cos(winding), sin(winding), -sin(winding), cos(winding)) * (wall / radius);
+        // The third angular harmonic forms three broad arms. A lower harmonic varies their strength.
+        float crest = spiral.x * (4.0 * spiral.x * spiral.x - 3.0) * 0.88
+          + dot(spiral, vec2(0.10, 0.065));
+        float ribbon = smoothstep(-0.88, 0.93, crest);
+        float wallEdge = radius - (5.9 - bank * 2.2);
+        float boundary = smoothstep(0.0, 3.6, wallEdge);
+        float resolve = 1.0 - smoothstep(0.1, 0.45, footprint * range);
+        // The narrow features run farther along the tunnel than across it.
+        float filament = cloudNoise(
+          vec3(wall * 0.34 + vec2(bank, -bank) * 0.7, (depth + wispTravel) * 0.025)
+        );
+        filament = mix(0.5, filament, resolve);
+        float billow = bank + (filament - 0.5) * 0.18;
+        float cloud = ribbon * (0.24 + 0.76 * smoothstep(0.26, 0.77, billow));
+        float nearAir = smoothstep(3.0, 7.0, range) * (1.0 - smoothstep(23.0, 52.0, range));
+        float wisp = ribbon * smoothstep(0.46, 0.82, filament) * nearAir * uMotion;
+        float cloudDensity = 0.22 * cloud;
+        float wispDensity = 0.17 * wisp;
+        float density = cloudDensity + wispDensity;
+        float opacity = 1.0 - exp(-boundary * density * range * ${TUNNEL_VOLUME.stepGrowth - 1});
+        vec2 radial = local / radius;
+        float key = pow(max(0.0, dot(radial, lightDirection)), 2.0);
+        float fill = pow(max(0.0, dot(radial, -lightDirection)), 2.0);
+        float rim = exp(-abs(wallEdge - 1.3) * 0.22);
+        float edgeLight = smoothstep(0.17, 0.95, ribbon) * (0.29 + rim * 0.71);
+        float backlight = edgeLight * (0.25 + 0.75 * smoothstep(0.30, 0.76, billow))
+          * (0.44 + key * (0.62 + uPulse.x * 0.44) + fill * uPulse.y * 0.24);
+        vec3 stormLight = mix(vec3(0.057, 0.17, 0.65), vec3(0.24, 0.75, 1.32), key);
+        vec3 bankColor = vec3(0.006, 0.01, 0.045) + stormLight * (0.095 + backlight);
+        vec3 wispColor = mix(vec3(0.14, 0.34, 0.94), vec3(0.6, 1.14, 1.45), key);
+        vec3 scatter = mix(bankColor, wispColor, wispDensity / max(density, 0.001));
         volume += transmission * opacity * scatter;
         transmission *= 1.0 - opacity;
       }
       if (transmission < 0.025) break;
       depth *= ${TUNNEL_VOLUME.stepGrowth};
     }
-    vec2 throat = ray - vec2(uThroat, 0.0);
-    vec3 distant = vec3(0.002, 0.025, 0.065)
-      + vec3(0.08, 0.65, 0.55) * exp(-dot(throat, throat) * 850.0) * (0.75 + uPulse.y * 0.15);
-    vec3 color = volume + transmission * distant;
-    color *= 1.0 - smoothstep(0.55, 1.7, radius) * 0.2;
+    float eye = dot(throat, throat);
+    vec3 color = volume + transmission * vec3(0.002, 0.005, 0.024);
+    vec3 eyeLight = vec3(0.013, 0.045, 0.21) * exp(-eye * 18.0)
+      + vec3(0.026, 0.22, 0.69) * exp(-eye * 130.0)
+      + vec3(0.19, 0.8, 1.35) * exp(-eye * 580.0)
+      + vec3(2.4, 3.0, 3.8) * exp(-eye * 5100.0);
+    color += mix(0.52, 1.0, transmission) * eyeLight;
+    if (uMotion > 0.0) {
+      // Start both layers at the distant eye and guide the near ends toward the local course.
+      float bend = uThroat - uCourse[${TUNNEL_STREAMS.slice}] / ${TUNNEL_STREAMS.depth};
+      vec2 streamRay = throat + vec2(bend * smoothstep(0.16, 1.12, length(throat)), 0.0);
+      float haze = lightStreams(throat, ${TUNNEL_STORM.streamSpeed}.0, 17.0, 17.0, 0.21, 2.7);
+      float streaks = lightStreams(streamRay, ${TUNNEL_STORM.streakSpeed}.0, 31.0, 22.0, 0.082, 9.1);
+      // Soft veils fill the middle distance, with faster, brighter streaks in the foreground.
+      vec3 rush = vec3(0.035, 0.17, 0.58) * haze + vec3(0.28, 0.82, 1.32) * streaks;
+      color += rush * smoothstep(0.72, 1.0, uOpacity) * (1.0 - 0.65 * uExposure);
+    }
     // One spatial wipe runs forward on entry and backward on exit, beneath the white peak.
     // Both endpoints are exact, preserving the opaque handoff.
     float screenRadius = clamp(length(vUv * 2.0 - 1.0) / 1.414214, 0.0, 1.0);

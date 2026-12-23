@@ -5,6 +5,7 @@ import {
   createTunnelCourseSample,
   sampleTunnelCourse,
   sampleTunnelMotion,
+  TUNNEL_STORM,
   type TunnelMotionSample,
 } from '@/features/exploration/hyperspaceTunnelMotion';
 
@@ -13,23 +14,30 @@ function sample(): TunnelMotionSample {
 }
 
 describe('hyperspace tunnel motion', () => {
-  it('brings fixed cloud features closer and expands them at near and far volume depths', () => {
+  it('sends light trails past the ship faster than wisps and cloud banks', () => {
     const motion = sample();
-    for (const initialDepth of [40, 80, 160]) {
-      let previous = 0;
-      for (let frame = 0; frame <= 120; frame++) {
+    const speeds = [
+      TUNNEL_STORM.cloudSpeed,
+      TUNNEL_STORM.wispSpeed,
+      TUNNEL_STORM.streamSpeed,
+      TUNNEL_STORM.streakSpeed,
+    ];
+    for (const initialDepth of [60, 100, 160]) {
+      const previous = speeds.map(() => 0);
+      for (let frame = 0; frame <= 15; frame++) {
         sampleTunnelMotion(frame / 120, false, motion);
         // Invert z = depth - flowTime * speed for a fixed feature in the cloud field.
-        const depth = initialDepth + motion.flowTime * 22;
-        const radius = 3 / depth;
-        expect(depth).toBeGreaterThan(0);
-        expect(radius).toBeGreaterThan(previous);
-        previous = radius;
+        const radii = speeds.map((speed) => 3 / (initialDepth + motion.flowTime * speed));
+        radii.forEach((radius, index) => {
+          expect(radius).toBeGreaterThan(previous[index] ?? 0);
+          if (frame > 0) expect(radius).toBeGreaterThan(radii[index - 1] ?? 0);
+          previous[index] = radius;
+        });
       }
     }
   });
 
-  it('turns the walls smoothly at about sixty-three degrees per second, including angle wraps', () => {
+  it('turns the wall sampling backward smoothly so the displayed spiral turns counterclockwise', () => {
     const motion = sample();
     sampleTunnelMotion(0, false, motion);
     for (let frame = 1; frame < 6000; frame++) {
@@ -40,8 +48,8 @@ describe('hyperspace tunnel motion', () => {
         before.spinCos * motion.spinCos + before.spinSin * motion.spinSin,
       );
       const degreesPerSecond = (turn * 120 * 180) / Math.PI;
-      expect(degreesPerSecond).toBeGreaterThan(62);
-      expect(degreesPerSecond).toBeLessThan(64);
+      expect(degreesPerSecond).toBeGreaterThan(-40);
+      expect(degreesPerSecond).toBeLessThan(-38);
       expect(Math.hypot(motion.spinCos, motion.spinSin)).toBeCloseTo(1, 10);
     }
   });

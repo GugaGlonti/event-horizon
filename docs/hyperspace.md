@@ -163,13 +163,12 @@ local perspective flare reconstructed along the ray. This avoids the diagonal ki
 interpolating normalized corner coordinates across a tapered billboard's two triangles.
 The intended occasional camera hiccups remain.
 
-The tunnel integrates a 3D density field with sixteen bounded front-to-back steps. Uneven billows
-overlap and absorb light, with irregular dark gaps and concentrated blue/cyan glow. A hollow,
-bending corridor exposes the luminous center through translucent cloud layers. Projected footprint
-fades unresolved distant detail. The volume uses up to two noise samples per step, skips detail in
-empty space and stops when transmission falls below 2.5%; it needs no new draw, texture or render
-target. Its lighting is approximate, not cloud shadow raytracing. The independent world mask remains
-fully opaque during destination preparation regardless of cloud density.
+The tunnel integrates a 3D density field with sixteen bounded front-to-back steps. Thick, shadowed
+cloud banks spiral around a luminous opening, with dark lanes between broad ribbons. Rounded
+density folds catch light along their edges, and forward-stretched wisps rush by close to the ship.
+Projected footprint fades unresolved distant detail. The volume uses up to two noise samples per
+step and stops when transmission falls below 2.5%. The independent world mask remains fully opaque
+during destination preparation.
 Blue light pools pulse and drift around the walls; the same explicit clock and
 sample drive a broad, asymmetrically drifting spotlight and dim opposite fill on the ship. System light fades with tunnel
 coverage, letting the hull, wings and canopy cast readable moving shadows. A single 512×512 soft
@@ -177,11 +176,14 @@ shadow map covers only the visible player hull/cockpit, with a 32 m light frustu
 uses projected light depth to avoid logarithmic-depth shadow artifacts. The map is retained across
 jumps, freezes on journey holds and has no normal-flight shadow pass; Fiber disposes it on teardown.
 
-Cloud features expand outward as they travel toward the camera. The negative texture clock
-drives cloud flow, while the plotted course sets the center of each depth slice. The distant
-glow follows the turn ahead. Near arrival, the far slices continue along the final tangent.
-A 1.1 rad/s (about 63°/s) clockwise rotation and depth-varying twist move the walls around that
-centerline.
+Cloud features expand outward as they travel toward the camera. The negative texture clock moves
+broad banks at 42 volume units per second and the wisps at 75. Two projected layers move faster:
+diffuse light veils average 192 and narrow grazing streaks average 430. Individual streaks vary in
+speed, length, angle, spacing and brightness. Their lengths expand with perspective and their
+brightness fades into the crossing flash. The plotted course sets the center of each
+depth slice. The distant glow follows the turn ahead, and far slices continue along the final
+tangent near arrival. A 0.68 rad/s counterclockwise roll and a depth-dependent spiral wind the
+cloud bands around that centerline.
 Glass reflections share the journey clock with tunnel lighting across system commit.
 The camera retains its occasional hiccups. Reduced motion
 freezes cloud travel and spin and keeps the tunnel straight. These effects use the journey clock.

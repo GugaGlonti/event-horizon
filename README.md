@@ -451,11 +451,11 @@ blue-white wake and active sparks. After the destination is visible,
 braking sends one spray of sparks aft and outward and briefly lights the cockpit. The glow cools
 to normal Sublight blue, and the world-space contrail starts fresh at the flight handoff.
 
-White immediately recovers into layered blue clouds over the first 0.42 seconds of transit. No
-star beams remain in the tunnel. Volumetric cloud billows rush toward the ship around a
-63-degree-per-second clockwise swirl. Uneven density lets nearby clouds obscure distant folds;
-cyan light fades through the vapor toward a luminous center. Pulsing blue light casts soft shadows
-across the hull and cockpit.
+White recovers into the storm over the first 0.42 seconds of transit. Blue cloud bands spiral
+around a bright opening. Closer veils and sharp cyan streaks accelerate outward across the view
+as they race past the ship.
+The walls roll counterclockwise at about 39 degrees per second. The bright core follows the next turn,
+and pulsing blue light casts soft shadows across the hull and cockpit.
 
 Entry and exit share one 3.42-second optical sequence. Exit runs it backward: the tunnel brightens
 for 0.42 seconds, then beam contraction and recovery from white happen together over exactly

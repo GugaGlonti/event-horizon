@@ -623,18 +623,21 @@ depth boundary. The wake grows and heats through entry, stays white-hot in trans
 Sublight handoff. The destination commit clears source particles through the existing world key.
 
 The tunnel integrates a procedural 3D density field front-to-back with at most sixteen increasing
-raymarch steps. Broad density, domain-warped detail and an uneven hollow corridor create overlapping
-billows rather than continuous luminous strands. Exponential absorption attenuates distant clouds
-and the cyan core; density-based shading and an interior light envelope approximate cloud lighting.
+raymarch steps. A helical density envelope organizes tetrahedral gradient noise into broad
+spiral bands. A faster, stretched detail field adds lit wisps near the walls. Exponential
+absorption layers nearby and distant clouds around a bright core.
 This is a bounded visual volume, not full light transport or cloud shadow raytracing. Up to two noise
 samples per step replace the former ten per pixel; opaque rays terminate early, empty corridor
 samples skip detail, and zero-coverage pixels discard before marching. Projected footprint fades
 unresolved detail. There are no new draws, textures, render targets or temporal accumulation.
 `hyperspaceTunnelMotion` supplies a negative texture clock so fixed cloud features approach the
-camera and expand outward. The tunnel samples the map's distance lookup ahead of the ship to
+camera and expand outward. The same shader adds two faster projected layers. Their longitudinal
+profiles stretch with perspective as they pass the camera and fade during the crossing.
+The tunnel samples the map's distance lookup ahead of the ship to
 set the lateral center of each depth slice and move the distant glow through upcoming bends.
-One reused CPU sine/cosine pair rotates the walls around this centerline at 1.1 rad/s (about
-63°/s). The held journey clock freezes the view, and reduced motion uses a static, straight tunnel.
+One reused CPU sine/cosine pair rolls the walls counterclockwise around this centerline at
+0.68 rad/s (about 39°/s). The held journey clock freezes the view, and reduced motion uses a
+static, straight tunnel.
 Camera movement retains
 the separate occasional-hiccup envelope. The independent world mask retains exact opacity and
 destination readiness regardless of the volume's accumulated transmission.

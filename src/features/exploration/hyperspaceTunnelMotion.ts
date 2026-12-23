@@ -11,11 +11,23 @@ export interface TunnelMotionSample {
 }
 
 export const TUNNEL_VOLUME = Object.freeze({ steps: 16, nearDepth: 2.4, stepGrowth: 1.28 });
+export const TUNNEL_STORM = Object.freeze({
+  cloudSpeed: 42,
+  wispSpeed: 75,
+  streamSpeed: 192,
+  streakSpeed: 430,
+  spinRate: -0.68,
+});
 const depths = Array.from(
   { length: TUNNEL_VOLUME.steps },
   (_, index) => TUNNEL_VOLUME.nearDepth * TUNNEL_VOLUME.stepGrowth ** index,
 );
 const farDepth = TUNNEL_VOLUME.nearDepth * TUNNEL_VOLUME.stepGrowth ** (TUNNEL_VOLUME.steps - 1);
+const streamSlice = 10;
+export const TUNNEL_STREAMS = Object.freeze({
+  depth: TUNNEL_VOLUME.nearDepth * TUNNEL_VOLUME.stepGrowth ** streamSlice,
+  slice: streamSlice,
+});
 const chartUnitsPerDepth = 0.95;
 const lateralScale = 0.42 / chartUnitsPerDepth;
 
@@ -56,7 +68,8 @@ export function sampleTunnelCourse(
 /** Negative texture travel brings fixed cloud features toward the camera; spin stays in the walls. */
 export function sampleTunnelMotion(time: number, reduced: boolean, out: TunnelMotionSample) {
   const t = reduced ? 0 : time;
-  const angle = t * 1.1;
+  // The shader rotates sample coordinates opposite the visible spiral.
+  const angle = t === 0 ? 0 : t * TUNNEL_STORM.spinRate;
   out.flowTime = -t;
   out.spinCos = Math.cos(angle);
   out.spinSin = Math.sin(angle);
