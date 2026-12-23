@@ -11,12 +11,17 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { SYSTEMS } from '@/features/exploration/data/systems';
+import { galaxyChartRoute, hyperspaceLaneProgress } from '@/features/exploration/hyperspaceLane';
 import {
   sampleTunnelLights,
   type TunnelLightSample,
 } from '@/features/exploration/hyperspaceLighting';
 import {
+  createTunnelCourseSample,
+  sampleTunnelCourse,
   sampleTunnelMotion,
+  TUNNEL_VOLUME,
   type TunnelMotionSample,
 } from '@/features/exploration/hyperspaceTunnelMotion';
 import {
@@ -28,6 +33,7 @@ import {
 } from '@/features/exploration/hyperspaceVisuals';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useExplorationStore } from '@/stores/explorationStore';
 
 const vertex = /* glsl */ `
   varying vec2 vUv;
@@ -35,7 +41,8 @@ const vertex = /* glsl */ `
   void main() { vUv = uv; gl_Position = vec4(position.xy, uMaskDepth, 1.0); }
 `;
 const fragment = /* glsl */ `
-  uniform float uFlowTime, uOpacity, uExposure, uMotion;
+  uniform float uFlowTime, uOpacity, uExposure, uMotion, uThroat;
+  uniform float uCourse[${TUNNEL_VOLUME.steps}];
   uniform vec2 uLens, uDrift, uLightDirection, uPulse, uSpin;
   varying vec2 vUv;
   float hash(vec3 p) {
@@ -56,20 +63,20 @@ const fragment = /* glsl */ `
     float radius = max(length(ray), 0.025);
     vec2 radial = ray / radius;
     vec3 direction = normalize(vec3(ray, 1.0));
+    float pathScale = 1.0 / direction.z;
     float footprint = max(length(dFdx(direction)), length(dFdy(direction)));
     float keyPool = pow(max(0.0, dot(radial, normalize(uLightDirection))), 3.0);
     float fillPool = pow(max(0.0, dot(radial, -normalize(uLightDirection))), 2.0);
     vec3 volume = vec3(0.0);
     float transmission = 1.0;
-    float depth = 2.4;
-    // Integrate a real density volume front-to-back. Sixteen increasing steps cover nearby
-    // billows and the distant throat; opaque rays stop early, without a render target.
-    for (int step = 0; step < 16; step++) {
-      vec3 position = direction * depth;
+    float depth = ${TUNNEL_VOLUME.nearDepth};
+    // Sample depth planes shared with the CPU's course samples. Opaque rays stop early.
+    for (int step = 0; step < ${TUNNEL_VOLUME.steps}; step++) {
+      float range = depth * pathScale;
       // Negative flowTime brings fixed cloud features toward the viewer.
-      float z = position.z - uFlowTime * 22.0;
-      vec2 bend = vec2(sin(z * 0.055 + 0.6), cos(z * 0.042)) * vec2(0.65, 0.45);
-      vec2 wall = mat2(uSpin.x, uSpin.y, -uSpin.y, uSpin.x) * (position.xy - bend);
+      float z = depth - uFlowTime * 22.0;
+      vec2 wall = mat2(uSpin.x, uSpin.y, -uSpin.y, uSpin.x)
+        * (ray * depth - vec2(uCourse[step], 0.0));
       float twist = z * 0.018 + sin(z * 0.08) * 0.4;
       wall = mat2(cos(twist), sin(twist), -sin(twist), cos(twist)) * wall;
       vec3 p = vec3(wall, z * 0.35);
@@ -77,11 +84,11 @@ const fragment = /* glsl */ `
       float boundary = smoothstep(3.8, 6.2, length(wall) + (broad - 0.5) * 3.2);
       if (boundary > 0.001) {
         float detail = noise(p * 1.2 + vec3(broad, -broad, broad) * 0.9);
-        detail = mix(0.5, detail, 1.0 - smoothstep(0.2, 0.8, footprint * depth));
+        detail = mix(0.5, detail, 1.0 - smoothstep(0.2, 0.8, footprint * range));
         float cloud = smoothstep(0.38, 0.8, broad * 0.65 + detail * 0.35);
         float density = boundary * cloud * 0.16;
-        float opacity = 1.0 - exp(-density * depth * 0.28);
-        float innerLight = (1.0 - exp(-depth * 0.1)) * exp(-depth * 0.018) * 0.7;
+        float opacity = 1.0 - exp(-density * range * 0.28);
+        float innerLight = (1.0 - exp(-range * 0.1)) * exp(-range * 0.018) * 0.7;
         float light = 0.08 + keyPool * (0.2 + uPulse.x * 1.2)
           + fillPool * uPulse.y * 0.2 + innerLight;
         float shade = 0.25 + (1.0 - broad) * 0.8;
@@ -92,10 +99,11 @@ const fragment = /* glsl */ `
         transmission *= 1.0 - opacity;
       }
       if (transmission < 0.025) break;
-      depth *= 1.28;
+      depth *= ${TUNNEL_VOLUME.stepGrowth};
     }
+    vec2 throat = ray - vec2(uThroat, 0.0);
     vec3 distant = vec3(0.002, 0.025, 0.065)
-      + vec3(0.08, 0.65, 0.55) * exp(-dot(ray, ray) * 850.0) * (0.75 + uPulse.y * 0.15);
+      + vec3(0.08, 0.65, 0.55) * exp(-dot(throat, throat) * 850.0) * (0.75 + uPulse.y * 0.15);
     vec3 color = volume + transmission * distant;
     color *= 1.0 - smoothstep(0.55, 1.7, radius) * 0.2;
     // One spatial wipe runs forward on entry and backward on exit, beneath the white peak.
@@ -126,11 +134,21 @@ export function HyperspaceTunnel({ session }: { session: FlightSession }) {
   const aim = useMemo(() => new Object3D(), []);
   const lamps = useMemo<TunnelLightSample>(() => ({ x: 8, y: 2.4, z: 5, pulse: 0, fill: 0 }), []);
   const motion = useMemo<TunnelMotionSample>(() => ({ flowTime: 0, spinCos: 1, spinSin: 0 }), []);
+  const course = useMemo(createTunnelCourseSample, []);
+  const sourceId = useExplorationStore((state) => state.jump.sourceId);
+  const destinationId = useExplorationStore((state) => state.jump.destinationId);
+  const route = useMemo(() => {
+    const source = SYSTEMS.find((system) => system.id === sourceId);
+    const destination = SYSTEMS.find((system) => system.id === destinationId);
+    return source && destination ? galaxyChartRoute(source, destination, SYSTEMS) : null;
+  }, [sourceId, destinationId]);
   const reduced = useReducedMotion();
   const flashUniforms = useMemo(() => ({ uExposure: { value: 0 } }), []);
   const uniforms = useMemo(
     () => ({
       uFlowTime: { value: 0 },
+      uCourse: { value: new Float32Array(TUNNEL_VOLUME.steps) },
+      uThroat: { value: 0 },
       uSpin: { value: new Vector2(1, 0) },
       uMaskDepth: { value: -0.477 },
       uOpacity: { value: 0 },
@@ -152,6 +170,12 @@ export function HyperspaceTunnel({ session }: { session: FlightSession }) {
     sampleTunnelLights(time, reduced, lamps);
     sampleTunnelMotion(time, reduced, motion);
     const target = material.current?.uniforms;
+    if (target?.uCourse && target.uThroat) {
+      const progress = hyperspaceLaneProgress(jump.distanceTraveled, jump.distance);
+      sampleTunnelCourse(route, progress, reduced, course);
+      target.uCourse.value.set(course.offsets);
+      target.uThroat.value = course.throat;
+    }
     // Match the logarithmic depth of an 80 m foreground boundary.
     if (target?.uMaskDepth)
       target.uMaskDepth.value = (2 * Math.log2(81)) / Math.log2(camera.far + 1) - 1;

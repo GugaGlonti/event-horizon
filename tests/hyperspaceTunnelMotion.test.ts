@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { SYSTEMS } from '@/features/exploration/data/systems';
+import { galaxyChartRoute, traveledChartRoute } from '@/features/exploration/hyperspaceLane';
 import {
+  createTunnelCourseSample,
+  sampleTunnelCourse,
   sampleTunnelMotion,
   type TunnelMotionSample,
 } from '@/features/exploration/hyperspaceTunnelMotion';
@@ -55,5 +59,38 @@ describe('hyperspace tunnel motion', () => {
     expect(motion.flowTime).toBeCloseTo(0);
     expect(motion.spinCos).toBe(1);
     expect(motion.spinSin).toBe(0);
+  });
+
+  it('bends left and right with the plotted course in the ship’s current heading', () => {
+    const source = SYSTEMS.find((system) => system.id === 'aether');
+    const destination = SYSTEMS.find((system) => system.id === 'nivalis');
+    const route = source && destination && galaxyChartRoute(source, destination, SYSTEMS);
+    if (!route) throw new Error('Missing route.');
+    const tunnel = createTunnelCourseSample();
+    let left = 0;
+    let right = 0;
+    for (let step = 0; step <= 80; step += 1) {
+      const progress = step / 100;
+      const ship = traveledChartRoute(route, progress);
+      const ahead = traveledChartRoute(route, progress + 90 / route.distance);
+      const side =
+        -(ahead.point.x - ship.point.x) * Math.sin(ship.heading) +
+        (ahead.point.y - ship.point.y) * Math.cos(ship.heading);
+      sampleTunnelCourse(route, progress, false, tunnel);
+      if (Math.abs(side) > 4) {
+        expect(Math.sign(tunnel.throat)).toBe(Math.sign(side));
+      }
+      left = Math.min(left, tunnel.throat);
+      right = Math.max(right, tunnel.throat);
+    }
+    expect(left).toBeLessThan(-0.06);
+    expect(right).toBeGreaterThan(0.06);
+    sampleTunnelCourse(route, 0.99999, false, tunnel);
+    expect(tunnel.throat).toBeCloseTo(0, 4);
+    sampleTunnelCourse(route, 1, false, tunnel);
+    expect(tunnel.offsets.every((offset) => offset === 0)).toBe(true);
+    sampleTunnelCourse(route, 0.5, true, tunnel);
+    expect(tunnel.throat).toBe(0);
+    expect(tunnel.offsets.every((offset) => offset === 0)).toBe(true);
   });
 });

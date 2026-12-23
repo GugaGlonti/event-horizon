@@ -392,10 +392,10 @@ jump time. Current-system, overlapping and cooldown requests remain unavailable.
 Galactic coordinates supply both headings and light-year distances. Longer routes take longer; ETA
 includes alignment, entry, transit and exit, excluding cooldown. Destination preparation or readiness
 can extend it. The galaxy chart plots a course around other system markers. During a jump, a
-borderless map on the right zooms in on that course and the systems around it, with departure
-at the bottom and destination at the top. The Kestrel marker and its trail advance with actual
-light-year distance at 10 Hz. The map follows the ship automatically and shows the distance and
-arrival ETA. Press **Esc** to open the flight menu.
+borderless map on the right zooms in on that course and the systems around it. The Kestrel stays
+fixed and points up while the map turns around it, showing the direction of travel at the top.
+The tunnel follows the same plotted bends. The trail advances with actual light-year distance
+at 10 Hz. The map shows distance and arrival ETA. Press **Esc** to open the flight menu.
 Arrival waits show **HOLD**. Offline, opening the flight menu, losing focus, or hiding the tab
 freezes the map and clocks. The jump continues automatically when the menu is closed and the
 game is visible and focused. Multiplayer travel continues with the flight menu open.

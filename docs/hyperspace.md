@@ -11,18 +11,19 @@ another four seconds after keyboard flight returns. Solara → Vesper is 48.5 LY
 before control returns; Solara → Aether is 63.0 LY and about 20.6 seconds. Preparation/readiness holds
 can extend those estimates.
 
-The live lane map stays on the right side of the HUD through alignment, stretch, transit and exit.
-It zooms in on the galaxy chart's plotted course and rotates the route and nearby systems together,
-putting departure at the bottom and destination at the top.
+The live lane map fades in on the right side of the HUD at alignment and fades out when the
+jump ends. Reduced-motion mode skips the fades.
+It zooms in on the galaxy chart's plotted course. The Kestrel stays fixed and points up. The route
+and nearby systems rotate around it as the ship follows each bend.
 Chart routes use short detours with rounded turns to clear intervening systems, such as Vesper
-and Umbra on a Pelagia to Nivalis course. The turns are part of the display. Jump timing and
+and Umbra on a Pelagia to Nivalis course. The tunnel uses those same curves. Jump timing and
 arrival use the physical galactic coordinates.
 
 The Kestrel marker and trail use the 10 Hz traveled-distance snapshot. They stay at departure
 during alignment and entry, follow the plotted curve in transit and reach the destination during
-arrival. The chart pans upward with the ship and frames the course from side to side. If the
-course is wider than the view, it follows the ship through the bends. Distance, ETA and phase
-sit alongside the chart. To cancel a jump, open the flight menu with **Esc** and choose **Abort jump**.
+arrival. The map uses the direction of the route at the Kestrel's current position and keeps
+system names upright. Distance, ETA and phase sit alongside the chart. To cancel a jump, open
+the flight menu with **Esc** and choose **Abort jump**.
 Arrival waits display HOLD. Escape opens or closes the flight menu. Offline, the menu, focus loss,
 and visibility loss hold the jump. It resumes when the menu is closed and the game is visible and
 focused. Multiplayer jumps continue while the menu is open. The bounded-delta clock limits
@@ -177,13 +178,14 @@ shadow map covers only the visible player hull/cockpit, with a 32 m light frustu
 uses projected light depth to avoid logarithmic-depth shadow artifacts. The map is retained across
 jumps, freezes on journey holds and has no normal-flight shadow pass; Fiber disposes it on teardown.
 
-Cloud features now travel from the vanishing point toward the camera, expanding outward instead of
-receding into the center. The texture scroll clock is negative; bends move with the sampled cloud
-field. A common 1.1 rad/s (about 63°/s) clockwise rotation uses a CPU-computed sine/cosine pair;
-advected bends and depth-varying twists deform the cloud volume.
+Cloud features expand outward as they travel toward the camera. The negative texture clock
+drives cloud flow, while the plotted course sets the center of each depth slice. The distant
+glow follows the turn ahead. Near arrival, the far slices continue along the final tangent.
+A 1.1 rad/s (about 63°/s) clockwise rotation and depth-varying twist move the walls around that
+centerline.
 Glass reflections share the journey clock with tunnel lighting across system commit.
 The camera retains its occasional hiccups. Reduced motion
-freezes both cloud travel and spin, and neither has an independent animation clock.
+freezes cloud travel and spin and keeps the tunnel straight. These effects use the journey clock.
 
 Reduced motion suppresses trails, turbulence, recoil, dynamic FOV, exposure, animated clouds and
 moving highlights, retaining steady blue illumination and a uniform opacity transition. No particle stream, asset textures,

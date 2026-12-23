@@ -631,9 +631,11 @@ samples per step replace the former ten per pixel; opaque rays terminate early, 
 samples skip detail, and zero-coverage pixels discard before marching. Projected footprint fades
 unresolved detail. There are no new draws, textures, render targets or temporal accumulation.
 `hyperspaceTunnelMotion` supplies a negative texture clock so fixed cloud features approach the
-camera and expand outward. Bends advect with the clouds. One reused CPU sine/cosine pair rotates
-the field at 1.1 rad/s (about 63°/s); depth-varying twists deform the cloud volume. The held journey
-clock freezes both effects, and reduced motion supplies a static sample. Camera movement retains
+camera and expand outward. The tunnel samples the map's distance lookup ahead of the ship to
+set the lateral center of each depth slice and move the distant glow through upcoming bends.
+One reused CPU sine/cosine pair rotates the walls around this centerline at 1.1 rad/s (about
+63°/s). The held journey clock freezes the view, and reduced motion uses a static, straight tunnel.
+Camera movement retains
 the separate occasional-hiccup envelope. The independent world mask retains exact opacity and
 destination readiness regardless of the volume's accumulated transmission.
 `hyperspaceLighting` samples bounded smooth light pools
