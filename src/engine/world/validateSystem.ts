@@ -1,3 +1,5 @@
+import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
+import { STATION_SERVICES } from '@/engine/stations/stationTypes';
 import { civilizations, validatePlanet } from './validatePlanet';
 import type { StarSystemDefinition } from './worldTypes';
 
@@ -176,7 +178,8 @@ export function validateSystem(system: StarSystemDefinition): void {
       (station.parentId && !ids.has(station.parentId))
     )
       fail('Invalid station definition.');
-    if (!['orbital', 'industrial', 'surface'].includes(station.type)) fail('Invalid station type.');
+    if (!['orbital', 'industrial', 'research', 'trading', 'surface'].includes(station.type))
+      fail('Invalid station type.');
     if (station.surfaceAnchor) {
       const anchor = station.surfaceAnchor,
         body = ids.get(station.parentId ?? '');
@@ -235,12 +238,13 @@ export function validateSystem(system: StarSystemDefinition): void {
       )
     )
       fail('Invalid station box orientation.');
-    if (station.services.some((service) => !['repair', 'shields', 'weapons'].includes(service)))
+    if (station.services.some((service) => !STATION_SERVICES.includes(service)))
       fail('Invalid station service.');
   }
   if (
     (system.stations?.length ?? 0) > 16 ||
-    (system.stations ?? []).reduce((sum, station) => sum + station.ports.length, 0) > 32
+    (system.stations ?? []).reduce((sum, station) => sum + station.ports.length, 0) >
+      MAX_SYSTEM_PORTS
   )
     fail('Station budget exceeded.');
   if (

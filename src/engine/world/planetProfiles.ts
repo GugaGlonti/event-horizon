@@ -4,6 +4,7 @@ import type {
   ClimateDefinition,
   PlanetArchetype,
 } from '@/engine/planetary/environmentTypes';
+import { seededRandom } from '@/engine/planetary/seededRandom';
 import { SETTLEMENT_ANCHORS } from './settlementAnchors';
 import type { CelestialDefinition, StarSystemDefinition, SurfacePattern } from './worldTypes';
 
@@ -129,14 +130,37 @@ const fromPattern: Record<SurfacePattern, PlanetArchetype> = {
 const inhabitants: Record<string, Civilization> = {
   pelagos: 'DEVELOPED',
   cairn: 'OUTPOST',
+  lyra: 'OUTPOST',
   rime: 'COLONY',
   umbra: 'OUTPOST',
   pyra: 'OUTPOST',
   serein: 'COLONY',
 };
 
+function lunarLandmark(body: CelestialDefinition) {
+  const random = seededRandom(
+    body.id.split('').reduce((seed, c) => (seed * 31 + c.charCodeAt(0)) | 0, 0),
+  );
+  const surveys = [
+    { name: 'Impact Basin', landform: 'crater' },
+    { name: 'Scarp', landform: 'canyon' },
+    { name: 'Massif', landform: 'mountain' },
+  ] as const;
+  const survey =
+    body.archetype === 'frozen'
+      ? ({ name: 'Ice Rift', landform: 'fracture' } as const)
+      : (surveys[Math.floor(random() * surveys.length)] ?? surveys[0]);
+  return {
+    id: `${body.id}-landmark`,
+    name: `${body.name} ${survey.name}`,
+    landform: survey.landform,
+    latitude: Math.asin((random() * 2 - 1) * 0.9),
+    longitude: (random() * 2 - 1) * Math.PI,
+  };
+}
+
 export function configurePlanet(body: CelestialDefinition): CelestialDefinition {
-  if (body.kind === 'star') return body;
+  if (body.kind === 'star') return { ...body, landable: false };
   const archetype =
     body.archetype ?? (body.id === 'serein' ? 'oceanic' : fromPattern[body.surface.pattern]);
   const profile = ARCHETYPES[archetype];
@@ -161,7 +185,7 @@ export function configurePlanet(body: CelestialDefinition): CelestialDefinition 
     ...body,
     archetype,
     civilization: body.civilization ?? inhabitants[body.id] ?? 'UNINHABITED',
-    landable: solid,
+    landable: solid && (body.landable ?? true),
     ...(solid
       ? {
           terrain: body.terrain ?? {
@@ -175,7 +199,7 @@ export function configurePlanet(body: CelestialDefinition): CelestialDefinition 
         }
       : {}),
     climate: body.climate ?? profile.climate,
-    ...(archetype === 'temperate' || archetype === 'oceanic'
+    ...(body.ocean === undefined && (archetype === 'temperate' || archetype === 'oceanic')
       ? { ocean: { level: archetype === 'oceanic' ? 480 : 300, color: body.surface.palette[0] } }
       : {}),
     ...(atmosphere
@@ -192,32 +216,35 @@ export function configurePlanet(body: CelestialDefinition): CelestialDefinition 
       body.pointsOfInterest ??
       (solid
         ? [
-            {
-              id: `${body.id}-landmark`,
-              name: `${body.name} ${archetype === 'volcanic' ? 'Caldera' : archetype === 'frozen' ? 'Great Fracture' : archetype === 'desert' ? 'Canyon' : archetype === 'oceanic' ? 'Archipelago' : 'Highlands'}`,
-              landform:
-                archetype === 'volcanic'
-                  ? 'caldera'
-                  : archetype === 'frozen'
-                    ? 'fracture'
-                    : archetype === 'desert'
-                      ? 'canyon'
-                      : archetype === 'oceanic'
-                        ? 'archipelago'
-                        : 'mountain',
-              latitude: 0.33,
-              longitude: -0.7,
-            },
+            body.kind === 'moon'
+              ? lunarLandmark({ ...body, archetype })
+              : {
+                  id: `${body.id}-landmark`,
+                  name: `${body.name} ${archetype === 'volcanic' ? 'Caldera' : archetype === 'frozen' ? 'Great Fracture' : archetype === 'desert' ? 'Canyon' : archetype === 'oceanic' ? 'Archipelago' : 'Highlands'}`,
+                  landform:
+                    archetype === 'volcanic'
+                      ? 'caldera'
+                      : archetype === 'frozen'
+                        ? 'fracture'
+                        : archetype === 'desert'
+                          ? 'canyon'
+                          : archetype === 'oceanic'
+                            ? 'archipelago'
+                            : 'mountain',
+                  latitude: 0.33,
+                  longitude: -0.7,
+                },
           ]
         : []),
     hazards:
-      archetype === 'volcanic'
+      body.hazards ??
+      (archetype === 'volcanic'
         ? ['Lava fields', 'Ash visibility']
         : archetype === 'desert'
           ? ['Sandstorm visibility']
           : archetype === 'frozen'
             ? ['Glacial fractures']
-            : [],
+            : []),
   };
   const settlements =
     body.settlements ??
@@ -230,16 +257,18 @@ export function configurePlanet(body: CelestialDefinition): CelestialDefinition 
   return {
     ...configured,
     settlements,
-    restrictedZones: settlements
-      .filter((s) => s.kind === 'capital' || s.purpose === 'military')
-      .map((s) => ({
-        id: `${s.id}-restricted`,
-        name: `${s.name} Civic Airspace`,
-        latitude: s.latitude,
-        longitude: s.longitude,
-        radius: s.radius * 0.22,
-        ceiling: 1500,
-      })),
+    restrictedZones:
+      body.restrictedZones ??
+      settlements
+        .filter((s) => s.kind === 'capital' || s.purpose === 'military')
+        .map((s) => ({
+          id: `${s.id}-restricted`,
+          name: `${s.name} ${s.purpose === 'military' ? 'Military' : 'Civic'} Airspace`,
+          latitude: s.latitude,
+          longitude: s.longitude,
+          radius: s.radius * 0.22,
+          ceiling: 1500,
+        })),
   };
 }
 export function populateSystem(system: StarSystemDefinition): StarSystemDefinition {

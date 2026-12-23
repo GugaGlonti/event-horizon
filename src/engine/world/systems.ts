@@ -34,7 +34,15 @@ function planet(
   extra: Partial<
     Pick<
       CelestialDefinition,
-      'atmosphere' | 'rings' | 'terrain' | 'landable' | 'landingZones' | 'pointsOfInterest'
+      | 'atmosphere'
+      | 'rings'
+      | 'terrain'
+      | 'landable'
+      | 'landingZones'
+      | 'pointsOfInterest'
+      | 'ocean'
+      | 'hazards'
+      | 'restrictedZones'
     >
   > = {},
 ): CelestialDefinition {
@@ -76,7 +84,10 @@ function moon(
   return {
     id,
     name,
-    description: 'A quiet satellite, charted by the Kestrel survey program.',
+    description:
+      id === 'lyra'
+        ? 'A low-gravity survey moon with a working surface outpost.'
+        : 'A satellite charted by the Kestrel survey program.',
     kind: 'moon',
     radius: radius * 300,
     gravity: { surfaceAcceleration: 1.4, influenceRadius: radius * 1200 },
@@ -268,6 +279,18 @@ const originalSystems: readonly StarSystemDefinition[] = [
         'volcanic',
         ['#1e202c', '#754236', '#ff6c2f'],
         'Charcoal continents divided by glowing lava seams.',
+        {
+          restrictedZones: [
+            {
+              id: 'pyra-survey-operations',
+              name: 'Pyra Survey Industrial Airspace',
+              latitude: -0.9256831924967253,
+              longitude: -0.8666686418505165,
+              radius: 780,
+              ceiling: 1100,
+            },
+          ],
+        },
       ),
       moon('cinder', 'Cinder', 'pyra', 100, 1300, 1.9, ['#3d3338', '#8e6558', '#b89b83']),
       planet(

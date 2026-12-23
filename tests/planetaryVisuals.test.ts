@@ -63,16 +63,19 @@ describe('surface revision and preserved chart', () => {
         const body = required(system.bodies.find((body) => body.id === previous.id));
         expect(body.radius).toBe(previous.radius);
         expect(body.rotation).toEqual(previous.rotation);
+        const preservedIds = new Set<string>(previous.settlements.map((city) => city.id));
         expect(
-          (body.settlements ?? []).map((city) => ({
-            id: city.id,
-            name: city.name,
-            latitude: city.latitude,
-            longitude: city.longitude,
-            elevation: city.elevation,
-            radius: city.radius,
-            seed: city.seed,
-          })),
+          (body.settlements ?? [])
+            .filter((city) => preservedIds.has(city.id))
+            .map((city) => ({
+              id: city.id,
+              name: city.name,
+              latitude: city.latitude,
+              longitude: city.longitude,
+              elevation: city.elevation,
+              radius: city.radius,
+              seed: city.seed,
+            })),
         ).toEqual(previous.settlements);
       }
       for (const previous of old.ports) {

@@ -116,15 +116,20 @@ export function validatePlanet(body: CelestialDefinition, fail: (message: string
       )
     )
       fail('Invalid landmark landform.');
-  for (const zone of body.restrictedZones ?? [])
+  const zoneIds = new Set<string>();
+  for (const zone of body.restrictedZones ?? []) {
     if (
       !zone.id ||
+      zoneIds.has(zone.id) ||
       !zone.name.trim() ||
       !geographic(zone) ||
       !finite(zone.radius) ||
       zone.radius <= 0 ||
+      zone.radius >= Math.PI * body.radius ||
       !finite(zone.ceiling) ||
       zone.ceiling <= 0
     )
       fail('Invalid restricted airspace.');
+    zoneIds.add(zone.id);
+  }
 }

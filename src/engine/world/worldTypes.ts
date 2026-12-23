@@ -28,7 +28,8 @@ export interface CelestialDefinition {
   readonly archetype?: PlanetArchetype;
   readonly civilization?: Civilization;
   readonly climate?: ClimateDefinition;
-  readonly ocean?: { readonly level: number; readonly color: string };
+  /** Omit for the archetype default; null explicitly disables the ocean. */
+  readonly ocean?: { readonly level: number; readonly color: string } | null;
   readonly settlements?: readonly SettlementDefinition[];
   readonly restrictedZones?: readonly RestrictedZoneDefinition[];
   readonly hazards?: readonly string[];

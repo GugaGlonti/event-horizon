@@ -1,4 +1,6 @@
 import type { Position3, Rotation4 } from '@/engine/world/worldTypes';
+export const STATION_SERVICES = ['repair', 'shields', 'weapons'] as const;
+export type StationService = (typeof STATION_SERVICES)[number];
 export interface StationBox {
   readonly center: Position3;
   readonly size: Position3;
@@ -16,7 +18,7 @@ export interface DockingPortDefinition {
 export interface StationDefinition {
   readonly id: string;
   readonly name: string;
-  readonly type: 'orbital' | 'industrial' | 'surface';
+  readonly type: 'orbital' | 'industrial' | 'research' | 'trading' | 'surface';
   readonly parentId?: string;
   readonly position: Position3;
   readonly orientation: Rotation4;
@@ -34,7 +36,7 @@ export interface StationDefinition {
   };
   readonly ports: readonly DockingPortDefinition[];
   readonly boxes: readonly StationBox[];
-  readonly services: readonly ('repair' | 'shields' | 'weapons')[];
+  readonly services: readonly StationService[];
 }
 export type DockingPhase =
   | 'undocked'

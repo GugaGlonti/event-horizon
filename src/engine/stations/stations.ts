@@ -1,4 +1,80 @@
-import type { StationBox, StationDefinition } from './stationTypes';
+import type { Position3 } from '@/engine/world/worldTypes';
+import { STATION_SERVICES, type StationBox, type StationDefinition } from './stationTypes';
+
+type OrbitalType = Exclude<StationDefinition['type'], 'surface'>;
+const orbitalLayouts: Record<OrbitalType, readonly StationBox[]> = {
+  // Open-frame gateway with a pair of tall towers and a transverse span.
+  orbital: [
+    { center: [0, -75, -80], size: [400, 50, 130], role: 'arm' },
+    { center: [-170, 35, -80], size: [62, 250, 125], role: 'hull' },
+    { center: [170, 35, -80], size: [62, 250, 125], role: 'hull' },
+    { center: [0, 153, -80], size: [310, 24, 72], role: 'arm' },
+  ],
+  // Wide process deck with storage columns and staggered exhaust stacks.
+  industrial: [
+    { center: [0, -36, -105], size: [430, 66, 200], role: 'hull' },
+    ...[-156, -66, 28, 122].map(
+      (x, i): StationBox => ({
+        center: [x, 38 + i * 19, -160],
+        size: [i < 2 ? 72 : 40, 100 + i * 38, 72],
+        role: i < 2 ? 'hull' : 'arm',
+      }),
+    ),
+    { center: [158, 30, -55], size: [110, 75, 110], role: 'hull' },
+  ],
+  // A narrow instrument spine and unequal detector wings.
+  research: [
+    { center: [0, 0, -175], size: [65, 75, 310], role: 'hull' },
+    { center: [-125, 8, -200], size: [220, 22, 38], role: 'arm' },
+    { center: [151, 8, -200], size: [260, 22, 38], role: 'arm' },
+    { center: [-221, 12, -203], size: [22, 145, 137], role: 'hangar' },
+    { center: [266, 12, -203], size: [26, 220, 165], role: 'hangar' },
+    { center: [0, 88, -286], size: [44, 140, 44], role: 'arm' },
+  ],
+  // A central concourse flanked by stacked cargo halls.
+  trading: [
+    { center: [0, 0, -82], size: [128, 100, 145], role: 'hull' },
+    { center: [0, -33, -72], size: [300, 30, 95], role: 'arm' },
+    ...[-141, 141].flatMap((x): StationBox[] => [
+      { center: [x, -17, -84], size: [128, 88, 207], role: 'hangar' },
+      { center: [x, 53, -111], size: [102, 47, 150], role: 'hull' },
+      { center: [x, 88, -120], size: [75, 22, 112], role: 'hangar' },
+    ]),
+  ],
+};
+
+export function createOrbitalFacility(
+  id: string,
+  site: { name: string; type: OrbitalType; parentId: string; position: Position3 },
+): StationDefinition {
+  const berth = {
+    orbital: 'Transfer',
+    industrial: 'Freight',
+    research: 'Survey',
+    trading: 'Visitor',
+  }[site.type];
+  return {
+    id,
+    ...site,
+    orientation: [0, 0, 0, 1],
+    ports: [
+      {
+        id: 'berth-1',
+        name: `${berth} Berth`,
+        kind: 'external',
+        position: [0, 0, 110],
+        approach: [0, 0, 440],
+        orientation: [0, 0, 0, 1],
+      },
+    ],
+    boxes: [
+      ...orbitalLayouts[site.type],
+      { center: [0, -18, 54], size: [62, 18, 148], role: 'arm' },
+    ],
+    services: STATION_SERVICES,
+  };
+}
+
 export const SOLARA_STATION: StationDefinition = {
   id: 'solara-orbital',
   name: 'Solara Orbital',
@@ -54,7 +130,7 @@ export const SOLARA_STATION: StationDefinition = {
     { center: [290, 0, 25], size: [45, 45, 50], role: 'arm' },
     { center: [0, 240, -230], size: [45, 220, 45], role: 'hull' },
   ],
-  services: ['repair', 'shields', 'weapons'],
+  services: STATION_SERVICES,
 };
 export const VESPER_STATION: StationDefinition = {
   id: 'vesper-outpost',
@@ -80,5 +156,5 @@ export const VESPER_STATION: StationDefinition = {
     { center: [140, 0, -70], size: [40, 200, 100], role: 'hull' },
     { center: [0, 0, 25], size: [40, 40, 50], role: 'arm' },
   ],
-  services: ['repair', 'shields', 'weapons'],
+  services: STATION_SERVICES,
 };

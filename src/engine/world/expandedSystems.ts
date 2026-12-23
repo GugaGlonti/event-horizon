@@ -1,6 +1,8 @@
 import type { Civilization, PlanetArchetype } from '@/engine/planetary/environmentTypes';
+import { createOrbitalFacility } from '@/engine/stations/stations';
+import type { StationDefinition } from '@/engine/stations/stationTypes';
 import { ARCHETYPES } from './planetProfiles';
-import type { CelestialDefinition, StarSystemDefinition } from './worldTypes';
+import type { CelestialDefinition, Position3, StarSystemDefinition } from './worldTypes';
 
 interface WorldSpec {
   id: string;
@@ -9,6 +11,8 @@ interface WorldSpec {
   radius: number;
   civilization: Civilization;
   position: readonly [number, number, number];
+  landable?: boolean;
+  hazards?: readonly string[];
 }
 interface SystemSpec {
   id: string;
@@ -19,6 +23,12 @@ interface SystemSpec {
   seed: number;
   civilization: Civilization;
   worlds: readonly WorldSpec[];
+  facility?: {
+    name: string;
+    type: Exclude<StationDefinition['type'], 'surface'>;
+    parentId: string;
+    position: Position3;
+  };
 }
 const specs: readonly SystemSpec[] = [
   {
@@ -30,6 +40,12 @@ const specs: readonly SystemSpec[] = [
     color: '#fff2b7',
     seed: 1011,
     civilization: 'HIGHLY_URBANIZED',
+    facility: {
+      name: 'Meridian Exchange',
+      type: 'trading',
+      parentId: 'concord',
+      position: [28000, 22000, 288000],
+    },
     worlds: [
       {
         id: 'concord',
@@ -65,6 +81,12 @@ const specs: readonly SystemSpec[] = [
     color: '#ffae64',
     seed: 2017,
     civilization: 'OUTPOST',
+    facility: {
+      name: 'Kharon Refinery',
+      type: 'industrial',
+      parentId: 'slag',
+      position: [126000, -98000, 114000],
+    },
     worlds: [
       {
         id: 'sirocco',
@@ -101,6 +123,12 @@ const specs: readonly SystemSpec[] = [
     color: '#dcecff',
     seed: 3019,
     civilization: 'COLONY',
+    facility: {
+      name: 'Nivalis Observatory',
+      type: 'research',
+      parentId: 'boreal',
+      position: [-21000, 34000, 242000],
+    },
     worlds: [
       {
         id: 'boreal',
@@ -137,6 +165,12 @@ const specs: readonly SystemSpec[] = [
     color: '#ffe3a4',
     seed: 4013,
     civilization: 'COLONY',
+    facility: {
+      name: 'Pelagia Trade Outpost',
+      type: 'trading',
+      parentId: 'thalassa',
+      position: [-33000, 42000, 316000],
+    },
     worlds: [
       {
         id: 'thalassa',
@@ -173,6 +207,12 @@ const specs: readonly SystemSpec[] = [
     color: '#ff8054',
     seed: 5011,
     civilization: 'OUTPOST',
+    facility: {
+      name: 'Ignis Refinery',
+      type: 'industrial',
+      parentId: 'forge',
+      position: [18000, -7000, 269000],
+    },
     worlds: [
       {
         id: 'forge',
@@ -188,6 +228,8 @@ const specs: readonly SystemSpec[] = [
         archetype: 'volcanic',
         radius: 183000,
         civilization: 'UNINHABITED',
+        landable: false,
+        hazards: ['Active lava fields', 'Ash visibility', 'Surface landings prohibited'],
         position: [-3200000, 110000, 2400000],
       },
       {
@@ -209,6 +251,12 @@ const specs: readonly SystemSpec[] = [
     color: '#fff8d4',
     seed: 6011,
     civilization: 'DEVELOPED',
+    facility: {
+      name: 'Elysion Gateway',
+      type: 'orbital',
+      parentId: 'elysium',
+      position: [17000, 16000, 275000],
+    },
     worlds: [
       {
         id: 'elysium',
@@ -304,6 +352,8 @@ function buildSystem(spec: SystemSpec): StarSystemDefinition {
       radius: w.radius,
       archetype: w.archetype,
       civilization: w.civilization,
+      ...(w.landable === undefined ? {} : { landable: w.landable }),
+      ...(w.hazards === undefined ? {} : { hazards: w.hazards }),
       gravity: { surfaceAcceleration: profile.gravity, influenceRadius: w.radius * 3.2 },
       rotation: { tilt: (i + 1) * 0.12, speed: 0.000015 + (spec.seed % 17) * 0.000001 },
       surface: {
@@ -331,7 +381,12 @@ function buildSystem(spec: SystemSpec): StarSystemDefinition {
     bodies.push({
       id: `${spec.id}-moon-${i + 1}`,
       name: `${['Echo', 'Shard', 'Drift'][i]} of ${spec.name}`,
-      description: 'A distinct cratered survey satellite.',
+      description:
+        [
+          `Inner survey moon of ${parent.name}, charted for exposed bedrock.`,
+          `Outer survey moon of ${parent.name}, charted for impact geology.`,
+          `Ice survey moon of ${parent.name}, charted for fissures and polar deposits.`,
+        ][i] ?? 'Survey satellite.',
       kind: 'moon',
       parentId: parent.id,
       radius: 34000 + i * 13000 + (spec.seed % 7000),
@@ -365,36 +420,7 @@ function buildSystem(spec: SystemSpec): StarSystemDefinition {
       seed: spec.seed,
     },
     bodies,
-    stations:
-      spec.civilization === 'UNINHABITED'
-        ? []
-        : [
-            {
-              id: `${spec.id}-orbital`,
-              name: `${spec.name} ${spec.civilization === 'OUTPOST' ? 'Refinery' : 'Gateway'}`,
-              type: spec.civilization === 'OUTPOST' ? 'industrial' : 'orbital',
-              parentId: primary.id,
-              position: [0, 12000, primary.radius + 28000],
-              orientation: [0, 0, 0, 1],
-              ports: [
-                {
-                  id: 'berth-1',
-                  name: 'Visitor Berth',
-                  kind: 'external',
-                  position: [0, 0, 110],
-                  approach: [0, 0, 440],
-                  orientation: [0, 0, 0, 1],
-                },
-              ],
-              boxes: [
-                { center: [0, 0, -80], size: [180, 140, 150], role: 'hull' },
-                { center: [0, -30, 25], size: [110, 20, 210], role: 'arm' },
-                { center: [240, 0, -100], size: [40, 310, 80], role: 'hull' },
-                { center: [-240, 0, -100], size: [40, 310, 80], role: 'hull' },
-              ],
-              services: ['repair', 'shields', 'weapons'],
-            },
-          ],
+    stations: spec.facility ? [createOrbitalFacility(`${spec.id}-orbital`, spec.facility)] : [],
     spawns: [
       {
         id: `${primary.id}-approach`,
