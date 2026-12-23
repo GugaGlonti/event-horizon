@@ -410,8 +410,8 @@ across handoffs. The old keyed SystemScene releases its owned resources.
 On cooldown entry, normal keyboard flight can resume when the flight menu is closed.
 Camera mode and fuel survive. Both authority and offline arrivals resume in
 Sublight at its normal cruise ceiling and full throttle. The arrival notice lasts three seconds.
-Alignment is a small HUD readout. A held journey shows HOLD on the lane map. The flight menu
-provides the abort control. `HyperdriveAudio` owns the gesture-resumed context
+Screen readers announce each journey phase. A held journey shows HOLD on the lane map. The flight
+menu provides the abort control. `HyperdriveAudio` owns the gesture-resumed context
 and master compressor.
 `audio/HyperdriveRecordings` fetches four bundled WAV stems on mount without opening a context,
 then decodes/caches them per context. Spool pitch rises during early acceleration; its loop

@@ -393,7 +393,7 @@ jump time. Current-system, overlapping and cooldown requests remain unavailable.
 Galactic coordinates supply both headings and light-year distances. Longer routes take longer; ETA
 includes alignment, entry, transit and exit, excluding cooldown. Destination preparation or readiness
 can extend it. The galaxy chart plots a course around other system markers. During a jump, a
-borderless map on the right zooms in on that course and the systems around it. The Kestrel stays
+full-height, borderless map on the right zooms in on that course and nearby systems. The Kestrel stays
 fixed and points up while the map turns around it, showing the direction of travel at the top.
 The tunnel follows the same plotted bends. The chart and trail update at up to 60 FPS using
 actual light-year distance. Distance and arrival ETA update at 10 Hz. Press **Esc** to open the

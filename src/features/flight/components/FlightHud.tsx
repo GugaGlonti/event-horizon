@@ -257,25 +257,26 @@ export function FlightHud({
               </span>
             )}
           </nav>
-          <div className="flex min-h-8 items-center gap-x-3 text-[10px] tracking-wider">
-            <p className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className={`size-1.5 shrink-0 ${combatLighting ? 'bg-combat shadow-[0_0_8px_var(--color-combat)]' : busy ? 'bg-instrument' : 'bg-phosphor'} ${active && !combatLighting ? 'hud-heartbeat' : ''}`}
-              />
-              <span role="status" className={combatLighting ? 'font-bold text-combat' : undefined}>
-                {busy
-                  ? 'Hyperspace active'
-                  : combatLighting
+          {!busy && (
+            <div className="flex min-h-8 items-center gap-x-3 text-[10px] tracking-wider">
+              <p className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className={`size-1.5 shrink-0 ${combatLighting ? 'bg-combat shadow-[0_0_8px_var(--color-combat)]' : 'bg-phosphor'} ${active && !combatLighting ? 'hud-heartbeat' : ''}`}
+                />
+                <span
+                  role="status"
+                  className={combatLighting ? 'font-bold text-combat' : undefined}
+                >
+                  {combatLighting
                     ? 'Combat active'
                     : active && telemetry.brakingForCombat && flightMode === 'combat'
                       ? 'Braking to Combat'
                       : active
                         ? 'Flight active'
                         : 'Standby'}
-              </span>
-            </p>
-            {!busy && (
+                </span>
+              </p>
               <div className="pointer-events-auto flex gap-2 whitespace-nowrap">
                 <button
                   type="button"
@@ -297,8 +298,8 @@ export function FlightHud({
                   <kbd className="text-instrument">F</kbd> / {modeLabel}
                 </button>
               </div>
-            )}
-          </div>
+            </div>
+          )}
           {showGuidance && !departure && (
             <InstrumentButton
               variant="hud"
