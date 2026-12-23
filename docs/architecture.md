@@ -238,7 +238,7 @@ The blast renderer batches smoke, glows and ember streaks with logarithmic depth
 Camera impact offsets are bounded, decay with simulation time and respect reduced motion.
 `CombatAudio` decodes local weapon stems after a gesture and consumes each effect ID once. The railgun
 charge follows the local pilot's simulation charge. Up to three missile motor voices follow live
-projectile IDs, positions and velocities from the same read model used in both flight modes. Both
+projectile IDs, positions and velocities from the same read model used offline and in multiplayer. Both
 share the ten-voice weapon budget with fire and impact cues. Pause, mute, departure and disposal
 stop the voices and release their nodes. Audio never gates simulation.
 

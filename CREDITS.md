@@ -42,7 +42,7 @@ or external decoder downloads are needed.
 ## Spacecraft sound
 
 The source clips for the Kestrel machinery, airflow, actuator Foley and hyperdrive were generated
-for Event Horizon with OpenAI AudioGen. The game uses edited stereo PCM16 WAVs at 32 kHz.
+for Event Horizon with OpenAI AudioGen. The game uses edited PCM16 WAVs at 32 kHz.
 The mastering recipe cuts the reels, shapes the spectrum, adds structural resonances and manages
 levels, fades and loop seams. The adjacent `assets/manifest.json` files record reel and output
 SHA-256 hashes, source offsets, durations and levels. The original source reels are kept outside the
