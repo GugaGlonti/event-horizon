@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
 import { InstrumentButton, instrumentButtonClassName } from '@/components/ui/InstrumentButton';
 import { HYPERSPACE_TIMING, hyperspaceDuration } from '@/engine/navigation/HyperspaceController';
 import { travelDistance } from '@/engine/navigation/hyperspaceRoute';
 import { SYSTEMS } from '@/features/exploration/data/systems';
+import { GALAXY_CHART_VIEW_BOX, galaxyChartRoute } from '@/features/exploration/hyperspaceLane';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
@@ -21,6 +23,10 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
   const ready = useFlightStore((state) => state.rendererReady);
   const selected = SYSTEMS.find((system) => system.id === selectedId);
   const currentSystem = SYSTEMS.find((system) => system.id === current);
+  const route = useMemo(
+    () => (currentSystem && selected ? galaxyChartRoute(currentSystem, selected, SYSTEMS) : null),
+    [currentSystem, selected],
+  );
   const distance = selected && currentSystem ? travelDistance(currentSystem, selected) : 0;
   const seconds =
     HYPERSPACE_TIMING.ALIGNMENT +
@@ -38,15 +44,15 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
           : null;
   const exploration = session.exploration;
   return (
-    <div className="grid grid-cols-1 tablet:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <div className="min-w-0 border-b border-line p-5 tablet:border-r tablet:border-b-0 tablet:p-8">
+    <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="min-w-0 border-r border-line p-8">
         <div className="flex justify-between gap-4 font-mono text-[10px] tracking-widest text-phosphor-dim">
           <span>SECTOR 07 / OUTER REACHES</span>
           <span>{SYSTEMS.length.toString().padStart(2, '0')} SYSTEMS</span>
         </div>
         <div className="relative mt-4 aspect-5/3 min-h-56 w-full overflow-hidden border border-line crt-grid bg-[#030905]">
           <svg
-            viewBox="0 0 1000 600"
+            viewBox={GALAXY_CHART_VIEW_BOX}
             preserveAspectRatio="none"
             className="absolute inset-0 size-full"
             aria-hidden="true"
@@ -90,15 +96,15 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
               strokeOpacity="0.3"
               strokeDasharray="4 8"
             />
-            {selected && selected.id !== current && currentSystem && (
-              <line
-                x1={currentSystem.chartPosition[0] * 10}
-                y1={currentSystem.chartPosition[1] * 6}
-                x2={selected.chartPosition[0] * 10}
-                y2={selected.chartPosition[1] * 6}
-                stroke="#ffbd66"
-                strokeOpacity="0.6"
-                strokeDasharray="5 6"
+            {route && (
+              <path
+                d={route.path}
+                fill="none"
+                stroke="var(--color-instrument)"
+                strokeOpacity="0.85"
+                strokeWidth="1.5"
+                strokeDasharray="4 5"
+                vectorEffect="non-scaling-stroke"
               />
             )}
           </svg>
@@ -113,11 +119,11 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
                 left: `${system.chartPosition[0]}%`,
                 top: `${system.chartPosition[1]}%`,
               }}
-              className="absolute grid size-8 tablet:size-10 -translate-1/2 cursor-pointer place-items-center border border-phosphor/50 bg-console text-phosphor outline-none transition-colors hover:border-phosphor focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus motion-reduce:transition-none aria-pressed:border-instrument aria-pressed:text-instrument"
+              className="absolute grid size-10 -translate-1/2 cursor-pointer place-items-center border border-phosphor/50 bg-console text-phosphor outline-none transition-colors hover:border-phosphor focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus motion-reduce:transition-none aria-pressed:border-instrument aria-pressed:text-instrument"
             >
               <svg
                 viewBox="0 0 40 40"
-                className="size-6 tablet:size-8"
+                className="size-8"
                 fill="none"
                 stroke="currentColor"
                 aria-hidden="true"
@@ -126,7 +132,7 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
                 <ellipse cx="20" cy="20" rx="4" ry="10" />
                 <path d="M10 20h20M20 2v5m0 26v5M2 20h5m26 0h5" />
               </svg>
-              <span className="absolute top-full mt-1 whitespace-nowrap font-mono text-[9px] tablet:text-[11px] tracking-widest">
+              <span className="absolute top-full mt-1 whitespace-nowrap font-mono text-[11px] tracking-widest">
                 {system.name}
               </span>
               {current === system.id && (
@@ -158,7 +164,7 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
           ))}
         </div>
       </div>
-      <aside className="flex min-w-0 flex-col p-5 tablet:p-8" aria-label="Destination information">
+      <aside className="flex min-w-0 flex-col p-8" aria-label="Destination information">
         <p className="font-mono text-[10px] tracking-[0.2em] text-phosphor-dim">
           DESTINATION / FLIGHT PLAN
         </p>
@@ -230,7 +236,7 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
             </div>
           </dl>
         )}
-        <div className="mt-8 tablet:mt-auto tablet:pt-8">
+        <div className="mt-auto pt-8">
           <InstrumentButton
             primary
             disabled={Boolean(unavailable)}

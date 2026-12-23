@@ -1,28 +1,39 @@
 import { useId, useMemo } from 'react';
-import { instrumentButtonClassName } from '@/components/ui/InstrumentButton';
+import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { SYSTEMS } from '@/features/exploration/data/systems';
 import {
+  chartPointStyle,
+  galaxyChartPoint,
+  galaxyChartRoute,
   hyperspaceLaneProgress,
-  projectHyperspaceLane,
+  insideChartViewport,
+  orientChartRoute,
+  traveledChartRoute,
 } from '@/features/exploration/hyperspaceLane';
 import { useExplorationStore } from '@/stores/explorationStore';
 
-const start = 44;
-const span = 392;
-const axis = 66;
-
 export function HyperspaceLaneMap({ onAbort }: { onAbort: () => void }) {
-  const clipId = useId();
+  const gridId = useId();
   const jump = useExplorationStore((state) => state.jump);
   const source = SYSTEMS.find((system) => system.id === jump.sourceId);
   const destination = SYSTEMS.find((system) => system.id === jump.destinationId);
-  const systems = useMemo(
-    () => (source && destination ? projectHyperspaceLane(source, destination, SYSTEMS) : null),
-    [source, destination],
-  );
-  if (!source || !destination || !systems) return null;
+  const chart = useMemo(() => {
+    if (!source || !destination) return null;
+    const route = galaxyChartRoute(source, destination, SYSTEMS);
+    if (!route) return null;
+    const orientation = orientChartRoute(route);
+    const systems = SYSTEMS.map((system) => ({
+      system,
+      point: orientation.project(galaxyChartPoint(system)),
+    })).filter(({ point }) => insideChartViewport(point, orientation.viewport));
+    return { route, orientation, systems };
+  }, [source, destination]);
+  if (!source || !destination || !chart) return null;
+
   const progress = hyperspaceLaneProgress(jump.distanceTraveled, jump.distance);
-  const shipX = start + progress * span;
+  const { route, orientation, systems } = chart;
+  const { viewport } = orientation;
+  const traveled = traveledChartRoute(route, progress);
   const held = jump.suspended || jump.waiting;
   const remaining = Math.max(0, Math.ceil(jump.remainingSeconds));
   const eta = `${Math.floor(remaining / 60)
@@ -39,163 +50,136 @@ export function HyperspaceLaneMap({ onAbort }: { onAbort: () => void }) {
         : jump.phase === 'EXITING'
           ? 'ARRIVAL / DECELERATING'
           : 'IN TRANSIT';
+
   return (
     <section
       aria-label="Hyperspace lane map"
-      className="pointer-events-auto absolute bottom-8 left-1/2 w-[calc(100%-24px)] max-w-xl -translate-x-1/2 border-t border-instrument/70 bg-console/85 p-3 font-mono text-[11px] tablet:right-6 tablet:bottom-8 tablet:left-auto tablet:w-115 tablet:translate-x-0 tablet:p-4"
+      className="absolute top-24 right-5 bottom-12 flex w-[40%] flex-col font-mono max-[1000px]:right-3 max-[1000px]:w-[44%]"
     >
-      <header className="flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="truncate text-[11px] tracking-[0.18em] text-instrument">
-            HYPERSPACE LANE
-          </h2>
-          <p className="mt-1 truncate text-[9px] tracking-widest text-phosphor-dim">{phase}</p>
+      <div
+        aria-hidden="true"
+        className="absolute -inset-y-6 -right-5 -left-24 bg-linear-to-l from-space/85 via-space/65 to-transparent [mask-image:linear-gradient(to_bottom,transparent,black_16%,black_85%,transparent)] max-[1000px]:-right-3"
+      />
+      <header className="relative flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-sm tracking-[0.18em] text-instrument">Hyperspace lane</h2>
+          <p className="mt-1 text-[11px] tracking-wider text-copy">{phase}</p>
         </div>
-        <button type="button" onClick={onAbort} className={instrumentButtonClassName}>
-          Abort / Esc
-        </button>
+        <InstrumentButton variant="hud" onClick={onAbort} className="pointer-events-auto shrink-0">
+          Abort jump
+        </InstrumentButton>
       </header>
-      <svg
-        viewBox="0 0 480 136"
-        role="img"
-        aria-label={`${source.name} to ${destination.name}. Kestrel at ${Math.round(progress * 100)} percent of the lane.`}
-        className="my-1 h-22 w-full text-phosphor tablet:h-30"
-      >
-        <title>
-          Live hyperspace lane from {source.name} to {destination.name}
-        </title>
-        <defs>
-          <clipPath id={clipId}>
-            <rect x="12" y="14" width="456" height="108" />
-          </clipPath>
-        </defs>
-        <path
-          d="M12 28v-14h22m412 0h22v14M12 108v14h22m412 0h22v-14"
-          fill="none"
-          stroke="currentColor"
-          opacity="0.3"
-        />
-        <g fill="none" stroke="currentColor" strokeWidth="0.6" opacity="0.14">
-          <path d="M16 34h448M16 66h448M16 98h448" />
-          {[44, 142, 240, 338, 436].map((x) => (
-            <path key={x} d={`M${x} 18v98`} />
-          ))}
-        </g>
-        <g clipPath={`url(#${clipId})`} fill="none" stroke="currentColor" opacity="0.16">
-          {[0.25, 0.5].map((fraction) => (
-            <ellipse
-              key={fraction}
-              cx={shipX}
-              cy={axis}
-              rx={span * fraction}
-              ry={span * fraction * 0.25}
-            />
-          ))}
-        </g>
-        {systems.map((system) => {
-          if (system.id === source.id || system.id === destination.id) return null;
-          const x = start + system.along * span;
-          // Foreshorten lateral context in this oblique route projection.
-          const y = axis - system.across * span * 0.25;
-          if (x < 28 || x > 452 || y < 27 || y > 112 || Math.abs(y - axis) < 14) return null;
-          return (
-            <g key={system.id} opacity="0.6">
-              <circle cx={x} cy={y} r="2" fill="currentColor" />
-              <text
-                x={x + (x > 240 ? -7 : 7)}
-                y={y < axis ? y - 6 : y + 14}
-                textAnchor={x > 240 ? 'end' : 'start'}
-                fill="currentColor"
-                fontSize="12"
-              >
-                {system.name.toUpperCase()}
-              </text>
-            </g>
-          );
-        })}
-        <path
-          d={`M${start} ${axis - 10}H${start + span}M${start} ${axis + 10}H${start + span}`}
-          fill="none"
-          stroke="currentColor"
-          opacity="0.14"
-        />
-        <path
-          d={`M${start} ${axis}H${start + span}`}
-          stroke="currentColor"
-          opacity="0.3"
-          strokeDasharray="3 5"
-        />
-        <path
-          d={`M${start} ${axis}H${shipX}`}
-          stroke="currentColor"
-          strokeWidth="2"
-          opacity="0.8"
-        />
-        {[0.25, 0.5, 0.75].map((fraction) => (
-          <g key={fraction} opacity="0.45">
-            <path d={`M${start + span * fraction} ${axis - 4}v8`} stroke="currentColor" />
-            <text
-              x={start + span * fraction}
-              y={axis + 28}
-              textAnchor="middle"
-              fill="currentColor"
-              fontSize="10"
-            >
-              {(jump.distance * fraction).toFixed(0)}
-            </text>
-          </g>
-        ))}
-        {[source, destination].map((system, index) => (
-          <g key={system.id} className={index ? 'text-instrument' : 'text-phosphor'}>
-            <circle
-              cx={start + index * span}
-              cy={axis}
-              r="6"
-              fill="var(--color-console)"
-              stroke="currentColor"
-            />
-            <circle cx={start + index * span} cy={axis} r="2" fill="currentColor" />
-            <text
-              x={start + index * span}
-              y={axis + 47}
-              textAnchor={index ? 'end' : 'start'}
-              fill="currentColor"
-              fontSize="14"
-              letterSpacing="1"
-            >
-              {system.name.toUpperCase()}
-            </text>
-          </g>
-        ))}
-        <g
-          style={{ transform: `translate(${shipX}px, ${axis}px)` }}
-          className={
-            held
-              ? 'text-instrument'
-              : 'text-instrument transition-transform duration-100 ease-linear motion-reduce:transition-none'
-          }
+      <div className="relative grid min-h-0 flex-1 place-items-center pl-6 [container-type:size] max-[1000px]:pl-5">
+        <div
+          role="img"
+          aria-label={`${source.name} to ${destination.name}. Kestrel at ${Math.round(progress * 100)} percent of the lane.`}
+          className="relative"
+          style={{
+            aspectRatio: viewport.width / viewport.height,
+            width: `min(100cqw, ${(100 * viewport.width) / viewport.height}cqh)`,
+          }}
         >
-          <path d="M0-22v10M0 12v10" stroke="currentColor" strokeWidth="0.8" opacity="0.6" />
-          <circle
-            r="10"
-            fill="var(--color-console)"
-            fillOpacity="0.85"
-            stroke="currentColor"
-            strokeOpacity="0.35"
-          />
-          <path d="m7 0-12-5 3 5-3 5Z" fill="currentColor" />
-        </g>
-      </svg>
-      <footer className="flex items-baseline justify-between gap-3 border-t border-line/60 pt-2 tabular-nums">
-        <p className="text-phosphor">
-          {jump.distanceTraveled.toFixed(1)}{' '}
-          <span className="text-phosphor-dim">/ {jump.distance.toFixed(1)} LY</span>
-        </p>
-        <p className="text-instrument">
-          {held ? 'HOLD' : eta}{' '}
-          <span className="ml-1 text-[9px] text-phosphor-dim">TO ARRIVAL</span>
-        </p>
-      </footer>
+          <svg
+            viewBox={`${viewport.x} ${viewport.y} ${viewport.width} ${viewport.height}`}
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="absolute inset-0 size-full text-phosphor"
+          >
+            <defs>
+              <pattern id={gridId} width="100" height="60" patternUnits="userSpaceOnUse">
+                <path
+                  d="M100 0H0V60"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeOpacity="0.22"
+                  strokeWidth="1"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </pattern>
+            </defs>
+            <rect
+              x={viewport.x}
+              y={viewport.y}
+              width={viewport.width}
+              height={viewport.height}
+              fill={`url(#${gridId})`}
+              className="[mask-image:radial-gradient(ellipse,black_30%,transparent_73%)]"
+            />
+            <g transform={orientation.transform}>
+              <path
+                d={route.path}
+                fill="none"
+                stroke="var(--color-space)"
+                strokeWidth="5"
+                strokeOpacity="0.8"
+                vectorEffect="non-scaling-stroke"
+              />
+              <path
+                d={route.path}
+                fill="none"
+                stroke="var(--color-instrument)"
+                strokeWidth="1.5"
+                strokeDasharray="4 5"
+                vectorEffect="non-scaling-stroke"
+              />
+              {progress > 0 && (
+                <path
+                  d={traveled.path}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              )}
+            </g>
+          </svg>
+          <div aria-hidden="true">
+            {systems.map(({ system, point }) => {
+              const arriving = system.id === destination.id;
+              const endpoint = arriving || system.id === source.id;
+              const labelSide =
+                point.x > viewport.x + viewport.width * 0.7 ? 'right-2.5' : 'left-2.5';
+              const labelPosition = endpoint
+                ? `${arriving ? 'bottom-3' : 'top-3'} left-0 -translate-x-1/2 text-xs tracking-widest`
+                : `top-0 -translate-y-1/2 text-[11px] ${labelSide}`;
+              return (
+                <div
+                  key={system.id}
+                  className={`absolute ${arriving ? 'text-instrument' : endpoint ? 'text-phosphor' : 'text-phosphor-dim'}`}
+                  style={chartPointStyle(point, viewport)}
+                >
+                  <span
+                    className={`absolute -translate-1/2 rounded-full ${endpoint ? 'size-3 border border-current bg-console' : 'size-1.5 bg-current'}`}
+                  />
+                  <span className={`absolute whitespace-nowrap ${labelPosition}`}>
+                    {system.name}
+                  </span>
+                </div>
+              );
+            })}
+            <div
+              className="instrument-glow absolute grid size-6 -translate-1/2 place-items-center rounded-full border border-instrument text-instrument"
+              style={chartPointStyle(orientation.project(traveled.point), viewport)}
+            >
+              <span className="size-1.5 rounded-full bg-current" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <dl className="relative flex justify-between gap-3 tabular-nums">
+        <div>
+          <dt className="text-[11px] tracking-widest text-copy">Distance traveled</dt>
+          <dd className="mt-1 whitespace-nowrap text-xl leading-none text-phosphor">
+            {jump.distanceTraveled.toFixed(1)}{' '}
+            <span className="text-sm text-copy">/ {jump.distance.toFixed(1)} LY</span>
+          </dd>
+        </div>
+        <div className="text-right">
+          <dt className="text-[11px] tracking-widest text-copy">Arrival ETA</dt>
+          <dd className="mt-1 text-xl leading-none text-instrument">{held ? 'HOLD' : eta}</dd>
+        </div>
+      </dl>
       <progress aria-label="Lane distance traveled" value={progress} max={1} className="sr-only" />
     </section>
   );

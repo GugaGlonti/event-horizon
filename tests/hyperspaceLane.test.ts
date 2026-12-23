@@ -1,52 +1,115 @@
 import { describe, expect, it } from 'vitest';
-import type { Position3 } from '@/engine/world/worldTypes';
 import { SYSTEMS } from '@/features/exploration/data/systems';
 import {
+  chartPointStyle,
+  galaxyChartPoint,
+  galaxyChartRoute,
   hyperspaceLaneProgress,
-  projectHyperspaceLane,
+  insideChartViewport,
+  orientChartRoute,
+  traveledChartRoute,
 } from '@/features/exploration/hyperspaceLane';
 
-function system(id: string, galacticPosition: Position3) {
-  return { id, name: id, galacticPosition };
+function system(id: string) {
+  const match = SYSTEMS.find((candidate) => candidate.id === id);
+  if (!match) throw new Error(`Missing system ${id}`);
+  return match;
 }
 
-describe('live hyperspace lane projection', () => {
-  it('anchors departure/arrival and reverses the route frame for every catalogue lane', () => {
+describe('shared galaxy chart routes', () => {
+  it('connects each catalogue pair and retraces the same path on the return course', () => {
     for (const source of SYSTEMS) {
       for (const destination of SYSTEMS) {
         if (source.id === destination.id) continue;
-        const points = projectHyperspaceLane(source, destination, SYSTEMS);
-        const reversed = projectHyperspaceLane(destination, source, SYSTEMS);
-        expect(points?.find((point) => point.id === source.id)?.along).toBeCloseTo(0);
-        expect(points?.find((point) => point.id === destination.id)?.along).toBeCloseTo(1);
-        expect(points?.find((point) => point.id === destination.id)?.across).toBeCloseTo(0);
-        for (const point of points ?? []) {
-          const reverse = reversed?.find((candidate) => candidate.id === point.id);
-          expect(Number.isFinite(point.along) && Number.isFinite(point.across)).toBe(true);
-          expect(reverse?.along).toBeCloseTo(1 - point.along);
-          expect(reverse?.across).toBeCloseTo(-point.across);
+        const route = galaxyChartRoute(source, destination, SYSTEMS);
+        const reverse = galaxyChartRoute(destination, source, SYSTEMS);
+        if (!route || !reverse) throw new Error(`No route from ${source.id} to ${destination.id}`);
+        expect(chartPointStyle(route.start)).toEqual({
+          left: `${source.chartPosition[0]}%`,
+          top: `${source.chartPosition[1]}%`,
+        });
+        expect(route.end).toEqual(galaxyChartPoint(destination));
+        expect(route.distance).toBeCloseTo(reverse.distance);
+        const view = orientChartRoute(route);
+        const departure = view.project(route.start);
+        const arrival = view.project(route.end);
+        expect(departure.x).toBeCloseTo(arrival.x);
+        expect(departure.y).toBeGreaterThan(arrival.y);
+        for (const progress of [0.2, 0.5, 0.8]) {
+          const outward = traveledChartRoute(route, progress).point;
+          const inward = traveledChartRoute(reverse, 1 - progress).point;
+          expect(outward.x).toBeCloseTo(inward.x);
+          expect(outward.y).toBeCloseTo(inward.y);
+          const point = view.project(outward);
+          expect(insideChartViewport(point, view.viewport)).toBe(true);
+          expect(Math.hypot(point.x - departure.x, point.y - departure.y)).toBeCloseTo(
+            Math.hypot(outward.x - route.start.x, outward.y - route.start.y),
+          );
         }
       }
     }
   });
 
-  it('uses galactic depth/altitude and handles a vertical lane without singularities', () => {
-    const source = system('source', [0, 0, 0]);
-    const destination = system('destination', [3, 4, 0]);
-    const middle = system('middle', [1.5, 2, 5]);
-    expect(projectHyperspaceLane(source, destination, [middle])?.[0]).toMatchObject({
-      along: 0.5,
-      across: 1,
-    });
-    expect(projectHyperspaceLane(source, system('up', [0, 10, 0]), [middle])?.[0]).toMatchObject({
-      along: 0.2,
-      across: 0.15,
-    });
-    expect(projectHyperspaceLane(system('up', [0, 10, 0]), source, [middle])?.[0]).toMatchObject({
-      along: 0.8,
-      across: -0.15,
-    });
-    expect(projectHyperspaceLane(source, source, [middle])).toBeNull();
+  it('bends around Vesper and Umbra when plotting Pelagia to Nivalis', () => {
+    const route = galaxyChartRoute(system('pelagia'), system('nivalis'), SYSTEMS);
+    if (!route) throw new Error('Missing course.');
+    expect(route.segments.length).toBeGreaterThan(1);
+    const view = orientChartRoute(route);
+    const obstacles = [system('vesper'), system('umbra-system')].map(galaxyChartPoint);
+    expect(
+      obstacles.every((point) => insideChartViewport(view.project(point), view.viewport)),
+    ).toBe(true);
+    expect(
+      insideChartViewport(view.project(galaxyChartPoint(system('elysion'))), view.viewport),
+    ).toBe(false);
+
+    for (let frame = 1; frame <= 100; frame += 1) {
+      const { point } = traveledChartRoute(route, frame / 100);
+      expect(
+        obstacles.some(
+          ({ x, y }) => Math.abs(x - point.x) < 56 && point.y > y - 48 && point.y < y + 72,
+        ),
+      ).toBe(false);
+    }
+  });
+
+  it('keeps nearby systems behind the departure point in the rotated crop', () => {
+    const source = { id: 'source', chartPosition: [30, 50] as const };
+    const destination = { id: 'destination', chartPosition: [70, 50] as const };
+    const behind = { id: 'behind', chartPosition: [26, 63] as const };
+    const route = galaxyChartRoute(source, destination, [source, destination, behind]);
+    if (!route) throw new Error('Missing course.');
+    const view = orientChartRoute(route);
+    const point = view.project(galaxyChartPoint(behind));
+    expect(point.y).toBeGreaterThan(view.project(route.start).y);
+    expect(insideChartViewport(point, view.viewport)).toBe(true);
+  });
+
+  it('can turn both ways to thread through several intervening systems', () => {
+    const route = galaxyChartRoute(system('aether'), system('nivalis'), SYSTEMS);
+    if (!route) throw new Error('Missing course.');
+    let last = route.start;
+    let lastBearing = 0;
+    const turns: number[] = [];
+    for (let step = 1; step <= 100; step += 1) {
+      const { point } = traveledChartRoute(route, step / 100);
+      const bearing = Math.atan2(point.y - last.y, point.x - last.x);
+      if (step > 1) turns.push(Math.sin(bearing - lastBearing));
+      lastBearing = bearing;
+      last = point;
+    }
+    expect(Math.max(...turns)).toBeGreaterThan(0.01);
+    expect(Math.min(...turns)).toBeLessThan(-0.01);
+  });
+
+  it('uses the traveled portion of the course and returns the full path at arrival', () => {
+    const route = galaxyChartRoute(system('pelagia'), system('nivalis'), SYSTEMS);
+    if (!route) throw new Error('Missing course.');
+    expect(traveledChartRoute(route, 0)).toEqual({ path: route.move, point: route.start });
+    expect(traveledChartRoute(route, 1)).toEqual({ path: route.path, point: route.end });
+    const half = traveledChartRoute(route, 0.5);
+    expect(half.point).not.toEqual(route.start);
+    expect(half.path.endsWith(`${half.point.x} ${half.point.y}`)).toBe(true);
   });
 
   it('advances only with traveled distance and stays bounded on holds and arrival', () => {
