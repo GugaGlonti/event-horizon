@@ -1,7 +1,9 @@
 import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import { CombatShip } from '@/engine/combat/combatTypes';
-import { PLAYER_SHIP } from '@/engine/combat/config';
+import { COMBAT_ENTITY_LIMITS, PLAYER_SHIP } from '@/engine/combat/config';
 import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
+import { maximumTerrainHeight } from '@/engine/planetary/terrain';
+import { FLIGHT_CONFIG } from '@/engine/simulation/config';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { stationPose } from './stationGeometry';
 import type { StationDefinition } from './stationTypes';
@@ -10,31 +12,58 @@ interface TrafficSlot {
   ship: CombatShip;
   station: StationDefinition;
   waypoint: number;
-  lane: number;
+  route: readonly Vector3[];
+  age: number;
 }
+
+const TRAFFIC_RANGE = 12000;
+const DEPARTURE_RANGE = TRAFFIC_RANGE - 250;
+const WAYPOINT_RANGE = 200;
+const MAX_ROUTE_SECONDS = 420;
+const MAX_ACTIVE_COURIERS = 3;
+const DESTROYED_COURIER_COOLDOWN_SECONDS = 120;
+const COURIER_MAX_SPEED = 95;
+const ARRIVAL_HEADING = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -Math.PI / 2);
+
+function courierRoute(clearance: number, lane: number): readonly [Vector3, ...Vector3[]] {
+  const altitude = clearance + lane * 250;
+  const rear = -2200 - lane * 450;
+  const departureAltitude = altitude + 550;
+  return [
+    new Vector3(-4200, altitude + 350, rear - 500),
+    new Vector3(-2600, altitude, rear),
+    new Vector3(2400, altitude, rear),
+    new Vector3(
+      Math.sqrt(DEPARTURE_RANGE ** 2 - departureAltitude ** 2 - (rear - 1000) ** 2),
+      departureAltitude,
+      rear - 1000,
+    ),
+  ];
+}
+
 /** Three friendly NPCs at the nearest inhabited spaceport. Shared commands and collisions, no teleport flight. */
 export class AmbientTraffic {
   private readonly slots = new Map<string, TrafficSlot>();
   private readonly cooldowns = new Map<string, number>();
   private readonly point = new Vector3();
-  private readonly direction = new Vector3();
   private readonly local = new Vector3();
   private readonly inverse = new Quaternion();
   readonly world: SystemRuntime;
   readonly simulation: CombatSimulation;
   readonly limit: number;
-  constructor(world: SystemRuntime, simulation: CombatSimulation, limit = 3) {
+  constructor(world: SystemRuntime, simulation: CombatSimulation, limit = MAX_ACTIVE_COURIERS) {
     this.world = world;
     this.simulation = simulation;
-    this.limit = Math.max(0, Math.min(3, Math.floor(limit)));
+    this.limit = MathUtils.clamp(Math.floor(limit), 0, MAX_ACTIVE_COURIERS);
   }
   clear() {
-    for (const id of this.slots.keys()) {
-      this.simulation.stations?.remove(id);
-      this.simulation.ships.delete(id);
-    }
-    this.slots.clear();
+    for (const id of this.slots.keys()) this.remove(id);
     this.cooldowns.clear();
+  }
+  private remove(id: string) {
+    this.simulation.stations?.remove(id);
+    this.simulation.ships.delete(id);
+    this.slots.delete(id);
   }
   update(dt: number, observers: readonly Readonly<Vector3>[]) {
     for (const [id, remaining] of this.cooldowns) {
@@ -42,7 +71,7 @@ export class AmbientTraffic {
       else this.cooldowns.set(id, remaining - dt);
     }
     let nearest: StationDefinition | undefined,
-      distance = 12000;
+      distance = TRAFFIC_RANGE;
     for (const station of this.world.definition.stations ?? []) {
       if (station.type !== 'surface') continue;
       const pose = stationPose(this.world, station);
@@ -55,28 +84,27 @@ export class AmbientTraffic {
       }
     }
     for (const [id, slot] of this.slots) {
-      if (slot.ship.health.destroyed) this.cooldowns.set(id, 120);
-      if (
-        slot.station !== nearest ||
-        slot.ship.health.destroyed ||
-        !this.simulation.ships.has(id)
-      ) {
-        this.simulation.stations?.remove(id);
-        this.simulation.ships.delete(id);
-        this.slots.delete(id);
-      }
+      if (slot.ship.health.destroyed) this.cooldowns.set(id, DESTROYED_COURIER_COOLDOWN_SECONDS);
+      if (slot.station !== nearest || slot.ship.health.destroyed || !this.simulation.ships.has(id))
+        this.remove(id);
     }
     if (!nearest) return;
     const pose = stationPose(this.world, nearest);
     for (let lane = 0; lane < Math.min(this.limit, nearest.ports.length); lane++) {
       const id = `traffic-${nearest.id}-${lane}`;
-      if (this.slots.has(id) || this.cooldowns.has(id) || this.simulation.ships.size >= 42)
+      if (
+        this.slots.has(id) ||
+        this.cooldowns.has(id) ||
+        this.simulation.ships.size >= COMBAT_ENTITY_LIMITS.ships
+      )
         continue;
-      const angle = (lane * Math.PI * 2) / 3;
-      this.point
-        .set(Math.cos(angle) * 2200, 950 + lane * 250, Math.sin(angle) * 2200)
-        .applyQuaternion(pose.orientation)
-        .add(pose.position);
+      const body = this.world.definition.bodies.find((body) => body.id === nearest.parentId);
+      const clearance = body
+        ? Math.max(950, maximumTerrainHeight(body) - (nearest.surfaceAnchor?.elevation ?? 0) + 360)
+        : 950;
+      if (clearance > TRAFFIC_RANGE / 2) continue;
+      const route = courierRoute(clearance, lane);
+      this.point.copy(route[0]).applyQuaternion(pose.orientation).add(pose.position);
       if (
         observers.some((p) => p.distanceTo(this.point) < 1800) ||
         [...this.simulation.ships.values()].some((s) => s.position.distanceTo(this.point) < 150)
@@ -84,32 +112,42 @@ export class AmbientTraffic {
         continue;
       const ship = new CombatShip(id, 'player', {
         ...PLAYER_SHIP,
-        name: `${['Arrival', 'Transit', 'Departure'][lane]} courier`,
-        flight: { ...PLAYER_SHIP.flight, maxSpeed: 95 },
+        name: `Surface courier ${lane + 1}`,
+        flight: { ...FLIGHT_CONFIG, maxSpeed: COURIER_MAX_SPEED },
       });
-      ship.controller.relocate(this.point, pose.orientation);
-      ship.controller.resolveMotion(this.point, pose.velocity);
+      ship.controller.relocate(this.point, pose.orientation.clone().multiply(ARRIVAL_HEADING));
+      ship.controller.resolveMotion(
+        this.point,
+        new Vector3()
+          .crossVectors(pose.angularVelocity, this.point.clone().sub(pose.position))
+          .add(pose.velocity),
+      );
       ship.sync();
       ship.previous.copy(ship.position);
       ship.previousOrientation.copy(ship.orientation);
       this.simulation.ships.set(id, ship);
-      this.slots.set(id, { ship, station: nearest, waypoint: lane * 4, lane });
+      this.slots.set(id, { ship, station: nearest, waypoint: 1, route, age: 0 });
     }
-    for (const slot of this.slots.values()) {
-      const { ship, lane } = slot;
-      const angle = (slot.waypoint * Math.PI) / 6;
-      this.point
-        .set(
-          Math.cos(angle) * 2200,
-          950 + lane * 250 + Math.sin(angle) * 120,
-          Math.sin(angle) * 2200,
-        )
-        .applyQuaternion(pose.orientation)
-        .add(pose.position);
-      if (ship.position.distanceTo(this.point) < 400) slot.waypoint++;
-      this.direction.subVectors(this.point, ship.position);
+    for (const [id, slot] of this.slots) {
+      const { ship, route } = slot;
+      slot.age += dt;
+      const target = route[slot.waypoint];
+      if (
+        !target ||
+        slot.age > MAX_ROUTE_SECONDS ||
+        ship.position.distanceTo(pose.position) > TRAFFIC_RANGE
+      ) {
+        this.cooldowns.set(id, 20);
+        this.remove(id);
+        continue;
+      }
+      this.point.copy(target).applyQuaternion(pose.orientation).add(pose.position);
+      if (ship.position.distanceTo(this.point) < WAYPOINT_RANGE) {
+        slot.waypoint++;
+        continue;
+      }
       this.inverse.copy(ship.orientation).invert();
-      this.local.copy(this.direction).applyQuaternion(this.inverse);
+      this.local.subVectors(this.point, ship.position).applyQuaternion(this.inverse);
       const input = ship.command.flight;
       input.yaw = MathUtils.clamp(Math.atan2(this.local.x, -this.local.z) * 2, -1, 1);
       input.pitch = MathUtils.clamp(
@@ -117,11 +155,11 @@ export class AmbientTraffic {
         -1,
         1,
       );
-      input.throttle = 0.6;
+      input.throttle = this.local.z < 0 ? 0.9 : 0.1;
       input.brake = false;
       input.roll = 0;
       input.strafe = 0;
-      input.lift = MathUtils.clamp(this.local.y / 120, -1, 1);
+      input.lift = 0;
       ship.command.fire = false;
       // Yield to another craft ahead without directing either craft into a building or pad.
       for (const other of this.simulation.ships.values()) {
@@ -135,7 +173,7 @@ export class AmbientTraffic {
         if (this.local.z < 0 && Math.abs(this.local.x) < 70) {
           input.brake = true;
           input.throttle = 0;
-          input.lift = 0.5;
+          break;
         }
       }
     }
