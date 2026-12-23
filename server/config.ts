@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_SNAPSHOT_RATE, NETWORK_TICK_RATE } from '@/engine/network/config';
 
 const integer = (fallback: number, min: number, max: number) =>
   z.coerce.number().int().min(min).max(max).default(fallback);
@@ -6,8 +7,12 @@ const schema = z.object({
   SERVER_HOST: z.string().min(1).default('127.0.0.1'),
   SERVER_DEBUG: z.enum(['true', 'false']).default('false'),
   SERVER_PORT: integer(43172, 1, 65535),
-  SERVER_TICK_RATE: integer(30, 10, 60),
-  SERVER_SNAPSHOT_RATE: integer(20, 1, 60),
+  SERVER_TICK_RATE: integer(
+    NETWORK_TICK_RATE.default,
+    NETWORK_TICK_RATE.min,
+    NETWORK_TICK_RATE.max,
+  ),
+  SERVER_SNAPSHOT_RATE: integer(DEFAULT_SNAPSHOT_RATE, 1, NETWORK_TICK_RATE.max),
   SERVER_CAPACITY: integer(16, 2, 32),
   SERVER_RECONNECT_SECONDS: integer(15, 1, 60),
   SERVER_RELEVANCE_METRES: integer(6000, 4000, 100000),

@@ -1,4 +1,5 @@
 import { Client, type Room } from '@colyseus/sdk';
+import { NETWORK_TICK_RATE } from '@/engine/network/config';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { PROTOCOL_VERSION, ROOM_NAME, type WorldSnapshot } from '@/engine/network/protocol';
 import { serverConfig } from '../server/config';
@@ -119,7 +120,7 @@ try {
             timers.add(timer);
           } else room.send('input', command);
         }),
-      1000 / 30,
+      1000 / NETWORK_TICK_RATE.default,
     );
     await new Promise<void>((resolve) => setTimeout(resolve, seconds * 1000));
     clearInterval(interval);
