@@ -1,34 +1,42 @@
 import { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
+import type { WeaponSlot } from '@/engine/combat/combatTypes';
+import { Vector3 } from '@/engine/math/linear';
 import type { AudioShip, CombatAudioFrame } from '@/features/combat/audio/combatAudioTypes';
+import { renderDestructionCue } from '@/features/combat/audio/destructionCue';
 import { SpatialAudioProjection } from '@/features/combat/audio/SpatialAudioProjection';
 import {
   renderTrafficTexture,
   renderWeaponTimbre,
-  WEAPON_TIMBRES,
   type WeaponTimbre,
 } from '@/features/combat/audio/weaponTimbres';
 
 interface Voice {
   source: AudioBufferSourceNode;
   gain: GainNode;
-  panner: PannerNode;
-  filter: BiquadFilterNode;
+  panner: PannerNode | null;
+  filter: BiquadFilterNode | null;
   priority: number;
   releasing: boolean;
 }
 const levels: Record<WeaponTimbre, number> = {
-  shot: 0.3,
-  'missile-launch': 0.42,
-  'railgun-shot': 0.55,
-  'flak-shot': 0.4,
-  shield: 0.3,
-  impact: 0.35,
-  explosion: 0.55,
+  shot: 0.34,
+  'missile-launch': 0.45,
+  'railgun-shot': 0.62,
+  'flak-shot': 0.46,
+  shield: 0.43,
+  impact: 0.48,
+  detonation: 0.5,
+  explosion: 0.58,
 };
-function timbre(kind: string): WeaponTimbre | null {
-  if (kind === 'detonation') return 'explosion';
-  return WEAPON_TIMBRES.find((value) => value === kind) ?? null;
-}
+const firingTimbres = {
+  1: 'shot',
+  2: 'missile-launch',
+  3: 'railgun-shot',
+  4: 'flak-shot',
+} as const satisfies Record<WeaponSlot, WeaponTimbre>;
+
+const CUE_MAX_AGE = 0.25;
+
 function hashId(id: string) {
   let hash = 2166136261;
   for (let index = 0; index < id.length; index++)
@@ -41,13 +49,17 @@ export class CombatAudio {
   private mix: FlightAudioMix;
   private ownsMix: boolean;
   private readonly projection = new SpatialAudioProjection();
+  private readonly firingPosition = new Vector3();
   private readonly buffers = new Map<WeaponTimbre, AudioBuffer>();
   private fallback: AudioBuffer | null = null;
+  private destructionBuffer: AudioBuffer | null = null;
+  private destructionVoice: AudioBufferSourceNode | null = null;
   private readonly voices = new Map<AudioBufferSourceNode, Voice>();
   private readonly enemies = new Map<string, Voice>();
   private readonly candidates: AudioShip[] = [];
   private frame: CombatAudioFrame | null = null;
   private cursor = 0;
+  private fireCursor = 0;
   activity = 0;
 
   constructor(mix?: FlightAudioMix) {
@@ -61,28 +73,65 @@ export class CombatAudio {
   }
   unlock() {
     this.mix.unlock();
-    const context = this.mix.context;
-    if (!context || this.buffers.size) return;
-    try {
-      for (const kind of WEAPON_TIMBRES)
-        this.buffers.set(kind, this.buffer(renderWeaponTimbre(kind, context.sampleRate)));
-      this.fallback = this.buffer(renderTrafficTexture(context.sampleRate));
-    } catch {
-      this.stop();
-    }
   }
-  private buffer(samples: Float32Array) {
-    if (!this.mix.context) throw new Error('No audio context.');
-    const buffer = this.mix.context.createBuffer(1, samples.length, this.mix.context.sampleRate);
+  private buffer(render: (sampleRate: number) => Float32Array) {
+    const context = this.mix.context;
+    if (!context) throw new Error('No audio context.');
+    const sampleRate = Math.min(32000, context.sampleRate);
+    const samples = render(sampleRate);
+    const buffer = context.createBuffer(1, samples.length, sampleRate);
     buffer.getChannelData(0).set(samples);
     return buffer;
+  }
+  private weaponBuffer(kind: WeaponTimbre) {
+    const cached = this.buffers.get(kind);
+    if (cached) return cached;
+    const buffer = this.buffer((sampleRate) => renderWeaponTimbre(kind, sampleRate));
+    this.buffers.set(kind, buffer);
+    return buffer;
+  }
+  playDestructionCue(kind: 'explosion' | 'reveal') {
+    const context = this.mix.context;
+    const output = this.mix.weapons;
+    if (context?.state !== 'running' || !output || this.destructionVoice) return;
+    try {
+      let buffer: AudioBuffer;
+      if (kind === 'explosion') buffer = this.weaponBuffer('explosion');
+      else {
+        this.destructionBuffer ??= this.buffer(renderDestructionCue);
+        buffer = this.destructionBuffer;
+      }
+      const source = context.createBufferSource();
+      this.destructionVoice = source;
+      source.buffer = buffer;
+      source.onended = () => {
+        source.disconnect();
+        this.destructionVoice = null;
+      };
+      source.connect(output);
+      source.start();
+    } catch {
+      this.stopDestructionCue();
+    }
+  }
+  private stopDestructionCue() {
+    const source = this.destructionVoice;
+    if (!source) return;
+    this.destructionVoice = null;
+    source.onended = null;
+    source.disconnect();
+    try {
+      source.stop();
+    } catch {
+      // Starting the voice can fail when the audio context becomes unavailable.
+    }
   }
   private disconnect(voice: Voice) {
     voice.source.onended = null;
     voice.source.disconnect();
     voice.gain.disconnect();
-    voice.panner.disconnect();
-    voice.filter.disconnect();
+    voice.panner?.disconnect();
+    voice.filter?.disconnect();
     this.voices.delete(voice.source);
     for (const [id, enemy] of this.enemies) if (enemy === voice) this.enemies.delete(id);
   }
@@ -100,7 +149,7 @@ export class CombatAudio {
     }
     if (immediate) this.disconnect(voice);
   }
-  private createVoice(buffer: AudioBuffer, traffic: boolean, priority: number) {
+  private createVoice(buffer: AudioBuffer, traffic: boolean, priority: number, centered = false) {
     const context = this.mix.context,
       output = traffic ? this.mix.traffic : this.mix.weapons;
     if (!context || !output) return null;
@@ -110,27 +159,83 @@ export class CombatAudio {
     }
     const source = context.createBufferSource(),
       gain = context.createGain();
-    const panner = context.createPanner(),
-      filter = context.createBiquadFilter();
+    const panner = centered ? null : context.createPanner();
+    const filter = centered ? null : context.createBiquadFilter();
     source.buffer = buffer;
     source.loop = traffic;
     gain.gain.value = 0;
-    panner.panningModel = 'HRTF';
-    panner.rolloffFactor = 0;
-    filter.type = 'lowpass';
-    filter.Q.value = 0.5;
-    source.connect(filter).connect(gain).connect(panner).connect(output);
+    if (panner && filter) {
+      panner.panningModel = 'HRTF';
+      panner.rolloffFactor = 0;
+      filter.type = 'lowpass';
+      filter.Q.value = 0.5;
+      source.connect(filter).connect(gain).connect(panner).connect(output);
+    } else source.connect(gain).connect(output);
     const voice = { source, gain, panner, filter, priority, releasing: false };
     this.voices.set(source, voice);
     source.onended = () => this.disconnect(voice);
     return voice;
   }
   private position(voice: Voice, cabin: boolean) {
+    const { panner, filter } = voice;
+    if (!panner || !filter) return;
+    const { position, cutoff } = this.projection;
+    const frequency = cutoff * (cabin ? 0.74 : 1);
+    if (!voice.source.loop) {
+      panner.positionX.value = position.x;
+      panner.positionY.value = position.y;
+      panner.positionZ.value = position.z;
+      filter.frequency.value = frequency;
+      return;
+    }
     const time = this.mix.context?.currentTime ?? 0;
-    voice.panner.positionX.setTargetAtTime(this.projection.position.x, time, 0.045);
-    voice.panner.positionY.setTargetAtTime(this.projection.position.y, time, 0.045);
-    voice.panner.positionZ.setTargetAtTime(this.projection.position.z, time, 0.045);
-    voice.filter.frequency.setTargetAtTime(this.projection.cutoff * (cabin ? 0.74 : 1), time, 0.08);
+    panner.positionX.setTargetAtTime(position.x, time, 0.045);
+    panner.positionY.setTargetAtTime(position.y, time, 0.045);
+    panner.positionZ.setTargetAtTime(position.z, time, 0.045);
+    filter.frequency.setTargetAtTime(frequency, time, 0.08);
+  }
+  private playCue(
+    player: AudioShip,
+    kind: WeaponTimbre,
+    position: Readonly<Vector3>,
+    id: number,
+    cabin: boolean,
+    centered: boolean,
+  ) {
+    if (!centered) {
+      this.projection.project(
+        position,
+        player.velocity,
+        player.position,
+        player.velocity,
+        player.orientation,
+        kind === 'explosion' ? 2200 : 1600,
+      );
+      if (this.projection.level < 0.008) return;
+    }
+    const ownHit = centered && (kind === 'shield' || kind === 'impact');
+    const priority = ownHit || kind === 'explosion' ? 3 : centered ? 2 : 1;
+    let effectCount = 0;
+    let weakest: Voice | null = null;
+    for (const voice of this.voices.values()) {
+      if (voice.priority === 0) continue;
+      effectCount++;
+      if (!weakest || voice.priority < weakest.priority) weakest = voice;
+    }
+    if (effectCount >= 10) {
+      if (!weakest || weakest.priority > priority) return;
+      this.release(weakest, true);
+    }
+    const voice = this.createVoice(this.weaponBuffer(kind), false, priority, centered);
+    if (!voice) return;
+    this.position(voice, cabin);
+    voice.gain.gain.value = levels[kind] * (centered ? 1 : this.projection.level * 0.72);
+    voice.source.playbackRate.value = 0.94 + ((Math.imul(id, 0x9e3779b9) >>> 0) % 13) * 0.01;
+    voice.source.start();
+    this.activity = Math.max(
+      this.activity,
+      ownHit ? 1 : centered ? 0.8 : this.projection.level * 0.5,
+    );
   }
   private updateEnemies(frame: CombatAudioFrame, cabin: boolean, engine: AudioBuffer | null) {
     this.candidates.length = 0;
@@ -170,8 +275,11 @@ export class CombatAudio {
         voice = undefined;
       }
       if (!voice) {
-        const buffer = engine ?? this.fallback;
-        if (!buffer) continue;
+        let buffer = engine;
+        if (!buffer) {
+          this.fallback ??= this.buffer(renderTrafficTexture);
+          buffer = this.fallback;
+        }
         const created = this.createVoice(buffer, true, 0);
         if (!created) continue;
         voice = created;
@@ -205,58 +313,46 @@ export class CombatAudio {
     delta = 1 / 60,
     cabin = false,
     engine: AudioBuffer | null = null,
+    playerId = frame.player.id,
   ) {
     this.frame = frame;
     this.activity = Math.max(0, this.activity - Math.max(0, Math.min(delta, 0.1)) * 3);
     try {
       const context = this.mix.context;
       const audible = enabled && context?.state === 'running';
+      // The gesture can start flight before the browser finishes resuming the audio context.
+      if (enabled && context?.state === 'suspended') {
+        this.stopSpatialVoices();
+        return;
+      }
+      for (const event of frame.events) {
+        if (event.id <= this.fireCursor) continue;
+        this.fireCursor = event.id;
+        if (!audible || event.kind !== 'fired' || frame.time - event.time > CUE_MAX_AGE) continue;
+        this.playCue(
+          frame.player,
+          firingTimbres[event.weapon],
+          this.firingPosition.fromArray(event.position),
+          event.id,
+          cabin,
+          event.shipId === playerId,
+        );
+      }
       for (const effect of frame.effects) {
         if (effect.id <= this.cursor) continue;
         this.cursor = effect.id;
-        if (!audible || effect.age > 0.16) continue;
-        const kind = timbre(effect.kind),
-          buffer = kind ? this.buffers.get(kind) : null;
-        if (!kind || !buffer) continue;
-        this.projection.project(
-          effect.position,
-          frame.player.velocity,
-          frame.player.position,
-          frame.player.velocity,
-          frame.player.orientation,
-          kind === 'explosion' ? 2200 : 1600,
-        );
-        if (this.projection.level < 0.008) continue;
-        const ownHit = effect.team === 'player' && (kind === 'shield' || kind === 'impact');
-        const ownWeapon =
+        if (!audible || effect.age > CUE_MAX_AGE) continue;
+        const { kind } = effect;
+        if (kind !== 'shield' && kind !== 'impact' && kind !== 'detonation' && kind !== 'explosion')
+          continue;
+        const ownHit =
           effect.team === 'player' &&
-          ['shot', 'missile-launch', 'railgun-shot', 'flak-shot'].includes(kind);
-        const priority = ownHit || kind === 'explosion' ? 3 : ownWeapon ? 2 : 1;
-        let effectCount = 0,
-          weakest: Voice | null = null;
-        for (const voice of this.voices.values()) {
-          if (voice.priority === 0) continue;
-          effectCount++;
-          if (!weakest || voice.priority < weakest.priority) weakest = voice;
-        }
-        if (effectCount >= 10) {
-          if (!weakest || weakest.priority > priority) continue;
-          this.release(weakest, true);
-        }
-        const voice = this.createVoice(buffer, false, priority);
-        if (!voice || !context) continue;
-        this.position(voice, cabin);
-        voice.gain.gain.value =
-          levels[kind] * this.projection.level * (ownWeapon || ownHit ? 1 : 0.72);
-        voice.source.playbackRate.value = 0.98 + (effect.id % 5) * 0.01;
-        voice.source.start();
-        this.activity = Math.max(
-          this.activity,
-          ownHit ? 1 : ownWeapon ? 0.8 : this.projection.level * 0.5,
-        );
+          (kind === 'shield' || kind === 'impact') &&
+          effect.position.distanceToSquared(frame.player.position) <= 12 ** 2;
+        this.playCue(frame.player, kind, effect.position, effect.id, cabin, ownHit);
       }
       if (audible) this.updateEnemies(frame, cabin, engine);
-      else this.stop();
+      else this.stopSpatialVoices();
     } catch {
       this.stop();
     }
@@ -264,11 +360,18 @@ export class CombatAudio {
   resetEvents() {
     this.stop();
     this.cursor = 0;
+    this.fireCursor = 0;
     this.frame = null;
   }
   stop() {
-    if (this.frame)
-      for (const effect of this.frame.effects) this.cursor = Math.max(this.cursor, effect.id);
+    if (this.frame) {
+      this.fireCursor = Math.max(this.fireCursor, this.frame.events.at(-1)?.id ?? 0);
+      this.cursor = Math.max(this.cursor, this.frame.effects.at(-1)?.id ?? 0);
+    }
+    this.stopSpatialVoices();
+    this.stopDestructionCue();
+  }
+  private stopSpatialVoices() {
     for (const voice of this.voices.values()) this.release(voice);
     this.enemies.clear();
     this.candidates.length = 0;
@@ -279,6 +382,7 @@ export class CombatAudio {
     for (const voice of this.voices.values()) this.release(voice, true);
     this.buffers.clear();
     this.fallback = null;
+    this.destructionBuffer = null;
     this.frame = null;
     if (this.ownsMix) this.mix.dispose();
   }
