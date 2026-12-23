@@ -19,7 +19,7 @@ Pelagos has a 186 km reference radius, up to 1.4 km of relief, a 14 km atmospher
 gravity. Its start is 22 km above the reference radius, facing the station approach. Normal cruise is
 180 m/s, boost 360 m/s. Planet-relative V/R jets now reach 800 m/s aloft, while O extends into a
 terrain-aware 1.4 km/s approach. The reference 22 km descent takes 45.3 simulated seconds with
-deployed gear. Curvature remains visible in orbit and increasingly flat near the ground.
+the ship hull. Curvature remains visible in orbit and increasingly flat near the ground.
 
 Logical system coordinates remain JavaScript doubles in metres. `coordinates.ts` converts latitude/
 longitude, rotating body directions and local east/up/south tangent frames. `SystemRuntime` computes
@@ -69,46 +69,22 @@ inverse-square gravity fields. Influence shells fade to zero. `FlightController`
 forces and handling; `CombatSimulation` retains the resulting velocity while adding sphere impacts.
 Station geometry and terrain also obstruct weapon traces.
 
-Tuning is in `engine/planetary/config.ts`, passed optionally into `FlightController`:
+Shared tuning lives in `engine/planetary/config.ts`. Both flight modes provide gravity
+compensation. Use **R** to rise and **V** to descend. Near a landable world, those inputs act
+relative to the planetary surface. Releasing them preserves radial momentum while stabilization
+damps sideways drift. W/S return to forward-thrust handling. Elsewhere, R/V operate along the
+ship's local vertical axis.
 
-- Both Travel and Combat compensate 90% of gravity and retain stabilization and gear leveling.
-  F selects the flight mode; it no longer disables assistance.
-- Atmospheric drag is density-dependent; dense air lowers nominal main-engine speed by 22% and
-  reduces high-speed turning authority. This is arcade handling, not an aerodynamic simulator.
-- Travel automatically enables clear-space transit: up to 33× the ordinary space-speed cap (5.94 km/s cruise, 11.88 km/s boost).
-  Acceleration remains bounded. Near landable planets it becomes approach, capped at 1.4 km/s with
-  continuous stopping-distance braking. Forward terrain/station sweeps see ridges and structures;
-  close clearance restores ordinary speed. Transit fades near other atmospheres and stations,
-  and fades automatically near nearby ships. Gear limits forward speed; O is removed.
-- K deploys gear. With assistance enabled and pitch/roll released, the craft gradually levels to the
-  local horizon. Translation jets slow below 55 m and reach 2.2 m/s below 13 m center altitude.
-  Release main throttle, use S to settle drift, then V to descend. Near landable planets,
-  V/R select persistent surface coasting using planet-relative down/up and the shared altitude-aware
-  speed profile. Release retains radial momentum; stabilization damps tangent drift rather than
-  treating descent as sideways motion. Atmospheric drag, gravity and terrain/gear braking remain.
-  W/S leave coasting. Elsewhere V/R retain local translation. Descent reaches 800 m/s in Travel
-  or 360 m/s in Combat aloft, then slows against terrain clearance.
-- J starts optional final landing assistance at the selected zone, below 2.5 km altitude, within 1 km
-  horizontally and below 150 m/s. The Travel Tab suggestion can select a nearby validated zone. It deploys gear, levels while preserving
-  heading, cancels drift over the zone and descends using the same gear/altitude envelope. Manual
-  movement, J, F, maps and all input pause paths cancel it. Traffic or invalid frames cancel it too.
-- The HUD publishes profile-based ETA, descent limit and stopping distance at 10 Hz. ETA assumes
-  continued descent and omits lateral travel/alignment holds. Smooth density/speed-driven airflow
-  uses one cached synthesized noise loop in the existing gesture-unlocked engine mix. It shares
-  engine mute/pause/ducking and bounded voice disposal. Thin shader cloud haze uses explicit world
-  time and logical body-relative offsets; reduced motion stops its autonomous drift.
+For touchdown, level the ship over dry, gentle terrain. The contact must be within 3 m/s vertical
+speed, 5 m/s ground speed, approximately 16° of upright alignment and approximately 10° of terrain
+slope, with room clear of other ships. Safe contact settles for 0.8 seconds and attaches the hull
+to the rotating surface. Unsafe contacts retain the collision response. Survey zones are navigable
+landmarks, and terrain collision also applies on worlds closed to landing.
 
-Landing phases are flying → approaching → landing → landed → taking-off → flying. Contact requires
-gear, a landable body, vertical speed ≤3 m/s, ground speed ≤5 m/s, up alignment within approximately
-16°, terrain slope below approximately 10° and clearance from another live ship. Safe contact settles
-for 0.8 s. Grounded input cannot move the ship. Damage remains unchanged. Unsafe impacts retain a
-bounded collision response and energy-scaled damage; high-speed sweeps cannot tunnel through terrain.
-A 128-iteration grazing-sweep limit holds the last safe position instead of allowing unchecked travel.
-
-U starts takeoff: 0.7 s of thrust buildup followed by a continuous vertical rise to about 30 m. Gear
-retracts and normal controls resume. There is no surface-to-flight teleport. Altitude above terrain,
-vertical/ground speed, gravity, surface heading, zone range and eligibility guidance publish at 10 Hz.
-Painted survey rings and deployed gear give scale near the reference zone.
+Hold V to descend using the altitude-based limit shown during approach. The HUD publishes
+altitude, vertical and ground speeds, local heading, zone range and an estimated time for a
+continuing descent at 10 Hz. Press **G** when landed for powered takeoff. The ship builds thrust
+for 0.7 seconds, rises continuously and returns control near 30 m above the touchdown point.
 
 ## Stations and docking
 
@@ -119,33 +95,25 @@ walls/floor/roof/back leave the forward entrance open. Modular hulls, arms, sign
 near-range interior light give the two facilities different silhouettes. Detail hides at distance;
 resources are disposed with the system scene.
 
-`StationSimulation` owns exclusive port leases and explicit requested/approaching/aligning/docking/
-docked/undocking phases. Request a berth through its HUD button or P within 2.5 km of its approach.
-The assigned amber guide and range/alignment/relative-speed readouts describe that berth. Fly manually
-through the hangar mouth or to an external port. Final capture requires <45 m, <3 m/s relative speed,
-<7° orientation error and an unobstructed path. P engages the 2 s final assist. A manual approach
-within 8 m uses the same capture checks. I cancels clearance. Unused clearances expire after 90 s.
+`StationSimulation` owns exclusive port leases and the requested, approaching, aligning,
+docking, docked and undocking phases. Press **G** within 2.5 km of a free berth's approach
+marker and below 150 m/s relative speed. The authority guides the ship along a swept route
+to the marker, aligns it and captures the berth. A second G or manual movement cancels an
+unfinished approach.
 
-Docked craft stay attached, cannot steer or fire, and display free hull repair, shield recharge and
-weapon cooling services. There is no ammunition inventory to replenish. Each service changes the
-actual ship state. U checks the departure corridor, moves out continuously for 4 s, releases the port
-only when clear and restores controls. Occupied/blocked berths and exits reject conflicting actions.
+A docked ship stays attached and can use free repair, shield recharge, cooling and refueling
+services. Press **G** to undock through a clear corridor. The berth becomes available when the
+ship clears it.
 Removal/destruction frees leases; a dropped approaching pilot releases clearance, while a docked
 pilot retains its berth through reconnection grace. Permanent disconnect removes it.
 
 ## Multiplayer and travel
 
-Protocol version **6** retains strict ship intentions, grounded flight state, docking state and shared
-port occupancy. Clients cannot send positions, landing outcomes, damage, repair values or port
-assignments. The server validates actions and owns gravity, collisions, capture, services and exits.
-Flight prediction restores the full authoritative surface/lock/selected assist state and replays
-movement only. Landing-assist actions contain a zone ID or cancellation, never motion or landing
-outcomes. Snapshots restore `flightMode`, shared energy and automatic `travelMode` handling before replay.
-See [Travel/Combat and contextual controls](flight-modes.md).
-Paused/timed-out input cancels landing assistance; radial coasting remains physical motion while the
-server runs, including in menus. Offline pause freezes it. Older peers must update.
-Other pilots interpolate the existing double-precision poses and replicated gear state. The server
-never simulates render patches. Client/server builds must share the same catalogue and terrain seed.
+Client and server must run matching builds. Snapshots carry grounded surface attachments,
+docking state, port occupancy and the full flight state for prediction. Clients send bounded
+flight inputs and validated intentions for takeoff, docking and services. The authority owns
+surface contact outcomes, captures and undocking. Radial coasting remains physical motion while
+the server advances, including during menus. Offline pause freezes it.
 
 Menus neutralize intentions while the server keeps simulating. Grounded/docked state survives menus;
 there is no new menu immunity. Landing/docking preserve damage. Hyperspace requires ordinary flying

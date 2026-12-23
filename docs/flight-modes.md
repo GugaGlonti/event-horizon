@@ -1,108 +1,128 @@
-# Travel, Combat and contextual controls
+# Hyperspace, Sublight and Combat
 
-F switches between two stabilized flight modes. The ship starts in Combat. Both modes retain
-angular damping, drift damping, gravity compensation and automatic gear leveling. Switching modes
-clears held fire and weapon charge; it never repairs the hull, restores shields or refills energy.
+| Mode       | Purpose                                    | Speed and handling                                                                           |
+| ---------- | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Hyperspace | Travel between star systems                | Confirm a clear lane on the galaxy chart. Resume in Sublight at 2,000 m/s and 100% throttle. |
+| Sublight   | Travel between planets, moons and stations | 0–2,000 m/s at normal throttle and 2,000–3,000 m/s on boost.                                 |
+| Combat     | Maneuver and fight near other ships        | 0–180 m/s normal thrust, 260 m/s boost and up to 120 m/s of strafe.                          |
 
-| Capability                 | Travel                           | Combat                                        |
-| -------------------------- | -------------------------------- | --------------------------------------------- |
-| Stabilized handling        | Enabled                          | Enabled                                       |
-| Clear-space cruise / boost | Up to 5.94 / 11.88 km/s          | 180 / 360 m/s                                 |
-| Weapons and combat locks   | Offline                          | Enabled within combat speed and energy limits |
-| Shields                    | Offline; stored charge preserved | Enabled while energy is available             |
-| Energy consumption         | None                             | Weapons, shields and boost share one reserve  |
-| Hull vulnerability         | Damage still applies             | Damage applies after active shields           |
+New offline and multiplayer pilots start in Sublight. W and S raise and lower its throttle setting.
+Releasing both keys holds that setting. At full normal throttle, Shift raises the setting through
+the boost range up to 3,000 m/s. Releasing Shift holds it, and S lowers it through both ranges.
+In Combat, hold W to accelerate and S to brake. Continued S
+applies reverse thrust after braking, up to 60 m/s. Releasing both keys slows the ship to a stop.
 
-Travel speed ramps down near atmospheres, terrain, stations and nearby traffic. Planetary approach
-uses the existing forward sweeps and stopping-distance envelope, capped at 1.4 km/s. Deploying gear
-also limits speed. O and the separate approach/transit toggle are removed. Selecting Combat at high
-speed brakes continuously at up to 600 m/s²; weapons stay locked above 361 m/s. No mode switch
-teleports the ship or changes its position.
+Local thrust builds gradually and tapers as the ship settles at its target speed. Combat eases
+back to cruise when Shift is released. In Sublight, lower the selected boost with S to ease back
+through the boost range. Steering and translation jets also ease in and settle as input changes.
 
-G now owns landing, docking, takeoff and undocking (see README). Internal surface coasting remains available to shared simulation commands. This is automatic handling
-inside either flight mode. Release retains radial motion, S brakes, and W returns to forward flight.
-Travel allows the existing 800 m/s descent envelope; Combat limits surface jets to 360 m/s. Terrain
-and gear braking remain active in both modes. Landing, docking, takeoff and hyperspace remain
-physical operations with their existing validation and cancellation paths.
+F preserves the ship's velocity. On entry to Sublight, the throttle matches the current forward
+speed within the new mode's range. A faster ship brakes continuously into Combat. Weapons and shields activate
+once it reaches the Combat envelope. Switching back to Sublight makes the higher range available
+immediately. Hyperspace exits into Sublight regardless of departure mode. R/V control manual
+lift and descent. G handles docking, takeoff and undocking.
 
-## Shared combat energy
+In clear space, full yaw turns the Kestrel's nose 180° in about 3 seconds in Sublight or
+1.67 seconds in Combat. Sublight's flight path turns more gradually, especially at boost speed.
+Atmospheric density still reduces turn rates. In Combat, full strafe reaches 120 m/s in half a
+second and reverses from full right to full left in one second.
 
-The existing engine reserve now supplies all combat systems; the HUD labels it ENERGY. The complete
-authoritative reserve, recharge delay and boost exhaustion latch remain in flight snapshots (the
-transport fields retain the names `boostCharge`, `boostDelay` and `boostExhausted`). Prediction replays
-flight and boost only; weapons and shield spending come from authoritative snapshots.
+## Braking and arrival
 
-Gun shots cost 4%, missiles 18%, railgun shots 30% and flak salvos 12%. Synchronized guns pay per
-projectile. Boost consumes 25% per second. Active shields consume 2% per second and regeneration
-costs 0.4% per restored shield point. Weapons and boost delay recharge by 1.2 seconds; reserve then
-recharges at 14% per second. Shield upkeep and regeneration do not restart that delay. Spending and
-regeneration are bounded by available energy. Weapon heat and cooldowns remain independent limits.
-Travel consumes no reserve, including while boosting, and can recharge existing reserve.
+Sublight uses the same ceiling in clear space, in atmosphere and around ships or stations. The pilot
+controls approach speed. Collision sweeps still resolve impacts with terrain, facilities and ships.
+The HUD fills the Normal and Boost zones according to the selected Sublight throttle or live Combat
+thrust. Sublight also shows the available speed and estimated stopping distance.
 
-## Tab confirms the suggested action
+At 2,000 m/s, the 414 km Pelagos–Lyra center distance takes about three and a half minutes and
+the 6,253 km Pelagos–Cairn center distance takes about 52 minutes. Actual flight times depend on
+departure position, route and approach.
 
-The HUD shows the current suggestion. Tab or its HUD button confirms one action:
+## Fuel and combat energy
 
-- A landed ship takes off; a docked ship undocks.
-- An existing docking approach runs automatically. A second G or Tab cancels it; secured
-  undocking runs to completion.
-- In Combat, acquire the nearest hostile ahead, fall back to a nearby hostile, or cycle the current
-  target. Existing missile cone/range validation then provides automatic lock.
-- In Travel, offer a nearby free berth, otherwise a validated landing zone. Active landing
-  assistance offers cancellation.
-- When no local operation is available, suggest a navigation contact ahead of the ship, with a
-  nearby-contact fallback. Repeated presses skip the current navigation target.
+At full command, normal thrust can burn 0.15% of a tank per second in Combat or 0.25% in Sublight.
+Boost adds up to 9.75% per second, scaled by forward thrust, the boost setting, and actual forward
+speed as a share of 3,000 m/s. Combat at full boost and 260 m/s burns about 1% per second. Sublight
+burns about 4.31% per second at a steady 2,500 m/s and 10% per second at 3,000 m/s. Fuel carries
+through hyperspace and reconnects.
 
-Suggestions publish with the existing 10 Hz HUD snapshots and never move the ship themselves.
-Every docking/landing intention is revalidated by the shared authority. Tab retains ordinary focus
-navigation in maps, text fields and focused buttons/links; Shift+Tab also retains focus navigation.
-G handles gear procedures in either mode, selecting a free nearby berth or valid landing zone.
-It confirms takeoff/undock when secured and cancels an unfinished approach on a second press.
-R/V/K/U/P/I/J are retired. N cycles hostiles; X clears combat and navigation targets.
-Tab still offers contextual suggestions and retains normal map/button focus navigation.
+Braking and passive coasting are free. Powered reverse, strafe and lift use the normal fuel rate
+in proportion to their input, including manual surface jets.
+
+The Propulsion HUD shows burn in percent of a tank per second and estimates remaining distance at
+the current speed and burn rate. The range shows a dash when burn is zero and reads zero when the
+tank is empty.
+
+Select **Refuel** at a secured berth. An empty tank cuts manual thrust in both modes. The ship
+retains its momentum and coasts gradually toward zero. A jump with an empty tank still hands off
+at 2,000 m/s before coasting down.
+
+Weapons and shields use combat energy. Guns cost 4% per projectile, missiles 18%, railgun shots
+30%, and flak salvos 12%. Active shields consume 2% per second plus 0.4% per regenerated shield
+point. Energy recharges at 14% per second, beginning 1.2 seconds after weapon spending. In
+Sublight the weapons and shields are offline and the hull is vulnerable.
+
+## Tuning reference
+
+- [Flight simulation](../src/engine/simulation/config.ts) owns the speed floor, Combat and Sublight
+  speed envelopes, fuel burn, control response and physics tick rate. The hyperspace handoff uses
+  the normal Sublight ceiling as its exit speed.
+- [Planetary flight](../src/engine/planetary/config.ts) owns the descent envelope, lift altitude,
+  landing tolerances and takeoff profile shared by physics and telemetry.
+- [Station operations](../src/engine/stations/config.ts) owns berth request and capture limits.
+  Docking guidance reads the same request range and speed as the authority.
+- [Combat](../src/engine/combat/config.ts) owns target range and entity budgets. The snapshot schema
+  enforces those budgets, and [multiplayer configuration](../src/engine/network/config.ts) owns
+  network tick-rate bounds and input queue limits.
 
 ## Authority and verification
 
-Protocol v6 carries the validated `flightMode` intention and complete authoritative mode/reserve
-state. The old transit action and client assistance boolean are rejected. Internal `travelMode`
-records automatic forward/transit/surface handling for reconciliation. Traffic clearance is a
-bounded authoritative scalar in full snapshots. Client and server builds must update together.
+The protocol carries local mode, W/S and boost intentions, Sublight throttle selection, fuel and
+combat energy. Flight snapshots include engine acceleration so prediction can replay the thrust
+envelope and fuel burn. The server validates refueling, transfers and weapon availability.
+Pausing releases steering and weapons and preserves the Sublight
+setting, including any selected boost. Offline velocity is held until resume. Multiplayer keeps
+simulating with released controls.
 
-Behavior tests cover stabilization, speed changes and weapon locking, all four weapons, shared
-energy spending and regeneration, unshielded Travel hull damage, delayed reconciliation, neutral
-timeouts, contextual suggestions and keyboard focus. Real-socket tests cover replicated modes and
-surface coasting. The complete `npm run check` passed: lint, 543 tests, typecheck and production
-build. The nine real-socket integration tests passed, including explicit Travel power-down/Combat energy coverage.
+Real-socket tests exercise throttle and boost selection, Combat braking, weapon availability, arrival
+and transfer recovery. Five-second station-area Sublight samples used local loopback and one Node
+22.20 process on macOS for the server and SDK clients. Bandwidth measures binary payloads per
+client. CPU is a percentage of one core.
 
-Browser checks used Chrome at 1920×1080, 390×844 and 390×600 CSS pixels. Checked F switching,
-Travel offline indicators, Tab docking and cancellation, map Tab focus and prompt suppression,
-both cameras, the Solara → Vesper → Aether → Solara route, charge abort and reset. No warnings or
-errors were captured in the browser console. These checks used ordinary UI controls, without
-fixture placement. Native pointer lock, audio perception and a new 60-second GPU frame profile
-were not tested for this change.
+### Protocol v19
 
-Load checks used an Apple M2 Pro with 32 GiB RAM, Node 22.20.0, one process for the server and real
-SDK bots, and local loopback with no injected latency. The space-combat run lasted ten seconds per
-population; low-altitude, station and descent runs lasted five seconds per population in each mode.
-All 2/8/16-client results, including binary upload/download, acknowledgement latency, CPU, RSS and
-overruns, are saved in [the measurement record](benchmarks/flight-modes-2026-11-02.json).
-Sixteen-client summaries follow; upload was 4.1–4.6 KiB/s per client.
+Station-area load with SDK clients. Chrome checks covered the Propulsion HUD separately.
 
-| Scenario     | Mode   | Mean / max tick ms | Down KiB/s per client | p95 ack ms | CPU % of one core | RSS MiB | Overruns |
-| ------------ | ------ | ------------------ | --------------------- | ---------- | ----------------- | ------- | -------- |
-| space-combat | combat | 8.344 / 121.59     | 566.2                 | 71         | 40                | 144.7   | 2        |
-| low          | combat | 5.880 / 11.34      | 407.2                 | 33         | 37.8              | 162.8   | 0        |
-| station      | combat | 7.290 / 16.22      | 615.2                 | 34         | 40.5              | 193.3   | 0        |
-| descent      | combat | 3.588 / 8.96       | 245.9                 | 43         | 24.9              | 154.2   | 0        |
-| low          | travel | 5.141 / 70.56      | 251.7                 | 59         | 27.9              | 148.6   | 1        |
-| station      | travel | 4.488 / 8.83       | 248.3                 | 45         | 28.3              | 153.5   | 0        |
-| descent      | travel | 4.642 / 10.03      | 248.4                 | 47         | 30                | 172.7   | 0        |
+| Clients | Mean / max tick | Down / up per client | p95 input ack |       CPU / RSS | Overruns |
+| ------: | --------------: | -------------------: | ------------: | --------------: | -------: |
+|       2 |  0.97 / 5.30 ms |     54.4 / 5.0 KiB/s |         20 ms | 10.0% / 171 MiB |        0 |
+|       8 |  2.06 / 5.52 ms |    155.1 / 5.0 KiB/s |         35 ms | 17.4% / 169 MiB |        0 |
+|      16 | 3.31 / 13.19 ms |    270.4 / 5.0 KiB/s |         35 ms | 24.2% / 181 MiB |        0 |
 
-The space-combat sixteen-client run recorded two overruns and a 121.59 ms maximum tick. The
-sixteen-client low-altitude Travel run recorded one overrun and a 70.56 ms maximum tick. Other runs
-recorded zero overruns. Browser work overlapped these measurements; integration tests also ran
-during the space-combat measurement. These short local tests establish neither sustained capacity
-nor Internet or renderer performance. Earlier descent timing records apply to their earlier tuning;
-Combat now has a lower surface speed cap, while Travel retains the faster descent envelope.
+### Protocol v18
 
-![Travel HUD with contextual Tab action](verification/flight-modes-travel.jpg)
+| Clients | Mean / max tick | Down / up per client | p95 input ack |       CPU / RSS | Overruns |
+| ------: | --------------: | -------------------: | ------------: | --------------: | -------: |
+|       2 |  0.96 / 5.66 ms |     54.4 / 5.1 KiB/s |         20 ms |  9.9% / 168 MiB |        0 |
+|       8 |  2.29 / 8.20 ms |    155.2 / 5.0 KiB/s |         43 ms | 18.0% / 167 MiB |        0 |
+|      16 | 3.82 / 13.95 ms |    270.4 / 5.0 KiB/s |         44 ms | 27.8% / 178 MiB |        0 |
+
+Earlier five-second station-area Sublight samples used protocol v17 and the previous speed ceilings.
+
+| Clients | Mean / max tick | Down / up per client | p95 input ack |       CPU / RSS | Overruns |
+| ------: | --------------: | -------------------: | ------------: | --------------: | -------: |
+|       2 | 2.16 / 16.78 ms |     54.4 / 5.0 KiB/s |         39 ms | 15.4% / 170 MiB |        0 |
+|       8 |  3.17 / 8.01 ms |    155.2 / 5.0 KiB/s |         44 ms | 23.8% / 168 MiB |        0 |
+|      16 |  3.60 / 9.02 ms |    267.0 / 5.0 KiB/s |         46 ms | 26.3% / 178 MiB |        0 |
+
+These are short station-area samples. Earlier tuning is recorded in the
+[previous flight-mode benchmarks](benchmarks/flight-modes-2026-11-02.json).
+
+Five-second station-area Combat samples on protocol v11 used the same loopback setup.
+The socket integration test separately exercised held thrust, release, braking, reverse and strafe.
+
+| Clients | Mean / max tick | Down / up per client | p95 input ack |       CPU / RSS | Overruns |
+| ------: | --------------: | -------------------: | ------------: | --------------: | -------: |
+|       2 |  1.42 / 5.24 ms |     82.3 / 5.0 KiB/s |         38 ms | 10.9% / 173 MiB |        0 |
+|       8 |  3.22 / 9.93 ms |    278.1 / 5.0 KiB/s |         41 ms | 20.1% / 178 MiB |        0 |
+|      16 | 7.34 / 15.49 ms |    568.0 / 5.0 KiB/s |         55 ms | 42.1% / 204 MiB |        0 |

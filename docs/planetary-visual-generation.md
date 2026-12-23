@@ -85,6 +85,11 @@ protocol commands. `night` advances a rotating first landable body to its settle
 positions pilots near its spaceport; Pelagos keeps its existing fixed rotation. `damage` supports
 repair checks. Fixtures transport body-local poses through actual axial rotation.
 
+For the [Milestones 6–7 follow-up](galaxy-expansion.md#milestones-67-completion), the QA console
+also offers `city-approach`, `regional` and `lunar` views. On rotating settled worlds, `day`, `dawn`,
+`dusk` and `night` sample reproducible simulation times in the same city frame. The `weather`
+fixture searches a bounded set of times for an active weather cell at the reference city.
+
 Enable **Network diagnostics** in the flight menu. In development only, `?verifyDpr=1.5` forces the
 existing DPR ceiling even on a DPR-1 test surface. Set a 1920x1080 CSS viewport and verify the reported
 canvas is **2880x1620**. Let terrain/scenery settle, then use **Capture 60s**. The bounded capture

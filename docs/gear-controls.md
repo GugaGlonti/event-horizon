@@ -1,5 +1,8 @@
 # Contextual gear and flight presentation — 2026-11-02
 
+This record describes the 2026-11-02 build. See the [current manual landing and docking
+controls](../README.md#planetary-flight-and-docking).
+
 G confirms the operation previewed by the HUD in either Travel or Combat: automatic docking,
 landing, takeoff or undocking. A second press cancels an unfinished approach. Nearby free berths
 have priority over landing zones; a valid selected zone otherwise takes priority over the nearest
@@ -16,7 +19,7 @@ The shared station authority guides through the selected berth's moving approach
 aligns and captures it. Each guided segment sweeps terrain, station geometry and nearby ships.
 Movement, G, mode changes, pause/maps, inactive network input, disconnect and new obstructions cancel
 unfinished approaches. Docked and undocking leases retain their existing rules. Existing validated
-zone/port intentions and protocol v6 snapshots carry the procedure; clients never provide trajectories.
+zone/port intentions and versioned flight snapshots carry the procedure; clients never provide trajectories.
 
 Engine effects use actual zero-to-full throttle and a stronger boost envelope. Each engine has
 four plume layers, eighteen ion particles and eight tapered trail slices in the existing single

@@ -1,6 +1,7 @@
 # Planetary approach pacing — 2026-11-02
 
-> Current controls: G automatically lands/docks/takes off/undocks; R/V/K/U/P/I/J are retired.
+> This record describes earlier approach tuning. For current controls, see [manual landing and
+> docking](../README.md#planetary-flight-and-docking).
 > The tuning and verification below record earlier iterations. See README for current operation.
 
 This tuning implements the five descent improvements without changing planetary scale. Pelagos
@@ -60,8 +61,8 @@ rejected. Manual movement, paused/timed-out input and disconnect cancel the assi
 restores/replays the complete state, preserving authority over landing outcomes.
 
 The FlightSession input-mode callback cancels assistance as well as the explicit pause method:
-Escape, blur, pointer-lock release and visibility loss can enter through that separate callback.
-Scrollable HUD instruments accept wheel input in keyboard mode; mouse capture retains wheel control.
+Escape, blur and visibility loss can enter through that separate callback.
+Scrollable HUD instruments accept normal wheel input.
 The narrow panel is height-bounded above the bottom instruments.
 
 The existing engine audio adapter owns one lazy airflow voice, including fades in its 24-voice cap.
