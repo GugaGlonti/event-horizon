@@ -5,6 +5,7 @@ import { PLAYER_SHIP } from '@/engine/combat/config';
 import { FlightInputManager } from '@/engine/input/FlightInputManager';
 import type { JoinOptions, TravelPermit } from '@/engine/network/protocol';
 import { planetaryTelemetry } from '@/engine/planetary/telemetry';
+import { forecastCollision } from '@/engine/simulation/collisionForecast';
 import { FixedStepLoop } from '@/engine/simulation/FixedStepLoop';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
@@ -16,6 +17,7 @@ import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
 import { CombatSession } from '@/features/combat/CombatSession';
 import { ExplorationSession } from '@/features/exploration/ExplorationSession';
+import { CollisionAudio } from '@/features/flight/audio/CollisionAudio';
 import { EngineAudio } from '@/features/flight/audio/EngineAudio';
 import {
   createEngineSoundInput,
@@ -28,6 +30,7 @@ import {
   suggestContextAction,
   suggestDockingAction,
 } from '@/features/flight/contextAction';
+import { flightCollisionContacts } from '@/features/flight/flightCollisionContacts';
 import { HyperspaceFlight, JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
 import { MultiplayerSession } from '@/features/multiplayer/MultiplayerSession';
 import { useCombatStore } from '@/stores/combatStore';
@@ -72,6 +75,33 @@ export class FlightSession {
       contextAction: this.contextSuggestion(docking),
     });
   }
+  private publishCollisionWarning() {
+    const state = useFlightStore.getState();
+    const simulation = this.combat.simulation;
+    const { environment, player } = simulation;
+    const network = this.multiplayer.network;
+    const snapshot = this.multiplayer.enabled && network.active ? network.latest : null;
+    const canForecast =
+      state.phase === 'flying' &&
+      !this.exploration.jump.busy &&
+      !useExplorationStore.getState().overlay &&
+      !player.health.destroyed &&
+      !player.transferring &&
+      !this.controller.flightLocked &&
+      this.controller.surface.phase === 'flying' &&
+      (!this.multiplayer.enabled || snapshot?.systemId === environment?.world.definition.id);
+    const collisionWarning =
+      canForecast && environment
+        ? forecastCollision(
+            player.position,
+            player.velocity,
+            player.radius,
+            environment,
+            flightCollisionContacts(simulation, snapshot ?? undefined),
+          )
+        : null;
+    if (collisionWarning || state.collisionWarning) useFlightStore.setState({ collisionWarning });
+  }
   readonly controller = new FlightController(PLAYER_SHIP.flight);
   readonly position = new Vector3();
   readonly renderPosition = new Vector3();
@@ -87,6 +117,7 @@ export class FlightSession {
   readonly exploration: ExplorationSession;
   readonly journey = new HyperspaceFlight();
   private readonly audioMix = new FlightAudioMix();
+  private readonly collisionAudio = new CollisionAudio(this.audioMix);
   private combatActivity = 0;
   readonly engineAudio = new EngineAudio(loadEngineAssets, this.audioMix);
   private readonly engineSoundInput = createEngineSoundInput();
@@ -265,6 +296,8 @@ export class FlightSession {
     this.loop.reset();
     this.input = createFlightInput();
     this.telemetryElapsed = 0;
+    this.collisionAudio.stop();
+    useFlightStore.setState({ collisionWarning: null });
     if (resetCamera) this.resetVersion += 1;
     this.publishPlanetary();
   }
@@ -315,6 +348,7 @@ export class FlightSession {
       this.exploration.dispose();
       this.engineAudio.dispose();
       this.combat.dispose();
+      this.collisionAudio.dispose();
       this.audioMix.dispose();
       useFlightStore.getState().setRendererReady(false);
       if (this.manager === manager) this.manager = null;
@@ -488,6 +522,7 @@ export class FlightSession {
     this.multiplayer.pause(useFlightStore.getState().flightMode);
     this.engineAudio.stop();
     this.combat.audio.stop();
+    this.collisionAudio.stop();
     this.combat.cancelWeaponCharge();
   }
   connectMultiplayer = (name: string) => {
@@ -529,16 +564,23 @@ export class FlightSession {
     useFlightStore.setState({ notice: null, telemetry: this.controller.getTelemetry() });
   };
   private unlockFlightAudio = () => {
-    const { engineSound, rendererReady } = useFlightStore.getState();
+    const { collisionSound, engineSound, rendererReady } = useFlightStore.getState();
     if (!rendererReady || this.audioMix.context?.state === 'running') return;
     if (engineSound) this.engineAudio.unlock();
     else if (useCombatStore.getState().sound) this.combat.audio.unlock();
+    else if (collisionSound) this.audioMix.unlock();
   };
   toggleEngineSound = () => {
     const enabled = !useFlightStore.getState().engineSound;
     useFlightStore.setState({ engineSound: enabled });
     if (enabled) this.engineAudio.unlock();
     else this.engineAudio.stop();
+  };
+  toggleCollisionSound = () => {
+    const enabled = !useFlightStore.getState().collisionSound;
+    useFlightStore.setState({ collisionSound: enabled });
+    if (enabled) this.audioMix.unlock();
+    else this.collisionAudio.stop();
   };
 
   private updateFlightAudio(delta: number) {
@@ -566,7 +608,8 @@ export class FlightSession {
       this.planetaryReadout.groundSpeed,
     );
     this.engineAudio.update(input, delta, state.engineSound && flying);
-    this.audioMix.update(this.combatActivity, delta);
+    this.collisionAudio.update(state.collisionSound && flying ? state.collisionWarning : null);
+    this.audioMix.update(Math.max(this.combatActivity, this.collisionAudio.activity), delta);
   }
   shipAction = (action: GameplayAction, reportFailure = useFlightStore.getState().setNotice) => {
     if (this.exploration.jump.busy || this.combat.simulation.player.health.destroyed) return false;
@@ -823,6 +866,7 @@ export class FlightSession {
           this.telemetryElapsed,
         );
         this.publishPlanetary();
+        this.publishCollisionWarning();
         this.telemetryElapsed %= GAME_CONFIG.telemetryInterval;
         if (!flying && !this.exploration.jump.busy)
           this.exploration.syncPose(this.position, this.orientation);
@@ -843,6 +887,7 @@ export class FlightSession {
       if (this.telemetryElapsed >= GAME_CONFIG.telemetryInterval) {
         state.publishTelemetry(this.controller.getTelemetry(), this.telemetryElapsed);
         this.publishPlanetary();
+        this.publishCollisionWarning();
         this.telemetryElapsed %= GAME_CONFIG.telemetryInterval;
         this.combat.publish();
       }

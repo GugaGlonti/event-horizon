@@ -3,6 +3,7 @@ import { FlightSession } from '@/features/flight/FlightSession';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
+import { ContextStub } from './helpers/audioStubs';
 
 let windowTarget: EventTarget;
 let documentTarget: EventTarget & { hidden: boolean; hasFocus: () => boolean };
@@ -163,6 +164,34 @@ describe('engine audio session boundaries', () => {
     expect(update.mock.lastCall?.[2]).toBe(false);
     cleanups.pop()?.();
     expect(dispose).toHaveBeenCalledOnce();
+  });
+
+  it('plays collision alerts with other audio muted and stops them immediately on pause', () => {
+    ContextStub.instances = [];
+    vi.stubGlobal('AudioContext', ContextStub);
+    useFlightStore.setState({ engineSound: false });
+    useCombatStore.setState({ sound: false });
+    const { session } = setup();
+    const collisionWarning = { name: 'Solara Orbital', seconds: 2 };
+    useFlightStore.setState({ collisionWarning });
+    session.advance(1 / 120);
+    expect(ContextStub.instances).toHaveLength(0);
+    windowTarget.dispatchEvent(new Event('click'));
+    session.advance(1 / 120);
+    const context = ContextStub.instances[0];
+    if (!context) throw new Error('Missing context');
+    expect(context.sources).toHaveLength(1);
+    expect(context.sources[0]?.loop).toBe(true);
+    key('keydown', 'Escape');
+    expect(context.sources[0]?.stop).toHaveBeenCalledOnce();
+
+    session.toggleCollisionSound();
+    key('keydown', 'Escape');
+    useFlightStore.setState({ collisionWarning });
+    session.advance(1 / 120);
+    expect(context.sources).toHaveLength(1);
+    expect(useFlightStore.getState().collisionWarning).toEqual(collisionWarning);
+    expect(useFlightStore.getState().collisionSound).toBe(false);
   });
 
   it('unlocks in the jump gesture, stays silent in transit and restores engines on arrival', async () => {

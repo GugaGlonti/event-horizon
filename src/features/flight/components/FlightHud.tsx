@@ -8,6 +8,7 @@ import { formatDistance } from '@/features/exploration/components/LocalSystemMap
 import { NavigationHud, NavigationMarker } from '@/features/exploration/components/NavigationHud';
 import { NearbyPlanetMarkers } from '@/features/exploration/components/NearbyPlanetMarkers';
 import { SYSTEMS } from '@/features/exploration/data/systems';
+import { CollisionAlert } from '@/features/flight/components/CollisionAlert';
 import { ContextActionControl } from '@/features/flight/components/ContextActionControl';
 import { FlightMenu } from '@/features/flight/components/FlightMenu';
 import { FpsCounter } from '@/features/flight/components/FpsCounter';
@@ -311,6 +312,7 @@ export function FlightHud({ session }: { session: FlightSession }) {
                 </span>
               </div>
             </section>
+            <CollisionAlert active={showGuidance} />
             {notice && phase !== 'ready' && !pauseMenuOpen && !mapOpen && (
               <p
                 role="status"

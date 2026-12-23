@@ -37,6 +37,7 @@ export function FlightMenu({ session }: { session: FlightSession }) {
   const notice = useFlightStore((state) => state.notice);
   const flightMode = useFlightStore((state) => state.flightMode);
   const engineSound = useFlightStore((state) => state.engineSound);
+  const collisionSound = useFlightStore((state) => state.collisionSound);
   const overlay = useExplorationStore((state) => state.overlay);
   const jumpPhase = useExplorationStore((state) => state.jump.phase);
   const systemId = useExplorationStore((state) => state.systemId);
@@ -149,6 +150,12 @@ export function FlightMenu({ session }: { session: FlightSession }) {
             <div className="mt-2 flex flex-wrap gap-2">
               <InstrumentButton aria-pressed={engineSound} onClick={session.toggleEngineSound}>
                 Engine audio {engineSound ? 'on' : 'off'}
+              </InstrumentButton>
+              <InstrumentButton
+                aria-pressed={collisionSound}
+                onClick={session.toggleCollisionSound}
+              >
+                Collision audio {collisionSound ? 'on' : 'off'}
               </InstrumentButton>
               <InstrumentButton
                 disabled={!ready || jumping}

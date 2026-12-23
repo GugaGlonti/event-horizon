@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { CollisionWarning } from '@/engine/simulation/collisionForecast';
 import { DEFAULT_PLAYER_FLIGHT_MODE } from '@/engine/simulation/config';
 import type { FlightMode, FlightTelemetry } from '@/engine/simulation/flightTypes';
 import type { ContextAction } from '@/features/flight/contextAction';
@@ -23,8 +24,10 @@ interface FlightState {
   cameraMode: CameraMode;
   flightMode: FlightMode;
   engineSound: boolean;
+  collisionSound: boolean;
   rendererReady: boolean;
   notice: string | null;
+  collisionWarning: CollisionWarning | null;
   contextAction: ContextAction | null;
   contextFeedback: ContextFeedback | null;
   dockingAction: string;
@@ -44,8 +47,10 @@ export const useFlightStore = create<FlightState>()((set) => ({
   cameraMode: 'chase',
   flightMode: DEFAULT_PLAYER_FLIGHT_MODE,
   engineSound: true,
+  collisionSound: true,
   rendererReady: false,
   notice: null,
+  collisionWarning: null,
   contextAction: null,
   contextFeedback: null,
   dockingAction: 'Dock',
@@ -72,6 +77,7 @@ export const useFlightStore = create<FlightState>()((set) => ({
     set((state) => ({
       speedTrend: 'steady',
       contextFeedback: null,
+      collisionWarning: null,
       phase: active ? 'flying' : state.phase === 'ready' ? 'ready' : 'paused',
       ...(active ? { notice: null, pauseMenuOpen: false } : {}),
     })),

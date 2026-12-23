@@ -162,6 +162,40 @@ describe('multiplayer browser adapter without WebGL', () => {
     });
   });
 
+  it('warns about inbound remote pilots only while they are present in the latest snapshot', () => {
+    useFlightStore.setState(useFlightStore.getInitialState(), true);
+    useExplorationStore.setState(useExplorationStore.getInitialState(), true);
+    const session = new FlightSession();
+    const world = new MultiplayerWorld('solara');
+    const own = world.addPlayer('own', 'Own').ship;
+    const other = world.addPlayer('other', 'Inbound pilot').ship;
+    const position = new Vector3(12_000_000, 10_000_000, 12_000_000);
+    own.controller.relocate(position, new Quaternion());
+    other.controller.relocate(position.clone().add(new Vector3(0, 0, 500)), new Quaternion(), 100);
+    own.sync();
+    other.sync();
+    session.multiplayer.enabled = true;
+    const receive = (first: boolean) => {
+      const snapshot = world.snapshot('own', 6000);
+      session.multiplayer.network.latest = snapshot;
+      transport.receivers[0]?.(snapshot, first);
+    };
+    receive(true);
+    useFlightStore.getState().setFlightActive(true);
+    session.advance(0.1);
+    expect(useFlightStore.getState().collisionWarning).toEqual({
+      name: 'Inbound pilot',
+      seconds: 4.9,
+    });
+
+    other.controller.relocate(position.clone().add(new Vector3(0, 0, 7000)), new Quaternion());
+    other.sync();
+    receive(false);
+    session.advance(0.1);
+    expect(useFlightStore.getState().collisionWarning).toBeNull();
+    useFlightStore.getState().setFlightActive(false);
+  });
+
   it('lets the local wreck finish on the presentation clock after its snapshot effect expires', () => {
     vi.stubGlobal('document', { hidden: false });
     try {

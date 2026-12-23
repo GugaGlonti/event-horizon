@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Vector3 as FlightVector } from '@/engine/math/linear';
 import { HYPERSPACE_ENTRY, HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { FlightCamera } from '@/features/flight/camera/FlightCamera';
@@ -43,6 +44,39 @@ describe('flight presentation boundaries', () => {
     expect(session.position.equals(spawn)).toBe(true);
     expect(useFlightStore.getState().telemetry.speed).toBe(0);
     expect(session.resetVersion).toBe(version + 1);
+  });
+
+  it('publishes an inbound asteroid warning during flight and clears it on course change or pause', () => {
+    const session = new FlightSession();
+    const position = new FlightVector(12_000_000, 10_000_000, 12_000_000);
+    const rock = position.clone().add(new FlightVector(0, 0, -500));
+    session.combat.simulation.obstacles.push({
+      id: 'test-asteroid',
+      kind: 'asteroid',
+      radius: 20,
+      position: rock,
+      previous: rock.clone(),
+      velocity: new FlightVector(),
+      inverseMass: 0,
+      layer: 2,
+      mask: 5,
+    });
+    const cruise = (axis: [number, number, number]) => {
+      session.controller.relocate(
+        position,
+        new Quaternion().setFromUnitVectors(new Vector3(0, 0, -1), new Vector3(...axis)),
+        100,
+      );
+      for (let frame = 0; frame < 8; frame++) session.advance(1 / 60);
+    };
+    useFlightStore.getState().setFlightActive(true);
+    cruise([0, 0, -1]);
+    expect(useFlightStore.getState().collisionWarning?.name).toBe('Asteroid');
+    cruise([1, 0, 0]);
+    expect(useFlightStore.getState().collisionWarning).toBeNull();
+    cruise([0, 0, -1]);
+    useFlightStore.getState().setFlightActive(false);
+    expect(useFlightStore.getState().collisionWarning).toBeNull();
   });
 
   it('switches between chase and cockpit without changing the simulation pose', () => {
