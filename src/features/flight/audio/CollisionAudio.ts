@@ -1,0 +1,117 @@
+import type { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
+import { ring } from '@/engine/audio/soundSynthesis';
+import {
+  COLLISION_IMMINENT_SECONDS,
+  type CollisionWarning,
+} from '@/engine/simulation/collisionForecast';
+
+const cues = {
+  caution: {
+    pitch: 720,
+    gain: 0.22,
+    decay: 0.13,
+    pulseLength: 0.34,
+    offsets: [0],
+    duration: 0.34,
+  },
+  imminent: {
+    pitch: 940,
+    gain: 0.34,
+    decay: 0.15,
+    pulseLength: 0.12,
+    offsets: [0, 0.16, 0.32],
+    duration: 0.86,
+  },
+} as const;
+type Cue = keyof typeof cues;
+
+/** Original centered cockpit chimes. The repeating warning runs on the audio clock. */
+function synthesizeCue(context: AudioContext, cue: Cue) {
+  const { pitch, gain, decay, pulseLength, offsets, duration } = cues[cue];
+  const sampleRate = Math.min(24_000, context.sampleRate);
+  const buffer = context.createBuffer(1, Math.ceil(duration * sampleRate), sampleRate);
+  const samples = buffer.getChannelData(0);
+  const pulseSamples = Math.floor(pulseLength * sampleRate);
+  for (const offset of offsets) {
+    const start = Math.round(offset * sampleRate);
+    for (let index = 0; index < pulseSamples; index++) {
+      const time = index / sampleRate;
+      const edge = Math.min(1, time / 0.006, (pulseSamples - 1 - index) / (sampleRate * 0.026));
+      samples[start + index] =
+        gain * edge * (ring(time, pitch, decay) + 0.27 * ring(time, pitch * 1.53, decay * 0.55));
+    }
+  }
+  return buffer;
+}
+
+export class CollisionAudio {
+  private readonly mix: FlightAudioMix;
+  private readonly buffers = new Map<Cue, AudioBuffer>();
+  private cue: Cue | null = null;
+  private source: AudioBufferSourceNode | null = null;
+
+  constructor(mix: FlightAudioMix) {
+    this.mix = mix;
+  }
+
+  get activity() {
+    return this.source ? (this.cue === 'imminent' ? 1 : 0.5) : 0;
+  }
+
+  update(warning: CollisionWarning | null) {
+    const { context, alerts } = this.mix;
+    if (!warning || context?.state !== 'running' || !alerts) {
+      this.stop();
+      return;
+    }
+    const cue = warning.seconds <= COLLISION_IMMINENT_SECONDS ? 'imminent' : 'caution';
+    if (cue === this.cue) return;
+    const enteringDanger = this.cue === null;
+    this.stop();
+    this.cue = cue;
+    if (cue === 'caution' && !enteringDanger) return;
+
+    try {
+      let buffer = this.buffers.get(cue);
+      if (!buffer) {
+        buffer = synthesizeCue(context, cue);
+        this.buffers.set(cue, buffer);
+      }
+      const source = context.createBufferSource();
+      this.source = source;
+      source.buffer = buffer;
+      source.loop = cue === 'imminent';
+      source.onended = () => {
+        source.disconnect();
+        this.source = null;
+      };
+      source.connect(alerts);
+      source.start();
+    } catch {
+      this.stopSource();
+    }
+  }
+
+  private stopSource() {
+    const source = this.source;
+    if (!source) return;
+    this.source = null;
+    source.onended = null;
+    source.disconnect();
+    try {
+      source.stop();
+    } catch {
+      // The context may have become unavailable before the source started.
+    }
+  }
+
+  stop() {
+    this.cue = null;
+    this.stopSource();
+  }
+
+  dispose() {
+    this.stop();
+    this.buffers.clear();
+  }
+}
