@@ -27,9 +27,9 @@ npm run server  # terminal one, default ws://127.0.0.1:43172
 npm run dev     # terminal two, http://127.0.0.1:43170
 ```
 
-Open the Vite URL in two tabs or windows. In each, press **Esc**, enter a callsign, and choose
-**Connect multiplayer**. Press **Esc** again to fly. Guests in the same public system instance share
-PvP and AI encounters.
+Open the Vite URL in two tabs or windows. In each, press **Esc**, open the **Multiplayer** tab,
+enter a callsign, and choose **Connect multiplayer**. Press **Esc** again to fly. Guests in the
+same public system instance share PvP and AI encounters.
 Menus release controls while the server keeps simulating; other ships can still damage you.
 Use the galaxy map for authoritative cinematic transfers between rooms. Reconnection restores a
 guest within the default 15-second grace; expired guests cleanly rejoin with a new identity.
@@ -56,7 +56,7 @@ npm run dev
 Open Vite's printed Local URL (default `http://127.0.0.1:43170`). Flight starts when the scene is ready.
 You start stationary in Sublight near Pelagos in Solara, close to its orbital station and 22 km
 above the reference surface. W and S raise and lower the selected throttle. Release the keys to
-hold the setting. Press Esc for the control reference and game settings.
+hold the setting. Press **Esc** and open the **Controls** tab for the keyboard reference.
 T selects the next contact, including the moon Lyra. L opens
 the local system map; M opens the galaxy map. Select Vesper and choose **Engage hyperdrive**.
 
@@ -105,8 +105,8 @@ The collision warning projects your current velocity up to eight seconds ahead i
 multiplayer flight. The HUD identifies the first predicted hazard and shows time to contact.
 Flashing amber lamps turn red at three seconds. Reduced motion keeps the lamps steady.
 An Airbus-inspired single chime marks the amber warning. The red warning repeats a three-pulse
-chime until the immediate danger clears. **Collision audio on/off** in the pause menu controls
-these sounds independently of engine and combat audio.
+chime until the immediate danger clears. **Collision audio on/off** in the pause menu's **Audio**
+tab controls these sounds independently of engine and combat audio.
 
 ## The charted reaches
 
@@ -199,9 +199,9 @@ cues, and pause hides the suggested and nearby contacts. The nearby range and co
 Press **Esc** during flight or hyperspace to open or close the flight menu. Menus, charts and focus
 loss release held controls and preserve the selected Sublight throttle. Offline flight resumes with
 its previous velocity. Multiplayer keeps moving under server physics, so a ship in Sublight keeps
-cruising and a ship in Combat slows as usual when thrust is released. **Reset flight** returns the
-craft to a safe arrival in its current system with replenished fuel. Camera and
-local flight-mode preferences survive reset.
+cruising and a ship in Combat slows as usual when thrust is released. Use Left and Right to switch
+tabs when a tab has focus. **Reset flight** on the **Flight** tab returns the craft to a safe arrival
+in its current system with replenished fuel. Camera and local flight-mode preferences survive reset.
 
 - **Hyperspace** takes you between systems. Plot and confirm a jump on the galaxy map. Keyboard
   control resumes in Sublight at 2,000 m/s and 100% throttle.
