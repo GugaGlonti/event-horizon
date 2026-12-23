@@ -3,6 +3,7 @@ const urls = {
   turbine: new URL('./assets/turbine.wav', import.meta.url).href,
   boost: new URL('./assets/boost.wav', import.meta.url).href,
   jets: new URL('./assets/jets.wav', import.meta.url).href,
+  airflow: new URL('./assets/airflow.wav', import.meta.url).href,
   engage: new URL('./assets/engage.wav', import.meta.url).href,
   release: new URL('./assets/release.wav', import.meta.url).href,
 };

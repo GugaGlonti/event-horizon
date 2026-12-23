@@ -80,7 +80,7 @@ export class EngineSoundModel {
       this.releaseCooldown === 0 &&
       ((this.wasBoosting && !boosting) || (this.wasThrusting && !thrusting && this.power > 0.22));
     if (this.release) this.releaseCooldown = 1.1;
-    this.power = follow(this.power, demand, dt, demand > this.power ? 0.22 : 0.48);
+    this.power = follow(this.power, demand, dt, demand > this.power ? 0.26 : 0.54);
     this.boost = follow(this.boost, boosting ? 1 : 0, dt, boosting ? 0.12 : 0.35);
     this.jets = follow(
       this.jets,
@@ -91,12 +91,13 @@ export class EngineSoundModel {
     this.cabin = follow(this.cabin, input.cockpit ? 1 : 0, dt, 0.38);
     this.air = follow(
       this.air,
-      Math.sqrt(bounded(input.density)) * bounded(input.atmosphericSpeed / 700),
+      Math.sqrt(bounded(input.density)) * bounded((input.atmosphericSpeed - 16) / 684) ** 1.25,
       dt,
       0.3,
     );
     this.strain = this.boost * (1 - bounded(input.boostReserve)) ** 2;
-    this.pulse = 0.96 + Math.sin(this.elapsed * 31) ** 2 * 0.04;
+    this.pulse =
+      0.86 + Math.sin(this.elapsed * 23) ** 2 * 0.1 + Math.sin(this.elapsed * 41) ** 2 * 0.04;
     this.wasBoosting = boosting;
     this.wasThrusting = thrusting;
     this.primed = true;

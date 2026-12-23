@@ -23,7 +23,7 @@ interface Machinery {
   jets: Loop;
 }
 
-/** Player engine adapter. Gesture unlock, cached local recordings, bounded voices and explicit fade-out. */
+/** Player engine adapter. Gesture unlock, cached local samples, bounded voices and explicit fade-out. */
 export class EngineAudio {
   private readonly mix: FlightAudioMix;
   private readonly ownsMix: boolean;
@@ -42,7 +42,6 @@ export class EngineAudio {
   private reactor: Voice | null = null;
   private winding: Voice | null = null;
   private wind: Loop | null = null;
-  private windBuffer: AudioBuffer | null = null;
   private active = false;
   private generation = 0;
 
@@ -76,7 +75,7 @@ export class EngineAudio {
         this.master.gain.value = 0;
         this.filter = context.createBiquadFilter();
         this.filter.type = 'lowpass';
-        this.filter.frequency.value = 3200;
+        this.filter.frequency.value = 4700;
         this.filter.Q.value = 0.5;
         this.master.connect(this.filter).connect(this.mix.engine);
         this.graph.push(this.master, this.filter);
@@ -163,16 +162,16 @@ export class EngineAudio {
     this.active = true;
     this.model.reset();
     const generation = ++this.generation;
-    this.reactor = this.oscillator(38, 'sine');
-    this.winding = this.oscillator(140, 'sine');
+    this.reactor = this.oscillator(57, 'sine');
+    this.winding = this.oscillator(113, 'sine');
     void this.decoded
       ?.then((buffers) => {
         if (!buffers || !this.active || generation !== this.generation) return;
         this.buffers = buffers;
         this.machinery = {
           idle: this.loop(buffers.idle),
-          left: this.loop(buffers.turbine, -0.48),
-          right: this.loop(buffers.turbine, 0.48, 0.17),
+          left: this.loop(buffers.turbine, -0.55),
+          right: this.loop(buffers.turbine, 0.55, 0.31),
           boost: this.loop(buffers.boost),
           jets: this.loop(buffers.jets),
         };
@@ -180,23 +179,6 @@ export class EngineAudio {
       .catch(() => {
         if (generation === this.generation) this.stop();
       });
-  }
-
-  private airflow() {
-    const context = this.context;
-    if (!context) return null;
-    if (!this.windBuffer) {
-      this.windBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
-      const samples = this.windBuffer.getChannelData(0);
-      let seed = 7391,
-        previous = 0;
-      for (let i = 0; i < samples.length; i++) {
-        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-        previous = previous * 0.7 + ((seed / 0xffffffff) * 2 - 1) * 0.3;
-        samples[i] = previous;
-      }
-    }
-    return this.loop(this.windBuffer);
   }
 
   update(input: Readonly<EngineSoundInput>, delta: number, enabled: boolean) {
@@ -210,12 +192,12 @@ export class EngineAudio {
       this.model.step(input, delta);
       const { power, boost, jets, cabin, strain, pulse, air } = this.model;
       const time = this.context.currentTime;
-      this.master.gain.setTargetAtTime(0.4 * (1 - cabin * 0.2), time, 0.06);
-      this.filter.frequency.setTargetAtTime(3200 - cabin * 1800, time, 0.12);
-      if (air > 0.005) this.wind ??= this.airflow();
-      this.wind?.gain.gain.setTargetAtTime(air * 0.16 * (1 - cabin * 0.7), time, 0.1);
-      this.wind?.source.playbackRate.setTargetAtTime(0.8 + air * 0.5, time, 0.2);
-      this.reactor?.gain.gain.setTargetAtTime(0.003 + power * 0.003, time, 0.12);
+      this.master.gain.setTargetAtTime(0.55 * (1 - cabin * 0.15), time, 0.06);
+      this.filter.frequency.setTargetAtTime(4700 - cabin * 3130, time, 0.12);
+      if (air > 0.005 && this.buffers) this.wind ??= this.loop(this.buffers.airflow);
+      this.wind?.gain.gain.setTargetAtTime(air * 0.38 * (1 - cabin * 0.58), time, 0.1);
+      this.wind?.source.playbackRate.setTargetAtTime(0.72 + air * 0.58, time, 0.2);
+      this.reactor?.gain.gain.setTargetAtTime(0.004 + power * 0.006, time, 0.12);
       this.winding?.gain.gain.setTargetAtTime(
         power * (this.machinery ? 0.0012 : 0.018) * (1 - cabin * 0.35),
         time,
@@ -223,41 +205,41 @@ export class EngineAudio {
       );
       if (this.winding)
         (this.winding.source as OscillatorNode).frequency.setTargetAtTime(
-          140 + power * 65 + boost * 20,
+          113 + power * 91 + boost * 17,
           time,
           0.1,
         );
       const machinery = this.machinery;
       if (machinery) {
-        machinery.idle.gain.gain.setTargetAtTime(0.07 + power * 0.018, time, 0.12);
-        machinery.idle.source.playbackRate.setTargetAtTime(0.93 + power * 0.035, time, 0.15);
-        machinery.left.gain.gain.setTargetAtTime(power * 0.21, time, 0.08);
-        machinery.right.gain.gain.setTargetAtTime(power * 0.21, time, 0.08);
+        machinery.idle.gain.gain.setTargetAtTime(0.095 + power * 0.018, time, 0.12);
+        machinery.idle.source.playbackRate.setTargetAtTime(0.97 + power * 0.026, time, 0.15);
+        machinery.left.gain.gain.setTargetAtTime(power * 0.24, time, 0.08);
+        machinery.right.gain.gain.setTargetAtTime(power * 0.24, time, 0.08);
         machinery.left.source.playbackRate.setTargetAtTime(
-          0.83 + power * 0.36 + boost * 0.07,
+          0.69 + power * 0.51 + boost * 0.08,
           time,
           0.08,
         );
         machinery.right.source.playbackRate.setTargetAtTime(
-          0.847 + power * 0.351 + boost * 0.074,
+          0.711 + power * 0.502 + boost * 0.085,
           time,
           0.08,
         );
         machinery.boost.gain.gain.setTargetAtTime(
-          boost * 0.4 * (1 - strain * (1 - pulse)),
+          boost * 0.49 * (1 - strain * (1 - pulse) * 2),
           time,
           0.025,
         );
         machinery.boost.source.playbackRate.setTargetAtTime(
-          0.88 + power * 0.14 - strain * 0.04,
+          0.86 + power * 0.19 - strain * 0.08,
           time,
           0.08,
         );
-        machinery.jets.gain.gain.setTargetAtTime(jets * 0.27 * pulse, time, 0.06);
-        machinery.jets.source.playbackRate.setTargetAtTime(input.braking ? 1.07 : 0.91, time, 0.08);
+        machinery.jets.gain.gain.setTargetAtTime(jets * 0.31 * pulse, time, 0.06);
+        machinery.jets.source.playbackRate.setTargetAtTime(input.braking ? 1.03 : 0.89, time, 0.08);
       }
-      if (this.model.engage) this.impact('engage', 0.18);
-      if (this.model.release) this.impact('release', 0.22);
+      if (this.model.engage) this.impact('engage', 0.32);
+      if (this.model.release) this.impact('release', 0.24);
     } catch {
       this.stop(); // Browser audio failure must never interrupt the flight/render loop.
     }
@@ -315,7 +297,6 @@ export class EngineAudio {
     this.buffers = null;
     this.master = this.filter = null;
     this.wind = null;
-    this.windBuffer = null;
     this.reactor = this.winding = null;
     this.model.reset();
     if (this.ownsMix) this.mix.dispose();
