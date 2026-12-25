@@ -17,10 +17,13 @@ back to cruise when Shift is released. In Sublight, lower the selected boost wit
 through the boost range. Steering and translation jets also ease in and settle as input changes.
 
 F preserves the ship's velocity. On entry to Sublight, the throttle matches the current forward
-speed within the new mode's range. A faster ship brakes continuously into Combat. Weapons and shields activate
-once it reaches the Combat envelope. Switching back to Sublight makes the higher range available
-immediately. Hyperspace exits into Sublight regardless of departure mode. R/V control manual
-lift and descent. G handles docking, takeoff and undocking.
+speed within the new mode's range. At travel speed, the ship brakes into Combat along its current
+course using the same thrust buildup and limits as reducing Sublight throttle. The drive requests
+up to 160 m/s² above 2,000 m/s and up to 280 m/s² at or below it. With an empty tank, the ship
+keeps coasting at the Sublight rate until it reaches Combat speed. Weapons and shields activate
+once the ship reaches the Combat envelope. Switching back to Sublight makes the higher range
+available immediately. Hyperspace exits into Sublight regardless of departure mode. R/V control
+manual lift and descent. G handles docking, takeoff and undocking.
 
 In clear space, full yaw turns the Kestrel's nose 180° in about 3 seconds in Sublight or
 1.67 seconds in Combat. Sublight's flight path turns more gradually, especially at boost speed.

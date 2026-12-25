@@ -43,6 +43,10 @@ function responseBlend(dt: number, response: number) {
   return -Math.expm1(-dt / response);
 }
 
+function sublightBrakingRate(speed: number) {
+  return speed > SUBLIGHT_CONFIG.maxSpeed ? SUBLIGHT_CONFIG.boostBraking : SUBLIGHT_CONFIG.braking;
+}
+
 function angularRate(
   current: number,
   input: number,
@@ -112,11 +116,9 @@ export class FlightController {
     const speed = this.speed;
     if (speed === 0 || this.flightLocked || this.fuel <= 0) return 0;
     const limit =
-      this.flightMode === 'travel'
+      this.flightMode === 'travel' || this.brakingForCombat
         ? SUBLIGHT_CONFIG.braking
-        : this.brakingForCombat
-          ? FLIGHT_MODE_CONFIG.combatBraking
-          : this.config.brakeDeceleration;
+        : this.config.brakeDeceleration;
     return MathUtils.clamp(-this.driveAcceleration.dot(this.velocity) / (speed * limit), 0, 1);
   }
 
@@ -489,15 +491,21 @@ export class FlightController {
     if (travel) {
       this.stepSublight(input, dt);
     } else if (!hasFuel) {
-      this.coastWithoutFuel(FLIGHT_RESPONSE.combatCoastBraking, FLIGHT_RESPONSE.combatSpool, dt);
+      this.coastWithoutFuel(
+        brakingForCombat
+          ? FLIGHT_RESPONSE.sublightCoastBraking
+          : FLIGHT_RESPONSE.combatCoastBraking,
+        brakingForCombat ? FLIGHT_RESPONSE.sublightSpool : FLIGHT_RESPONSE.combatSpool,
+        dt,
+      );
     } else if (brakingForCombat) {
       this.updateEnginePower(0, FLIGHT_RESPONSE.sublightSpool, dt);
       this.boosting = false;
       this.translation.copy(this.velocity).multiplyScalar(config.maxSpeed / previousSpeed);
       this.followVelocity(
-        FLIGHT_MODE_CONFIG.combatBraking,
-        FLIGHT_RESPONSE.combatVelocity,
-        FLIGHT_RESPONSE.combatSpool,
+        sublightBrakingRate(previousSpeed),
+        FLIGHT_RESPONSE.sublightVelocity,
+        FLIGHT_RESPONSE.sublightSpool,
         dt,
       );
       this.velocity.clampLength(0, previousSpeed);
@@ -639,7 +647,7 @@ export class FlightController {
       .addScaledVector(this.forward, setSpeed)
       .clampLength(0, limit);
     const targetSpeed = this.translation.length();
-    const braking = !input.brake && speed > travel.maxSpeed ? travel.boostBraking : travel.braking;
+    const braking = input.brake ? travel.braking : sublightBrakingRate(speed);
     let rate = speed > targetSpeed ? braking : travel.acceleration;
     let spool = FLIGHT_RESPONSE.sublightSpool;
     this.translation.sub(this.velocity);

@@ -8,7 +8,7 @@ import { Prediction, predict } from '@/engine/network/Prediction';
 import { actionSchema, inputSchema, snapshotSchema } from '@/engine/network/protocol';
 import {
   FLIGHT_CONFIG,
-  FLIGHT_MODE_CONFIG,
+  FLIGHT_STEP_CONFIG,
   FUEL_CONFIG,
   MAX_SUBLIGHT_THROTTLE,
   SUBLIGHT_CONFIG,
@@ -275,27 +275,42 @@ describe('Travel and Combat flight', () => {
     expect(combat.copyVelocity(velocity).x).toBeCloseTo(-120);
   });
 
-  it('brakes continuously into Combat and holds weapons until combat speed is safe', () => {
-    const controller = new FlightController(FLIGHT_CONFIG);
-    controller.setFlightMode('travel');
-    const cruise = SUBLIGHT_CONFIG.maxSpeed;
-    controller.resolveMotion(new Vector3(), new Vector3(0, 0, -cruise));
-    controller.setFlightMode('combat');
-    expect(controller.weaponsEnabled).toBe(false);
-    expect(controller.shieldsEnabled).toBe(false);
-    expect(controller.getTelemetry().combatActive).toBe(false);
-    controller.step({ ...createFlightInput(), throttle: 1, boost: true }, 1 / 120);
-    expect(controller.speed).toBeGreaterThanOrEqual(
-      cruise - FLIGHT_MODE_CONFIG.combatBraking / 120,
-    );
-    expect(controller.speed).toBeLessThan(cruise);
-    for (let i = 0; i < 1200; i++)
-      controller.step({ ...createFlightInput(), throttle: 1 }, 1 / 120);
-    expect(controller.speed).toBeLessThanOrEqual(FLIGHT_CONFIG.boostMaxSpeed);
-    expect(controller.weaponsEnabled).toBe(true);
-    expect(controller.getTelemetry().combatActive).toBe(true);
-    controller.setFlightMode('travel');
-    expect(controller.getTelemetry().combatActive).toBe(false);
+  it.each([
+    { speed: SUBLIGHT_CONFIG.maxSpeed, fuel: 1 },
+    { speed: SUBLIGHT_CONFIG.boostMaxSpeed, fuel: 1 },
+    { speed: 800, fuel: 0 },
+  ])('uses Sublight braking to enter Combat from $speed m/s with $fuel fuel', ({ speed, fuel }) => {
+    const sublight = new FlightController(PLAYER_SHIP.flight);
+    sublight.relocate(new Vector3(), new Quaternion(), speed, 'travel');
+    const state = { ...sublight.snapshot(), fuel };
+    sublight.restore(state);
+    const combat = new FlightController(PLAYER_SHIP.flight);
+    combat.restore(state);
+    combat.setFlightMode('combat');
+    expect(combat.speed).toBeCloseTo(speed);
+    expect(combat.weaponsEnabled).toBe(false);
+    expect(combat.shieldsEnabled).toBe(false);
+    expect(combat.getTelemetry().combatActive).toBe(false);
+
+    const dt = FLIGHT_STEP_CONFIG.fixedStep;
+    const reduceThrottle = {
+      ...idle.flight,
+      throttle: PLAYER_SHIP.flight.maxSpeed / SUBLIGHT_CONFIG.maxSpeed,
+    };
+    const boost = { ...idle.flight, throttleAdjust: 1, boost: true };
+    for (let tick = 0; tick < 16 / dt && combat.brakingForCombat; tick++) {
+      const previousSpeed = combat.speed;
+      sublight.step(reduceThrottle, dt);
+      combat.step(boost, dt);
+      expect(combat.speed).toBeLessThan(previousSpeed);
+      expect(combat.speed).toBeCloseTo(sublight.speed, 8);
+    }
+
+    expect(combat.weaponsEnabled).toBe(true);
+    expect(combat.shieldsEnabled).toBe(true);
+    expect(combat.getTelemetry()).toMatchObject({ combatActive: true, boosting: false, fuel });
+    combat.setFlightMode('travel');
+    expect(combat.getTelemetry().combatActive).toBe(false);
   });
 
   it.each([1, 2, 3, 4] as const)(

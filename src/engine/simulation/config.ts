@@ -16,7 +16,6 @@ export function flightSubsteps(tickRate: number) {
 }
 
 export const FLIGHT_MODE_CONFIG = Object.freeze({
-  combatBraking: 600,
   combatEntrySpeedTolerance: 1,
 });
 
