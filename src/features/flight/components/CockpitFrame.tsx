@@ -96,10 +96,11 @@ export function CockpitFrame({
             from={[side * 0.83, 1.02, -2.1]}
             to={[0, 1.15, -2.15]}
           />
+          {/* Continue the side rib past the widened boost and hyperspace views. */}
           <CanopyRib
             shadowDepth={shadowDepth}
             from={[side * 1.25, 0.5, -1.95]}
-            to={[side * 2.4, 0.4, -1.55]}
+            to={[side * 4.7, 0.2, -0.75]}
             width={0.045}
           />
           <mesh
@@ -147,16 +148,13 @@ export function CockpitFrame({
         to={[0, 1.15, -2.15]}
         width={0.045}
       />
-      <mesh
-        position={[0, -1.08, -1.5]}
-        rotation={[-0.2, 0, 0]}
-        castShadow
-        receiveShadow
-        customDepthMaterial={shadowDepth}
-      >
-        <boxGeometry args={[2.8, 0.2, 0.5]} />
-        <meshStandardMaterial color="#172129" roughness={0.45} metalness={0.3} />
-      </mesh>
+      <group position={[0, -1.08, -1.5]} rotation={[-0.2, 0, 0]}>
+        {/* Bring the deck back under the pilot while keeping its instrument edge in place. */}
+        <mesh position={[0, 0, 0.5]} castShadow receiveShadow customDepthMaterial={shadowDepth}>
+          <boxGeometry args={[2.8, 0.2, 1.5]} />
+          <meshStandardMaterial color="#172129" roughness={0.45} metalness={0.3} />
+        </mesh>
+      </group>
       <mesh position={[0, -0.96, -1.45]}>
         <boxGeometry args={[0.5, 0.012, 0.04]} />
         <meshBasicMaterial color={combatLighting ? '#ff5347' : '#74c9bf'} toneMapped={false} />
