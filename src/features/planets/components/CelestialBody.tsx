@@ -4,28 +4,39 @@ import {
   AdditiveBlending,
   BackSide,
   Color,
+  type CubeTexture,
   DoubleSide,
   type Group,
-  type Mesh,
-  type ShaderMaterial,
+  Matrix3,
+  Matrix4,
+  Quaternion,
   type SphereGeometry,
+  Vector2,
   Vector3,
 } from 'three';
+import { bodyRotation } from '@/engine/planetary/coordinates';
 import type { RenderOrigin } from '@/engine/world/RenderOrigin';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import {
   atmosphereFragment,
+  atmosphereUniforms,
+} from '@/features/planets/rendering/atmosphereMaterial';
+import { CELESTIAL_QUALITY } from '@/features/planets/rendering/celestialQuality';
+import {
   celestialVertex,
-  cloudFragment,
   oceanFragment,
-  ringFragment,
   solidSurfaceVertex,
   surfaceFragment,
 } from '@/features/planets/rendering/celestialShaders';
-import type { PlanetGeneration } from '@/features/planets/rendering/PlanetGeneration';
-import { usePlanetSurface } from '@/features/planets/rendering/usePlanetSurface';
+import { cloudFragment } from '@/features/planets/rendering/cloudMaterial';
+import { gasGiantFragment } from '@/features/planets/rendering/gasGiantMaterial';
+import { RingDust } from '@/features/planets/rendering/RingDust';
+import { ringFragment } from '@/features/planets/rendering/ringMaterial';
+import { sampleStarlight, stellarUniforms } from '@/features/planets/rendering/stellarLighting';
+import { coronaFragment, stellarFragment } from '@/features/planets/rendering/stellarMaterial';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
+import { useSceneStore } from '@/stores/sceneStore';
 
 const patterns = { ocean: 0, desert: 1, ice: 2, volcanic: 3, bands: 4, cratered: 5 };
 
@@ -34,133 +45,193 @@ export function CelestialBody({
   world,
   origin,
   geometry,
-  surfaceVisible = true,
-  detailed,
-  generation,
+  surfaceVisible,
+  atlas,
+  star,
 }: {
   body: CelestialDefinition;
   world: SystemRuntime;
   origin: RenderOrigin;
   geometry: SphereGeometry;
-  surfaceVisible?: boolean;
-  detailed: boolean;
-  generation: PlanetGeneration;
+  surfaceVisible: boolean;
+  atlas: CubeTexture | null;
+  star: CelestialDefinition | undefined;
 }) {
-  const atlas = usePlanetSurface(body, detailed, generation);
-  const group = useRef<Group>(null);
-  const surface = useRef<Mesh>(null),
-    cloudMaterial = useRef<ShaderMaterial>(null),
-    oceanMaterial = useRef<ShaderMaterial>(null);
-  const rotating = useRotationEnabled();
-  const starId = world.definition.bodies.find((candidate) => candidate.kind === 'star')?.id ?? '';
+  const group = useRef<Group>(null),
+    rotatingFrame = useRef<Group>(null);
+  const animate = useRotationEnabled();
+  const quality = CELESTIAL_QUALITY[useSceneStore((state) => state.celestialQuality)];
+  const atmosphereDefines = useMemo(() => ({ AIR_SAMPLES: quality.atmosphereSamples }), [quality]);
+  const cloudDefines = useMemo(
+    () => ({
+      CLOUD_SAMPLES: quality.cloudSamples,
+      CLOUD_LAYERS: quality.cloudLayers,
+    }),
+    [quality],
+  );
+  const inverse = useMemo(() => ({ rotation: new Quaternion(), matrix: new Matrix4() }), []);
+  const isStar = body.kind === 'star';
+  const air = useMemo(() => atmosphereUniforms(body), [body]);
+  const lighting = useMemo(() => stellarUniforms(star), [star]);
+  const cloudTop = air.uAirHeight.value * 0.8;
+  const clouds = body.kind !== 'gas-giant' && cloudTop > 0 ? (body.climate?.cloudCover ?? 0) : 0;
   const uniforms = useMemo(
     () => ({
+      ...air,
+      ...lighting,
       uSurfaceMap: { value: atlas },
       uUseSurfaceMap: { value: atlas ? 1 : 0 },
+      uRadius: { value: body.radius },
       uReliefRatio: { value: (body.terrain?.relief ?? 0) / body.radius },
       uA: { value: new Color(body.surface.palette[0]) },
       uB: { value: new Color(body.surface.palette[1]) },
       uC: { value: new Color(body.surface.palette[2]) },
-      uLight: { value: new Vector3(1, 0, 0) },
-      uTime: { value: 0 },
-      uClouds: { value: body.climate?.cloudCover ?? 0 },
-      uSeed: { value: body.surface.seed },
+      uWater: { value: new Color(body.ocean?.color ?? '#114466') },
+      uWaterRadius: { value: 1 + (body.ocean?.level ?? 0) / body.radius },
+      uBodyFromWorld: { value: new Matrix3() },
+      uColor: { value: new Color(body.atmosphere?.color ?? '#98abc0') },
+      uAnimation: { value: new Vector2() },
+      uClouds: { value: clouds },
+      uCloudTop: { value: cloudTop },
+      uCloudWeather: { value: new Vector3() },
+      uCloudEye: { value: new Vector3() },
+      uLocalSun: { value: new Vector3() },
+      uGroundRadius: { value: 1 + (body.ocean?.level ?? 0) / body.radius },
+      uDust: { value: body.archetype === 'desert' || body.archetype === 'volcanic' ? 1 : 0 },
+      uSeed: { value: (body.surface.seed % 1024) * 0.63 },
       uPattern: { value: patterns[body.surface.pattern] },
-      uStar: { value: body.kind === 'star' ? 1 : 0 },
       uBrightness: { value: body.surface.brightness },
-      uAmbient: { value: world.definition.environment.ambient },
-      uColor: { value: new Color(body.atmosphere?.color ?? body.surface.palette[0]) },
-      uStrength: { value: body.kind === 'star' ? 0.8 : (body.atmosphere?.strength ?? 0) },
+      uRingColor: { value: new Color(body.rings?.color ?? '#ffffff') },
+      uRingRange: { value: new Vector2(body.rings?.inner ?? 0, body.rings?.outer ?? 0) },
+      uRingNormal: {
+        value: new Vector3(
+          0,
+          Math.cos(body.rings?.tilt ?? 0),
+          Math.sin(body.rings?.tilt ?? 0),
+        ).applyAxisAngle(new Vector3(0, 0, 1), body.rotation.tilt),
+      },
     }),
-    [body, world, atlas],
-  );
-  const rings = useMemo(
-    () => ({
-      uColor: { value: new Color(body.rings?.color ?? '#ffffff') },
-      uInner: { value: body.rings?.inner ?? 1 },
-      uOuter: { value: body.rings?.outer ?? 2 },
-      uRadius: { value: body.radius },
-      uLight: uniforms.uLight,
-      uCenter: { value: new Vector3() },
-    }),
-    [body, uniforms],
+    [body, atlas, air, lighting, clouds, cloudTop],
   );
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const position = world.positions.get(body.id);
-    const star = world.positions.get(starId);
-    if (!group.current || !position) return;
+    if (!group.current || !rotatingFrame.current || !position) return;
     origin.toRender(position, group.current.position);
     group.current.visible = group.current.position.length() - body.radius < 18_000_000;
     if (!group.current.visible) {
       group.current.position.set(0, 0, 0);
       return;
     }
-    if (star && body.kind !== 'star') uniforms.uLight.value.copy(star).sub(position).normalize();
-    rings.uCenter.value.copy(group.current.position);
-    // Physical rotation continues even when cosmetic animation is reduced.
-    if (surface.current) surface.current.rotation.y = world.time * body.rotation.speed;
-    if (cloudMaterial.current?.uniforms.uTime)
-      cloudMaterial.current.uniforms.uTime.value = rotating ? world.time : 0;
-    if (oceanMaterial.current?.uniforms.uTime)
-      oceanMaterial.current.uniforms.uTime.value = rotating ? world.time : 0;
+    bodyRotation(body, world.time, rotatingFrame.current.quaternion);
+    if (star && !isStar) sampleStarlight(world, star, position, body, lighting);
+    uniforms.uAnimation.value.x = animate ? world.time : 0;
+    air.uAirEye.value.copy(camera.position).sub(group.current.position).divideScalar(body.radius);
+    if (clouds > 0 || body.ocean) inverse.rotation.copy(rotatingFrame.current.quaternion).invert();
+    if (body.ocean)
+      uniforms.uBodyFromWorld.value.setFromMatrix4(
+        inverse.matrix.makeRotationFromQuaternion(inverse.rotation),
+      );
+    if (clouds > 0) {
+      uniforms.uCloudEye.value.copy(air.uAirEye.value).applyQuaternion(inverse.rotation);
+      uniforms.uLocalSun.value.copy(lighting.uLight.value).applyQuaternion(inverse.rotation);
+      const phase =
+        world.time / (body.climate?.period ?? 480) +
+        (body.terrain?.seed ?? body.surface.seed) * 0.013;
+      uniforms.uCloudWeather.value.set((phase % 1) * Math.PI * 2, 1, 0);
+    }
   });
 
+  const fragment = isStar
+    ? stellarFragment
+    : body.kind === 'gas-giant'
+      ? gasGiantFragment
+      : surfaceFragment;
   return (
     <group ref={group} scale={body.radius}>
-      <group rotation={[0, 0, body.rotation.tilt]}>
-        <mesh ref={surface} visible={surfaceVisible}>
+      <group ref={rotatingFrame}>
+        <mesh visible={surfaceVisible}>
           <primitive object={geometry} attach="geometry" />
           <shaderMaterial
             vertexShader={body.terrain ? solidSurfaceVertex : celestialVertex}
-            fragmentShader={surfaceFragment}
+            fragmentShader={fragment}
             uniforms={uniforms}
           />
         </mesh>
-        {body.rings && (
-          <mesh rotation={[-Math.PI / 2 + body.rings.tilt, 0, 0]}>
-            <ringGeometry args={[body.rings.inner, body.rings.outer, 192]} />
+        {clouds > 0 && (
+          <mesh scale={1 + cloudTop} renderOrder={2}>
+            <primitive object={geometry} attach="geometry" />
             <shaderMaterial
               vertexShader={celestialVertex}
-              fragmentShader={ringFragment}
-              uniforms={rings}
-              side={DoubleSide}
+              fragmentShader={cloudFragment}
+              uniforms={uniforms}
+              key={quality.cloudSamples}
+              defines={cloudDefines}
+              side={BackSide}
               transparent
               depthWrite={false}
             />
           </mesh>
         )}
       </group>
+      {body.rings && (
+        <group rotation={[0, 0, body.rotation.tilt]}>
+          <group rotation={[-Math.PI / 2 + body.rings.tilt, 0, 0]}>
+            <mesh renderOrder={1}>
+              <ringGeometry args={[body.rings.inner, body.rings.outer, quality.ringSegments]} />
+              <shaderMaterial
+                vertexShader={celestialVertex}
+                fragmentShader={ringFragment}
+                uniforms={uniforms}
+                side={DoubleSide}
+                transparent
+                depthWrite={false}
+              />
+            </mesh>
+            {quality.detail > 0 && (
+              <RingDust
+                body={body}
+                group={group}
+                color={uniforms.uRingColor.value}
+                count={quality.ringSegments * 2}
+              />
+            )}
+          </group>
+        </group>
+      )}
       {body.ocean && (
-        <mesh scale={1 + body.ocean.level / body.radius}>
+        // Enclose the analytical sphere so curved water stays at the collision datum.
+        <mesh scale={uniforms.uWaterRadius.value * 1.003}>
           <primitive object={geometry} attach="geometry" />
           <shaderMaterial
             vertexShader={celestialVertex}
             uniforms={uniforms}
-            ref={oceanMaterial}
             fragmentShader={oceanFragment}
+            side={BackSide}
           />
         </mesh>
       )}
-      {body.atmosphere && (body.climate?.cloudCover ?? 0) > 0 && (
-        <mesh scale={1 + ((body.atmosphere.height ?? 0) * 0.48) / body.radius}>
-          <primitive object={geometry} attach="geometry" />
-          <shaderMaterial
-            ref={cloudMaterial}
-            vertexShader={celestialVertex}
-            uniforms={uniforms}
-            transparent
-            depthWrite={false}
-            fragmentShader={cloudFragment}
-          />
-        </mesh>
-      )}
-      {(body.atmosphere || body.kind === 'star') && (
-        <mesh scale={body.kind === 'star' ? 1.2 : (body.atmosphere?.scale ?? 1.04)}>
+      {air.uAirHeight.value > 0 && !isStar && (
+        <mesh scale={1 + air.uAirHeight.value} renderOrder={-4}>
           <primitive object={geometry} attach="geometry" />
           <shaderMaterial
             vertexShader={celestialVertex}
             fragmentShader={atmosphereFragment}
+            uniforms={uniforms}
+            key={quality.atmosphereSamples}
+            defines={atmosphereDefines}
+            side={BackSide}
+            transparent
+            depthWrite={false}
+          />
+        </mesh>
+      )}
+      {isStar && (
+        <mesh scale={1.54} renderOrder={-4}>
+          <primitive object={geometry} attach="geometry" />
+          <shaderMaterial
+            vertexShader={celestialVertex}
+            fragmentShader={coronaFragment}
             uniforms={uniforms}
             side={BackSide}
             blending={AdditiveBlending}

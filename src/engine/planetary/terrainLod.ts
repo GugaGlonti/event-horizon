@@ -256,7 +256,7 @@ export function buildTerrainPatch(body: CelestialDefinition, patch: TerrainPatch
         .fromArray(positions.subarray(source * 3, source * 3 + 3))
         .add(anchor)
         .normalize();
-      const depth = Math.max(40, body.radius * size * 0.12);
+      const depth = Math.max(4, body.radius * size * 0.024);
       for (let axis = 0; axis < 3; axis++) {
         const offset = (point.toArray()[axis] ?? 0) * depth;
         positions[index * 3 + axis] = (positions[source * 3 + axis] ?? 0) - offset;

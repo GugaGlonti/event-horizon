@@ -3,14 +3,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BufferAttribute,
   BufferGeometry,
-  Color,
+  type CubeTexture,
   type Mesh,
+  PerspectiveCamera,
   Quaternion,
   ShaderMaterial,
+  Vector2,
   Vector3,
 } from 'three';
+import { Vector3 as LogicalVector } from '@/engine/math/linear';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import { surfacePalette } from '@/engine/planetary/surfaceDescription';
+import { stitchTerrainEdges } from '@/engine/planetary/terrainEdges';
 import {
   patchChildren,
   patchKey,
@@ -20,19 +24,26 @@ import {
 } from '@/engine/planetary/terrainLod';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { useRotationEnabled } from '@/hooks/useRotationEnabled';
+import { useSceneStore } from '@/stores/sceneStore';
+import { atmosphereUniforms } from './atmosphereMaterial';
+import { CELESTIAL_QUALITY } from './celestialQuality';
 import type { PlanetGeneration } from './PlanetGeneration';
+import { sampleStarlight, stellarUniforms } from './stellarLighting';
 import { createTerrainDetail, terrainFragment, terrainVertex } from './terrainMaterial';
 import { reserveVisualBytes } from './visualBudget';
 
 interface CachedPatch {
   patch: TerrainPatch;
   geometry: BufferGeometry;
-  anchor: Vector3;
+  anchor: LogicalVector;
+  positions: Float32Array<ArrayBuffer>;
   born: number;
   release: () => void;
 }
 export const terrainMetrics = { patches: 0, cache: 0, generationMs: 0, maxGenerationMs: 0 };
 const MAX_CACHED_PATCHES = 384;
+const MORPH_MS = 220;
 
 function Patch({
   entry,
@@ -47,17 +58,27 @@ function Patch({
 }) {
   const mesh = useRef<Mesh>(null);
   const rotation = useMemo(() => new Quaternion(), []);
-  useFrame(() => {
+  const eye = useMemo(() => new Vector3(), []);
+  const radialAnchor = useMemo(() => new Vector3(), []);
+  useFrame(({ camera }) => {
     const object = mesh.current,
       center = session.exploration.world.positions.get(body.id);
     if (!object || !center) return;
     bodyRotation(body, session.exploration.world.time, rotation);
-    object.position
-      .copy(entry.anchor)
-      .applyQuaternion(rotation)
-      .add(center)
-      .sub(session.origin.position);
+    radialAnchor.set(entry.anchor.x, entry.anchor.y, entry.anchor.z).applyQuaternion(rotation);
+    object.position.copy(radialAnchor).add(center).sub(session.origin.position);
     object.quaternion.copy(rotation);
+    // Prune draws behind a conservative inner sphere. Three performs final frustum culling.
+    eye.copy(camera.position).add(session.origin.position).sub(center);
+    const distance = eye.length();
+    const bound = entry.geometry.boundingSphere?.radius ?? body.radius;
+    const inner = body.radius * 0.987;
+    const outer = body.radius + (body.terrain?.relief ?? 0) + bound;
+    const horizon =
+      inner ** 2 / Math.max(distance, inner) -
+      Math.sqrt(Math.max(0, outer ** 2 - inner ** 2)) *
+        Math.sqrt(Math.max(0, 1 - (inner / Math.max(distance, inner)) ** 2));
+    object.visible = distance <= inner || eye.dot(radialAnchor) / distance + bound >= horizon;
   });
   return (
     <mesh
@@ -69,7 +90,7 @@ function Patch({
         const morph = material.uniforms.uMorph;
         if (morph)
           morph.value =
-            entry.patch.level === 0 ? 1 : Math.min(1, (performance.now() - entry.born) / 450);
+            entry.patch.level === 0 ? 1 : Math.min(1, (performance.now() - entry.born) / MORPH_MS);
         material.uniformsNeedUpdate = true;
       }}
     />
@@ -82,11 +103,15 @@ export function PlanetTerrain({
   session,
   onReady,
   generation,
+  atlas,
+  star,
 }: {
   body: CelestialDefinition;
   session: FlightSession;
   onReady: () => void;
   generation: PlanetGeneration;
+  atlas: CubeTexture | null;
+  star: CelestialDefinition | undefined;
 }) {
   const ready = useRef(false);
   const [visible, setVisible] = useState<CachedPatch[]>([]);
@@ -94,13 +119,28 @@ export function PlanetTerrain({
   const target = useRef(terrainRoots());
   const elapsed = useRef(1);
   const detail = useMemo(createTerrainDetail, []);
-  const palette = surfacePalette(body);
+  const palette = useMemo(() => surfacePalette(body), [body]);
+  const quality = CELESTIAL_QUALITY[useSceneStore((state) => state.celestialQuality)];
+  const animate = useRotationEnabled();
+  const air = useMemo(() => atmosphereUniforms(body), [body]);
+  const lighting = useMemo(() => stellarUniforms(star), [star]);
   const material = useMemo(
     () =>
       new ShaderMaterial({
         vertexShader: terrainVertex,
         fragmentShader: terrainFragment,
         uniforms: {
+          ...air,
+          ...lighting,
+          uAnimation: { value: new Vector2() },
+          uClouds: { value: body.climate?.cloudCover ?? 0 },
+          uSeed: { value: (body.surface.seed % 1024) * 0.63 },
+          uDetailQuality: { value: quality.detail },
+          uShadowSamples: { value: quality.shadowSamples },
+          uTerrainMap: { value: null },
+          uMapStrength: { value: 0 },
+          uReliefRatio: { value: (body.terrain?.relief ?? 0) / body.radius },
+          uLocalLight: { value: new Vector3() },
           uMorph: { value: 1 },
           uRadius: { value: body.radius },
           uDetail: { value: detail },
@@ -108,25 +148,17 @@ export function PlanetTerrain({
           uStone: { value: new Vector3(...palette.stone) },
           uSediment: { value: new Vector3(...palette.sediment) },
           uFrozen: { value: new Vector3(...palette.frozen) },
-          uSky: { value: new Color(body.atmosphere?.color ?? '#86abc4') },
           uType: {
             value: { ocean: 0, desert: 1, ice: 2, volcanic: 3, bands: 4, cratered: 5 }[
               body.surface.pattern
             ],
           },
-          uRelief: { value: body.terrain?.relief ?? 1 },
-          uA: { value: new Color(body.surface.palette[0]) },
-          uB: { value: new Color(body.surface.palette[1]) },
-          uC: { value: new Color(body.surface.palette[2]) },
-          uLight: { value: new Vector3(-1, 0, 0) },
-          uUp: { value: new Vector3(0, 1, 0) },
-          uDensity: { value: 0 },
         },
       }),
-    [body, detail, palette],
+    [body, detail, palette, air, lighting, quality],
   );
   const scratch = useMemo(
-    () => ({ point: new Vector3(), rotation: new Quaternion(), light: new Vector3() }),
+    () => ({ point: new Vector3(), rotation: new Quaternion(), direction: new Vector3() }),
     [],
   );
   useEffect(() => {
@@ -135,6 +167,8 @@ export function PlanetTerrain({
     let cancel = () => {};
     const desired = new Map<string, TerrainPatch>();
     let shown = new Set<string>();
+    let lastLeaves: CachedPatch[] = [];
+    const failures = new Map<string, number>();
     const add = (patch: TerrainPatch) => {
       desired.set(patchKey(patch), patch);
       if (patch.level > 0)
@@ -148,7 +182,7 @@ export function PlanetTerrain({
     const pump = () => {
       if (disposed || busy) return;
       const next = [...desired.values()]
-        .filter((p) => !cache.has(patchKey(p)))
+        .filter((p) => !cache.has(patchKey(p)) && (failures.get(patchKey(p)) ?? 0) < 2)
         .sort((a, b) => a.level - b.level)[0];
       if (next) {
         busy = true;
@@ -159,6 +193,11 @@ export function PlanetTerrain({
           (response) => {
             if (disposed || response.result.kind !== 'terrain') return;
             receive(next, response.result.data, response.ms);
+          },
+          () => {
+            busy = false;
+            const key = patchKey(next);
+            failures.set(key, (failures.get(key) ?? 0) + 1);
           },
         );
       }
@@ -179,14 +218,27 @@ export function PlanetTerrain({
         cache.delete(unused[0]);
       }
       const release = reserveVisualBytes(
-        data.directions.byteLength + data.cover.byteLength + data.climate.byteLength,
+        data.positions.byteLength +
+          data.coarse.byteLength +
+          data.normals.byteLength +
+          data.elevations.byteLength +
+          data.directions.byteLength +
+          data.cover.byteLength +
+          data.climate.byteLength +
+          data.indices.byteLength +
+          data.elevations.length,
       );
-      if (!release) {
-        pump();
-        return;
-      }
+      if (!release) return;
       const geometry = new BufferGeometry();
-      geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
+      geometry.setAttribute('position', new BufferAttribute(data.positions.slice(), 3));
+      const edgeLock = new Uint8Array(data.elevations.length);
+      const resolution = body.terrain?.patchResolution ?? 16;
+      const width = resolution + 1;
+      for (let i = 0; i < edgeLock.length; i++) {
+        if (i < width || i >= width * resolution || i % width === 0 || i % width === resolution)
+          edgeLock[i] = 1;
+      }
+      geometry.setAttribute('aEdgeLock', new BufferAttribute(edgeLock, 1));
       geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
       geometry.setAttribute('aCoarse', new BufferAttribute(data.coarse, 3));
       geometry.setAttribute('aElevation', new BufferAttribute(data.elevations, 1));
@@ -195,10 +247,20 @@ export function PlanetTerrain({
       geometry.setAttribute('aClimate', new BufferAttribute(data.climate, 2));
       geometry.setIndex(new BufferAttribute(data.indices, 1));
       geometry.computeBoundingSphere();
+      const bounds = geometry.boundingSphere;
+      if (bounds) {
+        const sample = new Vector3();
+        for (let i = 0; i < data.coarse.length; i += 3)
+          bounds.radius = Math.max(
+            bounds.radius,
+            sample.fromArray(data.coarse, i).distanceTo(bounds.center),
+          );
+      }
       cache.set(patchKey(patch), {
         patch,
         geometry,
-        anchor: new Vector3().fromArray(data.anchor),
+        anchor: new LogicalVector().fromArray(data.anchor),
+        positions: data.positions,
         born: performance.now(),
         release,
       });
@@ -209,16 +271,22 @@ export function PlanetTerrain({
     const interval = setInterval(() => {
       desired.clear();
       for (const patch of target.current) add(patch);
+      for (const key of failures.keys()) if (!desired.has(key)) failures.delete(key);
+      const now = performance.now();
+      const targetKeys = new Set(target.current.map(patchKey));
       const leaves: CachedPatch[] = [];
-      const descend = (patch: TerrainPatch) => {
-        const entry = cache.get(patchKey(patch));
+      const descend = (patch: TerrainPatch, justSplit = false) => {
+        const key = patchKey(patch);
+        const entry = cache.get(key);
         if (!entry) return;
         const children = patchChildren(patch);
         if (
-          !target.current.some((p) => patchKey(p) === patchKey(patch)) &&
+          !justSplit &&
+          !targetKeys.has(key) &&
+          (!shown.has(key) || patch.level === 0 || now - entry.born >= MORPH_MS) &&
           children.every((p) => cache.has(patchKey(p)))
         )
-          for (const child of children) descend(child);
+          for (const child of children) descend(child, shown.has(key) || shown.size === 0);
         else leaves.push(entry);
       };
       for (const root of terrainRoots()) descend(root);
@@ -233,7 +301,25 @@ export function PlanetTerrain({
                 y: Math.floor(entry.patch.y / 2),
               })
             : '';
-        if (!shown.has(patchKey(entry.patch)) && shown.has(parent)) entry.born = performance.now();
+        if (!shown.has(patchKey(entry.patch)) && shown.has(parent)) entry.born = now;
+      }
+      if (leaves.length !== lastLeaves.length || leaves.some((p, i) => p !== lastLeaves[i])) {
+        const coverage = new Map(leaves.map((entry) => [patchKey(entry.patch), entry]));
+        for (const entry of leaves) {
+          const position = entry.geometry.getAttribute('position');
+          if (position.array instanceof Float32Array) {
+            stitchTerrainEdges(
+              entry,
+              coverage,
+              body.terrain?.patchResolution ?? 16,
+              position.array,
+            );
+            position.needsUpdate = true;
+            entry.geometry.computeBoundingSphere();
+          }
+        }
+        lastLeaves = leaves;
+        setVisible(leaves);
       }
       shown = keep;
       for (const [key, entry] of cache)
@@ -242,9 +328,6 @@ export function PlanetTerrain({
           entry.release();
           cache.delete(key);
         }
-      setVisible((old) =>
-        old.length === leaves.length && old.every((p, i) => p === leaves[i]) ? old : leaves,
-      );
       terrainMetrics.patches = leaves.length;
       terrainMetrics.cache = cache.size;
       pump();
@@ -263,6 +346,10 @@ export function PlanetTerrain({
   }, [body, cache, generation]);
   useEffect(() => () => material.dispose(), [material]);
   useEffect(() => {
+    if (material.uniforms.uTerrainMap) material.uniforms.uTerrainMap.value = atlas;
+    if (material.uniforms.uMapStrength) material.uniforms.uMapStrength.value = 0;
+  }, [material, atlas]);
+  useEffect(() => {
     const release = reserveVisualBytes((128 * 128 * 4 * 4) / 3);
     return () => {
       detail.dispose();
@@ -273,7 +360,7 @@ export function PlanetTerrain({
     () => new Set(visible.map((entry) => entry.patch.face)).size,
     [visible],
   );
-  useFrame(({ camera }, dt) => {
+  useFrame(({ camera, size, viewport }, dt) => {
     if (!ready.current && coveredFaces === 6) {
       ready.current = true;
       onReady();
@@ -290,19 +377,33 @@ export function PlanetTerrain({
         .add(session.origin.position)
         .sub(center)
         .applyQuaternion(scratch.rotation);
-      target.current = selectTerrainPatches(body, scratch.point);
+      if (camera instanceof PerspectiveCamera) {
+        camera.getWorldDirection(scratch.direction).applyQuaternion(scratch.rotation);
+        const tangent = Math.tan((camera.getEffectiveFOV() * Math.PI) / 360);
+        const diagonal = Math.atan(tangent * Math.hypot(1, camera.aspect));
+        target.current = selectTerrainPatches(body, scratch.point, quality.leaves, {
+          pixelsPerRadian: (size.height * viewport.dpr) / (2 * tangent),
+          errorPixels: quality.terrainError,
+          direction: scratch.direction,
+          cornerSin: Math.sin(diagonal),
+          cornerCos: Math.cos(diagonal),
+        });
+      }
     }
-    const star = world.definition.bodies.find((p) => p.kind === 'star');
-    const light = material.uniforms.uLight,
-      up = material.uniforms.uUp,
-      density = material.uniforms.uDensity;
-    if (star && light)
-      light.value
-        .copy(world.positions.get(star.id) ?? scratch.light)
-        .sub(center)
-        .normalize();
-    if (up) up.value.copy(session.position).sub(center).normalize();
-    if (density) density.value = session.planetaryReadout.density;
+    if (star) sampleStarlight(world, star, center, body, lighting);
+    const localLight = material.uniforms.uLocalLight;
+    const strength = material.uniforms.uMapStrength;
+    if (localLight && strength && atlas && quality.shadowSamples > 0) {
+      bodyRotation(body, world.time, scratch.rotation).invert();
+      localLight.value.copy(lighting.uLight.value).applyQuaternion(scratch.rotation);
+      strength.value = Math.min(1, strength.value + dt * 1.8);
+    }
+    air.uAirEye.value
+      .copy(camera.position)
+      .add(session.origin.position)
+      .sub(center)
+      .divideScalar(body.radius);
+    material.uniforms.uAnimation?.value.set(animate ? world.time : 0, 0);
   });
   return (
     <group>

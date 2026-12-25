@@ -1,21 +1,25 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type AmbientLight,
+  Color,
   type DirectionalLight,
+  FogExp2,
   type HemisphereLight,
   SphereGeometry,
   Vector3,
 } from 'three';
+import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { CelestialBody } from '@/features/planets/components/CelestialBody';
-import { AtmosphericSky } from '@/features/planets/rendering/AtmosphericSky';
 import { CityScene } from '@/features/planets/rendering/CityScene';
 import { PlanetGeneration } from '@/features/planets/rendering/PlanetGeneration';
 import { PlanetTerrain } from '@/features/planets/rendering/PlanetTerrain';
 import { SurfaceFacilities } from '@/features/planets/rendering/SurfaceFacilities';
 import { SurfaceInfrastructure } from '@/features/planets/rendering/SurfaceInfrastructure';
 import { SurfaceScenery } from '@/features/planets/rendering/SurfaceScenery';
+import { sampleStarlight, stellarUniforms } from '@/features/planets/rendering/stellarLighting';
+import { usePlanetSurface } from '@/features/planets/rendering/usePlanetSurface';
 import { WeatherEffects } from '@/features/planets/rendering/WeatherEffects';
 import { FlightEnvironment } from '@/features/space/components/FlightEnvironment';
 import { SpaceBackdrop } from '@/features/space/components/SpaceBackdrop';
@@ -28,56 +32,63 @@ export function SystemScene({ session }: { session: FlightSession }) {
     generation.start();
     return () => generation.dispose();
   }, [generation]);
-  const nearestTerrain = () => {
-    const nearest = world.definition.bodies
-      .filter((b) => b.terrain)
-      .map((body) => ({
-        body,
-        distance:
-          (world.positions.get(body.id)?.distanceTo(session.position) ?? Infinity) / body.radius,
-      }))
-      .sort((a, b) => a.distance - b.distance)[0];
-    return nearest && nearest.distance < 2.5 ? nearest.body.id : null;
-  };
-  const [detailedBodyId, setDetailedBodyId] = useState<string | null>(nearestTerrain);
-  useEffect(() => {
-    const update = () => {
-      const nearest = world.definition.bodies
-        .filter((b) => b.terrain)
-        .map((body) => ({
-          body,
-          distance:
-            (world.positions.get(body.id)?.distanceTo(session.position) ?? Infinity) / body.radius,
-        }))
-        .sort((a, b) => a.distance - b.distance)[0];
-      setDetailedBodyId(nearest && nearest.distance < 2.5 ? nearest.body.id : null);
-    };
-    update();
-    const interval = setInterval(update, 200);
-    return () => clearInterval(interval);
-  }, [session, world]);
+  const terrainBodies = useMemo(
+    () => world.definition.bodies.filter((body) => body.terrain),
+    [world],
+  );
+  const nearestTerrain = useCallback(() => {
+    let ratio = 2.5;
+    let id: string | null = null;
+    for (const body of terrainBodies) {
+      const distance =
+        (world.positions.get(body.id)?.distanceTo(session.position) ?? Infinity) / body.radius;
+      if (distance < ratio) {
+        id = body.id;
+        ratio = distance;
+      }
+    }
+    return id;
+  }, [world, terrainBodies, session]);
+  const [detailedBodyId, setDetailedBodyId] = useState(nearestTerrain);
   const [readyBodyId, setReadyBodyId] = useState<string | null>(null);
   useEffect(() => {
-    if (detailedBodyId) setReadyBodyId(null);
-  }, [detailedBodyId]);
+    const interval = setInterval(() => {
+      const id = nearestTerrain();
+      if (id !== detailedBodyId) {
+        setReadyBodyId(null);
+        setDetailedBodyId(id);
+      }
+    }, 200);
+    return () => clearInterval(interval);
+  }, [nearestTerrain, detailedBodyId]);
   const geometry = useMemo(() => new SphereGeometry(1, 64, 40), []);
   const light = useRef<DirectionalLight>(null);
   const ambient = useRef<AmbientLight>(null);
   const skyFill = useRef<HemisphereLight>(null);
+  const fog = useMemo(() => new FogExp2('#000000', 0), []);
+  const night = useMemo(() => new Color('#101d2f'), []);
   const up = useMemo(() => new Vector3(), []);
   const direction = useMemo(() => new Vector3(), []);
   const star = world.definition.bodies.find((body) => body.kind === 'star');
+  const lighting = useMemo(() => stellarUniforms(star), [star]);
   // Primitive geometry attachments are shared external resources. This component owns disposal.
   useEffect(() => () => geometry.dispose(), [geometry]);
   useFrame(() => {
     const worldLight = 1 - session.exploration.jump.coverage;
     if (ambient.current)
-      ambient.current.intensity = world.definition.environment.ambient * worldLight;
-    if (light.current) light.current.intensity = 2.3 * worldLight;
+      ambient.current.intensity = world.definition.environment.ambient * worldLight * 0.57;
+    if (star) sampleStarlight(world, star, session.position, null, lighting);
+    if (light.current) light.current.intensity = 2.1 * lighting.uLightData.value.x * worldLight;
     if (!detailedBodyId || readyBodyId === detailedBodyId)
       session.exploration.markArrivalReady(world.definition.id);
     const readout = session.planetaryReadout,
       bodyCenter = readout.bodyId ? world.positions.get(readout.bodyId) : null;
+    const localAir = readout.bodyId
+      ? world.definition.bodies.find((body) => body.id === readout.bodyId)?.atmosphere
+      : undefined;
+    fog.density = localAir
+      ? Math.sqrt(readout.density) * (1.7e-5 + (readout.weather?.intensity ?? 0) * 2.2e-5)
+      : 0;
     if (skyFill.current) {
       if (bodyCenter && star) {
         up.copy(session.position).sub(bodyCenter).normalize();
@@ -86,52 +97,44 @@ export function SystemScene({ session }: { session: FlightSession }) {
           .sub(bodyCenter)
           .normalize();
         skyFill.current.position.copy(up);
+        if (localAir)
+          fog.color
+            .set(localAir.color)
+            .lerp(night, 1 - Math.max(0.09, Math.min(0.83, 0.2 + up.dot(direction) * 0.64)));
         skyFill.current.intensity =
-          Math.sqrt(readout.density) * (0.12 + Math.max(0, up.dot(direction)) * 0.85) * worldLight;
+          Math.sqrt(readout.density) * (0.06 + Math.max(0, up.dot(direction)) * 0.58) * worldLight;
       } else skyFill.current.intensity = 0;
     }
     if (!light.current || !star) return;
-    direction
-      .copy(world.positions.get(star.id) ?? direction)
-      .sub(session.position)
-      .normalize();
+    direction.copy(lighting.uLight.value);
     light.current.position.copy(session.renderPosition).addScaledVector(direction, 1000);
     light.current.target.position.copy(session.renderPosition);
     light.current.target.updateMatrixWorld();
   });
   return (
     <>
+      <primitive object={fog} attach="fog" />
       <SpaceBackdrop environment={world.definition.environment} />
       <ambientLight
         ref={ambient}
         color="#a9bbde"
         intensity={world.definition.environment.ambient}
       />
-      <directionalLight ref={light} color={star?.surface.palette[0] ?? '#ffffff'} intensity={2.3} />
+      <directionalLight ref={light} color={lighting.uStarlight.value} intensity={2.3} />
       <hemisphereLight ref={skyFill} color="#c7dbea" groundColor="#737660" intensity={0} />
       {world.definition.bodies.map((body) => (
-        <CelestialBody
+        <SystemBody
           key={body.id}
           body={body}
-          world={world}
-          origin={session.origin}
+          session={session}
           geometry={geometry}
           generation={generation}
+          star={star}
           detailed={body.id === detailedBodyId}
-          surfaceVisible={body.id !== detailedBodyId || readyBodyId !== body.id}
+          terrainReady={body.id === detailedBodyId && readyBodyId === body.id}
+          onReady={setReadyBodyId}
         />
       ))}
-      {world.definition.bodies
-        .filter((body) => body.id === detailedBodyId)
-        .map((body) => (
-          <PlanetTerrain
-            key={body.id}
-            body={body}
-            session={session}
-            generation={generation}
-            onReady={() => setReadyBodyId(body.id)}
-          />
-        ))}
       {world.definition.bodies
         .filter((body) => body.landingZones?.length)
         .map((body) => (
@@ -154,9 +157,53 @@ export function SystemScene({ session }: { session: FlightSession }) {
         ))}
       <CityScene session={session} />
       <StationScene session={session} />
-      <AtmosphericSky session={session} />
       <WeatherEffects session={session} />
       <FlightEnvironment world={world} origin={session.origin} />
+    </>
+  );
+}
+
+function SystemBody({
+  body,
+  session,
+  geometry,
+  generation,
+  star,
+  detailed,
+  terrainReady,
+  onReady,
+}: {
+  body: CelestialDefinition;
+  session: FlightSession;
+  geometry: SphereGeometry;
+  generation: PlanetGeneration;
+  star: CelestialDefinition | undefined;
+  detailed: boolean;
+  terrainReady: boolean;
+  onReady: (id: string) => void;
+}) {
+  const atlas = usePlanetSurface(body, detailed, generation);
+  return (
+    <>
+      <CelestialBody
+        body={body}
+        world={session.exploration.world}
+        origin={session.origin}
+        geometry={geometry}
+        atlas={atlas}
+        star={star}
+        surfaceVisible={!terrainReady}
+      />
+      {detailed && (
+        <PlanetTerrain
+          body={body}
+          session={session}
+          atlas={atlas}
+          generation={generation}
+          star={star}
+          onReady={() => onReady(body.id)}
+        />
+      )}
     </>
   );
 }
