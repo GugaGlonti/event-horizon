@@ -13,3 +13,8 @@ coverage/
 !.vscode/settings.json
 playwright-report/
 test-results/
+
+# Reproducible intermediate asset exports and Blender save backups
+.asset-work/
+__pycache__/
+*.blend1
