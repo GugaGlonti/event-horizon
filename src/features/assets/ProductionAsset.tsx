@@ -1,0 +1,300 @@
+import { useFrame } from '@react-three/fiber';
+import { useEffect, useRef, useState } from 'react';
+import {
+  type AnimationAction,
+  AnimationMixer,
+  Group,
+  InstancedMesh,
+  type Material,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  Object3D,
+  PerspectiveCamera,
+  Vector3,
+} from 'three';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { assetLodCuts } from '@/engine/rendering/assetLod';
+import {
+  advanceBlend,
+  focalPixels,
+  lodDither,
+  projectedRadius,
+} from '@/engine/rendering/renderLod';
+import type { LoadedProductionAsset } from './useProductionAsset';
+
+export type InspectionMaterial =
+  | 'pbr'
+  | 'wireframe'
+  | 'roughness'
+  | 'metallic'
+  | 'emissive'
+  | 'normal';
+type Window = { value: Vector3 };
+
+function surfaceMaterial(
+  base: MeshStandardMaterial,
+  interval: Window | null,
+  inspection: InspectionMaterial,
+  paint?: string,
+  flight = false,
+) {
+  const material = base.clone();
+  if (paint) material.color.set(paint);
+  material.wireframe = inspection === 'wireframe';
+  material.onBeforeCompile = (shader) => {
+    if (interval) {
+      shader.uniforms.uAssetInterval = interval;
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+        uniform vec3 uAssetInterval;
+        ${lodDither}`,
+        )
+        .replace(
+          '#include <alphatest_fragment>',
+          `#include <alphatest_fragment>
+        float coverage = lodNoise();
+        if (coverage < uAssetInterval.x || coverage >= uAssetInterval.y) discard;`,
+        );
+    }
+    const display = {
+      pbr: '',
+      wireframe: '',
+      roughness: 'outgoingLight = vec3(roughnessFactor);',
+      metallic: 'outgoingLight = vec3(metalnessFactor);',
+      emissive: 'outgoingLight = totalEmissiveRadiance;',
+      normal: 'outgoingLight = normal * .5 + .5;',
+    }[inspection];
+    if (display || flight)
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `${display || 'outgoingLight += diffuseColor.rgb * (.16 + .14 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.));'}
+      #include <opaque_fragment>`,
+      );
+  };
+  material.customProgramCacheKey = () =>
+    `production-asset/${Boolean(interval)}/${inspection}/${flight}`;
+  return material;
+}
+
+function assemble(
+  asset: LoadedProductionAsset,
+  {
+    inspection,
+    paint,
+    paintRegion,
+    shadow,
+    count,
+    instanced,
+    interior,
+  }: {
+    inspection: InspectionMaterial;
+    paint: string | undefined;
+    paintRegion: string | undefined;
+    shadow: Material | undefined;
+    count: number;
+    instanced: boolean;
+    interior: boolean;
+  },
+) {
+  const object = clone(asset.gltf.scene);
+  const levels = asset.entry.lods.map(({ node }) => object.getObjectByName(node));
+  const intervals = levels.map(() => ({ value: new Vector3(0, 1, 0) }));
+  const materials: Material[] = [];
+  const ownInstances: InstancedMesh[] = [];
+  const mechanics = object.getObjectByName('Mechanism');
+  function configure(root: Object3D, interval: Window | null) {
+    const byOriginal = new Map<Material, Material>();
+    root.traverse((child) => {
+      if (!(child instanceof Mesh) || !(child.material instanceof MeshStandardMaterial)) return;
+      const base = child.material;
+      let material = byOriginal.get(base);
+      if (!material) {
+        material = surfaceMaterial(
+          base,
+          interval,
+          inspection,
+          asset.entry.paint.includes(base.name) && (!paintRegion || paintRegion === base.name)
+            ? paint
+            : undefined,
+          Boolean(shadow),
+        );
+        byOriginal.set(base, material);
+        materials.push(material);
+      }
+      child.material = material;
+      child.castShadow = Boolean(shadow);
+      child.receiveShadow = Boolean(shadow);
+      if (shadow) child.customDepthMaterial = shadow;
+    });
+  }
+  if (interior) {
+    const panel = object.getObjectByName('Interior');
+    if (panel) {
+      panel.removeFromParent();
+      object.clear();
+      object.add(panel);
+      configure(panel, null);
+    }
+    return { object, levels: [], intervals: [], mechanics: undefined, materials, ownInstances };
+  }
+  levels.forEach((level, index) => {
+    const interval = intervals[index];
+    if (level && interval) configure(level, interval);
+  });
+  if (mechanics) configure(mechanics, null);
+
+  if (count > 1) {
+    const distance = Math.max(...asset.entry.dimensions) * 1.3;
+    const columns = Math.ceil(Math.sqrt(count));
+    const dummy = new Object3D();
+    const offset = (index: number) => {
+      dummy.position.set(
+        ((index % columns) - (columns - 1) / 2) * distance,
+        0,
+        (Math.floor(index / columns) - (columns - 1) / 2) * distance,
+      );
+      dummy.rotation.y = Math.floor(index / columns) % 2 ? Math.PI / 3 : 0;
+      dummy.updateMatrix();
+    };
+    for (const level of levels) {
+      if (!level) continue;
+      const grid = new Group();
+      level.updateMatrixWorld(true);
+      const inverse = new Matrix4().copy(level.matrixWorld).invert();
+      const transform = new Matrix4();
+      level.traverse((child) => {
+        if (!(child instanceof Mesh) || !instanced) return;
+        const batch = new InstancedMesh(child.geometry, child.material, count);
+        for (let i = 0; i < count; i++) {
+          offset(i);
+          batch.setMatrixAt(
+            i,
+            transform.copy(dummy.matrix).multiply(inverse).multiply(child.matrixWorld),
+          );
+        }
+        batch.computeBoundingSphere();
+        grid.add(batch);
+        ownInstances.push(batch);
+      });
+      if (!instanced) {
+        for (let i = 0; i < count; i++) {
+          offset(i);
+          const variant = level.clone(true);
+          variant.position.copy(dummy.position);
+          variant.rotation.copy(dummy.rotation);
+          grid.add(variant);
+        }
+      }
+      level.clear();
+      level.add(grid);
+    }
+  }
+  return { object, levels, intervals, mechanics, materials, ownInstances };
+}
+
+export function ProductionAsset({
+  asset,
+  lod = 'auto',
+  detail = 1,
+  inspection = 'pbr',
+  paint,
+  paintRegion,
+  shadow,
+  count = 1,
+  instanced = true,
+  interior = false,
+  clip,
+  playing = false,
+  progress,
+}: {
+  asset: LoadedProductionAsset;
+  lod?: number | 'auto';
+  detail?: number;
+  inspection?: InspectionMaterial;
+  paint?: string | undefined;
+  paintRegion?: string | undefined;
+  shadow?: Material | undefined;
+  count?: number;
+  instanced?: boolean;
+  interior?: boolean;
+  clip?: string | undefined;
+  playing?: boolean;
+  progress?: (() => number) | undefined;
+}) {
+  const root = useRef<Group>(null);
+  const [view, setView] = useState<ReturnType<typeof assemble>>();
+  const centre = useRef(new Vector3());
+  const animation = useRef<
+    { mixer: AnimationMixer; action: AnimationAction; duration: number } | undefined
+  >(undefined);
+  const phase = useRef(0);
+  const cuts = useRef(new Float32Array(6));
+  useEffect(() => {
+    const instance = assemble(asset, {
+      inspection,
+      paint,
+      paintRegion,
+      shadow,
+      count,
+      instanced,
+      interior,
+    });
+    setView(instance);
+    return () => {
+      for (const batch of instance.ownInstances) batch.dispose();
+      for (const material of instance.materials) material.dispose();
+    };
+  }, [asset, inspection, paint, paintRegion, shadow, count, instanced, interior]);
+  useEffect(() => {
+    const source = asset.gltf.animations.find((action) => action.name === clip);
+    if (!view || !source || !view.mechanics || count > 1) return;
+    const mixer = new AnimationMixer(view.object);
+    const action = mixer.clipAction(source);
+    action.play().paused = true;
+    phase.current = 0;
+    animation.current = { mixer, action, duration: source.duration };
+    return () => {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(view.object);
+      animation.current = undefined;
+    };
+  }, [view, asset, clip, count]);
+
+  useFrame(({ camera, size }, dt) => {
+    if (!view || !root.current?.parent?.visible) return;
+    if (animation.current) {
+      const { mixer, action, duration } = animation.current;
+      if (progress) phase.current = advanceBlend(phase.current, progress(), dt, duration);
+      else if (playing) phase.current = (phase.current + dt / duration) % 2;
+      const time = Math.min(duration, duration * (1 - Math.abs(phase.current - 1)));
+      action.time = time;
+      mixer.update(0);
+    }
+    if (!view.levels.length || !(camera instanceof PerspectiveCamera)) return;
+    root.current.getWorldPosition(centre.current);
+    const radius = Math.max(...asset.entry.dimensions) * 0.5;
+    const pixels = projectedRadius(
+      radius,
+      camera.position.distanceTo(centre.current),
+      focalPixels(size.height, camera.projectionMatrix.elements[5]) * detail,
+    );
+    assetLodCuts(pixels, view.levels.length, cuts.current);
+    for (const [index, level] of view.levels.entries()) {
+      if (!level) continue;
+      const lo = lod === 'auto' ? (cuts.current[index] ?? 0) : 0;
+      const hi = lod === 'auto' ? (cuts.current[index + 1] ?? 0) : Number(index === lod);
+      level.visible = hi - lo > 0.0001;
+      view.intervals[index]?.value.set(lo, hi, 0);
+    }
+    if (view.mechanics)
+      view.mechanics.visible = count === 1 && (lod === 0 || (lod === 'auto' && pixels > 43));
+  }, -0.07);
+  return (
+    <group ref={root} dispose={null}>
+      {view && <primitive object={view.object} />}
+    </group>
+  );
+}
