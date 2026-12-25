@@ -146,11 +146,12 @@ export function SystemScene({ session }: { session: FlightSession }) {
         const sunlight = Math.max(0, up.dot(direction));
         if (localAir && localBody) {
           const palette = ENVIRONMENT_ART[environmentArt(localBody)];
-          skyFill.current.color.set(palette.shade).lerp(sunFill, sunlight * 0.28);
-          skyFill.current.groundColor.set(palette.canopy).multiplyScalar(0.39);
+          skyFill.current.color.set(palette.shade).lerp(sunFill, sunlight * 0.33);
+          skyFill.current.groundColor.set(palette.construction).multiplyScalar(0.44);
           fog.color.set(localAir.color).lerp(night, 1 - Math.max(0.13, sunlight * 0.77));
         }
-        skyFill.current.intensity = atmosphereBlend.current * (0.12 + sunlight * 0.51) * worldLight;
+        skyFill.current.intensity =
+          atmosphereBlend.current * (0.095 + sunlight * 0.76) * worldLight;
       } else skyFill.current.intensity *= Math.exp(-dt * 4);
     }
     if (!light.current) return;

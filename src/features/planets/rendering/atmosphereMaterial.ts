@@ -93,10 +93,10 @@ export const atmosphereScattering = /* glsl */ `
       + densityAt(length(uAirEye + ray * start) - 1.)) * .25;
     float airDistance = lengthInAir / uAirScale;
     // Keep contrast in nearby terrain while still accumulating extinction over the horizon.
-    vec3 optical = extinction(density * airDistance) * mix(.67,1.,smoothstep(.20,3.,airDistance));
+    vec3 optical = extinction(density * airDistance) * mix(.44,1.,smoothstep(.34,3.8,airDistance));
     vec3 transmittance = exp(-optical);
     vec3 highlight = scatterSource(dot(ray, sun), density) / max(extinction(density), vec3(.0001));
-    vec3 haze = highlight * airLighting(mid, length(mid) - 1., sun) * .49 + uHorizonTint*.045 + uRayleigh * .068;
+    vec3 haze = highlight * airLighting(mid, length(mid) - 1., sun) * .57 + uHorizonTint*.036 + uRayleigh * .052;
     return color * transmittance + haze * (1. - transmittance);
   }
 `;
@@ -138,8 +138,11 @@ export const atmosphereFragment = /* glsl */ `
       vec2 density=densityAt(altitude);
       vec2 stepOptical=density*dl;
       vec3 incoming=airLighting(point,altitude,uLight)*uStarlight;
+      float solarAltitude = dot(normalize(point),uLight);
+      float day = smoothstep(-.10,.28,solarAltitude);
+      vec3 diffuse = uRayleigh * vec3(.064,.142,.34) * day;
       radiance+=exp(-extinction(optical+stepOptical*.5))
-        *(scatterSource(cosine,density)*incoming*.76+density.x*(vec3(.003,.007,.015)+uRayleigh*.095*max(0.,dot(normalize(point),uLight)+.17)))*dl;
+        *(scatterSource(cosine,density)*incoming*.92+density.x*(vec3(.003,.008,.019)+diffuse))*dl;
       optical+=stepOptical;
       previous=next;
     }
