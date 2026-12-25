@@ -2,6 +2,8 @@ import { useFrame } from '@react-three/fiber';
 import { type RefObject, useRef } from 'react';
 import { type Group, type Material, type Mesh, PerspectiveCamera } from 'three';
 import { focalPixels, projectedRadius, smoothLod } from '@/engine/rendering/renderLod';
+import { ProductionAsset } from '@/features/assets/ProductionAsset';
+import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset';
 import { useSceneStore } from '@/stores/sceneStore';
 import type { EngineAppearance, JumpExhaustAppearance } from '../shipEffects';
 import type { SpacecraftModel } from '../useSpacecraftModels';
@@ -19,6 +21,8 @@ interface StarfighterProps {
   shadowDepth?: Material;
   combatLighting?: boolean;
   distanceLod?: boolean;
+  production?: LoadedProductionAsset | undefined;
+  gear?: (() => number) | undefined;
 }
 
 /** Shared opaque hull and per-ship, depth-tested lighting/exhaust instances. */
@@ -34,6 +38,8 @@ export function Starfighter({
   shadowDepth,
   combatLighting = false,
   distanceLod = false,
+  production,
+  gear,
 }: StarfighterProps) {
   const levels = useRef<(Mesh | null)[]>([]);
   const effects = useRef(1);
@@ -56,7 +62,15 @@ export function Starfighter({
   }, -0.25);
   return (
     <group ref={modelRef} visible={visible}>
-      {distanceLod ? (
+      {production ? (
+        <ProductionAsset
+          asset={production}
+          lod={distanceLod ? 'auto' : 0}
+          shadow={shadowDepth}
+          clip="LandingGear"
+          progress={gear}
+        />
+      ) : distanceLod ? (
         model.lod.map(({ geometry, material }, index) => (
           <mesh
             key={material.uuid}

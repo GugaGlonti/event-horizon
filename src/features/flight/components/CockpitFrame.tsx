@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { type RefObject, useMemo, useRef } from 'react';
+import { type ReactNode, type RefObject, useMemo, useRef } from 'react';
 import { type Group, type Material, Quaternion, type ShaderMaterial, Vector3 } from 'three';
 import { jumpExposure, jumpStretch } from '@/features/exploration/hyperspaceVisuals';
 import { COCKPIT_CANOPY, type CockpitPoint, canopySide } from '@/features/flight/cockpitGeometry';
@@ -50,12 +50,14 @@ export function CockpitFrame({
   session,
   shadowDepth,
   combatLighting,
+  children,
 }: {
   frameRef: RefObject<Group | null>;
   visible: boolean;
   session: FlightSession;
   shadowDepth: Material;
   combatLighting: boolean;
+  children?: ReactNode;
 }) {
   const glass = useRef<ShaderMaterial>(null);
   const reduced = useReducedMotion();
@@ -77,6 +79,7 @@ export function CockpitFrame({
   });
   return (
     <group ref={frameRef} visible={visible}>
+      {children}
       {[-1, 1].map((side) => (
         <group key={side}>
           <CanopyRib

@@ -29,6 +29,9 @@ import {
 } from '@/engine/rendering/renderLod';
 import { stationPose } from '@/engine/stations/stationGeometry';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
+import { productionAsset } from '@/features/assets/assetCatalogue';
+import { ProductionAsset } from '@/features/assets/ProductionAsset';
+import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { DockingGuide } from '@/features/stations/DockingGuide';
 import { useSceneStore } from '@/stores/sceneStore';
@@ -95,7 +98,27 @@ function dockingMarks(station: StationDefinition) {
   return merged;
 }
 
-function Station({ station, session }: { station: StationDefinition; session: FlightSession }) {
+const approachBeacon = productionAsset('meridian-beacon');
+
+function ApproachLights() {
+  const view = useProductionAsset(approachBeacon);
+  if (view.status !== 'ready') return null;
+  return [-78, 78].map((x) => (
+    <group key={x} position={[x, -40, 219]} rotation-y={Math.PI}>
+      <ProductionAsset asset={view.asset} />
+    </group>
+  ));
+}
+
+function Station({
+  station,
+  session,
+  showApproachLights,
+}: {
+  station: StationDefinition;
+  session: FlightSession;
+  showApproachLights: boolean;
+}) {
   const group = useRef<Group>(null),
     details = useRef<Group>(null),
     hull = useRef<InstancedMesh>(null);
@@ -230,6 +253,7 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
           <meshStandardMaterial alphaHash color="#7f95a0" metalness={0.7} roughness={0.5} />
         </mesh>
       )}
+      {showApproachLights && <ApproachLights />}
       <group ref={details} visible={false}>
         <mesh
           position={
@@ -269,8 +293,13 @@ export function StationScene({ session }: { session: FlightSession }) {
     light.intensity += (target - light.intensity) * (1 - Math.exp(-dt * 4));
   });
   const [nearby, setNearby] = useState<StationDefinition[]>([]);
+  const [showApproachLights, setShowApproachLights] = useState(false);
   useEffect(() => {
-    const update = () =>
+    const update = () => {
+      const distance = fixture
+        ? stationPose(session.exploration.world, fixture).position.distanceTo(session.position)
+        : Infinity;
+      setShowApproachLights((present) => distance < (present ? 6500 : 5000));
       setNearby((old) => {
         const next = (session.exploration.world.definition.stations ?? []).filter(
           (station) =>
@@ -279,14 +308,20 @@ export function StationScene({ session }: { session: FlightSession }) {
         );
         return old.length === next.length && old.every((s, i) => s === next[i]) ? old : next;
       });
+    };
     update();
     const timer = setInterval(update, 250);
     return () => clearInterval(timer);
-  }, [session]);
+  }, [session, fixture]);
   return (
     <>
       {nearby.map((station) => (
-        <Station key={station.id} station={station} session={session} />
+        <Station
+          key={station.id}
+          station={station}
+          session={session}
+          showApproachLights={showApproachLights && station === fixture}
+        />
       ))}
       {fixture && (
         <pointLight ref={hangarLight} color="#b4dcef" intensity={0} distance={180} decay={2} />

@@ -1,10 +1,13 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type Group, PerspectiveCamera, Vector3 } from 'three';
 import { FrameCapture } from '@/engine/rendering/FrameCapture';
 import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
 import { createShadowDepthMaterial } from '@/engine/rendering/shadowDepth';
 import { SUBLIGHT_CONFIG, sublightBoostFraction } from '@/engine/simulation/config';
+import { productionAsset } from '@/features/assets/assetCatalogue';
+import { ProductionAsset } from '@/features/assets/ProductionAsset';
+import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import { CombatScene } from '@/features/combat/components/CombatScene';
 import { HyperspaceTunnel } from '@/features/exploration/rendering/HyperspaceTunnel';
 import { SystemScene } from '@/features/exploration/rendering/SystemScene';
@@ -33,6 +36,22 @@ import { useFlightStore } from '@/stores/flightStore';
 import { useRenderStatsStore } from '@/stores/renderStatsStore';
 import { useSceneStore } from '@/stores/sceneStore';
 
+const interceptor = productionAsset('meridian-peregrine');
+const interceptorEngines = interceptor.attachments
+  .filter((point) => point.kind === 'engine')
+  .map(({ translation: [x, y, z], radius }) => ({ x, y, z, radius: radius ?? 0.3 }));
+const runningLights = interceptor.attachments
+  .filter((point) => point.kind === 'light')
+  .map(({ translation }) => ({
+    position: new Vector3(...translation),
+    normal: new Vector3(Math.sign(translation[0]), 0, 0),
+  }));
+const interiorOffset = GAME_CONFIG.camera.cockpitOffset.map((value) => -value) as [
+  number,
+  number,
+  number,
+];
+
 export function FlightWorld({ session, onReady }: { session: FlightSession; onReady: () => void }) {
   const firstFrame = useRef(false);
   const inspectionOffset = useRef(new Vector3());
@@ -59,6 +78,27 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   );
   const [playerTrail] = useState(() => new EngineTrailEmitter());
   const spacecraft = useSpacecraftModels();
+  const exterior = useProductionAsset(interceptor);
+  const production = exterior.status === 'ready' ? exterior.asset : undefined;
+  const playerModel = useMemo(
+    () =>
+      production
+        ? {
+            ...spacecraft.player,
+            engines: interceptorEngines,
+            lighting: { color: spacecraft.player.lighting.color, markers: runningLights },
+          }
+        : spacecraft.player,
+    [production, spacecraft],
+  );
+  const gear = useCallback(
+    () =>
+      Number(
+        session.controller.surface.phase === 'landed' ||
+          session.controller.surface.phase === 'landing',
+      ),
+    [session],
+  );
   const cockpit = useRef<Group>(null);
   const sky = useRef<Group>(null);
   const camera = useThree((state) => state.camera);
@@ -72,7 +112,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   const inspecting = useSceneStore((state) => state.labInspection);
 
   useFrame((state, delta) => {
-    if (!firstFrame.current && state.gl.info.render.frame > 0) {
+    if (!firstFrame.current && state.gl.info.render.frame > 0 && exterior.status !== 'loading') {
       firstFrame.current = true;
       onReady();
     }
@@ -205,7 +245,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     playerTrail.sample(
       trail,
       jump.busy || player.health.destroyed ? null : player,
-      spacecraft.player.engines,
+      playerModel.engines,
       session.position,
       session.orientation,
       engineAppearance.current,
@@ -260,7 +300,9 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         engineAppearance={engineAppearance}
         jumpExhaust={jumpExhaust}
         effectTimeRef={effectTime}
-        model={spacecraft.player}
+        model={playerModel}
+        production={production}
+        gear={gear}
         visible={cameraMode !== 'cockpit'}
         reducedMotion={reducedMotion}
         combatLighting={combatLighting}
@@ -271,7 +313,13 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         session={session}
         shadowDepth={shadowDepth}
         combatLighting={combatLighting}
-      />
+      >
+        {production && cameraMode === 'cockpit' && (
+          <group position={interiorOffset}>
+            <ProductionAsset asset={production} interior />
+          </group>
+        )}
+      </CockpitFrame>
       <CombatScene
         session={session}
         spacecraft={spacecraft}
