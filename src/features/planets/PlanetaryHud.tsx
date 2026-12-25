@@ -26,7 +26,7 @@ export function PlanetaryHud({
     debug = useMultiplayerStore((s) => s.debug);
   if (!planet && !station && !(import.meta.env.DEV && debug)) return null;
   const freeBerths = station?.phase === 'undocked' ? freeBerthApproach(station.ports) : null;
-  const airborne = !planet || planet.phase === 'flying';
+  const manualApproach = !session.autopilotStation && (!planet || planet.phase === 'flying');
   return (
     <section
       aria-label="Planetary and docking guidance"
@@ -77,12 +77,12 @@ export function PlanetaryHud({
           {freeBerths ? (
             <div className="mt-2 text-phosphor-dim">
               <p>
-                {airborne && freeBerths.ready && 'G / Automatic docking · '}
+                {session.autopilotStation && 'Auto dock · '}
                 {freeBerths.count === 0
                   ? 'No free berths'
                   : `${freeBerths.count} free ${freeBerths.count === 1 ? 'berth' : 'berths'}`}
               </p>
-              {airborne && freeBerths.count > 0 && !freeBerths.ready && (
+              {manualApproach && freeBerths.count > 0 && !freeBerths.ready && (
                 <p className="mt-1 text-instrument">
                   {freeBerths.distance > DOCKING_CONFIG.requestRange
                     ? `Nearest free approach ${formatDistance(freeBerths.distance)} / range ${formatDistance(DOCKING_CONFIG.requestRange)}`

@@ -170,7 +170,7 @@ export function NavigationHud({
             <p className="text-[10px] leading-4 text-instrument" role="status">
               {status.stage === 'Set throttle' ? 'W / Set throttle' : status.stage}
               {status.port && (
-                <span className="block truncate text-phosphor-dim">{status.port}</span>
+                <span className="block truncate text-phosphor-dim">Auto dock / {status.port}</span>
               )}
             </p>
           )}

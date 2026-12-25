@@ -47,7 +47,7 @@ interface FlightState {
   collisionAdvisory: CollisionAdvisory | null;
   contextAction: ContextAction | null;
   contextFeedback: ContextFeedback | null;
-  dockingAction: string;
+  dockingAction: string | null;
   telemetry: FlightTelemetry;
   combatEntryStartSpeed: number | null;
   speedTrend: SpeedTrend;
@@ -73,7 +73,7 @@ export const useFlightStore = create<FlightState>()((set) => ({
   collisionAdvisory: null,
   contextAction: null,
   contextFeedback: null,
-  dockingAction: 'Dock',
+  dockingAction: null,
   speedTrend: 'steady',
   telemetry: {
     speed: 0,

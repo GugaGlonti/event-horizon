@@ -10,6 +10,7 @@ import { SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
+import { portPose } from '@/engine/stations/stationGeometry';
 import { SYSTEMS } from '@/features/exploration/data/systems';
 import { FLIGHT_CONFIG } from '@/features/flight/config';
 import { FlightSession } from '@/features/flight/FlightSession';
@@ -332,6 +333,91 @@ describe('exploration input integration', () => {
     key('Tab');
     expect(session.exploration.navigationLock).toBe('lyra');
     expect(session.autopilotContactId).toBeNull();
+  });
+
+  it.each([
+    ['solara-orbital', 'solara-orbital'],
+    ['pelagos-capital-0', 'pelagos-capital-0-spaceport'],
+    ['cairn-outpost-0-spaceport', 'cairn-outpost-0-spaceport'],
+  ])(
+    'continues the %s approach through capture without a docking key',
+    (target, stationId) => {
+      const world = session.exploration.world;
+      const station = world.definition.stations?.find((entry) => entry.id === stationId);
+      const port = station?.ports[0];
+      if (!station || !port) throw new Error('Missing docking fixture');
+      if (station.surfaceAnchor) {
+        const pose = portPose(world, station, port);
+        const up = new Vector3(0, 1, 0).applyQuaternion(new Quaternion().copy(pose.orientation));
+        session.controller.relocate(
+          pose.approach.addScaledVector(up, 3500),
+          pose.orientation,
+          0,
+          'travel',
+        );
+        session.combat.simulation.player.sync();
+      }
+      useFlightStore.setState({ autoCruise: true });
+      session.exploration.selectTarget(target);
+      key('Tab');
+      advance(0.25);
+      expect(session.autopilotRoute?.port).toBeTruthy();
+      expect(useFlightStore.getState().dockingAction).toBeNull();
+      for (let i = 0; i < 65 && session.stationReadout.phase !== 'docked'; i++) advance(1);
+      expect(session.stationReadout).toMatchObject({ stationId, phase: 'docked' });
+      expect(session.autopilotRoute).toBeNull();
+      expect(useFlightStore.getState().dockingAction).toBe('Undock');
+    },
+    15000,
+  );
+
+  it('changes berths when the selected hangar is claimed during the approach', () => {
+    const stations = session.combat.simulation.stations;
+    if (!stations) throw new Error('Station fixture missing');
+    useFlightStore.setState({ autoCruise: true });
+    session.exploration.selectTarget('solara-orbital');
+    key('Tab');
+    advance(1);
+    const original = session.autopilotRoute?.port;
+    const berth = session.stationReadout.ports.find((port) => port.name === original);
+    if (!berth) throw new Error('Missing approach berth');
+    stations.occupancy.set(`solara-orbital/${berth.id}`, 'guest');
+    advance(0.5);
+    expect(session.autopilotRoute?.port).not.toBe(original);
+    for (let i = 0; i < 30 && session.stationReadout.phase === 'undocked'; i++) advance(1);
+    expect(session.stationReadout.phase).not.toBe('undocked');
+    expect(session.stationReadout.portName).not.toBe(original);
+    expect(stations.occupancy.get(`solara-orbital/${berth.id}`)).toBe('guest');
+  });
+
+  it('reports a full destination and never requests clearance at a different station', () => {
+    const stations = session.combat.simulation.stations;
+    if (!stations) throw new Error('Station fixture missing');
+    const stationId = 'cairn-outpost-0-spaceport';
+    const station = session.exploration.world.definition.stations?.find((s) => s.id === stationId);
+    if (!station) throw new Error('Missing outpost');
+    for (const port of station.ports) stations.occupancy.set(`${stationId}/${port.id}`, 'guest');
+    session.exploration.selectTarget('cairn-outpost-0');
+    key('Tab');
+    advance(0.25);
+    expect(session.autopilotRoute).toBeNull();
+    expect(session.stationReadout.phase).toBe('undocked');
+    expect(useFlightStore.getState().contextFeedback).toMatchObject({
+      status: 'blocked',
+      message: 'No compatible free berth',
+    });
+  });
+
+  it('carries held cruise through the handoff and allows cancellation with G', () => {
+    session.exploration.selectTarget('solara-orbital');
+    key('Tab');
+    key('KeyW');
+    for (let i = 0; i < 30 && session.stationReadout.phase === 'undocked'; i++) advance(1);
+    expect(useFlightStore.getState().dockingAction).toBe('Cancel docking');
+    key('KeyG');
+    advance(1);
+    expect(session.stationReadout.phase).toBe('undocked');
+    expect(session.autopilotRoute).toBeNull();
   });
 
   it('keeps autopilot engaged while adjusting throttle and releases it on steering', () => {

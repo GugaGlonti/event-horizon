@@ -112,10 +112,22 @@ priority over every axis until the reverse command engages at zero throttle.
 Space fires in Combat, B begins a patrol, N cycles hostile contacts, and X clears combat/navigation targets. A shared HUD reticle projects visible contacts through the rendered camera and offers the nearest eligible screen-space marker for Tab to lock.
 G chooses a nearby free berth and confirms takeoff or undocking when secured. The shared navigation
 autopilot plans a bounded route to a catalogue contact or a departure waypoint, checks the projected
-flight path and accounts for the destination's motion. It supplies steering to the same sublight
-controller and passes through the pilot's throttle commands. Multiplayer
-clients send only the target ID and request revision. The room plans its own route and publishes the
-pilot's route and status. Browser prediction replays the resolved flight guidance without replaying
+flight path and accounts for the destination's motion. A direct, terrain-checked chord takes
+priority over intermediate gates. Two bounded arcs can span a planet and moon. The planner
+checks at most 18 route points and replans every 0.2 simulation seconds. Stopping distance
+integrates the normal and boost braking bands with the fitted brake scale and allows for drive
+response. The inverse curve sets a speed ceiling for bends and final approach. An explicitly
+engaged departure uses the first clear lane. Manual navigation still requires confirmation.
+
+The Sublight controller applies the resolved velocity through its existing acceleration, fuel
+and collision paths. Arrival holds follow local rotation and orbital velocity. Stations and their
+settlements share a berth approach. When the ship matches the approach marker, `FlightSession`
+issues a single docking intention for that facility. In multiplayer it waits for the matching
+revision from the room. Station authority rechecks berth availability, fit and corridor clearance.
+Multiplayer clients send only a destination
+kind and ID, revision and optional automatic cruise intention alongside pilot controls. The
+strict input schema excludes resolved velocities. The room plans its own route and publishes
+its status, approach port, braking range and estimated seconds to its pilot. Browser prediction replays the resolved flight guidance without replaying
 docking or jump requests. Tab retains normal
 button/map focus traversal and Escape pauses regardless of focused HUD controls.
 

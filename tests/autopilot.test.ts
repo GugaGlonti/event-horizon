@@ -346,6 +346,28 @@ describe('Sublight autopilot', () => {
     }
   });
 
+  it('ignores queued cruise input after clearance and still cancels on fresh manual thrust', () => {
+    const authority = new MultiplayerWorld('solara');
+    const pilot = authority.addPlayer('pilot', 'Guest');
+    const input = {
+      ...neutralInput(1),
+      flight: { ...createFlightInput(), throttleAdjust: 1 },
+      paused: false,
+    };
+    const autopilot = { kind: 'contact', id: 'solara-orbital', revision: 1 };
+    pilot.inputs.accept({ ...input, autopilot });
+    authority.step();
+    expect(pilot.autopilot.readout?.port).toBeTruthy();
+    const stations = authority.simulation.stations;
+    expect(stations?.request(pilot.id, autopilot.id)).toBeNull();
+    pilot.inputs.accept({ ...input, seq: 2, autopilot });
+    authority.step();
+    expect(stations?.state(pilot.id).phase).toBe('approaching');
+    pilot.inputs.accept({ ...input, seq: 3 });
+    authority.step();
+    expect(stations?.state(pilot.id).phase).toBe('undocked');
+  });
+
   it('never accepts a resolved velocity from a network pilot', () => {
     const input = neutralInput(1);
     expect(

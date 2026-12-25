@@ -346,7 +346,7 @@ export function FlightHud({
               </div>
             </div>
           )}
-          {showGuidance && !departure && (
+          {showGuidance && !departure && dockingAction && (
             <InstrumentButton
               variant="hud"
               onClick={session.dockingAction}

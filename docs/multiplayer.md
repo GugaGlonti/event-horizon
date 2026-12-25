@@ -227,6 +227,10 @@ and smaller/delta snapshots rather than speculative distributed infrastructure.
 The current protocol replicates body-local surface attachments, travel mode, flight lock,
 per-ship docking phase and the bounded port roster. The authority computes manual touchdown
 from ordinary flight inputs. Takeoff, docking, undocking and services use validated intentions.
+At a dockable destination the client waits for the room to confirm the approach for the active
+autopilot revision before requesting docking at that facility. The room validates the berth and
+corridor at request time. Queued throttle samples from that approach cannot cancel clearance.
+New manual flight commands can still cancel unfinished docking.
 Clients and servers must update together. The full snapshot owns `travelMode` (`normal`, `transit`, `surface`)
 instead of the previous transit boolean. Only shared input/action processing selects it; clients
 cannot assign that automatic handling or send pose mutations. The input carries only a validated

@@ -36,6 +36,7 @@ import {
 import { ManeuverForecast, type ManeuverPreview } from '@/engine/simulation/ManeuverForecast';
 import { type GameplayAction, performGameplayAction } from '@/engine/simulation/shipActions';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
+import { stationForTarget } from '@/engine/stations/stationTypes';
 import { stationTelemetry } from '@/engine/stations/telemetry';
 import { RenderOrigin } from '@/engine/world/RenderOrigin';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
@@ -125,8 +126,9 @@ export class FlightSession {
       readout: planetaryTelemetry(this.controller),
     });
     const docking = this.dockingContext(readout);
+    const shortcut = suggestDockingAction(docking, { requireRequestSpeed: true });
     useFlightStore.setState({
-      dockingAction: suggestDockingAction(docking).label,
+      dockingAction: !this.autopilotStation && shortcut.kind === 'ship' ? shortcut.label : null,
       contextAction: this.contextSuggestion(docking),
     });
   }
@@ -280,6 +282,10 @@ export class FlightSession {
 
   get autopilotContactId() {
     return this.autopilotRequest?.kind === 'contact' ? this.autopilotRequest.id : null;
+  }
+
+  get autopilotStation() {
+    return stationForTarget(this.exploration.world.definition.stations, this.autopilotContactId);
   }
 
   get autopilotDepartureId() {
@@ -1154,6 +1160,7 @@ export class FlightSession {
   }
   dockingAction = () => {
     if (
+      this.autopilotStation ||
       useFlightStore.getState().phase !== 'flying' ||
       this.exploration.jump.busy ||
       useExplorationStore.getState().overlay ||
@@ -1426,13 +1433,24 @@ export class FlightSession {
       this.disengageAutopilot();
       this.showContextFeedback(route?.reason ?? 'Autopilot unavailable', 'blocked', true);
       this.publishPlanetary();
-    } else if (route?.revision === request.revision && route.phase === 'arrived') {
-      this.disengageAutopilot();
-      if (request.kind === 'contact') {
-        this.showContextFeedback('Destination reached / Manual flight', 'confirmed', true);
-        this.publishPlanetary();
-        return;
+      return;
+    }
+    if (route?.revision !== request.revision) return;
+    if (request.kind === 'contact') {
+      // Only a matched approach at the selected facility can initiate capture. In multiplayer
+      // this readout comes from the room, never from predicted motion or a nearby contact.
+      if (!route.port || route.stage !== 'Holding') return;
+      const station = this.autopilotStation;
+      if (station) {
+        this.manager?.releaseThrottle();
+        this.shipAction({ kind: 'dock', stationId: station.id }, (error) =>
+          this.showContextFeedback(error, 'blocked', true),
+        );
       }
+      return;
+    }
+    if (route.phase === 'arrived') {
+      this.disengageAutopilot();
       this.syncDeparturePose();
       const accepted = this.exploration.beginJump('autopilot');
       if (!accepted) {

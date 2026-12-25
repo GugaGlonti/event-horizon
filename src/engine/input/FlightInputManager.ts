@@ -149,6 +149,14 @@ export class FlightInputManager {
     this.keys.delete('Space');
   }
 
+  releaseThrottle() {
+    this.keys.delete('KeyW');
+    this.keys.delete('KeyS');
+    this.keys.delete('ShiftLeft');
+    this.keys.delete('ShiftRight');
+    this.clearThrottleShortcut();
+  }
+
   clearThrottleShortcut() {
     this.lastThrottleTap = null;
     this.throttlePreset = null;

@@ -73,7 +73,7 @@ export function suggestDockingAction(
   return {
     kind: 'guidance',
     label: 'Dock',
-    notice: `Approach within ${DOCKING_CONFIG.requestRange / 1000} km of a free berth at under ${DOCKING_CONFIG.requestMaxSpeed} m/s, then press G to dock.`,
+    notice: `Engage autopilot on a station to dock. For manual docking, approach within ${DOCKING_CONFIG.requestRange / 1000} km of a free berth below ${DOCKING_CONFIG.requestMaxSpeed} m/s.`,
   };
 }
 

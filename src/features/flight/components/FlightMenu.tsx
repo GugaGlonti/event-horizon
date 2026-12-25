@@ -196,7 +196,7 @@ export function FlightMenu({
               {autoCruise
                 ? 'Autopilot starts at normal cruise from rest.'
                 : 'Set cruise speed with W and S.'}{' '}
-              Both modes slow for turns and hold at the destination.
+              Both modes slow for turns, dock at stations and hold elsewhere.
             </p>
           </div>
           <InstrumentButton disabled={!ready} onClick={session.reset} className="text-phosphor-dim">

@@ -40,7 +40,7 @@ import { AmbientTraffic } from '@/engine/stations/AmbientTraffic';
 import { StationSimulation } from '@/engine/stations/StationSimulation';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { NETWORK_TICK_RATE } from './config';
-import { InputQueue, neutralInput } from './InputQueue';
+import { InputQueue, neutralInput, RELEASED_FLIGHT_CONTROLS } from './InputQueue';
 import {
   type FlightState,
   type NetworkInput,
@@ -373,6 +373,7 @@ export class MultiplayerWorld {
       )
         ship.targetId = null;
       const autopilot = command.autopilot;
+      const docking = this.simulation.stations?.states.has(ship.id);
       if (
         active &&
         !command.paused &&
@@ -381,7 +382,7 @@ export class MultiplayerWorld {
         autopilot.revision > pilot.revokedAutopilotRevision &&
         !manualSteering(command.flight) &&
         (autopilot.kind === 'contact' || this.realm.metadata.hyperspace) &&
-        this.simulation.stations?.state(ship.id).phase === 'undocked'
+        !docking
       ) {
         this.guided.set(pilot.id, autopilot);
         pilot.autopilotRevision = autopilot.revision;
@@ -393,8 +394,15 @@ export class MultiplayerWorld {
         );
         pilot.autopilot.clear();
       }
+      // A docking action can overtake queued throttle samples from the completed approach.
+      // Fresh manual input still cancels the lease on the next simulation step.
+      const priorApproach =
+        docking &&
+        autopilot?.kind === 'contact' &&
+        autopilot.revision === pilot.autopilotRevision &&
+        !manualSteering(command.flight);
       this.commands.set(pilot.id, {
-        flight: command.flight,
+        flight: priorApproach ? RELEASED_FLIGHT_CONTROLS : command.flight,
         fire: active && !command.paused && command.fire,
         weapon: command.weapon,
       });
