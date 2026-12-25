@@ -9,7 +9,11 @@ import {
   type ShipSystems,
   shipSystemsSchema,
 } from '@/engine/fleet/fleetTypes';
-import { AUTOPILOT_MAX_POINTS, type AutopilotReadout } from '@/engine/navigation/Autopilot';
+import {
+  AUTOPILOT_MAX_POINTS,
+  type AutopilotReadout,
+  GUIDANCE_STAGES,
+} from '@/engine/navigation/Autopilot';
 import { INSTANCE_PATTERN, isRealmId, type RealmId } from '@/engine/realms/realmDirectory';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { MAX_SUBLIGHT_THROTTLE } from '@/engine/simulation/config';
@@ -18,7 +22,7 @@ import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
 import { type DockingState, STATION_SERVICES } from '@/engine/stations/stationTypes';
 import { NETWORK_TICK_RATE } from './config';
 
-export const PROTOCOL_VERSION = 30;
+export const PROTOCOL_VERSION = 31;
 export const ROOM_NAME = 'star-system';
 const axis = z.number().finite().min(-1).max(1);
 const id = z.string().min(1).max(80);
@@ -73,6 +77,7 @@ export const inputSchema = z.strictObject({
   autopilot: z
     .strictObject({
       kind: z.enum(['contact', 'departure']),
+      autoCruise: z.boolean().optional(),
       id,
       revision: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
     })
@@ -274,6 +279,10 @@ export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
       revision: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
       phase: z.enum(['flying', 'arrived', 'blocked']),
       path: z.array(vec).max(AUTOPILOT_MAX_POINTS),
+      stage: z.enum(GUIDANCE_STAGES),
+      seconds: scalar.nonnegative().nullable(),
+      brakeIn: scalar.nonnegative().nullable(),
+      port: id.nullable(),
       reason: z.string().max(160).nullable(),
     })
     .optional(),

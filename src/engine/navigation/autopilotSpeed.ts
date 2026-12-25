@@ -1,0 +1,92 @@
+import { MathUtils, Vector3 } from '@/engine/math/linear';
+import { SUBLIGHT_CONFIG } from '@/engine/simulation/config';
+import type { FlightController } from '@/engine/simulation/FlightController';
+import { stoppingDistance } from '@/engine/simulation/sublightBraking';
+
+// Leave room for attitude changes and response lag as the setpoint falls.
+export const APPROACH_MARGIN = 0.65;
+export const FINAL_APPROACH = 1200;
+
+/** The available chord limits turn radius. Large heading changes need both
+ * lateral acceleration and enough time to slew the hull. */
+export function cornerSpeed(cosine: number, length: number, ship: FlightController) {
+  const angle = Math.acos(MathUtils.clamp(cosine, -1, 1));
+  if (angle < 0.01) return SUBLIGHT_CONFIG.boostMaxSpeed;
+  const radius = Math.min(8000, length * 0.35) / Math.tan(angle / 2);
+  return Math.min(
+    Math.sqrt(radius * SUBLIGHT_CONFIG.turnAcceleration * ship.brakingScale * 0.6),
+    radius * ship.steeringRate * 0.7,
+  );
+}
+
+// Solve the accelerate / coast / brake profile for the available leg length.
+function legTime(
+  length: number,
+  start: number,
+  end: number,
+  limit: number,
+  ship: FlightController,
+): number {
+  if (length <= 0) return 0;
+  const acceleration = ship.sublightAcceleration;
+  const scale = ship.brakingScale;
+  const stop = (speed: number) => stoppingDistance(speed, scale) / APPROACH_MARGIN;
+  if (start > limit) {
+    const braking = stop(start) - stop(limit);
+    if (braking >= length) return (2 * length) / (start + end);
+    return (2 * braking) / (start + limit) + legTime(length - braking, limit, end, limit, ship);
+  }
+  let low = Math.max(start, end),
+    high = limit;
+  for (let i = 0; i < 10; i++) {
+    const peak = (low + high) / 2;
+    if ((peak ** 2 - start ** 2) / (2 * acceleration) + stop(peak) - stop(end) > length)
+      high = peak;
+    else low = peak;
+  }
+  if (low <= 0) return 2 * Math.sqrt(length / acceleration);
+  const brake = stop(low) - stop(end);
+  const coast = Math.max(0, length - brake - (low ** 2 - start ** 2) / (2 * acceleration));
+  return (low - start) / acceleration + coast / low + (2 * brake) / (low + end);
+}
+
+export function routeSeconds(
+  position: Vector3,
+  path: readonly Vector3[],
+  ship: FlightController,
+  limit: number,
+  departure: boolean,
+  alignment: number,
+) {
+  if (!path.length || limit <= 0 || !Number.isFinite(limit)) return null;
+  let time = alignment / ship.steeringRate;
+  let from = position,
+    speed = ship.speed;
+  const heading = new Vector3(),
+    following = new Vector3();
+  for (const [index, point] of path.entries()) {
+    const length = point.distanceTo(from);
+    const after = path[index + 1];
+    let end = departure ? limit : 0;
+    if (after) {
+      heading.subVectors(point, from).normalize();
+      following.subVectors(after, point).normalize();
+      end = Math.min(
+        limit,
+        cornerSpeed(heading.dot(following), Math.min(length, point.distanceTo(after)), ship),
+      );
+    }
+    if (!after && departure) {
+      const peak = Math.min(limit, Math.sqrt(speed ** 2 + 2 * ship.sublightAcceleration * length));
+      const ramp = Math.max(0, (peak - speed) / ship.sublightAcceleration);
+      time += ramp + Math.max(0, length - (ramp * (speed + peak)) / 2) / peak;
+    } else {
+      time += legTime(length, speed, end, limit, ship);
+      // The final velocity match converges over several drive response times.
+      if (!after) time += Math.min(3, length / Math.max(1, speed));
+    }
+    from = point;
+    speed = end;
+  }
+  return time;
+}

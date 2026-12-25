@@ -140,6 +140,20 @@ describe('exploration input integration', () => {
     },
   );
 
+  it('launches on verified clearance without flying out to the padded gate', () => {
+    stageBlockedDeparture();
+    key('Tab');
+    key('Tab');
+    const waypoint = session.exploration.departureLock?.point.clone();
+    if (!waypoint) throw new Error('Missing waypoint');
+    advance(0.25);
+    session.controller.relocate(waypoint.clone().add(new Vector3(0, 0, -100)), new Quaternion());
+    session.combat.simulation.player.sync();
+    advance(0.25);
+    expect(session.exploration.jump.phase).toBe('ALIGNMENT');
+    expect(session.autopilotRoute).toBeNull();
+  });
+
   it('retires a stale autopilot offer when the lane opens between HUD updates', () => {
     stageBlockedDeparture();
     key('Tab');

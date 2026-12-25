@@ -284,7 +284,7 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   for liquid checks, scenario clearance and navigation. Cache the shared path and cross sections
   for the terrain cut, river surface and chart. Keep coastal depth maps, reflections and valley
   mist in presentation. Tie nearby scenery and outlet coverage to the active terrain blend.
-  Match protocol version 30 on both ends. Test changes to river cuts above the source, across
+  Match protocol version 31 on both ends. Test changes to river cuts above the source, across
   both banks and below the estuary. Protect surrounding lake rims and authored foundations.
   Keep biome moisture separate from the liquid contact test.
 - SystemScene starts PlanetGeneration's two workers only when a system has terrain and cancels

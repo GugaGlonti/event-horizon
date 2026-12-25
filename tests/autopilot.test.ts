@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { PLAYER_SHIP } from '@/engine/combat/config';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { Autopilot } from '@/engine/navigation/Autopilot';
+import { navigationContacts } from '@/engine/navigation/contacts';
+import { neutralInput } from '@/engine/network/InputQueue';
+import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
+import { inputSchema } from '@/engine/network/protocol';
+import { PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { safeSpeed, stoppingDistance } from '@/engine/simulation/sublightBraking';
@@ -16,7 +21,7 @@ function world() {
 }
 
 describe('Sublight autopilot', () => {
-  it('steers toward a moving station and hands back control at the selected throttle', () => {
+  it('brakes and holds relative to a moving station', () => {
     const base = world().definition;
     const system = new SystemRuntime({
       ...base,
@@ -39,25 +44,32 @@ describe('Sublight autopilot', () => {
     controller.relocate(pose.approach.clone().addScaledVector(outward, 2300), new Quaternion());
     controller.setFlightMode('travel');
     const navigator = new Autopilot();
-    const input = { ...createFlightInput(), throttle: 0.1 };
+    const input = {
+      ...createFlightInput(),
+      throttleAdjust: 0,
+      throttlePreset: 'max' as 'max' | null,
+    };
     const plan = { kind: 'contact', id: station.id, revision: 1 } as const;
     const position = new Vector3();
     for (let tick = 1; tick <= 4200; tick++) {
       system.update(tick / 120);
       const guidance = navigator.guide(plan, system, SYSTEMS, controller, input, 10);
       controller.step(guidance ?? input, 1 / 120);
+      input.throttlePreset = null;
       if (navigator.readout?.phase !== 'flying') break;
     }
     const arrived = portPose(system, station, port);
     controller.copyTransform(position, new Quaternion());
-    expect(navigator.readout).toMatchObject({ phase: 'arrived', reason: null });
-    expect(position.distanceTo(arrived.approach)).toBeLessThan(1000);
+    expect(navigator.readout).toMatchObject({ stage: 'Holding', reason: null });
+    expect(position.distanceTo(arrived.approach)).toBeLessThan(10);
     expect(position.distanceTo(arrived.position)).toBeGreaterThan(300);
-    expect(controller.throttleSetting).toBe(0.1);
-    expect(controller.speed).toBeGreaterThan(100);
+    expect(controller.throttleSetting).toBe(0);
+    const velocity = new Vector3();
+    controller.copyVelocity(velocity);
+    expect(velocity.distanceTo(arrived.velocity)).toBeLessThan(3);
   });
 
-  it('routes around a facility and releases steering when traffic obstructs the course', () => {
+  it('routes around a facility and cuts throttle when traffic obstructs the course', () => {
     const system = world();
     const station = system.definition.stations?.find((item) => item.id === 'solara-orbital');
     if (!station?.ports[0]) throw new Error('Station fixture missing');
@@ -93,9 +105,9 @@ describe('Sublight autopilot', () => {
     const guidance = navigator.guide(plan, system, SYSTEMS, controller, input, 10, traffic);
     expect(navigator.readout).toMatchObject({
       phase: 'blocked',
-      reason: 'Traffic ahead / reduce throttle',
+      reason: 'Traffic ahead / braking',
     });
-    expect(guidance).toBeNull();
+    expect(guidance?.throttlePreset).toBe('min');
   });
   it.each([0.6, 1, 1.3])('bounds real stopping travel with fitted brake scale %s', (scale) => {
     for (const speed of [100, 1000, 2000, 2001, 3000]) {
@@ -109,5 +121,238 @@ describe('Sublight autopilot', () => {
       expect(controller.speed).toBeLessThanOrEqual(0.1);
       expect(new Vector3().fromArray(controller.snapshot().position).length()).toBeLessThan(limit);
     }
+  });
+
+  it('detects a crossing hazard beyond the old three-second boost horizon and stops before it', () => {
+    const system = world();
+    const ship = new FlightController(PLAYER_SHIP.flight);
+    const origin = new Vector3().fromArray(system.arrival().position);
+    origin.z += 80000;
+    ship.relocate(origin, new Quaternion(), 3000, 'travel');
+    const traffic = [
+      {
+        position: origin.clone().add(new Vector3(0, 0, -26000)),
+        velocity: new Vector3(),
+        radius: 6,
+      },
+    ];
+    const navigator = new Autopilot();
+    const input = { ...createFlightInput(), throttleAdjust: 0 };
+    const guidance = navigator.guide(
+      { kind: 'contact', id: 'solara-orbital', revision: 1 },
+      system,
+      SYSTEMS,
+      ship,
+      input,
+      5,
+      traffic,
+    );
+    expect(navigator.readout?.reason).toContain('Traffic');
+    if (!guidance) throw new Error('Missing stop command');
+    ship.step(guidance, 1 / 120);
+    for (let i = 0; i < 2400; i++) ship.step(input, 1 / 120);
+    expect(ship.speed).toBeLessThan(1);
+    expect(new Vector3().fromArray(ship.snapshot().position).distanceTo(origin)).toBeLessThan(
+      26000,
+    );
+  });
+
+  it.each([
+    'solara-orbital',
+    'pelagos-survey',
+    'pelagos-capital-0',
+    'pelagos-silver-run',
+    'cairn-outpost-0-spaceport',
+  ])('flies a final approach and holds at %s', (id) => {
+    const system = world();
+    const ship = new FlightController(PLAYER_SHIP.flight);
+    ship.environment = new PlanetaryEnvironment(system);
+    const navigator = new Autopilot();
+    const station = system.definition.stations?.find((s) => s.id === id);
+    const port = station?.ports[0];
+    const target =
+      station && port ? portPose(system, station, port).approach : system.positions.get(id);
+    const center = system.positions.get(station?.parentId ?? 'pelagos');
+    if (!target || !center) throw new Error('Missing contact');
+    const orbital = id === 'solara-orbital';
+    const outward = orbital ? new Vector3(0, 0, 1) : target.clone().sub(center).normalize();
+    const origin = target.clone().addScaledVector(outward, orbital ? 50000 : 5000);
+    ship.relocate(
+      origin,
+      new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), outward),
+      orbital ? 3000 : 0,
+      'travel',
+    );
+    const plan = { kind: 'contact', id, revision: 1, autoCruise: true } as const;
+    const input = { ...createFlightInput(), throttleAdjust: 0 };
+    const stages = new Set<string>();
+    let impact = 0;
+    for (let tick = 0; tick < 120 * 42; tick++) {
+      system.update(tick / 120);
+      const guide = navigator.guide(plan, system, SYSTEMS, ship, input, 5);
+      ship.step(guide ?? input, 1 / 120);
+      impact = Math.max(impact, ship.impactSpeed);
+      const stage = navigator.readout?.stage;
+      if (stage) stages.add(stage);
+    }
+    expect(impact).toBe(0);
+    expect(stages.has('Braking')).toBe(true);
+    expect(stages.has('Final approach')).toBe(true);
+    expect(navigator.readout?.stage).toBe('Holding');
+    const position = new Vector3().fromArray(ship.snapshot().position);
+    if (orbital) expect(position.distanceTo(target)).toBeLessThan(5);
+    else {
+      const sample = new SurfaceSample();
+      ship.environment.sample(position, sample);
+      expect(sample.altitude).toBeGreaterThan(85);
+      expect(sample.altitude).toBeLessThan(800);
+      const up = new Vector3(0, 1, 0).applyQuaternion(
+        new Quaternion().fromArray(ship.snapshot().orientation),
+      );
+      expect(up.dot(sample.up)).toBeGreaterThan(0.98);
+    }
+  });
+
+  it('skips an occupied port and refuses to route to a full facility', () => {
+    const system = world();
+    const ship = new FlightController(PLAYER_SHIP.flight);
+    ship.relocate(
+      new Vector3().fromArray(system.arrival().position),
+      new Quaternion(),
+      0,
+      'travel',
+    );
+    const navigator = new Autopilot();
+    const occupied = new Map([['solara-orbital/hangar-1', 'guest']]);
+    const guide = () =>
+      navigator.guide(
+        { kind: 'contact', id: 'solara-orbital', revision: 1 },
+        system,
+        SYSTEMS,
+        ship,
+        createFlightInput(),
+        5,
+        [],
+        undefined,
+        occupied,
+      );
+    guide();
+    expect(navigator.readout?.port).toMatch(/East|West/);
+    occupied.set('solara-orbital/port-east', 'guest2');
+    occupied.set('solara-orbital/port-west', 'guest3');
+    system.update(0.3);
+    guide();
+    expect(navigator.readout?.reason).toContain('free berth');
+  });
+
+  it('sets reachable approach goals for catalogue contacts from nearby clear starts', () => {
+    for (const definition of SYSTEMS) {
+      const system = new SystemRuntime(definition);
+      const environment = new PlanetaryEnvironment(system);
+      for (const contact of navigationContacts(definition)) {
+        const { id, parentId } = contact;
+        const center = parentId && system.positions.get(parentId);
+        const position = system.positions.get(id);
+        if (!position) throw new Error(id);
+        const start = position.clone();
+        if (contact.surface && center)
+          start.addScaledVector(position.clone().sub(center).normalize(), 4000);
+        else start.z += contact.radius + 5000;
+        const navigator = new Autopilot(),
+          ship = new FlightController(PLAYER_SHIP.flight);
+        ship.relocate(start, new Quaternion(), 0, 'travel');
+        navigator.guide(
+          { kind: 'contact', id, revision: 1 },
+          system,
+          SYSTEMS,
+          ship,
+          createFlightInput(),
+          5,
+        );
+        const goal = navigator.readout?.path.at(-1);
+        if (!goal) throw new Error(`${id} / ${navigator.readout?.reason}`);
+        const dockable = ['station', 'capital', 'city', 'outpost'].includes(contact.kind);
+        expect(Boolean(navigator.readout?.port), id).toBe(dockable);
+        if (contact.surface) {
+          const sample = new SurfaceSample();
+          environment.sample(new Vector3().fromArray(goal), sample);
+          expect(sample.altitude, id).toBeGreaterThan(50);
+        }
+      }
+    }
+  });
+
+  it('slows before a turn and skips the old gate when a direct leg opens', () => {
+    const initial = world();
+    const station = initial.definition.stations?.[0];
+    const port = station?.ports[0];
+    if (!station || !port) throw new Error('Station fixture missing');
+    const target = portPose(initial, station, port).approach;
+    const rock = target.clone().add(new Vector3(0, 0, 5000));
+    const system = new SystemRuntime({
+      ...initial.definition,
+      fixedAsteroids: [{ position: rock.toArray(), radius: 240 }],
+    });
+    const ship = new FlightController(PLAYER_SHIP.flight);
+    const origin = target.clone().add(new Vector3(0, 0, 10000));
+    ship.relocate(origin, new Quaternion(), 0, 'travel');
+    const request = { kind: 'contact', id: station.id, revision: 1, autoCruise: true } as const;
+    const input = { ...createFlightInput(), throttleAdjust: 0 };
+    const nav = new Autopilot();
+    let closest = Infinity,
+      peak = 0,
+      gateSpeed = Infinity;
+    let initialGate: Vector3 | undefined;
+    let skip = 0;
+    const position = new Vector3(),
+      orientation = new Quaternion();
+    for (let i = 0; i < 120 * 40; i++) {
+      system.update(i / 120);
+      const controls = nav.guide(request, system, SYSTEMS, ship, input, 5);
+      const path = nav.plannedPath;
+      if (i === 0 && path.length > 1 && path[0]) initialGate = new Vector3().fromArray(path[0]);
+      ship.step(controls ?? input, 1 / 120);
+      ship.copyTransform(position, orientation);
+      closest = Math.min(closest, position.distanceTo(rock));
+      if (path.length > 1) peak = Math.max(peak, ship.speed);
+      else if (initialGate && !skip) {
+        skip = position.distanceTo(initialGate);
+        gateSpeed = ship.speed;
+      }
+    }
+    expect(closest).toBeGreaterThan(245);
+    expect(skip).toBeGreaterThan(20);
+    expect(gateSpeed).toBeLessThan(peak);
+    expect(nav.readout?.stage).toBe('Holding');
+  });
+
+  it('lets adjacent pilots follow parallel routes without rejecting their spawn spacing', () => {
+    const authority = new MultiplayerWorld('solara');
+    const pilots = Array.from({ length: 8 }, (_, index) =>
+      authority.addPlayer(`pilot-${index}`, 'Guest'),
+    );
+    for (let tick = 1; tick <= 24; tick++) {
+      for (const pilot of pilots)
+        pilot.inputs.accept({
+          ...neutralInput(tick),
+          paused: false,
+          autopilot: { kind: 'contact', id: 'pelagos', revision: 1, autoCruise: true },
+        });
+      authority.step();
+    }
+    for (const pilot of pilots) {
+      expect(pilot.autopilot.readout?.phase).toBe('flying');
+      expect(pilot.ship.controller.speed).toBeGreaterThan(0);
+    }
+  });
+
+  it('never accepts a resolved velocity from a network pilot', () => {
+    const input = neutralInput(1);
+    expect(
+      inputSchema.safeParse({
+        ...input,
+        flight: { ...input.flight, guidedVelocity: { x: 1, y: 2, z: 3 } },
+      }).success,
+    ).toBe(false);
   });
 });

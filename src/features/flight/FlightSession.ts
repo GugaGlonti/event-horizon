@@ -1398,6 +1398,8 @@ export class FlightSession {
       simulation.player.radius,
       traffic,
       request.kind === 'departure' ? this.exploration.departureLock?.point : undefined,
+      simulation.stations?.occupancy,
+      simulation.player.config.fit?.model,
     );
   };
 

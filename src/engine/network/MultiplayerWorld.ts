@@ -428,6 +428,9 @@ export class MultiplayerWorld {
             command.flight,
             pilot.ship.radius,
             neighbors,
+            undefined,
+            this.simulation.stations?.occupancy,
+            pilot.ship.config.fit?.model,
           );
           if (guide)
             this.commands.set(id, {
