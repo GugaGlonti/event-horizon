@@ -23,7 +23,8 @@
     "server:dev": "tsx watch --env-file-if-exists=.env server/main.ts",
     "test:integration": "vitest run tests/multiplayer.integration.test.ts",
     "test:load": "tsx scripts/loadTest.ts",
-    "verify:planetary": "tsx scripts/planetaryVerification.ts"
+    "verify:planetary": "tsx scripts/planetaryVerification.ts",
+    "verify:realms": "node scripts/playtestRealms.mjs"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.24",

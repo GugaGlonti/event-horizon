@@ -58,6 +58,7 @@ try {
   });
   page.setDefaultTimeout(22000);
   await page.goto(url);
+  await page.getByRole('button', { name: /^(Enter|Resume) Main Universe$/ }).click();
   const ready = page.getByRole('button', { name: 'Open galaxy map' });
   await ready.waitFor();
   await delay(800);
@@ -492,6 +493,7 @@ try {
     });
     try {
       await observer.goto(url);
+      await observer.getByRole('button', { name: /^(Enter|Resume) Main Universe$/ }).click();
       await observer.getByRole('button', { name: 'Open galaxy map' }).waitFor();
       const tab = observer.getByRole('tab', { name: 'Multiplayer' });
       if (!(await tab.isVisible())) await observer.keyboard.press('Escape');

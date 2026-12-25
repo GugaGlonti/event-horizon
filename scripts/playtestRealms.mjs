@@ -1,0 +1,491 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const [base = 'http://127.0.0.1:43170', suite = 'smoke', output = 'test-results/realms'] =
+  process.argv.slice(2);
+const suites = [
+  'smoke',
+  'descent',
+  'gameplay',
+  'travel',
+  'main',
+  'benchmark',
+  'network',
+  'production',
+];
+if (!process.env.PLAYWRIGHT_MODULE || !suites.includes(suite))
+  throw new Error(`Set PLAYWRIGHT_MODULE and select one suite (${suites.join(', ')}).`);
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
+await mkdir(output, { recursive: true });
+const browser = await chromium.launch({
+  ...(process.env.CHROME_EXECUTABLE ? { executablePath: process.env.CHROME_EXECUTABLE } : {}),
+  args: ['--enable-webgl', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])],
+});
+const isBenchmark = suite === 'benchmark';
+const options = {
+  viewport: isBenchmark ? { width: 1920, height: 1080 } : { width: 1366, height: 768 },
+  deviceScaleFactor: isBenchmark ? 1.5 : 1,
+};
+const errors = [];
+const report = {
+  suite,
+  viewport: options.viewport,
+  dpr: options.deviceScaleFactor,
+  checks: [],
+  errors,
+};
+const mainId = 'event-horizon';
+const mainProfile = 'event-horizon:realm:event-horizon:profile:v1';
+const labs = [
+  'flight-range',
+  'planetary-lab',
+  'capital-lab',
+  'docking-lab',
+  'combat-arena',
+  'transition-range',
+  'sandbox',
+];
+const from = (page) => page.evaluate(() => window.eventHorizonLab?.status());
+const button = (page, name) => page.getByRole('button', { name, exact: true });
+const loading = (page) => page.getByRole('region', { name: 'Realm loading' });
+
+async function openPage(settings = options) {
+  const page = await browser.newPage(settings);
+  page.setDefaultTimeout(20000);
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  const url = new URL(base);
+  if (isBenchmark) url.searchParams.set('verifyDpr', '1.5');
+  await page.goto(url.href);
+  return page;
+}
+
+async function ready(page, id, scenario) {
+  await page.locator(`[data-active-realm="${id}"]`).waitFor();
+  await loading(page).waitFor({ state: 'hidden', timeout: 35000 });
+  if (id !== mainId) {
+    await page.waitForFunction((wanted) => {
+      const state = window.eventHorizonLab?.status();
+      return state && (!wanted || state.scenarioId === wanted) && state.flightPhase === 'flying';
+    }, scenario ?? null);
+  }
+}
+
+async function enter(page, id) {
+  const start = performance.now();
+  await page.locator(`[data-realm-id="${id}"]`).click();
+  await ready(page, id);
+  report.checks.push({ id, readyMs: Math.round(performance.now() - start) });
+}
+
+async function menu(page, tab = 'Laboratory') {
+  const control = page.getByRole('tab', { name: tab, exact: true });
+  if (!(await control.isVisible())) await page.keyboard.press('Escape');
+  await control.click();
+}
+
+async function scenario(page, id, next) {
+  await menu(page);
+  await page.getByRole('combobox', { name: 'Scenario', exact: true }).selectOption(next);
+  const start = performance.now();
+  await restart(page, 'Start scenario', id, next);
+  report.checks.push({ id, scenario: next, readyMs: Math.round(performance.now() - start) });
+}
+
+async function restart(page, action, id, scenarioId) {
+  const previous = await page.locator('[data-active-realm]').elementHandle();
+  await button(page, action).click();
+  await page.waitForFunction((node) => !node.isConnected, previous);
+  await previous.dispose();
+  await ready(page, id, scenarioId);
+}
+
+async function leave(page) {
+  const exit = button(page, 'Return to realm selection');
+  if (!(await exit.isVisible())) await page.keyboard.press('Escape');
+  await exit.click();
+  await page.getByRole('main', { name: 'Realm selection' }).waitFor();
+  assert.equal(await from(page), undefined);
+  assert.equal(await page.locator('canvas').count(), 0);
+  for (let attempt = 0; page.workers().length && attempt < 20; attempt++) await delay(50);
+  assert.equal(page.workers().length, 0);
+}
+
+async function hold(page, key, condition, argument, timeout) {
+  await page.keyboard.down(key);
+  try {
+    await page.waitForFunction(condition, argument, { timeout });
+  } finally {
+    await page.keyboard.up(key);
+  }
+}
+
+async function jump(page, destination) {
+  await page.keyboard.press('m');
+  await button(page, `Select ${destination}`).click();
+  await button(page, 'Engage hyperdrive').click();
+}
+
+try {
+  const page = await openPage();
+  if (suite === 'smoke') {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Performance.enable');
+    await page.waitForFunction((key) => {
+      localStorage.setItem(key, JSON.stringify({ systemId: 'vesper' }));
+      return true;
+    }, mainProfile);
+    await page.getByRole('searchbox', { name: 'Search test realms' }).fill('capital');
+    assert.equal(await page.locator('[data-realm-id]').count(), 2);
+    await page.getByRole('searchbox', { name: 'Search test realms' }).fill('');
+    await page.screenshot({ path: join(output, 'launcher.png'), fullPage: true });
+    await page.route(
+      '**/src/app/App.tsx*',
+      async (route) => {
+        await delay(600);
+        await route.continue().catch(() => {});
+      },
+      { times: 1 },
+    );
+    await page.locator('[data-realm-id="planetary-lab"]').click();
+    await button(page, 'Cancel realm loading').click();
+    await page.getByRole('main', { name: 'Realm selection' }).waitFor();
+    await delay(700);
+    assert.equal(await page.locator('canvas').count(), 0);
+    const cycles = Math.min(20, Math.max(1, Number(process.env.REALM_CYCLES) || 2));
+    for (let cycle = 0; cycle < cycles; cycle++) {
+      for (const id of [mainId, ...labs]) {
+        await enter(page, id);
+        if (id === mainId) {
+          assert.equal(await from(page), undefined);
+          await menu(page, 'Flight');
+          assert.equal(await page.getByRole('tab', { name: 'Laboratory' }).count(), 0);
+          await page.getByText('Vesper', { exact: true }).first().waitFor();
+        } else {
+          const state = await from(page);
+          assert.equal(state.realmId, id);
+          assert(state.position.every(Number.isFinite));
+          if (id === 'flight-range')
+            await hold(page, 'w', () => window.eventHorizonLab?.status().speed > 90, null, 8000);
+          if (id === 'sandbox') {
+            await menu(page);
+            await page.getByRole('spinbutton', { name: 'Asteroid count' }).fill('2');
+            await restart(page, 'Start scenario', id, 'field');
+            assert.equal((await from(page)).asteroidCount, 2);
+          }
+          report.checks.push({ cycle, state });
+        }
+        await leave(page);
+        assert.equal(
+          await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).systemId, mainProfile),
+          'vesper',
+        );
+      }
+      await cdp.send('HeapProfiler.collectGarbage');
+      const { metrics } = await cdp.send('Performance.getMetrics');
+      report.checks.push({
+        cycle,
+        mainThreadHeapBytes: metrics.find((metric) => metric.name === 'JSHeapUsedSize')?.value,
+        nodesAfterExit: metrics.find((metric) => metric.name === 'Nodes')?.value,
+        listenersAfterExit: metrics.find((metric) => metric.name === 'JSEventListeners')?.value,
+        workersAfterExit: page.workers().length,
+      });
+    }
+  } else if (suite === 'descent') {
+    await enter(page, 'planetary-lab');
+    for (let run = 0; run < 2; run++) {
+      if (run === 0) await scenario(page, 'planetary-lab', 'low-orbit');
+      else {
+        await menu(page);
+        await restart(page, 'Reset scenario', 'planetary-lab', 'low-orbit');
+      }
+      const initial = await from(page);
+      assert(initial.surface.altitude > 21000);
+      assert.equal(initial.surface.bodyId, 'pelagos');
+      if (run === 0) {
+        await menu(page);
+        await button(page, 'Rendering diagnostics').click();
+        await page.keyboard.press('Escape');
+      }
+      await hold(
+        page,
+        'v',
+        () => window.eventHorizonLab?.status().surface.phase === 'landed',
+        null,
+        110000,
+      );
+      const landed = await from(page);
+      assert.equal(landed.surface.zoneId, 'pelagos-survey');
+      assert.equal(landed.rendering.workerFailures, 0);
+      report.checks.push({ initial, landed });
+      await page.screenshot({ path: join(output, `pelagos-landed-${run + 1}.png`) });
+    }
+    await leave(page);
+  } else if (suite === 'gameplay') {
+    await enter(page, 'capital-lab');
+    await scenario(page, 'capital-lab', 'capital-flyover');
+    const start = await from(page);
+    await hold(
+      page,
+      'w',
+      (position) => {
+        const state = window.eventHorizonLab?.status();
+        return state && Math.hypot(...state.position.map((value, i) => value - position[i])) > 400;
+      },
+      start.position,
+      10000,
+    );
+    await page.waitForFunction(() => window.eventHorizonLab?.status().rendering.cityBlocks > 0);
+    report.checks.push({ flyover: await from(page) });
+    await page.screenshot({ path: join(output, 'capital-flyover.png') });
+    await leave(page);
+    await enter(page, 'docking-lab');
+    await page.keyboard.press('g');
+    await page.waitForFunction(
+      () => window.eventHorizonLab?.status().dockingPhase === 'docked',
+      null,
+      { timeout: 35000 },
+    );
+    report.checks.push({ docked: await from(page) });
+    await leave(page);
+    await enter(page, 'combat-arena');
+    await menu(page);
+    await button(page, 'Stage practice target').click();
+    assert.equal((await from(page)).hostiles, 1);
+    await page.keyboard.press('Escape');
+    await hold(page, 'Space', () => window.eventHorizonLab?.status().hostiles === 0, null, 16000);
+    report.checks.push({ combat: await from(page) });
+    await leave(page);
+  } else if (suite === 'travel') {
+    await enter(page, 'transition-range');
+    await scenario(page, 'transition-range', 'jump');
+    await menu(page);
+    await button(page, 'Fail next destination load').click();
+    await page.keyboard.press('Escape');
+    await jump(page, 'Vesper');
+    await page.waitForFunction(() =>
+      window.eventHorizonLab
+        ?.status()
+        .notice?.includes('Simulated destination preparation failure'),
+    );
+    assert.equal((await from(page)).systemId, 'solara');
+    await scenario(page, 'transition-range', 'jump');
+    for (const [name, id] of [
+      ['Vesper', 'vesper'],
+      ['Aether', 'aether'],
+      ['Solara', 'solara'],
+    ]) {
+      const start = performance.now();
+      await jump(page, name);
+      await page.waitForFunction(
+        (wanted) => {
+          const state = window.eventHorizonLab?.status();
+          return (
+            state?.systemId === wanted &&
+            state.flightPhase === 'flying' &&
+            (state.jumpPhase === 'COOLDOWN' || state.jumpPhase === 'IDLE')
+          );
+        },
+        id,
+        { timeout: 45000 },
+      );
+      report.checks.push({ arrival: id, milliseconds: Math.round(performance.now() - start) });
+      await page.waitForFunction(
+        () => window.eventHorizonLab?.status().jumpPhase === 'IDLE',
+        null,
+        { timeout: 15000 },
+      );
+    }
+    await leave(page);
+  } else if (suite === 'main') {
+    await enter(page, mainId);
+    assert.equal(await from(page), undefined);
+    await page.keyboard.press('c');
+    const start = performance.now();
+    await jump(page, 'Vesper');
+    await page.waitForFunction(
+      (key) => JSON.parse(localStorage.getItem(key))?.systemId === 'vesper',
+      mainProfile,
+      { timeout: 60000 },
+    );
+    report.checks.push({ arrival: 'vesper', milliseconds: Math.round(performance.now() - start) });
+    await menu(page, 'Flight');
+    await page.getByText('Vesper', { exact: true }).first().waitFor();
+    await leave(page);
+    await enter(page, 'sandbox');
+    await menu(page);
+    await page.getByRole('spinbutton', { name: 'Asteroid count' }).fill('2');
+    await restart(page, 'Start scenario', 'sandbox', 'field');
+    assert.equal((await from(page)).asteroidCount, 2);
+    await leave(page);
+    await enter(page, mainId);
+    await menu(page, 'Flight');
+    await page.getByText('Vesper', { exact: true }).first().waitFor();
+    assert.equal(await from(page), undefined);
+    await leave(page);
+  } else if (isBenchmark) {
+    const id = process.env.BENCH_REALM ?? 'planetary-lab';
+    const selected = process.env.BENCH_SCENARIO ?? 'low';
+    const quality = process.env.BENCH_GRAPHICS ?? 'high';
+    const warmupSeconds = 12;
+    assert(labs.includes(id));
+    await enter(page, id);
+    await scenario(page, id, selected);
+    await menu(page, 'Graphics');
+    await page.getByRole('combobox', { name: 'Planetary detail' }).selectOption(quality);
+    await page.keyboard.press('Escape');
+    await delay(warmupSeconds * 1000);
+    await menu(page);
+    await button(page, 'Record 60 seconds').click();
+    const route = process.env.BENCH_ROUTE === 'authored' ? (await from(page)).trajectory : null;
+    const complete = () => window.eventHorizonLab?.status().rendering.benchmarkComplete;
+    if (route === 'descent' || route === 'ascent')
+      await hold(page, route === 'descent' ? 'v' : 'r', complete, null, 80000);
+    if (route === 'forward') {
+      await page.keyboard.down('w');
+      await delay(350);
+      await page.keyboard.up('w');
+    }
+    if (route === 'dock') await page.keyboard.press('g');
+    if (route === 'jump') await jump(page, 'Vesper');
+    if (route === 'boundary') {
+      for (let pass = 0; pass < 5; pass++) {
+        const key = pass % 2 === 0 ? 'r' : 'v';
+        await page.keyboard.down(key);
+        await delay(3200);
+        await page.keyboard.up(key);
+      }
+    }
+    await page.waitForFunction(complete, null, { timeout: 80000 });
+    await menu(page);
+    const downloading = page.waitForEvent('download');
+    await button(page, 'Export benchmark JSON').click();
+    const download = await downloading;
+    const file = join(output, download.suggestedFilename());
+    await download.saveAs(file);
+    const data = JSON.parse(await readFile(file, 'utf8'));
+    try {
+      if (!data.revision)
+        data.revision = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
+          encoding: 'utf8',
+        }).trim();
+      data.workingTreeDirty = Boolean(
+        execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim(),
+      );
+    } catch {
+      data.workingTreeDirty = null;
+    }
+    const renderer = await page.evaluate(() => {
+      const gl = document.querySelector('canvas')?.getContext('webgl2');
+      const info = gl?.getExtension('WEBGL_debug_renderer_info');
+      return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null;
+    });
+    Object.assign(data, {
+      renderer,
+      warmupSeconds,
+      route,
+      final: await from(page),
+      ready: report.checks,
+    });
+    await writeFile(file, JSON.stringify(data, null, 2));
+    assert.equal(data.metrics.complete, true);
+    assert.equal(data.metrics.valid, true);
+    assert.equal(data.metrics.pixelRatio, options.deviceScaleFactor);
+    assert.equal(data.metrics.width, options.viewport.width * options.deviceScaleFactor);
+    assert.equal(data.metrics.height, options.viewport.height * options.deviceScaleFactor);
+    assert(data.metrics.frames > 60);
+    report.benchmark = file;
+    await leave(page);
+  } else if (suite === 'network') {
+    async function connect(pilot, id, name, pool) {
+      await pilot.bringToFront();
+      await enter(pilot, id);
+      await menu(pilot, 'Multiplayer');
+      await pilot.getByRole('textbox', { name: 'Guest callsign' }).fill(name);
+      if (pool) await pilot.getByRole('textbox', { name: 'Instance name' }).fill(pool);
+      await button(pilot, 'Connect multiplayer').click();
+      await pilot.getByText('Network: online', { exact: true }).waitFor();
+      if (pool) await pilot.waitForFunction(() => window.eventHorizonLab?.status().network.room);
+      await pilot.keyboard.press('Escape');
+    }
+    const alpha = await openPage();
+    const wing = await openPage();
+    await connect(page, mainId, 'Main Pilot');
+    await connect(alpha, 'transition-range', 'Lab Pilot', 'verification');
+    await connect(wing, 'transition-range', 'Lab Wing', 'verification');
+    const states = await Promise.all([from(alpha), from(wing)]);
+    assert(states[0].network.room);
+    assert.equal(states[0].network.room, states[1].network.room);
+    await wing.getByText(/2 pilots/).waitFor();
+    await leave(wing);
+    await alpha.bringToFront();
+    await alpha.getByText(/1 pilots/).waitFor();
+    await jump(alpha, 'Vesper');
+    await alpha.waitForFunction(
+      () => {
+        const state = window.eventHorizonLab?.status();
+        return (
+          state?.systemId === 'vesper' &&
+          state.network.status === 'online' &&
+          state.flightPhase === 'flying'
+        );
+      },
+      null,
+      { timeout: 50000 },
+    );
+    const destination = await from(alpha);
+    assert(destination.network.room && destination.network.room !== states[0].network.room);
+    await page.bringToFront();
+    await page.getByText(/1 pilots/).waitFor();
+    report.checks.push({
+      sharedTestRoom: states[0].network.room,
+      transferredTo: destination.systemId,
+      mainPilots: 1,
+    });
+  } else {
+    assert.equal(await page.locator('[data-realm-id]').count(), 1);
+    await page.setViewportSize({ width: 1024, height: 680 });
+    report.viewport = page.viewportSize();
+    await enter(page, mainId);
+    assert.equal(await from(page), undefined);
+    await menu(page, 'Flight');
+    assert.equal(await page.getByRole('tab', { name: 'Laboratory' }).count(), 0);
+    const phone = await openPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      userAgent:
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+    });
+    await phone.getByText('Mobile devices are not supported', { exact: true }).waitFor();
+    assert.equal(await phone.locator('canvas').count(), 0);
+    const tablet = await openPage({
+      viewport: { width: 1024, height: 768 },
+      isMobile: true,
+      hasTouch: true,
+      userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+    });
+    await tablet.getByText('Mobile devices are not supported', { exact: true }).waitFor();
+    assert.equal(await tablet.locator('[data-realm-id]').count(), 0);
+  }
+  assert.deepEqual(errors, []);
+  console.log(`${suite}: ${report.checks.length} recorded checks passed`);
+} catch (error) {
+  report.failure = String(error);
+  const page = browser.contexts().at(-1)?.pages().at(-1);
+  if (page) {
+    report.lastStatus = await from(page).catch(() => undefined);
+    await page
+      .screenshot({ path: join(output, `${suite}-failure.png`), timeout: 3000 })
+      .catch(() => {});
+  }
+  throw error;
+} finally {
+  await writeFile(join(output, `${suite}.json`), JSON.stringify(report, null, 2));
+  await browser.close();
+}
