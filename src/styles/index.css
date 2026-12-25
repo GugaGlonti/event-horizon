@@ -20,6 +20,11 @@
   --color-instrument: #ffbd66;
   --color-traffic: #b7edf0;
   --color-combat: #ff968a;
+  --color-marker-travel-ready: #aceaca;
+  --color-marker-travel-locked: #65e2ec;
+  --color-marker-autopilot: #d9fa86;
+  --color-marker-combat-ready: #ffd69b;
+  --color-marker-combat-locked: #ff8065;
   --color-collision-critical: #ff5b61;
   --color-console: #07100c;
   --color-line: #396947;

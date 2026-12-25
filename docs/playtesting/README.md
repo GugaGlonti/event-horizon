@@ -167,6 +167,25 @@ jitter and packet loss, plus a connection-drop action. Exercise port contention 
 through normal controls. Use `npm run test:integration` for real-socket assertions or
 `npm run verify:realms -- http://127.0.0.1:43170 network` for the three-browser-client check.
 
+The autopilot browser check launches its own loopback QA authority. Start a development client
+for it.
+
+```sh
+VITE_MULTIPLAYER_URL=ws://127.0.0.1:43178 npm run dev -- --port 43177
+```
+
+In another terminal with `PLAYWRIGHT_MODULE` set, run the replay.
+
+```sh
+CAPTURE_DPR=1 node scripts/capturePlanetaryViews.mjs http://127.0.0.1:43177 43178 test-results/autopilot multiplayer autopilot
+```
+
+The fixture places the pilot inside Solara's departure clearance. The browser selects Vesper
+and uses two Tab presses to lock the waypoint and engage autopilot. It checks the shared
+marker in all three states, then confirms that throttle stays at zero while the ship turns.
+It applies throttle with W and verifies that the same pilot resumes flight in Vesper.
+The report records the authority's route and the throttle before and after input.
+
 Main keeps the last settled charted system under its own local storage key. Test setups are recreated
 from definitions and only the recent-realm list is remembered across browser sessions. Guest
 reconnect tokens are per tab and scoped by endpoint, realm and instance. Realm selection leaves the

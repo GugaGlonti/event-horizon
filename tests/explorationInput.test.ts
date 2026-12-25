@@ -5,7 +5,7 @@ import {
   HYPERSPACE_MOTION,
   HYPERSPACE_TIMING,
 } from '@/engine/navigation/HyperspaceController';
-import { travelDirection } from '@/engine/navigation/hyperspaceRoute';
+import { jumpBodyRadius, travelDirection } from '@/engine/navigation/hyperspaceRoute';
 import { SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
@@ -24,6 +24,9 @@ function key(code: string, repeat = false) {
   windowTarget.dispatchEvent(
     Object.assign(new Event('keydown', { cancelable: true }), { code, repeat }),
   );
+}
+function release(code: string) {
+  windowTarget.dispatchEvent(Object.assign(new Event('keyup'), { code }));
 }
 function advance(seconds: number) {
   for (let frame = 0; frame < seconds * 120; frame += 1) {
@@ -55,29 +58,43 @@ afterEach(() => {
 
 describe('exploration input integration', () => {
   it.each(['Tab', 'click'] as const)(
-    'uses %s to confirm only a cleared departure lane',
-    (input) => {
+    'uses %s to lock an obstructed departure and automatically jumps at the waypoint',
+    async (input) => {
       const confirm = input === 'Tab' ? () => key('Tab') : session.contextAction;
+      const world = session.exploration.world;
+      const star = world.definition.bodies.find((body) => body.kind === 'star');
+      if (!star) throw new Error('Missing star fixture.');
+      const start = new Vector3(0, 0, jumpBodyRadius(world, star, 0) - 60);
       session.exploration.openMap('galaxy');
-      session.exploration.syncPose(new Vector3(0, 0, 1300), new Quaternion());
+      session.controller.relocate(start, new Quaternion());
+      session.exploration.syncPose(start, new Quaternion());
       session.exploration.selectDestination('vesper');
-      session.exploration.beginJump();
-      expect(useFlightStore.getState().phase).toBe('flying');
-      expect(useExplorationStore.getState().overlay).toBeNull();
+      expect(session.exploration.beginJump()).toBe(false);
       expect(useExplorationStore.getState().departure).toMatchObject({ ready: false });
-      expect(session.controller.flightMode).toBe('travel');
       confirm();
       expect(session.exploration.jump.phase).toBe('IDLE');
-      expect(useExplorationStore.getState().departure).toMatchObject({ ready: false });
-      expect(useFlightStore.getState().contextFeedback?.status).toBe('blocked');
-      const waypoint = useExplorationStore.getState().departure?.waypoint;
-      if (!waypoint) throw new Error('Missing launch waypoint.');
-      session.exploration.syncPose(new Vector3().fromArray(waypoint), new Quaternion());
-      expect(session.exploration.jump.phase).toBe('IDLE');
-      expect(useExplorationStore.getState().departure).toMatchObject({ ready: true });
+      expect(useFlightStore.getState().contextAction?.kind).toBe('engage-autopilot');
       confirm();
+      advance(0.25);
+      expect(session.autopilotRoute?.path).toHaveLength(1);
+      expect(session.exploration.jump.phase).toBe('IDLE');
+      advance(4);
+      expect(session.controller.throttleSetting).toBe(0);
+      key('KeyW');
+      advance(0.1);
+      release('KeyW');
+      expect(session.controller.throttleSetting).toBeGreaterThan(0);
+      for (let second = 0; second < 50 && !session.exploration.jump.busy; second++) advance(1);
       expect(session.exploration.jump.phase).toBe('ALIGNMENT');
       expect(useExplorationStore.getState().departure).toBeNull();
+      expect(session.autopilotRoute).toBeNull();
+      for (let second = 0; second < 25 && session.exploration.jump.busy; second++) {
+        await Promise.resolve();
+        advance(1);
+      }
+      expect(session.exploration.world.definition.id).toBe('vesper');
+      expect(session.exploration.jump.busy).toBe(false);
+      expect(useFlightStore.getState().phase).toBe('flying');
     },
   );
 
@@ -176,19 +193,69 @@ describe('exploration input integration', () => {
     pilot.sync();
 
     const before = session.exploration.navigation.targetId;
+    session.offerReticleTarget({ id: 'solara-orbital', name: 'Solara Orbital', mode: 'travel' });
     key('Tab');
 
     expect(session.exploration.navigation.targetId).not.toBe(before);
     expect(session.stationReadout.phase).toBe('undocked');
     expect(useFlightStore.getState().contextAction).toMatchObject({
-      kind: 'target',
-      detail: expect.stringContaining(`${DOCKING_CONFIG.requestMaxSpeed} m/s`),
+      kind: 'engage-autopilot',
+      target: { kind: 'contact', id: session.exploration.navigation.targetId },
     });
     expect(useFlightStore.getState().contextFeedback).toMatchObject({
       status: 'confirmed',
       message: 'Navigation target selected',
     });
     expect(useFlightStore.getState().notice).toBeNull();
+  });
+
+  it('locks the reticle contact before docking and engages autopilot on the second Tab', () => {
+    session.offerReticleTarget({ id: 'pelagos', name: 'Pelagos', mode: 'travel' });
+    expect(useFlightStore.getState().contextAction).toMatchObject({ kind: 'target' });
+    key('Tab');
+    expect(session.exploration.navigationLock).toBe('pelagos');
+    expect(session.autopilotContactId).toBeNull();
+    key('Tab');
+    expect(session.autopilotContactId).toBe('pelagos');
+    session.offerReticleTarget({ id: 'lyra', name: 'Lyra', mode: 'travel' });
+    key('Tab');
+    expect(session.exploration.navigationLock).toBe('lyra');
+    expect(session.autopilotContactId).toBeNull();
+  });
+
+  it('keeps autopilot engaged while adjusting throttle and releases it on steering', () => {
+    session.exploration.selectTarget('pelagos');
+    key('Tab');
+    advance(0.25);
+    expect(session.autopilotRoute?.path).toHaveLength(1);
+    expect(session.controller.throttleSetting).toBe(0);
+    key('KeyW');
+    advance(0.5);
+    release('KeyW');
+    const before = session.controller.throttleSetting;
+    key('KeyS');
+    advance(0.25);
+    expect(session.autopilotRoute).not.toBeNull();
+    const selected = session.controller.throttleSetting;
+    expect(selected).toBeGreaterThan(0);
+    expect(selected).toBeLessThan(before);
+    release('KeyS');
+
+    key('KeyD');
+    expect(session.autopilotRoute).toBeNull();
+    expect(session.exploration.navigation.targetId).toBe('pelagos');
+    key('Tab');
+    expect(useFlightStore.getState().contextFeedback?.message).toContain('Release steering');
+    release('KeyD');
+    key('Tab');
+    advance(0.25);
+    expect(session.autopilotRoute).not.toBeNull();
+    key('Escape');
+    expect(session.autopilotRoute).toBeNull();
+    key('Escape');
+    advance(0.25);
+    expect(session.controller.throttleSetting).toBe(selected);
+    expect(session.autopilotRoute).toBeNull();
   });
 
   it('uses Tab to cancel a docking request and offers Dock again', () => {
@@ -325,7 +392,7 @@ describe('exploration input integration', () => {
     expect(useExplorationStore.getState()).toMatchObject({ overlay, navigation: { targetId: id } });
     expect(useFlightStore.getState().phase).toBe('paused');
     key('Escape');
-    expect(session.exploration.navigation.targetId).toBe(id);
+    expect(session.exploration.navigationLock).toBe(id);
     expect(useFlightStore.getState().phase).toBe('flying');
   });
 
@@ -373,9 +440,10 @@ describe('exploration input integration', () => {
     expect(useFlightStore.getState()).toMatchObject({ phase: 'paused', pauseMenuOpen: true });
   });
 
-  it('cycles/clears targets and releases all map shortcuts on disposal', () => {
+  it('ignores T, clears targets with X and releases all map shortcuts on disposal', () => {
+    const initial = session.exploration.navigation.targetId;
     key('KeyT');
-    expect(session.exploration.navigation.targetId).toBe('lyra');
+    expect(session.exploration.navigation.targetId).toBe(initial);
     key('KeyX');
     expect(session.exploration.navigation.targetId).toBeNull();
     key('KeyL');

@@ -1,8 +1,6 @@
 import { type ComponentProps, createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { Quaternion, Vector3 } from '@/engine/math/linear';
-import { NavigationComputer } from '@/engine/navigation/NavigationComputer';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import type { FlightMode } from '@/engine/simulation/flightTypes';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
@@ -24,7 +22,7 @@ function context() {
 }
 
 describe('contextual Tab suggestions', () => {
-  it('acquires or cycles combat targets in Combat, and selects destinations in Travel', () => {
+  it('offers the reticle contact in both flight modes', () => {
     const base = context();
     expect(suggestContextAction(base)).toBeNull();
     expect(suggestContextAction({ ...base, mode: 'combat' })).toBeNull();
@@ -32,21 +30,21 @@ describe('contextual Tab suggestions', () => {
       suggestContextAction({
         ...base,
         mode: 'combat',
-        combatTarget: { id: 'enemy', hasTarget: false },
+        combatTarget: { id: 'enemy', name: 'Enemy' },
       }),
     ).toMatchObject({
       kind: 'combat-target',
-      label: 'Acquire combat target',
+      label: 'Lock Enemy',
       targetId: 'enemy',
     });
     expect(
       suggestContextAction({
         ...base,
         mode: 'combat',
-        combatTarget: { id: 'another', hasTarget: true },
+        combatTarget: { id: 'another', name: 'Another pilot' },
       }),
     ).toMatchObject({
-      label: 'Next combat target',
+      label: 'Lock Another pilot',
       targetId: 'another',
     });
     expect(
@@ -162,26 +160,6 @@ describe('contextual Tab suggestions', () => {
       suggestDockingAction({ ...base, docking: { ...base.docking, phase: 'undocking' } }),
     ).toMatchObject({ kind: 'guidance' });
   });
-
-  it('prefers a forward navigation contact, skips the current target, and falls back when needed', () => {
-    const world = new MultiplayerWorld('solara');
-    const navigation = new NavigationComputer();
-    const pelagos = world.system.positions.get('pelagos');
-    if (!pelagos) throw new Error('Pelagos');
-    const position = pelagos.clone().add(new Vector3(0, 0, 30000));
-    const first = navigation.suggest(world.system, position, new Quaternion());
-    expect(first).not.toBeNull();
-    expect(first?.kind).not.toBe('star');
-    navigation.targetId = first?.id ?? null;
-    expect(navigation.suggest(world.system, position, new Quaternion())?.id).not.toBe(first?.id);
-    expect(
-      navigation.suggest(
-        world.system,
-        position,
-        new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI),
-      ),
-    ).not.toBeNull();
-  });
 });
 
 describe('Tab prompt display', () => {
@@ -231,21 +209,21 @@ describe('Tab prompt display', () => {
       { state: { ...base, surfacePhase: 'landed' as const }, label: 'Take off', available: true },
       {
         state: { ...base, contact: { id: 'pelagos', name: 'Pelagos' } },
-        label: 'Select Pelagos',
+        label: 'Lock Pelagos',
         available: true,
       },
       {
         state: {
           ...base,
           mode: 'combat' as const,
-          combatTarget: { id: 'pilot', hasTarget: false },
+          combatTarget: { id: 'pilot', name: 'Pilot' },
         },
-        label: 'Acquire combat target',
+        label: 'Lock Pilot',
         available: true,
       },
       {
-        state: { ...base, mode: 'combat' as const, combatTarget: { id: 'pilot', hasTarget: true } },
-        label: 'Next combat target',
+        state: { ...base, mode: 'combat' as const, combatTarget: { id: 'wing', name: 'Wing' } },
+        label: 'Lock Wing',
         available: true,
       },
       {
@@ -322,10 +300,10 @@ describe('Tab prompt display', () => {
 
   it('keeps confirmations and rejections separate from the next command', () => {
     const html = renderPrompt({
-      action: { kind: 'target', label: 'Select Pelagos', targetId: 'pelagos' },
+      action: { kind: 'target', label: 'Lock Pelagos', targetId: 'pelagos' },
       feedback: { message: 'Docking berth obstructed.', status: 'blocked' },
     });
-    expect(html).toContain('title="Select Pelagos"');
+    expect(html).toContain('title="Lock Pelagos"');
     expect(html).toMatch(/<p role="status"[^>]*>Docking berth obstructed\.<\/p>/);
     const confirmed = renderPrompt({
       feedback: { message: 'Target tracked', status: 'confirmed' },

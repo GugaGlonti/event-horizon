@@ -37,11 +37,11 @@ const controls = [
   ['B / N', 'Start patrol / cycle hostile'],
   ['R / V', 'Raise / lower the ship'],
   ['G', 'Dock / take off / undock or cancel docking'],
-  ['TAB', 'Confirm the action at the top center of the HUD'],
+  ['TAB', 'Confirm the HUD action. Engage Sublight autopilot in Navigation.'],
   ['C', 'Cycle chase, cockpit and rear view'],
   ['F', 'Request Sublight or Combat'],
   ['M / L / Y', 'Galaxy / local / planetary chart'],
-  ['T / X', 'Cycle navigation / clear navigation and combat target'],
+  ['X', 'Clear navigation and combat targets'],
   ['ESC', 'Open / close flight menu'],
 ] as const;
 

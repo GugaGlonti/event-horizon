@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { ContactMarkerSymbol } from '@/components/ui/ContactMarkerSymbol';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { shipModel } from '@/engine/fleet/definitions';
 import { activeShip } from '@/engine/fleet/shipFit';
@@ -220,45 +221,31 @@ export function CombatHud({ session }: { session: FlightSession }) {
           </>
         )}
       </section>
-      {flightMode === 'combat' && (
+      {flightMode === 'combat' && marker && (
         <>
-          {!rearView && (
+          <div
+            aria-hidden="true"
+            className="absolute size-14 -translate-1/2 text-marker-combat-locked"
+            style={{ left: marker.x, top: marker.y }}
+          >
+            <ContactMarkerSymbol state="locked" className="size-full" />
+            <span className="absolute top-full left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--color-space)]">
+              {marker.aft
+                ? offscreenLabel
+                : marker.edge
+                  ? 'CONTACT'
+                  : missileLock
+                    ? 'LOCKED'
+                    : 'HOSTILE'}
+            </span>
+          </div>
+          {!rearView && marker.leadX !== null && marker.leadY !== null && (
             <div
-              aria-hidden="true"
-              className="absolute top-1/2 left-1/2 size-8 -translate-1/2 text-phosphor/80"
-            >
-              <span className="absolute top-1/2 -left-2 h-px w-3 bg-current" />
-              <span className="absolute top-1/2 -right-2 h-px w-3 bg-current" />
-              <span className="absolute -top-2 left-1/2 h-3 w-px bg-current" />
-              <span className="absolute top-1/2 left-1/2 size-0.5 bg-current" />
-            </div>
-          )}
-          {marker && (
-            <>
-              <div
-                aria-hidden="true"
-                className="absolute size-10 -translate-1/2 border border-instrument/90 text-instrument"
-                style={{ left: marker.x, top: marker.y }}
-              >
-                <span className="absolute top-11 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px]">
-                  {marker.aft
-                    ? offscreenLabel
-                    : marker.edge
-                      ? 'CONTACT'
-                      : missileLock
-                        ? 'LOCKED'
-                        : 'HOSTILE'}
-                </span>
-              </div>
-              {!rearView && marker.leadX !== null && marker.leadY !== null && (
-                <div
-                  role="img"
-                  aria-label={readout.weapon === 3 ? 'Railgun aim point' : 'Aim lead indicator'}
-                  className="absolute size-3 -translate-1/2 rotate-45 border border-instrument"
-                  style={{ left: marker.leadX, top: marker.leadY }}
-                />
-              )}
-            </>
+              role="img"
+              aria-label={readout.weapon === 3 ? 'Railgun aim point' : 'Aim lead indicator'}
+              className="absolute size-3 -translate-1/2 rotate-45 border border-instrument"
+              style={{ left: marker.leadX, top: marker.leadY }}
+            />
           )}
         </>
       )}

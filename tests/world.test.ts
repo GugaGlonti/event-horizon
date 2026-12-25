@@ -185,14 +185,12 @@ describe('world coordinates and celestial motion', () => {
 });
 
 describe('local navigation', () => {
-  it('selects, cycles and clears targets, rejecting unknown IDs without losing the current target', () => {
+  it('selects and clears targets, rejecting unknown IDs without losing the current target', () => {
     const navigation = new NavigationComputer();
     const system = new SystemRuntime(solara());
     expect(navigation.select('pelagos', system)).toBe(true);
     expect(navigation.select('unknown', system)).toBe(false);
     expect(navigation.targetId).toBe('pelagos');
-    navigation.cycle(system);
-    expect(navigation.targetId).toBe('lyra');
     expect(navigation.select(null, system)).toBe(true);
     expect(navigation.sample(system, new Vector3(), new Quaternion()).targetId).toBeNull();
   });

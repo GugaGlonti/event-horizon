@@ -231,13 +231,13 @@ visual scenery; they do not add flight collisions. Buildings and terrain remain 
 | R / V         | Raise / lower the ship                                         |
 | G             | Dock, take off, undock, or cancel docking                      |
 | N             | Cycle nearby hostile targets in Combat                         |
-| Tab           | Confirm the contextual action at the top center of the HUD     |
+| Tab           | Confirm the Navigation or top-center HUD action                |
 | C             | Cycle chase → cockpit → rear view → chase                      |
 | F             | Request Sublight or Combat                                     |
 | M             | Open/close galaxy map                                          |
 | L             | Open/close local system map                                    |
 | Y             | Open/close the planetary globe                                 |
-| T / X         | Cycle navigation / clear navigation and combat target          |
+| X             | Clear navigation and combat targets                            |
 | Esc           | Open or close the flight menu, or close a map                  |
 
 Map shortcuts are configured in `features/flight/config.ts`. Maps clear held input and pause flight
@@ -253,17 +253,16 @@ The local chart displays every celestial body, approximate player position, and 
 Choose a marker or a contact in the list to target it. Selecting a solid planet or moon also
 opens its globe. Press **L** to return to the local chart. Moon orbits are enlarged on this diagram
 for legibility. The flight HUD shows the target's name/type, surface distance, course alignment, and
-camera-relative targeting brackets. An amber diamond and **LOCKED** identify the selected destination.
-The reticle tightens once on selection when motion is enabled. Open phosphor brackets with a **TAB**
-cue show the contact offered by the contextual action. X clears the selected target.
+camera-relative markers. Put a contact inside the shared reticle in Travel or Combat and press
+**Tab** when its marker displays the **TAB** cue. The reticle picks the closest eligible marker to
+its centre. Mint side chevrons identify a Travel candidate, turquoise chevrons with a centre square
+identify a lock, and lime chevrons with an upward route cue mark **AUTO**. Combat uses amber
+candidate chevrons and a coral lock with a centre square. **X** clears the selected target.
 
-Off-screen contacts use double chevrons at the viewport perimeter, with a solid leading chevron for
-the selected target. **AFT** marks a contact behind the camera. The selected and suggested contacts
-take priority over up to three additional nearby planets within **300 km of their surface**. Labels
-separate along their edge where space allows. Markers
-follow the camera every frame and distance readouts update at 10 Hz. Maps and hyperspace hide the
-cues, and pause hides the suggested and nearby contacts. The nearby range and count are tunable in
-`features/flight/config.ts`.
+Visible contacts have small dots. The HUD labels the reticle candidate and the current lock.
+Off-screen locks use edge cues, with **AFT** indicating a contact behind the camera. Markers
+follow the camera every frame and distance readouts update at 10 Hz. Maps, pauses and hyperspace
+hide the reticle.
 
 Press **Esc** during flight or hyperspace to open or close the flight menu. Menus, charts and focus
 loss release held controls and preserve the selected Sublight throttle. Offline flight resumes with
@@ -294,16 +293,25 @@ Engine power builds and tapers as speed changes. Weapons follow their cooldowns,
 charges before firing. Shields regenerate after a delay following damage.
 Thrust and manual jets burn fuel. Boost fuel use rises with actual forward speed. An empty tank
 cuts thrust and the ship coasts gradually to a stop. Docked ships can refuel. Press Tab or click
-the top-center control to confirm the suggested target, ship procedure, or cleared jump.
-The control shows the Tab shortcut when an action is available and stays hidden during idle flight.
-In Combat, acquisition requires a contact in range, and cycling requires another contact.
+the action shown in the HUD. Ship procedures, combat targeting and a cleared manual jump use the
+top-center control. In Sublight, the Navigation instrument shows autopilot controls and status
+alongside the target. Tab locks the contact in the reticle, then engages autopilot when the Navigation
+instrument offers it. A contact selected on a map is already locked. Green gates mark the planned
+route, and the Navigation ETA estimates arrival along that route at the selected cruise speed.
+Autopilot steers toward a safe stand-off point, accounts for moving destinations and
+releases steering on arrival. The pilot controls throttle and braking throughout. **G** remains the docking and takeoff
+control. **W**, **S**, their double-tap presets, and **Shift** adjust the cruise limit while autopilot
+is engaged. Raise throttle to start moving from rest. Steering, strafing, or manual lift returns control immediately and keeps the target.
+Changing targets or modes, opening a map or menu, and losing focus release autopilot. If no safe
+route is found, autopilot releases steering and displays the obstruction.
+In Combat, Tab requires a ship contact inside the reticle and within sensor range.
 Confirmations and flight-side rejections appear beneath the current action.
 Multiplayer ship actions show when the request was sent. Tab keeps ordinary focus navigation
 inside maps and from focused controls. See [flight modes, fuel and verification](docs/flight-modes.md).
 
 ## Planetary flight and docking
 
-Start in Solara, use L, T or Tab to select **Pelagos Survey Base** or **Solara Orbital**.
+Start in Solara and select **Pelagos Survey Base** or **Solara Orbital** with a map or the reticle.
 Reduce throttle with S when approaching the surface or a facility. Terrain, facility and ship
 contacts still use continuous collision checks and can damage the ship.
 To land manually, reduce forward speed, level the ship over dry, gentle terrain and use **V** to
@@ -314,9 +322,8 @@ approach, ground clearance and vertical speed get larger readouts. The amber mar
 vertical-speed tape shows the current descent limit. Press **G** after touchdown to start powered takeoff.
 
 For docking, slow below 150 m/s relative to a free berth and approach within 2.5 km of its approach
-marker, then press G. In Sublight, Tab offers docking when a berth meets both limits. Otherwise Tab
-selects a navigation contact when available and shows the docking speed limit if speed is the
-blocker. The authority chooses the nearest eligible berth with a clear approach, guides through
+marker, then press G. In Sublight, Tab can also dock when a berth meets both limits and the reticle
+has no new contact to lock. The authority chooses the nearest eligible berth with a clear approach, guides through
 its approach marker, aligns and captures it. The guidance brackets tighten as the ship aligns
 and show closing or opening speed relative to the berth. Terrain,
 station hulls and nearby ships are swept on every guided segment. A new obstruction cancels the
@@ -353,15 +360,16 @@ clear space around the current player, outside ships and solid celestial bodies;
 after two seconds. Maps and pauses freeze these timers. B can replace a cleared wave immediately.
 Reset, player respawn and departure cancel all pending reinforcements. Arrival starts a new schedule.
 
-In Combat, Tab acquires or cycles targets. N cycles nearby hostiles and X clears both targets.
+In Combat, Tab locks the ship marked inside the reticle within sensor range. N cycles nearby
+hostiles and X clears both targets.
 The combat HUD groups the target, weapon readiness and missile lock above the defense gauges.
 Secondary planetary readouts dim in combat with active contacts, and descent and terrain warnings
 stay visible. Tab still moves keyboard focus through buttons and map controls when those controls
-have focus. The amber bracket
-follows the selected ship; edge brackets and **AFT / TURN** identify off-screen/rear contacts. The gun's diamond is a constant-velocity lead cue:
+have focus. Coral chevrons follow the selected ship. Edge markers and **AFT / TURN** identify
+off-screen or rear contacts. The gun's diamond is a constant-velocity lead cue:
 bring it toward the center gunsight. A small **2.3°** aim-assist cone helps shots toward the selected
-contact; it does not turn the ship or bypass obstacles. Gun bolts inherit ship velocity. T/X still select
-celestial navigation contacts, independently of the combat target.
+contact; it does not turn the ship or bypass obstacles. Gun bolts inherit ship velocity. Map
+selections can still set celestial navigation contacts independently of the combat target.
 
 The player has **100 shield / 100 hull** and
 regenerates **10 shield/s after four seconds without damage**. Shields absorb hits before hull.
@@ -474,11 +482,12 @@ Arrival waits show **HOLD**. Offline, opening the flight menu, losing focus, or 
 freezes the map and clocks. The jump continues automatically when the menu is closed and the
 game is visible and focused. Multiplayer travel continues with the flight menu open.
 
-A blocked departure returns to keyboard flight with an amber escape waypoint and distance instead
-of stopping at an error. Follow the shortest tested safe local route; guidance never steers the ship.
-The top-center control shows the waypoint bearing and distance. Once the lane clears, press
-**Tab** or click **Engage hyperdrive** to confirm. The course remains selected and launch clearance
-is checked again before alignment and network authorization.
+A blocked departure returns to keyboard flight and marks the launch waypoint with its distance.
+The waypoint uses the shared Travel marker. In Sublight, press **Tab** to lock the mint cue while
+the course is blocked, then press **Tab** again to engage autopilot. Turquoise indicates the lock
+and lime indicates autopilot. Use throttle to fly the route. At the waypoint, autopilot rechecks
+the lane and starts the jump if clear. If you clear the lane manually before locking the waypoint,
+press **Tab** or click **Engage hyperdrive** to confirm.
 
 Clearance covers the entire bounded departure and arrival coast, including the lead-in behind the
 multiplayer holding point and occupied-spawn offsets. Terrain, engineered foundations, physical

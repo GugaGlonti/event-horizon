@@ -173,7 +173,8 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   revalidates the lane. Normal stars and stretched trails remain at sky depth, occluded by solid
   planets, moons and foreground geometry. Composite atmosphere and the tunnel over the star field;
   keep the tunnel's logarithmic 80 m boundary independent of trail visibility and readiness.
-- Preserve T navigation and N/Tab combat targeting; X clears navigation and combat targets. G owns
+- Use the shared reticle to offer a Travel or Combat contact for Tab to lock. N cycles combat
+  targets and X clears navigation and combat targets. T is unbound. G owns
   contextual docking, takeoff, undocking and docking cancellation in both modes. R/V command
   manual lift and descent. K/U/P/I/J/H are unbound.
   Tab confirms contextual actions during flight.

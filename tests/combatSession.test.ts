@@ -91,6 +91,8 @@ describe('integrated combat lifecycle', () => {
     key('KeyN');
     expect(session.combat.simulation.targetId).toBe(id);
     key('KeyX');
+    if (!id) throw new Error('Practice contact missing');
+    session.offerReticleTarget({ id, name: 'Practice target', mode: 'combat' });
     const tab = Object.assign(new Event('keydown', { cancelable: true }), { code: 'Tab' });
     target.dispatchEvent(tab);
     expect(tab.defaultPrevented).toBe(true);
@@ -103,7 +105,7 @@ describe('integrated combat lifecycle', () => {
     expect(menuTab.defaultPrevented).toBe(false);
   });
 
-  it('only offers acquisition when a valid contact is in range and hides cycling for the last contact', () => {
+  it('offers only the reticle contact and revalidates it against sensor range', () => {
     key('KeyF');
     expect(useFlightStore.getState().contextAction).toBeNull();
     key('Tab');
@@ -116,8 +118,10 @@ describe('integrated combat lifecycle', () => {
     if (!contact) throw new Error('Practice contact missing.');
     expect(useFlightStore.getState().contextAction).toBeNull();
     key('KeyX');
+    expect(useFlightStore.getState().contextAction).toBeNull();
+    session.offerReticleTarget({ id, name: 'Practice target', mode: 'combat' });
     expect(useFlightStore.getState().contextAction).toMatchObject({
-      label: 'Acquire combat target',
+      label: 'Lock Practice target',
       targetId: id,
     });
     key('Tab');
@@ -132,15 +136,24 @@ describe('integrated combat lifecycle', () => {
     expect(useFlightStore.getState().contextAction).toBeNull();
   });
 
-  it('cycles to the contact that the Tab prompt offers', () => {
+  it('switches a combat lock only to a newly aimed contact', () => {
     session.startEncounter();
-    const original = session.combat.simulation.targetId;
-    const action = useFlightStore.getState().contextAction;
-    expect(action).toMatchObject({ kind: 'combat-target', label: 'Next combat target' });
+    const simulation = session.combat.simulation;
+    const original = simulation.targetId;
+    const contact = [...simulation.ships.values()].find(
+      (ship) => ship.team === 'hostile' && ship.id !== original,
+    );
+    if (!contact) throw new Error('Second combat contact missing.');
     key('Tab');
-    expect(session.combat.simulation.targetId).not.toBe(original);
-    if (action?.kind === 'combat-target')
-      expect(session.combat.simulation.targetId).toBe(action.targetId);
+    expect(simulation.targetId).toBe(original);
+    session.offerReticleTarget({ id: contact.id, name: 'Second contact', mode: 'combat' });
+    expect(useFlightStore.getState().contextAction).toMatchObject({
+      kind: 'combat-target',
+      label: 'Lock Second contact',
+      targetId: contact.id,
+    });
+    key('Tab');
+    expect(simulation.targetId).toBe(contact.id);
   });
 
   it('freezes reinforcement timers in maps and cancels pending respawns on hyperspace departure', () => {

@@ -12,7 +12,6 @@ export const GAME_CONFIG = {
     galaxy: 'KeyM',
     local: 'KeyL',
     planetary: 'KeyY',
-    nextTarget: 'KeyT',
     clearTarget: 'KeyX',
   },
   planetMarkers: { range: 300_000, limit: 3 },

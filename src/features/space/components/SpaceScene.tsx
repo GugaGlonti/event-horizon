@@ -3,6 +3,7 @@ import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
 import type { NavigationMarkerView } from '@/features/exploration/components/NavigationMarkers';
 import { PlanetMarkersProjection } from '@/features/exploration/rendering/PlanetMarkersProjection';
 import { CollisionGuidanceProjection } from '@/features/flight/camera/CollisionGuidanceProjection';
+import { AutopilotPath } from '@/features/flight/components/AutopilotPath';
 import type { CollisionGuidanceView } from '@/features/flight/components/CollisionGuidance';
 import { FlightWorld } from '@/features/flight/components/FlightWorld';
 import { GAME_CONFIG } from '@/features/flight/config';
@@ -39,12 +40,9 @@ export default function SpaceScene({
       }}
     >
       <FlightWorld session={session} onReady={onReady} />
+      <AutopilotPath session={session} />
       <CollisionGuidanceProjection session={session} guidanceRef={guidanceRef} />
-      <PlanetMarkersProjection
-        session={session}
-        markersRef={markersRef}
-        getImpactPoint={() => guidanceRef.current?.impactPoint ?? null}
-      />
+      <PlanetMarkersProjection session={session} markersRef={markersRef} />
       <RemotePilotProjection session={session} />
     </SceneCanvas>
   );

@@ -1,8 +1,10 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
+import type { Position3 } from '@/engine/world/worldTypes';
 import { SYSTEMS } from '@/features/exploration/data/systems';
 import {
+  LAUNCH_WAYPOINT_MARKER_ID,
   MARKER_EDGE_INSET,
   PLANET_MARKER_SIZE,
   PlanetMarkerProjector,
@@ -66,6 +68,16 @@ function setup(width = 1440, height = 900, limit: number = GAME_CONFIG.planetMar
         suggestedId: null,
         showNearby: false,
       })[0];
+    },
+    waypoint: (position: Position3, role: 'suggested' | 'selected', instrumentInset = 0) => {
+      camera.updateMatrixWorld();
+      return projector.sample(world, ship, camera, origin, viewport, {
+        selectedId: 'pelagos',
+        suggestedId: null,
+        showNearby: true,
+        instrumentInset,
+        waypoint: { position, role },
+      });
     },
   };
 }
@@ -290,5 +302,43 @@ describe('selected target marker', () => {
     view.origin.set(1e12, 0, -1e12);
     view.camera.position.sub(view.origin);
     expect(view.target()).toEqual(initial);
+  });
+});
+
+describe('launch waypoint marker', () => {
+  it('projects the transient waypoint in place of catalogue contacts and preserves its lock role', () => {
+    const view = setup();
+    view.place('pelagos', 0, 0, -2000);
+    expect(view.waypoint([0, 0, -4000], 'suggested')).toMatchObject([
+      {
+        id: LAUNCH_WAYPOINT_MARKER_ID,
+        name: 'Launch waypoint',
+        surfaceDistance: 4000,
+        x: 720,
+        y: 450,
+        edge: null,
+        role: 'suggested',
+      },
+    ]);
+    expect(view.waypoint([0, 0, -4000], 'selected')[0]?.role).toBe('selected');
+    expect(view.target()?.id).toBe('pelagos');
+  });
+
+  it('keeps an aft waypoint cue above the instruments across render-origin rebases', () => {
+    const view = setup(1024, 680);
+    view.ship.set(1e12, 0, -1e12);
+    view.camera.position.copy(view.ship);
+    const position: Position3 = [1e12, 0, -1e12 + 4900];
+    const before = { ...view.waypoint(position, 'selected', 154)[0] };
+    expect(before).toMatchObject({
+      surfaceDistance: 4900,
+      x: 512,
+      y: 504,
+      edge: 'bottom',
+      behind: true,
+    });
+    view.origin.set(1e12, 0, -1e12);
+    view.camera.position.sub(view.origin);
+    expect(view.waypoint(position, 'selected', 154)[0]).toEqual(before);
   });
 });

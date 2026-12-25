@@ -109,8 +109,14 @@ and stored throttle reach zero. Both slow the ship with or without assistance. B
 Braking caps stored throttle at the remaining forward cruise speed. A/D command local lateral
 velocity and R/V command manual vertical movement. Translation jets use configurable speed and acceleration. Braking takes
 priority over every axis until the reverse command engages at zero throttle.
-Space fires in Combat, B begins a patrol, N/Tab cycles hostile contacts, and X clears combat/navigation targets.
-G chooses a nearby free berth and confirms takeoff or undocking when secured. Tab retains normal
+Space fires in Combat, B begins a patrol, N cycles hostile contacts, and X clears combat/navigation targets. A shared HUD reticle projects visible contacts through the rendered camera and offers the nearest eligible screen-space marker for Tab to lock.
+G chooses a nearby free berth and confirms takeoff or undocking when secured. The shared navigation
+autopilot plans a bounded route to a catalogue contact or a departure waypoint, checks the projected
+flight path and accounts for the destination's motion. It supplies steering to the same sublight
+controller and passes through the pilot's throttle commands. Multiplayer
+clients send only the target ID and request revision. The room plans its own route and publishes the
+pilot's route and status. Browser prediction replays the resolved flight guidance without replaying
+docking or jump requests. Tab retains normal
 button/map focus traversal and Escape pauses regardless of focused HUD controls.
 
 `FlightController.step(input, dt)` owns logical position, velocity, orientation, throttle, boost and

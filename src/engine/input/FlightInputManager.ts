@@ -7,6 +7,7 @@ interface InputCallbacks {
   onFlightMode: () => void;
   onWeapon: (slot: WeaponSlot) => void;
   isSublight: () => boolean;
+  onManualSteering?: () => void;
 }
 
 const THROTTLE_DOUBLE_TAP_MS = 300;
@@ -20,25 +21,28 @@ const WEAPON_KEYS = new Map<string, WeaponSlot>([
   ['Numpad3', 3],
   ['Numpad4', 4],
 ]);
-const FLIGHT_KEYS = new Set([
-  ...WEAPON_KEYS.keys(),
-  'KeyW',
-  'KeyS',
+const STEERING_KEYS = [
   'KeyQ',
   'KeyE',
-  'KeyC',
-  'KeyF',
   'KeyA',
   'KeyD',
   'KeyR',
   'KeyV',
-  'Space',
-  'ShiftLeft',
-  'ShiftRight',
   'ArrowUp',
   'ArrowDown',
   'ArrowLeft',
   'ArrowRight',
+];
+const FLIGHT_KEYS = new Set([
+  ...STEERING_KEYS,
+  ...WEAPON_KEYS.keys(),
+  'KeyW',
+  'KeyS',
+  'KeyC',
+  'KeyF',
+  'Space',
+  'ShiftLeft',
+  'ShiftRight',
 ]);
 
 /** Browser adapter. Only active piloting installs flight key listeners. */
@@ -103,6 +107,7 @@ export class FlightInputManager {
       } else this.lastThrottleTap = { code, time: timeStamp };
     }
     this.keys.add(event.code);
+    if (STEERING_KEYS.includes(event.code)) this.callbacks.onManualSteering?.();
     if (event.code === 'KeyC') this.callbacks.onCamera();
     if (event.code === 'KeyF') this.callbacks.onFlightMode();
     const weapon = WEAPON_KEYS.get(event.code);
@@ -115,6 +120,10 @@ export class FlightInputManager {
       this.keys.delete(event.code);
     }
   };
+
+  get steering() {
+    return STEERING_KEYS.some((key) => this.keys.has(key));
+  }
 
   get firing() {
     return this.active && this.keys.has('Space');

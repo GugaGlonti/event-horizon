@@ -35,7 +35,11 @@ export class CombatSession {
   private readonly orientation = new Quaternion();
   private readonly combatEnabled: boolean;
   private readonly autoPatrol: boolean;
-  private readonly command: { flight: FlightInput; fire: boolean; weapon: WeaponSlot };
+  private readonly command: {
+    flight: FlightInput;
+    fire: boolean;
+    weapon: WeaponSlot;
+  };
   targetNames: ReadonlyMap<string, string> | null = null;
   status = 'Patrol inbound / B to engage now';
 

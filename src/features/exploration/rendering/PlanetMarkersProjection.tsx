@@ -1,8 +1,16 @@
 import { useFrame } from '@react-three/fiber';
 import { type RefObject, useState } from 'react';
 import { PerspectiveCamera } from 'three';
+import { validTarget } from '@/engine/combat/targeting';
+import { navigationContacts } from '@/engine/navigation/contacts';
+import type { StarSystemDefinition } from '@/engine/world/worldTypes';
 import type { NavigationMarkerView } from '@/features/exploration/components/NavigationMarkers';
-import { PlanetMarkerProjector } from '@/features/exploration/planetMarkers';
+import {
+  LAUNCH_WAYPOINT_MARKER_ID,
+  type NavigationMarker,
+  PlanetMarkerProjector,
+} from '@/features/exploration/planetMarkers';
+import { ContactReticle } from '@/features/flight/camera/ContactReticle';
 import { GAME_CONFIG } from '@/features/flight/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
@@ -11,46 +19,124 @@ import { useFlightStore } from '@/stores/flightStore';
 export function PlanetMarkersProjection({
   session,
   markersRef,
-  getImpactPoint,
 }: {
   session: FlightSession;
   markersRef: RefObject<NavigationMarkerView | null>;
-  getImpactPoint: () => Readonly<{ x: number; y: number }> | null;
 }) {
   const [projector] = useState(() => new PlanetMarkerProjector(GAME_CONFIG.planetMarkers));
+  const [reticle] = useState(() => new ContactReticle());
+  const [catalogue] = useState(() => ({
+    definition: null as StarSystemDefinition | null,
+    contacts: [] as ReturnType<typeof navigationContacts>,
+  }));
+  const [markers] = useState<NavigationMarker[]>([]);
   useFrame(({ camera, size }) => {
     const view = markersRef.current;
-    if (!view) return;
     const exploration = useExplorationStore.getState();
+    const flight = useFlightStore.getState();
+    const { world, navigation } = session.exploration;
     if (
+      !view ||
+      flight.phase !== 'flying' ||
       exploration.overlay ||
-      exploration.departure ||
       session.exploration.jump.busy ||
+      session.combat.simulation.player.health.destroyed ||
+      session.inspection ||
       !(camera instanceof PerspectiveCamera)
     ) {
-      view.hide();
+      view?.hide();
+      reticle.reset();
+      session.offerReticleTarget(null);
       return;
     }
-    const { world, navigation } = session.exploration;
-    const flight = useFlightStore.getState();
-    const flying = flight.phase === 'flying';
-    const action = flight.contextAction;
+
     // FlightWorld has already updated the rendered camera and origin for this frame.
-    const markers = projector.sample(
-      world,
-      session.position,
-      camera,
-      session.origin.position,
-      size,
-      {
-        selectedId: navigation.targetId,
-        suggestedId: flying && action?.kind === 'target' ? action.targetId : null,
-        showNearby: flying,
-        impactPoint: getImpactPoint(),
-        instrumentInset: view.getInstrumentInset(),
-      },
-    );
-    view.present(markers, exploration.chart.bodies, size);
+    const inset = view.getInstrumentInset();
+    const origin = session.origin.position;
+    const mode = flight.flightMode;
+    const { departure } = exploration;
+    if (departure) {
+      reticle.reset();
+      session.offerReticleTarget(null);
+      const autopiloted = session.autopilotDepartureId === departure.destinationId;
+      const locked = session.exploration.departureLock?.id === departure.destinationId;
+      const position = (autopiloted ? session.autopilotPath?.at(-1) : null) ?? departure.waypoint;
+      if (!position || (departure.ready && !locked && !autopiloted)) {
+        view.hide();
+        return;
+      }
+      const role = locked || autopiloted ? 'selected' : mode === 'travel' ? 'suggested' : 'nearby';
+      const waypoint = projector.sample(world, session.position, camera, origin, size, {
+        selectedId: null,
+        suggestedId: null,
+        showNearby: false,
+        instrumentInset: inset,
+        waypoint: { position, role },
+      });
+      view.present(
+        waypoint,
+        exploration.chart.bodies,
+        size,
+        autopiloted ? LAUNCH_WAYPOINT_MARKER_ID : null,
+      );
+      return;
+    }
+
+    const simulation = session.combat.simulation;
+    reticle.begin(camera, origin);
+    if (mode === 'travel') {
+      if (catalogue.definition !== world.definition) {
+        reticle.reset();
+        catalogue.definition = world.definition;
+        catalogue.contacts = navigationContacts(world.definition);
+      }
+      for (const contact of catalogue.contacts) {
+        const position = world.positions.get(contact.id);
+        if (!position) continue;
+        const distance = Math.max(0, session.position.distanceTo(position) - contact.radius);
+        reticle.add(contact, position, world, camera, origin, size, inset, distance);
+      }
+    } else {
+      for (const ship of simulation.ships.values()) {
+        if (!validTarget(ship, simulation.player, simulation.targetRange)) continue;
+        const name = session.combat.targetNames?.get(ship.id) ?? ship.config.name;
+        const distance = session.position.distanceTo(ship.position);
+        reticle.add(
+          { id: ship.id, name },
+          ship.position,
+          world,
+          camera,
+          origin,
+          size,
+          inset,
+          distance,
+        );
+      }
+    }
+    const locked = mode === 'travel' ? session.exploration.navigationLock : simulation.targetId;
+    const projected = reticle.finish(size, locked);
+    const canLock =
+      !session.controller.flightLocked &&
+      session.controller.surface.phase === 'flying' &&
+      (simulation.stations?.state('player').phase ?? 'undocked') === 'undocked';
+    const candidate = canLock ? projected.candidate : null;
+    session.offerReticleTarget(candidate ? { id: candidate.id, name: candidate.name, mode } : null);
+    markers.length = 0;
+    if (candidate) markers.push(candidate);
+    if (mode === 'travel') {
+      markers.push(
+        ...projector.sample(world, session.position, camera, origin, size, {
+          selectedId: candidate?.id === navigation.targetId ? null : navigation.targetId,
+          suggestedId: null,
+          showNearby: false,
+          instrumentInset: inset,
+        }),
+      );
+    }
+    view.present(markers, exploration.chart.bodies, size, session.autopilotContactId, {
+      dots: projected.dots,
+      candidate: !!candidate,
+    });
   }, -1);
   return null;
 }

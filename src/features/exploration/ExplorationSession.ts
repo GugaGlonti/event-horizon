@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { navigationContacts } from '@/engine/navigation/contacts';
 import { HyperspaceController } from '@/engine/navigation/HyperspaceController';
-import { departureBearing, findDepartureWaypoint } from '@/engine/navigation/hyperspaceDeparture';
+import { departureBearing, departureWaypoint } from '@/engine/navigation/hyperspaceDeparture';
 import {
   departureObstruction,
   departureWindow,
@@ -31,6 +31,7 @@ interface Callbacks {
   onRestore: () => void;
   onError: (message: string) => void;
   onGuide?: () => void;
+  onTargetChange?: () => void;
 }
 type SystemLoader = (id: string, signal: AbortSignal) => Promise<StarSystemDefinition>;
 
@@ -57,6 +58,24 @@ export class ExplorationSession {
   private sourceId: string | null = null;
   private departureDestination: string | null = null;
   private departureWaypoint: Vector3 | null = null;
+  private lockedDeparture: { id: string; point: Vector3 } | null = null;
+  private confirmedTargetId: string | null = null;
+
+  get navigationLock() {
+    return this.confirmedTargetId === this.navigation.targetId ? this.confirmedTargetId : null;
+  }
+
+  get departureLock() {
+    return this.lockedDeparture;
+  }
+
+  lockDepartureWaypoint = () => {
+    if (!this.departureDestination || !this.departureWaypoint) return false;
+    this.lockedDeparture = { id: this.departureDestination, point: this.departureWaypoint.clone() };
+    this.callbacks.onTargetChange?.();
+    this.publish();
+    return true;
+  };
   private departurePlanTime = -Infinity;
   private readonly departurePlanPosition = new Vector3();
   private failPreparation = false;
@@ -173,13 +192,19 @@ export class ExplorationSession {
     if (this.world.definition.bodies.some((body) => body.id === id && body.terrain))
       this.openMap('planetary');
   };
-  selectTarget = (id: string | null) => {
-    if (this.navigation.select(id, this.world)) this.publish();
-  };
-  cycleTarget = () => {
-    this.navigation.cycle(this.world);
+  selectTarget = (id: string | null, confirmed = true) => {
+    if (!this.navigation.select(id, this.world)) return;
+    if (this.lockedDeparture || id !== this.confirmedTargetId) this.callbacks.onTargetChange?.();
+    this.confirmedTargetId = confirmed ? id : null;
+    this.lockedDeparture = null;
     this.publish();
   };
+  refreshDepartureWaypoint() {
+    this.lockedDeparture = null;
+    this.departureWaypoint = null;
+    this.publish();
+  }
+
   toggleSound = () => {
     const enabled = !useExplorationStore.getState().soundEnabled;
     useExplorationStore.setState({ soundEnabled: enabled });
@@ -191,6 +216,8 @@ export class ExplorationSession {
   prepareNetworkDestination: ((id: string, signal: AbortSignal) => Promise<void>) | null = null;
   private authorizing = false;
   cancelDeparture = () => {
+    if (this.lockedDeparture) this.callbacks.onTargetChange?.();
+    this.lockedDeparture = null;
     this.departureDestination = null;
     this.departureWaypoint = null;
     useExplorationStore.setState({ departure: null });
@@ -258,6 +285,7 @@ export class ExplorationSession {
       );
     if (
       obstruction &&
+      !this.lockedDeparture &&
       (!this.departureWaypoint ||
         this.clock - this.departurePlanTime > 0.5 ||
         this.lastPosition.distanceToSquared(this.departurePlanPosition) > 500 ** 2 ||
@@ -269,41 +297,21 @@ export class ExplorationSession {
           horizon,
         ))
     ) {
-      let waypoint = findDepartureWaypoint(
-        this.world,
-        this.lastPosition,
-        this.direction,
-        0,
-        horizon,
-      );
-      if (
-        !waypoint ||
-        !planDepartureDirection(
-          this.world,
-          waypoint,
-          this.direction,
-          JUMP_MOTION.entryDistanceM,
-          horizon,
-        )
-      )
-        waypoint = findDepartureWaypoint(
-          this.world,
-          this.lastPosition,
-          this.direction,
-          JUMP_MOTION.entryDistanceM,
-          horizon,
-        );
+      const waypoint = departureWaypoint(this.world, this.lastPosition, target);
       this.departureWaypoint = waypoint ? new Vector3().copy(waypoint) : null;
       this.departurePlanPosition.copy(this.lastPosition);
       this.departurePlanTime = this.clock;
     }
-    const waypoint = this.departureWaypoint;
+    const waypoint = this.lockedDeparture?.point ?? this.departureWaypoint;
     const reason = this.canDepart?.();
     return {
       destinationId: target.id,
       blockedBy: reason ?? (obstruction ? obstruction.name : null),
       waypoint: waypoint ? [waypoint.x, waypoint.y, waypoint.z] : null,
-      distance: obstruction && waypoint ? this.lastPosition.distanceTo(waypoint) : 0,
+      distance:
+        (obstruction || this.lockedDeparture) && waypoint
+          ? this.lastPosition.distanceTo(waypoint)
+          : 0,
       ...(waypoint
         ? departureBearing(this.lastPosition, this.lastOrientation, waypoint)
         : { bearingX: 0, bearingY: 0, behind: false }),
@@ -445,6 +453,7 @@ export class ExplorationSession {
     this.world = system;
     this.clock = time;
     this.world.update(time);
+    this.confirmedTargetId = null;
     this.navigation.select(system.definition.defaultTargetId, system);
     this.publish();
   }
@@ -489,6 +498,7 @@ export class ExplorationSession {
         this.world = this.prepared;
         this.prepared = null;
         this.world.update(this.clock);
+        this.confirmedTargetId = null;
         this.navigation.select(this.world.definition.defaultTargetId, this.world);
         this.callbacks.onCommit(this.world);
         const arrival = routeArrival(this.world, this.direction, JUMP_MOTION.exitDistanceM);

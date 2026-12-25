@@ -165,13 +165,6 @@ export class CombatSimulation {
     this.targetId = this.aheadTargetId();
   }
 
-  suggestTarget() {
-    const current = this.targetId ? this.ships.get(this.targetId) : undefined;
-    const hasTarget = current !== undefined && validTarget(current, this.player, this.targetRange);
-    const id = hasTarget ? this.nextTargetId() : (this.aheadTargetId() ?? this.nextTargetId());
-    return id && id !== this.targetId ? { id, hasTarget } : null;
-  }
-
   clearTarget() {
     this.targetId = null;
   }

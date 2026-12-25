@@ -1,7 +1,7 @@
 import { type PerspectiveCamera, Vector3 } from 'three';
 import { type NavigationContact, navigationContacts } from '@/engine/navigation/contacts';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
-import type { StarSystemDefinition } from '@/engine/world/worldTypes';
+import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
 
 type MarkerEdge = 'left' | 'right' | 'top' | 'bottom';
 type MarkerRole = 'selected' | 'suggested' | 'nearby';
@@ -20,6 +20,10 @@ export interface NavigationMarker {
 
 export const PLANET_MARKER_SIZE = { width: 152, height: 56, gap: 10 } as const;
 export const MARKER_EDGE_INSET = { x: 26, y: 62 } as const;
+export const LAUNCH_WAYPOINT_MARKER_ID = 'departure:launch-waypoint';
+const waypointContacts = [
+  { id: LAUNCH_WAYPOINT_MARKER_ID, name: 'Launch waypoint', radius: 0, kind: 'waypoint' },
+] as const;
 
 interface Viewport {
   readonly width: number;
@@ -37,6 +41,7 @@ interface MarkerSelection {
   readonly showNearby: boolean;
   readonly impactPoint?: Readonly<{ x: number; y: number }> | null;
   readonly instrumentInset?: number;
+  readonly waypoint?: { readonly position: Position3; readonly role: MarkerRole };
 }
 
 const nearbyOnly: MarkerSelection = { selectedId: null, suggestedId: null, showNearby: true };
@@ -46,6 +51,7 @@ const clamp = (value: number, min: number, max: number) => Math.max(min, Math.mi
 /** Projects navigation cues through the active camera and reuses the result buffers each frame. */
 export class PlanetMarkerProjector {
   private readonly viewPosition = new Vector3();
+  private readonly waypointPosition = new Vector3();
   private readonly candidatePool: NavigationMarker[] = [];
   private readonly candidates: NavigationMarker[] = [];
   private readonly markers: NavigationMarker[] = [];
@@ -69,10 +75,12 @@ export class PlanetMarkerProjector {
     const { candidates, markers } = this;
     candidates.length = 0;
     markers.length = 0;
+    const waypoint = selection.waypoint;
     const { width, height } = viewport;
     const centreX = width / 2;
     const centreY = height / 2;
-    const edgeWidth = centreX - MARKER_EDGE_INSET.x;
+    const sideInset = waypoint ? 34 : MARKER_EDGE_INSET.x;
+    const edgeWidth = centreX - sideInset;
     const upperEdge = MARKER_EDGE_INSET.y;
     const lowerEdge = height - Math.max(MARKER_EDGE_INSET.y, (selection.instrumentInset ?? 0) + 22);
     const labelHalfWidth = PLANET_MARKER_SIZE.width / 2;
@@ -85,28 +93,32 @@ export class PlanetMarkerProjector {
     )
       return markers;
 
-    if (this.definition !== world.definition) {
+    if (!waypoint && this.definition !== world.definition) {
       this.contacts = navigationContacts(world.definition);
       this.definition = world.definition;
     }
     const projection = camera.projectionMatrix.elements;
-    for (const contact of this.contacts) {
+    for (const contact of waypoint ? waypointContacts : this.contacts) {
       const { id, kind, radius, name } = contact;
       const role =
-        id === selection.selectedId
+        waypoint?.role ??
+        (id === selection.selectedId
           ? 'selected'
           : id === selection.suggestedId
             ? 'suggested'
-            : 'nearby';
+            : 'nearby');
       if (
+        !waypoint &&
         role === 'nearby' &&
         (!selection.showNearby || (kind !== 'rocky' && kind !== 'gas-giant'))
       )
         continue;
-      const position = world.positions.get(id);
+      const position = waypoint
+        ? this.waypointPosition.fromArray(waypoint.position)
+        : world.positions.get(id);
       if (!position) continue;
       const surfaceDistance = Math.max(0, ship.distanceTo(position) - radius);
-      if (role === 'nearby' && surfaceDistance > this.config.range) continue;
+      if (!waypoint && role === 'nearby' && surfaceDistance > this.config.range) continue;
 
       this.viewPosition.copy(position).sub(origin).applyMatrix4(camera.matrixWorldInverse);
       const { x, y, z } = this.viewPosition;
@@ -119,7 +131,7 @@ export class PlanetMarkerProjector {
         Math.abs(dx) > -z * centreX ||
         dy < z * centreY ||
         dy > -z * (selection.instrumentInset ? lowerEdge - centreY : centreY);
-      if (role === 'nearby' && !offScreen) continue;
+      if (!waypoint && role === 'nearby' && !offScreen) continue;
 
       const horizontal = Math.abs(dx) / edgeWidth;
       const vertical = Math.abs(dy) / (dy < 0 ? centreY - upperEdge : lowerEdge - centreY);
@@ -178,7 +190,7 @@ export class PlanetMarkerProjector {
     );
     let nearbyCount = 0;
     for (const candidate of candidates) {
-      if (candidate.role === 'nearby' && nearbyCount >= this.config.limit) break;
+      if (!waypoint && candidate.role === 'nearby' && nearbyCount >= this.config.limit) break;
       const { x, y, edge } = candidate;
       const vertical = edge === 'left' || edge === 'right';
       const spacing =
@@ -188,11 +200,7 @@ export class PlanetMarkerProjector {
         const offset = Math.ceil(attempt / 2) * (attempt % 2 === 0 ? 1 : -1) * spacing;
         const nextX =
           edge && !vertical
-            ? clamp(
-                x + offset,
-                MARKER_EDGE_INSET.x + labelHalfWidth,
-                width - MARKER_EDGE_INSET.x - labelHalfWidth,
-              )
+            ? clamp(x + offset, sideInset + labelHalfWidth, width - sideInset - labelHalfWidth)
             : x;
         const nextY = vertical
           ? clamp(y + offset, upperEdge + labelHalfHeight, lowerEdge - labelHalfHeight)

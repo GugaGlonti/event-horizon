@@ -1,3 +1,5 @@
+import type { Position3 } from '@/engine/world/worldTypes';
+
 export type SpeedTrend = 'accelerating' | 'decelerating' | 'steady';
 
 export function getCombatEntryProgress(startSpeed: number, speed: number, targetSpeed: number) {
@@ -9,6 +11,23 @@ export function getFuelRange(speed: number, fuel: number, burnRate: number | nul
   if (fuel <= 0) return 0;
   if (burnRate === null || burnRate <= 0) return null;
   return (fuel / burnRate) * speed;
+}
+
+/** Time along the current autopilot route if the selected cruise speed holds. */
+export function getAutopilotEta(ship: Position3, path: readonly Position3[], cruiseSpeed: number) {
+  if (!path.length || !Number.isFinite(cruiseSpeed) || cruiseSpeed <= 0) return null;
+  let distance = 0;
+  let from = ship;
+  for (const point of path) {
+    distance += Math.hypot(point[0] - from[0], point[1] - from[1], point[2] - from[2]);
+    from = point;
+  }
+  const total = Math.ceil(distance / cruiseSpeed);
+  if (!Number.isFinite(total)) return null;
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor(total / 60) % 60;
+  const seconds = total % 60;
+  return `${hours ? `${hours}:` : ''}${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
 /** Speed magnitude works in forward/reverse; a small dead band rejects settled-speed noise. */

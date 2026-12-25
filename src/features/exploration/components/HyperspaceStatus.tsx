@@ -1,5 +1,4 @@
 import { HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
-import { DepartureGuidance } from '@/features/exploration/components/DepartureGuidance';
 import type { ExplorationSession } from '@/features/exploration/ExplorationSession';
 import { useExplorationStore } from '@/stores/explorationStore';
 
@@ -10,7 +9,6 @@ export function HyperspaceStatus({ exploration }: { exploration: ExplorationSess
   const busy = jump.phase !== 'IDLE' && jump.phase !== 'COOLDOWN';
   return (
     <>
-      <DepartureGuidance />
       {busy && (
         <p role="status" className="sr-only">
           {jump.suspended

@@ -1,7 +1,9 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import { Vector3 } from 'three';
+import { validTarget } from '@/engine/combat/targeting';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { useFlightStore } from '@/stores/flightStore';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 
 export function RemotePilotProjection({ session }: { session: FlightSession }) {
@@ -17,12 +19,15 @@ export function RemotePilotProjection({ session }: { session: FlightSession }) {
       return;
     }
     const markers = [];
-    for (const ship of session.combat.simulation.ships.values()) {
+    const combat = useFlightStore.getState().flightMode === 'combat';
+    const simulation = session.combat.simulation;
+    for (const ship of simulation.ships.values()) {
       if (
         ship === session.combat.simulation.player ||
         ship.team !== 'player' ||
         ship.health.destroyed ||
-        ship.transferring
+        ship.transferring ||
+        (combat && validTarget(ship, simulation.player, simulation.targetRange))
       )
         continue;
       const distance = ship.position.distanceTo(session.position);

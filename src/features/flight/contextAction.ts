@@ -1,14 +1,42 @@
+import type { AutopilotRequest } from '@/engine/navigation/Autopilot';
 import type { LandingPhase } from '@/engine/planetary/planetTypes';
 import type { FlightMode } from '@/engine/simulation/flightTypes';
 import type { GameplayAction } from '@/engine/simulation/shipActions';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
 import { freeBerthApproach, type StationReadout } from '@/engine/stations/telemetry';
 
-export type ContextAction =
-  | { kind: 'ship'; label: string; action: GameplayAction }
+export type NavigationContextAction =
   | { kind: 'target'; label: string; targetId: string; detail?: string }
+  | {
+      kind: 'engage-autopilot';
+      label: string;
+      target: Pick<AutopilotRequest, 'id' | 'kind'>;
+      detail: string;
+    }
+  | { kind: 'release-autopilot'; label: string; detail?: string | undefined }
+  | { kind: 'select-waypoint'; label: string; detail: string };
+
+export type ContextAction =
+  | NavigationContextAction
+  | { kind: 'ship'; label: string; action: GameplayAction }
   | { kind: 'combat-target'; label: string; targetId: string }
   | { kind: 'guidance'; label: string; notice: string };
+
+export type FlightPromptAction = Exclude<
+  ContextAction,
+  { kind: 'select-waypoint' | 'engage-autopilot' | 'release-autopilot' }
+>;
+
+export function isNavigationContextAction(
+  action: ContextAction | null,
+): action is NavigationContextAction {
+  return (
+    action?.kind === 'target' ||
+    action?.kind === 'select-waypoint' ||
+    action?.kind === 'engage-autopilot' ||
+    action?.kind === 'release-autopilot'
+  );
+}
 
 interface DockingContext {
   surfacePhase: LandingPhase;
@@ -19,7 +47,7 @@ interface DockingContext {
 export function suggestDockingAction(
   { surfacePhase, docking }: DockingContext,
   { requireRequestSpeed = false } = {},
-): ContextAction {
+): Extract<FlightPromptAction, { kind: 'ship' | 'guidance' }> {
   if (docking.phase === 'docked')
     return { kind: 'ship', label: 'Undock', action: { kind: 'undock' } };
   if (surfacePhase === 'landed')
@@ -54,9 +82,9 @@ export function suggestContextAction(
   context: DockingContext & {
     mode: FlightMode;
     contact: { id: string; name: string } | null;
-    combatTarget: { id: string; hasTarget: boolean } | null;
+    combatTarget: { id: string; name: string } | null;
   },
-): ContextAction | null {
+): FlightPromptAction | null {
   const docking = suggestDockingAction(context, { requireRequestSpeed: true });
   if (context.surfacePhase !== 'flying' || context.docking.phase !== 'undocked') return docking;
   if (context.mode === 'combat') {
@@ -64,22 +92,22 @@ export function suggestContextAction(
     return target
       ? {
           kind: 'combat-target',
-          label: target.hasTarget ? 'Next combat target' : 'Acquire combat target',
+          label: `Lock ${target.name}`,
           targetId: target.id,
         }
       : null;
   }
-  if (docking.kind === 'ship') return docking;
   const approach = freeBerthApproach(context.docking.ports);
   const slowForBerth = approach.distance <= DOCKING_CONFIG.requestRange && !approach.ready;
   const speedNotice = `Dock below ${DOCKING_CONFIG.requestMaxSpeed} m/s relative to the berth.`;
   if (context.contact)
     return {
       kind: 'target',
-      label: `Select ${context.contact.name}`,
+      label: `Lock ${context.contact.name}`,
       targetId: context.contact.id,
       ...(slowForBerth ? { detail: speedNotice } : {}),
     };
+  if (docking.kind === 'ship') return docking;
   return slowForBerth
     ? { kind: 'guidance', label: 'Docking speed high', notice: speedNotice }
     : null;

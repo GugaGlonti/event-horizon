@@ -10,8 +10,8 @@ zone. Landing needs altitude below 2.5 km, horizontal range below 1 km and relat
 150 m/s. Docking needs an unobstructed approach within 2.5 km and relative speed below 150 m/s.
 Landings remain tied to defined landing zones, rather than arbitrary surface coordinates.
 
-R/V/K/U/P/I/J/H are unbound. N/Tab acquire or cycle combat targets; X clears navigation and combat
-targets. T cycles navigation. Tab retains contextual Travel suggestions and normal focus navigation
+R/V command lift and descent. K/U/P/I/J/H are unbound. N cycles combat targets and X clears
+navigation and combat targets. Aim at a contact and press Tab to lock it. Tab retains normal focus navigation
 inside maps and focused controls. G replaces the separate procedure buttons in the HUD. Landing
 and docking own gear deployment; cancellation and departure retract it automatically.
 

@@ -10,6 +10,7 @@ export type FlightPhase = 'ready' | 'flying' | 'paused';
 export type ContextFeedback = {
   message: string;
   status: 'confirmed' | 'pending' | 'blocked';
+  navigation?: true;
 };
 
 interface CollisionManeuverReadout {

@@ -4,11 +4,30 @@ import { FLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import {
+  getAutopilotEta,
   getCombatEntryProgress,
   getFuelRange,
   getSpeedTrend,
 } from '@/features/flight/flightInstruments';
 import { useFlightStore } from '@/stores/flightStore';
+
+describe('autopilot arrival estimate', () => {
+  it('counts down along every remaining route leg at the selected cruise speed', () => {
+    const path = [
+      [3000, 0, 0],
+      [3000, 0, 4000],
+    ] as const;
+    expect(getAutopilotEta([0, 0, 0], path, 100)).toBe('01:10');
+    expect(getAutopilotEta([2000, 0, 0], path, 200)).toBe('00:25');
+    expect(getAutopilotEta([3000, 0, 3999], [path[1]], 200)).toBe('00:01');
+    expect(getAutopilotEta([0, 0, 0], path, 1)).toBe('1:56:40');
+  });
+
+  it('withholds the estimate without a route or positive cruise speed', () => {
+    expect(getAutopilotEta([0, 0, 0], [], 100)).toBeNull();
+    expect(getAutopilotEta([0, 0, 0], [[0, 0, 100]], 0)).toBeNull();
+  });
+});
 
 describe('fuel instruments', () => {
   it('estimates metres remaining from the tank fraction, speed and measured burn', () => {

@@ -1,7 +1,10 @@
 import { useEffect } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { formatDistance } from '@/features/exploration/components/LocalSystemMap';
-import type { ContextAction } from '@/features/flight/contextAction';
+import {
+  type FlightPromptAction,
+  isNavigationContextAction,
+} from '@/features/flight/contextAction';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { type DepartureGuidance, useExplorationStore } from '@/stores/explorationStore';
 import { type ContextFeedback, useFlightStore } from '@/stores/flightStore';
@@ -27,15 +30,17 @@ export function ContextActionControl({ session }: { session: FlightSession }) {
     }, 2400);
     return () => window.clearTimeout(timer);
   }, [feedback]);
+  const navigationAction = isNavigationContextAction(action);
+  const awaitingJumpClearance = session.exploration.awaitingJumpClearance;
   return (
     <ContextActionPrompt
-      action={action}
-      departure={departure}
+      action={navigationAction ? null : action}
+      departure={navigationAction && !awaitingJumpClearance ? null : departure}
       destinationName={
         session.exploration.systems.find((system) => system.id === departure?.destinationId)?.name
       }
-      feedback={feedback}
-      awaitingJumpClearance={session.exploration.awaitingJumpClearance}
+      feedback={feedback?.navigation ? null : feedback}
+      awaitingJumpClearance={awaitingJumpClearance}
       onConfirm={session.contextAction}
       onCancel={() => session.exploration.cancelJump('Departure cancelled.')}
     />
@@ -51,7 +56,7 @@ export function ContextActionPrompt({
   onConfirm,
   onCancel,
 }: {
-  action: ContextAction | null;
+  action: FlightPromptAction | null;
   departure: DepartureGuidance | null;
   destinationName?: string | undefined;
   feedback: ContextFeedback | null;
@@ -69,7 +74,11 @@ export function ContextActionPrompt({
   const glyph = departure ? 'jump' : (action?.kind ?? 'guidance');
   let label = action?.label;
   let detail =
-    action?.kind === 'guidance' ? action.notice : action?.kind === 'target' ? action.detail : null;
+    action?.kind === 'guidance'
+      ? action.notice
+      : action && 'detail' in action
+        ? action.detail
+        : null;
   if (departure) {
     label = awaitingJumpClearance
       ? 'Awaiting jump clearance'

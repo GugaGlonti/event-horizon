@@ -8,11 +8,12 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
+import { Quaternion, Vector3 } from 'three';
 
 const [url, port, output, label, suite = 'all'] = process.argv.slice(2);
 if (!url || !port || !output || !label || !process.env.PLAYWRIGHT_MODULE)
   throw new Error(
-    'Usage: PLAYWRIGHT_MODULE=<path> node scripts/capturePlanetaryViews.mjs <url> <QA port> <output> <label> [all|style|surface|travel|ecosystem|facilities|details|benchmark|benchmark-forest|benchmark-motion|descent|environment-views|environment-flight|environment-debug|environment-archetypes|environment-boundary|coastline-views|seamless-stations|seamless-multiplayer|seamless-memory|seamless-city|seamless-atmosphere]',
+    'Usage: PLAYWRIGHT_MODULE=<path> node scripts/capturePlanetaryViews.mjs <url> <QA port> <output> <label> [all|style|surface|travel|autopilot|ecosystem|facilities|details|benchmark|benchmark-forest|benchmark-motion|descent|environment-views|environment-flight|environment-debug|environment-archetypes|environment-boundary|coastline-views|seamless-stations|seamless-multiplayer|seamless-memory|seamless-city|seamless-atmosphere]',
   );
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
 await mkdir(output, { recursive: true });
@@ -355,6 +356,126 @@ try {
     );
   }
 
+  if (suite === 'autopilot') {
+    const navigation = page.getByRole('region', { name: 'Navigation target' });
+    const readAuthority = async (system) => {
+      const status = qaLine((line) => {
+        if (!line.startsWith('{"system"')) return false;
+        const state = JSON.parse(line);
+        return state.system === system && state.pilots.length > 0;
+      });
+      send('status');
+      return JSON.parse(await status);
+    };
+    const staged = qaLine((line) => line === 'Celestial view: solara/solara-star/low');
+    send('view solara-star low');
+    await staged;
+    const source = await readAuthority('solara');
+    const [startX, startY, startZ] = source.pilots[0].flight.position;
+    await waitForTelemetry(
+      () =>
+        page.evaluate(async () => {
+          const { useExplorationStore } = await import('/src/stores/explorationStore.ts');
+          return useExplorationStore.getState().chart.ship;
+        }),
+      ([x, y, z]) => Math.hypot(x - startX, y - startY, z - startZ) < 10,
+      'the browser to receive the staged flight position',
+    );
+
+    await page.keyboard.press('KeyM');
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Select Vesper', exact: true }).click();
+    await dialog.getByRole('button', { name: /Engage hyperdrive/ }).click();
+    await navigation.getByRole('button', { name: 'Lock launch waypoint', exact: true }).waitFor();
+    const waypoint = page
+      .getByRole('list', { name: 'Navigation markers' })
+      .locator('[data-contact="departure:launch-waypoint"]:not([hidden])');
+    async function checkWaypoint(lock, color) {
+      const marker = waypoint.and(page.locator(`[data-lock="${lock}"]`));
+      const glyph = marker.locator('svg:visible');
+      await glyph.waitFor();
+      assert.equal(await glyph.evaluate((element) => getComputedStyle(element).color), color);
+    }
+    const viewport = page.viewportSize();
+    await page.setViewportSize({ width: 1024, height: 680 });
+    await checkWaypoint('none', 'rgb(172, 234, 202)');
+    await screenshot('waypoint-ready');
+    await page.setViewportSize(viewport);
+    await page.keyboard.press('Tab');
+    await navigation.getByRole('button', { name: 'Engage autopilot', exact: true }).waitFor();
+    await checkWaypoint('manual', 'rgb(101, 226, 236)');
+    await screenshot('waypoint-locked');
+    await page.keyboard.press('Tab');
+    await navigation.getByRole('button', { name: 'Release autopilot', exact: true }).waitFor();
+    await checkWaypoint('auto', 'rgb(217, 250, 134)');
+    const planned = await waitForTelemetry(
+      () => readAuthority('solara'),
+      (state) => {
+        const { autopilot, flight } = state.pilots[0];
+        const point = autopilot?.path[0];
+        if (!point) return false;
+        const bearing = new Vector3()
+          .fromArray(point)
+          .sub(new Vector3().fromArray(flight.position));
+        const forward = new Vector3(0, 0, -1).applyQuaternion(
+          new Quaternion().fromArray(flight.orientation),
+        );
+        return forward.dot(bearing.normalize()) > 0.98;
+      },
+      'autopilot to steer toward the waypoint',
+    );
+    assert.equal(planned.pilots[0].flight.selectedThrottle, 0);
+    await page.keyboard.down('KeyW');
+    let throttle;
+    try {
+      const powered = await waitForTelemetry(
+        () => readAuthority('solara'),
+        (state) =>
+          state.pilots[0].autopilot?.phase === 'flying' &&
+          state.pilots[0].flight.selectedThrottle > 0,
+        'the authority to apply pilot throttle while autopilot steers',
+      );
+      throttle = powered.pilots[0].flight.selectedThrottle;
+    } finally {
+      await page.keyboard.up('KeyW');
+    }
+    await screenshot('waypoint');
+
+    await waitForTelemetry(
+      () =>
+        page.evaluate(async () => {
+          const { useMultiplayerStore } = await import('/src/stores/multiplayerStore.ts');
+          const { useExplorationStore } = await import('/src/stores/explorationStore.ts');
+          const { useFlightStore } = await import('/src/stores/flightStore.ts');
+          const network = useMultiplayerStore.getState();
+          return {
+            connected: network.status === 'online',
+            roomSystem: network.systemId,
+            renderedSystem: useExplorationStore.getState().systemId,
+            flightPhase: useFlightStore.getState().phase,
+          };
+        }),
+      ({ connected, roomSystem, renderedSystem, flightPhase }) =>
+        connected &&
+        roomSystem === 'vesper' &&
+        renderedSystem === 'vesper' &&
+        flightPhase === 'flying',
+      'the pilot to resume flight in Vesper',
+      90000,
+    );
+    const arrival = await readAuthority('vesper');
+    assert.equal(arrival.pilots[0].id, source.pilots[0].id);
+    assert.equal(arrival.pilots[0].autopilot, null);
+    await screenshot('arrival');
+    result.scenes.autopilot = {
+      source: source.system,
+      start: source.pilots[0].flight.position,
+      route: planned.pilots[0].autopilot.path,
+      throttleBeforeInput: planned.pilots[0].flight.selectedThrottle,
+      throttleAfterInput: throttle,
+      destination: arrival.system,
+    };
+  }
   if (suite === 'seamless-atmosphere') {
     for (const stage of ['cloud-above', 'cloud-inside', 'cloud-below'])
       await shot(`survey ${stage}`, stage);
