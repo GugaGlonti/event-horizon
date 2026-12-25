@@ -17,6 +17,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run assets:validate
       - run: npm run lint
       - run: npm run test
       - run: npm run build

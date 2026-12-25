@@ -24,7 +24,13 @@
     "test:integration": "vitest run tests/multiplayer.integration.test.ts",
     "test:load": "tsx scripts/loadTest.ts",
     "verify:planetary": "tsx scripts/planetaryVerification.ts",
-    "verify:realms": "node scripts/playtestRealms.mjs"
+    "verify:realms": "node scripts/playtestRealms.mjs",
+    "assets:doctor": "tsx tools/asset-pipeline/pipeline.mjs doctor",
+    "assets:generate": "tsx tools/asset-pipeline/pipeline.mjs generate",
+    "assets:optimize": "tsx tools/asset-pipeline/pipeline.mjs optimize",
+    "assets:validate": "tsx tools/asset-pipeline/pipeline.mjs validate",
+    "assets:preview": "tsx tools/asset-pipeline/pipeline.mjs generate --preview",
+    "assets:export": "tsx tools/asset-pipeline/pipeline.mjs export"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.24",
@@ -40,12 +46,17 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.4",
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/three": "~0.182.0",
     "@vitejs/plugin-react": "^6.1.2",
+    "gltf-validator": "^2.0.0-dev.3.10",
+    "meshoptimizer": "^1.3.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.15",
     "typescript": "~7.0.2",
