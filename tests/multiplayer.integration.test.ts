@@ -710,6 +710,22 @@ describe('real authoritative room protocol', () => {
     const denied = until<{ code: string; message: string }>(b, 'error');
     b.send('action', { kind: 'dock', stationId: station.id, portId: port.id });
     expect((await denied).message).toMatch(/occupied/);
+    // A station-only request must still work while the preferred hangar is leased.
+    b.send('action', { kind: 'dock', stationId: station.id });
+    await until<WorldSnapshot>(
+      a,
+      'snapshot',
+      (s) =>
+        s.ports.some(
+          (p) => p.stationId === station.id && p.portId !== port.id && p.occupant === pilotB.id,
+        ) && s.ports.some((p) => p.portId === port.id && p.occupant === pilotA.id),
+    );
+    b.send('action', { kind: 'cancel-docking' });
+    await until<WorldSnapshot>(
+      a,
+      'snapshot',
+      (s) => !s.ports.some((p) => p.occupant === pilotB.id),
+    );
     place(pilotA, berth.position.clone().add(new Vector3(0, 0, 20)), berth.orientation);
     a.send('action', { kind: 'capture' });
     await until<WorldSnapshot>(b, 'snapshot', (s) =>

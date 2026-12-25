@@ -6,7 +6,24 @@ import type { FlightInput } from '@/engine/simulation/flightTypes';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { DOCKING_CONFIG } from './config';
 import { portPose, traceStation } from './stationGeometry';
-import { createDockingState, type DockingState, type StationService } from './stationTypes';
+import {
+  createDockingState,
+  type DockingState,
+  type StationDefinition,
+  type StationService,
+} from './stationTypes';
+
+function corridorSteps(station: StationDefinition, pose: ReturnType<typeof portPose>) {
+  return station.surfaceAnchor
+    ? MathUtils.clamp(
+        Math.ceil(
+          pose.position.distanceTo(pose.approach) / DOCKING_CONFIG.terrainSweepSegmentLength,
+        ),
+        1,
+        DOCKING_CONFIG.maxTerrainSweepSegments,
+      )
+    : 1;
+}
 
 /** One instance per authoritative system. Exclusive leases are released on destruction/removal. */
 export class StationSimulation {
@@ -60,18 +77,24 @@ export class StationSimulation {
           ship.position.distanceToSquared(a.pose.approach) -
           ship.position.distanceToSquared(b.pose.approach),
       )
-      .find(({ pose }) => this.clearance(id, ship.position, pose.approach));
-    if (!berth) return 'Docking approach obstructed. Fly toward the approach marker and retry G.';
-    const { port, pose } = berth;
-    if (
-      [...this.ships.values()].some(
-        (other) =>
-          other !== ship &&
-          !other.health.destroyed &&
-          other.position.distanceTo(pose.position) < DOCKING_CONFIG.berthClearance,
-      )
-    )
-      return 'Docking berth obstructed.';
+      .find(({ pose }) => {
+        for (const other of this.ships.values()) {
+          if (
+            other !== ship &&
+            !other.health.destroyed &&
+            other.position.distanceTo(pose.position) < DOCKING_CONFIG.berthClearance
+          )
+            return false;
+        }
+        // Check both legs before granting a lease. An unreserved berth can still
+        // have a ship in the throat or an obstructed final descent.
+        return (
+          this.clearance(id, ship.position, pose.approach) &&
+          this.clearance(id, pose.approach, pose.position, corridorSteps(station, pose))
+        );
+      });
+    if (!berth) return 'Docking approach obstructed. Retry when the corridor is clear.';
+    const { port } = berth;
     this.occupancy.set(`${station.id}/${port.id}`, id);
     this.states.set(id, {
       ...createDockingState(),
@@ -207,13 +230,7 @@ export class StationSimulation {
       return 'Ship must be docked.';
     const pose = portPose(this.world, station, port);
     const exit = pose.approach.clone();
-    const terrainSteps = station.surfaceAnchor
-      ? MathUtils.clamp(
-          Math.ceil(pose.position.distanceTo(exit) / DOCKING_CONFIG.terrainSweepSegmentLength),
-          1,
-          DOCKING_CONFIG.maxTerrainSweepSegments,
-        )
-      : 1;
+    const terrainSteps = corridorSteps(station, pose);
     if (!this.clearance(id, pose.position, exit, terrainSteps))
       return 'Undocking corridor obstructed.';
     state.phase = 'undocking';

@@ -40,6 +40,18 @@ export interface StationDefinition {
   readonly boxes: readonly StationBox[];
   readonly services: readonly StationService[];
 }
+/** A settlement and its spaceport are distinct navigation contacts for the same facility. */
+export function stationForTarget(
+  stations: readonly StationDefinition[] | undefined,
+  targetId: string | null,
+) {
+  if (!targetId) return undefined;
+  return stations?.find(
+    (station) =>
+      station.id === targetId || (station.surfaceAnchor && station.id === `${targetId}-spaceport`),
+  );
+}
+
 export type DockingPhase =
   | 'undocked'
   | 'requested'

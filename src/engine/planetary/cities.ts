@@ -135,6 +135,9 @@ export function settlementSpaceport(
   city: SettlementDefinition,
 ): StationDefinition {
   const layout = generateCityLayout(city);
+  // Keep the entire descent above the graded foundation. At small outposts
+  // a fixed 380 m run can put the entry point inside a surrounding mountain.
+  const approachRun = city.kind === 'outpost' ? city.radius * 0.14 : 380;
   const pads = city.kind === 'capital' ? 3 : city.kind === 'regional' ? 2 : 1;
   return {
     id: `${city.id}-spaceport`,
@@ -153,7 +156,7 @@ export function settlementSpaceport(
       name: `Pad ${i + 1}`,
       kind: 'surface',
       position: [(i - (pads - 1) / 2) * 100, 8, city.radius * 0.64],
-      approach: [(i - (pads - 1) / 2) * 100, 180, city.radius * 0.64 + 380],
+      approach: [(i - (pads - 1) / 2) * 100, 180, city.radius * 0.64 + approachRun],
       orientation: [0, 0, 0, 1],
     })),
     boxes: [

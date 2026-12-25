@@ -1,8 +1,9 @@
 import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
+import { portFits } from '@/engine/fleet/definitions';
 import { Vector3, type VectorLike } from '@/engine/math/linear';
 import { DOCKING_CONFIG } from './config';
 import { dockingGuidancePoint, portPose, stationPose } from './stationGeometry';
-import { createDockingState } from './stationTypes';
+import { createDockingState, stationForTarget } from './stationTypes';
 
 export function dockingClosingSpeed(
   position: VectorLike,
@@ -22,8 +23,10 @@ export function stationTelemetry(
   const ship = simulation.ships.get(id),
     operations = simulation.stations;
   const state = operations?.state(id) ?? createDockingState();
-  let station = operations?.world.definition.stations?.find(
-    (s) => s.id === (state.stationId ?? targetId),
+  const model = ship?.config.fit?.model;
+  let station = stationForTarget(
+    operations?.world.definition.stations,
+    state.stationId ?? targetId,
   );
   if (!station && ship && operations) {
     let nearest = Infinity;
@@ -63,17 +66,19 @@ export function stationTelemetry(
         ? dockingClosingSpeed(ship.position, ship.velocity, waypoint, waypointVelocity)
         : 0,
     ports:
-      station?.ports.map((port) => {
-        const berth = operations && portPose(operations.world, station, port);
-        return {
-          id: port.id,
-          name: port.name,
-          kind: port.kind,
-          occupant: operations?.occupancy.get(`${station.id}/${port.id}`) ?? null,
-          approachDistance: ship && berth ? ship.position.distanceTo(berth.approach) : Infinity,
-          relativeSpeed: ship && berth ? ship.velocity.distanceTo(berth.velocity) : Infinity,
-        };
-      }) ?? [],
+      station?.ports
+        .filter((port) => !model || portFits(model, port.kind, port.clearance))
+        .map((port) => {
+          const berth = operations && portPose(operations.world, station, port);
+          return {
+            id: port.id,
+            name: port.name,
+            kind: port.kind,
+            occupant: operations?.occupancy.get(`${station.id}/${port.id}`) ?? null,
+            approachDistance: ship && berth ? ship.position.distanceTo(berth.approach) : Infinity,
+            relativeSpeed: ship && berth ? ship.velocity.distanceTo(berth.velocity) : Infinity,
+          };
+        }) ?? [],
     services: station?.services ?? [],
     waypoint: waypoint?.toArray() ?? null,
   };
