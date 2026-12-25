@@ -27,6 +27,11 @@ export const renderDiagnostics = {
   events,
 };
 
+export function setRenderTracing(enabled: boolean) {
+  subscribed = import.meta.env.DEV && enabled;
+  if (!enabled) events.length = 0;
+}
+
 export function traceRendering(kind: RenderEventKind, resource: string) {
   if (!import.meta.env.DEV) return;
   subscribed ??=

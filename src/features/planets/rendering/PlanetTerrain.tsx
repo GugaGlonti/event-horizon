@@ -98,8 +98,9 @@ export function PlanetTerrain({
   atlas: CubeTexture | null;
   star: CelestialDefinition | undefined;
 }) {
+  const selectedMode = useSceneStore((state) => state.labDebugMode);
   const debug = import.meta.env.DEV
-    ? new URLSearchParams(location.search).get('environmentDebug')
+    ? (selectedMode ?? new URLSearchParams(location.search).get('environmentDebug'))
     : null;
   const ready = useRef(false);
   const root = useRef<Group>(null);

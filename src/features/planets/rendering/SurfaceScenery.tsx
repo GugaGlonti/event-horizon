@@ -63,13 +63,14 @@ export function SurfaceScenery({
     [],
   );
 
+  const selectedMode = useSceneStore((state) => state.labDebugMode);
   useEffect(() => {
     const parent = group.current;
     if (!parent) return;
     const batches = createSceneryBatches(environmentArt(body));
     const stream = new SceneryStream(body, generation);
     const mode = import.meta.env.DEV
-      ? new URLSearchParams(location.search).get('environmentDebug')
+      ? (selectedMode ?? new URLSearchParams(location.search).get('environmentDebug'))
       : null;
     const debug = createSceneryDebug(mode, body);
     parent.add(batches.root);
@@ -85,7 +86,7 @@ export function SurfaceScenery({
       visualMetrics.scenery = emptySceneryStats();
       visualMetrics.sceneryCells = visualMetrics.sceneryInstances = 0;
     };
-  }, [body, generation]);
+  }, [body, generation, selectedMode]);
 
   useFrame(({ camera, size }) => {
     const root = group.current;

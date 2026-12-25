@@ -77,9 +77,10 @@ function BuildingBatch({
   const mesh = useRef<InstancedMesh>(null),
     material = useRef<MeshStandardMaterial>(null);
   const palette = ENVIRONMENT_ART[art];
+  const selectedMode = useSceneStore((state) => state.labDebugMode);
   const debug =
     import.meta.env.DEV &&
-    new URLSearchParams(location.search).get('environmentDebug') === 'city-lod';
+    (selectedMode ?? new URLSearchParams(location.search).get('environmentDebug')) === 'city-lod';
   const appearance = useMemo(
     () => ({
       night: { value: 0 },

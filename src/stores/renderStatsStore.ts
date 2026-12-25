@@ -18,6 +18,7 @@ export const useRenderStatsStore = create<{
   workerFailures: number;
   captureRequest: number;
   captureResult: string;
+  captureComplete: boolean;
 }>(() => ({
   fps: 0,
   frameMs: 0,
@@ -36,4 +37,5 @@ export const useRenderStatsStore = create<{
   workerFailures: 0,
   captureRequest: 0,
   captureResult: '',
+  captureComplete: false,
 }));

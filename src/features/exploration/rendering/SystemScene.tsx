@@ -100,9 +100,11 @@ export function SystemScene({ session }: { session: FlightSession }) {
     generation.publishMetrics();
     const worldLight = 1 - session.exploration.jump.coverage;
     if (ambient.current)
-      ambient.current.intensity = world.definition.environment.ambient * worldLight * 0.57;
+      ambient.current.intensity =
+        world.definition.environment.ambient * worldLight * (star ? 0.57 : 1);
     if (star) sampleStarlight(world, star, session.position, null, lighting);
-    if (light.current) light.current.intensity = 2.1 * lighting.uLightData.value.x * worldLight;
+    if (light.current)
+      light.current.intensity = 2.1 * (star ? lighting.uLightData.value.x : 1) * worldLight;
     const jump = session.exploration.jump;
     if (jump.phase !== 'EXITING') arrivalGate.reset();
     else if (
@@ -146,8 +148,9 @@ export function SystemScene({ session }: { session: FlightSession }) {
         skyFill.current.intensity = atmosphereBlend.current * (0.12 + sunlight * 0.51) * worldLight;
       } else skyFill.current.intensity *= Math.exp(-dt * 4);
     }
-    if (!light.current || !star) return;
-    direction.copy(lighting.uLight.value);
+    if (!light.current) return;
+    if (star) direction.copy(lighting.uLight.value);
+    else direction.set(0.7, 0.9, 0.5).normalize();
     light.current.position.copy(session.renderPosition).addScaledVector(direction, 1000);
     light.current.target.position.copy(session.renderPosition);
     light.current.target.updateMatrixWorld();

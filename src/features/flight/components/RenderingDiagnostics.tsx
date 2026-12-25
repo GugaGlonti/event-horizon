@@ -3,7 +3,12 @@ import { useRenderStatsStore } from '@/stores/renderStatsStore';
 import { useSceneStore } from '@/stores/sceneStore';
 
 export function RenderingDiagnostics() {
-  if (!import.meta.env.DEV || !new URLSearchParams(location.search).has('renderDebug')) return null;
+  const enabled = useSceneStore((state) => state.labDiagnostics);
+  if (
+    !import.meta.env.DEV ||
+    (!enabled && !new URLSearchParams(location.search).has('renderDebug'))
+  )
+    return null;
   return <RenderingStats />;
 }
 
