@@ -16,6 +16,11 @@ import {
 import type { BuildingInstance } from '@/engine/planetary/buildingTemplates';
 import { generateCityLayout, selectCityBlocks } from '@/engine/planetary/cityLayout';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
+import {
+  ENVIRONMENT_ART,
+  type EnvironmentArt,
+  environmentArt,
+} from '@/engine/planetary/environmentArt';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
 import { foundationRadius } from '@/engine/planetary/foundations';
 import { stationPose } from '@/engine/stations/stationGeometry';
@@ -42,6 +47,7 @@ function BuildingBatch({
   city,
   session,
   geometry,
+  art,
   near,
   far,
   daylight,
@@ -50,13 +56,17 @@ function BuildingBatch({
   city: SettlementDefinition;
   session: FlightSession;
   geometry: BufferGeometry;
+  art: EnvironmentArt;
   near: number;
   far: number;
   daylight: { value: number };
 }) {
   const mesh = useRef<InstancedMesh>(null),
     material = useRef<MeshStandardMaterial>(null);
+  const palette = ENVIRONMENT_ART[art];
   const night = useMemo(() => ({ value: 0 }), []);
+  const accent = useMemo(() => ({ value: new Color(palette.trim) }), [palette]);
+  const planting = useMemo(() => ({ value: new Color(palette.canopy) }), [palette]);
   useEffect(() => {
     const object = mesh.current;
     if (!object) return;
@@ -64,7 +74,9 @@ function BuildingBatch({
       p = new Vector3(),
       q = new Quaternion(),
       scale = new Vector3(),
-      color = new Color();
+      color = new Color(),
+      paint = new Color(palette.construction),
+      roofTrim = new Color(palette.trim);
     buildings.forEach((building, i) => {
       matrix.compose(
         p.fromArray(building.center),
@@ -74,14 +86,18 @@ function BuildingBatch({
       object.setMatrixAt(i, matrix);
       object.setColorAt(
         i,
-        color.set(palettes[city.style]).multiplyScalar(0.76 + building.variant * 0.045),
+        color
+          .set(palettes[city.style])
+          .lerp(paint, 0.58)
+          .lerp(roofTrim, building.landmark ? 0.3 : building.variant * 0.033)
+          .multiplyScalar(0.87 + building.variant * 0.035),
       );
     });
     object.instanceMatrix.needsUpdate = true;
     if (object.instanceColor) object.instanceColor.needsUpdate = true;
     object.computeBoundingSphere();
     object.count = buildings.length;
-  }, [buildings, city]);
+  }, [buildings, city, palette]);
   useEffect(() => {
     const object = mesh.current,
       ownedMaterial = material.current;
@@ -112,6 +128,8 @@ function BuildingBatch({
         alphaHash
         onBeforeCompile={(shader) => {
           shader.uniforms.uCityNight = night;
+          shader.uniforms.uCityPaint = accent;
+          shader.uniforms.uPlanting = planting;
           shader.vertexShader = shader.vertexShader
             .replace('#include <common>', '#include <common>\nvarying vec3 vFacade,vFacadeNormal;')
             .replace(
@@ -121,20 +139,50 @@ function BuildingBatch({
           shader.fragmentShader = shader.fragmentShader
             .replace(
               '#include <common>',
-              '#include <common>\nuniform float uCityNight;varying vec3 vFacade,vFacadeNormal;',
+              `#include <common>
+uniform float uCityNight;
+uniform vec3 uCityPaint,uPlanting;
+varying vec3 vFacade,vFacadeNormal;
+float panelLine(float coordinate,float interval,float width){
+  float pos=coordinate/interval;
+  float aa=clamp(fwidth(pos),.001,.25);
+  float edge=min(fract(pos),1.-fract(pos));
+  return (1.-smoothstep(width-aa,width+aa,edge))*(1.-smoothstep(.20,.45,aa));
+}`,
+            )
+            .replace(
+              '#include <color_fragment>',
+              `#include <color_fragment>
+float roof=smoothstep(.55,.82,vFacadeNormal.y);
+float wall=1.-smoothstep(.52,.81,abs(vFacadeNormal.y));
+float across=abs(vFacadeNormal.x)>.5?vFacade.z:vFacade.x;
+float first=panelLine(across,6.,.036), second=panelLine(vFacade.y,4.4,.045);
+float joints=max(first,second)*wall;
+float roofing=max(panelLine(vFacade.x,6.8,.051),panelLine(vFacade.z,6.8,.051))*roof;
+float windowAA=clamp(fwidth(across)*.18,.004,.24);
+float column=smoothstep(.21-windowAA,.21+windowAA,fract(across/5.))
+  *(1.-smoothstep(.82-windowAA,.82+windowAA,fract(across/5.)));
+float row=smoothstep(.34,.44,fract(vFacade.y/6.))*(1.-smoothstep(.69,.78,fract(vFacade.y/6.)));
+float windowArea=wall*row*column*(1.-smoothstep(.14,.24,windowAA));
+float section=floor(across/11.9)+floor(vFacade.y/12.3)*19.;
+float anodize=.80+.23*fract(sin(section*21.78)*349.7);
+float trimBand=roof*panelLine(vFacade.x,21.,.12) + wall*panelLine(vFacade.y,12.,.11);
+float planter=roof * smoothstep(.63,.74,fract(vFacade.x/24.)) *
+  (1.-smoothstep(.88,.96,fract(vFacade.x/24.))) * smoothstep(.49,.70,fract(vFacade.z/14.));
+diffuseColor.rgb*=anodize*(1.-joints*.23-roofing*.20);
+diffuseColor.rgb=mix(diffuseColor.rgb,uCityPaint,min(.68,trimBand*.60));
+diffuseColor.rgb=mix(diffuseColor.rgb,uPlanting,planter*.68);
+diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.39,.58,.75),windowArea*.68);`,
             )
             .replace(
               '#include <emissivemap_fragment>',
               `#include <emissivemap_fragment>
-          float row=step(.38,fract(vFacade.y/6.))*step(fract(vFacade.y/6.),.72);
-          float column=step(.3,fract((abs(vFacadeNormal.x)>.5?vFacade.z:vFacade.x)/5.));
-          float facade=1.-step(.7,abs(vFacadeNormal.y));
-          float occupied=step(.32,fract(sin(floor(vFacade.y/6.)*12.+floor(vFacade.x/5.)*31.)*437.));
-          totalEmissiveRadiance+=vec3(.8,.72,.49)*row*column*facade*occupied*(.018+uCityNight*.42);
-          totalEmissiveRadiance+=diffuseColor.rgb*.025;`,
+float occupied=step(.24,fract(sin(floor(vFacade.y/6.)*12.+floor(across/5.)*31.)*437.));
+totalEmissiveRadiance+=vec3(.78,.68,.43)*windowArea*occupied*(.012+uCityNight*.44);
+totalEmissiveRadiance+=diffuseColor.rgb*.022;`,
             );
         }}
-        customProgramCacheKey={() => 'city-facade-v2'}
+        customProgramCacheKey={() => 'city-facade-v4'}
       />
     </instancedMesh>
   );
@@ -158,6 +206,7 @@ function City({
     footprint = useRef<ShaderMaterial>(null);
   const [range, setRange] = useState(0),
     [selected, setSelected] = useState<string[]>([]);
+  const art = environmentArt(body);
   const detail = range === 2 && !allowDetail ? 1 : range;
   const layout = useMemo(() => generateCityLayout(city), [city]);
   const scratch = useMemo(() => {
@@ -327,6 +376,7 @@ function City({
           city={city}
           session={session}
           geometry={kitGeometry(kit, 'proxy')}
+          art={art}
           near={detail === 1 ? 65000 : 12000}
           far={detail === 1 ? 80000 : 16000}
           daylight={daylight}
@@ -341,6 +391,7 @@ function City({
               city={city}
               session={session}
               geometry={kitGeometry(kit, `${city.style}/${template}`)}
+              art={art}
               near={12000}
               far={16000}
               daylight={daylight}

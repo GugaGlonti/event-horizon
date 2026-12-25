@@ -5,6 +5,7 @@ import {
   CylinderGeometry,
   SphereGeometry,
 } from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type BuildingTemplate, buildingParts } from '@/engine/planetary/buildingTemplates';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
@@ -32,6 +33,8 @@ export function createBuildingGeometry(
       original.scale(1, 2, 1);
       original.translate(0, -0.5, 0);
     } else if (part.shape === 'round') original = new CylinderGeometry(0.5, 0.5, 1, 10);
+    else if (template === 'hangar' || template === 'lowrise' || template === 'habitat')
+      original = new RoundedBoxGeometry(1, 1, 1, 1, 0.085);
     else original = new BoxGeometry(1, 1, 1);
     const geometry = original.index ? original.toNonIndexed() : original;
     if (geometry !== original) original.dispose();
