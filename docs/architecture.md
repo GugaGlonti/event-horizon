@@ -537,9 +537,10 @@ content can scroll in smaller desktop windows.
 selected navigation contact, the current Tab suggestion, and nearby off-screen planets through the
 active camera and render origin. Visible selected and suggested contacts receive targeting brackets.
 Off-screen bearings intersect the viewport perimeter, and rear contacts keep their turn direction
-and carry an AFT label. The layout spaces cues along their edge and gives selected and suggested
-contacts priority. The bounded DOM marker layer updates positions and arrow angles through refs
-and reads distances from the 10 Hz chart publication.
+and carry an AFT label. The bottom flight instruments reserve space below that perimeter, with a
+resize observer publishing the inset to the marker projector. The layout spaces cues along their
+edge and gives selected and suggested contacts priority. The bounded DOM marker layer updates
+positions and arrow angles through refs and reads distances from the 10 Hz chart publication.
 
 `FlightInputManager` installs flight key listeners only while piloting and clears held state on
 pause. `FlightSession.attach` owns focus, visibility and discrete shortcuts for maps and the pause
@@ -566,6 +567,12 @@ primitives and explicitly disposed on scene teardown. Fiber owns declarative per
 rings, sky, ship exhaust, cockpit, dust, beacons and tunnel buffers. One 512×512 tunnel shadow map
 is the only offscreen render target; the crossing scatter needs no offscreen buffer or post-processing
 dependency.
+One body owns terrain patches at a time. On reassignment, the outgoing patches stay mounted as the
+globe recovers full pixel coverage. The incoming globe remains visible while its roots stream.
+Scenes without terrain skip planetary worker startup.
+The canvas owns its WebGL context-loss listener. A loss uses the flight deck's failure path to
+release controls, cancel travel safely and return to the realm picker. Canvas unmount removes the
+listener and disposes its usual resources.
 Sky and hyperdrive components reuse geometry and
 uniform references between frames. One persistent 12,000-star galactic catalogue supplies point and
 trail billboards across all systems. Its 48,000 vertices fit 16-bit indices. The normal sky already

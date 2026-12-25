@@ -13,7 +13,7 @@ enables React Fast Refresh, whose runtime retains unmounted Fiber canvas roots.
 | ------------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | Event Horizon — Main Universe  | Compatibility, full-distance travel, normal flight, docking and multiplayer                            | Existing ten-system galaxy, restored from the last visited system or started in Solara              |
 | Flight & Ship Laboratory       | Acceleration, throttle, brakes, cameras, ship detail and engine effects                                | Marked inertial course and Kestrel orbit-camera inspection                                          |
-| Planetary Laboratory           | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Pelagos at eight heights/locations, Concord, Cairn, Serein, Rime, Pyra, Lyra and Nacre              |
+| Planetary Laboratory           | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Eight Pelagos starts, a Lyra → Pelagos handoff, Concord, Cairn, Serein, Rime, Pyra and Nacre        |
 | Capital & Weather Laboratory   | City generation, district streaming, approach and weather                                              | Port Helios high approach, low flyover and active weather, plus Serein at day, dawn, dusk and night |
 | Docking Laboratory             | Assisted approach, docking claims, geometry clearance and undocking                                    | Solara Orbital hangar, Vesper external berth and a Pelagos surface pad                              |
 | Combat & Debris Arena          | Practice, production AI patrols, collidable asteroid traversal and combat rendering                    | Open space with selectable hostile count and a fixed debris field                                   |
@@ -37,6 +37,8 @@ enables React Fast Refresh, whose runtime retains unmounted Fiber canvas roots.
    activity and floating origin. Select an overlay for terrain wireframe, terrain LOD, city LOD,
    scenery coverage or scenery bounds. Clear the overlay before measuring. Near Western Ridge,
    alternate **R/V** and watch patch coverage as the terrain crosses LOD distances.
+   In _Lyra → Pelagos · terrain handoff_, press **C** twice for the rear camera and hold **R**.
+   Lyra should remain opaque as detailed terrain streams for Pelagos, around 34 km above Lyra.
 5. In **Hyperspace & Multiplayer Range**, the **Fail next destination load** control arms one
    offline preparation failure. Open the galaxy map with **M**, select a destination and engage
    hyperdrive. The existing **Abort jump** action remains available from the flight menu. Use the
@@ -57,18 +59,31 @@ bundled Chromium. Run against the dev URL unless the suite calls for a productio
 export PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs
 npm run verify:realms -- http://127.0.0.1:43170 smoke
 npm run verify:realms -- http://127.0.0.1:43170 descent
+npm run verify:realms -- http://127.0.0.1:43170 terrain
+npm run verify:realms -- http://127.0.0.1:43170 context-loss
 npm run verify:realms -- http://127.0.0.1:43170 gameplay
 npm run verify:realms -- http://127.0.0.1:43170 travel
 npm run verify:realms -- http://127.0.0.1:43170 main
+npm run verify:realms -- http://127.0.0.1:43170 main-landing
+MAIN_ENDURANCE_SECONDS=1800 npm run verify:realms -- http://127.0.0.1:43170 endurance
 ```
 
 The optional third argument selects the ignored output directory, which defaults to
 `test-results/realms`. The suites save JSON, screenshots and browser errors. `smoke` tests loading
 cancellation, repeat entry/exit, sandbox reconfiguration and Main profile isolation. Set
 `REALM_CYCLES` to 1–20 for a longer switching run. `descent` lands twice through keyboard flight.
+`terrain` climbs from Lyra toward Pelagos and reverses the handoff with manual descent. It
+captures both coverage restorations and checks for terrain worker failures.
+`context-loss` uses Chromium's WebGL test extension during flight, checks that the renderer and
+workers are released, then launches a new flight with neutral controls.
 `gameplay` exercises a city flyover, an assisted hangar docking and a practice engagement. `travel`
 checks the injected failure and completes the Solara → Vesper → Aether → Solara circuit.
 `main` travels to Vesper in the Main Universe, changes a test setup and verifies restoration.
+`main-landing` descends from the normal Solara arrival, follows the landing attitude cues at
+Pelagos Survey Base and takes off again. It drives the public controls without a fixture.
+`endurance` runs normal Main controls from a clean browser profile. It logs completed and failed
+legs, browser counters and screenshots as it docks, visits charted systems, and flies local
+courses. It defaults to 30 minutes and writes progress to `endurance-live.json` after each leg.
 
 Selectors include `[data-realm-id]`, `[data-active-realm]`, `[data-scenario]` and the accessible
 control names. `window.eventHorizonLab?.status()` has a TypeScript `LaboratoryStatus` return type.
@@ -107,9 +122,19 @@ wall times and `npm run test:load -- 2 8 16` for short authority and transport m
 The JSON records FPS, 1% lows, p50/p95/p99 frame times, frames over 33.4 ms, draw calls, triangles,
 geometry and texture counts, terrain patches/cache, city/scenery peaks, worker timing and viewport.
 It includes the realm, scenario, resolved setup, seeds, graphics, browser, build mode and revision
-when supplied. GPU elapsed time is unavailable. Heap size and GPU model depend on browser support.
+when supplied. The harness revision and dirty flag describe the script checkout when it differs
+from the build. Heap size and GPU model depend on browser support. The realm capture reports GPU
+timer availability. Use the separate `capturePlanetaryViews.mjs` motion benchmark for elapsed GPU
+times where WebGL timer queries are supported.
 A hidden interval or a frame over 250 ms invalidates the run. Renderer resource counters help track
 repeated switching. Long-run heap and GPU leak analysis still requires browser profiling.
+The benchmark suite records flight phase, speed, altitude, docking, and jump state during the
+capture. Use those samples to identify phases such as touchdown in a longer window. Set
+`BENCH_CPU_PROFILE=1` to capture a separate Chromium CPU profile while the benchmark runs. Profile
+matched runs with the same settings, since attaching the profiler can influence frame timings.
+`BENCH_PATROL_COUNT=5` with `BENCH_REALM=combat-arena BENCH_SCENARIO=arena` stages a patrol just before
+recording, then drives short steering and firing passes. The export includes hostile count and
+hull samples to show which parts of the frame window contain combat.
 
 ## Multiplayer isolation
 

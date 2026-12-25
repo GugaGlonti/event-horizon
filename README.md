@@ -29,6 +29,8 @@ Laboratory**. Leave any realm with **Esc → Return to realm selection**.
 
 See the [playtesting guide](docs/playtesting/README.md) for scenario selection, scripted flight,
 rendering diagnostics, artifact exports and isolated multiplayer.
+The [extended playtest report](docs/playtesting/extended-playtest.md) records the long Main flight,
+controlled reproductions and performance measurements.
 `npm run dev` uses a playtesting-friendly configuration that releases WebGL roots between realms.
 Use `npm run dev -- --mode editing` for React Fast Refresh while editing UI.
 
@@ -653,16 +655,17 @@ and exact regeneration timing are covered by headless tests. See the
 - Offline encounters are local, automatically scheduled after arrival and reset on departure. Practice remains
   an opt-in finite exercise. AI uses simple steering and obstacle avoidance;
   it has no tactical planning or pathfinding. Aim leading assumes constant target velocity.
-- Bundled procedural systems are prepared in memory; there is no network asset streaming or save-game
-  persistence. Offline reloading starts in Solara. Multiplayer can recover a guest in its current
-  room. Gamepad piloting is unavailable.
+- Bundled procedural systems are prepared in memory. The Main Universe remembers the last settled
+  system in this browser and starts in Solara on a fresh profile. Multiplayer can recover a guest
+  in its current room. Gamepad piloting is unavailable.
 - Hyperdrive uses bundled samples and synthesized fallback. Broader environmental sound and
   post-processing remain future work.
 - Rendering continues while paused. Pixel ratio is bounded; geometry, buffers, and scratch vectors
   are reused. Approximately 60 FPS remains the reference target. Adaptive quality is available,
   and wider hardware profiling is pending.
-- Vite retains its large-chunk advisory for Three.js application/scene bundles. Unsupported WebGL
-  browsers receive a fallback; automatic graphics-context recovery is not implemented.
+- Vite retains its large-chunk advisory for Three.js application and scene bundles. Unsupported WebGL
+  browsers receive a fallback. If the graphics context is lost in flight, the game clears flight
+  controls and returns to realm selection for a new flight.
 - Multiplayer is an in-memory guest prototype, tested locally up to 16 clients. Snapshot bandwidth
   increases with close combat; there is no persistence, combat rewind, distributed hosting or verified
   thousand-player capacity. Cross-platform bitwise determinism is not promised. See the measured
