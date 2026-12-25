@@ -29,6 +29,7 @@
     "assets:generate": "tsx tools/asset-pipeline/pipeline.mjs generate",
     "assets:optimize": "tsx tools/asset-pipeline/pipeline.mjs optimize",
     "assets:validate": "tsx tools/asset-pipeline/pipeline.mjs validate",
+    "assets:benchmark": "node scripts/benchmarkAssets.mjs",
     "assets:preview": "tsx tools/asset-pipeline/pipeline.mjs generate --preview",
     "assets:export": "tsx tools/asset-pipeline/pipeline.mjs export"
   },
