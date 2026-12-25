@@ -484,8 +484,10 @@ A blocked departure returns to keyboard flight and marks the launch waypoint wit
 The waypoint uses the shared Travel marker. In Sublight, press **Tab** to lock the mint cue while
 the course is blocked, then press **Tab** again to engage autopilot. Turquoise indicates the lock
 and lime indicates autopilot. Use throttle to fly the route. At the waypoint, autopilot rechecks
-the lane and starts the jump if clear. If you clear the lane manually before locking the waypoint,
-press **Tab** or click **Engage hyperdrive** to confirm.
+the lane and starts the jump if clear. Taking manual control cancels the automatic jump and
+keeps the destination selected. While the lane is blocked, the lock follows the nearest safe
+exit. Once the lane clears, the waypoint disappears. Press **Tab** or click **Engage hyperdrive**
+to jump. If the lane becomes blocked again, press **Tab** to lock the new waypoint.
 
 Clearance covers the entire bounded departure and arrival coast, including the lead-in behind the
 multiplayer holding point and occupied-spawn offsets. Terrain, engineered foundations, physical

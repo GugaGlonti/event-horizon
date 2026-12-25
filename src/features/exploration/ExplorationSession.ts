@@ -32,6 +32,8 @@ interface Callbacks {
   onError: (message: string) => void;
   onGuide?: () => void;
   onTargetChange?: () => void;
+  isDepartureAutopiloted?: (destinationId: string) => boolean;
+  onWaypointAvailabilityChange?: () => void;
 }
 type SystemLoader = (id: string, signal: AbortSignal) => Promise<StarSystemDefinition>;
 
@@ -57,8 +59,7 @@ export class ExplorationSession {
   private disposed = false;
   private sourceId: string | null = null;
   private departureDestination: string | null = null;
-  private departureWaypoint: Vector3 | null = null;
-  private lockedDeparture: { id: string; point: Vector3 } | null = null;
+  private departureWaypoint: { id: string; point: Vector3; locked: boolean } | null = null;
   private confirmedTargetId: string | null = null;
 
   get navigationLock() {
@@ -66,15 +67,15 @@ export class ExplorationSession {
   }
 
   get departureLock() {
-    return this.lockedDeparture;
+    return this.departureWaypoint?.locked ? this.departureWaypoint : null;
   }
 
   lockDepartureWaypoint = () => {
-    if (!this.departureDestination || !this.departureWaypoint) return false;
-    this.lockedDeparture = { id: this.departureDestination, point: this.departureWaypoint.clone() };
+    if (!this.departureWaypoint) return false;
+    this.departureWaypoint.locked = true;
     this.callbacks.onTargetChange?.();
     this.publish();
-    return true;
+    return !!this.departureLock;
   };
   private departurePlanTime = -Infinity;
   private readonly departurePlanPosition = new Vector3();
@@ -146,7 +147,7 @@ export class ExplorationSession {
   }
 
   get awaitingJumpClearance() {
-    return this.authorizing;
+    return this.authorizing !== null;
   }
 
   mount(
@@ -200,13 +201,12 @@ export class ExplorationSession {
   };
   selectTarget = (id: string | null, confirmed = true) => {
     if (!this.navigation.select(id, this.world)) return;
-    if (this.lockedDeparture || id !== this.confirmedTargetId) this.callbacks.onTargetChange?.();
+    if (this.departureLock || id !== this.confirmedTargetId) this.callbacks.onTargetChange?.();
     this.confirmedTargetId = confirmed ? id : null;
-    this.lockedDeparture = null;
+    if (this.departureWaypoint) this.departureWaypoint.locked = false;
     this.publish();
   };
   refreshDepartureWaypoint() {
-    this.lockedDeparture = null;
     this.departureWaypoint = null;
     this.publish();
   }
@@ -220,10 +220,9 @@ export class ExplorationSession {
   canDepart: (() => string | null) | null = null;
   authorizeJump: (() => Promise<boolean>) | null = null;
   prepareNetworkDestination: ((id: string, signal: AbortSignal) => Promise<void>) | null = null;
-  private authorizing = false;
+  private authorizing: 'manual' | 'autopilot' | null = null;
   cancelDeparture = () => {
-    if (this.lockedDeparture) this.callbacks.onTargetChange?.();
-    this.lockedDeparture = null;
+    if (this.departureLock) this.callbacks.onTargetChange?.();
     this.departureDestination = null;
     this.departureWaypoint = null;
     useExplorationStore.setState({ departure: null });
@@ -289,35 +288,41 @@ export class ExplorationSession {
         JUMP_MOTION.entryDistanceM,
         horizon,
       );
+    // Only active guidance pins a point. A manual lock follows the nearest safe exit.
+    const autopiloted = this.callbacks.isDepartureAutopiloted?.(target.id);
+    if (launch && !autopiloted) this.departureWaypoint = null;
     if (
       obstruction &&
-      !this.lockedDeparture &&
+      !autopiloted &&
       (!this.departureWaypoint ||
         this.clock - this.departurePlanTime > 0.5 ||
         this.lastPosition.distanceToSquared(this.departurePlanPosition) > 500 ** 2 ||
         !planDepartureDirection(
           this.world,
-          this.departureWaypoint,
+          this.departureWaypoint.point,
           this.direction,
           JUMP_MOTION.entryDistanceM,
           horizon,
         ))
     ) {
       const waypoint = departureWaypoint(this.world, this.lastPosition, target);
-      this.departureWaypoint = waypoint ? new Vector3().copy(waypoint) : null;
+      this.departureWaypoint = waypoint
+        ? {
+            id: target.id,
+            point: new Vector3().copy(waypoint),
+            locked: this.departureWaypoint?.locked ?? false,
+          }
+        : null;
       this.departurePlanPosition.copy(this.lastPosition);
       this.departurePlanTime = this.clock;
     }
-    const waypoint = this.lockedDeparture?.point ?? this.departureWaypoint;
+    const waypoint = this.departureWaypoint?.point;
     const reason = this.canDepart?.();
     return {
       destinationId: target.id,
       blockedBy: reason ?? (obstruction ? obstruction.name : null),
       waypoint: waypoint ? [waypoint.x, waypoint.y, waypoint.z] : null,
-      distance:
-        (obstruction || this.lockedDeparture) && waypoint
-          ? this.lastPosition.distanceTo(waypoint)
-          : 0,
+      distance: waypoint ? this.lastPosition.distanceTo(waypoint) : 0,
       ...(waypoint
         ? departureBearing(this.lastPosition, this.lastOrientation, waypoint)
         : { bearingX: 0, bearingY: 0, behind: false }),
@@ -325,17 +330,25 @@ export class ExplorationSession {
     };
   }
 
-  beginJump = () => {
+  cancelAutomaticJump() {
+    if (this.authorizing !== 'autopilot') return false;
+    this.authorizing = null;
+    this.generation++;
+    this.publish();
+    return true;
+  }
+
+  beginJump = (source: 'manual' | 'autopilot' = 'manual') => {
     if (this.disposed || this.authorizing || this.jump.busy || !this.checkDeparture()) return false;
     if (this.authorizeJump) {
-      if (this.authorizing || this.jump.busy) return false;
-      this.authorizing = true;
+      this.authorizing = source;
       const generation = this.generation;
       void this.authorizeJump()
         .then((allowed) => {
+          if (this.disposed || generation !== this.generation) return;
           const suspended = this.suspended;
-          this.authorizing = false;
-          if (allowed && !this.disposed && generation === this.generation) {
+          this.authorizing = null;
+          if (allowed) {
             this.startJump();
             this.suspended = suspended;
             if (suspended) this.audio.update(this.jump, true);
@@ -343,9 +356,9 @@ export class ExplorationSession {
           }
         })
         .catch((error: unknown) => {
-          this.authorizing = false;
-          if (!this.disposed && generation === this.generation)
-            this.fail(error instanceof Error ? error.message : 'Travel denied.');
+          if (this.disposed || generation !== this.generation) return;
+          this.authorizing = null;
+          this.fail(error instanceof Error ? error.message : 'Travel denied.');
         });
       return true;
     }
@@ -422,8 +435,8 @@ export class ExplorationSession {
 
   cancelJump = (message = 'Jump cancelled. Holding position in the current system.') => {
     this.cancelDeparture();
-    const wasBusy = this.jump.busy || this.authorizing;
-    this.authorizing = false;
+    const wasBusy = this.jump.busy || this.awaitingJumpClearance;
+    this.authorizing = null;
     this.preparation?.abort();
     this.generation += 1;
     this.prepared = null;
@@ -540,9 +553,11 @@ export class ExplorationSession {
 
   private publish() {
     const position = this.lastPosition;
+    const hadWaypoint = !!this.departureWaypoint;
+    const departure = this.departureReadout();
     useExplorationStore.setState({
       systemId: this.world.definition.id,
-      departure: this.departureReadout(),
+      departure,
       jump: {
         phase: this.jump.phase,
         progress: this.jump.progress,
@@ -572,6 +587,7 @@ export class ExplorationSession {
         }),
       },
     });
+    if (hadWaypoint !== !!departure?.waypoint) this.callbacks.onWaypointAvailabilityChange?.();
   }
 
   dispose() {

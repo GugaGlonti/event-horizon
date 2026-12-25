@@ -226,7 +226,7 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
           <InstrumentButton
             primary
             disabled={Boolean(unavailable)}
-            onClick={exploration.beginJump}
+            onClick={() => exploration.beginJump()}
             className="w-full py-3.5"
           >
             Engage hyperdrive{' '}

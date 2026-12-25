@@ -275,7 +275,6 @@ export class FlightSession {
   private readonly autopilot = new Autopilot();
   private autopilotRequest: AutopilotRequest | undefined;
   private autopilotRevision = 0;
-  private autoJumpPending = false;
   private readonly autopilotJumpPosition = new Vector3();
   private readonly autopilotJumpOrientation = new Quaternion();
 
@@ -371,6 +370,10 @@ export class FlightSession {
     this.combat.audio.connect(this.audioMix);
     this.exploration = new ExplorationSession(
       {
+        isDepartureAutopiloted: (id) => this.autopilotDepartureId === id,
+        onWaypointAvailabilityChange: () => {
+          useFlightStore.setState({ contextAction: this.contextSuggestion() });
+        },
         onGuide: () => {
           this.multiplayer?.network.cancelTravel();
           this.travelPermit = null;
@@ -896,8 +899,6 @@ export class FlightSession {
   private clearFlightControls() {
     this.reticleTarget = null;
     this.disengageAutopilot();
-    if (this.autoJumpPending && this.exploration.awaitingJumpClearance)
-      this.exploration.cancelJump('Automatic departure cancelled.');
     this.cancelDockingApproach();
     this.multiplayer.pause(useFlightStore.getState().flightMode);
     this.engineAudio.stop();
@@ -1175,9 +1176,7 @@ export class FlightSession {
       return;
     }
     if (suggestion?.kind === 'release-autopilot') {
-      this.disengageAutopilot();
-      this.showContextFeedback('Autopilot disengaged', 'confirmed', true);
-      this.publishPlanetary();
+      this.manualAutopilotOverride();
       return;
     }
     const departure = useExplorationStore.getState().departure;
@@ -1316,6 +1315,11 @@ export class FlightSession {
     useCombatStore.setState({ respawnReady: false });
   }
 
+  private syncDeparturePose() {
+    this.controller.copyTransform(this.autopilotJumpPosition, this.autopilotJumpOrientation);
+    this.exploration.syncPose(this.autopilotJumpPosition, this.autopilotJumpOrientation);
+  }
+
   private engageAutopilot(target: Pick<AutopilotRequest, 'id' | 'kind'>) {
     if (this.manager?.steering) {
       this.showContextFeedback('Release steering to engage autopilot', 'blocked', true);
@@ -1329,21 +1333,32 @@ export class FlightSession {
       this.showContextFeedback('Autopilot unavailable', 'blocked', true);
       return;
     }
+    if (target.kind === 'departure') {
+      // The pilot may have cleared the lane since the last HUD sample.
+      this.syncDeparturePose();
+      if (this.exploration.departureLock?.id !== target.id) return;
+    }
     this.autopilotRequest = { ...target, revision: ++this.autopilotRevision };
     this.showContextFeedback('Autopilot engaged', 'confirmed', true);
     this.publishPlanetary();
   }
 
   private disengageAutopilot() {
+    if (this.exploration.cancelAutomaticJump()) {
+      this.multiplayer.network.cancelTravel();
+      this.travelPermit = null;
+      return true;
+    }
+    if (!this.autopilotRequest) return false;
     this.autopilotRequest = undefined;
     this.autopilot.clear();
+    return true;
   }
 
   private manualAutopilotOverride() {
-    if (this.autoJumpPending && this.exploration.awaitingJumpClearance)
-      this.exploration.cancelJump('Automatic departure cancelled.');
-    if (!this.autopilotRequest) return;
-    this.disengageAutopilot();
+    const guidingDeparture = this.autopilotDepartureId !== null;
+    if (!this.disengageAutopilot()) return;
+    if (guidingDeparture) this.syncDeparturePose();
     this.showContextFeedback('Autopilot disengaged', 'confirmed', true);
     this.publishPlanetary();
   }
@@ -1395,10 +1410,8 @@ export class FlightSession {
         this.publishPlanetary();
         return;
       }
-      this.controller.copyTransform(this.autopilotJumpPosition, this.autopilotJumpOrientation);
-      this.exploration.syncPose(this.autopilotJumpPosition, this.autopilotJumpOrientation);
-      const accepted = this.exploration.beginJump();
-      this.autoJumpPending = accepted && this.exploration.awaitingJumpClearance;
+      this.syncDeparturePose();
+      const accepted = this.exploration.beginJump('autopilot');
       if (!accepted) {
         this.exploration.refreshDepartureWaypoint();
         this.showContextFeedback(
@@ -1517,8 +1530,6 @@ export class FlightSession {
         }
       }
     }
-    if (this.autoJumpPending && !this.exploration.awaitingJumpClearance)
-      this.autoJumpPending = false;
     if (flying) this.advanceAutopilot();
     this.exploration.advance(
       delta,

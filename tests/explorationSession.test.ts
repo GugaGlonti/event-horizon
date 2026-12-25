@@ -120,6 +120,35 @@ describe('exploration transactions', () => {
     expect(events.onDepart).toHaveBeenCalledOnce();
   });
 
+  it('tracks a locked exit in manual flight and offers a fresh lock after re-entering the obstruction', () => {
+    const { session, events } = create();
+    const orientation = new Quaternion();
+    session.syncPose(new Vector3(0, 0, 1300), orientation);
+    session.selectDestination('vesper');
+    expect(session.beginJump()).toBe(false);
+    expect(session.lockDepartureWaypoint()).toBe(true);
+    const original = session.departureLock?.point.clone();
+    const moved = new Vector3(1300, 0, 0);
+    session.syncPose(moved, orientation);
+    const updated = session.departureLock?.point;
+    if (!updated) throw new Error('Missing updated waypoint.');
+    expect(updated).not.toEqual(original);
+    expect(useExplorationStore.getState().departure?.waypoint).toEqual(updated.toArray());
+
+    session.syncPose(updated.clone().multiplyScalar(1.01), orientation);
+    expect(session.departureLock).toBeNull();
+    expect(useExplorationStore.getState().departure).toMatchObject({
+      ready: true,
+      waypoint: null,
+      destinationId: 'vesper',
+    });
+    session.syncPose(moved, orientation);
+    expect(useExplorationStore.getState().departure?.ready).toBe(false);
+    expect(useExplorationStore.getState().departure?.waypoint).toBeTruthy();
+    expect(session.departureLock).toBeNull();
+    expect(events.onDepart).not.toHaveBeenCalled();
+  });
+
   it('never reserves network travel while blocked and rechecks clearance before confirmation', () => {
     const { session, events } = create();
     session.authorizeJump = vi.fn(async () => true);

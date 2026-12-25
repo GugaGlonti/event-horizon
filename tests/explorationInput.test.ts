@@ -35,6 +35,19 @@ function advance(seconds: number) {
   }
 }
 
+function stageBlockedDeparture() {
+  const world = session.exploration.world;
+  const star = world.definition.bodies.find((body) => body.kind === 'star');
+  if (!star) throw new Error('Missing star fixture.');
+  const start = new Vector3(0, 0, jumpBodyRadius(world, star, 0) - 60);
+  session.exploration.openMap('galaxy');
+  session.controller.relocate(start, new Quaternion());
+  session.exploration.syncPose(start, new Quaternion());
+  session.exploration.selectDestination('vesper');
+  expect(session.exploration.beginJump()).toBe(false);
+  expect(useExplorationStore.getState().departure).toMatchObject({ ready: false });
+}
+
 beforeEach(() => {
   useFlightStore.setState(useFlightStore.getInitialState(), true);
   useExplorationStore.setState(useExplorationStore.getInitialState(), true);
@@ -61,16 +74,7 @@ describe('exploration input integration', () => {
     'uses %s to lock an obstructed departure and automatically jumps at the waypoint',
     async (input) => {
       const confirm = input === 'Tab' ? () => key('Tab') : session.contextAction;
-      const world = session.exploration.world;
-      const star = world.definition.bodies.find((body) => body.kind === 'star');
-      if (!star) throw new Error('Missing star fixture.');
-      const start = new Vector3(0, 0, jumpBodyRadius(world, star, 0) - 60);
-      session.exploration.openMap('galaxy');
-      session.controller.relocate(start, new Quaternion());
-      session.exploration.syncPose(start, new Quaternion());
-      session.exploration.selectDestination('vesper');
-      expect(session.exploration.beginJump()).toBe(false);
-      expect(useExplorationStore.getState().departure).toMatchObject({ ready: false });
+      stageBlockedDeparture();
       confirm();
       expect(session.exploration.jump.phase).toBe('IDLE');
       expect(useFlightStore.getState().contextAction?.kind).toBe('engage-autopilot');
@@ -97,6 +101,95 @@ describe('exploration input integration', () => {
       expect(useFlightStore.getState().phase).toBe('flying');
     },
   );
+
+  it.each(['before', 'after'] as const)(
+    'hands back the jump to Tab when steering takes over %s the lane clears',
+    (takeover) => {
+      stageBlockedDeparture();
+      key('Tab');
+      key('Tab');
+      advance(4);
+      key('KeyW');
+      advance(0.15);
+      release('KeyW');
+      const waypoint = session.exploration.departureLock?.point.clone();
+      if (!waypoint) throw new Error('Missing launch waypoint.');
+      if (takeover === 'after') {
+        for (let i = 0; i < 100 && !useExplorationStore.getState().departure?.ready; i++)
+          advance(0.1);
+        expect(useExplorationStore.getState().departure?.ready).toBe(true);
+        expect(session.exploration.departureLock?.point).toEqual(waypoint);
+      }
+      expect(session.autopilotDepartureId).toBe('vesper');
+      key('ArrowRight');
+      expect(session.autopilotRoute).toBeNull();
+      expect(Boolean(session.exploration.departureLock)).toBe(takeover === 'before');
+      release('ArrowRight');
+      advance(8);
+      expect(session.position.z).toBeGreaterThan(waypoint.z);
+      expect(session.exploration.departureLock).toBeNull();
+      expect(useExplorationStore.getState()).toMatchObject({
+        destinationId: 'vesper',
+        departure: { ready: true, waypoint: null, distance: 0 },
+        jump: { phase: 'IDLE' },
+      });
+      expect(useFlightStore.getState().contextAction?.kind).not.toBe('engage-autopilot');
+      key('Tab');
+      expect(session.exploration.jump.phase).toBe('ALIGNMENT');
+      expect(session.exploration.jump.destinationId).toBe('vesper');
+    },
+  );
+
+  it('retires a stale autopilot offer when the lane opens between HUD updates', () => {
+    stageBlockedDeparture();
+    key('Tab');
+    const waypoint = session.exploration.departureLock?.point;
+    if (!waypoint) throw new Error('Missing launch waypoint.');
+    session.controller.relocate(waypoint, new Quaternion());
+    session.combat.simulation.player.sync();
+    expect(useFlightStore.getState().contextAction?.kind).toBe('engage-autopilot');
+    key('Tab');
+    expect(session.autopilotDepartureId).toBeNull();
+    expect(session.exploration.jump.phase).toBe('IDLE');
+    expect(useExplorationStore.getState().departure).toMatchObject({ ready: true, waypoint: null });
+    expect(useFlightStore.getState().contextAction?.kind).not.toBe('engage-autopilot');
+    key('Tab');
+    expect(session.exploration.jump.phase).toBe('ALIGNMENT');
+  });
+
+  it('cancels pending automatic clearance without losing the course or a later manual request', async () => {
+    stageBlockedDeparture();
+    const approvals: ((allowed: boolean) => void)[] = [];
+    session.exploration.authorizeJump = () =>
+      new Promise<boolean>((resolve) => approvals.push(resolve));
+    const cancelTravel = vi.spyOn(session.multiplayer.network, 'cancelTravel');
+    key('Tab');
+    key('Tab');
+    const waypoint = session.exploration.departureLock?.point;
+    if (!waypoint) throw new Error('Missing launch waypoint.');
+    session.controller.relocate(waypoint, new Quaternion());
+    session.combat.simulation.player.sync();
+    advance(0.25);
+    expect(session.exploration.awaitingJumpClearance).toBe(true);
+    key('KeyR');
+    release('KeyR');
+    expect(cancelTravel).toHaveBeenCalledOnce();
+    expect(session.exploration.awaitingJumpClearance).toBe(false);
+    expect(useFlightStore.getState().phase).toBe('flying');
+    expect(useExplorationStore.getState()).toMatchObject({
+      destinationId: 'vesper',
+      departure: { ready: true, waypoint: null },
+    });
+    key('Tab');
+    expect(approvals).toHaveLength(2);
+    approvals[0]?.(true);
+    await Promise.resolve();
+    expect(session.exploration.jump.phase).toBe('IDLE');
+    expect(session.exploration.awaitingJumpClearance).toBe(true);
+    approvals[1]?.(true);
+    await Promise.resolve();
+    expect(session.exploration.jump.phase).toBe('ALIGNMENT');
+  });
 
   it('starts in Sublight and clears held fire when switching modes with F', () => {
     expect(useFlightStore.getState().flightMode).toBe('travel');
