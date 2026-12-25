@@ -70,7 +70,6 @@ export function resolveGraphics(options: GraphicsOptions) {
     ...geometry[options.geometry],
     ...clouds[options.clouds],
     atmosphereSamples: [4, 5, 6, 8][options.atmosphere] ?? 6,
-    ringSegments: [128, 160, 192, 256][options.geometry] ?? 192,
     subdivision: [10, 11, 12, 14][options.subdivision] ?? 12,
     cityDetail: [0.7, 0.85, 1, 1.2][options.cities] ?? 1,
     shipDetail: [0.7, 0.85, 1, 1.24][options.spacecraft] ?? 1,

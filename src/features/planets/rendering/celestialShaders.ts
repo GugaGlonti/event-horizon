@@ -1,3 +1,4 @@
+import { lodDither } from '@/engine/rendering/renderLod';
 import { atmosphereScattering } from './atmosphereMaterial';
 import { celestialNoise } from './celestialNoise';
 import { cloudField } from './cloudMaterial';
@@ -7,13 +8,13 @@ const vertex = (solid: boolean) => /* glsl */ `
   #include <common>
   #include <logdepthbuf_pars_vertex>
   uniform float uRadius;
-  ${solid ? 'uniform samplerCube uSurfaceMap; uniform float uUseSurfaceMap,uReliefRatio;' : ''}
+  ${solid ? 'uniform samplerCube uSurfaceMap,uFineSurfaceMap; uniform float uUseSurfaceMap,uFineSurface,uReliefRatio;' : ''}
   varying vec3 vLocal, vBody, vWorld, vNormalWorld;
   varying float vViewDepth;
   void main() {
     vLocal = position;
     vec3 p = position;
-    ${solid ? 'if (uUseSurfaceMap > .5) p *= 1. + texture(uSurfaceMap, normalize(position)).a * uReliefRatio;' : ''}
+    ${solid ? 'if (uUseSurfaceMap > 0.) { vec3 direction = normalize(position); float h = texture(uSurfaceMap,direction).a; if(uFineSurface > 0.) h=mix(h,texture(uFineSurfaceMap,direction).a,uFineSurface); p *= 1. + h * uReliefRatio * uUseSurfaceMap; }' : ''}
     vBody = mat3(modelMatrix) * p / uRadius;
     vec4 world = modelMatrix * vec4(p, 1.);
     vWorld = world.xyz;
@@ -31,31 +32,44 @@ export const surfaceFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform vec2 uAnimation;
   uniform vec3 uA,uB,uC,uLight,uStarlight;
-  uniform float uSeed,uUseSurfaceMap,uReliefRatio,uClouds,uPattern;
-  uniform samplerCube uSurfaceMap;
+  uniform float uSeed,uUseSurfaceMap,uFineSurface,uReliefRatio,uClouds,uPattern,uTerrainWeight;
+  uniform samplerCube uSurfaceMap,uFineSurfaceMap;
   varying vec3 vLocal,vWorld,vNormalWorld,vBody;
+  ${lodDither}
   ${celestialNoise}
   ${cloudField}
   ${atmosphereScattering}
   ${stellarShadow}
+  vec4 surfaceTexel(vec3 p) {
+    if(uFineSurface>=1.) return textureCube(uFineSurfaceMap,p);
+    vec4 texel=textureCube(uSurfaceMap,p);
+    if(uFineSurface>0.) texel=mix(texel,textureCube(uFineSurfaceMap,p),uFineSurface);
+    return texel;
+  }
   void main() {
     #include <logdepthbuf_fragment>
+    if (uTerrainWeight > 0. && lodNoise() < uTerrainWeight) discard;
     vec3 p = normalize(vLocal);
     vec3 radial = normalize(vNormalWorld);
     vec3 normal = radial;
-    vec3 color;
+    vec3 color = vec3(0.);
+    if(uUseSurfaceMap<1.) {
+      float coarse = fbm(p*6.+uSeed);
+      color = mix(uA,uB,smoothstep(.22,.80,coarse));
+      color = mix(color,uC,smoothstep(.74,.97,abs(p.y))*.65);
+    }
     float volcanic = 0.;
-    if (uUseSurfaceMap > .5) {
-      vec4 texel = textureCube(uSurfaceMap,p);
-      color = texel.rgb;
+    if (uUseSurfaceMap > 0.) {
+      vec4 texel = surfaceTexel(p);
+      color = mix(color,texel.rgb,uUseSurfaceMap);
       // Recover macro-slope from the same elevation used by the globe geometry.
       vec3 east = normalize(cross(abs(p.y) > .95 ? vec3(1.,0.,0.) : vec3(0.,1.,0.),p));
       vec3 north = cross(p,east);
       float stepSize = max(.007,length(fwidth(p))*1.5);
-      float dx = textureCube(uSurfaceMap,normalize(p + east*stepSize)).a
-        - textureCube(uSurfaceMap,normalize(p - east*stepSize)).a;
-      float dy = textureCube(uSurfaceMap,normalize(p + north*stepSize)).a
-        - textureCube(uSurfaceMap,normalize(p - north*stepSize)).a;
+      float dx = surfaceTexel(normalize(p + east*stepSize)).a
+        - surfaceTexel(normalize(p - east*stepSize)).a;
+      float dy = surfaceTexel(normalize(p + north*stepSize)).a
+        - surfaceTexel(normalize(p - north*stepSize)).a;
       // Convert local directions using the radial-to-world frame reconstructed by derivatives.
       vec3 dp1 = dFdx(vBody), dp2 = dFdy(vBody);
       vec3 g1 = dFdx(p), g2 = dFdy(p);
@@ -63,12 +77,8 @@ export const surfaceFragment = /* glsl */ `
         max(1e-10, dot(g1,g1)+dot(g2,g2));
       vec3 bitangent = (dot(g1,north)*dp1 + dot(g2,north)*dp2) /
         max(1e-10, dot(g1,g1)+dot(g2,g2));
-      normal = normalize(radial - (tangent*dx+bitangent*dy) * uReliefRatio / stepSize);
-      if (uPattern > 2.5 && uPattern < 3.5) volcanic = max(0.,color.r - color.g*2.7)*.4;
-    } else {
-      float coarse = fbm(p*6.+uSeed);
-      color = mix(uA,uB,smoothstep(.22,.80,coarse));
-      color = mix(color,uC,smoothstep(.74,.97,abs(p.y))*.65);
+      normal = normalize(radial - (tangent*dx+bitangent*dy) * uReliefRatio / stepSize * uUseSurfaceMap);
+      if (uPattern > 2.5 && uPattern < 3.5) volcanic = max(0.,color.r - color.g*2.7)*.4*uUseSurfaceMap;
     }
     float direct = max(0.,dot(normal,uLight))*eclipseAt(vBody,uLight);
     float day = max(0.,dot(radial,uLight));
@@ -87,13 +97,19 @@ export const oceanFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform vec2 uAnimation;
   uniform vec3 uWater, uLight, uStarlight;
-  uniform float uRadius, uWaterRadius, uUseSurfaceMap, uReliefRatio, uWaterDetail;
-  uniform samplerCube uSurfaceMap;
+  uniform float uRadius, uWaterRadius, uUseSurfaceMap, uFineSurface, uReliefRatio, uWaterDetail;
+  uniform samplerCube uSurfaceMap,uFineSurfaceMap;
   uniform mat3 uBodyFromWorld;
   varying vec3 vBody;
   varying float vViewDepth;
   ${atmosphereScattering}
   ${stellarShadow}
+  vec4 surfaceTexel(vec3 p) {
+    if(uFineSurface>=1.) return textureCube(uFineSurfaceMap,p);
+    vec4 texel=textureCube(uSurfaceMap,p);
+    if(uFineSurface>0.) texel=mix(texel,textureCube(uFineSurfaceMap,p),uFineSurface);
+    return texel;
+  }
   void main() {
     vec3 delta = vBody-uAirEye;
     vec3 ray = normalize(delta);
@@ -128,12 +144,12 @@ export const oceanFragment = /* glsl */ `
     vec3 reflected = mix(vec3(.008,.025,.048), vec3(.026,.096,.16)+uRayleigh*.34, clamp(day,0.,1.));
     float shallows = 0.;
     float foam = 0.;
-    if (uUseSurfaceMap > .5) {
-      float floorHeight = textureCube(uSurfaceMap,local).a * uReliefRatio;
+    if (uUseSurfaceMap > 0.) {
+      float floorHeight = surfaceTexel(local).a * uReliefRatio;
       float depth = (uWaterRadius-1.-floorHeight)*uRadius;
       shallows = (1.-smoothstep(2.,86.,depth))*smoothstep(-6.,1.,depth);
       float surf = (1.-smoothstep(2.,11.,depth))*smoothstep(-.5,2.,depth);
-      foam = surf * smoothstep(.53,.87,cap+.07*ripple) * (1.-smoothstep(680.,6400.,distance));
+      foam = surf * uUseSurfaceMap * smoothstep(.53,.87,cap+.07*ripple) * (1.-smoothstep(680.,6400.,distance));
     }
     vec3 shallowColor = mix(uWater*vec3(1.05,1.70,1.35), vec3(.055,.20,.14),.34);
     vec3 water = mix(uWater,shallowColor,shallows*.83)

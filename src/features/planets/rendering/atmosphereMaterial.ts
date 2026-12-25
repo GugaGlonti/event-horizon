@@ -105,7 +105,12 @@ export const atmosphereFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform vec3 uLight, uStarlight;
   varying vec3 vLocal;
+  uniform float uAirSamples;
   ${atmosphereScattering}
+  float airDistance(float u,float midpoint,float span) {
+    float x=2.*u-1.;
+    return u<.5 ? midpoint*(1.-x*x) : midpoint+(span-midpoint)*x*x;
+  }
   void main() {
     #include <logdepthbuf_fragment>
     vec3 ray = normalize(vLocal * (1. + uAirHeight) - uAirEye);
@@ -121,20 +126,22 @@ export const atmosphereFragment = /* glsl */ `
     vec3 radiance = vec3(0.);
     // Concentrate samples at the dense end of an outward/inward ray and at the tangent.
     float midpoint = clamp(-dot(uAirEye, ray) - start, 0., span);
-    for (int i = 0; i < AIR_SAMPLES; i++) {
-      float a = float(i) / float(AIR_SAMPLES);
-      float b = float(i+1) / float(AIR_SAMPLES);
-      float ma = a < .5 ? midpoint * (1.-pow(1.-2.*a, 2.)) : midpoint + (span-midpoint)*pow(2.*a-1., 2.);
-      float mb = b < .5 ? midpoint * (1.-pow(1.-2.*b, 2.)) : midpoint + (span-midpoint)*pow(2.*b-1., 2.);
-      float dl = (mb-ma) / uAirScale;
-      vec3 point = uAirEye + ray * (start + .5 * (ma + mb));
-      float altitude = length(point) - 1.;
-      vec2 density = densityAt(altitude);
-      vec2 stepOptical = density * dl;
-      vec3 incoming = airLighting(point, altitude, uLight) * uStarlight;
-      radiance += exp(-extinction(optical + stepOptical * .5))
-        * (scatterSource(cosine, density) * incoming * .76 + density.x * (vec3(.003,.007,.015) + uRayleigh*.095*max(0.,dot(normalize(point),uLight)+.17))) * dl;
-      optical += stepOptical;
+    float stepSize=1./uAirSamples;
+    float previous=0.;
+    for (int i = 0; i < 8; i++) {
+      if(float(i)>=uAirSamples) break;
+      // A new endpoint starts with zero length while the sample pattern adjusts.
+      float next=airDistance(min(1.,float(i+1)*stepSize),midpoint,span);
+      float dl=(next-previous)/uAirScale;
+      vec3 point=uAirEye+ray*(start+.5*(previous+next));
+      float altitude=length(point)-1.;
+      vec2 density=densityAt(altitude);
+      vec2 stepOptical=density*dl;
+      vec3 incoming=airLighting(point,altitude,uLight)*uStarlight;
+      radiance+=exp(-extinction(optical+stepOptical*.5))
+        *(scatterSource(cosine,density)*incoming*.76+density.x*(vec3(.003,.007,.015)+uRayleigh*.095*max(0.,dot(normalize(point),uLight)+.17)))*dl;
+      optical+=stepOptical;
+      previous=next;
     }
     float alpha = 1. - exp(-dot(extinction(optical), vec3(.25,.55,.20)));
     gl_FragColor = vec4(radiance / max(.001, alpha), alpha);

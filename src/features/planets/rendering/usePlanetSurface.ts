@@ -99,6 +99,15 @@ export function usePlanetSurface(
   generation: PlanetGeneration,
 ) {
   const coarse = useSurfaceMap(body, 64, Boolean(body.terrain), generation);
-  const detailed = useSurfaceMap(body, 256, active && Boolean(coarse), generation);
-  return active ? (detailed ?? coarse) : coarse;
+  const [retainFine, setRetainFine] = useState(active);
+  useEffect(() => {
+    if (active) {
+      setRetainFine(true);
+      return;
+    }
+    const timer = setTimeout(() => setRetainFine(false), 1000);
+    return () => clearTimeout(timer);
+  }, [active]);
+  const fine = useSurfaceMap(body, 256, (active || retainFine) && Boolean(coarse), generation);
+  return { coarse, fine };
 }

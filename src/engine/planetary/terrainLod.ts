@@ -60,6 +60,7 @@ export interface TerrainView {
   /** Half the drawing-buffer height divided by tan(vertical FOV / 2). */
   pixelsPerRadian: number;
   errorPixels: number;
+  maxDepth?: number;
   direction: Readonly<Vector3>;
   /** Sine of the angle from the view axis to a corner of the frustum. */
   cornerSin: number;
@@ -87,6 +88,7 @@ export function selectTerrainPatches(
   const relief = body.terrain?.relief ?? 0;
   const resolution = body.terrain?.patchResolution ?? 16;
   const outer = body.radius + relief;
+  const maxDepth = Math.min(body.terrain?.maxLevel ?? 0, view?.maxDepth ?? Infinity);
   if (view && cameraRadius > outer) {
     const bearing = Math.acos(
       Math.max(-1, Math.min(1, -camera.dot(view.direction) / cameraRadius)),
@@ -94,7 +96,7 @@ export function selectTerrainPatches(
     if (bearing > Math.asin(outer / cameraRadius) + Math.asin(view.cornerSin)) return leaves;
   }
   const error = (patch: TerrainPatch) => {
-    if (patch.level >= (body.terrain?.maxLevel ?? 0)) return 0;
+    if (patch.level >= maxDepth) return 0;
     const size = 2 / 2 ** patch.level;
     const u0 = -1 + patch.x * size,
       v0 = -1 + patch.y * size;

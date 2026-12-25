@@ -15,7 +15,7 @@ export const cloudFragment = /* glsl */ `
   uniform vec2 uAnimation;
   uniform vec3 uCloudWeather;
   uniform vec3 uCloudEye, uLocalSun, uStarlight, uColor, uCloudPaint;
-  uniform float uCloudTop, uClouds, uSeed, uGroundRadius, uDust, uCloudStyle;
+  uniform float uCloudTop, uClouds, uSeed, uGroundRadius, uDust, uCloudStyle, uCloudQuality;
   varying vec3 vLocal;
   varying float vViewDepth;
   ${raySphere}
@@ -31,56 +31,53 @@ export const cloudFragment = /* glsl */ `
     float depth = outer.y;
     float opacity = 0.;
     vec3 color = vec3(0.);
-    for (int layer = 0; layer < CLOUD_LAYERS; layer++) {
-      float upper = layer == 0 ? 1. : .79;
-      float lower = layer == 0 ? .88 : mix(.47,.63,step(.5,uCloudStyle));
-      if (CLOUD_LAYERS == 1) lower = .52;
-      // Sort altitude layers from the observer's side of the stack.
-      bool underside = length(uCloudEye) < 1. + uCloudTop * .85;
-      bool highLayer = layer == 0;
-      if (underside && CLOUD_LAYERS > 1) {
-        upper = layer == 0 ? .79 : 1.;
-        lower = layer == 0 ? mix(.47,.63,step(.5,uCloudStyle)) : .88;
-        highLayer = !highLayer;
-      }
-      vec2 top = sphereInterval(uCloudEye, ray, 1. + uCloudTop * upper);
-      vec2 base = sphereInterval(uCloudEye, ray, 1. + uCloudTop * lower);
-      if (top.y <= max(0., top.x)) continue;
-      // Air below the base divides the ray into two intervals. The far side is visible off-limb.
-      for (int side = 0; side < 2; side++) {
-        float a = side == 0 ? max(0., top.x) : max(0., base.y);
-        float b = min(limit, top.y);
-        if (base.y > base.x && side == 0) b = min(b, base.x);
-        if (base.y <= base.x && side == 1) continue;
-        if (b <= a || opacity > .97) continue;
-        float ds = (b-a) / float(CLOUD_SAMPLES);
-        float drift = uAnimation.x * (layer == 0 ? .00034 : .00066);
-        float seed = uSeed+float(layer)*5.2;
-        #if CLOUD_SAMPLES < 7
-          float startField = cloudMacro(normalize(uCloudEye + (a+.24*(b-a))*ray),seed,drift);
-          float endField = cloudMacro(normalize(uCloudEye + (a+.76*(b-a))*ray),seed,drift);
-        #endif
-        for (int i = 0; i < CLOUD_SAMPLES; i++) {
-          float fraction = (float(i)+.5)/float(CLOUD_SAMPLES);
-          float t = a + fraction * (b-a);
-          vec3 point = uCloudEye + t * ray;
-          vec3 p = normalize(point);
-          float middle = (length(point)-1.)/uCloudTop;
-          vec3 wind = axialDrift(point, drift);
-          vec3 volume = wind * (highLayer ? 133. : 106.) + seed;
-          if (highLayer || uCloudStyle > .5) volume.y *= .44;
-          #if CLOUD_SAMPLES >= 7
-            float field = cloudMacro(p, seed, drift);
-            float wisps = fbm(volume);
-          #else
-            float field = mix(startField,endField,smoothstep(.15,.85,fraction));
-            float wisps = noise3(volume);
-          #endif
+    vec2 upperBase = sphereInterval(uCloudEye, ray, 1. + uCloudTop * .88);
+    vec2 lowerTop = sphereInterval(uCloudEye, ray, 1. + uCloudTop * .79);
+    vec2 lowerBase = sphereInterval(uCloudEye, ray, 1. + uCloudTop * mix(.47,.63,step(.5,uCloudStyle)));
+    // Concentric layers share a ray midpoint. Near intervals run from outer to
+    // inner and far intervals run from inner to outer, even when starting inside.
+    for (int layer = 0; layer < 4; layer++) {
+      if(opacity>.97) break;
+      bool highLayer=layer==0||layer==3;
+      bool nearSide=layer<2;
+      vec2 top=highLayer?outer:lowerTop;
+      vec2 base=highLayer?upperBase:lowerBase;
+      bool hitsBase=base.y>base.x;
+      if(!nearSide && !hitsBase) continue;
+      float a=max(0.,nearSide?top.x:base.y);
+      float stop=min(limit,top.y);
+      float b=nearSide && hitsBase?min(stop,base.x):stop;
+      if(b<=a) continue;
+      float upper=highLayer?1.:.79;
+      float lower=highLayer?.88:mix(.47,.63,step(.5,uCloudStyle));
+      float drift=uAnimation.x*(highLayer?.00034:.00066);
+      float seed=uSeed+(highLayer?0.:5.2);
+      float startField=cloudMacro(normalize(uCloudEye+(a+.24*(b-a))*ray),seed,drift);
+      float endField=cloudMacro(normalize(uCloudEye+(a+.76*(b-a))*ray),seed,drift);
+      // At zero refinement the two samples within each pair coincide. Expanding
+      // their separation introduces more shape without changing the coverage field.
+      float spread=smoothstep(0.,.75,uCloudQuality);
+      int sampleCount=spread>0.?4:2;
+      float ds=(b-a)/float(sampleCount);
+      for(int i=0;i<4;i++) {
+          if(i>=sampleCount) break;
+          float fraction=sampleCount==2 ? (float(i)+.5)*.5
+            : (float(i/2)+.5+(i%2==0?-.25:.25)*spread)*.5;
+          float t=a+fraction*(b-a);
+          vec3 point=uCloudEye+t*ray;
+          vec3 p=normalize(point);
+          float middle=(length(point)-1.)/uCloudTop;
+          vec3 wind=axialDrift(point,drift);
+          vec3 volume=wind*(highLayer?133.:106.)+seed;
+          if(highLayer||uCloudStyle>.5) volume.y*=.44;
+          float field=mix(startField,endField,smoothstep(.15,.85,fraction));
+          float wisps=noise3(volume);
+          if(uCloudQuality>.68) wisps=mix(wisps,fbm(volume),smoothstep(.68,1.,uCloudQuality)*.55);
           float height01 = (middle - lower) / (upper - lower);
           float billow = clamp(height01 + (wisps-.5)*.22,0.,1.);
           float profile = smoothstep(.02,.23,billow) * (1.-smoothstep(.54,.99,billow));
           float weatherPhase = uCloudWeather.x + p.x*3. + p.z*2.;
-          float storm = smoothstep(.16,.97,sin(weatherPhase)) * uCloudWeather.y;
+          float storm = mix(smoothstep(.16,.97,sin(weatherPhase)),uCloudWeather.z,uCloudWeather.y*.54);
           float cover = min(1.,uClouds + storm*.27);
           float basis = field*.75 + wisps*.25;
           float threshold = (highLayer ? .83 : .79) - cover*.285 - storm*.082;
@@ -92,10 +89,6 @@ export const cloudFragment = /* glsl */ `
           float silver = pow(max(0., dot(ray, uLocalSun)), 12.) * (1. - condensate);
           float sunUp = max(.13,dot(p,uLocalSun));
           float shelter = (1.-height01) * condensate / (sunUp+.3);
-          #if CLOUD_SAMPLES >= 7
-            vec3 localLight = axialDrift(uLocalSun,drift);
-            shelter += max(0.,noise3(volume+localLight*1.28)-wisps)*1.8;
-          #endif
           float light = exp(-shelter * (highLayer ? 1.1 : 2.45));
           vec3 shade = mix(vec3(.39,.50,.66),uCloudPaint*.55,.39);
           vec3 diffuse = mix(shade,uCloudPaint,light);
@@ -106,7 +99,6 @@ export const cloudFragment = /* glsl */ `
           color += lit * (1. - opacity) * alpha;
           opacity += (1. - opacity) * alpha;
           if (opacity > .97) break;
-        }
       }
     }
     if (opacity < .005) discard;

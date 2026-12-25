@@ -6,6 +6,7 @@ import {
   RGBAFormat,
 } from 'three';
 import { surfaceNoise } from '@/engine/planetary/surfaceNoise';
+import { lodDither } from '@/engine/rendering/renderLod';
 import { atmosphereScattering } from './atmosphereMaterial';
 import { celestialNoise } from './celestialNoise';
 import { cloudField } from './cloudMaterial';
@@ -66,7 +67,8 @@ void main(){
 
 export const terrainFragment = /* glsl */ `
 #include <logdepthbuf_pars_fragment>
-uniform float uEnvironmentDebug;
+uniform float uEnvironmentDebug,uTerrainWeight,uPatchDepth;
+${lodDither}
 uniform vec3 uLight,uVegetation,uForestTone,uShade,uStone,uSediment,uFrozen,uStarlight;
 uniform float uRadius,uType,uSeed,uClouds,uDetailQuality,uWaterLevel;
 uniform vec3 uShipCenter,uShipRight,uShipForward;
@@ -123,6 +125,7 @@ float terrainShadow(vec3 p) {
 
 void main(){
   #include <logdepthbuf_fragment>
+  if (uTerrainWeight < 1. && lodNoise() >= uTerrainWeight) discard;
   vec3 normal=normalize(vNormal),up=normalize(vRadial);
   vec3 viewDelta=vPosition-cameraPosition;
   float distance=length(viewDelta);
@@ -160,7 +163,8 @@ void main(){
     vec3 density=mix(vec3(.51,.21,.08),vec3(.07,.69,.34),smoothstep(.0,.63,vClimate.x));
     vec3 biome=vec3(.09,.65,.25)*cover.x+vec3(.56,.36,.78)*cover.y+
       vec3(.91,.67,.23)*cover.z+vec3(.76,.91,.98)*cover.w;
-    gl_FragColor=vec4(uEnvironmentDebug>1.5 ? biome : density,1.0);
+    vec3 lod=.55+.35*cos(uPatchDepth*.95+vec3(0.,2.094,4.189));
+    gl_FragColor=vec4(uEnvironmentDebug>2.5 ? lod : uEnvironmentDebug>1.5 ? biome : density,1.0);
     #include <colorspace_fragment>
     return;
   }
@@ -169,7 +173,12 @@ void main(){
   if(close>.004){
     vec3 dominant = abs(localUp);
     vec2 uv=dominant.y>dominant.x&&dominant.y>dominant.z?local.xz:dominant.x>dominant.z?local.yz:local.xy;
-    vec4 brush = uDetailQuality > .5 ? materialSample(local,axes,.022) : texture2D(uDetail,uv*.022);
+    vec4 brush;
+    if (uDetailQuality >= 1.) brush=materialSample(local,axes,.022);
+    else {
+      brush=texture2D(uDetail,uv*.022);
+      if(uDetailQuality>.001) brush=mix(brush,materialSample(local,axes,.022),uDetailQuality);
+    }
     float field=smoothstep(.28,.72,brush.r) - .5;
     float fleck=smoothstep(.74,.90,brush.g)*smoothstep(.24,.66,brush.a);
     color *= 1.+(field*dot(cover,vec4(.22,.22,.11,.08))-fleck*.09*cliff)*close;
