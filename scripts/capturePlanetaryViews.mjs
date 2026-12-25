@@ -12,7 +12,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const [url, port, output, label, suite = 'all'] = process.argv.slice(2);
 if (!url || !port || !output || !label || !process.env.PLAYWRIGHT_MODULE)
   throw new Error(
-    'Usage: PLAYWRIGHT_MODULE=<path> node scripts/capturePlanetaryViews.mjs <url> <QA port> <output> <label> [all|style|surface|travel|ecosystem|facilities|details|benchmark|benchmark-forest|benchmark-motion|descent]',
+    'Usage: PLAYWRIGHT_MODULE=<path> node scripts/capturePlanetaryViews.mjs <url> <QA port> <output> <label> [all|style|surface|travel|ecosystem|facilities|details|benchmark|benchmark-forest|benchmark-motion|descent|environment-views|environment-flight|environment-debug|environment-archetypes|environment-boundary]',
   );
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
 await mkdir(output, { recursive: true });
@@ -63,7 +63,7 @@ try {
   await delay(800);
   const multiplayer = page.getByRole('tab', { name: 'Multiplayer' });
   if (!(await multiplayer.isVisible())) await page.keyboard.press('Escape');
-  await multiplayer.click();
+  await multiplayer.press('Enter');
   await page.getByRole('textbox', { name: 'Guest callsign' }).fill('Planetary QA');
   await page.getByRole('button', { name: 'Connect multiplayer' }).click();
   await page.getByRole('button', { name: 'Disconnect', exact: false }).first().waitFor();
@@ -97,6 +97,8 @@ try {
           generationMs,
           visualMiB,
           sceneryInstances,
+          sceneryCells,
+          scenery,
           workerFailures,
         } = useRenderStatsStore.getState();
         return {
@@ -107,12 +109,17 @@ try {
           generationMs,
           visualMiB,
           sceneryInstances,
+          sceneryCells,
+          scenery,
           workerFailures,
         };
       })
       .catch(() => undefined);
-  const frameRun = () =>
-    page.evaluate(async () => {
+  const frameRun = async () => {
+    const perf = await page.context().newCDPSession(page);
+    await perf.send('Performance.enable');
+    const before = await perf.send('Performance.getMetrics');
+    const frames = await page.evaluate(async () => {
       const diagnostics = await import('/src/stores/renderStatsStore.ts').catch(() => null);
       const flight = await import('/src/stores/flightStore.ts').catch(() => null);
       const peaks = {
@@ -123,6 +130,14 @@ try {
         patches: 0,
         cache: 0,
         sceneryInstances: 0,
+        sceneryCells: 0,
+        sceneryPending: 0,
+        sceneryCache: 0,
+        sceneryMissing: 0,
+        sceneryGenerationMs: 0,
+        sceneryLatencyMs: 0,
+        sceneryBatchMs: 0,
+        sceneryDropped: 0,
         workerFailures: 0,
         speedMetresPerSecond: 0,
       };
@@ -134,12 +149,76 @@ try {
         peaks.patches = Math.max(peaks.patches, state.patches);
         peaks.cache = Math.max(peaks.cache, state.cache);
         peaks.sceneryInstances = Math.max(peaks.sceneryInstances, state.sceneryInstances);
+        peaks.sceneryCells = Math.max(peaks.sceneryCells, state.sceneryCells);
+        if (state.scenery) {
+          peaks.sceneryPending = Math.max(peaks.sceneryPending, state.scenery.pending);
+          peaks.sceneryCache = Math.max(peaks.sceneryCache, state.scenery.cache);
+          peaks.sceneryMissing = Math.max(peaks.sceneryMissing, state.scenery.missing);
+          peaks.sceneryGenerationMs = Math.max(
+            peaks.sceneryGenerationMs,
+            state.scenery.generationMs,
+          );
+          peaks.sceneryLatencyMs = Math.max(peaks.sceneryLatencyMs, state.scenery.latencyMs);
+          peaks.sceneryBatchMs = Math.max(peaks.sceneryBatchMs, state.scenery.batchMs);
+          peaks.sceneryDropped = Math.max(peaks.sceneryDropped, state.scenery.dropped);
+        }
         peaks.workerFailures = Math.max(peaks.workerFailures, state.workerFailures);
         peaks.speedMetresPerSecond = Math.max(
           peaks.speedMetresPerSecond,
           flight?.useFlightStore.getState().telemetry.speed ?? 0,
         );
       });
+      const canvas = document.querySelector('canvas');
+      const gl = canvas.getContext('webgl2');
+      const timer = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+      const queries = [];
+      const gpu = [];
+      let sampleNext = false;
+      let activeQuery;
+      const methods = [
+        'drawArrays',
+        'drawElements',
+        'drawArraysInstanced',
+        'drawElementsInstanced',
+      ];
+      if (timer) {
+        for (const method of methods) {
+          const draw = gl[method];
+          gl[method] = function (...args) {
+            if (sampleNext && !activeQuery && queries.length < 3) {
+              sampleNext = false;
+              const query = gl.createQuery();
+              if (query) {
+                activeQuery = query;
+                gl.beginQuery(timer.TIME_ELAPSED_EXT, query);
+                // Three submits its canvas draw synchronously in one animation-frame callback.
+                // End the sample when that callback has submitted its last draw.
+                queueMicrotask(() => {
+                  if (activeQuery !== query) return;
+                  gl.endQuery(timer.TIME_ELAPSED_EXT);
+                  queries.push(query);
+                  activeQuery = undefined;
+                });
+              }
+            }
+            return draw.apply(this, args);
+          };
+        }
+      }
+      const pollGpu = () => {
+        if (!timer) return;
+        const disjoint = gl.getParameter(timer.GPU_DISJOINT_EXT);
+        for (let i = queries.length - 1; i >= 0; i--) {
+          const query = queries[i];
+          if (!disjoint && !gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) continue;
+          if (!disjoint) {
+            const ms = gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6;
+            if (ms > 0) gpu.push(ms);
+          }
+          gl.deleteQuery(query);
+          queries.splice(i, 1);
+        }
+      };
       const frames = [];
       let previous = 0;
       const start = performance.now();
@@ -149,15 +228,27 @@ try {
           visible &&= document.visibilityState === 'visible';
           if (previous) frames.push(now - previous);
           previous = now;
+          if (frames.length % 8 === 0) pollGpu();
+          if (timer && frames.length % 30 === 0) sampleNext = true;
           if (now - start < 60000) requestAnimationFrame(frame);
           else resolve();
         }
         requestAnimationFrame(frame);
       });
       unsubscribe?.();
+      pollGpu();
+      if (timer) {
+        if (activeQuery) {
+          gl.endQuery(timer.TIME_ELAPSED_EXT);
+          gl.deleteQuery(activeQuery);
+          activeQuery = undefined;
+        }
+        for (const method of methods) delete gl[method];
+        for (const query of queries) gl.deleteQuery(query);
+      }
       const elapsed = frames.reduce((sum, interval) => sum + interval, 0);
       frames.sort((a, b) => a - b);
-      const canvas = document.querySelector('canvas');
+      gpu.sort((a, b) => a - b);
       const at = (p) => frames[Math.min(frames.length - 1, Math.floor(frames.length * p))];
       const slowest = frames.slice(-Math.max(1, Math.ceil(frames.length * 0.01)));
       const lowOnePercent =
@@ -173,9 +264,24 @@ try {
         valid: visible && at(1) < 250,
         width: canvas.width,
         height: canvas.height,
+        gpuTimerAvailable: Boolean(timer),
+        gpuSamples: gpu.length,
+        gpuP50Ms: gpu[Math.floor(gpu.length * 0.5)],
+        gpuP95Ms: gpu[Math.floor(gpu.length * 0.95)],
         ...(diagnostics ? { peaks } : {}),
       };
     });
+    const after = await perf.send('Performance.getMetrics');
+    await perf.detach();
+    const metric = (sample, name) => sample.metrics.find((entry) => entry.name === name)?.value;
+    const startCpu = metric(before, 'TaskDuration');
+    const endCpu = metric(after, 'TaskDuration');
+    const mainThreadMsPerFrame =
+      startCpu !== undefined && endCpu !== undefined
+        ? (1000 * (endCpu - startCpu)) / frames.count
+        : undefined;
+    return { ...frames, mainThreadMsPerFrame };
+  };
   async function screenshot(name) {
     await page.screenshot({
       path: join(output, `${label}-${name}.jpg`),
@@ -222,6 +328,139 @@ try {
     );
   }
 
+  if (suite === 'environment-archetypes') {
+    async function fly(command) {
+      const name = command.replaceAll(' ', '-');
+      await shot(command);
+      await page.getByRole('main').focus();
+      await page.keyboard.down('w');
+      try {
+        await delay(1900);
+      } finally {
+        await page.keyboard.up('w');
+      }
+      const speed = await page.evaluate(async () => {
+        const { useFlightStore } = await import('/src/stores/flightStore.ts');
+        return useFlightStore.getState().telemetry.speed;
+      });
+      assert.ok(speed > 65, `The pilot must fly at ${name}. Received ${speed} m/s.`);
+      await page.keyboard.down('e');
+      try {
+        await delay(650);
+      } finally {
+        await page.keyboard.up('e');
+      }
+      await screenshot(`${name}-flight`);
+      result.scenes[name].flight = { speed, stats: await sampleStats() };
+      await save();
+    }
+    await fly('view lyra ground');
+    await fly('view cairn low');
+    await jump('Vesper');
+    await fly('view rime low');
+    await jump('Aether');
+    await fly('view pyra low');
+    await fly('view serein ecosystem');
+    await jump('Solara');
+    await fly('forest');
+  }
+  if (suite === 'environment-boundary') {
+    await shot('survey forest-edge', 'boundary-start');
+    await page.getByRole('main').focus();
+    const probe = () =>
+      page.evaluate(async () => {
+        const { useFlightStore } = await import('/src/stores/flightStore.ts');
+        const { usePlanetaryStore } = await import('/src/stores/planetaryStore.ts');
+        const { speed, heading } = useFlightStore.getState().telemetry;
+        return { speed, heading, altitude: usePlanetaryStore.getState().readout?.altitude ?? 0 };
+      });
+    const samples = [];
+    async function record(key, duration, name) {
+      const trace = [await probe()];
+      await page.keyboard.down(key);
+      try {
+        for (let elapsed = 0; elapsed < duration; elapsed += 200) {
+          await delay(Math.min(200, duration - elapsed));
+          trace.push(await probe());
+        }
+      } finally {
+        await page.keyboard.up(key);
+      }
+      const altitudes = trace.map(({ altitude }) => altitude);
+      samples.push({
+        name,
+        ...(await probe()),
+        minAltitude: Math.min(...altitudes),
+        maxAltitude: Math.max(...altitudes),
+        stats: await sampleStats(),
+      });
+      await screenshot(name);
+    }
+    const start = await probe();
+    await record('e', 850, 'stationary-turn');
+    await record('q', 800, 'reverse-turn');
+    await record('r', 2700, 'climb-1');
+    await record('v', 3600, 'descend-1');
+    await record('r', 2700, 'climb-2');
+    await record('v', 3600, 'descend-2');
+    result.scenes.boundary = { start, samples };
+    await save();
+    const turn = Math.abs(((samples[0].heading - start.heading + 540) % 360) - 180);
+    assert.ok(turn > 5 && samples[0].speed < 40, 'The pilot must turn while nearly stationary.');
+    for (const [climb, descent] of [
+      [samples[2], samples[3]],
+      [samples[4], samples[5]],
+    ]) {
+      assert.ok(
+        climb.altitude > climb.minAltitude + 15 && descent.altitude < descent.maxAltitude - 15,
+        'Each reversal must produce a measurable climb and descent.',
+      );
+    }
+  }
+  if (suite === 'environment-debug') await shot('survey forest-edge', 'coverage');
+  if (suite === 'environment-views') {
+    for (const command of [
+      'survey forest-high',
+      'survey forest-floor',
+      'survey ridge-valley',
+      'city-approach',
+      'survey pad-above',
+    ])
+      await shot(command);
+  }
+  if (suite === 'environment-flight') {
+    await shot('survey forest-edge', 'sequence-start');
+    await page.bringToFront();
+    await page.getByRole('main').focus();
+    const samples = [];
+    await page.keyboard.down('w');
+    try {
+      for (let i = 1; i <= 12; i++) {
+        if (i === 4) await page.keyboard.up('w');
+        if (i === 9) await page.keyboard.down('s');
+        await delay(740);
+        await screenshot(`flight-${String(i).padStart(2, '0')}`);
+        const telemetry = await page.evaluate(async () => {
+          const { useFlightStore } = await import('/src/stores/flightStore.ts');
+          const { usePlanetaryStore } = await import('/src/stores/planetaryStore.ts');
+          return {
+            speed: useFlightStore.getState().telemetry.speed,
+            altitude: usePlanetaryStore.getState().readout?.altitude,
+          };
+        });
+        samples.push({ frame: i, ...telemetry, stats: await sampleStats() });
+      }
+    } finally {
+      await page.keyboard.up('w');
+      await page.keyboard.up('s');
+    }
+    result.scenes.sequence = { samples };
+    await save();
+    assert.ok(
+      samples.some(({ speed }) => speed > 100),
+      'Sequence must contain continuous flight.',
+    );
+  }
   if (suite === 'benchmark-forest') await shot('forest', 'forest', true);
   if (suite === 'benchmark') {
     await shot('orbit', 'orbit', true);
@@ -279,7 +518,7 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 1024);
     await page.setViewportSize({ width: 1920, height: 1080 });
     const guidance = page.getByRole('region', { name: 'Planetary and docking guidance' });
-    await shot('orbit', 'descent-start');
+    await shot(process.env.CAPTURE_DESCENT_START ?? 'orbit', 'descent-start');
     await page.bringToFront();
     await page.getByRole('main').focus();
     const flightState = () =>
@@ -311,7 +550,10 @@ try {
       await page.keyboard.press('c');
       await guidance.getByText('G / Take off', { exact: true }).waitFor({ timeout: 65000 });
     } catch (error) {
-      console.error('Continuous descent state', await flightState(), errors);
+      const state = await flightState();
+      result.scenes.descent = { landed: false, state };
+      await save();
+      console.error('Continuous descent state', state, errors);
       await screenshot('descent-diagnostic');
       throw error;
     } finally {
