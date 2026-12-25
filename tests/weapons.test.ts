@@ -63,7 +63,7 @@ describe('weapon commands and reload', () => {
   });
 });
 
-describe('laser hardpoints, heat and travel budgets', () => {
+describe('laser hardpoints, firing cadence and travel budgets', () => {
   it('alternates configured hardpoints in the rotated ship frame and inherits configured velocity', () => {
     const config = { ...PLAYER_SHIP, laser: { ...PLAYER_SHIP.laser, velocityInheritance: 0.5 } };
     const world = new CombatSimulation(config, AI_CONFIG);
@@ -89,7 +89,7 @@ describe('laser hardpoints, heat and travel budgets', () => {
     }
   });
 
-  it('reserves synchronized cannon capacity atomically and charges heat for every bolt', () => {
+  it('reserves synchronized cannon capacity atomically', () => {
     const config = {
       ...PLAYER_SHIP,
       laser: { ...PLAYER_SHIP.laser, firingMode: 'synchronized' as const },
@@ -97,7 +97,6 @@ describe('laser hardpoints, heat and travel budgets', () => {
     const world = new CombatSimulation(config, AI_CONFIG);
     world.step({ ...idle, fire: true }, dt);
     expect(world.projectiles).toHaveLength(2);
-    expect(world.player.heat).toBeCloseTo(config.laser.heat.perShot * 2);
     expect(world.projectiles.map((shot) => shot.position.x)).toEqual([2.65, -2.65]);
     const shot = world.projectiles[0];
     if (!shot) throw new Error('Expected laser');
@@ -108,44 +107,20 @@ describe('laser hardpoints, heat and travel budgets', () => {
         previous: shot.previous.clone(),
       });
     world.player.cooldown = 0;
-    const heat = world.player.heat;
     world.step({ ...idle, fire: true }, dt);
     expect(world.projectiles).toHaveLength(191);
     expect(world.player.cooldown).toBe(0);
-    expect(world.player.heat).toBeCloseTo(heat - config.laser.heat.coolingRate * dt);
   });
 
-  it('locks overheated cannons until the resume threshold, then fires while held without switching exploits', () => {
+  it('fires at the configured cadence for ten seconds of continuous fire', () => {
     const world = simulation();
-    let overheated = false;
-    for (let tick = 0; tick < 120 * 5; tick++) {
-      world.step({ ...idle, fire: true }, dt);
-      if (world.player.overheated) {
-        overheated = true;
-        break;
-      }
+    advance(world, 10, { ...idle, fire: true });
+    const shots = world.events.filter((event) => event.kind === 'fired' && event.weapon === 1);
+    const ticksPerShot = Math.ceil(PLAYER_SHIP.laser.interval / dt);
+    expect(shots).toHaveLength(Math.ceil(10 / (ticksPerShot * dt)));
+    for (const [index, shot] of shots.entries()) {
+      expect(shot.time).toBeCloseTo((1 + index * ticksPerShot) * dt, 8);
     }
-    expect(overheated).toBe(true);
-    expect(world.player.heat).toBe(1);
-    world.step({ ...idle, weapon: 2 }, dt);
-    world.step({ ...idle, weapon: 1 }, dt);
-    expect(world.player.overheated).toBe(true);
-    const fired = world.events.filter((event) => event.kind === 'fired').at(-1)?.id;
-    while (
-      world.player.heat >
-      PLAYER_SHIP.laser.heat.resumeAt + PLAYER_SHIP.laser.heat.coolingRate * dt
-    ) {
-      world.step({ ...idle, fire: true }, dt);
-      expect(world.player.overheated).toBe(true);
-      expect(world.events.filter((event) => event.kind === 'fired').at(-1)?.id).toBe(fired);
-    }
-    world.step({ ...idle, fire: true }, dt);
-    expect(world.player.overheated).toBe(false);
-    expect(world.events.filter((event) => event.kind === 'fired').at(-1)?.id).not.toBe(fired);
-    advance(world, 10);
-    expect(world.player.heat).toBe(0);
-    world.respawn();
-    expect(world.player.overheated).toBe(false);
   });
 
   it('expires at maximum relative range even with inherited velocity and a longer lifetime', () => {

@@ -23,8 +23,8 @@ Choose orbital facilities on the **L** chart and surface destinations on the **Y
 surface list and bearing HUD show great-circle ground range, grid bearing and target elevation above
 the body's reference radius. The scope still points to the 3D beacon. Spaceports use the first
 approach beacon for targeting, and **G** chooses a free, clear berth within 2.5 km. **Tab** can
-confirm a suggested flight action. **G** also departs from a secured pad or berth. Docked repair,
-shield recharge and weapon cooling use the same services at every role. Trading is a station
+confirm a suggested flight action. **G** also departs from a secured pad or berth. Docked repair
+and shield recharge use the same services at every role. Trading is a station
 purpose. **F** selects Travel or Combat, **C** changes cameras and **M** opens the galaxy map.
 
 Scoria demonstrates a solid world closed to landing. Terrain and collision remain enabled.
@@ -256,7 +256,7 @@ city's local roads; this is not a comprehensive planetary road network. There ar
 Every settlement has a stable `${city.id}-spaceport` facility using the existing `StationSimulation`.
 Capitals have three exclusive pads, regional cities two, outposts one. Surface anchors rotate with
 the planet; docking speed includes axial velocity at the berth. Manual flight, final capture,
-continuous undocking, obstruction checks, leases, repairs/shield recharge/weapon cooling, reconnect
+continuous undocking, obstruction checks, leases, repair/shield recharge, reconnect
 holds and removal/death cleanup reuse orbital docking. No separate planetary docking authority exists.
 The server accepts IDs and intentions, never city coordinates, occupancy assignments or repair amounts.
 
@@ -350,7 +350,7 @@ station, landing, combat and reconnect integration cases also ran.
 
 Browser checks used the Codex in-app browser and Chrome with a loopback QA authority. Both clients
 saw the same Port Helios and courier ships; one captured Pad 1 and the other saw the pad occupied
-and disabled. Hull repair (40 → 100), shield recharge, weapon cooling and undocking were exercised
+and disabled. Hull repair (40 → 100), shield recharge and undocking were exercised
 through HUD actions. [Port Helios browser capture](verification/port-helios-2026-11-02.jpg) records the city approach. Both camera modes, galaxy/planetary selection and target handoff were checked.
 The planetary map fit a 390×844 viewport without horizontal overflow (366 px dialog); the viewport
 was restored. No browser warning/error logs were observed during these checks. Fixture-assisted

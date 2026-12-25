@@ -7,6 +7,7 @@ import { InputQueue, neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { Prediction, predict } from '@/engine/network/Prediction';
 import {
+  actionSchema,
   inputSchema,
   joinSchema,
   PROTOCOL_VERSION,
@@ -49,6 +50,19 @@ describe('shared multiplayer rules', () => {
       { ...moving(1), seq: -1 },
     ])
       expect(inputSchema.safeParse(invalid).success).toBe(false);
+  });
+  it('rejects the retired cooling service and heat fields at the wire boundary', () => {
+    expect(actionSchema.safeParse({ kind: 'service', service: 'weapons' }).success).toBe(false);
+    const world = new MultiplayerWorld('solara');
+    world.addPlayer('one', 'One');
+    const snapshot = world.snapshot('one', 6000);
+    expect(snapshotSchema.safeParse(snapshot).success).toBe(true);
+    for (const ship of snapshot.ships) {
+      expect(ship).not.toHaveProperty('heat');
+      expect(ship).not.toHaveProperty('overheated');
+    }
+    const ships = snapshot.ships.map((ship) => ({ ...ship, heat: 0.5, overheated: false }));
+    expect(snapshotSchema.safeParse({ ...snapshot, ships }).success).toBe(false);
   });
   it('rejects duplicate/out of order commands and bounds bursts without advancing physics', () => {
     const queue = new InputQueue();

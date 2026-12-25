@@ -54,7 +54,6 @@ export const PLAYER_SHIP: ShipConfig = {
       [-2.65, 0, -6],
     ],
     firingMode: 'alternating',
-    heat: { perShot: 0.075, coolingRate: 0.14, resumeAt: 0.3 },
   },
 };
 export const ENEMY_SHIP: ShipConfig = {
@@ -75,7 +74,6 @@ export const ENEMY_SHIP: ShipConfig = {
     range: 1560,
     radius: 0.7,
     aimAssistAngle: 0,
-    heat: { perShot: 0.16, coolingRate: 0.1, resumeAt: 0.3 },
   },
 };
 export const PRACTICE_TARGET: ShipConfig = {

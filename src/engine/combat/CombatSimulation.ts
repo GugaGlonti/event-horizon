@@ -131,8 +131,6 @@ export class CombatSimulation {
     player.barrel = 0;
     player.aiState = 'patrol';
     player.aiElapsed = player.aiTime = player.aiReaction = 0;
-    player.heat = 0;
-    player.overheated = false;
     player.health.sinceDamage = 0;
     player.sync();
     player.previous.copy(player.position);
@@ -250,7 +248,7 @@ export class CombatSimulation {
   private fire(ship: CombatShip) {
     if (ship.cooldown > 1e-9 || ship.health.destroyed || !ship.controller.weaponsEnabled) return;
     const laser = ship.config.laser;
-    if (ship.weapon === 1 && (ship.overheated || laser.hardpoints.length === 0)) return;
+    if (ship.weapon === 1 && laser.hardpoints.length === 0) return;
     const projectileCount =
       ship.weapon === 4
         ? ship.config.flak.pellets
@@ -333,10 +331,6 @@ export class CombatSimulation {
     }
     const config = ship.weapon === 2 ? ship.config.missile : ship.config.laser;
     ship.cooldown = config.interval;
-    if (ship.weapon === 1) {
-      ship.heat = Math.min(1, ship.heat + laser.heat.perShot * projectileCount);
-      ship.overheated = ship.heat >= 1 - 1e-9;
-    }
     for (let cannon = 0; cannon < projectileCount; cannon++) {
       this.direction.set(0, 0, -1).applyQuaternion(ship.orientation);
       if (ship.weapon === 1) {
@@ -575,8 +569,6 @@ export class CombatSimulation {
       ship.health.step(dt, ship.controller.shieldsEnabled);
       ship.hitFlash = Math.max(0, ship.hitFlash - dt);
       ship.cooldown = Math.max(0, ship.cooldown - dt);
-      ship.heat = Math.max(0, ship.heat - ship.config.laser.heat.coolingRate * dt);
-      if (ship.overheated && ship.heat <= ship.config.laser.heat.resumeAt) ship.overheated = false;
       if (ship.health.destroyed || ship.transferring) continue;
       if (ship.team === 'hostile') {
         let target = this.player;
@@ -698,7 +690,7 @@ export class CombatSimulation {
   /** JSON data only. This is a transport boundary, not a networking or reconciliation layer. */
   snapshot() {
     return {
-      version: 1 as const,
+      version: 2 as const,
       time: this.time,
       sequence: this.sequence,
       eventSequence: this.eventSequence,
@@ -724,8 +716,6 @@ export class CombatSimulation {
         weapon: ship.weapon,
         cooldown: ship.cooldown,
         railgunCharge: ship.railgunCharge,
-        heat: ship.heat,
-        overheated: ship.overheated,
         barrel: ship.barrel,
         hitFlash: ship.hitFlash,
         shieldHit: ship.shieldHit,

@@ -101,9 +101,8 @@ marker and below 150 m/s relative speed. The authority guides the ship along a s
 to the marker, aligns it and captures the berth. A second G or manual movement cancels an
 unfinished approach.
 
-A docked ship stays attached and can use free repair, shield recharge, cooling and refueling
-services. Press **G** to undock through a clear corridor. The berth becomes available when the
-ship clears it.
+A docked ship stays attached and can use free repair, shield recharge and refueling where offered.
+Press **G** to undock through a clear corridor. The berth becomes available when the ship clears it.
 Removal/destruction frees leases; a dropped approaching pilot releases clearance, while a docked
 pilot retains its berth through reconnection grace. Permanent disconnect removes it.
 

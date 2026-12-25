@@ -220,8 +220,8 @@ and then reverses at up to 60 m/s. F switches modes at the current speed. Enteri
 the throttle to the current forward speed. Entering Combat above its envelope brakes continuously
 before weapons and shields activate.
 
-Engine power builds and tapers as speed changes. Weapons follow their cooldown, charge and heat
-limits. Shields regenerate after a delay following damage.
+Engine power builds and tapers as speed changes. Weapons follow their cooldowns, and the railgun
+charges before firing. Shields regenerate after a delay following damage.
 Thrust and manual jets burn fuel. Boost fuel use rises with actual forward speed. An empty tank
 cuts thrust and the ship coasts gradually to a stop. Docked ships can refuel. Press Tab or click
 the top-center control to confirm the suggested target, ship procedure, or cleared jump.
@@ -253,7 +253,7 @@ station hulls and nearby ships are swept on every guided segment. A new obstruct
 approach. G, manual movement, F or pause/maps cancel unfinished approaches; resuming does not
 restart them. Docking intentions are validated offline and on the server.
 
-Docked services repair hull, recharge shields, cool weapons and refuel for free. Firing and flight
+Docked services repair hull, recharge shields and refuel for free where available. Firing and flight
 input are locked at the berth. G undocks once the corridor is clear.
 Landing/docking preserve damage; services update authoritative state. Other guests see shared port
 occupancy. Menus keep the server running. Planetary and docking instruments publish at 10 Hz.
@@ -284,7 +284,7 @@ after two seconds. Maps and pauses freeze these timers. B can replace a cleared 
 Reset, player respawn and departure cancel all pending reinforcements. Arrival starts a new schedule.
 
 In Combat, Tab acquires or cycles targets. N cycles nearby hostiles and X clears both targets.
-The combat HUD groups the target, cannon heat and missile lock above the defense gauges.
+The combat HUD groups the target, weapon readiness and missile lock above the defense gauges.
 Secondary planetary readouts dim in combat with active contacts, and descent and terrain warnings
 stay visible. Tab still moves keyboard focus through buttons and map controls when those controls
 have focus. The amber bracket
@@ -298,11 +298,12 @@ regenerates **10 shield/s after four seconds without damage**. Shields absorb hi
 Patrol craft have 45 shield / 55 hull and slower, weaker guns. The default gun has a cooldown, a
 2-second lifetime and a separate 2 km relative-travel limit; there is no ammunition resource. Its
 two configured hardpoints alternate by default, with synchronized firing available in configuration.
-Each bolt adds 7.5% heat; cooling removes 14%/s. Reaching 100% locks the cannons until heat falls to
-30%. Heat persists across weapon changes and freezes with gameplay during pauses/jumps; reset and
-player respawn clear it. The HUD displays heat, overheat, and incoming damage. Friendly fire is disabled offline; multiplayer enables PvP. Ships, asteroids and non-landable celestial bodies use solid spheres; landable worlds use terrain sweeps and stations use oriented box sweeps; lasers stop at the first solid
-contact. Impact damage scales with mass and closing speed; low-speed contacts are harmless. Rings,
-atmospheres and reference beacons remain visual effects.
+Hold Space to keep firing the cannon at its configured cadence. The HUD displays incoming damage.
+Friendly fire is disabled offline, and multiplayer enables PvP. Ships, asteroids and non-landable
+celestial bodies use solid spheres. Landable worlds use terrain sweeps and stations use oriented
+box sweeps. Lasers stop at the first solid contact. Impact damage scales with mass and closing
+speed, and low-speed contacts are harmless. Rings, atmospheres and reference beacons remain visual
+effects.
 
 Select weapons with the number row, numpad, or the HUD's **1 / 2 / 3 / 4** buttons:
 
@@ -590,7 +591,7 @@ restoration, audio cue timing/suspension/cleanup, async audio cancellation/cache
 PCM levels/loop boundaries. Combat tests cover shield absorption/regeneration, cooldowns/lifetimes,
 relative-motion projectile hits, fast ship sweeps, moving moon boundaries, mass-weighted impacts,
 AI transitions, 30/60/144 FPS command replay, complete moving dogfights, bounded ten-enemy runs,
-all-system practice and automatic patrol encounters, safe timed enemy respawn, heat/overheat recovery,
+all-system practice and automatic patrol encounters, safe timed enemy respawn, sustained cannon fire,
 synchronized/alternating hardpoints, acquire/cycle/clear targeting, detached JSON state and attributed
 events, keyboard fire, map/fire suppression, respawn, departure cleanup and audio lifetime.
 Weapon tests cover all four slots, reload preservation, bounded missile steering/lock loss,
@@ -599,7 +600,7 @@ flak spread/inherited velocity, short-range damage, complete-salvo capacity and 
 
 The historical Milestone 4 consolidation run passed **295 tests across 28 files**, TypeScript checking, Biome linting
 and the production build. Earlier browser playtesting covered practice kills in the original three systems, keyboard
-and left-mouse fire, overheat feedback, live patrol kills, incoming damage, player destruction/respawn,
+and left-mouse fire, live patrol kills, incoming damage, player destruction/respawn,
 chase/cockpit cameras, maps, the complete Solara → Vesper → Aether → Solara journey and the opaque
 tunnel mask. Compact 390 × 844 and 390 × 600 layouts were inspected and instrument overlap corrected.
 Console inspection returned no warnings/errors. The embedded browser rejected pointer capture;
@@ -640,7 +641,7 @@ and exact regeneration timing are covered by headless tests. See the
 - [x] Milestone 3 — Three systems, procedural celestial bodies, orbital moons, navigation/maps,
   floating origin, cinematic hyperspace, safe transitions
 - [x] Milestone 4 — **Space Combat & PvE**: shared ships, swept collisions, lasers, damage, AI,
-  heat/overheat, combat targeting, automatic patrols and timed reinforcements, destruction/respawn,
+  combat targeting, automatic patrols and timed reinforcements, destruction/respawn,
   HUD, audio, JSON snapshots and gameplay events
 - [x] Milestone 5 — Multiplayer PvP & Cooperative PvE: authoritative rooms, prediction, interpolation,
   shared AI/combat, guest reconnection and cinematic cross-system transfers

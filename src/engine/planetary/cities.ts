@@ -161,7 +161,7 @@ export function settlementSpaceport(
       ...layout.collisionBoxes,
       { center: [0, 0, city.radius * 0.64], size: [pads * 110, 4, 100], role: 'hangar' },
     ],
-    services: ['repair', 'shields', 'weapons'],
+    services: ['repair', 'shields'],
   };
 }
 

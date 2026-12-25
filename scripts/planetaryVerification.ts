@@ -65,7 +65,6 @@ input.on('line', (line) => {
         pilot.ship.health.hull = 40;
         pilot.ship.health.shields = 10;
         pilot.ship.health.sinceDamage = 0;
-        pilot.ship.heat = 0.7;
       }
       console.info('Damaged QA ships for service verification.');
       continue;

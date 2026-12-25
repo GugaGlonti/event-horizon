@@ -189,7 +189,6 @@ describe('authoritative station operations', () => {
     const f = fixture();
     f.a.ship.health.hull = 40;
     f.a.ship.health.shields = 10;
-    f.a.ship.heat = 0.8;
     f.a.ship.controller.restore({ ...f.a.ship.controller.snapshot(), fuel: 0.25 });
     expect(f.operations.service('a', 'repair')).toMatch(/docked/);
     expect(f.operations.service('a', 'fuel')).toMatch(/docked/);
@@ -199,11 +198,10 @@ describe('authoritative station operations', () => {
     f.operations.assist('a');
     for (let i = 0; i < 241; i++) f.operations.step(1 / 120);
     expect(f.a.ship.health.hull).toBe(40);
-    for (const service of ['repair', 'shields', 'weapons', 'fuel'] as const)
+    for (const service of ['repair', 'shields', 'fuel'] as const)
       expect(f.operations.service('a', service)).toBeNull();
     expect(f.a.ship.health.hull).toBe(100);
     expect(f.a.ship.health.shields).toBe(100);
-    expect(f.a.ship.heat).toBe(0);
     expect(f.a.ship.controller.getTelemetry().fuel).toBe(1);
     f.move('b', f.pose.position.clone().lerp(f.pose.approach, 0.2));
     expect(f.operations.undock('a')).toMatch(/obstructed/);
@@ -331,7 +329,7 @@ it('reports successful capture, services and undocking as successful intentions'
   f.move('a', f.pose.position.clone().add(new Vector3(0, 0.0002, 20)));
   expect(act({ kind: 'capture' })).toBeNull();
   for (let i = 0; i < 241; i++) f.operations.step(1 / 120);
-  for (const service of ['repair', 'shields', 'weapons'] as const)
+  for (const service of ['repair', 'shields', 'fuel'] as const)
     expect(act({ kind: 'service', service })).toBeNull();
   expect(act({ kind: 'undock' })).toBeNull();
 });

@@ -100,9 +100,7 @@ export function PlanetaryHud({
                       ? 'Repair hull'
                       : service === 'shields'
                         ? 'Recharge shields'
-                        : service === 'fuel'
-                          ? 'Refuel'
-                          : 'Cool weapons'}
+                        : 'Refuel'}
                   </InstrumentButton>
                 ))}
               </div>

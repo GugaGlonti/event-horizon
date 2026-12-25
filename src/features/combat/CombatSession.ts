@@ -259,8 +259,6 @@ export class CombatSession {
         shieldsEnabled: player.controller.shieldsEnabled,
         weaponsEnabled: player.controller.weaponsEnabled,
         weaponCooldown: player.cooldown,
-        heat: player.heat,
-        overheated: player.overheated,
         damage: player.hitFlash / 0.3,
         reinforcements: this.encounter.nextRespawn,
         weaponCharge: player.railgunCharge / player.config.railgun.chargeTime,

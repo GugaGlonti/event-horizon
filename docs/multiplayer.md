@@ -23,8 +23,8 @@ Open `http://127.0.0.1:43170` in two tabs or windows. The authority listens at
 Sublight. The room starts its arrival patrol after eight seconds of engaged controls. Practice
 target starts a stationary shared enemy. Press F for Combat, Space to fire, 1–4 to select weapons,
 N or Tab to select hostile ships, and C for cameras. Remote pilot markers include names and distance.
-PvP is enabled between guests; hostiles do not damage other hostiles. The existing cannon heat,
-missile, railgun, flak, sphere collision and shield/hull rules all run on the server.
+PvP is enabled between guests. Hostiles do not damage other hostiles. The server runs all four
+weapons, sphere collisions and shield/hull rules.
 
 The HUD shows connection, pilot count, session kills/deaths and errors. Escape opens controls;
 Disconnect is available in the pause menu and the flight/death HUD. **Menus, charts and focus loss
@@ -118,9 +118,8 @@ Each player has an eight-command queue, monotonic sequence checks, a bounded for
 and token-bucket limits (90 inputs/second, burst 30); Colyseus additionally caps total messages at
 120/second. Actions have a separate five/second bucket with burst ten. Old/duplicate/out-of-order
 commands are ignored. A pause replaces queued steering and fire with released controls. Active
-commands time out after 250 ms. A dropped connection also clears thrust. The server owns all
-movement, weapon origins/configuration/cooldowns/heat, targets,
-collisions, damage and death. There is no client position/hit/damage message.
+commands time out after 250 ms. A dropped connection also clears thrust. The server owns movement,
+weapons, targets, collisions, damage and death. There is no client position/hit/damage message.
 
 Snapshots include all near ships and combat targets at the configured rate, with distant ship states
 once per second and a bounded membership roster for reliable removals. Projectiles, effects and combat events are
@@ -222,8 +221,8 @@ See [approach verification](planetary-approach.md).
 
 
 Surface generation revision 2 changes shared terrain and modular building collision geometry.
-Protocol v20 removes the combat reserve from flight snapshots. Restart server and client builds
-together. The catalogue retains
+Protocol v21 removes cannon heat from ship snapshots and retires the weapon cooling service action.
+Restart the server and client with matching builds. The catalogue retains
 existing settlement and spaceport anchors. Surface descriptions, maps, vegetation and render meshes
 are regenerated locally, never added to ordinary snapshots. Facility sweeps cache conservative
 rotated bounds before testing oriented boxes, including radius padding at rotated corners.

@@ -61,15 +61,12 @@ export function CombatHud({ session }: { session: FlightSession }) {
                 </p>
               )}
             </div>
-            <DefenseGauge label="Cannon heat" value={readout.heat} warning />
             <p className="mt-1 text-[10px] text-instrument">
-              {readout.overheated
-                ? 'Overheated / cooling'
-                : !readout.weaponsEnabled
-                  ? 'Weapons / standby'
-                  : readout.weaponCooldown > 0
-                    ? 'Weapon cycling'
-                    : 'Weapon ready'}
+              {readout.weaponsEnabled
+                ? readout.weaponCooldown > 0
+                  ? 'Weapon cycling'
+                  : 'Weapon ready'
+                : 'Weapons / standby'}
             </p>
             {readout.target && (
               <div className="grid grid-cols-2 gap-3 text-[10px] text-phosphor-dim">
@@ -216,15 +213,7 @@ export function CombatHud({ session }: { session: FlightSession }) {
   );
 }
 
-function DefenseGauge({
-  label,
-  value,
-  warning = false,
-}: {
-  label: string;
-  value: number;
-  warning?: boolean;
-}) {
+function DefenseGauge({ label, value }: { label: string; value: number }) {
   return (
     <div className="mt-1.5 [@media(max-height:650px)]:mt-1">
       <div className="flex justify-between gap-2">
@@ -234,11 +223,7 @@ function DefenseGauge({
       <meter className="sr-only" aria-label={label} min={0} max={1} value={value} />
       <div aria-hidden="true" className="mt-1 h-1 bg-phosphor/15 [@media(max-height:650px)]:mt-0.5">
         <div
-          className={
-            (warning ? value > 0.75 : value < 0.25)
-              ? 'h-full bg-instrument'
-              : 'h-full bg-phosphor/80'
-          }
+          className={value < 0.25 ? 'h-full bg-instrument' : 'h-full bg-phosphor/80'}
           style={{ width: `${value * 100}%` }}
         />
       </div>

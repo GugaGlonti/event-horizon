@@ -13,8 +13,7 @@ import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
 import { type DockingState, STATION_SERVICES } from '@/engine/stations/stationTypes';
 import { NETWORK_TICK_RATE } from './config';
 
-// v20 removes the combat reserve and recharge delay from flight snapshots.
-export const PROTOCOL_VERSION = 20;
+export const PROTOCOL_VERSION = 21;
 export const ROOM_NAME = 'star-system';
 const axis = z.number().finite().min(-1).max(1);
 const id = z.string().min(1).max(80);
@@ -88,8 +87,6 @@ export interface ShipState {
   protection: number;
   transferring: boolean;
   weapon: 1 | 2 | 3 | 4;
-  heat: number;
-  overheated: boolean;
   cooldown: number;
   charge: number;
   firing: boolean;
@@ -257,8 +254,6 @@ export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
         protection: scalar,
         transferring: z.boolean(),
         weapon: slot,
-        heat: scalar,
-        overheated: z.boolean(),
         cooldown: scalar,
         charge: scalar,
         firing: z.boolean(),

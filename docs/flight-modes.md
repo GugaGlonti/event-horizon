@@ -59,7 +59,7 @@ at 2,000 m/s before coasting down.
 
 ## Weapons and shields
 
-Weapons follow their cooldowns, cannon heat and railgun charge time. The Kestrel's shield begins
+Weapons follow their cooldowns, and the railgun charges before firing. The Kestrel's shield begins
 regenerating four seconds after damage and restores 10 points per second while Combat is active.
 Weapons and shields work with an empty fuel tank. In Sublight they are offline and damage goes
 directly to the hull.
@@ -89,6 +89,18 @@ simulating with released controls.
 Real-socket tests exercise throttle and boost selection, Combat braking, weapon availability, arrival
 and transfer recovery. Bandwidth measures binary payloads per client. CPU is a percentage of one
 core. CPU and RSS include the authority and SDK clients in the same Node process.
+
+### Protocol v21
+
+`LOAD_SCENARIO=station npm run test:load -- 2 8 16` sampled ten seconds of station-area Combat
+per group on an Apple M2 Pro with Node 22.20.0. All groups held fire, averaged 30 authority ticks
+per second and ran over local loopback with no simulated latency.
+
+| Clients |  Mean / max tick | Down / up per client | p95 input ack |         CPU / RSS | Overruns |
+| ------: | ---------------: | -------------------: | ------------: | ----------------: | -------: |
+|       2 |   2.40 / 6.32 ms |    124.1 / 5.0 KiB/s |         26 ms | 14.0% / 162.1 MiB |        0 |
+|       8 |  5.63 / 11.30 ms |    390.2 / 5.0 KiB/s |         46 ms | 28.9% / 174.7 MiB |        0 |
+|      16 | 12.02 / 25.11 ms |    804.7 / 5.0 KiB/s |         58 ms | 60.2% / 208.6 MiB |        0 |
 
 ### Protocol v20
 

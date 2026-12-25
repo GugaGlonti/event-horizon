@@ -5,8 +5,9 @@ PvP & Cooperative PvE**. Networking, progression, complex missions, detailed ter
 are outside this milestone.
 
 Later iterations are recorded separately: [Travel/Combat controls](flight-modes.md) and
-[hyperspace safety, pacing and guidance](hyperspace.md). The acceptance figures below remain the
-historical Milestone 4 run.
+[hyperspace safety, pacing and guidance](hyperspace.md). The acceptance figures below describe the
+historical Milestone 4 run. Cannon heat and its HUD gauge have since been removed. The current
+`weapons.test.ts` checks sustained fire at the configured cooldown, range and hardpoint emission.
 
 ## Audit and implementation outcome
 
@@ -31,7 +32,7 @@ for keyboard piloting and the Sublight startup default.
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. Repository inspection        | Existing README, AGENTS, architecture, simulation/input/world/journey/render/audio and tests audited; existing spacecraft work preserved.                                                                                                     |
 | 2. Combat architecture          | `engine/combat` owns fixed-tick ships, commands, weapons, health, targeting, AI, events and encounter schedule. `CombatSession` adapts the world/UI/audio.                                                                                    |
-| 3. Laser cannons                | Configured hardpoints, modes, fire rate, damage/speed/range/lifetime, inherited velocity, heat lockout and cooling. `weapons.test.ts` covers rate, range, emission and heat recovery.                                                         |
+| 3. Laser cannons                | Configured hardpoints, modes, fire rate, damage/speed/range/lifetime, inherited velocity, heat lockout and cooling. The original weapon tests covered rate, range, emission and heat recovery.                                                |
 | 4. Collisions                   | Relative swept spheres, nearest solid contact, entity/team filtering, physical ship contacts and bounded response. `combat.test.ts` covers fast/moving contacts and all-weapon friendly filtering.                                            |
 | 5. Defenses/destruction/respawn | Central shield-first damage, delayed regeneration, single destruction event, timed protected NPC replacement and explicit protected player respawn. Damage/lifecycle tests cover both.                                                        |
 | 6. Targeting                    | G acquires ahead, N/Tab cycles, H clears. Names, distance, defenses, off-axis/aft brackets and valid intercept cues work in both cameras. Pure selection/intercept tests and browser play.                                                    |

@@ -408,8 +408,6 @@ export class MultiplayerWorld {
         protection: ship.health.invulnerability,
         transferring: ship.transferring,
         weapon: ship.weapon,
-        heat: ship.heat,
-        overheated: ship.overheated,
         cooldown: ship.cooldown,
         charge: ship.railgunCharge,
         firing: ship.command.fire,

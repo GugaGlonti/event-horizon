@@ -22,12 +22,6 @@ export interface ProjectileConfig {
 export interface LaserConfig extends ProjectileConfig {
   readonly hardpoints: readonly (readonly [number, number, number])[];
   readonly firingMode: 'alternating' | 'synchronized';
-  /** Heat is normalized to a capacity of one. */
-  readonly heat: {
-    readonly perShot: number;
-    readonly coolingRate: number;
-    readonly resumeAt: number;
-  };
 }
 export type WeaponSlot = 1 | 2 | 3 | 4;
 export interface MissileConfig extends ProjectileConfig {
@@ -116,8 +110,6 @@ export class CombatShip {
   railgunCharge = 0;
   weapon: WeaponSlot = 1;
   barrel = 0;
-  heat = 0;
-  overheated = false;
   hitFlash = 0;
   shieldHit = false;
   stationary = false;

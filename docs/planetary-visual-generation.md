@@ -165,7 +165,7 @@ allocation release and benchmark validity.
 Browser checks include a continuous normal-controller descent from the 22 km orbit fixture to the
 survey base, switching from chase to cockpit during descent, landing and continuous takeoff. Pad
 placement is fixture-assisted: one client captures Port Helios Pad 1, a second sees it occupied while
-other pads remain available, services restore damaged hull/shields/heat, and departure uses continuous
+other pads remain available, services restore hull and shields, and departure uses continuous
 undocking. The rotating Umbra night fixture verifies stable body frames and emissive windows.
 
 The production preview completes Solara → Vesper → Aether → Solara, followed by Kharon, Nivalis,

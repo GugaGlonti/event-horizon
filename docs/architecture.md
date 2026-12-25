@@ -143,10 +143,9 @@ cross-platform bitwise replay nor general-purpose rigid-body dynamics.
 
 The default gun uses configured local hardpoints, inherited ship velocity, cooldown, bounded lifetime
 and a separate relative travel budget. Alternating fire advances a persistent hardpoint index;
-synchronized fire reserves capacity for the complete salvo. Each emitted bolt adds normalized heat.
-Cooling runs per fixed tick regardless of selected slot; overheating latches at capacity until the
-configured resume threshold, so switching slots cannot reset it. Player reset/respawn clears heat.
-Relative-motion sweeps against moving ships/environment truncate both lifetime and range travel. Missiles capture the selected hostile
+synchronized fire reserves capacity for the complete salvo. Holding fire repeats cannon shots at
+the configured cooldown. Relative-motion sweeps against moving ships and the environment truncate
+both lifetime and range travel. Missiles capture the selected hostile
 within a configured forward cone/range at launch, inherit launch velocity, and use bounded
 quaternion turns toward a constant-velocity intercept. Their target ID remains fixed when selection
 changes; target loss leaves ballistic flight. They use the same nearest-hit sweep and lifetime path.
@@ -191,10 +190,11 @@ hull loss; a destroyed ship cannot emit duplicate destruction or damage events. 
 independent of this bounded event history.
 
 `CombatSimulation.snapshot()`, `FlightController.snapshot()` and `Encounter.snapshot()` return
-plain, detached JSON data, including tuples, configurations, commands, health, cooldown/heat, AI
-reaction/state clocks, projectile guidance/range, events and pending respawns. Snapshot allocation is
-explicit and never in the frame loop. Runtime vectors/controllers stay private to gameplay and are
-not sent to stores. These are export contracts, not save loading, schema migration or reconciliation.
+plain, detached JSON data, including tuples, configurations, commands, health, weapon cooldown and
+railgun charge, AI reaction/state clocks, projectile guidance/range, events and pending respawns.
+Snapshot allocation is explicit and never in the frame loop. Runtime vectors/controllers stay
+private to gameplay and are not sent to stores. These are export contracts, not save loading,
+schema migration or reconciliation.
 
 `Encounter` owns pure simulation-time scheduling; `CombatSession` adapts it to analytical world
 colliders. Arrivals/reset wait eight active seconds before a five-slot patrol. A destroyed slot waits
@@ -686,9 +686,9 @@ and broader hardware profiling are future improvements, not a promise of univers
 
 - For another laser loadout, define a `ShipConfig` in `engine/combat/config.ts`. Set local -Z-forward
   hardpoint tuples, alternating/synchronized mode, projectile speed/damage/range/lifetime, inherited
-  velocity fraction, cooldown and heat per bolt/cooling/resume threshold. Place muzzles ahead of the
-  hull. Synchronized salvos reserve all slots before consuming cooldown/heat. Keep the shared sweep,
-  damage and event paths; add behavior tests for new boundaries.
+  velocity fraction and cooldown. Place muzzles ahead of the hull. Synchronized salvos reserve
+  all slots before starting the cooldown. Keep the shared sweep, damage and event paths. Add
+  behavior tests for new boundaries.
 - A new weapon mechanism extends `WeaponSlot`/command/config contracts and the focused firing branch
   in `CombatSimulation`, reusing nearest-hit collision and centralized damage. Extend input bindings,
   `WEAPON_CHOICES`, telemetry, audio timbre/effect consumers, and document the actual controls. Test

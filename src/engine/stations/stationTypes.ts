@@ -1,5 +1,5 @@
 import type { Position3, Rotation4 } from '@/engine/world/worldTypes';
-export const STATION_SERVICES = ['repair', 'shields', 'weapons', 'fuel'] as const;
+export const STATION_SERVICES = ['repair', 'shields', 'fuel'] as const;
 export type StationService = (typeof STATION_SERVICES)[number];
 export interface StationBox {
   readonly center: Position3;

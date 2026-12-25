@@ -38,7 +38,7 @@ without a task requirement. Current scope and verification limits live in docs/g
   use shared flight commands/collisions and yield the 42-ship wire budget to guests.
 - `src/features/stations`: modular meshes/signage/lights and docking presentation only.
 - `src/engine/physics`: pure continuous sphere sweeps and bounded mass-weighted collision response.
-- `src/engine/combat`: shared command-driven ships, damage, weapons/heat, targeting, AI, pure encounter
+- `src/engine/combat`: shared command-driven ships, damage, weapons, targeting, AI, pure encounter
   scheduling, detached serializable snapshots and bounded attributed gameplay events/entity lifetime;
   no React, browser, renderer, stores or feature imports.
 - `src/features/combat`: encounter/world adaptation, HUD projections, effects and optional audio.
@@ -193,8 +193,8 @@ without a task requirement. Current scope and verification limits live in docs/g
   normal throttle, Shift raises the setting in the boost range up to 3,000 m/s and S lowers it.
   Keep contact collision sweeps active. Hyperspace hands off in Sublight at the normal ceiling
   with full throttle.
-  Combat engages after braking to its speed envelope. Weapons follow cooldown, charge and heat
-  limits. Shields regenerate at the configured rate after the damage delay while Combat is active.
+  Combat engages after braking to its speed envelope. Weapons follow their cooldowns, and the
+  railgun charges before firing. Shields regenerate after the damage delay while Combat is active.
   Thrust and boost burn fuel. Empty tanks cut manual thrust in both modes. Tab suggests
   validated operations. Surface coasting retains radial momentum; damp tangent
   drift without erasing coasting. W/S leave surface mode; reset, relocation, docking and grounding
@@ -275,7 +275,7 @@ without a task requirement. Current scope and verification limits live in docs/g
 ## Tests and verification
 
 - Add meaningful behavior tests for changed math, simulation, state transitions, and bug regressions.
-  Include cannon heat hysteresis/range, AI reaction/retreat constraints, serializable state/events and
+  Include sustained cannon cadence/range, AI reaction/retreat constraints, serializable state/events and
   safe all-system reinforcement scheduling when those contracts change. See docs/milestone-4.md for
   the consolidated acceptance record; keep it and README current.
 - Prefer pure unit tests. Do not add tests that merely mirror JSX or implementation details.

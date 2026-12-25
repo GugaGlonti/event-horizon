@@ -205,10 +205,6 @@ export class StationSimulation {
     if (service === 'repair') ship.health.hull = ship.config.defense.hull;
     if (service === 'shields') ship.health.shields = ship.config.defense.shields;
     if (service === 'fuel') ship.controller.refuel();
-    if (service === 'weapons') {
-      ship.heat = ship.cooldown = ship.railgunCharge = 0;
-      ship.overheated = false;
-    }
     return null;
   }
   step(dt: number) {

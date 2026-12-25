@@ -125,8 +125,6 @@ export class MultiplayerSession {
       ship.health.invulnerability = state.protection;
       ship.transferring = state.transferring;
       ship.stationary = state.stationary;
-      ship.heat = state.heat;
-      ship.overheated = state.overheated;
       ship.cooldown = state.cooldown;
       ship.railgunCharge = state.charge;
       ship.weapon = own ? this.combat.requestedWeapon : state.weapon;
