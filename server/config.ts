@@ -6,6 +6,7 @@ const integer = (fallback: number, min: number, max: number) =>
 const schema = z.object({
   SERVER_HOST: z.string().min(1).default('127.0.0.1'),
   SERVER_DEBUG: z.enum(['true', 'false']).default('false'),
+  SERVER_TEST_REALMS: z.enum(['true', 'false']).default('false'),
   SERVER_PORT: integer(43172, 1, 65535),
   SERVER_TICK_RATE: integer(
     NETWORK_TICK_RATE.default,
@@ -19,7 +20,11 @@ const schema = z.object({
 });
 export function serverConfig(env: Record<string, string | undefined> = process.env) {
   const value = schema.parse(env);
+  const testRealms = value.SERVER_TEST_REALMS === 'true';
+  if (testRealms && !['127.0.0.1', '::1'].includes(value.SERVER_HOST))
+    throw new Error('Test realm multiplayer requires a loopback listener.');
   return {
+    testRealms,
     host: value.SERVER_HOST,
     debug: value.SERVER_DEBUG === 'true',
     port: value.SERVER_PORT,

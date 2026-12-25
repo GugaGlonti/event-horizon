@@ -62,7 +62,13 @@ describe('expanded galaxy and shared cities', () => {
     ).toBe(7);
     for (const system of SYSTEMS) {
       expect(
-        joinSchema.safeParse({ v: PROTOCOL_VERSION, name: 'Survey', systemId: system.id }).success,
+        joinSchema.safeParse({
+          v: PROTOCOL_VERSION,
+          name: 'Survey',
+          systemId: system.id,
+          realmId: 'event-horizon',
+          instanceId: 'public',
+        }).success,
       ).toBe(true);
       expect(actionSchema.safeParse({ kind: 'travel', destination: system.id }).success).toBe(true);
       const world = new MultiplayerWorld(system.id);

@@ -3,7 +3,6 @@ import {
   type ClientAction,
   errorSchema,
   type JoinOptions,
-  joinSchema,
   type NetworkInput,
   PROTOCOL_VERSION,
   ROOM_NAME,
@@ -13,25 +12,28 @@ import {
   type WorldSnapshot,
   welcomeSchema,
 } from '@/engine/network/protocol';
+import { MAIN_REALM_ID, type RealmId } from '@/engine/realms/realmDirectory';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 
-const storageKey = 'event-horizon-guest';
+export function guestStorageKey(endpoint: string, realmId: RealmId, poolId: string) {
+  return `event-horizon-guest:${encodeURIComponent(endpoint)}:${realmId}:${poolId}`;
+}
 const guestStorage = {
-  get() {
+  get(storageKey: string) {
     try {
       return globalThis.sessionStorage?.getItem(storageKey) ?? null;
     } catch {
       return null;
     }
   },
-  set(token: string) {
+  set(storageKey: string, token: string) {
     try {
       globalThis.sessionStorage?.setItem(storageKey, token);
     } catch {
       /* Storage is optional. */
     }
   },
-  clear() {
+  clear(storageKey: string) {
     try {
       globalThis.sessionStorage?.removeItem(storageKey);
     } catch {
@@ -52,8 +54,22 @@ export class NetworkSession {
   private pingSent = new Map<number, number>();
   private lastPing = 0;
   private readonly endpoint: string;
+  private readonly realmId: RealmId;
+  private readonly startSystemId: string;
+  private poolId = 'public';
+  private get storageKey() {
+    return guestStorageKey(this.endpoint, this.realmId, this.poolId);
+  }
+  private cancelArrivalWait: (() => void) | null = null;
   private readonly onSnapshot: (snapshot: WorldSnapshot, first: boolean) => void;
-  constructor(onSnapshot: (snapshot: WorldSnapshot, first: boolean) => void, endpoint?: string) {
+  constructor(
+    onSnapshot: (snapshot: WorldSnapshot, first: boolean) => void,
+    endpoint?: string,
+    realmId: RealmId = MAIN_REALM_ID,
+    startSystemId = 'solara',
+  ) {
+    this.realmId = realmId;
+    this.startSystemId = startSystemId;
     this.onSnapshot = onSnapshot;
     this.endpoint = endpoint || import.meta.env.VITE_MULTIPLAYER_URL || 'ws://127.0.0.1:43172';
   }
@@ -65,7 +81,11 @@ export class NetworkSession {
   }
   private delayed(callback: () => void, lossy = false) {
     const debug = useMultiplayerStore.getState();
-    if (!import.meta.env.DEV || (!debug.latency && !debug.jitter && !debug.loss)) {
+    if (
+      !import.meta.env.DEV ||
+      this.realmId === MAIN_REALM_ID ||
+      (!debug.latency && !debug.jitter && !debug.loss)
+    ) {
       callback();
       return;
     }
@@ -80,27 +100,35 @@ export class NetworkSession {
     );
     this.timers.add(timer);
   }
-  async connect(name: string, systemId: JoinOptions['systemId']) {
+  async connect(name: string, systemId: JoinOptions['systemId'], instanceId = 'public') {
     if (this.room || useMultiplayerStore.getState().status === 'connecting') return;
     const generation = ++this.generation;
+    this.poolId = instanceId;
+    const storageKey = this.storageKey;
     useMultiplayerStore.setState({ status: 'connecting', name, error: null });
     try {
       const { Client } = await import('@colyseus/sdk');
+      if (generation !== this.generation) return;
       const client = new Client(this.endpoint);
       let room: Room<unknown> | null = null;
-      const token = guestStorage.get();
+      const token = guestStorage.get(storageKey);
       if (token) {
         try {
           room = await client.reconnect(token);
         } catch {
-          guestStorage.clear();
+          if (generation === this.generation) guestStorage.clear(storageKey);
         }
+      }
+      if (generation !== this.generation) {
+        if (room) await room.leave();
+        return;
       }
       room ??= await client.joinOrCreate(ROOM_NAME, {
         v: PROTOCOL_VERSION,
         name,
         systemId,
-        instanceId: 'public',
+        realmId: this.realmId,
+        instanceId: this.poolId,
       } satisfies JoinOptions);
       if (generation !== this.generation) {
         await room.leave();
@@ -118,11 +146,11 @@ export class NetworkSession {
   private bind(room: Room<unknown>) {
     this.room = room;
     this.latest = null;
-    guestStorage.set(room.reconnectionToken);
+    guestStorage.set(this.storageKey, room.reconnectionToken);
     useMultiplayerStore.setState({ status: 'online', roomId: room.roomId, error: null });
     room.onMessage('welcome', (value: unknown) => {
       const parsed = welcomeSchema.safeParse(value);
-      if (!parsed.success || this.room !== room) return;
+      if (!parsed.success || this.room !== room || !this.checkScope(parsed.data)) return;
       useMultiplayerStore.setState({
         playerId: parsed.data.playerId,
         systemId: parsed.data.systemId,
@@ -138,6 +166,7 @@ export class NetworkSession {
           return;
         }
         const snapshot = parsed.data;
+        if (!this.checkScope(snapshot)) return;
         if (this.latest && snapshot.tick <= this.latest.tick) return;
         const first = !this.latest;
         this.latest = snapshot;
@@ -184,7 +213,7 @@ export class NetworkSession {
     });
     room.onReconnect(() => {
       if (this.room === room) {
-        guestStorage.set(room.reconnectionToken);
+        guestStorage.set(this.storageKey, room.reconnectionToken);
         useMultiplayerStore.setState({ status: 'online', error: null });
       }
     });
@@ -192,21 +221,29 @@ export class NetworkSession {
       if (this.room !== room) return;
       this.room = null;
       this.latest = null;
-      guestStorage.clear();
+      guestStorage.clear(this.storageKey);
       const state = useMultiplayerStore.getState();
       useMultiplayerStore.setState({
         status: 'error',
         error: 'Session ended. Joining a fresh guest session…',
       });
       if (code !== 4000) {
-        const system = joinSchema.shape.systemId.safeParse(state.systemId);
-        void this.connect(state.name, system.success ? system.data : 'solara');
+        void this.connect(state.name, state.systemId || this.startSystemId, this.poolId);
       }
     });
     room.onError((_code, message) => {
       if (this.room === room) useMultiplayerStore.setState({ error: message ?? 'Network error.' });
     });
     this.ping();
+  }
+  private checkScope(identity: { realmId: RealmId; poolId: string }) {
+    if (identity.realmId === this.realmId && identity.poolId === this.poolId) return true;
+    this.disconnect();
+    useMultiplayerStore.setState({
+      status: 'error',
+      error: 'Server returned a different realm or instance.',
+    });
+    return false;
   }
   ping() {
     if (!this.room || performance.now() - this.lastPing < 1000) return;
@@ -254,7 +291,8 @@ export class NetworkSession {
         v: PROTOCOL_VERSION,
         name: useMultiplayerStore.getState().name,
         systemId: permit.destination,
-        instanceId: 'public',
+        realmId: this.realmId,
+        instanceId: this.poolId,
         ticket: permit.ticket,
       } satisfies JoinOptions);
       if (generation !== this.generation) {
@@ -265,6 +303,7 @@ export class NetworkSession {
       useMultiplayerStore.setState({ status: 'transferring' });
       void source.leave();
       await new Promise<void>((resolve, reject) => {
+        this.cancelArrivalWait = () => reject(new Error('Transfer cancelled.'));
         const start = performance.now();
         const poll = () => {
           if (this.room !== room) {
@@ -286,6 +325,8 @@ export class NetworkSession {
           this.timers.add(timer);
         };
         poll();
+      }).finally(() => {
+        this.cancelArrivalWait = null;
       });
     } catch (error) {
       if (this.room === source) {
@@ -308,6 +349,8 @@ export class NetworkSession {
   }
   disconnect() {
     this.generation++;
+    this.cancelArrivalWait?.();
+    this.cancelArrivalWait = null;
     const room = this.room;
     this.room = null;
     this.latest = null;
@@ -316,8 +359,19 @@ export class NetworkSession {
     for (const timer of this.timers) clearTimeout(timer);
     this.timers.clear();
     this.pingSent.clear();
-    if (room || useMultiplayerStore.getState().status !== 'offline') guestStorage.clear();
+    if (room || useMultiplayerStore.getState().status !== 'offline')
+      guestStorage.clear(this.storageKey);
     if (room) void room.leave();
-    useMultiplayerStore.setState({ status: 'offline', players: 0, playerId: '', error: null });
+    useMultiplayerStore.setState({
+      status: 'offline',
+      players: 0,
+      playerId: '',
+      roomId: '',
+      systemId: '',
+      kills: 0,
+      deaths: 0,
+      rtt: 0,
+      error: null,
+    });
   }
 }

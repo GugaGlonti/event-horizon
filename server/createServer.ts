@@ -12,6 +12,8 @@ import {
   ROOM_NAME,
   type TravelPermit,
 } from '@/engine/network/protocol';
+import { MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
+import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { performGameplayAction } from '@/engine/simulation/shipActions';
 import type { ServerConfig } from './config';
 
@@ -51,13 +53,36 @@ export class StarSystemRoom extends Room {
     tickets: Map<string, Ticket>,
     rooms: Set<StarSystemRoom>,
   ) {
-    const join = joinSchema.parse(options);
     this.config = config;
     this.tickets = tickets;
     this.rooms = rooms;
+    const join = joinSchema.parse(options);
+    const realm = resolveRealm(join.realmId, config.testRealms);
+    if (
+      !realm?.metadata.multiplayer ||
+      (join.realmId === MAIN_REALM_ID && join.instanceId !== 'public')
+    )
+      throw new ServerError(403, 'This realm or instance is unavailable.');
+    if (
+      join.realmId !== MAIN_REALM_ID &&
+      [...rooms].filter((room) => room.world.realm.metadata.category === 'TEST').length >= 24
+    )
+      throw new ServerError(429, 'The test room limit is reached.');
     this.maxClients = config.capacity;
-    this.world = new MultiplayerWorld(join.systemId, this.roomId, config.tickRate);
-    this.setMetadata({ systemId: join.systemId, instanceId: this.roomId });
+    this.world = new MultiplayerWorld(
+      join.systemId,
+      this.roomId,
+      config.tickRate,
+      realm,
+      join.instanceId,
+    );
+    this.setMetadata({
+      realmId: join.realmId,
+      systemId: join.systemId,
+      poolId: join.instanceId,
+      instanceId: join.instanceId,
+      roomKey: this.roomId,
+    });
     this.maxMessagesPerSecond = 120;
     rooms.add(this);
     this.onMessage('input', (client, data: unknown) => {
@@ -74,7 +99,11 @@ export class StarSystemRoom extends Room {
     const parsed = joinSchema.safeParse(options);
     if (!parsed.success)
       throw new ServerError(400, 'Incompatible protocol or invalid join options.');
-    if (parsed.data.systemId !== this.world.system.definition.id)
+    if (
+      parsed.data.systemId !== this.world.system.definition.id ||
+      parsed.data.realmId !== this.world.realm.metadata.id ||
+      parsed.data.instanceId !== this.world.poolId
+    )
       throw new ServerError(400, 'Room identity mismatch.');
     return true;
   }
@@ -83,7 +112,11 @@ export class StarSystemRoom extends Room {
       ticket = join.ticket ? this.tickets.get(join.ticket) : undefined;
     if (
       join.ticket &&
-      (!ticket || ticket.expires < Date.now() || ticket.destination !== join.systemId)
+      (!ticket ||
+        ticket.expires < Date.now() ||
+        ticket.destination !== join.systemId ||
+        ticket.source.world.realm.metadata.id !== join.realmId ||
+        ticket.source.world.poolId !== join.instanceId)
     )
       throw new ServerError(403, 'Travel permit expired.');
     const id = ticket ? ticket.id : randomUUID();
@@ -120,6 +153,8 @@ export class StarSystemRoom extends Room {
       v: PROTOCOL_VERSION,
       playerId: id,
       systemId: this.world.system.definition.id,
+      realmId: this.world.realm.metadata.id,
+      poolId: this.world.poolId,
       instanceId: this.world.instanceId,
       tickRate: this.config.tickRate,
     });
@@ -159,7 +194,11 @@ export class StarSystemRoom extends Room {
           this.error(client, 'RESPAWN', 'Respawn requires a destroyed ship.');
         break;
       case 'encounter':
-        if (!pilot.ship.health.destroyed && !pilot.ship.transferring)
+        if (
+          this.world.realm.metadata.combat &&
+          !pilot.ship.health.destroyed &&
+          !pilot.ship.transferring
+        )
           this.world.startEncounter(action.data.practice);
         break;
       case 'ready':
@@ -296,6 +335,8 @@ export class StarSystemRoom extends Room {
   }
 }
 export async function createGameServer(config: ServerConfig, port = config.port) {
+  if (config.testRealms && !['127.0.0.1', '::1'].includes(config.host))
+    throw new Error('Test realm multiplayer requires a loopback listener.');
   const rooms = new Set<StarSystemRoom>(),
     tickets = new Map<string, Ticket>();
   class ConfiguredRoom extends StarSystemRoom {
@@ -310,7 +351,7 @@ export async function createGameServer(config: ServerConfig, port = config.port)
     perMessageDeflate: false,
   });
   const server = new Server({ transport, gracefullyShutdown: false, greet: false });
-  server.define(ROOM_NAME, ConfiguredRoom).filterBy(['systemId']);
+  server.define(ROOM_NAME, ConfiguredRoom).filterBy(['realmId', 'systemId', 'instanceId']);
   await server.listen(port, config.host);
   const address = http.address();
   if (!address || typeof address === 'string') throw new Error('Server did not bind a TCP port.');

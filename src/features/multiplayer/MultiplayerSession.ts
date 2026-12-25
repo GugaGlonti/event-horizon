@@ -11,6 +11,7 @@ import { neutralInput, RELEASED_FLIGHT_CONTROLS } from '@/engine/network/InputQu
 import { Prediction } from '@/engine/network/Prediction';
 import type { JoinOptions, NetworkInput, WorldSnapshot } from '@/engine/network/protocol';
 import { SnapshotBuffer } from '@/engine/network/SnapshotBuffer';
+import { MAIN_REALM_ID, type RealmId } from '@/engine/realms/realmDirectory';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import type { FlightInput, FlightMode } from '@/engine/simulation/flightTypes';
 import type { CombatSession } from '@/features/combat/CombatSession';
@@ -45,6 +46,8 @@ export class MultiplayerSession {
     combat: CombatSession,
     busy: () => boolean,
     onFirst: (snapshot: WorldSnapshot) => void,
+    realmId: RealmId = MAIN_REALM_ID,
+    startSystemId = 'solara',
   ) {
     this.combat = combat;
     this.busy = busy;
@@ -52,15 +55,15 @@ export class MultiplayerSession {
     this.buffer.delay =
       Math.max(50, Math.min(300, Number(import.meta.env.VITE_INTERPOLATION_MS) || 100)) / 1000;
     this.prediction = new Prediction(controller);
-    this.network = new NetworkSession(this.receive);
+    this.network = new NetworkSession(this.receive, undefined, realmId, startSystemId);
   }
-  connect(name: string, systemId: JoinOptions['systemId']) {
+  connect(name: string, systemId: JoinOptions['systemId'], poolId = 'public') {
     this.enabled = true;
     this.sequence = 0;
     this.prediction.reset();
     this.buffer.clear();
     this.combat.depart();
-    void this.network.connect(name, systemId);
+    void this.network.connect(name, systemId, poolId);
   }
   get fuelBurnRate() {
     return this.network.active && this.network.latest ? this.measuredFuelBurnRate : null;

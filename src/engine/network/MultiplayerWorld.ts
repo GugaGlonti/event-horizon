@@ -11,6 +11,7 @@ import {
 } from '@/engine/combat/config';
 import { Encounter } from '@/engine/combat/Encounter';
 import { encounterSpace } from '@/engine/combat/encounterSpace';
+import { addSystemObstacles } from '@/engine/combat/systemObstacles';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import {
   HYPERSPACE_MOTION,
@@ -27,11 +28,12 @@ import {
   travelDistance,
 } from '@/engine/navigation/hyperspaceRoute';
 import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
+import type { RealmDefinition } from '@/engine/realms/realmTypes';
+import { MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { DEFAULT_PLAYER_FLIGHT_MODE, flightSubsteps } from '@/engine/simulation/config';
 import { AmbientTraffic } from '@/engine/stations/AmbientTraffic';
 import { StationSimulation } from '@/engine/stations/StationSimulation';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
-import { SYSTEMS } from '@/engine/world/systems';
 import { NETWORK_TICK_RATE } from './config';
 import { InputQueue, neutralInput } from './InputQueue';
 import { type FlightState, PROTOCOL_VERSION, type ShipState, type WorldSnapshot } from './protocol';
@@ -58,37 +60,29 @@ export class MultiplayerWorld {
   private readonly commands = new Map<string, ShipCommand>();
   readonly instanceId: string;
   readonly tickRate: number;
+  readonly realm: RealmDefinition;
+  readonly poolId: string;
   constructor(
     systemId: string,
     instanceId = 'public',
     tickRate: number = NETWORK_TICK_RATE.default,
+    realm: RealmDefinition = MAIN_REALM,
+    poolId = 'public',
   ) {
+    this.realm = realm;
+    this.poolId = poolId;
     this.instanceId = instanceId;
     this.tickRate = tickRate;
-    const definition = SYSTEMS.find((system) => system.id === systemId);
+    const definition = this.realm.systems.find((system) => system.id === systemId);
     if (!definition) throw new Error('Unknown star system.');
     this.system = new SystemRuntime(definition);
     this.simulation.environment = new PlanetaryEnvironment(this.system);
     this.simulation.stations = new StationSimulation(this.system, this.simulation.ships);
     this.simulation.ships.clear();
     this.traffic = new AmbientTraffic(this.system, this.simulation);
-    this.simulation.pvp = true;
-    this.encounter.reset(systemId);
-    for (const body of definition.bodies) {
-      const center = this.system.positions.get(body.id);
-      if (center)
-        this.simulation.obstacles.push({
-          id: `body:${body.id}`,
-          kind: 'celestial',
-          inverseMass: 0,
-          layer: 2,
-          mask: 5,
-          radius: body.radius,
-          position: center.clone(),
-          previous: center.clone(),
-          velocity: new Vector3(),
-        });
-    }
+    this.simulation.pvp = this.realm.metadata.combat;
+    if (this.realm.metadata.combat) this.encounter.reset(systemId);
+    addSystemObstacles(this.system, this.simulation.obstacles);
   }
   private safe(point: Vector3, ignoreId?: string) {
     return (
@@ -102,7 +96,7 @@ export class MultiplayerWorld {
     );
   }
   safePose(sourceId?: string) {
-    const source = SYSTEMS.find((system) => system.id === sourceId);
+    const source = this.realm.systems.find((system) => system.id === sourceId);
     // Admission happens on tunnel entry, before the client's distance-scaled transit finishes.
     const horizon =
       HYPERSPACE_TIMING.preparationTimeout +
@@ -242,8 +236,9 @@ export class MultiplayerWorld {
     return true;
   }
   canTravel(id: string, destination: string) {
+    if (!this.realm.metadata.hyperspace) return false;
     const pilot = this.pilots.get(id),
-      target = SYSTEMS.find((system) => system.id === destination);
+      target = this.realm.systems.find((system) => system.id === destination);
     if (
       !pilot ||
       !target ||
@@ -266,6 +261,7 @@ export class MultiplayerWorld {
     );
   }
   startEncounter(practice: boolean) {
+    if (!this.realm.metadata.combat) return false;
     if ([...this.simulation.ships.values()].some((ship) => ship.team === 'hostile')) return false;
     this.encounter.begin(practice, practice ? 1 : 5);
     this.encounter.advance(0, this.simulation.ships, this.spawn);
@@ -422,6 +418,8 @@ export class MultiplayerWorld {
       tick: this.tick,
       time: this.time,
       systemId: this.system.definition.id,
+      realmId: this.realm.metadata.id,
+      poolId: this.poolId,
       instanceId: this.instanceId,
       playerId: id,
       ack: pilot.inputs.ack,

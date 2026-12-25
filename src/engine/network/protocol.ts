@@ -1,34 +1,43 @@
 import { z } from 'zod';
-import { SYSTEMS } from '@/engine/world/systems';
-
-const systemIdSchema = z
-  .string()
-  .refine((value) => SYSTEMS.some((system) => system.id === value), 'Unknown star system.');
-
 import type { CombatEvent } from '@/engine/combat/combatTypes';
 import { COMBAT_ENTITY_LIMITS } from '@/engine/combat/config';
+import { INSTANCE_PATTERN, isRealmId, type RealmId } from '@/engine/realms/realmDirectory';
+import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { MAX_SUBLIGHT_THROTTLE } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
 import { type DockingState, STATION_SERVICES } from '@/engine/stations/stationTypes';
 import { NETWORK_TICK_RATE } from './config';
 
-export const PROTOCOL_VERSION = 23;
+export const PROTOCOL_VERSION = 24;
 export const ROOM_NAME = 'star-system';
 const axis = z.number().finite().min(-1).max(1);
 const id = z.string().min(1).max(80);
-export const joinSchema = z.strictObject({
-  v: z.literal(PROTOCOL_VERSION),
-  name: z
-    .string()
-    .trim()
-    .min(1)
-    .max(24)
-    .regex(/^[\p{L}\p{N} _-]+$/u),
-  systemId: systemIdSchema,
-  instanceId: z.literal('public').default('public'),
-  ticket: z.string().uuid().optional(),
-});
+const systemIdSchema = z
+  .string()
+  .min(1)
+  .max(80)
+  .regex(/^[a-z][a-z0-9-]*$/);
+const realmIdSchema = z.custom<RealmId>((value) => typeof value === 'string' && isRealmId(value));
+export const joinSchema = z
+  .strictObject({
+    v: z.literal(PROTOCOL_VERSION),
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(24)
+      .regex(/^[\p{L}\p{N} _-]+$/u),
+    systemId: systemIdSchema,
+    realmId: realmIdSchema,
+    instanceId: z.string().regex(INSTANCE_PATTERN),
+    ticket: z.string().uuid().optional(),
+  })
+  .refine(
+    ({ realmId, systemId }) =>
+      resolveRealm(realmId, true)?.systems.some((system) => system.id === systemId),
+    'Unknown star system in this realm.',
+  );
 export const flightInputSchema = z.strictObject({
   pitch: axis,
   yaw: axis,
@@ -123,6 +132,8 @@ export interface WorldSnapshot {
   tick: number;
   time: number;
   systemId: string;
+  realmId: RealmId;
+  poolId: string;
   instanceId: string;
   playerId: string;
   ack: number;
@@ -157,6 +168,8 @@ export interface Welcome {
   v: typeof PROTOCOL_VERSION;
   playerId: string;
   systemId: string;
+  realmId: RealmId;
+  poolId: string;
   instanceId: string;
   tickRate: number;
 }
@@ -227,6 +240,8 @@ export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
   tick: scalar,
   time: scalar,
   systemId: id,
+  realmId: realmIdSchema,
+  poolId: z.string().regex(INSTANCE_PATTERN),
   instanceId: id,
   playerId: id,
   ack: scalar,
@@ -315,6 +330,8 @@ export const welcomeSchema: z.ZodType<Welcome> = z.strictObject({
   v: z.literal(PROTOCOL_VERSION),
   playerId: id,
   systemId: id,
+  realmId: realmIdSchema,
+  poolId: z.string().regex(INSTANCE_PATTERN),
   instanceId: id,
   tickRate: scalar.min(10).max(60),
 });

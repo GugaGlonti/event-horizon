@@ -12,6 +12,7 @@ import {
 } from '@/engine/network/protocol';
 import { surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { terrainHeight } from '@/engine/planetary/terrain';
+import { MAIN_REALM_ID, type RealmId } from '@/engine/realms/realmDirectory';
 import {
   FLIGHT_CONFIG,
   FUEL_CONFIG,
@@ -68,12 +69,19 @@ function until<T>(
     });
   });
 }
-async function join(name: string, systemId = 'solara', ticket?: string) {
+async function join(
+  name: string,
+  systemId = 'solara',
+  ticket?: string,
+  realmId: RealmId = MAIN_REALM_ID,
+  instanceId = 'public',
+) {
   const room = await new Client(`ws://127.0.0.1:${game.port}`).joinOrCreate<unknown>(ROOM_NAME, {
     v: PROTOCOL_VERSION,
     name,
     systemId,
-    instanceId: 'public',
+    instanceId,
+    realmId,
     ...(ticket ? { ticket } : {}),
   });
   clients.push(room);
@@ -84,7 +92,10 @@ async function join(name: string, systemId = 'solara', ticket?: string) {
   return room;
 }
 beforeAll(async () => {
-  game = await createGameServer({ ...serverConfig({}), grace: 2, capacity: 2 }, 0);
+  game = await createGameServer(
+    { ...serverConfig({ SERVER_TEST_REALMS: 'true' }), grace: 2, capacity: 2 },
+    0,
+  );
 });
 afterAll(async () => {
   for (const timer of activeTimers) clearInterval(timer);
@@ -92,6 +103,69 @@ afterAll(async () => {
   await game.close();
 });
 describe('real authoritative room protocol', () => {
+  it('isolates overlapping systems and test instances and rejects cross-scope room admission', async () => {
+    const main = await join('Main only');
+    const first = await join('Lab leader', 'solara', undefined, 'transition-range', 'alpha');
+    const second = await join('Lab wing', 'solara', undefined, 'transition-range', 'alpha');
+    const separate = await join('Lab separate', 'solara', undefined, 'transition-range', 'beta');
+    try {
+      expect(second.roomId).toBe(first.roomId);
+      expect(new Set([main.roomId, first.roomId, separate.roomId]).size).toBe(3);
+      const read = (room: Room<unknown>) => until<WorldSnapshot>(room, 'snapshot');
+      const [mainState, labState, separateState] = await Promise.all([
+        read(main),
+        read(first),
+        read(separate),
+      ]);
+      expect(mainState).toMatchObject({ realmId: MAIN_REALM_ID, poolId: 'public', players: 1 });
+      expect(labState).toMatchObject({ realmId: 'transition-range', poolId: 'alpha', players: 2 });
+      expect(separateState).toMatchObject({ poolId: 'beta', players: 1 });
+      expect(labState.ships.some((ship) => ship.id === mainState.playerId)).toBe(false);
+
+      const sdk = new Client(`ws://127.0.0.1:${game.port}`);
+      const options = { v: PROTOCOL_VERSION, name: 'Foreign', systemId: 'solara' };
+      await expect(
+        sdk.joinById(separate.roomId, {
+          ...options,
+          realmId: 'transition-range',
+          instanceId: 'alpha',
+        }),
+      ).rejects.toThrow('Room identity mismatch');
+      await expect(
+        sdk.joinById(separate.roomId, {
+          ...options,
+          realmId: MAIN_REALM_ID,
+          instanceId: 'public',
+        }),
+      ).rejects.toThrow('Room identity mismatch');
+      await expect(
+        sdk.joinOrCreate(ROOM_NAME, {
+          ...options,
+          realmId: 'planetary-lab',
+          instanceId: 'public',
+        }),
+      ).rejects.toThrow();
+
+      const request = until<TravelPermit>(first, 'travel');
+      first.send('action', { kind: 'travel', destination: 'vesper' });
+      const { ticket } = await request;
+      await expect(join('Foreign realm', 'vesper', ticket)).rejects.toThrow();
+      await expect(
+        join('Foreign instance', 'vesper', ticket, 'transition-range', 'beta'),
+      ).rejects.toThrow();
+      const destination = await join('Lab leader', 'vesper', ticket, 'transition-range', 'alpha');
+      const arrived = await read(destination);
+      expect(arrived).toMatchObject({
+        playerId: labState.playerId,
+        realmId: 'transition-range',
+        poolId: 'alpha',
+      });
+      await destination.leave();
+      expect((await read(main)).playerId).toBe(mainState.playerId);
+    } finally {
+      await Promise.all([main, first, second, separate].map((room) => room.leave()));
+    }
+  });
   it('replicates Combat thrust, reverse and strafe, Sublight throttle and fuel burn over real sockets', async () => {
     const client = await join('Mode pilot');
     const initial = await until<WorldSnapshot>(client, 'snapshot');

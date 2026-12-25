@@ -39,7 +39,13 @@ describe('shared multiplayer rules', () => {
   });
   it('validates versions, finite bounded axes and rejects arbitrary state', () => {
     expect(joinSchema.safeParse({ v: 99, name: 'Pilot', systemId: 'solara' }).success).toBe(false);
-    const join = { v: PROTOCOL_VERSION, name: 'Pilot', systemId: 'solara' };
+    const join = {
+      v: PROTOCOL_VERSION,
+      name: 'Pilot',
+      systemId: 'solara',
+      realmId: 'event-horizon',
+      instanceId: 'public',
+    };
     expect(joinSchema.safeParse(join).success).toBe(true);
     expect(joinSchema.safeParse({ ...join, v: PROTOCOL_VERSION - 1 }).success).toBe(false);
     for (const invalid of [
