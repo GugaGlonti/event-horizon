@@ -8,9 +8,9 @@ import { useFlightStore } from '@/stores/flightStore';
 
 describe('fuel instruments', () => {
   it('estimates metres remaining from the tank fraction, speed and measured burn', () => {
-    expect(getFuelRange(3000, 0.54, 0.1)).toBeCloseTo(16200);
-    expect(getFuelRange(3000, 0.27, 0.1)).toBeCloseTo(8100);
-    expect(getFuelRange(0, 0.54, 0.1)).toBe(0);
+    expect(getFuelRange(3000, 0.54, 0.01)).toBeCloseTo(162000);
+    expect(getFuelRange(3000, 0.27, 0.01)).toBeCloseTo(81000);
+    expect(getFuelRange(0, 0.54, 0.01)).toBe(0);
     expect(getFuelRange(3000, 0, 0)).toBe(0);
     expect(getFuelRange(3000, 0.54, 0)).toBeNull();
     expect(getFuelRange(3000, 0.54, null)).toBeNull();
@@ -22,7 +22,7 @@ describe('fuel instruments', () => {
     ship.step({ ...createFlightInput(), throttle: 1, boost: true }, 1 / 120);
     const boost = ship.getTelemetry();
     expect(boost.fuelBurnRate).toBeCloseTo((1 - boost.fuel) * 120, 10);
-    expect(boost.fuelBurnRate).toBeCloseTo(0.00995, 10);
+    expect(boost.fuelBurnRate).toBeCloseTo(0.000995, 10);
     ship.step({ ...createFlightInput(), brake: true }, 1 / 120);
     expect(ship.getTelemetry().fuelBurnRate).toBe(0);
     expect(ship.getTelemetry().fuel).toBe(boost.fuel);

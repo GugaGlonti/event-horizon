@@ -21,9 +21,9 @@ export const FLIGHT_MODE_CONFIG = Object.freeze({
 });
 
 export const FUEL_CONFIG = Object.freeze({
-  combatBurn: 0.0015,
-  sublightBurn: 0.0025,
-  maxBoostBurn: 0.1,
+  combatBurn: 0.00015,
+  sublightBurn: 0.00025,
+  maxBoostBurn: 0.01,
 });
 
 export const FLIGHT_RESPONSE = Object.freeze({

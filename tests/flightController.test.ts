@@ -158,8 +158,8 @@ describe('arcade flight simulation', () => {
     fly(ship, 4, { throttle: 1, boost: true });
     expect(ship.speed).toBeCloseTo(FLIGHT_CONFIG.boostMaxSpeed);
     const boostFuelUsed = fuelAtCruise - ship.getTelemetry().fuel;
-    expect(boostFuelUsed).toBeGreaterThan(0.03);
-    expect(boostFuelUsed).toBeLessThan(0.04);
+    expect(boostFuelUsed).toBeGreaterThan(0.003);
+    expect(boostFuelUsed).toBeLessThan(0.004);
     expect(ship.getTelemetry().boosting).toBe(true);
     const speed = ship.speed;
     ship.step({ ...createFlightInput(), throttle: 1 }, dt);
@@ -168,10 +168,10 @@ describe('arcade flight simulation', () => {
   });
 
   it.each([
-    [0, 1, 0, 0.0015],
-    [130, 0.5, 0, 0.0028625],
-    [130, 0.5, 1, 0.0036125],
-    [260, 1, 0, 0.00995],
+    [0, 1, 0, 0.00015],
+    [130, 0.5, 0, 0.00028625],
+    [130, 0.5, 1, 0.00036125],
+    [260, 1, 0, 0.000995],
   ])(
     'scales Combat boost fuel at %s m/s, throttle %s and strafe %s',
     (speed, throttle, strafe, burn) => {
@@ -213,7 +213,7 @@ describe('arcade flight simulation', () => {
   it('brakes to a stop when boost empties the tank and restores thrust after refueling', () => {
     const ship = new FlightController(FLIGHT_CONFIG);
     ship.relocate(new Vector3(), new Quaternion(), FLIGHT_CONFIG.boostMaxSpeed);
-    ship.restore({ ...ship.snapshot(), fuel: 0.005 });
+    ship.restore({ ...ship.snapshot(), fuel: 0.0005 });
     fly(ship, 1, { throttle: 1, boost: true });
     expect(ship.getTelemetry()).toMatchObject({ boosting: false, boostReady: false, fuel: 0 });
     expect(ship.speed).toBeGreaterThan(FLIGHT_CONFIG.maxSpeed);
@@ -224,7 +224,7 @@ describe('arcade flight simulation', () => {
     ship.refuel();
     fly(ship, 0.5, { throttle: 1, boost: true });
     expect(ship.getTelemetry().boosting).toBe(true);
-    expect(ship.getTelemetry().fuel).toBeGreaterThan(0.998);
+    expect(ship.getTelemetry().fuel).toBeGreaterThan(0.9998);
     expect(ship.getTelemetry().fuel).toBeLessThan(1);
   });
 
