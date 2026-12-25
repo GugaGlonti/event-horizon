@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { BufferAttribute, type Group, type ShaderMaterial, Vector3 } from 'three';
 import { tangentFrame } from '@/engine/planetary/coordinates';
+import { advanceBlend, smoothLod } from '@/engine/rendering/renderLod';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
@@ -22,18 +23,34 @@ export function WeatherEffects({ session }: { session: FlightSession }) {
     [],
   );
   const scratch = useMemo(() => new Vector3(), []);
+  const intensity = useRef(0);
+  const kind = useRef(0);
+  const travel = useRef(0);
   const uniforms = useMemo(
-    () => ({ uTime: { value: 0 }, uIntensity: { value: 0 }, uKind: { value: 0 } }),
+    () => ({
+      uTime: { value: 0 },
+      uTravel: { value: 0 },
+      uIntensity: { value: 0 },
+      uKind: { value: 0 },
+    }),
     [],
   );
-  useFrame(({ camera }) => {
+  useFrame(({ camera }, dt) => {
     if (!root.current || !material.current) return;
     const readout = session.planetaryReadout,
       weather = readout.weather;
-    const active =
-      weather && weather.intensity > 0.05 && readout.density > 0.05 && weather.kind !== 'clear';
-    root.current.visible = Boolean(active);
-    if (!active || !weather) return;
+    const amount =
+      weather && weather.kind !== 'clear'
+        ? weather.intensity * Math.min(1, readout.density) * smoothLod(0.012, 0.12, readout.density)
+        : 0;
+    intensity.current = advanceBlend(intensity.current, amount, dt, 1.1);
+    root.current.visible = intensity.current > 0.001;
+    if (!root.current.visible) return;
+    if (weather && weather.kind !== 'clear') {
+      const next =
+        weather.kind === 'rain' ? 0 : weather.kind === 'snow' ? 1 : weather.kind === 'ash' ? 3 : 2;
+      kind.current = advanceBlend(kind.current, next, dt, 0.7);
+    }
     root.current.position.copy(camera.position);
     const center = session.exploration.world.positions.get(readout.bodyId ?? '');
     if (center) {
@@ -41,12 +58,14 @@ export function WeatherEffects({ session }: { session: FlightSession }) {
       const frame = tangentFrame(scratch);
       root.current.quaternion.set(frame.x, frame.y, frame.z, frame.w);
     }
+    const rain = 1 - smoothLod(0, 1, kind.current);
+    const speed = rain * 27 + (1 - rain) * (4 + 4 * smoothLod(1, 2, kind.current));
+    if (!reducedMotion) travel.current = (travel.current + dt * speed) % 70;
     const u = material.current.uniforms;
     if (u.uTime) u.uTime.value = reducedMotion ? 0 : session.exploration.world.time;
-    if (u.uIntensity) u.uIntensity.value = weather.intensity * Math.min(1, readout.density);
-    if (u.uKind)
-      u.uKind.value =
-        weather.kind === 'rain' ? 0 : weather.kind === 'snow' ? 1 : weather.kind === 'ash' ? 3 : 2;
+    if (u.uTravel) u.uTravel.value = reducedMotion ? 0 : travel.current;
+    if (u.uIntensity) u.uIntensity.value = intensity.current;
+    if (u.uKind) u.uKind.value = kind.current;
   });
   return (
     <group ref={root} visible={false}>
@@ -61,19 +80,21 @@ export function WeatherEffects({ session }: { session: FlightSession }) {
           depthWrite={false}
           vertexShader={`#include <common>
         #include <logdepthbuf_pars_vertex>
-        uniform float uTime,uKind;varying float vDistance;void main(){
-        vec3 p=position*vec3(100.,70.,100.);float speed=uKind<.5?27.:uKind<1.5?4.:8.;
-        p.x=mod(p.x+uTime*3.,100.)-50.;p.z-=50.;p.y=mod(p.y-uTime*speed,70.)-35.;
+        uniform float uTime,uKind,uTravel;varying float vDistance;void main(){
+        vec3 p=position*vec3(100.,70.,100.);float rain=1.-smoothstep(0.,1.,uKind);
+        p.x=mod(p.x+uTime*3.,100.)-50.;p.z-=50.;p.y=mod(p.y-uTravel,70.)-35.;
         vec4 view=modelViewMatrix*vec4(p,1.);vDistance=length(view.xyz);
-        gl_PointSize=clamp((uKind<.5?45.:75.)/max(1.,-view.z),1.,5.);
+        gl_PointSize=clamp(mix(75.,45.,rain)/max(1.,-view.z),1.,5.);
         gl_Position=projectionMatrix*view;
         #include <logdepthbuf_vertex>
         }`}
           fragmentShader={`#include <logdepthbuf_pars_fragment>
         uniform float uIntensity,uKind;varying float vDistance;void main(){
         #include <logdepthbuf_fragment>
-        vec2 p=gl_PointCoord-.5;float shape=1.-smoothstep(.2,.5,length(p*(uKind<.5?vec2(4.,1.):vec2(1.))));
-        vec3 color=uKind<.5?vec3(.55,.7,.8):uKind<1.5?vec3(.9,.95,1.):uKind<2.5?vec3(.65,.45,.25):vec3(.4,.38,.36);
+        vec2 p=gl_PointCoord-.5;float shape=1.-smoothstep(.2,.5,length(p*vec2(mix(4.,1.,smoothstep(0.,1.,uKind)),1.)));
+        vec3 color=mix(vec3(.55,.7,.8),vec3(.9,.95,1.),smoothstep(0.,1.,uKind));
+        color=mix(color,vec3(.65,.45,.25),smoothstep(1.,2.,uKind));
+        color=mix(color,vec3(.4,.38,.36),smoothstep(2.,3.,uKind));
         gl_FragColor=vec4(color,shape*uIntensity*(1.-smoothstep(25.,60.,vDistance))*.6);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

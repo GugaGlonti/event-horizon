@@ -1,6 +1,14 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { type BufferAttribute, DoubleSide, type Group, type Points, Vector3 } from 'three';
+import {
+  type BufferAttribute,
+  DoubleSide,
+  type Group,
+  type Points,
+  type PointsMaterial,
+  Vector3,
+} from 'three';
+import { smoothLod } from '@/engine/rendering/renderLod';
 import type { RenderOrigin } from '@/engine/world/RenderOrigin';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { usePlanetaryStore } from '@/stores/planetaryStore';
@@ -14,6 +22,7 @@ export function FlightEnvironment({
   origin: RenderOrigin;
 }) {
   const dustObject = useRef<Points>(null);
+  const dustMaterial = useRef<PointsMaterial>(null);
   const beacons = useRef<Group>(null);
   const dust = useRef<BufferAttribute>(null);
   const arrival = useMemo(() => new Vector3().fromArray(world.arrival().position), [world]);
@@ -27,8 +36,10 @@ export function FlightEnvironment({
   }, [world]);
   const positions = useMemo(() => new Float32Array(field.length), [field]);
   useFrame(() => {
-    if (dustObject.current)
-      dustObject.current.visible = (usePlanetaryStore.getState().readout?.density ?? 0) < 0.1;
+    const density = usePlanetaryStore.getState().readout?.density ?? 0;
+    const dustWeight = 1 - smoothLod(0.015, 0.145, density);
+    if (dustObject.current) dustObject.current.visible = dustWeight > 0;
+    if (dustMaterial.current) dustMaterial.current.opacity = dustWeight * 0.3;
     if (beacons.current) {
       origin.toRender(arrival, beacons.current.position);
       beacons.current.visible = beacons.current.position.lengthSq() < 60000 ** 2;
@@ -52,7 +63,14 @@ export function FlightEnvironment({
         <bufferGeometry>
           <bufferAttribute ref={dust} attach="attributes-position" args={[positions, 3]} />
         </bufferGeometry>
-        <pointsMaterial color="#b9d9e9" size={0.85} transparent opacity={0.3} depthWrite={false} />
+        <pointsMaterial
+          ref={dustMaterial}
+          color="#b9d9e9"
+          size={0.85}
+          transparent
+          opacity={0.3}
+          depthWrite={false}
+        />
       </points>
       <group ref={beacons}>
         {[180, 400, 680].map((distance) => (

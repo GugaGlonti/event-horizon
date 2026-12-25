@@ -36,6 +36,7 @@ export class FlightCamera {
   private jumping = false;
   private jumpSpeedFov = 0;
   private mode: CameraMode | null = null;
+  private clearance = 1;
   private resetVersion = -1;
 
   update(
@@ -104,7 +105,9 @@ export class FlightCamera {
     this.targetPosition.applyQuaternion(this.flightOrientation).add(session.renderPosition);
     this.targetOrientation.copy(this.flightOrientation);
     if (mode === 'rear') this.targetOrientation.multiply(rearRotation);
+    let fraction = 1;
     if (
+      mode !== 'cockpit' &&
       !jump.busy &&
       (session.planetaryReadout.altitude < 250 || session.stationReadout.distance < 1000)
     ) {
@@ -120,21 +123,22 @@ export class FlightCamera {
         this.logicalCamera,
         1,
       );
-      const fraction = Math.min(terrain ?? 1, station?.fraction ?? 1);
-      if (fraction < 1)
-        this.targetPosition.lerpVectors(
-          session.renderPosition,
-          this.targetPosition,
-          Math.max(0, fraction - 0.02),
-        );
+      fraction = Math.min(terrain ?? 1, station?.fraction ?? 1);
     }
     const snap =
       mode === 'cockpit' || mode !== this.mode || session.resetVersion !== this.resetVersion;
+    const safe = fraction < 1 ? Math.max(0, fraction - 0.02) : 1;
+    const clampCamera = safe < this.clearance;
+    this.clearance =
+      snap || jump.busy || clampCamera ? safe : MathUtils.damp(this.clearance, safe, 9, dt);
+    if (this.clearance < 0.999)
+      this.targetPosition.lerpVectors(session.renderPosition, this.targetPosition, this.clearance);
     if (snap) {
       camera.position.copy(this.targetPosition);
       camera.quaternion.copy(this.targetOrientation);
     } else {
-      camera.position.lerp(this.targetPosition, 1 - Math.exp(-config.positionDamping * dt));
+      if (safe < 1) camera.position.copy(this.targetPosition);
+      else camera.position.lerp(this.targetPosition, 1 - Math.exp(-config.positionDamping * dt));
       camera.quaternion.slerp(this.targetOrientation, 1 - Math.exp(-config.rotationDamping * dt));
     }
     const baseFov = mode === 'cockpit' ? config.cockpitFov : config.chaseFov;

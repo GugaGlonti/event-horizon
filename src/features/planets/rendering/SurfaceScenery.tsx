@@ -100,12 +100,16 @@ export function SurfaceScenery({
       ? world.time * (0.7 + (session.planetaryReadout.weather?.intensity ?? 0))
       : 0;
 
+    scratch.rotation.copy(root.quaternion).invert();
+    batches.cameraLocal.value
+      .copy(camera.position)
+      .sub(root.position)
+      .applyQuaternion(scratch.rotation);
     const now = performance.now();
     const dt = now - scratch.previous;
     if (dt < 100) return;
     scratch.previous = now;
-    scratch.rotation.copy(root.quaternion).invert();
-    scratch.eye.copy(camera.position).sub(root.position).applyQuaternion(scratch.rotation);
+    scratch.eye.copy(batches.cameraLocal.value);
     scratch.planetCenter.copy(session.position).sub(center).applyQuaternion(scratch.rotation);
     const { x, y, z } = scratch.planetCenter;
     scratch.pilot.set(x, y, z);

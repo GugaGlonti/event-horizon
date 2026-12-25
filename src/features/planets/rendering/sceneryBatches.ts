@@ -44,6 +44,7 @@ function createBatch(
   capacity: number,
   regional: boolean,
   breeze: { value: number },
+  cameraLocal: { value: Vector3 },
 ) {
   const geometry = createSceneryGeometry(kind, style, regional);
   const coverage = new InstancedBufferAttribute(new Float32Array(capacity * 2), 2).setUsage(
@@ -66,10 +67,11 @@ function createBatch(
   });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uBreeze = breeze;
+    if (cameraClearance) shader.uniforms.uSceneryEye = cameraLocal;
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nattribute vec2 sceneryCoverage; varying vec2 vCoverage; uniform float uBreeze;',
+        '#include <common>\nattribute vec2 sceneryCoverage; varying vec2 vCoverage; uniform float uBreeze; uniform vec3 uSceneryEye;',
       )
       .replace(
         '#include <begin_vertex>',
@@ -79,9 +81,9 @@ function createBatch(
         cameraClearance
           ? `
       // Use the live eye rather than the asynchronous batch-refresh position.
-      vec3 treeOrigin = (modelViewMatrix * instanceMatrix[3]).xyz;
+      vec3 treeOrigin = instanceMatrix[3].xyz - uSceneryEye;
       if (dot(treeOrigin, treeOrigin) < 2304.) {
-        vec3 canopyCenter = (modelViewMatrix * (instanceMatrix[3] + .52 * instanceMatrix[1])).xyz;
+        vec3 canopyCenter = treeOrigin + .52 * instanceMatrix[1].xyz;
         vec3 width = instanceMatrix[0].xyz;
         vec3 height = instanceMatrix[1].xyz;
         float radius = sqrt(.3721 * dot(width, width) + .2116 * dot(height, height));
@@ -140,6 +142,7 @@ function distributeAcrossTiles(
 export function createSceneryBatches(style: EnvironmentArt) {
   const root = new Group();
   const breeze = { value: 0 };
+  const cameraLocal = { value: new Vector3() };
   const batches = new Map<string, ReturnType<typeof createBatch>>();
   const shade = createSceneryShade(style);
   const shadow = new InstancedMesh(shade.geometry, shade.material, SCENERY_SHADE_LIMIT);
@@ -151,13 +154,13 @@ export function createSceneryBatches(style: EnvironmentArt) {
   for (const [family, config] of Object.entries(SCENERY_FAMILIES)) {
     const kind = family as SceneryKind;
     if (!includesKind(style, kind)) continue;
-    const local = createBatch(kind, style, config.local, false, breeze);
+    const local = createBatch(kind, style, config.local, false, breeze, cameraLocal);
     batches.set(kind, local);
     root.add(local.mesh);
     bytes += local.bytes;
     if (config.regional > 0) {
       for (let side = 0; side < 2; side++) {
-        const batch = createBatch(kind, style, config.regional, true, breeze);
+        const batch = createBatch(kind, style, config.regional, true, breeze, cameraLocal);
         batches.set(`${kind}/${side}`, batch);
         root.add(batch.mesh);
         bytes += batch.bytes;
@@ -357,5 +360,5 @@ export function createSceneryBatches(style: EnvironmentArt) {
     return performance.now() - start;
   }
 
-  return { root, breeze, update, dispose, counts, byKind, batches };
+  return { root, breeze, cameraLocal, update, dispose, counts, byKind, batches };
 }
