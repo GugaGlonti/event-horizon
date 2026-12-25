@@ -10,7 +10,7 @@ export interface RealmGameProps {
   session: FlightSession;
   onLeave: () => void;
   onReady: () => void;
-  onFailure: () => void;
+  onFailure: (message?: string) => void;
   onScenario: (scenarioId: string, setup?: ScenarioSetup) => void;
   setup?: ScenarioSetup | undefined;
 }
@@ -101,12 +101,14 @@ export function RealmLauncher() {
                   : previous,
               );
             },
-            onFailure: () => {
+            onFailure: (message) => {
               if (generation.current !== token) return;
               generation.current++;
               setState({
                 phase: 'selecting',
-                error: 'The flight deck could not start. Check WebGL 2 and hardware acceleration.',
+                error:
+                  message ??
+                  'The flight deck could not start. Check WebGL 2 and hardware acceleration.',
               });
             },
             onScenario: (scenarioId, setup) => {

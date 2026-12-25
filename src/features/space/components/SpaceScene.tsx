@@ -16,16 +16,19 @@ export default function SpaceScene({
   markersRef,
   guidanceRef,
   onReady,
+  onContextLost,
 }: {
   session: FlightSession;
   markersRef: RefObject<NavigationMarkerView | null>;
   guidanceRef: RefObject<CollisionGuidanceView | null>;
   onReady: () => void;
+  onContextLost: () => void;
 }) {
   const pixelRatio = useSceneStore((state) => state.graphics.dpr);
   return (
     <SceneCanvas
       pixelRatio={pixelRatio}
+      onContextLost={onContextLost}
       shadows="soft"
       label="Interactive galaxy exploration environment"
       cameraSettings={{

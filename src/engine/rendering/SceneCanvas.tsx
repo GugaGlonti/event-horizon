@@ -1,5 +1,5 @@
 import { Canvas, type CanvasProps } from '@react-three/fiber';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { WebGLRenderer } from 'three';
 import { SceneMessage } from '@/components/ui/SceneMessage';
 import { trackPhysicalLightingLookup } from './physicalLightingLookup';
@@ -7,6 +7,7 @@ import { trackPhysicalLightingLookup } from './physicalLightingLookup';
 interface SceneCanvasProps {
   children: ReactNode;
   onReady?: () => void;
+  onContextLost?: () => void;
   cameraSettings?: CanvasProps['camera'];
   label?: string;
   shadows?: CanvasProps['shadows'];
@@ -18,13 +19,23 @@ export const INITIAL_CAMERA_POSITION: [number, number, number] = [6, 3.2, 10];
 export function SceneCanvas({
   children,
   onReady,
+  onContextLost,
   cameraSettings,
   label,
   shadows = false,
   pixelRatio,
 }: SceneCanvasProps) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const node = canvas.current;
+    if (!node || !onContextLost) return;
+    node.addEventListener('webglcontextlost', onContextLost);
+    return () => node.removeEventListener('webglcontextlost', onContextLost);
+  }, [onContextLost]);
+
   return (
     <Canvas
+      ref={canvas}
       shadows={shadows}
       camera={cameraSettings ?? { position: INITIAL_CAMERA_POSITION, fov: 52, near: 0.1, far: 200 }}
       onCreated={({ gl }) => {

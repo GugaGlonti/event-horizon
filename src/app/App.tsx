@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef } from 'react';
 import type { RealmGameProps } from '@/app/RealmLauncher';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
@@ -85,6 +85,17 @@ export function App({ session, setup, onLeave, onReady, onFailure, onScenario }:
   const markersRef = useRef<NavigationMarkerView>(null);
   const guidanceRef = useRef<CollisionGuidanceView>(null);
   const ready = useFlightStore((state) => state.rendererReady);
+  const stopRenderer = useCallback(
+    (message?: string) => {
+      session.rendererFailed();
+      onFailure(message);
+    },
+    [session, onFailure],
+  );
+  const handleContextLoss = useCallback(
+    () => stopRenderer('The graphics context was lost. Select a realm to start a new flight.'),
+    [stopRenderer],
+  );
 
   useEffect(() => {
     if (!viewport.current) return;
@@ -118,12 +129,7 @@ export function App({ session, setup, onLeave, onReady, onFailure, onScenario }:
       data-scenario={scenario?.id}
       className="relative isolate h-svh min-h-[560px] w-full overflow-hidden bg-space outline-none"
     >
-      <SceneErrorBoundary
-        onError={() => {
-          session.rendererFailed();
-          onFailure();
-        }}
-      >
+      <SceneErrorBoundary onError={stopRenderer}>
         <div className="absolute inset-0 -z-2">
           <Suspense
             fallback={
@@ -136,6 +142,7 @@ export function App({ session, setup, onLeave, onReady, onFailure, onScenario }:
               session={session}
               markersRef={markersRef}
               guidanceRef={guidanceRef}
+              onContextLost={handleContextLoss}
               onReady={() => {
                 session.markReady();
                 onReady();
