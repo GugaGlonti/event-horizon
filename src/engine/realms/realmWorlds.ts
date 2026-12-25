@@ -1,0 +1,139 @@
+import { SYSTEMS } from '@/engine/world/systems';
+import { validateCatalog, validateSystem } from '@/engine/world/validateSystem';
+import {
+  MAIN_REALM_ID,
+  REALMS,
+  type RealmId,
+  realmAvailable,
+  realmMetadata,
+} from './realmDirectory';
+import type { RealmDefinition, RealmScenario, ScenarioSetup } from './realmTypes';
+import { testWorld } from './testWorlds';
+
+export const MAIN_REALM: RealmDefinition = {
+  version: 1,
+  metadata: REALMS[0],
+  systems: SYSTEMS,
+  startSystemId: 'solara',
+  scenarios: [],
+};
+
+const worlds = new Map<RealmId, RealmDefinition>();
+
+export function validateRealm(realm: RealmDefinition) {
+  const metadata = realmMetadata(realm.metadata.id);
+  if (
+    realm.version !== 1 ||
+    !metadata ||
+    metadata.category !== realm.metadata.category ||
+    metadata.persistence !== realm.metadata.persistence ||
+    metadata.multiplayer !== realm.metadata.multiplayer ||
+    metadata.hyperspace !== realm.metadata.hyperspace ||
+    metadata.combat !== realm.metadata.combat
+  )
+    throw new Error('Invalid realm identity or capability policy.');
+  validateCatalog(realm.systems);
+  if (!realm.systems.some((system) => system.id === realm.startSystemId))
+    throw new Error('Realm starting system is missing.');
+  if (
+    realm.systems.length > 32 ||
+    realm.scenarios.length > 40 ||
+    (realm.metadata.category === 'MAIN' && realm.scenarios.length) ||
+    (realm.metadata.hyperspace && realm.systems.some((system) => system.kind === 'range'))
+  )
+    throw new Error('Invalid realm scope.');
+  const ids = new Set<string>();
+  for (const scenario of realm.scenarios) {
+    const system = realm.systems.find((entry) => entry.id === scenario.systemId);
+    if (
+      !/^[a-z][a-z0-9-]*$/.test(scenario.id) ||
+      ids.has(scenario.id) ||
+      !scenario.name.trim() ||
+      !system ||
+      (scenario.time !== undefined &&
+        (!Number.isFinite(scenario.time) || scenario.time < 0 || scenario.time > 1000000))
+    )
+      throw new Error('Invalid scenario identity, time or system.');
+    ids.add(scenario.id);
+    const location = scenario.location;
+    if (
+      scenario.configurableAsteroids &&
+      (system.kind !== 'range' || !system.fixedAsteroids?.length || realm.metadata.multiplayer)
+    )
+      throw new Error('Configurable asteroids require a bounded offline range.');
+    if (
+      location.kind === 'surface' &&
+      (!system.bodies.some((body) => body.id === location.body && body.kind !== 'star') ||
+        ![
+          location.latitude,
+          location.longitude,
+          location.altitude,
+          location.yaw ?? 0,
+          location.pitch ?? 0,
+        ].every(Number.isFinite) ||
+        Math.abs(location.latitude) > Math.PI / 2 ||
+        Math.abs(location.longitude) > Math.PI * 2 ||
+        location.altitude < 15 ||
+        location.altitude > 3000000)
+    )
+      throw new Error('Invalid surface scenario.');
+    if (
+      location.kind === 'ring' &&
+      !system.bodies.some((body) => body.id === location.body && body.rings)
+    )
+      throw new Error('Invalid ring scenario.');
+    if (location.kind === 'berth') {
+      const station = system.stations?.find((entry) => entry.id === location.station);
+      if (
+        !station?.ports.some((port) => !location.port || port.id === location.port) ||
+        !Number.isFinite(location.pitch ?? 0) ||
+        (location.approach &&
+          (location.approach.length !== 3 ||
+            !location.approach.every(Number.isFinite) ||
+            Math.hypot(...location.approach) > 40000))
+      )
+        throw new Error('Invalid station scenario.');
+    }
+  }
+}
+
+export function withScenarioAsteroids(
+  realm: RealmDefinition,
+  scenario: RealmScenario | undefined,
+  setup: ScenarioSetup | undefined,
+): RealmDefinition {
+  const count = setup?.asteroids;
+  if (count === undefined) return realm;
+  const system = realm.systems.find((entry) => entry.id === scenario?.systemId);
+  if (
+    realm.metadata.category !== 'TEST' ||
+    realm.metadata.multiplayer ||
+    !scenario?.configurableAsteroids ||
+    system?.kind !== 'range' ||
+    !system.fixedAsteroids ||
+    !Number.isInteger(count) ||
+    count < 0 ||
+    count > system.fixedAsteroids.length
+  )
+    throw new Error('Invalid debris count for this scenario.');
+  const configured = { ...system, fixedAsteroids: system.fixedAsteroids.slice(0, count) };
+  validateSystem(configured);
+  return {
+    ...realm,
+    systems: realm.systems.map((entry) => (entry === system ? configured : entry)),
+  };
+}
+
+export function resolveRealm(id: string, testsEnabled = false): RealmDefinition | undefined {
+  const metadata = realmMetadata(id);
+  if (!metadata || !realmAvailable(metadata, testsEnabled)) return;
+  const cached = worlds.get(metadata.id);
+  if (cached) return cached;
+  const realm: RealmDefinition =
+    metadata.id === MAIN_REALM_ID
+      ? MAIN_REALM
+      : { version: 1, metadata, ...testWorld(metadata.id) };
+  validateRealm(realm);
+  worlds.set(metadata.id, realm);
+  return realm;
+}

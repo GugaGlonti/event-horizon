@@ -1,0 +1,109 @@
+export const MAIN_REALM_ID = 'event-horizon';
+
+// This directory is safe to load before the game and its world catalogue.
+export const REALMS = [
+  {
+    id: MAIN_REALM_ID,
+    name: 'Event Horizon — Main Universe',
+    category: 'MAIN',
+    purpose:
+      'Explore the ten-system galaxy, fly and dock, or join an authoritative multiplayer room.',
+    type: 'Main galaxy',
+    multiplayer: true,
+    hyperspace: true,
+    combat: true,
+    persistence: 'LAST_SYSTEM',
+  },
+  {
+    id: 'flight-range',
+    name: 'Flight & Ship Laboratory',
+    category: 'TEST',
+    purpose:
+      'Repeat manoeuvres on a measured course or inspect the Kestrel from a fixed viewpoint.',
+    type: 'Flight and visual lab',
+    multiplayer: false,
+    hyperspace: false,
+    combat: false,
+    persistence: 'DISPOSABLE',
+  },
+  {
+    id: 'planetary-lab',
+    name: 'Planetary Laboratory',
+    category: 'TEST',
+    purpose: 'Start at known heights over Pelagos or compare production planetary archetypes.',
+    type: 'Planetary and terrain lab',
+    multiplayer: false,
+    hyperspace: false,
+    combat: false,
+    persistence: 'DISPOSABLE',
+  },
+  {
+    id: 'capital-lab',
+    name: 'Capital & Weather Laboratory',
+    category: 'TEST',
+    purpose:
+      'Follow capital approaches, exercise district streaming and compare weather and lighting.',
+    type: 'City and atmosphere lab',
+    multiplayer: false,
+    hyperspace: false,
+    combat: false,
+    persistence: 'DISPOSABLE',
+  },
+  {
+    id: 'docking-lab',
+    name: 'Docking Laboratory',
+    category: 'TEST',
+    purpose: 'Stage a clear approach to an orbital hangar, an external berth or a surface pad.',
+    type: 'Gameplay test',
+    multiplayer: false,
+    hyperspace: false,
+    combat: false,
+    persistence: 'DISPOSABLE',
+  },
+  {
+    id: 'combat-arena',
+    name: 'Combat & Debris Arena',
+    category: 'TEST',
+    purpose:
+      'Run bounded encounters in open space or fly through a fixed field of collidable asteroids.',
+    type: 'Combat and performance test',
+    multiplayer: false,
+    hyperspace: false,
+    combat: true,
+    persistence: 'DISPOSABLE',
+  },
+  {
+    id: 'transition-range',
+    name: 'Hyperspace & Multiplayer Range',
+    category: 'TEST',
+    purpose:
+      'Repeat real jumps between Solara, Vesper and Aether, visit Nacre’s rings, and test shared flight in a separate room.',
+    type: 'Multiplayer and transition test',
+    multiplayer: true,
+    hyperspace: true,
+    combat: true,
+    persistence: 'DISPOSABLE',
+  },
+  {
+    id: 'sandbox',
+    name: 'Experimental Sandbox',
+    category: 'TEST',
+    purpose:
+      'Configure a bounded debris field or stage experiments near Pelagos and Solara Orbital.',
+    type: 'Scenario workshop',
+    multiplayer: false,
+    hyperspace: false,
+    combat: true,
+    persistence: 'DISPOSABLE',
+  },
+] as const;
+
+export type RealmMetadata = (typeof REALMS)[number];
+export type RealmId = RealmMetadata['id'];
+
+export const realmMetadata = (id: string) => REALMS.find((entry) => entry.id === id);
+export const isRealmId = (id: string): id is RealmId => Boolean(realmMetadata(id));
+export const realmAvailable = (realm: RealmMetadata, testsEnabled: boolean) =>
+  realm.category === 'MAIN' || testsEnabled;
+
+export const INSTANCE_PATTERN = /^[a-z0-9][a-z0-9-]{0,23}$/;

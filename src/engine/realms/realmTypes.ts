@@ -1,0 +1,50 @@
+import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
+import type { RealmId, RealmMetadata } from './realmDirectory';
+
+export type ScenarioLocation =
+  | { kind: 'arrival' }
+  | {
+      kind: 'surface';
+      body: string;
+      latitude: number;
+      longitude: number;
+      altitude: number;
+      yaw?: number;
+      pitch?: number;
+    }
+  | { kind: 'berth'; station: string; port?: string; approach?: Position3; pitch?: number }
+  | { kind: 'ring'; body: string };
+
+export interface RealmScenario {
+  readonly id: string;
+  readonly name: string;
+  readonly systemId: string;
+  readonly location: ScenarioLocation;
+  readonly time?: number;
+  readonly trajectory?: 'descent' | 'ascent' | 'forward' | 'boundary' | 'dock' | 'jump';
+  readonly benchmark?: boolean;
+  readonly inspection?: boolean;
+  readonly configurableAsteroids?: boolean;
+}
+
+export interface RealmDefinition {
+  readonly version: 1;
+  readonly metadata: RealmMetadata;
+  readonly systems: readonly StarSystemDefinition[];
+  readonly startSystemId: string;
+  readonly scenarios: readonly RealmScenario[];
+}
+
+export interface RealmSelection {
+  readonly realmId: RealmId;
+  readonly scenarioId?: string;
+  readonly systemId?: string;
+  readonly setup?: ScenarioSetup;
+}
+
+export interface ScenarioSetup {
+  readonly time?: number;
+  readonly altitude?: number;
+  readonly heading?: number;
+  readonly asteroids?: number;
+}

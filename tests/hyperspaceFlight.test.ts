@@ -289,7 +289,7 @@ describe('continuous jump motion', () => {
       destination = SYSTEMS[0];
     if (!source || !destination) throw new Error('Missing fixtures.');
     const world = new SystemRuntime(destination);
-    const center = world.positions.get(destination.defaultTargetId);
+    const center = world.positions.get(destination.defaultTargetId ?? '');
     if (!center) throw new Error('Missing arrival body.');
     const motion = new HyperspaceFlight();
     const position = new Vector3(),

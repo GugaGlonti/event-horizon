@@ -44,7 +44,7 @@ describe('galactic jump routes', () => {
         ).toBeNull();
         const world = new SystemRuntime(destination, 130);
         const arrival = routeArrival(world, direction, HYPERSPACE_MOTION.exitDistanceM);
-        const anchor = world.positions.get(destination.defaultTargetId);
+        const anchor = world.positions.get(destination.defaultTargetId ?? '');
         expect(anchor).toBeDefined();
         const forward = new Vector3(0, 0, -1).applyQuaternion(arrival.orientation);
         expect(forward.dot(direction)).toBeCloseTo(1, 12);

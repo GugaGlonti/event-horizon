@@ -80,7 +80,8 @@ export interface CelestialDefinition {
 
 export interface SpawnDefinition {
   readonly id: string;
-  readonly bodyId: string;
+  /** Omit for a world-space arrival in an empty range. */
+  readonly bodyId?: string;
   readonly offset: Position3;
   readonly orientation: Rotation4;
 }
@@ -90,6 +91,7 @@ export interface StarSystemDefinition {
   readonly name: string;
   readonly description: string;
   readonly civilization?: Civilization;
+  readonly kind?: 'range';
   readonly chartPosition: readonly [number, number];
   /** Light years on shared galactic axes: +Y up, -Z chart north; never local metres. */
   readonly galacticPosition: Position3;
@@ -104,5 +106,13 @@ export interface StarSystemDefinition {
   readonly stations?: readonly StationDefinition[];
   readonly spawns: readonly SpawnDefinition[];
   readonly arrivalId: string;
-  readonly defaultTargetId: string;
+  readonly defaultTargetId: string | null;
+  readonly referenceMarkers?: readonly {
+    readonly label: string;
+    readonly position: Position3;
+  }[];
+  readonly fixedAsteroids?: readonly {
+    readonly position: Position3;
+    readonly radius: number;
+  }[];
 }

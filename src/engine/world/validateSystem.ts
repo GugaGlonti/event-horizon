@@ -1,3 +1,4 @@
+import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
 import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
 import { STATION_SERVICES } from '@/engine/stations/stationTypes';
 import { civilizations, validatePlanet } from './validatePlanet';
@@ -28,8 +29,24 @@ export function validateSystem(system: StarSystemDefinition): void {
     fail('Invalid environment.');
   const ids = new Map(system.bodies.map((body) => [body.id, body]));
   if (ids.size !== system.bodies.length) fail('Duplicate celestial IDs.');
-  if (system.bodies.filter((body) => body.kind === 'star').length !== 1)
-    fail('Exactly one central star is required.');
+  if (
+    system.kind === 'range'
+      ? system.bodies.length
+      : system.bodies.filter((body) => body.kind === 'star').length !== 1
+  )
+    fail('Astronomical systems require one central star and ranges have no celestial bodies.');
+  if (
+    (system.referenceMarkers?.length ?? 0) > 24 ||
+    system.referenceMarkers?.some((marker) => !marker.label.trim() || !tuple(marker.position, 3))
+  )
+    fail('Invalid reference markers.');
+  if (
+    (system.fixedAsteroids?.length ?? 0) > ENCOUNTER_CONFIG.asteroids ||
+    system.fixedAsteroids?.some(
+      (rock) => !tuple(rock.position, 3) || !positive(rock.radius) || rock.radius > 250,
+    )
+  )
+    fail('Invalid asteroid field.');
   if (system.civilization && !civilizations.includes(system.civilization))
     fail('Invalid system civilization.');
   const navigationIds = new Set(ids.keys());
@@ -176,7 +193,9 @@ export function validateSystem(system: StarSystemDefinition): void {
       parent = ids.get(parent)?.parentId;
     }
   }
-  if (!ids.has(system.defaultTargetId)) fail('Unknown default navigation target.');
+  const target = system.defaultTargetId;
+  if (system.kind === 'range' ? target !== null : !target || !ids.has(target))
+    fail('Unknown default navigation target.');
   const stationIds = new Set<string>();
   for (const station of system.stations ?? []) {
     if (
@@ -268,13 +287,15 @@ export function validateSystem(system: StarSystemDefinition): void {
   for (const spawn of system.spawns) {
     if (
       !spawn.id ||
-      !ids.has(spawn.bodyId) ||
+      (system.kind === 'range'
+        ? spawn.bodyId !== undefined
+        : !spawn.bodyId || !ids.has(spawn.bodyId)) ||
       !tuple(spawn.offset, 3) ||
       !tuple(spawn.orientation, 4) ||
       Math.abs(Math.hypot(...spawn.orientation) - 1) > 0.001
     )
       fail('Invalid spawn point.');
-    if (Math.hypot(...spawn.offset) <= (ids.get(spawn.bodyId)?.radius ?? 0) + 100)
+    if (spawn.bodyId && Math.hypot(...spawn.offset) <= (ids.get(spawn.bodyId)?.radius ?? 0) + 100)
       fail('Spawn is inside its anchor safety zone.');
   }
 }

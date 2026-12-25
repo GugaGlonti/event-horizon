@@ -136,9 +136,13 @@ export class SystemRuntime {
     orientation: readonly [number, number, number, number];
   } {
     const spawn = this.definition.spawns.find((candidate) => candidate.id === spawnId);
-    const anchor = spawn && this.positions.get(spawn.bodyId);
-    if (!spawn || !anchor) throw new Error('Unknown arrival point.');
-    const position = anchor.clone().add(new Vector3().fromArray(spawn.offset));
+    if (!spawn) throw new Error('Unknown arrival point.');
+    const position = new Vector3().fromArray(spawn.offset);
+    if (spawn.bodyId) {
+      const anchor = this.positions.get(spawn.bodyId);
+      if (!anchor) throw new Error('Unknown arrival anchor.');
+      position.add(anchor);
+    }
     // A moving moon may cross a configured arrival. Move above the entire local system if necessary.
     if (
       this.definition.bodies.some(
