@@ -42,6 +42,37 @@ if (!selected.length) throw new Error(`No assets match '${selector}'.`);
 const manifestFile = process.env.ASSET_OUTPUT
   ? join(production, 'manifest.json')
   : resolve('src/features/assets/manifest.json');
+const maps = {
+  'terrain-brush': {
+    source: 'assets-source/terrain_brush.py',
+    manifest: 'terrainBrush.json',
+    dependencies: [],
+    channels: ['relief', 'pigment', 'roughness', 'fine-height'],
+  },
+  'canopy-atlas': {
+    source: 'assets-source/canopy_atlas.py',
+    manifest: 'canopyAtlas.json',
+    dependencies: [
+      'assets-source/woodland.py',
+      'assets-source/ecosystems.py',
+      'assets-source/terrain_brush.py',
+      'tools/asset-pipeline/blender/model.py',
+    ],
+    channels: ['light', 'lateral-normal', 'wood', 'coverage'],
+  },
+};
+function mapManifest(recipe) {
+  return join(
+    process.env.ASSET_OUTPUT ? production : resolve('src/features/assets'),
+    recipe.manifest,
+  );
+}
+async function mapHash(recipe) {
+  const sources = await Promise.all(
+    [recipe.source, ...recipe.dependencies].map((path) => readFile(path)),
+  );
+  return digest(Buffer.concat(sources));
+}
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 const sourceHash = async (entry) => {
   const recipe = catalogue.find(({ id }) => id === entry.id);
@@ -71,6 +102,16 @@ const sourceHash = async (entry) => {
 
 function run(executable, args, options = {}) {
   return execFileSync(executable, args, { stdio: 'inherit', ...options });
+}
+// Format before publication so a clean regeneration can go straight through npm run check.
+function manifestJson(file, value) {
+  const input = `${JSON.stringify(value, null, 2)}\n`;
+  if (process.env.ASSET_OUTPUT) return input;
+  return run(
+    process.execPath,
+    [resolve('node_modules/@biomejs/biome/bin/biome'), 'format', `--stdin-file-path=${file}`],
+    { input, stdio: ['pipe', 'pipe', 'inherit'], maxBuffer: 8 * 1024 * 1024 },
+  );
 }
 function version(executable, flag = '--version') {
   const result = spawnSync(executable, [flag], { encoding: 'utf8' });
@@ -130,6 +171,31 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 });
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 
+function encodeTexture(input, output, { linear, normal = false, shrink = [] }) {
+  run(
+    basis,
+    [
+      '-ktx2',
+      '-uastc',
+      '-uastc_level',
+      '2',
+      '-uastc_rdo_l',
+      '1.1',
+      '-no_multithreading',
+      '-mipmap',
+      '-validate_output',
+      linear ? '-linear' : '-srgb',
+      ...(normal ? ['-mip_renorm'] : []),
+      ...(shrink.length ? ['-resample', ...shrink] : []),
+      '-file',
+      input,
+      '-output_file',
+      output,
+    ],
+    { stdio: 'pipe' },
+  );
+}
+
 async function compressTextures(document, folder) {
   const textures = document.getRoot().listTextures();
   if (!textures.length) return;
@@ -156,31 +222,83 @@ async function compressTextures(document, folder) {
             ),
           )
         : [];
-    run(
-      basis,
-      [
-        '-ktx2',
-        '-uastc',
-        '-uastc_level',
-        '2',
-        '-uastc_rdo_l',
-        '1.1',
-        '-no_multithreading',
-        '-mipmap',
-        '-validate_output',
-        linear ? '-linear' : '-srgb',
-        ...(normal ? ['-mip_renorm'] : []),
-        ...(shrink.length ? ['-resample', ...shrink] : []),
-        '-file',
-        input,
-        '-output_file',
-        output,
-      ],
-      { stdio: 'pipe' },
-    );
+    encodeTexture(input, output, { linear, normal, shrink });
     texture.setImage(await readFile(output)).setMimeType('image/ktx2');
   }
   document.createExtension(KHRTextureBasisu).setRequired(true);
+}
+
+function inspectSurfaceMap(bytes) {
+  assert.equal(bytes.subarray(0, 12).toString('hex'), 'ab4b5458203230bb0d0a1a0a');
+  const width = bytes.readUInt32LE(20);
+  const height = bytes.readUInt32LE(24);
+  const mipLevels = bytes.readUInt32LE(40);
+  assert.equal(width, 256);
+  assert.equal(height, 256);
+  assert.equal(mipLevels, 9);
+  // The KTX2 Data Format Descriptor stores the transfer function separately from vkFormat.
+  const descriptor = bytes.readUInt32LE(48);
+  assert.equal(bytes.readUInt8(descriptor + 14), 1, 'Surface maps must be linear.');
+  return { width, height, mipLevels };
+}
+
+async function bakeSurfaceMap(name, recipe) {
+  if (!version(basis, '-version')) throw new Error('Basis Universal is required to bake terrain.');
+  const folder = join(work, name);
+  await mkdir(folder, { recursive: true });
+  await mkdir(production, { recursive: true });
+  run(blender(), [
+    '-b',
+    '--factory-startup',
+    '--python-exit-code',
+    '1',
+    '--python',
+    resolve(recipe.source),
+    '--',
+    '--output',
+    folder,
+    '--seed',
+    String(seed),
+    ...(flags.includes('--blend') ? ['--editable'] : []),
+  ]);
+  const input = join(folder, `${name}.png`);
+  const output = join(folder, `${name}.ktx2`);
+  encodeTexture(input, output, { linear: true });
+  const bytes = await readFile(output);
+  const hash = digest(bytes);
+  const file = `${name}.${hash.slice(0, 12)}.ktx2`;
+  const manifest = {
+    file,
+    hash,
+    seed,
+    source: recipe.source,
+    sourceHash: await mapHash(recipe),
+    colorSpace: 'linear',
+    channels: recipe.channels,
+    bytes: bytes.length,
+    license: 'CC0-1.0',
+    ...inspectSurfaceMap(bytes),
+  };
+  await writeFile(join(production, file), bytes);
+  await writeFile(mapManifest(recipe), manifestJson(mapManifest(recipe), manifest));
+  console.log(
+    `${name}: ${(await readFile(input)).length} → ${bytes.length} bytes | ${manifest.mipLevels} mips`,
+  );
+}
+
+async function validateSurfaceMap(name, recipe) {
+  const manifest = JSON.parse(await readFile(mapManifest(recipe), 'utf8'));
+  const bytes = await readFile(join(production, manifest.file));
+  assert.equal(manifest.file, `${name}.${manifest.hash.slice(0, 12)}.ktx2`);
+  assert.equal(manifest.hash, digest(bytes));
+  assert.equal(manifest.source, recipe.source);
+  assert.equal(manifest.sourceHash, await mapHash(recipe));
+  assert.deepEqual(manifest.channels, recipe.channels);
+  assert.equal(manifest.bytes, bytes.length);
+  assert.equal(manifest.license, 'CC0-1.0');
+  assert.equal(manifest.colorSpace, 'linear');
+  for (const [key, value] of Object.entries(inspectSurfaceMap(bytes)))
+    assert.equal(manifest[key], value);
 }
 
 async function generate(entry, executable, authored) {
@@ -323,6 +441,9 @@ async function validate() {
     for (const file of files)
       if (!manifest.assets.some((asset) => file === asset.file))
         console.warn(`Unreferenced production file: ${file}`);
+    for (const [name, recipe] of Object.entries(maps))
+      if (!process.env.ASSET_OUTPUT || existsSync(mapManifest(recipe)))
+        await validateSurfaceMap(name, recipe);
   }
   console.log(`Validated ${selected.length} asset(s).`);
 }
@@ -335,6 +456,7 @@ const seed = seedFlag ? Number(seedFlag.slice(7)) : 943;
 assert(Number.isSafeInteger(seed) && seed >= 0 && seed <= 2 ** 32 - 1, 'Invalid seed');
 
 if (command === 'doctor') await doctor();
+else if (Object.hasOwn(maps, command)) await bakeSurfaceMap(command, maps[command]);
 else if (command === 'validate') await validate();
 else if (['generate', 'optimize', 'export'].includes(command)) {
   const executable = command === 'optimize' ? null : blender();
@@ -353,10 +475,10 @@ else if (['generate', 'optimize', 'export'].includes(command)) {
     assets: [...assets.values()].sort((a, b) => a.id.localeCompare(b.id)),
   });
   const temporary = `${manifestFile}.${process.pid}.tmp`;
-  await writeFile(temporary, `${JSON.stringify(manifest, null, 2)}\n`);
+  await writeFile(temporary, manifestJson(manifestFile, manifest));
   await rename(temporary, manifestFile);
 } else {
   throw new Error(
-    'Usage: assets:{doctor|generate|export|optimize|validate} -- [all|asset-id|category] [--blend] [--preview] [--png] [--raw] [--seed=943]',
+    'Usage: assets:{doctor|generate|export|optimize|validate|terrain-brush|canopy-atlas} -- [all|asset-id|category] [--blend] [--preview] [--png] [--raw] [--seed=943]',
   );
 }

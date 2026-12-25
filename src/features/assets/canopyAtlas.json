@@ -1,0 +1,14 @@
+{
+  "file": "canopy-atlas.834ae9c52bcb.ktx2",
+  "hash": "834ae9c52bcb30a1c6f440a7c4ab2fa272c9b22c7921f900eb984f1d176c7b25",
+  "seed": 943,
+  "source": "assets-source/canopy_atlas.py",
+  "sourceHash": "e1de8695ac6bce574298385a043732d52bb0674078d293e55f5704962b27084c",
+  "colorSpace": "linear",
+  "channels": ["light", "lateral-normal", "wood", "coverage"],
+  "bytes": 37133,
+  "license": "CC0-1.0",
+  "width": 256,
+  "height": 256,
+  "mipLevels": 9
+}

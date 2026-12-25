@@ -738,6 +738,54 @@
       "rawBytes": 484540
     },
     {
+      "id": "blue-seracs",
+      "name": "Blue Seracs",
+      "role": "Tilted fractured blocks with blue ice and frosted tops",
+      "category": "environment",
+      "source": "assets-source/ecosystems.py",
+      "sourceHash": "7a928d136996ce1ac5e6604f952b205abc09635d01a83a3abfaa01fc68f99d88",
+      "file": "blue-seracs.be2e8bea3da5.glb",
+      "hash": "be2e8bea3da5da35efff281b5eba5f19453a828d15b4e0106a8458453d6355ba",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [5.07822, 2.44558, 3.31486],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 550,
+          "vertices": 1647,
+          "draws": 3,
+          "minimum": [-2.50343, -0.25733, -1.59757],
+          "maximum": [2.57479, 2.18825, 1.71729]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 180,
+          "vertices": 540,
+          "draws": 2,
+          "minimum": [-2.36562, -0.24103, -1.59745],
+          "maximum": [2.53402, 2.16909, 1.71717]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 60,
+          "vertices": 168,
+          "draws": 2,
+          "minimum": [-2.15489, -0.1469, -1.5975],
+          "maximum": [2.4707, 2.18784, 1.71722]
+        }
+      ],
+      "collision": [],
+      "attachments": [],
+      "paint": [],
+      "animations": [],
+      "textures": [],
+      "materials": ["GlacialIce", "IceFrost"],
+      "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+      "bytes": 54612,
+      "rawBytes": 125052
+    },
+    {
       "id": "cinder-bastion",
       "name": "Cinder B-61 Bastion",
       "role": "Deep armor cheeks, offset cannon sleeves and a recessed flight deck",
@@ -1637,6 +1685,150 @@
       "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
       "bytes": 179732,
       "rawBytes": 574068
+    },
+    {
+      "id": "copper-hornbeam",
+      "name": "Copper Hornbeam",
+      "role": "A dry woodland hardwood with copper foliage and narrow upper forks",
+      "category": "environment",
+      "source": "assets-source/ecosystems.py",
+      "sourceHash": "0de1a35c5882f4f4babe88c0795bf83fb7ea9a67171202d02087dc72e6645f12",
+      "file": "copper-hornbeam.075bcaaaa6d7.glb",
+      "hash": "075bcaaaa6d76f4ad1898f0392549395f00b6d8930a67d221dcdd7b666fc9b30",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [9.87459, 12.49287, 9.1646],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 1722,
+          "vertices": 1934,
+          "draws": 3,
+          "minimum": [-4.63647, -0.24784, -4.85778],
+          "maximum": [5.23812, 12.24503, 4.30682]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 424,
+          "vertices": 514,
+          "draws": 3,
+          "minimum": [-4.61488, -0.24784, -4.85782],
+          "maximum": [5.23812, 12.24153, 4.18029]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 272,
+          "vertices": 373,
+          "draws": 3,
+          "minimum": [-4.61488, -0.21842, -4.21388],
+          "maximum": [5.23812, 12.24224, 4.17351]
+        }
+      ],
+      "collision": [],
+      "attachments": [],
+      "paint": [],
+      "animations": [],
+      "textures": [],
+      "materials": ["Bark", "CopperLeaves", "OchreLeaves"],
+      "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+      "bytes": 82800,
+      "rawBytes": 159288
+    },
+    {
+      "id": "fallen-alder",
+      "name": "Fallen Alder",
+      "role": "A downed trunk with fractured boughs and exposed end grain",
+      "category": "environment",
+      "source": "assets-source/ecosystems.py",
+      "sourceHash": "8cf28960fda47dea7e7f0a1273372d958d9b7830becdb08a52dc8ef53e4dde0b",
+      "file": "fallen-alder.3c10cb707c7e.glb",
+      "hash": "3c10cb707c7e6c306422204290f2fb86d396c37cc647356d2b0b5454847bebf1",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [5.71031, 1.07498, 1.7217],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 224,
+          "vertices": 241,
+          "draws": 2,
+          "minimum": [-3.24821, -0.20811, -0.99166],
+          "maximum": [2.4621, 0.86687, 0.73004]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 148,
+          "vertices": 181,
+          "draws": 2,
+          "minimum": [-3.24821, -0.20814, -0.99097],
+          "maximum": [2.46316, 0.86478, 0.72988]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 74,
+          "vertices": 119,
+          "draws": 2,
+          "minimum": [-3.24821, -0.14674, -0.99221],
+          "maximum": [2.46427, 0.86277, 0.61976]
+        }
+      ],
+      "collision": [],
+      "attachments": [],
+      "paint": [],
+      "animations": [],
+      "textures": [],
+      "materials": ["Bark", "Heartwood"],
+      "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+      "bytes": 25272,
+      "rawBytes": 35164
+    },
+    {
+      "id": "fescue",
+      "name": "Ridge Fescue",
+      "role": "A varied tuft with narrow folded grass blades",
+      "category": "environment",
+      "source": "assets-source/ecosystems.py",
+      "sourceHash": "2ebee32a11a8eb0dbe1d03c6540a6fad985ff9fddc1976d2f6009fb9f5becbee",
+      "file": "fescue.76648e47374f.glb",
+      "hash": "76648e47374facb897e7fba88680461f8fcb0c7c2b68dcab3f5762156deefa6c",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [1.4952, 0.66758, 1.52493],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 756,
+          "vertices": 1648,
+          "draws": 2,
+          "minimum": [-0.69284, -0.04401, -0.798],
+          "maximum": [0.80236, 0.62357, 0.72693]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 225,
+          "vertices": 529,
+          "draws": 2,
+          "minimum": [-0.62958, -0.04398, -0.798],
+          "maximum": [0.74876, 0.62357, 0.72359]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 48,
+          "vertices": 144,
+          "draws": 2,
+          "minimum": [-0.56401, -0.044, -0.73575],
+          "maximum": [0.74875, 0.59387, 0.72359]
+        }
+      ],
+      "collision": [],
+      "attachments": [],
+      "paint": [],
+      "animations": [],
+      "textures": [],
+      "materials": ["Grass", "GrassTips"],
+      "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+      "bytes": 48940,
+      "rawBytes": 124116
     },
     {
       "id": "foundry-drive",
@@ -2613,6 +2805,54 @@
       "rawBytes": 934824
     },
     {
+      "id": "lantern-bloom",
+      "name": "Lantern Bloom",
+      "role": "A three-mantle coastal organism with glowing gills and filaments",
+      "category": "environment",
+      "source": "assets-source/ecosystems.py",
+      "sourceHash": "b90c7ece0189b9ac311c6653cc66a300464b7ab9e501d7dd0f06467f65632645",
+      "file": "lantern-bloom.0cfa0b3dd789.glb",
+      "hash": "0cfa0b3dd789f239afd6752cfbe6a1e2b63f6bfc46c930eea10e5bb46fff48e3",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [12.25143, 11.90171, 10.66388],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 836,
+          "vertices": 1044,
+          "draws": 3,
+          "minimum": [-6.25976, -0.31443, -5.53507],
+          "maximum": [5.99167, 11.58728, 5.12881]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 208,
+          "vertices": 204,
+          "draws": 3,
+          "minimum": [-6.22216, -0.30989, -5.59821],
+          "maximum": [5.74199, 11.58596, 5.05221]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 88,
+          "vertices": 120,
+          "draws": 3,
+          "minimum": [-6.22216, -0.21755, -5.59821],
+          "maximum": [5.74199, 11.57406, 5.05221]
+        }
+      ],
+      "collision": [],
+      "attachments": [],
+      "paint": [],
+      "animations": [],
+      "textures": [],
+      "materials": ["BloomGill", "BloomMantle", "BloomWood"],
+      "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+      "bytes": 48696,
+      "rawBytes": 81840
+    },
+    {
       "id": "meridian-beacon",
       "name": "Meridian Port Beacon",
       "role": "Approach lighting and instrument tower",
@@ -3538,6 +3778,342 @@
       ],
       "bytes": 484716,
       "rawBytes": 1733928
+    },
+    {
+      "id": "moraine-boulders",
+      "name": "Moraine Boulders",
+      "role": "A close glacial debris group with sculpted rock facets",
+      "category": "environment",
+      "source": "assets-source/ecosystems.py",
+      "sourceHash": "2d19e3267226e3e4a1e505113ff7c7995af77bec116f5abdc1777846ee581913",
+      "file": "moraine-boulders.acdcdd185d45.glb",
+      "hash": "acdcdd185d45d5f544a06dd1cf9db294eac28154a466ab27646286f759b9b1c8",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [4.83472, 2.46185, 3.31468],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 550,
+          "vertices": 1647,
+          "draws": 1,
+          "minimum": [-2.35212, -0.25738, -1.59748],
+          "maximum": [2.4826, 2.20447, 1.7172]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 180,
+          "vertices": 540,
+          "draws": 1,
+          "minimum": [-2.19544, -0.24115, -1.5975],
+          "maximum": [2.4707, 2.17444, 1.71722]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 60,
+          "vertices": 168,
+          "draws": 1,
+          "minimum": [-2.15489, -0.14686, -1.5975],
+          "maximum": [2.4707, 2.2037, 1.71722]
+        }
+      ],
+      "collision": [],
+      "attachments": [],
+      "paint": [],
+      "animations": [],
+      "textures": [],
+      "materials": ["Bedrock"],
+      "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+      "bytes": 46968,
+      "rawBytes": 121236
+    },
+    {
+      "id": "red-scree",
+      "name": "Red Scree",
+      "role": "Sloped sandstone layers and broken desert scree",
+      "category": "environment",
+      "source": "assets-source/ecosystems.py",
+      "sourceHash": "aef3aa532b092d6d33fbd6469a292aa76cd87f8457695195351bd041929e1ca2",
+      "file": "red-scree.b79dd7d2c641.glb",
+      "hash": "b79dd7d2c6411dbacd95603deb280442130cebd3c8f819543b0b4cc3c9b919df",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [4.83472, 2.46185, 3.31468],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 550,
+          "vertices": 1647,
+          "draws": 3,
+          "minimum": [-2.35212, -0.25738, -1.59748],
+          "maximum": [2.4826, 2.20447, 1.7172]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 180,
+          "vertices": 540,
+          "draws": 2,
+          "minimum": [-2.19544, -0.24115, -1.5975],
+          "maximum": [2.4707, 2.17444, 1.71722]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 60,
+          "vertices": 168,
+          "draws": 2,
+          "minimum": [-2.15489, -0.14686, -1.5975],
+          "maximum": [2.4707, 2.2037, 1.71722]
+        }
+      ],
+      "collision": [],
+      "attachments": [],
+      "paint": [],
+      "animations": [],
+      "textures": [],
+      "materials": ["SandstoneBand", "SedimentaryRock"],
+      "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+      "bytes": 54588,
+      "rawBytes": 125056
+    },
+    {
+      "id": "reef-palm",
+      "name": "Reef Palm",
+      "role": "A curved coastal palm with folded pinnate fronds",
+      "category": "environment",
+      "source": "assets-source/ecosystems.py",
+      "sourceHash": "93be89375517a39925e05173b66317da213402eaff8c90e71dc9151e52dd6897",
+      "file": "reef-palm.89b70532687e.glb",
+      "hash": "89b70532687e7e56525047df8303dbca75c777a825d0d062d696b33ed2766ad6",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [8.11181, 11.82295, 8.66397],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 366,
+          "vertices": 675,
+          "draws": 3,
+          "minimum": [-1.97181, -0.21275, -4.82198],
+          "maximum": [6.14, 11.6102, 3.84199]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 184,
+          "vertices": 326,
+          "draws": 3,
+          "minimum": [-1.96, -0.20567, -4.54],
+          "maximum": [6.14, 11.6165, 3.56]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 84,
+          "vertices": 168,
+          "draws": 3,
+          "minimum": [-1.96, -0.21534, -4.54],
+          "maximum": [6.14, 11.61608, 3.56]
+        }
+      ],
+      "collision": [],
+      "attachments": [],
+      "paint": [],
+      "animations": [],
+      "textures": [],
+      "materials": ["Bark", "Frond", "FrondRidge"],
+      "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+      "bytes": 39372,
+      "rawBytes": 69516
+    },
+    {
+      "id": "ridge-fir",
+      "name": "Western Ridge Fir",
+      "role": "A layered alpine fir with a swept leader and pronounced lower boughs",
+      "category": "environment",
+      "source": "assets-source/woodland.py",
+      "sourceHash": "cbc5fd689f0212fc59885269f845144dc46244fe56509b5bbb9fe16aa1507cf7",
+      "file": "ridge-fir.4c89cc7dc511.glb",
+      "hash": "4c89cc7dc511bfa92eaf1ae41ac7adc62605ceaf21659ed0e44ed4f835d2d3b9",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [5.32324, 17.36615, 4.4735],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 4392,
+          "vertices": 10908,
+          "draws": 4,
+          "minimum": [-2.67645, -0.24335, -2.21691],
+          "maximum": [2.64679, 17.1228, 2.25659]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 280,
+          "vertices": 484,
+          "draws": 4,
+          "minimum": [-2.67666, -0.198, -2.20226],
+          "maximum": [2.2236, 17.12238, 2.25683]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 72,
+          "vertices": 122,
+          "draws": 3,
+          "minimum": [-2.67666, -0.20001, -2.20226],
+          "maximum": [2.2236, 17.12238, 2.25683]
+        }
+      ],
+      "collision": [],
+      "attachments": [],
+      "paint": [],
+      "animations": [],
+      "textures": [],
+      "materials": ["Bark", "FirNeedles", "NewNeedles"],
+      "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+      "bytes": 209964,
+      "rawBytes": 592416
+    },
+    {
+      "id": "ridge-flowers",
+      "name": "Ridge Flowers",
+      "role": "A small group of cream and lilac flowers with colored centers",
+      "category": "environment",
+      "source": "assets-source/ecosystems.py",
+      "sourceHash": "8b71f8bf28bafac50903ed93feb4247cea3a172935719eab98b2627a53bbf406",
+      "file": "ridge-flowers.cd7e26625e63.glb",
+      "hash": "cd7e26625e63cee2a408acd8d15fdcb0f98066b42422494a530232d19bd085c2",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [1.27524, 0.78645, 0.80206],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 996,
+          "vertices": 1134,
+          "draws": 4,
+          "minimum": [-0.61769, -0.0225, -0.46393],
+          "maximum": [0.65755, 0.76395, 0.33813]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 432,
+          "vertices": 612,
+          "draws": 4,
+          "minimum": [-0.59144, -0.02248, -0.46568],
+          "maximum": [0.65755, 0.76212, 0.3257]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 54,
+          "vertices": 144,
+          "draws": 3,
+          "minimum": [-0.623, -0.0225, -0.46308],
+          "maximum": [0.60423, 0.765, 0.33308]
+        }
+      ],
+      "collision": [],
+      "attachments": [],
+      "paint": [],
+      "animations": [],
+      "textures": [],
+      "materials": ["FlowerCream", "FlowerDisk", "FlowerLilac", "Grass"],
+      "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+      "bytes": 65292,
+      "rawBytes": 111288
+    },
+    {
+      "id": "river-alder",
+      "name": "River Alder",
+      "role": "An asymmetric valley hardwood with visible root flare and open forks",
+      "category": "environment",
+      "source": "assets-source/woodland.py",
+      "sourceHash": "c58b000a4c189482af2bb122db98da6fb562e597c09b352b3b1227a2679da108",
+      "file": "river-alder.4ce511fa169a.glb",
+      "hash": "4ce511fa169a8a06eda3585dc680797e7b4b2b516c6868a492ba95b8aebcef6c",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [10.38129, 12.38426, 9.7052],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 6958,
+          "vertices": 17639,
+          "draws": 4,
+          "minimum": [-4.89297, -0.24784, -5.13963],
+          "maximum": [5.48832, 12.13642, 4.56557]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 700,
+          "vertices": 1345,
+          "draws": 4,
+          "minimum": [-4.87138, -0.24784, -5.13939],
+          "maximum": [5.48832, 12.13312, 4.43876]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 272,
+          "vertices": 371,
+          "draws": 3,
+          "minimum": [-4.87138, -0.21842, -4.49548],
+          "maximum": [5.48832, 12.13358, 4.43201]
+        }
+      ],
+      "collision": [],
+      "attachments": [],
+      "paint": [],
+      "animations": [],
+      "textures": [],
+      "materials": ["Bark", "LeafShade", "LeafTips"],
+      "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+      "bytes": 337560,
+      "rawBytes": 987888
+    },
+    {
+      "id": "willow-scrub",
+      "name": "Willow Scrub",
+      "role": "Dense multistem understory colonizing wet terrain",
+      "category": "environment",
+      "source": "assets-source/ecosystems.py",
+      "sourceHash": "d79dde2ddae934d6ffa05dff6ba9094caf50255c490e241d83de5296f2e758a5",
+      "file": "willow-scrub.591b073d2727.glb",
+      "hash": "591b073d272746df71a3d85d9e0580a836672a4349eaf98f63f3a46dc47dec81",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [3.37707, 1.87907, 2.62636],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 464,
+          "vertices": 484,
+          "draws": 3,
+          "minimum": [-1.89799, -0.14766, -1.27823],
+          "maximum": [1.47908, 1.73141, 1.34813]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 256,
+          "vertices": 344,
+          "draws": 3,
+          "minimum": [-1.70813, -0.14766, -1.246],
+          "maximum": [1.42143, 1.73174, 1.32521]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 144,
+          "vertices": 236,
+          "draws": 3,
+          "minimum": [-1.89799, -0.14763, -1.27106],
+          "maximum": [1.42143, 1.73169, 1.38178]
+        }
+      ],
+      "collision": [],
+      "attachments": [],
+      "paint": [],
+      "animations": [],
+      "textures": [],
+      "materials": ["Bark", "LeafShade", "LeafTips"],
+      "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+      "bytes": 42580,
+      "rawBytes": 65552
     }
   ]
 }

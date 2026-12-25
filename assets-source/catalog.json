@@ -218,5 +218,115 @@
     "source": "assets-source/fleet_equipment.py",
     "generator": "sprint",
     "lods": 3
+  },
+  {
+    "id": "ridge-fir",
+    "name": "Western Ridge Fir",
+    "category": "environment",
+    "role": "A layered alpine fir with a swept leader and pronounced lower boughs",
+    "source": "assets-source/woodland.py",
+    "sourceDependencies": ["assets-source/ecosystems.py"],
+    "generator": "ridge_fir",
+    "lods": 3
+  },
+  {
+    "id": "river-alder",
+    "name": "River Alder",
+    "category": "environment",
+    "role": "An asymmetric valley hardwood with visible root flare and open forks",
+    "source": "assets-source/woodland.py",
+    "sourceDependencies": ["assets-source/ecosystems.py"],
+    "generator": "river_alder",
+    "lods": 3
+  },
+  {
+    "id": "copper-hornbeam",
+    "name": "Copper Hornbeam",
+    "category": "environment",
+    "role": "A dry woodland hardwood with copper foliage and narrow upper forks",
+    "source": "assets-source/ecosystems.py",
+    "generator": "copper_hornbeam",
+    "lods": 3
+  },
+  {
+    "id": "reef-palm",
+    "name": "Reef Palm",
+    "category": "environment",
+    "role": "A curved coastal palm with folded pinnate fronds",
+    "source": "assets-source/ecosystems.py",
+    "generator": "reef_palm",
+    "lods": 3
+  },
+  {
+    "id": "lantern-bloom",
+    "name": "Lantern Bloom",
+    "category": "environment",
+    "role": "A three-mantle coastal organism with glowing gills and filaments",
+    "source": "assets-source/ecosystems.py",
+    "generator": "lantern_bloom",
+    "lods": 3
+  },
+  {
+    "id": "willow-scrub",
+    "name": "Willow Scrub",
+    "category": "environment",
+    "role": "Dense multistem understory colonizing wet terrain",
+    "source": "assets-source/ecosystems.py",
+    "generator": "willow_scrub",
+    "lods": 3
+  },
+  {
+    "id": "fescue",
+    "name": "Ridge Fescue",
+    "category": "environment",
+    "role": "A varied tuft with narrow folded grass blades",
+    "source": "assets-source/ecosystems.py",
+    "generator": "fescue",
+    "lods": 3
+  },
+  {
+    "id": "ridge-flowers",
+    "name": "Ridge Flowers",
+    "category": "environment",
+    "role": "A small group of cream and lilac flowers with colored centers",
+    "source": "assets-source/ecosystems.py",
+    "generator": "ridge_flowers",
+    "lods": 3
+  },
+  {
+    "id": "fallen-alder",
+    "name": "Fallen Alder",
+    "category": "environment",
+    "role": "A downed trunk with fractured boughs and exposed end grain",
+    "source": "assets-source/ecosystems.py",
+    "generator": "fallen_alder",
+    "lods": 3
+  },
+  {
+    "id": "moraine-boulders",
+    "name": "Moraine Boulders",
+    "category": "environment",
+    "role": "A close glacial debris group with sculpted rock facets",
+    "source": "assets-source/ecosystems.py",
+    "generator": "moraine_boulders",
+    "lods": 3
+  },
+  {
+    "id": "red-scree",
+    "name": "Red Scree",
+    "category": "environment",
+    "role": "Sloped sandstone layers and broken desert scree",
+    "source": "assets-source/ecosystems.py",
+    "generator": "red_scree",
+    "lods": 3
+  },
+  {
+    "id": "blue-seracs",
+    "name": "Blue Seracs",
+    "category": "environment",
+    "role": "Tilted fractured blocks with blue ice and frosted tops",
+    "source": "assets-source/ecosystems.py",
+    "generator": "blue_seracs",
+    "lods": 3
   }
 ]

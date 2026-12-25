@@ -31,6 +31,8 @@
     "assets:validate": "tsx tools/asset-pipeline/pipeline.mjs validate",
     "assets:benchmark": "node scripts/benchmarkAssets.mjs",
     "assets:preview": "tsx tools/asset-pipeline/pipeline.mjs generate --preview",
+    "assets:canopy-atlas": "tsx tools/asset-pipeline/pipeline.mjs canopy-atlas",
+    "assets:terrain-brush": "tsx tools/asset-pipeline/pipeline.mjs terrain-brush",
     "assets:export": "tsx tools/asset-pipeline/pipeline.mjs export",
     "verify:fleet": "node scripts/playtestFleet.mjs"
   },

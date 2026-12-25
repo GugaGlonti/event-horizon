@@ -152,6 +152,11 @@ npm run assets:export -- meridian-peregrine
 npm run assets:optimize -- meridian-peregrine --max-texture=512
 npm run assets:validate
 npm run assets:preview -- meridian-peregrine
+npm run assets:terrain-brush -- --blend
+npm run assets:generate -- ridge-fir --blend
+npm run assets:generate -- river-alder --blend
+npm run assets:canopy-atlas -- --blend
+npm run assets:validate
 npm run assets:benchmark -- http://127.0.0.1:43170 test-results/asset-pipeline quick
 npm run assets:benchmark -- http://127.0.0.1:43170 test-results/asset-pipeline full
 ```
@@ -164,6 +169,25 @@ normal production directory. `--png` keeps compatible PNG or JPEG maps and `--ra
 geometry quantization and compression during optimization. The raw comparison in the benchmark
 uses Blender's pre-optimization GLB directly. Use an existing Playwright installation and Chrome
 as documented in the playtesting guide.
+
+Environment recipes also have three mesh levels and explicit ground pivots. The scenery
+renderer batches decoded GLB primitives by family and keeps stable planet-local placements
+across LOD. The terrain brush command produces a linear UASTC KTX2 with relief, pigment,
+roughness and fine height. Its manifest records the source, hash, resolution and mip count.
+
+### Woodland canopy
+
+`assets-source/woodland.py` adds sprays and branch detail to the shared ecosystem recipes.
+After changing a tree silhouette, run the three woodland commands above in order. Copy the
+reviewed `.asset-work/<id>/<id>.blend` scenes for both trees and the atlas to
+`assets-source/editable/`. Keep the generated GLBs, KTX2 and matching JSON manifests together.
+
+The atlas generator raycasts the close Blender meshes from two azimuths. Fir views occupy
+the upper row and alder views the lower row. Each 128 px cell stores light, lateral normal,
+wood mask and coverage as linear RGBA. The existing texture tool produces a 256 px UASTC
+KTX2 with nine levels. Keep it linear. The source digest includes the model utilities,
+woodland recipes and noise helper. Inspect crowns at the mesh handoff and against the sky
+in Alder Bend. Test the fallback with the atlas request blocked before adopting a new bake.
 
 ## Runtime and laboratories
 

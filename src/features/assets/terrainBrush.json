@@ -1,0 +1,14 @@
+{
+  "file": "terrain-brush.58ebeebd9b3b.ktx2",
+  "hash": "58ebeebd9b3b5ed7139be10ea8047935104d35d4cffc7b5e034b154402d9b324",
+  "seed": 943,
+  "source": "assets-source/terrain_brush.py",
+  "sourceHash": "6ffd64bc092b0b9f4df4edcec70f3b4ac3a5e2a02808d26b325a48be4898999a",
+  "colorSpace": "linear",
+  "channels": ["relief", "pigment", "roughness", "fine-height"],
+  "bytes": 80224,
+  "license": "CC0-1.0",
+  "width": 256,
+  "height": 256,
+  "mipLevels": 9
+}
