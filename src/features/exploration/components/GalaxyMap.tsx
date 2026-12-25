@@ -112,7 +112,7 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
             <button
               key={system.id}
               type="button"
-              aria-label={`Chart ${system.name}`}
+              aria-label={`Select ${system.name}`}
               aria-pressed={selectedId === system.id}
               onClick={() => exploration.selectDestination(system.id)}
               style={{
@@ -146,23 +146,6 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
         <p className="mt-4 text-[11px] leading-relaxed text-phosphor-dim">
           Interstellar chart / Select a system to plot a course.
         </p>
-        <div className="mt-5 grid gap-2">
-          {systems.map((system) => (
-            <button
-              key={system.id}
-              type="button"
-              aria-label={`Select ${system.name}`}
-              aria-pressed={selectedId === system.id}
-              onClick={() => exploration.selectDestination(system.id)}
-              className="flex cursor-pointer items-center justify-between gap-4 border border-line px-4 py-3 text-left text-xs text-phosphor-dim transition-colors hover:border-phosphor/60 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-phosphor aria-pressed:bg-phosphor/10 aria-pressed:text-phosphor motion-reduce:transition-none"
-            >
-              <span>{system.name}</span>
-              <span className="font-mono text-[11px] tracking-widest text-phosphor-dim">
-                {current === system.id ? 'CURRENT' : system.civilization?.replaceAll('_', ' ')}
-              </span>
-            </button>
-          ))}
-        </div>
       </div>
       <aside className="flex min-w-0 flex-col p-8" aria-label="Destination information">
         <p className="font-mono text-[10px] tracking-[0.2em] text-phosphor-dim">
@@ -173,7 +156,7 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
         </h3>
         <p className="mt-4 text-xs leading-6 normal-case text-phosphor-dim">
           {selected?.description ??
-            'Choose a system from the chart or catalogue to load destination data and prepare the hyperdrive.'}
+            'Choose a system on the chart to view its details and prepare the hyperdrive.'}
         </p>
         {selected && (
           <dl className="mt-6 grid grid-cols-2 gap-5 border-y border-line py-5 text-xs">
