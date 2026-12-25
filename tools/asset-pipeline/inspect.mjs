@@ -39,6 +39,46 @@ export function verifyEnvelope(document, asset) {
   });
 }
 
+export function verifyLandingContact(document, asset) {
+  if (asset.category !== 'spacecraft') return;
+  const root = document.getRoot().getDefaultScene()?.listChildren()[0];
+  const interior = root?.listChildren().find((node) => node.getName() === 'Interior');
+  assert(
+    interior?.listChildren().length,
+    `${asset.id}: expected a separate textured cockpit representation`,
+  );
+  const clip = document
+    .getRoot()
+    .listAnimations()
+    .find((animation) => animation.getName() === 'LandingGear');
+  assert(clip, `${asset.id}: missing landing mechanism`);
+  const rotations = [];
+  try {
+    for (const channel of clip.listChannels()) {
+      if (channel.getTargetPath() !== 'rotation') continue;
+      const pivot = channel.getTargetNode();
+      const poses = channel.getSampler()?.getOutput();
+      assert(pivot && poses?.getCount(), `${asset.id}: empty gear track`);
+      const deployed = poses.getElement(poses.getCount() - 1, [0, 0, 0, 1]);
+      rotations.push([pivot, pivot.getRotation()]);
+      pivot.setRotation(deployed);
+      const underside = getBounds(pivot).min[1];
+      assert(
+        underside > -1.45 && underside < -1.35,
+        `${asset.id}: ${pivot.getName()} deploys at ${underside.toFixed(3)} m instead of the 1.4 m contact plane`,
+      );
+    }
+    assert.equal(
+      rotations.length,
+      3,
+      `${asset.id}: expected three independently animated landing legs`,
+    );
+    verifyEnvelope(document, asset);
+  } finally {
+    for (const [pivot, angle] of rotations) pivot.setRotation(angle);
+  }
+}
+
 function representation(node) {
   let triangles = 0;
   let vertices = 0;

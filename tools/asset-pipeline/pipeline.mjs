@@ -19,7 +19,13 @@ import {
 } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { assetManifest } from '../../src/engine/assets/assetManifest.ts';
-import { checkPolicy, inspect, validateGLB, verifyEnvelope } from './inspect.mjs';
+import {
+  checkPolicy,
+  inspect,
+  validateGLB,
+  verifyEnvelope,
+  verifyLandingContact,
+} from './inspect.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 process.chdir(root);
@@ -38,16 +44,19 @@ const manifestFile = process.env.ASSET_OUTPUT
   : resolve('src/features/assets/manifest.json');
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 const sourceHash = async (entry) => {
+  const recipe = catalogue.find(({ id }) => id === entry.id);
+  assert(recipe, `Missing authoring recipe for ${entry.id}.`);
   const sources = [
-    'assets-source/catalog.json',
     entry.source,
+    ...(recipe.sourceDependencies ?? []),
     'model.py',
     'materials.py',
     'generate.py',
   ];
   return digest(
-    Buffer.concat(
-      await Promise.all(
+    Buffer.concat([
+      Buffer.from(JSON.stringify(recipe)),
+      ...(await Promise.all(
         sources.map((source) =>
           readFile(
             source.endsWith('.py') && !source.includes('/')
@@ -55,8 +64,8 @@ const sourceHash = async (entry) => {
               : source,
           ),
         ),
-      ),
-    ),
+      )),
+    ]),
   );
 };
 
@@ -251,7 +260,7 @@ async function optimize(entry) {
         : {}),
     }),
   );
-  const { generator: _generator, lods: count, ...info } = entry;
+  const { generator: _generator, sourceDependencies: _dependencies, lods: count, ...info } = entry;
   assert.equal(encoded.lods.length, count);
   const asset = {
     ...info,
@@ -265,12 +274,19 @@ async function optimize(entry) {
     rawBytes: raw.length,
     bytes: bytes.length,
     license: info.license ?? 'MIT',
-    paint: encoded.materials.filter((material) =>
-      ['Porcelain', 'SafetyAmber', 'MarinePaint', 'OxideRed'].includes(material),
-    ),
+    paint:
+      info.paint ??
+      encoded.materials.filter((material) =>
+        ['Porcelain', 'SafetyAmber', 'MarinePaint', 'OxideRed'].includes(material),
+      ),
   };
+  assert(
+    asset.paint.every((name) => asset.materials.includes(name)),
+    `Invalid paint material on ${entry.id}.`,
+  );
   checkPolicy(asset);
   verifyEnvelope(decoded, asset);
+  verifyLandingContact(decoded, asset);
   const warnings = await validateGLB(bytes, file);
   await writeFile(join(production, file), bytes);
   console.log(
@@ -295,6 +311,7 @@ async function validate() {
     checkPolicy(asset);
     const decoded = await io.readBinary(bytes);
     verifyEnvelope(decoded, asset);
+    verifyLandingContact(decoded, asset);
     const actual = inspect(decoded, asset.id);
     for (const key of Object.keys(actual))
       assert.deepEqual(actual[key], asset[key], `${asset.id}: stale ${key}`);

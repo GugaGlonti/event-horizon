@@ -82,5 +82,8 @@ Browser HRTF, cockpit filtering and the live compressor are audible in the game.
 Share Tech Mono is bundled in `public/assets/fonts/`. Its SIL Open Font License is included there.
 
 
-The Milestone 8.9 Blender reference assets and baked material maps are original to Event Horizon
-and use the repository's MIT license. Their authoring sources are in `assets-source/`.
+## Original Blender assets
+
+The Milestone 8.9 reference collection, Milestone 9 fleet, aftermarket assemblies and baked
+material maps are original to Event Horizon and use the repository's MIT license. Their recipes
+and editable Blender scenes are in `assets-source/`.

@@ -2,12 +2,677 @@
   "version": 1,
   "assets": [
     {
+      "id": "aster-finch",
+      "name": "Aster F-21 Finch",
+      "role": "Compact atmospheric scout with paired annular lift ducts",
+      "category": "spacecraft",
+      "source": "assets-source/fleet_frames.py",
+      "sourceHash": "83b0a2fe79a17a723f829cf189efce47093e145d8b984792e5e1b4af48147385",
+      "file": "aster-finch.17ff81fdf95c.glb",
+      "hash": "17ff81fdf95c9aff725254205b747fa30b84507cbf2ba84772da701d4d92f593",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [6.44, 1.98961, 6.08804],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 5480,
+          "vertices": 12565,
+          "draws": 9,
+          "minimum": [-3.22, -0.69004, -2.97],
+          "maximum": [3.22, 1.29957, 3.11804]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 3240,
+          "vertices": 7383,
+          "draws": 8,
+          "minimum": [-3.22, -0.69004, -2.97],
+          "maximum": [3.22, 1.29957, 3.11804]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 836,
+          "vertices": 1528,
+          "draws": 7,
+          "minimum": [-3.193, -0.69004, -2.97],
+          "maximum": [3.193, 1.3, 3.11795]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "sphere",
+          "center": [0, 0, 0],
+          "radius": 5
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_audio_drive",
+          "kind": "audio",
+          "translation": [0, 0.05, 2.66],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_camera_pilot-eye",
+          "kind": "camera",
+          "translation": [0, 1.02, -1.07],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_cockpit_seat",
+          "kind": "cockpit",
+          "translation": [0, 0.54, -0.8],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_dock_collar",
+          "kind": "dock",
+          "translation": [0, -0.42, 0.72],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-port",
+          "kind": "effect",
+          "translation": [-0.69, -0.24, -1.86],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-starboard",
+          "kind": "effect",
+          "translation": [0.69, -0.24, -1.86],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_engine_exhaust-1",
+          "kind": "engine",
+          "translation": [0, 0.02, 3.1],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.34
+        },
+        {
+          "name": "AP_equipment_service",
+          "kind": "equipment",
+          "translation": [0, -0.52, 0.27],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_nose",
+          "kind": "gear",
+          "translation": [0, -0.43, -1.76],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_port",
+          "kind": "gear",
+          "translation": [-1.59, -0.22, 1.06],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_starboard",
+          "kind": "gear",
+          "translation": [1.59, -0.22, 1.06],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_port",
+          "kind": "light",
+          "translation": [-3.13, 0.34, 0.64],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_starboard",
+          "kind": "light",
+          "translation": [3.13, 0.34, 0.64],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_marking_registration",
+          "kind": "marking",
+          "translation": [0, 0.947, 1.2],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_port",
+          "kind": "projectile",
+          "translation": [-0.69, -0.24, -1.86],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_starboard",
+          "kind": "projectile",
+          "translation": [0.69, -0.24, -1.86],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_sensor_array",
+          "kind": "sensor",
+          "translation": [0, 0.33, -1.75],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_thruster_port",
+          "kind": "thruster",
+          "translation": [-2.7231, 0.14, 1.04],
+          "rotation": [0, 0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_thruster_starboard",
+          "kind": "thruster",
+          "translation": [2.7231, 0.14, 1.04],
+          "rotation": [0, -0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_weapon_port",
+          "kind": "weapon",
+          "translation": [-0.69, -0.24, -1.59],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_weapon_starboard",
+          "kind": "weapon",
+          "translation": [0.69, -0.24, -1.59],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["Porcelain", "MarinePaint", "SafetyAmber"],
+      "animations": [
+        {
+          "name": "LandingGear",
+          "seconds": 1.1
+        }
+      ],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": [
+        "Aluminum",
+        "Composite",
+        "Glass",
+        "Indicator",
+        "Ion",
+        "MarinePaint",
+        "Porcelain",
+        "Rubber",
+        "SafetyAmber",
+        "Steel"
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "bytes": 473376,
+      "rawBytes": 1596972
+    },
+    {
+      "id": "aster-parallax",
+      "name": "Aster P-63 Parallax",
+      "role": "Open-frame long-baseline explorer with a central observation cabin",
+      "category": "spacecraft",
+      "source": "assets-source/fleet_frames.py",
+      "sourceHash": "77f22046582c5d690c5843b277be829ccb1037c1d4552bc8b14ac448f7a74a51",
+      "file": "aster-parallax.8d220158ae5f.glb",
+      "hash": "8d220158ae5f2ffd139d688ef4e034eb435cecf4ae014eb90bce4b4a083b9c70",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [7.22, 2.19869, 7.49802],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 5644,
+          "vertices": 13716,
+          "draws": 8,
+          "minimum": [-3.61, -0.81988, -3.53],
+          "maximum": [3.61, 1.37881, 3.96802]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 3812,
+          "vertices": 9316,
+          "draws": 8,
+          "minimum": [-3.61, -0.81988, -3.53],
+          "maximum": [3.61, 1.37881, 3.96802]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 1588,
+          "vertices": 3600,
+          "draws": 7,
+          "minimum": [-3.61, -0.81988, -3.53],
+          "maximum": [3.61, 1.38001, 3.96802]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "sphere",
+          "center": [0, 0, 0],
+          "radius": 5
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_audio_drive",
+          "kind": "audio",
+          "translation": [0, 0.05, 2.66],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_camera_pilot-eye",
+          "kind": "camera",
+          "translation": [0, 1.08, -1.36],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_cockpit_seat",
+          "kind": "cockpit",
+          "translation": [0, 0.6, -1.09],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_dock_collar",
+          "kind": "dock",
+          "translation": [0, -0.42, 0.72],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-port",
+          "kind": "effect",
+          "translation": [-0.55, -0.29, -2.21],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-starboard",
+          "kind": "effect",
+          "translation": [0.55, -0.29, -2.21],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_engine_exhaust-1",
+          "kind": "engine",
+          "translation": [0, -0.05, 3.95],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.4
+        },
+        {
+          "name": "AP_equipment_service",
+          "kind": "equipment",
+          "translation": [0, -0.52, 0.27],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_nose",
+          "kind": "gear",
+          "translation": [0, -0.39, -2.31],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_port",
+          "kind": "gear",
+          "translation": [-1.81, 0.31, 1.71],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_starboard",
+          "kind": "gear",
+          "translation": [1.81, 0.31, 1.71],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_port",
+          "kind": "light",
+          "translation": [-3.23, 1.01, 0.32],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_starboard",
+          "kind": "light",
+          "translation": [3.23, 1.01, 0.32],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_marking_registration",
+          "kind": "marking",
+          "translation": [0, 0.777, 2.14],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_port",
+          "kind": "projectile",
+          "translation": [-0.55, -0.29, -2.21],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_starboard",
+          "kind": "projectile",
+          "translation": [0.55, -0.29, -2.21],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_sensor_array",
+          "kind": "sensor",
+          "translation": [0, 0.33, -2.04],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_thruster_port",
+          "kind": "thruster",
+          "translation": [-2.8101, 0.81, 0.72],
+          "rotation": [0, 0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_thruster_starboard",
+          "kind": "thruster",
+          "translation": [2.8101, 0.81, 0.72],
+          "rotation": [0, -0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_weapon_port",
+          "kind": "weapon",
+          "translation": [-0.55, -0.29, -1.94],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_weapon_starboard",
+          "kind": "weapon",
+          "translation": [0.55, -0.29, -1.94],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["Porcelain", "MarinePaint", "SafetyAmber"],
+      "animations": [
+        {
+          "name": "LandingGear",
+          "seconds": 1.1
+        }
+      ],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": [
+        "Aluminum",
+        "Composite",
+        "Glass",
+        "Ion",
+        "MarinePaint",
+        "Porcelain",
+        "Rubber",
+        "SafetyAmber",
+        "Steel"
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "bytes": 536232,
+      "rawBytes": 1876936
+    },
+    {
+      "id": "aster-wayfarer",
+      "name": "Aster W-17 Wayfarer",
+      "role": "Forward sweep survey interferometer with observation capsule",
+      "category": "spacecraft",
+      "source": "assets-source/fleet_frames.py",
+      "sourceHash": "2321ebaa47ccff426670625310d77b3ce2e18406501c2f7109c69e7236edae36",
+      "file": "aster-wayfarer.388826b1c22a.glb",
+      "hash": "388826b1c22a0e0377fbb9511a2af96843cdd1e698d352b41ee1a95bf6486c96",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [6.95452, 2.37993, 6.48788],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 7304,
+          "vertices": 17612,
+          "draws": 8,
+          "minimum": [-3.47726, -0.95995, -3.16996],
+          "maximum": [3.47726, 1.41998, 3.31792]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 3984,
+          "vertices": 9570,
+          "draws": 8,
+          "minimum": [-3.47726, -0.95995, -3.16996],
+          "maximum": [3.47726, 1.41998, 3.31792]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 1008,
+          "vertices": 1918,
+          "draws": 7,
+          "minimum": [-3.48, -0.95995, -3.17011],
+          "maximum": [3.48, 1.42005, 3.31792]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "sphere",
+          "center": [0, 0, 0],
+          "radius": 5
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_audio_drive",
+          "kind": "audio",
+          "translation": [0, 0.05, 2.66],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_camera_pilot-eye",
+          "kind": "camera",
+          "translation": [0, 1.02, -1.47],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_cockpit_seat",
+          "kind": "cockpit",
+          "translation": [0, 0.54, -1.2],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_dock_collar",
+          "kind": "dock",
+          "translation": [0, -0.42, 0.72],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-port",
+          "kind": "effect",
+          "translation": [-2.67, 0.27, -0.93],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-starboard",
+          "kind": "effect",
+          "translation": [2.67, 0.27, -0.93],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_engine_exhaust-1",
+          "kind": "engine",
+          "translation": [-0.56, 0.01, 3.3],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.26
+        },
+        {
+          "name": "AP_engine_exhaust-2",
+          "kind": "engine",
+          "translation": [0.56, 0.01, 3.3],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.26
+        },
+        {
+          "name": "AP_equipment_service",
+          "kind": "equipment",
+          "translation": [0, -0.52, 0.27],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_nose",
+          "kind": "gear",
+          "translation": [0, -0.39, -1.75],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_port",
+          "kind": "gear",
+          "translation": [-2.49, 0.17, 0.38],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_starboard",
+          "kind": "gear",
+          "translation": [2.49, 0.17, 0.38],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_port",
+          "kind": "light",
+          "translation": [-3.39, 0.59, -0.21],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_starboard",
+          "kind": "light",
+          "translation": [3.39, 0.59, -0.21],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_marking_registration",
+          "kind": "marking",
+          "translation": [0, 1.086, 1.1],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_port",
+          "kind": "projectile",
+          "translation": [-2.67, 0.27, -0.93],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_starboard",
+          "kind": "projectile",
+          "translation": [2.67, 0.27, -0.93],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_sensor_array",
+          "kind": "sensor",
+          "translation": [0, 0.33, -2.15],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_thruster_port",
+          "kind": "thruster",
+          "translation": [-2.9493, 0.39, 0.19],
+          "rotation": [0, 0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_thruster_starboard",
+          "kind": "thruster",
+          "translation": [2.9493, 0.39, 0.19],
+          "rotation": [0, -0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_weapon_port",
+          "kind": "weapon",
+          "translation": [-2.67, 0.27, -0.66],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_weapon_starboard",
+          "kind": "weapon",
+          "translation": [2.67, 0.27, -0.66],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["Porcelain", "MarinePaint", "SafetyAmber"],
+      "animations": [
+        {
+          "name": "LandingGear",
+          "seconds": 1.1
+        }
+      ],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": [
+        "Aluminum",
+        "Composite",
+        "Glass",
+        "Ion",
+        "MarinePaint",
+        "Porcelain",
+        "Rubber",
+        "SafetyAmber",
+        "Steel"
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "bytes": 578544,
+      "rawBytes": 2017216
+    },
+    {
       "id": "basalt-outcrop",
       "name": "Basalt Column Outcrop",
       "role": "Fractured volcanic formation and scree",
       "category": "environment",
       "source": "assets-source/modules.py",
-      "sourceHash": "3b34e03ff94e5d6f703fafd860bb942c942683f3915bf841088ba21accdaa3e9",
+      "sourceHash": "d93f3afda75178150707515487b4e13f48486617ecb9d032a1af4e9cb9a62f49",
       "file": "basalt-outcrop.874cd249506b.glb",
       "hash": "874cd249506b80e64a0cd2cf19e719fca648a724387d07c494551799be02b547",
       "license": "MIT",
@@ -73,12 +738,865 @@
       "rawBytes": 484540
     },
     {
+      "id": "cinder-bastion",
+      "name": "Cinder B-61 Bastion",
+      "role": "Deep armor cheeks, offset cannon sleeves and a recessed flight deck",
+      "category": "spacecraft",
+      "source": "assets-source/fleet_frames.py",
+      "sourceHash": "cba0f6a76f24e720766bcfc08bdfd3871cbd58367f946bbfb2a29dd0bbb087c5",
+      "file": "cinder-bastion.61ca5014b249.glb",
+      "hash": "61ca5014b24979850e6f68c2c8976b01052c756bf44f1489f3e683d4cefc3dcd",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [6.64018, 2.5174, 6.98],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 7258,
+          "vertices": 17162,
+          "draws": 8,
+          "minimum": [-3.32009, -1.01998, -3.46],
+          "maximum": [3.32009, 1.49742, 3.52]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 3938,
+          "vertices": 9344,
+          "draws": 8,
+          "minimum": [-3.32009, -1.01998, -3.46],
+          "maximum": [3.32009, 1.49742, 3.52]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 988,
+          "vertices": 1898,
+          "draws": 5,
+          "minimum": [-3.32009, -1.01998, -3.46],
+          "maximum": [3.32009, 1.51997, 3.52]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "sphere",
+          "center": [0, 0, 0],
+          "radius": 5
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_audio_drive",
+          "kind": "audio",
+          "translation": [0, 0.05, 2.66],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_camera_pilot-eye",
+          "kind": "camera",
+          "translation": [0, 1.03, -1.26],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_cockpit_seat",
+          "kind": "cockpit",
+          "translation": [0, 0.55, -0.99],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_dock_collar",
+          "kind": "dock",
+          "translation": [0, -0.42, 0.72],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-port",
+          "kind": "effect",
+          "translation": [-2.05, -0.11, -3.47],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-starboard",
+          "kind": "effect",
+          "translation": [2.05, -0.11, -2.99],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_engine_exhaust-1",
+          "kind": "engine",
+          "translation": [-2.09, -0.01, 3.46],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.4
+        },
+        {
+          "name": "AP_engine_exhaust-2",
+          "kind": "engine",
+          "translation": [2.09, -0.01, 3.46],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.4
+        },
+        {
+          "name": "AP_equipment_service",
+          "kind": "equipment",
+          "translation": [0, -0.52, 0.27],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_nose",
+          "kind": "gear",
+          "translation": [0, -0.51, -2.17],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_port",
+          "kind": "gear",
+          "translation": [-2.08, -0.77, 0.76],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_starboard",
+          "kind": "gear",
+          "translation": [2.08, -0.77, 0.76],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_port",
+          "kind": "light",
+          "translation": [-3.12, -0.1, -0.49],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_starboard",
+          "kind": "light",
+          "translation": [3.12, -0.1, -0.49],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_marking_registration",
+          "kind": "marking",
+          "translation": [0, 0.851, 1.5],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_port",
+          "kind": "projectile",
+          "translation": [-2.05, -0.11, -3.47],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_starboard",
+          "kind": "projectile",
+          "translation": [2.05, -0.11, -2.99],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_sensor_array",
+          "kind": "sensor",
+          "translation": [0, 0.33, -1.94],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_thruster_port",
+          "kind": "thruster",
+          "translation": [-2.7144, -0.3, -0.09],
+          "rotation": [0, 0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_thruster_starboard",
+          "kind": "thruster",
+          "translation": [2.7144, -0.3, -0.09],
+          "rotation": [0, -0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_weapon_port",
+          "kind": "weapon",
+          "translation": [-2.05, -0.11, -3.2],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_weapon_starboard",
+          "kind": "weapon",
+          "translation": [2.05, -0.11, -2.72],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["OxideRed", "Composite", "Porcelain"],
+      "animations": [
+        {
+          "name": "LandingGear",
+          "seconds": 1.1
+        }
+      ],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": [
+        "Aluminum",
+        "Canopy",
+        "Composite",
+        "Indicator",
+        "Ion",
+        "OxideRed",
+        "Porcelain",
+        "Rubber",
+        "Steel"
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "bytes": 542820,
+      "rawBytes": 1937928
+    },
+    {
+      "id": "cinder-h24-cannon",
+      "name": "Cinder H24 Arc Cannon",
+      "role": "Reinforced hardpoint collar and ceramic arc baffle",
+      "category": "equipment",
+      "source": "assets-source/fleet_equipment.py",
+      "sourceHash": "2de11bf3e4f490431e2f5e1bb8b3cf574d8302cc81c4513ca91d8d940510a384",
+      "file": "cinder-h24-cannon.fbb7e01df9a4.glb",
+      "hash": "fbb7e01df9a416e78ab2bab3273d3f81103c810dd34db05a73f18f5ccb114b82",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.487, 0.40663, 0.946],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 1960,
+          "vertices": 4572,
+          "draws": 5,
+          "minimum": [-0.2435, -0.18, -0.296],
+          "maximum": [0.2435, 0.22663, 0.65]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 1400,
+          "vertices": 3324,
+          "draws": 5,
+          "minimum": [-0.2435, -0.18, -0.296],
+          "maximum": [0.2435, 0.22663, 0.65]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 404,
+          "vertices": 874,
+          "draws": 4,
+          "minimum": [-0.24001, -0.17998, -0.296],
+          "maximum": [0.24001, 0.22998, 0.65]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.03, 0.18],
+          "halfExtents": [0.245, 0.205, 0.48]
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_equipment_mount",
+          "kind": "equipment",
+          "translation": [0, 0, 0],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_muzzle",
+          "kind": "projectile",
+          "translation": [0, 0.015, -0.304],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["OxideRed", "Porcelain"],
+      "animations": [],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": ["Aluminum", "Composite", "OxideRed", "Porcelain", "Steel"],
+      "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "bytes": 187848,
+      "rawBytes": 611608
+    },
+    {
+      "id": "cinder-harrow",
+      "name": "Cinder H-28 Harrow",
+      "role": "Forked armored nose and anhedral control surfaces",
+      "category": "spacecraft",
+      "source": "assets-source/fleet_frames.py",
+      "sourceHash": "7308c5fa8c293c367c6344e8868548bba6c9dbf7a212cd7504a47c28a2d276d7",
+      "file": "cinder-harrow.10fa77071825.glb",
+      "hash": "10fa77071825d93d94077543e3f43abd8adb5c6a8abaec8605928e669df5bd1d",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [6.69562, 2.16596, 7.28757],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 6868,
+          "vertices": 16123,
+          "draws": 8,
+          "minimum": [-3.34781, -0.95601, -3.74757],
+          "maximum": [3.34781, 1.20995, 3.54]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 3548,
+          "vertices": 8299,
+          "draws": 8,
+          "minimum": [-3.34781, -0.95601, -3.74752],
+          "maximum": [3.34781, 1.20995, 3.54]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 940,
+          "vertices": 1776,
+          "draws": 6,
+          "minimum": [-3.36, -0.96991, -3.74752],
+          "maximum": [3.36, 1.21001, 3.54]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "sphere",
+          "center": [0, 0, 0],
+          "radius": 5
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_audio_drive",
+          "kind": "audio",
+          "translation": [0, 0.05, 2.66],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_camera_pilot-eye",
+          "kind": "camera",
+          "translation": [0, 0.95, -0.68],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_cockpit_seat",
+          "kind": "cockpit",
+          "translation": [0, 0.47, -0.41],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_dock_collar",
+          "kind": "dock",
+          "translation": [0, -0.42, 0.72],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-port",
+          "kind": "effect",
+          "translation": [-1.37, -0.16, -3.73],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-starboard",
+          "kind": "effect",
+          "translation": [1.37, -0.16, -3.73],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_engine_exhaust-1",
+          "kind": "engine",
+          "translation": [-1.47, 0.02, 3.35],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.33
+        },
+        {
+          "name": "AP_engine_exhaust-2",
+          "kind": "engine",
+          "translation": [1.47, 0.02, 3.35],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.33
+        },
+        {
+          "name": "AP_equipment_service",
+          "kind": "equipment",
+          "translation": [0, -0.52, 0.27],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_nose",
+          "kind": "gear",
+          "translation": [0, -0.43, -1.64],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_port",
+          "kind": "gear",
+          "translation": [-1.79, -0.61, 0.68],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_starboard",
+          "kind": "gear",
+          "translation": [1.79, -0.61, 0.68],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_port",
+          "kind": "light",
+          "translation": [-2.14, -0.19, -0.34],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_starboard",
+          "kind": "light",
+          "translation": [2.14, -0.19, -0.34],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_marking_registration",
+          "kind": "marking",
+          "translation": [0, 0.798, 1.6],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_port",
+          "kind": "projectile",
+          "translation": [-1.37, -0.16, -3.73],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_starboard",
+          "kind": "projectile",
+          "translation": [1.37, -0.16, -3.73],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_sensor_array",
+          "kind": "sensor",
+          "translation": [0, 0.33, -1.36],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_thruster_port",
+          "kind": "thruster",
+          "translation": [-1.8618, -0.39, 0.06],
+          "rotation": [0, 0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_thruster_starboard",
+          "kind": "thruster",
+          "translation": [1.8618, -0.39, 0.06],
+          "rotation": [0, -0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_weapon_port",
+          "kind": "weapon",
+          "translation": [-1.37, -0.16, -3.46],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_weapon_starboard",
+          "kind": "weapon",
+          "translation": [1.37, -0.16, -3.46],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["OxideRed", "Composite", "Porcelain"],
+      "animations": [
+        {
+          "name": "LandingGear",
+          "seconds": 1.1
+        }
+      ],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": [
+        "Aluminum",
+        "Canopy",
+        "Composite",
+        "Indicator",
+        "Ion",
+        "OxideRed",
+        "Porcelain",
+        "Rubber",
+        "Steel"
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "bytes": 527696,
+      "rawBytes": 1831184
+    },
+    {
+      "id": "cinder-i6-repeater",
+      "name": "Cinder I6 Repeater",
+      "role": "Twin recessed energy apertures and capacitor cooling fins",
+      "category": "equipment",
+      "source": "assets-source/fleet_equipment.py",
+      "sourceHash": "d353441bc4fd18e5f79cae31d4c56673cb178b119469d450fe2cce0e128c2602",
+      "file": "cinder-i6-repeater.954c2a263a60.glb",
+      "hash": "954c2a263a607097363294f8795c3320eec2859a5bbf0d739d242facb3c722b3",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.4, 0.375, 0.724],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 1656,
+          "vertices": 3602,
+          "draws": 5,
+          "minimum": [-0.2, -0.182, -0.304],
+          "maximum": [0.2, 0.193, 0.42]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 1140,
+          "vertices": 2522,
+          "draws": 5,
+          "minimum": [-0.2, -0.182, -0.304],
+          "maximum": [0.2, 0.193, 0.42]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 328,
+          "vertices": 544,
+          "draws": 4,
+          "minimum": [-0.2, -0.14, -0.304],
+          "maximum": [0.2, 0.193, 0.42]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0, 0.06],
+          "halfExtents": [0.2, 0.2, 0.36]
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_equipment_mount",
+          "kind": "equipment",
+          "translation": [0, 0, 0],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_muzzle",
+          "kind": "projectile",
+          "translation": [0, 0.015, -0.304],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["MarinePaint", "Porcelain"],
+      "animations": [],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": ["Aluminum", "Composite", "MarinePaint", "Porcelain", "Steel"],
+      "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "bytes": 166692,
+      "rawBytes": 509020
+    },
+    {
+      "id": "cinder-rampart",
+      "name": "Cinder R-82 Rampart",
+      "role": "Armored ram fairing with a raised citadel and triple exhaust",
+      "category": "spacecraft",
+      "source": "assets-source/fleet_frames.py",
+      "sourceHash": "9d32ca613196f8af01e318d65be81690a751de736aef87f888974af677b344f1",
+      "file": "cinder-rampart.e05403a17a73.glb",
+      "hash": "e05403a17a735cbce5275e83aa9bac64095bf6ad8afec3d3038cd28fc91249df",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [6.5, 2.69154, 7.838],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 9300,
+          "vertices": 22354,
+          "draws": 8,
+          "minimum": [-3.25, -1.00002, -3.86],
+          "maximum": [3.25, 1.69152, 3.978]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 4708,
+          "vertices": 11032,
+          "draws": 8,
+          "minimum": [-3.25, -1.00002, -3.86],
+          "maximum": [3.25, 1.69152, 3.978]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 1244,
+          "vertices": 2308,
+          "draws": 5,
+          "minimum": [-3.20005, -1.00002, -3.86],
+          "maximum": [3.20005, 1.69152, 3.978]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "sphere",
+          "center": [0, 0, 0],
+          "radius": 5
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_audio_drive",
+          "kind": "audio",
+          "translation": [0, 0.05, 2.66],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_camera_pilot-eye",
+          "kind": "camera",
+          "translation": [0, 1.33, -0.95],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_cockpit_seat",
+          "kind": "cockpit",
+          "translation": [0, 0.85, -0.68],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_dock_collar",
+          "kind": "dock",
+          "translation": [0, -0.42, 0.72],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-port",
+          "kind": "effect",
+          "translation": [-2.21, 0.6, -2.74],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-starboard",
+          "kind": "effect",
+          "translation": [2.21, 0.6, -2.74],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_engine_exhaust-1",
+          "kind": "engine",
+          "translation": [-1.34, 0, 3.44],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.27
+        },
+        {
+          "name": "AP_engine_exhaust-2",
+          "kind": "engine",
+          "translation": [0, -0.31, 3.96],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.38
+        },
+        {
+          "name": "AP_engine_exhaust-3",
+          "kind": "engine",
+          "translation": [1.34, 0, 3.44],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.27
+        },
+        {
+          "name": "AP_equipment_service",
+          "kind": "equipment",
+          "translation": [0, -0.52, 0.27],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_nose",
+          "kind": "gear",
+          "translation": [0, -0.72, -2.76],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_port",
+          "kind": "gear",
+          "translation": [-2.47, -0.43, 0.71],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_starboard",
+          "kind": "gear",
+          "translation": [2.47, -0.43, 0.71],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_port",
+          "kind": "light",
+          "translation": [-3.18, 0.52, -0.62],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_starboard",
+          "kind": "light",
+          "translation": [3.18, 0.52, -0.62],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_marking_registration",
+          "kind": "marking",
+          "translation": [0, 1.696, 0.69],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_port",
+          "kind": "projectile",
+          "translation": [-2.21, 0.6, -2.74],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_starboard",
+          "kind": "projectile",
+          "translation": [2.21, 0.6, -2.74],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_sensor_array",
+          "kind": "sensor",
+          "translation": [0, 0.33, -1.63],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_thruster_port",
+          "kind": "thruster",
+          "translation": [-2.7666, 0.32, -0.22],
+          "rotation": [0, 0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_thruster_starboard",
+          "kind": "thruster",
+          "translation": [2.7666, 0.32, -0.22],
+          "rotation": [0, -0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_weapon_port",
+          "kind": "weapon",
+          "translation": [-2.21, 0.6, -2.47],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_weapon_starboard",
+          "kind": "weapon",
+          "translation": [2.21, 0.6, -2.47],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["OxideRed", "Composite", "Porcelain"],
+      "animations": [
+        {
+          "name": "LandingGear",
+          "seconds": 1.1
+        }
+      ],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": [
+        "Aluminum",
+        "Canopy",
+        "Composite",
+        "Indicator",
+        "Ion",
+        "OxideRed",
+        "Porcelain",
+        "Rubber",
+        "Steel"
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "bytes": 697264,
+      "rawBytes": 2325336
+    },
+    {
       "id": "coast-pine",
       "name": "Coastal Pine Stand",
       "role": "Wind-shaped conifer and understory cluster",
       "category": "environment",
       "source": "assets-source/modules.py",
-      "sourceHash": "3b34e03ff94e5d6f703fafd860bb942c942683f3915bf841088ba21accdaa3e9",
+      "sourceHash": "66e0ef896f7cf8b7aac10e67de3f5070d0bc24e53b1286e24c23a4059bbee5f0",
       "file": "coast-pine.e0e494bb4f6e.glb",
       "hash": "e0e494bb4f6e7def2ff84f6d61a12133f60db6b2112dd86a1907e6084bbd28d1",
       "license": "MIT",
@@ -126,7 +1644,7 @@
       "role": "Engine, sensor, manipulator and cannon mounting kit",
       "category": "equipment",
       "source": "assets-source/modules.py",
-      "sourceHash": "3b34e03ff94e5d6f703fafd860bb942c942683f3915bf841088ba21accdaa3e9",
+      "sourceHash": "2f44181fe22d55acd2d423d2b265b8d2d7b90fff6e9fdc454bcfeace03d5e4d2",
       "file": "foundry-drive.d1162ca15e4b.glb",
       "hash": "d1162ca15e4b44919ef9709ffd755e0d2817622f0782332d72b26fbc76389183",
       "license": "MIT",
@@ -229,40 +1747,266 @@
       "rawBytes": 857424
     },
     {
+      "id": "foundry-gantry",
+      "name": "Foundry G-44 Gantry",
+      "role": "Open portal truss and independent industrial pontoons",
+      "category": "spacecraft",
+      "source": "assets-source/fleet_frames.py",
+      "sourceHash": "5254b250c0d5ccf4283b04b570821f8e7b00268432c6f798bdd1e1b14dd13164",
+      "file": "foundry-gantry.7954fbde4b19.glb",
+      "hash": "7954fbde4b19da95621e1ba95fcc3a9cd7ef14976f625dfedefff5175b07e65a",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [6.35, 2.48661, 6.398],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 7584,
+          "vertices": 18172,
+          "draws": 8,
+          "minimum": [-3.175, -0.95997, -3.12001],
+          "maximum": [3.175, 1.52664, 3.27799]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 4328,
+          "vertices": 10292,
+          "draws": 8,
+          "minimum": [-3.175, -0.95997, -3.12001],
+          "maximum": [3.175, 1.52664, 3.27799]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 1776,
+          "vertices": 3912,
+          "draws": 8,
+          "minimum": [-3.175, -0.95997, -3.12001],
+          "maximum": [3.175, 1.54001, 3.27799]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "sphere",
+          "center": [0, 0, 0],
+          "radius": 5
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_audio_drive",
+          "kind": "audio",
+          "translation": [0, 0.05, 2.66],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_camera_pilot-eye",
+          "kind": "camera",
+          "translation": [0, 1.17, -1.63],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_cockpit_seat",
+          "kind": "cockpit",
+          "translation": [0, 0.69, -1.36],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_dock_collar",
+          "kind": "dock",
+          "translation": [0, -0.42, 0.72],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-port",
+          "kind": "effect",
+          "translation": [-2.31, -0.34, -2.89],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-starboard",
+          "kind": "effect",
+          "translation": [2.31, -0.34, -2.89],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_engine_exhaust-1",
+          "kind": "engine",
+          "translation": [-2.44, -0.29, 3.26],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.34
+        },
+        {
+          "name": "AP_engine_exhaust-2",
+          "kind": "engine",
+          "translation": [2.44, -0.29, 3.26],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.34
+        },
+        {
+          "name": "AP_equipment_service",
+          "kind": "equipment",
+          "translation": [0, -0.52, 0.27],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_nose",
+          "kind": "gear",
+          "translation": [0, -0.1, -1.64],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_port",
+          "kind": "gear",
+          "translation": [-2.42, -0.82, 0.63],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_starboard",
+          "kind": "gear",
+          "translation": [2.42, -0.82, 0.63],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_port",
+          "kind": "light",
+          "translation": [-2.83, 0.45, -2.1],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_starboard",
+          "kind": "light",
+          "translation": [2.83, 0.45, -2.1],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_marking_registration",
+          "kind": "marking",
+          "translation": [0, 1.184, 1.13],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_port",
+          "kind": "projectile",
+          "translation": [-2.31, -0.34, -2.89],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_starboard",
+          "kind": "projectile",
+          "translation": [2.31, -0.34, -2.89],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_sensor_array",
+          "kind": "sensor",
+          "translation": [0, 0.33, -2.31],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_thruster_port",
+          "kind": "thruster",
+          "translation": [-2.4621, 0.25, -1.7],
+          "rotation": [0, 0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_thruster_starboard",
+          "kind": "thruster",
+          "translation": [2.4621, 0.25, -1.7],
+          "rotation": [0, -0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_weapon_port",
+          "kind": "weapon",
+          "translation": [-2.31, -0.34, -2.62],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_weapon_starboard",
+          "kind": "weapon",
+          "translation": [2.31, -0.34, -2.62],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["SafetyAmber", "MarinePaint", "Aluminum"],
+      "animations": [
+        {
+          "name": "LandingGear",
+          "seconds": 1.1
+        }
+      ],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": [
+        "Aluminum",
+        "Canopy",
+        "Composite",
+        "Indicator",
+        "Ion",
+        "MarinePaint",
+        "Rubber",
+        "SafetyAmber",
+        "Steel"
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "bytes": 594624,
+      "rawBytes": 2153120
+    },
+    {
       "id": "foundry-mule",
       "name": "Foundry M-42 Mule",
       "role": "Industrial courier with protected cargo spine and twin work pods",
       "category": "spacecraft",
       "source": "assets-source/spacecraft.py",
-      "sourceHash": "1afd8f13fb5d008503f9d54096d799cae813749bda7f42d6012f15bef7b98e60",
-      "file": "foundry-mule.e8ab989acb33.glb",
-      "hash": "e8ab989acb337219ad80a3be00e7b43a61a07442b627aba4280d4ddea408cf6b",
+      "sourceHash": "8cc190525fc0641c7d96808eb48c09346772ad1181facca394c07c64ca27f065",
+      "file": "foundry-mule.0e6ad7bae769.glb",
+      "hash": "0e6ad7bae769a1793e6396feb15345af6173181e7abea0afdde744e04e4fd48b",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [5.97, 2.09421, 7.09],
+      "dimensions": [5.97, 2.09422, 7.09],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 9328,
-          "vertices": 22508,
-          "draws": 12,
-          "minimum": [-2.985, -0.88995, -3.47],
+          "triangles": 8356,
+          "vertices": 20058,
+          "draws": 7,
+          "minimum": [-2.985, -0.88996, -3.47],
           "maximum": [2.985, 1.20426, 3.62]
         },
         {
           "node": "LOD1",
-          "triangles": 4840,
-          "vertices": 11599,
+          "triangles": 4948,
+          "vertices": 11865,
           "draws": 7,
-          "minimum": [-2.985, -0.88995, -3.47],
+          "minimum": [-2.985, -0.88996, -3.47],
           "maximum": [2.985, 1.20426, 3.62]
         },
         {
           "node": "LOD2",
-          "triangles": 1952,
-          "vertices": 4404,
+          "triangles": 2060,
+          "vertices": 4676,
           "draws": 7,
-          "minimum": [-2.985, -0.88995, -3.47],
+          "minimum": [-2.985, -0.88996, -3.47],
           "maximum": [2.985, 1.20997, 3.62]
         }
       ],
@@ -361,6 +2105,12 @@
           "rotation": [0, 0, 0, 1]
         },
         {
+          "name": "AP_marking_registration",
+          "kind": "marking",
+          "translation": [0, 1.143, 1.36],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
           "name": "AP_projectile_port",
           "kind": "projectile",
           "translation": [-2.7, -0.38, 0.37],
@@ -403,7 +2153,7 @@
           "rotation": [0, 0, 0, 1]
         }
       ],
-      "paint": ["SafetyAmber"],
+      "paint": ["SafetyAmber", "Composite", "Aluminum"],
       "animations": [
         {
           "name": "LandingGear",
@@ -444,8 +2194,234 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 625840,
-      "rawBytes": 2250816
+      "bytes": 635552,
+      "rawBytes": 2290516
+    },
+    {
+      "id": "foundry-nomad",
+      "name": "Foundry N-75 Nomad",
+      "role": "Offset tractor wheelhouse and three replaceable cargo cassettes",
+      "category": "spacecraft",
+      "source": "assets-source/fleet_frames.py",
+      "sourceHash": "25ca527c7daa546354c4b9737c01c65f161ef4742ebc12e9d886ebfe19c4fc37",
+      "file": "foundry-nomad.78f2d7fbab8f.glb",
+      "hash": "78f2d7fbab8f0cfb0ddbc21c07c85928e1551f3cc86500ee905f5f3ee7546066",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [5.42278, 2.47311, 6.938],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 7696,
+          "vertices": 18292,
+          "draws": 9,
+          "minimum": [-2.71139, -0.91007, -3.49],
+          "maximum": [2.71139, 1.56304, 3.448]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 4504,
+          "vertices": 10778,
+          "draws": 9,
+          "minimum": [-2.71139, -0.91007, -3.49],
+          "maximum": [2.71139, 1.56304, 3.448]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 1108,
+          "vertices": 2288,
+          "draws": 8,
+          "minimum": [-2.71139, -0.91007, -3.49],
+          "maximum": [2.71139, 1.49998, 3.448]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "sphere",
+          "center": [0, 0, 0],
+          "radius": 5
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_audio_drive",
+          "kind": "audio",
+          "translation": [0, 0.05, 2.66],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_camera_pilot-eye",
+          "kind": "camera",
+          "translation": [-0.76, 1.16, -2.08],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_cockpit_seat",
+          "kind": "cockpit",
+          "translation": [-0.76, 0.68, -1.81],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_dock_collar",
+          "kind": "dock",
+          "translation": [0, -0.42, 0.72],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-port",
+          "kind": "effect",
+          "translation": [-1, -0.36, -2.85],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-starboard",
+          "kind": "effect",
+          "translation": [1.91, -0.43, -1.16],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_engine_exhaust-1",
+          "kind": "engine",
+          "translation": [-1.79, -0.31, 3.43],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.39
+        },
+        {
+          "name": "AP_engine_exhaust-2",
+          "kind": "engine",
+          "translation": [1.79, -0.31, 3.43],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.39
+        },
+        {
+          "name": "AP_equipment_service",
+          "kind": "equipment",
+          "translation": [0, -0.52, 0.27],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_nose",
+          "kind": "gear",
+          "translation": [-0.86, -0.34, -2.81],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_port",
+          "kind": "gear",
+          "translation": [-2.16, -0.67, 0.77],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_starboard",
+          "kind": "gear",
+          "translation": [2.35, -0.67, 0.77],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_port",
+          "kind": "light",
+          "translation": [-2.46, 0.13, 1.17],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_starboard",
+          "kind": "light",
+          "translation": [2.46, 0.13, 1.17],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_marking_registration",
+          "kind": "marking",
+          "translation": [0.65, 1.5, 1.6],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_port",
+          "kind": "projectile",
+          "translation": [-1, -0.36, -2.85],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_starboard",
+          "kind": "projectile",
+          "translation": [1.91, -0.43, -1.16],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_sensor_array",
+          "kind": "sensor",
+          "translation": [0, 0.33, -2.76],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_thruster_port",
+          "kind": "thruster",
+          "translation": [-2.1402, -0.07, 1.57],
+          "rotation": [0, 0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_thruster_starboard",
+          "kind": "thruster",
+          "translation": [2.1402, -0.07, 1.57],
+          "rotation": [0, -0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_weapon_port",
+          "kind": "weapon",
+          "translation": [-1, -0.36, -2.58],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_weapon_starboard",
+          "kind": "weapon",
+          "translation": [1.91, -0.43, -0.89],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["SafetyAmber", "MarinePaint", "Aluminum"],
+      "animations": [
+        {
+          "name": "LandingGear",
+          "seconds": 1.1
+        }
+      ],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": [
+        "Aluminum",
+        "Canopy",
+        "Composite",
+        "Indicator",
+        "Ion",
+        "MarinePaint",
+        "Rubber",
+        "SafetyAmber",
+        "Steel"
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "bytes": 579288,
+      "rawBytes": 2093900
     },
     {
       "id": "foundry-transfer",
@@ -453,7 +2429,7 @@
       "role": "Dock collar, hangar and pressure walkway kit",
       "category": "station",
       "source": "assets-source/modules.py",
-      "sourceHash": "3b34e03ff94e5d6f703fafd860bb942c942683f3915bf841088ba21accdaa3e9",
+      "sourceHash": "459baf20bb04a07ead43fd2d02d08617cee1c516ffb9d8e8c37cd15310544cc0",
       "file": "foundry-transfer.ab67d66aa990.glb",
       "hash": "ab67d66aa990c8b8376ba58eaf0fd2606f9135a89af1e5478881dee12992eef3",
       "license": "MIT",
@@ -571,7 +2547,7 @@
       "role": "Industrial workshop with louvres and utilities",
       "category": "building",
       "source": "assets-source/modules.py",
-      "sourceHash": "3b34e03ff94e5d6f703fafd860bb942c942683f3915bf841088ba21accdaa3e9",
+      "sourceHash": "79746eb9f456026e9b1bd7a7cb6c66483f575fe24791fda273b198220fa2281c",
       "file": "foundry-workshop.881d9e0bd8b7.glb",
       "hash": "881d9e0bd8b7fe41ecaa5e8e9d79040d51175c5dab23e0f02fe6fd19203b184e",
       "license": "MIT",
@@ -642,7 +2618,7 @@
       "role": "Approach lighting and instrument tower",
       "category": "building",
       "source": "assets-source/modules.py",
-      "sourceHash": "3b34e03ff94e5d6f703fafd860bb942c942683f3915bf841088ba21accdaa3e9",
+      "sourceHash": "d9998869425fd98293d67ccf2bd5088664aca43b68f4f2fe088bfba8b28d4624",
       "file": "meridian-beacon.6fd88b2e5228.glb",
       "hash": "6fd88b2e522852ad905fd5ab33375b63356a7c04094be48a682cf8e5abd6c1db",
       "license": "MIT",
@@ -730,7 +2706,7 @@
       "role": "Stepped housing and glazed public deck",
       "category": "building",
       "source": "assets-source/modules.py",
-      "sourceHash": "3b34e03ff94e5d6f703fafd860bb942c942683f3915bf841088ba21accdaa3e9",
+      "sourceHash": "46d01155e2eddadfac8bef5081c13c305597fdfd15be2e76d497c14f0b1922b1",
       "file": "meridian-habitat.66cfafff5112.glb",
       "hash": "66cfafff5112603b2aedaa339e5ae4e37fbb07ce3e760b65512c27a57eeec394",
       "license": "MIT",
@@ -806,38 +2782,258 @@
       "rawBytes": 1369988
     },
     {
+      "id": "meridian-osprey",
+      "name": "Meridian O-12 Osprey",
+      "role": "Light single-drive winged trainer with a tapered fuselage",
+      "category": "spacecraft",
+      "source": "assets-source/fleet_frames.py",
+      "sourceHash": "d85b2bc3644cefca4e09c20e7571a1688f1e39b29da0137ab0685a34644f454b",
+      "file": "meridian-osprey.d3d5eb279b50.glb",
+      "hash": "d3d5eb279b500b376136ba109c09f79fb7f2e27fb557840adc5a2aa068d09118",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [6.2338, 2.00204, 6.84804],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 4676,
+          "vertices": 11636,
+          "draws": 9,
+          "minimum": [-3.1169, -0.61002, -3.48],
+          "maximum": [3.1169, 1.39202, 3.36804]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 2972,
+          "vertices": 7536,
+          "draws": 8,
+          "minimum": [-3.1169, -0.61002, -3.48],
+          "maximum": [3.1169, 1.39202, 3.36804]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 672,
+          "vertices": 1414,
+          "draws": 7,
+          "minimum": [-3.13, -0.60997, -3.48],
+          "maximum": [3.13, 1.40997, 3.36801]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "sphere",
+          "center": [0, 0, 0],
+          "radius": 5
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_audio_drive",
+          "kind": "audio",
+          "translation": [0, 0.05, 2.66],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_camera_pilot-eye",
+          "kind": "camera",
+          "translation": [0, 0.86, -0.92],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_cockpit_seat",
+          "kind": "cockpit",
+          "translation": [0, 0.38, -0.65],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_dock_collar",
+          "kind": "dock",
+          "translation": [0, -0.42, 0.72],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-port",
+          "kind": "effect",
+          "translation": [-1.28, -0.17, 0.49],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-starboard",
+          "kind": "effect",
+          "translation": [1.28, -0.17, 0.49],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_engine_exhaust-1",
+          "kind": "engine",
+          "translation": [0, 0.02, 3.35],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.37
+        },
+        {
+          "name": "AP_equipment_service",
+          "kind": "equipment",
+          "translation": [0, -0.52, 0.27],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_nose",
+          "kind": "gear",
+          "translation": [0, -0.35, -1.79],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_port",
+          "kind": "gear",
+          "translation": [-1.24, -0.34, 0.86],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_starboard",
+          "kind": "gear",
+          "translation": [1.24, -0.34, 0.86],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_port",
+          "kind": "light",
+          "translation": [-3.03, 0.29, 2.21],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_starboard",
+          "kind": "light",
+          "translation": [3.03, 0.29, 2.21],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_marking_registration",
+          "kind": "marking",
+          "translation": [0, 0.701, 1.62],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_port",
+          "kind": "projectile",
+          "translation": [-1.28, -0.17, 0.49],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_starboard",
+          "kind": "projectile",
+          "translation": [1.28, -0.17, 0.49],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_sensor_array",
+          "kind": "sensor",
+          "translation": [0, 0.33, -1.6],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_thruster_port",
+          "kind": "thruster",
+          "translation": [-2.6361, 0.09, 2.61],
+          "rotation": [0, 0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_thruster_starboard",
+          "kind": "thruster",
+          "translation": [2.6361, 0.09, 2.61],
+          "rotation": [0, -0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_weapon_port",
+          "kind": "weapon",
+          "translation": [-1.28, -0.17, 0.76],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_weapon_starboard",
+          "kind": "weapon",
+          "translation": [1.28, -0.17, 0.76],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["Porcelain", "MarinePaint", "SafetyAmber"],
+      "animations": [
+        {
+          "name": "LandingGear",
+          "seconds": 1.1
+        }
+      ],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": [
+        "Aluminum",
+        "Canopy",
+        "Composite",
+        "Indicator",
+        "Ion",
+        "MarinePaint",
+        "Porcelain",
+        "Rubber",
+        "SafetyAmber",
+        "Steel"
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "bytes": 470844,
+      "rawBytes": 1547364
+    },
+    {
       "id": "meridian-peregrine",
       "name": "Meridian P-8 Peregrine",
       "role": "Interceptor with twin swept drive booms",
       "category": "spacecraft",
       "source": "assets-source/spacecraft.py",
-      "sourceHash": "1afd8f13fb5d008503f9d54096d799cae813749bda7f42d6012f15bef7b98e60",
-      "file": "meridian-peregrine.3b06b7ae876a.glb",
-      "hash": "3b06b7ae876a287e82273b4acceef3ed030e78cbeee8efdbeaae6a68417f808b",
+      "sourceHash": "1349bb5b4477eec82cd34e241aea95895c4e4154a9bf3be85454d397e7233d32",
+      "file": "meridian-peregrine.787ff7908b93.glb",
+      "hash": "787ff7908b93efbb0ad4ea9a94415e9281186c04407c269f2ec7cf3dca7a333d",
       "license": "MIT",
       "seed": 943,
       "dimensions": [7.42184, 1.99408, 7.558],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 10236,
-          "vertices": 25479,
-          "draws": 13,
+          "triangles": 9372,
+          "vertices": 23323,
+          "draws": 9,
           "minimum": [-3.71092, -0.58998, -3.94],
           "maximum": [3.71092, 1.4041, 3.618]
         },
         {
           "node": "LOD1",
-          "triangles": 4776,
-          "vertices": 11819,
+          "triangles": 4884,
+          "vertices": 12080,
           "draws": 9,
           "minimum": [-3.71092, -0.58998, -3.94],
           "maximum": [3.71092, 1.4041, 3.618]
         },
         {
           "node": "LOD2",
-          "triangles": 1212,
-          "vertices": 2734,
+          "triangles": 1320,
+          "vertices": 3000,
           "draws": 6,
           "minimum": [-3.72, -0.58998, -3.94],
           "maximum": [3.72, 1.4041, 3.61796]
@@ -938,6 +3134,12 @@
           "rotation": [0, 0, 0, 1]
         },
         {
+          "name": "AP_marking_registration",
+          "kind": "marking",
+          "translation": [0, 0.532, 1.62],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
           "name": "AP_projectile_port",
           "kind": "projectile",
           "translation": [-2.83, -0.38, 0.37],
@@ -980,7 +3182,7 @@
           "rotation": [0, 0, 0, 1]
         }
       ],
-      "paint": ["MarinePaint", "Porcelain", "SafetyAmber"],
+      "paint": ["Porcelain", "MarinePaint", "SafetyAmber"],
       "animations": [
         {
           "name": "LandingGear",
@@ -1023,8 +3225,319 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 663916,
-      "rawBytes": 2329360
+      "bytes": 677324,
+      "rawBytes": 2369856
+    },
+    {
+      "id": "meridian-sprint-sleeve",
+      "name": "Meridian M11 Sprint Sleeve",
+      "role": "Vented aftermarket exhaust sleeve",
+      "category": "equipment",
+      "source": "assets-source/fleet_equipment.py",
+      "sourceHash": "6993bba524cb879892efdff150a18f6e11f34fb8537db8a46d038e454b029b88",
+      "file": "meridian-sprint-sleeve.8667aa3ea1dd.glb",
+      "hash": "8667aa3ea1dd1128f3a9a7ca95171a2dc179be94cc7c9ed0e963391e68060838",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.79748, 0.79748, 0.395],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 1872,
+          "vertices": 4132,
+          "draws": 4,
+          "minimum": [-0.39874, -0.39874, -0.21499],
+          "maximum": [0.39874, 0.39874, 0.18001]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 1032,
+          "vertices": 2180,
+          "draws": 4,
+          "minimum": [-0.39874, -0.379, -0.21499],
+          "maximum": [0.39874, 0.379, 0.18001]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 192,
+          "vertices": 288,
+          "draws": 3,
+          "minimum": [-0.379, -0.379, -0.21499],
+          "maximum": [0.379, 0.379, 0.18001]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0, 0],
+          "halfExtents": [0.4, 0.4, 0.2]
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_engine_outlet",
+          "kind": "engine",
+          "translation": [0, 0, -0.215],
+          "rotation": [0, 0, 0, 1],
+          "radius": 0.27
+        },
+        {
+          "name": "AP_equipment_mount",
+          "kind": "equipment",
+          "translation": [0, 0, 0],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["MarinePaint", "Porcelain"],
+      "animations": [],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": ["Aluminum", "MarinePaint", "Porcelain", "Steel"],
+      "extensions": ["EXT_meshopt_compression", "KHR_mesh_quantization", "KHR_texture_basisu"],
+      "bytes": 184384,
+      "rawBytes": 505268
+    },
+    {
+      "id": "meridian-swift",
+      "name": "Meridian S-19 Swift",
+      "role": "Cranked delta pursuit airframe with swept winglets",
+      "category": "spacecraft",
+      "source": "assets-source/fleet_frames.py",
+      "sourceHash": "6a247af1009c68fd7871c0e6ee384be82676d25be42871d77142efb80bcf6dfe",
+      "file": "meridian-swift.631be68c0fcb.glb",
+      "hash": "631be68c0fcb9d53729af6953be7ed20cd7a6af6fcd1a10cb65049807907a555",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [7.10764, 1.85907, 7.93],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 6492,
+          "vertices": 15216,
+          "draws": 8,
+          "minimum": [-3.55382, -0.54988, -4.32],
+          "maximum": [3.55382, 1.30919, 3.61]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 3300,
+          "vertices": 7652,
+          "draws": 7,
+          "minimum": [-3.55382, -0.54988, -4.32],
+          "maximum": [3.55382, 1.30919, 3.61]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 780,
+          "vertices": 1512,
+          "draws": 7,
+          "minimum": [-3.56011, -0.54988, -4.32],
+          "maximum": [3.56011, 1.32, 3.61]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "sphere",
+          "center": [0, 0, 0],
+          "radius": 5
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_audio_drive",
+          "kind": "audio",
+          "translation": [0, 0.05, 2.66],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_camera_pilot-eye",
+          "kind": "camera",
+          "translation": [0, 0.93, -0.56],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_cockpit_seat",
+          "kind": "cockpit",
+          "translation": [0, 0.45, -0.29],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_dock_collar",
+          "kind": "dock",
+          "translation": [0, -0.42, 0.72],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-port",
+          "kind": "effect",
+          "translation": [-1.48, -0.08, -1.54],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_effect_muzzle-starboard",
+          "kind": "effect",
+          "translation": [1.48, -0.08, -1.54],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_engine_exhaust-1",
+          "kind": "engine",
+          "translation": [-0.75, 0, 3.44],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.33
+        },
+        {
+          "name": "AP_engine_exhaust-2",
+          "kind": "engine",
+          "translation": [0.75, 0, 3.44],
+          "rotation": [0, -1, 0, 0],
+          "radius": 0.33
+        },
+        {
+          "name": "AP_equipment_service",
+          "kind": "equipment",
+          "translation": [0, -0.52, 0.27],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_nose",
+          "kind": "gear",
+          "translation": [0, -0.35, -2.18],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_port",
+          "kind": "gear",
+          "translation": [-1.58, -0.26, 0.56],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_gear_starboard",
+          "kind": "gear",
+          "translation": [1.58, -0.26, 0.56],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_port",
+          "kind": "light",
+          "translation": [-3.45, -0.08, 1.01],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_light_starboard",
+          "kind": "light",
+          "translation": [3.45, -0.08, 1.01],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_marking_registration",
+          "kind": "marking",
+          "translation": [0, 0.712, 1.6],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_port",
+          "kind": "projectile",
+          "translation": [-1.48, -0.08, -1.54],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_projectile_starboard",
+          "kind": "projectile",
+          "translation": [1.48, -0.08, -1.54],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_sensor_array",
+          "kind": "sensor",
+          "translation": [0, 0.33, -1.24],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_thruster_port",
+          "kind": "thruster",
+          "translation": [-3.0015, -0.28, 1.41],
+          "rotation": [0, 0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_thruster_starboard",
+          "kind": "thruster",
+          "translation": [3.0015, -0.28, 1.41],
+          "rotation": [0, -0.70711, 0, 0.70711]
+        },
+        {
+          "name": "AP_weapon_port",
+          "kind": "weapon",
+          "translation": [-1.48, -0.08, -1.27],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_weapon_starboard",
+          "kind": "weapon",
+          "translation": [1.48, -0.08, -1.27],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["Porcelain", "MarinePaint", "SafetyAmber"],
+      "animations": [
+        {
+          "name": "LandingGear",
+          "seconds": 1.1
+        }
+      ],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": [
+        "Aluminum",
+        "Canopy",
+        "Composite",
+        "Ion",
+        "MarinePaint",
+        "Porcelain",
+        "Rubber",
+        "SafetyAmber",
+        "Steel"
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "bytes": 484716,
+      "rawBytes": 1733928
     }
   ]
 }

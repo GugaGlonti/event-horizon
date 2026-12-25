@@ -6,7 +6,8 @@
     "role": "Interceptor with twin swept drive booms",
     "source": "assets-source/spacecraft.py",
     "generator": "peregrine",
-    "lods": 3
+    "lods": 3,
+    "paint": ["Porcelain", "MarinePaint", "SafetyAmber"]
   },
   {
     "id": "foundry-mule",
@@ -15,7 +16,118 @@
     "role": "Industrial courier with protected cargo spine and twin work pods",
     "source": "assets-source/spacecraft.py",
     "generator": "mule",
-    "lods": 3
+    "lods": 3,
+    "paint": ["SafetyAmber", "Composite", "Aluminum"]
+  },
+  {
+    "id": "aster-wayfarer",
+    "name": "Aster W-17 Wayfarer",
+    "category": "spacecraft",
+    "role": "Forward sweep survey interferometer with observation capsule",
+    "source": "assets-source/fleet_frames.py",
+    "generator": "wayfarer",
+    "lods": 3,
+    "paint": ["Porcelain", "MarinePaint", "SafetyAmber"],
+    "sourceDependencies": ["assets-source/spacecraft.py"]
+  },
+  {
+    "id": "cinder-bastion",
+    "name": "Cinder B-61 Bastion",
+    "category": "spacecraft",
+    "role": "Deep armor cheeks, offset cannon sleeves and a recessed flight deck",
+    "source": "assets-source/fleet_frames.py",
+    "generator": "bastion",
+    "lods": 3,
+    "paint": ["OxideRed", "Composite", "Porcelain"],
+    "sourceDependencies": ["assets-source/spacecraft.py"]
+  },
+  {
+    "id": "meridian-osprey",
+    "name": "Meridian O-12 Osprey",
+    "category": "spacecraft",
+    "role": "Light single-drive winged trainer with a tapered fuselage",
+    "source": "assets-source/fleet_frames.py",
+    "generator": "osprey",
+    "lods": 3,
+    "paint": ["Porcelain", "MarinePaint", "SafetyAmber"],
+    "sourceDependencies": ["assets-source/spacecraft.py"]
+  },
+  {
+    "id": "foundry-gantry",
+    "name": "Foundry G-44 Gantry",
+    "category": "spacecraft",
+    "role": "Open portal truss and independent industrial pontoons",
+    "source": "assets-source/fleet_frames.py",
+    "generator": "gantry",
+    "lods": 3,
+    "paint": ["SafetyAmber", "MarinePaint", "Aluminum"],
+    "sourceDependencies": ["assets-source/spacecraft.py"]
+  },
+  {
+    "id": "aster-parallax",
+    "name": "Aster P-63 Parallax",
+    "category": "spacecraft",
+    "role": "Open-frame long-baseline explorer with a central observation cabin",
+    "source": "assets-source/fleet_frames.py",
+    "generator": "parallax",
+    "lods": 3,
+    "paint": ["Porcelain", "MarinePaint", "SafetyAmber"],
+    "sourceDependencies": ["assets-source/spacecraft.py"]
+  },
+  {
+    "id": "cinder-harrow",
+    "name": "Cinder H-28 Harrow",
+    "category": "spacecraft",
+    "role": "Forked armored nose and anhedral control surfaces",
+    "source": "assets-source/fleet_frames.py",
+    "generator": "harrow",
+    "lods": 3,
+    "paint": ["OxideRed", "Composite", "Porcelain"],
+    "sourceDependencies": ["assets-source/spacecraft.py"]
+  },
+  {
+    "id": "cinder-rampart",
+    "name": "Cinder R-82 Rampart",
+    "category": "spacecraft",
+    "role": "Armored ram fairing with a raised citadel and triple exhaust",
+    "source": "assets-source/fleet_frames.py",
+    "generator": "rampart",
+    "lods": 3,
+    "paint": ["OxideRed", "Composite", "Porcelain"],
+    "sourceDependencies": ["assets-source/spacecraft.py"]
+  },
+  {
+    "id": "meridian-swift",
+    "name": "Meridian S-19 Swift",
+    "category": "spacecraft",
+    "role": "Cranked delta pursuit airframe with swept winglets",
+    "source": "assets-source/fleet_frames.py",
+    "generator": "swift",
+    "lods": 3,
+    "paint": ["Porcelain", "MarinePaint", "SafetyAmber"],
+    "sourceDependencies": ["assets-source/spacecraft.py"]
+  },
+  {
+    "id": "foundry-nomad",
+    "name": "Foundry N-75 Nomad",
+    "category": "spacecraft",
+    "role": "Offset tractor wheelhouse and three replaceable cargo cassettes",
+    "source": "assets-source/fleet_frames.py",
+    "generator": "nomad",
+    "lods": 3,
+    "paint": ["SafetyAmber", "MarinePaint", "Aluminum"],
+    "sourceDependencies": ["assets-source/spacecraft.py"]
+  },
+  {
+    "id": "aster-finch",
+    "name": "Aster F-21 Finch",
+    "category": "spacecraft",
+    "role": "Compact atmospheric scout with paired annular lift ducts",
+    "source": "assets-source/fleet_frames.py",
+    "generator": "finch",
+    "lods": 3,
+    "paint": ["Porcelain", "MarinePaint", "SafetyAmber"],
+    "sourceDependencies": ["assets-source/spacecraft.py"]
   },
   {
     "id": "foundry-transfer",
@@ -78,6 +190,33 @@
     "role": "Engine, sensor, manipulator and cannon mounting kit",
     "source": "assets-source/modules.py",
     "generator": "drive",
+    "lods": 3
+  },
+  {
+    "id": "cinder-i6-repeater",
+    "name": "Cinder I6 Repeater",
+    "category": "equipment",
+    "role": "Twin recessed energy apertures and capacitor cooling fins",
+    "source": "assets-source/fleet_equipment.py",
+    "generator": "repeater",
+    "lods": 3
+  },
+  {
+    "id": "cinder-h24-cannon",
+    "name": "Cinder H24 Arc Cannon",
+    "category": "equipment",
+    "role": "Reinforced hardpoint collar and ceramic arc baffle",
+    "source": "assets-source/fleet_equipment.py",
+    "generator": "arc",
+    "lods": 3
+  },
+  {
+    "id": "meridian-sprint-sleeve",
+    "name": "Meridian M11 Sprint Sleeve",
+    "category": "equipment",
+    "role": "Vented aftermarket exhaust sleeve",
+    "source": "assets-source/fleet_equipment.py",
+    "generator": "sprint",
     "lods": 3
   }
 ]

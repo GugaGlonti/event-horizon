@@ -66,6 +66,12 @@ def build(entry, output, seed, source_copy, render_preview):
             collision = proxy
     mechanism = empty('Mechanism', parent=root)
     if entry['category'] == 'spacecraft':
+        interior = bpy.data.objects.get('Interior')
+        if not interior or interior.parent != lods[0]:
+            raise ValueError(f"{entry['id']} needs one author-provided cockpit interior")
+        transform = interior.matrix_world.copy()
+        interior.parent = root
+        interior.matrix_world = transform
         collision = source.spacecraft_rig(entry['id'], root, mechanism)
     else:
         source.module_rig(entry['id'], root, mechanism)

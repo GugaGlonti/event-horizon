@@ -129,13 +129,16 @@ function acquire(gl: WebGLRenderer, entry: AssetEntry, url: string, raw: boolean
 }
 
 /** A renderer-local lease shares textures and geometry. Only committed consumers start requests. */
-export function useProductionAsset(entry: AssetEntry, raw = false): State {
+export function useProductionAsset(entry: AssetEntry | undefined, raw = false): State {
   const gl = useThree((state) => state.gl);
-  const url = raw
-    ? `${import.meta.env.BASE_URL}test-results/asset-pipeline/raw/${entry.id}.glb`
-    : `${import.meta.env.BASE_URL}assets/${entry.file}`;
+  const url = !entry
+    ? undefined
+    : raw
+      ? `${import.meta.env.BASE_URL}test-results/asset-pipeline/raw/${entry.id}.glb`
+      : `${import.meta.env.BASE_URL}assets/${entry.file}`;
   const [result, setResult] = useState<{ url: string; state: State }>();
   useEffect(() => {
+    if (!entry || !url) return;
     const lease = acquire(gl, entry, url, raw);
     let active = true;
     lease.result.then(
@@ -158,5 +161,5 @@ export function useProductionAsset(entry: AssetEntry, raw = false): State {
       lease.release();
     };
   }, [entry, gl, url, raw]);
-  return result?.url === url ? result.state : pending;
+  return result && result.url === url ? result.state : pending;
 }

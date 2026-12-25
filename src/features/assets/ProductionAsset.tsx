@@ -85,6 +85,7 @@ function assemble(
     inspection,
     paint,
     paintRegion,
+    colors,
     shadow,
     count,
     instanced,
@@ -93,6 +94,7 @@ function assemble(
     inspection: InspectionMaterial;
     paint: string | undefined;
     paintRegion: string | undefined;
+    colors: Readonly<Record<string, string>> | undefined;
     shadow: Material | undefined;
     count: number;
     instanced: boolean;
@@ -116,9 +118,10 @@ function assemble(
           base,
           interval,
           inspection,
-          asset.entry.paint.includes(base.name) && (!paintRegion || paintRegion === base.name)
-            ? paint
-            : undefined,
+          colors?.[base.name] ??
+            (asset.entry.paint.includes(base.name) && (!paintRegion || paintRegion === base.name)
+              ? paint
+              : undefined),
           Boolean(shadow),
         );
         byOriginal.set(base, material);
@@ -130,11 +133,11 @@ function assemble(
       if (shadow) child.customDepthMaterial = shadow;
     });
   }
+  const panel = object.getObjectByName('Interior');
+  panel?.removeFromParent();
   if (interior) {
-    const panel = object.getObjectByName('Interior');
+    object.clear();
     if (panel) {
-      panel.removeFromParent();
-      object.clear();
       object.add(panel);
       configure(panel, null);
     }
@@ -202,6 +205,7 @@ export function ProductionAsset({
   inspection = 'pbr',
   paint,
   paintRegion,
+  colors,
   shadow,
   count = 1,
   instanced = true,
@@ -216,6 +220,7 @@ export function ProductionAsset({
   inspection?: InspectionMaterial;
   paint?: string | undefined;
   paintRegion?: string | undefined;
+  colors?: Readonly<Record<string, string>> | undefined;
   shadow?: Material | undefined;
   count?: number;
   instanced?: boolean;
@@ -237,6 +242,7 @@ export function ProductionAsset({
       inspection,
       paint,
       paintRegion,
+      colors,
       shadow,
       count,
       instanced,
@@ -247,7 +253,7 @@ export function ProductionAsset({
       for (const batch of instance.ownInstances) batch.dispose();
       for (const material of instance.materials) material.dispose();
     };
-  }, [asset, inspection, paint, paintRegion, shadow, count, instanced, interior]);
+  }, [asset, inspection, paint, paintRegion, colors, shadow, count, instanced, interior]);
   useEffect(() => {
     const source = asset.gltf.animations.find((action) => action.name === clip);
     if (!view || !source || !view.mechanics || count > 1) return;

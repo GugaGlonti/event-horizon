@@ -1,6 +1,24 @@
 """Original models within the existing five metre authoritative ship envelope."""
 
+import math
+
 from model import animated_pivot, bounds, box, empty, loft, slab, socket, strut, tube
+
+
+REGISTRATION = {
+    'meridian-peregrine': (0, -1.62, .510),
+    'foundry-mule': (0, -1.36, 1.121),
+}
+
+
+def registration_plate(root, at):
+    box('Registration plate', at, (.64, .19, .035), 'Composite', root, .008)
+
+
+def registration_socket(root, at):
+    x, y, z = at
+    socket(root, 'marking', 'registration', (x, y, z+.022))
+
 
 
 def drives(root, x, y, z, radius, lod, finish):
@@ -13,7 +31,6 @@ def drives(root, x, y, z, radius, lod, finish):
          radius * 1.2, radius * .86, finish, root, sides)
     if lod == 0:
         for i in range(10):
-            import math
             angle = i * math.tau / 10
             a = x + radius * .96 * math.cos(angle)
             b = z + radius * .96 * math.sin(angle)
@@ -21,12 +38,16 @@ def drives(root, x, y, z, radius, lod, finish):
 
 
 def gear(root, placements):
+    # Deployed foot undersides share a 1.4 m design plane in the hull's local frame.
+    angle = math.radians(82)
     for name, at, sign in placements:
+        length = (1.4 + at[2] - .23 * math.cos(angle)) / math.sin(angle) - .145
         hinge = animated_pivot(f'Gear_{name}', at, root, 0, sign * 82, 'LandingGear')
-        strut('Titanium shock tube', (0, 0, 0), (0, -.54 * sign, -.13), .13, 'Steel', hinge)
-        strut('Polished piston', (0, -.28 * sign, -.086), (0, -.62 * sign, -.15),
-              .09, 'Aluminum', hinge)
-        box('Stowed shoe', (0, -.66 * sign, -.18), (.32, .29, .10), 'Rubber', hinge, .025)
+        strut('Titanium shock tube', (0, 0, 0), (0, -.81 * length * sign, -.13),
+              .13, 'Steel', hinge)
+        strut('Polished piston', (0, -.42 * length * sign, -.086),
+              (0, -.94 * length * sign, -.15), .09, 'Aluminum', hinge)
+        box('Stowed shoe', (0, -length * sign, -.18), (.32, .29, .10), 'Rubber', hinge, .025)
 
 
 def cockpit(root, lod, cockpit_type):
@@ -51,6 +72,7 @@ def cockpit(root, lod, cockpit_type):
 
 
 def peregrine(root, lod):
+    registration_plate(root, REGISTRATION['meridian-peregrine'])
     fine = lod < 2
     loft('Vented center fuselage', [
         (-3.50, 0, -.34, .30, .67), (-2.70, 0, -.55, .50, .90),
@@ -123,6 +145,7 @@ def peregrine(root, lod):
 
 
 def mule(root, lod):
+    registration_plate(root, REGISTRATION['foundry-mule'])
     fine = lod < 2
     loft('Central pressure vessel', [
         (-3.62, 0, -.59, .62, .89), (-2.93, 0, -.89, .78, .91),
@@ -162,6 +185,7 @@ def mule(root, lod):
 
 
 def spacecraft_rig(asset_id, root, gear_root):
+    registration_socket(root, REGISTRATION[asset_id])
     fighter = asset_id.endswith('peregrine')
     eye = (0, 1.57, .82) if fighter else (0, 2.28, .93)
     socket(root, 'cockpit', 'seat', (0, eye[1]-.35, .39))

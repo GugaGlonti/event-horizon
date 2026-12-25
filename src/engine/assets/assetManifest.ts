@@ -22,6 +22,7 @@ const attachment = z.object({
     'weapon',
     'projectile',
     'effect',
+    'marking',
     'gear',
     'light',
     'sensor',
