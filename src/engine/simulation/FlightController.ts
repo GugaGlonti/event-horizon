@@ -26,6 +26,7 @@ import type {
   FlightTelemetry,
   TravelMode,
 } from './flightTypes';
+import { stoppingDistance } from './sublightBraking';
 
 const ORIENTATION_DRIFT_TOLERANCE = 1e-10;
 const MIN_ARRIVAL_ORIENTATION_LENGTH_SQUARED = 0.001;
@@ -100,6 +101,19 @@ export class FlightController {
   ) {
     this.config = config;
     this.planetary = planetaryConfig;
+  }
+
+  get brakingScale() {
+    return this.config.travelBrakingScale ?? 1;
+  }
+
+  get sublightAcceleration() {
+    return SUBLIGHT_CONFIG.acceleration * (this.config.travelAccelerationScale ?? 1);
+  }
+
+  get steeringRate() {
+    const [pitch, yaw] = this.config.maxAngularSpeed;
+    return Math.min(pitch, yaw) * SUBLIGHT_CONFIG.steeringScale;
   }
 
   get planetaryConfig() {
@@ -451,6 +465,7 @@ export class FlightController {
     );
     // Surface coasting is automatic handling inside either stabilized flight mode.
     if (
+      input.guidedVelocity ||
       !nearSurface ||
       !hasFuel ||
       input.throttle > 0 ||
@@ -684,12 +699,16 @@ export class FlightController {
       );
       return;
     }
-    const boost = sublightBoostFraction(this.selectedThrottle);
+    const guidance = input.guidedVelocity;
+    const demand = guidance
+      ? Math.min(MAX_SUBLIGHT_THROTTLE, this.translation.copy(guidance).length() / travel.maxSpeed)
+      : this.selectedThrottle;
+    const boost = sublightBoostFraction(demand);
     this.boosting = boost > 0;
     const speed = this.speed;
     const limit = this.sublightSpeedLimit;
-    const throttle = Math.min(1, this.selectedThrottle);
-    const setSpeed = Math.min(this.selectedThrottle * travel.maxSpeed, limit);
+    const throttle = Math.min(1, demand);
+    const setSpeed = Math.min(demand * travel.maxSpeed, limit);
     const forwardSpeed = this.velocity.dot(this.forward);
     const forwardPower = forwardSpeed > setSpeed + VELOCITY_SETTLE_TOLERANCE ? 0 : throttle;
     const translationScale = MathUtils.clamp(1 - speed / travel.maxSpeed, 0, 1);
@@ -697,13 +716,15 @@ export class FlightController {
     const burn = fuelBurnRate('travel', forwardPower, translationPower, boost, forwardSpeed);
     const poweredDt = this.poweredTime(burn, dt);
     this.updateEnginePower(throttle, FLIGHT_RESPONSE.sublightSpool, poweredDt);
-    this.translation
-      .set(input.brake ? 0 : input.strafe, input.brake ? 0 : input.lift, 0)
-      .clampLength(0, 1)
-      .multiplyScalar(this.config.strafeMaxSpeed * translationScale)
-      .applyQuaternion(this.orientation)
-      .addScaledVector(this.forward, setSpeed)
-      .clampLength(0, limit);
+    if (!guidance)
+      this.translation
+        .set(input.brake ? 0 : input.strafe, input.brake ? 0 : input.lift, 0)
+        .clampLength(0, 1)
+        .multiplyScalar(this.config.strafeMaxSpeed * translationScale)
+        .applyQuaternion(this.orientation)
+        .addScaledVector(this.forward, setSpeed)
+        .clampLength(0, limit);
+    else this.translation.clampLength(0, limit);
     const targetSpeed = this.translation.length();
     const brakes = this.config.travelBrakingScale ?? 1;
     const braking = (input.brake ? travel.braking : sublightBrakingRate(speed)) * brakes;
@@ -943,7 +964,7 @@ export class FlightController {
       sublightLimit: this.sublightSpeedLimit,
       brakingForCombat: this.brakingForCombat,
       combatActive: this.shieldsEnabled,
-      brakingDistance: this.speed ** 2 / (2 * SUBLIGHT_CONFIG.braking),
+      brakingDistance: stoppingDistance(this.speed, this.brakingScale),
     };
   }
 }

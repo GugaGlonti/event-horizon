@@ -555,6 +555,7 @@ export class CombatSimulation {
       this.player.weapon = command.weapon;
     }
     Object.assign(this.player.command.flight, command.flight);
+    this.player.command.flight.guidedVelocity = command.flight.guidedVelocity;
     this.player.command.fire = command.fire;
     this.player.command.weapon = this.player.weapon;
     this.time += dt;
@@ -595,6 +596,7 @@ export class CombatSimulation {
         const next = commands.get(ship.id);
         if (next) {
           Object.assign(ship.command.flight, next.flight);
+          ship.command.flight.guidedVelocity = next.flight.guidedVelocity;
           ship.command.fire = next.fire;
           if (next.weapon && next.weapon !== ship.weapon) {
             ship.railgunCharge = 0;
@@ -730,7 +732,15 @@ export class CombatSimulation {
         aiTime: ship.aiTime,
         aiReaction: ship.aiReaction,
         aiPhase: ship.aiPhase,
-        command: { ...ship.command, flight: { ...ship.command.flight } },
+        command: {
+          ...ship.command,
+          flight: {
+            ...ship.command.flight,
+            ...(ship.command.flight.guidedVelocity && {
+              guidedVelocity: { ...ship.command.flight.guidedVelocity },
+            }),
+          },
+        },
       })),
       projectiles: this.projectiles.map((shot) => ({
         ...shot,

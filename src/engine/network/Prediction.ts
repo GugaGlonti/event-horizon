@@ -35,7 +35,10 @@ export class Prediction {
   apply(input: NetworkInput, guidance?: Readonly<FlightInput>) {
     this.history.push({
       input,
-      guidance: guidance && { ...guidance },
+      guidance: guidance && {
+        ...guidance,
+        guidedVelocity: guidance.guidedVelocity && { ...guidance.guidedVelocity },
+      },
     });
     if (this.history.length > MAX_PREDICTION_INPUTS) this.history.shift();
     predict(this.controller, input, this.tickRate, guidance);

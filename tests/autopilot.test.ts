@@ -4,6 +4,7 @@ import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { Autopilot } from '@/engine/navigation/Autopilot';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
+import { safeSpeed, stoppingDistance } from '@/engine/simulation/sublightBraking';
 import { portPose } from '@/engine/stations/stationGeometry';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
@@ -95,5 +96,18 @@ describe('Sublight autopilot', () => {
       reason: 'Traffic ahead / reduce throttle',
     });
     expect(guidance).toBeNull();
+  });
+  it.each([0.6, 1, 1.3])('bounds real stopping travel with fitted brake scale %s', (scale) => {
+    for (const speed of [100, 1000, 2000, 2001, 3000]) {
+      const controller = new FlightController({ ...PLAYER_SHIP.flight, travelBrakingScale: scale });
+      controller.relocate(new Vector3(), new Quaternion(), speed, 'travel');
+      const limit = stoppingDistance(speed, scale);
+      expect(safeSpeed(limit, scale)).toBeCloseTo(speed);
+      const input = createFlightInput();
+      for (let tick = 0; controller.speed > 0.1 && tick < 4800; tick++)
+        controller.step(input, 1 / 120);
+      expect(controller.speed).toBeLessThanOrEqual(0.1);
+      expect(new Vector3().fromArray(controller.snapshot().position).length()).toBeLessThan(limit);
+    }
   });
 });

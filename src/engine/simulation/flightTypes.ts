@@ -1,3 +1,5 @@
+import type { VectorLike } from '@/engine/math/linear';
+
 /** Metres, seconds, radians. Local forward is -Z, up is +Y, right is +X. */
 export type FlightMode = 'travel' | 'combat';
 /** Automatic handling state, never an additional player-selected flight mode. */
@@ -5,6 +7,8 @@ export type TravelMode = 'normal' | 'transit' | 'surface';
 export type SublightThrottlePreset = 'min' | 'max';
 
 export interface FlightInput {
+  /** Internal resolved guidance only. Never accepted by the wire input schema. */
+  guidedVelocity?: VectorLike | undefined;
   pitch: number;
   yaw: number;
   roll: number;
