@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 const segments = [
   '3,1 17,1 19,3 17,5 3,5 1,3',
   '18,6 20,4 22,6 22,18 20,20 18,18',
@@ -21,7 +23,7 @@ const digits = [
 ];
 
 /** The text alternative remains readable when SVG or its phosphor treatment is unavailable. */
-export function SegmentReadout({
+export const SegmentReadout = memo(function SegmentReadout({
   value,
   label,
   className = '',
@@ -58,4 +60,4 @@ export function SegmentReadout({
       </svg>
     </output>
   );
-}
+});

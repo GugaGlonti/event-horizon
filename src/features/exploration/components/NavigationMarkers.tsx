@@ -1,5 +1,6 @@
 import {
   createRef,
+  memo,
   type Ref,
   type RefObject,
   useImperativeHandle,
@@ -37,7 +38,7 @@ const labelPlacement =
   'group-data-[edge=left]:left-5 group-data-[edge=left]:-translate-y-1/2 group-data-[edge=left]:text-left ' +
   'group-data-[edge=right]:right-5 group-data-[edge=right]:-translate-y-1/2 group-data-[edge=right]:text-right';
 
-export function NavigationMarkers({
+export const NavigationMarkers = memo(function NavigationMarkers({
   ref,
   instruments,
 }: {
@@ -212,4 +213,4 @@ export function NavigationMarkers({
       ))}
     </ul>
   );
-}
+});

@@ -1,4 +1,4 @@
-import { createRef, type Ref, useId, useImperativeHandle, useRef, useState } from 'react';
+import { createRef, memo, type Ref, useId, useImperativeHandle, useRef, useState } from 'react';
 import { type PerspectiveCamera, Quaternion, Vector2, Vector3 } from 'three';
 import {
   COLLISION_WARNING_SECONDS,
@@ -40,7 +40,11 @@ function markAt(element: SVGElement | null | undefined, point: Readonly<Vector2>
 }
 
 /** Spatial collision cues projected through the live camera. The instrument strip owns the text. */
-export function CollisionGuidance({ ref }: { ref: Ref<CollisionGuidanceView> }) {
+export const CollisionGuidance = memo(function CollisionGuidance({
+  ref,
+}: {
+  ref: Ref<CollisionGuidanceView>;
+}) {
   const layer = useRef<HTMLDivElement>(null);
   const impactMark = useRef<SVGGElement>(null);
   const heldGates = useRef<SVGGElement>(null);
@@ -249,4 +253,4 @@ export function CollisionGuidance({ ref }: { ref: Ref<CollisionGuidanceView> }) 
       </svg>
     </div>
   );
-}
+});

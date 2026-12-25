@@ -1,4 +1,10 @@
-export function ShipSchematic({ className = '' }: { className?: string }) {
+import { memo } from 'react';
+
+export const ShipSchematic = memo(function ShipSchematic({
+  className = '',
+}: {
+  className?: string;
+}) {
   return (
     <svg
       viewBox="0 0 220 180"
@@ -22,4 +28,4 @@ export function ShipSchematic({ className = '' }: { className?: string }) {
       </g>
     </svg>
   );
-}
+});
