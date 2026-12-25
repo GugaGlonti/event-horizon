@@ -10,6 +10,7 @@ import {
   Vector3,
 } from 'three';
 import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
+import { traceRendering } from '@/engine/rendering/renderDiagnostics';
 import { advanceBlend, smoothLod } from '@/engine/rendering/renderLod';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -29,15 +30,20 @@ import { SpaceBackdrop } from '@/features/space/components/SpaceBackdrop';
 import { StationScene } from '@/features/stations/StationScene';
 
 import { useSceneStore } from '@/stores/sceneStore';
+import { ArrivalVisualGate } from './arrivalVisualGate';
 
 export function SystemScene({ session }: { session: FlightSession }) {
   const effects = useSceneStore((state) => state.graphics.effects);
   const world = session.exploration.world;
   const [generation] = useState(() => new PlanetGeneration());
+  const [arrivalGate] = useState(() => new ArrivalVisualGate());
   useEffect(() => {
     generation.start();
-    return () => generation.dispose();
-  }, [generation]);
+    return () => {
+      generation.dispose();
+      arrivalGate.reset();
+    };
+  }, [generation, arrivalGate]);
   const terrainBodies = useMemo(
     () => world.definition.bodies.filter((body) => body.terrain),
     [world],
@@ -90,15 +96,29 @@ export function SystemScene({ session }: { session: FlightSession }) {
   // Primitive geometry attachments are shared external resources. This component owns disposal.
   useEffect(() => () => geometry.dispose(), [geometry]);
   const atmosphereBlend = useRef(0);
-  useFrame((_, dt) => {
+  useFrame(({ gl, scene, camera }, dt) => {
     generation.publishMetrics();
     const worldLight = 1 - session.exploration.jump.coverage;
     if (ambient.current)
       ambient.current.intensity = world.definition.environment.ambient * worldLight * 0.57;
     if (star) sampleStarlight(world, star, session.position, null, lighting);
     if (light.current) light.current.intensity = 2.1 * lighting.uLightData.value.x * worldLight;
-    if (!detailedBodyId || readyBodyId === detailedBodyId)
+    const jump = session.exploration.jump;
+    if (jump.phase !== 'EXITING') arrivalGate.reset();
+    else if (
+      !jump.arrivalReady &&
+      session.exploration.world === world &&
+      (!detailedBodyId || readyBodyId === detailedBodyId) &&
+      arrivalGate.update(gl.info.render.frame, performance.now(), () => {
+        // r182's compileAsync polls material programs after disposal. Submit compilation
+        // beneath the mask only on drivers with parallel shader compilation.
+        if (gl.extensions.has('KHR_parallel_shader_compile')) gl.compile(scene, camera);
+        return Promise.resolve();
+      })
+    ) {
       session.exploration.markArrivalReady(world.definition.id);
+      traceRendering('destination-ready', world.definition.id);
+    }
     const readout = session.planetaryReadout,
       bodyCenter = readout.bodyId ? world.positions.get(readout.bodyId) : null;
     const localBody = readout.bodyId ? localBodies.get(readout.bodyId) : undefined;
