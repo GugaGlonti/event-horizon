@@ -1,0 +1,609 @@
+[
+  {
+    "run": "river-before",
+    "scenario": "river-mist",
+    "route": "forward",
+    "realm": "planetary-lab",
+    "warmupSeconds": 12,
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "graphics": "high",
+    "setup": {
+      "location": {
+        "kind": "surface",
+        "body": "pelagos",
+        "latitude": 0.0105,
+        "longitude": 2.2393,
+        "altitude": 92,
+        "yaw": 0.15,
+        "pitch": -0.07
+      },
+      "time": 30
+    },
+    "ready": [
+      {
+        "id": "planetary-lab",
+        "readyMs": 1605
+      },
+      {
+        "id": "planetary-lab",
+        "scenario": "river-mist",
+        "readyMs": 878
+      }
+    ],
+    "metrics": {
+      "fps": 54.24,
+      "lowOnePercent": 24.11,
+      "longFrames": 270,
+      "seconds": 60,
+      "frames": 3255,
+      "p50": 16.7,
+      "p95": 35.2,
+      "p99": 37.6,
+      "valid": true,
+      "complete": true,
+      "peaks": {
+        "calls": 143,
+        "triangles": 499466,
+        "visualBytes": 12521413.333333332,
+        "scenery": 2291,
+        "cells": 43,
+        "blocks": 0
+      },
+      "calls": 106,
+      "triangles": 383576,
+      "geometries": 308,
+      "textures": 16,
+      "patches": 135,
+      "cache": 256,
+      "workerMs": 1.399999976158142,
+      "workersQueued": 0,
+      "workersRunning": 0,
+      "width": 2880,
+      "height": 1620,
+      "pixelRatio": 1.5
+    },
+    "heapBytes": 119189173,
+    "speedMax": 245.03173612102435,
+    "altitudeStart": 91.92087688526954,
+    "altitudeEnd": 188.98771534971297,
+    "phaseEnd": "flying",
+    "missingMax": 3,
+    "maxSceneryQueue": 3,
+    "finalWorkerErrors": 0,
+    "maxModelErrors": 0,
+    "sampleCount": 120
+  },
+  {
+    "run": "river4",
+    "scenario": "river-mist",
+    "route": "forward",
+    "realm": "planetary-lab",
+    "warmupSeconds": 12,
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "graphics": "high",
+    "setup": {
+      "location": {
+        "kind": "surface",
+        "body": "pelagos",
+        "latitude": 0.0105,
+        "longitude": 2.2393,
+        "altitude": 92,
+        "yaw": 0.15,
+        "pitch": -0.07
+      },
+      "time": 30
+    },
+    "ready": [
+      {
+        "id": "planetary-lab",
+        "readyMs": 1736
+      },
+      {
+        "id": "planetary-lab",
+        "scenario": "river-mist",
+        "readyMs": 1877
+      }
+    ],
+    "metrics": {
+      "fps": 59.29,
+      "lowOnePercent": 31.34,
+      "longFrames": 11,
+      "seconds": 60,
+      "frames": 3558,
+      "p50": 16.7,
+      "p95": 17.7,
+      "p99": 27.1,
+      "valid": true,
+      "complete": true,
+      "peaks": {
+        "calls": 154,
+        "triangles": 349596,
+        "visualBytes": 15266439.333333332,
+        "scenery": 508,
+        "crowns": 26224,
+        "cells": 45,
+        "blocks": 0
+      },
+      "calls": 109,
+      "triangles": 197140,
+      "geometries": 302,
+      "textures": 18,
+      "patches": 135,
+      "cache": 256,
+      "workerMs": 1.7000000476837158,
+      "workersQueued": 0,
+      "workersRunning": 0,
+      "width": 2880,
+      "height": 1620,
+      "pixelRatio": 1.5
+    },
+    "heapBytes": 140140302,
+    "speedMax": 245.01574828954034,
+    "altitudeStart": 91.92561996166478,
+    "altitudeEnd": 211.71503521209007,
+    "phaseEnd": "flying",
+    "missingMax": 3,
+    "maxSceneryQueue": 3,
+    "finalWorkerErrors": 0,
+    "maxModelErrors": 0,
+    "sampleCount": 120
+  },
+  {
+    "run": "boost4",
+    "scenario": "forest-fast",
+    "route": "boost",
+    "realm": "planetary-lab",
+    "warmupSeconds": 12,
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "graphics": "high",
+    "setup": {
+      "location": {
+        "kind": "surface",
+        "body": "pelagos",
+        "latitude": -0.027,
+        "longitude": 2.257,
+        "altitude": 1850,
+        "yaw": -0.33,
+        "pitch": 0
+      },
+      "time": 30
+    },
+    "ready": [
+      {
+        "id": "planetary-lab",
+        "readyMs": 1780
+      },
+      {
+        "id": "planetary-lab",
+        "scenario": "forest-fast",
+        "readyMs": 894
+      }
+    ],
+    "metrics": {
+      "fps": 56.41,
+      "lowOnePercent": 21.01,
+      "longFrames": 60,
+      "seconds": 60,
+      "frames": 3385,
+      "p50": 16.7,
+      "p95": 25.5,
+      "p99": 37.2,
+      "valid": true,
+      "complete": true,
+      "peaks": {
+        "calls": 96,
+        "triangles": 142728,
+        "visualBytes": 15600657.333333332,
+        "scenery": 54,
+        "crowns": 34210,
+        "cells": 32,
+        "blocks": 0
+      },
+      "calls": 75,
+      "triangles": 86288,
+      "geometries": 203,
+      "textures": 12,
+      "patches": 135,
+      "cache": 256,
+      "workerMs": 1.399999976158142,
+      "workersQueued": 0,
+      "workersRunning": 0,
+      "width": 2880,
+      "height": 1620,
+      "pixelRatio": 1.5
+    },
+    "heapBytes": 115332805,
+    "speedMax": 2844.9220396435253,
+    "altitudeStart": 1849.9230313846201,
+    "altitudeEnd": 6492.512215125541,
+    "phaseEnd": "flying",
+    "missingMax": 5,
+    "maxSceneryQueue": 3,
+    "finalWorkerErrors": 0,
+    "maxModelErrors": 0,
+    "sampleCount": 120
+  },
+  {
+    "run": "entry4",
+    "scenario": "entry",
+    "route": "descent",
+    "realm": "planetary-lab",
+    "warmupSeconds": 12,
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "graphics": "high",
+    "setup": {
+      "location": {
+        "kind": "surface",
+        "body": "pelagos",
+        "latitude": 0,
+        "longitude": 2.214297435588181,
+        "altitude": 14500,
+        "pitch": 0,
+        "yaw": 0
+      },
+      "time": 30
+    },
+    "ready": [
+      {
+        "id": "planetary-lab",
+        "readyMs": 1586
+      },
+      {
+        "id": "planetary-lab",
+        "scenario": "entry",
+        "readyMs": 874
+      }
+    ],
+    "metrics": {
+      "fps": 60,
+      "lowOnePercent": 55.11,
+      "longFrames": 0,
+      "seconds": 60,
+      "frames": 3601,
+      "p50": 16.7,
+      "p95": 17.4,
+      "p99": 17.6,
+      "valid": true,
+      "complete": true,
+      "peaks": {
+        "calls": 109,
+        "triangles": 122692,
+        "visualBytes": 14378429.333333332,
+        "scenery": 65,
+        "crowns": 6100,
+        "cells": 35,
+        "blocks": 0
+      },
+      "calls": 105,
+      "triangles": 114858,
+      "geometries": 196,
+      "textures": 10,
+      "patches": 135,
+      "cache": 256,
+      "workerMs": 2,
+      "workersQueued": 0,
+      "workersRunning": 0,
+      "width": 2880,
+      "height": 1620,
+      "pixelRatio": 1.5
+    },
+    "heapBytes": 88859738,
+    "speedMax": 800.0000000000971,
+    "altitudeStart": 14499.931993503502,
+    "altitudeEnd": 5.049999999842839,
+    "phaseEnd": "landed",
+    "missingMax": 10,
+    "maxSceneryQueue": 7,
+    "finalWorkerErrors": 0,
+    "maxModelErrors": 0,
+    "sampleCount": 120
+  },
+  {
+    "run": "forest4",
+    "scenario": "forest-corridor",
+    "route": "forward",
+    "realm": "planetary-lab",
+    "warmupSeconds": 12,
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "graphics": "high",
+    "setup": {
+      "location": {
+        "kind": "surface",
+        "body": "pelagos",
+        "latitude": 0.027,
+        "longitude": 2.252,
+        "altitude": 92,
+        "yaw": 1.1,
+        "pitch": -0.04
+      },
+      "time": 30
+    },
+    "ready": [
+      {
+        "id": "planetary-lab",
+        "readyMs": 1589
+      },
+      {
+        "id": "planetary-lab",
+        "scenario": "forest-corridor",
+        "readyMs": 884
+      }
+    ],
+    "metrics": {
+      "fps": 60,
+      "lowOnePercent": 50.86,
+      "longFrames": 0,
+      "seconds": 60,
+      "frames": 3601,
+      "p50": 16.7,
+      "p95": 17.5,
+      "p99": 17.7,
+      "valid": true,
+      "complete": true,
+      "peaks": {
+        "calls": 147,
+        "triangles": 335122,
+        "visualBytes": 14963101.333333332,
+        "scenery": 507,
+        "crowns": 21730,
+        "cells": 47,
+        "blocks": 16
+      },
+      "calls": 116,
+      "triangles": 200022,
+      "geometries": 291,
+      "textures": 18,
+      "patches": 135,
+      "cache": 256,
+      "workerMs": 2.399999976158142,
+      "workersQueued": 0,
+      "workersRunning": 0,
+      "width": 2880,
+      "height": 1620,
+      "pixelRatio": 1.5
+    },
+    "heapBytes": 150094919,
+    "speedMax": 245.0214665658457,
+    "altitudeStart": 91.92111542333498,
+    "altitudeEnd": 43.63317226195153,
+    "phaseEnd": "flying",
+    "missingMax": 4,
+    "maxSceneryQueue": 4,
+    "finalWorkerErrors": 0,
+    "maxModelErrors": 0,
+    "sampleCount": 120
+  },
+  {
+    "run": "lake4",
+    "scenario": "silverglass-lake",
+    "route": "forward",
+    "realm": "planetary-lab",
+    "warmupSeconds": 12,
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "graphics": "high",
+    "setup": {
+      "location": {
+        "kind": "surface",
+        "body": "pelagos",
+        "latitude": 0.044,
+        "longitude": 2.245,
+        "altitude": 355,
+        "yaw": -1.13,
+        "pitch": -0.36
+      },
+      "time": 30
+    },
+    "ready": [
+      {
+        "id": "planetary-lab",
+        "readyMs": 1610
+      },
+      {
+        "id": "planetary-lab",
+        "scenario": "silverglass-lake",
+        "readyMs": 877
+      }
+    ],
+    "metrics": {
+      "fps": 59.84,
+      "lowOnePercent": 38.63,
+      "longFrames": 9,
+      "seconds": 60,
+      "frames": 3591,
+      "p50": 16.7,
+      "p95": 17.5,
+      "p99": 19.6,
+      "valid": true,
+      "complete": true,
+      "peaks": {
+        "calls": 124,
+        "triangles": 292082,
+        "visualBytes": 14841565.333333332,
+        "scenery": 542,
+        "crowns": 21227,
+        "cells": 42,
+        "blocks": 0
+      },
+      "calls": 101,
+      "triangles": 140422,
+      "geometries": 242,
+      "textures": 11,
+      "patches": 135,
+      "cache": 256,
+      "workerMs": 1.899999976158142,
+      "workersQueued": 0,
+      "workersRunning": 0,
+      "width": 2880,
+      "height": 1620,
+      "pixelRatio": 1.5
+    },
+    "heapBytes": 147095192,
+    "speedMax": 245.1801156818215,
+    "altitudeStart": 354.92151644064893,
+    "altitudeEnd": 5.109273709173294,
+    "phaseEnd": "flying",
+    "missingMax": 2,
+    "maxSceneryQueue": 2,
+    "finalWorkerErrors": 0,
+    "maxModelErrors": 0,
+    "sampleCount": 120
+  },
+  {
+    "run": "river-final",
+    "scenario": "river-mist",
+    "route": "forward",
+    "realm": "planetary-lab",
+    "warmupSeconds": 12,
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "graphics": "high",
+    "setup": {
+      "location": {
+        "kind": "surface",
+        "body": "pelagos",
+        "latitude": 0.0105,
+        "longitude": 2.2393,
+        "altitude": 92,
+        "yaw": 0.15,
+        "pitch": -0.07
+      },
+      "time": 30
+    },
+    "ready": [
+      {
+        "id": "planetary-lab",
+        "readyMs": 1282
+      },
+      {
+        "id": "planetary-lab",
+        "scenario": "river-mist",
+        "readyMs": 874
+      }
+    ],
+    "metrics": {
+      "fps": 59.89,
+      "lowOnePercent": 38.5,
+      "longFrames": 3,
+      "seconds": 60,
+      "frames": 3594,
+      "p50": 16.7,
+      "p95": 17.6,
+      "p99": 21.4,
+      "valid": true,
+      "complete": true,
+      "peaks": {
+        "calls": 155,
+        "triangles": 320694,
+        "visualBytes": 15164863.333333332,
+        "scenery": 647,
+        "crowns": 26171,
+        "cells": 45,
+        "blocks": 0
+      },
+      "calls": 108,
+      "triangles": 194712,
+      "geometries": 305,
+      "textures": 18,
+      "patches": 135,
+      "cache": 256,
+      "workerMs": 2.100000023841858,
+      "workersQueued": 0,
+      "workersRunning": 0,
+      "width": 2880,
+      "height": 1620,
+      "pixelRatio": 1.5
+    },
+    "heapBytes": 123122349,
+    "speedMax": 245.01662292519842,
+    "altitudeStart": 91.92567386027076,
+    "altitudeEnd": 211.9993306565375,
+    "phaseEnd": "flying",
+    "missingMax": 3,
+    "maxSceneryQueue": 3,
+    "finalWorkerErrors": 0,
+    "maxModelErrors": 0,
+    "sampleCount": 120
+  },
+  {
+    "run": "forest-final",
+    "scenario": "forest-corridor",
+    "route": "forward",
+    "realm": "planetary-lab",
+    "warmupSeconds": 12,
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "graphics": "high",
+    "setup": {
+      "location": {
+        "kind": "surface",
+        "body": "pelagos",
+        "latitude": 0.027,
+        "longitude": 2.252,
+        "altitude": 92,
+        "yaw": 1.1,
+        "pitch": -0.04
+      },
+      "time": 30
+    },
+    "ready": [
+      {
+        "id": "planetary-lab",
+        "readyMs": 1612
+      },
+      {
+        "id": "planetary-lab",
+        "scenario": "forest-corridor",
+        "readyMs": 869
+      }
+    ],
+    "metrics": {
+      "fps": 59.97,
+      "lowOnePercent": 43.39,
+      "longFrames": 0,
+      "seconds": 60,
+      "frames": 3599,
+      "p50": 16.7,
+      "p95": 17.7,
+      "p99": 22.1,
+      "valid": true,
+      "complete": true,
+      "peaks": {
+        "calls": 148,
+        "triangles": 301602,
+        "visualBytes": 15040011.333333332,
+        "scenery": 446,
+        "crowns": 21730,
+        "cells": 48,
+        "blocks": 16
+      },
+      "calls": 108,
+      "triangles": 174760,
+      "geometries": 274,
+      "textures": 18,
+      "patches": 126,
+      "cache": 256,
+      "workerMs": 1.7999999523162842,
+      "workersQueued": 0,
+      "workersRunning": 0,
+      "width": 2880,
+      "height": 1620,
+      "pixelRatio": 1.5
+    },
+    "heapBytes": 148448033,
+    "speedMax": 245.0214646496683,
+    "altitudeStart": 91.92639234578166,
+    "altitudeEnd": 43.41221542066853,
+    "phaseEnd": "flying",
+    "missingMax": 4,
+    "maxSceneryQueue": 4,
+    "finalWorkerErrors": 0,
+    "maxModelErrors": 0,
+    "sampleCount": 120
+  }
+]

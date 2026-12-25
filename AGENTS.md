@@ -274,15 +274,18 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   Facilities are capped at 16/system, 32 ports/system and 512 boxes/facility. DPR is capped at 1.5. Terminate workers and dispose
   cached resources on teardown.
 
-- Surface revision 5 shares seeded height, liquid datums and biome rules between authority, terrain
+- Surface revision 7 shares seeded height, liquid datums and biome rules between authority, terrain
   workers and orbital map baking. Keep the height-only physics path independent of cover/scenery
   queries. Preserve the
   authored anchor distinction: generated sites require suitable natural terrain; authored sites
   require dry, safe engineered foundations. Never derive authority height from a GPU map.
-- Inland lakes use bounded catalogue landmarks and a shared radial level. Use `waterLevel` and
-  `surfaceHeight` for liquid checks, scenario clearance and navigation. The same outlet profile
-  cuts the terrain and positions the visual ribbon. Tie nearby scenery and outlet coverage to the
-  active terrain blend.
+- Inland lakes and rivers use bounded catalogue recipes. Use `waterLevel` and `surfaceHeight`
+  for liquid checks, scenario clearance and navigation. Cache the shared path and cross sections
+  for the terrain cut, river surface and chart. Keep coastal depth maps, reflections and valley
+  mist in presentation. Tie nearby scenery and outlet coverage to the active terrain blend.
+  Match protocol version 30 on both ends. Test changes to river cuts above the source, across
+  both banks and below the estuary. Protect surrounding lake rims and authored foundations.
+  Keep biome moisture separate from the liquid contact test.
 - SystemScene starts PlanetGeneration's two workers only when a system has terrain and cancels
   jobs on teardown. Queue short atlas strips behind visible terrain, coalesce requests by resource
   and shared surface revision, and discard obsolete results. Published textures survive their
@@ -292,8 +295,13 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   ownership through hysteresis and reversible blends. The destination scene must render a frame
   behind the hyperspace mask before releasing it. See docs/seamless-rendering.md.
 - Scenery selects up to 32 projected tiles per nearest body, split between local cells and regional
-  groups. Retain up to 32 tiles per tier, cap scenery jobs at seven and preserve the 4,096-instance
-  budget. Regional groups sample the same local candidates by stable ID. Keep selection independent
+  groups. Retain up to 32 tiles per tier, cap scenery jobs at seven and preserve the 4,096
+  mesh-instance budget. The separate meadow/orchard crown buffer uses at most 1,936 packed
+  records per regional tile (16 local cells × 121 candidates). Count both quads in geometry
+  budgets and report crowns separately. Keep packed slots aligned with the same local candidate,
+  including its tint and rank. Never hide a card until its replacement has batch capacity.
+  Rebuild and validate the canopy atlas when the alder or fir recipe changes.
+  Regional groups sample the same local candidates by stable ID. Keep selection independent
   of terrain LOD and graphics presets. Use the same canopy field for placement and distant shading.
   Scenery stays decorative, excludes facilities, roads and liquids, and uses depth-tested dither.
   Only the nearest city streams up to 16 full-detail blocks. Shared building recipes own both mesh
@@ -301,6 +309,19 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
 - Track incremental planetary GPU allocation estimates, including texture mipmaps, against 32 MiB.
   Keep the 180-draw/350k-triangle reference budget. Profile 60-second foreground frame intervals at
   1920x1080 CSS / DPR 1.5; separate cold generation and never infer universal hardware guarantees.
+  Compare Alder Bend, Silver Run and Western Ridge from the production chase camera at fixed
+  graphics. Check near-bank detail, receding tree silhouettes and filtered mountain coverage.
+  Pair these frames with moving river, forest boost and entry captures. Report p95 and p99,
+  missed tiles and peak geometry even when average FPS is good. Keep cloud shading and shadows
+  on the same planet-local lattice and explicit simulation clock.
+- Preserve the landing and orbital views when changing aerial shading. Keep relief and coastal
+  depth on useRegionalMap with shared body-local heights, independent strip jobs, bounded
+  overlap and a valid fallback during loading. Never feed shading normals back into gameplay.
+  Compare Elysium at 1 and 2.5 km in motion and Boreal at 55 km. Repeat the night coast,
+  Silver Run and deep orbit controls. See docs/milestone-9.5.1.md for capture commands.
+- Use the production asset decoder and deterministic planet-local identities for authored scenery.
+  Keep the orbital forest cover, regional canopy and instanced silhouettes in agreement. See
+  `docs/milestone-9.5.md` for reproduction commands and the current art checkpoint.
 
 ## Production assets
 

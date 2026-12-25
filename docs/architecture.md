@@ -849,13 +849,51 @@ attributes. Rendering never supplies heights back to physics.
 
 Inland basins are body-fixed catalogue landmarks. Their water datum feeds the same clearance,
 liquid-contact, chart and route queries as the ocean. A bounded outlet cuts the heightfield and
-feeds a small visual flow ribbon. Terrain vertices carry forest, lava, regional pigment and
-cultivation weights alongside cover. Regional canopy shading uses the same forest field as the
-instanced stands. See the [landscape overhaul](planetary-landscapes.md) for authoring and verification.
+feeds a small visual flow ribbon. Registered river reaches add a cached body-local grade and
+channel profile shared by collision, navigation and water geometry. Terrain vertices carry
+forest, lava, pigment, cultivation and wetness. Regional canopy shading uses the same forest
+field as the instanced stands. The [Milestone 9.5 handover](milestone-9.5.md) records authoring
+and verification.
+
+Revision 7 groups consecutive spline spans into bounded reaches. The closest point sets
+the half-width, grade and distance along the channel. The floodplain cut extends at most
+1,550 m from the centreline. Width noise vanishes at authored nodes. River geometry carries
+the same half-width vector across each section so the reflection shader can estimate a bank
+intersection in body space. Highlights, eddies and reflected trees remain visual estimates.
+
+For temperate woodland, a regional job visits 4 × 4 local cells and transfers packed root,
+signed spread, height, tint, rank and normal records with a one-based slot index. A sparse
+sample remains available when the KTX2 cannot be used. The existing local grid and random
+streams preserve identities. SurfaceScenery owns the decoder result and Woodland owns one
+instanced draw per resident stand. The card mask consumes the coverage that actually made it
+into the local mesh batches. Failed admission leaves the canopy visible. Each stand releases
+its geometry, material and allocation estimate on replacement or eviction. A filtered relief
+pattern in the fallback texture's BA channels carries distant canopy contrast without
+creating distant objects. That pattern represents density, not individual tree coordinates.
+
+SystemScene shares a deterministic 64³ R8 noise texture across cloud layers and terrain and
+globe cloud shadows. The sky integrates scattering per ray. Terrain interpolates optical
+transmission, in-scattering, horizon visibility and cloud shade from its morphed vertices.
+The fragment stage still resolves material detail, ship shadows and specular response.
+
+At intermediate altitude, PlanetTerrain and CelestialBody each own a useRegionalMap
+instance. The former requests RGBA relief strips, the latter signed RG coastal depth.
+Both use the tangent frame of a stable regional cell, lead the camera, blend a complete
+new map over the previous one for 650 ms and release the old allocation. Each layer
+queues one strip at a time. The 128² relief field encodes two horizontal slopes,
+convexity and forest density from the shared geographic queries. One extra border
+sample makes slopes independent of strip cuts. Shading resolves each gradient against
+the local sun before blending across different tangent frames. An edge mask returns to
+the mesh field outside the map. The same 64³ noise texture supplies body-fixed surface
+variation, independently of animated cloud coordinates. See [the aerial flight record](milestone-9.5.1.md).
 
 SystemScene owns a two-worker PlanetGeneration queue for terrain, short surface-map strips,
 scenery cells, city layouts and transport ribbons. Visible root/refinement work has priority. Requests
-for the same key share one worker job. Job IDs and the surface revision prevent obsolete callbacks
+for the same key share one worker job. Short coastal depth strips reuse the terrain sampler and
+have a bounded texture overlap. The water material samples those maps and the orbital atlas
+for reflected landscape color at close range. Valley mist volumes composite over the physical
+atmosphere and light terrain and instanced scenery within the same body frame. Job IDs and the
+surface revision prevent obsolete callbacks
 from adopting disposed work. React owns presentation selection at low frequency. Mounted refs own
 frame-rate transforms and uniforms. Each owner releases its buffers and textures, while published
 maps are released after the blend and replacement commit. Incremental GPU allocation estimates
@@ -880,7 +918,7 @@ The planetary survey renders a unit sphere on demand. The selected `SystemBody` 
 orbital atlas through `useSurvey` and requests fine strips while the survey is open. The chart
 shares the baked face buffers and budgets a separate cube texture for its WebGL context. It
 releases that texture on replacement, body change or close. `GlobeProjection` supplies one
-orthographic frame for terrain sampling, airspace and interactive markers. Rotating
+orthographic frame for terrain sampling, river paths, airspace and interactive markers. Rotating
 the view leaves the body frame, simulation clock and flight camera untouched.
 
 Orbital roles supply distinct collision-box layouts that the station renderer uses directly.

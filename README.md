@@ -196,15 +196,23 @@ active flight. HUD scanlines are independent.
 **Stylized Worlds** gives Pelagos sculpted ridge spurs, painterly grass, rounded forest crowns,
 flower patches, coastal water and color-trimmed survey facilities. Serein's bloomcap islands,
 Cairn's terracotta, Rime's ice and Pyra's charcoal terrain have distinct palettes and ecosystems.
-Shared surface generation revision 5 adds warped coastal shelves, alpine corridors, glacial
-troughs, regional farmland, and navigable landmarks. Pelagos has two distinct inland lake settings
-and an alpine spillway. See the [landscape overhaul](docs/planetary-landscapes.md) for authoring,
-laboratory routes, visual evidence and timing. The [Stylized Worlds record](docs/stylized-worlds.md)
-documents the earlier visual direction.
+Surface generation revision 7 links the Western Ridge, Silverglass Tarn, Silver Run and
+Southreach Estuary. Blender foliage, detailed coastal depth and bounded valley mist render
+through the production planetary scene. In the **Planetary Laboratory**, try **Silver Run in
+the mist** and **Alder Bend at water level** for the same stretch from two altitudes. The
+distant canopy uses a compressed Blender bake and a filtered terrain pattern. Nearby trees
+upgrade to instanced meshes. The [Milestone 9.5 handover](docs/milestone-9.5.md)
+records the architecture, laboratory routes, measurements and remaining art work. The
+[landscape overhaul](docs/planetary-landscapes.md) records the earlier surface revision.
+
+**Aerial landscapes (9.5.1)** adds fifteen starts under Planetary Laboratory → Aerial
+landscapes. Fly Elysium's coast at 2.5 km in daylight, sunset or darkness and inspect
+Boreal's ice at 25 and 55 km. [Flight comparisons and timings](docs/milestone-9.5.1.md)
+cover the regional terrain shading, canopy, water and lighting changes.
 
 [Environmental streaming](docs/environment-streaming.md) extends canopy and geological coverage
 through atmospheric approach. Planet-local ownership is shared by regional and local scenery.
-Projected size, a short lookahead and dithered handovers govern how much geometry the pilot sees.
+Projected size, motion lookahead and dithered handovers govern how much geometry the pilot sees.
 The [seamless rendering guide](docs/seamless-rendering.md) covers terrain, atmospheres, city blocks,
 orbital assets, hyperspace readiness, diagnostics, and the measured before-and-after results.
 

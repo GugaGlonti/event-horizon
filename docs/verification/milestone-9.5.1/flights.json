@@ -1,0 +1,297 @@
+{
+  "browser": "Chrome 159",
+  "graphics": "High",
+  "camera": "chase",
+  "css": [1920, 1080],
+  "dpr": 1.5,
+  "settleSeconds": 6.5,
+  "timing": "Animation frame intervals in ms. Slow counts intervals >33.4 ms. Sampled peaks for draws, triangles, planetary memory in MiB and speed in m/s every 15 frames.",
+  "flights": [
+    {
+      "version": "before",
+      "scenario": "coast-day",
+      "startAltitudeM": 2494.2,
+      "endAltitudeM": 695.5,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": [],
+      "seconds": 60,
+      "frames": 3601,
+      "fps": 60,
+      "median": 16.7,
+      "p95": 23.7,
+      "p99": 26.8,
+      "slow": 0,
+      "triangles": 174084,
+      "draws": 110,
+      "memory": 12.69142468770345,
+      "peakSpeed": 58.62153331595268
+    },
+    {
+      "version": "after",
+      "scenario": "coast-day",
+      "startAltitudeM": 2494.3,
+      "endAltitudeM": 695.9,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": [],
+      "seconds": 60,
+      "frames": 3585,
+      "fps": 59.74,
+      "median": 16.7,
+      "p95": 24.2,
+      "p99": 27.4,
+      "slow": 6,
+      "triangles": 173964,
+      "draws": 110,
+      "memory": 12.75392468770345,
+      "peakSpeed": 58.6215332638775
+    },
+    {
+      "version": "before",
+      "scenario": "ice-55000",
+      "startAltitudeM": 54998.2,
+      "endAltitudeM": 36579.6,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": [],
+      "seconds": 60,
+      "frames": 3601,
+      "fps": 60,
+      "median": 16.6,
+      "p95": 22.9,
+      "p99": 23.8,
+      "slow": 0,
+      "triangles": 100236,
+      "draws": 112,
+      "memory": 8.992677052815754,
+      "peakSpeed": 367.78342918935203
+    },
+    {
+      "version": "after",
+      "scenario": "ice-55000",
+      "startAltitudeM": 54998.2,
+      "endAltitudeM": 36010.0,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": [],
+      "seconds": 60,
+      "frames": 3545,
+      "fps": 59.08,
+      "median": 16.7,
+      "p95": 23.5,
+      "p99": 29.3,
+      "slow": 18,
+      "triangles": 100240,
+      "draws": 112,
+      "memory": 9.318711598714192,
+      "peakSpeed": 379.45103746637983
+    }
+  ],
+  "canvas": [2880, 1620, "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"],
+  "reversal": {
+    "scenario": "coast-10000",
+    "startAltitudeM": 9994.4,
+    "endAltitudeM": 2748.5,
+    "hull": [100, 100],
+    "workerFailures": 0,
+    "browserErrors": [],
+    "css": [1366, 768],
+    "samples": [
+      {
+        "key": "v",
+        "altitudeM": 7350.4,
+        "speedMps": 709.8,
+        "patches": 135,
+        "visualMiB": 11.126
+      },
+      {
+        "key": "v",
+        "altitudeM": 4926.3,
+        "speedMps": 793.5,
+        "patches": 135,
+        "visualMiB": 11.653
+      },
+      {
+        "key": "v",
+        "altitudeM": 2491.0,
+        "speedMps": 658.9,
+        "patches": 135,
+        "visualMiB": 13.032
+      },
+      {
+        "key": "v",
+        "altitudeM": 1083.4,
+        "speedMps": 424.7,
+        "patches": 135,
+        "visualMiB": 13.427
+      },
+      {
+        "key": "v",
+        "altitudeM": 570.2,
+        "speedMps": 296.4,
+        "patches": 135,
+        "visualMiB": 13.71
+      },
+      {
+        "key": "v",
+        "altitudeM": 342.2,
+        "speedMps": 216.0,
+        "patches": 135,
+        "visualMiB": 13.73
+      },
+      {
+        "key": "r",
+        "altitudeM": 1325.9,
+        "speedMps": 413.5,
+        "patches": 135,
+        "visualMiB": 13.71
+      },
+      {
+        "key": "r",
+        "altitudeM": 2615.9,
+        "speedMps": 581.9,
+        "patches": 135,
+        "visualMiB": 13.757
+      }
+    ]
+  },
+  "stills": [
+    {
+      "scenario": "aerial-ash",
+      "startAltitudeM": 4985.2,
+      "endAltitudeM": 4984.9,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    },
+    {
+      "scenario": "aerial-bands",
+      "startAltitudeM": 54995.1,
+      "endAltitudeM": 54994.9,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    },
+    {
+      "scenario": "aerial-crater",
+      "startAltitudeM": 4832.7,
+      "endAltitudeM": 4824.7,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    },
+    {
+      "scenario": "aerial-dunes",
+      "startAltitudeM": 5037.3,
+      "endAltitudeM": 5040.2,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    },
+    {
+      "scenario": "aerial-reef",
+      "startAltitudeM": 4996.2,
+      "endAltitudeM": 4996.0,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    },
+    {
+      "scenario": "coast-1000",
+      "startAltitudeM": 994.1,
+      "endAltitudeM": 994.0,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    },
+    {
+      "scenario": "coast-10000",
+      "startAltitudeM": 9994.4,
+      "endAltitudeM": 9994.2,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    },
+    {
+      "scenario": "coast-500",
+      "startAltitudeM": 494.3,
+      "endAltitudeM": 494.2,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    },
+    {
+      "scenario": "coast-5000",
+      "startAltitudeM": 4994.3,
+      "endAltitudeM": 4994.2,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    },
+    {
+      "scenario": "coast-day",
+      "startAltitudeM": 2494.2,
+      "endAltitudeM": 2494.0,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    },
+    {
+      "scenario": "coast-dusk",
+      "startAltitudeM": 2494.2,
+      "endAltitudeM": 2494.0,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    },
+    {
+      "scenario": "coast-night",
+      "startAltitudeM": 2494.4,
+      "endAltitudeM": 2494.3,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    },
+    {
+      "scenario": "coast-orbit",
+      "startAltitudeM": 439997.4,
+      "endAltitudeM": 439997.4,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    },
+    {
+      "scenario": "deep",
+      "startAltitudeM": 440000.0,
+      "endAltitudeM": 440000.0,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    },
+    {
+      "scenario": "ice-25000",
+      "startAltitudeM": 24997.8,
+      "endAltitudeM": 24997.8,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    },
+    {
+      "scenario": "ice-55000",
+      "startAltitudeM": 54998.2,
+      "endAltitudeM": 54998.2,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    },
+    {
+      "scenario": "river-mist",
+      "startAltitudeM": 92.0,
+      "endAltitudeM": 92.0,
+      "hull": [100, 100],
+      "workerFailures": 0,
+      "browserErrors": []
+    }
+  ]
+}
