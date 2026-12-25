@@ -43,12 +43,17 @@ function setup(width = 1440, height = 900, limit: number = GAME_CONFIG.planetMar
       if (!position) throw new Error(`Missing fixture body ${id}.`);
       position.set(x, y, z);
     },
-    sample: (selectedId: string | null = null, suggestedId: string | null = null) => {
+    sample: (
+      selectedId: string | null = null,
+      suggestedId: string | null = null,
+      impactPoint: { x: number; y: number } | null = null,
+    ) => {
       camera.updateMatrixWorld();
       return projector.sample(world, ship, camera, origin, viewport, {
         selectedId,
         suggestedId,
         showNearby: true,
+        impactPoint,
       });
     },
     target: (id = 'pelagos') => {
@@ -69,6 +74,15 @@ describe('nearby planet edge markers', () => {
     expect(view.sample()).toEqual([]);
     view.place('pelagos', 0, 2300, -4000);
     expect(view.sample()).toEqual([]);
+  });
+
+  it('gives an impact marker room without hiding a locked navigation target', () => {
+    const view = setup();
+    view.place('pelagos', 0, 0, -4000);
+    const impact = { x: 720, y: 450 };
+    expect(view.sample(null, 'pelagos', impact)).toEqual([]);
+    expect(view.sample('pelagos', 'pelagos', impact)[0]?.role).toBe('selected');
+    expect(view.sample(null, 'pelagos', { x: 620, y: 450 })[0]?.role).toBe('suggested');
   });
 
   it.each([

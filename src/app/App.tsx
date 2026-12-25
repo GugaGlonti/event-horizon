@@ -3,6 +3,7 @@ import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { SceneMessage } from '@/components/ui/SceneMessage';
 import { ExplorationOverlay } from '@/features/exploration/components/ExplorationOverlay';
 import type { NavigationMarkerView } from '@/features/exploration/components/NavigationMarkers';
+import type { CollisionGuidanceView } from '@/features/flight/components/CollisionGuidance';
 import { FlightHud } from '@/features/flight/components/FlightHud';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { MultiplayerHud } from '@/features/multiplayer/MultiplayerPanel';
@@ -15,6 +16,7 @@ export function App() {
   const scanlines = useSceneStore((state) => state.scanlines);
   const viewport = useRef<HTMLElement>(null);
   const markersRef = useRef<NavigationMarkerView>(null);
+  const guidanceRef = useRef<CollisionGuidanceView>(null);
   const [session] = useState(() => new FlightSession());
 
   useEffect(() => {
@@ -37,14 +39,14 @@ export function App() {
               </SceneMessage>
             }
           >
-            <SpaceScene session={session} markersRef={markersRef} />
+            <SpaceScene session={session} markersRef={markersRef} guidanceRef={guidanceRef} />
           </Suspense>
         </div>
         <div
           className="pointer-events-none absolute inset-0 -z-1 bg-vignette shadow-vignette"
           aria-hidden="true"
         />
-        <FlightHud session={session} markersRef={markersRef} />
+        <FlightHud session={session} markersRef={markersRef} guidanceRef={guidanceRef} />
         <MultiplayerHud session={session} />
         <ExplorationOverlay session={session} />
         {scanlines && <div aria-hidden="true" className="crt-overlay absolute inset-0 z-50" />}

@@ -35,6 +35,7 @@ interface MarkerSelection {
   readonly selectedId: string | null;
   readonly suggestedId: string | null;
   readonly showNearby: boolean;
+  readonly impactPoint?: Readonly<{ x: number; y: number }> | null;
 }
 
 const nearbyOnly: MarkerSelection = { selectedId: null, suggestedId: null, showNearby: true };
@@ -126,6 +127,17 @@ export class PlanetMarkerProjector {
         : null;
       // The unmirrored bearing points toward the turn for contacts behind the camera.
       const scale = offScreen ? Math.max(horizontal, vertical) : -z;
+      const screenX = centreX + dx / scale;
+      const screenY = centreY + dy / scale;
+      const impact = selection.impactPoint;
+      if (
+        role === 'suggested' &&
+        !offScreen &&
+        impact &&
+        Math.abs(screenX - impact.x) < 40 &&
+        Math.abs(screenY - impact.y) < 40
+      )
+        continue;
       const index = candidates.length;
       this.candidatePool[index] ??= {
         id: '',
@@ -142,8 +154,8 @@ export class PlanetMarkerProjector {
       candidate.id = id;
       candidate.name = name;
       candidate.surfaceDistance = surfaceDistance;
-      candidate.x = centreX + dx / scale;
-      candidate.y = centreY + dy / scale;
+      candidate.x = screenX;
+      candidate.y = screenY;
       candidate.angle = (Math.atan2(dy, dx) * 180) / Math.PI;
       candidate.behind = behind;
       candidate.edge = edge;

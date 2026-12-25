@@ -16,6 +16,8 @@ export function* flightCollisionContacts(
       if (ship.id === snapshot.playerId || ship.hull <= 0 || ship.transferring) continue;
       const config = ship.player ? PLAYER_SHIP : ship.stationary ? PRACTICE_TARGET : ENEMY_SHIP;
       yield {
+        id: ship.id,
+        kind: 'ship',
         name: ship.name,
         position: position.fromArray(ship.flight.position),
         velocity: velocity.fromArray(ship.flight.velocity),
@@ -28,6 +30,8 @@ export function* flightCollisionContacts(
   for (const ship of simulation.ships.values()) {
     if (ship === simulation.player || ship.health.destroyed || ship.transferring) continue;
     yield {
+      id: ship.id,
+      kind: 'ship',
       name: ship.config.name,
       position: ship.position,
       velocity: ship.velocity,
@@ -35,6 +39,6 @@ export function* flightCollisionContacts(
     };
   }
   for (const obstacle of simulation.obstacles) {
-    if (obstacle.kind === 'asteroid') yield { ...obstacle, name: 'Asteroid' };
+    if (obstacle.kind === 'asteroid') yield { ...obstacle, kind: 'asteroid', name: 'Asteroid' };
   }
 }

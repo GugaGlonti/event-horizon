@@ -188,11 +188,21 @@ describe('multiplayer browser adapter without WebGL', () => {
       seconds: 4.9,
     });
 
+    other.controller.relocate(position.clone().add(new Vector3(52, 0, 500)), new Quaternion(), 100);
+    other.sync();
+    receive(false);
+    session.advance(0.1);
+    expect(useFlightStore.getState().collisionWarning).toBeNull();
+    expect(session.collisionForecast?.traffic).toMatchObject([
+      { id: 'other', name: 'Inbound pilot', clearance: 42, seconds: 5 },
+    ]);
+
     other.controller.relocate(position.clone().add(new Vector3(0, 0, 7000)), new Quaternion());
     other.sync();
     receive(false);
     session.advance(0.1);
     expect(useFlightStore.getState().collisionWarning).toBeNull();
+    expect(session.collisionForecast).toBeNull();
     useFlightStore.getState().setFlightActive(false);
   });
 

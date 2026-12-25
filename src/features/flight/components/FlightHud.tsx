@@ -14,7 +14,10 @@ import {
   type NavigationMarkerView,
 } from '@/features/exploration/components/NavigationMarkers';
 import { SYSTEMS } from '@/features/exploration/data/systems';
-import { CollisionAlert } from '@/features/flight/components/CollisionAlert';
+import {
+  CollisionGuidance,
+  type CollisionGuidanceView,
+} from '@/features/flight/components/CollisionGuidance';
 import { ContextActionControl } from '@/features/flight/components/ContextActionControl';
 import { FlightMenu } from '@/features/flight/components/FlightMenu';
 import { FpsCounter } from '@/features/flight/components/FpsCounter';
@@ -137,9 +140,11 @@ function ThrottleGauge({
 export function FlightHud({
   session,
   markersRef,
+  guidanceRef,
 }: {
   session: FlightSession;
   markersRef: Ref<NavigationMarkerView>;
+  guidanceRef: Ref<CollisionGuidanceView>;
 }) {
   const combatLighting = useCombatLighting();
   const combatContact = useCombatStore(
@@ -210,6 +215,7 @@ export function FlightHud({
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-space/15 via-space/5 to-transparent"
       />
+      <CollisionGuidance ref={guidanceRef} active={showGuidance && !departure} />
       <HyperspaceLaneMap exploration={session.exploration} />
       <header className="absolute inset-x-8 top-6 flex items-start justify-between gap-x-4">
         <div className="flex min-h-9 min-w-0 items-center gap-3">
@@ -363,7 +369,6 @@ export function FlightHud({
                 </span>
               </div>
             </section>
-            <CollisionAlert active={showGuidance} />
             {notice && phase !== 'ready' && !pauseMenuOpen && !mapOpen && (
               <p
                 role="status"

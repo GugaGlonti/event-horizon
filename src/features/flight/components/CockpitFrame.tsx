@@ -2,10 +2,9 @@ import { useFrame } from '@react-three/fiber';
 import { type RefObject, useMemo, useRef } from 'react';
 import { type Group, type Material, Quaternion, type ShaderMaterial, Vector3 } from 'three';
 import { jumpExposure, jumpStretch } from '@/features/exploration/hyperspaceVisuals';
+import { COCKPIT_CANOPY, type CockpitPoint, canopySide } from '@/features/flight/cockpitGeometry';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-
-type Point = readonly [number, number, number];
 
 function CanopyRib({
   from,
@@ -13,8 +12,8 @@ function CanopyRib({
   width = 0.065,
   shadowDepth,
 }: {
-  from: Point;
-  to: Point;
+  from: CockpitPoint;
+  to: CockpitPoint;
   width?: number;
   shadowDepth: Material;
 }) {
@@ -82,24 +81,24 @@ export function CockpitFrame({
         <group key={side}>
           <CanopyRib
             shadowDepth={shadowDepth}
-            from={[side * 1.35, -1.0, -1.55]}
-            to={[side * 1.25, 0.5, -1.95]}
+            from={canopySide(COCKPIT_CANOPY.sill, side)}
+            to={canopySide(COCKPIT_CANOPY.shoulder, side)}
             width={0.085}
           />
           <CanopyRib
             shadowDepth={shadowDepth}
-            from={[side * 1.25, 0.5, -1.95]}
-            to={[side * 0.83, 1.02, -2.1]}
+            from={canopySide(COCKPIT_CANOPY.shoulder, side)}
+            to={canopySide(COCKPIT_CANOPY.brow, side)}
           />
           <CanopyRib
             shadowDepth={shadowDepth}
-            from={[side * 0.83, 1.02, -2.1]}
-            to={[0, 1.15, -2.15]}
+            from={canopySide(COCKPIT_CANOPY.brow, side)}
+            to={COCKPIT_CANOPY.crown}
           />
           {/* Continue the side rib past the widened boost and hyperspace views. */}
           <CanopyRib
             shadowDepth={shadowDepth}
-            from={[side * 1.25, 0.5, -1.95]}
+            from={canopySide(COCKPIT_CANOPY.shoulder, side)}
             to={[side * 4.7, 0.2, -0.75]}
             width={0.045}
           />
@@ -145,7 +144,7 @@ export function CockpitFrame({
       <CanopyRib
         shadowDepth={shadowDepth}
         from={[0, 1.55, -0.4]}
-        to={[0, 1.15, -2.15]}
+        to={COCKPIT_CANOPY.crown}
         width={0.045}
       />
       <group position={[0, -1.08, -1.5]} rotation={[-0.2, 0, 0]}>

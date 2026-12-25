@@ -127,10 +127,18 @@ pileup freezes remaining travel instead of tunneling. True celestial positions a
 analytical runtime after solving. All collision math uses logical doubles and never the render origin.
 Impact damage is bounded, energy-scaled arcade tuning with a 12 m/s harmless-contact threshold.
 
-`FlightSession` publishes the earliest predicted contact on the existing 10 Hz HUD cadence.
-The engine forecast reuses the sphere, terrain and facility sweeps in logical space. In multiplayer,
-it compares the predicted pilot pose with ships present in the latest snapshot. The warning is
-advisory and estimates time to contact from current velocities.
+`FlightSession` samples an eight-second collision forecast on the existing 10 Hz HUD cadence.
+The engine reuses the sphere, terrain and facility sweeps in logical space and bounds traffic
+guidance to two close passes before the earliest predicted impact. In multiplayer, it compares
+the predicted pilot pose with ships present in the latest snapshot. The estimates use current
+velocities. Once the predicted impact clears, a 12 m margin around the last warned hazard can
+keep the close-pass readout visible. The exact impact forecast drives the countdown and audio.
+After the camera and origin update, the chase and cockpit HUD reproject the path,
+impact point and interpolated traffic positions through DOM and SVG refs. A bounded set of gates
+follows the visible part of the projected path. In cockpit view, the HUD projects the shared canopy
+outline to clip spatial guidance and keeps the countdown above the dashboard. Off-screen impacts keep
+a compact countdown. The overlay appears only for an impact, an active evasion close pass,
+or a close traffic pass in view.
 
 Rapier was evaluated against its official [CCD documentation](https://rapier.rs/docs/user_guides/javascript/rigid_bodies/)
 and [determinism contract](https://rapier.rs/docs/user_guides/javascript/determinism/). It offers richer

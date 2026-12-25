@@ -11,9 +11,11 @@ import { useFlightStore } from '@/stores/flightStore';
 export function PlanetMarkersProjection({
   session,
   markersRef,
+  getImpactPoint,
 }: {
   session: FlightSession;
   markersRef: RefObject<NavigationMarkerView | null>;
+  getImpactPoint: () => Readonly<{ x: number; y: number }> | null;
 }) {
   const [projector] = useState(() => new PlanetMarkerProjector(GAME_CONFIG.planetMarkers));
   useFrame(({ camera, size }) => {
@@ -44,6 +46,7 @@ export function PlanetMarkersProjection({
         selectedId: navigation.targetId,
         suggestedId: flying && action?.kind === 'target' ? action.targetId : null,
         showNearby: flying,
+        impactPoint: getImpactPoint(),
       },
     );
     view.present(markers, exploration.chart.bodies, size);

@@ -14,6 +14,11 @@ import {
   terrainNormal,
 } from './terrain';
 
+interface SurfaceNearPass {
+  readonly bodyId: string;
+  readonly clearance: number;
+}
+
 export class SurfaceSample {
   body: CelestialDefinition | null = null;
   readonly up = new Vector3(0, 1, 0);
@@ -120,9 +125,14 @@ export class PlanetaryEnvironment {
     return this.traceTerrain(start, end, radius, 0)?.fraction ?? null;
   }
 
-  /** Forecast an unsafe contact along a straight world-space path. */
-  forecastImpact(start: Readonly<Vector3>, end: Readonly<Vector3>, seconds: number) {
-    return this.traceTerrain(start, end, SURFACE_FLIGHT_CONFIG.contactClearance, seconds);
+  /** Forecast unsafe contact, or proximity to a previously tracked surface. */
+  forecastImpact(
+    start: Readonly<Vector3>,
+    end: Readonly<Vector3>,
+    seconds: number,
+    nearPass?: SurfaceNearPass,
+  ) {
+    return this.traceTerrain(start, end, SURFACE_FLIGHT_CONFIG.contactClearance, seconds, nearPass);
   }
 
   private traceTerrain(
@@ -130,14 +140,16 @@ export class PlanetaryEnvironment {
     end: Readonly<Vector3>,
     radius: number,
     seconds: number,
+    nearPass?: SurfaceNearPass,
   ) {
     let earliest: { fraction: number; body: CelestialDefinition } | null = null;
     const direction = new Vector3(),
       point = new Vector3(),
       offset = new Vector3(),
       inverse = new Quaternion();
+    const clearanceRadius = radius + (nearPass?.clearance ?? 0);
     for (const body of this.world.definition.bodies) {
-      if (!body.terrain) continue;
+      if (!body.terrain || (nearPass && body.id !== nearPass.bodyId)) continue;
       const center = this.world.positions.get(body.id);
       if (!center) continue;
       offset.subVectors(start, center);
@@ -152,7 +164,7 @@ export class PlanetaryEnvironment {
         inverse.identity();
       }
       const length = direction.length();
-      if (!length) continue;
+      if (!length && !nearPass) continue;
       const broad = sweepSphere(
         offset.x,
         offset.y,
@@ -160,7 +172,7 @@ export class PlanetaryEnvironment {
         direction.x,
         direction.y,
         direction.z,
-        body.radius + maximumTerrainHeight(body) + radius,
+        body.radius + maximumTerrainHeight(body) + clearanceRadius,
       );
       if (broad === null) continue;
       if (seconds === 0) bodyRotation(body, this.world.time, inverse).invert();
@@ -172,9 +184,9 @@ export class PlanetaryEnvironment {
         point.copy(offset).addScaledVector(direction, t);
         const distance = point.length();
         point.divideScalar(distance || 1).applyQuaternion(inverse);
-        const clearance = distance - body.radius - surfaceHeight(body, point) - radius;
+        const clearance = distance - body.radius - surfaceHeight(body, point) - clearanceRadius;
         if (clearance <= 0.002) {
-          if (seconds > 0) {
+          if (seconds > 0 && !nearPass) {
             const liquid = body.ocean && terrainHeight(body, point) <= body.ocean.level;
             const normal = liquid ? point : terrainNormal(body, point);
             if (-direction.dot(normal) <= SURFACE_FLIGHT_CONFIG.impactSpeedThreshold * seconds)

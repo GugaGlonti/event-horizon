@@ -138,7 +138,7 @@ function colliders(station: StationDefinition) {
 export function stationExtent(station: StationDefinition) {
   return colliders(station).extent;
 }
-/** Continuous sphere/expanded oriented-box sweep. Cached shapes, no per-box allocation. */
+/** Continuous sphere/expanded oriented-box sweep. A tracked station also reports initial overlap. */
 export function traceStation(
   world: SystemRuntime,
   start: Readonly<Vector3>,
@@ -146,6 +146,7 @@ export function traceStation(
   radius: number,
   dt = 0,
   poseTime: 'start' | 'end' = 'end',
+  nearPassStationId?: string,
 ) {
   let hit: { fraction: number; normal: Vector3; stationId: string; velocity: Vector3 } | null =
     null;
@@ -153,6 +154,7 @@ export function traceStation(
     boxDelta = new Vector3(),
     normal = new Vector3();
   for (const station of world.definition.stations ?? []) {
+    if (nearPassStationId && station.id !== nearPassStationId) continue;
     const pose = stationPose(world, station),
       inverse = pose.orientation.clone().invert(),
       data = colliders(station);
@@ -237,7 +239,7 @@ export function traceStation(
         axis = nearestAxis;
         sign = nearestSign;
         const motion = axis === 0 ? boxDelta.x : axis === 1 ? boxDelta.y : boxDelta.z;
-        if (motion * sign >= -1e-10) continue;
+        if (!nearPassStationId && motion * sign >= -1e-10) continue;
       }
       if (axis < 0 || (hit && enter >= hit.fraction)) continue;
       normal

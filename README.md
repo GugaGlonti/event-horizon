@@ -101,9 +101,15 @@ CRT texture adds scanlines without flicker or animation. The bundled
 Share Tech Mono font is distributed under the SIL Open Font License; see
 [`public/assets/fonts/OFL-ShareTechMono.txt`](public/assets/fonts/OFL-ShareTechMono.txt).
 
-The collision warning projects your current velocity up to eight seconds ahead in offline and
-multiplayer flight. The HUD identifies the first predicted hazard and shows time to contact.
-Flashing amber lamps turn red at three seconds. Reduced motion keeps the lamps steady.
+In offline and multiplayer flight, collision guidance uses narrowing gates to mark your projected
+path up to eight seconds ahead in chase and cockpit views. Time labels appear where there is room.
+At the first predicted impact, a highlighted bracket shows the hazard name and countdown. It turns
+red at three seconds.
+During an evasive maneuver, the countdown changes to **Close pass** while the projected path is
+still within a 12 m clearance margin of the same hazard.
+In cockpit view, the gates and traffic tracks stay inside the windshield, with a compact countdown
+above the dashboard. Off-screen impacts still show a countdown. Up to two close, approaching
+traffic passes show a dashed track and estimated hull clearance before the first predicted impact.
 An Airbus-inspired single chime marks the amber warning. The red warning repeats a three-pulse
 chime until the immediate danger clears. **Collision audio on/off** in the pause menu's **Audio**
 tab controls these sounds independently of engine and combat audio.
