@@ -420,16 +420,17 @@ combat saves remain future work. See the [combat acceptance record](docs/milesto
 
 ## Spacecraft audio
 
-**Engine audio on/off** in the flight menu controls the Kestrel’s engine and airflow sounds. The
-twin turbines rise in pitch and level with engine power. The boost layer follows the ship’s active
-boost setting, and the braking jets track how hard the drive is slowing the ship. Canopy airflow
-responds to atmospheric density and air-relative speed. Cockpit view lowers the wind level and
-softens high frequencies.
+**Engine audio on/off** in the flight menu controls machinery and airflow. The Foundry engine
+has a heavy mechanical throb that rises in pitch and level with engine power. The boost layer
+follows the ship’s active boost setting, and the braking jets track how hard the drive is slowing
+the ship. Canopy airflow responds to atmospheric density and air-relative speed. Cockpit view lowers
+the wind level and softens high frequencies.
 
-**Combat audio on/off** controls weapon cues and nearby ships. The gun has a short twin-edged pulse,
-and flak fires a cluster of electrical snaps. The railgun buildup follows the pilot's live
-0.8-second charge and cuts off if the charge is interrupted. Missile ignition plays at launch.
-The motor scream follows the moving missile with directional panning, distance attenuation and
+**Combat audio on/off** controls weapon cues and nearby ships. The Rivet gun has a short metallic
+report, and Fuse flak fires a rolling cluster of cracks. The Gravity railgun swells through the
+pilot's live 0.8-second charge before its low, concussive discharge. The buildup cuts off if the
+charge is interrupted. Whistler missiles ignite at launch. Their ion whistle follows the moving
+missile with directional panning, distance attenuation and
 bounded pitch shift until the projectile hits, expires or leaves audible range. Confirmed shots
 play even if their muzzle flash expires between multiplayer snapshots. Your weapon attacks play
 centered. Shield discharge, hull impact, missile detonation and ship destruction have separate

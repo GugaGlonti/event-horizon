@@ -1,77 +1,77 @@
 {
   "format": "32000 Hz PCM16",
   "sources": {
-    "default-gun.wav": "01981eb665d943c89a18b858a73a46e1ff44c12ae9d7a55b7997dc5df2a6be58",
-    "railgun.wav": "046237dfbc92956a78d6d9cdc5beb428dd4ce7000019787457e799717a1b6c7d",
-    "laser-scattergun.wav": "d04d542db2ae1b5dbd3730c504b7ff35fd1a7402543b725287fb7a7b70d2bc65",
-    "homing-missile.wav": "d440a364c15d6850c7eae2fa181abeddccc0e8073675848c07c637b92efb54d5"
+    "gunA.wav": "6037a63cb7522299202834ded9de364ab3c5b4756a69e80bb8930127b429c162",
+    "railC.wav": "2d36f0c08a8cbe8a54f0170eb32eb79d35331f3c2de2a67311e3f7bb10c6c7d5",
+    "flakC.wav": "3eb69f512286488b7c7e4118ba0c6ec3614c1adda58907db47b58c4fbb1fd683",
+    "missileB.wav": "48141104f2b3806ad0018bf0dc8db67aac78ded2dd1f9411704dd42077eafc86"
   },
   "files": [
     {
       "name": "gun",
-      "source": "default-gun",
-      "start": 0.02,
+      "audition": "Rivet",
+      "sources": ["gunA.wav"],
       "seconds": 0.14,
       "channels": 2,
       "loop": false,
-      "peak": 0.77,
-      "rms": 0.1681,
-      "sha256": "83801a25e0c57e056a45d08058c70dfd72cc6af3f17f24ffe6bdc851401a40b5"
+      "peak": 0.6463,
+      "rms": 0.2149,
+      "sha256": "2d16233b87612c56912780c0b8e3b1cacd3d42eb15571e7d876a4518efaea30f"
     },
     {
       "name": "railgun-charge",
-      "source": "railgun",
-      "start": 0,
+      "audition": "Gravity",
+      "sources": ["railC.wav"],
       "seconds": 0.8,
       "channels": 2,
       "loop": false,
-      "peak": 0.34,
-      "rms": 0.0798,
-      "sha256": "20616a469fe39c7a6911fcf94e919894e2649724a402df679a5aec77054e0f1f"
+      "peak": 0.49,
+      "rms": 0.0502,
+      "sha256": "40ae49b50c206d22d7ce7d3a1c38b8fc49abe3e34836a7d0e600ff5c32928383"
     },
     {
       "name": "railgun-shot",
-      "source": "railgun",
-      "start": 0.8,
-      "seconds": 1.23,
+      "audition": "Gravity",
+      "sources": ["railC.wav"],
+      "seconds": 1.543,
       "channels": 2,
       "loop": false,
-      "peak": 0.84,
-      "rms": 0.1817,
-      "sha256": "125f82fd96f5dda93391de3b36bb22cbe19454f4f03ff7c9e39c0c7504e3882c"
+      "peak": 0.5429,
+      "rms": 0.153,
+      "sha256": "7fd06327f71a1479025c9bd4b42f4276295de64ae79915ef2ab5ecb0acf50264"
     },
     {
       "name": "flak",
-      "source": "laser-scattergun",
-      "start": 0,
-      "seconds": 0.255,
+      "audition": "Fuse",
+      "sources": ["flakC.wav"],
+      "seconds": 0.6613125,
       "channels": 2,
       "loop": false,
-      "peak": 0.82,
-      "rms": 0.1946,
-      "sha256": "d04d542db2ae1b5dbd3730c504b7ff35fd1a7402543b725287fb7a7b70d2bc65"
+      "peak": 0.5896,
+      "rms": 0.191,
+      "sha256": "d764dfe7802823818575ce4a3ca9474aa3d9321f655d60d87f09c7dba8a575fa"
     },
     {
       "name": "missile-launch",
-      "source": "homing-missile",
-      "start": 0,
-      "seconds": 0.155,
+      "audition": "Whistler",
+      "sources": ["missileB.wav"],
+      "seconds": 0.48215625,
       "channels": 2,
       "loop": false,
-      "peak": 0.78,
-      "rms": 0.2273,
-      "sha256": "297c7753fa83be5af381d9bd9306fa99a8c7bd2354df036876de8c97441b3542"
+      "peak": 0.6898,
+      "rms": 0.188,
+      "sha256": "c5924b9c79aa445fc4f0e9cc0cc7481c922b4b5be2235376c0ecd52b1ce55648"
     },
     {
       "name": "missile-flight",
-      "source": "homing-missile",
-      "start": 0.32,
-      "seconds": 0.3,
+      "audition": "Whistler",
+      "sources": ["missileB.wav"],
+      "seconds": 0.8299375,
       "channels": 1,
       "loop": true,
-      "peak": 0.69,
-      "rms": 0.1802,
-      "sha256": "41b9c0e3485e9ea3d8c0aff50ee10974b4d912a38f6e425e90a938f0c27ad3a2"
+      "peak": 0.4694,
+      "rms": 0.171,
+      "sha256": "93b3d23eeaefacfe42ab8bcfbceb9f5afad21661051e25b3f167e2958768caa6"
     }
   ]
 }

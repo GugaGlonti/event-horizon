@@ -1,51 +1,50 @@
 {
   "format": "32000 Hz stereo PCM16",
   "sources": {
-    "idle-and-spool.wav": "352cce43c4de9b68a17245b1f99f0d84ec9bbb44112f2534ac6a2722c6ab3646",
-    "boost-and-release.wav": "5e484f09938647971ca1e2ee844958fa4bdb30c9f2a4ec89d85873b5e7e18021",
-    "braking-jets.wav": "6b9a79b425e89bf3fb3d093a00b5567eddfd60eea35bd9766e7b799ddd6aa6a4",
+    "driveA.wav": "6f9d29bf6d9e93b1532e9f70e9408389bcd2323026d6b4cb320828e34ab4af96",
+    "retro.wav": "55b4e9d1cdf5085671310bd2ea94d1dd82870ed2cca7c29bd939129695eb25d0",
     "airflow.wav": "2eb5742a84d51d6d3e24fe1120048d861a614b31c48373c9073458434fea7564"
   },
   "files": [
     {
       "name": "idle",
-      "source": "idle-and-spool",
-      "start": 0.18,
-      "seconds": 0.74,
+      "audition": "Foundry",
+      "sources": ["driveA.wav"],
+      "seconds": 0.983,
       "loop": true,
-      "peak": 0.5519,
+      "peak": 0.299,
       "rms": 0.13,
-      "sha256": "95418e0ae651dc1ab3f4178e9ace1d8559dba3978f3661952c46445662857017"
+      "sha256": "918bf3101725371d559254482bd35c8eb759f87eb797345cc0ce712fbbec2472"
     },
     {
       "name": "turbine",
-      "source": "idle-and-spool",
-      "start": 4.35,
-      "seconds": 1.63,
+      "audition": "Foundry",
+      "sources": ["driveA.wav"],
+      "seconds": 1.729,
       "loop": true,
-      "peak": 0.5723,
+      "peak": 0.3965,
       "rms": 0.154,
-      "sha256": "2a8a04e0f8ae169ca07e49c633d0c75ee3d2e4b7dcdf6838f1c78022624a44c1"
+      "sha256": "bae68cb15781018f57a47c5d919cbb3d2ef3641e7f60e855fca8ab4e00f11963"
     },
     {
       "name": "boost",
-      "source": "boost-and-release",
-      "start": 1.17,
-      "seconds": 1.49,
+      "audition": "Foundry",
+      "sources": ["driveA.wav"],
+      "seconds": 1.44753125,
       "loop": true,
-      "peak": 0.5507,
+      "peak": 0.5005,
       "rms": 0.176,
-      "sha256": "7df276d7e282da3682a19c63082b12cee1bbe258e85c2727a0b100b9012d4dfe"
+      "sha256": "b093f0c358924d061fb28c49061eb451ae7cd2ba0907470b6f7c616b72b1a242"
     },
     {
       "name": "jets",
-      "source": "braking-jets",
-      "start": 0.75,
-      "seconds": 0.71,
+      "audition": "Foundry",
+      "sources": ["retro.wav"],
+      "seconds": 0.5879375,
       "loop": true,
-      "peak": 0.5791,
+      "peak": 0.4531,
       "rms": 0.151,
-      "sha256": "9a5c2801d490d530b1922c2bbfc8001135108aef7aa8fe045cdb1915ef0dd42a"
+      "sha256": "ecbc18f236e5e69ef36f33e4ff8a2964246ee3bc6e2167f8005c14bbe5bfafe4"
     },
     {
       "name": "airflow",
@@ -59,23 +58,23 @@
     },
     {
       "name": "engage",
-      "source": "boost-and-release",
-      "start": 0.85,
-      "seconds": 0.32,
+      "audition": "Foundry",
+      "sources": ["driveA.wav", "retro.wav"],
+      "seconds": 0.48,
       "loop": false,
-      "peak": 0.4096,
-      "rms": 0.109,
-      "sha256": "3360d9e2f904dee343bf5ae98824f69e06aeeea3421b79f5dbc0dffacd39de60"
+      "peak": 0.5558,
+      "rms": 0.162,
+      "sha256": "8e2856464a31d730b716d234c95dcba9b74e4b4fadf5ca296938f705afe55b47"
     },
     {
       "name": "release",
-      "source": "boost-and-release",
-      "start": 3.55,
-      "seconds": 0.91,
+      "audition": "Foundry",
+      "sources": ["driveA.wav"],
+      "seconds": 1.51,
       "loop": false,
-      "peak": 0.5608,
-      "rms": 0.104,
-      "sha256": "b9bad8642f35d14377ca7e722d3c2ea195b46b95c81c67b5f053d53f897fede5"
+      "peak": 0.5298,
+      "rms": 0.159,
+      "sha256": "514156eb1cf1bdd1b5eba84fe418f3a416afea6091312cd7d05adbfe9cef2004"
     }
   ]
 }

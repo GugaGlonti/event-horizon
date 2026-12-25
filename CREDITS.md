@@ -41,28 +41,25 @@ or external decoder downloads are needed.
 
 ## Spacecraft sound
 
-The source clips for the Kestrel machinery, airflow and hyperdrive were generated
-for Event Horizon with OpenAI AudioGen. The game uses edited PCM16 WAVs at 32 kHz.
-The mastering recipe cuts the reels, shapes the spectrum, adds structural resonances and manages
-levels, fades and loop seams. The adjacent `assets/manifest.json` files record reel and output
-SHA-256 hashes, source offsets, durations and levels. The original source reels are kept outside the
-repository. The game serves all mastered stems locally.
+The machinery, weapon, airflow and hyperdrive source clips were generated for Event Horizon with
+OpenAI AudioGen. The game serves edited PCM16 WAVs at 32 kHz. The adjacent `assets/manifest.json`
+files record source and output SHA-256 hashes, durations, levels and loop settings. The original
+source reels are kept outside the repository.
 
-- Flight uses the approved twin-ion auditions for the idle, two turbine voices, boost pressure
-  and jets. Short cuts of the boost audition cover engagement and release. The canopy airflow
-  comes from its own source reel.
+- Foundry machinery uses separate idle, turbine, boost, braking jet, boost engagement and release
+  recordings. The turbine also supplies the nearby ship voices. Canopy airflow comes from its own
+  source reel.
 - Hyperdrive pairs a loaded rotary converter with a lower airframe vibration bed. A bright
   electrical flare marks entry, and a descending pressure wave marks exit braking.
-- The gun, missile, railgun and flak recordings were generated for Event Horizon with OpenAI AudioGen
-  and edited as 32 kHz PCM. The combat asset manifest records the approved audition hashes and
-  stem cuts. The railgun audition is split at 0.8 seconds. The missile ignition is a short attack,
-  followed by a mono loop from the motor scream with a 100 ms overlap for spatial playback.
+- The approved combat recordings are Rivet for the gun, Whistler for the missile, Gravity for the
+  railgun and Fuse for flak. The gun is edited to 140 ms, the railgun has a separate 0.8-second
+  charge and discharge, and the missile pairs a stereo ignition with a mono motor loop for spatial
+  playback. The offline edits use filtering, transient shaping, resonances and crossfades.
 - Combat impacts, nearby-engine fallback and fallback weapon attacks use deterministic procedural
   synthesis. The hyperdrive also has synthesized fallback beds and one-shots.
 
-To remaster the stems, pass the directory containing the approved `idle-and-spool.wav`,
-`boost-and-release.wav` and `braking-jets.wav` auditions, plus the `airflow.wav`, `hyperdrive.wav`,
-`hyperdrive-entry.wav` and `hyperdrive-exit.wav` reels:
+To remaster airflow and hyperdrive, pass the directory containing the approved `airflow.wav`,
+`hyperdrive.wav`, `hyperdrive-entry.wav` and `hyperdrive-exit.wav` reels.
 
 ```sh
 node scripts/build-flight-audio.mjs /path/to/source-reels

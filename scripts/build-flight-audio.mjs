@@ -1,4 +1,4 @@
-// Offline mastering for the original source reels. No runtime tooling or dependencies.
+// Offline mastering for the airflow and hyperdrive reels.
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -11,15 +11,7 @@ const rms = (samples) =>
   Math.sqrt(samples.reduce((sum, sample) => sum + sample ** 2, 0) / samples.length);
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const reels = {};
-for (const name of [
-  'idle-and-spool',
-  'boost-and-release',
-  'braking-jets',
-  'airflow',
-  'hyperdrive',
-  'hyperdrive-entry',
-  'hyperdrive-exit',
-]) {
+for (const name of ['airflow', 'hyperdrive', 'hyperdrive-entry', 'hyperdrive-exit']) {
   const bytes = await readFile(join(sourceDirectory, `${name}.wav`));
   let channels = 0;
   let sampleRate = 0;
@@ -75,7 +67,6 @@ function osc(time, frequency) {
 
 // Structure-borne layers place the Foley in the same airframe.
 const chassis = {
-  spool: (t) => osc(t, 103) * 0.054 + Math.sin(tau * 251 * t + osc(t, 103) * 0.23) * 0.025,
   transit: (t) => (osc(t, 48) * 0.082 + osc(t, 75) * 0.038) * (0.91 + osc(t, 6.6) * 0.09),
 };
 
@@ -101,42 +92,6 @@ function wave(left, right) {
 }
 
 const flight = {
-  idle: {
-    reel: 'idle-and-spool',
-    mastered: true,
-    start: 0.18,
-    seconds: 0.74,
-    loop: true,
-    pass: [28, 2550],
-    level: 0.13,
-  },
-  turbine: {
-    reel: 'idle-and-spool',
-    mastered: true,
-    start: 4.35,
-    seconds: 1.63,
-    loop: true,
-    pass: [28, 3650],
-    level: 0.154,
-  },
-  boost: {
-    reel: 'boost-and-release',
-    mastered: true,
-    start: 1.17,
-    seconds: 1.49,
-    loop: true,
-    pass: [30, 3750],
-    level: 0.176,
-  },
-  jets: {
-    reel: 'braking-jets',
-    mastered: true,
-    start: 0.75,
-    seconds: 0.71,
-    loop: true,
-    pass: [36, 3800],
-    level: 0.151,
-  },
   airflow: {
     reel: 'airflow',
     start: 0.61,
@@ -144,25 +99,6 @@ const flight = {
     loop: true,
     pass: [43, 3600],
     level: 0.153,
-  },
-  engage: {
-    reel: 'boost-and-release',
-    mastered: true,
-    start: 0.85,
-    seconds: 0.32,
-    pass: [35, 3600],
-    level: 0.109,
-    attack: 0.025,
-  },
-  release: {
-    reel: 'boost-and-release',
-    mastered: true,
-    start: 3.55,
-    seconds: 0.91,
-    pass: [42, 3200],
-    level: 0.104,
-    attack: 0.041,
-    decay: 0.37,
   },
 };
 const hyperdrive = {
@@ -218,17 +154,15 @@ async function master(feature, stems) {
     );
     const sourceRms = Math.hypot(rms(left), rms(right)) / Math.sqrt(2);
     if (sourceRms < 0.00006) throw new Error(`The source window for ${name} is silent.`);
-    if (!profile.mastered) {
-      const mid = left.map((sample, index) => (sample + right[index]) * 0.5);
-      const detail = filter(mid.slice(), 240, 4200);
-      const delay = Math.round(rate * 0.008);
-      const amp = 0.19 / sourceRms;
-      for (let index = 0; index < left.length; index++) {
-        const body = chassis[name]?.(index / rate) ?? 0;
-        const width = (detail[index] - (detail[index - delay] ?? 0)) * 0.16;
-        left[index] = Math.tanh((left[index] + width) * amp + body);
-        right[index] = Math.tanh((right[index] - width) * amp + body);
-      }
+    const mid = left.map((sample, index) => (sample + right[index]) * 0.5);
+    const detail = filter(mid.slice(), 240, 4200);
+    const delay = Math.round(rate * 0.008);
+    const amp = 0.19 / sourceRms;
+    for (let index = 0; index < left.length; index++) {
+      const body = chassis[name]?.(index / rate) ?? 0;
+      const width = (detail[index] - (detail[index - delay] ?? 0)) * 0.16;
+      left[index] = Math.tanh((left[index] + width) * amp + body);
+      right[index] = Math.tanh((right[index] - width) * amp + body);
     }
     const channels = [left, right].map((samples) => {
       if (overlap) {
@@ -253,12 +187,7 @@ async function master(feature, stems) {
       const decay = profile.decay ? Math.exp(-1 / (rate * profile.decay)) : 1;
       const envelope = (index) =>
         Math.min(1, index / attack, (length - 1 - index) / (rate * 0.11)) * decay ** index;
-      // Center the mastered shots through the fade so the cut cannot leave a DC bias.
-      const center = profile.mastered
-        ? cooked.reduce((sum, sample, index) => sum + sample * envelope(index), 0) /
-          cooked.reduce((sum, _, index) => sum + envelope(index), 0)
-        : dc;
-      return cooked.map((sample, index) => (sample - center) * envelope(index));
+      return cooked.map((sample, index) => (sample - dc) * envelope(index));
     });
     const peak = channels.reduce(
       (max, samples) =>
@@ -283,23 +212,23 @@ async function master(feature, stems) {
       sha256: digest(bytes),
     });
   }
-  await writeFile(
-    new URL('manifest.json', output),
-    `${JSON.stringify(
-      {
-        format: '32000 Hz stereo PCM16',
-        sources: Object.fromEntries(
-          [...new Set(files.map((file) => file.source))].map((name) => [
-            `${name}.wav`,
-            reels[name].sha256,
-          ]),
-        ),
-        files,
-      },
-      null,
-      2,
-    )}\n`,
+  const manifestUrl = new URL('manifest.json', output);
+  const sources = Object.fromEntries(
+    [...new Set(files.map((file) => file.source))].map((name) => [
+      `${name}.wav`,
+      reels[name].sha256,
+    ]),
   );
+  const manifest = { format: '32000 Hz stereo PCM16', sources, files };
+  if (feature === 'flight') {
+    // Regenerate airflow in place while preserving the separately mastered machinery.
+    const existing = JSON.parse(await readFile(manifestUrl, 'utf8'));
+    manifest.sources = { ...existing.sources, ...sources };
+    manifest.files = existing.files.map(
+      (file) => files.find((stem) => stem.name === file.name) ?? file,
+    );
+  }
+  await writeFile(manifestUrl, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
 await master('flight', flight);
