@@ -98,7 +98,7 @@ export function createJumpTurbulenceSample() {
   return { sway: 0, heave: 0, bank: 0, rattle: 0, impact: 0 };
 }
 
-/** A gust pushes the ship off course, followed by countersteer and a smaller settling recoil. */
+/** Short groups of velocity impulses excite the ship's restoring and airframe motion. */
 export function sampleJumpTurbulence(
   jump: HyperspaceController,
   out: ReturnType<typeof createJumpTurbulenceSample>,
@@ -110,21 +110,28 @@ export function sampleJumpTurbulence(
   const cell = Math.floor(jump.elapsed / interval);
   const seed = jump.variation;
   const start = 0.6 + (noiseCell(cell, seed + 193) + 1) * 0.38;
-  const duration = 0.82 + (noiseCell(cell, seed + 389) + 1) * 0.14;
   const age = jump.elapsed - cell * interval - start;
-  if (age <= 0 || age >= duration) return;
-  const envelope = smoothRamp(0.35, 0.75, jump.elapsed) * (1 - smoothRamp(0.88, 1, jump.progress));
-  const t = age / duration;
-  const gust = smoothRamp(0, 0.08, t) * (1 - smoothRamp(0.1, 0.28, t));
-  const countersteer = smoothRamp(0.18, 0.38, t) * (1 - smoothRamp(0.45, 0.82, t));
-  const settle = smoothRamp(0.52, 0.68, t) * (1 - smoothRamp(0.74, 1, t));
-  const strength = envelope * (0.78 + (noiseCell(cell, seed + 451) + 1) * 0.11);
-  const push = (gust - countersteer * 0.72 + settle * 0.18) * strength;
+  if (age <= 0 || age >= 1) return;
+
+  const spacing = 0.16 + (noiseCell(cell, seed + 389) + 1) * 0.02;
+  const envelope =
+    smoothRamp(0.35, 0.75, jump.elapsed) *
+    (1 - smoothRamp(0.87, 1, age)) *
+    (1 - smoothRamp(0.88, 1, jump.progress));
+  const strength = envelope * (0.98 + (noiseCell(cell, seed + 451) + 1) * 0.1);
+  let displacement = 0;
+  for (let hit = 0; hit < 3; hit++) {
+    const time = age - hit * spacing;
+    if (time <= 0) break;
+    const impulse = strength * (1 - hit * 0.16);
+    // Underdamped displacement after a velocity impulse: (Δv / ωd) e^(-γt) sin(ωd t).
+    displacement += impulse * 0.9 * Math.exp(-5.4 * time) * Math.sin(18 * time);
+    out.rattle += impulse * 0.65 * Math.exp(-22 * time) * Math.sin(66 * time);
+    const rumbleAge = time / 0.035;
+    out.impact += impulse * 0.62 * rumbleAge * Math.exp(1 - rumbleAge);
+  }
   const direction = noiseCell(cell, seed + 719) < 0 ? -1 : 1;
-  const vibration = smoothRamp(0, 0.045, t) * (1 - smoothRamp(0.15, 0.72, t));
-  out.rattle = (Math.sin(age * 76) * 0.66 + Math.sin(age * 131) * 0.34) * vibration * strength;
-  out.sway = push * direction;
-  out.heave = push * noiseCell(cell, seed + 997) * 0.8;
+  out.sway = displacement * direction;
+  out.heave = displacement * noiseCell(cell, seed + 997) * 0.8;
   out.bank = out.sway * 0.85 + out.rattle * 0.15;
-  out.impact = (gust + countersteer * 0.42) * strength;
 }

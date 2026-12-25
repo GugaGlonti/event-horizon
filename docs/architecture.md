@@ -639,9 +639,9 @@ One reused CPU sine/cosine pair rolls the walls counterclockwise around this cen
 0.68 rad/s (about 39°/s). The held journey clock freezes the view, and reduced motion uses a
 static, straight tunnel.
 The ship and tunnel use the same cached chart course. The visible hull and cockpit turn toward
-its upcoming bend. A seeded gust applies a fast angular disturbance, a countersteer and a smaller
-settling recoil. That sample drives camera shake, tunnel drift and gain and pitch in the existing
-hyperdrive bed. These are presentation offsets from the analytical travel pose and fade before
+its upcoming bend. Each seeded burst sums three analytical damped impulse responses with a
+restoring motion and a faster airframe vibration. The sample drives camera shake, tunnel drift,
+and the gain and pitch of the existing hyperdrive bed. These offsets from the analytical pose fade before
 arrival. The independent world mask retains exact opacity and
 destination readiness regardless of the volume's accumulated transmission.
 `hyperspaceLighting` samples bounded smooth light pools

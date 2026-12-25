@@ -215,7 +215,7 @@ describe('continuous jump motion', () => {
         expect(yawSign * motion.shipRotation.z).toBeGreaterThan(0.07);
         bank = Math.max(bank, Math.abs(motion.shipRotation.z));
       }
-      if (motion.turbulence.impact > 0.72) {
+      if (motion.turbulence.impact > 0.4) {
         const attitude = motion.shipRotation.clone();
         const logicalPose = orientation.clone();
         motion.sample(jump, position, orientation);

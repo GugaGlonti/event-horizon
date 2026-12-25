@@ -437,45 +437,45 @@ describe('hyperspace visual timing', () => {
     expect(jumpRecoil(jump)).toBeCloseTo(0);
   });
 
-  it('hits hard, countersteers and settles fully between gusts', () => {
+  it('groups small jolts with a damped reversal and calm stretches between bursts', () => {
     const jump = new HyperspaceController();
     jump.request('solara', 'vesper', ['solara', 'vesper'], 300);
     jump.phase = 'HYPERSPACE';
-    let active = false;
-    let onset = 0;
+    let burst: ReturnType<typeof gust>[] = [];
     let settledAt = 0;
-    let direction = 0;
-    let peak = 0;
-    let countersteer = 0;
-    let vibration = 0;
     let events = 0;
     for (let frame = 0; frame < 3350; frame++) {
       jump.elapsed = frame / 120;
       const sample = gust(jump);
-      if (Object.values(sample).every((value) => value === 0)) {
-        if (active) {
-          expect(jump.elapsed - onset).toBeLessThan(1.13);
-          expect(peak).toBeGreaterThan(0.7);
-          expect(countersteer).toBeGreaterThan(0.48);
-          expect(vibration).toBeGreaterThan(0.4);
-          settledAt = jump.elapsed;
-          active = false;
-        }
-      } else {
-        if (!active) {
-          if (events) expect(jump.elapsed - settledAt).toBeGreaterThan(1.6);
-          events++;
-          active = true;
-          direction = Math.sign(sample.sway);
-          onset = jump.elapsed;
-          peak = countersteer = vibration = 0;
-        }
-        const signedSway = sample.sway * direction;
-        if (jump.elapsed - onset < 0.13) peak = Math.max(peak, signedSway);
-        countersteer = Math.max(countersteer, -signedSway);
-        vibration = Math.max(vibration, Math.abs(sample.rattle));
-        expect(Math.max(...Object.values(sample).map(Math.abs))).toBeLessThanOrEqual(1);
+      if (sample.impact > 0) {
+        if (!burst.length && events) expect(jump.elapsed - settledAt).toBeGreaterThan(1.6);
+        burst.push(sample);
+        continue;
       }
+      const [first] = burst;
+      if (!first) continue;
+      expect(sample).toEqual(createJumpTurbulenceSample());
+      expect(burst.length / 120).toBeLessThan(1.05);
+      const sway = burst.map(({ sway }) => sway * Math.sign(first.sway));
+      const impacts = burst.map(({ impact }) => impact);
+      const visibleJolts = sway.filter(
+        (value, frame) =>
+          value > 0.13 && value > (sway[frame - 1] ?? 0) && value > (sway[frame + 1] ?? 0),
+      );
+      const audibleJolts = impacts.filter(
+        (value, frame) =>
+          value > 0.3 && value > (impacts[frame - 1] ?? 0) && value > (impacts[frame + 1] ?? 0),
+      );
+      expect(visibleJolts).toHaveLength(3);
+      expect(audibleJolts).toHaveLength(3);
+      expect(Math.max(...sway)).toBeLessThan(0.71);
+      expect(Math.min(...sway)).toBeLessThan(-0.09);
+      expect(Math.abs(sway.at(-1) ?? 1)).toBeLessThan(0.002);
+      expect(Math.max(...burst.map(({ rattle }) => Math.abs(rattle)))).toBeLessThan(0.55);
+      expect(Math.max(...impacts)).toBeLessThan(0.75);
+      settledAt = jump.elapsed;
+      events++;
+      burst = [];
     }
     expect(events).toBeGreaterThanOrEqual(7);
   });
@@ -493,6 +493,10 @@ describe('hyperspace visual timing', () => {
       if (Math.abs(value.sway) > 0.01)
         expect(gust(jump, true)).toEqual(createJumpTurbulenceSample());
     }
+    const activeFrame = first.findIndex((value) => Math.abs(value) > 0.3);
+    expect(activeFrame).toBeGreaterThan(0);
+    jump.elapsed = activeFrame / 120;
+    expect(gust(jump).sway).toBe(first[activeFrame]);
     jump.cancel();
     expect(gust(jump)).toEqual(createJumpTurbulenceSample());
     jump.request('solara', 'vesper', ['solara', 'vesper'], 100);
