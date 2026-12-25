@@ -137,9 +137,9 @@ export function buildSceneryCell(
     );
     const chance = random();
     const fertile = sample.cover[0] > 0.32;
-    const wooded = art === 'meadow' || art === 'coast' || art === 'bloom';
+    const wooded = art === 'meadow' || art === 'coast' || art === 'bloom' || art === 'orchard';
     const exposed = art === 'glacier' || art === 'ember' || art === 'regolith';
-    const forest = Math.min(0.83, sample.forest * (art === 'bloom' ? 2.45 : 1.9));
+    const forest = Math.min(0.83, sample.forest * (art === 'bloom' ? 2.25 : 2.02));
     const understory = i % 5 === 4 && fertile;
     let kind: SceneryKind;
     if (wooded && !understory && chance < forest && slope < 0.15) {
@@ -154,7 +154,7 @@ export function buildSceneryCell(
       kind = 'succulent';
     } else if (wooded && sample.forest > 0.16 && chance > 0.86 && slope < 0.1) {
       kind = 'deadwood';
-    } else if (wooded && fertile && slope < 0.13) {
+    } else if (wooded && fertile && slope < 0.13 && sample.cultivation < 0.38) {
       kind =
         sample.forest > 0.12 && meadow > 0.58 && chance > 0.49
           ? 'fungi'
@@ -171,8 +171,12 @@ export function buildSceneryCell(
     const [width, stature] = (
       {
         broadleaf:
-          art === 'bloom' ? [10 + size * 15, 9 + size * 18] : [7 + size * 10, 7 + size * 12],
-        conifer: [3.8 + size * 5, 10 + size * 15],
+          art === 'bloom'
+            ? [9 + size ** 2 * 17, 8 + size * 18]
+            : art === 'coast'
+              ? [6 + size * 7, 9 + size * 14]
+              : [6 + size ** 1.6 * 15, 7 + size * 14],
+        conifer: [3.2 + size * 6.2, 8 + size ** 1.2 * 22],
         rock: [0.8 + size ** 5 * 24, 0.45 + size ** 5 * 10],
         shrub: [1.5 + size * 3.6, 0.65 + size * 2.1],
         tuft: [2.4 + size * 3.8, 0.28 + size * 0.69],

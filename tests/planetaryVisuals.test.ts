@@ -227,6 +227,19 @@ describe('coherent physical surfaces', () => {
     const relativeElevation = (nearLip.length() - 1) * pelagos.radius;
     expect(relativeElevation).toBeGreaterThan(terrainHeight(pelagos, nearLip.normalize()));
   });
+  it('limits visible farm parcels to suitable dry outskirts without moving city foundations', () => {
+    const city = required(pelagos.settlements?.find((entry) => entry.kind === 'capital'));
+    const field = surfaceDirection(0.0184, 2.2858);
+    const crop = describeSurface(pelagos, field);
+    const foundation = describeSurface(pelagos, surfaceDirection(city.latitude, city.longitude));
+    const bay = describeSurface(pelagos, surfaceDirection(-0.035, 2.27));
+    expect(crop.biome).toBe('farmland');
+    expect(crop.cultivation).toBeGreaterThan(0.6);
+    expect(crop.forest).toBeLessThan(0.1);
+    expect(foundation.elevation).toBeCloseTo(city.elevation, 6);
+    expect(foundation.cultivation).toBe(0);
+    expect(bay.cultivation).toBe(0);
+  });
   it('cuts alternating slopes and rock exposures along the Western Ridge spine', () => {
     const samples = Array.from({ length: 28 }, (_, i) =>
       describeSurface(pelagos, surfaceDirection(-0.006 + i * 0.003, 2.219)),
@@ -277,6 +290,9 @@ describe('coherent physical surfaces', () => {
       ]);
       expect([...a.cover.subarray(i * 4, i * 4 + 4)]).toEqual([
         ...b.cover.subarray(j * 4, j * 4 + 4),
+      ]);
+      expect([...a.climate.subarray(i * 4, i * 4 + 4)]).toEqual([
+        ...b.climate.subarray(j * 4, j * 4 + 4),
       ]);
     }
     expect(a.directions.length / 3).toBe(a.positions.length / 3);

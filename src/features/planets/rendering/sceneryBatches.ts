@@ -60,7 +60,10 @@ function createBatch(
   const material = new MeshStandardMaterial({
     vertexColors: true,
     roughness: kind === 'crystal' ? 0.53 : 0.91,
-    side: kind === 'tuft' || kind === 'flowers' ? DoubleSide : FrontSide,
+    side:
+      kind === 'tuft' || kind === 'flowers' || (kind === 'broadleaf' && style === 'coast')
+        ? DoubleSide
+        : FrontSide,
     ...(kind === 'crystal' && style === 'ember'
       ? { emissive: ENVIRONMENT_ART[style].accent, emissiveIntensity: 0.16 }
       : {}),

@@ -154,7 +154,7 @@ export function PlanetTerrain({
           uShipContact: { value: 0 },
           uDetail: { value: detail },
           uVegetation: { value: new Vector3(...palette.vegetation) },
-          uForestTone: { value: new Vector3(...linearRgb(art.canopy)) },
+          uForestTone: { value: new Vector3(...palette.woodland) },
           uShade: { value: new Vector3(...linearRgb(art.shade)) },
           uStone: { value: new Vector3(...palette.stone) },
           uSediment: { value: new Vector3(...palette.sediment) },
@@ -284,7 +284,7 @@ export function PlanetTerrain({
       geometry.setAttribute('aElevation', new BufferAttribute(data.elevations, 1));
       geometry.setAttribute('aDirection', new BufferAttribute(data.directions, 3));
       geometry.setAttribute('aCover', new BufferAttribute(data.cover, 4));
-      geometry.setAttribute('aClimate', new BufferAttribute(data.climate, 2));
+      geometry.setAttribute('aClimate', new BufferAttribute(data.climate, 4));
       geometry.setIndex(new BufferAttribute(data.indices, 1));
       geometry.computeBoundingSphere();
       const bounds = geometry.boundingSphere;

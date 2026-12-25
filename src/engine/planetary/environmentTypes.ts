@@ -19,21 +19,29 @@ export interface ClimateDefinition {
 }
 export type Biome =
   | 'ocean'
+  | 'lagoon'
   | 'lake'
   | 'coast'
   | 'forest'
   | 'tropical forest'
   | 'taiga'
   | 'wetland'
+  | 'alpine meadow'
+  | 'scrub'
+  | 'farmland'
+  | 'alien grove'
   | 'tundra'
   | 'salt flat'
   | 'plains'
   | 'mountain'
   | 'polar'
   | 'dunes'
+  | 'sandstone'
   | 'rock'
   | 'ice'
+  | 'glacier'
   | 'basalt'
+  | 'ash'
   | 'lava';
 export interface SettlementDefinition {
   readonly id: string;

@@ -22,9 +22,9 @@ function ground(vegetation: string, stone: string, sediment: string, frozen: str
 
 export const ENVIRONMENT_ART = {
   meadow: {
-    ground: ground('#93b85d', '#a597aa', '#d2bd84', '#e7eefb'),
-    canopy: '#578c59',
-    pine: '#3c846d',
+    ground: ground('#88aa4b', '#847e70', '#d6bc8b', '#e2edfa'),
+    canopy: '#406b31',
+    pine: '#2a654c',
     bark: '#a16e51',
     accent: '#ffd078',
     accentSecondary: '#ef8fa4',
@@ -52,8 +52,8 @@ export const ENVIRONMENT_ART = {
     trim: '#4e9fbb',
   },
   bloom: {
-    ground: ground('#58aa96', '#8e81b4', '#d7bc96', '#e4e6fb'),
-    canopy: '#ad80cf',
+    ground: ground('#43978d', '#676184', '#ccb593', '#d5e0ef'),
+    canopy: '#98669d',
     pine: '#6488be',
     bark: '#744880',
     accent: '#ffc0ac',
@@ -125,6 +125,21 @@ export const ENVIRONMENT_ART = {
     shallows: '#7cbcca',
     construction: '#d9dfed',
     trim: '#7893b3',
+  },
+  orchard: {
+    ground: ground('#a1a54d', '#8f8177', '#cfb689', '#ebecf1'),
+    canopy: '#996238',
+    pine: '#537343',
+    bark: '#816049',
+    accent: '#eace7e',
+    accentSecondary: '#ca7669',
+    mineral: '#9a8673',
+    shade: '#9aabc5',
+    cloud: '#ffefdf',
+    water: '#325e91',
+    shallows: '#68ac9f',
+    construction: '#e8d4b8',
+    trim: '#778b63',
   },
 } as const;
 

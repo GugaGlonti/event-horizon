@@ -143,7 +143,10 @@ export function createSceneryGeometry(kind: SceneryKind, style: EnvironmentArt, 
       const p = geometry.getAttribute('position');
       for (let i = 0; i < p.count; i++) {
         const angle = Math.atan2(p.getZ(i), p.getX(i));
-        const lobe = 1 + 0.13 * Math.sin(angle * 3 + y * 14) + 0.09 * Math.cos(angle * 5 + x * 10);
+        const lobe =
+          1 +
+          (cap ? 0.21 : 0.13) * Math.sin(angle * 3 + y * 14) +
+          0.09 * Math.cos(angle * 5 + x * 10);
         const edge = Math.hypot(p.getX(i), p.getZ(i)) / radius;
         p.setXYZ(
           i,
@@ -158,13 +161,45 @@ export function createSceneryGeometry(kind: SceneryKind, style: EnvironmentArt, 
     add(geometry, cap ? palette.canopy : palette.pine, 0.98 + y * 0.16);
   }
 
-  if (kind === 'broadleaf') {
+  if (kind === 'broadleaf' && style === 'coast') {
+    trunk(0.82, 0.067, 0.13, -0.035);
+    const points: number[] = [];
+    const segments = distant ? 2 : 4;
+    for (let leaf = 0; leaf < (distant ? 5 : 8); leaf++) {
+      const angle = leaf * 2.39996323;
+      const length = 0.44 + random() * 0.27;
+      const arch = 0.5 + random() * 0.38;
+      const vertex = (t: number, side: number) => {
+        const w = Math.sin(t * Math.PI) * 0.093 * side;
+        const r = t * length;
+        return [
+          0.13 + r * Math.cos(angle) - w * Math.sin(angle),
+          0.8 + t * (arch - t) * 0.95 - Math.abs(w) * 0.44,
+          -0.035 + r * Math.sin(angle) + w * Math.cos(angle),
+        ];
+      };
+      let a = vertex(0, -1),
+        b = vertex(0, 1);
+      for (let segment = 1; segment <= segments; segment++) {
+        const c = vertex(segment / segments, -1),
+          d = vertex(segment / segments, 1);
+        points.push(...a, ...b, ...c, ...c, ...b, ...d);
+        a = c;
+        b = d;
+      }
+    }
+    const fronds = new BufferGeometry();
+    fronds.setAttribute('position', new BufferAttribute(new Float32Array(points), 3));
+    fronds.computeVertexNormals();
+    add(fronds, palette.canopy, 1.15);
+  } else if (kind === 'broadleaf') {
     trunk(0.82, 0.105, -0.085, 0.037);
     if (style === 'bloom') {
-      crown(-0.035, 0.59, 0, 0.56, 0.48, true);
+      crown(-0.035, 0.61, 0, 0.48, 0.43, true);
       if (!distant) {
         branch([0.1, 0.36, -0.02], [0.34, 0.58, -0.16], 0.043, palette.bark, 0.62);
         crown(0.32, 0.52, -0.17, 0.24, 0.23, true);
+        rounded(-0.24, 0.71, 0.19, 0.2, 0.113, 0.19, 0, palette.pine, 1.12);
       }
     } else {
       rounded(-0.066, 0.81, 0.036, 0.39, 0.255, 0.37, distant ? 0 : 1, palette.canopy, 1.1);

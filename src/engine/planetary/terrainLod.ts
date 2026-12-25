@@ -202,7 +202,7 @@ export function buildTerrainPatch(body: CelestialDefinition, patch: TerrainPatch
     elevations = new Float32Array(count);
   const directions = new Float32Array(count * 3),
     cover = new Float32Array(count * 4),
-    climate = new Float32Array(count * 2);
+    climate = new Float32Array(count * 4);
   const size = 2 / 2 ** patch.level,
     u0 = -1 + patch.x * size,
     v0 = -1 + patch.y * size;
@@ -229,7 +229,10 @@ export function buildTerrainPatch(body: CelestialDefinition, patch: TerrainPatch
         1 - normal.dot(direction),
       );
       cover.set(description.cover, i * 4);
-      climate.set([description.forest, description.lava], i * 2);
+      climate.set(
+        [description.forest, description.lava, description.pigment, description.cultivation],
+        i * 4,
+      );
       positions.set(point.sub(anchor).toArray(), i * 3);
     }
   // Parent vertices coincide with every second child sample. Reuse those heights.
@@ -289,7 +292,7 @@ export function buildTerrainPatch(body: CelestialDefinition, patch: TerrainPatch
       elevations[index] = elevations[source] ?? 0;
       directions.set(directions.subarray(source * 3, source * 3 + 3), index * 3);
       cover.set(cover.subarray(source * 4, source * 4 + 4), index * 4);
-      climate.set(climate.subarray(source * 2, source * 2 + 2), index * 2);
+      climate.set(climate.subarray(source * 4, source * 4 + 4), index * 4);
       if (k < resolution) {
         const nextSource =
           edge === 0

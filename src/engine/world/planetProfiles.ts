@@ -184,6 +184,9 @@ export function configurePlanet(body: CelestialDefinition): CelestialDefinition 
   const configured: CelestialDefinition = {
     ...body,
     archetype,
+    ...((body.id === 'concord' || body.id === 'verdant') && !body.artProfile
+      ? { artProfile: 'orchard' as const }
+      : {}),
     civilization: body.civilization ?? inhabitants[body.id] ?? 'UNINHABITED',
     landable: solid && (body.landable ?? true),
     ...(solid
