@@ -5,7 +5,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const [base = 'http://127.0.0.1:43170', output = 'test-results/asset-pipeline', profile] =
   process.argv.slice(2);
-const full = profile === 'full';
+const fleet = profile === 'fleet';
+const full = profile === 'full' || fleet;
 const modulePath = process.env.PLAYWRIGHT_MODULE;
 if (!modulePath)
   throw new Error('Set PLAYWRIGHT_MODULE as described in docs/playtesting/README.md.');
@@ -144,6 +145,19 @@ try {
     await waitAsset('Meridian P-8 Peregrine');
     report.cases.raw = { scene: await stats(), frames: await capture() };
     await page.screenshot({ path: join(output, 'raw-stress.jpg'), quality: 90 });
+  }
+  if (fleet) {
+    await page.getByRole('checkbox', { name: 'Raw export from benchmark workspace' }).uncheck();
+    await select('Asset', 'foundry-nomad');
+    await select('Comparison asset', 'cinder-rampart');
+    await select('Level of detail', 'auto');
+    await page.getByRole('spinbutton', { name: 'Asset count' }).fill('96');
+    await page.getByRole('spinbutton', { name: 'Animated copies' }).fill('6');
+    await page.getByRole('checkbox', { name: 'Include a distant LOD sample' }).check();
+    await select('Animation', 'LandingGear');
+    await waitAsset('Foundry N-75 Nomad');
+    report.cases.mixedFleet = { scene: await stats(), frames: await capture() };
+    await page.screenshot({ path: join(output, 'mixed-fleet-stress.jpg'), quality: 93 });
   }
   await button('Return to realm selection').click();
   await page.getByRole('heading', { name: 'Select realm' }).waitFor();

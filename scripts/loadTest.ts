@@ -7,6 +7,7 @@ import { createGameServer } from '../server/createServer';
 import { placeVerificationPilots, verificationScenarios } from './planetaryFixtures';
 
 const scenario = verificationScenarios.find((s) => s === process.env.LOAD_SCENARIO);
+const fleets = process.env.LOAD_FLEETS === 'true';
 const flightMode = process.env.LOAD_FLIGHT_MODE === 'travel' ? 'travel' : 'combat';
 const seconds = Math.max(3, Math.min(120, Number(process.env.LOAD_SECONDS) || 10));
 const latency = Math.max(0, Math.min(1000, Number(process.env.LOAD_LATENCY_MS) || 0));
@@ -38,6 +39,7 @@ try {
           realmId: 'event-horizon',
           systemId: 'solara',
           instanceId: 'public',
+          ...(fleets ? { fleet: true as const } : {}),
         },
       );
       const receive = room.connection.events.onmessage;
@@ -58,6 +60,7 @@ try {
         inputBytes += data.byteLength;
         send(data);
       };
+      if (fleets) room.onMessage('fleet', () => {});
       room.onMessage('welcome', () => {});
       room.onMessage('error', () => {});
       room.onMessage<WorldSnapshot>('snapshot', (snapshot) => {
@@ -138,6 +141,7 @@ try {
     ackDelays.sort((a, b) => a - b);
     results.push({
       scenario: scenario ?? 'space-combat',
+      fleets,
       flightMode,
       players: count,
       seconds: Number(elapsed.toFixed(2)),
