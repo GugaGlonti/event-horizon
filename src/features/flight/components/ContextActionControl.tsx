@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { formatDistance } from '@/features/exploration/components/LocalSystemMap';
-import { SYSTEMS } from '@/features/exploration/data/systems';
 import type { ContextAction } from '@/features/flight/contextAction';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { type DepartureGuidance, useExplorationStore } from '@/stores/explorationStore';
@@ -32,6 +31,9 @@ export function ContextActionControl({ session }: { session: FlightSession }) {
     <ContextActionPrompt
       action={action}
       departure={departure}
+      destinationName={
+        session.exploration.systems.find((system) => system.id === departure?.destinationId)?.name
+      }
       feedback={feedback}
       awaitingJumpClearance={session.exploration.awaitingJumpClearance}
       onConfirm={session.contextAction}
@@ -43,6 +45,7 @@ export function ContextActionControl({ session }: { session: FlightSession }) {
 export function ContextActionPrompt({
   action,
   departure,
+  destinationName,
   feedback,
   awaitingJumpClearance,
   onConfirm,
@@ -50,6 +53,7 @@ export function ContextActionPrompt({
 }: {
   action: ContextAction | null;
   departure: DepartureGuidance | null;
+  destinationName?: string | undefined;
   feedback: ContextFeedback | null;
   awaitingJumpClearance: boolean;
   onConfirm: () => void;
@@ -63,7 +67,6 @@ export function ContextActionPrompt({
     ? departure.ready && !awaitingJumpClearance
     : !!action && action.kind !== 'guidance';
   const glyph = departure ? 'jump' : (action?.kind ?? 'guidance');
-  const destination = departure && SYSTEMS.find((system) => system.id === departure.destinationId);
   let label = action?.label;
   let detail =
     action?.kind === 'guidance' ? action.notice : action?.kind === 'target' ? action.detail : null;
@@ -84,7 +87,7 @@ export function ContextActionPrompt({
         : followingWaypoint
           ? `${formatDistance(departure.distance)} to waypoint`
           : null;
-    detail = [destination?.name, lane, waitingForLane && departure.blockedBy]
+    detail = [destinationName, lane, waitingForLane && departure.blockedBy]
       .filter(Boolean)
       .join(' / ');
   }

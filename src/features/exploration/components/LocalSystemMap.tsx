@@ -1,7 +1,6 @@
 import { instrumentButtonClassName } from '@/components/ui/InstrumentButton';
 import { type NavigationContact, navigationContacts } from '@/engine/navigation/contacts';
 import type { Position3 } from '@/engine/world/worldTypes';
-import { SYSTEMS } from '@/features/exploration/data/systems';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
 
@@ -40,7 +39,7 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
   const systemId = useExplorationStore((state) => state.systemId);
   const chart = useExplorationStore((state) => state.chart);
   const targetId = useExplorationStore((state) => state.navigation.targetId);
-  const system = SYSTEMS.find((candidate) => candidate.id === systemId);
+  const system = session.exploration.systems.find((candidate) => candidate.id === systemId);
   if (!system) return null;
   const contacts = navigationContacts(system).filter((contact) => !contact.surface);
   const range =

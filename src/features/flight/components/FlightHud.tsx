@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { InstrumentHeading } from '@/components/ui/InstrumentHeading';
 import { SegmentReadout } from '@/components/ui/SegmentReadout';
@@ -14,7 +14,6 @@ import {
   NavigationMarkers,
   type NavigationMarkerView,
 } from '@/features/exploration/components/NavigationMarkers';
-import { SYSTEMS } from '@/features/exploration/data/systems';
 import {
   CollisionGuidance,
   type CollisionGuidanceView,
@@ -170,10 +169,14 @@ export function FlightHud({
   session,
   markersRef,
   guidanceRef,
+  onLeave,
+  laboratory,
 }: {
   session: FlightSession;
   markersRef: Ref<NavigationMarkerView>;
   guidanceRef: Ref<CollisionGuidanceView>;
+  onLeave: () => void;
+  laboratory?: ReactNode;
 }) {
   const scanlines = useSceneStore((state) => state.scanlines);
   const combatLighting = useCombatLighting();
@@ -227,7 +230,7 @@ export function FlightHud({
     (!nearbyStation || nearbyStation.phase === 'undocked')
       ? planet
       : null;
-  const system = SYSTEMS.find((candidate) => candidate.id === systemId);
+  const system = session.exploration.systems.find((candidate) => candidate.id === systemId);
   const heading = Math.round(telemetry.heading) % 360;
   const cameraLabel = cameraMode === 'rear' ? 'rear view' : cameraMode;
   const readoutColor = combatLighting ? 'text-combat' : 'text-instrument';
@@ -276,7 +279,7 @@ export function FlightHud({
             <InstrumentButton
               variant="hud"
               aria-label="Open local system map"
-              disabled={!ready || busy}
+              disabled={!ready || busy || !session.exploration.canOpenMap('local')}
               onClick={() => session.exploration.openMap('local')}
               className="min-w-0"
             >
@@ -285,7 +288,7 @@ export function FlightHud({
             <InstrumentButton
               variant="hud"
               aria-label="Open galaxy map"
-              disabled={!ready || busy}
+              disabled={!ready || busy || !session.exploration.canOpenMap('galaxy')}
               onClick={() => session.exploration.openMap('galaxy')}
               className="min-w-0"
             >
@@ -503,9 +506,9 @@ export function FlightHud({
           combatPriority={combatLighting && combatContact}
         />
       )}
-      <CombatHud session={session} />
+      {session.realm.metadata.combat && <CombatHud session={session} />}
       <RenderingDiagnostics />
-      <HyperspaceStatus />
+      <HyperspaceStatus exploration={session.exploration} />
       <p id="scene-instructions" className="sr-only">
         Up arrow pitches the nose down and Down arrow pitches the nose up. Left and Right arrows
         roll left and right. Q and E yaw left and right. W and S set Sublight throttle. In Combat,
@@ -517,7 +520,7 @@ export function FlightHud({
         Combat, and Escape opens or closes the flight menu. M opens the galaxy map to engage
         Hyperspace. L opens the local map and Y opens the planetary map.
       </p>
-      <FlightMenu session={session} />
+      <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
     </div>
   );
 }

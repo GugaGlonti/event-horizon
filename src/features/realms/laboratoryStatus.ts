@@ -1,0 +1,76 @@
+import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
+import type { FlightSession } from '@/features/flight/FlightSession';
+import { useFlightStore } from '@/stores/flightStore';
+import { useMultiplayerStore } from '@/stores/multiplayerStore';
+import { usePlanetaryStore } from '@/stores/planetaryStore';
+import { useRenderStatsStore } from '@/stores/renderStatsStore';
+import { useSceneStore } from '@/stores/sceneStore';
+
+function status(session: FlightSession) {
+  const { world, jump } = session.exploration;
+  const { controller, combat } = session;
+  const { x, y, z } = session.position;
+  const surface = usePlanetaryStore.getState().readout;
+  const stats = useRenderStatsStore.getState();
+  const network = useMultiplayerStore.getState();
+  const altitude = surface?.altitude;
+  return {
+    realmId: session.realm.metadata.id,
+    scenarioId: session.scenario?.id ?? null,
+    trajectory: session.scenario?.trajectory ?? null,
+    systemId: world.definition.id,
+    worldSeconds: world.time,
+    graphics: useSceneStore.getState().celestialQuality,
+    flightPhase: useFlightStore.getState().phase,
+    notice: useFlightStore.getState().notice,
+    jumpPhase: jump.phase,
+    position: [x, y, z] as const,
+    speed: controller.speed,
+    hull: combat.simulation.player.health.hull,
+    surface: {
+      phase: controller.surface.phase,
+      bodyId: surface?.bodyId ?? null,
+      altitude: altitude !== undefined && Number.isFinite(altitude) ? altitude : null,
+      zoneId: surface?.zoneId ?? null,
+      guidance: surface?.guidance ?? null,
+    },
+    dockingPhase: session.stationReadout?.phase ?? 'undocked',
+    hostiles: [...combat.simulation.ships.values()].filter((ship) => ship.team === 'hostile')
+      .length,
+    asteroidCount: world.definition.fixedAsteroids?.length ?? 0,
+    network: { status: network.status, room: session.multiplayer.network.latest?.instanceId },
+    rendering: {
+      fps: stats.fps,
+      frameMs: stats.frameMs,
+      draws: stats.drawCalls,
+      triangles: stats.triangles,
+      geometries: stats.geometries,
+      textures: stats.textures,
+      terrainPatches: stats.patches,
+      cityBlocks: stats.cityBlocks,
+      workersQueued: renderDiagnostics.workersQueued,
+      workersRunning: renderDiagnostics.workersRunning,
+      workerFailures: stats.workerFailures,
+      origin: [...renderDiagnostics.origin],
+      benchmarkComplete: stats.captureComplete,
+    },
+  };
+}
+
+export type LaboratoryStatus = ReturnType<typeof status>;
+
+/** Observations only. Playtests use the same keyboard and menu actions as a pilot. */
+export function exposeLaboratoryStatus(session: FlightSession) {
+  if (!session.developerTools) return;
+  const bridge = Object.freeze({ status: () => status(session) });
+  window.eventHorizonLab = bridge;
+  return () => {
+    if (window.eventHorizonLab === bridge) delete window.eventHorizonLab;
+  };
+}
+
+declare global {
+  interface Window {
+    eventHorizonLab?: { status(): LaboratoryStatus };
+  }
+}

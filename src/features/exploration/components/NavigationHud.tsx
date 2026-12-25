@@ -5,14 +5,13 @@ import {
   formatBearing,
   formatDistance,
 } from '@/features/exploration/components/LocalSystemMap';
-import { SYSTEMS } from '@/features/exploration/data/systems';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
 
 export function NavigationHud({ session, compact }: { session: FlightSession; compact: boolean }) {
   const systemId = useExplorationStore((state) => state.systemId);
   const navigation = useExplorationStore((state) => state.navigation);
-  const system = SYSTEMS.find((candidate) => candidate.id === systemId);
+  const system = session.exploration.systems.find((candidate) => candidate.id === systemId);
   const target = (system ? navigationContacts(system) : []).find(
     (body) => body.id === navigation.targetId,
   );

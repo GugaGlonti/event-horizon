@@ -15,17 +15,18 @@ export default function SpaceScene({
   session,
   markersRef,
   guidanceRef,
+  onReady,
 }: {
   session: FlightSession;
   markersRef: RefObject<NavigationMarkerView | null>;
   guidanceRef: RefObject<CollisionGuidanceView | null>;
+  onReady: () => void;
 }) {
   const pixelRatio = useSceneStore((state) => state.graphics.dpr);
   return (
     <SceneCanvas
       pixelRatio={pixelRatio}
       shadows="soft"
-      onReady={session.markReady}
       label="Interactive galaxy exploration environment"
       cameraSettings={{
         position: [...GAME_CONFIG.camera.chaseOffset],
@@ -34,7 +35,7 @@ export default function SpaceScene({
         far: GAME_CONFIG.camera.far,
       }}
     >
-      <FlightWorld session={session} />
+      <FlightWorld session={session} onReady={onReady} />
       <CollisionGuidanceProjection session={session} guidanceRef={guidanceRef} />
       <PlanetMarkersProjection
         session={session}

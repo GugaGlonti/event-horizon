@@ -1,5 +1,4 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { SYSTEMS } from '@/features/exploration/data/systems';
 import type { ExplorationSession } from '@/features/exploration/ExplorationSession';
 import {
   frameChartCourse,
@@ -37,19 +36,22 @@ export function HyperspaceLaneMap({ exploration }: { exploration: ExplorationSes
   const activePhase = activeJump?.phase;
   const arrived = jump?.phase === 'COOLDOWN';
   const moving = activeJump?.phase === 'HYPERSPACE' && !activeJump.suspended && !activeJump.waiting;
-  const source = SYSTEMS.find((system) => system.id === jump?.sourceId);
-  const destination = SYSTEMS.find((system) => system.id === jump?.destinationId);
+  const catalogue = exploration.systems;
+  const source = catalogue.find((system) => system.id === jump?.sourceId);
+  const destination = catalogue.find((system) => system.id === jump?.destinationId);
   const chart = useMemo(() => {
     if (!source || !destination) return null;
-    const route = galaxyChartRoute(source, destination, SYSTEMS);
+    const route = galaxyChartRoute(source, destination, catalogue);
     if (!route) return null;
     const frame = frameChartCourse(route);
-    const systems = SYSTEMS.map((system) => ({
-      system,
-      point: galaxyChartPoint(system),
-    })).filter(({ point }) => insideChartViewport(frame.project(point), frame.viewport));
-    return { route, frame: frame.viewport, systems };
-  }, [source, destination]);
+    const visibleSystems = catalogue
+      .map((system) => ({
+        system,
+        point: galaxyChartPoint(system),
+      }))
+      .filter(({ point }) => insideChartViewport(frame.project(point), frame.viewport));
+    return { route, frame: frame.viewport, systems: visibleSystems };
+  }, [source, destination, catalogue]);
 
   useLayoutEffect(
     () =>

@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { InstrumentButton, instrumentButtonClassName } from '@/components/ui/InstrumentButton';
 import { HYPERSPACE_TIMING, hyperspaceDuration } from '@/engine/navigation/HyperspaceController';
 import { travelDistance } from '@/engine/navigation/hyperspaceRoute';
-import { SYSTEMS } from '@/features/exploration/data/systems';
 import { GALAXY_CHART_VIEW_BOX, galaxyChartRoute } from '@/features/exploration/hyperspaceLane';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
@@ -15,17 +14,18 @@ const chartStars = Array.from({ length: 90 }, (_, index) => ({
 }));
 
 export function GalaxyMap({ session }: { session: FlightSession }) {
+  const systems = session.exploration.systems;
   const current = useExplorationStore((state) => state.systemId);
   const selectedId = useExplorationStore((state) => state.destinationId);
   const jump = useExplorationStore((state) => state.jump);
   const error = useExplorationStore((state) => state.error);
   const sound = useExplorationStore((state) => state.soundEnabled);
   const ready = useFlightStore((state) => state.rendererReady);
-  const selected = SYSTEMS.find((system) => system.id === selectedId);
-  const currentSystem = SYSTEMS.find((system) => system.id === current);
+  const selected = systems.find((system) => system.id === selectedId);
+  const currentSystem = systems.find((system) => system.id === current);
   const route = useMemo(
-    () => (currentSystem && selected ? galaxyChartRoute(currentSystem, selected, SYSTEMS) : null),
-    [currentSystem, selected],
+    () => (currentSystem && selected ? galaxyChartRoute(currentSystem, selected, systems) : null),
+    [currentSystem, selected, systems],
   );
   const distance = selected && currentSystem ? travelDistance(currentSystem, selected) : 0;
   const seconds =
@@ -48,7 +48,7 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
       <div className="min-w-0 border-r border-line p-8">
         <div className="flex justify-between gap-4 font-mono text-[10px] tracking-widest text-phosphor-dim">
           <span>SECTOR 07 / OUTER REACHES</span>
-          <span>{SYSTEMS.length.toString().padStart(2, '0')} SYSTEMS</span>
+          <span>{systems.length.toString().padStart(2, '0')} SYSTEMS</span>
         </div>
         <div className="relative mt-4 aspect-5/3 min-h-56 w-full overflow-hidden border border-line crt-grid bg-[#030905]">
           <svg
@@ -90,7 +90,7 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
               />
             ))}
             <path
-              d={`M${SYSTEMS.map((system) => `${system.chartPosition[0] * 10} ${system.chartPosition[1] * 6}`).join('L')}`}
+              d={`M${systems.map((system) => `${system.chartPosition[0] * 10} ${system.chartPosition[1] * 6}`).join('L')}`}
               fill="none"
               stroke="#73f59b"
               strokeOpacity="0.3"
@@ -108,7 +108,7 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
               />
             )}
           </svg>
-          {SYSTEMS.map((system) => (
+          {systems.map((system) => (
             <button
               key={system.id}
               type="button"
@@ -147,7 +147,7 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
           Interstellar chart / Select a system to plot a course.
         </p>
         <div className="mt-5 grid gap-2">
-          {SYSTEMS.map((system) => (
+          {systems.map((system) => (
             <button
               key={system.id}
               type="button"

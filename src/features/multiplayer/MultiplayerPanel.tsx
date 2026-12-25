@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { INSTANCE_PATTERN } from '@/engine/realms/realmDirectory';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
@@ -10,6 +11,7 @@ export function MultiplayerPanel({ session }: { session: FlightSession }) {
   const status = useMultiplayerStore((s) => s.status);
   const error = useMultiplayerStore((s) => s.error);
   const debug = useMultiplayerStore((s) => s.debug);
+  const [pool, setPool] = useState('public');
   const [name, setName] = useState(useMultiplayerStore.getState().name);
   return (
     <section
@@ -28,12 +30,24 @@ export function MultiplayerPanel({ session }: { session: FlightSession }) {
             className="mt-1 block w-full border border-line bg-space px-2 py-2 text-phosphor outline-focus"
           />
         </label>
+        {session.developerTools && (
+          <label className="text-phosphor-dim">
+            Instance name
+            <input
+              maxLength={24}
+              value={pool}
+              disabled={session.multiplayer.network.connected || status === 'connecting'}
+              onChange={(event) => setPool(event.target.value)}
+              className="mt-1 block border border-line bg-space px-2 py-2 text-phosphor outline-focus"
+            />
+          </label>
+        )}
         <InstrumentButton
-          disabled={status === 'connecting' || !name.trim()}
+          disabled={status === 'connecting' || !name.trim() || !INSTANCE_PATTERN.test(pool)}
           onClick={() =>
             session.multiplayer.enabled && status !== 'error'
               ? session.disconnectMultiplayer()
-              : session.connectMultiplayer(name.trim())
+              : session.connectMultiplayer(name.trim(), pool)
           }
         >
           {status === 'error'
@@ -54,7 +68,7 @@ export function MultiplayerPanel({ session }: { session: FlightSession }) {
           {error}
         </p>
       )}
-      {import.meta.env.DEV && (
+      {session.developerTools && (
         <>
           <InstrumentButton
             variant="hud"

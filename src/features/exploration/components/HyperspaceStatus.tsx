@@ -1,12 +1,12 @@
 import { HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
 import { DepartureGuidance } from '@/features/exploration/components/DepartureGuidance';
-import { SYSTEMS } from '@/features/exploration/data/systems';
+import type { ExplorationSession } from '@/features/exploration/ExplorationSession';
 import { useExplorationStore } from '@/stores/explorationStore';
 
-export function HyperspaceStatus() {
+export function HyperspaceStatus({ exploration }: { exploration: ExplorationSession }) {
   const jump = useExplorationStore((state) => state.jump);
   const arrival = useExplorationStore((state) => state.arrival);
-  const destination = SYSTEMS.find((system) => system.id === jump.destinationId);
+  const destination = exploration.systems.find((system) => system.id === jump.destinationId);
   const busy = jump.phase !== 'IDLE' && jump.phase !== 'COOLDOWN';
   return (
     <>

@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
-import { type Group, PerspectiveCamera } from 'three';
+import { type Group, PerspectiveCamera, Vector3 } from 'three';
 import { FrameCapture } from '@/engine/rendering/FrameCapture';
 import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
 import { createShadowDepthMaterial } from '@/engine/rendering/shadowDepth';
@@ -20,6 +20,7 @@ import { useCombatLighting } from '@/features/flight/useCombatLighting';
 import { adaptiveGraphicsStep } from '@/features/planets/rendering/celestialQuality';
 import { terrainMetrics } from '@/features/planets/rendering/PlanetTerrain';
 import { visualMetrics } from '@/features/planets/rendering/visualBudget';
+import { ReferenceCourse } from '@/features/realms/ReferenceCourse';
 import { Starfield } from '@/features/space/components/Starfield';
 import { EngineTrailBatch } from '@/features/spacecraft/components/EngineTrailBatch';
 import { Starfighter } from '@/features/spacecraft/components/Starfighter';
@@ -32,11 +33,14 @@ import { useFlightStore } from '@/stores/flightStore';
 import { useRenderStatsStore } from '@/stores/renderStatsStore';
 import { useSceneStore } from '@/stores/sceneStore';
 
-export function FlightWorld({ session }: { session: FlightSession }) {
+export function FlightWorld({ session, onReady }: { session: FlightSession; onReady: () => void }) {
+  const firstFrame = useRef(false);
+  const inspectionOffset = useRef(new Vector3());
   const adaptiveStreak = useRef(0);
   const statsClock = useRef({ elapsed: 0, frames: 0 });
   const capture = useRef(new FrameCapture());
   const captureRequest = useRef(0);
+  const capturePublished = useRef(false);
   const capturePeaks = useRef({
     calls: 0,
     triangles: 0,
@@ -65,11 +69,17 @@ export function FlightWorld({ session }: { session: FlightSession }) {
   const reducedMotion = useReducedMotion();
   const combatLighting = useCombatLighting();
   const systemId = useExplorationStore((state) => state.systemId);
+  const inspecting = useSceneStore((state) => state.labInspection);
 
   useFrame((state, delta) => {
+    if (!firstFrame.current && state.gl.info.render.frame > 0) {
+      firstFrame.current = true;
+      onReady();
+    }
     const request = useRenderStatsStore.getState().captureRequest;
     if (request !== captureRequest.current) {
       captureRequest.current = request;
+      capturePublished.current = false;
       capture.current.start();
       capturePeaks.current = {
         calls: 0,
@@ -90,6 +100,28 @@ export function FlightWorld({ session }: { session: FlightSession }) {
       peaks.blocks = Math.max(peaks.blocks, visualMetrics.cityBlocks);
     }
     capture.current.push(delta * 1000, document.visibilityState === 'visible');
+    if (!capturePublished.current && capture.current.complete) {
+      capturePublished.current = true;
+      useRenderStatsStore.setState({
+        captureComplete: true,
+        captureResult: JSON.stringify({
+          ...capture.current.report(),
+          peaks: capturePeaks.current,
+          calls: state.gl.info.render.calls,
+          triangles: state.gl.info.render.triangles,
+          geometries: state.gl.info.memory.geometries,
+          textures: state.gl.info.memory.textures,
+          patches: terrainMetrics.patches,
+          cache: terrainMetrics.cache,
+          workerMs: terrainMetrics.generationMs,
+          workersQueued: renderDiagnostics.workersQueued,
+          workersRunning: renderDiagnostics.workersRunning,
+          width: state.gl.domElement.width,
+          height: state.gl.domElement.height,
+          pixelRatio: state.gl.getPixelRatio(),
+        }),
+      });
+    }
     const stats = statsClock.current;
     stats.elapsed += delta;
     stats.frames++;
@@ -122,21 +154,6 @@ export function FlightWorld({ session }: { session: FlightSession }) {
         sceneryInstances: visualMetrics.sceneryInstances,
         cityBlocks: visualMetrics.cityBlocks,
         workerFailures: visualMetrics.workerFailures,
-        captureResult: captureRequest.current
-          ? JSON.stringify({
-              ...capture.current.report(),
-              peaks: capturePeaks.current,
-              calls: state.gl.info.render.calls,
-              triangles: state.gl.info.render.triangles,
-              geometries: state.gl.info.memory.geometries,
-              textures: state.gl.info.memory.textures,
-              patches: terrainMetrics.patches,
-              cache: terrainMetrics.cache,
-              workerMs: terrainMetrics.generationMs,
-              width: state.gl.domElement.width,
-              height: state.gl.domElement.height,
-            })
-          : '',
       });
       stats.elapsed = stats.frames = 0;
     }
@@ -153,7 +170,8 @@ export function FlightWorld({ session }: { session: FlightSession }) {
     const jump = session.exploration.jump;
     if (ship.current) {
       ship.current.visible =
-        cameraMode !== 'cockpit' && !session.combat.simulation.player.health.destroyed;
+        (cameraMode !== 'cockpit' || !!session.inspection) &&
+        !session.combat.simulation.player.health.destroyed;
       ship.current.position.copy(session.renderPosition);
       ship.current.quaternion.copy(session.orientation);
       if (jump.busy) ship.current.quaternion.multiply(session.journey.shipRotation);
@@ -195,9 +213,23 @@ export function FlightWorld({ session }: { session: FlightSession }) {
     sky.current?.position.copy(session.renderPosition);
     if (camera instanceof PerspectiveCamera) {
       const dt = Math.min(delta, GAME_CONFIG.maxFrameTime);
-      cameraController.update(camera, session, cameraMode, dt, reducedMotion);
+      const inspection = session.inspection;
+      if (inspection && !jump.busy) {
+        inspectionOffset.current.set(
+          Math.sin(inspection.angle) * inspection.distance,
+          inspection.distance * 0.22,
+          Math.cos(inspection.angle) * inspection.distance,
+        );
+        camera.position.copy(session.renderPosition).add(inspectionOffset.current);
+        camera.lookAt(session.renderPosition);
+        if (camera.fov !== inspection.fov) {
+          camera.fov = inspection.fov;
+          camera.updateProjectionMatrix();
+        }
+      } else cameraController.update(camera, session, cameraMode, dt, reducedMotion);
       if (cockpit.current) {
-        cockpit.current.visible = cameraMode === 'cockpit' && !player.health.destroyed;
+        cockpit.current.visible =
+          cameraMode === 'cockpit' && !session.inspection && !player.health.destroyed;
         cockpit.current.quaternion.copy(session.orientation);
         if (jump.busy) cockpit.current.quaternion.multiply(session.journey.shipRotation);
         cockpit.current.position
@@ -211,15 +243,19 @@ export function FlightWorld({ session }: { session: FlightSession }) {
   return (
     <>
       <SystemScene key={systemId} session={session} />
-      <group ref={sky}>
-        <Starfield
-          session={session}
-          radius={GAME_CONFIG.environment.starRadius}
-          rearView={cameraMode === 'rear'}
-        />
-      </group>
+      <ReferenceCourse session={session} />
+      {session.exploration.world.definition.kind !== 'range' && (
+        <group ref={sky}>
+          <Starfield
+            session={session}
+            radius={GAME_CONFIG.environment.starRadius}
+            rearView={cameraMode === 'rear'}
+          />
+        </group>
+      )}
       <Starfighter
         shadowDepth={shadowDepth}
+        distanceLod={inspecting}
         modelRef={ship}
         engineAppearance={engineAppearance}
         jumpExhaust={jumpExhaust}

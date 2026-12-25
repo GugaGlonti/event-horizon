@@ -6,6 +6,7 @@ interface ViteTypeOptions {
 }
 
 interface ImportMetaEnv {
+  readonly VITE_BUILD_REVISION?: string;
   readonly VITE_MULTIPLAYER_URL?: string;
   readonly VITE_NETWORK_DEBUG?: string;
   readonly VITE_NETWORK_LATENCY_MS?: string;

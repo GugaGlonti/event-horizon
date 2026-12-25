@@ -1,6 +1,5 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
-import { SYSTEMS } from '@/features/exploration/data/systems';
 import { ShipSchematic } from '@/features/flight/components/ShipSchematic';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { MultiplayerPanel } from '@/features/multiplayer/MultiplayerPanel';
@@ -31,16 +30,28 @@ const controls = [
   ['ESC', 'Open / close flight menu'],
 ] as const;
 
-const tabs = [
+const menuTabs = [
   ['flight', 'Flight'],
   ['controls', 'Controls'],
   ['audio', 'Audio'],
   ['graphics', 'Graphics'],
   ['multiplayer', 'Multiplayer'],
+  ['lab', 'Laboratory'],
 ] as const;
 
-export function FlightMenu({ session }: { session: FlightSession }) {
-  const [activeTab, setActiveTab] = useState<(typeof tabs)[number][0]>('flight');
+export function FlightMenu({
+  session,
+  onLeave,
+  laboratory,
+}: {
+  session: FlightSession;
+  onLeave: () => void;
+  laboratory?: ReactNode;
+}) {
+  const tabs = menuTabs.filter(([id]) =>
+    id === 'multiplayer' ? session.realm.metadata.multiplayer : id !== 'lab' || !!laboratory,
+  );
+  const [activeTab, setActiveTab] = useState<(typeof menuTabs)[number][0]>('flight');
   const tabList = useRef<HTMLDivElement>(null);
   const hostiles = useCombatStore((state) => state.readout.hostiles);
   const dead = useCombatStore((state) => state.readout.dead);
@@ -55,7 +66,7 @@ export function FlightMenu({ session }: { session: FlightSession }) {
   const jumpPhase = useExplorationStore((state) => state.jump.phase);
   const systemId = useExplorationStore((state) => state.systemId);
   const multiplayer = useMultiplayerStore((state) => state.status !== 'offline');
-  const system = SYSTEMS.find((candidate) => candidate.id === systemId);
+  const system = session.exploration.systems.find((candidate) => candidate.id === systemId);
   const jumping = jumpPhase !== 'IDLE' && jumpPhase !== 'COOLDOWN';
   const visible = pauseMenuOpen && !dead && !overlay;
   useEffect(() => {
@@ -64,7 +75,8 @@ export function FlightMenu({ session }: { session: FlightSession }) {
   }, [visible]);
 
   if (!visible) return null;
-  const canStartEncounter = ready && !jumping && (multiplayer || hostiles === 0);
+  const canStartEncounter =
+    session.realm.metadata.combat && ready && !jumping && (multiplayer || hostiles === 0);
 
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let nextIndex: number;
@@ -119,14 +131,14 @@ export function FlightMenu({ session }: { session: FlightSession }) {
         <div className="flex flex-col items-start gap-4">
           <div className="flex w-full flex-wrap gap-2">
             <InstrumentButton
-              disabled={!ready || jumping}
+              disabled={!ready || jumping || !session.exploration.canOpenMap('local')}
               onClick={() => session.exploration.openMap('local')}
               className="flex-1"
             >
               <kbd className="text-instrument">L</kbd> Local system
             </InstrumentButton>
             <InstrumentButton
-              disabled={!ready || jumping}
+              disabled={!ready || jumping || !session.exploration.canOpenMap('galaxy')}
               onClick={() => session.exploration.openMap('galaxy')}
               className="flex-1"
             >
@@ -199,6 +211,7 @@ export function FlightMenu({ session }: { session: FlightSession }) {
     ),
     graphics: <PlanetaryGraphicsSettings />,
     multiplayer: <MultiplayerPanel session={session} />,
+    lab: laboratory,
   };
 
   return (
@@ -217,11 +230,14 @@ export function FlightMenu({ session }: { session: FlightSession }) {
               {multiplayer ? 'close the menu' : 'resume'}.
             </p>
           </div>
-          {jumping && (
-            <InstrumentButton onClick={() => session.exploration.cancelJump()}>
-              Abort jump
-            </InstrumentButton>
-          )}
+          <div className="flex flex-wrap gap-2">
+            <InstrumentButton onClick={onLeave}>Return to realm selection</InstrumentButton>
+            {jumping && (
+              <InstrumentButton onClick={() => session.exploration.cancelJump()}>
+                Abort jump
+              </InstrumentButton>
+            )}
+          </div>
         </header>
         <div
           ref={tabList}
