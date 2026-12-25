@@ -1,0 +1,42 @@
+{
+  "id": "fetch",
+  "name": "Fetch",
+  "breed": "Golden retriever",
+  "role": "Rookie pilot",
+  "bio": "Fetch still rehearses every radio call. The moment someone asks for help, the rehearsal goes out the window.",
+  "sampleLine": "I found the distress beacon. Good news, we’re already there.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

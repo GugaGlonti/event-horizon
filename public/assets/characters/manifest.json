@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "imageFormat": "webp",
+  "imageSize": {
+    "width": 256,
+    "height": 256
+  },
+  "characters": [
+    {
+      "id": "voss",
+      "profile": "voss/profile.json"
+    },
+    {
+      "id": "corkscrew",
+      "profile": "corkscrew/profile.json"
+    },
+    {
+      "id": "fetch",
+      "profile": "fetch/profile.json"
+    },
+    {
+      "id": "latch",
+      "profile": "latch/profile.json"
+    },
+    {
+      "id": "shortstack",
+      "profile": "shortstack/profile.json"
+    },
+    {
+      "id": "snooze",
+      "profile": "snooze/profile.json"
+    },
+    {
+      "id": "patch",
+      "profile": "patch/profile.json"
+    },
+    {
+      "id": "kite",
+      "profile": "kite/profile.json"
+    },
+    {
+      "id": "socket",
+      "profile": "socket/profile.json"
+    },
+    {
+      "id": "needle",
+      "profile": "needle/profile.json"
+    },
+    {
+      "id": "ballast",
+      "profile": "ballast/profile.json"
+    },
+    {
+      "id": "whiteout",
+      "profile": "whiteout/profile.json"
+    },
+    {
+      "id": "pip",
+      "profile": "pip/profile.json"
+    },
+    {
+      "id": "vector",
+      "profile": "vector/profile.json"
+    },
+    {
+      "id": "bulkhead",
+      "profile": "bulkhead/profile.json"
+    }
+  ]
+}
