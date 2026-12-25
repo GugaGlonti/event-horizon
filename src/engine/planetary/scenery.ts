@@ -2,15 +2,27 @@ import { Vector3 } from '@/engine/math/linear';
 import type { CelestialDefinition, Position3 } from '@/engine/world/worldTypes';
 import type { TransportRoute } from './cities';
 import { surfaceDirection, tangentFrame } from './coordinates';
+import { environmentArt } from './environmentArt';
 import { seededRandom } from './seededRandom';
 import { describeSurface } from './surfaceDescription';
+import { range, surfaceNoise } from './surfaceNoise';
 import { terrainHeight, terrainNormal } from './terrain';
 import { cubeDirection } from './terrainLod';
 
 export const SCENERY_CELL_METRES = 256;
 export const SCENERY_CELL_LIMIT = 32;
 export const SCENERY_INSTANCE_LIMIT = 4096;
-export type SceneryKind = 'broadleaf' | 'conifer' | 'shrub' | 'rock';
+export type SceneryKind =
+  | 'broadleaf'
+  | 'conifer'
+  | 'shrub'
+  | 'rock'
+  | 'tuft'
+  | 'deadwood'
+  | 'flowers'
+  | 'fungi'
+  | 'succulent'
+  | 'crystal';
 export interface SceneryCell {
   face: number;
   x: number;
@@ -19,10 +31,12 @@ export interface SceneryCell {
 export interface SceneryInstance {
   kind: SceneryKind;
   position: Position3;
+  normal: Position3;
   height: number;
   width: number;
   heading: number;
   tint: number;
+  warmth: number;
 }
 export const sceneryCellKey = (cell: SceneryCell) => `${cell.face}/${cell.x}/${cell.y}`;
 function cellAt(body: CelestialDefinition, direction: Readonly<Vector3>): SceneryCell {
@@ -126,7 +140,10 @@ export function buildSceneryCell(
       Math.imul(cell.y, 83492791),
   );
   const result: SceneryInstance[] = [];
-  for (let i = 0; i < 96; i++) {
+  const art = environmentArt(body);
+  const localScale = body.radius / 145;
+  const seed = body.terrain?.seed ?? 1;
+  for (let i = 0; i < SCENERY_INSTANCE_LIMIT / SCENERY_CELL_LIMIT; i++) {
     const u = ((cell.x + random()) * SCENERY_CELL_METRES) / body.radius - 1,
       v = ((cell.y + random()) * SCENERY_CELL_METRES) / body.radius - 1;
     if (Math.abs(u) > 1 || Math.abs(v) > 1) continue;
@@ -134,25 +151,74 @@ export function buildSceneryCell(
       height = terrainHeight(body, direction);
     if (height <= (body.ocean?.level ?? -Infinity) + 4 || sceneryExcluded(body, direction, routes))
       continue;
-    const slope = 1 - terrainNormal(body, direction).dot(direction);
-    if (slope > 0.13) continue;
-    const sample = describeSurface(body, direction, height, slope),
-      chance = random();
+    const normal = terrainNormal(body, direction);
+    const slope = 1 - normal.dot(direction);
+    if (slope > 0.29) continue;
+    const sample = describeSurface(body, direction, height, slope);
+    const grove = surfaceNoise(
+      direction.x * localScale,
+      direction.y * localScale,
+      direction.z * localScale,
+      seed + 311,
+    );
+    const meadow = surfaceNoise(
+      direction.x * localScale * 2.4,
+      direction.y * localScale * 2.4,
+      direction.z * localScale * 2.4,
+      seed + 871,
+    );
+    const clearing = range(0.2, 0.61, grove);
+    const forest = sample.forest * clearing * (1 - range(0.075, 0.16, slope));
+    const chance = random();
+    const fertile = sample.cover[0] > 0.33;
     let kind: SceneryKind;
-    if (sample.forest > 0.28 && chance < sample.forest * 0.72)
-      kind = sample.temperature < 280 || random() < 0.42 ? 'conifer' : 'broadleaf';
-    else if (chance < 0.17 && sample.cover[0] > 0.4) kind = 'shrub';
-    else if (chance > 0.91) kind = 'rock';
+    if (i % 5 === 4 && fertile && slope < 0.12) {
+      kind = forest > 0.19 && meadow > 0.7 ? 'fungi' : meadow > 0.48 ? 'flowers' : 'tuft';
+    } else if (chance < forest * (art === 'bloom' ? 3.2 : 2.76))
+      kind =
+        art !== 'bloom' && (sample.temperature < 277 || random() < 0.3) ? 'conifer' : 'broadleaf';
+    else if (forest > 0.24 && chance > 0.96) kind = 'deadwood';
+    else if (forest > 0.12 && art !== 'glacier' && meadow > 0.6 && chance > 0.84) kind = 'fungi';
+    else if (
+      (art === 'glacier' || art === 'ember' || art === 'regolith') &&
+      meadow > 0.66 &&
+      chance > 0.8
+    )
+      kind = 'crystal';
+    else if (art === 'mesa' && slope < 0.09 && grove > 0.43 && chance > 0.87) kind = 'succulent';
+    else if (chance > 0.88 - sample.cover[1] * 0.23 && grove > 0.3) kind = 'rock';
+    else if (fertile && chance < 0.32) kind = 'shrub';
+    else if (fertile && meadow > 0.53 && (forest < 0.22 || art === 'bloom') && chance < 0.64)
+      kind = 'flowers';
+    else if (fertile && chance < 0.74) kind = 'tuft';
     else continue;
-    const scale = random(),
-      tree = kind === 'broadleaf' || kind === 'conifer';
+    const size = random();
+    const [width, stature] = (
+      {
+        broadleaf:
+          art === 'bloom' ? [10 + size * 13, 9 + size * 18] : [8 + size * 12, 8 + size * 14],
+        conifer: [4 + size * 5, 11 + size * 17],
+        rock: [0.55 + size ** 2 * 8, 0.32 + size ** 2 * 5],
+        shrub: [1.1 + size * 2.6, 0.4 + size * 2],
+        tuft: [2.4 + size * 3.1, 0.35 + size * 0.82],
+        deadwood: [3 + size * 6, 0.9 + size * 2.3],
+        flowers: [3.8 + size * 3.7, 0.62 + size * 1.1],
+        fungi: [1.4 + size * 2.8, 0.9 + size * 2.5],
+        succulent: [1.6 + size * 3.2, 1.7 + size * 4.3],
+        crystal: [1.8 + size * 5.1, 1.5 + size * 5.7],
+      } as const
+    )[kind];
     result.push({
       kind,
-      position: direction.multiplyScalar(body.radius + height - 0.15).toArray(),
-      height: tree ? 9 + scale * 13 : kind === 'rock' ? 0.6 + scale * 2.2 : 0.4 + scale * 1.2,
-      width: tree ? 4 + scale * 5 : 1 + scale * 2,
+      position: direction
+        .multiplyScalar(body.radius + height - Math.min(0.38, stature * 0.14))
+        .toArray(),
+      normal: normal.toArray(),
+      height: stature,
+      width,
       heading: random() * Math.PI * 2,
-      tint: 0.75 + random() * 0.35,
+      tint: 0.86 + random() * 0.28,
+      warmth: sample.moisture * 0.6 + random() * 0.38,
     });
   }
   return result;

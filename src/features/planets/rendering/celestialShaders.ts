@@ -87,7 +87,7 @@ export const oceanFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform vec2 uAnimation;
   uniform vec3 uWater, uLight, uStarlight;
-  uniform float uRadius, uWaterRadius, uUseSurfaceMap, uReliefRatio;
+  uniform float uRadius, uWaterRadius, uUseSurfaceMap, uReliefRatio, uWaterDetail;
   uniform samplerCube uSurfaceMap;
   uniform mat3 uBodyFromWorld;
   varying vec3 vBody;
@@ -100,33 +100,46 @@ export const oceanFragment = /* glsl */ `
     vec2 hit = sphereInterval(uAirEye,ray,uWaterRadius);
     float t = hit.x > 0. ? hit.x : hit.y;
     if (hit.y <= hit.x || t <= 0.) discard;
-    #if defined(USE_LOGDEPTHBUF)
+    #if defined(USE_LOGARITHMIC_DEPTH_BUFFER)
+      // Match the r182 camera-depth branch used by the terrain shader.
       gl_FragDepth = log2(1. + vViewDepth * t / length(delta)) * logDepthBufFC * .5;
     #endif
     vec3 point = uAirEye + t*ray;
     vec3 radial = normalize(point);
     vec3 view = -ray;
     float distance = t*uRadius;
-    vec3 q = radial * uRadius;
-    vec3 swell = vec3(
-      sin(dot(q,vec3(.091,.123,.082)) + uAnimation.x*.74),
-      sin(dot(q,vec3(.213,-.082,.141)) - uAnimation.x*1.1),
-      sin(dot(q,vec3(-.302,.086,.232)) + uAnimation.x*1.46));
-    float detail = 1.-smoothstep(450.,4800.,distance);
-    float grain = sin(dot(q,vec3(.59,.43,-.39)) + uAnimation.x*2.2);
-    vec3 normal = normalize(radial + (swell + grain*.31)*detail*.049);
+    vec3 local = uBodyFromWorld * radial;
+    vec3 q = local * uRadius;
+    vec3 d1 = vec3(.082,.045,.128), d2 = vec3(-.263,.132,.178), d3 = vec3(.487,.612,-.558);
+    float phase = uAnimation.x;
+    float group = sin(dot(q,vec3(.014,-.023,.011)) - phase*.14);
+    float swell = sin(dot(q,d1) + phase*.79 + group*.81);
+    float cap = .5 + .5*sin(dot(q,d2) - phase*1.14 + swell*.62 - group*.52);
+    float detail = 1.-smoothstep(220.,5800.,distance);
+    float ripple = sin(dot(q,d3) + phase*2.7 + cap);
+    vec3 gradients = d1*swell*.32 + d2*(cap-.5)*.24 + d3*ripple*.036*uWaterDetail;
+    gradients -= local*dot(gradients,local);
+    vec3 normal = normalize(radial + transpose(uBodyFromWorld)*gradients*detail);
     float day = max(0.,dot(radial,uLight))*eclipseAt(point,uLight)*uLightData.x;
     float fresnel = .0204 + .9796*pow(1.-clamp(dot(normal,view),0.,1.),5.);
-    float sun = pow(max(0.,dot(reflect(-uLight,normal),view)),mix(410.,160.,detail));
-    vec3 reflected = mix(vec3(.008,.028,.052), vec3(.038,.125,.23)+uRayleigh*.32, clamp(day,0.,1.));
+    float reflection = max(0.,dot(reflect(-uLight,normal),view));
+    float sun = pow(reflection,mix(204.,91.,detail)) +
+      pow(reflection,31.)*(.06 + .055*detail);
+    vec3 reflected = mix(vec3(.008,.025,.048), vec3(.026,.096,.16)+uRayleigh*.34, clamp(day,0.,1.));
     float shallows = 0.;
+    float foam = 0.;
     if (uUseSurfaceMap > .5) {
-      float floorHeight = textureCube(uSurfaceMap,uBodyFromWorld*radial).a * uReliefRatio;
-      shallows = 1.-smoothstep(.0,90./uRadius,max(0.,uWaterRadius-1.-floorHeight));
+      float floorHeight = textureCube(uSurfaceMap,local).a * uReliefRatio;
+      float depth = (uWaterRadius-1.-floorHeight)*uRadius;
+      shallows = (1.-smoothstep(2.,86.,depth))*smoothstep(-6.,1.,depth);
+      float surf = (1.-smoothstep(2.,11.,depth))*smoothstep(-.5,2.,depth);
+      foam = surf * smoothstep(.53,.87,cap+.07*ripple) * (1.-smoothstep(680.,6400.,distance));
     }
-    vec3 water = mix(uWater,uWater*vec3(1.45,1.56,1.24),shallows*.62)
-      * (.07 + day*.77) * (.93 + swell.x*.07*detail);
-    vec3 color = mix(water,reflected,fresnel) + sun * day * uStarlight * 1.25;
+    vec3 shallowColor = mix(uWater*vec3(1.05,1.70,1.35), vec3(.055,.20,.14),.34);
+    vec3 water = mix(uWater,shallowColor,shallows*.83)
+      * (.075 + day*.85) * (.93 + swell*.072*detail);
+    vec3 color = mix(water,reflected,fresnel) + sun * day * uStarlight * .93;
+    color = mix(color,vec3(.69,.78,.76)*(.21+.60*day),foam*.40);
     color = aerialPerspective(color,t*ray,uLight);
     gl_FragColor = vec4(color,1.);
     #include <tonemapping_fragment>

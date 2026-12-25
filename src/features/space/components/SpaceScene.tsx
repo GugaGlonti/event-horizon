@@ -9,6 +9,8 @@ import { GAME_CONFIG } from '@/features/flight/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { RemotePilotProjection } from '@/features/multiplayer/RemotePilotProjection';
 
+import { useSceneStore } from '@/stores/sceneStore';
+
 export default function SpaceScene({
   session,
   markersRef,
@@ -18,8 +20,10 @@ export default function SpaceScene({
   markersRef: RefObject<NavigationMarkerView | null>;
   guidanceRef: RefObject<CollisionGuidanceView | null>;
 }) {
+  const pixelRatio = useSceneStore((state) => state.graphics.dpr);
   return (
     <SceneCanvas
+      pixelRatio={pixelRatio}
       shadows="soft"
       onReady={session.markReady}
       label="Interactive galaxy exploration environment"

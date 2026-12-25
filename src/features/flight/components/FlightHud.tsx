@@ -31,6 +31,7 @@ import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { usePlanetaryStore } from '@/stores/planetaryStore';
+import { useSceneStore } from '@/stores/sceneStore';
 import { useStationStore } from '@/stores/stationStore';
 
 const gaugeSegments = Array.from({ length: 24 }, (_, position) => position);
@@ -146,6 +147,7 @@ export function FlightHud({
   markersRef: Ref<NavigationMarkerView>;
   guidanceRef: Ref<CollisionGuidanceView>;
 }) {
+  const scanlines = useSceneStore((state) => state.scanlines);
   const combatLighting = useCombatLighting();
   const combatContact = useCombatStore(
     (state) =>
@@ -217,7 +219,10 @@ export function FlightHud({
       />
       <CollisionGuidance ref={guidanceRef} active={showGuidance && !departure} />
       <HyperspaceLaneMap exploration={session.exploration} />
-      <header className="absolute inset-x-8 top-6 flex items-start justify-between gap-x-4">
+      <header
+        className="absolute inset-x-8 top-6 flex items-start justify-between gap-x-4"
+        data-scanlines={scanlines || undefined}
+      >
         <div className="flex min-h-9 min-w-0 items-center gap-3">
           <div
             aria-hidden="true"

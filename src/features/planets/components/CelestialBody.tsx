@@ -15,6 +15,7 @@ import {
   Vector3,
 } from 'three';
 import { bodyRotation } from '@/engine/planetary/coordinates';
+import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
 import type { RenderOrigin } from '@/engine/world/RenderOrigin';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
@@ -22,7 +23,6 @@ import {
   atmosphereFragment,
   atmosphereUniforms,
 } from '@/features/planets/rendering/atmosphereMaterial';
-import { CELESTIAL_QUALITY } from '@/features/planets/rendering/celestialQuality';
 import {
   celestialVertex,
   oceanFragment,
@@ -60,7 +60,7 @@ export function CelestialBody({
   const group = useRef<Group>(null),
     rotatingFrame = useRef<Group>(null);
   const animate = useRotationEnabled();
-  const quality = CELESTIAL_QUALITY[useSceneStore((state) => state.celestialQuality)];
+  const quality = useSceneStore((state) => state.graphics);
   const atmosphereDefines = useMemo(() => ({ AIR_SAMPLES: quality.atmosphereSamples }), [quality]);
   const cloudDefines = useMemo(
     () => ({
@@ -73,6 +73,7 @@ export function CelestialBody({
   const isStar = body.kind === 'star';
   const air = useMemo(() => atmosphereUniforms(body), [body]);
   const lighting = useMemo(() => stellarUniforms(star), [star]);
+  const art = ENVIRONMENT_ART[environmentArt(body)];
   const cloudTop = air.uAirHeight.value * 0.8;
   const clouds = body.kind !== 'gas-giant' && cloudTop > 0 ? (body.climate?.cloudCover ?? 0) : 0;
   const uniforms = useMemo(
@@ -86,7 +87,9 @@ export function CelestialBody({
       uA: { value: new Color(body.surface.palette[0]) },
       uB: { value: new Color(body.surface.palette[1]) },
       uC: { value: new Color(body.surface.palette[2]) },
-      uWater: { value: new Color(body.ocean?.color ?? '#114466') },
+      uWaterDetail: { value: quality.waterDetail },
+      uWater: { value: new Color(body.ocean?.color ?? art.water).lerp(new Color(art.water), 0.62) },
+      uCloudPaint: { value: new Color(art.cloud) },
       uWaterRadius: { value: 1 + (body.ocean?.level ?? 0) / body.radius },
       uBodyFromWorld: { value: new Matrix3() },
       uColor: { value: new Color(body.atmosphere?.color ?? '#98abc0') },
@@ -97,6 +100,14 @@ export function CelestialBody({
       uCloudEye: { value: new Vector3() },
       uLocalSun: { value: new Vector3() },
       uGroundRadius: { value: 1 + (body.ocean?.level ?? 0) / body.radius },
+      uCloudStyle: {
+        value:
+          body.archetype === 'frozen'
+            ? 1
+            : body.archetype === 'desert' || body.archetype === 'volcanic'
+              ? 2
+              : 0,
+      },
       uDust: { value: body.archetype === 'desert' || body.archetype === 'volcanic' ? 1 : 0 },
       uSeed: { value: (body.surface.seed % 1024) * 0.63 },
       uPattern: { value: patterns[body.surface.pattern] },
@@ -111,7 +122,7 @@ export function CelestialBody({
         ).applyAxisAngle(new Vector3(0, 0, 1), body.rotation.tilt),
       },
     }),
-    [body, atlas, air, lighting, clouds, cloudTop],
+    [body, art, atlas, air, lighting, clouds, cloudTop, quality.waterDetail],
   );
 
   useFrame(({ camera }) => {
@@ -188,7 +199,7 @@ export function CelestialBody({
                 depthWrite={false}
               />
             </mesh>
-            {quality.detail > 0 && (
+            {quality.ringDust && (
               <RingDust
                 body={body}
                 group={group}

@@ -16,6 +16,7 @@ import {
   sampleJumpExhaust,
 } from '@/features/flight/hyperspaceExhaust';
 import { useCombatLighting } from '@/features/flight/useCombatLighting';
+import { adaptiveGraphicsStep } from '@/features/planets/rendering/celestialQuality';
 import { terrainMetrics } from '@/features/planets/rendering/PlanetTerrain';
 import { visualMetrics } from '@/features/planets/rendering/visualBudget';
 import { Starfield } from '@/features/space/components/Starfield';
@@ -28,8 +29,10 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { useRenderStatsStore } from '@/stores/renderStatsStore';
+import { useSceneStore } from '@/stores/sceneStore';
 
 export function FlightWorld({ session }: { session: FlightSession }) {
+  const adaptiveStreak = useRef(0);
   const statsClock = useRef({ elapsed: 0, frames: 0 });
   const capture = useRef(new FrameCapture());
   const captureRequest = useRef(0);
@@ -90,9 +93,21 @@ export function FlightWorld({ session }: { session: FlightSession }) {
     stats.elapsed += delta;
     stats.frames++;
     if (stats.elapsed >= 0.5) {
+      const frameMs = (stats.elapsed * 1000) / stats.frames;
+      const graphics = useSceneStore.getState();
+      if (
+        graphics.celestialQuality === 'adaptive' &&
+        document.visibilityState === 'visible' &&
+        delta < 0.25 &&
+        useFlightStore.getState().phase === 'flying'
+      ) {
+        const step = adaptiveGraphicsStep(graphics.adaptiveLevel, adaptiveStreak.current, frameMs);
+        adaptiveStreak.current = step.streak;
+        if (step.level !== graphics.adaptiveLevel) graphics.setAdaptiveLevel(step.level);
+      } else adaptiveStreak.current = 0;
       useRenderStatsStore.setState({
         fps: stats.frames / stats.elapsed,
-        frameMs: (stats.elapsed * 1000) / stats.frames,
+        frameMs,
         drawCalls: state.gl.info.render.calls,
         triangles: state.gl.info.render.triangles,
         geometries: state.gl.info.memory.geometries,

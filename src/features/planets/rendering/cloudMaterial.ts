@@ -14,8 +14,8 @@ export const cloudFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform vec2 uAnimation;
   uniform vec3 uCloudWeather;
-  uniform vec3 uCloudEye, uLocalSun, uStarlight, uColor;
-  uniform float uCloudTop, uClouds, uSeed, uGroundRadius, uDust;
+  uniform vec3 uCloudEye, uLocalSun, uStarlight, uColor, uCloudPaint;
+  uniform float uCloudTop, uClouds, uSeed, uGroundRadius, uDust, uCloudStyle;
   varying vec3 vLocal;
   varying float vViewDepth;
   ${raySphere}
@@ -32,13 +32,16 @@ export const cloudFragment = /* glsl */ `
     float opacity = 0.;
     vec3 color = vec3(0.);
     for (int layer = 0; layer < CLOUD_LAYERS; layer++) {
-      float upper = layer == 0 ? 1. : .78;
-      float lower = layer == 0 ? .82 : .49;
+      float upper = layer == 0 ? 1. : .79;
+      float lower = layer == 0 ? .88 : mix(.47,.63,step(.5,uCloudStyle));
       if (CLOUD_LAYERS == 1) lower = .52;
       // Sort altitude layers from the observer's side of the stack.
-      if (length(uCloudEye) < 1. + uCloudTop * .81 && CLOUD_LAYERS > 1) {
-        upper = layer == 0 ? .78 : 1.;
-        lower = layer == 0 ? .49 : .82;
+      bool underside = length(uCloudEye) < 1. + uCloudTop * .85;
+      bool highLayer = layer == 0;
+      if (underside && CLOUD_LAYERS > 1) {
+        upper = layer == 0 ? .79 : 1.;
+        lower = layer == 0 ? mix(.47,.63,step(.5,uCloudStyle)) : .88;
+        highLayer = !highLayer;
       }
       vec2 top = sphereInterval(uCloudEye, ray, 1. + uCloudTop * upper);
       vec2 base = sphereInterval(uCloudEye, ray, 1. + uCloudTop * lower);
@@ -62,8 +65,10 @@ export const cloudFragment = /* glsl */ `
           float t = a + fraction * (b-a);
           vec3 point = uCloudEye + t * ray;
           vec3 p = normalize(point);
-          vec3 volume = axialDrift(p, drift) * (layer == 0 ? 122. : 91.);
-          volume += seed + vec3(0., (length(point)-1.)/uCloudTop*4., 0.);
+          float middle = (length(point)-1.)/uCloudTop;
+          vec3 wind = axialDrift(point, drift);
+          vec3 volume = wind * (highLayer ? 133. : 106.) + seed;
+          if (highLayer || uCloudStyle > .5) volume.y *= .44;
           #if CLOUD_SAMPLES >= 7
             float field = cloudMacro(p, seed, drift);
             float wisps = fbm(volume);
@@ -71,21 +76,33 @@ export const cloudFragment = /* glsl */ `
             float field = mix(startField,endField,smoothstep(.15,.85,fraction));
             float wisps = noise3(volume);
           #endif
-          float middle = (length(point)-1.)/uCloudTop;
-          float profile = smoothstep(lower, mix(lower, upper, .36), middle)
-            * (1. - smoothstep(mix(lower, upper, .68), upper, middle));
+          float height01 = (middle - lower) / (upper - lower);
+          float billow = clamp(height01 + (wisps-.5)*.22,0.,1.);
+          float profile = smoothstep(.02,.23,billow) * (1.-smoothstep(.54,.99,billow));
           float weatherPhase = uCloudWeather.x + p.x*3. + p.z*2.;
           float storm = smoothstep(.16,.97,sin(weatherPhase)) * uCloudWeather.y;
           float cover = min(1.,uClouds + storm*.27);
-          float condensate = smoothstep(.72 - cover*.33, .91 - cover*.33, field*.78 + wisps*.22);
-          float alpha = 1. - exp(-condensate * profile * ds / uCloudTop * (layer == 0 ? 4.6 : 8.));
+          float basis = field*.75 + wisps*.25;
+          float threshold = (highLayer ? .83 : .79) - cover*.285 - storm*.082;
+          float condensate = smoothstep(threshold,threshold+.10,basis);
+          float alpha = 1. - exp(-condensate * profile * ds / uCloudTop * (highLayer ? 4.1 : 8.6));
           if (alpha < .001) continue;
           depth = min(depth, t);
           float daylight = smoothstep(-.13, .52, dot(p, uLocalSun));
           float silver = pow(max(0., dot(ray, uLocalSun)), 12.) * (1. - condensate);
-          vec3 diffuse = mix(vec3(.48,.59,.72), vec3(.91,.91,.89), clamp(condensate+middle*.25,0.,1.));
-          diffuse = mix(diffuse, uColor, uDust * .62);
-          vec3 lit = diffuse * (.055 + daylight * .83) * uStarlight + daylight * silver * .3;
+          float sunUp = max(.13,dot(p,uLocalSun));
+          float shelter = (1.-height01) * condensate / (sunUp+.3);
+          #if CLOUD_SAMPLES >= 7
+            vec3 localLight = axialDrift(uLocalSun,drift);
+            shelter += max(0.,noise3(volume+localLight*1.28)-wisps)*1.8;
+          #endif
+          float light = exp(-shelter * (highLayer ? 1.1 : 2.45));
+          vec3 shade = mix(vec3(.39,.50,.66),uCloudPaint*.55,.39);
+          vec3 diffuse = mix(shade,uCloudPaint,light);
+          diffuse = mix(diffuse,uColor,uDust*.60);
+          vec3 lit = diffuse*(.09 + daylight*.90)*uStarlight + daylight*silver*.32;
+          float farHaze = 1. - exp(-t * 1.12);
+          lit = mix(lit, mix(vec3(.16,.27,.39),uColor,uDust*.75)*daylight, farHaze*.25);
           color += lit * (1. - opacity) * alpha;
           opacity += (1. - opacity) * alpha;
           if (opacity > .97) break;
@@ -93,7 +110,7 @@ export const cloudFragment = /* glsl */ `
       }
     }
     if (opacity < .005) discard;
-    #if defined(USE_LOGDEPTHBUF)
+    #if defined(USE_LOGARITHMIC_DEPTH_BUFFER)
       // Depth-test condensate, rather than the volume proxy, against opaque scenery and ships.
       float w = vViewDepth * depth / length(delta);
       gl_FragDepth = log2(1. + w) * logDepthBufFC * .5;

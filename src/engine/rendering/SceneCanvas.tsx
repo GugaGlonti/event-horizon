@@ -8,6 +8,7 @@ interface SceneCanvasProps {
   cameraSettings?: CanvasProps['camera'];
   label?: string;
   shadows?: CanvasProps['shadows'];
+  pixelRatio?: number;
 }
 
 export const INITIAL_CAMERA_POSITION: [number, number, number] = [6, 3.2, 10];
@@ -18,6 +19,7 @@ export function SceneCanvas({
   cameraSettings,
   label,
   shadows = false,
+  pixelRatio,
 }: SceneCanvasProps) {
   return (
     <Canvas
@@ -28,7 +30,7 @@ export function SceneCanvas({
         import.meta.env.DEV &&
         new URLSearchParams(window.location.search).get('verifyDpr') === '1.5'
           ? 1.5
-          : [1, 1.5]
+          : (pixelRatio ?? [1, 1.5])
       }
       gl={{
         logarithmicDepthBuffer: true,

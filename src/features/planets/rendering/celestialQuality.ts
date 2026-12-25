@@ -1,34 +1,88 @@
-export const CELESTIAL_QUALITY = {
-  compact: {
-    leaves: 90,
-    terrainError: 5,
-    atmosphereSamples: 4,
-    cloudSamples: 3,
-    cloudLayers: 1,
-    ringSegments: 128,
-    shadowSamples: 0,
-    detail: 0,
-  },
-  balanced: {
-    leaves: 135,
-    terrainError: 3,
-    atmosphereSamples: 6,
-    cloudSamples: 4,
-    cloudLayers: 2,
-    ringSegments: 192,
-    shadowSamples: 2,
-    detail: 1,
-  },
-  high: {
-    leaves: 150,
-    terrainError: 2,
-    atmosphereSamples: 8,
-    cloudSamples: 7,
-    cloudLayers: 2,
-    ringSegments: 256,
-    shadowSamples: 4,
-    detail: 1,
-  },
-} as const;
+export const qualityLevels = [0, 1, 2, 3] as const;
+export type QualityLevel = (typeof qualityLevels)[number];
 
-export type CelestialQuality = keyof typeof CELESTIAL_QUALITY;
+export const graphicsControls = {
+  resolution: 'Render resolution',
+  geometry: 'Terrain geometry',
+  materials: 'Terrain materials',
+  vegetation: 'Vegetation density',
+  distance: 'Scenery distance',
+  objects: 'Environmental objects',
+  clouds: 'Cloud detail',
+  atmosphere: 'Atmospheric detail',
+  water: 'Water detail',
+  shadows: 'Ground shadows',
+  effects: 'Post and surface effects',
+} as const;
+export type GraphicsOptions = Record<keyof typeof graphicsControls, QualityLevel>;
+
+export const graphicsPresets = {
+  low: 0,
+  medium: 1,
+  high: 2,
+  ultra: 3,
+} as const;
+export type CelestialQuality = keyof typeof graphicsPresets | 'custom' | 'adaptive';
+
+export function graphicsOptions(level: QualityLevel): GraphicsOptions {
+  return {
+    resolution: level,
+    geometry: level,
+    materials: level,
+    vegetation: level,
+    distance: level,
+    objects: level,
+    clouds: level,
+    atmosphere: level,
+    water: level,
+    shadows: level,
+    effects: level,
+  };
+}
+
+export const graphicsRatios = [0.72, 0.87, 1, 1.5] as const;
+const geometry = [
+  { leaves: 90, terrainError: 5.2 },
+  { leaves: 114, terrainError: 3.8 },
+  { leaves: 135, terrainError: 2.85 },
+  { leaves: 150, terrainError: 2.1 },
+] as const;
+const clouds = [
+  { cloudSamples: 2, cloudLayers: 1 },
+  { cloudSamples: 3, cloudLayers: 1 },
+  { cloudSamples: 4, cloudLayers: 2 },
+  { cloudSamples: 7, cloudLayers: 2 },
+] as const;
+
+export function resolveGraphics(options: GraphicsOptions) {
+  return {
+    dpr: graphicsRatios[options.resolution],
+    ...geometry[options.geometry],
+    ...clouds[options.clouds],
+    atmosphereSamples: [4, 5, 6, 8][options.atmosphere] ?? 6,
+    ringSegments: [128, 160, 192, 256][options.geometry] ?? 192,
+    shadowSamples: [0, 1, 2, 4][options.shadows] ?? 2,
+    sceneryRange: [550, 800, 1080, 1300][options.distance] ?? 1080,
+    treeDetailRange: [90, 145, 215, 260][options.distance] ?? 215,
+    sceneryDensity: [0.53, 0.72, 0.92, 1][options.vegetation] ?? 0.92,
+    objectDensity: [0.4, 0.64, 0.88, 1][options.objects] ?? 0.88,
+    detail: options.materials >= 2 ? 1 : 0,
+    waterDetail: options.water >= 2 ? 1 : 0,
+    effects: options.effects > 0,
+    ringDust: options.effects >= 2,
+  };
+}
+
+export function adaptiveGraphicsStep(level: QualityLevel, streak: number, frameMs: number) {
+  if (frameMs > 19.8) {
+    const next = Math.min(0, streak) - 1;
+    if (next <= -5 && level > 0) return { level: qualityLevels[level - 1] ?? 0, streak: 0 };
+    return { level, streak: Math.max(-5, next) };
+  }
+  if (frameMs < 17.35) {
+    const next = Math.max(0, streak) + 1;
+    if (next >= 24 && level < 2) return { level: qualityLevels[level + 1] ?? 2, streak: 0 };
+    return { level, streak: Math.min(24, next) };
+  }
+  return { level, streak: 0 };
+}

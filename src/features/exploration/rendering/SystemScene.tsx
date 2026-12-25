@@ -9,6 +9,7 @@ import {
   SphereGeometry,
   Vector3,
 } from 'three';
+import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { CelestialBody } from '@/features/planets/components/CelestialBody';
@@ -18,6 +19,7 @@ import { PlanetTerrain } from '@/features/planets/rendering/PlanetTerrain';
 import { SurfaceFacilities } from '@/features/planets/rendering/SurfaceFacilities';
 import { SurfaceInfrastructure } from '@/features/planets/rendering/SurfaceInfrastructure';
 import { SurfaceScenery } from '@/features/planets/rendering/SurfaceScenery';
+import { SurfaceWash } from '@/features/planets/rendering/SurfaceWash';
 import { sampleStarlight, stellarUniforms } from '@/features/planets/rendering/stellarLighting';
 import { usePlanetSurface } from '@/features/planets/rendering/usePlanetSurface';
 import { WeatherEffects } from '@/features/planets/rendering/WeatherEffects';
@@ -25,7 +27,10 @@ import { FlightEnvironment } from '@/features/space/components/FlightEnvironment
 import { SpaceBackdrop } from '@/features/space/components/SpaceBackdrop';
 import { StationScene } from '@/features/stations/StationScene';
 
+import { useSceneStore } from '@/stores/sceneStore';
+
 export function SystemScene({ session }: { session: FlightSession }) {
+  const effects = useSceneStore((state) => state.graphics.effects);
   const world = session.exploration.world;
   const [generation] = useState(() => new PlanetGeneration());
   useEffect(() => {
@@ -69,6 +74,11 @@ export function SystemScene({ session }: { session: FlightSession }) {
   const night = useMemo(() => new Color('#101d2f'), []);
   const up = useMemo(() => new Vector3(), []);
   const direction = useMemo(() => new Vector3(), []);
+  const localBodies = useMemo(
+    () => new Map(world.definition.bodies.map((body) => [body.id, body])),
+    [world],
+  );
+  const sunFill = useMemo(() => new Color('#fff0d6'), []);
   const star = world.definition.bodies.find((body) => body.kind === 'star');
   const lighting = useMemo(() => stellarUniforms(star), [star]);
   // Primitive geometry attachments are shared external resources. This component owns disposal.
@@ -83,9 +93,8 @@ export function SystemScene({ session }: { session: FlightSession }) {
       session.exploration.markArrivalReady(world.definition.id);
     const readout = session.planetaryReadout,
       bodyCenter = readout.bodyId ? world.positions.get(readout.bodyId) : null;
-    const localAir = readout.bodyId
-      ? world.definition.bodies.find((body) => body.id === readout.bodyId)?.atmosphere
-      : undefined;
+    const localBody = readout.bodyId ? localBodies.get(readout.bodyId) : undefined;
+    const localAir = localBody?.atmosphere;
     fog.density = localAir
       ? Math.sqrt(readout.density) * (1.7e-5 + (readout.weather?.intensity ?? 0) * 2.2e-5)
       : 0;
@@ -97,12 +106,15 @@ export function SystemScene({ session }: { session: FlightSession }) {
           .sub(bodyCenter)
           .normalize();
         skyFill.current.position.copy(up);
-        if (localAir)
-          fog.color
-            .set(localAir.color)
-            .lerp(night, 1 - Math.max(0.09, Math.min(0.83, 0.2 + up.dot(direction) * 0.64)));
+        const sunlight = Math.max(0, up.dot(direction));
+        if (localAir && localBody) {
+          const palette = ENVIRONMENT_ART[environmentArt(localBody)];
+          skyFill.current.color.set(palette.shade).lerp(sunFill, sunlight * 0.28);
+          skyFill.current.groundColor.set(palette.canopy).multiplyScalar(0.39);
+          fog.color.set(localAir.color).lerp(night, 1 - Math.max(0.13, sunlight * 0.77));
+        }
         skyFill.current.intensity =
-          Math.sqrt(readout.density) * (0.06 + Math.max(0, up.dot(direction)) * 0.58) * worldLight;
+          Math.sqrt(readout.density) * (0.12 + sunlight * 0.51) * worldLight;
       } else skyFill.current.intensity = 0;
     }
     if (!light.current || !star) return;
@@ -157,7 +169,8 @@ export function SystemScene({ session }: { session: FlightSession }) {
         ))}
       <CityScene session={session} />
       <StationScene session={session} />
-      <WeatherEffects session={session} />
+      {effects && <WeatherEffects session={session} />}
+      {effects && <SurfaceWash session={session} />}
       <FlightEnvironment world={world} origin={session.origin} />
     </>
   );

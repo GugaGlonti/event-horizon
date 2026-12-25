@@ -1,4 +1,5 @@
 import { Color, Vector3 } from 'three';
+import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 
 export function atmosphereUniforms(body: CelestialDefinition) {
@@ -6,11 +7,12 @@ export function atmosphereUniforms(body: CelestialDefinition) {
   const height = atmosphere?.height ?? ((atmosphere?.scale ?? 1) - 1) * body.radius;
   const dusty = body.archetype === 'desert' || body.archetype === 'volcanic';
   const tint = new Color(atmosphere?.color ?? '#8bb9df');
-  const aerosol = atmosphere?.scattering?.aerosol ?? (dusty ? 0.52 : 0.064);
-  const molecular = atmosphere?.scattering?.rayleigh ?? (dusty ? 0.62 : 0.61);
+  const aerosol = atmosphere?.scattering?.aerosol ?? (dusty ? 0.48 : 0.049);
+  const molecular = atmosphere?.scattering?.rayleigh ?? (dusty ? 0.54 : 0.53);
   // Normalize optical lengths by radius. Coefficients describe relative optical depth at sea level.
   return {
     uAirEye: { value: new Vector3() },
+    uHorizonTint: { value: new Color(ENVIRONMENT_ART[environmentArt(body)].shade) },
     uAirHeight: { value: height / body.radius },
     uAirScale: { value: (atmosphere?.scaleHeight ?? (height || 1) / 4) / body.radius },
     uRayleigh: {
@@ -41,7 +43,7 @@ export const raySphere = /* glsl */ `
 `;
 
 export const atmosphereScattering = /* glsl */ `
-  uniform vec3 uAirEye, uRayleigh, uAerosolTint;
+  uniform vec3 uAirEye, uRayleigh, uAerosolTint, uHorizonTint;
   uniform float uAirHeight, uAirScale, uAerosol;
   ${raySphere}
 
@@ -89,10 +91,12 @@ export const atmosphereScattering = /* glsl */ `
     vec3 mid = uAirEye + ray * (start + lengthInAir * .5);
     vec2 density = (densityAt(length(end) - 1.) + densityAt(length(mid) - 1.) * 2.
       + densityAt(length(uAirEye + ray * start) - 1.)) * .25;
-    vec3 optical = extinction(density * (lengthInAir / uAirScale));
+    float airDistance = lengthInAir / uAirScale;
+    // Keep contrast in nearby terrain while still accumulating extinction over the horizon.
+    vec3 optical = extinction(density * airDistance) * mix(.67,1.,smoothstep(.20,3.,airDistance));
     vec3 transmittance = exp(-optical);
     vec3 highlight = scatterSource(dot(ray, sun), density) / max(extinction(density), vec3(.0001));
-    vec3 haze = highlight * airLighting(mid, length(mid) - 1., sun) * .54 + vec3(.01,.017,.028) + uRayleigh * .11;
+    vec3 haze = highlight * airLighting(mid, length(mid) - 1., sun) * .49 + uHorizonTint*.045 + uRayleigh * .068;
     return color * transmittance + haze * (1. - transmittance);
   }
 `;

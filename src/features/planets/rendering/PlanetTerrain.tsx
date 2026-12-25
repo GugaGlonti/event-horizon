@@ -13,6 +13,7 @@ import {
 } from 'three';
 import { Vector3 as LogicalVector } from '@/engine/math/linear';
 import { bodyRotation } from '@/engine/planetary/coordinates';
+import { ENVIRONMENT_ART, environmentArt, linearRgb } from '@/engine/planetary/environmentArt';
 import { surfacePalette } from '@/engine/planetary/surfaceDescription';
 import { stitchTerrainEdges } from '@/engine/planetary/terrainEdges';
 import {
@@ -21,13 +22,13 @@ import {
   selectTerrainPatches,
   type TerrainPatch,
   terrainRoots,
+  terrainSplitKeys,
 } from '@/engine/planetary/terrainLod';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
 import { atmosphereUniforms } from './atmosphereMaterial';
-import { CELESTIAL_QUALITY } from './celestialQuality';
 import type { PlanetGeneration } from './PlanetGeneration';
 import { sampleStarlight, stellarUniforms } from './stellarLighting';
 import { createTerrainDetail, terrainFragment, terrainVertex } from './terrainMaterial';
@@ -120,7 +121,8 @@ export function PlanetTerrain({
   const elapsed = useRef(1);
   const detail = useMemo(createTerrainDetail, []);
   const palette = useMemo(() => surfacePalette(body), [body]);
-  const quality = CELESTIAL_QUALITY[useSceneStore((state) => state.celestialQuality)];
+  const art = ENVIRONMENT_ART[environmentArt(body)];
+  const quality = useSceneStore((state) => state.graphics);
   const animate = useRotationEnabled();
   const air = useMemo(() => atmosphereUniforms(body), [body]);
   const lighting = useMemo(() => stellarUniforms(star), [star]);
@@ -143,8 +145,15 @@ export function PlanetTerrain({
           uLocalLight: { value: new Vector3() },
           uMorph: { value: 1 },
           uRadius: { value: body.radius },
+          uWaterLevel: { value: body.ocean?.level ?? -10000 },
+          uShipCenter: { value: new Vector3() },
+          uShipRight: { value: new Vector3() },
+          uShipForward: { value: new Vector3() },
+          uShipContact: { value: 0 },
           uDetail: { value: detail },
           uVegetation: { value: new Vector3(...palette.vegetation) },
+          uForestTone: { value: new Vector3(...linearRgb(art.canopy)) },
+          uShade: { value: new Vector3(...linearRgb(art.shade)) },
           uStone: { value: new Vector3(...palette.stone) },
           uSediment: { value: new Vector3(...palette.sediment) },
           uFrozen: { value: new Vector3(...palette.frozen) },
@@ -155,10 +164,16 @@ export function PlanetTerrain({
           },
         },
       }),
-    [body, detail, palette, air, lighting, quality],
+    [body, detail, palette, art, air, lighting, quality],
   );
   const scratch = useMemo(
-    () => ({ point: new Vector3(), rotation: new Quaternion(), direction: new Vector3() }),
+    () => ({
+      point: new Vector3(),
+      direction: new Vector3(),
+      rotation: new Quaternion(),
+      previousEye: new Vector3(),
+      lead: new Vector3(),
+    }),
     [],
   );
   useEffect(() => {
@@ -370,6 +385,7 @@ export function PlanetTerrain({
     if (!center) return;
     elapsed.current += dt;
     if (elapsed.current >= 0.15) {
+      const interval = elapsed.current;
       elapsed.current = 0;
       bodyRotation(body, world.time, scratch.rotation).invert();
       scratch.point
@@ -379,6 +395,12 @@ export function PlanetTerrain({
         .applyQuaternion(scratch.rotation);
       if (camera instanceof PerspectiveCamera) {
         camera.getWorldDirection(scratch.direction).applyQuaternion(scratch.rotation);
+        scratch.lead.subVectors(scratch.point, scratch.previousEye);
+        const travel = scratch.lead.length();
+        const approaching = travel > 14 && travel < 800;
+        if (approaching)
+          scratch.lead.multiplyScalar(Math.min(1.0 / interval, 950 / travel)).add(scratch.point);
+        scratch.previousEye.copy(scratch.point);
         const tangent = Math.tan((camera.getEffectiveFOV() * Math.PI) / 360);
         const diagonal = Math.atan(tangent * Math.hypot(1, camera.aspect));
         target.current = selectTerrainPatches(body, scratch.point, quality.leaves, {
@@ -387,6 +409,8 @@ export function PlanetTerrain({
           direction: scratch.direction,
           cornerSin: Math.sin(diagonal),
           cornerCos: Math.cos(diagonal),
+          previousSplits: terrainSplitKeys(target.current),
+          ...(approaching ? { lead: scratch.lead } : {}),
         });
       }
     }
@@ -403,7 +427,18 @@ export function PlanetTerrain({
       .add(session.origin.position)
       .sub(center)
       .divideScalar(body.radius);
-    material.uniforms.uAnimation?.value.set(animate ? world.time : 0, 0);
+    const uniforms = material.uniforms;
+    const altitude = session.planetaryReadout.altitude;
+    const shadow =
+      session.planetaryReadout.bodyId === body.id &&
+      quality.shadowSamples > 0 &&
+      session.exploration.jump.coverage === 0;
+    if (uniforms.uShipContact)
+      uniforms.uShipContact.value = shadow ? Math.max(0, Math.min(1, (240 - altitude) / 180)) : 0;
+    uniforms.uShipCenter?.value.copy(session.renderPosition);
+    uniforms.uShipRight?.value.set(1, 0, 0).applyQuaternion(session.orientation);
+    uniforms.uShipForward?.value.set(0, 0, -1).applyQuaternion(session.orientation);
+    uniforms.uAnimation?.value.set(animate ? world.time : 0, 0);
   });
   return (
     <group>

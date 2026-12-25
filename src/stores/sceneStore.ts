@@ -1,15 +1,27 @@
 import { create } from 'zustand';
-import type { CelestialQuality } from '@/features/planets/rendering/celestialQuality';
+import {
+  type CelestialQuality,
+  type GraphicsOptions,
+  graphicsOptions,
+  graphicsPresets,
+  type QualityLevel,
+  resolveGraphics,
+} from '@/features/planets/rendering/celestialQuality';
 
 interface SceneState {
   /** null follows the operating system's reduced-motion preference. */
   rotationEnabled: boolean | null;
   starsVisible: boolean;
   celestialQuality: CelestialQuality;
+  customGraphics: GraphicsOptions;
+  adaptiveLevel: QualityLevel;
+  graphics: ReturnType<typeof resolveGraphics>;
   scanlines: boolean;
   setCelestialQuality: (quality: CelestialQuality) => void;
+  setGraphicsOption: (option: keyof GraphicsOptions, level: QualityLevel) => void;
+  setAdaptiveLevel: (level: QualityLevel) => void;
   toggleScanlines: () => void;
-  setRotationEnabled: (enabled: boolean) => void;
+  setRotationEnabled: (enabled: boolean | null) => void;
   toggleStars: () => void;
 }
 
@@ -17,9 +29,38 @@ interface SceneState {
 export const useSceneStore = create<SceneState>()((set) => ({
   rotationEnabled: null,
   starsVisible: true,
-  celestialQuality: 'balanced',
+  celestialQuality: 'high',
+  customGraphics: graphicsOptions(2),
+  adaptiveLevel: 2,
+  graphics: resolveGraphics(graphicsOptions(2)),
   scanlines: true,
-  setCelestialQuality: (celestialQuality) => set({ celestialQuality }),
+  setCelestialQuality: (celestialQuality) =>
+    set((state) => ({
+      celestialQuality,
+      adaptiveLevel: 2,
+      graphics: resolveGraphics(
+        celestialQuality === 'custom'
+          ? state.customGraphics
+          : graphicsOptions(
+              celestialQuality === 'adaptive' ? 2 : graphicsPresets[celestialQuality],
+            ),
+      ),
+    })),
+  setGraphicsOption: (option, level) =>
+    set((state) => {
+      const customGraphics = { ...state.customGraphics, [option]: level };
+      return {
+        customGraphics,
+        graphics: resolveGraphics(customGraphics),
+        celestialQuality: 'custom',
+      };
+    }),
+  setAdaptiveLevel: (adaptiveLevel) =>
+    set((state) =>
+      state.celestialQuality === 'adaptive'
+        ? { adaptiveLevel, graphics: resolveGraphics(graphicsOptions(adaptiveLevel)) }
+        : state,
+    ),
   toggleScanlines: () => set((state) => ({ scanlines: !state.scanlines })),
   setRotationEnabled: (rotationEnabled) => set({ rotationEnabled }),
   toggleStars: () => set((state) => ({ starsVisible: !state.starsVisible })),

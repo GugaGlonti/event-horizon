@@ -255,6 +255,16 @@ describe('bounded geography-aware scenery', () => {
       expect(terrainHeight(pelagos, up)).toBeGreaterThan(required(pelagos.ocean).level + 4);
     }
   });
+  it('creates understory in the reference lowlands and uses a distinct canopy in bloom forests', () => {
+    const cells = selectSceneryCells(pelagos, surfaceDirection(0.015, 2.26));
+    const plants = cells.flatMap((cell) => buildSceneryCell(pelagos, cell));
+    expect(plants.some((instance) => instance.kind === 'flowers')).toBe(true);
+    expect(plants.some((instance) => instance.kind === 'fungi')).toBe(true);
+    const bloom = { ...pelagos, artProfile: 'bloom' } as const;
+    const alien = cells.flatMap((cell) => buildSceneryCell(bloom, cell));
+    expect(alien.some((instance) => instance.kind === 'broadleaf')).toBe(true);
+    expect(alien.some((instance) => instance.kind === 'conifer')).toBe(false);
+  });
   it('excludes survey foundations, cities, approach corridors, roads and water', () => {
     const city = required(pelagos.settlements?.[0]);
     expect(sceneryExcluded(pelagos, surfaceDirection(city.latitude, city.longitude), [])).toBe(
