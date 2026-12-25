@@ -8,7 +8,8 @@ import { placeVerificationPilots, verificationScenarios } from './planetaryFixtu
 
 const scenario = verificationScenarios.find((s) => s === process.env.LOAD_SCENARIO);
 const fleets = process.env.LOAD_FLEETS === 'true';
-const flightMode = process.env.LOAD_FLIGHT_MODE === 'travel' ? 'travel' : 'combat';
+const autopilot = process.env.LOAD_AUTOPILOT === 'true';
+const flightMode = autopilot || process.env.LOAD_FLIGHT_MODE === 'travel' ? 'travel' : 'combat';
 const seconds = Math.max(3, Math.min(120, Number(process.env.LOAD_SECONDS) || 10));
 const latency = Math.max(0, Math.min(1000, Number(process.env.LOAD_LATENCY_MS) || 0));
 const populations = process.argv
@@ -25,6 +26,7 @@ try {
       ackDelays: number[] = [];
     const seqs = Array<number>(count).fill(0),
       sent = Array.from({ length: count }, () => new Map<number, number>());
+    let guidedSnapshots = 0;
     let snapshots = 0,
       bytes = 0;
     let wireBytes = 0,
@@ -69,6 +71,7 @@ try {
           sizes.push(size);
           bytes += size;
           snapshots++;
+          if (snapshot.autopilot?.phase === 'flying') guidedSnapshots++;
           const start = sent[i]?.get(snapshot.ack);
           if (start !== undefined) {
             ackDelays.push(performance.now() - start);
@@ -87,7 +90,7 @@ try {
         throw new Error('Load clients did not join one shared room.');
       rooms.push(room);
     }
-    rooms[0]?.send('action', { kind: 'encounter', practice: false });
+    if (!autopilot) rooms[0]?.send('action', { kind: 'encounter', practice: false });
     const authority = [...game.rooms].find((room) => room.roomId === rooms[0]?.roomId);
     if (authority && scenario) placeVerificationPilots(authority.world, scenario);
     const before = authority ? { ...authority.metrics } : null;
@@ -103,7 +106,10 @@ try {
             ...neutralInput(seq),
             paused: false,
             flightMode,
-            fire: scenario !== 'descent',
+            fire: !autopilot && scenario !== 'descent',
+            ...(autopilot && {
+              autopilot: { kind: 'contact', id: 'pelagos', revision: 1, autoCruise: true },
+            }),
             flight: {
               ...neutralInput().flight,
               throttle:
@@ -116,7 +122,7 @@ try {
                   : 0.5,
               lift: scenario === 'descent' ? -1 : 0,
               strafe: scenario === 'low' ? 0.08 : 0,
-              yaw: scenario === 'descent' ? 0 : Math.sin(seq / 80 + i) * 0.25,
+              yaw: autopilot || scenario === 'descent' ? 0 : Math.sin(seq / 80 + i) * 0.25,
             },
           };
           sent[i]?.set(seq, performance.now());
@@ -140,7 +146,8 @@ try {
     sizes.sort((a, b) => a - b);
     ackDelays.sort((a, b) => a - b);
     results.push({
-      scenario: scenario ?? 'space-combat',
+      scenario: scenario ?? (autopilot ? 'autopilot' : 'space-combat'),
+      ...(autopilot && { guidedSnapshots, snapshots }),
       fleets,
       flightMode,
       players: count,

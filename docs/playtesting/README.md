@@ -314,3 +314,34 @@ with performance.now(). The end capture follows the timed window. Compare record
 and endpoint altitude as keyboard events can cross a simulation tick. The JSON includes
 the drawing buffer, renderer, flight telemetry, measured intervals and sampled resources.
 See the [9.5.1 record](../milestone-9.5.1.md) for paired images.
+
+### Automatic docking
+
+From the Solara start, enable **Esc → Flight → Auto cruise**, lock Solara Orbital with
+**Tab** and press **Tab** again to engage autopilot. Check that the selected berth appears
+under **Auto dock** and wait for **Berth secured** without pressing **G**. Repeat with a
+multiplayer guest and hold **W** through the approach. A new movement command after clearance
+should cancel an unfinished docking procedure.
+
+Both flights reached Survey Hangar 1 in desktop Chrome on loopback with no console errors,
+starting at 1366 × 768 and resizing to 1000 × 700 during flight. The Pelagos capital and
+Cairn outpost checks use simulated starts above the pads in `tests/explorationInput.test.ts`.
+
+### Concurrent autopilot smoke check
+
+Run `LOAD_AUTOPILOT=true LOAD_SECONDS=6 npm run test:load -- 2 8 16` for concurrent
+departures toward Pelagos. The harness counts snapshots with active guidance separately
+from all snapshots, which also include connections before the first command.
+
+On Apple M2 Pro, Node 22.20.0, local server and bots in one process, six seconds per
+population, no simulated latency, the measurements were as follows.
+
+| Pilots | Guided / all snapshots |    Hz | Mean / max tick ms | Down / up KiB/s per pilot | p95 ack ms | CPU % of one core | RSS MiB | Overruns |
+| -----: | ---------------------: | ----: | -----------------: | ------------------------: | ---------: | ----------------: | ------: | -------: |
+|      2 |              240 / 240 | 29.99 |        1.54 / 5.80 |                54.6 / 7.0 |         36 |              11.6 |   178.4 |        0 |
+|      8 |              952 / 960 | 29.83 |        2.24 / 5.38 |               132.0 / 7.0 |         36 |              16.6 |   174.0 |        0 |
+|     16 |            1920 / 1920 | 29.99 |        3.21 / 9.78 |               235.6 / 7.0 |         41 |              22.8 |   181.9 |        0 |
+
+Binary payloads exclude WebSocket and TCP headers. These windows cover concurrent
+engagement and acceleration only. Long flights, arrival congestion and production capacity
+remain unmeasured by this check.
