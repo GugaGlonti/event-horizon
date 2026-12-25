@@ -1,4 +1,6 @@
 import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
+import { surfaceDirection } from '@/engine/planetary/coordinates';
+import { waterLevel } from '@/engine/planetary/inlandWater';
 import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
 import { STATION_SERVICES } from '@/engine/stations/stationTypes';
 import { civilizations, validatePlanet } from './validatePlanet';
@@ -223,7 +225,7 @@ export function validateSystem(system: StarSystemDefinition): void {
         !Number.isFinite(anchor.longitude) ||
         Math.abs(anchor.longitude) > Math.PI ||
         !Number.isFinite(anchor.elevation) ||
-        anchor.elevation <= (body.ocean?.level ?? -Infinity)
+        anchor.elevation <= waterLevel(body, surfaceDirection(anchor.latitude, anchor.longitude))
       )
         fail('Invalid surface station anchor.');
     } else if (station.type === 'surface') fail('Surface station requires a body anchor.');

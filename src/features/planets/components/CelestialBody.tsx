@@ -15,10 +15,12 @@ import {
   type SphereGeometry,
   Vector2,
   Vector3,
+  Vector4,
 } from 'three';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import { weatherAt } from '@/engine/planetary/environment';
 import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
+import { inlandLakes } from '@/engine/planetary/inlandWater';
 import {
   advanceBlend,
   focalPixels,
@@ -44,6 +46,11 @@ import { RingDust } from '@/features/planets/rendering/RingDust';
 import { ringFragment } from '@/features/planets/rendering/ringMaterial';
 import { sampleStarlight, stellarUniforms } from '@/features/planets/rendering/stellarLighting';
 import { coronaFragment, stellarFragment } from '@/features/planets/rendering/stellarMaterial';
+import {
+  waterfallFragment,
+  waterfallRibbon,
+  waterfallVertex,
+} from '@/features/planets/rendering/waterfallMaterial';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
 
@@ -76,6 +83,7 @@ export function CelestialBody({
   const surface = useRef<Mesh>(null);
   const surfaceMaterial = useRef<ShaderMaterial>(null);
   const oceanMaterial = useRef<ShaderMaterial>(null);
+  const lakeMaterials = useRef<(ShaderMaterial | null)[]>([]);
   const cloudMaterial = useRef<ShaderMaterial>(null);
   const atmosphereMaterial = useRef<ShaderMaterial>(null);
   const atlasWeight = useRef(0);
@@ -93,6 +101,21 @@ export function CelestialBody({
   const art = ENVIRONMENT_ART[environmentArt(body)];
   const cloudTop = air.uAirHeight.value * 0.8;
   const clouds = body.kind !== 'gas-giant' && cloudTop > 0 ? (body.climate?.cloudCover ?? 0) : 0;
+  const lakes = useMemo(
+    () =>
+      inlandLakes(body).map((definition) => {
+        const { point, direction, waterDot } = definition;
+        return {
+          ...point,
+          direction,
+          rotation: new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), direction),
+          angle: Math.acos(waterDot),
+          radius: 1 + point.lake.level / body.radius,
+          waterfall: waterfallRibbon(definition, body.radius),
+        };
+      }),
+    [body],
+  );
   const uniforms = useMemo(
     () => ({
       ...air,
@@ -111,6 +134,9 @@ export function CelestialBody({
       uC: { value: new Color(body.surface.palette[2]) },
       uWaterDetail: { value: quality.waterDetail },
       uWater: { value: new Color(body.ocean?.color ?? art.water).lerp(new Color(art.water), 0.62) },
+      uShallows: { value: new Color(art.shallows) },
+      uLakeShape: { value: new Vector4() },
+      uLakeDepth: { value: 0 },
       uCloudPaint: { value: new Color(art.cloud) },
       uWaterRadius: { value: 1 + (body.ocean?.level ?? 0) / body.radius },
       uBodyFromWorld: { value: new Matrix3() },
@@ -146,6 +172,24 @@ export function CelestialBody({
     }),
     [body, art, atlas, air, lighting, clouds, cloudTop, quality.waterDetail],
   );
+  const lakeSurfaces = useMemo(
+    () =>
+      lakes.map((surface) => {
+        const { direction, lake, radius } = surface;
+        return {
+          ...surface,
+          uniforms: {
+            ...uniforms,
+            uWaterRadius: { value: radius },
+            uWater: { value: new Color('#195d70').lerp(new Color(art.water), 0.26) },
+            uShallows: { value: new Color('#63c9ad').lerp(new Color(art.shallows), 0.32) },
+            uLakeShape: { value: new Vector4(direction.x, direction.y, direction.z, lake.radius) },
+            uLakeDepth: { value: lake.depth },
+          },
+        };
+      }),
+    [art, lakes, uniforms],
+  );
 
   useFrame(({ camera, size }, dt) => {
     const position = world.positions.get(body.id);
@@ -158,7 +202,11 @@ export function CelestialBody({
       dt,
       0.7,
     );
-    for (const material of [surfaceMaterial.current, oceanMaterial.current]) {
+    for (const material of [
+      surfaceMaterial.current,
+      oceanMaterial.current,
+      ...lakeMaterials.current,
+    ]) {
       if (!material) continue;
       if (material.uniforms.uSurfaceMap) material.uniforms.uSurfaceMap.value = atlas;
       if (material.uniforms.uFineSurfaceMap) material.uniforms.uFineSurfaceMap.value = fineAtlas;
@@ -179,8 +227,9 @@ export function CelestialBody({
     if (star && !isStar) sampleStarlight(world, star, position, body, lighting);
     uniforms.uAnimation.value.x = animate ? world.time : 0;
     air.uAirEye.value.copy(camera.position).sub(group.current.position).divideScalar(body.radius);
-    if (clouds > 0 || body.ocean) inverse.rotation.copy(rotatingFrame.current.quaternion).invert();
-    if (body.ocean)
+    if (clouds > 0 || body.ocean || lakes.length)
+      inverse.rotation.copy(rotatingFrame.current.quaternion).invert();
+    if (body.ocean || lakes.length)
       uniforms.uBodyFromWorld.value.setFromMatrix4(
         inverse.matrix.makeRotationFromQuaternion(inverse.rotation),
       );
@@ -259,6 +308,42 @@ export function CelestialBody({
               depthWrite={false}
             />
           </mesh>
+        )}
+        {lakeSurfaces.map(({ id, radius, rotation, angle, uniforms }, index) => (
+          <mesh key={id} quaternion={rotation} scale={radius}>
+            <sphereGeometry args={[1, 32, 6, 0, Math.PI * 2, 0, angle]} />
+            <shaderMaterial
+              ref={(material) => {
+                lakeMaterials.current[index] = material;
+              }}
+              vertexShader={celestialVertex}
+              fragmentShader={oceanFragment}
+              uniforms={uniforms}
+            />
+          </mesh>
+        ))}
+        {lakes.map(
+          ({ id, waterfall }, index) =>
+            waterfall && (
+              <mesh key={`${id}-outlet`} renderOrder={1}>
+                <bufferGeometry>
+                  <bufferAttribute attach="attributes-position" args={[waterfall.position, 3]} />
+                  <bufferAttribute attach="attributes-uv" args={[waterfall.uv, 2]} />
+                  <bufferAttribute attach="index" args={[waterfall.index, 1]} />
+                </bufferGeometry>
+                <shaderMaterial
+                  ref={(material) => {
+                    lakeMaterials.current[index + lakes.length] = material;
+                  }}
+                  side={DoubleSide}
+                  transparent
+                  depthWrite={false}
+                  vertexShader={waterfallVertex}
+                  fragmentShader={waterfallFragment}
+                  uniforms={uniforms}
+                />
+              </mesh>
+            ),
         )}
       </group>
       {body.rings && (

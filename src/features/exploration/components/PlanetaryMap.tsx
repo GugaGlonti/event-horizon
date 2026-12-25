@@ -17,6 +17,7 @@ import { formatBearing, formatDistance } from './LocalSystemMap';
 
 const biomeColors = {
   ocean: '#102f3c',
+  lake: '#247486',
   coast: '#456858',
   forest: '#214b32',
   'tropical forest': '#25663e',
@@ -147,7 +148,7 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
     })),
     ...(body.pointsOfInterest ?? []).map((poi) => ({
       ...poi,
-      label: 'Natural landmark',
+      label: poi.lake ? 'Inland lake' : 'Natural landmark',
       spaceport: null,
     })),
   ];
@@ -251,6 +252,11 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
                   <span className="mt-1 block text-[10px] text-phosphor-dim">
                     {location.label} / {describeTrack(location.id)}
                   </span>
+                  {'description' in location && location.description && (
+                    <span className="mt-1 block text-[10px] text-phosphor-dim">
+                      {location.description}
+                    </span>
+                  )}
                 </button>
                 {location.spaceport && (
                   <InstrumentButton

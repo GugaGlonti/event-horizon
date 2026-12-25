@@ -234,6 +234,18 @@ export function configurePlanet(body: CelestialDefinition): CelestialDefinition 
                   latitude: 0.33,
                   longitude: -0.7,
                 },
+            ...(body.kind === 'rocky' && archetype === 'frozen'
+              ? [
+                  {
+                    id: `${body.id}-glacier`,
+                    name: `${body.name} Blue Glacier`,
+                    description: 'A broad glacial trough with blue ice along the valley floor.',
+                    landform: 'glacier' as const,
+                    latitude: 0.39,
+                    longitude: 2.92,
+                  },
+                ]
+              : []),
           ]
         : []),
     hazards:

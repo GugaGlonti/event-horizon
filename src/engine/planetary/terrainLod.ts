@@ -1,7 +1,7 @@
 import { Vector3 } from '@/engine/math/linear';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { describeSurface } from './surfaceDescription';
-import { terrainHeight, terrainNormal, terrainPoint } from './terrain';
+import { surfaceHeight, terrainHeight, terrainNormal, terrainPoint } from './terrain';
 
 export interface TerrainPatch {
   face: number;
@@ -124,9 +124,7 @@ export function selectTerrainPatches(
         Math.max(v0, Math.min(v0 + size, uv.v)),
         closest,
       );
-      closest.multiplyScalar(
-        body.radius + Math.max(body.ocean?.level ?? 0, terrainHeight(body, closest)),
-      );
+      closest.multiplyScalar(body.radius + surfaceHeight(body, closest));
       separationFromSurface = closest.distanceTo(camera);
     }
     const lead = view?.lead;

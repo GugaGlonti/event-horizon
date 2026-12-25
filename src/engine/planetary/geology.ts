@@ -63,13 +63,21 @@ export function surveyRegionHeight(
     (1 - range(960, 1840, crest)) *
     Math.exp(-((north / 8000) ** 4));
   const cirque = Math.exp(-((crest / 970) ** 2) - ((north - 4150) / 1230) ** 2);
+  const eastCorries =
+    Math.exp(
+      -(((crest - 2380 - 480 * Math.sin(north / 1300)) / 1230) ** 2) - ((north - 4900) / 6400) ** 4,
+    ) *
+    (0.28 + 0.72 * Math.cos((north - 600) / 1450) ** 2);
   const spireA = Math.max(0, 1 - Math.hypot((crest - 100) / 690, (north - 3100) / 1650));
   const spireB = Math.max(0, 1 - Math.hypot((spurRidge + 130) / 980, (north - 5050) / 1850));
   const erosion =
     (1 - range(0.012, 0.13, ravine)) * (0.06 + 0.94 * Math.max(trunk, westernSpurs)) * 266;
   const tiers = Math.sin(north / 186 + east / 512 + spur * 4) * Math.max(trunk, westernSpurs) * 28;
   const hills = (noise(east / 3100, north / 2600, 0, seed + 423) - 0.5) * 85;
-  const shoreline = north + 3700 + 850 * Math.sin(east / 1950) + hills * 13;
+  const estuary = Math.exp(-(((east + 3000) / 980) ** 2));
+  const headland = Math.exp(-(((east - 2800) / 1800) ** 2));
+  const shoreline =
+    north + 3700 + 780 * Math.sin(east / 2100) + hills * 9 + headland * 650 - estuary * 680;
   const lowlandRoll =
     (noise(east / 870, north / 1100, 0, seed + 601) - 0.5) * 62 +
     (noise(east / 330, north / 410, 0, seed + 317) - 0.5) * 17;
@@ -97,6 +105,7 @@ export function surveyRegionHeight(
     spireA ** 1.14 * 221 +
     spireB ** 1.26 * 310 -
     cirque * 290 -
+    eastCorries * 238 -
     erosion +
     tiers +
     localRelief -

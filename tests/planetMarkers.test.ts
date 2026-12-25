@@ -22,6 +22,7 @@ function setup(width = 1440, height = 900, limit: number = GAME_CONFIG.planetMar
         radius: body.radius / (body.kind === 'star' ? 800 : 300),
         landable: false,
         settlements: [],
+        pointsOfInterest: [],
         civilization: 'UNINHABITED' as const,
       };
     }),

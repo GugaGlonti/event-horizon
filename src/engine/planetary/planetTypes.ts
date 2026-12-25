@@ -25,7 +25,28 @@ export interface LandingZoneDefinition {
 export interface SurfacePointDefinition {
   readonly id: string;
   readonly name: string;
-  readonly landform?: 'canyon' | 'mountain' | 'caldera' | 'crater' | 'archipelago' | 'fracture';
+  readonly description?: string;
+  readonly landform?:
+    | 'canyon'
+    | 'mountain'
+    | 'caldera'
+    | 'crater'
+    | 'archipelago'
+    | 'fracture'
+    | 'glacier';
+  /** A closed inland basin with an independent liquid datum. Distances are in metres. */
+  readonly lake?: {
+    readonly level: number;
+    readonly radius: number;
+    readonly depth: number;
+    readonly outlet?: {
+      /** Clockwise from local north. Width is the full channel width. */
+      readonly heading: number;
+      readonly width: number;
+      readonly run: number;
+      readonly drop: number;
+    };
+  };
   readonly latitude: number;
   readonly longitude: number;
 }

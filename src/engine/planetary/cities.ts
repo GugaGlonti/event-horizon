@@ -5,6 +5,7 @@ import { generateCityLayout } from './cityLayout';
 import { surfaceArc, surfaceDirection, tangentFrame } from './coordinates';
 import type { Civilization, SettlementDefinition } from './environmentTypes';
 import { foundationRadius } from './foundations';
+import { waterLevel } from './inlandWater';
 
 import { seededRandom } from './seededRandom';
 import { naturalTerrainHeight, terrainHeight, terrainNormal } from './terrain';
@@ -22,9 +23,7 @@ export function settlementSuitability(
   return {
     height,
     slope,
-    suitable: Boolean(
-      body.landable && height > (body.ocean?.level ?? -Infinity) + 60 && slope > 0.98,
-    ),
+    suitable: Boolean(body.landable && height > waterLevel(body, up) + 60 && slope > 0.98),
   };
 }
 
@@ -197,7 +196,6 @@ function transportLink(
   if (angle > 1.4) return null;
   const across = new Vector3().crossVectors(start, end).normalize();
   const segments = Math.min(256, Math.max(32, Math.ceil((angle * body.radius) / 350)));
-  const sea = body.ocean?.level ?? -Infinity;
   // Bounded detours on either side of the direct link keep short connections on dry ground.
   for (const bend of [
     0, 0.065, -0.065, 0.14, -0.14, 0.23, -0.23, 0.32, -0.32, 0.45, -0.45, 0.55, -0.55,
@@ -216,6 +214,7 @@ function transportLink(
         .addScaledVector(across, Math.sin(Math.PI * progress) * angle * bend)
         .normalize();
       const height = terrainHeight(body, direction);
+      const sea = waterLevel(body, direction);
       const wet = height <= sea;
       const deck = Math.max(height, sea + 6) + 2;
       const length = previous ? surfaceArc(previous, direction) * body.radius : 0;

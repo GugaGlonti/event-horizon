@@ -2,6 +2,7 @@ import type { Vector3 } from '@/engine/math/linear';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { ENVIRONMENT_ART, environmentArt, type LinearRgb, linearRgb } from './environmentArt';
 import type { Biome } from './environmentTypes';
+import { waterLevel } from './inlandWater';
 import { clamp01, range, surfaceNoise } from './surfaceNoise';
 import { terrainHeight, terrainNormal } from './terrain';
 
@@ -22,8 +23,9 @@ export function describeSurface(
   elevation = terrainHeight(body, local),
   slope = 1 - terrainNormal(body, local).dot(local),
 ): SurfaceDescription {
-  const relief = body.terrain?.relief ?? 1,
-    sea = body.ocean?.level ?? -10000;
+  const relief = body.terrain?.relief ?? 1;
+  const level = waterLevel(body, local);
+  const sea = Math.max(-10000, level);
   const temperature =
     (body.climate?.temperature ?? 180) -
     Math.abs(local.y) ** 1.4 * 48 -
@@ -120,10 +122,10 @@ export function describeSurface(
       snow = 0;
       break;
   }
-  if (body.ocean && elevation <= sea) {
-    biome = 'ocean';
+  if (elevation <= level) {
+    biome = level > (body.ocean?.level ?? -Infinity) ? 'lake' : 'ocean';
     forest = 0;
-  } else if (body.ocean && elevation < sea + 45) biome = 'coast';
+  } else if (level > -Infinity && elevation < sea + 45) biome = 'coast';
   const frozen = clamp01(snow * (1 - range(0.045, 0.26, slope) * 0.79)),
     stone = clamp01(rock) * (1 - frozen),
     sediment = clamp01(sand + wetland * 0.42) * (1 - frozen) * (1 - clamp01(rock));
@@ -166,6 +168,7 @@ export function surfacePalette(body: CelestialDefinition): SurfacePalette {
 }
 /** Unlit surface color, shared by orbital baking and terrain-material inputs. */
 export function surfaceColor(body: CelestialDefinition, sample: SurfaceDescription): LinearRgb {
+  if (sample.biome === 'lake') return inlandWaterTint;
   const p = surfacePalette(body),
     w = sample.cover;
   const forest = 1 - sample.forest * 0.72;
@@ -173,3 +176,5 @@ export function surfaceColor(body: CelestialDefinition, sample: SurfaceDescripti
     p.vegetation[i] * w[0] * forest + p.stone[i] * w[1] + p.sediment[i] * w[2] + p.frozen[i] * w[3];
   return [channel(0), channel(1), channel(2)];
 }
+
+const inlandWaterTint = linearRgb('#2a7483');

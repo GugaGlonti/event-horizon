@@ -4,7 +4,42 @@ import { surfaceDirection } from './coordinates';
 
 import { foundationRadius } from './foundations';
 import { impactRelief, ridgeRange, surveyRegionHeight } from './geology';
+import { shapeInlandBasins, waterLevel } from './inlandWater';
 import { clamp01, surfaceNoise as noise, range, smooth } from './surfaceNoise';
+
+function anchorFrame({ latitude, longitude }: { latitude: number; longitude: number }) {
+  return {
+    direction: surfaceDirection(latitude, longitude),
+    cosineLatitude: Math.cos(latitude),
+    sineLatitude: Math.sin(latitude),
+    cosineLongitude: Math.cos(longitude),
+    sineLongitude: Math.sin(longitude),
+  };
+}
+
+function createTerrainAnchors(body: CelestialDefinition) {
+  return {
+    landforms: (body.pointsOfInterest ?? []).flatMap((point) =>
+      point.landform ? [{ ...anchorFrame(point), kind: point.landform }] : [],
+    ),
+    cities: (body.settlements ?? []).map((city) => ({ ...anchorFrame(city), city })),
+    landingZones: (body.landingZones ?? []).map((zone) => ({
+      direction: surfaceDirection(zone.latitude, zone.longitude),
+      zone,
+    })),
+  };
+}
+
+const terrainAnchors = new WeakMap<CelestialDefinition, ReturnType<typeof createTerrainAnchors>>();
+
+function anchorsFor(body: CelestialDefinition) {
+  let anchors = terrainAnchors.get(body);
+  if (!anchors) {
+    anchors = createTerrainAnchors(body);
+    terrainAnchors.set(body, anchors);
+  }
+  return anchors;
+}
 
 /** Bounded spherical field: continental shelves, warped ridge belts and regional detail. */
 export function naturalTerrainHeight(body: CelestialDefinition, direction: Readonly<Vector3>) {
@@ -13,8 +48,14 @@ export function naturalTerrainHeight(body: CelestialDefinition, direction: Reado
   const { x, y, z } = direction,
     seed = terrain.seed,
     relief = terrain.relief;
-  const continent = noise(x * 2.4, y * 2.4, z * 2.4, seed + 901);
   const warp = terrain.octaves >= 2 ? noise(x * 5, y * 5, z * 5, seed + 37) - 0.5 : 0;
+  // The regional field bends continental edges without moving the authored survey region.
+  const continent = noise(
+    x * 2.4 + warp * 0.38,
+    y * 2.4 - warp * 0.19,
+    z * 2.4 + warp * 0.28,
+    seed + 901,
+  );
   const regional =
     terrain.octaves >= 3 ? noise(x * 13 + warp, y * 13, z * 13 - warp, seed + 71) : continent;
   const ridge =
@@ -70,19 +111,29 @@ export function naturalTerrainHeight(body: CelestialDefinition, direction: Reado
   }
   switch (body.archetype) {
     case 'temperate':
-      value -= 0.12;
+      value += 0.026 * range(0.35, 0.71, continent) * range(0.4, 0.68, regional) - 0.12;
       break;
-    case 'oceanic':
-      value -= 0.23;
+    case 'oceanic': {
+      const islands = range(0.37, 0.65, continent) * range(0.45, 0.73, regional);
+      const shelf = range(0.31, 0.53, continent) * (1 - range(0.6, 0.83, continent));
+      value += islands * 0.135 + shelf * 0.04 - 0.25;
       break;
-    case 'desert':
-      value += Math.sin(x * 210 + z * 90 + warp * 12) * (1 - belt) * 0.037;
+    }
+    case 'desert': {
+      const crosswind = x * 180 + z * 105 + warp * 14 + (regional - 0.5) * 9;
+      const dune = Math.sin(crosswind) + 0.24 * Math.sin(crosswind * 2.0 - 0.85);
+      const mesaTop = range(0.48, 0.57, regional) * range(0.36, 0.58, continent);
+      value += dune * (1 - belt) * 0.04 + mesaTop * 0.105;
       value -= Math.exp(-Math.abs(regional - 0.48) * 58) * (0.11 + 0.08 * dissected);
       value += 0.07 * belt * range(0.47, 0.52, regional);
       break;
-    case 'frozen':
-      value += 0.12 - Math.exp(-Math.abs(regional - 0.5 + detail * 0.08) * 85) * 0.16;
+    }
+    case 'frozen': {
+      const trough = Math.abs(regional - 0.49 + warp * 0.08);
+      value += 0.09 - (1 - range(0.012, 0.095, trough)) * (0.08 + 0.08 * belt);
+      value -= Math.exp(-Math.abs(trough - 0.012 + detail * 0.065) * 95) * 0.065;
       break;
+    }
     case 'volcanic':
       value += 0.2 * ridge ** 6 + 0.08 * dissected ** 2;
       break;
@@ -92,22 +143,18 @@ export function naturalTerrainHeight(body: CelestialDefinition, direction: Reado
   }
   let height = relief * value + localRelief;
   if (body.id === 'pelagos') height = surveyRegionHeight(body, direction, height, localRelief);
-  for (const landmark of body.pointsOfInterest ?? []) {
-    if (!landmark.landform || (body.id === 'pelagos' && landmark.id === 'pelagos-ridge')) continue;
-    const center = surfaceDirection(landmark.latitude, landmark.longitude);
-    const distance2 = Math.max(0, 2 - 2 * center.dot(direction)) * body.radius ** 2;
+  for (const anchor of anchorsFor(body).landforms) {
+    const distance2 = Math.max(0, 2 - 2 * anchor.direction.dot(direction)) * body.radius ** 2;
     if (distance2 > 18000 ** 2) continue;
-    const east =
-      (-Math.sin(landmark.longitude) * x + Math.cos(landmark.longitude) * z) * body.radius;
+    const east = (-anchor.sineLongitude * x + anchor.cosineLongitude * z) * body.radius;
     const north =
-      (y * Math.cos(landmark.latitude) -
-        (x * Math.cos(landmark.longitude) + z * Math.sin(landmark.longitude)) *
-          Math.sin(landmark.latitude)) *
+      (y * anchor.cosineLatitude -
+        (x * anchor.cosineLongitude + z * anchor.sineLongitude) * anchor.sineLatitude) *
       body.radius;
     const spine = east + north * 0.25 + 370 * Math.sin(north / 1900);
     const elongated = Math.exp(-((spine / 1800) ** 2) - (north / 10000) ** 4);
     const distance = Math.sqrt(distance2) / 6500;
-    switch (landmark.landform) {
+    switch (anchor.kind) {
       case 'mountain':
         height += relief * elongated * (0.24 + 0.38 * dissected);
         break;
@@ -125,36 +172,39 @@ export function naturalTerrainHeight(body: CelestialDefinition, direction: Reado
       case 'archipelago':
         height += relief * Math.exp(-distance * distance * 2) * ridge ** 3 * 0.35;
         break;
+      case 'glacier': {
+        const basin = Math.exp(-((east / 2800) ** 4) - (north / 7100) ** 4);
+        const floor = relief * 0.34 + north * 0.009;
+        height += (floor - height) * basin * 0.9;
+        break;
+      }
     }
   }
-  return relief * clamp01(height / relief);
+  return relief * clamp01(shapeInlandBasins(body, direction, height) / relief);
 }
 /** Authority and terrain workers share the same engineered foundations and shorelines. */
 export function terrainHeight(body: CelestialDefinition, direction: Readonly<Vector3>) {
   let height = naturalTerrainHeight(body, direction);
-  for (const city of body.settlements ?? []) {
-    const cosineLatitude = Math.cos(city.latitude),
-      cosineLongitude = Math.cos(city.longitude),
-      sineLongitude = Math.sin(city.longitude);
+  const { cities, landingZones } = anchorsFor(body);
+  for (const { city, cosineLatitude, sineLatitude, cosineLongitude, sineLongitude } of cities) {
     const cosine = Math.max(
       0.01,
       direction.x * cosineLatitude * cosineLongitude +
-        direction.y * Math.sin(city.latitude) +
+        direction.y * sineLatitude +
         direction.z * cosineLatitude * sineLongitude,
     );
     const distance = Math.sqrt(Math.max(0, 2 - 2 * cosine)) * body.radius;
     if (distance > city.radius * 1.3) continue;
     const east = -sineLongitude * direction.x + cosineLongitude * direction.z;
     const south =
-      Math.sin(city.latitude) * (cosineLongitude * direction.x + sineLongitude * direction.z) -
+      sineLatitude * (cosineLongitude * direction.x + sineLongitude * direction.z) -
       cosineLatitude * direction.y;
     const radius = foundationRadius(city, Math.atan2(south, east));
     const blend = smooth(clamp01((distance - radius) / (radius * 0.28)));
     const foundation = (body.radius + city.elevation) / cosine - body.radius;
     height = foundation + (height - foundation) * blend;
   }
-  for (const zone of body.landingZones ?? []) {
-    const center = surfaceDirection(zone.latitude, zone.longitude);
+  for (const { zone, direction: center } of landingZones) {
     const distance = center.distanceTo(direction) * body.radius;
     const blend = smooth(Math.max(0, Math.min(1, (distance - zone.radius) / zone.radius)));
     height = zone.elevation + (height - zone.elevation) * blend;
@@ -226,7 +276,7 @@ export function gravityAcceleration(body: CelestialDefinition, distance: number)
 
 /** Liquids block penetration but never permit conventional landing. */
 export function surfaceHeight(body: CelestialDefinition, direction: Readonly<Vector3>) {
-  return Math.max(body.ocean?.level ?? -Infinity, terrainHeight(body, direction));
+  return Math.max(waterLevel(body, direction), terrainHeight(body, direction));
 }
 
 /** Conservative radial bound, including engineered tangent foundations and landing-zone overrides. */

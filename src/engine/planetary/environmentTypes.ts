@@ -19,6 +19,7 @@ export interface ClimateDefinition {
 }
 export type Biome =
   | 'ocean'
+  | 'lake'
   | 'coast'
   | 'forest'
   | 'tropical forest'

@@ -3,6 +3,7 @@ import type { CelestialDefinition, Position3 } from '@/engine/world/worldTypes';
 import type { TransportRoute } from './cities';
 import { surfaceDirection, tangentFrame } from './coordinates';
 import { environmentArt } from './environmentArt';
+import { waterLevel } from './inlandWater';
 import {
   SCENERY_REGION_FACTOR,
   type SceneryCell,
@@ -117,9 +118,9 @@ export function buildSceneryCell(
     const y = (Math.floor(i / GRID) + 0.15 + random() * 0.7) / GRID;
     const direction = sceneryCellDirection(body.radius, cell, x, y);
     const height = terrainHeight(body, direction);
-    if (height <= (body.ocean?.level ?? -Infinity) + 4) continue;
+    if (height <= waterLevel(body, direction) + 4) continue;
     const normal = terrainNormal(body, direction);
-    const slope = 1 - normal.dot(direction);
+    const slope = Math.max(0, 1 - normal.dot(direction));
     if (slope > 0.36) continue;
     const sample = describeSurface(body, direction, height, slope);
     const meadow = surfaceNoise(

@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
-import { terrainHeight } from '@/engine/planetary/terrain';
+import { surfaceHeight } from '@/engine/planetary/terrain';
 import { validateSystem } from './validateSystem';
 import type { CelestialDefinition, Position3, StarSystemDefinition } from './worldTypes';
 
@@ -124,7 +124,7 @@ export class SystemRuntime {
         if (!position) continue;
         surfaceDirection(point.latitude, point.longitude, position);
         position
-          .multiplyScalar(body.radius + terrainHeight(body, position) + 2)
+          .multiplyScalar(body.radius + surfaceHeight(body, position) + 2)
           .applyQuaternion(rotation)
           .add(center);
       }

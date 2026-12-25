@@ -96,14 +96,17 @@ export const surfaceFragment = /* glsl */ `
 export const oceanFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform vec2 uAnimation;
-  uniform vec3 uWater, uLight, uStarlight;
+  uniform vec3 uWater, uShallows, uLight, uStarlight;
   uniform float uRadius, uWaterRadius, uUseSurfaceMap, uFineSurface, uReliefRatio, uWaterDetail;
+  uniform vec4 uLakeShape;
+  uniform float uLakeDepth, uTerrainWeight;
   uniform samplerCube uSurfaceMap,uFineSurfaceMap;
   uniform mat3 uBodyFromWorld;
   varying vec3 vBody;
   varying float vViewDepth;
   ${atmosphereScattering}
   ${stellarShadow}
+  ${lodDither}
   vec4 surfaceTexel(vec3 p) {
     if(uFineSurface>=1.) return textureCube(uFineSurfaceMap,p);
     vec4 texel=textureCube(uSurfaceMap,p);
@@ -111,6 +114,11 @@ export const oceanFragment = /* glsl */ `
     return texel;
   }
   void main() {
+    // At low altitude the cap must have resolved banks beneath it during a cold handoff.
+    if(uLakeDepth>0. && uTerrainWeight<1.) {
+      float distant = smoothstep(.026,.12,length(uAirEye)-1.);
+      if(lodNoise()>=mix(uTerrainWeight,1.,distant)) discard;
+    }
     vec3 delta = vBody-uAirEye;
     vec3 ray = normalize(delta);
     vec2 hit = sphereInterval(uAirEye,ray,uWaterRadius);
@@ -126,14 +134,16 @@ export const oceanFragment = /* glsl */ `
     float distance = t*uRadius;
     vec3 local = uBodyFromWorld * radial;
     vec3 q = local * uRadius;
-    vec3 d1 = vec3(.082,.045,.128), d2 = vec3(-.263,.132,.178), d3 = vec3(.487,.612,-.558);
+    vec3 d1 = vec3(.061,.041,.073), d2 = vec3(-.192,.114,.131), d3 = vec3(.389,.565,-.442);
     float phase = uAnimation.x;
-    float group = sin(dot(q,vec3(.014,-.023,.011)) - phase*.14);
-    float swell = sin(dot(q,d1) + phase*.79 + group*.81);
-    float cap = .5 + .5*sin(dot(q,d2) - phase*1.14 + swell*.62 - group*.52);
+    float group = sin(dot(q,vec3(.009,-.017,.006)) - phase*.14);
+    float swellPhase = dot(q,d1) + phase*.79 + group*1.64;
+    float capPhase = dot(q,d2) - phase*1.14 + sin(swellPhase)*.97 - group*1.3;
+    float swell = sin(swellPhase) * (1.-smoothstep(.42,1.8,fwidth(swellPhase)));
+    float cap = .5 + .5*sin(capPhase) * (1.-smoothstep(.38,1.55,fwidth(capPhase)));
     float detail = 1.-smoothstep(220.,5800.,distance);
     float ripple = sin(dot(q,d3) + phase*2.7 + cap);
-    vec3 gradients = d1*swell*.32 + d2*(cap-.5)*.24 + d3*ripple*.036*uWaterDetail;
+    vec3 gradients = d1*swell*.19 + d2*(cap-.5)*.16 + d3*ripple*.033*uWaterDetail;
     gradients -= local*dot(gradients,local);
     vec3 normal = normalize(radial + transpose(uBodyFromWorld)*gradients*detail);
     float day = max(0.,dot(radial,uLight))*eclipseAt(point,uLight)*uLightData.x;
@@ -141,21 +151,29 @@ export const oceanFragment = /* glsl */ `
     float reflection = max(0.,dot(reflect(-uLight,normal),view));
     float sun = pow(reflection,mix(204.,91.,detail)) +
       pow(reflection,31.)*(.06 + .055*detail);
-    vec3 reflected = mix(vec3(.008,.025,.048), vec3(.026,.096,.16)+uRayleigh*.34, clamp(day,0.,1.));
+    float daylight = smoothstep(-.06,.35,dot(radial,uLight));
+    vec3 reflected = mix(vec3(.006,.016,.034), vec3(.029,.120,.24)+uRayleigh*.54, daylight);
     float shallows = 0.;
     float foam = 0.;
-    if (uUseSurfaceMap > 0.) {
+    float depth = 1e4;
+    if (uLakeDepth > 0.) {
+      float basin = length(local-uLakeShape.xyz) * uRadius / uLakeShape.w;
+      depth = uLakeDepth * (1.-smoothstep(.15,.83,basin));
+    } else if (uUseSurfaceMap > 0.) {
       float floorHeight = surfaceTexel(local).a * uReliefRatio;
-      float depth = (uWaterRadius-1.-floorHeight)*uRadius;
-      shallows = (1.-smoothstep(2.,86.,depth))*smoothstep(-6.,1.,depth);
-      float surf = (1.-smoothstep(2.,11.,depth))*smoothstep(-.5,2.,depth);
-      foam = surf * uUseSurfaceMap * smoothstep(.53,.87,cap+.07*ripple) * (1.-smoothstep(680.,6400.,distance));
+      depth = (uWaterRadius-1.-floorHeight)*uRadius;
     }
-    vec3 shallowColor = mix(uWater*vec3(1.05,1.70,1.35), vec3(.055,.20,.14),.34);
-    vec3 water = mix(uWater,shallowColor,shallows*.83)
-      * (.075 + day*.85) * (.93 + swell*.072*detail);
-    vec3 color = mix(water,reflected,fresnel) + sun * day * uStarlight * .93;
-    color = mix(color,vec3(.69,.78,.76)*(.21+.60*day),foam*.40);
+    shallows = exp(-max(0., depth) * .023) * smoothstep(-18.,5.,depth);
+    float surf = (1.-smoothstep(2.,13.,depth))*smoothstep(-2.,2.,depth);
+    foam = surf * smoothstep(.55,.88,cap+.07*ripple) * (1.-smoothstep(680.,4600.,distance));
+    if(uLakeDepth>0.) foam *= .14;
+    float bedLight = .95 + .10 * smoothstep(.15,.86,swell*.35+cap*.66) * detail;
+    vec3 shallowColor = mix(uShallows * bedLight, uShallows * vec3(1.09,1.08,.88),surf * .40);
+    vec3 water = mix(uWater*.71,shallowColor,shallows*.92)
+      * (.073 + day*.88) * (.96 + swell*.065*detail);
+    vec3 glint = mix(vec3(1.,.51,.23),vec3(1.,.95,.85),daylight);
+    vec3 color = mix(water,reflected,fresnel) + sun * day * uStarlight * glint * .93;
+    color = mix(color,vec3(.71,.85,.82)*(.26+.58*day),foam*.62);
     color = aerialPerspective(color,t*ray,uLight);
     gl_FragColor = vec4(color,1.);
     #include <tonemapping_fragment>

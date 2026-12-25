@@ -8,9 +8,11 @@ import {
 } from '@/engine/planetary/buildingTemplates';
 import { generateSettlements } from '@/engine/planetary/cities';
 import { generateCityLayout, selectCityBlocks } from '@/engine/planetary/cityLayout';
-import { surfaceDirection } from '@/engine/planetary/coordinates';
+import { bodyRotation, surfaceDirection } from '@/engine/planetary/coordinates';
 import { weatherAt } from '@/engine/planetary/environment';
 import { foundationRadius } from '@/engine/planetary/foundations';
+import { inlandLakes, waterLevel } from '@/engine/planetary/inlandWater';
+import { PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { buildSceneryCell, sceneryExcluded } from '@/engine/planetary/scenery';
 import { sceneryCellKey, selectSceneryCells } from '@/engine/planetary/sceneryCells';
 import { describeSurface, surfaceColor } from '@/engine/planetary/surfaceDescription';
@@ -42,6 +44,7 @@ import {
   reserveVisualBytes,
   visualMetrics,
 } from '@/features/planets/rendering/visualBudget';
+import { waterfallRibbon } from '@/features/planets/rendering/waterfallMaterial';
 import {
   placeVerificationPilots,
   setVerificationLight,
@@ -86,8 +89,8 @@ describe('surface revision and preserved chart', () => {
         expect(station.ports).toEqual(previous.ports);
       }
     }
-    expect(PROTOCOL_VERSION).toBeGreaterThan(22);
-    expect(joinSchema.safeParse({ v: 22, name: 'Old client', systemId: 'solara' }).success).toBe(
+    expect(PROTOCOL_VERSION).toBeGreaterThan(24);
+    expect(joinSchema.safeParse({ v: 24, name: 'Old client', systemId: 'solara' }).success).toBe(
       false,
     );
   });
@@ -157,6 +160,72 @@ describe('coherent physical surfaces', () => {
     const rim = surfaceDirection(0.039, 2.281);
     expect(surfaceHeight(pelagos, rim)).toBe(terrainHeight(pelagos, rim));
     expect(terrainHeight(pelagos, rim)).toBeGreaterThan(datum + 20);
+  });
+  it('uses the independent tarn datum for flight, scenery, and the rotating chart contact', () => {
+    const [lake] = inlandLakes(pelagos);
+    const { point, direction } = required(lake);
+    const { level, radius } = point.lake;
+    expect(level).toBeGreaterThan(required(pelagos.ocean).level + 300);
+    expect(terrainHeight(pelagos, direction)).toBeLessThan(level - 70);
+    expect(describeSurface(pelagos, direction).biome).toBe('lake');
+    expect(surfaceHeight(pelagos, direction)).toBe(level);
+    const world = new SystemRuntime(solara, 317);
+    const center = required(world.positions.get(pelagos.id));
+    const chart = required(world.positions.get(point.id));
+    expect(chart.distanceTo(center) - pelagos.radius).toBeCloseTo(level + 2, 5);
+    const approach = direction
+      .clone()
+      .multiplyScalar(pelagos.radius + level + 43)
+      .applyQuaternion(bodyRotation(pelagos, world.time))
+      .add(center);
+    const sample = new SurfaceSample();
+    new PlanetaryEnvironment(world).sample(approach, sample);
+    expect(sample.liquid).toBe(true);
+    expect(sample.altitude).toBeCloseTo(43, 5);
+    expect(
+      selectSceneryCells(pelagos, direction)
+        .slice(0, 5)
+        .flatMap((cell) => buildSceneryCell(pelagos, cell)),
+    ).toHaveLength(0);
+    const bank = surfaceDirection(
+      point.latitude + (radius * 1.12) / pelagos.radius,
+      point.longitude,
+    );
+    expect(terrainHeight(pelagos, bank)).toBeGreaterThan(level + 15);
+    const bankScenery = selectSceneryCells(pelagos, bank)
+      .slice(0, 5)
+      .flatMap((cell) => buildSceneryCell(pelagos, cell));
+    expect(bankScenery.length).toBeGreaterThan(0);
+    for (const item of bankScenery) {
+      const anchor = new Vector3().fromArray(item.position).normalize();
+      expect(terrainHeight(pelagos, anchor)).toBeGreaterThan(waterLevel(pelagos, anchor));
+    }
+    const clear = surfaceDirection(
+      point.latitude + (radius * 1.8) / pelagos.radius,
+      point.longitude,
+    );
+    expect(waterLevel(pelagos, clear)).toBe(pelagos.ocean?.level);
+  });
+  it('cuts the named lake outlet downhill and conforms its water ribbon to the terrain', () => {
+    const lake = required(inlandLakes(pelagos)[0]);
+    const outlet = required(lake.outlet);
+    const points = [0, 0.25, 0.5, 0.75, 0.91].map((progress) =>
+      lake.direction
+        .clone()
+        .multiplyScalar(pelagos.radius)
+        .addScaledVector(outlet.forward, outlet.lip + progress * outlet.run)
+        .normalize(),
+    );
+    const bed = points.map((point) => terrainHeight(pelagos, point));
+    expect(bed.every((height, index) => !index || height < (bed[index - 1] ?? Infinity))).toBe(
+      true,
+    );
+    expect((bed[0] ?? 0) - (bed.at(-1) ?? 0)).toBeGreaterThan(85);
+    const ribbon = required(waterfallRibbon(lake, pelagos.radius));
+    expect(ribbon.index.length).toBe(192);
+    const nearLip = new Vector3().fromArray(ribbon.position.subarray(18, 21));
+    const relativeElevation = (nearLip.length() - 1) * pelagos.radius;
+    expect(relativeElevation).toBeGreaterThan(terrainHeight(pelagos, nearLip.normalize()));
   });
   it('cuts alternating slopes and rock exposures along the Western Ridge spine', () => {
     const samples = Array.from({ length: 28 }, (_, i) =>

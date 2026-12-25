@@ -1,6 +1,7 @@
 import { settlementSuitability } from '@/engine/planetary/cities';
 import { surfaceDirection } from '@/engine/planetary/coordinates';
 import { ENVIRONMENT_ART } from '@/engine/planetary/environmentArt';
+import { inlandLakes, waterLevel } from '@/engine/planetary/inlandWater';
 import { terrainHeight, terrainNormal } from '@/engine/planetary/terrain';
 import type { CelestialDefinition } from './worldTypes';
 
@@ -70,7 +71,7 @@ export function validatePlanet(body: CelestialDefinition, fail: (message: string
     const up = surfaceDirection(city.latitude, city.longitude);
     const suitable = city.authored
       ? body.landable &&
-        terrainHeight(body, up) > (body.ocean?.level ?? -Infinity) + 60 &&
+        terrainHeight(body, up) > waterLevel(body, up) + 60 &&
         terrainNormal(body, up).dot(up) > 0.98
       : settlementSuitability(body, city.latitude, city.longitude).suitable;
     if (!suitable) fail('Unsuitable settlement terrain.');
@@ -82,7 +83,7 @@ export function validatePlanet(body: CelestialDefinition, fail: (message: string
       city.radius < 100 ||
       city.radius > body.radius * 0.05 ||
       !finite(city.elevation) ||
-      city.elevation <= (body.ocean?.level ?? -Infinity) ||
+      city.elevation <= waterLevel(body, up) ||
       (city.authored !== undefined && typeof city.authored !== 'boolean') ||
       !Number.isInteger(city.seed) ||
       !Number.isInteger(city.population) ||
@@ -114,11 +115,50 @@ export function validatePlanet(body: CelestialDefinition, fail: (message: string
   for (const point of body.pointsOfInterest ?? [])
     if (
       point.landform &&
-      !['canyon', 'mountain', 'caldera', 'crater', 'archipelago', 'fracture'].includes(
+      !['canyon', 'mountain', 'caldera', 'crater', 'archipelago', 'fracture', 'glacier'].includes(
         point.landform,
       )
     )
       fail('Invalid landmark landform.');
+  const lakes = inlandLakes(body);
+  if (lakes.length > 4) fail('Too many inland basins.');
+  for (const { point, direction } of lakes) {
+    const { level, radius, depth, outlet } = point.lake;
+    if (
+      !body.terrain ||
+      !geographic(point) ||
+      !finite(radius) ||
+      radius < 200 ||
+      radius > body.radius * 0.025 ||
+      !finite(depth) ||
+      depth <= 0 ||
+      !finite(level) ||
+      level - depth <= (body.ocean?.level ?? 0) ||
+      level + depth >= body.terrain.relief ||
+      point.landform ||
+      lakes.some(
+        (other) =>
+          other.point !== point &&
+          other.direction.distanceTo(direction) * body.radius <
+            (other.point.lake.radius + radius) * 1.7,
+      )
+    )
+      fail('Invalid inland basin.');
+    if (
+      outlet &&
+      (!finite(outlet.heading) ||
+        !finite(outlet.width) ||
+        outlet.width <= 2 ||
+        outlet.width >= radius * 0.25 ||
+        !finite(outlet.drop) ||
+        outlet.drop <= 0 ||
+        level - outlet.drop <= (body.ocean?.level ?? 0) ||
+        !finite(outlet.run) ||
+        outlet.run <= outlet.width ||
+        outlet.run >= radius * 0.3)
+    )
+      fail('Invalid inland basin outlet.');
+  }
   const zoneIds = new Set<string>();
   for (const zone of body.restrictedZones ?? []) {
     if (

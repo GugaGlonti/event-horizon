@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
-import { terrainHeight } from '@/engine/planetary/terrain';
+import { surfaceHeight } from '@/engine/planetary/terrain';
 import { portPose, stationPose, traceStation } from '@/engine/stations/stationGeometry';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { ScenarioLocation } from './realmTypes';
@@ -51,7 +51,7 @@ export function scenarioPose(world: SystemRuntime, location: ScenarioLocation) {
     } else {
       const direction = surfaceDirection(location.latitude, location.longitude);
       const frame = bodyRotation(body, world.time);
-      const elevation = Math.max(body.ocean?.level ?? -Infinity, terrainHeight(body, direction));
+      const elevation = surfaceHeight(body, direction);
       position
         .copy(direction)
         .multiplyScalar(body.radius + elevation + location.altitude)
@@ -75,10 +75,7 @@ export function scenarioPose(world: SystemRuntime, location: ScenarioLocation) {
       .sub(center)
       .applyQuaternion(bodyRotation(body, world.time).invert());
     const distance = local.length();
-    const elevation = Math.max(
-      body.ocean?.level ?? -Infinity,
-      terrainHeight(body, local.normalize()),
-    );
+    const elevation = surfaceHeight(body, local.normalize());
     if (distance < body.radius + elevation + 8) throw new Error('Scenario intersects a surface.');
   }
   if (traceStation(world, position, position, 4)) throw new Error('Scenario intersects a station.');

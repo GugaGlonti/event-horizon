@@ -5,6 +5,7 @@ import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { SURFACE_FLIGHT_CONFIG } from './config';
 import { bodyRotation, surfaceDirection } from './coordinates';
 import { weatherAt } from './environment';
+import { waterLevel } from './inlandWater';
 import {
   atmosphericDensity,
   gravityAcceleration,
@@ -74,10 +75,12 @@ export class PlanetaryEnvironment {
     out.up.subVectors(position, out.center).normalize();
     bodyRotation(body, this.world.time, out.rotation);
     out.local.copy(out.up).applyQuaternion(new Quaternion().copy(out.rotation).invert());
-    out.altitude = position.distanceTo(out.center) - body.radius - surfaceHeight(body, out.local);
+    const ground = terrainHeight(body, out.local);
+    const liquid = waterLevel(body, out.local);
+    out.altitude = position.distanceTo(out.center) - body.radius - Math.max(ground, liquid);
     out.gravity = out.acceleration.length();
     out.density = atmosphericDensity(body, out.altitude);
-    out.liquid = Boolean(body.ocean && terrainHeight(body, out.local) <= body.ocean.level);
+    out.liquid = ground <= liquid;
     if (out.density > 0) {
       const weather = weatherAt(body, this.world.time, out.local);
       const east = new Vector3().crossVectors(new Vector3(0, 1, 0), out.local).normalize();
@@ -191,7 +194,7 @@ export class PlanetaryEnvironment {
         const clearance = distance - body.radius - surfaceHeight(body, point) - clearanceRadius;
         if (clearance <= 0.002) {
           if (seconds > 0 && !nearPass) {
-            const liquid = body.ocean && terrainHeight(body, point) <= body.ocean.level;
+            const liquid = terrainHeight(body, point) <= waterLevel(body, point);
             const normal = liquid ? point : terrainNormal(body, point);
             if (-direction.dot(normal) <= SURFACE_FLIGHT_CONFIG.impactSpeedThreshold * seconds)
               break;
