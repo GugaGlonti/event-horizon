@@ -638,8 +638,11 @@ set the lateral center of each depth slice and move the distant glow through upc
 One reused CPU sine/cosine pair rolls the walls counterclockwise around this centerline at
 0.68 rad/s (about 39°/s). The held journey clock freezes the view, and reduced motion uses a
 static, straight tunnel.
-Camera movement retains
-the separate occasional-hiccup envelope. The independent world mask retains exact opacity and
+The ship and tunnel use the same cached chart course. The visible hull and cockpit turn toward
+its upcoming bend. A seeded gust applies a fast angular disturbance, a countersteer and a smaller
+settling recoil. That sample drives camera shake, tunnel drift and gain and pitch in the existing
+hyperdrive bed. These are presentation offsets from the analytical travel pose and fade before
+arrival. The independent world mask retains exact opacity and
 destination readiness regardless of the volume's accumulated transmission.
 `hyperspaceLighting` samples bounded smooth light pools
 from the journey clock; both the wall shader and foreground lamps consume that same sample.

@@ -3,12 +3,7 @@ import type { Vector3 as LogicalVector } from '@/engine/math/linear';
 import { HYPERSPACE_EXIT, smoothRamp } from '@/engine/navigation/HyperspaceController';
 import { SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { traceStation } from '@/engine/stations/stationGeometry';
-import {
-  jumpKick,
-  jumpRattle,
-  jumpRecoil,
-  jumpTurbulence,
-} from '@/features/exploration/hyperspaceVisuals';
+import { jumpKick, jumpRattle, jumpRecoil } from '@/features/exploration/hyperspaceVisuals';
 import { FLIGHT_CONFIG, GAME_CONFIG } from '@/features/flight/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
@@ -23,6 +18,7 @@ const rearRotation = new Quaternion(0, 1, 0, 0).multiply(
 export class FlightCamera {
   private readonly logicalCamera = new Vector3();
   private readonly targetPosition = new Vector3();
+  private readonly flightOrientation = new Quaternion();
   private readonly targetOrientation = new Quaternion();
   private readonly previousOrigin = new Vector3();
   private readonly previousShip = new Vector3();
@@ -103,8 +99,10 @@ export class FlightCamera {
       this.targetPosition.y = config.rearHeight;
       this.targetPosition.z *= -1;
     }
-    this.targetPosition.applyQuaternion(session.orientation).add(session.renderPosition);
-    this.targetOrientation.copy(session.orientation);
+    this.flightOrientation.copy(session.orientation);
+    if (jump.busy && !reducedMotion) this.flightOrientation.multiply(session.journey.viewRotation);
+    this.targetPosition.applyQuaternion(this.flightOrientation).add(session.renderPosition);
+    this.targetOrientation.copy(this.flightOrientation);
     if (mode === 'rear') this.targetOrientation.multiply(rearRotation);
     if (
       !jump.busy &&
@@ -149,20 +147,23 @@ export class FlightCamera {
           (jump.phase === 'EXITING' ? Math.max(jump.coverage, jump.intensity) : jump.coverage) * 3);
     if (!reducedMotion && jump.busy) {
       const strength = jumpRattle(jump) * config.hyperspaceVibration;
-      this.right.set(1, 0, 0).applyQuaternion(session.orientation);
-      this.up.set(0, 1, 0).applyQuaternion(session.orientation);
-      this.back.set(0, 0, 1).applyQuaternion(session.orientation);
+      this.right.set(1, 0, 0).applyQuaternion(this.flightOrientation);
+      this.up.set(0, 1, 0).applyQuaternion(this.flightOrientation);
+      this.back.set(0, 0, 1).applyQuaternion(this.flightOrientation);
       this.lastImpulse.addScaledVector(this.back, jumpRecoil(jump) * config.hyperspaceRecoil[mode]);
       this.lastImpulse
         .addScaledVector(this.right, strength)
         .addScaledVector(this.up, strength * 0.55);
-      const x = jumpTurbulence(jump, 0);
-      const y = jumpTurbulence(jump, 1);
-      const roll = jumpTurbulence(jump, 2);
-      const drift = mode === 'cockpit' ? 0.035 : 0.12;
-      this.lastImpulse.addScaledVector(this.right, x * drift).addScaledVector(this.up, y * drift);
-      const angle = mode === 'cockpit' ? 0.001 : 0.0015;
-      this.lastRotation.set(y * angle, x * angle, roll * angle * 0.7, 1).normalize();
+      const { sway, heave, bank, rattle } = session.journey.turbulence;
+      const drift = mode === 'cockpit' ? 0.13 : 0.42;
+      this.lastImpulse
+        .addScaledVector(this.right, (sway + rattle * 0.32) * drift)
+        .addScaledVector(this.up, (heave - rattle * 0.22) * drift)
+        .addScaledVector(this.back, rattle * drift * 0.17);
+      const angle = mode === 'cockpit' ? 0.045 : 0.034;
+      this.lastRotation
+        .set((heave + rattle * 0.38) * angle, -sway * angle, -bank * angle * 0.75, 1)
+        .normalize();
       camera.quaternion.multiply(this.lastRotation);
       camera.position.add(this.lastImpulse);
     }

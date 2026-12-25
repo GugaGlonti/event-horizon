@@ -11,8 +11,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import { SYSTEMS } from '@/features/exploration/data/systems';
-import { galaxyChartRoute, hyperspaceLaneProgress } from '@/features/exploration/hyperspaceLane';
+import { hyperspaceLaneProgress } from '@/features/exploration/hyperspaceLane';
 import {
   sampleTunnelLights,
   type TunnelLightSample,
@@ -31,11 +30,9 @@ import {
   jumpFlash,
   jumpKick,
   jumpStretch,
-  jumpTurbulence,
 } from '@/features/exploration/hyperspaceVisuals';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useExplorationStore } from '@/stores/explorationStore';
 
 const vertex = /* glsl */ `
   varying vec2 vUv;
@@ -212,13 +209,6 @@ export function HyperspaceTunnel({ session }: { session: FlightSession }) {
   const lamps = useMemo<TunnelLightSample>(() => ({ x: 8, y: 2.4, z: 5, pulse: 0, fill: 0 }), []);
   const motion = useMemo<TunnelMotionSample>(() => ({ flowTime: 0, spinCos: 1, spinSin: 0 }), []);
   const course = useMemo(createTunnelCourseSample, []);
-  const sourceId = useExplorationStore((state) => state.jump.sourceId);
-  const destinationId = useExplorationStore((state) => state.jump.destinationId);
-  const route = useMemo(() => {
-    const source = SYSTEMS.find((system) => system.id === sourceId);
-    const destination = SYSTEMS.find((system) => system.id === destinationId);
-    return source && destination ? galaxyChartRoute(source, destination, SYSTEMS) : null;
-  }, [sourceId, destinationId]);
   const reduced = useReducedMotion();
   const flashUniforms = useMemo(() => ({ uExposure: { value: 0 } }), []);
   const uniforms = useMemo(
@@ -249,7 +239,7 @@ export function HyperspaceTunnel({ session }: { session: FlightSession }) {
     const target = material.current?.uniforms;
     if (target?.uCourse && target.uThroat) {
       const progress = hyperspaceLaneProgress(jump.distanceTraveled, jump.distance);
-      sampleTunnelCourse(route, progress, reduced, course);
+      sampleTunnelCourse(session.journey.chartRoute, progress, reduced, course);
       target.uCourse.value.set(course.offsets);
       target.uThroat.value = course.throat;
     }
@@ -260,11 +250,13 @@ export function HyperspaceTunnel({ session }: { session: FlightSession }) {
     if (target?.uSpin) target.uSpin.value.set(motion.spinCos, motion.spinSin);
     if (target?.uLightDirection) target.uLightDirection.value.set(lamps.x, lamps.y);
     if (target?.uPulse) target.uPulse.value.set(lamps.pulse, lamps.fill);
-    if (target?.uDrift)
+    if (target?.uDrift) {
+      const { sway, heave, rattle } = session.journey.turbulence;
       target.uDrift.value.set(
-        reduced ? 0 : jumpTurbulence(jump, 0) * 0.035,
-        reduced ? 0 : jumpTurbulence(jump, 1) * 0.035,
+        reduced ? 0 : sway * 0.085 + rattle * 0.016,
+        reduced ? 0 : heave * 0.071 - rattle * 0.012,
       );
+    }
     if (target?.uOpacity) target.uOpacity.value = jump.coverage;
     if (target?.uMotion) target.uMotion.value = reduced ? 0 : 1;
     const exposure = jumpExposure(jump, reduced);

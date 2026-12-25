@@ -17,6 +17,7 @@ import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
 import { CombatSession } from '@/features/combat/CombatSession';
 import { ExplorationSession } from '@/features/exploration/ExplorationSession';
+import { galaxyChartRoute } from '@/features/exploration/hyperspaceLane';
 import { CollisionAudio } from '@/features/flight/audio/CollisionAudio';
 import { EngineAudio } from '@/features/flight/audio/EngineAudio';
 import {
@@ -158,7 +159,13 @@ export class FlightSession {
           useFlightStore.setState({ pauseMenuOpen: false });
         this.unlockFlightAudio();
         this.combat.depart();
-        this.journey.begin(this.position, this.orientation, direction, launchDirection);
+        const destination = SYSTEMS.find(
+          (system) => system.id === this.exploration.jump.destinationId,
+        );
+        const course = destination
+          ? galaxyChartRoute(this.exploration.world.definition, destination, SYSTEMS)
+          : null;
+        this.journey.begin(this.position, this.orientation, direction, launchDirection, course);
       },
       onCommit: (system) => {
         const snapshot = this.multiplayer?.network.latest;

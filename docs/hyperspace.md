@@ -151,17 +151,16 @@ the white fade start together. Heavy braking, engine release and the camera/audi
 0.72 seconds, after the world mask clears. Lens widening holds through the reveal before settling;
 chase-camera spacing follows the braking beat. The departure impulse begins with the late visible
 surge and carries its short decay across tunnel entry. Optical trails cannot release the world mask. The analytical coast still ends at
-the configured resume speed. Seeded smooth noise varies camera translation/rotation, cloud drift and reflected
-light between journeys. Camera/tunnel turbulence occurs in brief 0.45–0.7 second hiccups, with
-seeded onset times and at least two seconds of complete rest between events. All camera axes share
-the same event envelope, so most cruise is fully steady. Entry/exit recoil remains separate.
-Impulses are removed before the next camera update and never feed physics.
+the configured resume speed. In the masked transit, the hull and cockpit yaw and bank toward the
+same plotted bend as the tunnel. A gust grows sharply, then the ship countersteers, overshoots
+slightly and settles back onto its heading. Gusts last 0.82–1.1 seconds and leave calm stretches
+between them. Camera shake, tunnel drift and the deeper hyperdrive rumble use the same seeded
+event. The presentation offsets settle before arrival. Entry and exit retain their crossing recoil.
 The final camera matrices update before rendering. The shader projects the travel direction at
 infinity with the same matrices as the stars and exposed endpoints, avoiding finite-anchor parallax
 and a separate CPU projection. The bright core uses signed perpendicular pixel distance, with the
 local perspective flare reconstructed along the ray. This avoids the diagonal kink caused by
 interpolating normalized corner coordinates across a tapered billboard's two triangles.
-The intended occasional camera hiccups remain.
 
 The tunnel integrates a 3D density field with sixteen bounded front-to-back steps. Thick, shadowed
 cloud banks spiral around a luminous opening, with dark lanes between broad ribbons. Rounded
@@ -185,8 +184,8 @@ depth slice. The distant glow follows the turn ahead, and far slices continue al
 tangent near arrival. A 0.68 rad/s counterclockwise roll and a depth-dependent spiral wind the
 cloud bands around that centerline.
 Glass reflections share the journey clock with tunnel lighting across system commit.
-The camera retains its occasional hiccups. Reduced motion
-freezes cloud travel and spin and keeps the tunnel straight. These effects use the journey clock.
+Reduced motion freezes cloud travel and spin, keeps the tunnel straight and suppresses the
+ship's visual bank and turbulence. These effects use the journey clock.
 
 Reduced motion suppresses trails, turbulence, recoil, dynamic FOV, exposure, animated clouds and
 moving highlights, retaining steady blue illumination and a uniform opacity transition. No particle stream, asset textures,

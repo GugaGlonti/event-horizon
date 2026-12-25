@@ -9,7 +9,11 @@ import {
   renderHyperdriveBed,
   renderHyperdriveStrike,
 } from '@/features/exploration/audio/hyperdriveSynthesis';
-import { jumpImpactAge } from '@/features/exploration/hyperspaceVisuals';
+import {
+  createJumpTurbulenceSample,
+  jumpImpactAge,
+  sampleJumpTurbulence,
+} from '@/features/exploration/hyperspaceVisuals';
 
 interface Bed {
   source: AudioBufferSourceNode;
@@ -19,6 +23,7 @@ interface Bed {
 /** Drive samples reinforced by a quiet converter and airframe bed, with immediate fallback cues. */
 export class HyperdriveAudio {
   private readonly recordings = new HyperdriveRecordings();
+  private readonly turbulence = createJumpTurbulenceSample();
   private context: AudioContext | null = null;
   private readonly sources: AudioBufferSourceNode[] = [];
   private readonly nodes: AudioNode[] = [];
@@ -117,6 +122,8 @@ export class HyperdriveAudio {
     const release = exiting
       ? 1 - smoothRamp(HYPERSPACE_EXIT.brakingStart, HYPERSPACE_EXIT.settle, jump.progress)
       : 1;
+    sampleJumpTurbulence(jump, this.turbulence);
+    const rumble = this.turbulence.impact;
     this.converter.source.playbackRate.setTargetAtTime(0.54 + charge ** 2 * 0.91, time, 0.07);
     this.converter.gain.gain.setTargetAtTime(
       (0.11 + charge * 0.23) * (1 - ignition) * reinforcement,
@@ -124,14 +131,14 @@ export class HyperdriveAudio {
       0.05,
     );
     this.field.source.playbackRate.setTargetAtTime(
-      0.67 + jump.intensity * 0.17 + release * 0.14,
+      0.67 + jump.intensity * 0.17 + release * 0.14 - rumble * 0.18,
       time,
       0.1,
     );
     this.field.gain.gain.setTargetAtTime(
-      (0.032 * charge + 0.48 * ignition) * release * reinforcement,
+      (0.032 * charge + 0.48 * ignition) * release * reinforcement + rumble * 0.27,
       time,
-      0.06,
+      rumble > 0 ? 0.025 : 0.06,
     );
     const crossing = jumpImpactAge(jump) >= 0;
     if ((!exiting && crossing && !this.ignited) || (exiting && crossing && !this.exited)) {

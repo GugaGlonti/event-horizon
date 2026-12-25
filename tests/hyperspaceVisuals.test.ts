@@ -7,6 +7,7 @@ import {
   type JumpPhase,
 } from '@/engine/navigation/HyperspaceController';
 import {
+  createJumpTurbulenceSample,
   jumpExposure,
   jumpFlash,
   jumpKick,
@@ -14,8 +15,14 @@ import {
   jumpRecoil,
   jumpStarVisibility,
   jumpStretch,
-  jumpTurbulence,
+  sampleJumpTurbulence,
 } from '@/features/exploration/hyperspaceVisuals';
+
+function gust(jump: HyperspaceController, reduced = false) {
+  const sample = createJumpTurbulenceSample();
+  sampleJumpTurbulence(jump, sample, reduced);
+  return sample;
+}
 
 describe('hyperspace visual timing', () => {
   it('eases beam brightness slowly at both ends while exit reverses the same curve', () => {
@@ -221,7 +228,7 @@ describe('hyperspace visual timing', () => {
       jumpFlash(jump),
       jump.coverage,
       jump.intensity,
-      jumpTurbulence(jump),
+      gust(jump).sway,
     ];
     jump.phase = after;
     jump.elapsed = 0;
@@ -235,7 +242,7 @@ describe('hyperspace visual timing', () => {
       jumpFlash(jump),
       jump.coverage,
       jump.intensity,
-      jumpTurbulence(jump),
+      gust(jump).sway,
     ];
     next.forEach((value, index) => {
       expect(value).toBeCloseTo(previous[index] ?? Number.NaN, 10);
@@ -430,42 +437,47 @@ describe('hyperspace visual timing', () => {
     expect(jumpRecoil(jump)).toBeCloseTo(0);
   });
 
-  it('leaves calm stretches between brief, smooth tunnel hiccups', () => {
+  it('hits hard, countersteers and settles fully between gusts', () => {
     const jump = new HyperspaceController();
     jump.request('solara', 'vesper', ['solara', 'vesper'], 300);
     jump.phase = 'HYPERSPACE';
-    let previous = jumpTurbulence(jump);
-    let quiet = 0,
-      duration = 0,
-      calm = 0,
-      events = 0;
-    for (let frame = 0; frame < 3600; frame++) {
+    let active = false;
+    let onset = 0;
+    let settledAt = 0;
+    let direction = 0;
+    let peak = 0;
+    let countersteer = 0;
+    let vibration = 0;
+    let events = 0;
+    for (let frame = 0; frame < 3350; frame++) {
       jump.elapsed = frame / 120;
-      const channels = [0, 1, 2].map((channel) => jumpTurbulence(jump, channel));
-      const value = channels[0] ?? 0;
-      expect(Math.abs(value)).toBeLessThanOrEqual(1);
-      expect(Math.abs(value - previous)).toBeLessThan(0.08);
-      if (channels.every((sample) => sample === 0)) {
-        quiet++;
-        calm += 1 / 120;
-        if (duration) {
-          expect(duration).toBeGreaterThan(0.4);
-          expect(duration).toBeLessThan(0.75);
-          duration = 0;
+      const sample = gust(jump);
+      if (Object.values(sample).every((value) => value === 0)) {
+        if (active) {
+          expect(jump.elapsed - onset).toBeLessThan(1.13);
+          expect(peak).toBeGreaterThan(0.7);
+          expect(countersteer).toBeGreaterThan(0.48);
+          expect(vibration).toBeGreaterThan(0.4);
+          settledAt = jump.elapsed;
+          active = false;
         }
       } else {
-        if (!duration) {
-          if (events) expect(calm).toBeGreaterThan(2);
+        if (!active) {
+          if (events) expect(jump.elapsed - settledAt).toBeGreaterThan(1.6);
           events++;
-          calm = 0;
+          active = true;
+          direction = Math.sign(sample.sway);
+          onset = jump.elapsed;
+          peak = countersteer = vibration = 0;
         }
-        duration += 1 / 120;
+        const signedSway = sample.sway * direction;
+        if (jump.elapsed - onset < 0.13) peak = Math.max(peak, signedSway);
+        countersteer = Math.max(countersteer, -signedSway);
+        vibration = Math.max(vibration, Math.abs(sample.rattle));
+        expect(Math.max(...Object.values(sample).map(Math.abs))).toBeLessThanOrEqual(1);
       }
-      previous = value;
     }
-    expect(quiet / 3600).toBeGreaterThan(0.8);
-    expect(events).toBeGreaterThanOrEqual(4);
-    expect(events).toBeLessThanOrEqual(7);
+    expect(events).toBeGreaterThanOrEqual(7);
   });
 
   it('varies hiccup timing between journeys and keeps the shared clock deterministic', () => {
@@ -475,20 +487,21 @@ describe('hyperspace visual timing', () => {
     const first: number[] = [];
     for (let frame = 0; frame < 1200; frame++) {
       jump.elapsed = frame / 120;
-      const value = jumpTurbulence(jump);
-      first.push(value);
-      expect(jumpTurbulence(jump)).toBe(value);
-      if (Math.abs(value) > 0.01) expect(jumpTurbulence(jump, 1)).not.toBeCloseTo(value, 5);
+      const value = gust(jump);
+      first.push(value.sway);
+      expect(gust(jump)).toEqual(value);
+      if (Math.abs(value.sway) > 0.01)
+        expect(gust(jump, true)).toEqual(createJumpTurbulenceSample());
     }
     jump.cancel();
-    expect(jumpTurbulence(jump)).toBe(0);
+    expect(gust(jump)).toEqual(createJumpTurbulenceSample());
     jump.request('solara', 'vesper', ['solara', 'vesper'], 100);
-    expect(jumpTurbulence(jump)).toBe(0);
+    expect(gust(jump)).toEqual(createJumpTurbulenceSample());
     jump.phase = 'HYPERSPACE';
     const second: number[] = [];
     for (let frame = 0; frame < 1200; frame++) {
       jump.elapsed = frame / 120;
-      second.push(jumpTurbulence(jump));
+      second.push(gust(jump).sway);
     }
     expect(second).not.toEqual(first);
     expect(second.map((value) => value === 0)).not.toEqual(first.map((value) => value === 0));
@@ -499,6 +512,6 @@ describe('hyperspace visual timing', () => {
     jump.request('solara', 'vesper', ['solara', 'vesper']);
     jump.phase = 'EXITING';
     jump.elapsed = HYPERSPACE_TIMING.EXITING * 0.4;
-    expect(jumpTurbulence(jump)).toBeCloseTo(0);
+    expect(gust(jump)).toEqual(createJumpTurbulenceSample());
   });
 });

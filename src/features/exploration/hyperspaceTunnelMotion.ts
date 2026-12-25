@@ -30,10 +30,21 @@ export const TUNNEL_STREAMS = Object.freeze({
 });
 const chartUnitsPerDepth = 0.95;
 const lateralScale = 0.42 / chartUnitsPerDepth;
+const steeringLookAhead = farDepth * chartUnitsPerDepth * 0.8;
 
 export function createTunnelCourseSample() {
   const point: ChartCourseSample = { x: 0, y: 0, heading: 0, segmentIndex: 0, parameter: 0 };
   return { offsets: new Float32Array(TUNNEL_VOLUME.steps), throat: 0, point };
+}
+
+/** Anticipate the upcoming bend in the same tangent frame as the tunnel centerline. */
+export function tunnelSteering(route: ChartRoute, progress: number, point: ChartCourseSample) {
+  const distance = progress * route.distance;
+  sampleChartCourse(route, distance, point);
+  const { x, y, heading } = point;
+  sampleChartCourse(route, distance + steeringLookAhead, point);
+  const side = -(point.x - x) * Math.sin(heading) + (point.y - y) * Math.cos(heading);
+  return side / Math.hypot(side, steeringLookAhead * 0.45);
 }
 
 /** Project the plotted course ahead of the ship into its local tunnel slices. */

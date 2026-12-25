@@ -94,37 +94,37 @@ function noiseCell(cell: number, seed: number) {
   return ((n ^ (n >>> 16)) >>> 0) / 2147483647.5 - 1;
 }
 
-function softNoise(time: number, seed: number) {
-  const cell = Math.floor(time);
-  const f = smoothRamp(0, 1, time - cell);
-  return noiseCell(cell, seed) * (1 - f) + noiseCell(cell + 1, seed) * f;
+export function createJumpTurbulenceSample() {
+  return { sway: 0, heave: 0, bank: 0, rattle: 0, impact: 0 };
 }
 
-/** Brief shared jolts, with at least two seconds of complete rest between seeded events. */
-function turbulencePulse(time: number, seed: number) {
-  const cell = Math.floor(time / 4.8);
-  const start = 0.7 + (noiseCell(cell, seed + 193) + 1) * 0.9;
-  const duration = 0.45 + (noiseCell(cell, seed + 389) + 1) * 0.125;
-  const age = time - cell * 4.8 - start;
-  if (age <= 0 || age >= duration) return 0;
-  return Math.sin((Math.PI * age) / duration) ** 2;
-}
-
-/** Bounded, occasional hiccups. Never feeds back into flight physics. */
-export function jumpTurbulence(jump: HyperspaceController, channel = 0) {
-  if (!jump.busy || jump.phase === 'ALIGNMENT') return 0;
-  const envelope =
-    jump.phase === 'ACCELERATING'
-      ? smoothRamp(HYPERSPACE_ENTRY.ignitionStart, 1, jump.progress)
-      : jump.phase === 'EXITING'
-        ? 1 - smoothRamp(0, HYPERSPACE_EXIT.revealStart, jump.progress)
-        : 1;
-  const time = Math.max(jump.flightElapsed, jump.journeyElapsed) - HYPERSPACE_TIMING.ALIGNMENT;
-  const pulse = turbulencePulse(time, jump.variation);
-  const seed = jump.variation + channel * 104729;
-  return (
-    (softNoise(time * 1.15, seed) * 0.72 + softNoise(time * 3.7, seed + 997) * 0.28) *
-    envelope *
-    pulse
-  );
+/** A gust pushes the ship off course, followed by countersteer and a smaller settling recoil. */
+export function sampleJumpTurbulence(
+  jump: HyperspaceController,
+  out: ReturnType<typeof createJumpTurbulenceSample>,
+  reduced = false,
+) {
+  out.sway = out.heave = out.bank = out.rattle = out.impact = 0;
+  if (reduced || jump.phase !== 'HYPERSPACE') return;
+  const interval = 3.55;
+  const cell = Math.floor(jump.elapsed / interval);
+  const seed = jump.variation;
+  const start = 0.6 + (noiseCell(cell, seed + 193) + 1) * 0.38;
+  const duration = 0.82 + (noiseCell(cell, seed + 389) + 1) * 0.14;
+  const age = jump.elapsed - cell * interval - start;
+  if (age <= 0 || age >= duration) return;
+  const envelope = smoothRamp(0.35, 0.75, jump.elapsed) * (1 - smoothRamp(0.88, 1, jump.progress));
+  const t = age / duration;
+  const gust = smoothRamp(0, 0.08, t) * (1 - smoothRamp(0.1, 0.28, t));
+  const countersteer = smoothRamp(0.18, 0.38, t) * (1 - smoothRamp(0.45, 0.82, t));
+  const settle = smoothRamp(0.52, 0.68, t) * (1 - smoothRamp(0.74, 1, t));
+  const strength = envelope * (0.78 + (noiseCell(cell, seed + 451) + 1) * 0.11);
+  const push = (gust - countersteer * 0.72 + settle * 0.18) * strength;
+  const direction = noiseCell(cell, seed + 719) < 0 ? -1 : 1;
+  const vibration = smoothRamp(0, 0.045, t) * (1 - smoothRamp(0.15, 0.72, t));
+  out.rattle = (Math.sin(age * 76) * 0.66 + Math.sin(age * 131) * 0.34) * vibration * strength;
+  out.sway = push * direction;
+  out.heave = push * noiseCell(cell, seed + 997) * 0.8;
+  out.bank = out.sway * 0.85 + out.rattle * 0.15;
+  out.impact = (gust + countersteer * 0.42) * strength;
 }

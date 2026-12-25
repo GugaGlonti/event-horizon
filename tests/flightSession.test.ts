@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Vector3 as FlightVector } from '@/engine/math/linear';
 import { HYPERSPACE_ENTRY, HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
+import { sampleJumpTurbulence } from '@/features/exploration/hyperspaceVisuals';
 import { FlightCamera } from '@/features/flight/camera/FlightCamera';
 import { GAME_CONFIG } from '@/features/flight/config';
 import { FlightSession } from '@/features/flight/FlightSession';
@@ -209,18 +210,19 @@ describe('flight presentation boundaries', () => {
     expect(camera.position.distanceTo(baseline)).toBeLessThan(1e-8);
     jump.phase = 'HYPERSPACE';
     jump.distance = 100;
-    let calm = 0,
-      hiccups = 0;
+    let calm = 0;
+    let peak = 0;
     for (let frame = 0; frame < 1200; frame++) {
       jump.elapsed = 1 + frame / 120;
+      sampleJumpTurbulence(jump, session.journey.turbulence);
       rig.update(camera, session, 'cockpit', 1 / 120, false);
       const distance = camera.position.distanceTo(baseline);
-      expect(distance).toBeLessThan(0.05);
+      expect(distance).toBeLessThan(0.2);
+      peak = Math.max(peak, distance);
       if (distance < 1e-8) {
         calm++;
         expect(camera.quaternion.angleTo(session.orientation)).toBeLessThan(1e-7);
       } else {
-        hiccups++;
         const held = camera.position.clone();
         rig.update(camera, session, 'cockpit', 0, false);
         expect(camera.position.distanceTo(held)).toBeLessThan(1e-8);
@@ -228,8 +230,8 @@ describe('flight presentation boundaries', () => {
         expect(camera.position.distanceTo(baseline)).toBeLessThan(1e-8);
       }
     }
-    expect(calm / 1200).toBeGreaterThan(0.8);
-    expect(hiccups).toBeGreaterThan(0);
+    expect(calm / 1200).toBeGreaterThan(0.6);
+    expect(peak).toBeGreaterThan(0.1);
   });
 
   it('keeps cinematic camera lag bounded while the departure crosses render-origin cells', () => {

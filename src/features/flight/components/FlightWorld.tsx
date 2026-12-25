@@ -125,11 +125,13 @@ export function FlightWorld({ session }: { session: FlightSession }) {
     }
     session.advance(delta, reducedMotion);
     effectTime.current = session.exploration.world.time;
+    const jump = session.exploration.jump;
     if (ship.current) {
       ship.current.visible =
         cameraMode !== 'cockpit' && !session.combat.simulation.player.health.destroyed;
       ship.current.position.copy(session.renderPosition);
       ship.current.quaternion.copy(session.orientation);
+      if (jump.busy) ship.current.quaternion.multiply(session.journey.shipRotation);
     }
     const controller = session.controller;
     const normalEnginePower = engineBoost.current.update(
@@ -138,7 +140,6 @@ export function FlightWorld({ session }: { session: FlightSession }) {
       effectTime.current,
       reducedMotion,
     );
-    const jump = session.exploration.jump;
     sampleJumpExhaust(jump, jumpExhaust.current, reducedMotion);
     engineAppearance.current.power = jump.busy ? jumpExhaust.current.power : normalEnginePower;
     engineAppearance.current.tint =
@@ -172,11 +173,12 @@ export function FlightWorld({ session }: { session: FlightSession }) {
       cameraController.update(camera, session, cameraMode, dt, reducedMotion);
       if (cockpit.current) {
         cockpit.current.visible = cameraMode === 'cockpit' && !player.health.destroyed;
+        cockpit.current.quaternion.copy(session.orientation);
+        if (jump.busy) cockpit.current.quaternion.multiply(session.journey.shipRotation);
         cockpit.current.position
           .fromArray(GAME_CONFIG.camera.cockpitOffset)
-          .applyQuaternion(session.orientation)
+          .applyQuaternion(cockpit.current.quaternion)
           .add(session.renderPosition);
-        cockpit.current.quaternion.copy(session.orientation);
       }
     }
   }, -2);

@@ -7,6 +7,12 @@ import {
 } from '@/engine/navigation/HyperspaceController';
 import { routeArrival, routeOrientation } from '@/engine/navigation/hyperspaceRoute';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
+import type { ChartCourseSample, ChartRoute } from '@/features/exploration/hyperspaceLane';
+import { tunnelSteering } from '@/features/exploration/hyperspaceTunnelMotion';
+import {
+  createJumpTurbulenceSample,
+  sampleJumpTurbulence,
+} from '@/features/exploration/hyperspaceVisuals';
 import { GAME_CONFIG } from '@/features/flight/config';
 
 export const JUMP_MOTION = GAME_CONFIG.hyperspace;
@@ -15,6 +21,17 @@ export const JUMP_MOTION = GAME_CONFIG.hyperspace;
 export class HyperspaceFlight {
   active = false;
   readonly direction = new Vector3();
+  readonly shipRotation = new Quaternion();
+  readonly viewRotation = new Quaternion();
+  readonly turbulence = createJumpTurbulenceSample();
+  private course: ChartRoute | null = null;
+  private readonly routeSample: ChartCourseSample = {
+    x: 0,
+    y: 0,
+    heading: 0,
+    segmentIndex: 0,
+    parameter: 0,
+  };
   private readonly routeDirection = new Vector3();
   private readonly departure = new Vector3();
   private readonly arrival = new Vector3();
@@ -22,16 +39,24 @@ export class HyperspaceFlight {
   private readonly alignedOrientation = new Quaternion();
   private readonly arrivalOrientation = new Quaternion();
   private readonly bank = new Quaternion();
+  private readonly pitchAxis = new Vector3(1, 0, 0);
+  private readonly yawAxis = new Vector3(0, 1, 0);
   private readonly rollAxis = new Vector3(0, 0, 1);
   private bankAngle = 0;
+
+  get chartRoute() {
+    return this.active ? this.course : null;
+  }
 
   begin(
     position: Readonly<Vector3>,
     orientation: Readonly<Quaternion>,
     direction: { readonly x: number; readonly y: number; readonly z: number },
     launchDirection = direction,
+    course: ChartRoute | null = null,
   ) {
     this.active = true;
+    this.course = course;
     this.departure.copy(position);
     this.initialOrientation.copy(orientation);
     this.routeDirection.copy(direction);
@@ -57,6 +82,7 @@ export class HyperspaceFlight {
 
   sample(jump: HyperspaceController, position: Vector3, orientation: Quaternion, reduced = false) {
     const p = jump.progress;
+    this.sampleAttitude(jump, reduced);
     orientation.copy(this.alignedOrientation);
     if (jump.phase === 'ALIGNMENT') {
       position.copy(this.departure);
@@ -88,9 +114,31 @@ export class HyperspaceFlight {
     }
   }
 
+  private sampleAttitude(jump: HyperspaceController, reduced: boolean) {
+    sampleJumpTurbulence(jump, this.turbulence, reduced);
+    this.shipRotation.identity();
+    this.viewRotation.identity();
+    if (reduced || jump.phase !== 'HYPERSPACE') return;
+
+    const p = jump.progress;
+    const turn = this.course
+      ? tunnelSteering(this.course, p, this.routeSample) *
+        smoothRamp(0, 0.12, p) *
+        (1 - smoothRamp(0.84, 0.98, p))
+      : 0;
+    const { sway, heave, bank, rattle } = this.turbulence;
+    this.shipRotation
+      .setFromAxisAngle(this.yawAxis, -turn * 0.26 - sway * 0.18)
+      .multiply(this.bank.setFromAxisAngle(this.pitchAxis, heave * 0.13 + rattle * 0.042))
+      .multiply(this.bank.setFromAxisAngle(this.rollAxis, -turn * 0.34 - bank * 0.27));
+    // Keep the view level enough to show the hull banking and correcting around it.
+    this.viewRotation.setFromAxisAngle(this.yawAxis, -turn * 0.14);
+  }
+
   finish(position: Vector3, orientation: Quaternion) {
     position.copy(this.arrival);
     orientation.copy(this.arrivalOrientation);
     this.active = false;
+    this.course = null;
   }
 }

@@ -13,6 +13,7 @@ import {
 import { routeArrival, travelDirection } from '@/engine/navigation/hyperspaceRoute';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/features/exploration/data/systems';
+import { galaxyChartRoute } from '@/features/exploration/hyperspaceLane';
 import { HyperspaceFlight, JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
 
 function setup() {
@@ -185,6 +186,52 @@ describe('continuous jump motion', () => {
     motion.sample(jump, position, orientation);
     expect(orientation.angleTo(before)).toBeLessThan(1e-7);
     expect(motion.direction.distanceTo(route)).toBeLessThan(1e-8);
+  });
+
+  it.each([
+    ['solara', 'ignis', 1],
+    ['ignis', 'solara', -1],
+  ] as const)('banks with the plotted turn from %s to %s', (from, to, yawSign) => {
+    const source = SYSTEMS.find((system) => system.id === from);
+    const destination = SYSTEMS.find((system) => system.id === to);
+    if (!source || !destination) throw new Error('Missing course.');
+    const course = galaxyChartRoute(source, destination, SYSTEMS);
+    if (!course) throw new Error('Missing chart route.');
+    const motion = new HyperspaceFlight();
+    const position = new Vector3();
+    const orientation = new Quaternion();
+    const direction = travelDirection(source, destination);
+    motion.begin(position, orientation, direction, direction, course);
+    const jump = new HyperspaceController();
+    jump.request(from, to, [from, to], 67.2);
+    jump.phase = 'HYPERSPACE';
+    let bank = 0;
+    let gust = 0;
+    for (let step = 0; step < 500; step++) {
+      jump.elapsed = (step / 500) * jump.duration('HYPERSPACE');
+      motion.sample(jump, position, orientation);
+      if (motion.turbulence.impact === 0 && yawSign * motion.viewRotation.y > 0.035) {
+        expect(yawSign * motion.shipRotation.y).toBeGreaterThan(0.06);
+        expect(yawSign * motion.shipRotation.z).toBeGreaterThan(0.07);
+        bank = Math.max(bank, Math.abs(motion.shipRotation.z));
+      }
+      if (motion.turbulence.impact > 0.72) {
+        const attitude = motion.shipRotation.clone();
+        const logicalPose = orientation.clone();
+        motion.sample(jump, position, orientation);
+        expect(attitude.angleTo(motion.shipRotation)).toBeLessThan(1e-7);
+        motion.sample(jump, position, orientation, true);
+        expect(orientation.angleTo(logicalPose)).toBeLessThan(1e-7);
+        expect(motion.shipRotation.angleTo(new Quaternion())).toBe(0);
+        gust++;
+      }
+    }
+    expect(bank).toBeGreaterThan(0.12);
+    expect(gust).toBeGreaterThan(0);
+    jump.elapsed = jump.duration('HYPERSPACE');
+    motion.sample(jump, position, orientation);
+    expect(motion.shipRotation.angleTo(new Quaternion())).toBe(0);
+    expect(motion.viewRotation.angleTo(new Quaternion())).toBe(0);
   });
 
   it('moves before tunnel coverage and retains fast arrival coasting through reveal', () => {

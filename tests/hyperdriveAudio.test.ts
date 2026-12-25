@@ -344,6 +344,42 @@ describe('hyperdrive audio lifecycle', () => {
     audio.dispose();
   });
 
+  it('adds a brief deeper rumble to the existing field bed during gusts', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: false })),
+    );
+    const audio = new HyperdriveAudio();
+    audio.start();
+    const context = AudioContextStub.instances[0];
+    const field = context?.sources[1];
+    const gain = context?.gains[2]?.gain;
+    if (!context || !field || !gain) throw new Error('Missing field bed.');
+    const jump = new HyperspaceController();
+    jump.request('solara', 'vesper', ['solara', 'vesper'], 67.2);
+    jump.phase = 'HYPERSPACE';
+    audio.update(jump, false);
+    const voices = context.sources.length;
+    const cruise = gain.setTargetAtTime.mock.lastCall?.[0] ?? 0;
+    const cruisePitch = field.playbackRate.setTargetAtTime.mock.lastCall?.[0] ?? 0;
+    let peak = 0;
+    let lowestPitch = cruisePitch;
+    for (let frame = 0; frame < 360; frame++) {
+      jump.elapsed = frame / 120;
+      audio.update(jump, false);
+      peak = Math.max(peak, gain.setTargetAtTime.mock.lastCall?.[0] ?? 0);
+      lowestPitch = Math.min(
+        lowestPitch,
+        field.playbackRate.setTargetAtTime.mock.lastCall?.[0] ?? 0,
+      );
+    }
+    expect(peak).toBeGreaterThan(cruise + 0.15);
+    expect(lowestPitch).toBeLessThan(cruisePitch - 0.1);
+    expect(gain.setTargetAtTime.mock.lastCall?.[0]).toBe(cruise);
+    expect(context.sources).toHaveLength(voices);
+    audio.dispose();
+  });
+
   it('disconnects every voice on abort, reuses the context, and closes it on disposal', () => {
     const audio = new HyperdriveAudio();
     audio.start();
