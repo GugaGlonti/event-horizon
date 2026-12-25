@@ -1,6 +1,7 @@
 # Seeded planetary visual generation
 
 This document records revision 2 and its measured acceptance. The current generator is described in
+the [planetary landscape overhaul](planetary-landscapes.md), following the earlier
 [Planetary Environment Phase II](planetary-environment-phase-ii.md).
 
 Surface generation revision 2 builds on the existing charted galaxy. The ten systems, 69 bodies,

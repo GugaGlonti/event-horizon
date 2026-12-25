@@ -39,6 +39,10 @@ enables React Fast Refresh, whose runtime retains unmounted Fiber canvas roots.
    alternate **R/V** and watch patch coverage as the terrain crosses LOD distances.
    In _Lyra → Pelagos · terrain handoff_, press **C** twice for the rear camera and hold **R**.
    Lyra should remain opaque as detailed terrain streams for Pelagos, around 34 km above Lyra.
+   For landscape checks use _Western Ridge · alpine approach_, _Silverglass Tarn · alpine lake_,
+   _Thalassa · tropical shelf_, or one of the canyon, glacier, caldera and woodland starts. The
+   forest-to-foothills route uses the same graphics controls as normal flight. The two descent
+   starts above Thalassa and Rime are useful for crossing atmospheric and surface LOD boundaries.
 5. In **Hyperspace & Multiplayer Range**, the **Fail next destination load** control arms one
    offline preparation failure. Open the galaxy map with **M**, select a destination and engage
    hyperdrive. The existing **Abort jump** action remains available from the flight menu. Use the
@@ -60,6 +64,7 @@ export PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs
 npm run verify:realms -- http://127.0.0.1:43170 smoke
 npm run verify:realms -- http://127.0.0.1:43170 descent
 npm run verify:realms -- http://127.0.0.1:43170 terrain
+npm run verify:realms -- http://127.0.0.1:43170 landscapes
 npm run verify:realms -- http://127.0.0.1:43170 context-loss
 npm run verify:realms -- http://127.0.0.1:43170 gameplay
 npm run verify:realms -- http://127.0.0.1:43170 travel
@@ -74,6 +79,8 @@ cancellation, repeat entry/exit, sandbox reconfiguration and Main profile isolat
 `REALM_CYCLES` to 1–20 for a longer switching run. `descent` lands twice through keyboard flight.
 `terrain` climbs from Lyra toward Pelagos and reverses the handoff with manual descent. It
 captures both coverage restorations and checks for terrain worker failures.
+`landscapes` flies the showcase viewpoints, samples the two atmospheric descents and repeats a
+boosted Pelagos traverse. It exports checkpoints and consecutive screenshots from normal flight.
 `context-loss` uses Chromium's WebGL test extension during flight, checks that the renderer and
 workers are released, then launches a new flight with neutral controls.
 `gameplay` exercises a city flyover, an assisted hangar docking and a practice engagement. `travel`

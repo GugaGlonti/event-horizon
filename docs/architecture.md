@@ -830,6 +830,12 @@ bounded landform modifiers drive every archetype; engineered irregular foundatio
 catalogue anchors. Workers sample the same final field when baking orbital cube faces and terrain
 attributes. Rendering never supplies heights back to physics.
 
+Inland basins are body-fixed catalogue landmarks. Their water datum feeds the same clearance,
+liquid-contact, chart and route queries as the ocean. A bounded outlet cuts the heightfield and
+feeds a small visual flow ribbon. Terrain vertices carry forest, lava, regional pigment and
+cultivation weights alongside cover. Regional canopy shading uses the same forest field as the
+instanced stands. See the [landscape overhaul](planetary-landscapes.md) for authoring and verification.
+
 SystemScene owns a two-worker PlanetGeneration queue for terrain, short surface-map strips,
 scenery cells, city layouts and transport ribbons. Visible root/refinement work has priority. Requests
 for the same key share one worker job. Job IDs and the surface revision prevent obsolete callbacks

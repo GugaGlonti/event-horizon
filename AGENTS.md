@@ -273,10 +273,15 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   Facilities are capped at 16/system, 32 ports/system and 512 boxes/facility. DPR is capped at 1.5. Terminate workers and dispose
   cached resources on teardown.
 
-- Surface revision 4 shares seeded height/biome rules between authority, terrain workers and orbital
-  map baking. Keep the height-only physics path independent of cover/scenery queries. Preserve the
+- Surface revision 5 shares seeded height, liquid datums and biome rules between authority, terrain
+  workers and orbital map baking. Keep the height-only physics path independent of cover/scenery
+  queries. Preserve the
   authored anchor distinction: generated sites require suitable natural terrain; authored sites
   require dry, safe engineered foundations. Never derive authority height from a GPU map.
+- Inland lakes use bounded catalogue landmarks and a shared radial level. Use `waterLevel` and
+  `surfaceHeight` for liquid checks, scenario clearance and navigation. The same outlet profile
+  cuts the terrain and positions the visual ribbon. Tie nearby scenery and outlet coverage to the
+  active terrain blend.
 - SystemScene starts PlanetGeneration's two workers only when a system has terrain and cancels
   jobs on teardown. Queue short atlas strips behind visible terrain, coalesce requests by resource
   and shared surface revision, and discard obsolete results. Published textures survive their

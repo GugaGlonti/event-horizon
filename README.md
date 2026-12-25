@@ -172,9 +172,11 @@ active flight. HUD scanlines are independent.
 **Stylized Worlds** gives Pelagos sculpted ridge spurs, painterly grass, rounded forest crowns,
 flower patches, coastal water and color-trimmed survey facilities. Serein's bloomcap islands,
 Cairn's terracotta, Rime's ice and Pyra's charcoal terrain have distinct palettes and ecosystems.
-Shared surface generation revision 4 drives navigation, collision and rendering. See
-[design, authoring, quality settings and verification](docs/stylized-worlds.md) and the earlier
-[Phase II record](docs/planetary-environment-phase-ii.md).
+Shared surface generation revision 5 adds warped coastal shelves, alpine corridors, glacial
+troughs, regional farmland, and navigable landmarks. Pelagos has two distinct inland lake settings
+and an alpine spillway. See the [landscape overhaul](docs/planetary-landscapes.md) for authoring,
+laboratory routes, visual evidence and timing. The [Stylized Worlds record](docs/stylized-worlds.md)
+documents the earlier visual direction.
 
 [Environmental streaming](docs/environment-streaming.md) extends canopy and geological coverage
 through atmospheric approach. Planet-local ownership is shared by regional and local scenery.
