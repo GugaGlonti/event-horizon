@@ -173,7 +173,7 @@ export function PlanetGlobe({
   return (
     <>
       <div
-        className="relative grid h-[clamp(268px,calc(100svh-440px),540px)] [container-type:size] place-items-center overflow-hidden border border-line crt-grid bg-[#030c0a] select-none"
+        className="relative grid h-[clamp(268px,calc(100svh-320px),540px)] [container-type:size] place-items-center overflow-hidden border border-line crt-grid bg-[#030c0a] select-none"
         onPointerDown={(event) => {
           if (event.button !== 0 || !event.isPrimary) return;
           cancelAnimationFrame(motion.current);

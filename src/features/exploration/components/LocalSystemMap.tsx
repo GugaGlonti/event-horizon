@@ -72,13 +72,13 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
   };
   const player = project(chart.ship);
   return (
-    <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+    <div className="grid h-full min-h-[480px] grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
       <div className="border-r border-line p-8">
         <div className="flex justify-between font-mono text-[10px] tracking-widest text-phosphor-dim">
           <span>{system.name.toUpperCase()} / LOCAL CHART</span>
           <span>{contacts.length} CONTACTS</span>
         </div>
-        <div className="relative mx-auto mt-4 aspect-square w-full max-w-[440px] overflow-hidden border border-line crt-grid bg-[#030905]">
+        <div className="relative mx-auto mt-4 aspect-square w-full max-w-[clamp(320px,calc(100svh-280px),540px)] overflow-hidden border border-line crt-grid bg-[#030905]">
           <svg className="absolute inset-0 size-full" viewBox="0 0 100 100" aria-hidden="true">
             {[12, 24, 36, 46].map((radius) => (
               <circle
@@ -161,7 +161,7 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
           surface. Select a contact to track it. Solid planets and moons open their globe.
         </p>
       </div>
-      <aside className="p-8" aria-label="Local celestial bodies">
+      <aside className="flex min-h-0 flex-col p-8" aria-label="Local celestial bodies">
         <h3 className="text-2xl font-bold tracking-[0.06em]">{system.name}</h3>
         <p className="mt-2 text-xs leading-relaxed normal-case text-phosphor-dim">
           {system.description}
@@ -170,7 +170,7 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
           <span>Contact / class</span>
           <span>Surface range</span>
         </div>
-        <div className="mt-5 grid gap-1.5">
+        <div className="mt-5 grid min-h-0 gap-1.5 overflow-y-auto overscroll-contain px-1 py-1 -mx-1">
           {contacts.map((body) => (
             <button
               key={body.id}

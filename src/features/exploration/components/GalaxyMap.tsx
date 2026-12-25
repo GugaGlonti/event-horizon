@@ -44,13 +44,13 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
           : null;
   const exploration = session.exploration;
   return (
-    <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <div className="min-w-0 border-r border-line p-8">
+    <div className="grid h-full min-h-[480px] grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col border-r border-line p-8">
         <div className="flex justify-between gap-4 font-mono text-[10px] tracking-widest text-phosphor-dim">
           <span>SECTOR 07 / OUTER REACHES</span>
           <span>{systems.length.toString().padStart(2, '0')} SYSTEMS</span>
         </div>
-        <div className="relative mt-4 aspect-5/3 min-h-56 w-full overflow-hidden border border-line crt-grid bg-[#030905]">
+        <div className="relative mt-4 aspect-5/3 min-h-56 w-full grow overflow-hidden border border-line crt-grid bg-[#030905]">
           <svg
             viewBox={GALAXY_CHART_VIEW_BOX}
             preserveAspectRatio="none"
@@ -147,32 +147,35 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
           Interstellar chart / Select a system to plot a course.
         </p>
       </div>
-      <aside className="flex min-w-0 flex-col p-8" aria-label="Destination information">
+      <aside
+        className="flex min-w-0 flex-col overflow-y-auto p-8 [@media(max-height:800px)]:px-5 [@media(max-height:800px)]:py-3"
+        aria-label="Destination information"
+      >
         <p className="font-mono text-[10px] tracking-[0.2em] text-phosphor-dim">
           DESTINATION / FLIGHT PLAN
         </p>
-        <h3 className="mt-5 text-4xl font-bold tracking-[0.06em]">
+        <h3 className="mt-5 text-4xl font-bold tracking-[0.06em] [@media(max-height:800px)]:mt-2">
           {selected?.name ?? 'No course set'}
         </h3>
-        <p className="mt-4 text-xs leading-6 normal-case text-phosphor-dim">
+        <p className="mt-3 text-xs leading-relaxed normal-case text-phosphor-dim">
           {selected?.description ??
             'Choose a system on the chart to view its details and prepare the hyperdrive.'}
         </p>
         {selected && (
-          <dl className="mt-6 grid grid-cols-2 gap-5 border-y border-line py-5 text-xs">
+          <dl className="mt-4 grid grid-cols-2 gap-5 border-y border-line py-4 text-xs [@media(max-height:800px)]:gap-2 [@media(max-height:800px)]:py-2">
             <div>
               <dt className="text-[10px] text-phosphor-dim">ROUTE DISTANCE</dt>
-              <dd className="mt-2 text-instrument">{distance.toFixed(1)} LY</dd>
+              <dd className="mt-1 text-instrument">{distance.toFixed(1)} LY</dd>
             </div>
             <div>
               <dt className="text-[10px] text-phosphor-dim">ESTIMATED JUMP</dt>
-              <dd className="mt-2 text-instrument">
+              <dd className="mt-1 text-instrument">
                 {distance > 0 ? `${Math.ceil(seconds)} SEC` : '—'}
               </dd>
             </div>
             <div>
               <dt className="text-[10px] text-phosphor-dim">WORLDS</dt>
-              <dd className="mt-2 text-3xl text-instrument">
+              <dd className="mt-1 text-3xl text-instrument">
                 {
                   selected.bodies.filter((body) => body.kind !== 'star' && body.kind !== 'moon')
                     .length
@@ -181,17 +184,17 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
             </div>
             <div>
               <dt className="text-[10px] text-phosphor-dim">MOONS</dt>
-              <dd className="mt-2 text-3xl text-instrument">
+              <dd className="mt-1 text-3xl text-instrument">
                 {selected.bodies.filter((body) => body.kind === 'moon').length}
               </dd>
             </div>
             <div className="col-span-2">
               <dt className="text-[10px] text-phosphor-dim">CIVILIZATION / POINTS OF INTEREST</dt>
-              <dd className="mt-2 text-xs leading-6">
+              <dd className="mt-1 text-xs leading-5">
                 {selected.civilization?.replaceAll('_', ' ')} ·{' '}
                 {selected.bodies.flatMap((b) => b.settlements ?? []).length} settlements
               </dd>
-              <dd className="mt-2 text-xs leading-6 normal-case text-phosphor-dim">
+              <dd className="mt-1 text-xs leading-5 normal-case text-phosphor-dim">
                 {selected.bodies
                   .flatMap((b) =>
                     (b.settlements ?? []).filter((c) => c.kind === 'capital').map((c) => c.name),
@@ -206,7 +209,7 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
             </div>
             <div className="col-span-2">
               <dt className="text-[10px] text-phosphor-dim">ARRIVAL ANCHOR</dt>
-              <dd className="mt-2 text-phosphor">
+              <dd className="mt-1 text-phosphor">
                 {
                   selected.bodies.find(
                     (body) =>
@@ -219,7 +222,7 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
             </div>
           </dl>
         )}
-        <div className="mt-auto pt-8">
+        <div className="mt-auto pt-4">
           <InstrumentButton
             primary
             disabled={Boolean(unavailable)}
@@ -231,7 +234,7 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
               ↗
             </span>
           </InstrumentButton>
-          <p className="mt-3 min-h-8 text-[11px] leading-relaxed normal-case text-phosphor-dim">
+          <p className="mt-2 min-h-8 text-[11px] leading-relaxed normal-case text-phosphor-dim">
             {unavailable ??
               'Course available. Engage to align, accelerate, and jump. Keyboard flight returns on arrival.'}
           </p>
@@ -244,7 +247,7 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
             type="button"
             onClick={exploration.toggleSound}
             aria-pressed={sound}
-            className={`${instrumentButtonClassName} mt-4 w-full`}
+            className={`${instrumentButtonClassName} mt-3 w-full`}
           >
             Jump audio {sound ? 'on' : 'off'}
           </button>
