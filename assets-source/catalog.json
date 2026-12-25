@@ -1,0 +1,83 @@
+[
+  {
+    "id": "meridian-peregrine",
+    "name": "Meridian P-8 Peregrine",
+    "category": "spacecraft",
+    "role": "Interceptor with twin swept drive booms",
+    "source": "assets-source/spacecraft.py",
+    "generator": "peregrine",
+    "lods": 3
+  },
+  {
+    "id": "foundry-mule",
+    "name": "Foundry M-42 Mule",
+    "category": "spacecraft",
+    "role": "Industrial courier with protected cargo spine and twin work pods",
+    "source": "assets-source/spacecraft.py",
+    "generator": "mule",
+    "lods": 3
+  },
+  {
+    "id": "foundry-transfer",
+    "name": "Foundry Transfer Gantry",
+    "category": "station",
+    "role": "Dock collar, hangar and pressure walkway kit",
+    "source": "assets-source/modules.py",
+    "generator": "station",
+    "lods": 3
+  },
+  {
+    "id": "meridian-habitat",
+    "name": "Meridian Survey Habitat",
+    "category": "building",
+    "role": "Stepped housing and glazed public deck",
+    "source": "assets-source/modules.py",
+    "generator": "habitat",
+    "lods": 3
+  },
+  {
+    "id": "foundry-workshop",
+    "name": "Foundry Heat Exchange Shop",
+    "category": "building",
+    "role": "Industrial workshop with louvres and utilities",
+    "source": "assets-source/modules.py",
+    "generator": "workshop",
+    "lods": 3
+  },
+  {
+    "id": "meridian-beacon",
+    "name": "Meridian Port Beacon",
+    "category": "building",
+    "role": "Approach lighting and instrument tower",
+    "source": "assets-source/modules.py",
+    "generator": "beacon",
+    "lods": 3
+  },
+  {
+    "id": "coast-pine",
+    "name": "Coastal Pine Stand",
+    "category": "environment",
+    "role": "Wind-shaped conifer and understory cluster",
+    "source": "assets-source/modules.py",
+    "generator": "pine",
+    "lods": 3
+  },
+  {
+    "id": "basalt-outcrop",
+    "name": "Basalt Column Outcrop",
+    "category": "environment",
+    "role": "Fractured volcanic formation and scree",
+    "source": "assets-source/modules.py",
+    "generator": "basalt",
+    "lods": 3
+  },
+  {
+    "id": "foundry-drive",
+    "name": "Foundry R-17 Drive Assembly",
+    "category": "equipment",
+    "role": "Engine, sensor, manipulator and cannon mounting kit",
+    "source": "assets-source/modules.py",
+    "generator": "drive",
+    "lods": 3
+  }
+]
