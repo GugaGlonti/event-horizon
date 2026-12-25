@@ -1,6 +1,23 @@
 import { Matrix3 } from 'three';
 import { MathUtils, Vector3 } from '@/engine/math/linear';
+import { navigationContacts } from '@/engine/navigation/contacts';
 import { surfaceDirection } from '@/engine/planetary/coordinates';
+import type { StarSystemDefinition } from '@/engine/world/worldTypes';
+
+export function surveyBody(
+  system: StarSystemDefinition,
+  targetId: string | null,
+  nearbyId: string | null,
+) {
+  const contact = navigationContacts(system).find((candidate) => candidate.id === targetId);
+  const id = contact?.surface || contact?.kind === 'station' ? contact.parentId : targetId;
+  const worlds = system.bodies.filter((body) => body.kind !== 'star');
+  return (
+    worlds.find((body) => body.id === id) ??
+    worlds.find((body) => body.id === nearbyId) ??
+    worlds[0]
+  );
+}
 
 export interface GlobeCenter {
   latitude: number;

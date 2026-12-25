@@ -19,7 +19,7 @@ server catalogues for prediction and collision, with the same snapshot shape and
 | Trade        | Meridian Exchange   | Cargo halls beside a central concourse above Concord. Pelagia has a second trade outpost |
 | Lunar survey | Lyra Survey         | Working single-pad outpost on a rotating moon in Solara                                  |
 
-Press **M** and choose **Local system** for orbital facilities or **Planet** for surface destinations. The
+Press **M** and choose **Local system** for orbital facilities and surface destinations. The
 surface list and bearing HUD show great-circle ground range, grid bearing and target elevation above
 the body's reference radius. The scope still points to the 3D beacon. Spaceports use the first
 approach beacon for targeting, and **G** chooses a free, clear berth within 2.5 km. **Tab** can
@@ -279,9 +279,10 @@ DOM instruments retain their native resolution.
 
 ## Navigation and controls
 
-**M** opens or closes the navigation map. Choose **Galaxy**, **Local system** or **Planet**
-in the header. Switching views keeps focus inside the map and offline flight paused. Opening
-the map clears held input. The map is unavailable during jumps.
+**M** opens or closes the navigation map. Choose **Galaxy** or **Local system** in the header.
+Selecting a planet or moon on the local chart changes the globe on the right. Surface targets
+keep their parent world in view. Opening the map clears held input, keeps keyboard focus inside
+and pauses offline flight. The map is unavailable during jumps.
 
 The body-fixed planetary map samples shared biomes, marks the current position, capital, regional
 cities, outposts, zones, landmarks and restricted areas. Its catalogue gives great-circle ground

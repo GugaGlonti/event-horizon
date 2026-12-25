@@ -50,8 +50,8 @@ describe('exploration transactions', () => {
     session.openMap();
     session.selectDestination('vesper');
     session.openMap('local');
-    session.selectLocalContact('pelagos');
-    expect(useExplorationStore.getState().overlay).toBe('planetary');
+    session.selectTarget('pelagos');
+    expect(useExplorationStore.getState().overlay).toBe('local');
     session.openMap('galaxy');
     expect(useExplorationStore.getState()).toMatchObject({
       overlay: 'galaxy',
@@ -68,7 +68,6 @@ describe('exploration transactions', () => {
     expect(session.openMap()).toBe(true);
     expect(session.openMap('galaxy')).toBe(false);
     expect(useExplorationStore.getState().overlay).toBe('local');
-    expect(session.openMap('planetary')).toBe(true);
   });
 
   it('publishes route distance, remaining time and source identity, and freezes the HUD on hold', async () => {

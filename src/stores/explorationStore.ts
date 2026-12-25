@@ -3,7 +3,7 @@ import type { JumpPhase } from '@/engine/navigation/HyperspaceController';
 import type { NavigationSnapshot } from '@/engine/navigation/NavigationComputer';
 import type { Position3 } from '@/engine/world/worldTypes';
 
-export type MapView = 'local' | 'galaxy' | 'planetary';
+export type MapView = 'local' | 'galaxy';
 
 export interface DepartureGuidance {
   destinationId: string;

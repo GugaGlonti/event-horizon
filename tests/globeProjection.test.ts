@@ -1,9 +1,21 @@
 import { Vector3 as ThreeVector } from 'three';
 import { describe, expect, it } from 'vitest';
 import { surfaceDirection } from '@/engine/planetary/coordinates';
-import { GlobeProjection, placeGlobePin } from '@/features/exploration/globeProjection';
+import { SYSTEMS } from '@/features/exploration/data/systems';
+import { GlobeProjection, placeGlobePin, surveyBody } from '@/features/exploration/globeProjection';
 
 describe('body-fixed survey globe', () => {
+  it('follows planet and moon selections and keeps surface targets on their parent world', () => {
+    const system = SYSTEMS.find((s) => s.id === 'solara');
+    if (!system) throw new Error('Missing Solara');
+    expect(surveyBody(system, null, 'cairn')?.id).toBe('cairn');
+    expect(surveyBody(system, 'lyra', 'cairn')?.id).toBe('lyra');
+    expect(surveyBody(system, 'pelagos-survey', 'cairn')?.id).toBe('pelagos');
+    expect(surveyBody(system, 'aureole', 'cairn')?.kind).toBe('gas-giant');
+    expect(surveyBody(system, 'solara-star', 'lyra')?.id).toBe('lyra');
+    expect(surveyBody({ ...system, bodies: [] }, null, null)).toBeUndefined();
+  });
+
   it('keeps north up and east right across the longitude seam', () => {
     const view = new GlobeProjection({ latitude: 0, longitude: Math.PI - 0.1 });
     const east = view.project(surfaceDirection(0, -Math.PI + 0.1));

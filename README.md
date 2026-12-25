@@ -237,20 +237,20 @@ visual scenery; they do not add flight collisions. Buildings and terrain remain 
 | X             | Clear navigation and combat targets                            |
 | Esc           | Open or close the flight menu, or close a map                  |
 
-Use **Galaxy**, **Local system** and **Planet** in the same window. Realms without galaxy travel
+Choose **Galaxy** or **Local system** in the map window. Realms without galaxy travel
 open on **Local system**. **M** or **Esc** closes the map from any view and returns to flight or
 the pause menu. The map keeps keyboard focus, clears held input and pauses flight and celestial
 time offline.
 
-On the planetary map, drag the globe or focus it and use the arrow keys to rotate. **Home**
+In **Local system**, select a planet or moon on the left chart or in the contact list to show
+its globe on the right.
+Drag the globe or focus it and use the arrow keys to rotate. **Home**
 or **Center ship** brings the amber ship marker back to the center. Click a marker to lock a
 destination. The list includes sites on the far side and turns the globe to the selected site.
 Choose **Target spaceport** to lock a city's port. Dashed amber rings mark restricted sites.
 
 The local chart displays every celestial body, approximate player position, and surface distances.
-Choose a marker or a contact in the list to target it. Selecting a solid planet or moon also
-opens its globe. Choose **Local system** to return. Moon orbits are enlarged on this diagram
-for legibility. The flight HUD shows the target's name/type, surface distance, course alignment, and
+Moon orbits are enlarged for legibility. The flight HUD shows the target's name/type, surface distance, course alignment, and
 camera-relative markers. Put a contact inside the shared reticle in Travel or Combat and press
 **Tab** when its marker displays the **TAB** cue. The reticle picks the closest eligible marker to
 its centre. Mint side chevrons identify a Travel candidate, turquoise chevrons with a centre square
@@ -334,7 +334,7 @@ Landing/docking preserve damage; services update authoritative state. Other gues
 occupancy. Menus keep the server running. Planetary and docking instruments publish at 10 Hz.
 
 Landings require an eligible solid world and suitable dry terrain. Scoria has solid terrain and
-collision and is closed to landings. Press **M** and choose **Planet** to see capitals, regional
+collision and is closed to landings. Press **M** and choose **Local system** to see capitals, regional
 cities, outposts, spaceports, landmarks and restricted areas. Select a destination for ground range,
 grid bearing and target elevation. Use **Target spaceport**, fly within range and press **G** for
 clearance. The chart and flight warning use the same restricted airspace geometry and AGL ceiling.

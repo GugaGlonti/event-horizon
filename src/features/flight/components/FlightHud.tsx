@@ -534,7 +534,7 @@ export function FlightHud({
         Shift at full normal throttle to raise the boost setting, release to hold it, and press S to
         lower it. In Combat, hold Shift with W to boost. Boost burns extra fuel. C cycles views, F
         requests Sublight or Combat, and Escape opens or closes the flight menu. M opens or closes
-        the navigation map. Choose Galaxy, Local system or Planet inside the map.
+        the navigation map. Choose Galaxy or Local system to explore systems and planets.
       </p>
       <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
     </div>

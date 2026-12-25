@@ -52,13 +52,10 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
       0, 0, 0,
     ];
     const direct = project(position);
-    if (['station', 'landing-zone', 'surface-poi'].includes(body.kind)) {
+    if (body.kind === 'station') {
       const parent = chart.bodies.find((p) => p.id === body.parentId);
       const base = project(parent?.position ?? position);
-      return [
-        base[0] + (body.kind === 'station' ? 5 : 3),
-        base[1] + (body.kind === 'station' ? 4 : -5),
-      ] as const;
+      return [base[0] + 8, base[1] + 7] as const;
     }
     if (body.kind !== 'moon') return direct;
     const parent = chart.bodies.find((candidate) => candidate.id === body.parentId)?.position ?? [
@@ -72,13 +69,18 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
   };
   const player = project(chart.ship);
   return (
-    <div className="grid h-full min-h-[480px] grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-      <div className="border-r border-line p-8">
-        <div className="flex justify-between font-mono text-[10px] tracking-widest text-phosphor-dim">
-          <span>{system.name.toUpperCase()} / LOCAL CHART</span>
-          <span>{contacts.length} CONTACTS</span>
-        </div>
-        <div className="relative mx-auto mt-4 aspect-square w-full max-w-[clamp(320px,calc(100svh-280px),540px)] overflow-hidden border border-line crt-grid bg-[#030905]">
+    <section
+      aria-label="Local system chart"
+      className="row-span-4 grid min-w-0 grid-rows-subgrid border-r border-line px-5"
+    >
+      <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 className="text-2xl tracking-wider">{system.name}</h3>
+        <span className="text-[11px] tracking-widest text-phosphor-dim">
+          System chart / {contacts.length} contacts
+        </span>
+      </header>
+      <div className="grid [container-type:size] place-items-center overflow-hidden border border-line crt-grid bg-[#030905]">
+        <div className="relative aspect-square w-[min(100cqh,100cqw)]">
           <svg className="absolute inset-0 size-full" viewBox="0 0 100 100" aria-hidden="true">
             {[12, 24, 36, 46].map((radius) => (
               <circle
@@ -121,23 +123,21 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
                 type="button"
                 aria-label={`Chart target ${body.name}`}
                 aria-pressed={targetId === body.id}
-                onClick={() => session.exploration.selectLocalContact(body.id)}
+                onClick={() => session.exploration.selectTarget(body.id)}
                 style={{
                   left: `${location[0]}%`,
                   top: `${location[1]}%`,
                 }}
-                className={`absolute grid size-7 -translate-1/2 cursor-pointer place-items-center border border-transparent hover:border-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-pressed:border-current aria-pressed:bg-current/10 ${body.kind === 'star' || body.kind === 'station' ? 'text-instrument' : 'text-phosphor'}`}
+                className={`group absolute grid size-6 -translate-1/2 cursor-pointer place-items-center border border-transparent hover:z-10 hover:border-current focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-pressed:border-current aria-pressed:bg-current/10 ${body.kind === 'star' || body.kind === 'station' ? 'text-instrument' : 'text-phosphor'}`}
               >
                 <span
                   className={`rounded-full border border-current ${body.kind === 'star' ? 'size-3 bg-current/30' : body.kind === 'moon' ? 'size-1 bg-current' : 'size-2'}`}
                 />
-                {body.kind !== 'moon' &&
-                  body.kind !== 'landing-zone' &&
-                  body.kind !== 'surface-poi' && (
-                    <span className="absolute top-full whitespace-nowrap font-mono text-[11px] text-phosphor-dim">
-                      {body.name}
-                    </span>
-                  )}
+                <span
+                  className={`pointer-events-none absolute ${body.kind === 'star' || location[1] < 14 ? 'top-full' : 'bottom-full'} whitespace-nowrap bg-console/85 px-1 text-[11px] text-phosphor-dim group-hover:block group-hover:text-white group-focus-visible:block ${body.kind === 'moon' || body.kind === 'station' ? 'hidden' : ''}`}
+                >
+                  {body.name}
+                </span>
               </button>
             );
           })}
@@ -150,39 +150,41 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
             }}
             className="pointer-events-none absolute -translate-1/2 text-instrument"
           >
-            <span className="block text-lg">▲</span>
-            <span className="absolute top-full left-1/2 -translate-x-1/2 font-mono text-[10px]">
-              YOU
-            </span>
+            <span className="block text-sm [text-shadow:0_1px_3px_black]">▲</span>
           </div>
         </div>
-        <p className="mt-4 text-[11px] leading-relaxed normal-case text-phosphor-dim">
-          Top-down survey chart · Moon orbits enlarged for legibility. Distances are measured to the
-          surface. Select a contact to track it. Solid planets and moons open their globe.
-        </p>
       </div>
-      <aside className="flex min-h-0 flex-col p-8" aria-label="Local celestial bodies">
-        <h3 className="text-2xl font-bold tracking-[0.06em]">{system.name}</h3>
-        <p className="mt-2 text-xs leading-relaxed normal-case text-phosphor-dim">
-          {system.description}
+      <div className="flex items-center justify-between gap-3 py-2">
+        <p className="text-[11px] leading-relaxed text-phosphor-dim">
+          <span className="text-instrument">▲ Ship</span> · Select a planet or moon to inspect it
         </p>
-        <div className="mt-5 flex justify-between border-y border-line py-2 text-[10px] tracking-widest text-phosphor-dim">
+        <button
+          type="button"
+          onClick={() => session.exploration.selectTarget(null)}
+          disabled={!targetId}
+          className={`${instrumentButtonClassName} shrink-0`}
+        >
+          Clear target
+        </button>
+      </div>
+      <aside className="flex min-h-0 flex-col" aria-label="Local celestial bodies">
+        <h4 className="flex justify-between border-y border-line py-2 text-[11px] tracking-widest text-phosphor-dim">
           <span>Contact / class</span>
           <span>Surface range</span>
-        </div>
-        <div className="mt-5 grid min-h-0 gap-1.5 overflow-y-auto overscroll-contain px-1 py-1 -mx-1">
+        </h4>
+        <div className="grid min-h-0 gap-1 overflow-y-auto overscroll-contain py-2 pr-1">
           {contacts.map((body) => (
             <button
               key={body.id}
               type="button"
               aria-label={`Target ${body.name}`}
               aria-pressed={targetId === body.id}
-              onClick={() => session.exploration.selectLocalContact(body.id)}
-              className="flex cursor-pointer items-center justify-between gap-3 border border-line px-3 py-2.5 text-left hover:border-phosphor/60 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-phosphor aria-pressed:bg-phosphor/10"
+              onClick={() => session.exploration.selectTarget(body.id)}
+              className="flex cursor-pointer items-center justify-between gap-3 border border-line px-3 py-2 text-left hover:border-phosphor/60 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-phosphor aria-pressed:bg-phosphor/10"
             >
-              <span>
-                <span className="block text-xs text-phosphor">{body.name}</span>
-                <span className="mt-1 block font-mono text-[11px] uppercase tracking-wider text-phosphor-dim">
+              <span className="flex flex-wrap items-baseline gap-x-3">
+                <span className="text-xs text-phosphor">{body.name}</span>
+                <span className="font-mono text-[11px] uppercase tracking-wider text-phosphor-dim">
                   {bodyLabel(body)}
                   {body.parentId && body.kind === 'moon'
                     ? ` / ${system.bodies.find((parent) => parent.id === body.parentId)?.name}`
@@ -196,18 +198,11 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
               </span>
             </button>
           ))}
-        </div>
-        <div className="mt-5 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => session.exploration.selectTarget(null)}
-            disabled={!targetId}
-            className={instrumentButtonClassName}
-          >
-            Clear target <kbd className="ml-2 text-phosphor-dim">X</kbd>
-          </button>
+          <p className="mt-1 text-[11px] leading-relaxed normal-case text-phosphor-dim">
+            {system.description} Moon orbits are enlarged for legibility.
+          </p>
         </div>
       </aside>
-    </div>
+    </section>
   );
 }

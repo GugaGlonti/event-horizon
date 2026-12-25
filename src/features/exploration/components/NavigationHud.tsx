@@ -54,7 +54,7 @@ export function NavigationHud({
       ? `${formatDistance(ground.range)} GND / ${formatBearing(ground.bearing)}`
       : target
         ? `${formatDistance(navigation.surfaceDistance)} / ${target.kind === 'station' ? 'RANGE' : 'SURFACE'}`
-        : 'L / SELECT CONTACT';
+        : 'M / SELECT CONTACT';
   const contactClass = waypoint
     ? [destination?.name, waypoint.behind ? 'ASTERN' : null].filter(Boolean).join(' / ')
     : target
@@ -111,11 +111,7 @@ export function NavigationHud({
         <div className="min-w-0 flex-1">
           <button
             type="button"
-            onClick={() =>
-              session.exploration.openMap(
-                waypoint ? 'galaxy' : target?.surface ? 'planetary' : 'local',
-              )
-            }
+            onClick={() => session.exploration.openMap(waypoint ? 'galaxy' : 'local')}
             aria-label="Choose navigation target"
             className="pointer-events-auto block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-focus"
           >

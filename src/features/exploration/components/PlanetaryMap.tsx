@@ -1,13 +1,12 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { InstrumentButton, instrumentButtonClassName } from '@/components/ui/InstrumentButton';
+import { useLayoutEffect, useMemo, useRef } from 'react';
+import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { Vector3 } from '@/engine/math/linear';
-import { navigationContacts } from '@/engine/navigation/contacts';
 import { surfaceNavigation } from '@/engine/navigation/surfaceNavigation';
 import { bodyRotation, surfaceCoordinates } from '@/engine/planetary/coordinates';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
-import type { GlobeCenter } from '../globeProjection';
+import { type GlobeCenter, surveyBody } from '../globeProjection';
 import { formatBearing, formatDistance } from './LocalSystemMap';
 import { type GlobeLocation, PlanetGlobe } from './PlanetGlobe';
 
@@ -37,14 +36,12 @@ function surfaceLocations(body: CelestialDefinition) {
 export function PlanetaryMap({ session }: { session: FlightSession }) {
   const chart = useExplorationStore((s) => s.chart),
     targetId = useExplorationStore((s) => s.navigation.targetId);
-  const world = session.exploration.world,
-    bodies = world.definition.bodies.filter((b) => b.kind !== 'star' && b.kind !== 'gas-giant');
-  const [bodyId, setBodyId] = useState(() => {
-    const contact = navigationContacts(world.definition).find((c) => c.id === targetId);
-    const target = bodies.find((b) => b.id === (contact?.surface ? contact.parentId : targetId));
-    return target?.id ?? session.planetaryReadout.bodyId ?? bodies[0]?.id;
-  });
-  const body = bodies.find((b) => b.id === bodyId) ?? bodies[0];
+  const world = session.exploration.world;
+  const nearbyId = session.planetaryReadout.bodyId;
+  const body = useMemo(
+    () => surveyBody(world.definition, targetId, nearbyId),
+    [world.definition, targetId, nearbyId],
+  );
   const locations = useMemo(() => (body ? surfaceLocations(body) : []), [body]);
   const face = useRef<((point: GlobeCenter) => void) | null>(null);
   const destinations = useRef<HTMLDivElement>(null);
@@ -54,7 +51,12 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
       ?.querySelector('[aria-pressed="true"]')
       ?.parentElement?.scrollIntoView({ block: 'nearest' });
   }, [body, targetId]);
-  if (!body) return <p className="p-8">No solid worlds charted.</p>;
+  if (!body)
+    return (
+      <p className="row-span-4 self-center text-center text-phosphor-dim">
+        No planets charted in this system.
+      </p>
+    );
   const center = world.positions.get(body.id) ?? new Vector3();
   const inverse = bodyRotation(body, world.time).invert();
   const local = new Vector3().fromArray(chart.ship).sub(center).applyQuaternion(inverse);
@@ -80,52 +82,47 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
     );
     face.current?.(location);
   };
+  const giant = body.kind === 'gas-giant';
   return (
-    <div className="px-8 py-3">
-      <fieldset className="flex flex-wrap gap-2" aria-label="Survey planet">
-        {bodies.map((b) => (
-          <button
-            key={b.id}
-            type="button"
-            className={instrumentButtonClassName}
-            aria-pressed={body.id === b.id}
-            onClick={() => setBodyId(b.id)}
-          >
-            {b.name}
-          </button>
-        ))}
-      </fieldset>
-      <div className="mt-2 grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-6">
-        <div>
-          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
-            <h3 className="text-2xl">{body.name}</h3>
-            <p className="text-xs text-phosphor-dim">
-              {body.archetype} / {body.civilization?.replaceAll('_', ' ')} / R{' '}
-              {formatDistance(body.radius)}
-              {!body.landable && ' / Landing unavailable'}
-            </p>
-          </div>
-          <PlanetGlobe
-            ref={face}
-            body={body}
-            locations={locations}
-            player={coordinates}
-            targetId={targetId}
-            onSelect={select}
-          />
-          <p className="mt-1 text-[11px] leading-5 text-phosphor-dim">
-            ★ Capital · ◆ City / spaceport · ◇ Landmark / landing zone
-            {!!body.restrictedZones?.length && (
-              <span className="text-instrument"> · ◌ Restricted airspace</span>
-            )}
-          </p>
+    <section aria-label="Planet survey" className="row-span-4 grid min-w-0 grid-rows-subgrid px-5">
+      <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 aria-live="polite" className="text-2xl tracking-wider">
+          {body.name}
+        </h3>
+        <p className="text-[11px] tracking-wider text-phosphor-dim">
+          {giant ? 'Gas giant' : (body.archetype ?? body.kind)}
+          {body.civilization && ` / ${body.civilization.replaceAll('_', ' ')}`} / R{' '}
+          {formatDistance(body.radius)}
+        </p>
+      </header>
+      <PlanetGlobe
+        ref={face}
+        body={body}
+        locations={locations}
+        player={coordinates}
+        targetId={targetId}
+        onSelect={select}
+      />
+      <aside aria-label="Planetary destinations" className="flex min-h-0 flex-col">
+        <h4 className="flex flex-wrap justify-between gap-x-2 border-y border-line py-2 text-[11px] tracking-widest text-phosphor-dim">
+          <span>Surface destinations / {locations.length}</span>
+          {!body.landable && <span className="text-instrument">Landing unavailable</span>}
+          {!!body.restrictedZones?.length && (
+            <span className="text-instrument">◌ Restricted airspace</span>
+          )}
+        </h4>
+        <div
+          key={body.id}
+          ref={destinations}
+          className="grid min-h-0 gap-1 overflow-y-auto overscroll-contain py-2 pr-1"
+        >
           {!!body.hazards?.length && (
-            <p className="mt-2 text-xs text-instrument">{body.hazards.join(' / ')}</p>
+            <p className="text-xs text-instrument">{body.hazards.join(' / ')}</p>
           )}
           {!!body.restrictedZones?.length && (
             <ul
               aria-label="Restricted airspace"
-              className="mt-1 flex flex-wrap justify-between gap-x-2 text-[11px] text-instrument"
+              className="flex flex-wrap justify-between gap-x-2 text-[11px] text-instrument"
             >
               {body.restrictedZones.map((zone) => (
                 <li key={zone.id}>
@@ -134,67 +131,57 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
               ))}
             </ul>
           )}
-        </div>
-        <aside aria-label="Planetary destinations" className="flex min-h-0 flex-col">
-          <h3 className="mb-2 flex h-8 items-center justify-between text-xs tracking-widest text-phosphor-dim">
-            Surface destinations{' '}
-            <span>
-              {locations.length} {locations.length === 1 ? 'site' : 'sites'}
-            </span>
-          </h3>
-          <div
-            key={body.id}
-            ref={destinations}
-            className="grid h-0 grow content-start gap-2 overflow-y-auto overscroll-contain pr-2"
-          >
-            {locations.map((location) => (
-              <div
-                key={location.id}
-                className="border border-line px-3 py-2 focus-within:border-phosphor/80 has-aria-pressed:border-instrument"
+          {locations.map((location) => (
+            <div
+              key={location.id}
+              className="flex items-center justify-between gap-2 border border-line px-3 py-1 focus-within:border-phosphor/80 has-aria-pressed:border-instrument"
+            >
+              <button
+                type="button"
+                onClick={() => select(location)}
+                aria-pressed={targetId === location.id}
+                className="grow cursor-pointer py-1 text-left text-xs focus-visible:outline-2 focus-visible:outline-focus aria-pressed:text-instrument"
               >
-                <button
-                  type="button"
-                  onClick={() => select(location)}
-                  aria-pressed={targetId === location.id}
-                  className="w-full cursor-pointer text-left text-xs focus-visible:outline-2 focus-visible:outline-focus aria-pressed:text-instrument"
-                >
-                  <span className="block text-sm uppercase">
-                    {location.symbol} {location.name}
-                  </span>
-                  <span className="mt-1 block text-[11px] uppercase text-phosphor-dim">
-                    {location.label} / {describeTrack(location.id)}
-                  </span>
-                  {'description' in location && location.description && (
-                    <span className="mt-1 block text-[11px] text-phosphor-dim">
-                      {location.description}
-                    </span>
+                <span className="flex flex-wrap items-baseline gap-x-3 uppercase">
+                  {location.symbol} {location.name}
+                  <span className="text-[11px] text-phosphor-dim">{location.label}</span>
+                </span>
+                <span className="block text-[11px] uppercase text-phosphor-dim">
+                  {describeTrack(
+                    location.spaceport === targetId && targetId ? targetId : location.id,
                   )}
-                </button>
-                {location.spaceport && (
-                  <InstrumentButton
-                    variant="hud"
-                    className="mt-1 w-full flex-wrap gap-y-1 text-left"
-                    aria-pressed={targetId === location.spaceport}
-                    onClick={() => select(location, true)}
-                  >
-                    Target spaceport
-                    <span className="block text-[11px] tracking-normal text-phosphor-dim">
-                      {describeTrack(location.spaceport)}
-                    </span>
-                  </InstrumentButton>
+                </span>
+                {'description' in location && location.description && (
+                  <span className="mt-1 block text-[11px] text-phosphor-dim">
+                    {location.description}
+                  </span>
                 )}
-              </div>
-            ))}
-            {!locations.length && (
-              <p className="text-xs text-phosphor-dim">
-                {body.landable
+              </button>
+              {location.spaceport && (
+                <InstrumentButton
+                  variant="hud"
+                  aria-label={`Target spaceport at ${location.name}`}
+                  title={describeTrack(location.spaceport)}
+                  className="shrink-0"
+                  aria-pressed={targetId === location.spaceport}
+                  onClick={() => select(location, true)}
+                >
+                  Target spaceport
+                </InstrumentButton>
+              )}
+            </div>
+          ))}
+          {!locations.length && (
+            <p className="text-xs leading-relaxed normal-case text-phosphor-dim">
+              {giant
+                ? body.description
+                : body.landable
                   ? 'Natural terrain landing available on safe dry ground.'
                   : 'No surface destinations charted.'}
-              </p>
-            )}
-          </div>
-        </aside>
-      </div>
-    </div>
+            </p>
+          )}
+        </div>
+      </aside>
+    </section>
   );
 }

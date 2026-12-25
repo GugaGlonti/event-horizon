@@ -173,7 +173,7 @@ export function PlanetGlobe({
   return (
     <>
       <div
-        className="relative grid h-[clamp(268px,calc(100svh-320px),540px)] [container-type:size] place-items-center overflow-hidden border border-line crt-grid bg-[#030c0a] select-none"
+        className="relative grid min-h-0 [container-type:size] place-items-center overflow-hidden border border-line crt-grid bg-[#030c0a] select-none"
         onPointerDown={(event) => {
           if (event.button !== 0 || !event.isPrimary) return;
           cancelAnimationFrame(motion.current);
@@ -298,9 +298,9 @@ export function PlanetGlobe({
           ▲
         </span>
       </div>
-      <div className="mt-2 flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 py-2">
         <p className="flex flex-wrap gap-x-4 text-xs text-phosphor-dim">
-          <span>Drag or use arrow keys to rotate</span>
+          <span>Drag or use arrows to rotate</span>
           <span>
             <span className="text-instrument">▲ Ship</span>{' '}
             {((player.latitude * 180) / Math.PI).toFixed(2)}° /{' '}

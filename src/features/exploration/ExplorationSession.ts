@@ -135,8 +135,6 @@ export class ExplorationSession {
     switch (view) {
       case 'galaxy':
         return this.realm.metadata.hyperspace;
-      case 'planetary':
-        return this.world.definition.bodies.some((body) => body.terrain);
       case 'local':
         return this.world.positions.size > 0;
     }
@@ -193,11 +191,6 @@ export class ExplorationSession {
       if (id !== this.departureDestination) this.cancelDeparture();
       useExplorationStore.setState({ destinationId: id, error: null });
     }
-  };
-  selectLocalContact = (id: string) => {
-    this.selectTarget(id);
-    if (this.world.definition.bodies.some((body) => body.id === id && body.terrain))
-      this.openMap('planetary');
   };
   selectTarget = (id: string | null, confirmed = true) => {
     if (!this.navigation.select(id, this.world)) return;

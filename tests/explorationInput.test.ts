@@ -416,7 +416,7 @@ describe('exploration input integration', () => {
     expect(session.controller.flightLocked).toBe(false);
   });
 
-  it.each(['galaxy', 'local', 'planetary'] as const)(
+  it.each(['galaxy', 'local'] as const)(
     'toggles the map with M and resumes without held input from %s',
     (view) => {
       key('KeyW');
@@ -482,23 +482,22 @@ describe('exploration input integration', () => {
     );
   });
 
-  it.each([
-    ['pelagos', 'planetary'],
-    ['cairn', 'planetary'],
-    ['lyra', 'planetary'],
-    ['aureole', 'local'],
-    ['solara-star', 'local'],
-    ['solara-orbital', 'local'],
-  ])('locks %s from the local chart and keeps flight paused in the %s view', (id, overlay) => {
-    key('KeyM');
-    session.exploration.openMap('local');
-    session.exploration.selectLocalContact(id);
-    expect(useExplorationStore.getState()).toMatchObject({ overlay, navigation: { targetId: id } });
-    expect(useFlightStore.getState().phase).toBe('paused');
-    key('Escape');
-    expect(session.exploration.navigationLock).toBe(id);
-    expect(useFlightStore.getState().phase).toBe('flying');
-  });
+  it.each(['pelagos', 'cairn', 'lyra', 'aureole', 'solara-star', 'solara-orbital'])(
+    'locks %s without leaving the local chart or resuming flight',
+    (id) => {
+      key('KeyM');
+      session.exploration.openMap('local');
+      session.exploration.selectTarget(id);
+      expect(useExplorationStore.getState()).toMatchObject({
+        overlay: 'local',
+        navigation: { targetId: id },
+      });
+      expect(useFlightStore.getState().phase).toBe('paused');
+      key('Escape');
+      expect(session.exploration.navigationLock).toBe(id);
+      expect(useFlightStore.getState().phase).toBe('flying');
+    },
+  );
 
   it('resumes when a switched map closes, but preserves an Escape-opened pause menu', () => {
     session.exploration.openMap('local');

@@ -12,10 +12,11 @@ export function ExplorationOverlay({ session }: { session: FlightSession }) {
     <MapDialog view={overlay} exploration={session.exploration}>
       {overlay === 'galaxy' ? (
         <GalaxyMap session={session} />
-      ) : overlay === 'planetary' ? (
-        <PlanetaryMap session={session} />
       ) : (
-        <LocalSystemMap session={session} />
+        <div className="grid h-full min-h-[536px] grid-cols-2 grid-rows-[auto_minmax(0,1fr)_auto_clamp(154px,24svh,214px)] py-4">
+          <LocalSystemMap session={session} />
+          <PlanetaryMap session={session} />
+        </div>
       )}
     </MapDialog>
   );

@@ -6,7 +6,6 @@ import type { MapView } from '@/stores/explorationStore';
 const views = [
   ['galaxy', 'Galaxy'],
   ['local', 'Local system'],
-  ['planetary', 'Planet'],
 ] as const;
 
 export function MapDialog({
@@ -29,7 +28,6 @@ export function MapDialog({
         previous.focus({ preventScroll: true });
     };
   }, []);
-  // A contact can switch views and remove the focused button along with the old chart.
   useLayoutEffect(() => {
     panel.current
       ?.querySelector<HTMLButtonElement>(`[data-map-view="${view}"]`)
