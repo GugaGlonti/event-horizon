@@ -12,7 +12,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const [url, port, output, label, suite = 'all'] = process.argv.slice(2);
 if (!url || !port || !output || !label || !process.env.PLAYWRIGHT_MODULE)
   throw new Error(
-    'Usage: PLAYWRIGHT_MODULE=<path> node scripts/capturePlanetaryViews.mjs <url> <QA port> <output> <label> [all|style|surface|travel|ecosystem|facilities|details|benchmark|benchmark-forest|benchmark-motion|descent|environment-views|environment-flight|environment-debug|environment-archetypes|environment-boundary]',
+    'Usage: PLAYWRIGHT_MODULE=<path> node scripts/capturePlanetaryViews.mjs <url> <QA port> <output> <label> [all|style|surface|travel|ecosystem|facilities|details|benchmark|benchmark-forest|benchmark-motion|descent|environment-views|environment-flight|environment-debug|environment-archetypes|environment-boundary|seamless-stations|seamless-multiplayer|seamless-memory|seamless-city|seamless-atmosphere]',
   );
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
 await mkdir(output, { recursive: true });
@@ -85,6 +85,16 @@ try {
   const result = { renderer, quality, errors, scenes: {} };
   const save = () => writeFile(join(output, `${label}.json`), JSON.stringify(result, null, 2));
   const send = (command) => qa.stdin.write(`${command}\n`);
+  async function waitForTelemetry(read, matches, description, timeout = 35000) {
+    const deadline = Date.now() + timeout;
+    let state;
+    do {
+      state = await read();
+      if (matches(state)) return state;
+      await delay(50);
+    } while (Date.now() < deadline);
+    throw new Error(`Timed out waiting for ${description}. Last value: ${JSON.stringify(state)}.`);
+  }
   const sampleStats = () =>
     page
       .evaluate(async () => {
@@ -99,6 +109,9 @@ try {
           sceneryInstances,
           sceneryCells,
           scenery,
+          cityBlocks,
+          geometries,
+          textures,
           workerFailures,
         } = useRenderStatsStore.getState();
         return {
@@ -111,6 +124,9 @@ try {
           sceneryInstances,
           sceneryCells,
           scenery,
+          cityBlocks,
+          geometries,
+          textures,
           workerFailures,
         };
       })
@@ -291,7 +307,7 @@ try {
     });
   }
   async function shot(command, name = command.replaceAll(' ', '-'), benchmark = false) {
-    send('time 30');
+    if (suite !== 'seamless-memory') send('time 30');
     const placed = qaLine(
       (line) =>
         /^(Fixture |Survey view: |Celestial view: )/.test(line) || line.endsWith('fixture ready.'),
@@ -313,13 +329,21 @@ try {
     console.log(label, name, result.scenes[name]);
   }
   async function jump(system) {
+    await page.bringToFront();
+    await page.getByRole('main').focus();
+    const staged = qaLine((line) => line.startsWith('Fixture deep'));
+    if (suite !== 'seamless-memory') send('time 38');
     send('deep');
+    await staged;
     await delay(1400);
     await page.keyboard.press('m');
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: `Select ${system}`, exact: true }).click();
     await dialog.getByRole('button', { name: /Engage hyperdrive/ }).click();
-    await page.getByText(`Local space : ${system}`, { exact: true }).waitFor({ timeout: 90000 });
+    const destination = page.getByText(`Local space : ${system}`, { exact: true });
+    const respawn = page.getByRole('button', { name: 'Respawn', exact: true });
+    await destination.or(respawn).waitFor({ timeout: 90000 });
+    assert.ok(await destination.isVisible(), `The pilot was destroyed before reaching ${system}.`);
     await ready.waitFor({ timeout: 90000 });
     await page.waitForFunction(
       () => !document.querySelector('[aria-label="Open galaxy map"]')?.disabled,
@@ -328,6 +352,202 @@ try {
     );
   }
 
+  if (suite === 'seamless-atmosphere') {
+    for (const stage of ['cloud-above', 'cloud-inside', 'cloud-below'])
+      await shot(`survey ${stage}`, stage);
+    await shot('weather', 'local-weather');
+    await jump('Aether');
+    for (const light of ['day', 'dusk', 'night', 'dawn']) await shot(light, `city-${light}`);
+  }
+  if (suite === 'seamless-city') {
+    await shot('city-approach', 'capital-from-above');
+    await page.getByRole('main').focus();
+    const samples = [];
+    await page.keyboard.down('w');
+    try {
+      for (let frame = 1; frame <= 8; frame++) {
+        if (frame === 5) await page.keyboard.up('w');
+        if (frame === 7) await page.keyboard.down('s');
+        await delay(940);
+        await screenshot(`capital-flight-${frame}`);
+        const telemetry = await page.evaluate(async () => {
+          const { useFlightStore } = await import('/src/stores/flightStore.ts');
+          const { usePlanetaryStore } = await import('/src/stores/planetaryStore.ts');
+          return {
+            speed: useFlightStore.getState().telemetry.speed,
+            altitude: usePlanetaryStore.getState().readout?.altitude,
+          };
+        });
+        samples.push({ frame, ...telemetry, stats: await sampleStats() });
+      }
+    } finally {
+      await page.keyboard.up('w');
+      await page.keyboard.up('s');
+    }
+    result.scenes.capital = { samples };
+    await save();
+    assert.ok(
+      samples.some(({ speed }) => speed > 300),
+      'Capital approach must cover ground under normal flight input.',
+    );
+  }
+  if (suite === 'seamless-stations') {
+    const guidance = page.getByRole('region', { name: 'Planetary and docking guidance' });
+    const transitions = [];
+    const phaseNow = () =>
+      page.evaluate(async () => {
+        const { useStationStore } = await import('/src/stores/stationStore.ts');
+        const { useFlightStore } = await import('/src/stores/flightStore.ts');
+        const dock = useStationStore.getState().readout;
+        return {
+          phase: dock?.phase,
+          station: dock?.stationId,
+          port: dock?.portId,
+          distance: dock?.captureDistance,
+          notice: useFlightStore.getState().notice,
+        };
+      });
+    const phase = async (target) =>
+      waitForTelemetry(
+        phaseNow,
+        (current) => {
+          const previous = transitions.at(-1);
+          if (current.phase !== previous?.phase || current.notice !== previous?.notice)
+            transitions.push(current);
+          return current.phase === target;
+        },
+        `docking phase ${target}`,
+      );
+    for (const [fixture, name] of [
+      ['station', 'orbital'],
+      ['city', 'surface'],
+    ]) {
+      await shot(fixture, `${name}-approach`);
+      transitions.length = 0;
+      await page.bringToFront();
+      await page.getByRole('main').focus();
+      try {
+        await page.keyboard.press('g');
+        await phase('docked');
+        await screenshot(`${name}-docked`);
+        await page.keyboard.press('g');
+        await phase('undocking');
+        await screenshot(`${name}-undocking`);
+        await phase('undocked');
+        result.scenes[name] = {
+          docked: true,
+          undocked: true,
+          departure: await sampleStats(),
+          transitions: [...transitions],
+        };
+        await save();
+      } catch (error) {
+        const status = qaLine((line) => line.startsWith('{"system"'));
+        send('status');
+        const authority = JSON.parse(await status);
+        result.scenes[name] = {
+          transitions: [...transitions],
+          authority: authority.pilots.map(({ docking }) => docking),
+        };
+        await save();
+        await screenshot(`${name}-diagnostic`);
+        throw error;
+      }
+    }
+    assert.ok(await guidance.isVisible());
+  }
+  if (suite === 'seamless-memory') {
+    const visits = [];
+    const approaches = { Vesper: 'view rime low', Aether: 'view serein low', Solara: 'city' };
+    await shot('view cairn low', 'initial-approach');
+    for (const system of ['Vesper', 'Aether', 'Solara', 'Vesper', 'Solara', 'Vesper']) {
+      try {
+        await jump(system);
+        await shot(approaches[system], `visit-${visits.length + 1}-${system.toLowerCase()}`);
+        await delay(1500);
+        visits.push({ system, stats: await sampleStats() });
+        result.scenes.memory = { visits };
+        await save();
+      } catch (error) {
+        const status = await page.evaluate(async () => {
+          const { useExplorationStore } = await import('/src/stores/explorationStore.ts');
+          const { systemId, jump, error } = useExplorationStore.getState();
+          return { systemId, jump, error };
+        });
+        result.scenes.memory = { visits, failedAt: system, status };
+        await save();
+        await screenshot('memory-diagnostic');
+        throw error;
+      }
+    }
+  }
+  if (suite === 'seamless-multiplayer') {
+    const observer = await browser.newPage({
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: 'reduce',
+    });
+    observer.on('pageerror', (error) => errors.push(error.message));
+    observer.on('console', (message) => {
+      if (['error', 'warning'].includes(message.type())) errors.push(message.text());
+    });
+    try {
+      await observer.goto(url);
+      await observer.getByRole('button', { name: 'Open galaxy map' }).waitFor();
+      const tab = observer.getByRole('tab', { name: 'Multiplayer' });
+      if (!(await tab.isVisible())) await observer.keyboard.press('Escape');
+      await tab.press('Enter');
+      await observer.getByRole('textbox', { name: 'Guest callsign' }).fill('Surface Observer');
+      await observer.getByRole('button', { name: 'Connect multiplayer' }).click();
+      await observer.getByRole('button', { name: 'Disconnect', exact: false }).first().waitFor();
+      await observer.keyboard.press('Escape');
+      await observer.evaluate(async () => {
+        const { useSceneStore } = await import('/src/stores/sceneStore.ts');
+        useSceneStore.getState().setCelestialQuality('low');
+      });
+      await page.bringToFront();
+      await shot('low', 'high-client');
+      const read = (client) =>
+        client.evaluate(async () => {
+          const { useSceneStore } = await import('/src/stores/sceneStore.ts');
+          const { usePlanetaryStore } = await import('/src/stores/planetaryStore.ts');
+          const { useRenderStatsStore } = await import('/src/stores/renderStatsStore.ts');
+          const { readout } = usePlanetaryStore.getState();
+          return {
+            preset: useSceneStore.getState().celestialQuality,
+            body: readout?.bodyId,
+            altitude: readout?.altitude,
+            terrain: useRenderStatsStore.getState().patches,
+          };
+        });
+      const high = await read(page);
+      await observer.bringToFront();
+      await delay(3000);
+      const low = await read(observer);
+      await observer.screenshot({ path: join(output, `${label}-low-client.jpg`), type: 'jpeg' });
+      const paired = qaLine(
+        (line) => line.startsWith('{"system"') && JSON.parse(line).pilots.length === 2,
+      );
+      send('status');
+      const authority = JSON.parse(await paired);
+      result.scenes.multiplayer = {
+        high,
+        low,
+        authority: {
+          system: authority.system,
+          pilots: authority.pilots.map(({ name, health, docking }) => ({ name, health, docking })),
+        },
+      };
+      await save();
+      assert.equal(high.preset, 'high');
+      assert.equal(low.preset, 'low');
+      assert.equal(high.body, 'pelagos');
+      assert.equal(low.body, high.body);
+      assert.ok(Math.abs(high.altitude - low.altitude) < 3);
+      assert.ok(high.terrain > low.terrain);
+    } finally {
+      await observer.close();
+    }
+  }
   if (suite === 'environment-archetypes') {
     async function fly(command) {
       const name = command.replaceAll(' ', '-');
@@ -357,6 +577,7 @@ try {
     await fly('view lyra ground');
     await fly('view cairn low');
     await jump('Vesper');
+    await shot('view nacre ring');
     await fly('view rime low');
     await jump('Aether');
     await fly('view pyra low');
@@ -471,7 +692,10 @@ try {
     await page.getByRole('main').focus();
     send('deep');
     await delay(3500);
+    const placed = qaLine((line) => line.startsWith('Fixture forest'));
     send('forest');
+    await placed;
+    await delay(200);
     const moving = frameRun();
     await page.keyboard.down('w');
     await delay(2600);
@@ -481,8 +705,10 @@ try {
     await delay(3000);
     await page.keyboard.up('s');
     result.scenes['streaming-flight'] = { frames: await moving, stats: await sampleStats() };
+    await save();
     const speed = result.scenes['streaming-flight'].frames.peaks?.speedMetresPerSecond;
-    if (speed !== undefined) assert.ok(speed > 100, 'The pilot must fly through streamed terrain.');
+    if (speed !== undefined)
+      assert.ok(speed > 100, `The pilot must fly through streamed terrain. Received ${speed} m/s.`);
     console.log(label, 'streaming-flight', result.scenes['streaming-flight']);
   }
   if (suite === 'descent') {
@@ -501,6 +727,7 @@ try {
       await page.keyboard.press('Escape');
       await delay(1100);
       await page.keyboard.press('Escape');
+      await graphics.click();
       await setting.waitFor();
     }
     await page.getByRole('button', { name: 'Scanlines on' }).click();
@@ -563,10 +790,33 @@ try {
     await page.keyboard.press('g');
     await guidance.getByText('Takeoff in progress', { exact: false }).waitFor();
     await screenshot('continuous-takeoff');
+    let returnAltitude;
+    if (process.env.CAPTURE_DESCENT_RETURN_ORBIT === '1') {
+      await waitForTelemetry(
+        flightState,
+        ({ surface }) => surface === 'flying',
+        'ascent clearance',
+      );
+      await page.keyboard.down('r');
+      try {
+        const orbit = await waitForTelemetry(
+          flightState,
+          ({ altitude }) => altitude > 21000,
+          'ascent above 21 km',
+          115000,
+        );
+        returnAltitude = orbit.altitude;
+        await screenshot('continuous-return-to-orbit');
+      } finally {
+        await page.keyboard.up('r');
+      }
+    }
     result.scenes.descent = {
       landed: true,
       takeoff: true,
       desktopControls: true,
+      returnedToOrbit: returnAltitude !== undefined,
+      returnAltitude,
       stats: await sampleStats(),
     };
   }

@@ -165,6 +165,7 @@ export const celestialViewStages = [
   'low',
   'ground',
   'ecosystem',
+  'ring',
 ] as const;
 type CelestialViewStage = (typeof celestialViewStages)[number];
 
@@ -228,6 +229,22 @@ export function placeCelestialView(
     new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), tilt),
   );
   const orientation = rotation.clone().multiply(facing);
+  if (stage === 'ring') {
+    if (!body.rings) return false;
+    const ringRotation = new Quaternion()
+      .setFromAxisAngle(new Vector3(0, 0, 1), body.rotation.tilt)
+      .multiply(
+        new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2 + body.rings.tilt),
+      );
+    point
+      .set(body.radius * (body.rings.inner + body.rings.outer) * 0.5, 0, 195)
+      .applyQuaternion(ringRotation)
+      .add(center);
+    orientation.setFromUnitVectors(
+      new Vector3(0, 0, -1),
+      new Vector3(-0.49, 0.85, -0.15).normalize().applyQuaternion(ringRotation),
+    );
+  }
   const spin = new Vector3(0, nonSolid ? 0 : body.rotation.speed, 0).applyQuaternion(
     new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), body.rotation.tilt),
   );
