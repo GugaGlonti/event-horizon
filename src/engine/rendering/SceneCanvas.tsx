@@ -1,6 +1,8 @@
 import { Canvas, type CanvasProps } from '@react-three/fiber';
 import type { ReactNode } from 'react';
+import { WebGLRenderer } from 'three';
 import { SceneMessage } from '@/components/ui/SceneMessage';
+import { trackPhysicalLightingLookup } from './physicalLightingLookup';
 
 interface SceneCanvasProps {
   children: ReactNode;
@@ -25,7 +27,10 @@ export function SceneCanvas({
     <Canvas
       shadows={shadows}
       camera={cameraSettings ?? { position: INITIAL_CAMERA_POSITION, fov: 52, near: 0.1, far: 200 }}
-      onCreated={() => onReady?.()}
+      onCreated={({ gl }) => {
+        if (gl instanceof WebGLRenderer) trackPhysicalLightingLookup(gl);
+        onReady?.();
+      }}
       dpr={
         import.meta.env.DEV &&
         new URLSearchParams(window.location.search).get('verifyDpr') === '1.5'
