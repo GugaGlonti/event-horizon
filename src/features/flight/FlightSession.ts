@@ -5,6 +5,9 @@ import { PLAYER_SHIP } from '@/engine/combat/config';
 import { FlightInputManager } from '@/engine/input/FlightInputManager';
 import type { JoinOptions, TravelPermit } from '@/engine/network/protocol';
 import { planetaryTelemetry } from '@/engine/planetary/telemetry';
+import type { RealmDefinition, RealmScenario } from '@/engine/realms/realmTypes';
+import { MAIN_REALM } from '@/engine/realms/realmWorlds';
+import { scenarioPose } from '@/engine/realms/scenarioPose';
 import {
   COLLISION_IMMINENT_SECONDS,
   type CollisionForecast,
@@ -20,7 +23,6 @@ import { DOCKING_CONFIG } from '@/engine/stations/config';
 import { stationTelemetry } from '@/engine/stations/telemetry';
 import { RenderOrigin } from '@/engine/world/RenderOrigin';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
-import { SYSTEMS } from '@/engine/world/systems';
 import { CombatSession } from '@/features/combat/CombatSession';
 import { ExplorationSession } from '@/features/exploration/ExplorationSession';
 import { galaxyChartRoute } from '@/features/exploration/hyperspaceLane';
@@ -43,7 +45,9 @@ import { MultiplayerSession } from '@/features/multiplayer/MultiplayerSession';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { type ContextFeedback, useFlightStore } from '@/stores/flightStore';
+import { useMultiplayerStore } from '@/stores/multiplayerStore';
 import { usePlanetaryStore } from '@/stores/planetaryStore';
+import { useSceneStore } from '@/stores/sceneStore';
 import { useStationStore } from '@/stores/stationStore';
 
 const shipConfirmations: Partial<Record<GameplayAction['kind'], string>> = {
@@ -242,98 +246,125 @@ export class FlightSession {
   private collisionForecastElapsed = 0;
   private collisionManeuverElapsed = 0;
 
-  constructor() {
+  readonly realm: RealmDefinition;
+  readonly scenario?: RealmScenario;
+  readonly scenarioTime?: number;
+  inspection: { angle: number; distance: number; fov: number } | null = null;
+
+  constructor(
+    realm: RealmDefinition = MAIN_REALM,
+    scenario?: RealmScenario,
+    startSystemId = scenario?.systemId ?? realm.startSystemId,
+    scenarioTime = scenario?.time,
+  ) {
+    this.realm = realm;
+    if (scenario) this.scenario = scenario;
+    if (scenarioTime !== undefined) this.scenarioTime = scenarioTime;
     this.controller.setFlightMode(useFlightStore.getState().flightMode);
-    this.combat = new CombatSession(this.controller, this.input);
+    this.combat = new CombatSession(
+      this.controller,
+      this.input,
+      realm.metadata.combat,
+      realm.metadata.category === 'MAIN',
+    );
     this.combat.audio.connect(this.audioMix);
-    this.exploration = new ExplorationSession({
-      onGuide: () => {
-        this.multiplayer?.network.cancelTravel();
-        this.travelPermit = null;
-        useFlightStore.setState({ pauseMenuOpen: false });
-        this.resumePending = true;
-        if (!this.exploration.isSuspended) this.resumeFlight();
-        this.publishPlanetary();
-      },
-      onPause: this.suspendFlight,
-      onMapClose: this.resumeFlight,
-      onDepart: (direction, launchDirection) => {
-        this.resumePending = true;
-        if (useExplorationStore.getState().overlay)
-          useFlightStore.setState({ pauseMenuOpen: false });
-        this.unlockFlightAudio();
-        this.combat.depart();
-        const destination = SYSTEMS.find(
-          (system) => system.id === this.exploration.jump.destinationId,
-        );
-        const course = destination
-          ? galaxyChartRoute(this.exploration.world.definition, destination, SYSTEMS)
-          : null;
-        this.journey.begin(this.position, this.orientation, direction, launchDirection, course);
-      },
-      onCommit: (system) => {
-        const snapshot = this.multiplayer?.network.latest;
-        if (this.multiplayer?.enabled && snapshot) this.exploration.synchronizeTime(snapshot.time);
-        this.journey.arrive(system);
-        const arrival = snapshot?.ships.find((ship) => ship.id === snapshot.playerId);
-        if (this.multiplayer?.enabled && arrival)
-          this.journey.setArrival(arrival.flight.position, arrival.flight.orientation);
-        this.journey.sample(this.exploration.jump, this.position, this.orientation);
-        this.controller.relocate(this.position, this.orientation);
-        this.snapPose(false);
-        useFlightStore.getState().publishTelemetry(this.controller.getTelemetry());
-      },
-      onRestore: () => {
-        this.combat.setWorld(this.exploration.world);
-        this.journey.finish(this.position, this.orientation);
-        this.controller.relocate(
-          this.position,
-          this.orientation,
-          JUMP_MOTION.resumeSpeedMps,
-          'travel',
-        );
-        if (this.multiplayer?.enabled) this.multiplayer.restoreArrival();
-        useFlightStore.getState().setFlightMode(this.controller.flightMode);
-        this.travelPermit = null;
-        this.snapPose(false);
-        useFlightStore.getState().publishTelemetry(this.controller.getTelemetry());
-        this.resumeFlight();
-      },
-      onError: (message) => {
-        if (this.multiplayer?.enabled) {
-          this.multiplayer.network.cancelTravel();
-          const snapshot = this.multiplayer.network.latest;
-          if (snapshot && snapshot.systemId !== this.exploration.world.definition.id) {
-            const definition = SYSTEMS.find((system) => system.id === snapshot.systemId);
-            if (definition)
-              this.exploration.adoptWorld(
-                new SystemRuntime(definition, snapshot.time),
-                snapshot.time,
-              );
-          }
+    this.exploration = new ExplorationSession(
+      {
+        onGuide: () => {
+          this.multiplayer?.network.cancelTravel();
           this.travelPermit = null;
-        }
-        this.combat.setWorld(this.exploration.world);
-        if (this.journey.active) {
-          this.journey.active = false;
+          useFlightStore.setState({ pauseMenuOpen: false });
+          this.resumePending = true;
+          if (!this.exploration.isSuspended) this.resumeFlight();
+          this.publishPlanetary();
+        },
+        onPause: this.suspendFlight,
+        onMapClose: this.resumeFlight,
+        onDepart: (direction, launchDirection) => {
+          this.resumePending = true;
+          if (useExplorationStore.getState().overlay)
+            useFlightStore.setState({ pauseMenuOpen: false });
+          this.unlockFlightAudio();
+          this.combat.depart();
+          const destination = this.realm.systems.find(
+            (system) => system.id === this.exploration.jump.destinationId,
+          );
+          const course = destination
+            ? galaxyChartRoute(this.exploration.world.definition, destination, this.realm.systems)
+            : null;
+          this.journey.begin(this.position, this.orientation, direction, launchDirection, course);
+        },
+        onCommit: (system) => {
+          const snapshot = this.multiplayer?.network.latest;
+          if (this.multiplayer?.enabled && snapshot)
+            this.exploration.synchronizeTime(snapshot.time);
+          this.journey.arrive(system);
+          const arrival = snapshot?.ships.find((ship) => ship.id === snapshot.playerId);
+          if (this.multiplayer?.enabled && arrival)
+            this.journey.setArrival(arrival.flight.position, arrival.flight.orientation);
+          this.journey.sample(this.exploration.jump, this.position, this.orientation);
           this.controller.relocate(this.position, this.orientation);
           this.snapPose(false);
           useFlightStore.getState().publishTelemetry(this.controller.getTelemetry());
-        }
-        if (this.multiplayer?.enabled) {
-          this.multiplayer.restoreArrival();
-          this.snapPose();
-        }
-        this.resumeFlight();
-        useFlightStore.getState().setNotice(message);
+        },
+        onRestore: () => {
+          this.combat.setWorld(this.exploration.world);
+          this.journey.finish(this.position, this.orientation);
+          this.controller.relocate(
+            this.position,
+            this.orientation,
+            JUMP_MOTION.resumeSpeedMps,
+            'travel',
+          );
+          if (this.multiplayer?.enabled) this.multiplayer.restoreArrival();
+          useFlightStore.getState().setFlightMode(this.controller.flightMode);
+          this.travelPermit = null;
+          this.snapPose(false);
+          useFlightStore.getState().publishTelemetry(this.controller.getTelemetry());
+          this.resumeFlight();
+        },
+        onError: (message) => {
+          if (this.multiplayer?.enabled) {
+            this.multiplayer.network.cancelTravel();
+            const snapshot = this.multiplayer.network.latest;
+            if (snapshot && snapshot.systemId !== this.exploration.world.definition.id) {
+              const definition = this.realm.systems.find(
+                (system) => system.id === snapshot.systemId,
+              );
+              if (definition)
+                this.exploration.adoptWorld(
+                  new SystemRuntime(definition, snapshot.time),
+                  snapshot.time,
+                );
+            }
+            this.travelPermit = null;
+          }
+          this.combat.setWorld(this.exploration.world);
+          if (this.journey.active) {
+            this.journey.active = false;
+            this.controller.relocate(this.position, this.orientation);
+            this.snapPose(false);
+            useFlightStore.getState().publishTelemetry(this.controller.getTelemetry());
+          }
+          if (this.multiplayer?.enabled) {
+            this.multiplayer.restoreArrival();
+            this.snapPose();
+          }
+          this.resumeFlight();
+          useFlightStore.getState().setNotice(message);
+        },
       },
-    });
+      undefined,
+      realm,
+      startSystemId,
+      scenarioTime,
+    );
     this.multiplayer = new MultiplayerSession(
       this.controller,
       this.combat,
       () => this.exploration.jump.busy,
       (snapshot) => {
-        const definition = SYSTEMS.find((system) => system.id === snapshot.systemId);
+        const definition = this.realm.systems.find((system) => system.id === snapshot.systemId);
         if (definition) {
           this.exploration.adoptWorld(new SystemRuntime(definition, snapshot.time), snapshot.time);
           this.combat.setWorld(this.exploration.world);
@@ -346,6 +377,8 @@ export class FlightSession {
         if (own?.transferring) this.multiplayer.restoreArrival();
         this.snapPose();
       },
+      realm.metadata.id,
+      realm.startSystemId,
     );
     this.exploration.canDepart = () =>
       this.controller.flightLocked ||
@@ -375,7 +408,7 @@ export class FlightSession {
       await this.multiplayer.network.transfer(this.travelPermit);
       if (signal.aborted && this.multiplayer.enabled) {
         const snapshot = this.multiplayer.network.latest;
-        const definition = SYSTEMS.find((system) => system.id === snapshot?.systemId);
+        const definition = this.realm.systems.find((system) => system.id === snapshot?.systemId);
         if (snapshot && definition)
           this.exploration.adoptWorld(new SystemRuntime(definition, snapshot.time), snapshot.time);
         this.multiplayer.restoreArrival();
@@ -388,11 +421,66 @@ export class FlightSession {
     this.exploration.syncPose(this.position, this.orientation);
   }
 
+  get developerTools() {
+    return import.meta.env.DEV && this.realm.metadata.category === 'TEST';
+  }
+
+  failNextLabJump() {
+    return (
+      this.developerTools &&
+      !this.multiplayer.enabled &&
+      useMultiplayerStore.getState().status !== 'connecting' &&
+      this.exploration.failNextLabPreparation()
+    );
+  }
+
+  setInspection(angle: number | null, distance = 55, fov: number = GAME_CONFIG.camera.chaseFov) {
+    if (!this.developerTools || !this.scenario?.inspection || this.multiplayer.network.connected)
+      return;
+    this.inspection =
+      angle === null ||
+      !Number.isFinite(angle) ||
+      !Number.isFinite(distance) ||
+      !Number.isFinite(fov)
+        ? null
+        : {
+            angle: (Math.max(-180, Math.min(180, angle)) * Math.PI) / 180,
+            distance: Math.max(18, Math.min(650, distance)),
+            fov: Math.max(30, Math.min(90, fov)),
+          };
+    useSceneStore.setState({ labInspection: this.inspection !== null });
+    this.resetVersion++;
+  }
+
+  startLabEncounter(count: number, practice = false) {
+    if (!this.developerTools || this.multiplayer.network.connected || !this.realm.metadata.combat)
+      return false;
+    if (!this.combat.startEncounter(practice, count)) return false;
+    useFlightStore.getState().setFlightMode('combat');
+    this.controller.setFlightMode('combat');
+    this.publishPlanetary();
+    return true;
+  }
+
+  startBenchmarkFlight() {
+    if (!this.developerTools || this.exploration.jump.busy) return;
+    useFlightStore.setState({ pauseMenuOpen: false });
+    this.resumePending = true;
+    this.resumeFlight();
+  }
+
   private arrive(system: SystemRuntime) {
-    const arrival = system.arrival();
+    const start =
+      this.developerTools && this.scenario?.systemId === system.definition.id
+        ? this.scenario.location
+        : null;
+    const setup = start && scenarioPose(system, start);
+    const arrival = setup || system.arrival();
     this.currentPosition.fromArray(arrival.position);
     this.currentOrientation.fromArray(arrival.orientation);
     this.controller.relocate(this.currentPosition, this.currentOrientation);
+    if (setup)
+      this.controller.resolveMotion(this.currentPosition, new Vector3().fromArray(setup.velocity));
     this.snapPose();
   }
 
@@ -639,8 +727,10 @@ export class FlightSession {
     this.clearCollisionForecast();
     this.combat.cancelWeaponCharge();
   }
-  connectMultiplayer = (name: string) => {
+  connectMultiplayer = (name: string, pool = 'public') => {
+    if (!this.realm.metadata.multiplayer) return;
     this.pause();
+    this.exploration.clearLabPreparationFailure();
     this.exploration.cancelJump();
     this.exploration.authorizeJump = async () => {
       const destination = useExplorationStore.getState().destinationId as
@@ -650,7 +740,7 @@ export class FlightSession {
       this.travelPermit = await this.multiplayer.network.travel(destination);
       return true;
     };
-    this.multiplayer.connect(name, this.exploration.world.definition.id as JoinOptions['systemId']);
+    this.multiplayer.connect(name, this.exploration.world.definition.id, pool);
   };
   disconnectMultiplayer = () => {
     const resume = useFlightStore.getState().phase === 'flying';
@@ -667,10 +757,13 @@ export class FlightSession {
       return;
     }
     this.clearDestruction();
+    this.exploration.clearLabPreparationFailure();
     this.exploration.cancelJump();
     this.exploration.closeMap();
     this.controller.reset();
     this.controller.setFlightMode(useFlightStore.getState().flightMode);
+    if (this.developerTools && this.scenario?.systemId === this.exploration.world.definition.id)
+      this.exploration.synchronizeTime(this.scenarioTime ?? 0);
     this.arrive(this.exploration.world);
     this.combat.reset(this.exploration.world);
     this.publishPlanetary();
@@ -876,11 +969,12 @@ export class FlightSession {
     this.combat.publish();
     this.publishPlanetary();
   };
-  startEncounter = (practice = false) => {
+  startEncounter = (practice = false, testCount?: number) => {
+    if (!this.realm.metadata.combat) return;
     if (this.exploration.jump.busy || this.combat.simulation.player.health.destroyed) return;
     if (useFlightStore.getState().flightMode !== 'combat') this.toggleFlightMode();
     if (this.multiplayer.enabled) this.multiplayer.network.action({ kind: 'encounter', practice });
-    else this.combat.startEncounter(practice);
+    else this.combat.startEncounter(practice, this.developerTools ? testCount : undefined);
     this.publishPlanetary();
     this.startFlight();
   };

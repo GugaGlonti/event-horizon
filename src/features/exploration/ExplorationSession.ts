@@ -11,9 +11,10 @@ import {
   travelDistance,
 } from '@/engine/navigation/hyperspaceRoute';
 import { NavigationComputer } from '@/engine/navigation/NavigationComputer';
+import type { RealmDefinition } from '@/engine/realms/realmTypes';
+import { MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { StarSystemDefinition } from '@/engine/world/worldTypes';
-import { loadSystem, SYSTEMS } from '@/features/exploration/data/systems';
 import { HyperdriveAudio } from '@/features/exploration/HyperdriveAudio';
 import { JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
 import {
@@ -58,14 +59,63 @@ export class ExplorationSession {
   private departureWaypoint: Vector3 | null = null;
   private departurePlanTime = -Infinity;
   private readonly departurePlanPosition = new Vector3();
+  private failPreparation = false;
 
-  constructor(callbacks: Callbacks, loader: SystemLoader = loadSystem) {
-    const start = SYSTEMS.find((system) => system.id === 'solara');
+  readonly realm: RealmDefinition;
+
+  constructor(
+    callbacks: Callbacks,
+    loader?: SystemLoader,
+    realm: RealmDefinition = MAIN_REALM,
+    startId = realm.startSystemId,
+    time = 0,
+  ) {
+    this.realm = realm;
+    const start = this.systems.find((system) => system.id === startId);
     if (!start) throw new Error('Starting system is missing.');
-    this.world = new SystemRuntime(start);
+    this.clock = time;
+    this.world = new SystemRuntime(start, time);
     this.navigation.select(start.defaultTargetId, this.world);
     this.callbacks = callbacks;
-    this.loader = loader;
+    this.loader =
+      loader ??
+      (async (id, signal) => {
+        await Promise.resolve();
+        signal.throwIfAborted();
+        if (this.failPreparation) {
+          this.failPreparation = false;
+          throw new Error('Simulated destination preparation failure.');
+        }
+        const definition = this.systems.find((system) => system.id === id);
+        if (!definition) throw new Error('That star system is not charted in this realm.');
+        return definition;
+      });
+  }
+
+  get systems() {
+    return this.realm.systems;
+  }
+
+  failNextLabPreparation() {
+    if (!import.meta.env.DEV || this.realm.metadata.category !== 'TEST' || this.jump.busy)
+      return false;
+    this.failPreparation = true;
+    return true;
+  }
+
+  clearLabPreparationFailure() {
+    this.failPreparation = false;
+  }
+
+  canOpenMap(view: MapView) {
+    switch (view) {
+      case 'galaxy':
+        return this.realm.metadata.hyperspace;
+      case 'planetary':
+        return this.world.definition.bodies.some((body) => body.terrain);
+      case 'local':
+        return this.world.positions.size > 0;
+    }
   }
 
   get isSuspended() {
@@ -94,7 +144,7 @@ export class ExplorationSession {
   }
 
   openMap = (view: MapView) => {
-    if (this.jump.busy || this.authorizing) return false;
+    if (!this.canOpenMap(view) || this.jump.busy || this.authorizing) return false;
     this.callbacks.onPause();
     useExplorationStore.setState({ overlay: view, error: null });
     this.publish();
@@ -108,7 +158,12 @@ export class ExplorationSession {
     this.callbacks.onMapClose?.();
   };
   selectDestination = (id: string) => {
-    if (!this.jump.busy && !this.authorizing && SYSTEMS.some((system) => system.id === id)) {
+    if (
+      this.realm.metadata.hyperspace &&
+      !this.jump.busy &&
+      !this.authorizing &&
+      this.systems.some((system) => system.id === id)
+    ) {
       if (id !== this.departureDestination) this.cancelDeparture();
       useExplorationStore.setState({ destinationId: id, error: null });
     }
@@ -137,13 +192,14 @@ export class ExplorationSession {
   };
 
   private checkDeparture() {
+    if (!this.realm.metadata.hyperspace) return false;
     const destination = useExplorationStore.getState().destinationId;
-    const target = SYSTEMS.find((system) => system.id === destination);
+    const target = this.systems.find((system) => system.id === destination);
     if (this.jump.phase !== 'IDLE' || !target || target.id === this.world.definition.id) {
       this.jump.request(
         this.world.definition.id,
         destination,
-        SYSTEMS.map((system) => system.id),
+        this.systems.map((system) => system.id),
       );
       useExplorationStore.setState({ error: this.jump.error ?? 'Hyperdrive is cooling down.' });
       return false;
@@ -175,7 +231,7 @@ export class ExplorationSession {
 
   private departureReadout(): DepartureGuidance | null {
     if (!this.departureDestination) return null;
-    const target = SYSTEMS.find((system) => system.id === this.departureDestination);
+    const target = this.systems.find((system) => system.id === this.departureDestination);
     if (!target) return null;
     travelDirection(this.world.definition, target, this.direction);
     const horizon = departureWindow(this.world.definition, target);
@@ -279,12 +335,12 @@ export class ExplorationSession {
   private startJump = () => {
     if (this.disposed || !this.checkDeparture()) return false;
     const state = useExplorationStore.getState();
-    const destinationDefinition = SYSTEMS.find((system) => system.id === state.destinationId);
+    const destinationDefinition = this.systems.find((system) => system.id === state.destinationId);
     if (
       !this.jump.request(
         this.world.definition.id,
         state.destinationId,
-        SYSTEMS.map((system) => system.id),
+        this.systems.map((system) => system.id),
         destinationDefinition ? travelDistance(this.world.definition, destinationDefinition) : 0,
       )
     ) {
@@ -292,7 +348,7 @@ export class ExplorationSession {
       return false;
     }
     this.callbacks.onPause();
-    const target = SYSTEMS.find((system) => system.id === this.jump.destinationId);
+    const target = this.systems.find((system) => system.id === this.jump.destinationId);
     if (!target) return false;
     travelDirection(this.world.definition, target, this.direction);
     this.cancelDeparture();

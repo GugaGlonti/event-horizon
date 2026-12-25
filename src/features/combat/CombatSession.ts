@@ -3,6 +3,7 @@ import { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import type { WeaponSlot } from '@/engine/combat/combatTypes';
 import { Encounter } from '@/engine/combat/Encounter';
 import { encounterSpace } from '@/engine/combat/encounterSpace';
+import { addSystemObstacles } from '@/engine/combat/systemObstacles';
 import { missileCanLock } from '@/engine/combat/weapons';
 import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
 import type { FlightController } from '@/engine/simulation/FlightController';
@@ -31,11 +32,20 @@ export class CombatSession {
   private readonly point = new Vector3();
   private readonly direction = new Vector3();
   private readonly orientation = new Quaternion();
+  private readonly combatEnabled: boolean;
+  private readonly autoPatrol: boolean;
   private readonly command: { flight: FlightInput; fire: boolean; weapon: WeaponSlot };
   targetNames: ReadonlyMap<string, string> | null = null;
   status = 'Patrol inbound / B to engage now';
 
-  constructor(controller: FlightController, input: FlightInput) {
+  constructor(
+    controller: FlightController,
+    input: FlightInput,
+    combatEnabled = true,
+    autoPatrol = true,
+  ) {
+    this.combatEnabled = combatEnabled;
+    this.autoPatrol = autoPatrol;
     this.simulation = new CombatSimulation(PLAYER_SHIP, AI_CONFIG, controller, TARGETING_CONFIG);
     this.command = { flight: input, fire: false, weapon: 1 };
   }
@@ -52,23 +62,10 @@ export class CombatSession {
     this.simulation.player.controller.environment = this.simulation.environment;
     this.simulation.clearEncounter();
     this.encounter.reset(world.definition.id);
-    for (const body of world.definition.bodies) {
-      const center = world.positions.get(body.id);
-      if (center)
-        this.simulation.obstacles.push({
-          id: `body:${body.id}`,
-          kind: 'celestial',
-          inverseMass: 0,
-          layer: 2,
-          mask: 5,
-          radius: body.radius,
-          position: center.clone(),
-          previous: center.clone(),
-          velocity: new Vector3(),
-        });
-    }
+    if (!this.combatEnabled || !this.autoPatrol) this.encounter.clear();
+    addSystemObstacles(world, this.simulation.obstacles);
     this.simulation.player.sync();
-    this.status = 'Patrol inbound / B to engage now';
+    this.status = this.autoPatrol ? 'Patrol inbound / B to engage now' : 'Range ready';
     this.publish();
   }
 
@@ -157,7 +154,12 @@ export class CombatSession {
   };
 
   startEncounter(practice = false, count: number = ENCOUNTER_CONFIG.enemies) {
-    if (!this.world || this.simulation.player.health.destroyed || this.simulation.ships.size > 1)
+    if (
+      !this.combatEnabled ||
+      !this.world ||
+      this.simulation.player.health.destroyed ||
+      this.simulation.ships.size > 1
+    )
       return false;
     if (!encounterSpace(this.simulation, this.simulation.player)) return false;
     this.setWorld(this.world, false);
@@ -171,6 +173,7 @@ export class CombatSession {
   }
 
   private seedAsteroids() {
+    if (this.world?.definition.fixedAsteroids?.length) return;
     const player = this.simulation.player;
     for (let index = 0; index < ENCOUNTER_CONFIG.asteroids; index++) {
       this.point
@@ -221,7 +224,7 @@ export class CombatSession {
       }
     }
     this.command.flight = input;
-    this.command.fire = fire;
+    this.command.fire = this.combatEnabled && fire;
     this.traffic?.update(
       dt,
       this.simulation.player.health.destroyed ? [] : [this.simulation.player.position],

@@ -17,6 +17,9 @@ interface SceneState {
   adaptiveLevel: QualityLevel;
   graphics: ReturnType<typeof resolveGraphics>;
   scanlines: boolean;
+  labDiagnostics: boolean;
+  labDebugMode: string | null;
+  labInspection: boolean;
   setCelestialQuality: (quality: CelestialQuality) => void;
   setGraphicsOption: (option: keyof GraphicsOptions, level: QualityLevel) => void;
   setAdaptiveLevel: (level: QualityLevel) => void;
@@ -34,6 +37,9 @@ export const useSceneStore = create<SceneState>()((set) => ({
   adaptiveLevel: 2,
   graphics: resolveGraphics(graphicsOptions(2)),
   scanlines: true,
+  labDiagnostics: false,
+  labDebugMode: null,
+  labInspection: false,
   setCelestialQuality: (celestialQuality) =>
     set((state) => ({
       celestialQuality,
