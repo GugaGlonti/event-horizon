@@ -170,8 +170,8 @@ export class EngineAudio {
         this.buffers = buffers;
         this.machinery = {
           idle: this.loop(buffers.idle),
-          left: this.loop(buffers.turbine, -0.55),
-          right: this.loop(buffers.turbine, 0.55, 0.31),
+          left: this.loop(buffers.turbine, -0.38),
+          right: this.loop(buffers.turbine, 0.38, 0.31),
           boost: this.loop(buffers.boost),
           jets: this.loop(buffers.jets),
         };
@@ -190,13 +190,13 @@ export class EngineAudio {
     try {
       if (!this.active) this.start();
       this.model.step(input, delta);
-      const { power, boost, jets, cabin, strain, pulse, air } = this.model;
+      const { power, boost, jets, brake, cabin, strain, air } = this.model;
       const time = this.context.currentTime;
       this.master.gain.setTargetAtTime(0.55 * (1 - cabin * 0.15), time, 0.06);
       this.filter.frequency.setTargetAtTime(4700 - cabin * 3130, time, 0.12);
       if (air > 0.005 && this.buffers) this.wind ??= this.loop(this.buffers.airflow);
-      this.wind?.gain.gain.setTargetAtTime(air * 0.38 * (1 - cabin * 0.58), time, 0.1);
-      this.wind?.source.playbackRate.setTargetAtTime(0.72 + air * 0.58, time, 0.2);
+      this.wind?.gain.gain.setTargetAtTime(air * 0.38 * (1 - cabin * 0.65), time, 0.1);
+      this.wind?.source.playbackRate.setTargetAtTime(0.8 + air * 0.35, time, 0.2);
       this.reactor?.gain.gain.setTargetAtTime(0.004 + power * 0.006, time, 0.12);
       this.winding?.gain.gain.setTargetAtTime(
         power * (this.machinery ? 0.0012 : 0.018) * (1 - cabin * 0.35),
@@ -213,33 +213,30 @@ export class EngineAudio {
       if (machinery) {
         machinery.idle.gain.gain.setTargetAtTime(0.095 + power * 0.018, time, 0.12);
         machinery.idle.source.playbackRate.setTargetAtTime(0.97 + power * 0.026, time, 0.15);
-        machinery.left.gain.gain.setTargetAtTime(power * 0.24, time, 0.08);
-        machinery.right.gain.gain.setTargetAtTime(power * 0.24, time, 0.08);
+        const turbine = power * 0.28 * (1 - boost * 0.34);
+        machinery.left.gain.gain.setTargetAtTime(turbine, time, 0.08);
+        machinery.right.gain.gain.setTargetAtTime(turbine, time, 0.08);
         machinery.left.source.playbackRate.setTargetAtTime(
-          0.69 + power * 0.51 + boost * 0.08,
+          0.66 + power * 0.34 + boost * 0.045,
           time,
           0.08,
         );
         machinery.right.source.playbackRate.setTargetAtTime(
-          0.711 + power * 0.502 + boost * 0.085,
+          0.672 + power * 0.34 + boost * 0.045,
           time,
           0.08,
         );
-        machinery.boost.gain.gain.setTargetAtTime(
-          boost * 0.49 * (1 - strain * (1 - pulse) * 2),
-          time,
-          0.025,
-        );
+        machinery.boost.gain.gain.setTargetAtTime(boost * 0.57 * (1 - strain * 0.08), time, 0.025);
         machinery.boost.source.playbackRate.setTargetAtTime(
-          0.86 + power * 0.19 - strain * 0.08,
+          0.91 + power * 0.09 - strain * 0.06,
           time,
           0.08,
         );
-        machinery.jets.gain.gain.setTargetAtTime(jets * 0.31 * pulse, time, 0.06);
-        machinery.jets.source.playbackRate.setTargetAtTime(input.braking ? 1.03 : 0.89, time, 0.08);
+        machinery.jets.gain.gain.setTargetAtTime(jets * 0.4, time, 0.06);
+        machinery.jets.source.playbackRate.setTargetAtTime(0.84 + brake * 0.17, time, 0.08);
       }
-      if (this.model.engage) this.impact('engage', 0.32);
-      if (this.model.release) this.impact('release', 0.24);
+      if (this.model.engage) this.impact('engage', 0.22);
+      if (this.model.release) this.impact('release', 0.21);
     } catch {
       this.stop(); // Browser audio failure must never interrupt the flight/render loop.
     }

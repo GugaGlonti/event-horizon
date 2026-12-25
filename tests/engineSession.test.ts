@@ -109,8 +109,8 @@ describe('engine audio session boundaries', () => {
       expect.objectContaining({
         requestedThrottle: 1,
         throttle: session.controller.enginePower,
-        boosting: true,
-        braking: false,
+        boost: 1,
+        braking: 0,
       }),
       0.1,
       true,
@@ -120,17 +120,18 @@ describe('engine audio session boundaries', () => {
     key('keyup', 'ShiftLeft');
     key('keydown', 'KeyS');
     useFlightStore.getState().toggleCamera();
-    session.advance(0.1);
+    for (let frame = 0; frame < 3; frame++) session.advance(0.1);
     expect(update).toHaveBeenLastCalledWith(
       expect.objectContaining({
         requestedThrottle: session.controller.throttleSetting,
-        boosting: false,
-        braking: true,
+        boost: 0,
+        braking: session.controller.brakingEffort,
         cockpit: true,
       }),
       0.1,
       true,
     );
+    expect(session.controller.brakingEffort).toBeGreaterThan(0);
   });
 
   it('stops on blur/visibility, maps, mute, reset, renderer failure and teardown', () => {

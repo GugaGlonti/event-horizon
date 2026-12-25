@@ -356,11 +356,11 @@ combat saves remain future work. See the [combat acceptance record](docs/milesto
 
 ## Spacecraft audio
 
-**Engine audio on/off** in the briefing controls the Kestrel’s engine and airflow sounds. Idle carries a quiet
-coolant-pump vibration. W loads two slightly detuned turbines, Shift brings in a contactor and
-heavier boost pressure, and easing off leaves a valve release and spool-down. Braking and
-translation use the maneuvering jets. Canopy airflow responds to atmospheric density and
-air-relative speed. Cockpit view softens high frequencies and wind through the enclosure.
+**Engine audio on/off** in the flight menu controls the Kestrel’s engine and airflow sounds. The
+twin turbines rise in pitch and level with engine power. The boost layer follows the ship’s active
+boost setting, and the braking jets track how hard the drive is slowing the ship. Canopy airflow
+responds to atmospheric density and air-relative speed. Cockpit view lowers the wind level and
+softens high frequencies.
 
 **Combat audio on/off** controls weapon cues and nearby ships. The gun has a short twin-edged pulse,
 and flak fires a cluster of electrical snaps. The railgun buildup follows the pilot's live

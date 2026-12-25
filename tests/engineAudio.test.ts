@@ -34,7 +34,12 @@ describe('player engine audio lifetime', () => {
     for (let i = 0; i < 300; i++) audio.update(input, 1 / 60, true);
     expect(context.sources).toHaveLength(8);
     const gain = wind?.connect.mock.lastCall?.[0];
-    expect(gain?.gain.setTargetAtTime.mock.lastCall?.[0]).toBeGreaterThan(0.1);
+    const outsideGain = gain?.gain.setTargetAtTime.mock.lastCall?.[0] ?? 0;
+    expect(outsideGain).toBeGreaterThan(0.1);
+    input.cockpit = true;
+    for (let tick = 0; tick < 30; tick++) audio.update(input, 0.1, true);
+    expect(gain?.gain.setTargetAtTime.mock.lastCall?.[0]).toBeCloseTo(outsideGain * 0.35);
+    expect(context.sources).toHaveLength(8);
     audio.stop();
     context.finishStopped();
     expect(wind?.stop).toHaveBeenCalled();
@@ -86,7 +91,7 @@ describe('player engine audio lifetime', () => {
     if (!context) throw new Error('Missing context.');
     await vi.waitFor(() => expect(context.sources).toHaveLength(7));
     input.throttle = input.requestedThrottle = 1;
-    input.boosting = true;
+    input.boost = 1;
     audio.update(input, 0.1, true);
     expect(context.sources.filter((source) => source.buffer?.id === 5)).toHaveLength(1);
     audio.update(input, 0.1, true);
@@ -96,7 +101,7 @@ describe('player engine audio lifetime', () => {
     const cutoff = context.filters.at(-1)?.frequency.setTargetAtTime.mock.lastCall?.[0];
     expect(cutoff).toBeLessThan(1620);
     expect(cutoff).toBeGreaterThan(1550);
-    input.boosting = false;
+    input.boost = 0;
     input.requestedThrottle = 0;
     audio.update(input, 0.1, true);
     audio.update(input, 0.1, true);
@@ -107,6 +112,35 @@ describe('player engine audio lifetime', () => {
     audio.update(input, 0.1, true);
     await vi.waitFor(() => expect(context.sources).toHaveLength(16));
     expect(context.sources.filter((source) => source.buffer?.id === 6)).toHaveLength(1);
+    audio.dispose();
+  });
+
+  it('tracks throttle pitch and brings in the jet loop when the drive applies braking', async () => {
+    const audio = new EngineAudio(async () => bytes());
+    const input = createEngineSoundInput();
+    audio.unlock();
+    audio.update(input, 0.1, true);
+    const context = ContextStub.instances[0];
+    if (!context) throw new Error('Missing context.');
+    await vi.waitFor(() => expect(context.sources).toHaveLength(7));
+    const turbine = context.sources.find((source) => source.buffer?.id === 2);
+    const jets = context.sources.find((source) => source.buffer?.id === 4);
+    const jetGain = jets?.connect.mock.lastCall?.[0]?.gain;
+    input.throttle = input.requestedThrottle = 0.3;
+    for (let tick = 0; tick < 24; tick++) audio.update(input, 0.1, true);
+    const lowPitch = turbine?.playbackRate.setTargetAtTime.mock.lastCall?.[0] ?? 0;
+    input.throttle = input.requestedThrottle = 0.85;
+    for (let tick = 0; tick < 24; tick++) audio.update(input, 0.1, true);
+    expect(turbine?.playbackRate.setTargetAtTime.mock.lastCall?.[0]).toBeGreaterThan(lowPitch);
+    expect(jetGain?.setTargetAtTime.mock.lastCall?.[0]).toBe(0);
+    input.speed = 200;
+    input.braking = 0.6;
+    for (let tick = 0; tick < 24; tick++) audio.update(input, 0.1, true);
+    expect(jetGain?.setTargetAtTime.mock.lastCall?.[0]).toBeCloseTo(0.24);
+    input.speed = 0;
+    input.braking = 0;
+    for (let tick = 0; tick < 24; tick++) audio.update(input, 0.1, true);
+    expect(jetGain?.setTargetAtTime.mock.lastCall?.[0]).toBeCloseTo(0);
     audio.dispose();
   });
 

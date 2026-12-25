@@ -6,6 +6,7 @@ import { FlightInputManager } from '@/engine/input/FlightInputManager';
 import type { JoinOptions, TravelPermit } from '@/engine/network/protocol';
 import { planetaryTelemetry } from '@/engine/planetary/telemetry';
 import { forecastCollision } from '@/engine/simulation/collisionForecast';
+import { sublightBoostFraction } from '@/engine/simulation/config';
 import { FixedStepLoop } from '@/engine/simulation/FixedStepLoop';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
@@ -601,13 +602,13 @@ export class FlightSession {
         ? this.controller.throttleSetting
         : Math.max(0, this.input.throttleAdjust ?? this.input.throttle);
     input.speed = this.controller.speed;
-    input.boosting = this.controller.isBoosting;
+    input.boost = !this.controller.isBoosting
+      ? 0
+      : this.controller.flightMode === 'travel'
+        ? sublightBoostFraction(this.controller.throttleSetting)
+        : 1;
     input.boostReserve = state.telemetry.fuel;
-    input.braking =
-      this.controller.brakingForCombat ||
-      (this.input.throttleAdjust ?? 0) < 0 ||
-      (this.input.brake &&
-        (this.controller.flightMode === 'travel' || !(this.input.reverse && input.throttle === 0)));
+    input.braking = this.controller.brakingEffort;
     input.translation = engineTranslationEffort(this.input);
     input.cockpit = state.cameraMode === 'cockpit';
     input.density = this.planetaryReadout.density;

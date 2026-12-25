@@ -12,9 +12,10 @@ const rms = (samples) =>
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const reels = {};
 for (const name of [
-  'propulsion',
+  'idle-and-spool',
+  'boost-and-release',
+  'braking-jets',
   'airflow',
-  'actuators',
   'hyperdrive',
   'hyperdrive-entry',
   'hyperdrive-exit',
@@ -74,13 +75,6 @@ function osc(time, frequency) {
 
 // Structure-borne layers place the Foley in the same airframe.
 const chassis = {
-  idle: (t) => osc(t, 56) * 0.058 + osc(t, 113) * (0.023 + osc(t, 2.4) * 0.008),
-  turbine: (t) =>
-    osc(t, 108) * 0.049 +
-    Math.sin(tau * 423 * t + osc(t, 108) * 0.18) * 0.035 +
-    osc(t, 191) * (0.019 + osc(t, 1.7) * 0.007),
-  boost: (t) => (osc(t, 53) * 0.087 + osc(t, 121) * 0.035) * (0.87 + osc(t, 14) * 0.13),
-  jets: (t) => osc(t, 207) * (0.016 + osc(t, 13) * 0.008),
   spool: (t) => osc(t, 103) * 0.054 + Math.sin(tau * 251 * t + osc(t, 103) * 0.23) * 0.025,
   transit: (t) => (osc(t, 48) * 0.082 + osc(t, 75) * 0.038) * (0.91 + osc(t, 6.6) * 0.09),
 };
@@ -108,36 +102,40 @@ function wave(left, right) {
 
 const flight = {
   idle: {
-    reel: 'propulsion',
-    start: 1.63,
-    seconds: 2.16,
+    reel: 'idle-and-spool',
+    mastered: true,
+    start: 0.18,
+    seconds: 0.74,
     loop: true,
-    pass: [43, 1750],
+    pass: [28, 2550],
     level: 0.13,
   },
   turbine: {
-    reel: 'propulsion',
-    start: 4.18,
-    seconds: 3.38,
+    reel: 'idle-and-spool',
+    mastered: true,
+    start: 4.35,
+    seconds: 1.63,
     loop: true,
-    pass: [65, 5100],
-    level: 0.157,
+    pass: [28, 3650],
+    level: 0.154,
   },
   boost: {
-    reel: 'propulsion',
-    start: 8.44,
-    seconds: 3.18,
+    reel: 'boost-and-release',
+    mastered: true,
+    start: 1.17,
+    seconds: 1.49,
     loop: true,
-    pass: [39, 1950],
-    level: 0.18,
+    pass: [30, 3750],
+    level: 0.176,
   },
   jets: {
-    reel: 'propulsion',
-    start: 12.35,
-    seconds: 3.09,
+    reel: 'braking-jets',
+    mastered: true,
+    start: 0.75,
+    seconds: 0.71,
     loop: true,
-    pass: [180, 6800],
-    level: 0.14,
+    pass: [36, 3800],
+    level: 0.151,
   },
   airflow: {
     reel: 'airflow',
@@ -147,8 +145,25 @@ const flight = {
     pass: [43, 3600],
     level: 0.153,
   },
-  engage: { reel: 'actuators', start: 0.094, seconds: 0.34, pass: [65, 5800], level: 0.143 },
-  release: { reel: 'actuators', start: 3.46, seconds: 1.06, pass: [53, 4600], level: 0.105 },
+  engage: {
+    reel: 'boost-and-release',
+    mastered: true,
+    start: 0.85,
+    seconds: 0.32,
+    pass: [35, 3600],
+    level: 0.109,
+    attack: 0.025,
+  },
+  release: {
+    reel: 'boost-and-release',
+    mastered: true,
+    start: 3.55,
+    seconds: 0.91,
+    pass: [42, 3200],
+    level: 0.104,
+    attack: 0.041,
+    decay: 0.37,
+  },
 };
 const hyperdrive = {
   spool: {
@@ -203,15 +218,17 @@ async function master(feature, stems) {
     );
     const sourceRms = Math.hypot(rms(left), rms(right)) / Math.sqrt(2);
     if (sourceRms < 0.00006) throw new Error(`The source window for ${name} is silent.`);
-    const mid = left.map((sample, index) => (sample + right[index]) * 0.5);
-    const detail = filter(mid.slice(), 240, 4200);
-    const delay = Math.round(rate * 0.008);
-    const amp = 0.19 / sourceRms;
-    for (let index = 0; index < left.length; index++) {
-      const body = chassis[name]?.(index / rate) ?? 0;
-      const width = (detail[index] - (detail[index - delay] ?? 0)) * 0.16;
-      left[index] = Math.tanh((left[index] + width) * amp + body);
-      right[index] = Math.tanh((right[index] - width) * amp + body);
+    if (!profile.mastered) {
+      const mid = left.map((sample, index) => (sample + right[index]) * 0.5);
+      const detail = filter(mid.slice(), 240, 4200);
+      const delay = Math.round(rate * 0.008);
+      const amp = 0.19 / sourceRms;
+      for (let index = 0; index < left.length; index++) {
+        const body = chassis[name]?.(index / rate) ?? 0;
+        const width = (detail[index] - (detail[index - delay] ?? 0)) * 0.16;
+        left[index] = Math.tanh((left[index] + width) * amp + body);
+        right[index] = Math.tanh((right[index] - width) * amp + body);
+      }
     }
     const channels = [left, right].map((samples) => {
       if (overlap) {
@@ -234,10 +251,14 @@ async function master(feature, stems) {
 
       const attack = rate * (profile.attack ?? 0.003);
       const decay = profile.decay ? Math.exp(-1 / (rate * profile.decay)) : 1;
-      return cooked.map((sample, index) => {
-        const fade = Math.min(1, index / attack, (length - 1 - index) / (rate * 0.11));
-        return (sample - dc) * fade * decay ** index;
-      });
+      const envelope = (index) =>
+        Math.min(1, index / attack, (length - 1 - index) / (rate * 0.11)) * decay ** index;
+      // Center the mastered shots through the fade so the cut cannot leave a DC bias.
+      const center = profile.mastered
+        ? cooked.reduce((sum, sample, index) => sum + sample * envelope(index), 0) /
+          cooked.reduce((sum, _, index) => sum + envelope(index), 0)
+        : dc;
+      return cooked.map((sample, index) => (sample - center) * envelope(index));
     });
     const peak = channels.reduce(
       (max, samples) =>

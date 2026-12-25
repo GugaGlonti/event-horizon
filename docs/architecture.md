@@ -449,12 +449,12 @@ context after the adapters dispose their nodes. Hyperdrive audio owns a separate
 context. Only one alert voice plays at a time. The imminent warning loops on the audio clock until
 the pilot slows or changes course, leaves active flight, or mutes collision audio.
 
-`EngineSoundModel` consumes a reused scalar input (actual throttle, requested thrust, speed,
-brake/translation, boost/reserve and camera). It adds audio-only spool inertia, single boost/release
-edges and a smooth cabin blend. `EngineAudio` prefetches seven local samples and decodes once per
-context. It mixes slightly offset twin turbines, machinery, boost, jets and short transients. The
-canopy loop starts only at audible atmospheric flow and follows density and relative speed. Quiet
-shaft and winding tones also cover sample loading or failure.
+`EngineSoundModel` consumes a reused scalar input. Engine power sets the turbine spool, active
+boost sets the pressure bed, and drive acceleration opposing motion sets braking jet intensity.
+It adds audio-only inertia, boost and release edges, and a smooth cabin blend. `EngineAudio`
+prefetches seven local samples and decodes once per context. The canopy loop follows atmospheric
+density and relative speed, and the cabin blend lowers its level and upper frequencies. Quiet
+shaft and winding tones cover sample loading or failure.
 Pause invalidates async attachment and schedules short gain fades/source stops; ended callbacks
 disconnect owned nodes. Fading voices count toward a hard cap, even when a suspended context delays
 ended callbacks. Teardown aborts fetching and releases caches. Settings survive reset.

@@ -107,6 +107,19 @@ export class FlightController {
     return this.boosting;
   }
 
+  /** Drive effort opposing motion, excluding gravity, drag and collision impulses. */
+  get brakingEffort() {
+    const speed = this.speed;
+    if (speed === 0 || this.flightLocked || this.fuel <= 0) return 0;
+    const limit =
+      this.flightMode === 'travel'
+        ? SUBLIGHT_CONFIG.braking
+        : this.brakingForCombat
+          ? FLIGHT_MODE_CONFIG.combatBraking
+          : this.config.brakeDeceleration;
+    return MathUtils.clamp(-this.driveAcceleration.dot(this.velocity) / (speed * limit), 0, 1);
+  }
+
   private get sublightSpeedLimit() {
     if (this.fuel <= 0) return MIN_FLIGHT_SPEED;
     return this.flightMode === 'travel' && this.boosting

@@ -57,7 +57,7 @@ describe('engine sound response', () => {
       ...createEngineSoundInput(),
       throttle: 1,
       requestedThrottle: 1,
-      boosting: true,
+      boost: 1,
     };
     model.step(input, 0.1);
     expect(model.engage).toBe(true);
@@ -68,31 +68,53 @@ describe('engine sound response', () => {
       expect(model.engage).toBe(false);
     }
     expect(model.strain).toBeGreaterThan(0.8);
-    input.boosting = false;
+    input.boost = 0;
     model.step(input, 0.1);
     expect(model.release).toBe(true);
     model.step(input, 0.1);
     expect(model.release).toBe(false);
-    input.braking = true;
-    input.boosting = true;
+    input.braking = 1;
+    input.boost = 1;
     model.step(input, 0.1);
     expect(model.engage).toBe(false);
   });
 
   it('distinguishes braking/translation from forward thrust and settles when stopped', () => {
     const model = new EngineSoundModel();
-    const input = { ...createEngineSoundInput(), braking: true, speed: 100 };
+    const input = { ...createEngineSoundInput(), braking: 1, speed: 100 };
     for (let tick = 0; tick < 20; tick++) model.step(input, 0.1);
     expect(model.jets).toBeGreaterThan(0.9);
     expect(model.power).toBe(0);
     input.speed = 0;
     for (let tick = 0; tick < 20; tick++) model.step(input, 0.1);
     expect(model.jets).toBeLessThan(0.001);
-    input.braking = false;
+    input.braking = 0;
     input.translation = 1;
     for (let tick = 0; tick < 20; tick++) model.step(input, 0.1);
-    expect(model.jets).toBeCloseTo(0.65);
+    expect(model.jets).toBeCloseTo(0.55);
     expect(model.power).toBe(0);
+  });
+
+  it('scales the boost and retrojet beds with partial drive effort', () => {
+    const model = new EngineSoundModel();
+    const input = {
+      ...createEngineSoundInput(),
+      throttle: 0.6,
+      requestedThrottle: 0.6,
+      boost: 0.35,
+      speed: 200,
+    };
+    for (let tick = 0; tick < 30; tick++) model.step(input, 0.1);
+    expect(model.power).toBeCloseTo(0.6);
+    expect(model.boost).toBeCloseTo(0.35);
+    expect(model.jets).toBe(0);
+
+    input.boost = 0;
+    input.braking = 0.4;
+    for (let tick = 0; tick < 30; tick++) model.step(input, 0.1);
+    expect(model.brake).toBeCloseTo(0.4);
+    expect(model.jets).toBeCloseTo(0.4);
+    expect(model.power).toBeCloseTo(0.36);
   });
 
   it('blends cabin acoustics without triggering machinery transients', () => {

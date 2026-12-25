@@ -41,15 +41,16 @@ or external decoder downloads are needed.
 
 ## Spacecraft sound
 
-The source clips for the Kestrel machinery, airflow, actuator Foley and hyperdrive were generated
+The source clips for the Kestrel machinery, airflow and hyperdrive were generated
 for Event Horizon with OpenAI AudioGen. The game uses edited PCM16 WAVs at 32 kHz.
 The mastering recipe cuts the reels, shapes the spectrum, adds structural resonances and manages
 levels, fades and loop seams. The adjacent `assets/manifest.json` files record reel and output
 SHA-256 hashes, source offsets, durations and levels. The original source reels are kept outside the
 repository. The game serves all mastered stems locally.
 
-- Flight pairs a coolant-pump idle with two separately pitched turbine voices, loaded boost
-  pressure, maneuvering jets, canopy airflow and short actuator one-shots.
+- Flight uses the approved twin-ion auditions for the idle, two turbine voices, boost pressure
+  and jets. Short cuts of the boost audition cover engagement and release. The canopy airflow
+  comes from its own source reel.
 - Hyperdrive pairs a loaded rotary converter with a lower airframe vibration bed. A bright
   electrical flare marks entry, and a descending pressure wave marks exit braking.
 - The gun, missile, railgun and flak recordings were generated for Event Horizon with OpenAI AudioGen
@@ -59,8 +60,9 @@ repository. The game serves all mastered stems locally.
 - Combat impacts, nearby-engine fallback and fallback weapon attacks use deterministic procedural
   synthesis. The hyperdrive also has synthesized fallback beds and one-shots.
 
-To remaster the stems, pass the directory containing `propulsion.wav`, `airflow.wav`, `actuators.wav`,
-`hyperdrive.wav`, `hyperdrive-entry.wav` and `hyperdrive-exit.wav`:
+To remaster the stems, pass the directory containing the approved `idle-and-spool.wav`,
+`boost-and-release.wav` and `braking-jets.wav` auditions, plus the `airflow.wav`, `hyperdrive.wav`,
+`hyperdrive-entry.wav` and `hyperdrive-exit.wav` reels:
 
 ```sh
 node scripts/build-flight-audio.mjs /path/to/source-reels

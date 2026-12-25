@@ -1,50 +1,51 @@
 {
   "format": "32000 Hz stereo PCM16",
   "sources": {
-    "propulsion.wav": "1abebc03ace3800ffd5e0d32f54aa97c9e3b24ad60ec452c06f284196125528d",
-    "airflow.wav": "2eb5742a84d51d6d3e24fe1120048d861a614b31c48373c9073458434fea7564",
-    "actuators.wav": "65efbc881664ef7f2c4dd3a7a6df52dc4ac0aedc85de9fc858630512c8f7de68"
+    "idle-and-spool.wav": "352cce43c4de9b68a17245b1f99f0d84ec9bbb44112f2534ac6a2722c6ab3646",
+    "boost-and-release.wav": "5e484f09938647971ca1e2ee844958fa4bdb30c9f2a4ec89d85873b5e7e18021",
+    "braking-jets.wav": "6b9a79b425e89bf3fb3d093a00b5567eddfd60eea35bd9766e7b799ddd6aa6a4",
+    "airflow.wav": "2eb5742a84d51d6d3e24fe1120048d861a614b31c48373c9073458434fea7564"
   },
   "files": [
     {
       "name": "idle",
-      "source": "propulsion",
-      "start": 1.63,
-      "seconds": 2.16,
+      "source": "idle-and-spool",
+      "start": 0.18,
+      "seconds": 0.74,
       "loop": true,
-      "peak": 0.3637,
+      "peak": 0.5519,
       "rms": 0.13,
-      "sha256": "b6ad23e1cd5f5ef3e84c3b0af15f2adb4fbc4f5bf3f1e10de0fa81de9dcbebbd"
+      "sha256": "95418e0ae651dc1ab3f4178e9ace1d8559dba3978f3661952c46445662857017"
     },
     {
       "name": "turbine",
-      "source": "propulsion",
-      "start": 4.18,
-      "seconds": 3.38,
+      "source": "idle-and-spool",
+      "start": 4.35,
+      "seconds": 1.63,
       "loop": true,
-      "peak": 0.7616,
-      "rms": 0.157,
-      "sha256": "ab65374fa67e4c7986690e8a864efc9ee575fca2704b2cc1132fcf6823c0b726"
+      "peak": 0.5723,
+      "rms": 0.154,
+      "sha256": "2a8a04e0f8ae169ca07e49c633d0c75ee3d2e4b7dcdf6838f1c78022624a44c1"
     },
     {
       "name": "boost",
-      "source": "propulsion",
-      "start": 8.44,
-      "seconds": 3.18,
+      "source": "boost-and-release",
+      "start": 1.17,
+      "seconds": 1.49,
       "loop": true,
-      "peak": 0.79,
-      "rms": 0.1714,
-      "sha256": "adc04ecd6fcf043ad8c664d0ed9acd2cdc499a7bda76737bc3efd3e23457de16"
+      "peak": 0.5507,
+      "rms": 0.176,
+      "sha256": "7df276d7e282da3682a19c63082b12cee1bbe258e85c2727a0b100b9012d4dfe"
     },
     {
       "name": "jets",
-      "source": "propulsion",
-      "start": 12.35,
-      "seconds": 3.09,
+      "source": "braking-jets",
+      "start": 0.75,
+      "seconds": 0.71,
       "loop": true,
-      "peak": 0.7254,
-      "rms": 0.14,
-      "sha256": "f0f86d561ab29f7ce72bccdf5901c138f4e0209daf68ebe5f75712a726a66f11"
+      "peak": 0.5791,
+      "rms": 0.151,
+      "sha256": "9a5c2801d490d530b1922c2bbfc8001135108aef7aa8fe045cdb1915ef0dd42a"
     },
     {
       "name": "airflow",
@@ -58,23 +59,23 @@
     },
     {
       "name": "engage",
-      "source": "actuators",
-      "start": 0.094,
-      "seconds": 0.34,
+      "source": "boost-and-release",
+      "start": 0.85,
+      "seconds": 0.32,
       "loop": false,
-      "peak": 0.79,
-      "rms": 0.1127,
-      "sha256": "3227e44ea975a172ed7be3d19c4a0fb89c0706960f095d0f89b364b9c01b91ab"
+      "peak": 0.4096,
+      "rms": 0.109,
+      "sha256": "3360d9e2f904dee343bf5ae98824f69e06aeeea3421b79f5dbc0dffacd39de60"
     },
     {
       "name": "release",
-      "source": "actuators",
-      "start": 3.46,
-      "seconds": 1.06,
+      "source": "boost-and-release",
+      "start": 3.55,
+      "seconds": 0.91,
       "loop": false,
-      "peak": 0.7763,
-      "rms": 0.105,
-      "sha256": "8750ae145e97250ddebe2c2a4a42879bea6882b8c2db7f98b63416dc0429ce27"
+      "peak": 0.5608,
+      "rms": 0.104,
+      "sha256": "b9bad8642f35d14377ca7e722d3c2ea195b46b95c81c67b5f053d53f897fede5"
     }
   ]
 }

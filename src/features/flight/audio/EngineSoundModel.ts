@@ -2,9 +2,9 @@ export interface EngineSoundInput {
   throttle: number;
   requestedThrottle: number;
   speed: number;
-  boosting: boolean;
+  boost: number;
   boostReserve: number;
-  braking: boolean;
+  braking: number;
   translation: number;
   cockpit: boolean;
   density: number;
@@ -16,9 +16,9 @@ export function createEngineSoundInput(): EngineSoundInput {
     throttle: 0,
     requestedThrottle: 0,
     speed: 0,
-    boosting: false,
+    boost: 0,
     boostReserve: 1,
-    braking: false,
+    braking: 0,
     translation: 0,
     cockpit: false,
     density: 0,
@@ -51,13 +51,12 @@ export class EngineSoundModel {
   power = 0;
   boost = 0;
   jets = 0;
+  brake = 0;
   cabin = 0;
   air = 0;
   strain = 0;
-  pulse = 1;
   engage = false;
   release = false;
-  private elapsed = 0;
   private wasBoosting = false;
   private wasThrusting = false;
   private primed = false;
@@ -68,26 +67,24 @@ export class EngineSoundModel {
     this.engage = false;
     this.release = false;
     if (dt === 0) return;
-    this.elapsed += dt;
     this.releaseCooldown = Math.max(0, this.releaseCooldown - dt);
-    const thrusting = input.requestedThrottle > 0 && !input.braking;
-    const boosting = input.boosting && thrusting;
-    const demand = thrusting ? bounded(input.throttle) : 0;
-    const braking = input.braking ? bounded(input.speed / 45) : 0;
+    const brakeEffort = bounded(input.braking);
+    const thrustDemand = input.requestedThrottle > 0 ? bounded(input.throttle) : 0;
+    const demand = thrustDemand * (1 - brakeEffort);
+    const thrusting = demand > 0.001;
+    const boostDemand = thrusting ? bounded(input.boost) * (1 - brakeEffort) : 0;
+    const boosting = boostDemand > 0.01;
+    const braking = brakeEffort * bounded(input.speed / 45);
     this.engage = boosting && !this.wasBoosting;
     this.release =
       this.primed &&
       this.releaseCooldown === 0 &&
       ((this.wasBoosting && !boosting) || (this.wasThrusting && !thrusting && this.power > 0.22));
     if (this.release) this.releaseCooldown = 1.1;
-    this.power = follow(this.power, demand, dt, demand > this.power ? 0.26 : 0.54);
-    this.boost = follow(this.boost, boosting ? 1 : 0, dt, boosting ? 0.12 : 0.35);
-    this.jets = follow(
-      this.jets,
-      input.braking ? braking : bounded(input.translation) * 0.65,
-      dt,
-      0.1,
-    );
+    this.power = follow(this.power, demand, dt, demand > this.power ? 0.22 : 0.52);
+    this.boost = follow(this.boost, boostDemand, dt, boostDemand > this.boost ? 0.1 : 0.3);
+    this.brake = follow(this.brake, braking, dt, 0.1);
+    this.jets = follow(this.jets, Math.max(braking, bounded(input.translation) * 0.55), dt, 0.1);
     this.cabin = follow(this.cabin, input.cockpit ? 1 : 0, dt, 0.38);
     this.air = follow(
       this.air,
@@ -96,17 +93,14 @@ export class EngineSoundModel {
       0.3,
     );
     this.strain = this.boost * (1 - bounded(input.boostReserve)) ** 2;
-    this.pulse =
-      0.86 + Math.sin(this.elapsed * 23) ** 2 * 0.1 + Math.sin(this.elapsed * 41) ** 2 * 0.04;
     this.wasBoosting = boosting;
     this.wasThrusting = thrusting;
     this.primed = true;
   }
 
   reset() {
-    this.power = this.boost = this.jets = this.cabin = this.air = this.strain = this.elapsed = 0;
+    this.power = this.boost = this.jets = this.brake = this.cabin = this.air = this.strain = 0;
     this.releaseCooldown = 0;
-    this.pulse = 1;
     this.engage = this.release = this.wasBoosting = this.wasThrusting = this.primed = false;
   }
 }
