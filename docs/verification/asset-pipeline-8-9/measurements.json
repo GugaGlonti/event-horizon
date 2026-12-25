@@ -1,0 +1,636 @@
+{
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "dpr": 1.5,
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "referenceAssets": {
+    "basalt-outcrop": {
+      "sourceBytes": 484540,
+      "productionBytes": 166480,
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 924,
+          "vertices": 2772,
+          "draws": 2,
+          "minimum": [-3.36967, -0.22573, -2.10878],
+          "maximum": [3.63516, 3.44674, 2.37177]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 836,
+          "vertices": 2508,
+          "draws": 2,
+          "minimum": [-3.4473, -0.22575, -2.09814],
+          "maximum": [3.6443, 3.44676, 2.4193]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 396,
+          "vertices": 1188,
+          "draws": 1,
+          "minimum": [-3.46712, -0.22563, -2.21802],
+          "maximum": [3.65708, 3.43594, 2.38932]
+        }
+      ]
+    },
+    "coast-pine": {
+      "sourceBytes": 574068,
+      "productionBytes": 179732,
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 2044,
+          "vertices": 5972,
+          "draws": 3,
+          "minimum": [-2.65485, -0.06137, -1.47866],
+          "maximum": [2.20175, 6.94427, 1.81353]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 1252,
+          "vertices": 3596,
+          "draws": 3,
+          "minimum": [-2.88423, -0.06137, -1.47233],
+          "maximum": [2.19751, 6.48983, 1.71359]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 648,
+          "vertices": 1784,
+          "draws": 3,
+          "minimum": [-2.62658, 0.05398, -1.34369],
+          "maximum": [2.26524, 6.48983, 1.5588]
+        }
+      ]
+    },
+    "foundry-drive": {
+      "sourceBytes": 857424,
+      "productionBytes": 258264,
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 3272,
+          "vertices": 6454,
+          "draws": 7,
+          "minimum": [-1.845, -1.01, -1.9],
+          "maximum": [1.89997, 1.01, 1.92]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 2424,
+          "vertices": 5158,
+          "draws": 7,
+          "minimum": [-1.845, -1.01, -1.9],
+          "maximum": [1.89997, 1.01, 1.92]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 912,
+          "vertices": 1744,
+          "draws": 7,
+          "minimum": [-1.845, -1.01, -1.9],
+          "maximum": [1.89998, 1.01, 1.92]
+        }
+      ]
+    },
+    "foundry-mule": {
+      "sourceBytes": 2250816,
+      "productionBytes": 625840,
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 9328,
+          "vertices": 22508,
+          "draws": 12,
+          "minimum": [-2.985, -0.88995, -3.47],
+          "maximum": [2.985, 1.20426, 3.62]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 4840,
+          "vertices": 11599,
+          "draws": 7,
+          "minimum": [-2.985, -0.88995, -3.47],
+          "maximum": [2.985, 1.20426, 3.62]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 1952,
+          "vertices": 4404,
+          "draws": 7,
+          "minimum": [-2.985, -0.88995, -3.47],
+          "maximum": [2.985, 1.20997, 3.62]
+        }
+      ]
+    },
+    "foundry-transfer": {
+      "sourceBytes": 1455284,
+      "productionBytes": 378840,
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 4792,
+          "vertices": 11630,
+          "draws": 7,
+          "minimum": [-7.015, -0.51976, -5.88345],
+          "maximum": [7.015, 6.53021, 6.33023]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 3400,
+          "vertices": 8330,
+          "draws": 7,
+          "minimum": [-7.015, -0.51976, -5.88345],
+          "maximum": [7.015, 6.53021, 6.33023]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 1824,
+          "vertices": 4384,
+          "draws": 7,
+          "minimum": [-6.625, -0.52016, -5.59995],
+          "maximum": [6.625, 6.53021, 6.33001]
+        }
+      ]
+    },
+    "foundry-workshop": {
+      "sourceBytes": 934824,
+      "productionBytes": 236604,
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 2912,
+          "vertices": 7088,
+          "draws": 6,
+          "minimum": [-7, 7e-5, -5],
+          "maximum": [7, 8.01989, 5]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 1920,
+          "vertices": 4686,
+          "draws": 6,
+          "minimum": [-7, 7e-5, -5],
+          "maximum": [7, 8.01989, 5]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 1424,
+          "vertices": 3482,
+          "draws": 6,
+          "minimum": [-7, 7e-5, -5],
+          "maximum": [7, 8.01989, 5]
+        }
+      ]
+    },
+    "meridian-beacon": {
+      "sourceBytes": 687092,
+      "productionBytes": 202024,
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 1808,
+          "vertices": 4059,
+          "draws": 4,
+          "minimum": [-2, -5e-5, -2],
+          "maximum": [2, 6.58, 2]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 1476,
+          "vertices": 3340,
+          "draws": 4,
+          "minimum": [-2, -5e-5, -2],
+          "maximum": [2, 6.58, 2]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 1176,
+          "vertices": 2818,
+          "draws": 4,
+          "minimum": [-2, -5e-5, -2],
+          "maximum": [2, 6.58, 2]
+        }
+      ]
+    },
+    "meridian-habitat": {
+      "sourceBytes": 1369988,
+      "productionBytes": 317880,
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 4968,
+          "vertices": 12294,
+          "draws": 7,
+          "minimum": [-5.25, -6e-5, -3.99995],
+          "maximum": [5.25, 10.24, 3.99995]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 3348,
+          "vertices": 8276,
+          "draws": 6,
+          "minimum": [-5.25, -6e-5, -3.99995],
+          "maximum": [5.25, 10.01012, 3.99995]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 1404,
+          "vertices": 3452,
+          "draws": 5,
+          "minimum": [-5.25, -6e-5, -3.99995],
+          "maximum": [5.25, 10.01012, 3.99995]
+        }
+      ]
+    },
+    "meridian-peregrine": {
+      "sourceBytes": 2329360,
+      "productionBytes": 663916,
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 10236,
+          "vertices": 25479,
+          "draws": 13,
+          "minimum": [-3.71092, -0.58998, -3.94],
+          "maximum": [3.71092, 1.4041, 3.618]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 4776,
+          "vertices": 11819,
+          "draws": 9,
+          "minimum": [-3.71092, -0.58998, -3.94],
+          "maximum": [3.71092, 1.4041, 3.618]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 1212,
+          "vertices": 2734,
+          "draws": 6,
+          "minimum": [-3.72, -0.58998, -3.94],
+          "maximum": [3.72, 1.4041, 3.61796]
+        }
+      ]
+    }
+  },
+  "showroom": [
+    {
+      "id": "basalt-outcrop",
+      "high": {
+        "status": "Basalt Column Outcrop",
+        "fps": 60.00774293180274,
+        "frame": 96,
+        "calls": 2,
+        "triangles": 924,
+        "textures": 3,
+        "bytes": 166480,
+        "buffer": "2482\u00d71620",
+        "networkMs": 8.699999928474426,
+        "decodeMs": 68.90000009536743,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 49.821635246276855
+      },
+      "low": {
+        "status": "Basalt Column Outcrop",
+        "fps": 59.9880023966602,
+        "frame": 157,
+        "calls": 1,
+        "triangles": 396,
+        "textures": 3,
+        "bytes": 166480,
+        "buffer": "2482\u00d71620",
+        "networkMs": 8.699999928474426,
+        "decodeMs": 68.90000009536743,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 53.63587760925293
+      }
+    },
+    {
+      "id": "coast-pine",
+      "high": {
+        "status": "Coastal Pine Stand",
+        "fps": 59.999999999999986,
+        "frame": 93,
+        "calls": 3,
+        "triangles": 2044,
+        "textures": 1,
+        "bytes": 179732,
+        "buffer": "2482\u00d71620",
+        "networkMs": 9.399999976158142,
+        "decodeMs": 9.199999928474426,
+        "textureMiB": 0,
+        "jsHeapMiB": 46.485806465148926
+      },
+      "low": {
+        "status": "Coastal Pine Stand",
+        "fps": 59.97291546030152,
+        "frame": 155,
+        "calls": 3,
+        "triangles": 648,
+        "textures": 1,
+        "bytes": 179732,
+        "buffer": "2482\u00d71620",
+        "networkMs": 9.399999976158142,
+        "decodeMs": 9.199999928474426,
+        "textureMiB": 0,
+        "jsHeapMiB": 42.428847312927246
+      }
+    },
+    {
+      "id": "foundry-drive",
+      "high": {
+        "status": "Foundry R-17 Drive Assembly",
+        "fps": 59.996129276445046,
+        "frame": 95,
+        "calls": 7,
+        "triangles": 3272,
+        "textures": 3,
+        "bytes": 258264,
+        "buffer": "2482\u00d71620",
+        "networkMs": 7.899999976158142,
+        "decodeMs": 68.5,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 49.1876106262207
+      },
+      "low": {
+        "status": "Foundry R-17 Drive Assembly",
+        "fps": 59.97291546030153,
+        "frame": 157,
+        "calls": 7,
+        "triangles": 912,
+        "textures": 3,
+        "bytes": 258264,
+        "buffer": "2482\u00d71620",
+        "networkMs": 7.899999976158142,
+        "decodeMs": 68.5,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 41.05038642883301
+      }
+    },
+    {
+      "id": "foundry-mule",
+      "high": {
+        "status": "Foundry M-42 Mule",
+        "fps": 59.99612929028692,
+        "frame": 96,
+        "calls": 21,
+        "triangles": 10300,
+        "textures": 3,
+        "bytes": 625840,
+        "buffer": "2482\u00d71620",
+        "networkMs": 9.299999952316284,
+        "decodeMs": 71.70000004768372,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 48.324639320373535
+      },
+      "low": {
+        "status": "Foundry M-42 Mule",
+        "fps": 59.928086307860916,
+        "frame": 157,
+        "calls": 7,
+        "triangles": 1952,
+        "textures": 3,
+        "bytes": 625840,
+        "buffer": "2482\u00d71620",
+        "networkMs": 9.299999952316284,
+        "decodeMs": 71.70000004768372,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 51.830504417419434
+      }
+    },
+    {
+      "id": "foundry-transfer",
+      "high": {
+        "status": "Foundry Transfer Gantry",
+        "fps": 60.03098373631147,
+        "frame": 95,
+        "calls": 11,
+        "triangles": 5224,
+        "textures": 3,
+        "bytes": 378840,
+        "buffer": "2482\u00d71620",
+        "networkMs": 8.899999976158142,
+        "decodeMs": 70.5,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 48.08018207550049
+      },
+      "low": {
+        "status": "Foundry Transfer Gantry",
+        "fps": 60.00774293180274,
+        "frame": 156,
+        "calls": 7,
+        "triangles": 1824,
+        "textures": 3,
+        "bytes": 378840,
+        "buffer": "2482\u00d71620",
+        "networkMs": 8.899999976158142,
+        "decodeMs": 70.5,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 51.50692939758301
+      }
+    },
+    {
+      "id": "foundry-workshop",
+      "high": {
+        "status": "Foundry Heat Exchange Shop",
+        "fps": 59.9880023966602,
+        "frame": 94,
+        "calls": 6,
+        "triangles": 2912,
+        "textures": 3,
+        "bytes": 236604,
+        "buffer": "2482\u00d71620",
+        "networkMs": 7.899999976158142,
+        "decodeMs": 70.39999997615814,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 50.932621002197266
+      },
+      "low": {
+        "status": "Foundry Heat Exchange Shop",
+        "fps": 59.97291546030152,
+        "frame": 156,
+        "calls": 6,
+        "triangles": 1424,
+        "textures": 3,
+        "bytes": 236604,
+        "buffer": "2482\u00d71620",
+        "networkMs": 7.899999976158142,
+        "decodeMs": 70.39999997615814,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 54.20584297180176
+      }
+    },
+    {
+      "id": "meridian-beacon",
+      "high": {
+        "status": "Meridian Port Beacon",
+        "fps": 60.019361084220705,
+        "frame": 96,
+        "calls": 4,
+        "triangles": 1808,
+        "textures": 3,
+        "bytes": 202024,
+        "buffer": "2482\u00d71620",
+        "networkMs": 8.200000047683716,
+        "decodeMs": 72,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 49.02981758117676
+      },
+      "low": {
+        "status": "Meridian Port Beacon",
+        "fps": 59.99612927644504,
+        "frame": 157,
+        "calls": 4,
+        "triangles": 1176,
+        "textures": 3,
+        "bytes": 202024,
+        "buffer": "2482\u00d71620",
+        "networkMs": 8.200000047683716,
+        "decodeMs": 72,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 52.19062614440918
+      }
+    },
+    {
+      "id": "meridian-habitat",
+      "high": {
+        "status": "Meridian Survey Habitat",
+        "fps": 60.00774293180274,
+        "frame": 96,
+        "calls": 7,
+        "triangles": 4968,
+        "textures": 3,
+        "bytes": 317880,
+        "buffer": "2482\u00d71620",
+        "networkMs": 8.899999976158142,
+        "decodeMs": 71.79999995231628,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 52.25646209716797
+      },
+      "low": {
+        "status": "Meridian Survey Habitat",
+        "fps": 59.95203837216099,
+        "frame": 157,
+        "calls": 5,
+        "triangles": 1404,
+        "textures": 3,
+        "bytes": 317880,
+        "buffer": "2482\u00d71620",
+        "networkMs": 8.899999976158142,
+        "decodeMs": 71.79999995231628,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 55.50413990020752
+      }
+    },
+    {
+      "id": "meridian-peregrine",
+      "high": {
+        "status": "Meridian P-8 Peregrine",
+        "fps": 59.96402159276294,
+        "frame": 96,
+        "calls": 22,
+        "triangles": 11208,
+        "textures": 3,
+        "bytes": 663916,
+        "buffer": "2482\u00d71620",
+        "networkMs": 9.5,
+        "decodeMs": 74.10000002384186,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 56.79954719543457
+      },
+      "low": {
+        "status": "Meridian P-8 Peregrine",
+        "fps": 59.98800239666021,
+        "frame": 157,
+        "calls": 6,
+        "triangles": 1212,
+        "textures": 3,
+        "bytes": 663916,
+        "buffer": "2482\u00d71620",
+        "networkMs": 9.5,
+        "decodeMs": 74.10000002384186,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 60.33461570739746
+      }
+    }
+  ],
+  "matchedStressCases": {
+    "instancing": {
+      "scene": {
+        "status": "Meridian P-8 Peregrine",
+        "fps": 60.0193610842207,
+        "frame": 36,
+        "calls": 13,
+        "triangles": 245664,
+        "textures": 3,
+        "bytes": 663916,
+        "buffer": "2482\u00d71620",
+        "networkMs": 10.099999904632568,
+        "decodeMs": 73.60000002384186,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 49.86978244781494
+      },
+      "frames": {
+        "fps": 60,
+        "lowOnePercent": 56.47,
+        "longFrames": 0,
+        "seconds": 60,
+        "frames": 3601,
+        "p50": 16.7,
+        "p95": 17.4,
+        "p99": 17.6,
+        "valid": true,
+        "complete": true
+      }
+    },
+    "individual": {
+      "scene": {
+        "status": "Meridian P-8 Peregrine",
+        "fps": 60.0193610842207,
+        "frame": 3662,
+        "calls": 312,
+        "triangles": 245664,
+        "textures": 3,
+        "bytes": 663916,
+        "buffer": "2482\u00d71620",
+        "networkMs": 10.099999904632568,
+        "decodeMs": 73.60000002384186,
+        "textureMiB": 0.166717529296875,
+        "jsHeapMiB": 46.70406723022461
+      }
+    },
+    "raw": {
+      "scene": {
+        "status": "Meridian P-8 Peregrine",
+        "fps": 60.00774293180274,
+        "frame": 3754,
+        "calls": 13,
+        "triangles": 245664,
+        "textures": 3,
+        "bytes": 2329360,
+        "buffer": "2482\u00d71620",
+        "networkMs": 12.699999928474426,
+        "decodeMs": 4.399999976158142,
+        "textureMiB": 0.6666666666666666,
+        "jsHeapMiB": 55.425923347473145
+      },
+      "frames": {
+        "fps": 60,
+        "lowOnePercent": 55.37,
+        "longFrames": 0,
+        "seconds": 60,
+        "frames": 3601,
+        "p50": 16.7,
+        "p95": 17.5,
+        "p99": 17.8,
+        "valid": true,
+        "complete": true
+      }
+    }
+  },
+  "browserConsole": []
+}

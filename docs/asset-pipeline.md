@@ -1,0 +1,193 @@
+# Milestone 8.9 — Professional 3D assets
+
+Event Horizon uses Blender for authored models and keeps runtime placement, world generation and
+authority in the game. Production GLBs are checked in and play in the existing WebGL renderer.
+Blender and the compression tools are development dependencies.
+
+## Workstation and tools
+
+The implementation ran on macOS 26.6.2 arm64, Apple M2 Pro, 32 GiB RAM and about 169 GiB free disk
+at the start. Node 22.20.0, npm 10.9.3, Apple Git 2.50.1, Homebrew 7.0.14 and Git LFS 3.6.1 were
+already available. The native Blender 5.3.1 application ran bpy with bundled Python 3.13.13 and
+NumPy in background mode. The browser checks used Chrome 159 with ANGLE Metal.
+
+- Install dependencies with `npm ci`. glTF Transform core, extensions and functions 4.5.1 perform
+  scene inspection and optimization. Meshoptimizer 1.3.0 encodes the geometry. Khronos
+  glTF Validator 2.0.0-dev.3.10 checks the resulting files. Zod validates the game manifest.
+- Install Basis Universal on macOS with `brew install basis_universal`. The implementation
+  used its 2.50.0 encoder. The proposed `ktx-software` formula was unavailable in the local
+  Homebrew catalog. The pipeline uses Basis Universal's KTX2 writer with UASTC and mipmaps.
+  Use an official [Basis Universal release](https://github.com/BinomialLLC/basis_universal/releases)
+  or a package from your platform's package manager on other systems.
+- Blender discovery checks `BLENDER_BIN`, PATH and the standard macOS Applications folders.
+  On Linux and Windows, add the Blender executable to PATH or set `BLENDER_BIN` to its path.
+  Set `BASISU_BIN` if the encoder is outside PATH. Run `npm run assets:doctor` to check both
+  executables and the Blender Python API. Headless workers use factory defaults and fail on
+  Python errors.
+- macOS `sips` was available for preview thumbnails. ImageMagick was absent. The existing
+  FFmpeg installation was broken by a missing x265 dynamic library. Neither is required by
+  this pipeline. Blender and Basis Universal cover the source and texture operations here.
+
+## Files and ownership
+
+| Location                             | Role                                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------------------ |
+| `assets-source/catalog.json`         | Stable IDs, asset names, categories, source recipes and generator entry points       |
+| `assets-source/*.py`                 | Original parametrized models and authored surface, mechanical and attachment choices |
+| `assets-source/editable/`            | Editable Blender scenes with packed maps and collision authoring data                |
+| `tools/asset-pipeline/blender/`      | Shared modeling, UV, bake, scene, preview and GLB export code                        |
+| `.asset-work/`                       | Ignored raw GLB, working images, bake output, Blender exports and build provenance   |
+| `public/assets/`                     | Content-addressed production GLBs served with the game                               |
+| `src/features/assets/manifest.json`  | Generated manifest bundled with the asset catalogue and inspected in CI              |
+| `src/engine/assets/assetManifest.ts` | Typed asset, socket and collision schema                                             |
+| `src/features/assets/`               | Runtime loading, ownership, model presentation and laboratory UI                     |
+| `test-results/asset-pipeline/`       | Ignored browser screenshots, raw comparison GLBs and full measurements               |
+
+The Git strategy is to commit the original recipes, small editable Blender sources, optimized GLBs,
+and their manifest. These assets stay below the per-file budgets and build with an ordinary
+checkout. Git LFS is available with no tracked assets. Evaluate Git LFS for large authored
+scenes or master texture sets when binary size or revision history warrants it. The project
+does not migrate existing binaries or rewrite history. Old hash-named outputs from a different
+build can be archived after the new manifest is published. Validation lists orphaned output files.
+
+Original reference meshes and maps use the repository's MIT terms. Record authorship, source URL
+and license for each external input before using it. Existing Quaternius files and credits
+retain their original licenses. The original spacecraft converter remains a historical build
+script for the bundled legacy library. New assets use the common Blender pipeline.
+
+## Authoring a new asset
+
+1. Give the asset a role and physical dimensions. Start with a clear silhouette at the size a
+   pilot will see it. Meridian uses clipped aerodynamic shells, porcelain panels and teal
+   inlays. Foundry uses exposed trusses, modular armored pods, amber service panels and steel
+   fittings. The Peregrine and Mule carry distinct pressure cabins and independent interiors.
+2. Add an ID, category and source to the catalogue. Implement a generator or save a Blender
+   scene using the established hierarchy. Shared helpers cover section lofts, bevels, booleans,
+   UVs, weights, reinforcement struts, articulated pivots and hollow tapered housings. Build
+   structural seams, windows, utility panels, fasteners and ribs around how the asset functions.
+3. Use metres and applied object scaling. Author in Blender with +Z up and +Y forward. The glTF
+   exporter maps `(x,y,z)` to `(x,z,-y)`. Root spacecraft near their flight origin. Put building
+   roots at ground level and place station modules at their assembly datum. Pivot moving parts at
+   the actual hinge, not at the visual mesh centre.
+4. Put opaque render geometry under consecutive `LOD0`, `LOD1`, `LOD2` empties. The pipeline
+   allows up to five. Keep root scale one, use names that describe surfaces, and name articulated
+   nodes for their function. Use the same finish names and primary forms across all tiers.
+   `model.batch` consolidates static surfaces by material within a tier, preserves pivots, packs
+   UV islands, triangulates and recalculates outward normals. Author detail reductions by skipping
+   minor panels and reducing section counts. Blender mesh simplification is available for meshes
+   where silhouette and texture checks justify it.
+5. Define each socket once on the asset root as `AP_<kind>_<name>`. Use unit scale and normalized
+   rotation. Include semantic sockets for the camera, seat, engines, maneuvering thrusters, hardpoints,
+   projectile and muzzle locations, gear, lights, sensors, docking, equipment, turrets, hangars,
+   effects and audio where the role needs them. Use the socket's local -Z for the outgoing direction.
+   The two ships' engine sockets occupy aft +Z in glTF coordinates and turn their local -Z aft.
+6. Write collision shapes in the Blender Text datablock `event-horizon.collision.json`, in Blender
+   coordinates. Supported manifest shapes are spheres and oriented-to-asset-axis boxes. Multiple
+   boxes form a compound proxy for modular construction. Blender helpers can generate a convex
+   mesh for inspection and future shape exporters. Keep gameplay colliders in the shared
+   simulation, independent of graphical LOD. Existing terrain, station boxes, ports and ship
+   sweeps retain their authority. The ship visual envelopes are validated against the shared
+   five-metre sphere.
+7. Make mechanical motion short and constrained. For a multi-pivot clip, give each moving
+   object's NLA track the same clip name. Retain the same pivots through LOD. The reference
+   `LandingGear` and `HangarDoor` export as named clips. The runtime can clone skinned hierarchies
+   and bind glTF animation tracks, with mechanical assets exercised in this milestone.
+8. Export, validate and inspect under the laboratory's lighting presets. Check materials and
+   normals close up, collision fit and attachment handedness. Compare every LOD at its transition
+   distance, exercise the motion clip, and capture a foreground frame sample. Put the asset
+   into a scoped real gameplay route before expanding its use.
+
+| Asset                       | Reference construction                                                                                    |
+| --------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Meridian P-8 Peregrine      | Swept interceptor, canted fins, separate twin drive booms, rail mounts, center pressure shell and cockpit |
+| Foundry M-42 Mule           | Industrial courier, armored radiator pods, protected cargo spine, exposed support structure and bridge    |
+| Foundry Transfer Gantry     | Modular trussed station hangar, paired pressure leaves, docking collar and approach guide lamps           |
+| Meridian Survey Habitat     | Stacked pressure decks, recessed balconies, service podium and window modules                             |
+| Foundry Heat Exchange Shop  | Industrial workshop, heat recovery stacks and ribbed shutters                                             |
+| Meridian Port Beacon        | Approach-light lattice and lens bank                                                                      |
+| Coastal Pine Stand          | Wind-shaped conifers and understory cluster                                                               |
+| Basalt Column Outcrop       | Broken columns, outcrop and scree module                                                                  |
+| Foundry R-17 Drive Assembly | Flanged engine, diffuser, barrel cradle and sensor housings                                               |
+
+## PBR, texture workflows and optimization
+
+The Blender material library includes paint, metal, aluminum, steel, composite, ceramic-like
+porcelain, glass, emissive accents, rubber, concrete, rock, soil, sand, snow, ice and foliage.
+Principled BSDF exports the channels the material uses. Use sRGB for base-color and emissive maps,
+linear for normal and ORM. Encode occlusion, roughness and metallic in R, G and B respectively.
+Reference assets share a 256×256 material finish atlas and tangent normal tile. Painter-facing
+colors remain material factors. Named paint regions allow tint variation without new texture
+files. The showcase canopy uses opaque tinted glass. Keep material translucency limited to parts
+that justify the sorting and overdraw costs.
+
+`bake_geometry` performs Cycles selected-to-active normal, AO and material-channel baking from
+authored source meshes onto a UV-mapped target. The built-in references use an analytically baked
+finish atlas. Import baked maps into Principled materials before running the shared exporter.
+Texture mipmaps are produced at compression, with renormalization for tangent normals. For a
+manual atlas, map UV islands into the common image and check padding at the lowest mip levels.
+Use 256px maps where a shared finish suffices and reserve 512–1024px textures for near-view assets.
+
+The optimizer welds vertices, resamples redundant animation keys, deduplicates geometry and
+texture references and prunes unused data while preserving empty sockets and UVs. Meshopt
+quantizes geometry. Basis Universal encodes the texture channels to KTX2 UASTC. Measure geometry
+and texture compression independently if a particular asset needs a format exception. Draco
+was unnecessary for this collection. Three's bundled Meshopt and Basis decoders are served
+locally. A renderer-local cache shares each loaded GLB and releases networks, loaders, textures,
+meshes and material variants at the last lease.
+
+The validation command checks the source hash, GLB hash, loading profile, LOD node order, authored
+dimensions, polygon counts, socket transforms, embedded textures, collision bounds, animations,
+materials, licensing and supported extensions. Khronos glTF reports structural errors separately
+from warnings. Its current npm build reports KTX2 MIME and unrecognized format warnings, so
+the encoder separately validates the KTX2 payload and the browser suite tests actual decoding.
+CI validates committed assets with Node and does not regenerate them.
+
+## Commands
+
+```sh
+npm run assets:doctor
+npm run assets:generate -- spacecraft --blend
+npm run assets:generate -- foundry-transfer
+npm run assets:export -- meridian-peregrine
+npm run assets:optimize -- meridian-peregrine --max-texture=512
+npm run assets:validate
+npm run assets:preview -- meridian-peregrine
+npm run assets:benchmark -- http://127.0.0.1:43170 test-results/asset-pipeline quick
+npm run assets:benchmark -- http://127.0.0.1:43170 test-results/asset-pipeline full
+```
+
+Generate by asset ID, category or `all`. `--seed=N` controls deterministic finish variation and
+`--blend` saves editable sources beside the intermediates. Copy a new editable scene to
+`assets-source/editable/<id>.blend` before using `assets:export`. Edit the embedded collision
+text block if the scene dimensions change. Use `ASSET_OUTPUT` to compare builds outside the
+normal production directory. `--png` keeps compatible PNG or JPEG maps and `--raw` bypasses
+geometry quantization and compression during optimization. The raw comparison in the benchmark
+uses Blender's pre-optimization GLB directly. Use an existing Playwright installation and Chrome
+as documented in the playtesting guide.
+
+## Runtime and laboratories
+
+The Production Asset Laboratory is a development-only Test Realm reached from the existing
+desktop selector. Its showroom uses the same SceneCanvas and PBR asset path as flight. Orbit and
+zoom, pick a lighting palette and background, compare material channels, tint the paint, inspect
+the cockpit and see socket axes, collision bounds and named clips. Use the LOD tab to force a level,
+change FOV or detail, and fly the repeatable camera approach. The Stress tab compares GPU
+instancing with individual draws. The Materials and Stress tabs can load a local raw export from
+the benchmark workspace. Materials allow individual paint regions and a factory PBR comparison.
+Stress can mix in a second model, add a distant LOD sample, and animate up to eight copies.
+
+LOD selection uses a CSS-pixel projected radius and complementary opaque dither intervals.
+Representations share source textures and geometry buffers and arrive together in the GLB,
+so the outgoing tier remains resident until any transition completes. Cabins and mechanisms are
+separate from static LOD groups. The flight integration uses the Peregrine presentation for the
+local Kestrel, updates the engine effects from its sockets and drives gear from the existing
+landing phase. It preserves the established flight controls, colliders, weapons and cockpit HUD.
+Solara Orbital uses the authored Port Beacon beside the existing hangar approach when the pilot
+flies nearby. The beacons share a cached GLB and leave the berth, colliders and approach geometry
+under the existing authority. The remote/AI hull library and procedural world placement remain
+in service. The Mule and other modules are reference assets for subsequent integration.
+
+## Verification and limits
+
+See the [acceptance record](asset-pipeline-verification.md) for results, evidence, and explicitly
+incomplete milestones.

@@ -34,6 +34,13 @@ controlled reproductions and performance measurements.
 `npm run dev` uses a playtesting-friendly configuration that releases WebGL roots between realms.
 Use `npm run dev -- --mode editing` for React Fast Refresh while editing UI.
 
+## Blender asset pipeline
+
+Milestone 8.9 adds an original Blender reference collection, compressed GLBs, typed manifests,
+automated validation, and the development-only Production Asset Laboratory. Playing and building
+the game use the checked-in assets. Use `npm run assets:doctor` and the
+[asset authoring guide](docs/asset-pipeline.md) to create and inspect new models.
+
 ## Start multiplayer
 
 ```bash

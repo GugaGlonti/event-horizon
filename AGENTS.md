@@ -301,6 +301,21 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   Keep the 180-draw/350k-triangle reference budget. Profile 60-second foreground frame intervals at
   1920x1080 CSS / DPR 1.5; separate cold generation and never infer universal hardware guarantees.
 
+## Production assets
+
+- Use the common Blender workflow for authored spacecraft, interiors, equipment and modular
+  architecture when it improves the result. Keep planetary geography, placement, effects and
+  other efficient runtime geometry in their existing systems.
+- Follow the [asset standards](docs/asset-pipeline.md). Preserve metres, Blender +Z up/+Y forward,
+  glTF +Y up/-Z forward, stable root and socket names, compatible pivots and separate collision
+  proxies. Keep authority independent of visual LOD.
+- Keep source recipes and editable Blender scenes with licensing information. Generate bounded
+  PBR assets, reuse textures, validate hashes, attachment transforms, LOD extents and budgets.
+  Use the shared projected-size dither and release renderer resources at the last lease.
+- Run `npm run assets:validate`. Inspect authored assets in the Production Asset Laboratory,
+  playtest assets integrated into flight and record measured performance and limitations before
+  adopting them across the game.
+
 ## Tests and verification
 
 - Add meaningful behavior tests for changed math, simulation, state transitions, and bug regressions.

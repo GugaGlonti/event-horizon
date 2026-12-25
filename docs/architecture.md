@@ -902,3 +902,17 @@ sample included a camera switch and brief gaps between held boost intervals. It 
 surface reference profile or a universal hardware guarantee. This sample predates persistent
 contrails. It exercised the reduced-motion shader path. Browser OS motion preferences, native mouse
 capture and all-system flybys were outside its scope. No browser warnings/errors were captured.
+
+
+## Authored production assets
+
+Blender and glTF Transform run offline. The shared schema in `engine/assets` defines validated
+metadata, collision proxies and root-level attachment frames. The generated index points to
+content-addressed GLBs. `features/assets` owns the renderer-local loader, abortable network
+requests, reference leases, material variants and animation mixers. Geometry and texture lifetimes
+follow the asset lease. Instance meshes and material overrides belong to their mounted views.
+
+Asset LOD uses `engine/rendering` projected-size helpers and complementary dither. The player
+Peregrine exterior shares the regular flight scene, render origin, shadow pass and exhaust effects.
+Flight poses and weapon origins remain authoritative simulation data. The asset laboratory
+reuses SceneCanvas and the production presentation component. See the [asset guide](asset-pipeline.md).

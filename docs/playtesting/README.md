@@ -208,3 +208,12 @@ headers. These samples describe localhost behavior on this machine.
 | 2       | 5.21           | 10.13         | 200.0 / 4.9     | 38           | 25.3% | 166.1     | 0        |
 | 8       | 7.75           | 11.71         | 495.5 / 4.9     | 50           | 35.4% | 182.5     | 0        |
 | 16      | 12.01          | 17.20         | 826.4 / 4.9     | 59           | 57.6% | 190.5     | 0        |
+
+
+## Production Asset Laboratory
+
+Enter the development realm from the desktop selector. Use Showroom for the reference catalogue,
+LOD for forced tiers and the repeatable camera sweep, Materials for PBR channel inspection, and
+Stress for instanced versus individual draw measurements. Run the asset benchmark after
+`npm run assets:generate -- meridian-peregrine` to compare a fresh raw GLB with the production file.
+See the [asset pipeline guide](../asset-pipeline.md).
