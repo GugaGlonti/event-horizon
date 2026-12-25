@@ -5,8 +5,10 @@ import {
   RepeatWrapping,
   RGBAFormat,
 } from 'three';
+import { seededRandom } from '@/engine/planetary/seededRandom';
 import { surfaceNoise } from '@/engine/planetary/surfaceNoise';
 import { lodDither } from '@/engine/rendering/renderLod';
+import { aerialMaterial } from './aerialMaterial';
 import { atmosphereScattering } from './atmosphereMaterial';
 import { celestialNoise } from './celestialNoise';
 import { cloudField } from './cloudMaterial';
@@ -30,11 +32,34 @@ export function createTerrainDetail() {
       const local = value(x, y);
       pixels[i] = Math.round(local * 255);
       const alternate = value(x + 33, y - 61);
-      const ribs = Math.abs(local - 0.53);
       pixels[i + 1] = Math.round(alternate * 255);
-      pixels[i + 2] = Math.round(Math.min(1, ribs * 9) * 255);
-      pixels[i + 3] = Math.round(value(x * 3, y * 3) * 255);
+      pixels[i + 2] = 128;
     }
+
+  // Pack a seamless, top-lit crown relief into BA of the existing fallback map.
+  // Max-height compositing keeps overlapping crowns distinct even at full density.
+  const random = seededRandom(94725);
+  for (let tree = 0; tree < 235; tree++) {
+    const cx = random() * size,
+      cy = random() * size;
+    const spread = 2.2 + random() * 5.6;
+    const height = 0.52 + random() * 0.48;
+    const extent = Math.ceil(spread);
+    for (let y = -extent; y <= extent; y++)
+      for (let x = -extent; x <= extent; x++) {
+        const px = Math.floor(cx) + x,
+          py = Math.floor(cy) + y;
+        const dx = (px - cx) / spread,
+          dy = (py - cy) / spread;
+        const r = dx * dx + dy * dy;
+        if (r >= 1) continue;
+        const i = (((py + size) % size) * size + ((px + size) % size)) * 4;
+        const z = height * Math.sqrt(1 - r) * (0.79 + 0.21 * random());
+        if (z * 255 <= (pixels[i + 3] ?? 0)) continue;
+        pixels[i + 2] = Math.round(128 + dx * 125);
+        pixels[i + 3] = Math.round(z * 255);
+      }
+  }
   const texture = new DataTexture(pixels, size, size, RGBAFormat);
   texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.minFilter = LinearMipmapLinearFilter;
@@ -49,18 +74,54 @@ export const terrainVertex = /* glsl */ `
 attribute vec3 aCoarse,aDirection;
 attribute vec4 aCover;
 attribute vec4 aClimate;
-attribute float aElevation,aEdgeLock;
-uniform float uMorph,uRadius;
-varying vec3 vNormal,vPosition,vBody,vRadial;
+attribute float aElevation,aEdgeLock,aWetness;
+uniform float uMorph,uRadius,uSeed,uClouds,uAerial;
+uniform samplerCube uTerrainMap;
+uniform vec3 uLocalLight;
+uniform float uReliefRatio,uShadowSamples,uMapStrength;
+float terrainShadow(vec3 p) {
+  if (uMapStrength <= 0. || uShadowSamples <= 0.) return 1.;
+  float visibility = 1.;
+  for(int i=0;i<4;i++) {
+    if (i>=int(uShadowSamples)) break;
+    float t=.006*pow(1.86,float(i));
+    vec3 ray=p+uLocalLight*t;
+    float height=textureLod(uTerrainMap,normalize(ray),0.).a*uReliefRatio;
+    float separation=length(ray)-1.-height;
+    visibility=min(visibility,smoothstep(-.00027,.00055,separation));
+  }
+  return mix(1.,.26+.74*visibility,uMapStrength);
+}
+
+
+uniform vec3 uLight;
+uniform vec2 uAnimation;
+${atmosphereScattering}
+${celestialNoise}
+${cloudField}
+varying vec3 vNormal,vPosition,vBody,vRadial,vBodyNormal;
 varying vec4 vCover;
 varying vec4 vClimate;
-varying float vElevation;
+varying float vElevation,vWetness;
+varying vec3 vTransmission;
+varying vec4 vSky;
 void main(){
   vec3 p=mix(aCoarse,position,max(uMorph,aEdgeLock));
   vec4 world=modelMatrix*vec4(p,1.0);
   vPosition=world.xyz;vNormal=normalize(mat3(modelMatrix)*normal);
   vRadial=normalize(mat3(modelMatrix)*aDirection);vBody=aDirection*(uRadius+aElevation);
-  vCover=aCover;vClimate=aClimate;vElevation=aElevation;
+  vBodyNormal=normal;
+  vCover=aCover;vClimate=aClimate;vElevation=aElevation;vWetness=aWetness;
+  // These fields vary on kilometre scales. Interpolate across the same
+  // morphing vertices as the ground, including mixed-resolution edges.
+  airTransfer((vPosition-cameraPosition)/uRadius,uLight,vTransmission,vSky.rgb);
+  // Offset cloud shadows toward the sun at the lower deck's representative height.
+  float drift=uAerial*max(0.,uAirHeight*.49-aElevation/uRadius)/max(.26,dot(aDirection,uLocalLight));
+  vec3 cloudPoint=normalize(aDirection+uLocalLight*drift);
+  float cloud = uClouds>.05 ? cloudShadowAt(cloudPoint,uSeed,uAnimation,uClouds) : 0.;
+  float horizon=dot(vRadial,uLight);
+  float occlusion = horizon<.68 && horizon>-.05 ? terrainShadow(vBody/uRadius) : 1.;
+  vSky.a = (1.-(.34+uAerial*.17)*cloud)*occlusion;
   gl_Position=projectionMatrix*viewMatrix*world;
   #include <logdepthbuf_vertex>
 }`;
@@ -70,22 +131,29 @@ export const terrainFragment = /* glsl */ `
 uniform float uEnvironmentDebug,uTerrainWeight,uPatchDepth;
 ${lodDither}
 uniform vec3 uLight,uVegetation,uForestTone,uShade,uStone,uSediment,uFrozen,uStarlight;
-uniform float uRadius,uType,uSeed,uClouds,uDetailQuality,uWaterLevel;
+uniform float uRadius,uSeed,uDetailQuality,uSeaLevel;
 uniform vec3 uShipCenter,uShipRight,uShipForward;
 uniform float uShipContact;
-uniform vec2 uAnimation;
-uniform sampler2D uDetail;
-uniform samplerCube uTerrainMap;
+uniform sampler2D uDetail,uPackedBrush;
+uniform float uBrushWeight;
 uniform vec3 uLocalLight;
-uniform float uReliefRatio,uShadowSamples,uMapStrength;
-varying vec3 vNormal,vPosition,vBody,vRadial;
+varying vec3 vNormal,vPosition,vBody,vRadial,vBodyNormal;
 varying vec4 vCover;
 varying vec4 vClimate;
-varying float vElevation;
-${atmosphereScattering}
-${celestialNoise}
-${cloudField}
+varying float vElevation,vWetness;
+varying vec3 vTransmission;
+varying vec4 vSky;
+uniform vec3 uRayleigh;
 ${stellarShadow}
+${aerialMaterial}
+
+vec4 surfaceBrush(vec2 uv, vec2 dx, vec2 dy) {
+  if(uBrushWeight>=1.) return textureGrad(uPackedBrush,uv,dx,dy);
+  vec4 original=textureGrad(uDetail,uv,dx,dy);
+  original.ba=vec2(min(1.,abs(original.r-.53)*9.),original.g);
+  if(uBrushWeight<=0.) return original;
+  return mix(original,textureGrad(uPackedBrush,uv,dx,dy),uBrushWeight);
+}
 
 vec4 materialSample(vec3 p, vec3 w, vec3 dx, vec3 dy, float scale) {
   p *= scale; dx *= scale; dy *= scale;
@@ -93,9 +161,9 @@ vec4 materialSample(vec3 p, vec3 w, vec3 dx, vec3 dy, float scale) {
   // through the branch so mip selection stays continuous near a projection boundary.
   w *= smoothstep(vec3(.004),vec3(.026),w);
   vec4 value = vec4(0.);
-  if(w.x > 0.) value += w.x*textureGrad(uDetail,p.yz,dx.yz,dy.yz);
-  if(w.y > 0.) value += w.y*textureGrad(uDetail,p.zx,dx.zx,dy.zx);
-  if(w.z > 0.) value += w.z*textureGrad(uDetail,p.xy,dx.xy,dy.xy);
+  if(w.x > 0.) value += w.x*surfaceBrush(p.yz,dx.yz,dy.yz);
+  if(w.y > 0.) value += w.y*surfaceBrush(p.zx,dx.zx,dy.zx);
+  if(w.z > 0.) value += w.z*surfaceBrush(p.xy,dx.xy,dy.xy);
   return value / dot(w,vec3(1.));
 }
 
@@ -113,20 +181,6 @@ float shipOcclusion(vec3 p, vec3 up) {
   float mask = 1.-smoothstep(.64,1.08,min(wings,fuselage));
   float contact = exp(-dot(fromShip,fromShip)*.012);
   return max(mask*smoothstep(.03,.24,sunHeight)*.74, contact*.36)*uShipContact;
-}
-
-float terrainShadow(vec3 p) {
-  if (uMapStrength <= 0. || uShadowSamples <= 0.) return 1.;
-  float visibility = 1.;
-  for(int i=0;i<4;i++) {
-    if (i>=int(uShadowSamples)) break;
-    float t=.006*pow(1.86,float(i));
-    vec3 ray=p+uLocalLight*t;
-    float height=textureCube(uTerrainMap,normalize(ray)).a*uReliefRatio;
-    float separation=length(ray)-1.-height;
-    visibility=min(visibility,smoothstep(-.00027,.00055,separation));
-  }
-  return mix(1.,.26+.74*visibility,uMapStrength);
 }
 
 vec3 microNormal(vec3 normal, float height, vec3 dx, vec3 dy) {
@@ -147,21 +201,77 @@ void main(){
   float slope=1.-max(0.,dot(normal,up));
   vec4 cover=vCover/max(.001,dot(vCover,vec4(1.)));
   vec3 localUp=normalize(vBody);
-  vec3 axes=pow(abs(localUp),vec3(6.));
+  vec3 axes=pow(abs(normalize(mix(localUp,vBodyNormal,.78))),vec3(4.));
   axes/=dot(axes,vec3(1.));
   vec3 local = vBody + vec3(uSeed*43.,uSeed*17.,-uSeed*27.);
   vec3 localDx=dFdx(local), localDy=dFdy(local);
-  vec4 regional = materialSample(local,axes,localDx,localDy,.00072);
+  float footprint=max(length(localDx),length(localDy));
+  vec3 bent=local, field=vec3(.5), relief=vec3(0.,0.,vClimate.x);
+  float aerialHeight=0.;
+  if(uAerial>0.){
+    field=landscapeField(local,footprint,bent);
+    relief=regionalRelief(localUp,vClimate.x);
+  }
+  vec4 regional=vec4(field.y,field.x,field.z,field.x);
+  vec4 marks=vec4(field.z,field.z,field.y,field.z);
+  if(uAerial<1.){
+    regional=mix(materialSample(local,axes,localDx,localDy,.00072),regional,uAerial);
+    marks=mix(materialSample(local,axes,localDx,localDy,.0048),marks,uAerial);
+  }
   float snow = cover.w;
   float sediment = cover.z;
-  float cliff = smoothstep(.037,.21,slope);
-  float shore = (1.-smoothstep(3.,52.,vElevation-uWaterLevel))*(1.-cliff);
-  float wet = shore*smoothstep(.35,.68,regional.g);
+  float cliff = smoothstep(.027,.23,slope);
+  float wet = vWetness*(.63+.37*smoothstep(.35,.68,regional.g));
   float forest = smoothstep(.055,.52,vClimate.x);
-  float canopy = mix(.76,1.04,smoothstep(.26,.75,regional.r*.64+regional.b*.36));
-  vec3 vegetation = uVegetation*(.86+.28*vClimate.z) * mix(vec3(.84,.90,.98),vec3(1.11,1.045,.84),
-    smoothstep(.18,.79,regional.g));
-  vegetation = mix(vegetation,uForestTone*canopy,forest*.85);
+  if (uAerial>0. && TERRAIN_TYPE<.5) {
+    float coverField=mix(vClimate.x,relief.z,.31);
+    float boundary=(field.z-.5)*.49+(field.y-.5)*.14;
+    forest=mix(forest,smoothstep(.12,.48,coverField+boundary)*smoothstep(.0,.13,coverField),uAerial);
+  }
+  // Medium-scale marks bridge model silhouettes into the ground beyond
+  // the mesh horizon. Same spherical projection on both sides of tile seams.
+
+  float breakup = smoothstep(.25,.76,marks.a*.52+marks.g*.31+regional.b*.17);
+  float canopy = mix(.45,1.22,smoothstep(.21,.79,regional.r*.55+marks.r*.45))
+    * mix(.67,1.36,breakup);
+  float grass = smoothstep(.18,.76,marks.g*.54+regional.g*.46);
+  vec3 vegetation = uVegetation*(.81+.35*vClimate.z) * mix(vec3(.73,.86,1.07),vec3(1.21,1.125,.86),
+    smoothstep(.14,.83,regional.g));
+  vegetation *= mix(vec3(.58,.71,.83),vec3(1.43,1.23,.84),grass);
+  vegetation = mix(vegetation,uForestTone*canopy,forest*.92);
+  vegetation *= mix(1.,.72+breakup*.48,wet);
+  // Individual crowns resolve into filtered clumps, then the continuous
+  // biome field. Use the same body coordinates while the quadtree morphs.
+  float belt=forest*smoothstep(430.,1250.,distance)*(1.-smoothstep(4700.,9800.,distance));
+  if(uAerial<1. && belt>.002) {
+    vec3 uvw=local*(1./312.);
+    vec3 dx=localDx*(1./312.),dy=localDy*(1./312.);
+    vec2 mass=vec2(0.);
+    if(axes.x>.01) mass+=axes.x*textureGrad(uDetail,uvw.yz,dx.yz,dy.yz).ba;
+    if(axes.y>.01) mass+=axes.y*textureGrad(uDetail,uvw.zx,dx.zx,dy.zx).ba;
+    if(axes.z>.01) mass+=axes.z*textureGrad(uDetail,uvw.xy,dx.xy,dy.xy).ba;
+    float rim=(mass.x-.5)*dot(axes,uLocalLight.yzx);
+    float lit=smoothstep(.22,.81,mass.y+.57*rim);
+    vec3 stroke=mix(vec3(.29,.42,.49),vec3(2.24,1.83,.98),lit);
+    vegetation=mix(vegetation,vegetation*stroke,belt*(1.-uAerial));
+  }
+  if(uAerial>0. && TERRAIN_TYPE<.5) {
+    // A continuous canopy height field catches side light and shades the gaps.
+    // The projected footprint removes individual crowns before they alias.
+    vec3 grovePoint=local+(bent-local)*.44;
+    float clump=cloudNoiseAt(grovePoint/34.+field.z*.64);
+    float tips=cloudNoiseAt(grovePoint.yzx/10.7+clump*.59);
+    float shelter=cloudNoiseAt((grovePoint+uLocalLight*24.)/34.+field.z*.64);
+    clump=mix(clump,.5,smoothstep(12.,44.,footprint));
+    tips=mix(tips,.5,smoothstep(3.,12.,footprint));
+    float tuft=smoothstep(.21,.76,clump*.51+tips*.49);
+    float shadeGap=smoothstep(.05,.46,shelter-clump)*(1.-smoothstep(10.,45.,footprint));
+    float canopyTop=forest*(10.+tuft*10.+(field.z-.5)*14.);
+    aerialHeight=canopyTop+field.y*21.+field.z*4.;
+    vec3 grove=mix(vec3(.32,.54,.66),vec3(1.65,1.37,.81),tuft);
+    grove*=mix(vec3(.6,.83,1.),vec3(1.37,1.24,.75),smoothstep(.24,.79,field.y));
+    vegetation*=mix(vec3(1.),grove*(1.-.47*shadeGap),uAerial*forest);
+  }
   // The field cover comes from body-local parcels. Rows fade into that cover without aliasing.
   if(vClimate.w>.001) {
     vec3 rows = vec3(.24,.065,-.14);
@@ -171,25 +281,54 @@ void main(){
     vegetation = mix(vegetation, mix(uVegetation*.61,uSediment*.88,row),vClimate.w*.79);
   }
 
-  // Broad folds follow elevation. Their warm worn strata fade into cool rock faces.
-  float strataPhase = vElevation*(uType>.5&&uType<1.5 ? .075 : .041) + regional.r*4. + regional.g*3.;
-  float strata = sin(strataPhase);
-  float seam = smoothstep(.21,.93,strata) * (1.-smoothstep(.32,2.1,fwidth(strataPhase)));
-  vec3 stone = mix(uStone*vec3(.61,.71,.89),uStone*vec3(1.22,1.01,.76),
-    clamp(.16+vClimate.z*.54+regional.g*.25+seam*cliff*.30,0.,1.));
-  stone *= mix(1.,.78+seam*.25,cliff*(.59+.27*regional.r));
-  vec3 deposits = uSediment*mix(.92,.56,wet);
-  if(uType > .5 && uType < 1.5){
+  // Sandstone has bedding planes; granite takes its color from fractures and weathering.
+  float fractures = smoothstep(.29,.72,regional.r*.73+regional.b*.27);
+  vec3 stone = mix(uStone*vec3(.58,.68,.85),uStone*vec3(1.27,1.19,1.095),
+    clamp(.10+vClimate.z*.26+fractures*.77,0.,1.));
+  float seam = abs(marks.r-.55);
+  float exposure = smoothstep(.018,.138,seam);
+  stone *= mix(1.,.49+fractures*.22+breakup*.35+exposure*.29,cliff);
+  stone *= mix(vec3(.73,.81,.97),vec3(1.28,1.13,.97),marks.g);
+  vec3 deposits = uSediment*mix(.92,.47,wet)*(.78+.36*breakup);
+  if(TERRAIN_TYPE > .5 && TERRAIN_TYPE < 1.5){
     float dunes=sin(dot(local,vec3(.007,.002,.003))+regional.g*6.);
-    deposits *= .94 + .13*smoothstep(-.73,.85,dunes);
+    deposits *= mix(.94 + .13*smoothstep(-.73,.85,dunes),1.,uAerial);
+    float bedding = vElevation*.030 + dot(local,vec3(.00089,.00147,.00063)) + regional.r*1.6;
+    float seam = .5+.5*sin(bedding)*(1.-smoothstep(.62,2.1,fwidth(bedding)));
+    stone *= mix(vec3(.76,.67,.67),vec3(1.21,1.095,.92),seam*cliff+.36*(1.-cliff));
   }
   vec3 frost = mix(uFrozen*vec3(.68,.82,1.03),uFrozen*vec3(1.03,1.01,.95),
     smoothstep(.16,.76,regional.r));
-  if(uType>1.5&&uType<2.5) {
+  if(uAerial<1. && TERRAIN_TYPE>1.5&&TERRAIN_TYPE<2.5) {
     float glacialIce = smoothstep(.49,.71,vClimate.z)*smoothstep(.20,.65,regional.g);
-    frost = mix(frost,uFrozen*vec3(.29,.70,.99),glacialIce*.69);
+    frost = mix(frost,uFrozen*vec3(.12,.53,.88),glacialIce*.77);
+  }
+  if(uAerial>0.) {
+    if(TERRAIN_TYPE>1.5 && TERRAIN_TYPE<2.5) {
+      float valley=clamp(.43-relief.y*1.65+(1.-vClimate.z)*.2,0.,1.);
+      vec3 ice=iceSheet(uFrozen,bent,field,valley,footprint,aerialHeight);
+      frost=mix(frost,ice,uAerial);
+    } else if(TERRAIN_TYPE>.5) {
+      float stratum=field.y*.67+field.z*.33;
+      float fissure=1.-smoothstep(.006,.068+footprint*.00023,abs(stratum-.49));
+      aerialHeight=field.y*48.+field.z*8.-fissure*9.;
+      stone*=1.+uAerial*((stratum-.5)*.68-fissure*.4);
+      if(TERRAIN_TYPE<1.5) {
+        float dunesPhase=dot(bent,vec3(.009,.001,.005))+field.y*8.+field.z*2.7;
+        float dune=sin(dunesPhase)*smoothstep(.2,.8,field.x+field.y*.32);
+        deposits*=1.+uAerial*(.19*dune+field.x*.41-.23);
+        aerialHeight+=dune*8.;
+      }
+    } else {
+      float grassEdge=smoothstep(.26,.66,field.z+.33*(field.y-.5));
+      float margin=sediment*cover.x*3.1*grassEdge*uAerial;
+      deposits=mix(deposits,uVegetation*.82,margin);
+      float beach=1.-smoothstep(1.,10.+field.z*10.,vElevation-uSeaLevel);
+      deposits=mix(deposits,uSediment*vec3(1.38,1.22,1.13),uAerial*beach*.88);
+    }
   }
   vec3 color=vegetation*cover.x+stone*cover.y+deposits*sediment+frost*snow;
+  color *= 1.-wet*.13;
   if(uEnvironmentDebug>.5) {
     vec3 density=mix(vec3(.51,.21,.08),vec3(.07,.69,.34),smoothstep(.0,.63,vClimate.x));
     vec3 biome=vec3(.09,.65,.25)*cover.x+vec3(.56,.36,.78)*cover.y+
@@ -200,7 +339,7 @@ void main(){
     return;
   }
   float close=1.-smoothstep(65.,740.,distance);
-  float roughness = dot(cover,vec4(.90,.77,.94,.62)) - wet*.25;
+  float roughness = dot(cover,vec4(.90,.77,.94,.62)) - wet*.28;
   float microHeight=0.;
   if(close>.004){
     vec3 dominant = abs(localUp);
@@ -208,42 +347,65 @@ void main(){
     vec4 brush;
     if (uDetailQuality >= 1.) brush=materialSample(local,axes,localDx,localDy,.022);
     else {
-      brush=texture2D(uDetail,uv*.022);
+      brush=surfaceBrush(uv*.022,dFdx(uv)*.022,dFdy(uv)*.022);
       if(uDetailQuality>.001) brush=mix(brush,materialSample(local,axes,localDx,localDy,.022),uDetailQuality);
     }
-    float field=smoothstep(.28,.72,brush.r) - .5;
+    float brushTone=smoothstep(.21,.78,brush.r) - .5;
     float fleck=smoothstep(.74,.90,brush.g)*smoothstep(.24,.66,brush.a);
-    color *= 1.+(field*dot(cover,vec4(.32,.33,.16,.13))-fleck*.13*cliff)*close;
+    color *= 1.+(brushTone*dot(cover,vec4(.37,.45,.21,.17))-fleck*.19*cliff)*close;
     float moss = smoothstep(.47,.78,brush.g) * cover.x * close;
-    color = mix(color,color*vec3(.64,.87,.62),moss*.56);
-    roughness += field*.16*close;
+    color = mix(color,color*vec3(.52,.75,.49),moss*.75);
+    roughness += (brushTone*.16+(brush.b-.5)*.24*uBrushWeight)*close;
     float grain = 1.-smoothstep(70.,215.,distance);
     microHeight = (brush.r*.75+brush.a*.25)*grain*dot(cover,vec4(.10,.18,.07,.05));
   }
   if(distance<215. && uDetailQuality>.45) normal=microNormal(normal,microHeight,dFdx(vPosition),dFdy(vPosition));
+  if(uAerial>0.) {
+    normal=normalize(mix(normal,microNormal(normal,aerialHeight,dFdx(vPosition),dFdy(vPosition)),uAerial));
+    color*=1.+uAerial*clamp(relief.y*.86,-.35,.27);
+  }
   float eclipse=eclipseAt(vRadial*(length(vBody)/uRadius),uLight);
   float sunHeight=dot(up,uLight);
   float facing = dot(normal,uLight);
-  float day = smoothstep(-.10,.93,facing)*smoothstep(-.033,.085,sunHeight)*eclipse*uLightData.x;
-  if(day>.001 && sunHeight<.68) day *= terrainShadow(vBody/uRadius);
+  float flank=clamp(relief.x*2.35,-.32,.32);
+  facing+=uAerial*flank;
+  float day = max(0.,facing)*smoothstep(-.033,.085,sunHeight)*eclipse*uLightData.x;
+
   float skyLight = max(0.,sunHeight);
-  float cloud = uClouds>.05
-    ? smoothstep(.60-uClouds*.25,.85-uClouds*.25,cloudMacro(localUp,uSeed,uAnimation.x*.00066))
-    : 0.;
+
   roughness = clamp(roughness + (regional.r-.5)*.15,.18,.97);
   vec3 halfway=normalize(uLight-normalize(viewDelta));
   float specular=pow(max(0.,dot(normal,halfway)), mix(116.,9.,roughness))*(1.-roughness)*.22;
   float shade = shipOcclusion(vPosition,up);
   float skyExposure = .48 + .52*max(0.,dot(normal,up));
-  vec3 fill=(vec3(.041) + uShade*(.065+skyLight*.22) + uRayleigh*.17)*skyExposure*(1.-shade*.35);
-  vec3 sunColor = mix(vec3(1.24,.57,.30),vec3(1.035,1.03,.96),smoothstep(-.025,.42,sunHeight));
-  day *= (1.-shade)*(1.-cloud*.34);
-  color=color*(fill+day*uStarlight*sunColor*1.26) + specular*day*uStarlight;
-  if(uType>2.5&&uType<3.5){
+  vec3 fill=(vec3(.038) + uShade*(.084+skyLight*.31) + uRayleigh*.17)*skyExposure*(1.-shade*.35);
+  // Scattered night sky and warm grazing light retain contrast in shadow.
+  float dusk=1.-smoothstep(.015,.23,abs(sunHeight));
+  float dark=1.-smoothstep(-.05,.24,sunHeight);
+  fill+=uAerial*dark*(vec3(.062,.119,.205)+vec3(.29,.084,.013)*dusk)
+    *clamp(1.+flank*1.6+(facing-sunHeight)*.75,.45,1.6);
+  vec3 sunColor = mix(vec3(1.23,.62,.40),vec3(.98,1.04,1.05),smoothstep(-.025,.40,sunHeight));
+  day *= (1.-shade)*vSky.a;
+  color=color*(fill+day*mix(uStarlight,vec3(1.),.35)*sunColor*1.20) + specular*day*uStarlight;
+  if(TERRAIN_TYPE>2.5&&TERRAIN_TYPE<3.5){
     float molten = smoothstep(.42,.86,vClimate.y)*smoothstep(.22,.68,regional.r*.55+regional.g*.45);
     color+=mix(vec3(.26,.021,.003),vec3(.92,.24,.028),molten)*vClimate.y*(.66+.23*regional.g);
   }
-  color=aerialPerspective(color,viewDelta/uRadius,uLight);
+  if(TERRAIN_TYPE>2.5&&TERRAIN_TYPE<3.5 && uAerial>0.) {
+    float split=abs(field.y*.73+field.z*.27-.47);
+    color+=vec3(1.36,.127,.013)*(1.-smoothstep(.008,.045,split))*uAerial*vClimate.y;
+  }
+  color=color*vTransmission+vSky.rgb;
+  if(uAerial>0. && dot(uRayleigh,vec3(1.))>.0){
+    float low=1.-smoothstep(.0,1.2,vElevation/(uRadius*.006));
+    float veil=(1.-exp(-distance*.000055))*(.13+.19*low);
+    float blueHour=dark*(1.-dusk);
+    float luminance=dot(color,vec3(.21,.72,.07));
+    color=mix(color,luminance*vec3(.51,1.07,1.65),uAerial*blueHour*.47);
+    vec3 sky=mix(vec3(.205,.46,.70),vec3(.052,.105,.203),dark);
+    sky+=dusk*vec3(.29,.083,.01);
+    color=mix(color,sky,uAerial*veil*vTransmission.g);
+  }
   gl_FragColor=vec4(color,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

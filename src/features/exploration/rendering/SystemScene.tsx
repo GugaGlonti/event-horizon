@@ -16,8 +16,10 @@ import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { CelestialBody } from '@/features/planets/components/CelestialBody';
 import { CityScene } from '@/features/planets/rendering/CityScene';
+import { CloudNoise, useSystemCloudNoise } from '@/features/planets/rendering/cloudNoise';
 import { PlanetGeneration } from '@/features/planets/rendering/PlanetGeneration';
 import { PlanetTerrain } from '@/features/planets/rendering/PlanetTerrain';
+import { aerialWeight } from '@/features/planets/rendering/regionalSurface';
 import { SurfaceFacilities } from '@/features/planets/rendering/SurfaceFacilities';
 import { SurfaceInfrastructure } from '@/features/planets/rendering/SurfaceInfrastructure';
 import { SurfaceScenery } from '@/features/planets/rendering/SurfaceScenery';
@@ -84,6 +86,11 @@ export function SystemScene({ session }: { session: FlightSession }) {
     }, 200);
     return () => clearInterval(interval);
   }, [nearestTerrain, detailedBodyId, completeHandoff]);
+  const cloudNoise = useSystemCloudNoise(
+    world.definition.bodies.some(
+      (body) => body.terrain || body.kind === 'gas-giant' || (body.climate?.cloudCover ?? 0) > 0,
+    ),
+  );
   const geometry = useMemo(() => new SphereGeometry(1, 64, 40), []);
   const light = useRef<DirectionalLight>(null);
   const ambient = useRef<AmbientLight>(null);
@@ -173,21 +180,23 @@ export function SystemScene({ session }: { session: FlightSession }) {
       />
       <directionalLight ref={light} color={lighting.uStarlight.value} intensity={2.3} />
       <hemisphereLight ref={skyFill} color="#c7dbea" groundColor="#737660" intensity={0} />
-      {world.definition.bodies.map((body) => (
-        <SystemBody
-          key={body.id}
-          body={body}
-          session={session}
-          geometry={geometry}
-          generation={generation}
-          star={star}
-          detailed={body.id === detailedBodyId}
-          terrainReady={body.id === detailedBodyId && readyBodyId === body.id}
-          requestedBodyId={requestedBodyId}
-          onHandoff={completeHandoff}
-          onReady={setReadyBodyId}
-        />
-      ))}
+      <CloudNoise.Provider value={cloudNoise}>
+        {world.definition.bodies.map((body) => (
+          <SystemBody
+            key={body.id}
+            body={body}
+            session={session}
+            geometry={geometry}
+            generation={generation}
+            star={star}
+            detailed={body.id === detailedBodyId}
+            terrainReady={body.id === detailedBodyId && readyBodyId === body.id}
+            requestedBodyId={requestedBodyId}
+            onHandoff={completeHandoff}
+            onReady={setReadyBodyId}
+          />
+        ))}
+      </CloudNoise.Provider>
       {world.definition.bodies
         .filter((body) => body.landingZones?.length)
         .map((body) => (
@@ -241,14 +250,22 @@ function SystemBody({
     if (coarse) publish?.(coarse, fine);
   }, [publish, coarse, fine]);
   const weight = useRef(0);
+  const aerial = useRef(0);
   useFrame((_, dt) => {
     if (!detailed) {
       weight.current = 0;
+      aerial.current = 0;
       return;
     }
     const retiring = requestedBodyId.current !== body.id;
     const distance =
       session.exploration.world.positions.get(body.id)?.distanceTo(session.position) ?? Infinity;
+    // Water and ground must see the same clearance, including above high plateaux.
+    const clearance =
+      session.planetaryReadout.bodyId === body.id
+        ? session.planetaryReadout.altitude
+        : distance - body.radius;
+    aerial.current = advanceBlend(aerial.current, aerialWeight(clearance, body.radius), dt, 0.34);
     weight.current = advanceBlend(
       weight.current,
       terrainReady && !retiring ? 1 - smoothLod(2.23, 2.53, distance / body.radius) : 0,
@@ -270,6 +287,8 @@ function SystemBody({
         preferFineAtlas={detailed}
         star={star}
         terrainWeight={weight}
+        aerial={aerial}
+        generation={generation}
       />
       {detailed && (
         <>
@@ -278,6 +297,7 @@ function SystemBody({
             session={session}
             atlas={coarse}
             weight={weight}
+            aerial={aerial}
             generation={generation}
             star={star}
             onReady={() => onReady(body.id)}

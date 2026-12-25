@@ -1,13 +1,14 @@
 import { Color, Vector3 } from 'three';
 import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
+import { valleyMist } from './valleyMist';
 
 export function atmosphereUniforms(body: CelestialDefinition) {
   const atmosphere = body.atmosphere;
   const height = atmosphere?.height ?? ((atmosphere?.scale ?? 1) - 1) * body.radius;
   const dusty = body.archetype === 'desert' || body.archetype === 'volcanic';
   const tint = new Color(atmosphere?.color ?? '#8bb9df');
-  const aerosol = atmosphere?.scattering?.aerosol ?? (dusty ? 0.48 : 0.049);
+  const aerosol = atmosphere?.scattering?.aerosol ?? (dusty ? 0.48 : 0.036);
   const molecular = atmosphere?.scattering?.rayleigh ?? (dusty ? 0.54 : 0.53);
   // Normalize optical lengths by radius. Coefficients describe relative optical depth at sea level.
   return {
@@ -16,7 +17,7 @@ export function atmosphereUniforms(body: CelestialDefinition) {
     uAirHeight: { value: height / body.radius },
     uAirScale: { value: (atmosphere?.scaleHeight ?? (height || 1) / 4) / body.radius },
     uRayleigh: {
-      value: new Vector3(tint.r, tint.g, tint.b).multiplyScalar(
+      value: new Vector3(tint.r * 0.76, tint.g * 0.91, tint.b * 1.16).multiplyScalar(
         (atmosphere?.strength ?? 0) * molecular * (atmosphere?.density ?? 1),
       ),
     },
@@ -46,6 +47,7 @@ export const atmosphereScattering = /* glsl */ `
   uniform vec3 uAirEye, uRayleigh, uAerosolTint, uHorizonTint;
   uniform float uAirHeight, uAirScale, uAerosol;
   ${raySphere}
+  ${valleyMist}
 
   vec2 densityAt(float height) {
     float edge = 1. - smoothstep(uAirHeight * .74, uAirHeight, height);
@@ -79,25 +81,36 @@ export const atmosphereScattering = /* glsl */ `
   }
 
   // Analytic endpoint density approximation for opaque geometry. The sky integrates the full ray.
-  vec3 aerialPerspective(vec3 color, vec3 delta, vec3 sun) {
-    if (uAirHeight <= 0.) return color;
+  void airTransfer(vec3 delta, vec3 sun, out vec3 transmission, out vec3 inscatter) {
+    transmission = vec3(1.);
+    inscatter = vec3(0.);
+    if (uAirHeight <= 0.) return;
     float distance = length(delta);
     vec3 ray = delta / max(1e-8, distance);
     vec2 interval = sphereInterval(uAirEye, ray, 1. + uAirHeight);
     float start = max(0., interval.x);
     float lengthInAir = min(distance, interval.y) - start;
-    if (lengthInAir <= 0.) return color;
+    if (lengthInAir <= 0.) return;
     vec3 end = uAirEye + ray * (start + lengthInAir);
     vec3 mid = uAirEye + ray * (start + lengthInAir * .5);
     vec2 density = (densityAt(length(end) - 1.) + densityAt(length(mid) - 1.) * 2.
       + densityAt(length(uAirEye + ray * start) - 1.)) * .25;
     float airDistance = lengthInAir / uAirScale;
     // Keep contrast in nearby terrain while still accumulating extinction over the horizon.
-    vec3 optical = extinction(density * airDistance) * mix(.44,1.,smoothstep(.34,3.8,airDistance));
+    vec3 optical = extinction(density * airDistance) * mix(.62,1.,smoothstep(.18,2.7,airDistance));
     vec3 transmittance = exp(-optical);
     vec3 highlight = scatterSource(dot(ray, sun), density) / max(extinction(density), vec3(.0001));
-    vec3 haze = highlight * airLighting(mid, length(mid) - 1., sun) * .57 + uHorizonTint*.036 + uRayleigh * .052;
-    return color * transmittance + haze * (1. - transmittance);
+    vec3 haze = highlight * airLighting(mid, length(mid) - 1., sun) * .45
+      + uHorizonTint*.048 + uRayleigh * .063;
+    vec4 mist = valleyInscatter(uAirEye,ray,distance,sun);
+    transmission = transmittance * (1.-mist.a);
+    inscatter = haze * (1. - transmittance) * (1.-mist.a) + mist.rgb;
+  }
+
+  vec3 aerialPerspective(vec3 color, vec3 delta, vec3 sun) {
+    vec3 transmission, inscatter;
+    airTransfer(delta,sun,transmission,inscatter);
+    return color * transmission + inscatter;
   }
 `;
 
@@ -140,13 +153,27 @@ export const atmosphereFragment = /* glsl */ `
       vec3 incoming=airLighting(point,altitude,uLight)*uStarlight;
       float solarAltitude = dot(normalize(point),uLight);
       float day = smoothstep(-.10,.28,solarAltitude);
-      vec3 diffuse = uRayleigh * vec3(.064,.142,.34) * day;
+      vec3 diffuse = uRayleigh * vec3(.061,.168,.42) * day;
       radiance+=exp(-extinction(optical+stepOptical*.5))
         *(scatterSource(cosine,density)*incoming*.92+density.x*(vec3(.003,.008,.019)+diffuse))*dl;
       optical+=stepOptical;
       previous=next;
     }
     float alpha = 1. - exp(-dot(extinction(optical), vec3(.25,.55,.20)));
+    // A sunlit sky masks the star field even on short vertical sightlines. Fade
+    // this multiple-scattering fill out of the thinning upper atmosphere.
+    float daylight = smoothstep(-.095,.39,dot(normalize(uAirEye),uLight));
+    float lowAir=1.-smoothstep(.06,.89,(length(uAirEye)-1.)/uAirHeight);
+    float blueSky=daylight*lowAir*smoothstep(.03,.24,uRayleigh.b);
+    float zenith=smoothstep(-.04,.61,dot(ray,normalize(uAirEye)));
+    vec3 canopy=mix(vec3(.64,.805,.85),vec3(.085,.344,.64),sqrt(zenith));
+    float bloom=pow(max(0.,cosine),13.);
+    canopy=mix(canopy,vec3(1.,.865,.63),bloom*.55);
+    radiance=mix(radiance,canopy+min(radiance,vec3(.46))*.19,blueSky*.84);
+    alpha=mix(alpha,1.,blueSky);
+    vec4 mist=valleyInscatter(uAirEye,ray,start+span,uLight);
+    radiance=radiance*(1.-mist.a)+mist.rgb;
+    alpha=alpha+mist.a*(1.-alpha);
     gl_FragColor = vec4(radiance / max(.001, alpha), alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

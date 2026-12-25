@@ -1,5 +1,6 @@
 import { atmosphereScattering } from './atmosphereMaterial';
 import { celestialNoise } from './celestialNoise';
+import { cloudNoise } from './cloudNoise';
 import { ringProfile } from './ringMaterial';
 import { stellarShadow } from './stellarLighting';
 
@@ -8,7 +9,8 @@ export const gasGiantFragment = /* glsl */ `
   uniform vec2 uAnimation;
   uniform vec3 uA,uB,uC,uLight,uStarlight,uRingNormal;
   uniform vec2 uRingRange;
-  uniform float uSeed;
+  uniform float uSeed,uRadius;
+  ${cloudNoise}
   varying vec3 vLocal,vWorld,vBody,vNormalWorld;
   ${celestialNoise}
   ${ringProfile}
@@ -50,6 +52,18 @@ export const gasGiantFragment = /* glsl */ `
     color = mix(color, mix(uA*vec3(1.28,.72,.49),uC,wall*.78), oval*.91);
     float poles = smoothstep(.80,.98,abs(p.y));
     color = mix(color,mix(uA*.55,uB,fbm(flow*27.+uSeed)),poles*.78);
+    // Resolve the existing jet field into banks of high cloud as a pilot approaches.
+    float height=(length(uAirEye)-1.)*uRadius;
+    float aerial=smoothstep(500.,3400.,height)*(1.-smoothstep(64000.,93000.,height));
+    if(aerial>0.) {
+      vec3 jetPoint=warped*vec3(89.,286.,89.)+filaments*3.2;
+      float plume=cloudNoiseAt(jetPoint);
+      float cap=cloudNoiseAt(jetPoint*3.9+plume*1.6);
+      float curl=cloudNoiseAt(jetPoint*10.6+cap*1.28);
+      float billow=smoothstep(.22,.80,plume*.42+cap*.36+curl*.22);
+      color*=mix(1.,.51+billow*.81,aerial);
+      color=mix(color,uC,aerial*billow*billow*(.21+oval*.28));
+    }
     vec3 normal = normalize(vNormalWorld);
     float day = smoothstep(-.065,.97,dot(normal,uLight));
     float ringShadow = ringTransmission(vBody,uLight,uRingNormal,uRingRange);

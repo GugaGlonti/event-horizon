@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { type RefObject, useMemo, useRef } from 'react';
+import { type RefObject, useContext, useMemo, useRef } from 'react';
 import {
   AdditiveBlending,
   BackSide,
@@ -18,7 +18,7 @@ import {
   Vector4,
 } from 'three';
 import { bodyRotation } from '@/engine/planetary/coordinates';
-import { weatherAt } from '@/engine/planetary/environment';
+import { weatherPhase } from '@/engine/planetary/environment';
 import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
 import { inlandLakes } from '@/engine/planetary/inlandWater';
 import {
@@ -41,11 +41,21 @@ import {
   surfaceFragment,
 } from '@/features/planets/rendering/celestialShaders';
 import { cloudFragment } from '@/features/planets/rendering/cloudMaterial';
+import { CloudNoise } from '@/features/planets/rendering/cloudNoise';
 import { gasGiantFragment } from '@/features/planets/rendering/gasGiantMaterial';
+import type { PlanetGeneration } from '@/features/planets/rendering/PlanetGeneration';
 import { RingDust } from '@/features/planets/rendering/RingDust';
+import { surfacePatterns } from '@/features/planets/rendering/regionalSurface';
 import { ringFragment } from '@/features/planets/rendering/ringMaterial';
+import {
+  riverFragment,
+  riverRibbons,
+  riverVertex,
+} from '@/features/planets/rendering/riverMaterial';
 import { sampleStarlight, stellarUniforms } from '@/features/planets/rendering/stellarLighting';
 import { coronaFragment, stellarFragment } from '@/features/planets/rendering/stellarMaterial';
+import { useRegionalMap } from '@/features/planets/rendering/useRegionalMap';
+import { valleyMistUniforms } from '@/features/planets/rendering/valleyMist';
 import {
   waterfallFragment,
   waterfallRibbon,
@@ -54,28 +64,30 @@ import {
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
 
-const patterns = { ocean: 0, desert: 1, ice: 2, volcanic: 3, bands: 4, cratered: 5 };
-
 export function CelestialBody({
   body,
   world,
   origin,
   geometry,
   terrainWeight,
+  aerial,
   atlas,
   fineAtlas,
   preferFineAtlas,
   star,
+  generation,
 }: {
   body: CelestialDefinition;
   world: SystemRuntime;
   origin: RenderOrigin;
   geometry: SphereGeometry;
   terrainWeight: RefObject<number>;
+  aerial: RefObject<number>;
   atlas: CubeTexture | null;
   fineAtlas: CubeTexture | null;
   preferFineAtlas: boolean;
   star: CelestialDefinition | undefined;
+  generation: PlanetGeneration;
 }) {
   const group = useRef<Group>(null),
     rotatingFrame = useRef<Group>(null);
@@ -84,6 +96,7 @@ export function CelestialBody({
   const surfaceMaterial = useRef<ShaderMaterial>(null);
   const oceanMaterial = useRef<ShaderMaterial>(null);
   const lakeMaterials = useRef<(ShaderMaterial | null)[]>([]);
+  const riverMaterials = useRef<(ShaderMaterial | null)[]>([]);
   const cloudMaterial = useRef<ShaderMaterial>(null);
   const atmosphereMaterial = useRef<ShaderMaterial>(null);
   const atlasWeight = useRef(0);
@@ -92,11 +105,14 @@ export function CelestialBody({
   const quality = useSceneStore((state) => state.graphics);
 
   const inverse = useMemo(
-    () => ({ rotation: new Quaternion(), matrix: new Matrix4(), direction: new Vector3() }),
+    () => ({ rotation: new Quaternion(), matrix: new Matrix4(), coastEye: new Vector3() }),
     [],
   );
   const isStar = body.kind === 'star';
+  const cloudNoise = useContext(CloudNoise);
   const air = useMemo(() => atmosphereUniforms(body), [body]);
+  const mist = useMemo(() => valleyMistUniforms(body), [body]);
+  const coast = useRegionalMap(body, preferFineAtlas, generation, 'coastal-depth');
   const lighting = useMemo(() => stellarUniforms(star), [star]);
   const art = ENVIRONMENT_ART[environmentArt(body)];
   const cloudTop = air.uAirHeight.value * 0.8;
@@ -104,10 +120,13 @@ export function CelestialBody({
   const lakes = useMemo(
     () =>
       inlandLakes(body).map((definition) => {
-        const { point, direction, waterDot } = definition;
+        const { point, direction, waterDot, longAxis, shortAxis, shorePhase } = definition;
         return {
           ...point,
           direction,
+          longAxis,
+          shortAxis,
+          shorePhase,
           rotation: new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), direction),
           angle: Math.acos(waterDot),
           radius: 1 + point.lake.level / body.radius,
@@ -116,10 +135,13 @@ export function CelestialBody({
       }),
     [body],
   );
+  const rivers = useMemo(() => riverRibbons(body), [body]);
   const uniforms = useMemo(
     () => ({
       ...air,
+      ...mist.uniforms,
       ...lighting,
+      ...coast.uniforms,
       uSurfaceMap: { value: atlas },
       uUseSurfaceMap: { value: 0 },
       uFineSurfaceMap: { value: null },
@@ -132,19 +154,23 @@ export function CelestialBody({
       uA: { value: new Color(body.surface.palette[0]) },
       uB: { value: new Color(body.surface.palette[1]) },
       uC: { value: new Color(body.surface.palette[2]) },
+      uAerial: { value: 0 },
       uWaterDetail: { value: quality.waterDetail },
       uWater: { value: new Color(body.ocean?.color ?? art.water).lerp(new Color(art.water), 0.62) },
       uShallows: { value: new Color(art.shallows) },
       uLakeShape: { value: new Vector4() },
+      uLakeLong: { value: new Vector3() },
+      uLakeCross: { value: new Vector4() },
       uLakeDepth: { value: 0 },
       uCloudPaint: { value: new Color(art.cloud) },
       uWaterRadius: { value: 1 + (body.ocean?.level ?? 0) / body.radius },
+      uSeaRadius: { value: 1 + (body.ocean?.level ?? 0) / body.radius },
       uBodyFromWorld: { value: new Matrix3() },
       uColor: { value: new Color(body.atmosphere?.color ?? '#98abc0') },
       uAnimation: { value: new Vector2() },
+      uCloudNoise: { value: cloudNoise },
       uClouds: { value: clouds },
       uCloudTop: { value: cloudTop },
-      uCloudWeather: { value: new Vector3() },
       uCloudEye: { value: new Vector3() },
       uLocalSun: { value: new Vector3() },
       uGroundRadius: { value: 1 + (body.ocean?.level ?? 0) / body.radius },
@@ -158,7 +184,7 @@ export function CelestialBody({
       },
       uDust: { value: body.archetype === 'desert' || body.archetype === 'volcanic' ? 1 : 0 },
       uSeed: { value: (body.surface.seed % 1024) * 0.63 },
-      uPattern: { value: patterns[body.surface.pattern] },
+      uPattern: { value: surfacePatterns[body.surface.pattern] },
       uBrightness: { value: body.surface.brightness },
       uRingColor: { value: new Color(body.rings?.color ?? '#ffffff') },
       uRingRange: { value: new Vector2(body.rings?.inner ?? 0, body.rings?.outer ?? 0) },
@@ -170,12 +196,24 @@ export function CelestialBody({
         ).applyAxisAngle(new Vector3(0, 0, 1), body.rotation.tilt),
       },
     }),
-    [body, art, atlas, air, lighting, clouds, cloudTop, quality.waterDetail],
+    [
+      body,
+      cloudNoise,
+      art,
+      atlas,
+      air,
+      mist,
+      coast.uniforms,
+      lighting,
+      clouds,
+      cloudTop,
+      quality.waterDetail,
+    ],
   );
   const lakeSurfaces = useMemo(
     () =>
       lakes.map((surface) => {
-        const { direction, lake, radius } = surface;
+        const { direction, lake, radius, longAxis, shortAxis, shorePhase } = surface;
         return {
           ...surface,
           uniforms: {
@@ -184,6 +222,10 @@ export function CelestialBody({
             uWater: { value: new Color('#195d70').lerp(new Color(art.water), 0.26) },
             uShallows: { value: new Color('#63c9ad').lerp(new Color(art.shallows), 0.32) },
             uLakeShape: { value: new Vector4(direction.x, direction.y, direction.z, lake.radius) },
+            uLakeLong: { value: new Vector3(longAxis.x, longAxis.y, longAxis.z) },
+            uLakeCross: {
+              value: new Vector4(shortAxis.x, shortAxis.y, shortAxis.z, shorePhase),
+            },
             uLakeDepth: { value: lake.depth },
           },
         };
@@ -206,6 +248,7 @@ export function CelestialBody({
       surfaceMaterial.current,
       oceanMaterial.current,
       ...lakeMaterials.current,
+      ...riverMaterials.current,
     ]) {
       if (!material) continue;
       if (material.uniforms.uSurfaceMap) material.uniforms.uSurfaceMap.value = atlas;
@@ -214,6 +257,7 @@ export function CelestialBody({
         material.uniforms.uUseSurfaceMap.value = atlas ? atlasWeight.current : 0;
       if (material.uniforms.uFineSurface)
         material.uniforms.uFineSurface.value = fineAtlas ? fineWeight.current : 0;
+      if (material.uniforms.uAerial) material.uniforms.uAerial.value = aerial.current;
       if (material.uniforms.uTerrainWeight)
         material.uniforms.uTerrainWeight.value = terrainWeight.current;
     }
@@ -224,8 +268,10 @@ export function CelestialBody({
       return;
     }
     bodyRotation(body, world.time, rotatingFrame.current.quaternion);
+    if (mist.count) mist.rotate(rotatingFrame.current.quaternion);
     if (star && !isStar) sampleStarlight(world, star, position, body, lighting);
-    uniforms.uAnimation.value.x = animate ? world.time : 0;
+    const time = animate ? world.time : 0;
+    uniforms.uAnimation.value.set(time, (weatherPhase(body, time) % 1) * Math.PI * 2);
     air.uAirEye.value.copy(camera.position).sub(group.current.position).divideScalar(body.radius);
     if (clouds > 0 || body.ocean || lakes.length)
       inverse.rotation.copy(rotatingFrame.current.quaternion).invert();
@@ -233,6 +279,25 @@ export function CelestialBody({
       uniforms.uBodyFromWorld.value.setFromMatrix4(
         inverse.matrix.makeRotationFromQuaternion(inverse.rotation),
       );
+    if (body.ocean) {
+      inverse.coastEye
+        .copy(air.uAirEye.value)
+        .multiplyScalar(body.radius)
+        .applyQuaternion(inverse.rotation);
+      coast.update.current(inverse.coastEye, dt, oceanMaterial.current);
+      // Fiber copies uniform wrappers. All inland surfaces sample the published
+      // coastal textures and their blend before a superseded map is released.
+      const ocean = oceanMaterial.current?.uniforms;
+      if (ocean) {
+        for (const surface of [...lakeMaterials.current, ...riverMaterials.current]) {
+          if (!surface) continue;
+          for (const key of ['uRegionTexture', 'uRegionPrevious', 'uRegionBlend']) {
+            const target = surface.uniforms[key];
+            if (target && ocean[key]) target.value = ocean[key].value;
+          }
+        }
+      }
+    }
     const apparent = projectedRadius(
       body.radius,
       air.uAirEye.value.length() * body.radius,
@@ -262,19 +327,6 @@ export function CelestialBody({
       if (uniform) uniform.value = cloudQuality.current;
       uniforms.uCloudEye.value.copy(air.uAirEye.value).applyQuaternion(inverse.rotation);
       uniforms.uLocalSun.value.copy(lighting.uLight.value).applyQuaternion(inverse.rotation);
-      const phase =
-        world.time / (body.climate?.period ?? 480) +
-        (body.terrain?.seed ?? body.surface.seed) * 0.013;
-      inverse.direction.copy(uniforms.uCloudEye.value).normalize();
-      const near =
-        1 - smoothLod(1.025 + cloudTop, 1.18 + cloudTop, uniforms.uCloudEye.value.length());
-      const severity = near > 0 ? weatherAt(body, world.time, inverse.direction).intensity : 0;
-      const previousStorm = uniforms.uCloudWeather.value.z;
-      uniforms.uCloudWeather.value.set(
-        (phase % 1) * Math.PI * 2,
-        near,
-        advanceBlend(previousStorm, severity, dt, 1.8),
-      );
     }
   });
 
@@ -319,6 +371,25 @@ export function CelestialBody({
               vertexShader={celestialVertex}
               fragmentShader={oceanFragment}
               uniforms={uniforms}
+            />
+          </mesh>
+        ))}
+        {rivers.map(({ id, position, bank, uv, index, length }, i) => (
+          <mesh key={id}>
+            <bufferGeometry>
+              <bufferAttribute attach="attributes-position" args={[position, 3]} />
+              <bufferAttribute attach="attributes-bank" args={[bank, 3]} />
+              <bufferAttribute attach="attributes-uv" args={[uv, 2]} />
+              <bufferAttribute attach="index" args={[index, 1]} />
+            </bufferGeometry>
+            <shaderMaterial
+              ref={(material) => {
+                riverMaterials.current[i] = material;
+              }}
+              side={DoubleSide}
+              vertexShader={riverVertex}
+              fragmentShader={riverFragment}
+              uniforms={{ ...uniforms, uRiverLength: { value: length } }}
             />
           </mesh>
         ))}

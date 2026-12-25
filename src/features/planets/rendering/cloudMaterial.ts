@@ -1,19 +1,33 @@
+import { WEATHER_CELL } from '@/engine/planetary/environment';
 import { raySphere } from './atmosphereMaterial';
 import { celestialNoise } from './celestialNoise';
+import { cloudNoise } from './cloudNoise';
 
 export const cloudField = /* glsl */ `
+  ${cloudNoise}
+  float cloudFront(vec3 p,float phase) {
+    float broad = sin(phase+dot(p,vec3(${WEATHER_CELL.prevailing.map((v) => v.toFixed(1))})));
+    float front = sin(phase*2.+dot(p,vec3(${WEATHER_CELL.fronts.map((v) => v.toFixed(1))})));
+    return clamp((broad+front*(1.-broad*broad)*${WEATHER_CELL.frontWeight}-${WEATHER_CELL.threshold})
+      /(1.-${WEATHER_CELL.threshold}),0.,1.);
+  }
   float cloudMacro(vec3 p, float seed, float time) {
     p = axialDrift(p, time + .18 * p.y);
-    float weather = noise3(p * 4.7 + seed);
-    vec3 warp = vec3(noise3(p * 7. + seed), weather, noise3(p * 7. + seed + 17.)) - .5;
-    return .69 * noise3(p * 15. + warp * 1.8 + seed) + .31 * weather;
+    float weather = cloudNoiseAt(p * 4.7 + seed);
+    vec3 warp = vec3(cloudNoiseAt(p * 7. + seed), weather, cloudNoiseAt(p * 7. + seed + 17.)) - .5;
+    return .69 * cloudNoiseAt(p * 15. + warp * 1.8 + seed) + .31 * weather;
+  }
+  float cloudShadowAt(vec3 p, float seed, vec2 clock, float cover) {
+    float storm = cloudFront(p,clock.y);
+    float field = cloudMacro(p, seed+5.2, clock.x*.00066);
+    float edge = .68-cover*.23-storm*.15;
+    return smoothstep(edge,edge+.18,field) * (.79+.21*storm);
   }
 `;
 
 export const cloudFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform vec2 uAnimation;
-  uniform vec3 uCloudWeather;
   uniform vec3 uCloudEye, uLocalSun, uStarlight, uColor, uCloudPaint;
   uniform float uCloudTop, uClouds, uSeed, uGroundRadius, uDust, uCloudStyle, uCloudQuality;
   varying vec3 vLocal;
@@ -56,7 +70,7 @@ export const cloudFragment = /* glsl */ `
       float endField=cloudMacro(normalize(uCloudEye+(a+.76*(b-a))*ray),seed,drift);
       // At zero refinement the two samples within each pair coincide. Expanding
       // their separation introduces more shape without changing the coverage field.
-      float spread=smoothstep(0.,.75,uCloudQuality);
+      float spread=smoothstep(.38,.87,uCloudQuality);
       int sampleCount=spread>0.?4:2;
       float ds=(b-a)/float(sampleCount);
       for(int i=0;i<4;i++) {
@@ -68,21 +82,24 @@ export const cloudFragment = /* glsl */ `
           vec3 p=normalize(point);
           float middle=(length(point)-1.)/uCloudTop;
           vec3 wind=axialDrift(point,drift);
-          vec3 volume=wind*(highLayer?133.:106.)+seed;
+          vec3 volume=wind*(highLayer?93.:76.)+seed;
           if(highLayer||uCloudStyle>.5) volume.y*=.44;
           float field=mix(startField,endField,smoothstep(.15,.85,fraction));
-          float wisps=noise3(volume);
-          if(uCloudQuality>.68) wisps=mix(wisps,fbm(volume),smoothstep(.68,1.,uCloudQuality)*.55);
+          float billows=cloudNoiseAt(volume);
+          float wisps=mix(billows,cloudNoiseAt(volume*3.93+billows*1.7),.29);
+          if(uCloudQuality>.68) {
+            float threads=cloudNoiseAt(volume*2.03+5.17);
+            wisps=mix(wisps,threads,smoothstep(.68,1.,uCloudQuality)*.22);
+          }
           float height01 = (middle - lower) / (upper - lower);
           float billow = clamp(height01 + (wisps-.5)*(highLayer?.24:.43),0.,1.);
           float profile = smoothstep(.01,.17,billow) * (1.-smoothstep(.46,.975,billow));
-          float weatherPhase = uCloudWeather.x + p.x*3. + p.z*2.;
-          float storm = mix(smoothstep(.16,.97,sin(weatherPhase)),uCloudWeather.z,uCloudWeather.y*.54);
+          float storm = cloudFront(p,uAnimation.y);
           float cover = min(1.,uClouds + storm*.27);
           float basis = field*(highLayer?.73:.66) + wisps*(highLayer?.27:.34);
-          float threshold = (highLayer ? .84 : .79) - cover*.288 - storm*.082;
-          float condensate = smoothstep(threshold,threshold+.10,basis);
-          float alpha = 1. - exp(-condensate * profile * ds / uCloudTop * (highLayer ? 4.1 : 8.6));
+          float threshold = (highLayer ? .81 : .74) - cover*.27 - storm*.087;
+          float condensate = smoothstep(threshold-.026,threshold+.16,basis);
+          float alpha = 1. - exp(-condensate * profile * ds / uCloudTop * (highLayer ? 2.7 : 6.7));
           if (alpha < .001) continue;
           depth = min(depth, t);
           float sunAngle = dot(p,uLocalSun);
@@ -91,13 +108,13 @@ export const cloudFragment = /* glsl */ `
           float sunUp = max(.13,dot(p,uLocalSun));
           float shelter = (1.-height01) * condensate / (sunUp+.3);
           float light = exp(-shelter * (highLayer ? 1.1 : 2.45));
-          vec3 shade = mix(vec3(.27,.40,.65),uCloudPaint*.64,.30);
+          vec3 shade = mix(vec3(.32,.47,.68),uCloudPaint*.64,.30);
           vec3 diffuse = mix(shade,uCloudPaint,light);
           diffuse = mix(diffuse,uColor,uDust*.60);
           vec3 sunlight = mix(vec3(1.10,.48,.28),vec3(1.04,1.05,1.06),smoothstep(-.02,.37,sunAngle));
           vec3 lit = diffuse*(.09 + daylight*.93*sunlight)*uStarlight + daylight*silver*.39;
-          float farHaze = 1. - exp(-t * 1.12);
-          lit = mix(lit, mix(vec3(.16,.27,.39),uColor,uDust*.75)*daylight, farHaze*.25);
+          float farHaze = 1. - exp(-t * 5.2);
+          lit = mix(lit, mix(vec3(.52,.72,.84),uColor,uDust*.75)*daylight, farHaze*.64);
           color += lit * (1. - opacity) * alpha;
           opacity += (1. - opacity) * alpha;
           if (opacity > .97) break;

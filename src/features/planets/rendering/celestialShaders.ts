@@ -2,7 +2,9 @@ import { lodDither } from '@/engine/rendering/renderLod';
 import { atmosphereScattering } from './atmosphereMaterial';
 import { celestialNoise } from './celestialNoise';
 import { cloudField } from './cloudMaterial';
+import { cloudNoise } from './cloudNoise';
 import { stellarShadow } from './stellarLighting';
+import { waterOptics } from './waterOptics';
 
 const vertex = (solid: boolean) => /* glsl */ `
   #include <common>
@@ -82,7 +84,7 @@ export const surfaceFragment = /* glsl */ `
     }
     float direct = max(0.,dot(normal,uLight))*eclipseAt(vBody,uLight);
     float day = max(0.,dot(radial,uLight));
-    float shadow = uClouds > .05 ? smoothstep(.60-uClouds*.25,.85-uClouds*.25,cloudMacro(p,uSeed,uAnimation.x*.00066)) : 0.;
+    float shadow = uClouds > .05 ? cloudShadowAt(p,uSeed,uAnimation,uClouds) : 0.;
     vec3 ambient = vec3(.034) + uRayleigh*(.055 + day*.13);
     color *= ambient + direct * uLightData.x * uStarlight * (1.-.40*shadow) * 1.30;
     color += uC * volcanic;
@@ -97,21 +99,27 @@ export const oceanFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform vec2 uAnimation;
   uniform vec3 uWater, uShallows, uLight, uStarlight;
-  uniform float uRadius, uWaterRadius, uUseSurfaceMap, uFineSurface, uReliefRatio, uWaterDetail;
+  uniform float uRadius, uWaterRadius, uSeaRadius, uUseSurfaceMap, uFineSurface, uReliefRatio, uWaterDetail;
   uniform vec4 uLakeShape;
-  uniform float uLakeDepth, uTerrainWeight;
-  uniform samplerCube uSurfaceMap,uFineSurfaceMap;
-  uniform mat3 uBodyFromWorld;
+  uniform vec3 uLakeLong;
+  uniform vec4 uLakeCross;
+  uniform float uLakeDepth, uTerrainWeight,uAerial;
+  ${waterOptics}
+  ${cloudNoise}
   varying vec3 vBody;
   varying float vViewDepth;
   ${atmosphereScattering}
   ${stellarShadow}
   ${lodDither}
-  vec4 surfaceTexel(vec3 p) {
-    if(uFineSurface>=1.) return textureCube(uFineSurfaceMap,p);
-    vec4 texel=textureCube(uSurfaceMap,p);
-    if(uFineSurface>0.) texel=mix(texel,textureCube(uFineSurfaceMap,p),uFineSurface);
-    return texel;
+  // Same cross-section as basinFloor in the shared geographic sampler.
+  float basinDepth(vec3 local) {
+    float along = dot(local,uLakeLong)*uRadius/uLakeShape.w;
+    float across = dot(local,uLakeCross.xyz)*uRadius/uLakeShape.w;
+    float azimuth = atan(across,along);
+    float phase = uLakeCross.w;
+    float rim = 1.+.17*sin(azimuth*3.+phase)+.105*cos(azimuth*5.-phase)+.048*sin(azimuth*8.+phase*.7);
+    float bed = length(vec2(along,across))/rim;
+    return uLakeDepth*(1.-smoothstep(.14,.89,bed))-min(uLakeDepth,64.)*smoothstep(.7,1.12,bed);
   }
   void main() {
     // At low altitude the cap must have resolved banks beneath it during a cold handoff.
@@ -142,8 +150,14 @@ export const oceanFragment = /* glsl */ `
     float swell = sin(swellPhase) * (1.-smoothstep(.42,1.8,fwidth(swellPhase)));
     float cap = .5 + .5*sin(capPhase) * (1.-smoothstep(.38,1.55,fwidth(capPhase)));
     float detail = 1.-smoothstep(220.,5800.,distance);
-    float ripple = sin(dot(q,d3) + phase*2.7 + cap);
-    vec3 gradients = d1*swell*.19 + d2*(cap-.5)*.16 + d3*ripple*.033*uWaterDetail;
+    float ripplePhase = dot(q,d3) + phase*2.7 + cap;
+    float ripple = sin(ripplePhase) * (1.-smoothstep(.58,2.1,fwidth(ripplePhase)));
+    vec3 crossSea=vec3(.119,-.161,.173);
+    float crossPhase=dot(q,crossSea)-phase*.62+group*1.1;
+    float crossWave=sin(crossPhase)*(1.-smoothstep(.52,1.92,fwidth(crossPhase)));
+    vec3 gradients = d1*swell*.18 + d2*(cap-.5)*.115 +
+      (d3*ripple*.029 + crossSea*crossWave*.13)*uWaterDetail;
+    if(uLakeDepth>0.) gradients *= .53;
     gradients -= local*dot(gradients,local);
     vec3 normal = normalize(radial + transpose(uBodyFromWorld)*gradients*detail);
     float day = max(0.,dot(radial,uLight))*eclipseAt(point,uLight)*uLightData.x;
@@ -152,28 +166,61 @@ export const oceanFragment = /* glsl */ `
     float sun = pow(reflection,mix(204.,91.,detail)) +
       pow(reflection,31.)*(.06 + .055*detail);
     float daylight = smoothstep(-.06,.35,dot(radial,uLight));
-    vec3 reflected = mix(vec3(.006,.016,.034), vec3(.029,.120,.24)+uRayleigh*.54, daylight);
+    vec3 mirrorRay = reflect(ray,normal);
+    float horizon = 1.-smoothstep(.0,.68,max(0.,dot(mirrorRay,radial)));
+    vec3 reflected = mix(vec3(.006,.016,.034),
+      mix(vec3(.043,.16,.265),vec3(.385,.576,.658),horizon)+uRayleigh*.28, daylight);
+    float mirrorWeight = smoothstep(.14,.68,uWaterDetail)*uUseSurfaceMap
+      *(1.-smoothstep(1450.,4700.,distance))*smoothstep(.064,.35,fresnel);
+    if(mirrorWeight>.012)
+      reflected = mix(reflected,reflectedLandscape(local*uWaterRadius,uBodyFromWorld*mirrorRay,
+        reflected,daylight),mirrorWeight*.95);
     float shallows = 0.;
     float foam = 0.;
     float depth = 1e4;
     if (uLakeDepth > 0.) {
-      float basin = length(local-uLakeShape.xyz) * uRadius / uLakeShape.w;
-      depth = uLakeDepth * (1.-smoothstep(.15,.83,basin));
+      depth = basinDepth(local);
+      if (depth < -1.6) discard;
     } else if (uUseSurfaceMap > 0.) {
       float floorHeight = surfaceTexel(local).a * uReliefRatio;
       depth = (uWaterRadius-1.-floorHeight)*uRadius;
     }
+    float height=(length(uAirEye)-uSeaRadius)*uRadius;
+    float aerial=uAerial*(1.-smoothstep(16000.,29000.,height));
+    if (uLakeDepth <= 0.) {
+      depth = waterDepthAt(local,depth);
+      // A filtered atlas can read dry over a visible sea fragment at an island.
+      // Keep that overlap shallow until the finer bathymetry is resident.
+      depth=mix(depth,max(0.,depth),aerial);
+    }
     shallows = exp(-max(0., depth) * .023) * smoothstep(-18.,5.,depth);
     float surf = (1.-smoothstep(2.,13.,depth))*smoothstep(-2.,2.,depth);
     foam = surf * smoothstep(.55,.88,cap+.07*ripple) * (1.-smoothstep(680.,4600.,distance));
-    if(uLakeDepth>0.) foam *= .14;
-    float bedLight = .95 + .10 * smoothstep(.15,.86,swell*.35+cap*.66) * detail;
+    if(uLakeDepth>0.) foam *= .09;
+    float bedLight = .94 + .13 * smoothstep(.15,.86,swell*.27+cap*.66+crossWave*.23) * detail;
     vec3 shallowColor = mix(uShallows * bedLight, uShallows * vec3(1.09,1.08,.88),surf * .40);
     vec3 water = mix(uWater*.71,shallowColor,shallows*.92)
       * (.073 + day*.88) * (.96 + swell*.065*detail);
     vec3 glint = mix(vec3(1.,.51,.23),vec3(1.,.95,.85),daylight);
     vec3 color = mix(water,reflected,fresnel) + sun * day * uStarlight * glint * .93;
     color = mix(color,vec3(.71,.85,.82)*(.26+.58*day),foam*.62);
+    if(aerial>0. && uLakeDepth<=0.) {
+      float current=cloudNoiseAt(q/1460.);
+      float shoal=cloudNoiseAt(q/305.+current*1.14);
+      float chop=cloudNoiseAt(q/69.+shoal*1.38);
+      float shelf=exp(-max(0.,depth)*.016)*smoothstep(-16.,3.,depth);
+      float breaker=1.-smoothstep(1.,7.+chop*5.,abs(depth-3.-shoal*3.));
+      float rippleBand=.5+.5*cos(depth*1.51+shoal*4.+chop*6.-phase*.58);
+      rippleBand=mix(rippleBand,.5,smoothstep(.45,1.85,fwidth(depth)));
+      vec3 lagoon=mix(uWater*.62,uShallows*vec3(.69,1.22,1.18),shelf);
+      lagoon*=.79+current*.2+shoal*.18+chop*.13;
+      lagoon*=vec3(.038,.107,.196)+day*.92;
+      vec3 whitecap=vec3(.61,.93,.91)*(.042+.68*day);
+      lagoon=mix(lagoon,whitecap,breaker*(.19+.76*rippleBand)*smoothstep(.12,.75,chop+.18));
+      lagoon+=vec3(.011,.06,.085)*breaker*(1.-daylight);
+      color=mix(color,lagoon,aerial*(1.-fresnel)*.76);
+      color+=aerial*vec3(.009,.022,.038)*(1.-daylight)*(.35+current);
+    }
     color = aerialPerspective(color,t*ray,uLight);
     gl_FragColor = vec4(color,1.);
     #include <tonemapping_fragment>
