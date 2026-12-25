@@ -57,7 +57,11 @@ export function sublightBoostFraction(throttle: number) {
   return Math.max(0, Math.min(1, (throttle - 1) / (MAX_SUBLIGHT_THROTTLE - 1)));
 }
 
-/** Tank fraction per second. Only forward propulsion pays the boost surcharge. */
+/**
+ * Tank fraction per second. Only forward propulsion pays the boost surcharge.
+ * This formula is shared for now. As we add more spacecraft, engines, and parts,
+ * expect fuel burn to vary by ship and depend on its engine and installed components.
+ */
 export function fuelBurnRate(
   mode: FlightMode,
   forwardPower: number,
