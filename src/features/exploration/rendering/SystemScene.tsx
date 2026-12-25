@@ -31,6 +31,7 @@ import { StationScene } from '@/features/stations/StationScene';
 
 import { useSceneStore } from '@/stores/sceneStore';
 import { ArrivalVisualGate } from './arrivalVisualGate';
+import { useSurvey } from './surveyAtlas';
 
 export function SystemScene({ session }: { session: FlightSession }) {
   const effects = useSceneStore((state) => state.graphics.effects);
@@ -234,7 +235,11 @@ function SystemBody({
   onHandoff: (outgoingId: string) => void;
   onReady: (id: string) => void;
 }) {
-  const { coarse, fine } = usePlanetSurface(body, detailed, generation);
+  const publish = useSurvey((s) => (s?.body === body ? s.publish : null));
+  const { coarse, fine } = usePlanetSurface(body, detailed, generation, Boolean(publish));
+  useEffect(() => {
+    if (coarse) publish?.(coarse, fine);
+  }, [publish, coarse, fine]);
   const weight = useRef(0);
   useFrame((_, dt) => {
     if (!detailed) {

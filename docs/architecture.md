@@ -870,6 +870,13 @@ AGL warnings. Surface navigation projects both the ship and the selected beacon 
 body frame to compute ground range, grid bearing and elevation. The existing ship-relative bearing
 scope continues to point to the 3D beacon.
 
+The planetary survey renders a unit sphere on demand. The selected `SystemBody` supplies its
+orbital atlas through `useSurvey` and requests fine strips while the survey is open. The chart
+shares the baked face buffers and budgets a separate cube texture for its WebGL context. It
+releases that texture on replacement, body change or close. `GlobeProjection` supplies one
+orthographic frame for terrain sampling, airspace and interactive markers. Rotating
+the view leaves the body frame, simulation clock and flight camera untouched.
+
 Orbital roles supply distinct collision-box layouts that the station renderer uses directly.
 Approach, leases, services and release use the same station simulation for every role. Surface
 departure preflight splits the terrain sweep into at most eight pieces to keep conservative

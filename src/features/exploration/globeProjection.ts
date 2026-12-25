@@ -1,0 +1,79 @@
+import { Matrix3 } from 'three';
+import { MathUtils, Vector3 } from '@/engine/math/linear';
+import { surfaceDirection } from '@/engine/planetary/coordinates';
+
+export interface GlobeCenter {
+  latitude: number;
+  longitude: number;
+}
+
+// The shader uses the inverse (transpose) of this frame to sample the body-fixed cube map.
+// Grid east is increasing longitude, including across the ±π seam.
+export class GlobeProjection {
+  readonly frame = new Matrix3();
+  readonly east = new Vector3();
+  readonly north = new Vector3();
+  readonly front = new Vector3();
+  latitude = 0;
+  longitude = 0;
+
+  constructor(center: GlobeCenter) {
+    this.face(center.latitude, center.longitude);
+  }
+
+  face(latitude: number, longitude: number) {
+    this.latitude = MathUtils.clamp(latitude, -Math.PI / 2, Math.PI / 2);
+    this.longitude = Math.atan2(Math.sin(longitude), Math.cos(longitude));
+    const { east, north, front } = this;
+    surfaceDirection(this.latitude, this.longitude, front);
+    east.set(-Math.sin(longitude), 0, Math.cos(longitude));
+    north.crossVectors(east, front);
+    this.frame.set(east.x, east.y, east.z, north.x, north.y, north.z, front.x, front.y, front.z);
+  }
+
+  // Orthographic coordinates, in units of globe radius, with screen Y pointing down.
+  project(direction: Readonly<Vector3>) {
+    return {
+      x: this.east.dot(direction),
+      y: -this.north.dot(direction),
+      visible: this.front.dot(direction) >= 0,
+    };
+  }
+
+  /** Restart strokes at the limb so a hidden span never cuts across the near hemisphere. */
+  track(directions: readonly Readonly<Vector3>[]) {
+    let path = '';
+    let drawing = false;
+    for (const point of directions) {
+      if (this.front.dot(point) < 0) {
+        drawing = false;
+        continue;
+      }
+      path += `${drawing ? 'L' : 'M'}${(this.east.dot(point) * 100).toFixed(3)},${(-this.north.dot(point) * 100).toFixed(3)}`;
+      drawing = true;
+    }
+    return path;
+  }
+}
+
+/** Keep true anchors on the sphere and fan out only overlapping hit targets, in CSS pixels. */
+export function placeGlobePin(
+  x: number,
+  y: number,
+  occupied: readonly { x: number; y: number }[],
+  radius: number,
+) {
+  const spacing = 26;
+  for (let ring = 0; ring <= 4; ring++) {
+    const count = Math.max(1, ring * 8);
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      const px = x + Math.cos(angle) * spacing * ring;
+      const py = y + Math.sin(angle) * spacing * ring;
+      if (Math.hypot(px, py) > radius + 1) continue;
+      if (occupied.every((p) => Math.hypot(px - p.x, py - p.y) >= spacing - 0.1))
+        return { x: px, y: py };
+    }
+  }
+  return { x, y };
+}

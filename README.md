@@ -236,12 +236,18 @@ visual scenery; they do not add flight collisions. Buildings and terrain remain 
 | F             | Request Sublight or Combat                                     |
 | M             | Open/close galaxy map                                          |
 | L             | Open/close local system map                                    |
+| Y             | Open/close the planetary globe                                 |
 | T / X         | Cycle navigation / clear navigation and combat target          |
 | Esc           | Open or close the flight menu, or close a map                  |
 
 Map shortcuts are configured in `features/flight/config.ts`. Maps clear held input and pause flight
 and celestial time offline. Closing a map returns to the view it was opened from. Map dialogs
 contain keyboard focus and expose selected and disabled actions to assistive technology.
+
+On the planetary map, drag the globe or focus it and use the arrow keys to rotate. **Home**
+or **Center ship** brings the amber ship marker back to the center. Click a marker to lock a
+destination. The list includes sites on the far side and turns the globe to the selected site.
+Choose **Target spaceport** to lock a city's port. Dashed amber rings mark restricted sites.
 
 The local chart displays every celestial body, approximate player position, and surface distances.
 Choose a marker or a body in the contact list to target it. Moon orbits are enlarged on this diagram
@@ -599,7 +605,7 @@ src/features/
     ExplorationSession.ts Preparation, jump lifecycle, system commit, navigation publication
     HyperdriveAudio.ts    Gesture-started layered jump audio and cleanup
     audio/                Local stems, cached decoding and synthesized fallback
-    components/           Galaxy/local maps, target HUD, journey status
+    components/           Galaxy and local maps, planetary globe, target HUD, journey status
     rendering/            System scene composition and GPU hyperspace effect
   flight/                 Input/session lifetime, interpolation, camera, HUD, tuning
   planets/                Worker terrain LOD, atmospheres, landing presentation and telemetry

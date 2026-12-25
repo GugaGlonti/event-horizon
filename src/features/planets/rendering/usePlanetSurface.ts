@@ -12,7 +12,7 @@ import { reserveVisualBytes } from './visualBudget';
 
 interface SurfaceMap {
   body: CelestialDefinition;
-  texture: CubeTexture;
+  texture: CubeTexture<DataTexture>;
   faces: DataTexture[];
   release: () => void;
 }
@@ -97,6 +97,7 @@ export function usePlanetSurface(
   body: CelestialDefinition,
   active: boolean,
   generation: PlanetGeneration,
+  surveyed = false,
 ) {
   const coarse = useSurfaceMap(body, 64, Boolean(body.terrain), generation);
   const [retainFine, setRetainFine] = useState(active);
@@ -108,6 +109,11 @@ export function usePlanetSurface(
     const timer = setTimeout(() => setRetainFine(false), 1000);
     return () => clearTimeout(timer);
   }, [active]);
-  const fine = useSurfaceMap(body, 256, (active || retainFine) && Boolean(coarse), generation);
+  const fine = useSurfaceMap(
+    body,
+    256,
+    (active || retainFine || surveyed) && Boolean(coarse),
+    generation,
+  );
   return { coarse, fine };
 }

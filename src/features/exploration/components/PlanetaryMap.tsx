@@ -1,117 +1,39 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { InstrumentButton, instrumentButtonClassName } from '@/components/ui/InstrumentButton';
 import { Vector3 } from '@/engine/math/linear';
 import { navigationContacts } from '@/engine/navigation/contacts';
 import { surfaceNavigation } from '@/engine/navigation/surfaceNavigation';
-import {
-  bodyRotation,
-  surfaceCircle,
-  surfaceCoordinates,
-  surfaceDirection,
-} from '@/engine/planetary/coordinates';
-import { surfaceBiome } from '@/engine/planetary/environment';
+import { bodyRotation, surfaceCoordinates } from '@/engine/planetary/coordinates';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
+import type { GlobeCenter } from '../globeProjection';
 import { formatBearing, formatDistance } from './LocalSystemMap';
+import { type GlobeLocation, PlanetGlobe } from './PlanetGlobe';
 
-const biomeColors = {
-  ocean: '#102f3c',
-  lagoon: '#237f7d',
-  lake: '#247486',
-  coast: '#456858',
-  forest: '#214b32',
-  'tropical forest': '#25663e',
-  taiga: '#2f584d',
-  wetland: '#3a6659',
-  'alpine meadow': '#7b8b51',
-  scrub: '#8d8156',
-  farmland: '#978655',
-  'alien grove': '#805487',
-  tundra: '#708177',
-  'salt flat': '#beb29d',
-  plains: '#36543a',
-  mountain: '#6f776c',
-  polar: '#bdccca',
-  dunes: '#997747',
-  sandstone: '#915237',
-  rock: '#585b59',
-  ice: '#91acbf',
-  glacier: '#76bacf',
-  basalt: '#36343a',
-  ash: '#6f6159',
-  lava: '#ab5834',
-};
-function project(latitude: number, longitude: number) {
-  return [50 + (longitude / Math.PI) * 50, 50 - (latitude / Math.PI) * 100] as const;
+function surfaceLocations(body: CelestialDefinition) {
+  return [
+    ...(body.settlements ?? []).map((city) => ({
+      ...city,
+      symbol: city.kind === 'capital' ? '★' : '◆',
+      label: `${city.kind} / ${city.purpose}`,
+      spaceport: `${city.id}-spaceport`,
+    })),
+    ...(body.landingZones ?? []).map((zone) => ({
+      ...zone,
+      label: 'Landing zone',
+      spaceport: null,
+      symbol: '◇',
+    })),
+    ...(body.pointsOfInterest ?? []).map((poi) => ({
+      ...poi,
+      label: poi.lake ? 'Inland lake' : 'Natural landmark',
+      spaceport: null,
+      symbol: '◇',
+    })),
+  ];
 }
 
-function AirspaceBoundaries({ body }: { body: CelestialDefinition }) {
-  return (body.restrictedZones ?? []).map((zone) => {
-    let previous = project(zone.latitude, zone.longitude)[0];
-    const points = surfaceCircle(zone.latitude, zone.longitude, zone.radius / body.radius)
-      .map((direction) => {
-        const { latitude, longitude } = surfaceCoordinates(direction);
-        const [x, y] = project(latitude, longitude);
-        // Keep each segment on the same side of the longitude seam as its predecessor.
-        previous = x + 100 * Math.round((previous - x) / 100);
-        return `${previous * 4.8},${y * 2.4}`;
-      })
-      .join(' ');
-    return (
-      <g key={zone.id} className="text-instrument" fill="none" stroke="currentColor">
-        {[-480, 0, 480].map((shift) => (
-          <polyline
-            key={shift}
-            points={points}
-            transform={`translate(${shift} 0)`}
-            strokeWidth="1.25"
-            vectorEffect="non-scaling-stroke"
-          />
-        ))}
-      </g>
-    );
-  });
-}
-
-function SurfaceChart({ body }: { body: CelestialDefinition }) {
-  const cells = useMemo(
-    () =>
-      Array.from({ length: 48 * 24 }, (_, i) => {
-        const x = i % 48,
-          y = Math.floor(i / 48);
-        return {
-          x,
-          y,
-          color:
-            biomeColors[
-              surfaceBiome(
-                body,
-                surfaceDirection(
-                  (0.5 - (y + 0.5) / 24) * Math.PI,
-                  ((x + 0.5) / 48 - 0.5) * Math.PI * 2,
-                ),
-              )
-            ],
-        };
-      }),
-    [body],
-  );
-  return (
-    <>
-      {cells.map((cell) => (
-        <rect
-          key={`${cell.x}-${cell.y}`}
-          x={cell.x * 10}
-          y={cell.y * 10}
-          width="10.1"
-          height="10.1"
-          fill={cell.color}
-        />
-      ))}
-    </>
-  );
-}
 export function PlanetaryMap({ session }: { session: FlightSession }) {
   const chart = useExplorationStore((s) => s.chart),
     targetId = useExplorationStore((s) => s.navigation.targetId);
@@ -123,6 +45,15 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
     return target?.id ?? session.planetaryReadout.bodyId ?? bodies[0]?.id;
   });
   const body = bodies.find((b) => b.id === bodyId) ?? bodies[0];
+  const locations = useMemo(() => (body ? surfaceLocations(body) : []), [body]);
+  const face = useRef<((point: GlobeCenter) => void) | null>(null);
+  const destinations = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!targetId || !body) return;
+    destinations.current
+      ?.querySelector('[aria-pressed="true"]')
+      ?.parentElement?.scrollIntoView({ block: 'nearest' });
+  }, [body, targetId]);
   if (!body) return <p className="p-8">No solid worlds charted.</p>;
   const center = world.positions.get(body.id) ?? new Vector3();
   const inverse = bodyRotation(body, world.time).invert();
@@ -143,26 +74,14 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
       ? `${formatDistance(data.range)} GND / ${formatBearing(data.bearing)} / ${formatDistance(data.elevation)} ELEV`
       : '';
   };
-  const locations = [
-    ...(body.settlements ?? []).map((city) => ({
-      ...city,
-      label: `${city.kind} / ${city.purpose}`,
-      spaceport: `${city.id}-spaceport`,
-    })),
-    ...(body.landingZones ?? []).map((zone) => ({
-      ...zone,
-      label: 'Landing zone',
-      spaceport: null,
-    })),
-    ...(body.pointsOfInterest ?? []).map((poi) => ({
-      ...poi,
-      label: poi.lake ? 'Inland lake' : 'Natural landmark',
-      spaceport: null,
-    })),
-  ];
-  const player = project(coordinates.latitude, coordinates.longitude);
+  const select = (location: GlobeLocation, spaceport = false) => {
+    session.exploration.selectTarget(
+      spaceport && location.spaceport ? location.spaceport : location.id,
+    );
+    face.current?.(location);
+  };
   return (
-    <div className="p-8">
+    <div className="px-8 py-3">
       <fieldset className="flex flex-wrap gap-2" aria-label="Survey planet">
         {bodies.map((b) => (
           <button
@@ -176,92 +95,77 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
           </button>
         ))}
       </fieldset>
-      <div className="mt-6 grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-6">
+      <div className="mt-2 grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-6">
         <div>
-          <h3 className="text-2xl">{body.name}</h3>
-          <p className="mt-2 text-xs text-phosphor-dim">
-            {body.archetype} / {body.civilization?.replaceAll('_', ' ')} / R{' '}
-            {formatDistance(body.radius)}
-            {!body.landable && ' / Landing unavailable'}
-          </p>
-          <div className="relative mt-4 aspect-2/1 overflow-hidden border border-line">
-            <svg
-              className="absolute inset-0 size-full"
-              viewBox="0 0 480 240"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <SurfaceChart body={body} />
-              <AirspaceBoundaries body={body} />
-            </svg>
-            {locations.map((location) => {
-              const p = project(location.latitude, location.longitude);
-              return (
-                <button
-                  key={location.id}
-                  type="button"
-                  aria-label={`Chart ${location.name}`}
-                  aria-pressed={targetId === location.id}
-                  onClick={() => session.exploration.selectTarget(location.id)}
-                  style={{ left: `${p[0]}%`, top: `${p[1]}%` }}
-                  className="absolute grid size-8 -translate-1/2 place-items-center border border-transparent text-phosphor hover:border-current focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-instrument aria-pressed:text-instrument"
-                >
-                  <span className="bg-console px-1">
-                    {location.label.startsWith('capital') ? '★' : location.spaceport ? '◆' : '◇'}
-                  </span>
-                </button>
-              );
-            })}
-            <span
-              role="img"
-              aria-label="Your body-relative position"
-              style={{ left: `${player[0]}%`, top: `${player[1]}%` }}
-              className="pointer-events-none absolute -translate-1/2 text-instrument"
-            >
-              ▲
-            </span>
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
+            <h3 className="text-2xl">{body.name}</h3>
+            <p className="text-xs text-phosphor-dim">
+              {body.archetype} / {body.civilization?.replaceAll('_', ' ')} / R{' '}
+              {formatDistance(body.radius)}
+              {!body.landable && ' / Landing unavailable'}
+            </p>
           </div>
-          <p className="mt-3 text-[11px] leading-5 text-phosphor-dim">
-            Body-fixed survey · ★ capital · ◆ city / spaceport · ◇ landmark / landing zone · amber:
-            restricted airspace. Symbols enlarged for legibility. Surface colors use the shared
-            terrain field.
-          </p>
-          <p className="mt-3 text-xs">
-            POSITION {((coordinates.latitude * 180) / Math.PI).toFixed(2)}° /{' '}
-            {((coordinates.longitude * 180) / Math.PI).toFixed(2)}°
+          <PlanetGlobe
+            ref={face}
+            body={body}
+            locations={locations}
+            player={coordinates}
+            targetId={targetId}
+            onSelect={select}
+          />
+          <p className="mt-1 text-[11px] leading-5 text-phosphor-dim">
+            ★ Capital · ◆ City / spaceport · ◇ Landmark / landing zone
+            {!!body.restrictedZones?.length && (
+              <span className="text-instrument"> · ◌ Restricted airspace</span>
+            )}
           </p>
           {!!body.hazards?.length && (
             <p className="mt-2 text-xs text-instrument">{body.hazards.join(' / ')}</p>
           )}
           {!!body.restrictedZones?.length && (
-            <ul aria-label="Restricted airspace" className="mt-2 space-y-1 text-xs text-instrument">
+            <ul
+              aria-label="Restricted airspace"
+              className="mt-1 flex flex-wrap justify-between gap-x-2 text-[11px] text-instrument"
+            >
               {body.restrictedZones.map((zone) => (
                 <li key={zone.id}>
-                  {zone.name} · below {formatDistance(zone.ceiling)} AGL
+                  {zone.name} &lt; {formatDistance(zone.ceiling)} AGL
                 </li>
               ))}
             </ul>
           )}
         </div>
-        <aside aria-label="Planetary destinations">
-          <p className="text-xs text-phosphor-dim">
-            Surface destinations / grid bearing / elevation above datum
-          </p>
-          <div className="mt-3 grid gap-2">
+        <aside aria-label="Planetary destinations" className="flex min-h-0 flex-col">
+          <h3 className="mb-2 flex h-8 items-center justify-between text-xs tracking-widest text-phosphor-dim">
+            Surface destinations{' '}
+            <span>
+              {locations.length} {locations.length === 1 ? 'site' : 'sites'}
+            </span>
+          </h3>
+          <div
+            key={body.id}
+            ref={destinations}
+            className="grid h-0 grow content-start gap-2 overflow-y-auto overscroll-contain pr-2"
+          >
             {locations.map((location) => (
-              <div key={location.id} className="border border-line p-3">
+              <div
+                key={location.id}
+                className="border border-line px-3 py-2 focus-within:border-phosphor/80 has-aria-pressed:border-instrument"
+              >
                 <button
                   type="button"
-                  onClick={() => session.exploration.selectTarget(location.id)}
+                  onClick={() => select(location)}
                   aria-pressed={targetId === location.id}
                   className="w-full cursor-pointer text-left text-xs focus-visible:outline-2 focus-visible:outline-focus aria-pressed:text-instrument"
                 >
-                  <span className="block">{location.name}</span>
-                  <span className="mt-1 block text-[10px] text-phosphor-dim">
+                  <span className="block text-sm uppercase">
+                    {location.symbol} {location.name}
+                  </span>
+                  <span className="mt-1 block text-[11px] uppercase text-phosphor-dim">
                     {location.label} / {describeTrack(location.id)}
                   </span>
                   {'description' in location && location.description && (
-                    <span className="mt-1 block text-[10px] text-phosphor-dim">
+                    <span className="mt-1 block text-[11px] text-phosphor-dim">
                       {location.description}
                     </span>
                   )}
@@ -269,12 +173,12 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
                 {location.spaceport && (
                   <InstrumentButton
                     variant="hud"
-                    className="mt-2"
+                    className="mt-1 w-full flex-wrap gap-y-1 text-left"
                     aria-pressed={targetId === location.spaceport}
-                    onClick={() => session.exploration.selectTarget(location.spaceport)}
+                    onClick={() => select(location, true)}
                   >
                     Target spaceport
-                    <span className="mt-1 block text-[10px] text-phosphor-dim">
+                    <span className="block text-[11px] tracking-normal text-phosphor-dim">
                       {describeTrack(location.spaceport)}
                     </span>
                   </InstrumentButton>
