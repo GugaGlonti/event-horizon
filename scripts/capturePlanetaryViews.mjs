@@ -57,18 +57,20 @@ try {
     if (['error', 'warning'].includes(message.type())) errors.push(message.text());
   });
   page.setDefaultTimeout(22000);
-  await page.goto(url);
-  await page.getByRole('button', { name: /^(Enter|Resume) Main Universe$/ }).click();
+  async function connectPilot(pilot, callsign) {
+    await pilot.bringToFront();
+    await pilot.goto(url);
+    await pilot.getByRole('button', { name: /^(Enter|Resume) Main Universe$/ }).click();
+    await pilot.getByText('Flight active', { exact: true }).waitFor();
+    await pilot.keyboard.press('Escape');
+    await pilot.getByRole('tab', { name: 'Multiplayer', exact: true }).click();
+    await pilot.getByRole('textbox', { name: 'Guest callsign' }).fill(callsign);
+    await pilot.getByRole('button', { name: 'Connect multiplayer', exact: true }).click();
+    await pilot.getByText('Network: online', { exact: true }).waitFor();
+    await pilot.keyboard.press('Escape');
+  }
+  await connectPilot(page, 'Planetary QA');
   const ready = page.getByRole('button', { name: 'Open galaxy map' });
-  await ready.waitFor();
-  await delay(800);
-  const multiplayer = page.getByRole('tab', { name: 'Multiplayer' });
-  if (!(await multiplayer.isVisible())) await page.keyboard.press('Escape');
-  await multiplayer.press('Enter');
-  await page.getByRole('textbox', { name: 'Guest callsign' }).fill('Planetary QA');
-  await page.getByRole('button', { name: 'Connect multiplayer' }).click();
-  await page.getByRole('button', { name: 'Disconnect', exact: false }).first().waitFor();
-  await page.keyboard.press('Escape');
   await delay(1000);
   const renderer = await page.evaluate(() => {
     const gl = document.querySelector('canvas').getContext('webgl2');
@@ -492,20 +494,11 @@ try {
       if (['error', 'warning'].includes(message.type())) errors.push(message.text());
     });
     try {
-      await observer.goto(url);
-      await observer.getByRole('button', { name: /^(Enter|Resume) Main Universe$/ }).click();
-      await observer.getByRole('button', { name: 'Open galaxy map' }).waitFor();
-      const tab = observer.getByRole('tab', { name: 'Multiplayer' });
-      if (!(await tab.isVisible())) await observer.keyboard.press('Escape');
-      await tab.press('Enter');
-      await observer.getByRole('textbox', { name: 'Guest callsign' }).fill('Surface Observer');
-      await observer.getByRole('button', { name: 'Connect multiplayer' }).click();
-      await observer.getByRole('button', { name: 'Disconnect', exact: false }).first().waitFor();
+      await connectPilot(observer, 'Surface Observer');
       await observer.keyboard.press('Escape');
-      await observer.evaluate(async () => {
-        const { useSceneStore } = await import('/src/stores/sceneStore.ts');
-        useSceneStore.getState().setCelestialQuality('low');
-      });
+      await observer.getByRole('tab', { name: 'Graphics', exact: true }).click();
+      await observer.getByRole('combobox', { name: 'Planetary detail' }).selectOption('low');
+      await observer.keyboard.press('Escape');
       await page.bringToFront();
       await shot('low', 'high-client');
       const read = (client) =>

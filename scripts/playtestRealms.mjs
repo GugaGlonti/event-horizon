@@ -3,15 +3,20 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { playMainEndurance } from './mainRealmEndurance.mjs';
 
 const [base = 'http://127.0.0.1:43170', suite = 'smoke', output = 'test-results/realms'] =
   process.argv.slice(2);
 const suites = [
   'smoke',
   'descent',
+  'terrain',
+  'context-loss',
   'gameplay',
   'travel',
   'main',
+  'main-landing',
+  'endurance',
   'benchmark',
   'network',
   'production',
@@ -36,6 +41,7 @@ const report = {
   dpr: options.deviceScaleFactor,
   checks: [],
   errors,
+  warnings: [],
 };
 const mainId = 'event-horizon';
 const mainProfile = 'event-horizon:realm:event-horizon:profile:v1';
@@ -58,9 +64,11 @@ async function openPage(settings = options) {
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
+    if (message.type() === 'warning') report.warnings.push(message.text());
   });
   const url = new URL(base);
   if (isBenchmark) url.searchParams.set('verifyDpr', '1.5');
+  if (suite === 'endurance' || suite === 'terrain') url.searchParams.set('renderDebug', '');
   await page.goto(url.href);
   return page;
 }
@@ -109,6 +117,10 @@ async function leave(page) {
   const exit = button(page, 'Return to realm selection');
   if (!(await exit.isVisible())) await page.keyboard.press('Escape');
   await exit.click();
+  await verifyRealmExit(page);
+}
+
+async function verifyRealmExit(page) {
   await page.getByRole('main', { name: 'Realm selection' }).waitFor();
   assert.equal(await from(page), undefined);
   assert.equal(await page.locator('canvas').count(), 0);
@@ -212,19 +224,152 @@ try {
         await button(page, 'Rendering diagnostics').click();
         await page.keyboard.press('Escape');
       }
-      await hold(
-        page,
-        'v',
-        () => window.eventHorizonLab?.status().surface.phase === 'landed',
-        null,
-        110000,
-      );
+      await page.keyboard.down('v');
+      try {
+        if (run === 0) {
+          await page.waitForFunction(
+            () => window.eventHorizonLab?.status().surface.altitude < 17500,
+          );
+          const value = page
+            .getByText('Vert', { exact: true })
+            .locator('..')
+            .locator('dd > span')
+            .first();
+          const aligned = await value.evaluate((element) => {
+            const range = document.createRange();
+            range.setStart(element, 0);
+            range.setEnd(element, 1);
+            const number = range.getBoundingClientRect();
+            const unit = element.querySelector('span')?.getBoundingClientRect();
+            const cell = element.parentElement?.getBoundingClientRect();
+            return (
+              unit &&
+              cell &&
+              unit.top < number.bottom &&
+              unit.bottom > number.top &&
+              number.left >= cell.left - 1
+            );
+          });
+          assert(aligned, 'The high-speed descent value and unit must fit together.');
+          await page.screenshot({ path: join(output, 'pelagos-descent-instruments.png') });
+        }
+        await page.waitForFunction(
+          () => window.eventHorizonLab?.status().surface.phase === 'landed',
+          null,
+          { timeout: 110000 },
+        );
+      } finally {
+        await page.keyboard.up('v');
+      }
       const landed = await from(page);
       assert.equal(landed.surface.zoneId, 'pelagos-survey');
       assert.equal(landed.rendering.workerFailures, 0);
       report.checks.push({ initial, landed });
       await page.screenshot({ path: join(output, `pelagos-landed-${run + 1}.png`) });
     }
+    await leave(page);
+  } else if (suite === 'main-landing') {
+    await enter(page, mainId);
+    await page.getByText('Flight active', { exact: true }).waitFor();
+    await page.keyboard.press('c');
+    const cue = page
+      .getByRole('region', { name: 'Planetary flight instruments' })
+      .locator(':scope > p')
+      .filter({ has: page.locator('kbd') });
+    const takeoff = page
+      .getByRole('region', { name: 'Planetary and docking guidance' })
+      .getByText('G / Take off', { exact: true });
+    const turnKeys = { left: 'ArrowLeft', right: 'ArrowRight', down: 'ArrowUp', up: 'ArrowDown' };
+    const start = performance.now();
+    await page.keyboard.down('v');
+    try {
+      await cue.waitFor({ timeout: 70000 });
+      await page.screenshot({ path: join(output, 'pelagos-attitude-cue.png') });
+      for (let turn = 0; turn < 24 && !(await takeoff.isVisible()); turn++) {
+        await cue.or(takeoff).waitFor();
+        if (await takeoff.isVisible()) break;
+        const prompt = await cue.textContent();
+        const direction = prompt?.match(/(left|right|down|up) (\d+)°/);
+        assert(
+          direction && Object.hasOwn(turnKeys, direction[1]),
+          `Unknown landing cue: ${prompt}`,
+        );
+        const key = turnKeys[direction[1]];
+        await page.keyboard.down(key);
+        try {
+          await delay(Math.max(80, Math.min(850, Number(direction[2]) * 12)));
+        } finally {
+          await page.keyboard.up(key);
+        }
+        await delay(360);
+      }
+      await takeoff.waitFor({ timeout: 20000 });
+    } finally {
+      await page.keyboard.up('v');
+    }
+    report.checks.push({ touchdownMs: Math.round(performance.now() - start) });
+    await page.screenshot({ path: join(output, 'pelagos-main-touchdown.png') });
+    await page.keyboard.press('g');
+    await page.getByText('Takeoff in progress', { exact: true }).waitFor();
+    await page.getByText('R / V · Raise / lower the ship', { exact: true }).waitFor();
+    report.checks.push({ takeoff: true });
+    await leave(page);
+  } else if (suite === 'terrain') {
+    await enter(page, 'planetary-lab');
+    await scenario(page, 'planetary-lab', 'lunar-handoff');
+    await page.keyboard.press('c');
+    await page.keyboard.press('c');
+    await page.waitForFunction(
+      () => window.eventHorizonLab?.status().rendering.terrainPatches >= 6,
+    );
+    const initial = await from(page);
+    await page.screenshot({ path: join(output, 'lyra-before-climb.png') });
+    for (const [key, body] of [
+      ['r', 'lyra'],
+      ['v', 'pelagos'],
+    ]) {
+      await hold(
+        page,
+        key,
+        (outgoing) => window.eventHorizonLab?.status().rendering.terrainHandoff === outgoing,
+        body,
+        45000,
+      );
+      await page.screenshot({ path: join(output, `${body}-coverage-restored.png`) });
+      await page.waitForFunction(
+        () => window.eventHorizonLab?.status().rendering.terrainPatches >= 6,
+      );
+      report.checks.push({ outgoing: body, ...(await from(page)) });
+    }
+    const returned = await from(page);
+    assert(returned.surface.altitude < initial.surface.altitude);
+    assert.equal(returned.rendering.workerFailures, 0);
+    await leave(page);
+  } else if (suite === 'context-loss') {
+    await enter(page, 'planetary-lab');
+    await page.keyboard.down('w');
+    try {
+      await page.waitForFunction(() => window.eventHorizonLab?.status().speed > 50);
+      const triggered = await page.locator('canvas').evaluate((canvas) => {
+        const loss = canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context');
+        if (!loss) return false;
+        loss.loseContext();
+        return true;
+      });
+      assert(triggered, 'Chromium must support test-induced context loss.');
+      await page
+        .getByText('The graphics context was lost. Select a realm to start a new flight.', {
+          exact: true,
+        })
+        .waitFor();
+      await verifyRealmExit(page);
+      report.checks.push({ contextLost: true, workersAfterExit: page.workers().length });
+      await page.screenshot({ path: join(output, 'context-loss-notice.png') });
+    } finally {
+      await page.keyboard.up('w');
+    }
+    await enter(page, 'flight-range');
+    assert.equal((await from(page)).speed, 0);
     await leave(page);
   } else if (suite === 'gameplay') {
     await enter(page, 'capital-lab');
@@ -327,6 +472,15 @@ try {
     await menu(page, 'Flight');
     await page.getByText('Vesper', { exact: true }).first().waitFor();
     assert.equal(await from(page), undefined);
+    await leave(page);
+  } else if (suite === 'endurance') {
+    await enter(page, mainId);
+    await playMainEndurance(page, output, report);
+    assert(
+      report.checks.some(
+        (check) => check.action?.startsWith('Jump to ') && check.outcome === 'completed',
+      ),
+    );
     await leave(page);
   } else if (isBenchmark) {
     const id = process.env.BENCH_REALM ?? 'planetary-lab';
@@ -453,6 +607,7 @@ try {
     report.viewport = page.viewportSize();
     await enter(page, mainId);
     assert.equal(await from(page), undefined);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 1024);
     await menu(page, 'Flight');
     assert.equal(await page.getByRole('tab', { name: 'Laboratory' }).count(), 0);
     const phone = await openPage({
@@ -462,16 +617,27 @@ try {
       userAgent:
         'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
     });
-    await phone.getByText('Mobile devices are not supported', { exact: true }).waitFor();
-    assert.equal(await phone.locator('canvas').count(), 0);
     const tablet = await openPage({
       viewport: { width: 1024, height: 768 },
       isMobile: true,
       hasTouch: true,
       userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
     });
-    await tablet.getByText('Mobile devices are not supported', { exact: true }).waitFor();
-    assert.equal(await tablet.locator('[data-realm-id]').count(), 0);
+    for (const [device, mobile] of [
+      ['phone', phone],
+      ['tablet', tablet],
+    ]) {
+      await mobile.getByText('Mobile devices are not supported', { exact: true }).waitFor();
+      assert.equal(await mobile.locator('canvas, [data-realm-id]').count(), 0);
+      const flightResources = await mobile.evaluate(() =>
+        performance
+          .getEntriesByType('resource')
+          .map(({ name }) => new URL(name).pathname)
+          .filter((name) => /\/(App|SpaceScene|terrainWorker)-[^/]+\.js$|\.glb$/i.test(name)),
+      );
+      assert.deepEqual(flightResources, []);
+      report.checks.push({ device, desktopNotice: true, flightResources });
+    }
   }
   assert.deepEqual(errors, []);
   console.log(`${suite}: ${report.checks.length} recorded checks passed`);
