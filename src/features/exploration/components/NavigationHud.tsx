@@ -8,7 +8,7 @@ import {
 } from '@/features/exploration/components/LocalSystemMap';
 import { isNavigationContextAction } from '@/features/flight/contextAction';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import { getAutopilotEta } from '@/features/flight/flightInstruments';
+import { formatRouteTime } from '@/features/flight/flightInstruments';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 
@@ -23,14 +23,13 @@ export function NavigationHud({
 }) {
   const systemId = useExplorationStore((state) => state.systemId);
   const navigation = useExplorationStore((state) => state.navigation);
-  const departure = useExplorationStore((state) => state.departure);
   const ship = useExplorationStore((state) => state.chart.ship);
+  const departure = useExplorationStore((state) => state.departure);
+
   const contextAction = useFlightStore((state) => state.contextAction);
   const contextFeedback = useFlightStore((state) => state.contextFeedback);
   const cruiseSpeed = useFlightStore(({ telemetry }) =>
-    telemetry.fuel > 0
-      ? Math.min(telemetry.selectedThrottle * SUBLIGHT_CONFIG.maxSpeed, telemetry.sublightLimit)
-      : 0,
+    telemetry.fuel > 0 ? telemetry.selectedThrottle * SUBLIGHT_CONFIG.maxSpeed : 0,
   );
   const action = controls && isNavigationContextAction(contextAction) ? contextAction : null;
   const feedback = controls && contextFeedback?.navigation ? contextFeedback : null;
@@ -48,13 +47,22 @@ export function NavigationHud({
   const ground = waypoint ? null : navigation.groundTrack;
   const bearing = waypoint ?? navigation;
   const name = waypoint ? 'Launch waypoint' : (target?.name ?? 'No target');
-  const range = waypoint
-    ? formatDistance(waypoint.distance)
-    : ground
-      ? `${formatDistance(ground.range)} GND / ${formatBearing(ground.bearing)}`
-      : target
-        ? `${formatDistance(navigation.surfaceDistance)} / ${target.kind === 'station' ? 'RANGE' : 'SURFACE'}`
-        : 'M / SELECT CONTACT';
+  const status = controls ? session.autopilotRoute : null;
+  const end = status?.path.at(-1);
+  const directRange =
+    end && !waypoint && status?.path.length === 1
+      ? Math.hypot(end[0] - ship[0], end[1] - ship[1], end[2] - ship[2])
+      : null;
+  const range =
+    directRange !== null
+      ? `${formatDistance(directRange)} / ${status?.port ? 'APPROACH' : 'TO HOLD'}`
+      : waypoint
+        ? formatDistance(waypoint.distance)
+        : ground
+          ? `${formatDistance(ground.range)} GND / ${formatBearing(ground.bearing)}`
+          : target
+            ? `${formatDistance(navigation.surfaceDistance)} / ${target.kind === 'station' ? 'RANGE' : 'SURFACE'}`
+            : 'M / SELECT CONTACT';
   const contactClass = waypoint
     ? [destination?.name, waypoint.behind ? 'ASTERN' : null].filter(Boolean).join(' / ')
     : target
@@ -62,12 +70,12 @@ export function NavigationHud({
       : nearest
         ? `NEAR ${nearest.name}`
         : 'AIM / TAB TO LOCK';
-  const status = controls ? session.autopilotRoute : null;
   const showEta = status?.phase === 'flying' || (!status && action?.kind === 'release-autopilot');
-  const eta = status?.phase === 'flying' ? getAutopilotEta(ship, status.path, cruiseSpeed) : null;
-  const detail =
-    (action?.kind === 'release-autopilot' ? action.detail : null) ??
-    (feedback?.message === action?.label ? null : feedback?.message);
+  const eta = status?.phase === 'flying' ? formatRouteTime(status.seconds) : null;
+  const detail = status
+    ? null
+    : ((action?.kind === 'release-autopilot' ? action.detail : null) ??
+      (feedback?.message === action?.label ? null : feedback?.message));
   return (
     <section aria-label="Navigation target" className="w-full min-w-0 max-w-88">
       <InstrumentHeading>
@@ -83,7 +91,7 @@ export function NavigationHud({
       <div className="flex items-center gap-3">
         <svg
           viewBox="0 0 100 100"
-          className={`aspect-square max-w-1/2 shrink-0 text-phosphor/80 [@media(max-height:650px)]:w-30 ${compact ? 'w-35' : 'w-36'}`}
+          className={`aspect-square max-w-1/2 max-[1150px]:max-w-[38%] shrink-0 text-phosphor/80 [@media(max-height:650px)]:w-30 ${compact ? 'w-35' : 'w-36'}`}
           fill="none"
           stroke="currentColor"
           strokeWidth="0.7"
@@ -115,7 +123,9 @@ export function NavigationHud({
             aria-label="Choose navigation target"
             className="pointer-events-auto block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-focus"
           >
-            <span className="block truncate text-base tracking-wider text-phosphor">{name}</span>
+            <span className="block truncate text-base tracking-wider text-phosphor max-[1150px]:text-sm">
+              {name}
+            </span>
             <span className="mt-1 block text-xs text-instrument">{range}</span>
             {ground && (
               <span className="mt-1 block text-[10px] text-phosphor-dim">
@@ -123,7 +133,9 @@ export function NavigationHud({
               </span>
             )}
           </button>
-          <p className="mt-2 text-[10px] leading-4 text-phosphor-dim">{contactClass}</p>
+          {(!status || waypoint) && (
+            <p className="mt-2 text-[10px] leading-4 text-phosphor-dim">{contactClass}</p>
+          )}
           {action && (
             <div className="mt-1.5 flex items-center gap-1">
               <button
@@ -154,9 +166,23 @@ export function NavigationHud({
               )}
             </div>
           )}
-          {showEta && (
+          {status && (
+            <p className="text-[10px] leading-4 text-instrument" role="status">
+              {status.stage === 'Set throttle' ? 'W / Set throttle' : status.stage}
+              {status.port && (
+                <span className="block truncate text-phosphor-dim">{status.port}</span>
+              )}
+            </p>
+          )}
+          {showEta && status?.stage !== 'Holding' && (
             <p className="text-[10px] leading-4 text-instrument tabular-nums">
               <span className="text-phosphor-dim">ETA</span> {eta ?? '—'}
+              {cruiseSpeed > 0 && (
+                <span className="ml-2 text-phosphor-dim">{Math.round(cruiseSpeed)} m/s max</span>
+              )}
+              {status?.brakeIn != null && status.brakeIn > 0 && status.stage === 'Cruising' && (
+                <span className="block">Brake in {formatDistance(status.brakeIn)}</span>
+              )}
             </p>
           )}
           {detail && (

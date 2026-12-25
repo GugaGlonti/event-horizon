@@ -38,6 +38,7 @@ interface FlightState {
   pauseMenuOpen: boolean;
   cameraMode: CameraMode;
   flightMode: FlightMode;
+  autoCruise: boolean;
   engineSound: boolean;
   collisionSound: boolean;
   rendererReady: boolean;
@@ -63,6 +64,7 @@ export const useFlightStore = create<FlightState>()((set) => ({
   pauseMenuOpen: false,
   cameraMode: 'chase',
   flightMode: DEFAULT_PLAYER_FLIGHT_MODE,
+  autoCruise: false,
   engineSound: true,
   collisionSound: true,
   rendererReady: false,

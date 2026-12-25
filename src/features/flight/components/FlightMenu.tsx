@@ -87,6 +87,7 @@ export function FlightMenu({
   const ready = useFlightStore((state) => state.rendererReady);
   const notice = useFlightStore((state) => state.notice);
   const flightMode = useFlightStore((state) => state.flightMode);
+  const autoCruise = useFlightStore((state) => state.autoCruise);
   const engineSound = useFlightStore((state) => state.engineSound);
   const collisionSound = useFlightStore((state) => state.collisionSound);
   const overlay = useExplorationStore((state) => state.overlay);
@@ -183,6 +184,20 @@ export function FlightMenu({
             >
               Engage patrol / B
             </InstrumentButton>
+          </div>
+          <div className="border-t border-line pt-3">
+            <InstrumentButton
+              aria-pressed={autoCruise}
+              onClick={() => useFlightStore.setState({ autoCruise: !autoCruise })}
+            >
+              Auto cruise / {autoCruise ? 'On' : 'Off'}
+            </InstrumentButton>
+            <p className="mt-2 text-[11px] leading-4 normal-case text-phosphor-dim">
+              {autoCruise
+                ? 'Autopilot starts at normal cruise from rest.'
+                : 'Set cruise speed with W and S.'}{' '}
+              Both modes slow for turns and hold at the destination.
+            </p>
           </div>
           <InstrumentButton disabled={!ready} onClick={session.reset} className="text-phosphor-dim">
             Reset flight

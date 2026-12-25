@@ -325,6 +325,10 @@ describe('exploration input integration', () => {
     key('Tab');
     expect(session.autopilotContactId).toBe('pelagos');
     session.offerReticleTarget({ id: 'lyra', name: 'Lyra', mode: 'travel' });
+    // Crossing another marker must not steal the disengage action.
+    key('Tab');
+    expect(session.exploration.navigationLock).toBe('pelagos');
+    expect(session.autopilotContactId).toBeNull();
     key('Tab');
     expect(session.exploration.navigationLock).toBe('lyra');
     expect(session.autopilotContactId).toBeNull();

@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
+import { cornerSpeed, routeSeconds } from '@/engine/navigation/autopilotSpeed';
 import { FLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import {
-  getAutopilotEta,
+  formatRouteTime,
   getCombatEntryProgress,
   getFuelRange,
   getSpeedTrend,
@@ -12,20 +13,22 @@ import {
 import { useFlightStore } from '@/stores/flightStore';
 
 describe('autopilot arrival estimate', () => {
-  it('counts down along every remaining route leg at the selected cruise speed', () => {
-    const path = [
-      [3000, 0, 0],
-      [3000, 0, 4000],
-    ] as const;
-    expect(getAutopilotEta([0, 0, 0], path, 100)).toBe('01:10');
-    expect(getAutopilotEta([2000, 0, 0], path, 200)).toBe('00:25');
-    expect(getAutopilotEta([3000, 0, 3999], [path[1]], 200)).toBe('00:01');
-    expect(getAutopilotEta([0, 0, 0], path, 1)).toBe('1:56:40');
+  it('prices acceleration, turns and braking into the remaining flight time', () => {
+    const ship = new FlightController(FLIGHT_CONFIG);
+    const start = new Vector3();
+    const direct = [new Vector3(0, 0, -20000)];
+    const bent = [new Vector3(0, 0, -10000), new Vector3(10000, 0, -10000)];
+    const eta = routeSeconds(start, direct, ship, 2000, false, 0);
+    expect(eta).toBeGreaterThan(10);
+    expect(routeSeconds(start, bent, ship, 2000, false, 0)).toBeGreaterThan(eta ?? 0);
+    expect(cornerSpeed(0, 2000, ship)).toBeLessThan(cornerSpeed(0.9, 2000, ship));
+    expect(routeSeconds(start, direct, ship, 0, false, 0)).toBeNull();
+    expect(routeSeconds(start, [], ship, 100, false, 0)).toBeNull();
   });
-
-  it('withholds the estimate without a route or positive cruise speed', () => {
-    expect(getAutopilotEta([0, 0, 0], [], 100)).toBeNull();
-    expect(getAutopilotEta([0, 0, 0], [[0, 0, 100]], 0)).toBeNull();
+  it('rounds up short legs, handles hours and withholds an unavailable estimate', () => {
+    expect(formatRouteTime(0.1)).toBe('00:01');
+    expect(formatRouteTime(7000)).toBe('1:56:40');
+    expect(formatRouteTime(null)).toBeNull();
   });
 });
 

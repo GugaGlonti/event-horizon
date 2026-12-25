@@ -1070,7 +1070,7 @@ export class FlightSession {
       if (this.autopilotRequest?.kind === 'departure')
         return {
           kind: 'release-autopilot',
-          label: 'Autopilot engaged',
+          label: 'Disengage',
         } satisfies ContextAction;
       if (waypoint)
         return {
@@ -1104,7 +1104,7 @@ export class FlightSession {
           ? candidate
           : null,
     });
-    if (suggestion?.kind === 'target' && !departure) return suggestion;
+    if (suggestion?.kind === 'target' && !departure && !this.autopilotRequest) return suggestion;
     if (
       mode === 'travel' &&
       docking.surfacePhase === 'flying' &&
@@ -1114,7 +1114,7 @@ export class FlightSession {
       if (this.autopilotRequest)
         return {
           kind: 'release-autopilot',
-          label: 'Autopilot engaged',
+          label: 'Disengage',
         } satisfies ContextAction;
       const selected = this.exploration.navigationLock;
       if (selected && !this.autopilotRequest && !this.exploration.canDepart?.()) {
@@ -1355,7 +1355,11 @@ export class FlightSession {
       this.syncDeparturePose();
       if (this.exploration.departureLock?.id !== target.id) return;
     }
-    this.autopilotRequest = { ...target, revision: ++this.autopilotRevision };
+    this.autopilotRequest = {
+      ...target,
+      revision: ++this.autopilotRevision,
+      autoCruise: useFlightStore.getState().autoCruise,
+    };
     this.showContextFeedback('Autopilot engaged', 'confirmed', true);
     this.publishPlanetary();
   }
