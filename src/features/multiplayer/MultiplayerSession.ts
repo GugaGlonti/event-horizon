@@ -6,6 +6,7 @@ import {
   PRACTICE_TARGET,
   TARGETING_CONFIG,
 } from '@/engine/combat/config';
+import { deriveShip, sameFit } from '@/engine/fleet/shipFit';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { neutralInput, RELEASED_FLIGHT_CONTROLS } from '@/engine/network/InputQueue';
 import { Prediction } from '@/engine/network/Prediction';
@@ -57,13 +58,13 @@ export class MultiplayerSession {
     this.prediction = new Prediction(controller);
     this.network = new NetworkSession(this.receive, undefined, realmId, startSystemId);
   }
-  connect(name: string, systemId: JoinOptions['systemId'], poolId = 'public') {
+  connect(name: string, systemId: JoinOptions['systemId'], poolId = 'public', persistent = false) {
     this.enabled = true;
     this.sequence = 0;
     this.prediction.reset();
     this.buffer.clear();
     this.combat.depart();
-    void this.network.connect(name, systemId, poolId);
+    void this.network.connect(name, systemId, poolId, persistent);
   }
   get fuelBurnRate() {
     return this.network.active && this.network.latest ? this.measuredFuelBurnRate : null;
@@ -82,6 +83,11 @@ export class MultiplayerSession {
     this.buffer.push(snapshot, this.lastReceived);
     const simulation = this.combat.simulation;
     const local = snapshot.ships.find((ship) => ship.id === snapshot.playerId);
+    const fitChanged = local && !sameFit(local.fit, simulation.player.config.fit);
+    if (fitChanged) {
+      simulation.player.configure(local.fit ? deriveShip(local.fit) : PLAYER_SHIP);
+      this.prediction.reset();
+    }
     const respawned = simulation.player.health.destroyed && local && local.hull > 0;
     // Measure against server time so prediction corrections and packet spacing do not affect burn.
     const previousFuel = first || respawned ? null : this.fuelSample;
@@ -96,10 +102,10 @@ export class MultiplayerSession {
         : null;
     if (local && !this.busy()) {
       if (respawned) this.prediction.reset();
-      if (first || local.hull <= 0 || local.transferring)
+      if (first || fitChanged || local.hull <= 0 || local.transferring)
         this.prediction.controller.restore(local.flight);
       else this.prediction.reconcile(local.flight, snapshot.ack);
-      if (respawned)
+      if (respawned || fitChanged)
         this.prediction.controller.copyTransform(this.previousPosition, this.previousOrientation);
     }
     const ids = new Set(snapshot.roster);
@@ -116,9 +122,22 @@ export class MultiplayerSession {
         ship = new CombatShip(
           state.id,
           state.player ? 'player' : 'hostile',
-          state.player ? PLAYER_SHIP : state.stationary ? PRACTICE_TARGET : ENEMY_SHIP,
+          state.fit
+            ? deriveShip(state.fit)
+            : state.player
+              ? PLAYER_SHIP
+              : state.stationary
+                ? PRACTICE_TARGET
+                : ENEMY_SHIP,
         );
         simulation.ships.set(state.id, ship);
+      }
+      if (!own && state.fit && !sameFit(ship.config.fit, state.fit))
+        ship.configure(deriveShip(state.fit));
+      if (state.systems) {
+        ship.missiles = state.systems.missiles;
+        ship.flak = state.systems.flak;
+        ship.heat = state.systems.heat;
       }
       this.names.set(ship.id, state.name);
       simulation.stations?.states.set(ship.id, structuredClone(state.docking));
@@ -150,7 +169,8 @@ export class MultiplayerSession {
       !selected ||
       selected.health.destroyed ||
       selected.transferring ||
-      selected.position.distanceTo(simulation.player.position) > TARGETING_CONFIG.range
+      selected.position.distanceTo(simulation.player.position) >
+        (simulation.player.config.sensorRange ?? TARGETING_CONFIG.range)
     )
       simulation.targetId = null;
     simulation.kills = snapshot.kills;
@@ -179,12 +199,11 @@ export class MultiplayerSession {
     );
     simulation.projectiles.length = 0;
     for (const shot of snapshot.projectiles) {
+      const owner =
+        simulation.ships.get(shot.owner === snapshot.playerId ? 'player' : shot.owner)?.config ??
+        PLAYER_SHIP;
       const config =
-        shot.kind === 'missile'
-          ? PLAYER_SHIP.missile
-          : shot.kind === 'flak'
-            ? PLAYER_SHIP.flak
-            : PLAYER_SHIP.laser;
+        shot.kind === 'missile' ? owner.missile : shot.kind === 'flak' ? owner.flak : owner.laser;
       const base = {
         ...shot,
         position: new Vector3().fromArray(shot.position),

@@ -3,7 +3,12 @@ import { createServer as createHttpServer } from 'node:http';
 import { performance } from 'node:perf_hooks';
 import { type Client, Room, Server, ServerError } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
-import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
+import { PATROL_REWARD } from '@/engine/fleet/definitions';
+import { applyOwnedShip, fleetContext } from '@/engine/fleet/fleetOperations';
+import type { FleetProfile, FleetRequest } from '@/engine/fleet/fleetTypes';
+import { MAX_CREDITS } from '@/engine/fleet/fleetTypes';
+import { activeShip } from '@/engine/fleet/shipFit';
+import { MultiplayerWorld, type Pilot } from '@/engine/network/MultiplayerWorld';
 import {
   actionSchema,
   type JoinOptions,
@@ -12,10 +17,11 @@ import {
   ROOM_NAME,
   type TravelPermit,
 } from '@/engine/network/protocol';
-import { MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
+import { FLEET_LAB_ID, MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { performGameplayAction } from '@/engine/simulation/shipActions';
 import type { ServerConfig } from './config';
+import { FleetRepository, type FleetSeat } from './FleetRepository';
 
 interface Ticket {
   id: string;
@@ -29,6 +35,9 @@ interface Peer {
   event: number;
   actions: number;
   tokens: number;
+  fleet?: FleetSeat;
+  pendingReward: number;
+  destroyed: boolean;
 }
 export interface RoomMetrics {
   ticks: number;
@@ -44,6 +53,8 @@ export class StarSystemRoom extends Room {
   config!: ServerConfig;
   tickets!: Map<string, Ticket>;
   rooms!: Set<StarSystemRoom>;
+  private fleetRepository!: FleetRepository;
+  private rewardEvent = 0;
   private peers = new Map<string, Peer>();
   private snapshotClock = 0;
   private latestTickMs = 0;
@@ -52,8 +63,10 @@ export class StarSystemRoom extends Room {
     config: ServerConfig,
     tickets: Map<string, Ticket>,
     rooms: Set<StarSystemRoom>,
+    fleetRepository: FleetRepository,
   ) {
     this.config = config;
+    this.fleetRepository = fleetRepository;
     this.tickets = tickets;
     this.rooms = rooms;
     const join = joinSchema.parse(options);
@@ -122,21 +135,54 @@ export class StarSystemRoom extends Room {
     const id = ticket ? ticket.id : randomUUID();
     const source = ticket ? ticket.source.world.pilots.get(id) : undefined;
     if (ticket && !source) throw new ServerError(409, 'Travel session no longer exists.');
-    const pilot = this.world.addPlayer(
-      id,
-      ticket ? ticket.name : join.name,
-      source && {
-        flight: source.ship.controller.snapshot(),
-        sinceDamage: source.ship.health.sinceDamage,
-        shields: source.ship.health.shields,
-        hull: source.ship.health.hull,
-        kills: source.kills,
-        deaths: source.deaths,
-      },
-      ticket ? ticket.source.world.system.definition.id : undefined,
-    );
+    const previous = ticket && [...ticket.source.peers.values()].find((peer) => peer.id === id);
+    let seat = previous?.fleet;
+    let profile: FleetProfile | undefined;
+    if (
+      (join.fleet || join.fleetToken) &&
+      (![MAIN_REALM_ID, FLEET_LAB_ID].some((id) => join.realmId === id) || ticket)
+    )
+      throw new ServerError(
+        403,
+        'Fleet admission requires a direct join to a fleet-enabled realm.',
+      );
+    try {
+      if (seat && ticket) {
+        profile = this.fleetRepository.checkpoint(seat, (state) =>
+          ticket.source.world.checkpoint(id, state),
+        );
+      } else if (join.fleet || join.fleetToken) {
+        const opened = this.fleetRepository.open(id, join.fleetToken);
+        seat = opened.seat;
+        profile = opened.profile;
+      }
+    } catch (error) {
+      throw new ServerError(409, error instanceof Error ? error.message : 'Fleet unavailable.');
+    }
+    let pilot: Pilot;
+    try {
+      pilot = this.world.addPlayer(
+        id,
+        ticket ? ticket.name : join.name,
+        source && {
+          flight: source.ship.controller.snapshot(),
+          sinceDamage: source.ship.health.sinceDamage,
+          shields: source.ship.health.shields,
+          hull: source.ship.health.hull,
+          kills: source.kills,
+          deaths: source.deaths,
+        },
+        ticket ? ticket.source.world.system.definition.id : undefined,
+        profile,
+      );
+    } catch (error) {
+      if (seat && !previous?.fleet) this.fleetRepository.release(seat);
+      throw error;
+    }
     if (ticket && join.ticket) {
       pilot.ship.transferring = true;
+      if (source) pilot.ship.heat = source.ship.heat;
+      if (previous?.fleet) delete previous.fleet;
       ticket.source.world.removePlayer(id);
       this.tickets.delete(join.ticket);
     }
@@ -145,6 +191,9 @@ export class StarSystemRoom extends Room {
       event: this.world.simulation.events.at(-1)?.id ?? 0,
       actions: 0,
       tokens: 10,
+      ...(seat ? { fleet: seat } : {}),
+      pendingReward: previous?.pendingReward ?? 0,
+      destroyed: pilot.ship.health.destroyed,
     });
     this.sendWelcome(client, id);
   }
@@ -162,6 +211,77 @@ export class StarSystemRoom extends Room {
   private error(client: Client, code: string, message: string) {
     client.send('error', { code, message });
   }
+  private publishFleet(client: Client, peer: Peer) {
+    if (!peer.fleet) return;
+    try {
+      const profile = this.checkpoint(peer);
+      client.send('fleet', { profile, ...(peer.fleet.token ? { token: peer.fleet.token } : {}) });
+    } catch {
+      this.error(client, 'FLEET', 'The fleet profile is temporarily unavailable.');
+    }
+  }
+
+  private checkpoint(peer: Peer) {
+    if (!peer.fleet) throw new Error('No fleet lease.');
+    const reward = peer.pendingReward;
+    const profile = this.fleetRepository.checkpoint(peer.fleet, (state) => {
+      this.world.checkpoint(peer.id, state);
+      state.credits = Math.min(MAX_CREDITS, state.credits + reward);
+    });
+    peer.pendingReward = 0;
+    const ship = this.world.pilots.get(peer.id)?.ship;
+    const equipment = ship?.config.fit?.condition;
+    if (ship && equipment) {
+      const current = activeShip(profile);
+      const worn = (['engine', 'shield', 'weapon'] as const).some(
+        (slot, index) =>
+          profile.equipment.find((item) => item.id === current.slots[slot])?.condition !==
+          equipment[index],
+      );
+      if (worn) applyOwnedShip(ship, profile, false);
+    }
+    return profile;
+  }
+
+  private fleetAction(client: Client, peer: Peer, pilot: Pilot, request: FleetRequest) {
+    if (!peer.fleet || pilot.ship.transferring) {
+      this.error(client, 'FLEET', 'Connect a persistent fleet to use this action.');
+      return;
+    }
+    try {
+      const reward = peer.pendingReward;
+      const old = this.fleetRepository.snapshot(peer.fleet).activeId;
+      const result = this.fleetRepository.transact(
+        peer.fleet,
+        request,
+        fleetContext(this.world.simulation.stations, pilot.ship),
+        (profile) => {
+          this.world.checkpoint(peer.id, profile);
+          profile.credits = Math.min(MAX_CREDITS, profile.credits + reward);
+        },
+      );
+      if (result.sampled) peer.pendingReward = 0;
+      if (result.applied) {
+        if (request.command.kind === 'recover') this.world.respawn(peer.id, result.reply.profile);
+        else {
+          applyOwnedShip(pilot.ship, result.reply.profile);
+          if (old !== result.reply.profile.activeId) {
+            pilot.ship.heat = 0;
+            pilot.ship.cooldown = 0;
+            pilot.inputs.clear(pilot.ship.controller.flightMode);
+          }
+        }
+      }
+      client.send('fleet', result.reply);
+    } catch {
+      this.error(
+        client,
+        'FLEET',
+        'Fleet operation could not be completed. Refresh the shipyard and retry.',
+      );
+    }
+  }
+
   private action(client: Client, data: unknown) {
     const peer = this.peers.get(client.sessionId);
     if (!peer || peer.tokens < 1) return;
@@ -181,6 +301,10 @@ export class StarSystemRoom extends Room {
       case 'cancel-docking':
       case 'undock':
       case 'service': {
+        if (action.data.kind === 'service' && peer.fleet) {
+          this.error(client, 'FLEET', 'Use the shipyard service desk for a fleet spacecraft.');
+          return;
+        }
         const error = performGameplayAction(this.world.simulation, peer.id, action.data);
         if (error) this.error(client, 'SHIP_ACTION', error);
         break;
@@ -189,7 +313,17 @@ export class StarSystemRoom extends Room {
         client.send('pong', { nonce: action.data.nonce });
         this.sendWelcome(client, peer.id);
         break;
+      case 'fleet-view':
+        this.publishFleet(client, peer);
+        break;
+      case 'fleet':
+        this.fleetAction(client, peer, pilot, action.data.request);
+        break;
       case 'respawn':
+        if (peer.fleet) {
+          this.error(client, 'FLEET', 'Use insurance recovery for a fleet spacecraft.');
+          break;
+        }
         if (!this.world.respawn(peer.id))
           this.error(client, 'RESPAWN', 'Respawn requires a destroyed ship.');
         break;
@@ -244,8 +378,35 @@ export class StarSystemRoom extends Room {
   private tick() {
     const start = performance.now();
     this.world.step();
+    if ([...this.peers.values()].some((peer) => peer.fleet)) {
+      for (const event of this.world.simulation.events) {
+        if (event.id <= this.rewardEvent) continue;
+        this.rewardEvent = event.id;
+        if (event.kind !== 'destroyed' || !event.shipId.includes(':patrol-')) continue;
+        for (const peer of this.peers.values())
+          if (peer.fleet && peer.id === event.sourceId) peer.pendingReward += PATROL_REWARD;
+      }
+    }
     for (const peer of this.peers.values())
       peer.tokens = Math.min(10, peer.tokens + 5 / this.config.tickRate);
+    for (const peer of this.peers.values()) {
+      if (!peer.fleet) continue;
+      const pilot = this.world.pilots.get(peer.id);
+      if (!pilot) continue;
+      const destroyed = pilot.ship.health.destroyed;
+      const changed = destroyed !== peer.destroyed;
+      peer.destroyed = destroyed;
+      if (changed || peer.pendingReward || this.world.tick % (this.config.tickRate * 3) === 0) {
+        const client = this.clients.find((item) => this.peers.get(item.sessionId) === peer);
+        if (client && (changed || peer.pendingReward)) this.publishFleet(client, peer);
+        else
+          try {
+            this.checkpoint(peer);
+          } catch {
+            /* An expired lease cannot write. */
+          }
+      }
+    }
     for (const [key, ticket] of this.tickets)
       if (ticket.source === this && ticket.expires < Date.now()) {
         this.tickets.delete(key);
@@ -318,11 +479,20 @@ export class StarSystemRoom extends Room {
       pilot.connected = true;
       pilot.inputs.clear();
       this.sendWelcome(client, pilot.id);
+      this.publishFleet(client, peer);
     }
   }
   onLeave(client: Client) {
     const peer = this.peers.get(client.sessionId);
     if (peer) {
+      if (peer.fleet) {
+        try {
+          this.checkpoint(peer);
+        } catch {
+          /* An expired lease cannot write. */
+        }
+        this.fleetRepository.release(peer.fleet);
+      }
       this.world.removePlayer(peer.id);
       for (const [key, ticket] of this.tickets)
         if (ticket.id === peer.id && ticket.source === this) this.tickets.delete(key);
@@ -339,9 +509,18 @@ export async function createGameServer(config: ServerConfig, port = config.port)
     throw new Error('Test realm multiplayer requires a loopback listener.');
   const rooms = new Set<StarSystemRoom>(),
     tickets = new Map<string, Ticket>();
+  const fleet = new FleetRepository(config.fleetDatabase ?? ':memory:');
+  const labFleet = config.testRealms ? new FleetRepository(':memory:', Date.now, true) : null;
   class ConfiguredRoom extends StarSystemRoom {
     onCreate(options: unknown) {
-      this.initialize(options, config, tickets, rooms);
+      const { realmId } = joinSchema.parse(options);
+      this.initialize(
+        options,
+        config,
+        tickets,
+        rooms,
+        realmId === FLEET_LAB_ID && labFleet ? labFleet : fleet,
+      );
     }
   }
   const http = createHttpServer();
@@ -355,5 +534,14 @@ export async function createGameServer(config: ServerConfig, port = config.port)
   await server.listen(port, config.host);
   const address = http.address();
   if (!address || typeof address === 'string') throw new Error('Server did not bind a TCP port.');
-  return { server, rooms, port: address.port, close: () => server.gracefullyShutdown(false) };
+  return {
+    server,
+    rooms,
+    port: address.port,
+    close: async () => {
+      await server.gracefullyShutdown(false);
+      labFleet?.close();
+      fleet.close();
+    },
+  };
 }

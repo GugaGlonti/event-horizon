@@ -18,3 +18,6 @@ test-results/
 .asset-work/
 __pycache__/
 *.blend1
+
+# Local authoritative spacecraft profiles
+/data/

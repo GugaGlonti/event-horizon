@@ -4,6 +4,7 @@ import { DEFAULT_SNAPSHOT_RATE, NETWORK_TICK_RATE } from '@/engine/network/confi
 const integer = (fallback: number, min: number, max: number) =>
   z.coerce.number().int().min(min).max(max).default(fallback);
 const schema = z.object({
+  SERVER_FLEET_DB: z.string().min(1).optional(),
   SERVER_HOST: z.string().min(1).default('127.0.0.1'),
   SERVER_DEBUG: z.enum(['true', 'false']).default('false'),
   SERVER_TEST_REALMS: z.enum(['true', 'false']).default('false'),
@@ -25,6 +26,7 @@ export function serverConfig(env: Record<string, string | undefined> = process.e
     throw new Error('Test realm multiplayer requires a loopback listener.');
   return {
     testRealms,
+    fleetDatabase: value.SERVER_FLEET_DB,
     host: value.SERVER_HOST,
     debug: value.SERVER_DEBUG === 'true',
     port: value.SERVER_PORT,

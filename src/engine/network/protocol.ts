@@ -1,6 +1,14 @@
 import { z } from 'zod';
 import type { CombatEvent } from '@/engine/combat/combatTypes';
 import { COMBAT_ENTITY_LIMITS } from '@/engine/combat/config';
+import {
+  fitSchema,
+  fleetRequestSchema,
+  fleetTokenSchema,
+  type ShipFit,
+  type ShipSystems,
+  shipSystemsSchema,
+} from '@/engine/fleet/fleetTypes';
 import { INSTANCE_PATTERN, isRealmId, type RealmId } from '@/engine/realms/realmDirectory';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { MAX_SUBLIGHT_THROTTLE } from '@/engine/simulation/config';
@@ -9,7 +17,7 @@ import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
 import { type DockingState, STATION_SERVICES } from '@/engine/stations/stationTypes';
 import { NETWORK_TICK_RATE } from './config';
 
-export const PROTOCOL_VERSION = 26;
+export const PROTOCOL_VERSION = 27;
 export const ROOM_NAME = 'star-system';
 const axis = z.number().finite().min(-1).max(1);
 const id = z.string().min(1).max(80);
@@ -32,6 +40,8 @@ export const joinSchema = z
     realmId: realmIdSchema,
     instanceId: z.string().regex(INSTANCE_PATTERN),
     ticket: z.string().uuid().optional(),
+    fleet: z.literal(true).optional(),
+    fleetToken: fleetTokenSchema.optional(),
   })
   .refine(
     ({ realmId, systemId }) =>
@@ -78,6 +88,8 @@ export const actionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('ready') }),
   z.strictObject({ kind: z.literal('respawn') }),
   z.strictObject({ kind: z.literal('encounter'), practice: z.boolean() }),
+  z.strictObject({ kind: z.literal('fleet-view') }),
+  z.strictObject({ kind: z.literal('fleet'), request: fleetRequestSchema }),
   z.strictObject({ kind: z.literal('ping'), nonce: z.number().int().min(0).max(1e12) }),
 ]);
 export type JoinOptions = z.infer<typeof joinSchema>;
@@ -90,6 +102,8 @@ export interface ShipState {
   /** Friendly hull archetype, including ambient couriers; snapshot.players counts guests. */
   player: boolean;
   stationary: boolean;
+  fit?: ShipFit | undefined;
+  systems?: ShipSystems | undefined;
   flight: FlightState;
   docking: DockingState;
   shields: number;
@@ -263,6 +277,8 @@ export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
         name: z.string().max(24),
         player: z.boolean(),
         stationary: z.boolean(),
+        fit: fitSchema.optional(),
+        systems: shipSystemsSchema.optional(),
         flight: flightStateSchema,
         docking: dockingStateSchema,
         shields: scalar,

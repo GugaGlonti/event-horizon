@@ -1,4 +1,5 @@
 import type { Room } from '@colyseus/sdk';
+import { type FleetReply, fleetReplySchema, fleetTokenSchema } from '@/engine/fleet/fleetTypes';
 import {
   type ClientAction,
   errorSchema,
@@ -12,7 +13,12 @@ import {
   type WorldSnapshot,
   welcomeSchema,
 } from '@/engine/network/protocol';
-import { MAIN_REALM_ID, type RealmId } from '@/engine/realms/realmDirectory';
+import { FLEET_LAB_ID, MAIN_REALM_ID, type RealmId } from '@/engine/realms/realmDirectory';
+import {
+  fleetCredentialKey,
+  readFleetStorage,
+  writeFleetStorage,
+} from '@/features/fleet/PilotFleet';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 
 export function guestStorageKey(endpoint: string, realmId: RealmId, poolId: string) {
@@ -45,6 +51,9 @@ export class NetworkSession {
   room: Room<unknown> | null = null;
   latest: WorldSnapshot | null = null;
   onTravelExpired: (() => void) | null = null;
+  onFleet: ((reply: FleetReply) => void) | null = null;
+  onFleetError: ((message: string) => void) | null = null;
+  private persistent = false;
   private generation = 0;
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private pendingTravel: {
@@ -58,7 +67,9 @@ export class NetworkSession {
   private readonly startSystemId: string;
   private poolId = 'public';
   private get storageKey() {
-    return guestStorageKey(this.endpoint, this.realmId, this.poolId);
+    return (
+      guestStorageKey(this.endpoint, this.realmId, this.poolId) + (this.persistent ? ':fleet' : '')
+    );
   }
   private cancelArrivalWait: (() => void) | null = null;
   private readonly onSnapshot: (snapshot: WorldSnapshot, first: boolean) => void;
@@ -100,10 +111,17 @@ export class NetworkSession {
     );
     this.timers.add(timer);
   }
-  async connect(name: string, systemId: JoinOptions['systemId'], instanceId = 'public') {
+  async connect(
+    name: string,
+    systemId: JoinOptions['systemId'],
+    instanceId = 'public',
+    persistent = false,
+  ) {
     if (this.room || useMultiplayerStore.getState().status === 'connecting') return;
     const generation = ++this.generation;
     this.poolId = instanceId;
+    this.persistent =
+      persistent && (this.realmId === MAIN_REALM_ID || this.realmId === FLEET_LAB_ID);
     const storageKey = this.storageKey;
     useMultiplayerStore.setState({ status: 'connecting', name, error: null });
     try {
@@ -123,12 +141,17 @@ export class NetworkSession {
         if (room) await room.leave();
         return;
       }
+      const fleetToken =
+        this.persistent && this.realmId === MAIN_REALM_ID
+          ? fleetTokenSchema.safeParse(readFleetStorage(fleetCredentialKey(this.endpoint))).data
+          : undefined;
       room ??= await client.joinOrCreate(ROOM_NAME, {
         v: PROTOCOL_VERSION,
         name,
         systemId,
         realmId: this.realmId,
         instanceId: this.poolId,
+        ...(this.persistent ? { fleet: true as const, ...(fleetToken ? { fleetToken } : {}) } : {}),
       } satisfies JoinOptions);
       if (generation !== this.generation) {
         await room.leave();
@@ -181,10 +204,19 @@ export class NetworkSession {
         this.onSnapshot(snapshot, first);
       }, true),
     );
+    room.onMessage('fleet', (value: unknown) => {
+      if (!this.persistent || this.room !== room) return;
+      const parsed = fleetReplySchema.safeParse(value);
+      if (!parsed.success) return;
+      if (parsed.data.token && this.realmId === MAIN_REALM_ID)
+        writeFleetStorage(fleetCredentialKey(this.endpoint), parsed.data.token);
+      this.onFleet?.(parsed.data);
+    });
     room.onMessage('error', (value: unknown) => {
       const parsed = errorSchema.safeParse(value);
       if (!parsed.success || this.room !== room) return;
       useMultiplayerStore.setState({ error: parsed.data.message });
+      if (parsed.data.code === 'FLEET') this.onFleetError?.(parsed.data.message);
       if (parsed.data.code === 'TRAVEL_EXPIRED') this.onTravelExpired?.();
       if (parsed.data.code === 'TRAVEL') {
         this.pendingTravel?.reject(new Error(parsed.data.message));
@@ -228,13 +260,19 @@ export class NetworkSession {
         error: 'Session ended. Joining a fresh guest session…',
       });
       if (code !== 4000) {
-        void this.connect(state.name, state.systemId || this.startSystemId, this.poolId);
+        void this.connect(
+          state.name,
+          state.systemId || this.startSystemId,
+          this.poolId,
+          this.persistent,
+        );
       }
     });
     room.onError((_code, message) => {
       if (this.room === room) useMultiplayerStore.setState({ error: message ?? 'Network error.' });
     });
     this.ping();
+    if (this.persistent) this.action({ kind: 'fleet-view' });
   }
   private checkScope(identity: { realmId: RealmId; poolId: string }) {
     if (identity.realmId === this.realmId && identity.poolId === this.poolId) return true;

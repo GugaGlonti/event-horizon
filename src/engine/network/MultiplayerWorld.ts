@@ -12,6 +12,9 @@ import {
 import { Encounter } from '@/engine/combat/Encounter';
 import { encounterSpace } from '@/engine/combat/encounterSpace';
 import { addSystemObstacles } from '@/engine/combat/systemObstacles';
+import { applyOwnedShip, checkpointShip, fleetContext } from '@/engine/fleet/fleetOperations';
+import type { FleetProfile } from '@/engine/fleet/fleetTypes';
+import { activeShip } from '@/engine/fleet/shipFit';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import {
   HYPERSPACE_MOTION,
@@ -28,6 +31,7 @@ import {
   travelDistance,
 } from '@/engine/navigation/hyperspaceRoute';
 import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
+import { FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
 import type { RealmDefinition } from '@/engine/realms/realmTypes';
 import { MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { DEFAULT_PLAYER_FLIGHT_MODE, flightSubsteps } from '@/engine/simulation/config';
@@ -81,7 +85,8 @@ export class MultiplayerWorld {
     this.simulation.ships.clear();
     this.traffic = new AmbientTraffic(this.system, this.simulation);
     this.simulation.pvp = this.realm.metadata.combat;
-    if (this.realm.metadata.combat) this.encounter.reset(systemId);
+    if (this.realm.metadata.combat && this.realm.metadata.id !== FLEET_LAB_ID)
+      this.encounter.reset(systemId);
     addSystemObstacles(this.system, this.simulation.obstacles);
   }
   private safe(point: Vector3, ignoreId?: string) {
@@ -150,11 +155,13 @@ export class MultiplayerWorld {
       sinceDamage?: number;
     },
     sourceId?: string,
+    fleet?: FleetProfile,
   ) {
     if (this.pilots.has(id)) throw new Error('Duplicate player.');
     const pose = this.safePose(sourceId);
     if (this.simulation.ships.size >= COMBAT_ENTITY_LIMITS.ships) this.traffic.clear();
     const ship = new CombatShip(id, 'player', PLAYER_SHIP);
+    if (fleet) applyOwnedShip(ship, fleet);
     if (health?.flight) ship.controller.restore(health.flight);
     else ship.controller.setFlightMode(DEFAULT_PLAYER_FLIGHT_MODE);
     if (sourceId) {
@@ -187,6 +194,11 @@ export class MultiplayerWorld {
     this.pilots.set(id, pilot);
     pilot.inputs.clear(ship.controller.flightMode);
     this.simulation.ships.set(id, ship);
+    if (fleet && !sourceId) {
+      const site = activeShip(fleet).site;
+      if (site?.systemId === this.system.definition.id)
+        this.simulation.stations?.restoreDocked(id, site.stationId);
+    }
     return pilot;
   }
   releasePlayer(id: string, ready = false) {
@@ -223,18 +235,35 @@ export class MultiplayerWorld {
     for (const ship of this.simulation.ships.values())
       if (ship.targetId === id) ship.targetId = null;
   }
-  respawn(id: string) {
+  respawn(id: string, fleet?: FleetProfile) {
     const pilot = this.pilots.get(id);
     if (!pilot?.ship.health.destroyed || pilot.ship.transferring) return false;
     const { name, kills, deaths } = pilot;
     const flightMode = pilot.ship.controller.flightMode;
     pilot.inputs.clear(flightMode);
     this.removePlayer(id);
-    const replacement = this.addPlayer(id, name, { shields: 100, hull: 100, kills, deaths });
+    const replacement = this.addPlayer(
+      id,
+      name,
+      { shields: 100, hull: 100, kills, deaths },
+      undefined,
+      fleet,
+    );
+    if (fleet) applyOwnedShip(replacement.ship, fleet);
     replacement.ship.controller.setFlightMode(flightMode);
     replacement.inputs = pilot.inputs;
     return true;
   }
+  checkpoint(id: string, profile: FleetProfile) {
+    const ship = this.pilots.get(id)?.ship;
+    if (ship)
+      checkpointShip(
+        profile,
+        ship,
+        fleetContext(this.simulation.stations, ship).dock?.site ?? null,
+      );
+  }
+
   canTravel(id: string, destination: string) {
     if (!this.realm.metadata.hyperspace) return false;
     const pilot = this.pilots.get(id),
@@ -324,7 +353,8 @@ export class MultiplayerWorld {
         target === ship ||
         target.transferring ||
         target.health.destroyed ||
-        ship.position.distanceTo(target.position) > TARGETING_CONFIG.range
+        ship.position.distanceTo(target.position) >
+          (ship.config.sensorRange ?? TARGETING_CONFIG.range)
       )
         ship.targetId = null;
       this.commands.set(pilot.id, {
@@ -388,6 +418,12 @@ export class MultiplayerWorld {
         name: this.pilots.get(ship.id)?.name ?? ship.config.name,
         player: ship.team === 'player',
         stationary: ship.stationary,
+        ...(ship.config.fit
+          ? {
+              fit: ship.config.fit,
+              systems: { missiles: ship.missiles, flak: ship.flak, heat: ship.heat },
+            }
+          : {}),
         flight: ship.controller.snapshot(),
         docking: {
           ...(this.simulation.stations?.state(ship.id) ?? {
