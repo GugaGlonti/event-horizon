@@ -96,10 +96,7 @@ export async function playMainEndurance(page, output, report) {
     await delay(2400);
     await hold('s', 2200);
     await page.keyboard.press('m');
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: 'Local system', exact: true })
-      .click();
+    await page.getByRole('region', { name: 'Local system chart', exact: true }).waitFor();
     const local = page.getByRole('complementary', { name: 'Local celestial bodies' });
     if (await local.isVisible()) {
       const target = local.getByRole('button', { name: /^Target / }).nth(1);
@@ -152,6 +149,7 @@ export async function playMainEndurance(page, output, report) {
     }
     const source = await system();
     await page.keyboard.press('m');
+    await page.getByRole('button', { name: 'Galaxy', exact: true }).click();
     const destination = page.getByRole('button', { name: `Select ${name}`, exact: true });
     await destination.waitFor({ timeout: 10000 });
     await destination.click();

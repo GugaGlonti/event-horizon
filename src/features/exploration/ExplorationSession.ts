@@ -127,11 +127,7 @@ export class ExplorationSession {
     this.failPreparation = false;
   }
 
-  private get defaultMapView(): MapView {
-    return this.realm.metadata.hyperspace ? 'galaxy' : 'local';
-  }
-
-  canOpenMap(view: MapView = this.defaultMapView) {
+  canOpenMap(view: MapView = 'local') {
     switch (view) {
       case 'galaxy':
         return this.realm.metadata.hyperspace;
@@ -165,7 +161,7 @@ export class ExplorationSession {
     this.publish();
   }
 
-  openMap = (view: MapView = this.defaultMapView) => {
+  openMap = (view: MapView = 'local') => {
     if (!this.canOpenMap(view) || this.jump.busy || this.authorizing) return false;
     const { overlay } = useExplorationStore.getState();
     if (overlay === view) return true;

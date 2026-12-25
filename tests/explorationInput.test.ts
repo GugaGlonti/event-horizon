@@ -425,8 +425,8 @@ describe('exploration input integration', () => {
         throttle = session.controller.throttleSetting,
         position = session.position.clone();
       key('KeyM');
-      expect(useExplorationStore.getState().overlay).toBe('galaxy');
-      if (view !== 'galaxy') session.exploration.openMap(view);
+      expect(useExplorationStore.getState().overlay).toBe('local');
+      if (view === 'galaxy') session.exploration.openMap(view);
       expect(useExplorationStore.getState().overlay).toBe(view);
       expect(useFlightStore.getState().phase).toBe('paused');
       expect(useFlightStore.getState().pauseMenuOpen).toBe(false);
@@ -452,7 +452,7 @@ describe('exploration input integration', () => {
     expect(useFlightStore.getState().phase).toBe('flying');
     key('KeyM');
     key(code);
-    expect(useExplorationStore.getState().overlay).toBe('galaxy');
+    expect(useExplorationStore.getState().overlay).toBe('local');
   });
 
   it('resumes from Escape with the same Sublight throttle and velocity', () => {
@@ -486,7 +486,6 @@ describe('exploration input integration', () => {
     'locks %s without leaving the local chart or resuming flight',
     (id) => {
       key('KeyM');
-      session.exploration.openMap('local');
       session.exploration.selectTarget(id);
       expect(useExplorationStore.getState()).toMatchObject({
         overlay: 'local',

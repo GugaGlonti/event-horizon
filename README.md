@@ -245,8 +245,8 @@ visual scenery; they do not add flight collisions. Buildings and terrain remain 
 | X             | Clear navigation and combat targets                            |
 | Esc           | Open or close the flight menu, or close a map                  |
 
-Choose **Galaxy** or **Local system** in the map window. Realms without galaxy travel
-open on **Local system**. **M** or **Esc** closes the map from any view and returns to flight or
+**M** opens **Local system** every time. Choose **Galaxy** to plot a jump in realms that support
+galaxy travel. **M** or **Esc** closes the map from either view and returns to flight or
 the pause menu. The map keeps keyboard focus, clears held input and pauses flight and celestial
 time offline.
 

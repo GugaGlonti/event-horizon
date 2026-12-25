@@ -279,7 +279,7 @@ DOM instruments retain their native resolution.
 
 ## Navigation and controls
 
-**M** opens or closes the navigation map. Choose **Galaxy** or **Local system** in the header.
+**M** opens **Local system**. Choose **Galaxy** to plot a jump. Press **M** again to close either view.
 Selecting a planet or moon on the local chart changes the globe on the right. Surface targets
 keep their parent world in view. Opening the map clears held input, keeps keyboard focus inside
 and pauses offline flight. The map is unavailable during jumps.

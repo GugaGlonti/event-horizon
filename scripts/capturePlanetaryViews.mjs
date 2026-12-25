@@ -342,6 +342,7 @@ try {
     await delay(1400);
     await page.keyboard.press('m');
     const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Galaxy', exact: true }).click();
     await dialog.getByRole('button', { name: `Select ${system}`, exact: true }).click();
     await dialog.getByRole('button', { name: /Engage hyperdrive/ }).click();
     const destination = page.getByText(`Local space : ${system}`, { exact: true });
@@ -384,6 +385,7 @@ try {
 
     await page.keyboard.press('KeyM');
     const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Galaxy', exact: true }).click();
     await dialog.getByRole('button', { name: 'Select Vesper', exact: true }).click();
     await dialog.getByRole('button', { name: /Engage hyperdrive/ }).click();
     await navigation.getByRole('button', { name: 'Lock launch waypoint', exact: true }).waitFor();
@@ -857,10 +859,7 @@ try {
     assert.equal(await page.locator('[data-scanlines]').count(), 1);
     await page.keyboard.press('Escape');
     await page.keyboard.press('m');
-    await page
-      .getByRole('dialog')
-      .getByRole('button', { name: 'Local system', exact: true })
-      .click();
+    await page.getByRole('region', { name: 'Local system chart', exact: true }).waitFor();
     const chart = page.getByRole('dialog');
     await chart.waitFor();
     await page.keyboard.press('Tab');

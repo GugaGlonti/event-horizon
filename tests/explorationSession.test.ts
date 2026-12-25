@@ -47,7 +47,7 @@ afterEach(() => {
 describe('exploration transactions', () => {
   it('pauses once while moving between charts and keeps the selected destination', () => {
     const { session, events } = create();
-    session.openMap();
+    session.openMap('galaxy');
     session.selectDestination('vesper');
     session.openMap('local');
     session.selectTarget('pelagos');
@@ -58,6 +58,12 @@ describe('exploration transactions', () => {
       destinationId: 'vesper',
     });
     expect(events.onPause).toHaveBeenCalledOnce();
+    session.closeMap();
+    session.openMap();
+    expect(useExplorationStore.getState()).toMatchObject({
+      overlay: 'local',
+      destinationId: 'vesper',
+    });
   });
 
   it('opens the local chart in realms without galaxy travel', () => {
