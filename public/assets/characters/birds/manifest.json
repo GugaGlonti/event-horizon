@@ -1,0 +1,21 @@
+{
+  "id": "birds",
+  "characters": [
+    {
+      "id": "juniper",
+      "profile": "juniper/profile.json"
+    },
+    {
+      "id": "crosswind",
+      "profile": "crosswind/profile.json"
+    },
+    {
+      "id": "crowbar",
+      "profile": "crowbar/profile.json"
+    },
+    {
+      "id": "spur",
+      "profile": "spur/profile.json"
+    }
+  ]
+}

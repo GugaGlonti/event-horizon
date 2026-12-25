@@ -1,0 +1,21 @@
+{
+  "id": "felines",
+  "characters": [
+    {
+      "id": "miso",
+      "profile": "miso/profile.json"
+    },
+    {
+      "id": "sable",
+      "profile": "sable/profile.json"
+    },
+    {
+      "id": "rake",
+      "profile": "rake/profile.json"
+    },
+    {
+      "id": "regent",
+      "profile": "regent/profile.json"
+    }
+  ]
+}

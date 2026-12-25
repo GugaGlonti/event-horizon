@@ -1,0 +1,21 @@
+{
+  "id": "bears",
+  "characters": [
+    {
+      "id": "hearth",
+      "profile": "hearth/profile.json"
+    },
+    {
+      "id": "north",
+      "profile": "north/profile.json"
+    },
+    {
+      "id": "gravel",
+      "profile": "gravel/profile.json"
+    },
+    {
+      "id": "guile",
+      "profile": "guile/profile.json"
+    }
+  ]
+}

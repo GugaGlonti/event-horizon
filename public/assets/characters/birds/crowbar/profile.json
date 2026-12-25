@@ -1,0 +1,44 @@
+{
+  "id": "crowbar",
+  "factionId": "birds",
+  "name": "Crowbar",
+  "species": "Common raven",
+  "role": "Salvage rigger",
+  "disposition": "ruffian",
+  "bio": "Crowbar keeps every buckle, blade and bit of wire that might be useful on the next job. He calls his crowded work locker a parts catalogue.",
+  "sampleLine": "I can fix that. Hold this end and ignore the sticker price.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

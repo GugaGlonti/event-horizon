@@ -1,0 +1,45 @@
+{
+  "id": "morrow",
+  "factionId": "dogs",
+  "name": "Morrow",
+  "species": "Domestic dog",
+  "breed": "Australian cattle dog",
+  "role": "Protection broker",
+  "disposition": "villainous",
+  "bio": "Morrow buys up stranded ships' repair debts and sends the invoice while their pilots are still asking for help. He always reads the fine print aloud.",
+  "sampleLine": "Take your time. The berthing fees keep excellent time.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

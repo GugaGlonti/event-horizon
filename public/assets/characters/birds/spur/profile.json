@@ -1,0 +1,44 @@
+{
+  "id": "spur",
+  "factionId": "birds",
+  "name": "Spur",
+  "species": "Southern cassowary",
+  "role": "Port inspector",
+  "disposition": "villainous",
+  "bio": "Spur suspends landing permits until the station offices learn whose calls to return first. He schedules his inspections just ahead of supply deliveries.",
+  "sampleLine": "Park wherever you like. You can have the departure codes after our meeting.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

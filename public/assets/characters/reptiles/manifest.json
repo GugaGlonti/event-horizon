@@ -1,0 +1,21 @@
+{
+  "id": "reptiles",
+  "characters": [
+    {
+      "id": "glint",
+      "profile": "glint/profile.json"
+    },
+    {
+      "id": "bastion",
+      "profile": "bastion/profile.json"
+    },
+    {
+      "id": "skid",
+      "profile": "skid/profile.json"
+    },
+    {
+      "id": "silt",
+      "profile": "silt/profile.json"
+    }
+  ]
+}

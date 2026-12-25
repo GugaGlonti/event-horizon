@@ -1,0 +1,44 @@
+{
+  "id": "rattle",
+  "factionId": "primates",
+  "name": "Rattle",
+  "species": "Japanese macaque",
+  "role": "Cargo runner",
+  "disposition": "ruffian",
+  "bio": "Rattle takes the jobs everyone else estimates will go over schedule. Whether he beats the clock usually depends on what he promised the person on the other end.",
+  "sampleLine": "I said the cargo would be early. I said nothing about the paperwork.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

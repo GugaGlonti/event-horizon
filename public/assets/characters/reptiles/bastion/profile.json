@@ -1,0 +1,44 @@
+{
+  "id": "bastion",
+  "factionId": "reptiles",
+  "name": "Bastion",
+  "species": "Galápagos giant tortoise",
+  "role": "Treaty courier",
+  "disposition": "serious",
+  "bio": "Bastion carries signed agreements between distant stations and reads each one twice. He has never boarded a shuttle whose seal he failed to check.",
+  "sampleLine": "Read the seal back to me, please. Take the time it needs.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

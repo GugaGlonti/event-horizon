@@ -1,0 +1,21 @@
+{
+  "id": "primates",
+  "characters": [
+    {
+      "id": "bramble",
+      "profile": "bramble/profile.json"
+    },
+    {
+      "id": "plumb",
+      "profile": "plumb/profile.json"
+    },
+    {
+      "id": "rattle",
+      "profile": "rattle/profile.json"
+    },
+    {
+      "id": "gaunt",
+      "profile": "gaunt/profile.json"
+    }
+  ]
+}

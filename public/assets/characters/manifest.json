@@ -1,70 +1,40 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "imageFormat": "webp",
   "imageSize": {
     "width": 256,
     "height": 256
   },
-  "characters": [
+  "factions": [
     {
-      "id": "voss",
-      "profile": "voss/profile.json"
+      "id": "dogs",
+      "name": "Dogs",
+      "manifest": "dogs/manifest.json"
     },
     {
-      "id": "corkscrew",
-      "profile": "corkscrew/profile.json"
+      "id": "felines",
+      "name": "Felines",
+      "manifest": "felines/manifest.json"
     },
     {
-      "id": "fetch",
-      "profile": "fetch/profile.json"
+      "id": "primates",
+      "name": "Primates",
+      "manifest": "primates/manifest.json"
     },
     {
-      "id": "latch",
-      "profile": "latch/profile.json"
+      "id": "bears",
+      "name": "Bears",
+      "manifest": "bears/manifest.json"
     },
     {
-      "id": "shortstack",
-      "profile": "shortstack/profile.json"
+      "id": "birds",
+      "name": "Birds",
+      "manifest": "birds/manifest.json"
     },
     {
-      "id": "snooze",
-      "profile": "snooze/profile.json"
-    },
-    {
-      "id": "patch",
-      "profile": "patch/profile.json"
-    },
-    {
-      "id": "kite",
-      "profile": "kite/profile.json"
-    },
-    {
-      "id": "socket",
-      "profile": "socket/profile.json"
-    },
-    {
-      "id": "needle",
-      "profile": "needle/profile.json"
-    },
-    {
-      "id": "ballast",
-      "profile": "ballast/profile.json"
-    },
-    {
-      "id": "whiteout",
-      "profile": "whiteout/profile.json"
-    },
-    {
-      "id": "pip",
-      "profile": "pip/profile.json"
-    },
-    {
-      "id": "vector",
-      "profile": "vector/profile.json"
-    },
-    {
-      "id": "bulkhead",
-      "profile": "bulkhead/profile.json"
+      "id": "reptiles",
+      "name": "Reptiles",
+      "manifest": "reptiles/manifest.json"
     }
   ]
 }

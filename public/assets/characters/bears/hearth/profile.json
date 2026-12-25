@@ -1,0 +1,44 @@
+{
+  "id": "hearth",
+  "factionId": "bears",
+  "name": "Hearth",
+  "species": "American black bear",
+  "role": "Rescue coordinator",
+  "disposition": "friendly",
+  "bio": "Hearth walks frightened crews through the quiet minutes before a rescue boat arrives. She knows which voices need a checklist and which need a story.",
+  "sampleLine": "Stay on my channel. I'll count the lights with you.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

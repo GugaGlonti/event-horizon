@@ -1,0 +1,44 @@
+{
+  "id": "juniper",
+  "factionId": "birds",
+  "name": "Juniper",
+  "species": "Barn owl",
+  "role": "Relay station keeper",
+  "disposition": "friendly",
+  "bio": "Juniper runs the night relay and keeps a list of pilots who have been in silence too long. Her check-ins make a lonely route feel much shorter.",
+  "sampleLine": "I hear you. I'll leave the channel open as long as you like.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}
