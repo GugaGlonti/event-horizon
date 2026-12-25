@@ -49,10 +49,10 @@ departure position, route and approach.
 
 ## Fuel
 
-At full command, normal thrust can burn 0.015% of a tank per second in Combat or 0.025% in Sublight.
-Boost adds up to 0.975% per second, scaled by forward thrust, the boost setting, and actual forward
-speed as a share of 3,000 m/s. Combat at full boost and 260 m/s burns 0.0995% per second. Sublight
-burns about 0.431% per second at a steady 2,500 m/s and 1% per second at 3,000 m/s. Fuel carries
+At full command, normal thrust can burn 0.0015% of a tank per second in Combat or 0.0025% in Sublight.
+Boost adds up to 0.0975% per second, scaled by forward thrust, the boost setting, and actual forward
+speed as a share of 3,000 m/s. Combat at full boost and 260 m/s burns 0.00995% per second. Sublight
+burns about 0.0431% per second at a steady 2,500 m/s and 0.1% per second at 3,000 m/s. Fuel carries
 through hyperspace and reconnects.
 
 Braking and passive coasting are free. Powered reverse, strafe and lift use the normal fuel rate

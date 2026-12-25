@@ -117,10 +117,10 @@ describe('Travel and Combat flight', () => {
   });
 
   it.each([
-    [2_000, 0.00025],
-    [2_250, 0.002078125],
-    [2_500, 0.0043125],
-    [3_000, 0.01],
+    [2_000, 0.000025],
+    [2_250, 0.0002078125],
+    [2_500, 0.00043125],
+    [3_000, 0.001],
   ])('burns the expected fuel rate at %s m/s of steady Sublight speed', (speed, burn) => {
     const ship = new FlightController(PLAYER_SHIP.flight);
     ship.relocate(new Vector3(), new Quaternion(), speed, 'travel');
@@ -131,9 +131,9 @@ describe('Travel and Combat flight', () => {
   });
 
   it.each([
-    [new Vector3(0, 0, -1500), 0.005125],
-    [new Vector3(1500, 0, 0), 0.00025],
-    [new Vector3(0, 0, 1500), 0.00025],
+    [new Vector3(0, 0, -1500), 0.0005125],
+    [new Vector3(1500, 0, 0), 0.000025],
+    [new Vector3(0, 0, 1500), 0.000025],
   ])('uses the forward component of %j while accelerating to full boost', (velocity, burn) => {
     const ship = new FlightController(PLAYER_SHIP.flight);
     const position = new Vector3();

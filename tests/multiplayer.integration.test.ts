@@ -301,7 +301,7 @@ describe('real authoritative room protocol', () => {
       const boostSeconds = (sustainedBoost.tick - boosted.tick) / sustainedBoost.tickRate;
       const boostFuelUsed =
         (own(boosted)?.flight.fuel ?? 0) - (own(sustainedBoost)?.flight.fuel ?? 0);
-      expect(boostFuelUsed / boostSeconds).toBeCloseTo(0.000995, 5);
+      expect(boostFuelUsed / boostSeconds).toBeCloseTo(0.0000995, 6);
       const boostedForward = -(own(boosted)?.flight.velocity[2] ?? 0);
       throttleAdjust = 0;
       boost = false;
@@ -372,8 +372,8 @@ describe('real authoritative room protocol', () => {
         flightMode: 'travel',
         selectedThrottle: MAX_SUBLIGHT_THROTTLE,
       });
-      expect(own(boosted)?.fuel).toBeGreaterThan(0.92);
-      expect(own(boosted)?.fuel).toBeLessThan(0.96);
+      expect(own(boosted)?.fuel).toBeGreaterThan(0.992);
+      expect(own(boosted)?.fuel).toBeLessThan(0.996);
       expect(own(boosted)?.velocity[2]).toBeCloseTo(-boostSpeed, 0);
       boost = false;
       const held = await until<WorldSnapshot>(client, 'snapshot', (s) => s.ack >= boosted.ack + 4);
@@ -381,7 +381,7 @@ describe('real authoritative room protocol', () => {
       expect(own(held)?.velocity[2]).toBeCloseTo(-boostSpeed, 0);
       expect((own(boosted)?.fuel ?? 0) - (own(held)?.fuel ?? 0)).toBeCloseTo(
         ((held.tick - boosted.tick) / held.tickRate) * FUEL_CONFIG.maxBoostBurn,
-        4,
+        5,
       );
 
       clearInterval(timer);
