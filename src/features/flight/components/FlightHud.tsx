@@ -515,14 +515,15 @@ export function FlightHud({
       <HyperspaceStatus exploration={session.exploration} />
       <p id="scene-instructions" className="sr-only">
         Up arrow pitches the nose down and Down arrow pitches the nose up. Left and Right arrows
-        roll left and right. Q and E yaw left and right. W and S set Sublight throttle. In Combat,
-        hold W to accelerate or S to brake and then reverse. Release both keys to slow to a stop.
-        Space fires in Combat. A/D strafe and R/V raise or lower the ship. G handles docking and
-        takeoff. Tab confirms the suggested action. In Sublight, hold Shift at full normal throttle
-        to raise the boost setting, release to hold it, and press S to lower it. In Combat, hold
-        Shift with W to boost. Boost burns extra fuel. C cycles views, F requests Sublight or
-        Combat, and Escape opens or closes the flight menu. M opens the galaxy map to engage
-        Hyperspace. L opens the local map and Y opens the planetary map.
+        roll left and right. Q and E yaw left and right. W and S adjust Sublight throttle.
+        Double-tap W for full normal throttle or S for zero. In Combat, hold W to accelerate or S to
+        brake and then reverse. Release both keys to slow to a stop. Space fires in Combat. A/D
+        strafe and R/V raise or lower the ship. G handles docking and takeoff. Tab confirms the
+        suggested action. In Sublight, hold Shift at full normal throttle to raise the boost
+        setting, release to hold it, and press S to lower it. In Combat, hold Shift with W to boost.
+        Boost burns extra fuel. C cycles views, F requests Sublight or Combat, and Escape opens or
+        closes the flight menu. M opens the galaxy map to engage Hyperspace. L opens the local map
+        and Y opens the planetary map.
       </p>
       <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
     </div>

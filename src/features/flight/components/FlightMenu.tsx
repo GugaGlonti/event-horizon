@@ -12,6 +12,7 @@ import { PlanetaryGraphicsSettings } from './PlanetaryGraphicsSettings';
 
 const controls = [
   ['W / S', 'Sublight throttle up/down • Combat thrust / brake and reverse'],
+  ['WW / SS', 'Double-tap for full normal / zero throttle in Sublight'],
   ['↑ / ↓', 'Nose down / up'],
   ['← / →', 'Roll left / right'],
   ['Q / E', 'Yaw left / right'],

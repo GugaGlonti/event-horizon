@@ -522,6 +522,7 @@ export class FlightSession {
       onCamera: store.toggleCamera,
       onFlightMode: this.toggleFlightMode,
       onWeapon: (slot) => this.combat.selectWeapon(slot),
+      isSublight: () => useFlightStore.getState().flightMode === 'travel',
     });
     this.manager = manager;
     this.windowBlurred = !document.hasFocus();
@@ -964,6 +965,7 @@ export class FlightSession {
       store.publishTelemetry(this.controller.getTelemetry());
     }
     this.manager?.clearFire();
+    this.manager?.clearThrottleShortcut();
     this.combat.cancelWeaponCharge();
     if (mode === 'travel') this.combat.simulation.clearTarget();
     this.combat.publish();
@@ -1039,6 +1041,11 @@ export class FlightSession {
     useCombatStore.setState({ respawnReady: false });
   }
 
+  private sampleFlight = () => {
+    if (this.manager) this.input = this.manager.sample();
+    return this.input;
+  };
+
   private step = (dt: number) => {
     if (this.combat.simulation.player.health.destroyed) {
       this.beginDestruction();
@@ -1048,7 +1055,7 @@ export class FlightSession {
     this.previousOrientation.copy(this.currentOrientation);
     this.controller.setFlightMode(useFlightStore.getState().flightMode);
     this.exploration.advanceWorld(dt);
-    this.combat.step(this.input, this.manager?.firing ?? false, dt);
+    this.combat.step(this.sampleFlight(), this.manager?.firing ?? false, dt);
     this.beginDestruction();
     this.controller.copyTransform(this.currentPosition, this.currentOrientation);
   };
@@ -1059,10 +1066,9 @@ export class FlightSession {
     const state = useFlightStore.getState();
     const flying = state.phase === 'flying' && !this.exploration.jump.busy;
     if (this.multiplayer.enabled) {
-      if (flying) this.input = this.manager?.sample() ?? this.input;
       this.multiplayer.advance(
         delta,
-        this.input,
+        this.sampleFlight,
         this.manager?.firing ?? false,
         !flying,
         state.flightMode,
@@ -1090,7 +1096,6 @@ export class FlightSession {
         this.resumeFlight();
       }
     } else if (flying) {
-      this.input = this.manager?.sample() ?? this.input;
       const alpha = this.loop.advance(delta, this.step);
       this.combat.simulation.alpha = alpha;
       this.position.lerpVectors(this.previousPosition, this.currentPosition, alpha);

@@ -103,6 +103,35 @@ afterAll(async () => {
   await game.close();
 });
 describe('real authoritative room protocol', () => {
+  it('applies Sublight throttle shortcuts and ignores them in Combat over real sockets', async () => {
+    const client = await join('Throttle shortcuts');
+    const initial = await until<WorldSnapshot>(client, 'snapshot');
+    const pilot = activePilot(client);
+    const sendPreset = (throttlePreset: 'min' | 'max', flightMode: FlightMode = 'travel') => {
+      const seq = pilot.send({
+        flight: { ...neutralInput().flight, throttleAdjust: 0, throttlePreset },
+        flightMode,
+      });
+      return until<WorldSnapshot>(client, 'snapshot', (snapshot) => snapshot.ack >= seq);
+    };
+    const ownFlight = (snapshot: WorldSnapshot) =>
+      snapshot.ships.find((ship) => ship.id === initial.playerId)?.flight;
+    try {
+      pilot.stop();
+      expect(ownFlight(await sendPreset('max'))).toMatchObject({
+        selectedThrottle: 1,
+        boosting: false,
+      });
+      expect(ownFlight(await sendPreset('min'))?.selectedThrottle).toBe(0);
+      expect(ownFlight(await sendPreset('max', 'combat'))).toMatchObject({
+        flightMode: 'combat',
+        selectedThrottle: 0,
+      });
+    } finally {
+      await client.leave();
+    }
+  });
+
   it('isolates overlapping systems and test instances and rejects cross-scope room admission', async () => {
     const main = await join('Main only');
     const first = await join('Lab leader', 'solara', undefined, 'transition-range', 'alpha');

@@ -403,6 +403,7 @@ export class FlightController {
     if (this.flightLocked) return;
     if (sample) field?.sample(this.position, sample);
     if (field && this.grounded(dt)) return;
+    const travel = this.flightMode === 'travel';
     const hasFuel = this.fuel > 0;
     const wasCoasting = this.travelMode === 'surface';
     const nearSurface = Boolean(
@@ -414,16 +415,15 @@ export class FlightController {
       !hasFuel ||
       input.throttle > 0 ||
       input.throttleAdjust ||
+      (travel && input.throttlePreset !== null) ||
       input.brake ||
       input.reverse
     ) {
       if (this.travelMode === 'surface') this.travelMode = 'normal';
     } else if (input.lift) this.travelMode = 'surface';
-    if (this.travelMode !== 'surface')
-      this.travelMode = this.flightMode === 'travel' ? 'transit' : 'normal';
+    if (this.travelMode !== 'surface') this.travelMode = travel ? 'transit' : 'normal';
     const surfaceTravel = this.travelMode === 'surface';
     if (surfaceTravel !== wasCoasting) this.driveAcceleration.set(0, 0, 0);
-    const travel = this.flightMode === 'travel';
     const combatBrake = !travel && (input.throttleAdjust ?? 0) < 0;
     const brake = input.brake || combatBrake;
     // Unassisted gravity is not erased by the space controller's automatic engine braking.
@@ -623,6 +623,8 @@ export class FlightController {
     const travel = SUBLIGHT_CONFIG;
     const adjustment = input.throttleAdjust;
     if (input.brake) this.clearThrottle();
+    else if (input.throttlePreset !== null)
+      this.selectedThrottle = input.throttlePreset === 'max' ? 1 : 0;
     else if (adjustment === null) this.selectedThrottle = MathUtils.clamp(input.throttle, 0, 1);
     else {
       const raisingBoost =

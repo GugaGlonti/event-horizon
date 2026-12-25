@@ -9,7 +9,7 @@ import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
 import { type DockingState, STATION_SERVICES } from '@/engine/stations/stationTypes';
 import { NETWORK_TICK_RATE } from './config';
 
-export const PROTOCOL_VERSION = 25;
+export const PROTOCOL_VERSION = 26;
 export const ROOM_NAME = 'star-system';
 const axis = z.number().finite().min(-1).max(1);
 const id = z.string().min(1).max(80);
@@ -44,6 +44,7 @@ export const flightInputSchema = z.strictObject({
   roll: axis,
   throttle: z.number().min(0).max(1),
   throttleAdjust: axis.nullable(),
+  throttlePreset: z.enum(['min', 'max']).nullable(),
   boost: z.boolean(),
   brake: z.boolean(),
   strafe: axis,

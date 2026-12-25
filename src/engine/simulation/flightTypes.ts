@@ -2,6 +2,7 @@
 export type FlightMode = 'travel' | 'combat';
 /** Automatic handling state, never an additional player-selected flight mode. */
 export type TravelMode = 'normal' | 'transit' | 'surface';
+export type SublightThrottlePreset = 'min' | 'max';
 
 export interface FlightInput {
   pitch: number;
@@ -11,6 +12,8 @@ export interface FlightInput {
   throttle: number;
   /** Signed W/S input for Sublight adjustment or Combat thrust/braking. Null uses direct commands. */
   throttleAdjust: number | null;
+  /** One-shot selection of zero or full normal Sublight throttle. */
+  throttlePreset: SublightThrottlePreset | null;
   boost: boolean;
   /** Slows velocity and lowers stored throttle; yields to reverse at zero stored throttle. */
   brake: boolean;
@@ -71,6 +74,7 @@ export function createFlightInput(): FlightInput {
     roll: 0,
     throttle: 0,
     throttleAdjust: null,
+    throttlePreset: null,
     boost: false,
     brake: false,
     strafe: 0,

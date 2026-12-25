@@ -106,6 +106,34 @@ describe('exploration input integration', () => {
     expect(session.combat.simulation.events.some((event) => event.kind === 'fired')).toBe(true);
   });
 
+  it('applies Sublight double-taps on the next flight tick and holds the selected settings', () => {
+    session.controller.relocate(new Vector3(0, 1_500_000, 0), new Quaternion());
+    session.combat.simulation.player.sync();
+    const tap = (code: string) => {
+      key(code);
+      windowTarget.dispatchEvent(Object.assign(new Event('keyup'), { code }));
+    };
+    tap('KeyW');
+    tap('KeyW');
+    session.advance(1 / 240);
+    expect(session.controller.throttleSetting).toBe(0);
+    session.advance(1 / 240);
+    expect(session.controller.throttleSetting).toBe(1);
+    expect(session.controller.speed).toBeLessThan(1);
+    advance(0.25);
+    expect(session.controller.throttleSetting).toBe(1);
+    expect(session.controller.getTelemetry().boosting).toBe(false);
+    const speed = session.controller.speed;
+    tap('KeyS');
+    tap('KeyS');
+    advance(1 / 120);
+    expect(session.controller.throttleSetting).toBe(0);
+    expect(session.controller.speed).toBeGreaterThan(0);
+    advance(2);
+    expect(session.controller.speed).toBeLessThan(speed);
+    expect(session.controller.throttleSetting).toBe(0);
+  });
+
   it('cycles chase, cockpit and rear view with C and ignores held-key repeats', () => {
     expect(useFlightStore.getState().cameraMode).toBe('chase');
     key('KeyC');

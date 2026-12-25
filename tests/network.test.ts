@@ -52,6 +52,7 @@ describe('shared multiplayer rules', () => {
       { ...moving(1), position: [0, 0, 0] },
       { ...moving(1), travelMode: 'surface' },
       { ...moving(1), flight: { ...moving(1).flight, yaw: Infinity } },
+      { ...moving(1), flight: { ...moving(1).flight, throttlePreset: 'medium' } },
       { ...moving(1), weapon: 5 },
       { ...moving(1), seq: -1 },
     ])
@@ -347,7 +348,13 @@ it('retains the Sublight ceiling with a station and another ship directly ahead'
 it('releases queued steering and fire on pause, even with a full input queue', () => {
   const queue = new InputQueue();
   for (let seq = 1; seq <= 8; seq++)
-    expect(queue.accept({ ...moving(seq), fire: true })).toBe(true);
+    expect(
+      queue.accept({
+        ...moving(seq),
+        flight: { ...moving(seq).flight, throttlePreset: 'max' },
+        fire: true,
+      }),
+    ).toBe(true);
   expect(queue.accept({ ...moving(8), paused: true })).toBe(false);
   expect(queue.accept({ ...moving(9), paused: true })).toBe(true);
   expect(queue.accept(moving(8))).toBe(false);
@@ -356,9 +363,34 @@ it('releases queued steering and fire on pause, even with a full input queue', (
     paused: true,
     flightMode: 'combat',
     fire: false,
-    flight: { throttleAdjust: 0, throttle: 0 },
+    flight: { throttleAdjust: 0, throttle: 0, throttlePreset: null },
   });
   expect(queue.ack).toBe(9);
+});
+
+it('applies a throttle shortcut once while reusing held input between packets', () => {
+  const queue = new InputQueue();
+  expect(
+    queue.accept({
+      ...neutralInput(1),
+      paused: false,
+      flight: { ...createFlightInput(), throttleAdjust: -1, throttlePreset: 'max' },
+    }),
+  ).toBe(true);
+  expect(queue.step(1 / 30).flight.throttlePreset).toBe('max');
+  expect(queue.step(1 / 30)).toMatchObject({
+    seq: 1,
+    flight: { throttleAdjust: -1, throttlePreset: null },
+  });
+  expect(
+    queue.accept({
+      ...neutralInput(2),
+      paused: false,
+      flight: { ...createFlightInput(), throttlePreset: 'min' },
+    }),
+  ).toBe(true);
+  expect(queue.step(1 / 30).flight.throttlePreset).toBe('min');
+  expect(queue.step(1 / 30).flight).toMatchObject({ throttleAdjust: 0, throttlePreset: null });
 });
 
 it('matches paused Sublight prediction to authority and stops on a stale active command', () => {

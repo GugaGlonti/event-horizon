@@ -10,9 +10,11 @@ describe('flight input lifecycle', () => {
   const onCamera = vi.fn();
   const onFlightMode = vi.fn();
   const onWeapon = vi.fn();
+  const isSublight = vi.fn(() => true);
 
-  function key(type: string, code: string, repeat = false) {
+  function key(type: string, code: string, repeat = false, timeStamp?: number) {
     const event = Object.assign(new Event(type, { cancelable: true }), { code, repeat });
+    if (timeStamp !== undefined) Object.defineProperty(event, 'timeStamp', { value: timeStamp });
     windowTarget.dispatchEvent(event);
     return event;
   }
@@ -24,7 +26,14 @@ describe('flight input lifecycle', () => {
     target = { focus: vi.fn() } as unknown as HTMLElement;
     vi.stubGlobal('window', windowTarget);
     vi.stubGlobal('document', doc);
-    manager = new FlightInputManager(target, { onActiveChange, onCamera, onFlightMode, onWeapon });
+    isSublight.mockReturnValue(true);
+    manager = new FlightInputManager(target, {
+      onActiveChange,
+      onCamera,
+      onFlightMode,
+      onWeapon,
+      isSublight,
+    });
   });
 
   afterEach(() => {
@@ -85,6 +94,41 @@ describe('flight input lifecycle', () => {
     expect(manager.sample()).toMatchObject({ throttleAdjust: 1, boost: true });
     key('keyup', 'KeyW');
     expect(manager.sample()).toMatchObject({ throttleAdjust: 0, boost: true });
+  });
+
+  it.each([
+    ['KeyW', 'max'],
+    ['KeyS', 'min'],
+  ])('samples a released double-tap of %s exactly once', (code, preset) => {
+    manager.startKeyboard();
+    key('keydown', code, false, 100);
+    key('keydown', code, true, 150);
+    key('keydown', code, false, 160);
+    expect(manager.sample().throttlePreset).toBeNull();
+    key('keyup', code);
+    key('keydown', code, false, 280);
+    key('keyup', code);
+    expect(manager.sample()).toMatchObject({ throttleAdjust: 0, throttlePreset: preset });
+    expect(manager.sample().throttlePreset).toBeNull();
+  });
+
+  it('discards slow taps, taps during Combat and tap history across pause', () => {
+    manager.startKeyboard();
+    key('keydown', 'KeyW', false, 100);
+    key('keyup', 'KeyW');
+    key('keydown', 'KeyW', false, 500);
+    key('keyup', 'KeyW');
+    expect(manager.sample().throttlePreset).toBeNull();
+    manager.pause();
+    manager.startKeyboard();
+    key('keydown', 'KeyW', false, 600);
+    key('keyup', 'KeyW');
+    expect(manager.sample().throttlePreset).toBeNull();
+    isSublight.mockReturnValue(false);
+    key('keydown', 'KeyW', false, 650);
+    key('keyup', 'KeyW');
+    key('keydown', 'KeyW', false, 700);
+    expect(manager.sample()).toMatchObject({ throttleAdjust: 1, throttlePreset: null });
   });
 
   it.each(['KeyY', 'KeyZ'])('leaves %s unbound instead of engaging reverse', (code) => {

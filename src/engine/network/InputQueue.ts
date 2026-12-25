@@ -64,10 +64,23 @@ export class InputQueue {
     );
     const next = this.queue.shift();
     if (next) {
-      this.current = next;
+      // Reuse held axes between packets without reapplying a throttle selection.
+      this.current =
+        next.flight.throttlePreset === null
+          ? next
+          : {
+              ...next,
+              flight: {
+                ...next.flight,
+                throttleAdjust: next.flight.throttleAdjust ?? 0,
+                throttlePreset: null,
+              },
+            };
       this.ack = next.seq;
       this.idle = 0;
-    } else this.idle += dt;
+      return next;
+    }
+    this.idle += dt;
     if (!this.current.paused && this.idle > INPUT_QUEUE_CONFIG.releaseTimeout)
       return {
         ...neutralInput(this.ack),

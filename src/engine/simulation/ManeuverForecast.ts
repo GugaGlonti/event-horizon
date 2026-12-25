@@ -160,7 +160,7 @@ export class ManeuverForecast {
       return { ...result, points, comparisonPoint, peakCourseRate };
     };
 
-    const held = rollOut(input);
+    const held = rollOut({ ...input, throttlePreset: null });
     let best = held;
     let availableCourseRate = held.peakCourseRate;
     const turnDuration = Math.min(comparisonSeconds, FULL_TURN_SECONDS);

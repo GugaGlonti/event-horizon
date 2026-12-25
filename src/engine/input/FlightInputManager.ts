@@ -1,13 +1,15 @@
 import type { WeaponSlot } from '@/engine/combat/combatTypes';
-import { createFlightInput } from '@/engine/simulation/flightTypes';
+import { createFlightInput, type SublightThrottlePreset } from '@/engine/simulation/flightTypes';
 
 interface InputCallbacks {
   onActiveChange: (active: boolean) => void;
   onCamera: () => void;
   onFlightMode: () => void;
   onWeapon: (slot: WeaponSlot) => void;
+  isSublight: () => boolean;
 }
 
+const THROTTLE_DOUBLE_TAP_MS = 300;
 const WEAPON_KEYS = new Map<string, WeaponSlot>([
   ['Digit1', 1],
   ['Digit2', 2],
@@ -45,6 +47,8 @@ export class FlightInputManager {
   private readonly callbacks: InputCallbacks;
   private readonly keys = new Set<string>();
   private readonly input = createFlightInput();
+  private lastThrottleTap: { code: string; time: number } | null = null;
+  private throttlePreset: SublightThrottlePreset | null = null;
   private active = false;
   private disposed = false;
 
@@ -68,6 +72,7 @@ export class FlightInputManager {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     this.keys.clear();
+    this.clearThrottleShortcut();
     Object.assign(this.input, createFlightInput());
     this.callbacks.onActiveChange(false);
     return true;
@@ -84,6 +89,19 @@ export class FlightInputManager {
       return;
     event.preventDefault();
     if (event.repeat) return;
+    if ((event.code === 'KeyW' || event.code === 'KeyS') && this.callbacks.isSublight()) {
+      const { code, timeStamp } = event;
+      if (this.keys.has(code)) return;
+      const opposite = code === 'KeyW' ? 'KeyS' : 'KeyW';
+      if (this.keys.has(opposite)) this.lastThrottleTap = null;
+      else if (
+        this.lastThrottleTap?.code === code &&
+        timeStamp - this.lastThrottleTap.time <= THROTTLE_DOUBLE_TAP_MS
+      ) {
+        this.throttlePreset = code === 'KeyW' ? 'max' : 'min';
+        this.lastThrottleTap = null;
+      } else this.lastThrottleTap = { code, time: timeStamp };
+    }
     this.keys.add(event.code);
     if (event.code === 'KeyC') this.callbacks.onCamera();
     if (event.code === 'KeyF') this.callbacks.onFlightMode();
@@ -106,12 +124,19 @@ export class FlightInputManager {
     this.keys.delete('Space');
   }
 
+  clearThrottleShortcut() {
+    this.lastThrottleTap = null;
+    this.throttlePreset = null;
+  }
+
   sample() {
     const keys = this.keys;
     this.input.pitch = Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp'));
     this.input.yaw = Number(keys.has('KeyE')) - Number(keys.has('KeyQ'));
     this.input.roll = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'));
     this.input.throttleAdjust = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
+    this.input.throttlePreset = this.throttlePreset;
+    this.throttlePreset = null;
     this.input.boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
     this.input.strafe = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
     this.input.lift = Number(keys.has('KeyR')) - Number(keys.has('KeyV'));

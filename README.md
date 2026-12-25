@@ -204,6 +204,7 @@ visual scenery; they do not add flight collisions. Buildings and terrain remain 
 | ← / →         | Roll left/right                                                |
 | Q / E         | Yaw left/right                                                 |
 | W / S         | Sublight throttle up/down or Combat thrust / brake and reverse |
+| W W / S S     | Double-tap for full normal / zero throttle in Sublight         |
 | Shift         | Raise the Sublight boost setting or boost with W in Combat     |
 | A / D         | Strafe left/right in the ship’s local frame                    |
 | Space         | Hold to fire the selected weapon in Combat                     |

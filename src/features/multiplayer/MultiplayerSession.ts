@@ -212,7 +212,7 @@ export class MultiplayerSession {
   };
   advance(
     delta: number,
-    flight: FlightInput,
+    sampleFlight: () => Readonly<FlightInput>,
     fire: boolean,
     paused: boolean,
     flightMode: FlightMode,
@@ -229,7 +229,7 @@ export class MultiplayerSession {
       if (!this.network.active || this.busy()) continue;
       const command: NetworkInput = {
         ...neutralInput(++this.sequence),
-        flight: paused ? RELEASED_FLIGHT_CONTROLS : { ...flight },
+        flight: paused ? RELEASED_FLIGHT_CONTROLS : { ...sampleFlight() },
         fire: !paused && fire,
         paused,
         flightMode,

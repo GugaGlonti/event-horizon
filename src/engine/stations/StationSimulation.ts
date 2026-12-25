@@ -92,6 +92,7 @@ export class StationSimulation {
       this.states.has(id) &&
       (input.throttle ||
         input.throttleAdjust ||
+        (input.throttlePreset !== null && this.ships.get(id)?.controller.flightMode === 'travel') ||
         input.brake ||
         input.reverse ||
         input.boost ||

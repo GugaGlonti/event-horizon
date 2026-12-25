@@ -9,6 +9,8 @@
 New offline and multiplayer pilots start in Sublight. W and S raise and lower its throttle setting.
 Releasing both keys holds that setting. At full normal throttle, Shift raises the setting through
 the boost range up to 3,000 m/s. Releasing Shift holds it, and S lowers it through both ranges.
+Double-tap W to select full normal throttle (2,000 m/s) or double-tap S to select zero throttle.
+The ship accelerates or brakes toward the new setting at its usual rate.
 In Combat, hold W to accelerate and S to brake. Continued S
 applies reverse thrust after braking, up to 60 m/s. Releasing both keys slows the ship to a stop.
 
@@ -86,7 +88,8 @@ directly to the hull.
 
 ## Authority and verification
 
-The protocol carries local mode, W/S and boost intentions, Sublight throttle selection and fuel.
+The protocol carries local mode, W/S and boost intentions, Sublight throttle shortcuts, throttle
+selection and fuel.
 Flight snapshots include engine acceleration so prediction can replay the thrust
 envelope and fuel burn. The server validates refueling, transfers and weapon availability.
 Pausing releases steering and weapons and preserves the Sublight
