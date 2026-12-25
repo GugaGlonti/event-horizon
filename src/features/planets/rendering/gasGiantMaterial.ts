@@ -1,0 +1,62 @@
+import { atmosphereScattering } from './atmosphereMaterial';
+import { celestialNoise } from './celestialNoise';
+import { ringProfile } from './ringMaterial';
+import { stellarShadow } from './stellarLighting';
+
+export const gasGiantFragment = /* glsl */ `
+  #include <logdepthbuf_pars_fragment>
+  uniform vec2 uAnimation;
+  uniform vec3 uA,uB,uC,uLight,uStarlight,uRingNormal;
+  uniform vec2 uRingRange;
+  uniform float uSeed;
+  varying vec3 vLocal,vWorld,vBody,vNormalWorld;
+  ${celestialNoise}
+  ${ringProfile}
+  ${stellarShadow}
+  ${atmosphereScattering}
+  vec3 vortex(vec3 p, vec3 axis, float spin, float stretch) {
+    vec3 east = normalize(cross(vec3(0.,1.,0.),axis));
+    vec3 north = cross(axis,east);
+    vec2 offset = vec2(dot(p,east),dot(p,north)*stretch);
+    float strength = exp(-dot(offset,offset)*spin)*smoothstep(.72,.93,dot(axis,p));
+    float angle = strength * 2.9;
+    vec2 spiral = mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*offset;
+    return p + (spiral.x-offset.x)*east + (spiral.y-offset.y)*north/stretch;
+  }
+  void main() {
+    #include <logdepthbuf_fragment>
+    vec3 p = normalize(vLocal);
+    float lat = asin(clamp(p.y,-1.,1.));
+    float jet = sin(lat*23.+sin(lat*9.)*1.6);
+    vec3 flow = axialDrift(p, uAnimation.x*(.00036*jet+.00015));
+    float phase = uSeed * .91;
+    vec3 storm = normalize(vec3(sin(phase),.34,cos(phase)));
+    vec3 minor = normalize(vec3(cos(phase*1.6),-.55,sin(phase*1.6)));
+    vec3 warped = vortex(vortex(flow,storm,38.,1.9),minor,110.,1.3);
+    vec3 turbulence = vec3(warped.x*7.,warped.y*29.,warped.z*7.) + uSeed;
+    float filaments = fbm(turbulence + vec3(0.,fbm(warped*10.+uSeed)*2.,0.));
+    float belt = sin(lat*29. + sin(lat*7.4)*1.8 + warped.y*6. + filaments*2.7);
+    float wisps = noise3(turbulence * 3.2);
+    vec3 color = mix(uA,uB,smoothstep(-.83,.78,belt)*(.70 + filaments*.30));
+    color = mix(color,uC,smoothstep(.57,.94,filaments) * (.45+.40*wisps));
+    vec3 east = normalize(cross(vec3(0.,1.,0.),storm));
+    vec3 north = cross(storm,east);
+    vec2 stormXY = vec2(dot(flow,east),dot(flow,north)*1.8);
+    float radius = length(stormXY);
+    float oval = (1.-smoothstep(.14,.28,radius))*smoothstep(.80,.95,dot(flow,storm));
+    float whirl = .5+.5*sin(radius*99. + atan(stormXY.y,stormXY.x)*2. + filaments*4.
+      - uAnimation.x*.022);
+    float wall = smoothstep(.026,.078,radius) * whirl;
+    color = mix(color, mix(uA*vec3(1.28,.72,.49),uC,wall*.78), oval*.91);
+    float poles = smoothstep(.80,.98,abs(p.y));
+    color = mix(color,mix(uA*.55,uB,fbm(flow*27.+uSeed)),poles*.78);
+    vec3 normal = normalize(vNormalWorld);
+    float day = smoothstep(-.065,.97,dot(normal,uLight));
+    float ringShadow = ringTransmission(vBody,uLight,uRingNormal,uRingRange);
+    color *= .046 + uLightData.x * day * ringShadow * eclipseAt(vBody,uLight) * uStarlight * 1.22;
+    color = aerialPerspective(color,vBody-uAirEye,uLight);
+    gl_FragColor = vec4(color,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;

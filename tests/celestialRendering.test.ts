@@ -9,12 +9,20 @@ import {
   selectTerrainPatches,
   type TerrainPatch,
 } from '@/engine/planetary/terrainLod';
+import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
 import { buildInfrastructure } from '@/features/planets/rendering/infrastructureWorker';
+import {
+  apparentDiscVisibility,
+  sampleStarlight,
+  stellarIrradiance,
+  stellarUniforms,
+} from '@/features/planets/rendering/stellarLighting';
 
 const system = SYSTEMS[0];
 const pelagos = system?.bodies.find((body) => body.id === 'pelagos');
-if (!pelagos?.terrain) throw new Error('Solara fixture unavailable.');
+const star = system?.bodies.find((body) => body.kind === 'star');
+if (!system || !pelagos?.terrain || !star) throw new Error('Solara fixture unavailable.');
 const resolution = pelagos.terrain.patchResolution;
 
 describe('camera-aware terrain coverage', () => {
@@ -74,6 +82,44 @@ describe('camera-aware terrain coverage', () => {
     expect(edge.distanceTo(coarseA.addScaledVector(coarseB.sub(coarseA), 0.75))).toBeLessThan(0.02);
     expect(point(fine, out, 4, 4)).toEqual(point(fine, fine.positions, 4, 4));
     expect(cubeFaceCoordinates(cubeDirection(4, 1.01, -0.3)).face).toBe(0);
+  });
+});
+
+describe('stellar illumination', () => {
+  it('resolves total, annular, partial and clear apparent eclipses', () => {
+    expect(apparentDiscVisibility(0.05, 0.08, 0)).toBe(0);
+    expect(apparentDiscVisibility(0.08, 0.04, 0)).toBeCloseTo(0.75);
+    expect(apparentDiscVisibility(0.05, 0.08, 0.08)).toBeGreaterThan(0);
+    expect(apparentDiscVisibility(0.05, 0.08, 0.08)).toBeLessThan(1);
+    expect(apparentDiscVisibility(0.05, 0.08, 0.2)).toBe(1);
+  });
+  it('attenuates with distance and detects the eclipse behind a planet', () => {
+    expect(stellarIrradiance(star, star.radius * 6)).toBeGreaterThan(
+      stellarIrradiance(star, star.radius * 28),
+    );
+    const world = new SystemRuntime(system);
+    const sun = world.positions.get(star.id);
+    const planet = world.positions.get(pelagos.id);
+    if (!sun || !planet) throw new Error('World positions unavailable.');
+    const away = planet.clone().sub(sun).normalize();
+    const direct = stellarUniforms(star);
+    const shadowed = stellarUniforms(star);
+    sampleStarlight(
+      world,
+      star,
+      planet.clone().addScaledVector(away, -pelagos.radius * 1.1),
+      null,
+      direct,
+    );
+    sampleStarlight(
+      world,
+      star,
+      planet.clone().addScaledVector(away, pelagos.radius * 1.1),
+      null,
+      shadowed,
+    );
+    expect(shadowed.uLightData.value.x).toBe(0);
+    expect(direct.uLightData.value.x).toBeGreaterThan(0.1);
   });
 });
 

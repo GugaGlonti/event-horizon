@@ -1,0 +1,140 @@
+import { Color, Vector3 } from 'three';
+import type { CelestialDefinition } from '@/engine/world/worldTypes';
+
+export function atmosphereUniforms(body: CelestialDefinition) {
+  const atmosphere = body.atmosphere;
+  const height = atmosphere?.height ?? ((atmosphere?.scale ?? 1) - 1) * body.radius;
+  const dusty = body.archetype === 'desert' || body.archetype === 'volcanic';
+  const tint = new Color(atmosphere?.color ?? '#8bb9df');
+  const aerosol = atmosphere?.scattering?.aerosol ?? (dusty ? 0.52 : 0.064);
+  const molecular = atmosphere?.scattering?.rayleigh ?? (dusty ? 0.62 : 0.61);
+  // Normalize optical lengths by radius. Coefficients describe relative optical depth at sea level.
+  return {
+    uAirEye: { value: new Vector3() },
+    uAirHeight: { value: height / body.radius },
+    uAirScale: { value: (atmosphere?.scaleHeight ?? (height || 1) / 4) / body.radius },
+    uRayleigh: {
+      value: new Vector3(tint.r, tint.g, tint.b).multiplyScalar(
+        (atmosphere?.strength ?? 0) * molecular * (atmosphere?.density ?? 1),
+      ),
+    },
+    uAerosol: { value: (atmosphere?.strength ?? 0) * aerosol * (atmosphere?.density ?? 1) },
+    uAerosolTint: {
+      value: new Color(
+        atmosphere?.scattering?.aerosolColor ??
+          (dusty ? (atmosphere?.color ?? '#be9d7e') : '#f8ead8'),
+      ),
+    },
+  };
+}
+
+export const raySphere = /* glsl */ `
+  vec2 sphereInterval(vec3 eye, vec3 ray, float radius) {
+    float b = dot(eye, ray);
+    // Perpendicular distance avoids subtracting two large squared distances at orbital range.
+    vec3 offset = cross(eye, ray);
+    float h = radius * radius - dot(offset, offset);
+    if (h <= 0.) return vec2(1., -1.);
+    float span = sqrt(h);
+    return vec2(-b - span, -b + span);
+  }
+`;
+
+export const atmosphereScattering = /* glsl */ `
+  uniform vec3 uAirEye, uRayleigh, uAerosolTint;
+  uniform float uAirHeight, uAirScale, uAerosol;
+  ${raySphere}
+
+  vec2 densityAt(float height) {
+    float edge = 1. - smoothstep(uAirHeight * .74, uAirHeight, height);
+    return exp(-max(0., height) / uAirScale * vec2(1., 2.25)) * edge;
+  }
+
+  vec3 extinction(vec2 optical) {
+    return uRayleigh * optical.x + vec3(uAerosol * 1.2 * optical.y);
+  }
+
+  vec2 sunColumn(vec3 point, float altitude, vec3 sun) {
+    float zenith = dot(normalize(point), sun);
+    // Curvature limits the slant column even for a tangent ray.
+    float limit = sqrt(uAirScale * .65);
+    return densityAt(altitude) / max(limit, zenith + limit);
+  }
+
+  vec3 airLighting(vec3 point, float altitude, vec3 sun) {
+    float zenith = dot(normalize(point), sun);
+    float horizon = -sqrt(max(0., 1. - 1. / pow(max(1., length(point)), 2.)));
+    float sunlight = smoothstep(horizon - .012, horizon + .035, zenith);
+    return exp(-extinction(sunColumn(point, altitude, sun)) * .72) * sunlight;
+  }
+
+  vec3 scatterSource(float cosine, vec2 density) {
+    float rayleigh = .74 * (1. + cosine * cosine);
+    const float g = .76;
+    float mie = (1. - g * g) / pow(max(.055, 1. + g * g - 2. * g * cosine), 1.5);
+    return uRayleigh * (density.x * rayleigh)
+      + uAerosolTint * (uAerosol * density.y * mie * .32);
+  }
+
+  // Analytic endpoint density approximation for opaque geometry. The sky integrates the full ray.
+  vec3 aerialPerspective(vec3 color, vec3 delta, vec3 sun) {
+    if (uAirHeight <= 0.) return color;
+    float distance = length(delta);
+    vec3 ray = delta / max(1e-8, distance);
+    vec2 interval = sphereInterval(uAirEye, ray, 1. + uAirHeight);
+    float start = max(0., interval.x);
+    float lengthInAir = min(distance, interval.y) - start;
+    if (lengthInAir <= 0.) return color;
+    vec3 end = uAirEye + ray * (start + lengthInAir);
+    vec3 mid = uAirEye + ray * (start + lengthInAir * .5);
+    vec2 density = (densityAt(length(end) - 1.) + densityAt(length(mid) - 1.) * 2.
+      + densityAt(length(uAirEye + ray * start) - 1.)) * .25;
+    vec3 optical = extinction(density * (lengthInAir / uAirScale));
+    vec3 transmittance = exp(-optical);
+    vec3 highlight = scatterSource(dot(ray, sun), density) / max(extinction(density), vec3(.0001));
+    vec3 haze = highlight * airLighting(mid, length(mid) - 1., sun) * .54 + vec3(.01,.017,.028) + uRayleigh * .11;
+    return color * transmittance + haze * (1. - transmittance);
+  }
+`;
+
+export const atmosphereFragment = /* glsl */ `
+  #include <logdepthbuf_pars_fragment>
+  uniform vec3 uLight, uStarlight;
+  varying vec3 vLocal;
+  ${atmosphereScattering}
+  void main() {
+    #include <logdepthbuf_fragment>
+    vec3 ray = normalize(vLocal * (1. + uAirHeight) - uAirEye);
+    vec2 interval = sphereInterval(uAirEye, ray, 1. + uAirHeight);
+    float start = max(0., interval.x);
+    float span = interval.y - start;
+    if (span <= 0.) discard;
+    vec2 ground = sphereInterval(uAirEye, ray, 1.);
+    if (ground.x > 0.) span = min(span, ground.x - start);
+    if (span <= 0.) discard;
+    float cosine = dot(ray, uLight);
+    vec2 optical = vec2(0.);
+    vec3 radiance = vec3(0.);
+    // Concentrate samples at the dense end of an outward/inward ray and at the tangent.
+    float midpoint = clamp(-dot(uAirEye, ray) - start, 0., span);
+    for (int i = 0; i < AIR_SAMPLES; i++) {
+      float a = float(i) / float(AIR_SAMPLES);
+      float b = float(i+1) / float(AIR_SAMPLES);
+      float ma = a < .5 ? midpoint * (1.-pow(1.-2.*a, 2.)) : midpoint + (span-midpoint)*pow(2.*a-1., 2.);
+      float mb = b < .5 ? midpoint * (1.-pow(1.-2.*b, 2.)) : midpoint + (span-midpoint)*pow(2.*b-1., 2.);
+      float dl = (mb-ma) / uAirScale;
+      vec3 point = uAirEye + ray * (start + .5 * (ma + mb));
+      float altitude = length(point) - 1.;
+      vec2 density = densityAt(altitude);
+      vec2 stepOptical = density * dl;
+      vec3 incoming = airLighting(point, altitude, uLight) * uStarlight;
+      radiance += exp(-extinction(optical + stepOptical * .5))
+        * (scatterSource(cosine, density) * incoming * .76 + density.x * (vec3(.003,.007,.015) + uRayleigh*.095*max(0.,dot(normalize(point),uLight)+.17))) * dl;
+      optical += stepOptical;
+    }
+    float alpha = 1. - exp(-dot(extinction(optical), vec3(.25,.55,.20)));
+    gl_FragColor = vec4(radiance / max(.001, alpha), alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;

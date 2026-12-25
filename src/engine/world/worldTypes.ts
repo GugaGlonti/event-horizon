@@ -60,6 +60,12 @@ export interface CelestialDefinition {
     readonly height?: number;
     readonly scaleHeight?: number;
     readonly density?: number;
+    /** Optional visual optical-depth coefficients. Flight density uses the fields above. */
+    readonly scattering?: {
+      readonly rayleigh: number;
+      readonly aerosol: number;
+      readonly aerosolColor: string;
+    };
   };
   /** Ring radii are multiples of body radius. Tilt is relative to the body's equator. */
   readonly rings?: {

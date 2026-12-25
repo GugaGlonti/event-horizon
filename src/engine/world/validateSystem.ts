@@ -95,6 +95,18 @@ export function validateSystem(system: StarSystemDefinition): void {
         Math.abs(body.atmosphere.height - body.radius * (body.atmosphere.scale - 1)) > 0.01)
     )
       fail(`Invalid physical atmosphere for ${body.id}.`);
+    const scattering = body.atmosphere?.scattering;
+    if (
+      scattering &&
+      (!Number.isFinite(scattering.rayleigh) ||
+        scattering.rayleigh < 0 ||
+        scattering.rayleigh > 4 ||
+        !Number.isFinite(scattering.aerosol) ||
+        scattering.aerosol < 0 ||
+        scattering.aerosol > 4 ||
+        !color(scattering.aerosolColor))
+    )
+      fail(`Invalid optical atmosphere for ${body.id}.`);
     for (const point of body.pointsOfInterest ?? []) {
       if (
         !point.id ||
