@@ -11,6 +11,7 @@ const suites = [
   'smoke',
   'descent',
   'terrain',
+  'landscapes',
   'context-loss',
   'gameplay',
   'travel',
@@ -344,6 +345,116 @@ try {
     const returned = await from(page);
     assert(returned.surface.altitude < initial.surface.altitude);
     assert.equal(returned.rendering.workerFailures, 0);
+    await leave(page);
+  } else if (suite === 'landscapes') {
+    await enter(page, 'planetary-lab');
+    const views = [
+      'alpine-spine',
+      'forest-corridor',
+      'silverglass-lake',
+      'silverfall',
+      'pelagos-estuary',
+      'tropical-shelf',
+      'cairn-canyon',
+      'rime-glacier',
+      'pyra-caldera',
+      'serein-grove',
+      'pelagos-fields',
+    ];
+    for (const view of views) {
+      await scenario(page, 'planetary-lab', view);
+      await page.waitForFunction(
+        () => window.eventHorizonLab?.status().rendering.terrainPatches > 30,
+      );
+      await delay(1100);
+      const start = await from(page);
+      await page.screenshot({ path: join(output, `${view}-start.png`) });
+      // Start over the feature, then fly using ordinary controls so textures and LOD update.
+      const samples = [];
+      await page.keyboard.down('w');
+      try {
+        for (let frame = 1; frame <= 4; frame++) {
+          await delay(700);
+          if (frame === 2 && view !== 'forest-corridor') await page.keyboard.up('w');
+          const sample = await from(page);
+          assert.equal(sample.rendering.workerFailures, 0);
+          assert(sample.rendering.terrainPatches >= 6);
+          samples.push(sample);
+          if (frame >= 2 && ['forest-corridor', 'silverfall', 'tropical-shelf'].includes(view))
+            await page.screenshot({ path: join(output, `${view}-${frame}.png`) });
+        }
+      } finally {
+        await page.keyboard.up('w');
+      }
+      assert(
+        samples.some((sample) => sample.speed > 130),
+        `${view} must include moving flight.`,
+      );
+      report.checks.push({ view, start, samples });
+      await page.keyboard.down('s');
+      try {
+        await page.screenshot({ path: join(output, `${view}-flight.png`) });
+      } finally {
+        await page.keyboard.up('s');
+      }
+    }
+    for (const view of ['thalassa-entry', 'rime-entry']) {
+      await scenario(page, 'planetary-lab', view);
+      const start = await from(page);
+      const layers = [];
+      await page.keyboard.down('v');
+      try {
+        for (const top of [12000, 5400, 1800]) {
+          await page.waitForFunction(
+            (altitude) => window.eventHorizonLab?.status().surface.altitude < altitude,
+            top,
+            { timeout: 50000 },
+          );
+          const sample = await from(page);
+          assert(sample.rendering.terrainPatches >= 6);
+          assert.equal(sample.rendering.workerFailures, 0);
+          layers.push(sample);
+          await page.screenshot({ path: join(output, `${view}-${top}.png`) });
+        }
+      } finally {
+        await page.keyboard.up('v');
+      }
+      await hold(
+        page,
+        'r',
+        () => window.eventHorizonLab?.status().surface.altitude > 2100,
+        null,
+        25000,
+      );
+      report.checks.push({ view, start, layers, returned: await from(page) });
+    }
+    await scenario(page, 'planetary-lab', 'forest-fast');
+    const start = await from(page);
+    const boost = [];
+    await page.keyboard.down('w');
+    try {
+      await delay(4100);
+      await page.keyboard.down('Shift');
+      try {
+        for (let frame = 0; frame < 14; frame++) {
+          await delay(570);
+          const sample = await from(page);
+          assert.equal(sample.rendering.workerFailures, 0);
+          assert(sample.rendering.terrainPatches >= 6);
+          boost.push(sample);
+        }
+      } finally {
+        await page.keyboard.up('Shift');
+      }
+    } finally {
+      await page.keyboard.up('w');
+    }
+    assert(
+      boost.some((sample) => sample.speed > 2750),
+      'The biome traverse must reach full boost speed.',
+    );
+    await page.screenshot({ path: join(output, 'forest-fast-boost.png') });
+    report.checks.push({ view: 'forest-fast', start, boost });
     await leave(page);
   } else if (suite === 'context-loss') {
     await enter(page, 'planetary-lab');

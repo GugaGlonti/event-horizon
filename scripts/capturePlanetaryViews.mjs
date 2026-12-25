@@ -12,7 +12,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const [url, port, output, label, suite = 'all'] = process.argv.slice(2);
 if (!url || !port || !output || !label || !process.env.PLAYWRIGHT_MODULE)
   throw new Error(
-    'Usage: PLAYWRIGHT_MODULE=<path> node scripts/capturePlanetaryViews.mjs <url> <QA port> <output> <label> [all|style|surface|travel|ecosystem|facilities|details|benchmark|benchmark-forest|benchmark-motion|descent|environment-views|environment-flight|environment-debug|environment-archetypes|environment-boundary|seamless-stations|seamless-multiplayer|seamless-memory|seamless-city|seamless-atmosphere]',
+    'Usage: PLAYWRIGHT_MODULE=<path> node scripts/capturePlanetaryViews.mjs <url> <QA port> <output> <label> [all|style|surface|travel|ecosystem|facilities|details|benchmark|benchmark-forest|benchmark-motion|descent|environment-views|environment-flight|environment-debug|environment-archetypes|environment-boundary|coastline-views|seamless-stations|seamless-multiplayer|seamless-memory|seamless-city|seamless-atmosphere]',
   );
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
 await mkdir(output, { recursive: true });
@@ -644,6 +644,9 @@ try {
     ])
       await shot(command);
   }
+  if (suite === 'coastline-views')
+    for (const view of ['sea-low', 'beach', 'lake', 'ridge-high'])
+      await shot(`survey ${view}`, view);
   if (suite === 'environment-flight') {
     await shot('survey forest-edge', 'sequence-start');
     await page.bringToFront();

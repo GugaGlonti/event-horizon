@@ -85,6 +85,7 @@ function planetaryLab() {
     ['aether', 'pyra', 'Volcanic'],
     ['solara', 'lyra', 'Airless moon'],
     ['vesper', 'nacre', 'Ringed gas giant'],
+    ['pelagia', 'thalassa', 'Oceanic · Thalassa'],
   ] as const;
   const pelagos = bodySystem('solara', 'pelagos', 0);
   const nearbyWorlds = archetypes.map(([system, body], i) => bodySystem(system, body, i + 1));
@@ -109,6 +110,57 @@ function planetaryLab() {
     ['clouds', 'Cloud deck', 8500],
     ['low', 'Low altitude', 240],
     ['surface', 'Surface survey · ascent', 32],
+  ] as const;
+  const landscapes = [
+    ['alpine-spine', 'Western Ridge · alpine approach', 'pelagos', 0.023, 2.234, 790, -1.32, -0.24],
+    ['forest-corridor', 'Pelagos · forest to foothills', 'pelagos', 0.027, 2.252, 92, 1.1, -0.04],
+    [
+      'forest-fast',
+      'Pelagos · high-speed biome traverse',
+      'pelagos',
+      -0.027,
+      2.257,
+      1850,
+      -0.33,
+      0,
+    ],
+    [
+      'silverglass-lake',
+      'Silverglass Tarn · alpine lake',
+      'pelagos',
+      0.044,
+      2.245,
+      355,
+      -1.13,
+      -0.36,
+    ],
+    ['silverfall', 'Silverfall · lake outflow', 'pelagos', 0.048, 2.248, 279, -1.77, -0.26],
+    [
+      'pelagos-estuary',
+      'Southreach · estuary and coastal shelf',
+      'pelagos',
+      -0.029,
+      2.244,
+      330,
+      -0.44,
+      -0.25,
+    ],
+    [
+      'tropical-shelf',
+      'Thalassa · tropical shelf',
+      'thalassa',
+      0.352,
+      -0.302,
+      470,
+      2.72,
+      -0.24,
+      49530,
+    ],
+    ['cairn-canyon', 'Cairn · sandstone canyon', 'cairn', 0.313, -0.722, 460, 0.84, -0.27, 95430],
+    ['rime-glacier', 'Rime · Blue Glacier', 'rime', 0.36, 2.89, 360, 0.7, -0.22, 38730],
+    ['pyra-caldera', 'Pyra · basalt caldera', 'pyra', 0.322, -0.675, 580, -1.3, -0.24, 135030],
+    ['serein-grove', 'Serein · alien coastal woodland', 'serein', 0.226, 0.215, 72, -0.74, -0.08],
+    ['pelagos-fields', 'Port Helios · farm belts', 'pelagos', 0.018, 2.285, 600, 0.08, -0.4],
   ] as const;
   return {
     systems: [pelagos, ...nearbyWorlds],
@@ -167,6 +219,43 @@ function planetaryLab() {
         trajectory: 'ascent',
         benchmark: true,
       },
+      ...landscapes.map(
+        ([
+          id,
+          name,
+          body,
+          latitude,
+          longitude,
+          altitude,
+          yaw,
+          pitch,
+          worldTime = 30,
+        ]): RealmScenario => ({
+          id,
+          name,
+          systemId: `${body}-lab`,
+          time: worldTime,
+          location: { kind: 'surface', body, latitude, longitude, altitude, yaw, pitch },
+          trajectory: 'forward',
+          benchmark: true,
+        }),
+      ),
+      ...(
+        [
+          ['thalassa-entry', 'Thalassa · oceanic descent', 'thalassa', 0.352, -0.302, 49530],
+          ['rime-entry', 'Rime · glacial descent', 'rime', 0.36, 2.89, 38730],
+        ] as const
+      ).map(
+        ([id, name, body, latitude, longitude, time]): RealmScenario => ({
+          id,
+          name,
+          systemId: `${body}-lab`,
+          time,
+          location: { kind: 'surface', body, latitude, longitude, altitude: 19000, pitch: -0.12 },
+          trajectory: 'descent',
+          benchmark: true,
+        }),
+      ),
       ...archetypes.map(
         ([, body, name]): RealmScenario => ({
           id: body,
