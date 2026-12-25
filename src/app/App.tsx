@@ -4,6 +4,7 @@ import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { SceneMessage } from '@/components/ui/SceneMessage';
 import type { RealmId } from '@/engine/realms/realmDirectory';
+import { FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
 import type { RealmDefinition, RealmScenario } from '@/engine/realms/realmTypes';
 import { setRenderTracing } from '@/engine/rendering/renderDiagnostics';
 import { ExplorationOverlay } from '@/features/exploration/components/ExplorationOverlay';
@@ -74,7 +75,13 @@ export function prepareFlightSession(
   time?: number,
 ) {
   resetRealmReadModels(realm.metadata.id);
-  return new FlightSession(realm, scenario, startSystemId, time ?? scenario?.time);
+  return new FlightSession(
+    realm,
+    scenario,
+    startSystemId,
+    time ?? scenario?.time,
+    realm.metadata.category === 'MAIN' || realm.metadata.id === FLEET_LAB_ID,
+  );
 }
 
 export function App({ session, setup, onLeave, onReady, onFailure, onScenario }: RealmGameProps) {

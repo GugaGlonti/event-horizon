@@ -1,3 +1,4 @@
+import { FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
 import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useFlightStore } from '@/stores/flightStore';
@@ -37,6 +38,26 @@ function status(session: FlightSession) {
     dockingPhase: session.stationReadout?.phase ?? 'undocked',
     hostiles: [...combat.simulation.ships.values()].filter((ship) => ship.team === 'hostile')
       .length,
+    ...(session.realm.metadata.id === FLEET_LAB_ID
+      ? {
+          fleet: {
+            credits: session.fleet.getSnapshot().profile?.credits ?? null,
+            model: combat.simulation.player.config.fit?.model ?? null,
+            equipped: combat.simulation.player.config.fit?.equipment ?? [],
+            hull: combat.simulation.player.health.hull,
+            heat: combat.simulation.player.heat,
+            missiles: combat.simulation.player.missiles,
+            remotes: [...combat.simulation.ships.values()]
+              .filter((ship) => ship.team === 'player' && ship.id !== 'player')
+              .map(({ id, config }) => ({
+                id,
+                model: config.fit?.model ?? null,
+                appearance: config.fit?.appearance ?? null,
+                registration: config.fit?.registration ?? null,
+              })),
+          },
+        }
+      : {}),
     asteroidCount: world.definition.fixedAsteroids?.length ?? 0,
     network: { status: network.status, room: session.multiplayer.network.latest?.instanceId },
     rendering: {

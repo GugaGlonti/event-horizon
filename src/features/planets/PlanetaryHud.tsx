@@ -101,7 +101,11 @@ export function PlanetaryHud({
             </div>
           ) : station.phase === 'docked' ? (
             <>
-              <p className="mt-2 text-phosphor-dim">Berth secured / services free</p>
+              <p className="mt-2 text-phosphor-dim">
+                {session.fleet.getSnapshot().profile
+                  ? 'Berth secured / service fees apply'
+                  : 'Berth secured'}
+              </p>
               <div className="mt-2 flex flex-wrap justify-end gap-1">
                 {station.services.map((service) => (
                   <InstrumentButton

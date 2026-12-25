@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { AiState, WeaponSlot } from '@/engine/combat/combatTypes';
+import type { PowerMode } from '@/engine/fleet/definitions';
 
 export interface TargetReadout {
   readonly id: string;
@@ -15,6 +16,16 @@ export interface CombatReadout {
   readonly weapon: WeaponSlot;
   readonly weaponCooldown: number;
   readonly weaponCharge: number;
+  readonly systems?: {
+    heat: number;
+    missiles: number;
+    flak: number;
+    power: PowerMode;
+    heatLimited: boolean;
+    ammunitionEmpty: boolean;
+    primary: string;
+    condition: number;
+  };
   readonly damage: number;
   readonly reinforcements: number | null;
   readonly missileLocked: boolean;

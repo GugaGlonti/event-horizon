@@ -12,6 +12,7 @@ interface SceneCanvasProps {
   label?: string;
   shadows?: CanvasProps['shadows'];
   pixelRatio?: number;
+  frameloop?: CanvasProps['frameloop'];
 }
 
 export const INITIAL_CAMERA_POSITION: [number, number, number] = [6, 3.2, 10];
@@ -24,6 +25,7 @@ export function SceneCanvas({
   label,
   shadows = false,
   pixelRatio,
+  frameloop = 'always',
 }: SceneCanvasProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -37,6 +39,7 @@ export function SceneCanvas({
     <Canvas
       ref={canvas}
       shadows={shadows}
+      frameloop={frameloop}
       camera={cameraSettings ?? { position: INITIAL_CAMERA_POSITION, fov: 52, near: 0.1, far: 200 }}
       onCreated={({ gl }) => {
         if (gl instanceof WebGLRenderer) trackPhysicalLightingLookup(gl);

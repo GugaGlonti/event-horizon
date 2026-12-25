@@ -1,13 +1,16 @@
 import { useFrame } from '@react-three/fiber';
 import { type RefObject, useRef } from 'react';
 import { type Group, type Material, type Mesh, PerspectiveCamera } from 'three';
+import type { ShipFit } from '@/engine/fleet/fleetTypes';
 import { focalPixels, projectedRadius, smoothLod } from '@/engine/rendering/renderLod';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset';
 import { useSceneStore } from '@/stores/sceneStore';
 import type { EngineAppearance, JumpExhaustAppearance } from '../shipEffects';
 import type { SpacecraftModel } from '../useSpacecraftModels';
+import { MountedEquipment } from './MountedEquipment';
 import { ShipEffects } from './ShipEffects';
+import { ShipRegistration } from './ShipRegistration';
 
 interface StarfighterProps {
   modelRef: RefObject<Group | null>;
@@ -21,7 +24,9 @@ interface StarfighterProps {
   shadowDepth?: Material;
   combatLighting?: boolean;
   distanceLod?: boolean;
+  fit?: ShipFit | undefined;
   production?: LoadedProductionAsset | undefined;
+  colors?: Readonly<Record<string, string>> | undefined;
   gear?: (() => number) | undefined;
 }
 
@@ -39,6 +44,8 @@ export function Starfighter({
   combatLighting = false,
   distanceLod = false,
   production,
+  fit,
+  colors,
   gear,
 }: StarfighterProps) {
   const levels = useRef<(Mesh | null)[]>([]);
@@ -65,6 +72,7 @@ export function Starfighter({
       {production ? (
         <ProductionAsset
           asset={production}
+          colors={colors}
           lod={distanceLod ? 'auto' : 0}
           shadow={shadowDepth}
           clip="LandingGear"
@@ -92,6 +100,10 @@ export function Starfighter({
           receiveShadow={Boolean(shadowDepth)}
           customDepthMaterial={shadowDepth}
         />
+      )}
+      {production && fit && <MountedEquipment fit={fit} hull={production.entry} />}
+      {production && fit?.registration && (
+        <ShipRegistration text={fit.registration} hull={production.entry} />
       )}
       <ShipEffects
         model={model}

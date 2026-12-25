@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { type Group, PerspectiveCamera, Vector3 } from 'three';
+import { STARTER_MODEL, shipModel } from '@/engine/fleet/definitions';
 import { FrameCapture } from '@/engine/rendering/FrameCapture';
 import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
 import { createShadowDepthMaterial } from '@/engine/rendering/shadowDepth';
@@ -11,6 +12,7 @@ import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import { CombatScene } from '@/features/combat/components/CombatScene';
 import { HyperspaceTunnel } from '@/features/exploration/rendering/HyperspaceTunnel';
 import { SystemScene } from '@/features/exploration/rendering/SystemScene';
+import { shipColors } from '@/features/fleet/shipColors';
 import { FlightCamera } from '@/features/flight/camera/FlightCamera';
 import { CockpitFrame } from '@/features/flight/components/CockpitFrame';
 import { GAME_CONFIG } from '@/features/flight/config';
@@ -25,6 +27,7 @@ import { terrainMetrics } from '@/features/planets/rendering/PlanetTerrain';
 import { visualMetrics } from '@/features/planets/rendering/visualBudget';
 import { ReferenceCourse } from '@/features/realms/ReferenceCourse';
 import { Starfield } from '@/features/space/components/Starfield';
+import { authoredSpacecraft } from '@/features/spacecraft/authoredSpacecraft';
 import { EngineTrailBatch } from '@/features/spacecraft/components/EngineTrailBatch';
 import { Starfighter } from '@/features/spacecraft/components/Starfighter';
 import { EngineTrail, EngineTrailEmitter } from '@/features/spacecraft/engineTrail';
@@ -35,22 +38,6 @@ import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { useRenderStatsStore } from '@/stores/renderStatsStore';
 import { useSceneStore } from '@/stores/sceneStore';
-
-const interceptor = productionAsset('meridian-peregrine');
-const interceptorEngines = interceptor.attachments
-  .filter((point) => point.kind === 'engine')
-  .map(({ translation: [x, y, z], radius }) => ({ x, y, z, radius: radius ?? 0.3 }));
-const runningLights = interceptor.attachments
-  .filter((point) => point.kind === 'light')
-  .map(({ translation }) => ({
-    position: new Vector3(...translation),
-    normal: new Vector3(Math.sign(translation[0]), 0, 0),
-  }));
-const interiorOffset = GAME_CONFIG.camera.cockpitOffset.map((value) => -value) as [
-  number,
-  number,
-  number,
-];
 
 export function FlightWorld({ session, onReady }: { session: FlightSession; onReady: () => void }) {
   const firstFrame = useRef(false);
@@ -78,24 +65,45 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   );
   const [playerTrail] = useState(() => new EngineTrailEmitter());
   const spacecraft = useSpacecraftModels();
-  const exterior = useProductionAsset(interceptor);
-  const production = exterior.status === 'ready' ? exterior.asset : undefined;
+  const [fit, setFit] = useState(session.combat.simulation.player.config.fit);
+  const fitPublished = useRef(fit);
+  const model = shipModel(fit?.model ?? STARTER_MODEL);
+  const entry = productionAsset(model.asset);
+  const fleet = useSyncExternalStore(
+    session.fleet.subscribe,
+    session.fleet.getSnapshot,
+    session.fleet.getSnapshot,
+  );
+  const previewModel = fleet.previewModel;
+  const preview = useProductionAsset(
+    previewModel ? productionAsset(shipModel(previewModel).asset) : undefined,
+  );
+  const exterior = useProductionAsset(entry);
+  const production =
+    exterior.status === 'ready'
+      ? exterior.asset
+      : preview.status === 'ready' && preview.asset.entry.id === entry.id
+        ? preview.asset
+        : undefined;
+  useEffect(() => {
+    if (!previewModel) return;
+    if (preview.status === 'ready') session.fleet.assetReady(previewModel);
+    if (preview.status === 'error') session.fleet.assetUnavailable(previewModel);
+  }, [session, previewModel, preview]);
   const playerModel = useMemo(
     () =>
-      production
-        ? {
-            ...spacecraft.player,
-            engines: interceptorEngines,
-            lighting: { color: spacecraft.player.lighting.color, markers: runningLights },
-          }
-        : spacecraft.player,
+      production ? authoredSpacecraft(spacecraft.player, production.entry) : spacecraft.player,
     [production, spacecraft],
   );
+  const colors = useMemo(() => (fit ? shipColors(fit.model, fit.appearance) : undefined), [fit]);
+  const cockpitOffset = session.currentModel?.camera ?? GAME_CONFIG.camera.cockpitOffset;
+  const interiorOffset = [-cockpitOffset[0], -cockpitOffset[1], -cockpitOffset[2]] as const;
   const gear = useCallback(
     () =>
       Number(
         session.controller.surface.phase === 'landed' ||
-          session.controller.surface.phase === 'landing',
+          session.controller.surface.phase === 'landing' ||
+          session.combat.simulation.stations?.states.get('player')?.phase === 'docked',
       ),
     [session],
   );
@@ -242,6 +250,10 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       !reducedMotion,
     );
     const player = session.combat.simulation.player;
+    if (player.config.fit !== fitPublished.current) {
+      fitPublished.current = player.config.fit;
+      setFit(player.config.fit);
+    }
     playerTrail.sample(
       trail,
       jump.busy || player.health.destroyed ? null : player,
@@ -273,7 +285,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         cockpit.current.quaternion.copy(session.orientation);
         if (jump.busy) cockpit.current.quaternion.multiply(session.journey.shipRotation);
         cockpit.current.position
-          .fromArray(GAME_CONFIG.camera.cockpitOffset)
+          .fromArray(session.currentModel?.camera ?? GAME_CONFIG.camera.cockpitOffset)
           .applyQuaternion(cockpit.current.quaternion)
           .add(session.renderPosition);
       }
@@ -302,6 +314,8 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         effectTimeRef={effectTime}
         model={playerModel}
         production={production}
+        fit={fit}
+        colors={colors}
         gear={gear}
         visible={cameraMode !== 'cockpit'}
         reducedMotion={reducedMotion}

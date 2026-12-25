@@ -1,8 +1,10 @@
-import { type ReactNode, type Ref, useRef } from 'react';
+import { type ReactNode, type Ref, useRef, useSyncExternalStore } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { InstrumentHeading } from '@/components/ui/InstrumentHeading';
 import { SegmentReadout } from '@/components/ui/SegmentReadout';
 import { PLAYER_SHIP } from '@/engine/combat/config';
+import { MANUFACTURERS } from '@/engine/fleet/definitions';
+import { activeShip } from '@/engine/fleet/shipFit';
 import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { sublightBoostFraction } from '@/engine/simulation/config';
 import { CombatHud } from '@/features/combat/components/CombatHud';
@@ -204,6 +206,13 @@ export function FlightHud({
   const planet = usePlanetaryStore((state) => state.readout);
   const station = useStationStore((state) => state.readout);
   const busy = jumpPhase !== 'IDLE' && jumpPhase !== 'COOLDOWN';
+  const fleet = useSyncExternalStore(
+    session.fleet.subscribe,
+    session.fleet.getSnapshot,
+    session.fleet.getSnapshot,
+  );
+  const deployed = fleet.profile ? activeShip(fleet.profile) : null;
+  const deployedModel = session.currentModel;
   if (dead && !busy) return <CombatHud session={session} />;
 
   const travelMode = planet?.travelMode ?? 'normal';
@@ -266,7 +275,9 @@ export function FlightHud({
           <div>
             <h1 className="text-sm tracking-[0.22em]">Event Horizon</h1>
             <p className="mt-1 text-[10px] tracking-[0.1em] text-phosphor-dim">
-              Kestrel flight systems / MK.VII
+              {deployedModel
+                ? MANUFACTURERS[deployedModel.manufacturer].name
+                : 'Kestrel flight systems / MK.VII'}
             </p>
           </div>
           <FpsCounter />
@@ -481,9 +492,17 @@ export function FlightHud({
             </section>
             <NavigationHud session={session} compact={!sublight} />
             <section aria-label="Airframe configuration" className="min-w-0">
-              <InstrumentHeading>KST-01</InstrumentHeading>
+              <InstrumentHeading>
+                {deployed?.registration || deployed?.name || 'KST-01'}
+              </InstrumentHeading>
               <div className="flex items-center gap-2">
-                <ShipSchematic className="h-20 w-[45%] text-phosphor/60" />
+                {deployedModel ? (
+                  <p className="mr-3 min-w-0 max-w-[42%] text-[10px] text-phosphor-dim">
+                    {deployedModel.class}
+                  </p>
+                ) : (
+                  <ShipSchematic className="h-20 w-[45%] text-phosphor/60" />
+                )}
                 <dl className="space-y-3 text-[10px]">
                   <div>
                     <dt className="text-phosphor-dim">STABILIZER</dt>

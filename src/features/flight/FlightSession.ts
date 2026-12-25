@@ -2,9 +2,14 @@ import { Quaternion, Vector3 } from 'three';
 import { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
 import type { CombatEffect } from '@/engine/combat/combatTypes';
 import { PLAYER_SHIP } from '@/engine/combat/config';
+import { shipModel } from '@/engine/fleet/definitions';
+import { applyOwnedShip, checkpointShip, fleetContext } from '@/engine/fleet/fleetOperations';
+import type { FleetCommand } from '@/engine/fleet/fleetTypes';
+import { activeShip } from '@/engine/fleet/shipFit';
 import { FlightInputManager } from '@/engine/input/FlightInputManager';
 import type { JoinOptions, TravelPermit } from '@/engine/network/protocol';
 import { planetaryTelemetry } from '@/engine/planetary/telemetry';
+import { FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
 import type { RealmDefinition, RealmScenario } from '@/engine/realms/realmTypes';
 import { MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { scenarioPose } from '@/engine/realms/scenarioPose';
@@ -26,6 +31,7 @@ import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { CombatSession } from '@/features/combat/CombatSession';
 import { ExplorationSession } from '@/features/exploration/ExplorationSession';
 import { galaxyChartRoute } from '@/features/exploration/hyperspaceLane';
+import { PilotFleet } from '@/features/fleet/PilotFleet';
 import { CollisionAudio } from '@/features/flight/audio/CollisionAudio';
 import { EngineAudio } from '@/features/flight/audio/EngineAudio';
 import {
@@ -209,7 +215,7 @@ export class FlightSession {
     this.maneuverForecast.reset();
   }
   readonly controller = new FlightController(PLAYER_SHIP.flight);
-  private readonly maneuverForecast = new ManeuverForecast(this.controller);
+  private maneuverForecast = new ManeuverForecast(this.controller);
   readonly position = new Vector3();
   readonly renderPosition = new Vector3();
   readonly origin = new RenderOrigin();
@@ -229,6 +235,18 @@ export class FlightSession {
   readonly engineAudio = new EngineAudio(loadEngineAssets, this.audioMix);
   private readonly engineSoundInput = createEngineSoundInput();
   readonly combat: CombatSession;
+  readonly fleet: PilotFleet;
+  private fleetClock = 0;
+  private fleetRewardEvent = 0;
+  private fleetDocked = false;
+  get currentModel() {
+    const fit = this.combat.simulation.player.config.fit;
+    return fit ? shipModel(fit.model) : null;
+  }
+
+  get fleetContext() {
+    return fleetContext(this.combat.simulation.stations, this.combat.simulation.player);
+  }
   private readonly previousPosition = new Vector3();
   private readonly currentPosition = new Vector3();
   private readonly previousOrientation = new Quaternion();
@@ -256,8 +274,35 @@ export class FlightSession {
     scenario?: RealmScenario,
     startSystemId = scenario?.systemId ?? realm.startSystemId,
     scenarioTime = scenario?.time,
+    enableFleet = false,
   ) {
     this.realm = realm;
+    this.fleet = new PilotFleet(
+      enableFleet,
+      enableFleet && realm.metadata.category === 'MAIN',
+      scenario?.fleetModel,
+    );
+    if (realm.metadata.id === FLEET_LAB_ID && scenario?.fleetCondition) {
+      this.fleet.checkpoint((profile) => {
+        const craft = activeShip(profile);
+        if (scenario.fleetCondition === 'destroyed') {
+          profile.credits = 0;
+          craft.status = 'destroyed';
+          craft.hull = 0;
+          craft.shields = 0;
+          craft.fuel = 0;
+          craft.missiles = 0;
+          craft.flak = 0;
+          return;
+        }
+        craft.hull = 0.48;
+        craft.shields = 0.32;
+        craft.fuel = 0.4;
+        craft.missiles = 4;
+        craft.flak = 7;
+        for (const part of profile.equipment) part.condition = 81;
+      });
+    }
     if (scenario) this.scenario = scenario;
     if (scenarioTime !== undefined) this.scenarioTime = scenarioTime;
     this.controller.setFlightMode(useFlightStore.getState().flightMode);
@@ -386,6 +431,17 @@ export class FlightSession {
       (this.combat.simulation.stations?.state('player').phase ?? 'undocked') !== 'undocked'
         ? 'Take off or undock before engaging hyperdrive.'
         : null;
+    this.multiplayer.network.onFleet = (reply) => {
+      const before = this.fleet.getSnapshot().profile?.activeId;
+      this.fleet.receive(reply);
+      if (before && before !== reply.profile.activeId) this.resetVersion++;
+      if (reply.message && reply.requestId) useFlightStore.getState().setNotice(reply.message);
+      if (reply.ok === false) this.awaitingRespawn = false;
+    };
+    this.multiplayer.network.onFleetError = (message) => {
+      this.awaitingRespawn = false;
+      this.fleet.reject(message);
+    };
     this.multiplayer.network.onTravelExpired = () =>
       this.exploration.cancelJump('Travel permit expired. Holding safely in the current system.');
     this.exploration.prepareNetworkDestination = async (_id, signal) => {
@@ -417,9 +473,74 @@ export class FlightSession {
     };
     this.arrive(this.exploration.world);
     this.combat.reset(this.exploration.world);
+    this.restoreOfflineFleet();
     this.publishPlanetary();
     this.exploration.syncPose(this.position, this.orientation);
   }
+
+  private restoreOfflineFleet() {
+    const { profile, online } = this.fleet.getSnapshot();
+    if (!profile || online) return;
+    const player = this.combat.simulation.player;
+    applyOwnedShip(player, profile);
+    const site = activeShip(profile).site;
+    if (
+      site?.systemId === this.exploration.world.definition.id &&
+      this.combat.simulation.stations?.restoreDocked(player.id, site.stationId)
+    )
+      this.snapPose();
+    this.maneuverForecast = new ManeuverForecast(this.controller);
+  }
+
+  private checkpointFleet(reward = 0) {
+    const { profile, online } = this.fleet.getSnapshot();
+    if (!profile || online) return;
+    const player = this.combat.simulation.player;
+    this.fleet.checkpoint(
+      (state) => checkpointShip(state, player, this.fleetContext.dock?.site ?? null),
+      reward,
+    );
+    const updated = this.fleet.getSnapshot().profile;
+    const prior = player.config.fit?.condition;
+    if (updated && prior) {
+      const fitted = activeShip(updated);
+      const worn = (['engine', 'shield', 'weapon'] as const).some(
+        (slot, index) =>
+          updated.equipment.find((item) => item.id === fitted.slots[slot])?.condition !==
+          prior[index],
+      );
+      if (worn) {
+        applyOwnedShip(player, updated, false);
+        this.maneuverForecast = new ManeuverForecast(this.controller);
+      }
+    }
+  }
+
+  fleetCommand = (command: FleetCommand) => {
+    if (this.exploration.jump.busy) return false;
+    const before = this.fleet.getSnapshot().profile;
+    if (!before) return false;
+    this.checkpointFleet();
+    const accepted = this.fleet.command(command, this.fleetContext, (request) =>
+      this.multiplayer.network.action({ kind: 'fleet', request }),
+    );
+    const current = this.fleet.getSnapshot();
+    if (current.message) useFlightStore.getState().setNotice(current.message);
+    if (!accepted || !current.profile) return current.pending;
+    applyOwnedShip(this.combat.simulation.player, current.profile);
+    if (before.activeId !== current.profile.activeId || command.kind === 'recover') {
+      this.combat.simulation.player.heat = 0;
+      this.combat.simulation.player.cooldown = 0;
+      this.snapPose();
+    }
+    this.maneuverForecast = new ManeuverForecast(this.controller);
+    this.combat.publish();
+    this.publishPlanetary();
+    return true;
+  };
+
+  refreshFleet = () =>
+    this.multiplayer.enabled && this.multiplayer.network.action({ kind: 'fleet-view' });
 
   get developerTools() {
     return import.meta.env.DEV && this.realm.metadata.category === 'TEST';
@@ -508,6 +629,7 @@ export class FlightSession {
     this.combat.audio.prepare();
     this.exploration.mount(this.position, this.orientation);
     this.combat.setWorld(this.exploration.world);
+    this.restoreOfflineFleet();
     const store = useFlightStore.getState();
     store.publishTelemetry(this.controller.getTelemetry());
     const manager = new FlightInputManager(target, {
@@ -531,6 +653,7 @@ export class FlightSession {
     window.addEventListener('blur', this.onBlur);
     window.addEventListener('focus', this.onFocus);
     document.addEventListener('visibilitychange', this.onVisibility);
+    window.addEventListener('pagehide', this.flushFleet);
     this.resumeFlight();
     return () => {
       if (this.manager !== manager) {
@@ -542,11 +665,14 @@ export class FlightSession {
       window.removeEventListener('blur', this.onBlur);
       window.removeEventListener('focus', this.onFocus);
       document.removeEventListener('visibilitychange', this.onVisibility);
+      window.removeEventListener('pagehide', this.flushFleet);
+      this.flushFleet();
       this.resumePending = false;
       this.windowBlurred = false;
       this.clearDestruction();
       manager.dispose();
       this.multiplayer.disconnect();
+      this.fleet.disconnect();
       this.exploration.dispose();
       this.engineAudio.dispose();
       this.combat.dispose();
@@ -556,6 +682,8 @@ export class FlightSession {
       if (this.manager === manager) this.manager = null;
     };
   }
+
+  private flushFleet = () => this.checkpointFleet();
 
   private onNavigationKey = (event: KeyboardEvent) => {
     const tag = (event.target as HTMLElement | null)?.tagName;
@@ -728,7 +856,7 @@ export class FlightSession {
     this.clearCollisionForecast();
     this.combat.cancelWeaponCharge();
   }
-  connectMultiplayer = (name: string, pool = 'public') => {
+  connectMultiplayer = (name: string, pool = 'public', persistent = false) => {
     if (!this.realm.metadata.multiplayer) return;
     this.pause();
     this.exploration.clearLabPreparationFailure();
@@ -741,22 +869,31 @@ export class FlightSession {
       this.travelPermit = await this.multiplayer.network.travel(destination);
       return true;
     };
-    this.multiplayer.connect(name, this.exploration.world.definition.id, pool);
+    this.checkpointFleet();
+    this.fleet.connect(persistent);
+    this.multiplayer.connect(name, this.exploration.world.definition.id, pool, persistent);
   };
   disconnectMultiplayer = () => {
     const resume = useFlightStore.getState().phase === 'flying';
     this.pause();
     this.multiplayer.disconnect();
+    this.fleet.disconnect();
+    const local = this.fleet.getSnapshot().profile;
+    if (local) applyOwnedShip(this.combat.simulation.player, local);
+    else this.combat.simulation.player.configure(PLAYER_SHIP);
     this.exploration.authorizeJump = null;
-    this.reset();
+    this.resetFlight(false);
     if (resume) this.startFlight();
   };
-  reset = () => {
+  reset = () => this.resetFlight(true);
+
+  private resetFlight(keepCurrentCondition: boolean) {
     this.pause();
     if (this.multiplayer.enabled) {
-      this.multiplayer.network.action({ kind: 'respawn' });
+      if (!this.fleet.getSnapshot().profile) this.multiplayer.network.action({ kind: 'respawn' });
       return;
     }
+    if (keepCurrentCondition) this.checkpointFleet();
     this.clearDestruction();
     this.exploration.clearLabPreparationFailure();
     this.exploration.cancelJump();
@@ -767,11 +904,12 @@ export class FlightSession {
       this.exploration.synchronizeTime(this.scenarioTime ?? 0);
     this.arrive(this.exploration.world);
     this.combat.reset(this.exploration.world);
+    this.restoreOfflineFleet();
     this.publishPlanetary();
     this.exploration.syncPose(this.position, this.orientation);
     useFlightStore.setState({ notice: null });
     useFlightStore.getState().publishTelemetry(this.controller.getTelemetry());
-  };
+  }
   private unlockFlightAudio = () => {
     const { collisionSound, engineSound, rendererReady } = useFlightStore.getState();
     if (!rendererReady || this.audioMix.context?.state === 'running') return;
@@ -822,6 +960,8 @@ export class FlightSession {
   }
   shipAction = (action: GameplayAction, reportFailure = useFlightStore.getState().setNotice) => {
     if (this.exploration.jump.busy || this.combat.simulation.player.health.destroyed) return false;
+    if (action.kind === 'service' && this.fleet.getSnapshot().profile)
+      return this.fleetCommand(action);
     let error = null;
     if (this.multiplayer.enabled) this.multiplayer.network.action(action);
     else {
@@ -985,9 +1125,12 @@ export class FlightSession {
     if (this.multiplayer.enabled) {
       this.pause();
       this.awaitingRespawn = true;
-      this.multiplayer.network.action({ kind: 'respawn' });
+      if (this.fleet.getSnapshot().profile) {
+        if (!this.fleetCommand({ kind: 'recover' })) this.awaitingRespawn = false;
+      } else this.multiplayer.network.action({ kind: 'respawn' });
       return;
     }
+    if (this.fleet.getSnapshot().profile && !this.fleetCommand({ kind: 'recover' })) return;
     this.reset();
     this.startFlight();
   };
@@ -1063,6 +1206,26 @@ export class FlightSession {
   advance(delta: number, reducedMotion = false) {
     const wreck = this.wreck;
     this.beginDestruction();
+    if (!this.multiplayer.enabled && this.fleet.getSnapshot().profile) {
+      let reward = 0;
+      for (const event of this.combat.simulation.events) {
+        if (event.id <= this.fleetRewardEvent) continue;
+        this.fleetRewardEvent = event.id;
+        if (
+          event.kind === 'destroyed' &&
+          event.sourceId === 'player' &&
+          event.shipId.includes(':patrol-')
+        )
+          reward++;
+      }
+      this.fleetClock += Math.min(delta, 0.1);
+      const docked = this.combat.simulation.stations?.state('player').phase === 'docked';
+      if (this.fleetClock >= 2 || reward || docked !== this.fleetDocked || (this.wreck && !wreck)) {
+        this.fleetClock = 0;
+        this.fleetDocked = docked;
+        this.checkpointFleet(reward);
+      }
+    }
     const state = useFlightStore.getState();
     const flying = state.phase === 'flying' && !this.exploration.jump.busy;
     if (this.multiplayer.enabled) {

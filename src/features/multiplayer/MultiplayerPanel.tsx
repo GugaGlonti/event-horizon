@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
-import { INSTANCE_PATTERN } from '@/engine/realms/realmDirectory';
+import { FLEET_LAB_ID, INSTANCE_PATTERN } from '@/engine/realms/realmDirectory';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
@@ -12,6 +12,8 @@ export function MultiplayerPanel({ session }: { session: FlightSession }) {
   const error = useMultiplayerStore((s) => s.error);
   const debug = useMultiplayerStore((s) => s.debug);
   const [pool, setPool] = useState('public');
+  const fleetLab = session.realm.metadata.id === FLEET_LAB_ID;
+  const [persistent, setPersistent] = useState(!session.developerTools || fleetLab);
   const [name, setName] = useState(useMultiplayerStore.getState().name);
   return (
     <section
@@ -47,7 +49,7 @@ export function MultiplayerPanel({ session }: { session: FlightSession }) {
           onClick={() =>
             session.multiplayer.enabled && status !== 'error'
               ? session.disconnectMultiplayer()
-              : session.connectMultiplayer(name.trim(), pool)
+              : session.connectMultiplayer(name.trim(), pool, persistent)
           }
         >
           {status === 'error'
@@ -57,6 +59,17 @@ export function MultiplayerPanel({ session }: { session: FlightSession }) {
               : 'Connect multiplayer'}
         </InstrumentButton>
       </div>
+      {(!session.developerTools || fleetLab) && (
+        <label className="mt-3 flex items-center gap-2 normal-case text-phosphor-dim">
+          <input
+            type="checkbox"
+            checked={persistent}
+            disabled={session.multiplayer.enabled && status !== 'error'}
+            onChange={(event) => setPersistent(event.target.checked)}
+          />
+          {fleetLab ? 'Use disposable laboratory fleet' : 'Use persistent multiplayer fleet'}
+        </label>
+      )}
       <p role="status" className="mt-2 text-instrument">
         Network: {status}
       </p>

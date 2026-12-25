@@ -94,10 +94,16 @@ export class FlightCamera {
       this.movement.copy(session.position).sub(this.previousShip);
       camera.position.add(this.movement);
     }
-    const offset = mode === 'cockpit' ? config.cockpitOffset : config.chaseOffset;
+    const model = session.currentModel;
+    const offset =
+      mode === 'cockpit'
+        ? (model?.camera ?? config.cockpitOffset)
+        : (model?.chase ?? config.chaseOffset);
     this.targetPosition.fromArray(offset);
     if (mode === 'rear') {
-      this.targetPosition.y = config.rearHeight;
+      this.targetPosition.y = model
+        ? Math.max(config.rearHeight, model.chase[1])
+        : config.rearHeight;
       this.targetPosition.z *= -1;
     }
     this.flightOrientation.copy(session.orientation);

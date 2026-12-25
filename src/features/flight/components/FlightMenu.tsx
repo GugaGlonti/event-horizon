@@ -1,5 +1,15 @@
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { activeShip } from '@/engine/fleet/shipFit';
 import { ShipSchematic } from '@/features/flight/components/ShipSchematic';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { MultiplayerPanel } from '@/features/multiplayer/MultiplayerPanel';
@@ -9,6 +19,10 @@ import { useFlightStore } from '@/stores/flightStore';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 
 import { PlanetaryGraphicsSettings } from './PlanetaryGraphicsSettings';
+
+const ShipyardPanel = lazy(async () => ({
+  default: (await import('@/features/fleet/ShipyardPanel')).ShipyardPanel,
+}));
 
 const controls = [
   ['W / S', 'Sublight throttle up/down • Combat thrust / brake and reverse'],
@@ -37,6 +51,7 @@ const menuTabs = [
   ['audio', 'Audio'],
   ['graphics', 'Graphics'],
   ['multiplayer', 'Multiplayer'],
+  ['shipyard', 'Shipyard'],
   ['lab', 'Laboratory'],
 ] as const;
 
@@ -49,10 +64,21 @@ export function FlightMenu({
   onLeave: () => void;
   laboratory?: ReactNode;
 }) {
-  const tabs = menuTabs.filter(([id]) =>
-    id === 'multiplayer' ? session.realm.metadata.multiplayer : id !== 'lab' || !!laboratory,
+  const fleet = useSyncExternalStore(
+    session.fleet.subscribe,
+    session.fleet.getSnapshot,
+    session.fleet.getSnapshot,
   );
-  const [activeTab, setActiveTab] = useState<(typeof menuTabs)[number][0]>('flight');
+  const playerName = fleet.profile ? activeShip(fleet.profile).name : 'Kestrel';
+  const tabs = menuTabs.filter(([id]) =>
+    id === 'multiplayer'
+      ? session.realm.metadata.multiplayer
+      : id === 'shipyard'
+        ? Boolean(fleet.profile)
+        : id !== 'lab' || !!laboratory,
+  );
+  const [chosenTab, setActiveTab] = useState<(typeof menuTabs)[number][0]>('flight');
+  const activeTab = tabs.some(([id]) => id === chosenTab) ? chosenTab : 'flight';
   const tabList = useRef<HTMLDivElement>(null);
   const hostiles = useCombatStore((state) => state.readout.hostiles);
   const dead = useCombatStore((state) => state.readout.dead);
@@ -108,10 +134,12 @@ export function FlightMenu({
     flight: (
       <div className="grid gap-4 min-[520px]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:gap-6">
         <aside className="crt-grid border border-line p-4" aria-label="Ship configuration">
-          <p className="text-[10px] tracking-[0.18em] text-phosphor-dim">Single-seat starfighter</p>
-          <p className="mt-2 text-3xl font-bold tracking-[0.12em]">Kestrel</p>
+          <p className="text-[10px] tracking-[0.18em] text-phosphor-dim">
+            {session.currentModel?.class ?? 'Single-seat starfighter'}
+          </p>
+          <p className="mt-2 text-3xl font-bold tracking-[0.12em]">{playerName}</p>
           <p className="mt-1 text-[11px] tracking-[0.12em] text-instrument">
-            KST — 01 / FLIGHT SYSTEM
+            {session.currentModel?.name ?? 'KST — 01'} / FLIGHT SYSTEM
           </p>
           <ShipSchematic className="mx-auto my-4 h-auto w-full max-w-36 text-phosphor" />
           <dl className="space-y-2 border-t border-line pt-3 text-[11px]">
@@ -212,6 +240,18 @@ export function FlightMenu({
     ),
     graphics: <PlanetaryGraphicsSettings />,
     multiplayer: <MultiplayerPanel session={session} />,
+    shipyard:
+      activeTab === 'shipyard' ? (
+        <Suspense
+          fallback={
+            <p role="status" className="text-sm normal-case">
+              Opening shipyard…
+            </p>
+          }
+        >
+          <ShipyardPanel session={session} />
+        </Suspense>
+      ) : null,
     lab: laboratory,
   };
 

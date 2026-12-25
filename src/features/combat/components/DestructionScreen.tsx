@@ -1,7 +1,23 @@
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import './destructionScreen.css';
 
-export function DestructionScreen({ kills, onRespawn }: { kills: number; onRespawn: () => void }) {
+interface Recovery {
+  name: string;
+  cost: number;
+  credits: number;
+  pending: boolean;
+  message: string;
+}
+
+export function DestructionScreen({
+  kills,
+  onRespawn,
+  recovery,
+}: {
+  kills: number;
+  onRespawn: () => void;
+  recovery?: Recovery | undefined;
+}) {
   return (
     <section
       role="dialog"
@@ -14,7 +30,7 @@ export function DestructionScreen({ kills, onRespawn }: { kills: number; onRespa
         <p className="mx-auto mb-3 flex max-w-lg flex-wrap items-center justify-center gap-x-3 gap-y-1 px-2 text-[11px] tracking-[0.16em] text-instrument uppercase">
           <span>Flight recorder</span>
           <span aria-hidden="true" className="h-px w-8 bg-instrument/45" />
-          <span>Kestrel / Signal lost</span>
+          <span>{recovery?.name ?? 'Kestrel'} / Signal lost</span>
         </p>
         <div className="destruction-band relative py-4 sm:py-6">
           <h2
@@ -29,12 +45,26 @@ export function DestructionScreen({ kills, onRespawn }: { kills: number; onRespa
             {kills} {kills === 1 ? 'contact' : 'contacts'} destroyed
           </p>
           <p className="mt-2 text-sm leading-relaxed text-copy">
-            Respawn at a safe arrival in this system with full shields, hull and three seconds of
-            protection.
+            {recovery
+              ? recovery.credits >= recovery.cost
+                ? `Recover your spacecraft and installed equipment for ${recovery.cost.toLocaleString('en-US')} CR.`
+                : 'Emergency recovery keeps your spacecraft and equipment, with limited fuel and ammunition.'
+              : 'Respawn at a safe arrival in this system with full shields, hull and three seconds of protection.'}
           </p>
         </div>
-        <InstrumentButton primary onClick={onRespawn} className="mt-6 min-w-44" autoFocus>
-          Respawn
+        {recovery?.message && (
+          <p role="status" className="mt-2 text-sm text-instrument">
+            {recovery.message}
+          </p>
+        )}
+        <InstrumentButton
+          primary
+          disabled={recovery?.pending}
+          onClick={onRespawn}
+          className="mt-6 min-w-44"
+          autoFocus
+        >
+          {recovery ? 'Recover spacecraft' : 'Respawn'}
         </InstrumentButton>
       </div>
     </section>

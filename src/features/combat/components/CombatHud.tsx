@@ -1,4 +1,7 @@
+import { useSyncExternalStore } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { shipModel } from '@/engine/fleet/definitions';
+import { activeShip } from '@/engine/fleet/shipFit';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
@@ -7,6 +10,11 @@ import { WEAPON_CHOICES } from '../config';
 import { DestructionScreen } from './DestructionScreen';
 
 export function CombatHud({ session }: { session: FlightSession }) {
+  const fleet = useSyncExternalStore(
+    session.fleet.subscribe,
+    session.fleet.getSnapshot,
+    session.fleet.getSnapshot,
+  );
   const readout = useCombatStore((state) => state.readout);
   const respawnReady = useCombatStore((state) => state.respawnReady);
   const marker = useCombatStore((state) => state.marker);
@@ -17,11 +25,30 @@ export function CombatHud({ session }: { session: FlightSession }) {
   const jump = useExplorationStore((state) => state.jump.phase);
   const busy = jump !== 'IDLE' && jump !== 'COOLDOWN';
   const offscreenLabel = rearView ? 'FORE' : 'AFT / TURN';
+  const weaponWarning = readout.systems?.ammunitionEmpty
+    ? 'Ammunition depleted'
+    : readout.systems?.heatLimited
+      ? 'Cooling down'
+      : null;
   const missileLock = readout.weapon === 2 && readout.missileLocked;
   if (overlay || busy) return null;
   if (readout.dead) {
     return respawnReady ? (
-      <DestructionScreen kills={readout.kills} onRespawn={session.respawn} />
+      <DestructionScreen
+        kills={readout.kills}
+        onRespawn={session.respawn}
+        recovery={
+          fleet.profile
+            ? {
+                name: activeShip(fleet.profile).name,
+                cost: shipModel(activeShip(fleet.profile).model).insurance,
+                credits: fleet.profile.credits,
+                pending: fleet.pending,
+                message: fleet.message,
+              }
+            : undefined
+        }
+      />
     ) : null;
   }
   if (phase !== 'flying') return null;
@@ -63,9 +90,11 @@ export function CombatHud({ session }: { session: FlightSession }) {
             </div>
             <p className="mt-1 text-[10px] text-instrument">
               {readout.weaponsEnabled
-                ? readout.weaponCooldown > 0
-                  ? 'Weapon cycling'
-                  : 'Weapon ready'
+                ? weaponWarning
+                  ? weaponWarning
+                  : readout.weaponCooldown > 0
+                    ? 'Weapon cycling'
+                    : 'Weapon ready'
                 : 'Weapons / standby'}
             </p>
             {readout.target && (
@@ -107,7 +136,10 @@ export function CombatHud({ session }: { session: FlightSession }) {
         ) : (
           <>
             <p className="mt-3 text-[10px] text-phosphor-dim [@media(max-height:650px)]:mt-1">
-              WEAPON / {WEAPON_CHOICES.find((choice) => choice.slot === readout.weapon)?.label}
+              WEAPON /{' '}
+              {readout.weapon === 1 && readout.systems
+                ? readout.systems.primary
+                : WEAPON_CHOICES.find((choice) => choice.slot === readout.weapon)?.label}
             </p>
             <fieldset
               aria-label="Weapon selection"
@@ -127,12 +159,31 @@ export function CombatHud({ session }: { session: FlightSession }) {
               ))}
               <span className="ml-1 text-[10px] text-instrument">
                 {readout.weaponsEnabled
-                  ? readout.weaponCooldown > 0
-                    ? `${(Math.ceil(readout.weaponCooldown * 10) / 10).toFixed(1)}S`
-                    : 'READY'
+                  ? (weaponWarning ??
+                    (readout.weaponCooldown > 0
+                      ? `${(Math.ceil(readout.weaponCooldown * 10) / 10).toFixed(1)}S`
+                      : 'READY'))
                   : 'OFFLINE'}
               </span>
             </fieldset>
+            {readout.systems && (
+              <section
+                aria-label="Spacecraft systems"
+                className="mt-1 text-[10px] text-phosphor-dim"
+              >
+                <p>
+                  Heat {Math.ceil(readout.systems.heat)}% · {readout.systems.power}
+                </p>
+                <p>
+                  {readout.systems.missiles} missiles · {readout.systems.flak} flak
+                </p>
+                {readout.systems.condition < 100 && (
+                  <p className="text-instrument">
+                    Component condition {readout.systems.condition}%
+                  </p>
+                )}
+              </section>
+            )}
             {readout.weapon === 3 && readout.weaponsEnabled && (
               <div className="mt-1 text-[10px] text-instrument">
                 <p>

@@ -10,8 +10,14 @@ import {
   Vector3,
 } from 'three';
 import { leadTime } from '@/engine/combat/targeting';
+import { shipModel } from '@/engine/fleet/definitions';
+import type { ShipFit } from '@/engine/fleet/fleetTypes';
 import { sublightBoostFraction } from '@/engine/simulation/config';
+import { productionAsset } from '@/features/assets/assetCatalogue';
+import { useProductionAsset } from '@/features/assets/useProductionAsset';
+import { shipColors } from '@/features/fleet/shipColors';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { authoredSpacecraft } from '@/features/spacecraft/authoredSpacecraft';
 import { Starfighter } from '@/features/spacecraft/components/Starfighter';
 import { type EngineTrail, EngineTrailEmitter } from '@/features/spacecraft/engineTrail';
 import { EngineBoostAnimation } from '@/features/spacecraft/shipEffects';
@@ -42,6 +48,25 @@ function EnemySlot({
   trail: EngineTrail;
 }) {
   const model = useRef<Group>(null);
+  const fitRef = useRef<ShipFit | undefined>(undefined);
+  const [fit, setFit] = useState<ShipFit>();
+  const entry = fit ? productionAsset(shipModel(fit.model).asset) : undefined;
+  const asset = useProductionAsset(entry);
+  const production = asset.status === 'ready' ? asset.asset : undefined;
+  const spacecraft = useMemo(
+    () => (production && entry ? authoredSpacecraft(hull, entry) : hull),
+    [production, entry, hull],
+  );
+  const colors = useMemo(() => fit && shipColors(fit.model, fit.appearance), [fit]);
+  const gear = () => {
+    const id = slots[slot];
+    const ship = id && session.combat.simulation.ships.get(id);
+    return ship &&
+      (ship.controller.surface.phase === 'landed' ||
+        session.combat.simulation.stations?.states.get(id)?.phase === 'docked')
+      ? 1
+      : 0;
+  };
   const engineAppearance = useRef({ power: 0.3, tint: 0, speed: 0 });
   const engineBoost = useRef(new EngineBoostAnimation());
   const [trailEmitter] = useState(() => new EngineTrailEmitter());
@@ -52,6 +77,10 @@ function EnemySlot({
     model.current.position.set(0, 0, 0);
     const id = slots[slot];
     const ship = id ? session.combat.simulation.ships.get(id) : undefined;
+    if (fitRef.current !== ship?.config.fit) {
+      fitRef.current = ship?.config.fit;
+      setFit(fitRef.current);
+    }
     if (ship && !session.exploration.jump.busy && !ship.health.destroyed) {
       session.combat.simulation.present(ship, scratch.position, scratch.orientation);
       session.origin.toRender(scratch.position, model.current.position);
@@ -78,7 +107,7 @@ function EnemySlot({
       trailEmitter.sample(
         trail,
         ship.transferring || model.current.position.lengthSq() > 5_000 ** 2 ? null : ship,
-        hull.engines,
+        spacecraft.engines,
         scratch.position,
         scratch.orientation,
         engineAppearance.current,
@@ -90,7 +119,11 @@ function EnemySlot({
       modelRef={model}
       engineAppearance={engineAppearance}
       effectTimeRef={effectTimeRef}
-      model={hull}
+      model={spacecraft}
+      production={production}
+      fit={fit}
+      colors={colors}
+      gear={gear}
       visible={false}
       reducedMotion={reducedMotion}
       effectPhase={slot * 0.37}

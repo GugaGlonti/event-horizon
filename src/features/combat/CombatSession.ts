@@ -5,6 +5,7 @@ import { Encounter } from '@/engine/combat/Encounter';
 import { encounterSpace } from '@/engine/combat/encounterSpace';
 import { addSystemObstacles } from '@/engine/combat/systemObstacles';
 import { missileCanLock } from '@/engine/combat/weapons';
+import { EQUIPMENT, SLOT_IDS } from '@/engine/fleet/definitions';
 import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import type { FlightInput } from '@/engine/simulation/flightTypes';
@@ -256,9 +257,24 @@ export class CombatSession {
     const simulation = this.simulation,
       player = simulation.player;
     const target = simulation.targetId ? simulation.ships.get(simulation.targetId) : null;
+    const gun = player.config.fit?.equipment[SLOT_IDS.indexOf('weapon')];
     useCombatStore.setState({
       readout: {
         weapon: player.weapon,
+        ...(player.config.fit
+          ? {
+              systems: {
+                heat: player.heat,
+                missiles: player.missiles,
+                flak: player.flak,
+                power: player.config.fit.power,
+                heatLimited: player.heatLimited,
+                ammunitionEmpty: player.ammunitionEmpty,
+                primary: gun ? EQUIPMENT[gun].name : 'Gun',
+                condition: Math.min(...player.config.fit.condition),
+              },
+            }
+          : {}),
         shieldsEnabled: player.controller.shieldsEnabled,
         weaponsEnabled: player.controller.weaponsEnabled,
         weaponCooldown: player.cooldown,
