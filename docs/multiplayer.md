@@ -18,7 +18,7 @@ npm run dev
 ```
 
 Open `http://127.0.0.1:43170` in two tabs or windows. The authority listens at
-`ws://127.0.0.1:43172`. Press **Esc**, enter different callsigns, and choose
+`ws://127.0.0.1:43172`. Enter the Main Universe, press **Esc**, enter different callsigns, and choose
 **Connect multiplayer**. Press **Esc** again to fly. Both guests join the public Solara instance in
 Sublight. The room starts its arrival patrol after eight seconds of engaged controls. Practice
 target starts a stationary shared enemy. Press F for Combat, Space to fire, 1–4 to select weapons,
@@ -41,6 +41,15 @@ restores keyboard control. Other pilots stay in their current room. Guests arriv
 non-full public instance meet again. A full room creates another instance, identified by Colyseus
 room ID. The wire `instanceId` is that unique room ID; the join option `instanceId: public`
 selects the matchmaking pool, independently of the actual instance identity.
+Protocol 24 scopes matchmaking by `realmId`, join `instanceId` (pool), and `systemId`. Welcome and
+snapshots include the realm, pool, and actual room ID. Direct joins validate all three match fields.
+Travel permits stay in the source realm and pool, including when a destination needs a new room.
+Client reconnect tokens use the endpoint, realm and pool as their per-tab storage namespace.
+
+`SERVER_TEST_REALMS=true` enables the Hyperspace & Multiplayer Range on loopback. Main users use
+the public pool and the full catalogue. Lab users can name an instance and travel among its scoped
+systems. Both use the same validated gameplay intentions and authority. The server caps test room
+creation at 24 rooms, including rooms waiting for grace expiry or idle cleanup.
 
 Copy `.env.example` to `.env` for local overrides; it is ignored by Git. Vite reads the public
 `VITE_` settings and `npm run server` reads the Node settings. Restart after changing configuration.
@@ -63,6 +72,7 @@ assets and run the Node authority separately; use a TLS WebSocket endpoint for a
 | `SERVER_RECONNECT_SECONDS`   | 15                     | Dropped guest reservation grace, 1–60 seconds       |
 | `SERVER_RELEVANCE_METRES`    | 6000                   | Full-frequency nearby state, minimum 4000 m         |
 | `SERVER_DEBUG`               | false                  | Five-second room metrics in the Node console        |
+| `SERVER_TEST_REALMS`         | false                  | Opt in to lab rooms on a loopback listener          |
 
 ## Ownership and protocol
 
@@ -161,7 +171,8 @@ remain separate from authority and never determine damage or simulation timing.
 
 ## Debugging and tests
 
-In development, enable Network diagnostics in the briefing (or `VITE_NETWORK_DEBUG=true`). It shows
+In the development-only Hyperspace & Multiplayer Range, enable Network diagnostics in the
+Multiplayer tab (or set `VITE_NETWORK_DEBUG=true`). It shows
 RTT, snapshot age, server tick rate, client FPS, prediction correction count, player count and room /
 system IDs. The controls and `VITE_NETWORK_LATENCY_MS`, `VITE_NETWORK_JITTER_MS`,
 `VITE_NETWORK_LOSS_PERCENT` impair input and snapshots, with bounded timers. Reliable control/travel

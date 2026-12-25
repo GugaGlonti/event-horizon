@@ -19,6 +19,19 @@ See the [expanded galaxy, architecture, examples and verification record](docs/g
 [original Milestones 6–7 acceptance record](docs/milestones-6-7.md). No dependencies were added.
 The next planned milestone is Missions, Contracts & Player Progression.
 
+## Realms and playtesting
+
+The desktop launcher opens before the flight deck. **Event Horizon — Main Universe** contains the
+existing ten-system galaxy and resumes the last settled system on this browser. In a development
+build, **Test Realms** provides isolated flight, planetary, city/weather, docking, combat/debris,
+hyperspace/multiplayer and sandbox scenarios. Start, reset or benchmark a test from **Esc →
+Laboratory**. Leave any realm with **Esc → Return to realm selection**.
+
+See the [playtesting guide](docs/playtesting/README.md) for scenario selection, scripted flight,
+rendering diagnostics, artifact exports and isolated multiplayer.
+`npm run dev` uses a playtesting-friendly configuration that releases WebGL roots between realms.
+Use `npm run dev -- --mode editing` for React Fast Refresh while editing UI.
+
 ## Start multiplayer
 
 ```bash
@@ -27,7 +40,7 @@ npm run server  # terminal one, default ws://127.0.0.1:43172
 npm run dev     # terminal two, http://127.0.0.1:43170
 ```
 
-Open the Vite URL in two tabs or windows. In each, press **Esc**, open the **Multiplayer** tab,
+Open the Vite URL in two tabs or windows. Select **Main Universe** in each, then press **Esc**, open the **Multiplayer** tab,
 enter a callsign, and choose **Connect multiplayer**. Press **Esc** again to fly. Guests in the
 same public system instance share PvP and AI encounters.
 Menus release controls while the server keeps simulating; other ships can still damage you.
@@ -38,7 +51,8 @@ Optional settings are listed in `.env.example`. `VITE_MULTIPLAYER_URL` is the pu
 Node settings control host/port, tick/snapshot rates, capacity, relevance and reconnection grace.
 When overriding `SERVER_PORT` in `.env`, update `VITE_MULTIPLAYER_URL` to the matching address and
 restart the server and Vite. Existing `.env` files may still contain the previous port `2567`.
-Development diagnostics expose RTT, tick/FPS, corrections, room IDs and latency/jitter/loss controls.
+With `SERVER_TEST_REALMS=true` on a loopback server, the Hyperspace & Multiplayer Range also
+supports named test instances and simulated network conditions.
 See [multiplayer setup, protocol and architecture](docs/multiplayer.md) and the
 [Milestone 5 verification record](docs/milestone-5.md) for measured limits and remaining caveats.
 
@@ -53,8 +67,8 @@ npm ci
 npm run dev
 ```
 
-Open Vite's printed Local URL (default `http://127.0.0.1:43170`). Flight starts when the scene is ready.
-You start stationary in Sublight near Pelagos in Solara, close to its orbital station and 22 km
+Open Vite's printed Local URL (default `http://127.0.0.1:43170`) and enter the Main Universe.
+On a first visit, you start stationary in Sublight near Pelagos in Solara, close to its orbital station and 22 km
 above the reference surface. W and S raise and lower the selected throttle. Release the keys to
 hold the setting. Press **Esc** and open the **Controls** tab for the keyboard reference.
 T selects the next contact, including the moon Lyra. L opens
@@ -517,6 +531,7 @@ and verify Fiber compatibility before changing that pin.
 | `npm run server:dev`       | Watch authority/shared source changes             |
 | `npm run test:integration` | Real server/client lifecycle and combat tests     |
 | `npm run test:load`        | Simulated 2/8/16-client measurements              |
+| `npm run verify:realms`    | Optional Playwright realm and benchmark suites    |
 | `npm run dev`              | Vite development server                           |
 | `npm run build`            | Strict type check and production build to `dist/` |
 | `npm run preview`          | Serve the built `dist/` locally                   |

@@ -1,0 +1,178 @@
+# Event Horizon playtesting
+
+Use a desktop browser with WebGL 2 and a keyboard. Run `npm ci` and `npm run dev`, then open the
+printed URL. Select a realm to load its flight deck. The production build offers the Main Universe.
+The Vite development build also offers the disposable Test Realms below. Press **Esc** and choose
+**Return to realm selection** to leave. Loading can be cancelled from the loading screen.
+Keep the default Vite mode for switching and memory tests. The optional `--mode editing`
+enables React Fast Refresh, whose runtime retains unmounted Fiber canvas roots.
+
+## Choose a realm
+
+| Realm                          | Use it to test                                                                                         | Starting scenarios                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Event Horizon — Main Universe  | Compatibility, full-distance travel, normal flight, docking and multiplayer                            | Existing ten-system galaxy, restored from the last visited system or started in Solara              |
+| Flight & Ship Laboratory       | Acceleration, throttle, brakes, cameras, ship detail and engine effects                                | Marked inertial course and Kestrel orbit-camera inspection                                          |
+| Planetary Laboratory           | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Pelagos at eight heights/locations, Concord, Cairn, Serein, Rime, Pyra, Lyra and Nacre              |
+| Capital & Weather Laboratory   | City generation, district streaming, approach and weather                                              | Port Helios high approach, low flyover and active weather, plus Serein at day, dawn, dusk and night |
+| Docking Laboratory             | Assisted approach, docking claims, geometry clearance and undocking                                    | Solara Orbital hangar, Vesper external berth and a Pelagos surface pad                              |
+| Combat & Debris Arena          | Practice, production AI patrols, collidable asteroid traversal and combat rendering                    | Open space with selectable hostile count and a fixed debris field                                   |
+| Hyperspace & Multiplayer Range | Masked destination handoff, failure recovery, rings, reconnect, contention, PvP and cooperative combat | Solara, Vesper and Aether with shortened chart distances, plus a Nacre ring start                   |
+| Experimental Sandbox           | Bounded experiments with debris and existing planetary and station layouts                             | Up to eight collidable rocks, Pelagos with custom altitude and heading, or Solara Orbital           |
+
+## Set up and fly
+
+1. Open **Esc → Laboratory**. Pick a scenario and choose **Start scenario**. Surface starts accept
+   a bounded altitude and heading. Astronomical starts accept an explicit world time. Use **Reset
+   scenario** to repeat the run with the same setup. Both actions create a new offline session.
+2. Scenario starts place the ship directly in a validated reference frame. To test continuous
+   motion, use this placement once at the beginning, close the menu, then use normal controls.
+   Hold **V** from _Low orbit · descent_ to reach Pelagos Survey Base. Press **G** to take off from
+   the landed state. **R** provides manual lift. Use **W/S** to adjust the speed setting during
+   a flyover and **G** near a berth to activate assisted docking.
+3. For combat, set a patrol count or stage a stationary practice target through **Laboratory**.
+   Close the menu to fly. **Space** fires in Combat and **N** cycles targets. Patrols can respawn
+   during normal simulation. Use the practice target for an encounter with a finite endpoint.
+4. Open **Rendering diagnostics** for draw calls, triangle counts, resources, frame timing, worker
+   activity and floating origin. Select an overlay for terrain wireframe, terrain LOD, city LOD,
+   scenery coverage or scenery bounds. Clear the overlay before measuring. Near Western Ridge,
+   alternate **R/V** and watch patch coverage as the terrain crosses LOD distances.
+5. In **Hyperspace & Multiplayer Range**, the **Fail next destination load** control arms one
+   offline preparation failure. Open the galaxy map with **M**, select a destination and engage
+   hyperdrive. The existing **Abort jump** action remains available from the flight menu. Use the
+   same routes in the Main Universe to check normal chart distances and arrival conditions.
+
+The labs use the existing Kestrel, atmosphere/weather models, terrain/city seeds, local spaceports,
+station recipes and production simulation. Scenario settings change start conditions. Weather follows
+its production clock and climate. Resource scheduling, frame timing and network arrivals can vary
+across runs. Compare those separately from deterministic starting conditions.
+
+## Run browser playtests
+
+Use an existing Playwright installation. Set `PLAYWRIGHT_MODULE` to its absolute entry-point path
+or resolvable module name. Set `CHROME_EXECUTABLE` if using installed Chrome instead of Playwright's
+bundled Chromium. Run against the dev URL unless the suite calls for a production preview.
+
+```bash
+export PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs
+npm run verify:realms -- http://127.0.0.1:43170 smoke
+npm run verify:realms -- http://127.0.0.1:43170 descent
+npm run verify:realms -- http://127.0.0.1:43170 gameplay
+npm run verify:realms -- http://127.0.0.1:43170 travel
+npm run verify:realms -- http://127.0.0.1:43170 main
+```
+
+The optional third argument selects the ignored output directory, which defaults to
+`test-results/realms`. The suites save JSON, screenshots and browser errors. `smoke` tests loading
+cancellation, repeat entry/exit, sandbox reconfiguration and Main profile isolation. Set
+`REALM_CYCLES` to 1–20 for a longer switching run. `descent` lands twice through keyboard flight.
+`gameplay` exercises a city flyover, an assisted hangar docking and a practice engagement. `travel`
+checks the injected failure and completes the Solara → Vesper → Aether → Solara circuit.
+`main` travels to Vesper in the Main Universe, changes a test setup and verifies restoration.
+
+Selectors include `[data-realm-id]`, `[data-active-realm]`, `[data-scenario]` and the accessible
+control names. `window.eventHorizonLab?.status()` has a TypeScript `LaboratoryStatus` return type.
+It reports the scenario, trajectory, system, world time, logical ship position, surface/docking/jump
+state, hostiles, room and render diagnostics. The interface appears after a development Test Realm
+renders and disappears on teardown. Actions go through the public keyboard and menu controls.
+
+To check the production launcher and device gate, run `npm run build`, then `npm run preview` and
+`npm run verify:realms -- http://127.0.0.1:43171 production`.
+
+## Collect comparable measurements
+
+Use the same viewport, device pixel ratio, graphics preset, camera, scenario overrides and route
+for each comparison. In the UI, allow shaders and scenery to warm up, then choose **Record 60
+seconds** in Laboratory. The menu closes so flight can continue. Keep the viewport visible. When
+complete, reopen Laboratory and choose **Export benchmark JSON**.
+
+```bash
+VITE_BUILD_REVISION=$(git rev-parse --short HEAD) npm run dev
+BENCH_REALM=planetary-lab BENCH_SCENARIO=low BENCH_GRAPHICS=high \
+  npm run verify:realms -- http://127.0.0.1:43170 benchmark
+BENCH_REALM=planetary-lab BENCH_SCENARIO=low-orbit BENCH_ROUTE=authored \
+  npm run verify:realms -- http://127.0.0.1:43170 benchmark
+```
+
+The browser benchmark uses a 1920 × 1080 CSS viewport at DPR 1.5, 12 seconds of warm-up and a
+60-second capture. The default route is stationary. `BENCH_ROUTE=authored` applies the normal
+keyboard/menu route where the scenario supplies one. Record separate runs for `flight-range/course`
+(empty space), `flight-range/inspection` (ship), `planetary-lab/high-orbit`, `planetary-lab/entry`,
+`planetary-lab/low`, `planetary-lab/ridge`, `capital-lab/capital-flyover`, `docking-lab/hangar`,
+`combat-arena/debris` and `transition-range/jump`. For combat and multiplayer, stage the encounter
+or connect your clients before starting the manual capture. Browser timing from the selection click
+to the first rendered frame is reported separately. Use the `travel` suite for navigation-to-arrival
+wall times and `npm run test:load -- 2 8 16` for short authority and transport measurements.
+
+The JSON records FPS, 1% lows, p50/p95/p99 frame times, frames over 33.4 ms, draw calls, triangles,
+geometry and texture counts, terrain patches/cache, city/scenery peaks, worker timing and viewport.
+It includes the realm, scenario, resolved setup, seeds, graphics, browser, build mode and revision
+when supplied. GPU elapsed time is unavailable. Heap size and GPU model depend on browser support.
+A hidden interval or a frame over 250 ms invalidates the run. Renderer resource counters help track
+repeated switching. Long-run heap and GPU leak analysis still requires browser profiling.
+
+## Multiplayer isolation
+
+Run `SERVER_TEST_REALMS=true npm run server` on loopback alongside the development client. Select
+**Hyperspace & Multiplayer Range**, open **Esc → Multiplayer**, and give both clients the same
+instance name and distinct callsigns. A third client in the Main Universe shares no room with them.
+Use another instance name to separate two test groups. The test panel offers bounded latency,
+jitter and packet loss, plus a connection-drop action. Exercise port contention and reconnect
+through normal controls. Use `npm run test:integration` for real-socket assertions or
+`npm run verify:realms -- http://127.0.0.1:43170 network` for the three-browser-client check.
+
+Main keeps the last settled charted system under its own local storage key. Test setups are recreated
+from definitions and only the recent-realm list is remembered across browser sessions. Guest
+reconnect tokens are per tab and scoped by endpoint, realm and instance. Realm selection leaves the
+active room. Dropped network clients retain the normal reconnect reservation before cleanup.
+
+## Add a test realm
+
+1. Register the selector metadata in `src/engine/realms/realmDirectory.ts`. Pick a stable ID and
+   declare whether it supports combat, hyperspace or multiplayer. Use disposable storage for tests.
+2. Add the scoped catalogue and starts in `src/engine/realms/testWorlds.ts`. Reuse existing
+   `StarSystemDefinition` records, seeds and production assets. An inertial range can have no
+   celestial bodies. Astronomical systems require their usual hierarchy and safe arrivals.
+3. Give each scenario a stable ID and a validated arrival, body-relative, berth-relative or ring
+   start. Use `scenarioPose` for safety checks and the shared validators for system budgets. Never
+   add a direct client position command to the multiplayer protocol.
+4. Run the realm tests and relevant browser suites. Report what actually moved through simulation,
+   what was staged by scenario setup, the browser conditions and any unavailable measurements.
+
+The current controls cover physical scenario placement, world time, graphics, camera inspection,
+encounter count and bounded asteroid count. General live editing of cities, climate, NPC loadouts,
+or ship archetypes would need additional authoring. Missions and progression systems are upcoming;
+there are no mission, currency or inventory records to migrate or populate.
+
+## Local verification baseline
+
+Chromium on Apple M2 Pro verified two keyboard descents from 22 km to touchdown at Pelagos Survey
+Base, a Port Helios flyover, Solara Orbital hangar docking, and destruction of a practice target.
+The transition lab recovered from a staged destination preparation failure and completed the
+Solara → Vesper → Aether → Solara circuit. The Main Universe completed a separate jump to Vesper
+and restored it after a sandbox visit. A production preview passed the smaller desktop, phone and
+tablet startup checks. The browser multiplayer run used two clients in one named test instance and
+one in Main. A test pilot transferred to Vesper while the Main client stayed in its own Solara
+room. Real-socket tests also checked different instance names, direct join rejection and realm/pool
+binding for travel permits.
+
+Five complete switching cycles in Chromium held at 1,060 DOM nodes and 214 JavaScript listeners
+after each return to the selector, with zero remaining workers. Collected main-thread heap rose from
+18.5 to 20.4 MiB across those cycles. Earlier heap snapshots exposed retained Fast Refresh roots and
+the Three r182 physical-lighting lookup's texture listeners. These checks cover the repeated session
+lifecycle and a short heap sample. Longer browser and GPU measurements are separate work.
+
+A 60-second stationary capture at Pelagos's 240 m start on Apple M2 Pro averaged 60.0 FPS at
+1920 × 1080 CSS pixels and DPR 1.5. At High quality, p95 frame time was 18.5 ms, p99 was 20.4 ms,
+and the 1% low was 45.3 FPS. The scene peaked at 71 draw calls and 125,274 triangles. The measurement
+uses the local Chromium Metal renderer and a 12-second warm-up.
+
+The 10-second local Main combat load samples used Node 22 on macOS, with server and clients sharing
+one process. CPU is a percentage of one core. Binary rates are per client, excluding WebSocket/TCP
+headers. These samples describe localhost behavior on this machine.
+
+| Clients | Mean tick (ms) | Max tick (ms) | Down/up (KiB/s) | Ack p95 (ms) | CPU   | RSS (MiB) | Overruns |
+| ------- | -------------- | ------------- | --------------- | ------------ | ----- | --------- | -------- |
+| 2       | 5.21           | 10.13         | 200.0 / 4.9     | 38           | 25.3% | 166.1     | 0        |
+| 8       | 7.75           | 11.71         | 495.5 / 4.9     | 50           | 35.4% | 182.5     | 0        |
+| 16      | 12.01          | 17.20         | 826.4 / 4.9     | 59           | 57.6% | 190.5     | 0        |

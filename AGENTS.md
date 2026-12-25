@@ -8,6 +8,8 @@ deterministic cities, planetary charts, surface spaceports and bounded ambient t
 Pelagos landing, orbital hangars, offline flight and authoritative multiplayer remain supported.
 Missions, contracts and player progression are next. Do not add economy, inventory or characters
 without a task requirement. Current scope and verification limits live in docs/galaxy-expansion.md.
+The desktop launcher scopes flight to Main or a development Test Realm. See docs/playtesting/README.md
+for authored starts, browser replay, benchmarks and isolated multiplayer checks.
 
 ## Before changing code
 
@@ -46,6 +48,10 @@ without a task requirement. Current scope and verification limits live in docs/g
 - `src/engine/world`: serializable definitions, validation, analytical hierarchy/orbits, render origin.
   systems.ts composes the original catalogue, expandedSystems.ts and planetProfiles.ts. Existing
   settlementAnchors.ts records pin named surface locations across generation revisions.
+- `src/engine/realms`: lightweight selector metadata, serializable scoped catalogues, scenario
+  validation and safe setup poses. Keep production system IDs, seeds and data in the shared catalogue.
+- `src/features/realms`: realm selection, local profile, development scenario controls and read-only
+  automation status. Apply flight inputs through the regular UI and keyboard.
 - `src/engine/navigation`: pure target/distance/bearing logic and explicit hyperspace state machine.
 - `src/features/flight`: session orchestration, configuration, interpolated presentation, cameras, HUD.
   Player engine sound consumes reusable scalar snapshots; keep audio inertia separate from physics.
@@ -116,6 +122,14 @@ without a task requirement. Current scope and verification limits live in docs/g
   resurrect a cancelled/disposed journey. Reconnect must recover transfer holds or cleanly rejoin.
 - Guest IDs/tokens are temporary, per-tab and in memory. Do not add accounts or persistence without a
   task requirement. Never claim production/large-scale capacity from short local load tests.
+- Rooms match by realm, instance pool and system. Validate the same scope on direct join and travel
+  admission. Test multiplayer requires explicit loopback opt-in. Namespace reconnect tokens by
+  endpoint, realm and pool. Test settings never write Main's last-system profile.
+- RealmLauncher owns cancellable launch readiness. Key the flight deck per launch or scenario reset
+  so the old session, workers, WebGL resources, input, audio and network clean up. Keep flight
+  imports behind desktop realm selection. Guard developer controls at the action boundary.
+- Use the default Vite mode for repeated realm switching and heap measurements. Fast Refresh in
+  `--mode editing` retains old Fiber canvas roots and changes those measurements.
 - Publish flight/combat HUD telemetry at 10 Hz, not at the simulation/render rate. Keep discrete state
   in Zustand. Keep collision/gameplay coordinates independent of render-origin changes. Bound ships,
   projectiles/effects/events and audio voices; clear encounters and reinforcement timers on

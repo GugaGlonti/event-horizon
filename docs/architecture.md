@@ -56,6 +56,36 @@ objects. Feature orchestration composes engine services and supplies browser ada
 | `HyperspaceTunnel`              | Depth-tested corridor mask; the shared Starfield owns point-to-trail morphs             |
 | `stores`                        | Discrete state and detached scalar/tuple snapshots; never authoritative transforms      |
 
+## Realm selection and ownership
+
+`main.tsx` checks for a desktop browser before mounting `RealmLauncher`. The launcher imports
+only selector metadata and UI up front. On selection it resolves the scoped catalogue, checks the
+scenario pose with shared analytical coordinates and mounts a keyed flight deck. A generation
+token guards dynamic imports, error callbacks and readiness. The flight deck releases the launch
+overlay after its first rendered frame. Loading can time out or be cancelled from the selector.
+
+`engine/realms` owns realm IDs, availability, capability and persistence policy, validated system
+references and deterministic starts. The Main Universe still uses `engine/world/systems.ts`
+directly. A Test Realm can reuse the same system ID with a different scoped definition. Maps,
+travel and arrivals read the current realm's catalogue. Bodyless flight ranges use an inertial
+origin. The collision, combat and renderer paths consume the same fixed asteroid definitions.
+Scenario configuration produces a disposable catalogue copy for editable sandbox obstacles.
+
+`App` binds one `FlightSession` to each launch key. Returning to the selector and resetting a
+scenario both unmount the previous deck. The existing session teardown disconnects authority,
+disposes flight input and audio, cancels journeys and drives Canvas and scene disposal. Each
+`SystemScene` terminates its generation workers and releases scoped generated resources. Immutable
+module definitions and browser-cached asset bytes can be reused. Main stores only its last settled
+system. Test settings remain session-local and developer readouts are removed on teardown.
+The canvas releases the shared Three r182 physical-lighting lookup when the last renderer closes.
+Disposing this texture before renderer cleanup removes its event listeners and old WebGL references.
+
+The protocol scopes an authoritative room by realm, instance pool and system. The authority reads
+the same scoped catalogue and verifies direct-join identity and travel permits. Developer changes
+are offline-only. Test multiplayer requires explicit server opt-in on loopback. `LaboratoryStatus`
+provides observations for Playwright after a development test deck renders. Browser scripts use
+real controls for all flight and capture actions. See the [playtesting guide](playtesting/README.md).
+
 ## Flight and timing
 
 Metres, seconds and radians; local forward -Z, up +Y, right +X. Positive input pitch raises the nose,
