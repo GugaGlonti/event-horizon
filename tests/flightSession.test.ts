@@ -30,6 +30,33 @@ describe('flight presentation boundaries', () => {
     expect(publications).toBeLessThanOrEqual(10);
   });
 
+  it('tracks live braking progress and clears it on cancellation or Combat activation', () => {
+    const session = new FlightSession();
+    const position = new FlightVector(12_000_000, 10_000_000, 12_000_000);
+    session.controller.relocate(position, new Quaternion(), 600);
+    useFlightStore.getState().setFlightActive(true);
+    session.toggleFlightMode();
+    expect(useFlightStore.getState().combatEntryStartSpeed).toBe(600);
+    expect(session.controller.weaponsEnabled).toBe(false);
+    expect(session.controller.shieldsEnabled).toBe(false);
+    for (let frame = 0; frame < 60; frame++) session.advance(1 / 120);
+    const { combatEntryStartSpeed, telemetry } = useFlightStore.getState();
+    expect(combatEntryStartSpeed).toBe(600);
+    expect(telemetry.speed).toBeLessThan(600);
+
+    session.toggleFlightMode();
+    expect(useFlightStore.getState().combatEntryStartSpeed).toBeNull();
+    const reentrySpeed = session.controller.speed;
+    session.toggleFlightMode();
+    expect(useFlightStore.getState().combatEntryStartSpeed).toBe(reentrySpeed);
+    for (let frame = 0; frame < 600 && !useFlightStore.getState().telemetry.combatActive; frame++)
+      session.advance(1 / 120);
+    expect(useFlightStore.getState().telemetry.combatActive).toBe(true);
+    expect(session.controller.weaponsEnabled).toBe(true);
+    expect(session.controller.shieldsEnabled).toBe(true);
+    expect(useFlightStore.getState().combatEntryStartSpeed).toBeNull();
+  });
+
   it('holds the pose on pause, ignores a long pause, and resets the session without a camera flight-back', () => {
     const session = new FlightSession();
     const spawn = session.position.clone();

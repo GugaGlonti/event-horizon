@@ -2,6 +2,7 @@ import type { Ref } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { InstrumentHeading } from '@/components/ui/InstrumentHeading';
 import { SegmentReadout } from '@/components/ui/SegmentReadout';
+import { PLAYER_SHIP } from '@/engine/combat/config';
 import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { sublightBoostFraction } from '@/engine/simulation/config';
 import { CombatHud } from '@/features/combat/components/CombatHud';
@@ -24,7 +25,7 @@ import { FpsCounter } from '@/features/flight/components/FpsCounter';
 import { ShipSchematic } from '@/features/flight/components/ShipSchematic';
 import { SpeedTrendIndicator } from '@/features/flight/components/SpeedTrendIndicator';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import { getFuelRange } from '@/features/flight/flightInstruments';
+import { getCombatEntryProgress, getFuelRange } from '@/features/flight/flightInstruments';
 import { useCombatLighting } from '@/features/flight/useCombatLighting';
 import { PlanetaryHud } from '@/features/planets/PlanetaryHud';
 import { useCombatStore } from '@/stores/combatStore';
@@ -138,6 +139,31 @@ function ThrottleGauge({
   );
 }
 
+function CombatEntryProgress({ speed, startSpeed }: { speed: number; startSpeed: number }) {
+  const targetSpeed = PLAYER_SHIP.flight.boostMaxSpeed;
+  const progress = getCombatEntryProgress(startSpeed, speed, targetSpeed);
+  return (
+    <div className="space-y-1 text-[10px] tracking-wide text-instrument">
+      <progress
+        aria-label="Combat entry progress"
+        aria-valuetext={`${Math.round(speed)} m/s, target ${targetSpeed} m/s`}
+        value={progress}
+        max={1}
+        className="sr-only"
+      />
+      <div aria-hidden="true" className="relative h-2 border border-instrument/50 bg-console/90">
+        <div
+          className="h-full origin-left bg-instrument motion-safe:transition-transform motion-safe:duration-100 motion-safe:ease-linear"
+          style={{ transform: `scaleX(${progress})` }}
+        />
+        <span className="absolute -inset-y-0.5 right-0 w-px bg-instrument" />
+      </div>
+      <p className="text-right tabular-nums">Engage at {targetSpeed} m/s</p>
+      <p>Weapons &amp; shields offline</p>
+    </div>
+  );
+}
+
 export function FlightHud({
   session,
   markersRef,
@@ -155,6 +181,7 @@ export function FlightHud({
   );
   const dead = useCombatStore((state) => state.readout.dead);
   const telemetry = useFlightStore((state) => state.telemetry);
+  const combatEntryStartSpeed = useFlightStore((state) => state.combatEntryStartSpeed);
   const speedTrend = useFlightStore((state) => state.speedTrend);
   const phase = useFlightStore((state) => state.phase);
   const notice = useFlightStore((state) => state.notice);
@@ -174,20 +201,16 @@ export function FlightHud({
   if (dead && !busy) return <CombatHud session={session} />;
 
   const travelMode = planet?.travelMode ?? 'normal';
+  const modeLabel = flightMode === 'travel' ? 'Sublight' : 'Combat';
   const sublight = flightMode === 'travel' && travelMode !== 'surface';
   const throttle = flightMode === 'travel' ? telemetry.selectedThrottle : telemetry.throttle;
   const boostThrottle =
     flightMode === 'travel' ? sublightBoostFraction(throttle) : Number(telemetry.boosting);
-  const speedMode = telemetry.brakingForCombat
-    ? 'Braking to Combat'
-    : travelMode === 'surface'
-      ? 'Surface coast'
-      : flightMode === 'travel'
-        ? 'Sublight'
-        : 'Combat';
+  const speedMode = travelMode === 'surface' ? 'Surface coast' : modeLabel;
   const displaySpeed = Math.round(telemetry.speed).toString().padStart(3, '0');
 
   const active = phase === 'flying' && !busy;
+  const brakingToCombat = active && combatEntryStartSpeed !== null;
   const fuelBurnRate = active ? telemetry.fuelBurnRate : null;
   const fuelRange = getFuelRange(telemetry.speed, telemetry.fuel, fuelBurnRate);
   const showGuidance = active && !mapOpen;
@@ -205,8 +228,12 @@ export function FlightHud({
   const system = SYSTEMS.find((candidate) => candidate.id === systemId);
   const heading = Math.round(telemetry.heading) % 360;
   const cameraLabel = cameraMode === 'rear' ? 'rear view' : cameraMode;
-  const modeLabel = flightMode === 'travel' ? 'Sublight' : 'Combat';
   const readoutColor = combatLighting ? 'text-combat' : 'text-instrument';
+  const statusLamp = combatLighting
+    ? 'bg-combat shadow-[0_0_8px_var(--color-combat)]'
+    : brakingToCombat
+      ? 'bg-instrument'
+      : `bg-phosphor ${active ? 'hud-heartbeat' : ''}`;
 
   return (
     <div
@@ -271,17 +298,16 @@ export function FlightHud({
           {!busy && (
             <div className="flex min-h-8 items-center gap-x-3 text-[10px] tracking-wider">
               <p className="flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className={`size-1.5 shrink-0 ${combatLighting ? 'bg-combat shadow-[0_0_8px_var(--color-combat)]' : 'bg-phosphor'} ${active && !combatLighting ? 'hud-heartbeat' : ''}`}
-                />
+                <span aria-hidden="true" className={`size-1.5 shrink-0 ${statusLamp}`} />
                 <span
                   role="status"
-                  className={combatLighting ? 'font-bold text-combat' : undefined}
+                  className={
+                    combatLighting || brakingToCombat ? `font-bold ${readoutColor}` : undefined
+                  }
                 >
                   {combatLighting
-                    ? 'Combat active'
-                    : active && telemetry.brakingForCombat && flightMode === 'combat'
+                    ? 'Combat Active'
+                    : brakingToCombat
                       ? 'Braking to Combat'
                       : active
                         ? 'Flight active'
@@ -394,7 +420,11 @@ export function FlightHud({
                 />
                 <span className="pb-1 text-[10px] text-phosphor-dim">m/s</span>
               </div>
-              <p className="text-[10px] text-phosphor-dim">{speedMode}</p>
+              {brakingToCombat ? (
+                <CombatEntryProgress speed={telemetry.speed} startSpeed={combatEntryStartSpeed} />
+              ) : (
+                <p className="text-[10px] text-phosphor-dim">{speedMode}</p>
+              )}
               {sublight && (
                 <dl className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] tabular-nums text-phosphor-dim">
                   <div className="flex gap-1">

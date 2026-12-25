@@ -221,8 +221,9 @@ In Sublight, W and S adjust the selected throttle. The HUD shows Normal and Boos
 flight modes. The Combat gauge follows live thrust.
 In Combat, hold W to accelerate. Releasing W and S slows the ship to a stop. Holding S brakes faster
 and then reverses at up to 60 m/s. F switches modes at the current speed. Entering Sublight matches
-the throttle to the current forward speed. Entering Combat above its envelope brakes continuously
-before weapons and shields activate.
+the throttle to the current forward speed. Entering Combat at travel speed uses Sublight braking.
+The HUD shows **Braking to Combat**, with live progress toward 260 m/s and weapons and shields
+offline. The HUD turns red and shows **Combat Active** when those systems come online.
 
 Engine power builds and tapers as speed changes. Weapons follow their cooldowns, and the railgun
 charges before firing. Shields regenerate after a delay following damage.

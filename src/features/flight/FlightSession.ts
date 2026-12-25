@@ -579,7 +579,8 @@ export class FlightSession {
     this.combat.reset(this.exploration.world);
     this.publishPlanetary();
     this.exploration.syncPose(this.position, this.orientation);
-    useFlightStore.setState({ notice: null, telemetry: this.controller.getTelemetry() });
+    useFlightStore.setState({ notice: null });
+    useFlightStore.getState().publishTelemetry(this.controller.getTelemetry());
   };
   private unlockFlightAudio = () => {
     const { collisionSound, engineSound, rendererReady } = useFlightStore.getState();
@@ -766,9 +767,13 @@ export class FlightSession {
   toggleFlightMode = () => {
     if (this.exploration.jump.busy || this.combat.simulation.player.health.destroyed) return;
     this.cancelDockingApproach();
-    const mode = useFlightStore.getState().flightMode === 'combat' ? 'travel' : 'combat';
-    useFlightStore.getState().setFlightMode(mode);
-    if (!this.multiplayer.enabled) this.controller.setFlightMode(mode);
+    const store = useFlightStore.getState();
+    const mode = store.flightMode === 'combat' ? 'travel' : 'combat';
+    store.setFlightMode(mode);
+    if (!this.multiplayer.enabled) {
+      this.controller.setFlightMode(mode);
+      store.publishTelemetry(this.controller.getTelemetry());
+    }
     this.manager?.clearFire();
     this.combat.cancelWeaponCharge();
     if (mode === 'travel') this.combat.simulation.clearTarget();

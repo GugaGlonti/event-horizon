@@ -1,5 +1,9 @@
 export type SpeedTrend = 'accelerating' | 'decelerating' | 'steady';
 
+export function getCombatEntryProgress(startSpeed: number, speed: number, targetSpeed: number) {
+  return Math.max(0, Math.min(1, (startSpeed - speed) / (startSpeed - targetSpeed)));
+}
+
 /** Metres remaining if speed and fuel use hold at their current values. */
 export function getFuelRange(speed: number, fuel: number, burnRate: number | null) {
   if (fuel <= 0) return 0;

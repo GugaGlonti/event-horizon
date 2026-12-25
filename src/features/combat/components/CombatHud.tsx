@@ -126,12 +126,14 @@ export function CombatHud({ session }: { session: FlightSession }) {
                 </InstrumentButton>
               ))}
               <span className="ml-1 text-[10px] text-instrument">
-                {readout.weaponCooldown > 0
-                  ? `${(Math.ceil(readout.weaponCooldown * 10) / 10).toFixed(1)}S`
-                  : 'READY'}
+                {readout.weaponsEnabled
+                  ? readout.weaponCooldown > 0
+                    ? `${(Math.ceil(readout.weaponCooldown * 10) / 10).toFixed(1)}S`
+                    : 'READY'
+                  : 'OFFLINE'}
               </span>
             </fieldset>
-            {readout.weapon === 3 && (
+            {readout.weapon === 3 && readout.weaponsEnabled && (
               <div className="mt-1 text-[10px] text-instrument">
                 <p>
                   {readout.weaponCharge > 0
@@ -162,7 +164,7 @@ export function CombatHud({ session }: { session: FlightSession }) {
               {readout.status} / {readout.kills} kills
             </p>
             <p className="mt-2 text-[10px] text-phosphor-dim [@media(max-height:650px)]:hidden">
-              SPACE / FIRE · N / NEXT · X / CLEAR
+              {readout.weaponsEnabled && 'SPACE / FIRE · '}N / NEXT · X / CLEAR
             </p>
           </>
         )}

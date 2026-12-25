@@ -3,7 +3,11 @@ import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { FLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
-import { getFuelRange, getSpeedTrend } from '@/features/flight/flightInstruments';
+import {
+  getCombatEntryProgress,
+  getFuelRange,
+  getSpeedTrend,
+} from '@/features/flight/flightInstruments';
 import { useFlightStore } from '@/stores/flightStore';
 
 describe('fuel instruments', () => {
@@ -32,6 +36,13 @@ describe('fuel instruments', () => {
 describe('flight speed indicators', () => {
   beforeEach(() => {
     useFlightStore.setState(useFlightStore.getInitialState(), true);
+  });
+
+  it('fills Combat entry progress with speed lost and backs up if speed increases', () => {
+    expect(getCombatEntryProgress(600, 430, 260)).toBe(0.5);
+    expect(getCombatEntryProgress(600, 515, 260)).toBe(0.25);
+    expect(getCombatEntryProgress(600, 620, 260)).toBe(0);
+    expect(getCombatEntryProgress(600, 250, 260)).toBe(1);
   });
 
   it('uses speed change instead of held throttle, and settles at cruise or a stop', () => {

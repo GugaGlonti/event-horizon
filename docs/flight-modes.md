@@ -32,6 +32,10 @@ second and reverses from full right to full left in one second.
 
 ## Braking and arrival
 
+During **Braking to Combat**, the velocity instrument tracks speed lost since the transition began
+and marks the 260 m/s target. Weapons and shields are offline during braking. **Combat Active**
+and the red HUD indicate that both systems have come online.
+
 Sublight uses the same ceiling in clear space, in atmosphere and around ships or stations. The pilot
 controls approach speed. Collision sweeps still resolve impacts with terrain, facilities and ships.
 The HUD fills the Normal and Boost zones according to the selected Sublight throttle or live Combat
