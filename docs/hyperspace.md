@@ -143,6 +143,9 @@ at three seconds and immediately fades into the cloud-only tunnel. Exit brighten
 and fades from white together over the following three seconds. There is no full-white plateau or
 fully extended beam hold. The small screen-space scatter quad overexposes the foreground at the
 peak; the independent depth-tested mask retains exact zero/full endpoints and destination readiness.
+The destination scene checks its terrain coverage, submits mounted shaders with parallel compilation
+when available, and observes a later render frame before releasing the mask. See
+[destination readiness](seamless-rendering.md#scheduling-and-arrival).
 Star beams vanish and return only under near-white exposure; transit stays beam-free.
 Star sources stay anchored to their catalogue coordinates throughout both crossings; exit contracts
 the forward endpoints back to those stars. Exit stays opaque through 0.42 seconds, then reverses the

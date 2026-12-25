@@ -139,8 +139,9 @@ Solid worlds share one deterministic elevation and biome field across flight col
 orbital color and terrain meshes. Planetary materials use altitude, slope, latitude and ground cover
 to distinguish forests, deserts, glacial shelves, volcanic terrain and airless regolith. Ocean
 surface depth follows the shared water datum. Terrain subdivides against the viewport and FOV,
-keeps parent coverage while workers generate children, and stitches different levels across cube
-faces. Settlements preserve their existing sites, docking pads and collision geometry.
+keeps parent coverage until all four children are resident, and morphs in both directions. Mixed
+levels stitch across cube faces. The globe, terrain and atlas refinements fade through the handoff.
+Settlements preserve their existing sites, docking pads and collision geometry.
 
 Atmospheres use radial optical depth, molecular and aerosol scattering, and terrain-distance haze.
 Independent cloud volumes share the rotating body frame. Giants have their own jet streams, storms
@@ -149,7 +150,8 @@ density bands, reciprocal planet shadows and bounded nearby particles.
 
 In the pause menu, **Graphics** offers Low, Medium, High, Ultra, Custom and Adaptive.
 High renders at a 1:1 internal pixel ratio. Custom exposes resolution and separate planetary
-detail controls. Adaptive adjusts its tier during active flight. HUD scanlines are independent.
+detail, city, spacecraft, station and terrain upload controls. Adaptive adjusts its tier during
+active flight. HUD scanlines are independent.
 
 **Stylized Worlds** gives Pelagos sculpted ridge spurs, painterly grass, rounded forest crowns,
 flower patches, coastal water and color-trimmed survey facilities. Serein's bloomcap islands,
@@ -161,6 +163,8 @@ Shared surface generation revision 4 drives navigation, collision and rendering.
 [Environmental streaming](docs/environment-streaming.md) extends canopy and geological coverage
 through atmospheric approach. Planet-local ownership is shared by regional and local scenery.
 Projected size, a short lookahead and dithered handovers govern how much geometry the pilot sees.
+The [seamless rendering guide](docs/seamless-rendering.md) covers terrain, atmospheres, city blocks,
+orbital assets, hyperspace readiness, diagnostics, and the measured before-and-after results.
 
 **Multiplayer requires matching client and authority builds. Restart both after updating.**
 The protocol gates the shared flight state, catalogue and collision geometry.
@@ -640,8 +644,8 @@ and exact regeneration timing are covered by headless tests. See the
 - Hyperdrive uses bundled samples and synthesized fallback. Broader environmental sound and
   post-processing remain future work.
 - Rendering continues while paused. Pixel ratio is bounded; geometry, buffers, and scratch vectors
-  are reused. Approximately 60 FPS is a target, not a guarantee across hardware. Wider profiling and
-  adaptive quality remain future work; terrain LOD is bounded and worker-generated.
+  are reused. Approximately 60 FPS remains the reference target. Adaptive quality is available,
+  and wider hardware profiling is pending.
 - Vite retains its large-chunk advisory for Three.js application/scene bundles. Unsupported WebGL
   browsers receive a fallback; automatic graphics-context recovery is not implemented.
 - Multiplayer is an in-memory guest prototype, tested locally up to 16 clients. Snapshot bandwidth

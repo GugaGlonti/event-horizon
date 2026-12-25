@@ -1,0 +1,3684 @@
+{
+  "baselineCommit": "2584927",
+  "environment": {
+    "host": "Apple M2 Pro, macOS 26.6.2",
+    "browser": "headless Chrome 159.0.8154.113 using ANGLE Metal",
+    "cssViewport": [1920, 1080],
+    "reducedMotion": true,
+    "foregroundIntervalSeconds": 60
+  },
+  "runs": {
+    "highBaseline": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "errors": [],
+      "scenes": {
+        "streaming-flight": {
+          "frames": {
+            "count": 3598,
+            "fps": 59.96906542928384,
+            "lowOnePercent": 56.444026340536915,
+            "p50": 16.69999999999709,
+            "p95": 16.70000000001164,
+            "p99": 16.80000000000291,
+            "max": 33.30000000000018,
+            "valid": true,
+            "width": 1920,
+            "height": 1080,
+            "gpuTimerAvailable": true,
+            "gpuSamples": 120,
+            "gpuP50Ms": 9.092208,
+            "gpuP95Ms": 15.386749,
+            "peaks": {
+              "drawCalls": 93,
+              "triangles": 335626,
+              "visualMiB": 11.280854543050129,
+              "workerMs": 2.1999999284744263,
+              "patches": 135,
+              "cache": 256,
+              "sceneryInstances": 2675,
+              "sceneryCells": 55,
+              "sceneryPending": 6,
+              "sceneryCache": 61,
+              "sceneryMissing": 16,
+              "sceneryGenerationMs": 14.200000047683716,
+              "sceneryLatencyMs": 47.89999997615814,
+              "sceneryBatchMs": 3.700000047683716,
+              "sceneryDropped": 1461,
+              "workerFailures": 0,
+              "speedMetresPerSecond": 1866.6663357300597
+            },
+            "mainThreadMsPerFrame": 4.292475264035575
+          },
+          "stats": {
+            "drawCalls": 69,
+            "triangles": 172640,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 2,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 1590,
+            "sceneryCells": 18,
+            "scenery": {
+              "wanted": 18,
+              "pending": 0,
+              "cache": 18,
+              "missing": 0,
+              "generationMs": 8.300000071525574,
+              "latencyMs": 8.600000023841858,
+              "batchMs": 2.700000047683716,
+              "visibleBatches": 6,
+              "local": 0,
+              "regional": 1590,
+              "dropped": 78,
+              "byKind": {
+                "broadleaf": 843,
+                "conifer": 716,
+                "rock": 31,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "workerFailures": 0
+          }
+        }
+      }
+    },
+    "highUpdated": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "quality": "high",
+      "errors": [],
+      "scenes": {
+        "streaming-flight": {
+          "frames": {
+            "count": 3599,
+            "fps": 59.96904071196364,
+            "lowOnePercent": 56.426332288392246,
+            "p50": 16.69999999999709,
+            "p95": 16.70000000001164,
+            "p99": 16.80000000000291,
+            "max": 50,
+            "valid": true,
+            "width": 1920,
+            "height": 1080,
+            "gpuTimerAvailable": true,
+            "gpuSamples": 120,
+            "gpuP50Ms": 13.557458,
+            "gpuP95Ms": 28.36875,
+            "peaks": {
+              "drawCalls": 69,
+              "triangles": 317365,
+              "visualMiB": 11.280854543050129,
+              "workerMs": 2.3000000715255737,
+              "patches": 135,
+              "cache": 256,
+              "sceneryInstances": 2658,
+              "sceneryCells": 55,
+              "sceneryPending": 7,
+              "sceneryCache": 60,
+              "sceneryMissing": 16,
+              "sceneryGenerationMs": 8.700000047683716,
+              "sceneryLatencyMs": 47.5,
+              "sceneryBatchMs": 3.299999952316284,
+              "sceneryDropped": 1531,
+              "workerFailures": 0,
+              "speedMetresPerSecond": 1819.994796821402
+            },
+            "mainThreadMsPerFrame": 4.311633231453182
+          },
+          "stats": {
+            "drawCalls": 69,
+            "triangles": 172122,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.2000000476837158,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 1583,
+            "sceneryCells": 18,
+            "scenery": {
+              "wanted": 18,
+              "pending": 0,
+              "cache": 18,
+              "missing": 0,
+              "generationMs": 5.599999904632568,
+              "latencyMs": 12.100000023841858,
+              "batchMs": 1.899999976158142,
+              "visibleBatches": 6,
+              "local": 0,
+              "regional": 1583,
+              "dropped": 41,
+              "byKind": {
+                "broadleaf": 864,
+                "conifer": 691,
+                "rock": 28,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "geometries": 201,
+            "textures": 9,
+            "workerFailures": 0
+          }
+        }
+      }
+    },
+    "highIntermediate": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "quality": "high",
+      "errors": [],
+      "scenes": {
+        "streaming-flight": {
+          "frames": {
+            "count": 3600,
+            "fps": 59.98580335987148,
+            "lowOnePercent": 57.943022694341124,
+            "p50": 16.69999999999709,
+            "p95": 16.700000000004366,
+            "p99": 16.80000000000291,
+            "max": 33.29999999999927,
+            "valid": true,
+            "width": 1920,
+            "height": 1080,
+            "gpuTimerAvailable": true,
+            "gpuSamples": 120,
+            "gpuP50Ms": 14.766458,
+            "gpuP95Ms": 28.458249,
+            "peaks": {
+              "drawCalls": 69,
+              "triangles": 316052,
+              "visualMiB": 11.250976880391438,
+              "workerMs": 2.399999976158142,
+              "patches": 135,
+              "cache": 256,
+              "sceneryInstances": 2662,
+              "sceneryCells": 56,
+              "sceneryPending": 7,
+              "sceneryCache": 61,
+              "sceneryMissing": 24,
+              "sceneryGenerationMs": 8.399999976158142,
+              "sceneryLatencyMs": 55.39999997615814,
+              "sceneryBatchMs": 3.5,
+              "sceneryDropped": 1443,
+              "workerFailures": 0,
+              "speedMetresPerSecond": 1819.9996762940548
+            },
+            "mainThreadMsPerFrame": 4.2855461111111115
+          },
+          "stats": {
+            "drawCalls": 69,
+            "triangles": 172122,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.3000000715255737,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 1583,
+            "sceneryCells": 18,
+            "scenery": {
+              "wanted": 18,
+              "pending": 0,
+              "cache": 18,
+              "missing": 0,
+              "generationMs": 8.099999904632568,
+              "latencyMs": 8.399999976158142,
+              "batchMs": 1.100000023841858,
+              "visibleBatches": 6,
+              "local": 0,
+              "regional": 1583,
+              "dropped": 41,
+              "byKind": {
+                "broadleaf": 864,
+                "conifer": 691,
+                "rock": 28,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "geometries": 208,
+            "textures": 9,
+            "workerFailures": 0
+          }
+        }
+      }
+    },
+    "ultraBaseline": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "quality": "ultra",
+      "errors": [],
+      "scenes": {
+        "streaming-flight": {
+          "frames": {
+            "count": 2532,
+            "fps": 42.20175840660028,
+            "lowOnePercent": 19.462534620853788,
+            "p50": 16.700000000000728,
+            "p95": 50,
+            "p99": 50.099999999998545,
+            "max": 83.40000000000055,
+            "valid": true,
+            "width": 2880,
+            "height": 1620,
+            "gpuTimerAvailable": true,
+            "gpuSamples": 85,
+            "gpuP50Ms": 43.07825,
+            "gpuP95Ms": 46.793999,
+            "peaks": {
+              "drawCalls": 92,
+              "triangles": 337617,
+              "visualMiB": 11.400365193684895,
+              "workerMs": 2.100000023841858,
+              "patches": 150,
+              "cache": 256,
+              "sceneryInstances": 2719,
+              "sceneryCells": 56,
+              "sceneryPending": 7,
+              "sceneryCache": 61,
+              "sceneryMissing": 32,
+              "sceneryGenerationMs": 9,
+              "sceneryLatencyMs": 50.89999997615814,
+              "sceneryBatchMs": 3.100000023841858,
+              "sceneryDropped": 1694,
+              "workerFailures": 0,
+              "speedMetresPerSecond": 1866.6599758194495
+            },
+            "mainThreadMsPerFrame": 5.8352330173775675
+          },
+          "stats": {
+            "drawCalls": 81,
+            "triangles": 180300,
+            "patches": 150,
+            "cache": 256,
+            "generationMs": 2,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 1589,
+            "sceneryCells": 18,
+            "scenery": {
+              "wanted": 18,
+              "pending": 0,
+              "cache": 18,
+              "missing": 0,
+              "generationMs": 7.100000023841858,
+              "latencyMs": 7.399999976158142,
+              "batchMs": 1.600000023841858,
+              "visibleBatches": 6,
+              "local": 0,
+              "regional": 1589,
+              "dropped": 78,
+              "byKind": {
+                "broadleaf": 843,
+                "conifer": 716,
+                "rock": 30,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "geometries": 288,
+            "textures": 9,
+            "workerFailures": 0
+          }
+        }
+      }
+    },
+    "ultraUpdated": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "quality": "ultra",
+      "errors": [],
+      "scenes": {
+        "streaming-flight": {
+          "frames": {
+            "count": 3599,
+            "fps": 59.98583274303096,
+            "lowOnePercent": 57.93369810105257,
+            "p50": 16.69999999999709,
+            "p95": 16.70000000001164,
+            "p99": 16.80000000000291,
+            "max": 33.400000000000546,
+            "valid": true,
+            "width": 2880,
+            "height": 1620,
+            "gpuTimerAvailable": true,
+            "gpuSamples": 120,
+            "gpuP50Ms": 23.233666,
+            "gpuP95Ms": 29.068708,
+            "peaks": {
+              "drawCalls": 77,
+              "triangles": 321518,
+              "visualMiB": 11.280854543050129,
+              "workerMs": 2,
+              "patches": 150,
+              "cache": 256,
+              "sceneryInstances": 2720,
+              "sceneryCells": 55,
+              "sceneryPending": 6,
+              "sceneryCache": 60,
+              "sceneryMissing": 14,
+              "sceneryGenerationMs": 8.899999976158142,
+              "sceneryLatencyMs": 31.90000009536743,
+              "sceneryBatchMs": 3.100000023841858,
+              "sceneryDropped": 1684,
+              "workerFailures": 0,
+              "speedMetresPerSecond": 1843.331542056017
+            },
+            "mainThreadMsPerFrame": 4.307669908307863
+          },
+          "stats": {
+            "drawCalls": 77,
+            "triangles": 177680,
+            "patches": 150,
+            "cache": 256,
+            "generationMs": 1.899999976158142,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 1594,
+            "sceneryCells": 18,
+            "scenery": {
+              "wanted": 18,
+              "pending": 0,
+              "cache": 18,
+              "missing": 0,
+              "generationMs": 8.5,
+              "latencyMs": 8.900000095367432,
+              "batchMs": 1.5,
+              "visibleBatches": 6,
+              "local": 0,
+              "regional": 1594,
+              "dropped": 55,
+              "byKind": {
+                "broadleaf": 880,
+                "conifer": 684,
+                "rock": 30,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "geometries": 207,
+            "textures": 9,
+            "workerFailures": 0
+          }
+        }
+      }
+    },
+    "viewsBaseline": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "errors": [],
+      "scenes": {
+        "survey-forest-high": {
+          "stats": {
+            "drawCalls": 76,
+            "triangles": 164486,
+            "patches": 135,
+            "cache": 242,
+            "generationMs": 1.6999999284744263,
+            "visualMiB": 10.504035313924152,
+            "sceneryInstances": 1390,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 33,
+              "missing": 0,
+              "generationMs": 6.700000047683716,
+              "latencyMs": 7,
+              "batchMs": 1.7999999523162842,
+              "visibleBatches": 6,
+              "local": 18,
+              "regional": 1372,
+              "dropped": 193,
+              "byKind": {
+                "broadleaf": 815,
+                "conifer": 471,
+                "rock": 86,
+                "shrub": 0,
+                "deadwood": 18,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "workerFailures": 0
+          }
+        },
+        "survey-forest-floor": {
+          "stats": {
+            "drawCalls": 108,
+            "triangles": 345279,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5999999046325684,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 2477,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 54,
+              "missing": 0,
+              "generationMs": 6.199999928474426,
+              "latencyMs": 6.299999952316284,
+              "batchMs": 1.6999999284744263,
+              "visibleBatches": 14,
+              "local": 788,
+              "regional": 1689,
+              "dropped": 1080,
+              "byKind": {
+                "broadleaf": 1090,
+                "conifer": 861,
+                "rock": 145,
+                "shrub": 75,
+                "deadwood": 68,
+                "fungi": 93,
+                "tuft": 88,
+                "flowers": 57
+              }
+            },
+            "workerFailures": 0
+          }
+        },
+        "survey-ridge-valley": {
+          "stats": {
+            "drawCalls": 67,
+            "triangles": 105080,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.7000000476837158,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 582,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 5.5,
+              "latencyMs": 18.5,
+              "batchMs": 0.5,
+              "visibleBatches": 5,
+              "local": 25,
+              "regional": 557,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 157,
+                "conifer": 103,
+                "rock": 322,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "workerFailures": 0
+          }
+        },
+        "city-approach": {
+          "stats": {
+            "drawCalls": 98,
+            "triangles": 109646,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.600000023841858,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 0,
+            "sceneryCells": 0,
+            "scenery": {
+              "wanted": 0,
+              "pending": 0,
+              "cache": 39,
+              "missing": 0,
+              "generationMs": 0.10000002384185791,
+              "latencyMs": 3.100000023841858,
+              "batchMs": 0,
+              "visibleBatches": 0,
+              "local": 0,
+              "regional": 0,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 0,
+                "conifer": 0,
+                "rock": 0,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "workerFailures": 0
+          }
+        },
+        "survey-pad-above": {
+          "stats": {
+            "drawCalls": 46,
+            "triangles": 131816,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.600000023841858,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 897,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 4,
+              "latencyMs": 4.300000071525574,
+              "batchMs": 0.5,
+              "visibleBatches": 6,
+              "local": 0,
+              "regional": 897,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 511,
+                "conifer": 283,
+                "rock": 103,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "workerFailures": 0
+          }
+        }
+      }
+    },
+    "viewsUpdated": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "quality": "high",
+      "errors": [],
+      "scenes": {
+        "survey-forest-high": {
+          "stats": {
+            "drawCalls": 75,
+            "triangles": 164378,
+            "patches": 135,
+            "cache": 242,
+            "generationMs": 1.5999999046325684,
+            "visualMiB": 10.504035313924152,
+            "sceneryInstances": 1390,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 33,
+              "missing": 0,
+              "generationMs": 6.700000047683716,
+              "latencyMs": 7,
+              "batchMs": 1.7000000476837158,
+              "visibleBatches": 6,
+              "local": 18,
+              "regional": 1372,
+              "dropped": 193,
+              "byKind": {
+                "broadleaf": 815,
+                "conifer": 471,
+                "rock": 86,
+                "shrub": 0,
+                "deadwood": 18,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 164,
+            "textures": 9,
+            "workerFailures": 0
+          }
+        },
+        "survey-forest-floor": {
+          "stats": {
+            "drawCalls": 88,
+            "triangles": 331063,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.6999999284744263,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 2477,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 52,
+              "missing": 0,
+              "generationMs": 5.900000095367432,
+              "latencyMs": 22.5,
+              "batchMs": 2.1999999284744263,
+              "visibleBatches": 14,
+              "local": 788,
+              "regional": 1689,
+              "dropped": 1080,
+              "byKind": {
+                "broadleaf": 1090,
+                "conifer": 861,
+                "rock": 145,
+                "shrub": 75,
+                "deadwood": 68,
+                "fungi": 93,
+                "tuft": 88,
+                "flowers": 57
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 189,
+            "textures": 9,
+            "workerFailures": 0
+          }
+        },
+        "survey-ridge-valley": {
+          "stats": {
+            "drawCalls": 47,
+            "triangles": 92280,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.6999999284744263,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 582,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 6.800000071525574,
+              "latencyMs": 16.699999928474426,
+              "batchMs": 0.7000000476837158,
+              "visibleBatches": 5,
+              "local": 25,
+              "regional": 557,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 157,
+                "conifer": 103,
+                "rock": 322,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 179,
+            "textures": 9,
+            "workerFailures": 0
+          }
+        },
+        "city-approach": {
+          "stats": {
+            "drawCalls": 124,
+            "triangles": 121412,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.7000000476837158,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 0,
+            "sceneryCells": 0,
+            "scenery": {
+              "wanted": 0,
+              "pending": 0,
+              "cache": 39,
+              "missing": 0,
+              "generationMs": 0.20000004768371582,
+              "latencyMs": 3.700000047683716,
+              "batchMs": 0,
+              "visibleBatches": 0,
+              "local": 0,
+              "regional": 0,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 0,
+                "conifer": 0,
+                "rock": 0,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 209,
+            "textures": 9,
+            "workerFailures": 0
+          }
+        },
+        "survey-pad-above": {
+          "stats": {
+            "drawCalls": 40,
+            "triangles": 127976,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.600000023841858,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 897,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 0.9000000953674316,
+              "latencyMs": 6.600000023841858,
+              "batchMs": 0.6000000238418579,
+              "visibleBatches": 6,
+              "local": 0,
+              "regional": 897,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 511,
+                "conifer": 283,
+                "rock": 103,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 189,
+            "textures": 9,
+            "workerFailures": 0
+          }
+        }
+      }
+    },
+    "boundary": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "quality": "high",
+      "errors": [],
+      "scenes": {
+        "boundary-start": {
+          "stats": {
+            "drawCalls": 89,
+            "triangles": 344802,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 2460,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 5.700000047683716,
+              "latencyMs": 17.899999976158142,
+              "batchMs": 2.399999976158142,
+              "visibleBatches": 14,
+              "local": 732,
+              "regional": 1728,
+              "dropped": 1239,
+              "byKind": {
+                "broadleaf": 1090,
+                "conifer": 930,
+                "rock": 105,
+                "shrub": 59,
+                "deadwood": 68,
+                "fungi": 52,
+                "tuft": 107,
+                "flowers": 49
+              }
+            },
+            "geometries": 160,
+            "textures": 9,
+            "workerFailures": 0
+          }
+        },
+        "boundary": {
+          "start": {
+            "speed": 0.006461758496097486,
+            "heading": 321.3199185118592,
+            "altitude": 94.9719990154897
+          },
+          "samples": [
+            {
+              "name": "stationary-turn",
+              "speed": 0.006461758898981648,
+              "heading": 336.09949707865724,
+              "altitude": 94.96618342646457,
+              "minAltitude": 94.96618342646457,
+              "maxAltitude": 94.9719990154897,
+              "stats": {
+                "drawCalls": 86,
+                "triangles": 325991,
+                "patches": 135,
+                "cache": 256,
+                "generationMs": 1.5,
+                "visualMiB": 10.922322591145832,
+                "sceneryInstances": 2470,
+                "sceneryCells": 33,
+                "scenery": {
+                  "wanted": 32,
+                  "pending": 0,
+                  "cache": 33,
+                  "missing": 0,
+                  "generationMs": 5.899999976158142,
+                  "latencyMs": 6.100000023841858,
+                  "batchMs": 2.200000047683716,
+                  "visibleBatches": 14,
+                  "local": 740,
+                  "regional": 1730,
+                  "dropped": 1270,
+                  "byKind": {
+                    "broadleaf": 1090,
+                    "conifer": 930,
+                    "rock": 108,
+                    "shrub": 62,
+                    "deadwood": 68,
+                    "fungi": 53,
+                    "tuft": 109,
+                    "flowers": 50
+                  }
+                },
+                "geometries": 171,
+                "textures": 9,
+                "workerFailures": 0
+              }
+            },
+            {
+              "name": "reverse-turn",
+              "speed": 0.006461759301865849,
+              "heading": 324.72026263678094,
+              "altitude": 94.9603678373814,
+              "minAltitude": 94.9603678373814,
+              "maxAltitude": 94.96618342646457,
+              "stats": {
+                "drawCalls": 86,
+                "triangles": 317983,
+                "patches": 135,
+                "cache": 256,
+                "generationMs": 1.7999999523162842,
+                "visualMiB": 10.922322591145832,
+                "sceneryInstances": 2478,
+                "sceneryCells": 34,
+                "scenery": {
+                  "wanted": 32,
+                  "pending": 0,
+                  "cache": 34,
+                  "missing": 0,
+                  "generationMs": 6.600000023841858,
+                  "latencyMs": 6.899999976158142,
+                  "batchMs": 2.399999976158142,
+                  "visibleBatches": 14,
+                  "local": 744,
+                  "regional": 1734,
+                  "dropped": 1315,
+                  "byKind": {
+                    "broadleaf": 1090,
+                    "conifer": 930,
+                    "rock": 112,
+                    "shrub": 64,
+                    "deadwood": 68,
+                    "fungi": 53,
+                    "tuft": 110,
+                    "flowers": 51
+                  }
+                },
+                "geometries": 174,
+                "textures": 9,
+                "workerFailures": 0
+              }
+            },
+            {
+              "name": "climb-1",
+              "speed": 187.02673539731444,
+              "heading": 323.0124600609844,
+              "altitude": 345.00304493019775,
+              "minAltitude": 94.9603678373814,
+              "maxAltitude": 345.00304493019775,
+              "stats": {
+                "drawCalls": 83,
+                "triangles": 206537,
+                "patches": 135,
+                "cache": 256,
+                "generationMs": 1.6999999284744263,
+                "visualMiB": 10.922322591145832,
+                "sceneryInstances": 2123,
+                "sceneryCells": 33,
+                "scenery": {
+                  "wanted": 32,
+                  "pending": 0,
+                  "cache": 34,
+                  "missing": 0,
+                  "generationMs": 5.699999928474426,
+                  "latencyMs": 5.899999976158142,
+                  "batchMs": 1.899999976158142,
+                  "visibleBatches": 11,
+                  "local": 402,
+                  "regional": 1721,
+                  "dropped": 821,
+                  "byKind": {
+                    "broadleaf": 1008,
+                    "conifer": 832,
+                    "rock": 87,
+                    "shrub": 40,
+                    "deadwood": 68,
+                    "fungi": 39,
+                    "tuft": 21,
+                    "flowers": 28
+                  }
+                },
+                "geometries": 174,
+                "textures": 9,
+                "workerFailures": 0
+              }
+            },
+            {
+              "name": "descend-1",
+              "speed": 151.95098321779744,
+              "heading": 323.01246005638154,
+              "altitude": 437.322320087804,
+              "minAltitude": 364.07345212832695,
+              "maxAltitude": 566.1233955347,
+              "stats": {
+                "drawCalls": 80,
+                "triangles": 194452,
+                "patches": 135,
+                "cache": 256,
+                "generationMs": 1,
+                "visualMiB": 10.922322591145832,
+                "sceneryInstances": 1741,
+                "sceneryCells": 33,
+                "scenery": {
+                  "wanted": 32,
+                  "pending": 0,
+                  "cache": 33,
+                  "missing": 0,
+                  "generationMs": 6.100000023841858,
+                  "latencyMs": 6.200000047683716,
+                  "batchMs": 1.5,
+                  "visibleBatches": 9,
+                  "local": 113,
+                  "regional": 1628,
+                  "dropped": 613,
+                  "byKind": {
+                    "broadleaf": 880,
+                    "conifer": 673,
+                    "rock": 75,
+                    "shrub": 18,
+                    "deadwood": 68,
+                    "fungi": 22,
+                    "tuft": 0,
+                    "flowers": 5
+                  }
+                },
+                "geometries": 188,
+                "textures": 9,
+                "workerFailures": 0
+              }
+            },
+            {
+              "name": "climb-2",
+              "speed": 97.27220908825424,
+              "heading": 323.01246005638154,
+              "altitude": 316.3077925464918,
+              "minAltitude": 264.12873879622623,
+              "maxAltitude": 421.6772286125652,
+              "stats": {
+                "drawCalls": 78,
+                "triangles": 202448,
+                "patches": 135,
+                "cache": 256,
+                "generationMs": 1,
+                "visualMiB": 10.922322591145832,
+                "sceneryInstances": 2137,
+                "sceneryCells": 32,
+                "scenery": {
+                  "wanted": 32,
+                  "pending": 0,
+                  "cache": 32,
+                  "missing": 0,
+                  "generationMs": 5.199999928474426,
+                  "latencyMs": 13.299999952316284,
+                  "batchMs": 1.600000023841858,
+                  "visibleBatches": 11,
+                  "local": 432,
+                  "regional": 1705,
+                  "dropped": 728,
+                  "byKind": {
+                    "broadleaf": 1024,
+                    "conifer": 822,
+                    "rock": 89,
+                    "shrub": 41,
+                    "deadwood": 68,
+                    "fungi": 39,
+                    "tuft": 26,
+                    "flowers": 28
+                  }
+                },
+                "geometries": 188,
+                "textures": 9,
+                "workerFailures": 0
+              }
+            },
+            {
+              "name": "descend-2",
+              "speed": 105.2526966306049,
+              "heading": 323.01246005638154,
+              "altitude": 145.66782670559093,
+              "minAltitude": 145.66782670559093,
+              "maxAltitude": 389.973420255611,
+              "stats": {
+                "drawCalls": 83,
+                "triangles": 321969,
+                "patches": 135,
+                "cache": 256,
+                "generationMs": 1,
+                "visualMiB": 10.922322591145832,
+                "sceneryInstances": 2409,
+                "sceneryCells": 33,
+                "scenery": {
+                  "wanted": 32,
+                  "pending": 1,
+                  "cache": 34,
+                  "missing": 1,
+                  "generationMs": 5.899999976158142,
+                  "latencyMs": 6.200000047683716,
+                  "batchMs": 2,
+                  "visibleBatches": 14,
+                  "local": 679,
+                  "regional": 1730,
+                  "dropped": 1063,
+                  "byKind": {
+                    "broadleaf": 1090,
+                    "conifer": 927,
+                    "rock": 107,
+                    "shrub": 56,
+                    "deadwood": 68,
+                    "fungi": 48,
+                    "tuft": 70,
+                    "flowers": 43
+                  }
+                },
+                "geometries": 188,
+                "textures": 9,
+                "workerFailures": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    "capital": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "quality": "high",
+      "errors": [],
+      "scenes": {
+        "capital-from-above": {
+          "stats": {
+            "drawCalls": 96,
+            "triangles": 105050,
+            "patches": 135,
+            "cache": 230,
+            "generationMs": 1.0999999046325684,
+            "visualMiB": 10.145503362019856,
+            "sceneryInstances": 0,
+            "sceneryCells": 0,
+            "scenery": {
+              "wanted": 0,
+              "pending": 0,
+              "cache": 0,
+              "missing": 0,
+              "generationMs": 0,
+              "latencyMs": 0,
+              "batchMs": 0,
+              "visibleBatches": 0,
+              "local": 0,
+              "regional": 0,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 0,
+                "conifer": 0,
+                "rock": 0,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "geometries": 169,
+            "textures": 8,
+            "workerFailures": 0
+          }
+        },
+        "capital": {
+          "samples": [
+            {
+              "frame": 1,
+              "speed": 171.32621543706435,
+              "altitude": 14188.709996740276,
+              "stats": {
+                "drawCalls": 96,
+                "triangles": 105050,
+                "patches": 135,
+                "cache": 230,
+                "generationMs": 1.0999999046325684,
+                "visualMiB": 10.145503362019856,
+                "sceneryInstances": 0,
+                "sceneryCells": 0,
+                "scenery": {
+                  "wanted": 0,
+                  "pending": 0,
+                  "cache": 0,
+                  "missing": 0,
+                  "generationMs": 0,
+                  "latencyMs": 0,
+                  "batchMs": 0,
+                  "visibleBatches": 0,
+                  "local": 0,
+                  "regional": 0,
+                  "dropped": 0,
+                  "byKind": {
+                    "broadleaf": 0,
+                    "conifer": 0,
+                    "rock": 0,
+                    "shrub": 0,
+                    "deadwood": 0,
+                    "fungi": 0,
+                    "tuft": 0,
+                    "flowers": 0
+                  }
+                },
+                "geometries": 169,
+                "textures": 8,
+                "workerFailures": 0
+              }
+            },
+            {
+              "frame": 2,
+              "speed": 449.660086944596,
+              "altitude": 13961.988942142809,
+              "stats": {
+                "drawCalls": 96,
+                "triangles": 105050,
+                "patches": 135,
+                "cache": 230,
+                "generationMs": 1.0999999046325684,
+                "visualMiB": 10.145503362019856,
+                "sceneryInstances": 0,
+                "sceneryCells": 0,
+                "scenery": {
+                  "wanted": 0,
+                  "pending": 0,
+                  "cache": 0,
+                  "missing": 0,
+                  "generationMs": 0,
+                  "latencyMs": 0,
+                  "batchMs": 0,
+                  "visibleBatches": 0,
+                  "local": 0,
+                  "regional": 0,
+                  "dropped": 0,
+                  "byKind": {
+                    "broadleaf": 0,
+                    "conifer": 0,
+                    "rock": 0,
+                    "shrub": 0,
+                    "deadwood": 0,
+                    "fungi": 0,
+                    "tuft": 0,
+                    "flowers": 0
+                  }
+                },
+                "geometries": 169,
+                "textures": 8,
+                "workerFailures": 0
+              }
+            },
+            {
+              "frame": 3,
+              "speed": 730.1170003771177,
+              "altitude": 13531.831774292368,
+              "stats": {
+                "drawCalls": 94,
+                "triangles": 104612,
+                "patches": 135,
+                "cache": 230,
+                "generationMs": 1.0999999046325684,
+                "visualMiB": 10.145503362019856,
+                "sceneryInstances": 0,
+                "sceneryCells": 0,
+                "scenery": {
+                  "wanted": 0,
+                  "pending": 0,
+                  "cache": 0,
+                  "missing": 0,
+                  "generationMs": 0,
+                  "latencyMs": 0,
+                  "batchMs": 0,
+                  "visibleBatches": 0,
+                  "local": 0,
+                  "regional": 0,
+                  "dropped": 0,
+                  "byKind": {
+                    "broadleaf": 0,
+                    "conifer": 0,
+                    "rock": 0,
+                    "shrub": 0,
+                    "deadwood": 0,
+                    "fungi": 0,
+                    "tuft": 0,
+                    "flowers": 0
+                  }
+                },
+                "geometries": 169,
+                "textures": 8,
+                "workerFailures": 0
+              }
+            },
+            {
+              "frame": 4,
+              "speed": 1010.6081949267258,
+              "altitude": 12899.063310539525,
+              "stats": {
+                "drawCalls": 98,
+                "triangles": 106544,
+                "patches": 135,
+                "cache": 234,
+                "generationMs": 1.1999999284744263,
+                "visualMiB": 10.265014012654621,
+                "sceneryInstances": 0,
+                "sceneryCells": 0,
+                "scenery": {
+                  "wanted": 0,
+                  "pending": 0,
+                  "cache": 0,
+                  "missing": 0,
+                  "generationMs": 0,
+                  "latencyMs": 0,
+                  "batchMs": 0,
+                  "visibleBatches": 0,
+                  "local": 0,
+                  "regional": 0,
+                  "dropped": 0,
+                  "byKind": {
+                    "broadleaf": 0,
+                    "conifer": 0,
+                    "rock": 0,
+                    "shrub": 0,
+                    "deadwood": 0,
+                    "fungi": 0,
+                    "tuft": 0,
+                    "flowers": 0
+                  }
+                },
+                "geometries": 174,
+                "textures": 8,
+                "workerFailures": 0
+              }
+            },
+            {
+              "frame": 5,
+              "speed": 1291.1017572544054,
+              "altitude": 12065.476747984969,
+              "stats": {
+                "drawCalls": 98,
+                "triangles": 105614,
+                "patches": 135,
+                "cache": 234,
+                "generationMs": 1.1999999284744263,
+                "visualMiB": 10.265014012654621,
+                "sceneryInstances": 0,
+                "sceneryCells": 0,
+                "scenery": {
+                  "wanted": 0,
+                  "pending": 0,
+                  "cache": 0,
+                  "missing": 0,
+                  "generationMs": 0,
+                  "latencyMs": 0,
+                  "batchMs": 0,
+                  "visibleBatches": 0,
+                  "local": 0,
+                  "regional": 0,
+                  "dropped": 0,
+                  "byKind": {
+                    "broadleaf": 0,
+                    "conifer": 0,
+                    "rock": 0,
+                    "shrub": 0,
+                    "deadwood": 0,
+                    "fungi": 0,
+                    "tuft": 0,
+                    "flowers": 0
+                  }
+                },
+                "geometries": 176,
+                "textures": 9,
+                "workerFailures": 0
+              }
+            },
+            {
+              "frame": 6,
+              "speed": 1571.597703194577,
+              "altitude": 11033.48625842182,
+              "stats": {
+                "drawCalls": 91,
+                "triangles": 101134,
+                "patches": 135,
+                "cache": 242,
+                "generationMs": 1.7999999523162842,
+                "visualMiB": 10.504035313924152,
+                "sceneryInstances": 0,
+                "sceneryCells": 0,
+                "scenery": {
+                  "wanted": 0,
+                  "pending": 0,
+                  "cache": 0,
+                  "missing": 0,
+                  "generationMs": 0,
+                  "latencyMs": 0,
+                  "batchMs": 0,
+                  "visibleBatches": 0,
+                  "local": 0,
+                  "regional": 0,
+                  "dropped": 0,
+                  "byKind": {
+                    "broadleaf": 0,
+                    "conifer": 0,
+                    "rock": 0,
+                    "shrub": 0,
+                    "deadwood": 0,
+                    "fungi": 0,
+                    "tuft": 0,
+                    "flowers": 0
+                  }
+                },
+                "geometries": 180,
+                "textures": 9,
+                "workerFailures": 0
+              }
+            },
+            {
+              "frame": 7,
+              "speed": 1646.2570785671685,
+              "altitude": 9845.448665081,
+              "stats": {
+                "drawCalls": 94,
+                "triangles": 103658,
+                "patches": 135,
+                "cache": 250,
+                "generationMs": 1.899999976158142,
+                "visualMiB": 10.743056615193684,
+                "sceneryInstances": 0,
+                "sceneryCells": 0,
+                "scenery": {
+                  "wanted": 0,
+                  "pending": 0,
+                  "cache": 0,
+                  "missing": 0,
+                  "generationMs": 0,
+                  "latencyMs": 0,
+                  "batchMs": 0,
+                  "visibleBatches": 0,
+                  "local": 0,
+                  "regional": 0,
+                  "dropped": 0,
+                  "byKind": {
+                    "broadleaf": 0,
+                    "conifer": 0,
+                    "rock": 0,
+                    "shrub": 0,
+                    "deadwood": 0,
+                    "fungi": 0,
+                    "tuft": 0,
+                    "flowers": 0
+                  }
+                },
+                "geometries": 188,
+                "textures": 9,
+                "workerFailures": 0
+              }
+            },
+            {
+              "frame": 8,
+              "speed": 1384.263109073716,
+              "altitude": 8763.022999707959,
+              "stats": {
+                "drawCalls": 96,
+                "triangles": 104938,
+                "patches": 135,
+                "cache": 250,
+                "generationMs": 1.899999976158142,
+                "visualMiB": 10.743056615193684,
+                "sceneryInstances": 0,
+                "sceneryCells": 4,
+                "scenery": {
+                  "wanted": 18,
+                  "pending": 7,
+                  "cache": 18,
+                  "missing": 14,
+                  "generationMs": 8.399999976158142,
+                  "latencyMs": 17.700000047683716,
+                  "batchMs": 0.10000002384185791,
+                  "visibleBatches": 0,
+                  "local": 0,
+                  "regional": 0,
+                  "dropped": 0,
+                  "byKind": {
+                    "broadleaf": 0,
+                    "conifer": 0,
+                    "rock": 0,
+                    "shrub": 0,
+                    "deadwood": 0,
+                    "fungi": 0,
+                    "tuft": 0,
+                    "flowers": 0
+                  }
+                },
+                "geometries": 192,
+                "textures": 9,
+                "workerFailures": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    "atmosphere": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "quality": "high",
+      "errors": [],
+      "scenes": {
+        "cloud-above": {
+          "stats": {
+            "drawCalls": 78,
+            "triangles": 92752,
+            "patches": 135,
+            "cache": 238,
+            "generationMs": 1,
+            "visualMiB": 10.384524663289387,
+            "sceneryInstances": 0,
+            "sceneryCells": 0,
+            "scenery": {
+              "wanted": 0,
+              "pending": 0,
+              "cache": 0,
+              "missing": 0,
+              "generationMs": 0,
+              "latencyMs": 0,
+              "batchMs": 0,
+              "visibleBatches": 0,
+              "local": 0,
+              "regional": 0,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 0,
+                "conifer": 0,
+                "rock": 0,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 174,
+            "textures": 9,
+            "workerFailures": 0
+          }
+        },
+        "cloud-inside": {
+          "stats": {
+            "drawCalls": 79,
+            "triangles": 117200,
+            "patches": 135,
+            "cache": 250,
+            "generationMs": 1.600000023841858,
+            "visualMiB": 10.743056615193684,
+            "sceneryInstances": 904,
+            "sceneryCells": 18,
+            "scenery": {
+              "wanted": 18,
+              "pending": 0,
+              "cache": 20,
+              "missing": 0,
+              "generationMs": 5.799999952316284,
+              "latencyMs": 6,
+              "batchMs": 0.7999999523162842,
+              "visibleBatches": 0,
+              "local": 0,
+              "regional": 904,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 543,
+                "conifer": 361,
+                "rock": 0,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 203,
+            "textures": 10,
+            "workerFailures": 0
+          }
+        },
+        "cloud-below": {
+          "stats": {
+            "drawCalls": 56,
+            "triangles": 121356,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 1194,
+            "sceneryCells": 18,
+            "scenery": {
+              "wanted": 18,
+              "pending": 0,
+              "cache": 20,
+              "missing": 0,
+              "generationMs": 5.100000023841858,
+              "latencyMs": 12.899999976158142,
+              "batchMs": 0.8999999761581421,
+              "visibleBatches": 2,
+              "local": 0,
+              "regional": 1194,
+              "dropped": 180,
+              "byKind": {
+                "broadleaf": 721,
+                "conifer": 454,
+                "rock": 19,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 216,
+            "textures": 10,
+            "workerFailures": 0
+          }
+        },
+        "local-weather": {
+          "stats": {
+            "drawCalls": 75,
+            "triangles": 120240,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.899999976158142,
+            "visualMiB": 11.070760091145832,
+            "sceneryInstances": 539,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 5.300000071525574,
+              "latencyMs": 15.699999928474426,
+              "batchMs": 0.2999999523162842,
+              "visibleBatches": 4,
+              "local": 0,
+              "regional": 539,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 354,
+                "conifer": 174,
+                "rock": 11,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 16,
+            "geometries": 195,
+            "textures": 14,
+            "workerFailures": 0
+          }
+        },
+        "city-day": {
+          "stats": {
+            "drawCalls": 61,
+            "triangles": 103838,
+            "patches": 96,
+            "cache": 178,
+            "generationMs": 1,
+            "visualMiB": 8.39360745747884,
+            "sceneryInstances": 275,
+            "sceneryCells": 33,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 33,
+              "missing": 0,
+              "generationMs": 0.7000000476837158,
+              "latencyMs": 15.299999952316284,
+              "batchMs": 0.3999999761581421,
+              "visibleBatches": 4,
+              "local": 0,
+              "regional": 275,
+              "dropped": 115,
+              "byKind": {
+                "rock": 119,
+                "crystal": 156
+              }
+            },
+            "cityBlocks": 4,
+            "geometries": 93,
+            "textures": 16,
+            "workerFailures": 0
+          }
+        },
+        "city-dusk": {
+          "stats": {
+            "drawCalls": 70,
+            "triangles": 82646,
+            "patches": 135,
+            "cache": 194,
+            "generationMs": 0.6000000238418579,
+            "visualMiB": 8.871650060017902,
+            "sceneryInstances": 265,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 0.2999999523162842,
+              "latencyMs": 104.69999992847443,
+              "batchMs": 0.6000000238418579,
+              "visibleBatches": 4,
+              "local": 0,
+              "regional": 265,
+              "dropped": 110,
+              "byKind": {
+                "rock": 109,
+                "crystal": 156
+              }
+            },
+            "cityBlocks": 4,
+            "geometries": 142,
+            "textures": 16,
+            "workerFailures": 0
+          }
+        },
+        "city-night": {
+          "stats": {
+            "drawCalls": 70,
+            "triangles": 78494,
+            "patches": 135,
+            "cache": 198,
+            "generationMs": 1,
+            "visualMiB": 8.991160710652668,
+            "sceneryInstances": 275,
+            "sceneryCells": 33,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 33,
+              "missing": 0,
+              "generationMs": 0.7999999523162842,
+              "latencyMs": 1.7000000476837158,
+              "batchMs": 0.5,
+              "visibleBatches": 4,
+              "local": 0,
+              "regional": 275,
+              "dropped": 115,
+              "byKind": {
+                "rock": 119,
+                "crystal": 156
+              }
+            },
+            "cityBlocks": 4,
+            "geometries": 162,
+            "textures": 16,
+            "workerFailures": 0
+          }
+        },
+        "city-dawn": {
+          "stats": {
+            "drawCalls": 70,
+            "triangles": 83486,
+            "patches": 135,
+            "cache": 202,
+            "generationMs": 0.8999999761581421,
+            "visualMiB": 9.110671361287434,
+            "sceneryInstances": 275,
+            "sceneryCells": 33,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 33,
+              "missing": 0,
+              "generationMs": 0.6000000238418579,
+              "latencyMs": 1.899999976158142,
+              "batchMs": 0.5,
+              "visibleBatches": 4,
+              "local": 0,
+              "regional": 275,
+              "dropped": 115,
+              "byKind": {
+                "rock": 119,
+                "crystal": 156
+              }
+            },
+            "cityBlocks": 4,
+            "geometries": 162,
+            "textures": 16,
+            "workerFailures": 0
+          }
+        }
+      }
+    },
+    "archetypes": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "quality": "high",
+      "errors": [],
+      "scenes": {
+        "view-lyra-ground": {
+          "stats": {
+            "drawCalls": 66,
+            "triangles": 83192,
+            "patches": 108,
+            "cache": 198,
+            "generationMs": 0.8999999761581421,
+            "visualMiB": 8.817866643269856,
+            "sceneryInstances": 663,
+            "sceneryCells": 34,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 34,
+              "missing": 0,
+              "generationMs": 0.5,
+              "latencyMs": 1.9000000953674316,
+              "batchMs": 0.8999999761581421,
+              "visibleBatches": 6,
+              "local": 132,
+              "regional": 531,
+              "dropped": 239,
+              "byKind": {
+                "rock": 446,
+                "crystal": 217
+              }
+            },
+            "geometries": 119,
+            "textures": 8,
+            "workerFailures": 0
+          },
+          "flight": {
+            "speed": 305.84902590606,
+            "stats": {
+              "drawCalls": 72,
+              "triangles": 85508,
+              "patches": 135,
+              "cache": 206,
+              "generationMs": 1,
+              "visualMiB": 9.056887944539387,
+              "sceneryInstances": 633,
+              "sceneryCells": 33,
+              "scenery": {
+                "wanted": 32,
+                "pending": 1,
+                "cache": 34,
+                "missing": 1,
+                "generationMs": 0.3999999761581421,
+                "latencyMs": 1.100000023841858,
+                "batchMs": 0.7000000476837158,
+                "visibleBatches": 6,
+                "local": 124,
+                "regional": 509,
+                "dropped": 224,
+                "byKind": {
+                  "rock": 418,
+                  "crystal": 215
+                }
+              },
+              "geometries": 138,
+              "textures": 8,
+              "workerFailures": 0
+            }
+          }
+        },
+        "view-cairn-low": {
+          "stats": {
+            "drawCalls": 54,
+            "triangles": 74728,
+            "patches": 96,
+            "cache": 178,
+            "generationMs": 0.7999999523162842,
+            "visualMiB": 8.191672643025715,
+            "sceneryInstances": 154,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 0.40000009536743164,
+              "latencyMs": 2.600000023841858,
+              "batchMs": 0.3999999761581421,
+              "visibleBatches": 6,
+              "local": 13,
+              "regional": 141,
+              "dropped": 231,
+              "byKind": {
+                "rock": 82,
+                "succulent": 72
+              }
+            },
+            "geometries": 99,
+            "textures": 8,
+            "workerFailures": 0
+          },
+          "flight": {
+            "speed": 434.68389868332343,
+            "stats": {
+              "drawCalls": 66,
+              "triangles": 86928,
+              "patches": 132,
+              "cache": 210,
+              "generationMs": 0.8000000715255737,
+              "visualMiB": 9.14775784810384,
+              "sceneryInstances": 208,
+              "sceneryCells": 40,
+              "scenery": {
+                "wanted": 32,
+                "pending": 3,
+                "cache": 44,
+                "missing": 3,
+                "generationMs": 0.2999999523162842,
+                "latencyMs": 1.399999976158142,
+                "batchMs": 0.3999999761581421,
+                "visibleBatches": 6,
+                "local": 48,
+                "regional": 160,
+                "dropped": 290,
+                "byKind": {
+                  "rock": 102,
+                  "succulent": 106
+                }
+              },
+              "geometries": 142,
+              "textures": 8,
+              "workerFailures": 0
+            }
+          }
+        },
+        "view-nacre-ring": {
+          "stats": {
+            "drawCalls": 12,
+            "triangles": 54776,
+            "patches": 0,
+            "cache": 0,
+            "generationMs": 0,
+            "visualMiB": 0.7423248291015612,
+            "sceneryInstances": 0,
+            "sceneryCells": 0,
+            "scenery": {
+              "wanted": 0,
+              "pending": 0,
+              "cache": 0,
+              "missing": 0,
+              "generationMs": 0,
+              "latencyMs": 0,
+              "batchMs": 0,
+              "visibleBatches": 0,
+              "local": 0,
+              "regional": 0,
+              "dropped": 0,
+              "byKind": {}
+            },
+            "geometries": 21,
+            "textures": 9,
+            "workerFailures": 0
+          }
+        },
+        "view-rime-low": {
+          "stats": {
+            "drawCalls": 54,
+            "triangles": 78868,
+            "patches": 90,
+            "cache": 178,
+            "generationMs": 0.9000000953674316,
+            "visualMiB": 8.235694249471027,
+            "sceneryInstances": 309,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 0.5,
+              "latencyMs": 1,
+              "batchMs": 0.30000007152557373,
+              "visibleBatches": 6,
+              "local": 109,
+              "regional": 200,
+              "dropped": 339,
+              "byKind": {
+                "rock": 49,
+                "crystal": 260
+              }
+            },
+            "geometries": 92,
+            "textures": 11,
+            "workerFailures": 0
+          },
+          "flight": {
+            "speed": 434.6955504206452,
+            "stats": {
+              "drawCalls": 58,
+              "triangles": 82368,
+              "patches": 120,
+              "cache": 226,
+              "generationMs": 0.8000000715255737,
+              "visualMiB": 9.669822057088215,
+              "sceneryInstances": 336,
+              "sceneryCells": 43,
+              "scenery": {
+                "wanted": 32,
+                "pending": 1,
+                "cache": 47,
+                "missing": 1,
+                "generationMs": 1.399999976158142,
+                "latencyMs": 4.399999976158142,
+                "batchMs": 0.5,
+                "visibleBatches": 6,
+                "local": 119,
+                "regional": 217,
+                "dropped": 501,
+                "byKind": {
+                  "rock": 69,
+                  "crystal": 267
+                }
+              },
+              "geometries": 124,
+              "textures": 11,
+              "workerFailures": 0
+            }
+          }
+        },
+        "view-pyra-low": {
+          "stats": {
+            "drawCalls": 64,
+            "triangles": 91000,
+            "patches": 102,
+            "cache": 178,
+            "generationMs": 0.7999999523162842,
+            "visualMiB": 8.24516995747884,
+            "sceneryInstances": 632,
+            "sceneryCells": 37,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 37,
+              "missing": 0,
+              "generationMs": 0.30000007152557373,
+              "latencyMs": 2.4000000953674316,
+              "batchMs": 0.6999999284744263,
+              "visibleBatches": 6,
+              "local": 126,
+              "regional": 506,
+              "dropped": 270,
+              "byKind": {
+                "rock": 398,
+                "crystal": 234
+              }
+            },
+            "geometries": 106,
+            "textures": 11,
+            "workerFailures": 0
+          },
+          "flight": {
+            "speed": 406.69320782055684,
+            "stats": {
+              "drawCalls": 75,
+              "triangles": 100520,
+              "patches": 132,
+              "cache": 206,
+              "generationMs": 0.6000000238418579,
+              "visualMiB": 9.201255162556965,
+              "sceneryInstances": 666,
+              "sceneryCells": 50,
+              "scenery": {
+                "wanted": 32,
+                "pending": 1,
+                "cache": 53,
+                "missing": 1,
+                "generationMs": 0.40000009536743164,
+                "latencyMs": 2.799999952316284,
+                "batchMs": 1,
+                "visibleBatches": 6,
+                "local": 171,
+                "regional": 495,
+                "dropped": 508,
+                "byKind": {
+                  "rock": 388,
+                  "crystal": 278
+                }
+              },
+              "geometries": 149,
+              "textures": 11,
+              "workerFailures": 0
+            }
+          }
+        },
+        "view-serein-ecosystem": {
+          "stats": {
+            "drawCalls": 63,
+            "triangles": 194584,
+            "patches": 99,
+            "cache": 182,
+            "generationMs": 0.8000000715255737,
+            "visualMiB": 8.574771245320637,
+            "sceneryInstances": 1496,
+            "sceneryCells": 33,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 33,
+              "missing": 0,
+              "generationMs": 1.100000023841858,
+              "latencyMs": 3.200000047683716,
+              "batchMs": 1.600000023841858,
+              "visibleBatches": 11,
+              "local": 542,
+              "regional": 954,
+              "dropped": 1695,
+              "byKind": {
+                "broadleaf": 1090,
+                "rock": 89,
+                "shrub": 41,
+                "deadwood": 68,
+                "fungi": 64,
+                "tuft": 108,
+                "flowers": 36
+              }
+            },
+            "geometries": 103,
+            "textures": 11,
+            "workerFailures": 0
+          },
+          "flight": {
+            "speed": 405.4339284792138,
+            "stats": {
+              "drawCalls": 72,
+              "triangles": 202870,
+              "patches": 126,
+              "cache": 230,
+              "generationMs": 1,
+              "visualMiB": 10.008899052937824,
+              "sceneryInstances": 1505,
+              "sceneryCells": 42,
+              "scenery": {
+                "wanted": 32,
+                "pending": 2,
+                "cache": 44,
+                "missing": 2,
+                "generationMs": 0.5,
+                "latencyMs": 14.800000071525574,
+                "batchMs": 1.7000000476837158,
+                "visibleBatches": 11,
+                "local": 547,
+                "regional": 958,
+                "dropped": 1836,
+                "byKind": {
+                  "broadleaf": 1090,
+                  "rock": 90,
+                  "shrub": 49,
+                  "deadwood": 68,
+                  "fungi": 82,
+                  "tuft": 88,
+                  "flowers": 38
+                }
+              },
+              "geometries": 137,
+              "textures": 11,
+              "workerFailures": 0
+            }
+          }
+        },
+        "forest": {
+          "stats": {
+            "drawCalls": 58,
+            "triangles": 303815,
+            "patches": 84,
+            "cache": 256,
+            "generationMs": 1.9000000953674316,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 2532,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 33,
+              "missing": 0,
+              "generationMs": 8.100000023841858,
+              "latencyMs": 8.399999976158142,
+              "batchMs": 2.299999952316284,
+              "visibleBatches": 14,
+              "local": 836,
+              "regional": 1696,
+              "dropped": 828,
+              "byKind": {
+                "broadleaf": 1090,
+                "conifer": 868,
+                "rock": 137,
+                "shrub": 88,
+                "deadwood": 68,
+                "fungi": 56,
+                "tuft": 154,
+                "flowers": 71
+              }
+            },
+            "geometries": 109,
+            "textures": 11,
+            "workerFailures": 0
+          },
+          "flight": {
+            "speed": 430.42474838226207,
+            "stats": {
+              "drawCalls": 72,
+              "triangles": 324395,
+              "patches": 129,
+              "cache": 256,
+              "generationMs": 1.7000000476837158,
+              "visualMiB": 11.041833241780598,
+              "sceneryInstances": 2661,
+              "sceneryCells": 45,
+              "scenery": {
+                "wanted": 32,
+                "pending": 1,
+                "cache": 46,
+                "missing": 1,
+                "generationMs": 7.700000047683716,
+                "latencyMs": 19.399999976158142,
+                "batchMs": 2.5999999046325684,
+                "visibleBatches": 14,
+                "local": 850,
+                "regional": 1811,
+                "dropped": 1443,
+                "byKind": {
+                  "broadleaf": 1090,
+                  "conifer": 930,
+                  "rock": 192,
+                  "shrub": 93,
+                  "deadwood": 68,
+                  "fungi": 111,
+                  "tuft": 110,
+                  "flowers": 67
+                }
+              },
+              "geometries": 140,
+              "textures": 11,
+              "workerFailures": 0
+            }
+          }
+        }
+      }
+    },
+    "multiplayer": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "quality": "high",
+      "errors": [],
+      "scenes": {
+        "high-client": {
+          "stats": {
+            "drawCalls": 73,
+            "triangles": 133082,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.6999999284744263,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 897,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 1,
+              "latencyMs": 7.299999952316284,
+              "batchMs": 0.8999999761581421,
+              "visibleBatches": 6,
+              "local": 0,
+              "regional": 897,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 511,
+                "conifer": 283,
+                "rock": 103,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 192,
+            "textures": 8,
+            "workerFailures": 0
+          }
+        },
+        "multiplayer": {
+          "high": {
+            "preset": "high",
+            "body": "pelagos",
+            "altitude": 119.97242696059402,
+            "terrain": 135
+          },
+          "low": {
+            "preset": "low",
+            "body": "pelagos",
+            "altitude": 119.95282429308281,
+            "terrain": 90
+          },
+          "authority": {
+            "system": "solara",
+            "pilots": [
+              {
+                "name": "Planetary QA",
+                "health": {
+                  "hull": 100,
+                  "shields": 100,
+                  "protection": 112.66666666666083
+                },
+                "docking": {
+                  "phase": "undocked",
+                  "stationId": null,
+                  "portId": null,
+                  "timer": 0,
+                  "start": null,
+                  "orientation": null
+                }
+              },
+              {
+                "name": "Surface Observer",
+                "health": {
+                  "hull": 100,
+                  "shields": 100,
+                  "protection": 112.66666666666083
+                },
+                "docking": {
+                  "phase": "undocked",
+                  "stationId": null,
+                  "portId": null,
+                  "timer": 0,
+                  "start": null,
+                  "orientation": null
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "descent": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "quality": "high",
+      "errors": [],
+      "scenes": {
+        "descent-start": {
+          "stats": {
+            "drawCalls": 55,
+            "triangles": 78032,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.7000000476837158,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 0,
+            "sceneryCells": 0,
+            "scenery": {
+              "wanted": 0,
+              "pending": 0,
+              "cache": 0,
+              "missing": 0,
+              "generationMs": 0,
+              "latencyMs": 0,
+              "batchMs": 0.10000002384185791,
+              "visibleBatches": 0,
+              "local": 0,
+              "regional": 0,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 0,
+                "conifer": 0,
+                "rock": 0,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 200,
+            "textures": 7,
+            "workerFailures": 0
+          }
+        },
+        "descent": {
+          "landed": true,
+          "takeoff": true,
+          "desktopControls": true,
+          "returnedToOrbit": true,
+          "returnAltitude": 21059.461344105774,
+          "stats": {
+            "drawCalls": 93,
+            "triangles": 86906,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.4000000953674316,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 0,
+            "sceneryCells": 0,
+            "scenery": {
+              "wanted": 0,
+              "pending": 0,
+              "cache": 0,
+              "missing": 0,
+              "generationMs": 5.100000023841858,
+              "latencyMs": 5.400000095367432,
+              "batchMs": 0,
+              "visibleBatches": 0,
+              "local": 0,
+              "regional": 0,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 0,
+                "conifer": 0,
+                "rock": 0,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 252,
+            "textures": 7,
+            "workerFailures": 0
+          }
+        }
+      }
+    },
+    "docking": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "quality": "high",
+      "errors": [],
+      "scenes": {
+        "orbital-approach": {
+          "stats": {
+            "drawCalls": 96,
+            "triangles": 119564,
+            "patches": 135,
+            "cache": 178,
+            "generationMs": 1.7999999523162842,
+            "visualMiB": 8.591864903767904,
+            "sceneryInstances": 0,
+            "sceneryCells": 0,
+            "scenery": {
+              "wanted": 0,
+              "pending": 0,
+              "cache": 0,
+              "missing": 0,
+              "generationMs": 0,
+              "latencyMs": 0,
+              "batchMs": 0.10000002384185791,
+              "visibleBatches": 0,
+              "local": 0,
+              "regional": 0,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 0,
+                "conifer": 0,
+                "rock": 0,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 139,
+            "textures": 7,
+            "workerFailures": 0
+          }
+        },
+        "orbital": {
+          "docked": true,
+          "undocked": true,
+          "departure": {
+            "drawCalls": 96,
+            "triangles": 119564,
+            "patches": 135,
+            "cache": 178,
+            "generationMs": 1.7999999523162842,
+            "visualMiB": 8.591864903767904,
+            "sceneryInstances": 0,
+            "sceneryCells": 0,
+            "scenery": {
+              "wanted": 0,
+              "pending": 0,
+              "cache": 0,
+              "missing": 0,
+              "generationMs": 0,
+              "latencyMs": 0,
+              "batchMs": 0,
+              "visibleBatches": 0,
+              "local": 0,
+              "regional": 0,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 0,
+                "conifer": 0,
+                "rock": 0,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 141,
+            "textures": 8,
+            "workerFailures": 0
+          },
+          "transitions": [
+            {
+              "phase": "undocked",
+              "station": "solara-orbital",
+              "port": null,
+              "distance": null,
+              "notice": null
+            },
+            {
+              "phase": "aligning",
+              "station": "solara-orbital",
+              "port": "hangar-1",
+              "distance": 369.96109256202806,
+              "notice": null
+            },
+            {
+              "phase": "docking",
+              "station": "solara-orbital",
+              "port": "hangar-1",
+              "distance": 3.9641435867532975,
+              "notice": null
+            },
+            {
+              "phase": "docked",
+              "station": "solara-orbital",
+              "port": "hangar-1",
+              "distance": 0,
+              "notice": null
+            },
+            {
+              "phase": "undocking",
+              "station": "solara-orbital",
+              "port": "hangar-1",
+              "distance": 0.3049074074078817,
+              "notice": null
+            },
+            {
+              "phase": "undocked",
+              "station": "solara-orbital",
+              "port": null,
+              "distance": null,
+              "notice": null
+            }
+          ]
+        },
+        "surface-approach": {
+          "stats": {
+            "drawCalls": 83,
+            "triangles": 126000,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.6999999284744263,
+            "visualMiB": 11.070760091145834,
+            "sceneryInstances": 539,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 0.7999999523162842,
+              "latencyMs": 28.699999928474426,
+              "batchMs": 0.3999999761581421,
+              "visibleBatches": 4,
+              "local": 0,
+              "regional": 539,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 354,
+                "conifer": 174,
+                "rock": 11,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 16,
+            "geometries": 208,
+            "textures": 13,
+            "workerFailures": 0
+          }
+        },
+        "surface": {
+          "docked": true,
+          "undocked": true,
+          "departure": {
+            "drawCalls": 78,
+            "triangles": 127268,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 2,
+            "visualMiB": 11.070760091145834,
+            "sceneryInstances": 619,
+            "sceneryCells": 33,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 35,
+              "missing": 0,
+              "generationMs": 1.100000023841858,
+              "latencyMs": 2.600000023841858,
+              "batchMs": 0.5999999046325684,
+              "visibleBatches": 4,
+              "local": 0,
+              "regional": 619,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 397,
+                "conifer": 210,
+                "rock": 12,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 16,
+            "geometries": 186,
+            "textures": 13,
+            "workerFailures": 0
+          },
+          "transitions": [
+            {
+              "phase": "undocked",
+              "station": "pelagos-capital-0-spaceport",
+              "port": null,
+              "distance": null,
+              "notice": null
+            },
+            {
+              "phase": "aligning",
+              "station": "pelagos-capital-0-spaceport",
+              "port": "pad-1",
+              "distance": 417.0270919455166,
+              "notice": null
+            },
+            {
+              "phase": "docking",
+              "station": "pelagos-capital-0-spaceport",
+              "port": "pad-1",
+              "distance": 3.961776602768302,
+              "notice": null
+            },
+            {
+              "phase": "docked",
+              "station": "pelagos-capital-0-spaceport",
+              "port": "pad-1",
+              "distance": 2.9103830456733704e-11,
+              "notice": null
+            },
+            {
+              "phase": "undocking",
+              "station": "pelagos-capital-0-spaceport",
+              "port": "pad-1",
+              "distance": 0.3437327454319371,
+              "notice": null
+            },
+            {
+              "phase": "undocked",
+              "station": "pelagos-capital-0-spaceport",
+              "port": null,
+              "distance": null,
+              "notice": null
+            }
+          ]
+        }
+      }
+    },
+    "memory": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "quality": "high",
+      "errors": [],
+      "scenes": {
+        "initial-approach": {
+          "stats": {
+            "drawCalls": 53,
+            "triangles": 74108,
+            "patches": 93,
+            "cache": 186,
+            "generationMs": 1,
+            "visualMiB": 8.430693944295246,
+            "sceneryInstances": 161,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 0.40000009536743164,
+              "latencyMs": 3.600000023841858,
+              "batchMs": 0.5999999046325684,
+              "visibleBatches": 6,
+              "local": 13,
+              "regional": 148,
+              "dropped": 253,
+              "byKind": {
+                "rock": 91,
+                "succulent": 70
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 96,
+            "textures": 7,
+            "workerFailures": 0
+          }
+        },
+        "visit-1-vesper": {
+          "stats": {
+            "drawCalls": 57,
+            "triangles": 79868,
+            "patches": 102,
+            "cache": 178,
+            "generationMs": 0.8000000715255737,
+            "visualMiB": 8.235694249471027,
+            "sceneryInstances": 299,
+            "sceneryCells": 34,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 34,
+              "missing": 0,
+              "generationMs": 1.100000023841858,
+              "latencyMs": 1.2000000476837158,
+              "batchMs": 0.40000009536743164,
+              "visibleBatches": 6,
+              "local": 91,
+              "regional": 208,
+              "dropped": 334,
+              "byKind": {
+                "rock": 56,
+                "crystal": 243
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 96,
+            "textures": 11,
+            "workerFailures": 0
+          }
+        },
+        "memory": {
+          "visits": [
+            {
+              "system": "Vesper",
+              "stats": {
+                "drawCalls": 77,
+                "triangles": 92408,
+                "patches": 135,
+                "cache": 178,
+                "generationMs": 0.8000000715255737,
+                "visualMiB": 8.235694249471027,
+                "sceneryInstances": 290,
+                "sceneryCells": 32,
+                "scenery": {
+                  "wanted": 32,
+                  "pending": 0,
+                  "cache": 34,
+                  "missing": 0,
+                  "generationMs": 1.100000023841858,
+                  "latencyMs": 1.2000000476837158,
+                  "batchMs": 0.5,
+                  "visibleBatches": 6,
+                  "local": 89,
+                  "regional": 201,
+                  "dropped": 319,
+                  "byKind": {
+                    "rock": 49,
+                    "crystal": 241
+                  }
+                },
+                "cityBlocks": 0,
+                "geometries": 125,
+                "textures": 11,
+                "workerFailures": 0
+              }
+            },
+            {
+              "system": "Aether",
+              "stats": {
+                "drawCalls": 67,
+                "triangles": 82168,
+                "patches": 135,
+                "cache": 256,
+                "generationMs": 1,
+                "visualMiB": 10.785718282063801,
+                "sceneryInstances": 0,
+                "sceneryCells": 32,
+                "scenery": {
+                  "wanted": 32,
+                  "pending": 0,
+                  "cache": 33,
+                  "missing": 0,
+                  "generationMs": 0.19999992847442627,
+                  "latencyMs": 1.600000023841858,
+                  "batchMs": 0,
+                  "visibleBatches": 0,
+                  "local": 0,
+                  "regional": 0,
+                  "dropped": 0,
+                  "byKind": {
+                    "broadleaf": 0,
+                    "rock": 0,
+                    "shrub": 0,
+                    "deadwood": 0,
+                    "fungi": 0,
+                    "tuft": 0,
+                    "flowers": 0
+                  }
+                },
+                "cityBlocks": 0,
+                "geometries": 127,
+                "textures": 11,
+                "workerFailures": 0
+              }
+            },
+            {
+              "system": "Solara",
+              "stats": {
+                "drawCalls": 86,
+                "triangles": 127920,
+                "patches": 135,
+                "cache": 256,
+                "generationMs": 1.9000000953674316,
+                "visualMiB": 11.070760091145832,
+                "sceneryInstances": 539,
+                "sceneryCells": 32,
+                "scenery": {
+                  "wanted": 32,
+                  "pending": 0,
+                  "cache": 32,
+                  "missing": 0,
+                  "generationMs": 0.7999999523162842,
+                  "latencyMs": 13.5,
+                  "batchMs": 0.5,
+                  "visibleBatches": 4,
+                  "local": 0,
+                  "regional": 539,
+                  "dropped": 0,
+                  "byKind": {
+                    "broadleaf": 354,
+                    "conifer": 174,
+                    "rock": 11,
+                    "shrub": 0,
+                    "deadwood": 0,
+                    "fungi": 0,
+                    "tuft": 0,
+                    "flowers": 0
+                  }
+                },
+                "cityBlocks": 16,
+                "geometries": 148,
+                "textures": 15,
+                "workerFailures": 0
+              }
+            },
+            {
+              "system": "Vesper",
+              "stats": {
+                "drawCalls": 74,
+                "triangles": 90608,
+                "patches": 132,
+                "cache": 178,
+                "generationMs": 0.8999999761581421,
+                "visualMiB": 8.235694249471027,
+                "sceneryInstances": 296,
+                "sceneryCells": 34,
+                "scenery": {
+                  "wanted": 32,
+                  "pending": 0,
+                  "cache": 34,
+                  "missing": 0,
+                  "generationMs": 2.899999976158142,
+                  "latencyMs": 4.699999928474426,
+                  "batchMs": 0.5999999046325684,
+                  "visibleBatches": 6,
+                  "local": 89,
+                  "regional": 207,
+                  "dropped": 335,
+                  "byKind": {
+                    "rock": 55,
+                    "crystal": 241
+                  }
+                },
+                "cityBlocks": 0,
+                "geometries": 120,
+                "textures": 11,
+                "workerFailures": 0
+              }
+            },
+            {
+              "system": "Solara",
+              "stats": {
+                "drawCalls": 88,
+                "triangles": 129200,
+                "patches": 135,
+                "cache": 256,
+                "generationMs": 1.600000023841858,
+                "visualMiB": 11.070760091145832,
+                "sceneryInstances": 539,
+                "sceneryCells": 32,
+                "scenery": {
+                  "wanted": 32,
+                  "pending": 0,
+                  "cache": 33,
+                  "missing": 0,
+                  "generationMs": 1.0999999046325684,
+                  "latencyMs": 3.899999976158142,
+                  "batchMs": 0.3999999761581421,
+                  "visibleBatches": 4,
+                  "local": 0,
+                  "regional": 539,
+                  "dropped": 0,
+                  "byKind": {
+                    "broadleaf": 354,
+                    "conifer": 174,
+                    "rock": 11,
+                    "shrub": 0,
+                    "deadwood": 0,
+                    "fungi": 0,
+                    "tuft": 0,
+                    "flowers": 0
+                  }
+                },
+                "cityBlocks": 16,
+                "geometries": 151,
+                "textures": 15,
+                "workerFailures": 0
+              }
+            },
+            {
+              "system": "Vesper",
+              "stats": {
+                "drawCalls": 74,
+                "triangles": 90488,
+                "patches": 135,
+                "cache": 178,
+                "generationMs": 0.7999999523162842,
+                "visualMiB": 8.235694249471027,
+                "sceneryInstances": 290,
+                "sceneryCells": 32,
+                "scenery": {
+                  "wanted": 32,
+                  "pending": 0,
+                  "cache": 34,
+                  "missing": 0,
+                  "generationMs": 1.2000000476837158,
+                  "latencyMs": 11.800000071525574,
+                  "batchMs": 0.6000000238418579,
+                  "visibleBatches": 6,
+                  "local": 89,
+                  "regional": 201,
+                  "dropped": 319,
+                  "byKind": {
+                    "rock": 49,
+                    "crystal": 241
+                  }
+                },
+                "cityBlocks": 0,
+                "geometries": 120,
+                "textures": 11,
+                "workerFailures": 0
+              }
+            }
+          ]
+        },
+        "visit-2-aether": {
+          "stats": {
+            "drawCalls": 53,
+            "triangles": 73208,
+            "patches": 108,
+            "cache": 256,
+            "generationMs": 1,
+            "visualMiB": 10.785718282063801,
+            "sceneryInstances": 0,
+            "sceneryCells": 33,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 33,
+              "missing": 0,
+              "generationMs": 0.19999992847442627,
+              "latencyMs": 1.600000023841858,
+              "batchMs": 0,
+              "visibleBatches": 0,
+              "local": 0,
+              "regional": 0,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 0,
+                "rock": 0,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 104,
+            "textures": 11,
+            "workerFailures": 0
+          }
+        },
+        "visit-3-solara": {
+          "stats": {
+            "drawCalls": 73,
+            "triangles": 119600,
+            "patches": 99,
+            "cache": 256,
+            "generationMs": 1.9000000953674316,
+            "visualMiB": 11.070760091145832,
+            "sceneryInstances": 539,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 0.7999999523162842,
+              "latencyMs": 13.5,
+              "batchMs": 0.5,
+              "visibleBatches": 4,
+              "local": 0,
+              "regional": 539,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 354,
+                "conifer": 174,
+                "rock": 11,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 16,
+            "geometries": 126,
+            "textures": 15,
+            "workerFailures": 0
+          }
+        },
+        "visit-4-vesper": {
+          "stats": {
+            "drawCalls": 54,
+            "triangles": 77268,
+            "patches": 90,
+            "cache": 178,
+            "generationMs": 0.8999999761581421,
+            "visualMiB": 8.235694249471027,
+            "sceneryInstances": 287,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 34,
+              "missing": 0,
+              "generationMs": 2.899999976158142,
+              "latencyMs": 4.699999928474426,
+              "batchMs": 0.6000000238418579,
+              "visibleBatches": 6,
+              "local": 80,
+              "regional": 207,
+              "dropped": 282,
+              "byKind": {
+                "rock": 55,
+                "crystal": 232
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 90,
+            "textures": 11,
+            "workerFailures": 0
+          }
+        },
+        "visit-5-solara": {
+          "stats": {
+            "drawCalls": 70,
+            "triangles": 117680,
+            "patches": 93,
+            "cache": 256,
+            "generationMs": 1.600000023841858,
+            "visualMiB": 11.070760091145832,
+            "sceneryInstances": 539,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 33,
+              "missing": 0,
+              "generationMs": 1.0999999046325684,
+              "latencyMs": 3.899999976158142,
+              "batchMs": 0.3999999761581421,
+              "visibleBatches": 4,
+              "local": 0,
+              "regional": 539,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 354,
+                "conifer": 174,
+                "rock": 11,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 16,
+            "geometries": 122,
+            "textures": 15,
+            "workerFailures": 0
+          }
+        },
+        "visit-6-vesper": {
+          "stats": {
+            "drawCalls": 57,
+            "triangles": 79188,
+            "patches": 102,
+            "cache": 178,
+            "generationMs": 0.7999999523162842,
+            "visualMiB": 8.235694249471027,
+            "sceneryInstances": 287,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 33,
+              "missing": 0,
+              "generationMs": 1.2999999523162842,
+              "latencyMs": 1.5,
+              "batchMs": 0.5,
+              "visibleBatches": 6,
+              "local": 80,
+              "regional": 207,
+              "dropped": 282,
+              "byKind": {
+                "rock": 55,
+                "crystal": 232
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 95,
+            "textures": 11,
+            "workerFailures": 0
+          }
+        }
+      }
+    },
+    "terrainDiagnostics": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "quality": "high",
+      "errors": [],
+      "scenes": {
+        "coverage": {
+          "stats": {
+            "drawCalls": 89,
+            "triangles": 344802,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.600000023841858,
+            "visualMiB": 10.922322591145834,
+            "sceneryInstances": 2460,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 5.399999976158142,
+              "latencyMs": 17.800000071525574,
+              "batchMs": 2.299999952316284,
+              "visibleBatches": 14,
+              "local": 732,
+              "regional": 1728,
+              "dropped": 1239,
+              "byKind": {
+                "broadleaf": 1090,
+                "conifer": 930,
+                "rock": 105,
+                "shrub": 59,
+                "deadwood": 68,
+                "fungi": 52,
+                "tuft": 107,
+                "flowers": 49
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 160,
+            "textures": 9,
+            "workerFailures": 0
+          }
+        }
+      }
+    },
+    "cityDiagnostics": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "quality": "high",
+      "errors": [],
+      "scenes": {
+        "survey-meadow-floor": {
+          "stats": {
+            "drawCalls": 71,
+            "triangles": 313170,
+            "patches": 93,
+            "cache": 256,
+            "generationMs": 1.5,
+            "visualMiB": 10.922322591145832,
+            "sceneryInstances": 2448,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 11.699999928474426,
+              "latencyMs": 11.799999952316284,
+              "batchMs": 2.100000023841858,
+              "visibleBatches": 14,
+              "local": 755,
+              "regional": 1693,
+              "dropped": 1182,
+              "byKind": {
+                "broadleaf": 1090,
+                "conifer": 863,
+                "rock": 146,
+                "shrub": 87,
+                "deadwood": 68,
+                "fungi": 72,
+                "tuft": 73,
+                "flowers": 49
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 157,
+            "textures": 8,
+            "workerFailures": 0
+          }
+        },
+        "city": {
+          "stats": {
+            "drawCalls": 86,
+            "triangles": 127920,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.6999999284744263,
+            "visualMiB": 11.070760091145832,
+            "sceneryInstances": 539,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 6.200000047683716,
+              "latencyMs": 10.700000047683716,
+              "batchMs": 0.6000000238418579,
+              "visibleBatches": 4,
+              "local": 0,
+              "regional": 539,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 354,
+                "conifer": 174,
+                "rock": 11,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 16,
+            "geometries": 187,
+            "textures": 12,
+            "workerFailures": 0
+          }
+        },
+        "city-pad": {
+          "stats": {
+            "drawCalls": 73,
+            "triangles": 105820,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.899999976158142,
+            "visualMiB": 11.070760091145832,
+            "sceneryInstances": 358,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 44,
+              "missing": 0,
+              "generationMs": 0.7999999523162842,
+              "latencyMs": 5.100000023841858,
+              "batchMs": 0.3999999761581421,
+              "visibleBatches": 3,
+              "local": 0,
+              "regional": 358,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 246,
+                "conifer": 104,
+                "rock": 8,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 16,
+            "geometries": 180,
+            "textures": 12,
+            "workerFailures": 0
+          }
+        }
+      }
+    },
+    "firstMemoryRun": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "quality": "high",
+      "errors": [],
+      "scenes": {
+        "initial-approach": {
+          "stats": {
+            "drawCalls": 54,
+            "triangles": 74728,
+            "patches": 96,
+            "cache": 178,
+            "generationMs": 0.8000000715255737,
+            "visualMiB": 8.191672643025715,
+            "sceneryInstances": 154,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 0.3999999761581421,
+              "latencyMs": 3.899999976158142,
+              "batchMs": 0.6000000238418579,
+              "visibleBatches": 6,
+              "local": 13,
+              "regional": 141,
+              "dropped": 231,
+              "byKind": {
+                "rock": 82,
+                "succulent": 72
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 98,
+            "textures": 7,
+            "workerFailures": 0
+          }
+        },
+        "visit-1-vesper": {
+          "stats": {
+            "drawCalls": 54,
+            "triangles": 78868,
+            "patches": 90,
+            "cache": 178,
+            "generationMs": 1,
+            "visualMiB": 8.235694249471027,
+            "sceneryInstances": 309,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 0.6999999284744263,
+              "latencyMs": 1.399999976158142,
+              "batchMs": 0.5,
+              "visibleBatches": 6,
+              "local": 109,
+              "regional": 200,
+              "dropped": 339,
+              "byKind": {
+                "rock": 49,
+                "crystal": 260
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 90,
+            "textures": 11,
+            "workerFailures": 0
+          }
+        },
+        "memory": {
+          "visits": [
+            {
+              "system": "Vesper",
+              "stats": {
+                "drawCalls": 72,
+                "triangles": 90388,
+                "patches": 135,
+                "cache": 178,
+                "generationMs": 1,
+                "visualMiB": 8.235694249471027,
+                "sceneryInstances": 309,
+                "sceneryCells": 32,
+                "scenery": {
+                  "wanted": 32,
+                  "pending": 0,
+                  "cache": 32,
+                  "missing": 0,
+                  "generationMs": 0.6999999284744263,
+                  "latencyMs": 1.399999976158142,
+                  "batchMs": 0.6000000238418579,
+                  "visibleBatches": 6,
+                  "local": 109,
+                  "regional": 200,
+                  "dropped": 341,
+                  "byKind": {
+                    "rock": 49,
+                    "crystal": 260
+                  }
+                },
+                "cityBlocks": 0,
+                "geometries": 118,
+                "textures": 11,
+                "workerFailures": 0
+              }
+            },
+            {
+              "system": "Aether",
+              "stats": {
+                "drawCalls": 64,
+                "triangles": 80248,
+                "patches": 129,
+                "cache": 256,
+                "generationMs": 1.0999999046325684,
+                "visualMiB": 10.785718282063801,
+                "sceneryInstances": 0,
+                "sceneryCells": 33,
+                "scenery": {
+                  "wanted": 32,
+                  "pending": 0,
+                  "cache": 33,
+                  "missing": 0,
+                  "generationMs": 0.20000004768371582,
+                  "latencyMs": 1.3000000715255737,
+                  "batchMs": 0,
+                  "visibleBatches": 0,
+                  "local": 0,
+                  "regional": 0,
+                  "dropped": 0,
+                  "byKind": {
+                    "broadleaf": 0,
+                    "rock": 0,
+                    "shrub": 0,
+                    "deadwood": 0,
+                    "fungi": 0,
+                    "tuft": 0,
+                    "flowers": 0
+                  }
+                },
+                "cityBlocks": 0,
+                "geometries": 123,
+                "textures": 11,
+                "workerFailures": 0
+              }
+            },
+            {
+              "system": "Solara",
+              "stats": {
+                "drawCalls": 86,
+                "triangles": 127920,
+                "patches": 135,
+                "cache": 256,
+                "generationMs": 1.7999999523162842,
+                "visualMiB": 11.070760091145832,
+                "sceneryInstances": 539,
+                "sceneryCells": 32,
+                "scenery": {
+                  "wanted": 32,
+                  "pending": 0,
+                  "cache": 32,
+                  "missing": 0,
+                  "generationMs": 0.6999999284744263,
+                  "latencyMs": 4.899999976158142,
+                  "batchMs": 0.6000000238418579,
+                  "visibleBatches": 4,
+                  "local": 0,
+                  "regional": 539,
+                  "dropped": 0,
+                  "byKind": {
+                    "broadleaf": 354,
+                    "conifer": 174,
+                    "rock": 11,
+                    "shrub": 0,
+                    "deadwood": 0,
+                    "fungi": 0,
+                    "tuft": 0,
+                    "flowers": 0
+                  }
+                },
+                "cityBlocks": 16,
+                "geometries": 146,
+                "textures": 15,
+                "workerFailures": 0
+              }
+            },
+            {
+              "system": "Vesper",
+              "stats": {
+                "drawCalls": 72,
+                "triangles": 90388,
+                "patches": 135,
+                "cache": 178,
+                "generationMs": 0.7000000476837158,
+                "visualMiB": 8.235694249471027,
+                "sceneryInstances": 309,
+                "sceneryCells": 32,
+                "scenery": {
+                  "wanted": 32,
+                  "pending": 0,
+                  "cache": 32,
+                  "missing": 0,
+                  "generationMs": 0.8000000715255737,
+                  "latencyMs": 10.100000023841858,
+                  "batchMs": 0.5,
+                  "visibleBatches": 6,
+                  "local": 109,
+                  "regional": 200,
+                  "dropped": 341,
+                  "byKind": {
+                    "rock": 49,
+                    "crystal": 260
+                  }
+                },
+                "cityBlocks": 0,
+                "geometries": 118,
+                "textures": 11,
+                "workerFailures": 0
+              }
+            }
+          ],
+          "failedAt": "Aether",
+          "status": {
+            "systemId": "solara",
+            "jump": {
+              "phase": "IDLE",
+              "progress": 0,
+              "suspended": false,
+              "destinationId": null,
+              "sourceId": null,
+              "distance": 0,
+              "distanceTraveled": 0,
+              "elapsedSeconds": 0,
+              "remainingSeconds": 0,
+              "totalSeconds": 0,
+              "waiting": false
+            },
+            "error": null
+          }
+        },
+        "visit-2-aether": {
+          "stats": {
+            "drawCalls": 50,
+            "triangles": 71288,
+            "patches": 96,
+            "cache": 256,
+            "generationMs": 1.0999999046325684,
+            "visualMiB": 10.785718282063801,
+            "sceneryInstances": 0,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 0.10000002384185791,
+              "latencyMs": 14.5,
+              "batchMs": 0.09999990463256836,
+              "visibleBatches": 0,
+              "local": 0,
+              "regional": 0,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 0,
+                "rock": 0,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 100,
+            "textures": 11,
+            "workerFailures": 0
+          }
+        },
+        "visit-3-solara": {
+          "stats": {
+            "drawCalls": 65,
+            "triangles": 114480,
+            "patches": 87,
+            "cache": 256,
+            "generationMs": 1.7999999523162842,
+            "visualMiB": 11.070760091145832,
+            "sceneryInstances": 539,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 0.6999999284744263,
+              "latencyMs": 4.899999976158142,
+              "batchMs": 0.6000000238418579,
+              "visibleBatches": 4,
+              "local": 0,
+              "regional": 539,
+              "dropped": 0,
+              "byKind": {
+                "broadleaf": 354,
+                "conifer": 174,
+                "rock": 11,
+                "shrub": 0,
+                "deadwood": 0,
+                "fungi": 0,
+                "tuft": 0,
+                "flowers": 0
+              }
+            },
+            "cityBlocks": 16,
+            "geometries": 113,
+            "textures": 15,
+            "workerFailures": 0
+          }
+        },
+        "visit-4-vesper": {
+          "stats": {
+            "drawCalls": 57,
+            "triangles": 80788,
+            "patches": 102,
+            "cache": 178,
+            "generationMs": 0.7000000476837158,
+            "visualMiB": 8.235694249471027,
+            "sceneryInstances": 309,
+            "sceneryCells": 32,
+            "scenery": {
+              "wanted": 32,
+              "pending": 0,
+              "cache": 32,
+              "missing": 0,
+              "generationMs": 0.8000000715255737,
+              "latencyMs": 10.100000023841858,
+              "batchMs": 0.5,
+              "visibleBatches": 6,
+              "local": 109,
+              "regional": 200,
+              "dropped": 339,
+              "byKind": {
+                "rock": 49,
+                "crystal": 260
+              }
+            },
+            "cityBlocks": 0,
+            "geometries": 95,
+            "textures": 11,
+            "workerFailures": 0
+          }
+        }
+      }
+    }
+  }
+}

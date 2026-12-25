@@ -251,19 +251,24 @@ without a task requirement. Current scope and verification limits live in docs/g
   cues above the engine bed.
 - Avoid per-frame allocations, unnecessary rerenders, and expensive graphics features without profiling.
 - Keep device pixel ratio bounded. Terrain uses a 150-leaf quadtree, 256-patch retention target and hard 384-patch cache ceiling;
-  retain parent coverage, morph new detail and cover mixed LOD seams. Stream only the nearest solid
-  body within 2.5 radii, keep a globe until roots cover it, then hide the redundant globe. Cities retain
-  orbital footprints; fade skyline/full batches at 80/16 km and generate transport ribbons in a worker.
+  retain parent coverage until all four siblings are resident, morph splits and merges, and stitch
+  mixed LOD seams across cube faces. Stream one nearby solid body with exit hysteresis. Dither the
+  globe and terrain together once roots cover it. Cities retain orbital footprints and admit up to
+  sixteen detailed blocks progressively. Generate city layouts and transport ribbons in workers.
   Facilities are capped at 16/system, 32 ports/system and 512 boxes/facility. DPR is capped at 1.5. Terminate workers and dispose
-  cached resources on teardown. Add richer terrain/adaptive quality only with measured need.
+  cached resources on teardown.
 
 - Surface revision 4 shares seeded height/biome rules between authority, terrain workers and orbital
   map baking. Keep the height-only physics path independent of cover/scenery queries. Preserve the
   authored anchor distinction: generated sites require suitable natural terrain; authored sites
   require dry, safe engineered foundations. Never derive authority height from a GPU map.
 - SystemScene owns PlanetGeneration's two workers and cancels jobs on teardown. Queue short atlas
-  strips behind visible terrain, tag requests with the shared surface revision and discard cancelled
-  results. Published textures must survive until their React replacement commits.
+  strips behind visible terrain, coalesce requests by resource and shared surface revision,
+  and discard obsolete results. Published textures survive their overlap and React replacement.
+- Use shared projected-size helpers in engine/rendering for new object LOD. Retain the current
+  representation until its replacement is resident. Preserve stable IDs, seeds and bounded
+  ownership through hysteresis and reversible blends. The destination scene must render a frame
+  behind the hyperspace mask before releasing it. See docs/seamless-rendering.md.
 - Scenery selects up to 32 projected tiles per nearest body, split between local cells and regional
   groups. Retain up to 32 tiles per tier, cap scenery jobs at seven and preserve the 4,096-instance
   budget. Regional groups sample the same local candidates by stable ID. Keep selection independent

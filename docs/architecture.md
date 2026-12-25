@@ -784,6 +784,8 @@ state.
 
 The [celestial rendering guide](celestial-rendering.md) covers the terrain streaming and stitching
 policy, body-frame atmosphere and cloud integration, lighting, quality presets and body authoring.
+The [seamless rendering guide](seamless-rendering.md) records the current transitions, device budgets,
+readiness checks and extension rules across planetary and orbital rendering.
 
 The shared planetary field separates fast terrain height queries from richer surface descriptions
 (elevation, slope, temperature, moisture and normalized physical cover). Spherical-domain seeds and
@@ -792,16 +794,19 @@ catalogue anchors. Workers sample the same final field when baking orbital cube 
 attributes. Rendering never supplies heights back to physics.
 
 SystemScene owns a two-worker PlanetGeneration queue for terrain, short surface-map strips,
-scenery cells and transport ribbons. Visible root/refinement work has priority. Job IDs and the
-surface revision prevent obsolete callbacks from adopting disposed work. React owns presentation
-selection at low frequency; mounted refs own frame-rate transforms and uniforms. Each owner releases
-its buffers/textures, while published maps are released after replacement commits. Incremental GPU
-allocation estimates include mipmaps and fixed instance capacities.
+scenery cells, city layouts and transport ribbons. Visible root/refinement work has priority. Requests
+for the same key share one worker job. Job IDs and the surface revision prevent obsolete callbacks
+from adopting disposed work. React owns presentation selection at low frequency. Mounted refs own
+frame-rate transforms and uniforms. Each owner releases its buffers and textures, while published
+maps are released after the blend and replacement commit. Incremental GPU allocation estimates
+include mipmaps and fixed instance capacities.
 
 A small pure building-recipe module supplies normalized parts to renderer geometry and oriented
 collision boxes. District layouts and the authored pad corridor remain static and serializable.
 The nearest city prepares up to sixteen full-detail blocks. Projected sizes and complementary
-dither masks hand off between building proxies and detailed geometry. Night footprints remain visible from orbit.
+dither masks hand off between building proxies and detailed geometry. Buffered admission uses
+lookahead and preserves outgoing blocks until their fade ends. Footprints blend into nearer
+representations by day and night.
 Cached rotated box bounds reject irrelevant sweeps before the existing precise solver. Decorative
 vegetation and small rocks never enter authority or network snapshots.
 

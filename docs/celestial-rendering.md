@@ -1,6 +1,7 @@
 # Celestial rendering
 
-For current rendering defaults and presets, see [Stylized Worlds](stylized-worlds.md).
+For current rendering defaults, diagnostics and measured results, see
+[Seamless World Rendering](seamless-rendering.md).
 [Planetary Environment Phase II](planetary-environment-phase-ii.md) records the intervening pass.
 
 The existing authority and render paths already shared a deterministic surface field. The gaps
@@ -12,8 +13,8 @@ handled globe materials, gas giants and stars, and the cloud layer was a thin tr
 ## Render pipeline
 
 - The six-face worker atlas stores surface color and normalized elevation. Globe vertices and
-  orbital slope shading sample that atlas. Close terrain patches sample the same authoritative
-  height function directly. The shared field already includes warped ridges, valleys, impact
+  orbital slope shading blend resident low and high atlases. Close terrain patches sample the same
+  authoritative height function directly. The shared field includes warped ridges, valleys, impact
   forms, engineered foundations, and profile-dependent cover. Terrain collision, body rotation,
   orbits and landing thresholds use the existing analytical coordinates.
 - Terrain estimates projected cell error from the drawing-buffer size, effective FOV, viewpoint
@@ -57,21 +58,11 @@ patch-local geometry and logarithmic depth across the 20,000 km far plane.
 
 ## Quality and resource limits
 
-Open **Esc → Graphics**. The settings apply to the current session.
-
-| Preset   | Terrain leaves | Sky samples | Cloud layers / samples per segment | Terrain shadow taps | Ring segments |
-| -------- | -------------: | ----------: | ---------------------------------: | ------------------: | ------------: |
-| Compact  |             90 |           4 |                              1 / 3 |                   0 |           128 |
-| Balanced |            135 |           6 |                              2 / 4 |                   2 |           192 |
-| High     |            150 |           8 |                              2 / 7 |                   4 |           256 |
-
-Balanced is the default. Compact uses simpler close material detail and omits the ring dust field.
-The scanline toggle affects the DOM overlay. The maximum DPR is 1.5. The nearest solid planet
-streams within 2.5 body radii. Its cache targets 256 patches and is bounded at 384. The existing
-32 MiB incremental GPU budget counts all terrain attributes, indices and tracked texture mipmaps.
-The estimate excludes driver overhead. A scene owns the workers, geometry, atlases and fog.
-Reduced motion suppresses cosmetic cloud drift, waves and plasma animation. Physical axial rotation
-still follows simulation time.
+Open **Esc → Graphics**. The settings apply to the current session. See the [current preset and
+budget reference](seamless-rendering.md#quality-and-budgets) for render ratios, terrain limits and
+upload scheduling. The ring silhouette uses 192 segments at every tier. The scanline toggle affects
+the DOM overlay. Reduced motion suppresses cosmetic cloud drift, waves and plasma animation.
+Physical axial rotation still follows simulation time.
 
 ## Author a body
 
@@ -101,7 +92,8 @@ still follows simulation time.
    The renderer derives the appearance from these fields and does not infer a spectral class
    or stellar evolution.
 6. Run `npm run check`. In the QA authority, `view <body-id> <stage>` provides reproducible
-   day-side frames. Append `night` for the facing away from the star. Stages are `deep`, `orbit`, `entry`, `cloud`, `low` and `ground`.
+   day-side frames. Append `night` to face away from the star. Stages are `deep`, `orbit`,
+   `entry`, `cloud`, `low`, `ground`, `ecosystem` and `ring`. Use `ring` with a ringed body.
    Use `orbit`, `coast`, `forest`, `ridge`, and the existing city and landing fixtures to
    compare the Pelagos reference region. Fixture commands remain server-side QA controls.
 
