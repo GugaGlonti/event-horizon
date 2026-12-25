@@ -750,6 +750,9 @@ load measurements. Milestones 6–7 add planetary/station systems; see the
 
 ## Seeded planetary visual generation
 
+The [celestial rendering guide](celestial-rendering.md) covers the terrain streaming and stitching
+policy, body-frame atmosphere and cloud integration, lighting, quality presets and body authoring.
+
 The shared planetary field separates fast terrain height queries from richer surface descriptions
 (elevation, slope, temperature, moisture and normalized physical cover). Spherical-domain seeds and
 bounded landform modifiers drive every archetype; engineered irregular foundations preserve explicit

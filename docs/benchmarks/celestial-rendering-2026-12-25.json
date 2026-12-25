@@ -1,0 +1,66 @@
+{
+  "renderer": "ANGLE Metal, Apple M2 Pro",
+  "browser": "Headless desktop Google Chrome",
+  "method": "Warm foreground requestAnimationFrame intervals for 60 seconds per fixture, production preview, one local multiplayer guest, reduced motion",
+  "cssViewport": [1920, 1080],
+  "drawingBuffer": [2880, 1620],
+  "dpr": 1.5,
+  "before": {
+    "orbit": {
+      "frames": 3600,
+      "p50Ms": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8
+    },
+    "forest": {
+      "frames": 3600,
+      "p50Ms": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8
+    }
+  },
+  "initialOverhaul": {
+    "orbit": {
+      "frames": 3596,
+      "p50Ms": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8
+    },
+    "forest": {
+      "frames": 3008,
+      "p50Ms": 16.7,
+      "p95Ms": 33.4,
+      "p99Ms": 50
+    }
+  },
+  "balancedAfterCloudSamplingOptimization": {
+    "orbit": {
+      "frames": 3599,
+      "p50Ms": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8
+    },
+    "forest": {
+      "frames": 3568,
+      "p50Ms": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8
+    }
+  },
+  "limits": [
+    "Composited frame pacing at a 60 Hz presentation cadence, without GPU time queries.",
+    "The baseline was captured before concurrent engine audio changes. All capture rows include the whole application.",
+    "The final timing predates the road-ribbon resampling change."
+  ],
+  "warmForestFinalGeometry": {
+    "build": "development",
+    "cssViewport": [1440, 900],
+    "dpr": 1.5,
+    "drawCalls": 73,
+    "triangles": 289576,
+    "livePatches": 135,
+    "cachedPatches": 256,
+    "trackedMiB": 10.73,
+    "workerFailures": 0
+  }
+}

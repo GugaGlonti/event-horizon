@@ -123,30 +123,23 @@ tab controls these sounds independently of engine and combat audio.
 | **Elysion**  | Pale yellow    | Elysium (developed temperate), Haven (ocean), Pastel (giant)    | Three survey moons | Elysium approach  |
 | **Umbra**    | Violet-white   | Noctis (barren), Hush (frozen), Penumbra (giant)                | Three survey moons | Noctis approach   |
 
-Reusable shaders provide ocean/land/cloud patterns, desert strata, icy fractures, volcanic seams,
-crater-like variation, and gas bands. Planets have day/night lighting and axial rotation. Optional
-Fresnel atmospheres brighten toward the limb; banded translucent rings receive a planet shadow.
-System palettes, ambient light and seeded nebula backgrounds give each destination its own
-appearance. A shared distant starfield preserves the galactic sky across journeys. Moons follow
-deterministic inclined orbits. Planet positions are deliberately fixed.
+Solid worlds share one deterministic elevation and biome field across flight collision, charts,
+orbital color and terrain meshes. Planetary materials use altitude, slope, latitude and ground cover
+to distinguish forests, deserts, glacial shelves, volcanic terrain and airless regolith. Ocean
+surface depth follows the shared water datum. Terrain subdivides against the viewport and FOV,
+keeps parent coverage while workers generate children, and stitches different levels across cube
+faces. Settlements preserve their existing sites, docking pads and collision geometry.
 
-## Procedural planetary visuals
+Atmospheres use radial optical depth, molecular and aerosol scattering, and terrain-distance haze.
+Independent cloud volumes share the rotating body frame. Giants have their own jet streams, storms
+and polar shading. Stellar disks use granulation, spots and limb darkening. Rings use translucent
+density bands, reciprocal planet shadows and bounded nearby particles.
 
-A shared seeded surface field now drives continental shelves, ridge belts, valleys, craters, biome
-blends and worker-baked orbital maps. Pelagos' reference region connects ocean coast, forested
-lowlands and Western Ridge to Port Helios. Existing named settlements, survey bases, pads and
-arrival anchors retain their positions. Desert, oceanic, frozen, volcanic and barren worlds use the
-same bounded pipeline with distinct landforms and palettes.
-
-Nearby forests and rock clusters stream in small cells; distant canopy stays in surface shading.
-Compact cities assemble six building families into civic, residential, industrial, research and
-spaceport districts. Modular buildings share their recipes with authoritative collision boxes.
-Water normals, cloud patterns and atmospheric sky fill remain lightweight approximations.
-
-Terrain remains limited to 150 leaves with a 384-patch hard cache ceiling. Two scene-owned workers
-prioritize terrain over decorative generation; only the nearest city streams up to 16 detailed
-blocks. Scenery has a 4,096-instance ceiling (the current kit allocates 3,072 slots). DPR remains
-capped at 1.5. See [generation, budgets and verification](docs/planetary-visual-generation.md).
+In the pause menu, **Graphics** offers Compact, Balanced and High planetary detail and a scanline
+toggle. The planetary instruments show AGL or final-approach ground clearance, altitude above the
+reference radius, and local air density when present. See the [celestial rendering guide](docs/celestial-rendering.md)
+for configuration, quality limits and verification, and the [seeded generation notes](docs/planetary-visual-generation.md)
+for the shared terrain and city pipeline.
 
 **Multiplayer requires matching client and authority builds. Restart both after updating.**
 The protocol gates the shared flight state, catalogue and collision geometry.

@@ -156,6 +156,74 @@ export function placeVerificationPilots(world: MultiplayerWorld, scenario: Verif
   return true;
 }
 
+export const celestialViewStages = ['deep', 'orbit', 'entry', 'cloud', 'low', 'ground'] as const;
+type CelestialViewStage = (typeof celestialViewStages)[number];
+
+/** Point normal flight cameras at a repeatable day-side approach for any catalogue body. */
+export function placeCelestialView(
+  world: MultiplayerWorld,
+  bodyId: string,
+  stage: CelestialViewStage,
+  night = false,
+) {
+  const body = world.system.definition.bodies.find((candidate) => candidate.id === bodyId);
+  const center = body && world.system.positions.get(body.id);
+  if (!body || !center) return false;
+  const star = world.system.definition.bodies.find((candidate) => candidate.kind === 'star');
+  const sun = star && world.system.positions.get(star.id);
+  const rotation = bodyRotation(body, world.time);
+  const point =
+    sun && sun !== center ? sun.clone().sub(center).normalize() : new Vector3(0, 0.35, 1);
+  // View the day side at an oblique angle to expose the terminator and ring plane together.
+  point.applyQuaternion(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), 0.54));
+  point.y += 0.44;
+  if (night) point.negate();
+  point.normalize();
+  const local = point.clone().applyQuaternion(rotation.clone().invert());
+  const air = body.atmosphere?.height ?? 12000;
+  const nonSolid = !body.terrain;
+  const clearance =
+    stage === 'deep'
+      ? body.radius * 3.6
+      : stage === 'orbit'
+        ? body.radius * 0.19
+        : stage === 'entry'
+          ? air * 0.91
+          : stage === 'cloud'
+            ? air * 0.55
+            : stage === 'low'
+              ? 155
+              : 11;
+  const radialHeight = Math.max(body.ocean?.level ?? 0, terrainHeight(body, local));
+  point.multiplyScalar(body.radius + radialHeight + clearance).add(center);
+  const tilt = stage === 'deep' || nonSolid ? -Math.PI / 2 : stage === 'orbit' ? -0.84 : -0.15;
+  const facing = tangentFrame(local).multiply(
+    new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), tilt),
+  );
+  const orientation = rotation.clone().multiply(facing);
+  const spin = new Vector3(0, nonSolid ? 0 : body.rotation.speed, 0).applyQuaternion(
+    new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), body.rotation.tilt),
+  );
+  world.encounter.clear();
+  for (const [id, ship] of world.simulation.ships)
+    if (ship.team === 'hostile') world.simulation.ships.delete(id);
+  for (const pilot of world.pilots.values()) {
+    world.simulation.stations?.remove(pilot.id);
+    pilot.inputs.clear();
+    const ship = pilot.ship;
+    const velocity = new Vector3().crossVectors(spin, point.clone().sub(center));
+    ship.controller.relocate(point, orientation);
+    ship.controller.resolveMotion(point, velocity);
+    ship.health.hull = 100;
+    ship.health.shields = 100;
+    ship.health.invulnerability = 120;
+    ship.sync();
+    ship.previous.copy(point);
+    ship.previousOrientation.copy(orientation);
+  }
+  return true;
+}
+
 /** Sample explicit world times for a rotating first settlement, then use the city fixture. */
 export function setVerificationLight(
   world: MultiplayerWorld,

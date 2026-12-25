@@ -3,6 +3,8 @@ import { createInterface } from 'node:readline';
 import { serverConfig } from '../server/config';
 import { createGameServer } from '../server/createServer';
 import {
+  celestialViewStages,
+  placeCelestialView,
   placeVerificationPilots,
   setVerificationLight,
   setVerificationWeather,
@@ -11,7 +13,7 @@ import {
 
 const game = await createGameServer({ ...serverConfig(), host: '127.0.0.1' });
 console.info(
-  `QA authority: ws://127.0.0.1:${game.port}. Commands: ${verificationScenarios.join(', ')}, day, night, dawn, dusk, weather, status, damage, exit.`,
+  `QA authority: ws://127.0.0.1:${game.port}. Commands: ${verificationScenarios.join(', ')}, day, night, dawn, dusk, weather, status, damage, view <body-id> <stage> [night], exit.`,
 );
 const input = createInterface({ input: process.stdin, output: process.stdout });
 input.on('line', (line) => {
@@ -23,6 +25,13 @@ input.on('line', (line) => {
   }
   for (const room of game.rooms) {
     const world = room.world;
+    const [action, bodyId, stage, light] = command.split(/\s+/);
+    if (action === 'view' && bodyId) {
+      const match = celestialViewStages.find((candidate) => candidate === stage);
+      if (match && placeCelestialView(world, bodyId, match, light === 'night'))
+        console.info(`Celestial view: ${world.system.definition.id}/${bodyId}/${stage}`);
+      continue;
+    }
     if (command === 'status') {
       console.info(
         JSON.stringify({
