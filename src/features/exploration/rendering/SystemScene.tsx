@@ -84,6 +84,7 @@ export function SystemScene({ session }: { session: FlightSession }) {
   // Primitive geometry attachments are shared external resources. This component owns disposal.
   useEffect(() => () => geometry.dispose(), [geometry]);
   useFrame(() => {
+    generation.publishMetrics();
     const worldLight = 1 - session.exploration.jump.coverage;
     if (ambient.current)
       ambient.current.intensity = world.definition.environment.ambient * worldLight * 0.57;
@@ -167,7 +168,7 @@ export function SystemScene({ session }: { session: FlightSession }) {
         .map((body) => (
           <SurfaceScenery key={body.id} body={body} session={session} generation={generation} />
         ))}
-      <CityScene session={session} />
+      <CityScene session={session} generation={generation} />
       <StationScene session={session} />
       {effects && <WeatherEffects session={session} />}
       {effects && <SurfaceWash session={session} />}

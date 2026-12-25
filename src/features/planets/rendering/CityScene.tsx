@@ -5,17 +5,19 @@ import {
   type BufferGeometry,
   CircleGeometry,
   Color,
+  DataTexture,
   type Group,
   type InstancedMesh,
   Matrix4,
   type MeshStandardMaterial,
   PerspectiveCamera,
   Quaternion,
+  RedFormat,
   type ShaderMaterial,
   Vector3,
 } from 'three';
 import type { BuildingInstance } from '@/engine/planetary/buildingTemplates';
-import { generateCityLayout, selectCityBlocks } from '@/engine/planetary/cityLayout';
+import { selectCityBlocks } from '@/engine/planetary/cityLayout';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import {
   ENVIRONMENT_ART,
@@ -24,11 +26,20 @@ import {
 } from '@/engine/planetary/environmentArt';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
 import { foundationRadius } from '@/engine/planetary/foundations';
-import { range as smoothRange } from '@/engine/planetary/surfaceNoise';
+import { traceRendering } from '@/engine/rendering/renderDiagnostics';
+import {
+  focalPixels,
+  projectedRadius,
+  smoothLod as smoothRange,
+} from '@/engine/rendering/renderLod';
 import { stationPose } from '@/engine/stations/stationGeometry';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { useSceneStore } from '@/stores/sceneStore';
 import { BUILDING_TEMPLATES, createBuildingGeometry } from './buildingGeometry';
+import { DistrictResidency } from './districtResidency';
+import type { PlanetGeneration } from './PlanetGeneration';
+import type { CityRenderLayout } from './planetGenerationJobs';
 import { reserveVisualBytes, visualMetrics } from './visualBudget';
 
 const palettes = {
@@ -51,6 +62,7 @@ function BuildingBatch({
   geometry,
   art,
   representation,
+  districtWeights,
   daylight,
 }: {
   buildings: readonly BuildingInstance[];
@@ -59,11 +71,15 @@ function BuildingBatch({
   geometry: BufferGeometry;
   art: EnvironmentArt;
   representation: 'base' | 'upgrade' | 'underlay';
+  districtWeights: ReadonlyMap<string, number>;
   daylight: { value: number };
 }) {
   const mesh = useRef<InstancedMesh>(null),
     material = useRef<MeshStandardMaterial>(null);
   const palette = ENVIRONMENT_ART[art];
+  const debug =
+    import.meta.env.DEV &&
+    new URLSearchParams(location.search).get('environmentDebug') === 'city-lod';
   const appearance = useMemo(
     () => ({
       night: { value: 0 },
@@ -73,6 +89,11 @@ function BuildingBatch({
     }),
     [],
   );
+  const district = useMemo(() => {
+    const bytes = new Uint8Array(512);
+    const texture = new DataTexture(bytes, bytes.length, 1, RedFormat);
+    return { bytes, texture };
+  }, []);
   const accent = useMemo(() => ({ value: new Color(palette.trim) }), [palette]);
   const planting = useMemo(() => ({ value: new Color(palette.canopy) }), [palette]);
   useLayoutEffect(() => {
@@ -113,16 +134,35 @@ function BuildingBatch({
     return () => {
       object?.dispose();
       ownedMaterial?.dispose();
+      district.texture.dispose();
       release?.();
     };
-  }, []);
+  }, [district]);
   useFrame(({ camera, size }) => {
     if (!mesh.current || !(camera instanceof PerspectiveCamera)) return;
     const distance =
       session.exploration.world.positions.get(city.id)?.distanceTo(session.position) ?? Infinity;
-    appearance.scale.value = size.height * 0.5 * camera.projectionMatrix.elements[5];
+    appearance.scale.value = focalPixels(size.height, camera.projectionMatrix.elements[5]);
+    if (representation !== 'base') {
+      let changed = false;
+      for (let i = 0; i < buildings.length; i++) {
+        const building = buildings[i];
+        if (!building) continue;
+        const weight =
+          building.landmark || building.blockId.startsWith('spaceport-')
+            ? 1
+            : (districtWeights.get(building.blockId) ?? 0);
+        const byte = Math.round(weight * 255);
+        if (district.bytes[i] !== byte) {
+          district.bytes[i] = byte;
+          changed = true;
+        }
+      }
+      if (changed) district.texture.needsUpdate = true;
+    }
     appearance.range.value = 1 - smoothRange(68000, 104000, distance);
-    appearance.detail.value = 1 - smoothRange(10500, 16700, distance);
+    const quality = useSceneStore.getState().graphics.cityDetail;
+    appearance.detail.value = 1 - smoothRange(10500, 16700, distance / quality);
     mesh.current.visible =
       appearance.range.value > 0 && (representation !== 'upgrade' || appearance.detail.value > 0);
     appearance.night.value = 1 - smoothRange(-0.15, 0.2, daylight.value);
@@ -140,23 +180,29 @@ function BuildingBatch({
           shader.uniforms.uCityScale = appearance.scale;
           shader.uniforms.uCityRange = appearance.range;
           shader.uniforms.uCityDetail = appearance.detail;
+          shader.uniforms.uDistrict = { value: district.texture };
           shader.uniforms.uCityPaint = accent;
           shader.uniforms.uPlanting = planting;
           shader.vertexShader = shader.vertexShader
             .replace(
               '#include <common>',
-              '#include <common>\nuniform float uCityScale; varying float vCityPixels; varying vec3 vFacade,vFacadeNormal;',
+              '#include <common>\nuniform float uCityScale; uniform sampler2D uDistrict; varying float vCityPixels,vDistrict; varying vec3 vFacade,vFacadeNormal;',
             )
             .replace(
               '#include <begin_vertex>',
-              '#include <begin_vertex>\nvFacade=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vFacadeNormal=normal;\nvec3 cityCenter=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;\nvec3 citySize=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));\nvCityPixels=uCityScale*max(citySize.y,max(citySize.x,citySize.z)*.55)/max(1.,length(cityCenter-cameraPosition));',
+              `#include <begin_vertex>
+vFacade=position*vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));vFacadeNormal=normal;
+vec3 cityCenter=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
+vec3 citySize=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+vCityPixels=uCityScale*max(citySize.y,max(citySize.x,citySize.z)*.55)/max(1.,length(cityCenter-cameraPosition));
+vDistrict=${representation === 'base' ? '1.' : 'texelFetch(uDistrict,ivec2(gl_InstanceID,0),0).r'};`,
             );
           shader.fragmentShader = shader.fragmentShader
             .replace(
               '#include <common>',
               `#include <common>
 uniform float uCityNight,uCityRange,uCityDetail;
-varying float vCityPixels;
+varying float vCityPixels,vDistrict;
 uniform vec3 uCityPaint,uPlanting;
 varying vec3 vFacade,vFacadeNormal;
 float panelLine(float coordinate,float interval,float width){
@@ -170,7 +216,7 @@ float panelLine(float coordinate,float interval,float width){
               '#include <alphatest_fragment>',
               `#include <alphatest_fragment>
 float coverage=uCityRange*smoothstep(.72,1.9,vCityPixels);
-float detail=uCityDetail*smoothstep(8.,24.,vCityPixels);
+float detail=vDistrict*uCityDetail*smoothstep(8.,24.,vCityPixels);
 float mask=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
 if(mask>=coverage) discard;
 ${representation === 'upgrade' ? 'if(mask>=detail) discard;' : representation === 'underlay' ? 'if(mask<detail) discard;' : ''}
@@ -197,6 +243,7 @@ float planter=roof * smoothstep(.63,.74,fract(vFacade.x/24.)) *
   (1.-smoothstep(.88,.96,fract(vFacade.x/24.))) * smoothstep(.49,.70,fract(vFacade.z/14.));
 diffuseColor.rgb*=anodize*(1.-joints*.23-roofing*.20);
 diffuseColor.rgb=mix(diffuseColor.rgb,uCityPaint,min(.68,trimBand*.60));
+${debug ? `diffuseColor.rgb=vec3(${representation === 'upgrade' ? '.16,.74,.34' : representation === 'underlay' ? '.92,.57,.22' : '.22,.46,.88'});` : ''}
 diffuseColor.rgb=mix(diffuseColor.rgb,uPlanting,planter*.68);
 diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.39,.58,.75),windowArea*.68);`,
             )
@@ -208,7 +255,7 @@ totalEmissiveRadiance+=vec3(.78,.68,.43)*windowArea*occupied*(.012+uCityNight*.4
 totalEmissiveRadiance+=diffuseColor.rgb*.022;`,
             );
         }}
-        customProgramCacheKey={() => `city-facade/${representation}`}
+        customProgramCacheKey={() => `city-facade/${representation}/${Number(debug)}`}
       />
     </instancedMesh>
   );
@@ -219,12 +266,14 @@ function City({
   session,
   kit,
   allowDetail,
+  generation,
 }: {
   body: CelestialDefinition;
   city: SettlementDefinition;
   session: FlightSession;
   kit: Kit;
   allowDetail: boolean;
+  generation: PlanetGeneration;
 }) {
   const root = useRef<Group>(null),
     roads = useRef<InstancedMesh>(null),
@@ -232,9 +281,13 @@ function City({
     footprint = useRef<ShaderMaterial>(null);
   const [active, setActive] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
+  const [layout, setLayout] = useState<CityRenderLayout | null>(null);
+  const [districts] = useState(() => new DistrictResidency());
+  const roadPaint = useRef<MeshStandardMaterial>(null);
+  const pavementPaint = useRef<MeshStandardMaterial>(null);
   const art = environmentArt(body);
   const detail = selected.length > 0;
-  const layout = useMemo(() => generateCityLayout(city), [city]);
+
   const scratch = useMemo(() => {
     const frame = tangentFrame(surfaceDirection(city.latitude, city.longitude));
     return {
@@ -245,6 +298,8 @@ function City({
       sun: new Vector3(),
       up: new Vector3(),
       pilot: new Vector3(),
+      lastPilot: new Vector3(),
+      lead: new Vector3(),
       inverse: new Quaternion(),
     };
   }, [city]);
@@ -266,7 +321,41 @@ function City({
     (s) => s.id === `${city.id}-spaceport`,
   );
   useEffect(() => {
+    if (layout) return;
+    let cancel: (() => void) | undefined;
+    const schedule = () => {
+      const world = session.exploration.world;
+      const distance = world.positions.get(city.id)?.distanceTo(session.position) ?? Infinity;
+      if (cancel || distance > 170000) return;
+      let failed = false;
+      const requested = generation.request(
+        `${city.id}/layout`,
+        distance < 24000 ? 1.65 : 3.5,
+        { kind: 'city', city },
+        (response) => {
+          if (response.result.kind === 'city') setLayout(response.result.layout);
+        },
+        () => {
+          cancel = undefined;
+          failed = true;
+        },
+      );
+      if (!failed) cancel = requested;
+    };
+    schedule();
+    const timer = setInterval(schedule, 250);
+    return () => {
+      clearInterval(timer);
+      cancel?.();
+    };
+  }, [city, session, generation, layout]);
+  useEffect(() => {
+    if (!layout) return;
+    let previous = performance.now();
     const update = () => {
+      const now = performance.now();
+      const elapsed = Math.min(0.25, (now - previous) / 1000);
+      previous = now;
       const world = session.exploration.world,
         center = world.positions.get(city.id),
         distance = center?.distanceTo(session.position) ?? Infinity;
@@ -277,26 +366,38 @@ function City({
         scratch.inverse.copy(scratch.rotation).invert();
         scratch.pilot.copy(session.position).sub(center).applyQuaternion(scratch.inverse);
         next = selectCityBlocks(layout, scratch.pilot.x, scratch.pilot.z);
+        scratch.lead.subVectors(scratch.pilot, scratch.lastPilot);
+        scratch.lastPilot.copy(scratch.pilot);
+        if (scratch.lead.lengthSq() < 500 ** 2) {
+          scratch.lead
+            .multiplyScalar(0.55 / Math.max(0.1, elapsed))
+            .clampLength(0, 850)
+            .add(scratch.pilot);
+          const ahead = selectCityBlocks(layout, scratch.lead.x, scratch.lead.z);
+          next = [...new Set([...next.slice(0, 9), ...ahead, ...next.slice(9)])].slice(0, 16);
+        }
       }
+      const resident = districts.update(next, elapsed);
       setSelected((old) =>
-        old.length === next.length && old.every((key, i) => key === next[i]) ? old : next,
+        old.length === resident.length && old.every((key, i) => key === resident[i])
+          ? old
+          : resident,
       );
     };
     update();
-    const timer = setInterval(update, 250);
+    const timer = setInterval(update, 125);
     return () => clearInterval(timer);
-  }, [body, city, session, layout, scratch, allowDetail]);
+  }, [body, city, session, layout, scratch, allowDetail, districts]);
   const batches = useMemo(() => {
     const keys = new Set(selected);
+    const buildings = layout?.buildings ?? [];
     const detailed = detail
-      ? layout.buildings.filter(
+      ? buildings.filter(
           (b) => keys.has(b.blockId) || b.landmark || b.blockId.startsWith('spaceport-'),
         )
       : [];
     const ids = new Set(detailed.map((b) => b.id));
-    const distant = layout.buildings
-      .filter((b) => !ids.has(b.id))
-      .sort((a, b) => b.size[1] - a.size[1]);
+    const distant = buildings.filter((b) => !ids.has(b.id)).sort((a, b) => b.size[1] - a.size[1]);
     return {
       detailed: BUILDING_TEMPLATES.map((template) => ({
         template,
@@ -309,12 +410,13 @@ function City({
   useEffect(() => {
     const count = selected.length;
     visualMetrics.cityBlocks += count;
+    if (count) traceRendering('district-change', `${city.id}/${count}`);
     return () => {
       visualMetrics.cityBlocks -= count;
     };
-  }, [selected]);
+  }, [city.id, selected]);
   useEffect(() => {
-    if (!active || !roads.current) return;
+    if (!active || !layout || !roads.current) return;
     const matrix = new Matrix4(),
       p = new Vector3(),
       q = new Quaternion(),
@@ -328,7 +430,7 @@ function City({
       roads.current?.setMatrixAt(i, matrix);
     });
     if (pavements.current) {
-      const blocks = layout.blocks.filter((block) => selected.includes(block.id));
+      const blocks = layout.blocks;
       blocks.forEach((block, i) => {
         matrix.compose(
           p.set(block.center[0], 0.05, block.center[2]),
@@ -343,8 +445,8 @@ function City({
     }
     roads.current.instanceMatrix.needsUpdate = true;
     roads.current.computeBoundingSphere();
-  }, [layout, active, selected]);
-  useFrame(() => {
+  }, [layout, active]);
+  useFrame(({ camera, size }) => {
     const object = root.current,
       world = session.exploration.world,
       center = world.positions.get(body.id);
@@ -368,6 +470,18 @@ function City({
     if (sun)
       daylight.value = scratch.sun.copy(sun).sub(scratch.position).normalize().dot(scratch.up);
     if (footprint.current?.uniforms.uDay) footprint.current.uniforms.uDay.value = daylight.value;
+    if (footprint.current?.uniforms.uOrbit) {
+      const distance = object.position.distanceTo(camera.position);
+      footprint.current.uniforms.uOrbit.value = smoothRange(4100, 14000, distance);
+    }
+    if (camera instanceof PerspectiveCamera) {
+      const focal = focalPixels(size.height, camera.projectionMatrix.elements[5]);
+      const distance = object.position.distanceTo(camera.position);
+      const roadWeight = smoothRange(0.2, 1.1, projectedRadius(9, distance, focal));
+      if (roadPaint.current) roadPaint.current.opacity = roadWeight;
+      if (pavementPaint.current)
+        pavementPaint.current.opacity = smoothRange(1.2, 4.3, projectedRadius(14, distance, focal));
+    }
   });
   return (
     <group ref={root}>
@@ -377,19 +491,25 @@ function City({
           ref={footprint}
           transparent
           depthWrite={false}
-          uniforms={{ uDay: { value: 1 }, uGrid: { value: city.radius / 200 } }}
+          uniforms={{
+            uDay: { value: 1 },
+            uOrbit: { value: 0 },
+            uGrid: { value: city.radius / 200 },
+          }}
           vertexShader={`#include <common>
           #include <logdepthbuf_pars_vertex>
           varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
           #include <logdepthbuf_vertex>
           }`}
           fragmentShader={`#include <logdepthbuf_pars_fragment>
-          uniform float uDay,uGrid;varying vec2 vUv;void main(){
+          uniform float uDay,uGrid,uOrbit;varying vec2 vUv;void main(){
           #include <logdepthbuf_fragment>
           vec2 p=(vUv-.5)*uGrid;vec2 f=fract(p);float streets=step(.94,f.x)+step(.94,f.y);
           float blocks=step(.3,fract(sin(dot(floor(p),vec2(12.4,71.9)))*43217.));
           float night=1.-smoothstep(-.15,.2,uDay),edge=1.-smoothstep(.4,.5,length(vUv-.5));
-          gl_FragColor=vec4(vec3(1.,.63,.25),night*edge*(streets*.3+blocks*.08));
+          vec3 paint=mix(vec3(.29,.34,.29),vec3(1.,.63,.25),night);
+          float mass=mix(.055 + streets*.07 + blocks*.04,streets*.30+blocks*.085,night);
+          gl_FragColor=vec4(paint,uOrbit*edge*mass);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           }`}
@@ -403,6 +523,7 @@ function City({
           session={session}
           geometry={kitGeometry(kit, 'proxy')}
           art={art}
+          districtWeights={districts.weights}
           representation="base"
           daylight={daylight}
         />
@@ -415,6 +536,7 @@ function City({
           session={session}
           geometry={kitGeometry(kit, 'proxy')}
           art={art}
+          districtWeights={districts.weights}
           representation="underlay"
           daylight={daylight}
         />
@@ -429,21 +551,22 @@ function City({
               session={session}
               geometry={kitGeometry(kit, `${city.style}/${template}`)}
               art={art}
+              districtWeights={districts.weights}
               representation="upgrade"
               daylight={daylight}
             />
           ),
       )}
-      {detail && (
-        <instancedMesh ref={pavements} args={[undefined, undefined, 16]}>
+      {active && layout && (
+        <instancedMesh ref={pavements} args={[undefined, undefined, layout.blocks.length]}>
           <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial color="#888b7e" roughness={1} />
+          <meshStandardMaterial ref={pavementPaint} alphaHash color="#888b7e" roughness={1} />
         </instancedMesh>
       )}
-      {active && (
+      {active && layout && (
         <instancedMesh ref={roads} args={[undefined, undefined, layout.roads.length]}>
           <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial color="#555a54" roughness={1} />
+          <meshStandardMaterial ref={roadPaint} alphaHash color="#555a54" roughness={1} />
         </instancedMesh>
       )}
       {active && station && (
@@ -495,7 +618,13 @@ function SurfaceTraffic({
     </instancedMesh>
   );
 }
-export function CityScene({ session }: { session: FlightSession }) {
+export function CityScene({
+  session,
+  generation,
+}: {
+  session: FlightSession;
+  generation: PlanetGeneration;
+}) {
   const world = session.exploration.world;
   const nearestCity = useCallback(() => {
     let id: string | null = null,
@@ -552,6 +681,7 @@ export function CityScene({ session }: { session: FlightSession }) {
             session={session}
             kit={kit}
             allowDetail={city.id === detailedCity}
+            generation={generation}
           />
         )),
       )}

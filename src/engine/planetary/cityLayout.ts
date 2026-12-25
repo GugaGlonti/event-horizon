@@ -221,7 +221,7 @@ export function generateCityLayout(city: SettlementDefinition): CityLayout {
   }
   return { buildings, collisionBoxes, roads, districts, blocks, landmark: [0, landmarkHeight, 0] };
 }
-export function selectCityBlocks(layout: CityLayout, x: number, z: number) {
+export function selectCityBlocks(layout: Pick<CityLayout, 'blocks'>, x: number, z: number) {
   return layout.blocks
     .filter((block) => Math.hypot(block.center[0] - x, block.center[2] - z) < 1800)
     .sort(

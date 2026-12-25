@@ -1,4 +1,5 @@
 import { SURFACE_GENERATION_REVISION } from '@/engine/planetary/surfaceNoise';
+import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
 import type { PlanetJob, PlanetWorkerRequest, PlanetWorkerResponse } from './planetGenerationJobs';
 import { visualMetrics } from './visualBudget';
 export interface PlanetWorker {
@@ -7,14 +8,17 @@ export interface PlanetWorker {
   postMessage(message: PlanetWorkerRequest): void;
   terminate(): void;
 }
+interface Listener {
+  done: (response: PlanetWorkerResponse) => void;
+  failed: () => void;
+}
 interface Pending {
   id: number;
   key: string;
   priority: number;
   job: PlanetJob;
   attempts: number;
-  done: (response: PlanetWorkerResponse) => void;
-  failed: () => void;
+  listeners: Set<Listener>;
 }
 interface Slot {
   worker: PlanetWorker;
@@ -24,6 +28,7 @@ interface Slot {
 export class PlanetGeneration {
   private slots: Slot[] = [];
   private pending = new Map<number, Pending>();
+  private keyed = new Map<string, Pending>();
   private queue: Pending[] = [];
   private serial = 0;
   private stopped = false;
@@ -38,6 +43,7 @@ export class PlanetGeneration {
   start() {
     this.stopped = false;
     if (this.slots.length) return;
+    this.failures = 0;
     for (let i = 0; i < 2; i++) {
       const slot: Slot = { worker: this.factory(), id: null };
       this.bind(slot);
@@ -51,9 +57,13 @@ export class PlanetGeneration {
       if (this.stopped || slot.id !== response.id) return;
       slot.id = null;
       const pending = this.pending.get(response.id);
-      this.pending.delete(response.id);
-      if (response.revision === SURFACE_GENERATION_REVISION) pending?.done(response);
-      else pending?.failed();
+      if (pending) {
+        this.forget(pending);
+        for (const listener of pending.listeners) {
+          if (response.revision === SURFACE_GENERATION_REVISION) listener.done(response);
+          else listener.failed();
+        }
+      }
       this.pump();
     };
     slot.worker.onerror = () => {
@@ -63,11 +73,9 @@ export class PlanetGeneration {
       slot.worker.terminate();
       if (slot.id !== null) {
         const pending = this.pending.get(slot.id);
-        if (pending && pending.attempts++ === 0 && this.failures < 4) this.queue.unshift(pending);
-        else if (pending) {
-          this.pending.delete(pending.id);
-          pending.failed();
-        }
+        if (pending?.listeners.size && pending.attempts++ === 0 && this.failures < 4)
+          this.queue.unshift(pending);
+        else if (pending) this.fail(pending);
       }
       slot.id = null;
       if (this.failures < 4) {
@@ -76,42 +84,61 @@ export class PlanetGeneration {
       } else {
         this.slots = this.slots.filter((candidate) => candidate !== slot);
         if (!this.slots.length) {
-          for (const abandoned of this.queue) {
-            this.pending.delete(abandoned.id);
-            abandoned.failed();
-          }
+          const abandoned = this.queue;
           this.queue = [];
+          for (const pending of abandoned) this.fail(pending);
         }
       }
       this.pump();
     };
   }
+  private forget(pending: Pending) {
+    this.pending.delete(pending.id);
+    this.keyed.delete(pending.key);
+  }
+  private fail(pending: Pending) {
+    this.forget(pending);
+    for (const listener of pending.listeners) listener.failed();
+  }
   request(
     key: string,
     priority: number,
     job: PlanetJob,
-    done: Pending['done'],
+    done: Listener['done'],
     failed: () => void = () => {},
   ) {
-    if (this.queue.length >= 96 || (this.failures >= 4 && !this.slots.length)) {
-      failed();
-      return () => {};
+    const listener = { done, failed };
+    const qualified = `${SURFACE_GENERATION_REVISION}/${key}`;
+    let pending = this.keyed.get(qualified);
+    if (!pending) {
+      if (this.queue.length >= 96 || (this.failures >= 4 && !this.slots.length)) {
+        failed();
+        return () => {};
+      }
+      pending = {
+        id: ++this.serial,
+        key: qualified,
+        priority,
+        job,
+        attempts: 0,
+        listeners: new Set(),
+      };
+      this.pending.set(pending.id, pending);
+      this.keyed.set(qualified, pending);
+      this.queue.push(pending);
     }
-    const pending: Pending = {
-      id: ++this.serial,
-      key: `${SURFACE_GENERATION_REVISION}/${key}`,
-      priority,
-      job,
-      attempts: 0,
-      done,
-      failed,
-    };
-    this.pending.set(pending.id, pending);
-    this.queue.push(pending);
+    const request = pending;
+    request.priority = Math.min(request.priority, priority);
+    request.listeners.add(listener);
     this.pump();
     return () => {
-      this.pending.delete(pending.id);
-      this.queue = this.queue.filter((item) => item.id !== pending.id);
+      request.listeners.delete(listener);
+      // A returning owner can adopt a strip already running on a worker.
+      const queued = this.queue.indexOf(request);
+      if (!request.listeners.size && queued !== -1) {
+        this.queue.splice(queued, 1);
+        this.forget(request);
+      }
     };
   }
   private pump() {
@@ -129,11 +156,17 @@ export class PlanetGeneration {
       });
     }
   }
+  publishMetrics() {
+    if (!import.meta.env.DEV) return;
+    renderDiagnostics.workersQueued = this.queue.length;
+    renderDiagnostics.workersRunning = this.slots.filter(({ id }) => id !== null).length;
+  }
   dispose() {
     this.stopped = true;
     for (const slot of this.slots) slot.worker.terminate();
     this.slots = [];
     this.pending.clear();
+    this.keyed.clear();
     this.queue = [];
   }
 }

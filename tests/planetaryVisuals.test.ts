@@ -469,6 +469,26 @@ describe('generation lifetime and performance accounting', () => {
     expect(root).toHaveBeenCalledTimes(2);
     pool.dispose();
   });
+  it('shares in-flight work with a returning renderer without delivering to cancelled owners', () => {
+    const workers: FakeWorker[] = [];
+    const pool = new PlanetGeneration(() => {
+      const worker = new FakeWorker();
+      workers.push(worker);
+      return worker;
+    });
+    pool.start();
+    const previous = vi.fn();
+    const next = vi.fn();
+    pool.request('shared-strip', 5, job, previous)();
+    pool.request('shared-strip', 2, job, next);
+    const worker = required(workers[0]);
+    expect(worker.sent).toHaveLength(1);
+    expect(required(workers[1]).sent).toHaveLength(0);
+    worker.finish();
+    expect(previous).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledOnce();
+    pool.dispose();
+  });
   it('rejects stale revisions, replaces a failed worker and retries only once', () => {
     const workers: FakeWorker[] = [],
       pool = new PlanetGeneration(() => {

@@ -1,4 +1,5 @@
 import { generateTransportRoutes, type TransportRoute } from '@/engine/planetary/cities';
+import { generateCityLayout } from '@/engine/planetary/cityLayout';
 import { buildSceneryTile } from '@/engine/planetary/scenery';
 import { SURFACE_GENERATION_REVISION } from '@/engine/planetary/surfaceNoise';
 import { buildTerrainPatch } from '@/engine/planetary/terrainLod';
@@ -44,6 +45,11 @@ self.onmessage = (event: MessageEvent<PlanetWorkerRequest>) => {
       const instances = buildSceneryTile(job.body, job.tile, routes);
       instances.sort((a, b) => a.detailRank - b.detailRank);
       result = { kind: 'scenery', instances };
+      break;
+    }
+    case 'city': {
+      const { buildings, blocks, roads } = generateCityLayout(job.city);
+      result = { kind: 'city', layout: { buildings, blocks, roads } };
       break;
     }
     case 'roads': {
