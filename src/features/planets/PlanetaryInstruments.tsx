@@ -18,6 +18,7 @@ export function PlanetaryInstruments({
     planet.travelMode === 'surface' ? 'Coast' : planet.transit ? 'Sublight' : 'Combat';
   const verticalSpeed = Math.abs(planet.verticalSpeed) < 0.05 ? 0 : planet.verticalSpeed;
   const tape = descentTape(verticalSpeed, planet.descentLimit);
+  const reference = planet.referenceAltitude;
   const heading = Math.round(planet.heading) % 360;
   const priorityCell = finalApproach ? 'col-span-3' : 'col-span-2';
   const priorityValue = finalApproach ? 'text-2xl leading-7' : 'text-base leading-5';
@@ -44,8 +45,10 @@ export function PlanetaryInstruments({
 
       <dl className="mt-2 grid grid-cols-6 items-start gap-x-2 gap-y-2 text-xs leading-4 min-[1100px]:gap-x-3">
         <div className={priorityCell}>
-          <dt className={labelClassName}>{finalApproach ? 'Ground clearance' : 'Alt / AGL'}</dt>
-          <dd className={`${priorityValue} text-instrument`}>{formatDistance(planet.clearance)}</dd>
+          <dt className={labelClassName}>{finalApproach ? 'Ground clearance' : 'AGL'}</dt>
+          <dd className={`${priorityValue} text-instrument`}>
+            {formatDistance(finalApproach ? planet.clearance : Math.max(0, planet.altitude))}
+          </dd>
         </div>
         <div className={priorityCell}>
           <dt className={labelClassName}>{finalApproach ? 'Vertical speed' : 'Vert'}</dt>
@@ -70,6 +73,13 @@ export function PlanetaryInstruments({
           </dd>
         </div>
         <div className="col-span-2">
+          <dt className={labelClassName}>Reference alt.</dt>
+          <dd>
+            {reference < 0 ? '−' : ''}
+            {formatDistance(Math.abs(reference))}
+          </dd>
+        </div>
+        <div className="col-span-2">
           <dt className={labelClassName}>Ground</dt>
           <dd>{planet.groundSpeed.toFixed(1)} m/s</dd>
         </div>
@@ -91,6 +101,12 @@ export function PlanetaryInstruments({
             {heading.toString().padStart(3, '0')}°
           </dd>
         </div>
+        {planet.density > 0.001 && (
+          <div className="col-span-2">
+            <dt className={labelClassName}>Air density</dt>
+            <dd>{Math.round(planet.density * 100)}%</dd>
+          </div>
+        )}
         <div className={finalApproach ? 'sr-only' : 'col-span-2'}>
           <dt className={labelClassName}>Flight phase</dt>
           <dd>{planet.phase.replace('-', ' ')}</dd>

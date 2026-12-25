@@ -6,7 +6,9 @@ interface SceneState {
   rotationEnabled: boolean | null;
   starsVisible: boolean;
   celestialQuality: CelestialQuality;
+  scanlines: boolean;
   setCelestialQuality: (quality: CelestialQuality) => void;
+  toggleScanlines: () => void;
   setRotationEnabled: (enabled: boolean) => void;
   toggleStars: () => void;
 }
@@ -16,7 +18,9 @@ export const useSceneStore = create<SceneState>()((set) => ({
   rotationEnabled: null,
   starsVisible: true,
   celestialQuality: 'balanced',
+  scanlines: true,
   setCelestialQuality: (celestialQuality) => set({ celestialQuality }),
+  toggleScanlines: () => set((state) => ({ scanlines: !state.scanlines })),
   setRotationEnabled: (rotationEnabled) => set({ rotationEnabled }),
   toggleStars: () => set((state) => ({ starsVisible: !state.starsVisible })),
 }));

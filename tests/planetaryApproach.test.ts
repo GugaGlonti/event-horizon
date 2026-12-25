@@ -31,6 +31,14 @@ function fixture(altitude: number) {
   return { controller, world, up, point, body, zone };
 }
 
+it('reports mean-radius altitude independently of terrain clearance', () => {
+  const { controller, zone } = fixture(120);
+  const readout = planetaryTelemetry(controller);
+  expect(readout.altitude).toBeCloseTo(120);
+  expect(readout.referenceAltitude).toBeCloseTo(zone.elevation + 120);
+  expect(readout.clearance).toBeLessThan(readout.altitude);
+});
+
 describe('descent tape', () => {
   it('separates climb, permitted descent and overspeed on the same live scale', () => {
     expect(descentTape(4, 8).needle).toBeLessThan(50);

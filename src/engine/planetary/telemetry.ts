@@ -52,6 +52,9 @@ export function planetaryTelemetry(controller: FlightController) {
     landingAvailable: sample.body?.landable ?? false,
     bodyName: sample.body?.name ?? '',
     altitude: sample.altitude,
+    referenceAltitude: sample.body
+      ? position.distanceTo(sample.center) - sample.body.radius
+      : Infinity,
     clearance,
     density: sample.density,
     gravity: sample.gravity,

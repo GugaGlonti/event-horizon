@@ -7,9 +7,12 @@ import { FlightHud } from '@/features/flight/components/FlightHud';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { MultiplayerHud } from '@/features/multiplayer/MultiplayerPanel';
 
+import { useSceneStore } from '@/stores/sceneStore';
+
 const SpaceScene = lazy(() => import('@/features/space/components/SpaceScene'));
 
 export function App() {
+  const scanlines = useSceneStore((state) => state.scanlines);
   const viewport = useRef<HTMLElement>(null);
   const markersRef = useRef<NavigationMarkerView>(null);
   const [session] = useState(() => new FlightSession());
@@ -44,7 +47,7 @@ export function App() {
         <FlightHud session={session} markersRef={markersRef} />
         <MultiplayerHud session={session} />
         <ExplorationOverlay session={session} />
-        <div aria-hidden="true" className="crt-overlay absolute inset-0 z-50" />
+        {scanlines && <div aria-hidden="true" className="crt-overlay absolute inset-0 z-50" />}
       </SceneErrorBoundary>
     </main>
   );

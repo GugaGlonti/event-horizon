@@ -9,6 +9,8 @@ import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 
+import { useSceneStore } from '@/stores/sceneStore';
+
 const controls = [
   ['W / S', 'Sublight throttle up/down • Combat thrust / brake and reverse'],
   ['↑ / ↓', 'Nose down / up'],
@@ -33,6 +35,7 @@ const tabs = [
   ['flight', 'Flight'],
   ['controls', 'Controls'],
   ['audio', 'Audio'],
+  ['graphics', 'Graphics'],
   ['multiplayer', 'Multiplayer'],
 ] as const;
 
@@ -51,6 +54,8 @@ export function FlightMenu({ session }: { session: FlightSession }) {
   const overlay = useExplorationStore((state) => state.overlay);
   const jumpPhase = useExplorationStore((state) => state.jump.phase);
   const systemId = useExplorationStore((state) => state.systemId);
+  const quality = useSceneStore((state) => state.celestialQuality);
+  const scanlines = useSceneStore((state) => state.scanlines);
   const multiplayer = useMultiplayerStore((state) => state.status !== 'offline');
   const system = SYSTEMS.find((candidate) => candidate.id === systemId);
   const jumping = jumpPhase !== 'IDLE' && jumpPhase !== 'COOLDOWN';
@@ -191,6 +196,32 @@ export function FlightMenu({ session }: { session: FlightSession }) {
         </InstrumentButton>
         <InstrumentButton aria-pressed={collisionSound} onClick={session.toggleCollisionSound}>
           Collision audio {collisionSound ? 'on' : 'off'}
+        </InstrumentButton>
+      </div>
+    ),
+    graphics: (
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="grid gap-1 text-[11px] text-phosphor-dim">
+          Planetary detail
+          <select
+            value={quality}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              if (value === 'compact' || value === 'balanced' || value === 'high')
+                useSceneStore.getState().setCelestialQuality(value);
+            }}
+            className="border border-line bg-console px-2 py-1 text-phosphor focus-visible:outline-2 focus-visible:outline-focus"
+          >
+            <option value="compact">Compact</option>
+            <option value="balanced">Balanced</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <InstrumentButton
+          aria-pressed={scanlines}
+          onClick={useSceneStore.getState().toggleScanlines}
+        >
+          Scanlines {scanlines ? 'on' : 'off'}
         </InstrumentButton>
       </div>
     ),
