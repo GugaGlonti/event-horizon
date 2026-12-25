@@ -1,6 +1,9 @@
 import type { Vector3 } from '@/engine/math/linear';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
+import { surfaceDirection } from './coordinates';
 import { surfaceNoise as noise, range } from './surfaceNoise';
+
+const surveyCenter = surfaceDirection(0.02, 2.25);
 
 export function ridgeRange(x: number, y: number, z: number, seed: number, warp: number) {
   const wx = x + warp * 3;
@@ -33,6 +36,7 @@ export function surveyRegionHeight(
   height: number,
   localRelief: number,
 ) {
+  if (surveyCenter.distanceToSquared(direction) * body.radius ** 2 >= 32000 ** 2) return height;
   const latitude = Math.asin(Math.max(-1, Math.min(1, direction.y)));
   const longitude = Math.atan2(direction.z, direction.x);
   const east = (longitude - 2.25) * body.radius;
@@ -53,10 +57,10 @@ export function surveyRegionHeight(
   const rockWall =
     1 - range(0.045, 0.31, Math.abs(noise(east / 490, north / 550, 0, seed + 571) - 0.5));
   const stone =
-    trunk * (peaks * 827 + crestRock * 165 + rockWall * 48) +
-    shoulders * (47 + spur * 207) +
-    westernSpurs * (230 + spur * 575) +
-    foothills * (90 + 390 * spur);
+    trunk * (peaks * 1290 + crestRock * 214 + rockWall * 69) +
+    shoulders * (70 + spur * 280) +
+    westernSpurs * (335 + spur * 773) +
+    foothills * (82 + 493 * spur);
   // Alternate a high abrupt face with long corries inside the authored ridge envelope.
   const escarpment =
     range(-570, -390, crest + 260 * Math.sin(north / 950)) *
@@ -70,9 +74,13 @@ export function surveyRegionHeight(
     (0.28 + 0.72 * Math.cos((north - 600) / 1450) ** 2);
   const spireA = Math.max(0, 1 - Math.hypot((crest - 100) / 690, (north - 3100) / 1650));
   const spireB = Math.max(0, 1 - Math.hypot((spurRidge + 130) / 980, (north - 5050) / 1850));
-  const erosion =
-    (1 - range(0.012, 0.13, ravine)) * (0.06 + 0.94 * Math.max(trunk, westernSpurs)) * 266;
-  const tiers = Math.sin(north / 186 + east / 512 + spur * 4) * Math.max(trunk, westernSpurs) * 28;
+  const reliefMask = Math.max(trunk, westernSpurs);
+  const erosion = (1 - range(0.012, 0.135, ravine)) * (0.04 + 0.96 * reliefMask) * 346;
+  const tiers = Math.sin(north / 186 + east / 512 + spur * 4) * reliefMask * 37;
+  const spurRib = Math.abs(
+    noise((east + north * 0.32) / 465 + spur * 0.45, north / 1100, 0, seed + 902) - 0.5,
+  );
+  const foldedStone = (range(0.031, 0.22, spurRib) - 0.42) * 106 * reliefMask;
   const hills = (noise(east / 3100, north / 2600, 0, seed + 423) - 0.5) * 85;
   const estuary = Math.exp(-(((east + 3000) / 980) ** 2));
   const headland = Math.exp(-(((east - 2800) / 1800) ** 2));
@@ -87,29 +95,21 @@ export function surveyRegionHeight(
     hills +
     lowlandRoll;
 
-  // The headwaters cut toward the southern coast. The bed descends through the shared liquid
-  // datum at the estuary. A separate closed basin creates an inland lake at the same datum.
-  const downstream = range(2500, -6900, north);
-  const channelAxis = east + 2200 + 500 * Math.sin(north / 1300);
-  const channel =
-    Math.exp(-((channelAxis / (110 + downstream * 215)) ** 2)) *
-    range(5300, 1700, north) *
-    range(-11200, -7000, north) *
-    (38 + downstream * 88);
+  // Reedwater Mere occupies a closed lowland depression at the coastal datum.
   const lake = Math.exp(-(((east - 4930) / 1160) ** 2) - ((north - 1100) / 720) ** 2) * 219;
   const southernGap = Math.exp(-((crest / 1820) ** 2) - ((north + 5000) / 1150) ** 2) * 157;
   const raw =
     plain +
     stone +
-    escarpment * 104 +
-    spireA ** 1.14 * 221 +
-    spireB ** 1.26 * 310 -
-    cirque * 290 -
-    eastCorries * 238 -
+    escarpment * 154 +
+    spireA ** 1.14 * 328 +
+    spireB ** 1.26 * 365 -
+    cirque * 400 -
+    eastCorries * 318 -
     erosion +
     tiers +
+    foldedStone +
     localRelief -
-    channel -
     lake -
     southernGap;
   const relief = body.terrain?.relief ?? 1400;

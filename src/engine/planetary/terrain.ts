@@ -5,6 +5,7 @@ import { surfaceDirection } from './coordinates';
 import { foundationRadius } from './foundations';
 import { impactRelief, ridgeRange, surveyRegionHeight } from './geology';
 import { shapeInlandBasins, waterLevel } from './inlandWater';
+import { carveRiverValleys } from './rivers';
 import { clamp01, surfaceNoise as noise, range, smooth } from './surfaceNoise';
 
 function anchorFrame({ latitude, longitude }: { latitude: number; longitude: number }) {
@@ -47,7 +48,7 @@ export function naturalTerrainHeight(body: CelestialDefinition, direction: Reado
   if (!terrain) return 0;
   const { x, y, z } = direction,
     seed = terrain.seed,
-    relief = terrain.relief;
+    relief = terrain.baseRelief ?? terrain.relief;
   const warp = terrain.octaves >= 2 ? noise(x * 5, y * 5, z * 5, seed + 37) - 0.5 : 0;
   // The regional field bends continental edges without moving the authored survey region.
   const continent = noise(
@@ -151,36 +152,71 @@ export function naturalTerrainHeight(body: CelestialDefinition, direction: Reado
       (y * anchor.cosineLatitude -
         (x * anchor.cosineLongitude + z * anchor.sineLongitude) * anchor.sineLatitude) *
       body.radius;
+    const footprint = 1 - range(14000 ** 2, 18000 ** 2, distance2);
     const spine = east + north * 0.25 + 370 * Math.sin(north / 1900);
     const elongated = Math.exp(-((spine / 1800) ** 2) - (north / 10000) ** 4);
     const distance = Math.sqrt(distance2) / 6500;
+    let landform = 0;
     switch (anchor.kind) {
       case 'mountain':
-        height += relief * elongated * (0.24 + 0.38 * dissected);
+        landform = elongated * (0.24 + 0.38 * dissected);
         break;
-      case 'canyon':
+      case 'canyon': {
+        const walls = Math.abs(spine) / (1350 + 500 * ridge);
+        const valley = (1 - range(0.24, 1.05, walls)) * Math.exp(-((north / 10000) ** 4));
+        const benches =
+          range(0.54, 1.04, walls) *
+          (1 - range(1.3, 2.4, walls)) *
+          Math.exp(-((north / 7600) ** 4));
+        landform = -valley * (0.22 + 0.14 * ridge) + benches * (0.12 + 0.12 * dissected);
+        break;
+      }
       case 'fracture':
-        height -= relief * elongated * (0.26 + 0.15 * ridge);
+        landform = -elongated * (0.26 + 0.15 * ridge);
         break;
       case 'crater':
-      case 'caldera':
-        height +=
-          relief *
-          (Math.exp(-((distance - 0.8) ** 2) * 35) * 0.3 -
-            Math.exp(-distance * distance * 3) * 0.25);
+        landform =
+          Math.exp(-((distance - 0.8) ** 2) * 35) * 0.3 - Math.exp(-distance * distance * 3) * 0.25;
         break;
-      case 'archipelago':
-        height += relief * Math.exp(-distance * distance * 2) * ridge ** 3 * 0.35;
+      case 'caldera': {
+        const angle = Math.atan2(north, east);
+        const radius = distance * (1 + 0.16 * Math.sin(angle * 3 + warp));
+        const breach = range(0.63, 0.92, Math.cos(angle + 0.69));
+        const rampart = Math.exp(-((radius - 0.79) ** 2) * 30) * (0.37 - breach * 0.28);
+        const inside = (1 - range(0.45, 0.72, radius)) * (0.33 - detail * 0.15);
+        landform = rampart + dissected * Math.exp(-(radius ** 2)) * 0.15 - inside;
         break;
+      }
+      case 'archipelago': {
+        const chain = east * 0.78 + north * 0.63;
+        const cross = north * 0.78 - east * 0.63;
+        const islands = Math.max(
+          Math.exp(-((chain / 2600) ** 2) - ((cross - 460) / 1650) ** 2),
+          0.87 * Math.exp(-(((chain + 5800) / 1760) ** 2) - ((cross + 980) / 1350) ** 2),
+          0.69 * Math.exp(-(((chain - 6400) / 1720) ** 2) - ((cross - 550) / 1690) ** 2),
+          0.58 * Math.exp(-(((chain - 9400) / 1100) ** 2) - ((cross + 1550) / 1110) ** 2),
+        );
+        landform =
+          Math.exp(-((cross / 3200) ** 2)) * 0.041 +
+          islands * (0.23 + 0.2 * dissected) -
+          Math.exp(-((cross / 9000) ** 2)) * 0.046 +
+          warp * 0.07 * islands;
+        break;
+      }
       case 'glacier': {
-        const basin = Math.exp(-((east / 2800) ** 4) - (north / 7100) ** 4);
-        const floor = relief * 0.34 + north * 0.009;
-        height += (floor - height) * basin * 0.9;
+        const axis = east + 600 * Math.sin(north / 2700) + north * 0.19;
+        const basin = Math.exp(-((axis / 2350) ** 4) - (north / 8100) ** 4);
+        const wall = Math.exp(-(((Math.abs(axis) - 3250) / 1340) ** 2) - (north / 9200) ** 4);
+        const fractures = Math.sin(north / 132 + Math.sin(axis / 390) * 3.2);
+        const floor = relief * 0.29 + north * 0.012 - Math.max(0, fractures) ** 4 * 18;
+        landform = ((floor - height) / relief) * basin * 0.94 + wall * (0.27 + dissected * 0.29);
         break;
       }
     }
+    height += landform * relief * footprint;
   }
-  return relief * clamp01(shapeInlandBasins(body, direction, height) / relief);
+  height = shapeInlandBasins(body, direction, height);
+  return Math.max(0, Math.min(terrain.relief, carveRiverValleys(body, direction, height)));
 }
 /** Authority and terrain workers share the same engineered foundations and shorelines. */
 export function terrainHeight(body: CelestialDefinition, direction: Readonly<Vector3>) {

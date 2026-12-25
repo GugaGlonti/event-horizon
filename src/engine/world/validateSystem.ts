@@ -79,6 +79,8 @@ export function validateSystem(system: StarSystemDefinition): void {
       body.terrain &&
       (!Number.isInteger(body.terrain.seed) ||
         !positive(body.terrain.relief) ||
+        (body.terrain.baseRelief !== undefined &&
+          (!positive(body.terrain.baseRelief) || body.terrain.baseRelief > body.terrain.relief)) ||
         !positive(body.terrain.frequency) ||
         !Number.isInteger(body.terrain.octaves) ||
         body.terrain.octaves < 1 ||

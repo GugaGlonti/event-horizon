@@ -2,6 +2,7 @@ import { settlementSuitability } from '@/engine/planetary/cities';
 import { surfaceDirection } from '@/engine/planetary/coordinates';
 import { ENVIRONMENT_ART } from '@/engine/planetary/environmentArt';
 import { inlandLakes, waterLevel } from '@/engine/planetary/inlandWater';
+import { riverAt } from '@/engine/planetary/rivers';
 import { terrainHeight, terrainNormal } from '@/engine/planetary/terrain';
 import type { CelestialDefinition } from './worldTypes';
 
@@ -33,6 +34,32 @@ export function validatePlanet(body: CelestialDefinition, fail: (message: string
       body.ocean.level >= body.terrain.relief)
   )
     fail('Invalid ocean.');
+  const mist = body.atmosphere?.valleyMist ?? [];
+  if (
+    mist.length > 2 ||
+    mist.some(
+      (zone) =>
+        !body.terrain ||
+        !geographic(zone) ||
+        !finite(zone.elevation) ||
+        zone.elevation < 0 ||
+        zone.elevation > body.terrain.relief ||
+        !finite(zone.bearing) ||
+        !finite(zone.radius) ||
+        zone.radius < 150 ||
+        zone.radius > body.radius * 0.08 ||
+        !finite(zone.width) ||
+        zone.width < 100 ||
+        zone.width > zone.radius ||
+        !finite(zone.thickness) ||
+        zone.thickness < 15 ||
+        zone.thickness > zone.width ||
+        !finite(zone.strength) ||
+        zone.strength < 0 ||
+        zone.strength > 2,
+    )
+  )
+    fail('Invalid valley mist volume.');
   const climate = body.climate;
   if (
     climate &&
@@ -123,7 +150,7 @@ export function validatePlanet(body: CelestialDefinition, fail: (message: string
   const lakes = inlandLakes(body);
   if (lakes.length > 4) fail('Too many inland basins.');
   for (const { point, direction } of lakes) {
-    const { level, radius, depth, outlet } = point.lake;
+    const { level, radius, depth, outlet, bearing = 0, aspect = 1 } = point.lake;
     if (
       !body.terrain ||
       !geographic(point) ||
@@ -133,6 +160,10 @@ export function validatePlanet(body: CelestialDefinition, fail: (message: string
       !finite(depth) ||
       depth <= 0 ||
       !finite(level) ||
+      !finite(bearing) ||
+      !finite(aspect) ||
+      aspect < 0.45 ||
+      aspect > 1 ||
       level - depth <= (body.ocean?.level ?? 0) ||
       level + depth >= body.terrain.relief ||
       point.landform ||
@@ -158,6 +189,39 @@ export function validatePlanet(body: CelestialDefinition, fail: (message: string
         outlet.run >= radius * 0.3)
     )
       fail('Invalid inland basin outlet.');
+  }
+  const rivers = body.rivers ?? [];
+  if (rivers.length > 3) fail('Too many named rivers.');
+  const riverIds = new Set<string>();
+  for (const { id, nodes } of rivers) {
+    if (!body.terrain || !id || riverIds.has(id) || nodes.length < 2 || nodes.length > 16)
+      fail('Invalid river definition.');
+    riverIds.add(id);
+    for (const [i, node] of nodes.entries()) {
+      const previous = nodes[i - 1];
+      if (
+        !geographic(node) ||
+        !finite(node.width) ||
+        node.width < 5 ||
+        node.width > 350 ||
+        !finite(node.level) ||
+        node.level < 0 ||
+        node.level >= body.terrain.relief ||
+        (previous &&
+          (previous.level < node.level ||
+            surfaceDirection(previous.latitude, previous.longitude).distanceTo(
+              surfaceDirection(node.latitude, node.longitude),
+            ) *
+              body.radius <
+              (previous.width + node.width) * 0.5))
+      )
+        fail('Invalid river grade or channel width.');
+    }
+  }
+  for (const foundation of [...(body.settlements ?? []), ...(body.landingZones ?? [])]) {
+    const river = riverAt(body, surfaceDirection(foundation.latitude, foundation.longitude));
+    if (river && river.distance < foundation.radius + river.halfWidth)
+      fail('River crosses an engineered foundation.');
   }
   const zoneIds = new Set<string>();
   for (const zone of body.restrictedZones ?? []) {

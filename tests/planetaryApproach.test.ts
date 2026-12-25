@@ -103,6 +103,8 @@ describe('Sublight planetary approach', () => {
 
   it('accelerates to full speed in the atmosphere at low altitude', () => {
     const f = fixture(500);
+    // The test route follows the open southern approach below Western Ridge.
+    f.controller.relocate(f.point, tangentFrame(f.up, Math.PI));
     expect(planetaryTelemetry(f.controller).density).toBeGreaterThan(0.5);
     for (let i = 0; i < 1440; i++)
       f.controller.step({ ...createFlightInput(), throttle: 1 }, 1 / 120);

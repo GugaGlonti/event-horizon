@@ -18,7 +18,7 @@ function setup(width = 1440, height = 900, limit: number = GAME_CONFIG.planetMar
     ...definition,
     stations: definition.stations?.filter((station) => station.type !== 'surface'),
     bodies: definition.bodies.map((body) => {
-      const { atmosphere: _atmosphere, ...rest } = body;
+      const { atmosphere: _atmosphere, rivers: _rivers, ...rest } = body;
       return {
         ...rest,
         radius: body.radius / (body.kind === 'star' ? 800 : 300),

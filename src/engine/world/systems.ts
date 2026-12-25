@@ -1,5 +1,6 @@
 import { SOLARA_STATION, VESPER_STATION } from '@/engine/stations/stations';
 import { EXPANDED_SYSTEMS } from '@/engine/world/expandedSystems';
+import { pelagosRivers } from '@/engine/world/pelagosRivers';
 import { populateSystem } from '@/engine/world/planetProfiles';
 import { validateCatalog } from '@/engine/world/validateSystem';
 import type {
@@ -41,6 +42,7 @@ function planet(
       | 'landable'
       | 'landingZones'
       | 'pointsOfInterest'
+      | 'rivers'
       | 'ocean'
       | 'hazards'
       | 'restrictedZones'
@@ -131,16 +133,44 @@ const originalSystems: readonly StarSystemDefinition[] = [
         ['#123567', '#47886e', '#d8e6df'],
         'A blue world of deep oceans and broad cloud systems.',
         {
-          atmosphere: { color: '#64bfff', strength: 0.7, scale: 1 + 14000 / 186000 },
+          atmosphere: {
+            color: '#64bfff',
+            strength: 0.7,
+            scale: 1 + 14000 / 186000,
+            valleyMist: [
+              {
+                latitude: 0.008,
+                longitude: 2.238,
+                elevation: 403,
+                radius: 6550,
+                width: 2180,
+                thickness: 84,
+                bearing: 0.04,
+                strength: 1.74,
+              },
+              {
+                latitude: 0.046,
+                longitude: 2.2405,
+                elevation: 780,
+                radius: 1830,
+                width: 1040,
+                thickness: 72,
+                bearing: 1.24,
+                strength: 0.73,
+              },
+            ],
+          },
           landable: true,
           terrain: {
             seed: 7319,
-            relief: 1400,
+            relief: 2350,
+            baseRelief: 1400,
             frequency: 12,
             octaves: 6,
             patchResolution: 16,
             maxLevel: 11,
           },
+          rivers: pelagosRivers,
           landingZones: [
             {
               id: 'pelagos-survey',
@@ -169,8 +199,17 @@ const originalSystems: readonly StarSystemDefinition[] = [
                 level: 750,
                 radius: 730,
                 depth: 86,
+                aspect: 0.68,
+                bearing: 1.24,
                 outlet: { heading: Math.PI / 2, width: 58, run: 157, drop: 103 },
               },
+            },
+            {
+              id: 'pelagos-silver-run',
+              name: 'Silver Run',
+              latitude: 0.0206,
+              longitude: 2.2371,
+              description: 'A cedar-lined river descending from Silverfall to Southreach Estuary.',
             },
             {
               id: 'pelagos-silverfall',

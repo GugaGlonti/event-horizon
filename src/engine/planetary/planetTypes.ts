@@ -8,6 +8,8 @@ export interface GravityDefinition {
 export interface TerrainDefinition {
   readonly seed: number;
   readonly relief: number;
+  /** Background relief where an authored mountain region needs additional headroom. */
+  readonly baseRelief?: number;
   readonly frequency: number;
   readonly octaves: number;
   readonly patchResolution: number;
@@ -39,6 +41,10 @@ export interface SurfacePointDefinition {
     readonly level: number;
     readonly radius: number;
     readonly depth: number;
+    /** Ratio of the short axis to the long axis. One is circular before shore shaping. */
+    readonly aspect?: number;
+    /** Clockwise from local north. */
+    readonly bearing?: number;
     readonly outlet?: {
       /** Clockwise from local north. Width is the full channel width. */
       readonly heading: number;
@@ -49,6 +55,15 @@ export interface SurfacePointDefinition {
   };
   readonly latitude: number;
   readonly longitude: number;
+}
+export interface SurfaceRiverDefinition {
+  readonly id: string;
+  readonly nodes: readonly {
+    readonly latitude: number;
+    readonly longitude: number;
+    readonly level: number;
+    readonly width: number;
+  }[];
 }
 export type LandingPhase = 'flying' | 'landing' | 'landed' | 'taking-off';
 export interface SurfaceState {

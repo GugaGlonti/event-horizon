@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { surfaceArc, surfaceCircle, surfaceDirection } from '@/engine/planetary/coordinates';
+import { planetaryRivers } from '@/engine/planetary/rivers';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -25,6 +26,11 @@ export interface GlobeLocation extends GlobeCenter {
 
 function tracksFor(body: CelestialDefinition) {
   return [
+    ...planetaryRivers(body).map(({ id, knots }) => ({
+      id,
+      points: knots.map((knot) => knot.direction),
+      color: '#80e9ff',
+    })),
     ...(body.restrictedZones ?? []).map((zone) => ({
       id: zone.id,
       points: surfaceCircle(zone.latitude, zone.longitude, zone.radius / body.radius),

@@ -22,8 +22,8 @@ function ground(vegetation: string, stone: string, sediment: string, frozen: str
 
 export const ENVIRONMENT_ART = {
   meadow: {
-    ground: ground('#88aa4b', '#847e70', '#d6bc8b', '#e2edfa'),
-    canopy: '#406b31',
+    ground: ground('#6e9b46', '#667782', '#c4aa7e', '#e3eff7'),
+    canopy: '#2d6340',
     pine: '#2a654c',
     bark: '#a16e51',
     accent: '#ffd078',
@@ -37,8 +37,8 @@ export const ENVIRONMENT_ART = {
     trim: '#369b9b',
   },
   coast: {
-    ground: ground('#69afa0', '#8198ae', '#e8cea2', '#d9f3f5'),
-    canopy: '#4c9d83',
+    ground: ground('#55a181', '#6c879b', '#e6c99c', '#d9f3f5'),
+    canopy: '#328167',
     pine: '#40898a',
     bark: '#a17866',
     accent: '#f9da8f',
@@ -82,7 +82,7 @@ export const ENVIRONMENT_ART = {
     trim: '#bc715e',
   },
   glacier: {
-    ground: ground('#93b4b8', '#777da6', '#9eb6cd', '#e4edfc'),
+    ground: ground('#93b4b8', '#596984', '#85b3c8', '#e5f1fc'),
     canopy: '#7fa8af',
     pine: '#468b9a',
     bark: '#777892',
@@ -97,7 +97,7 @@ export const ENVIRONMENT_ART = {
     trim: '#6e86bd',
   },
   ember: {
-    ground: ground('#956b60', '#66576f', '#b58778', '#dbcbb9'),
+    ground: ground('#956b60', '#4b4552', '#9d7062', '#dbcbb9'),
     canopy: '#a26c6b',
     pine: '#895386',
     bark: '#775062',

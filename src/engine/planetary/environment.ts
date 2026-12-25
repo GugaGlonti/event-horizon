@@ -9,6 +9,17 @@ export function surfaceBiome(body: CelestialDefinition, local: Readonly<Vector3>
   return describeSurface(body, local).biome;
 }
 
+export const WEATHER_CELL = {
+  prevailing: [3, 0, 2],
+  fronts: [11.4, -7.6, 8.7],
+  frontWeight: 0.19,
+  threshold: 0.05,
+} as const;
+
+export function weatherPhase(body: CelestialDefinition, time: number) {
+  return time / (body.climate?.period ?? 480) + (body.terrain?.seed ?? body.surface.seed) * 0.013;
+}
+
 /** Smooth deterministic weather cells. No wall clock, random state or per-client state. */
 export function weatherAt(body: CelestialDefinition, time: number, local: Readonly<Vector3>) {
   const climate = body.climate;
@@ -21,9 +32,15 @@ export function weatherAt(body: CelestialDefinition, time: number, local: Readon
       windEast: 0,
       windNorth: 0,
     };
-  const phase = time / climate.period + (body.terrain?.seed ?? body.surface.seed) * 0.013;
-  const cell = Math.sin(phase * Math.PI * 2 + local.x * 3 + local.z * 2);
-  const intensity = Math.max(0, (cell - 0.05) / 0.95);
+  const phase = weatherPhase(body, time);
+  const { prevailing, fronts, frontWeight, threshold } = WEATHER_CELL;
+  const angle = phase * Math.PI * 2;
+  const broad = Math.sin(angle + local.x * prevailing[0] + local.z * prevailing[2]);
+  const front = Math.sin(
+    angle * 2 + local.x * fronts[0] + local.y * fronts[1] + local.z * fronts[2],
+  );
+  const cell = broad + front * (1 - broad * broad) * frontWeight;
+  const intensity = Math.max(0, (cell - threshold) / (1 - threshold));
   const index = Math.floor(phase / 3 + local.y + 10000);
   const kind =
     climate.weather[

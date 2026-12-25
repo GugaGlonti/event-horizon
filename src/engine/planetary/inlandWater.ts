@@ -2,7 +2,8 @@ import { Vector3 } from '@/engine/math/linear';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { surfaceDirection } from './coordinates';
 import type { SurfacePointDefinition } from './planetTypes';
-import { range, surfaceNoise } from './surfaceNoise';
+import { type RiverSample, riverAt } from './rivers';
+import { range } from './surfaceNoise';
 
 type LakePoint = SurfacePointDefinition & { lake: NonNullable<SurfacePointDefinition['lake']> };
 
@@ -11,6 +12,9 @@ interface InlandLake {
   direction: Vector3;
   waterDot: number;
   terrainDot: number;
+  longAxis: Vector3;
+  shortAxis: Vector3;
+  shorePhase: number;
   outlet?: {
     forward: Vector3;
     right: Vector3;
@@ -31,16 +35,27 @@ export function inlandLakes(body: CelestialDefinition) {
     .map((point): InlandLake => {
       const direction = surfaceDirection(point.latitude, point.longitude);
       const lip = point.lake.radius * 1.15;
+      const east = new Vector3(-Math.sin(point.longitude), 0, Math.cos(point.longitude));
+      const north = new Vector3().crossVectors(east, direction);
+      const bearing = point.lake.bearing ?? 0;
+      const longAxis = north
+        .clone()
+        .multiplyScalar(Math.cos(bearing))
+        .addScaledVector(east, Math.sin(bearing));
+      const shortAxis = new Vector3()
+        .crossVectors(longAxis, direction)
+        .multiplyScalar(1 / (point.lake.aspect ?? 1));
       const lake = {
         direction,
         point,
         waterDot: 1 - (lip / body.radius) ** 2 / 2,
         terrainDot: 1 - ((point.lake.radius * 1.7) / body.radius) ** 2 / 2,
+        longAxis,
+        shortAxis,
+        shorePhase: ((body.terrain?.seed ?? 1) % 79) * 0.19,
       };
       const outlet = point.lake.outlet;
       if (!outlet) return lake;
-      const east = new Vector3(-Math.sin(point.longitude), 0, Math.cos(point.longitude));
-      const north = new Vector3().crossVectors(east, direction);
       const forward = north
         .multiplyScalar(Math.cos(outlet.heading))
         .addScaledVector(east, Math.sin(outlet.heading));
@@ -51,11 +66,16 @@ export function inlandLakes(body: CelestialDefinition) {
   return lakes;
 }
 
-export function waterLevel(body: CelestialDefinition, direction: Readonly<Vector3>) {
+export function waterLevel(
+  body: CelestialDefinition,
+  direction: Readonly<Vector3>,
+  river: RiverSample | null | undefined = riverAt(body, direction),
+) {
   let level = body.ocean?.level ?? -Infinity;
   for (const lake of inlandLakes(body))
     if (lake.direction.dot(direction) >= lake.waterDot)
       level = Math.max(level, lake.point.lake.level);
+  if (river && river.distance < river.halfWidth) level = Math.max(level, river.level);
   return level;
 }
 
@@ -70,18 +90,19 @@ export function shapeInlandBasins(
     if (dot <= lake.terrainDot) continue;
     const { level, radius, depth } = lake.point.lake;
     const distance = (Math.sqrt(Math.max(0, 2 - 2 * dot)) * body.radius) / radius;
-    const scale = body.radius / (radius * 0.21);
-    const irregularity =
-      surfaceNoise(
-        direction.x * scale,
-        direction.y * scale,
-        direction.z * scale,
-        (body.terrain?.seed ?? 1) + 4109,
-      ) - 0.5;
-    const bed = distance + irregularity * 0.24;
-    const basin =
-      level - depth * (1 - range(0.16, 0.88, bed)) + Math.min(depth, 64) * range(0.72, 1.08, bed);
-    height += (basin - height) * (1 - range(1.09, 1.7, distance));
+    const bed = basinFloor(
+      depth,
+      (lake.longAxis.dot(direction) * body.radius) / radius,
+      (lake.shortAxis.dot(direction) * body.radius) / radius,
+      lake.shorePhase,
+    );
+    const basin = level + bed;
+    // A perched basin needs an apron below the moraine. Preserve the rim and
+    // spillway while broadening the descent on the exposed valley side.
+    const toe = 1 - range(0.92, 1.7, distance);
+    const apron = Math.max(0, level - height) * toe * 0.43;
+    height += apron;
+    height += (basin - height) * (1 - range(1.02, 1.67, distance));
     const outlet = lake.outlet;
     if (outlet) {
       const downstream = outlet.forward.dot(direction) * body.radius - outlet.lip;
@@ -94,6 +115,18 @@ export function shapeInlandBasins(
     }
   }
   return height;
+}
+
+/** A scalloped glacial basin. The water material uses this profile for local bathymetry. */
+export function basinFloor(depth: number, along: number, across: number, phase: number) {
+  const azimuth = Math.atan2(across, along);
+  const rim =
+    1 +
+    0.17 * Math.sin(azimuth * 3 + phase) +
+    0.105 * Math.cos(azimuth * 5 - phase) +
+    0.048 * Math.sin(azimuth * 8 + phase * 0.7);
+  const bed = Math.hypot(along, across) / rim;
+  return -depth * (1 - range(0.14, 0.89, bed)) + Math.min(depth, 64) * range(0.7, 1.12, bed);
 }
 
 export function outletBed(

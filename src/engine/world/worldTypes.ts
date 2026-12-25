@@ -10,6 +10,7 @@ import type {
   GravityDefinition,
   LandingZoneDefinition,
   SurfacePointDefinition,
+  SurfaceRiverDefinition,
   TerrainDefinition,
 } from '@/engine/planetary/planetTypes';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
@@ -40,6 +41,7 @@ export interface CelestialDefinition {
   readonly landable?: boolean;
   readonly landingZones?: readonly LandingZoneDefinition[];
   readonly pointsOfInterest?: readonly SurfacePointDefinition[];
+  readonly rivers?: readonly SurfaceRiverDefinition[];
   readonly parentId?: string;
   readonly position?: Position3;
   readonly orbit?: {
@@ -68,6 +70,17 @@ export interface CelestialDefinition {
       readonly aerosol: number;
       readonly aerosolColor: string;
     };
+    /** Bounded optical mist over lowland or lake terrain, in body-relative metres. */
+    readonly valleyMist?: readonly {
+      readonly latitude: number;
+      readonly longitude: number;
+      readonly elevation: number;
+      readonly radius: number;
+      readonly width: number;
+      readonly thickness: number;
+      readonly bearing: number;
+      readonly strength: number;
+    }[];
   };
   /** Ring radii are multiples of body radius. Tilt is relative to the body's equator. */
   readonly rings?: {

@@ -21,6 +21,7 @@ export type Biome =
   | 'ocean'
   | 'lagoon'
   | 'lake'
+  | 'river'
   | 'coast'
   | 'forest'
   | 'tropical forest'

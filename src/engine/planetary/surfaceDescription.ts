@@ -1,8 +1,10 @@
 import type { Vector3 } from '@/engine/math/linear';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
+import { cityParkCover } from './cityParks';
 import { ENVIRONMENT_ART, environmentArt, type LinearRgb, linearRgb } from './environmentArt';
 import type { Biome } from './environmentTypes';
 import { waterLevel } from './inlandWater';
+import { riverAt } from './rivers';
 import { clamp01, range, surfaceNoise } from './surfaceNoise';
 import { terrainHeight, terrainNormal } from './terrain';
 
@@ -18,6 +20,8 @@ export interface SurfaceDescription {
   lava: number;
   pigment: number;
   cultivation: number;
+  park: number;
+  wetness: number;
 }
 
 /** Contiguous fields are confined to suitable dry outskirts of a developed settlement. */
@@ -55,8 +59,13 @@ export function describeSurface(
   slope = 1 - terrainNormal(body, local).dot(local),
 ): SurfaceDescription {
   const relief = body.terrain?.relief ?? 1;
-  const level = waterLevel(body, local);
-  const sea = Math.max(-10000, level);
+  const alpineRelief = relief * 0.37 + (body.terrain?.baseRelief ?? relief) * 0.63;
+  const river = riverAt(body, local);
+  const level = waterLevel(body, local, river ?? null);
+  const sea = Math.max(-10000, body.ocean?.level ?? -10000);
+  const riparian = river ? 1 - range(river.halfWidth, river.halfWidth + 230, river.distance) : 0;
+  const shoreline = Math.max(sea, level);
+  const shore = shoreline + riparian * Math.max(0, (river?.level ?? shoreline) - shoreline);
   const temperature =
     (body.climate?.temperature ?? 180) -
     Math.abs(local.y) ** 1.4 * 48 -
@@ -76,7 +85,8 @@ export function describeSurface(
     (body.climate?.moisture ?? 0) +
       (variation - 0.5) * 0.59 +
       (drainage - 0.5) * 0.2 +
-      (1 - range(sea, sea + 500, elevation)) * 0.115 -
+      (1 - range(shore, shore + 500, elevation)) * 0.095 +
+      riparian * 0.23 -
       rainShadow * 0.14 -
       Math.abs(local.y) * 0.12,
   );
@@ -94,7 +104,7 @@ export function describeSurface(
     case 'oceanic': {
       snow = Math.max(
         snow,
-        range(relief * (0.7 + pigment * 0.13), relief * 0.98, elevation) *
+        range(alpineRelief * (0.69 + pigment * 0.12), alpineRelief * 0.96, elevation) *
           (0.64 + Math.abs(local.y) * 0.36),
       );
       sand = Math.max(
@@ -102,17 +112,20 @@ export function describeSurface(
           (1 - rock),
         (1 - range(0.12, 0.38, moisture)) * 0.7,
       );
-      rock = Math.max(rock, range(relief * 0.57, relief * 0.85, elevation) * (1 - snow));
+      rock = Math.max(
+        rock,
+        range(alpineRelief * 0.57, alpineRelief * 0.85, elevation) * (1 - snow),
+      );
       wetland =
         range(0.54, 0.78, moisture) *
-        (1 - range(sea + 32, sea + 130, elevation)) *
+        (1 - range(shore + 10, shore + 115, elevation)) *
         (1 - range(0.01, 0.08, slope));
-      green = (1 - wetland * 0.28) * range(250, 266, temperature);
+      green = (1 - wetland * (0.28 - riparian * 0.19)) * range(250, 266, temperature);
       forest =
         range(0.41, 0.69, moisture) *
-        (0.57 + range(0.19, 0.76, drainage) * 0.43) *
+        (0.67 + range(0.19, 0.76, drainage) * 0.33) *
         (1 - wetland * 0.7) *
-        (1 - range(relief * 0.48, relief * 0.75, elevation)) *
+        (1 - range(alpineRelief * 0.46, alpineRelief * 0.68, elevation)) *
         (1 - rock) *
         (1 - sand) *
         (1 - snow);
@@ -124,7 +137,16 @@ export function describeSurface(
         local.z * groveScale + warp * 0.34,
         seed + 311,
       );
-      forest *= (0.14 + 0.86 * range(0.27, 0.67, grove)) * (1 - range(0.056, 0.165, slope));
+      forest *= (0.17 + 0.83 * range(0.23, 0.64, grove)) * (1 - range(0.065, 0.19, slope));
+      forest = Math.max(
+        forest,
+        riparian *
+          (0.48 + 0.52 * range(0.012, 0.13, slope)) *
+          (1 - range(0.18, 0.32, slope)) *
+          (0.22 + 0.78 * range(0.19, 0.54, grove)) *
+          (1 - snow) *
+          0.94,
+      );
       if (snow > 0.65) biome = 'polar';
       else if (rock > 0.45) biome = 'mountain';
       else if (wetland > 0.42) biome = 'wetland';
@@ -138,7 +160,7 @@ export function describeSurface(
               : temperature > 291
                 ? 'tropical forest'
                 : 'forest';
-      else if (elevation > relief * 0.52 && temperature < 283) biome = 'alpine meadow';
+      else if (elevation > alpineRelief * 0.52 && temperature < 283) biome = 'alpine meadow';
       else if (moisture < 0.32) biome = 'scrub';
       else biome = 'plains';
       break;
@@ -179,10 +201,14 @@ export function describeSurface(
       ? cultivatedCover(body, local, (1 - range(0.018, 0.067, slope)) * green * (1 - snow))
       : 0;
   forest *= 1 - cultivation * 0.98;
+  const park = elevation > level + 8 && green > 0.25 ? cityParkCover(body, local) : 0;
+  forest = Math.max(forest, park * 0.39);
   if (elevation <= level) {
     biome =
-      level > (body.ocean?.level ?? -Infinity)
-        ? 'lake'
+      level > sea
+        ? river && river.distance < river.halfWidth && level === river.level
+          ? 'river'
+          : 'lake'
         : body.archetype === 'oceanic' && level - elevation < 54
           ? 'lagoon'
           : 'ocean';
@@ -192,9 +218,12 @@ export function describeSurface(
     biome = 'coast';
   const frozen = clamp01(snow * (1 - range(0.018, 0.18, slope) * 0.95)),
     stone = clamp01(rock) * (1 - frozen),
-    sediment = clamp01(sand + wetland * 0.42) * (1 - frozen) * (1 - clamp01(rock));
+    sediment =
+      clamp01(sand + wetland * (0.42 - riparian * 0.26)) * (1 - frozen) * (1 - clamp01(rock));
   const vegetation = green * Math.max(0, 1 - frozen - stone - sediment);
   const remainder = Math.max(0, 1 - frozen - stone - sediment - vegetation);
+  const bank = (1 - range(1, 21, elevation - shore)) * (1 - range(0.035, 0.19, slope));
+  const wetness = clamp01(Math.max(bank, wetland * 0.84, riparian * 0.46) * (1 - frozen));
   return {
     elevation,
     slope,
@@ -206,6 +235,8 @@ export function describeSurface(
     lava,
     pigment,
     cultivation,
+    park,
+    wetness,
   };
 }
 
@@ -237,7 +268,7 @@ export function surfacePalette(body: CelestialDefinition): SurfacePalette {
 }
 /** Unlit surface color, shared by orbital baking and terrain-material inputs. */
 export function surfaceColor(body: CelestialDefinition, sample: SurfaceDescription): LinearRgb {
-  if (sample.biome === 'lake') return inlandWaterTint;
+  if (sample.biome === 'lake' || sample.biome === 'river') return inlandWaterTint;
   const p = surfacePalette(body),
     w = sample.cover;
   const forest = range(0.055, 0.52, sample.forest) * 0.82;
