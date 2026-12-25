@@ -32,6 +32,20 @@ export function cubeDirection(face: number, u: number, v: number, out = new Vect
   }
   return out.normalize();
 }
+/** Inverse of the projected face basis. Callers select a face facing the point. */
+export function cubeFaceUV(face: number, p: Readonly<Vector3>) {
+  switch (face) {
+    case 0:
+    case 1:
+      return { u: -p.z / p.x, v: p.y / Math.abs(p.x) };
+    case 2:
+    case 3:
+      return { u: p.x / Math.abs(p.y), v: -p.z / p.y };
+    default:
+      return { u: p.x / p.z, v: p.y / Math.abs(p.z) };
+  }
+}
+
 export function patchChildren(p: TerrainPatch): TerrainPatch[] {
   return [0, 1, 2, 3].map((i) => ({
     face: p.face,
@@ -42,35 +56,103 @@ export function patchChildren(p: TerrainPatch): TerrainPatch[] {
 }
 export const terrainRoots = (): TerrainPatch[] =>
   Array.from({ length: 6 }, (_, face) => ({ face, level: 0, x: 0, y: 0 }));
-/** Screen-error-like distance criterion, hard bounded independently of planet dimensions. */
+export interface TerrainView {
+  /** Half the drawing-buffer height divided by tan(vertical FOV / 2). */
+  pixelsPerRadian: number;
+  errorPixels: number;
+  direction: Readonly<Vector3>;
+  /** Sine of the angle from the view axis to a corner of the frustum. */
+  cornerSin: number;
+  cornerCos: number;
+}
+
+/** Keep coarse coverage everywhere. Spend the subdivision budget on visible projected error. */
 export function selectTerrainPatches(
   body: CelestialDefinition,
   camera: Readonly<Vector3>,
   budget = 150,
+  view?: TerrainView,
 ) {
   const leaves = terrainRoots();
-  const center = new Vector3();
-  for (;;) {
-    let best = -1,
-      score = 1.5;
-    for (let i = 0; i < leaves.length; i++) {
-      const patch = leaves[i];
-      if (!patch || patch.level >= (body.terrain?.maxLevel ?? 0)) continue;
-      const size = 2 / 2 ** patch.level;
-      cubeDirection(patch.face, -1 + (patch.x + 0.5) * size, -1 + (patch.y + 0.5) * size, center);
-      center.multiplyScalar(body.radius + (patch.level > 4 ? terrainHeight(body, center) : 0));
-      const span = body.radius * size;
-      const distance = Math.max(35, center.distanceTo(camera) - span * 0.25);
-      const priority = span / distance;
+  const center = new Vector3(),
+    toPatch = new Vector3(),
+    closest = new Vector3();
+  const faceDepth = [camera.x, -camera.x, camera.y, -camera.y, camera.z, -camera.z];
+  const faceView = faceDepth.map((depth, face) => (depth > 1 ? cubeFaceUV(face, camera) : null));
+  const cameraRadius = camera.length();
+  const relief = body.terrain?.relief ?? 0;
+  const resolution = body.terrain?.patchResolution ?? 16;
+  const outer = body.radius + relief;
+  if (view && cameraRadius > outer) {
+    const bearing = Math.acos(
+      Math.max(-1, Math.min(1, -camera.dot(view.direction) / cameraRadius)),
+    );
+    if (bearing > Math.asin(outer / cameraRadius) + Math.asin(view.cornerSin)) return leaves;
+  }
+  const error = (patch: TerrainPatch) => {
+    if (patch.level >= (body.terrain?.maxLevel ?? 0)) return 0;
+    const size = 2 / 2 ** patch.level;
+    const u0 = -1 + patch.x * size,
+      v0 = -1 + patch.y * size;
+    cubeDirection(patch.face, -1 + (patch.x + 0.5) * size, -1 + (patch.y + 0.5) * size, center);
+    const span = body.radius * size;
+    if (patch.level > 0) {
+      const conservativeAngle = size * 0.72;
+      // Beyond the conservative horizon, leave the parent in place without requesting children.
+      if (
+        center.dot(camera) + cameraRadius * conservativeAngle <
+        body.radius - Math.sqrt((body.radius + relief) ** 2 - body.radius ** 2)
+      )
+        return 0;
+    }
+    center.multiplyScalar(body.radius + (patch.level > 4 ? terrainHeight(body, center) : 0));
+    toPatch.subVectors(center, camera);
+    const range = toPatch.length();
+    const bounds = span * 0.74 + Math.min(relief, span * 0.65);
+    const uv = faceView[patch.face];
+    let separationFromSurface = range - span * 0.32;
+    if (uv) {
+      cubeDirection(
+        patch.face,
+        Math.max(u0, Math.min(u0 + size, uv.u)),
+        Math.max(v0, Math.min(v0 + size, uv.v)),
+        closest,
+      );
+      closest.multiplyScalar(
+        body.radius + Math.max(body.ocean?.level ?? 0, terrainHeight(body, closest)),
+      );
+      separationFromSurface = closest.distanceTo(camera);
+    }
+    const distance = Math.max(12, separationFromSurface);
+    if (view) {
+      const cosine = toPatch.dot(view.direction) / Math.max(1, range);
+      const separation =
+        range *
+        (Math.sqrt(Math.max(0, 1 - cosine * cosine)) * view.cornerCos - cosine * view.cornerSin);
+      const nearby = range < bounds + 150;
+      if (!nearby && (cosine < -view.cornerSin || separation > bounds)) return 0;
+    }
+    const cell = span / resolution;
+    const chordError = cell ** 2 / (8 * body.radius);
+    const reliefError = Math.min(relief * 0.18, cell * 0.17);
+    return ((chordError + reliefError) * (view?.pixelsPerRadian ?? 810)) / distance;
+  };
+  const errors = leaves.map(error);
+  while (leaves.length + 3 <= budget) {
+    let best = -1;
+    let score = view?.errorPixels ?? 3;
+    for (let i = 0; i < errors.length; i++) {
+      const priority = errors[i] ?? 0;
       if (priority > score) {
-        score = priority;
         best = i;
+        score = priority;
       }
     }
-    if (best < 0 || leaves.length + 3 > budget) break;
     const parent = leaves[best];
     if (!parent) break;
-    leaves.splice(best, 1, ...patchChildren(parent));
+    const children = patchChildren(parent);
+    leaves.splice(best, 1, ...children);
+    errors.splice(best, 1, ...children.map(error));
   }
   return leaves;
 }
@@ -104,11 +186,6 @@ export function buildTerrainPatch(body: CelestialDefinition, patch: TerrainPatch
   const anchor = terrainPoint(body, cubeDirection(patch.face, u0 + size / 2, v0 + size / 2));
   const point = new Vector3(),
     normal = new Vector3();
-  const sample = (x: number, y: number) =>
-    terrainPoint(
-      body,
-      cubeDirection(patch.face, u0 + (x / resolution) * size, v0 + (y / resolution) * size),
-    );
   for (let y = 0; y < width; y++)
     for (let x = 0; x < width; x++) {
       const i = y * width + x,
@@ -131,23 +208,28 @@ export function buildTerrainPatch(body: CelestialDefinition, patch: TerrainPatch
       cover.set(description.cover, i * 4);
       climate.set([description.forest, description.lava], i * 2);
       positions.set(point.sub(anchor).toArray(), i * 3);
-      // Parent triangles use every second vertex in this patch's grid.
+    }
+  // Parent vertices coincide with every second child sample. Reuse those heights.
+  for (let y = 0; y < width; y++)
+    for (let x = 0; x < width; x++) {
       const cx = Math.floor(x / 2) * 2,
-        cy = Math.floor(y / 2) * 2,
-        fx = (x - cx) / 2,
+        cy = Math.floor(y / 2) * 2;
+      const fx = (x - cx) / 2,
         fy = (y - cy) / 2;
-      const a = sample(cx, cy),
-        b = sample(Math.min(resolution, cx + 2), cy),
-        c = sample(cx, Math.min(resolution, cy + 2)),
-        d = sample(Math.min(resolution, cx + 2), Math.min(resolution, cy + 2));
-      const parent =
-        fx + fy <= 1
-          ? a.clone().addScaledVector(b.sub(a), fx).addScaledVector(c.sub(a), fy)
-          : d
-              .clone()
-              .addScaledVector(c.sub(d), 1 - fx)
-              .addScaledVector(b.sub(d), 1 - fy);
-      coarse.set(parent.sub(anchor).toArray(), i * 3);
+      const a = (cy * width + cx) * 3,
+        b = (cy * width + Math.min(resolution, cx + 2)) * 3;
+      const c = (Math.min(resolution, cy + 2) * width + cx) * 3;
+      const d = (Math.min(resolution, cy + 2) * width + Math.min(resolution, cx + 2)) * 3;
+      for (let axis = 0; axis < 3; axis++) {
+        const pa = positions[a + axis] ?? 0,
+          pb = positions[b + axis] ?? 0;
+        const pc = positions[c + axis] ?? 0,
+          pd = positions[d + axis] ?? 0;
+        coarse[(y * width + x) * 3 + axis] =
+          fx + fy <= 1
+            ? pa + (pb - pa) * fx + (pc - pa) * fy
+            : pd + (pc - pd) * (1 - fx) + (pb - pd) * (1 - fy);
+      }
     }
   const indices: number[] = [];
   for (let y = 0; y < resolution; y++)
