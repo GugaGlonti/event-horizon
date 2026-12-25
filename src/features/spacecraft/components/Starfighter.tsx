@@ -1,5 +1,8 @@
-import type { RefObject } from 'react';
-import type { Group, Material } from 'three';
+import { useFrame } from '@react-three/fiber';
+import { type RefObject, useRef } from 'react';
+import { type Group, type Material, type Mesh, PerspectiveCamera } from 'three';
+import { focalPixels, projectedRadius, smoothLod } from '@/engine/rendering/renderLod';
+import { useSceneStore } from '@/stores/sceneStore';
 import type { EngineAppearance, JumpExhaustAppearance } from '../shipEffects';
 import type { SpacecraftModel } from '../useSpacecraftModels';
 import { ShipEffects } from './ShipEffects';
@@ -15,6 +18,7 @@ interface StarfighterProps {
   effectPhase?: number;
   shadowDepth?: Material;
   combatLighting?: boolean;
+  distanceLod?: boolean;
 }
 
 /** Shared opaque hull and per-ship, depth-tested lighting/exhaust instances. */
@@ -29,19 +33,55 @@ export function Starfighter({
   effectPhase = 0,
   shadowDepth,
   combatLighting = false,
+  distanceLod = false,
 }: StarfighterProps) {
+  const levels = useRef<(Mesh | null)[]>([]);
+  const effects = useRef(1);
+  useFrame(({ camera, size }) => {
+    if (!distanceLod || !modelRef.current?.visible || !(camera instanceof PerspectiveCamera))
+      return;
+    model.focal.value =
+      focalPixels(size.height, camera.projectionMatrix.elements[5]) *
+      useSceneStore.getState().graphics.shipDetail;
+    const pixels = projectedRadius(
+      model.radius,
+      camera.position.distanceTo(modelRef.current.position),
+      model.focal.value,
+    );
+    const [full, medium, far] = levels.current;
+    if (full) full.visible = pixels > 21;
+    if (medium) medium.visible = pixels > 3 && pixels < 52;
+    if (far) far.visible = pixels > 0.42 && pixels < 11;
+    effects.current = smoothLod(1.3, 8, pixels);
+  }, -0.25);
   return (
     <group ref={modelRef} visible={visible}>
-      <mesh
-        geometry={model.geometry}
-        material={model.material}
-        dispose={null}
-        castShadow={Boolean(shadowDepth)}
-        receiveShadow={Boolean(shadowDepth)}
-        customDepthMaterial={shadowDepth}
-      />
+      {distanceLod ? (
+        model.lod.map(({ geometry, material }, index) => (
+          <mesh
+            key={material.uuid}
+            ref={(mesh) => {
+              levels.current[index] = mesh;
+            }}
+            geometry={geometry}
+            material={material}
+            dispose={null}
+            visible={false}
+          />
+        ))
+      ) : (
+        <mesh
+          geometry={model.geometry}
+          material={model.material}
+          dispose={null}
+          castShadow={Boolean(shadowDepth)}
+          receiveShadow={Boolean(shadowDepth)}
+          customDepthMaterial={shadowDepth}
+        />
+      )}
       <ShipEffects
         model={model}
+        lodOpacity={effects}
         modelRef={modelRef}
         engineAppearance={engineAppearance}
         jumpExhaust={jumpExhaust}

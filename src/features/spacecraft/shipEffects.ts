@@ -302,6 +302,7 @@ export const exhaustColorGLSL = /* glsl */ `
 
 export const shipEffectFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
+  uniform float uLodOpacity;
   uniform float uTime, uMotion, uCombatLights, uExhaustTint, uJumpWhite;
   uniform float uWakeTailTint, uWakeTailWhite;
   varying vec2 vUv;
@@ -327,7 +328,7 @@ export const shipEffectFragment = /* glsl */ `
       vec3 skirt = mix(exhaustBodyColor(tint), vec3(0.035, 0.36, 1.0), white);
       vec3 core = mix(exhaustCoreColor(tint), vec3(0.82, 0.96, 1.0), white);
       vec3 color = mix(skirt, core, spine);
-      gl_FragColor = vec4(color, alpha * vGain);
+      gl_FragColor = vec4(color, alpha * vGain * uLodOpacity);
     } else if (vKind > 3.5) {
       float along = vUv.y * 0.5 + 0.5;
       float across = abs(vUv.x) / mix(0.38, 0.93, along);
@@ -339,7 +340,7 @@ export const shipEffectFragment = /* glsl */ `
         vec3(1.0, 0.34, 0.44), uExhaustTint);
       hot = mix(hot, vec3(0.94, 0.98, 1.0), vSparkWhite);
       vec3 color = mix(body, hot, heat * along * (0.54 + vSeed * 0.28));
-      gl_FragColor = vec4(color, heat * head * vGain);
+      gl_FragColor = vec4(color, heat * head * vGain * uLodOpacity);
     } else if (vKind > 1.5 && vKind < 2.5) {
       // Intersect in unit-sphere coordinates and integrate the compact plasma front to back.
       float rayScale = length(vPlumeRay);
@@ -388,7 +389,7 @@ export const shipEffectFragment = /* glsl */ `
           gl_FragDepth = log2(1.0 + depth) * logDepthBufFC * 0.5;
         }
       #endif
-      gl_FragColor = vec4(light / opacity, opacity * vGain);
+      gl_FragColor = vec4(light / opacity, opacity * vGain * uLodOpacity);
     } else {
       float r2 = dot(vUv, vUv);
       if (r2 > 1.0) discard;
@@ -417,7 +418,7 @@ export const shipEffectFragment = /* glsl */ `
         vec3 combatRed = vec3(1.0, 0.055, 0.03) * (halo * 1.5 + core * 0.9);
         radiance = mix(radiance, combatRed, uCombatLights);
       }
-      gl_FragColor = vec4(radiance, edge * vGain);
+      gl_FragColor = vec4(radiance, edge * vGain * uLodOpacity);
     }
     #include <colorspace_fragment>
   }

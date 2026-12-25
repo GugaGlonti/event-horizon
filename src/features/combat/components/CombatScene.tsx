@@ -20,6 +20,7 @@ import { useCombatStore } from '@/stores/combatStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { ENCOUNTER_CONFIG } from '../config';
 import { syncEnemySlots } from '../enemySlots';
+import { AsteroidInstances } from './AsteroidInstances';
 import { ExplosionEffects } from './ExplosionEffects';
 import { WeaponEffects } from './WeaponEffects';
 
@@ -93,6 +94,7 @@ function EnemySlot({
       visible={false}
       reducedMotion={reducedMotion}
       effectPhase={slot * 0.37}
+      distanceLod
     />
   );
 }
@@ -137,8 +139,7 @@ export function CombatScene({
       if (index >= 0) pilotSlots[index] = id;
     }
   }, -1);
-  const bolts = useRef<InstancedMesh>(null),
-    rocks = useRef<InstancedMesh>(null);
+  const bolts = useRef<InstancedMesh>(null);
   const halos = useRef<InstancedMesh>(null);
   const scratch = useMemo(
     () => ({
@@ -188,21 +189,6 @@ export function CombatScene({
       if (bolts.current.instanceColor) bolts.current.instanceColor.needsUpdate = true;
       if (halos.current.instanceColor) halos.current.instanceColor.needsUpdate = true;
     }
-    if (rocks.current) {
-      let count = 0;
-      if (!hidden)
-        for (const rock of simulation.obstacles) {
-          if (rock.kind !== 'asteroid') continue;
-          object.position.copy(rock.position).sub(session.origin.position);
-          if (object.position.lengthSq() > 60000 ** 2) continue;
-          object.rotation.set(count * 0.37, count * 0.8, 0);
-          object.scale.setScalar(rock.radius);
-          object.updateMatrix();
-          rocks.current.setMatrixAt(count++, object.matrix);
-        }
-      rocks.current.count = count;
-      rocks.current.instanceMatrix.needsUpdate = true;
-    }
   });
   return (
     <>
@@ -244,14 +230,7 @@ export function CombatScene({
           toneMapped={false}
         />
       </instancedMesh>
-      <instancedMesh
-        ref={rocks}
-        args={[undefined, undefined, ENCOUNTER_CONFIG.asteroids]}
-        frustumCulled={false}
-      >
-        <dodecahedronGeometry args={[1, 1]} />
-        <meshStandardMaterial color="#6a6460" roughness={0.95} />
-      </instancedMesh>
+      <AsteroidInstances session={session} />
       <ExplosionEffects session={session} reducedMotion={reducedMotion} />
       <WeaponEffects session={session} />
       <CombatProjection session={session} />

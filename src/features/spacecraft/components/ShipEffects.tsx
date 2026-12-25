@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { type RefObject, useMemo, useRef } from 'react';
-import { AdditiveBlending, type Group, type ShaderMaterial } from 'three';
+import { AdditiveBlending, type Group, type Mesh, type ShaderMaterial } from 'three';
 import {
   createShipEffectAttributes,
   type EngineAppearance,
@@ -25,6 +25,7 @@ export function ShipEffects({
   reducedMotion,
   phase,
   combatLighting,
+  lodOpacity,
 }: {
   model: SpacecraftModel;
   modelRef: RefObject<Group | null>;
@@ -34,8 +35,10 @@ export function ShipEffects({
   reducedMotion: boolean;
   phase: number;
   combatLighting: boolean;
+  lodOpacity: RefObject<number>;
 }) {
   const material = useRef<ShaderMaterial>(null);
+  const emitter = useRef<Mesh>(null);
   const attributes = useMemo(
     () => createShipEffectAttributes(model.engines, model.lighting, Boolean(jumpExhaust)),
     [model, jumpExhaust],
@@ -43,6 +46,7 @@ export function ShipEffects({
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
+      uLodOpacity: { value: 1 },
       uPower: { value: 0 },
       uExhaustTint: { value: 0 },
       uPlumeLength: { value: 0 },
@@ -66,6 +70,8 @@ export function ShipEffects({
   useFrame(({ size }) => {
     if (!material.current || !modelRef.current?.visible) return;
     const target = material.current.uniforms;
+    if (emitter.current) emitter.current.visible = lodOpacity.current > 0;
+    if (target.uLodOpacity) target.uLodOpacity.value = lodOpacity.current;
     const { power, tint, speed } = engineAppearance.current;
     const renderedPower = visualEnginePower(power);
     const speedFactor = exhaustSpeedFactor(speed);
@@ -92,7 +98,7 @@ export function ShipEffects({
     if (target.uViewportHeight) target.uViewportHeight.value = Math.max(1, size.height);
   });
   return (
-    <mesh frustumCulled={false} renderOrder={30}>
+    <mesh ref={emitter} frustumCulled={false} renderOrder={30}>
       <instancedBufferGeometry instanceCount={attributes.count}>
         <bufferAttribute attach="attributes-position" args={[quad, 3]} />
         <bufferAttribute attach="index" args={[indices, 1]} />

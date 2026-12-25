@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { type BufferGeometry, Mesh, MeshStandardMaterial, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import manifest from './assets/manifest.json';
+import { maskHull, simplifyHull } from './hullLod';
 import {
   createHullLighting,
   type EngineMount,
@@ -22,6 +23,9 @@ export interface SpacecraftModel {
   readonly material: MeshStandardMaterial;
   readonly engines: readonly EngineMount[];
   readonly lighting: HullLighting;
+  readonly focal: { value: number };
+  readonly lod: readonly { geometry: BufferGeometry; material: MeshStandardMaterial }[];
+  readonly radius: number;
 }
 
 export interface SpacecraftModels {
@@ -30,18 +34,43 @@ export interface SpacecraftModels {
   readonly insurgent: SpacecraftModel;
 }
 
+const hulls = new WeakMap<Object3D, SpacecraftModel>();
+
 function hull(
   scene: Object3D,
   engines: SpacecraftModel['engines'],
   lampColor: string,
 ): SpacecraftModel {
+  const cached = hulls.get(scene);
+  if (cached) return cached;
   const mesh = scene.children[0];
   if (!(mesh instanceof Mesh) || !(mesh.material instanceof MeshStandardMaterial)) {
     throw new Error('The spacecraft asset must contain one textured standard-material hull.');
   }
   const lighting = createHullLighting(mesh.geometry, lampColor);
   illuminateHull(mesh.material, lighting);
-  return { geometry: mesh.geometry, material: mesh.material, engines, lighting };
+  mesh.geometry.computeBoundingSphere();
+  const radius = mesh.geometry.boundingSphere?.radius ?? 10;
+  const focal = { value: 1 };
+  const medium = simplifyHull(mesh.geometry, 30) ?? mesh.geometry;
+  const far = simplifyHull(mesh.geometry, 12) ?? medium;
+  const lod = [mesh.geometry, medium, far].map((geometry, tier) => {
+    const material = mesh.material.clone();
+    illuminateHull(material, lighting);
+    maskHull(material, tier, radius, focal);
+    return { geometry, material };
+  });
+  const result = {
+    geometry: mesh.geometry,
+    material: mesh.material,
+    engines,
+    lighting,
+    focal,
+    lod,
+    radius,
+  };
+  hulls.set(scene, result);
+  return result;
 }
 
 /** One library belongs to FlightWorld, survives jumps and is shared by every enemy slot. */
@@ -59,7 +88,17 @@ export function useSpacecraftModels(): SpacecraftModels {
   }, [assets]);
   useEffect(() => {
     const release = assets.map((asset) =>
-      retainSpacecraftResource(asset.scene, () => useLoader.clear(GLTFLoader, urls)),
+      retainSpacecraftResource(asset.scene, () => {
+        const model = hulls.get(asset.scene);
+        if (model) {
+          const geometries = new Set(model.lod.map(({ geometry }) => geometry));
+          geometries.delete(model.geometry);
+          for (const geometry of geometries) geometry.dispose();
+          for (const { material } of model.lod) material.dispose();
+        }
+        hulls.delete(asset.scene);
+        useLoader.clear(GLTFLoader, urls);
+      }),
     );
     return () => {
       for (const dispose of release) dispose();
