@@ -27,6 +27,17 @@ export const REALMS = [
     persistence: 'DISPOSABLE',
   },
   {
+    id: 'asset-lab',
+    name: 'Production Asset Laboratory',
+    category: 'TEST',
+    purpose: 'Inspect Blender assets, materials, mechanisms, LOD handoffs and instancing.',
+    type: 'Asset showroom and benchmark',
+    multiplayer: false,
+    hyperspace: false,
+    combat: false,
+    persistence: 'DISPOSABLE',
+  },
+  {
     id: 'planetary-lab',
     name: 'Planetary Laboratory',
     category: 'TEST',

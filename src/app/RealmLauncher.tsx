@@ -18,6 +18,7 @@ export interface RealmGameProps {
 type LaunchState =
   | { phase: 'selecting'; error?: string }
   | { phase: 'preparing'; selection: RealmSelection; token: number }
+  | { phase: 'inspection'; Laboratory: ComponentType<{ onLeave: () => void }> }
   | {
       phase: 'loading' | 'active';
       Game: ComponentType<RealmGameProps>;
@@ -41,6 +42,19 @@ export function RealmLauncher() {
     const { selection, token } = state;
     const signal = new AbortController();
     const current = () => !signal.signal.aborted && generation.current === token;
+    if (import.meta.env.DEV && selection.realmId === 'asset-lab') {
+      void import('@/features/assets/AssetLaboratory').then(
+        ({ AssetLaboratory }) => {
+          if (!current()) return;
+          rememberRealm('asset-lab');
+          setState({ phase: 'inspection', Laboratory: AssetLaboratory });
+        },
+        (error: unknown) => {
+          if (current()) setState({ phase: 'selecting', error: String(error) });
+        },
+      );
+      return () => signal.abort();
+    }
     void Promise.all([
       import('@/engine/realms/realmWorlds'),
       import('@/app/App'),
@@ -160,6 +174,7 @@ export function RealmLauncher() {
   if (state.phase === 'selecting')
     return <RealmPicker testsEnabled={import.meta.env.DEV} onSelect={select} error={state.error} />;
   if (state.phase === 'preparing') return <LoadingRealm cancel={leave} />;
+  if (state.phase === 'inspection') return <state.Laboratory onLeave={leave} />;
   const { Game, props, token } = state;
   return (
     <>
