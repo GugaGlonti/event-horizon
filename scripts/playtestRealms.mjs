@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { playMainEndurance } from './mainRealmEndurance.mjs';
+import { driveBoostRoute, playPlanetaryRoutes } from './playtestPlanetaryRoutes.mjs';
 
 const [base = 'http://127.0.0.1:43170', suite = 'smoke', output = 'test-results/realms'] =
   process.argv.slice(2);
@@ -12,6 +13,7 @@ const suites = [
   'descent',
   'terrain',
   'landscapes',
+  'planetary-course',
   'context-loss',
   'gameplay',
   'travel',
@@ -48,6 +50,7 @@ const mainId = 'event-horizon';
 const mainProfile = 'event-horizon:realm:event-horizon:profile:v1';
 const labs = [
   'flight-range',
+  'fleet-lab',
   'planetary-lab',
   'capital-lab',
   'docking-lab',
@@ -346,6 +349,8 @@ try {
     assert(returned.surface.altitude < initial.surface.altitude);
     assert.equal(returned.rendering.workerFailures, 0);
     await leave(page);
+  } else if (suite === 'planetary-course') {
+    await playPlanetaryRoutes(page, output, report, { enter, scenario, leave, menu, from });
   } else if (suite === 'landscapes') {
     await enter(page, 'planetary-lab');
     const views = [
@@ -636,6 +641,10 @@ try {
           dockingPhase: state.dockingPhase,
           jumpPhase: state.jumpPhase,
           hostiles: state.hostiles,
+          model: state.model,
+          camera: state.camera,
+          traffic: state.traffic,
+          scenery: state.rendering.scenery,
           hull: state.hull,
           cityBlocks: state.rendering.cityBlocks,
           queued: state.rendering.workersQueued,
@@ -644,7 +653,12 @@ try {
       sample();
       return { samples, timer: setInterval(sample, 500) };
     });
-    const route = process.env.BENCH_ROUTE === 'authored' ? (await from(page)).trajectory : null;
+    const route =
+      process.env.BENCH_ROUTE === 'boost'
+        ? 'boost'
+        : process.env.BENCH_ROUTE === 'authored'
+          ? (await from(page)).trajectory
+          : null;
     const complete = () => window.eventHorizonLab?.status().rendering.benchmarkComplete;
     if (route === 'descent' || route === 'ascent')
       await hold(page, route === 'descent' ? 'v' : 'r', complete, null, 80000);
@@ -653,6 +667,7 @@ try {
       await delay(350);
       await page.keyboard.up('w');
     }
+    if (route === 'boost') await driveBoostRoute(page);
     if (route === 'dock') await page.keyboard.press('g');
     if (route === 'jump') await jump(page, 'Vesper');
     if (route === 'boundary') {

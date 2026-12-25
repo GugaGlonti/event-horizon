@@ -1,6 +1,7 @@
 import { FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
 import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { visualMetrics } from '@/features/planets/rendering/visualBudget';
 import { useFlightStore } from '@/stores/flightStore';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 import { usePlanetaryStore } from '@/stores/planetaryStore';
@@ -15,6 +16,7 @@ function status(session: FlightSession) {
   const stats = useRenderStatsStore.getState();
   const network = useMultiplayerStore.getState();
   const altitude = surface?.altitude;
+  const ships = [...combat.simulation.ships.values()];
   return {
     realmId: session.realm.metadata.id,
     scenarioId: session.scenario?.id ?? null,
@@ -27,6 +29,9 @@ function status(session: FlightSession) {
     jumpPhase: jump.phase,
     position: [x, y, z] as const,
     speed: controller.speed,
+    model: combat.simulation.player.config.fit?.model ?? 'kestrel',
+    camera: useFlightStore.getState().cameraMode,
+    fieldOfView: session.labFlightFov,
     hull: combat.simulation.player.health.hull,
     surface: {
       phase: controller.surface.phase,
@@ -36,8 +41,8 @@ function status(session: FlightSession) {
       guidance: surface?.guidance ?? null,
     },
     dockingPhase: session.stationReadout?.phase ?? 'undocked',
-    hostiles: [...combat.simulation.ships.values()].filter((ship) => ship.team === 'hostile')
-      .length,
+    hostiles: ships.filter((ship) => ship.team === 'hostile').length,
+    traffic: ships.filter((ship) => ship.id.startsWith('traffic-')).length,
     ...(session.realm.metadata.id === FLEET_LAB_ID
       ? {
           fleet: {
@@ -68,6 +73,13 @@ function status(session: FlightSession) {
       geometries: stats.geometries,
       textures: stats.textures,
       terrainPatches: stats.patches,
+      terrainCache: stats.cache,
+      visualMiB: stats.visualMiB,
+      coastalMaps: visualMetrics.coastalMaps,
+      terrainBrushBytes: visualMetrics.terrainBrushBytes,
+      terrainBrushFormat: visualMetrics.terrainBrushFormat,
+      scenery: stats.scenery,
+      sceneryInstances: stats.sceneryInstances,
       cityBlocks: stats.cityBlocks,
       workersQueued: renderDiagnostics.workersQueued,
       workersRunning: renderDiagnostics.workersRunning,

@@ -77,6 +77,25 @@ function bodySystem(sourceId: string, bodyId: string, index: number): StarSystem
   };
 }
 
+// Shared coast and heading let pilots compare the same ridges as lighting and altitude change.
+const aerialPasses = [
+  ['coast-orbit', 'Elysium · 440 km orbital control', 'elysium', 440000, -1.54, 30],
+  ['coast-500', 'Elysium · 500 m', 'elysium', 500, -0.22, 30],
+  ['coast-1000', 'Elysium · 1 km', 'elysium', 1000, -0.31, 30],
+  ['coast-day', 'Elysium · 2.5 km daylight', 'elysium', 2500, -0.49, 30],
+  ['coast-dusk', 'Elysium · 2.5 km sunset', 'elysium', 2500, -0.49, 23000],
+  ['coast-night', 'Elysium · 2.5 km night', 'elysium', 2500, -0.49, 63000],
+  ['coast-5000', 'Elysium · 5 km', 'elysium', 5000, -0.62, 30],
+  ['coast-10000', 'Elysium · 10 km', 'elysium', 10000, -0.76, 30],
+  ['ice-25000', 'Boreal · 25 km', 'boreal', 25000, -0.9, 30],
+  ['ice-55000', 'Boreal · 55 km', 'boreal', 55000, -1.02, 30],
+  ['aerial-ash', 'Pyra · 5 km caldera', 'pyra', 5000, -0.86, 135030, 0.298, -0.7],
+  ['aerial-dunes', 'Cairn · 5 km sandstone', 'cairn', 5000, -0.78, 95430, 0.286, -0.7],
+  ['aerial-reef', 'Thalassa · 5 km reefs', 'thalassa', 5000, -0.93, 49530, 0.31, -0.7],
+  ['aerial-crater', 'Lyra · 5 km impact basin', 'lyra', 5000, -0.87, 30, 0.46, 1.385],
+  ['aerial-bands', 'Nacre · 55 km cloud belts', 'nacre', 55000, -1.03, 30, -0.18, -0.68],
+] as const;
+
 function planetaryLab() {
   const archetypes = [
     ['meridian', 'concord', 'Temperate'],
@@ -162,9 +181,48 @@ function planetaryLab() {
     ['pyra-caldera', 'Pyra · basalt caldera', 'pyra', 0.322, -0.675, 580, -1.3, -0.24, 135030],
     ['serein-grove', 'Serein · alien coastal woodland', 'serein', 0.226, 0.215, 72, -0.74, -0.08],
     ['pelagos-fields', 'Port Helios · farm belts', 'pelagos', 0.018, 2.285, 600, 0.08, -0.4],
+    [
+      'western-overlook',
+      'Pelagos · Western Ridge overlook',
+      'pelagos',
+      0.041,
+      2.266,
+      1360,
+      -0.97,
+      -0.27,
+    ],
+    ['silver-run', 'Pelagos · Silver Run valley', 'pelagos', 0.034, 2.246, 165, -1.84, -0.14],
+    [
+      'alder-bend',
+      'Pelagos · Alder Bend at water level',
+      'pelagos',
+      0.0105,
+      2.2393,
+      23,
+      -0.17,
+      -0.028,
+    ],
+    ['river-mist', 'Pelagos · Silver Run in the mist', 'pelagos', 0.0105, 2.2393, 92, 0.15, -0.07],
+    [
+      'barrier-islands',
+      'Thalassa · barrier islands',
+      'thalassa',
+      0.309,
+      -0.688,
+      685,
+      -1.1,
+      -0.21,
+      49530,
+    ],
+    ['glacial-wall', 'Rime · glacial headwall', 'rime', 0.381, 2.906, 235, 0.83, -0.12, 38730],
   ] as const;
   return {
-    systems: [pelagos, ...nearbyWorlds],
+    systems: [
+      pelagos,
+      ...nearbyWorlds,
+      bodySystem('elysion', 'elysium', 9),
+      bodySystem('nivalis', 'boreal', 10),
+    ],
     startSystemId: pelagos.id,
     scenarios: [
       ...stages.map(([id, name, altitude]): RealmScenario => {
@@ -172,6 +230,7 @@ function planetaryLab() {
         return {
           id,
           name,
+          group: 'Terrain and atmospheric approaches',
           systemId: pelagos.id,
           time: 30,
           location: {
@@ -193,6 +252,7 @@ function planetaryLab() {
       {
         id: 'ridge',
         name: 'Western Ridge · LOD reversals',
+        group: 'Terrain and atmospheric approaches',
         systemId: pelagos.id,
         time: 30,
         location: {
@@ -220,6 +280,35 @@ function planetaryLab() {
         trajectory: 'ascent',
         benchmark: true,
       },
+      ...aerialPasses.map(
+        ([
+          id,
+          name,
+          body,
+          altitude,
+          pitch,
+          time,
+          latitude = -0.015,
+          longitude = 2.46,
+        ]): RealmScenario => ({
+          id,
+          name,
+          group: 'Aerial landscapes',
+          systemId: `${body}-lab`,
+          time,
+          location: {
+            kind: 'surface',
+            body,
+            latitude,
+            longitude,
+            altitude,
+            yaw: 0,
+            pitch,
+          },
+          trajectory: 'forward',
+          benchmark: true,
+        }),
+      ),
       ...landscapes.map(
         ([
           id,
@@ -234,6 +323,24 @@ function planetaryLab() {
         ]): RealmScenario => ({
           id,
           name,
+          group: ['forest-fast', 'forest-corridor', 'serein-grove'].includes(id)
+            ? 'Vegetation and canopy'
+            : [
+                  'silverglass-lake',
+                  'silverfall',
+                  'silver-run',
+                  'river-mist',
+                  'alder-bend',
+                  'tropical-shelf',
+                  'barrier-islands',
+                  'pelagos-estuary',
+                  'glacial-wall',
+                  'rime-glacier',
+                  'cairn-canyon',
+                  'pyra-caldera',
+                ].includes(id)
+              ? 'Water and geology'
+              : 'Landscape showcase',
           systemId: `${body}-lab`,
           time: worldTime,
           location: { kind: 'surface', body, latitude, longitude, altitude, yaw, pitch },
@@ -250,6 +357,7 @@ function planetaryLab() {
         ([id, name, body, latitude, longitude, time]): RealmScenario => ({
           id,
           name,
+          group: 'Terrain and atmospheric approaches',
           systemId: `${body}-lab`,
           time,
           location: { kind: 'surface', body, latitude, longitude, altitude: 19000, pitch: -0.12 },
@@ -261,6 +369,7 @@ function planetaryLab() {
         ([, body, name]): RealmScenario => ({
           id: body,
           name,
+          group: 'Planetary archetypes',
           systemId: `${body}-lab`,
           benchmark: true,
           time: 30,
@@ -416,6 +525,8 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
       };
       const survey = solara.bodies.find((body) => body.id === 'pelagos')?.landingZones?.[0];
       if (!survey) throw new Error('Missing Pelagos survey landing zone.');
+      const port = solara.stations?.find((station) => station.id === 'pelagos-capital-0-spaceport');
+      if (!port) throw new Error('Missing Port Helios spaceport.');
       const models = Object.keys(SHIP_MODELS) as ShipModelId[];
       const time = 30;
       return {
@@ -478,6 +589,38 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
               longitude: survey.longitude,
               altitude: 75,
             },
+          },
+          {
+            id: 'planetary-stress',
+            name: 'Port Helios · capital and traffic stress',
+            systemId: solara.id,
+            time,
+            fleetModel: 'harrow',
+            location: {
+              kind: 'berth',
+              station: port.id,
+              approach: [1120, 770, 1600],
+              pitch: -0.075,
+            },
+            trajectory: 'forward',
+            benchmark: true,
+          },
+          {
+            id: 'ridge-interceptor',
+            name: 'P-8 Peregrine · Western Ridge boost traverse',
+            systemId: solara.id,
+            time,
+            fleetModel: 'peregrine',
+            location: {
+              kind: 'surface',
+              body: 'pelagos',
+              latitude: -0.027,
+              longitude: 2.257,
+              altitude: 1850,
+              yaw: -0.33,
+            },
+            trajectory: 'forward',
+            benchmark: true,
           },
           ...models.map(
             (fleetModel): RealmScenario => ({

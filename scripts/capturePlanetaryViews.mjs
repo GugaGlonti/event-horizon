@@ -621,7 +621,8 @@ try {
       await observer.getByRole('combobox', { name: 'Planetary detail' }).selectOption('low');
       await observer.keyboard.press('Escape');
       await page.bringToFront();
-      await shot('low', 'high-client');
+      const start = process.env.QA_SURFACE_SCENARIO === 'river' ? 'river' : 'low';
+      await shot(start, 'high-client');
       const read = (client) =>
         client.evaluate(async () => {
           const { useSceneStore } = await import('/src/stores/sceneStore.ts');
@@ -646,6 +647,7 @@ try {
       send('status');
       const authority = JSON.parse(await paired);
       result.scenes.multiplayer = {
+        start,
         high,
         low,
         authority: {

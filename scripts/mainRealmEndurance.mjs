@@ -131,7 +131,7 @@ export async function playMainEndurance(page, output, report) {
   async function dockSolara() {
     await page.keyboard.press('g');
     await page
-      .getByText('Berth secured / services free', { exact: true })
+      .getByText(/^Berth secured \/ (service fees apply|services free)$/)
       .waitFor({ timeout: 85000 });
     await page.screenshot({ path: join(output, 'endurance-solara-hangar.png') });
     await page.keyboard.press('g');
@@ -141,6 +141,15 @@ export async function playMainEndurance(page, output, report) {
   }
   async function jump(name) {
     await canPilot();
+    const undock = page.getByText('G / Automatic undock', { exact: true });
+    if (await undock.isVisible()) {
+      await page.keyboard.press('g');
+      const clearing = page.getByText('Clearing berth / controls return when clear', {
+        exact: true,
+      });
+      await clearing.waitFor();
+      await clearing.waitFor({ state: 'hidden', timeout: 20000 });
+    }
     const source = await system();
     await page.keyboard.press('m');
     const destination = page.getByRole('button', { name: `Select ${name}`, exact: true });

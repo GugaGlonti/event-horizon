@@ -25,6 +25,7 @@ export interface RealmScenario {
   readonly trajectory?: 'descent' | 'ascent' | 'forward' | 'boundary' | 'dock' | 'jump';
   readonly benchmark?: boolean;
   readonly inspection?: boolean;
+  readonly group?: string;
   readonly fleetModel?: ShipModelId;
   readonly fleetCondition?: 'worn' | 'destroyed';
   readonly configurableAsteroids?: boolean;

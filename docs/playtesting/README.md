@@ -79,6 +79,7 @@ npm run verify:realms -- http://127.0.0.1:43170 smoke
 npm run verify:realms -- http://127.0.0.1:43170 descent
 npm run verify:realms -- http://127.0.0.1:43170 terrain
 npm run verify:realms -- http://127.0.0.1:43170 landscapes
+npm run verify:realms -- http://127.0.0.1:43170 planetary-course
 npm run verify:realms -- http://127.0.0.1:43170 context-loss
 npm run verify:realms -- http://127.0.0.1:43170 gameplay
 npm run verify:realms -- http://127.0.0.1:43170 travel
@@ -115,6 +116,32 @@ renders and disappears on teardown. Actions go through the public keyboard and m
 To check the production launcher and device gate, run `npm run build`, then `npm run preview` and
 `npm run verify:realms -- http://127.0.0.1:43171 production`.
 
+## Silver Run verification
+
+Use Planetary Laboratory → Silver Run in the mist for the standard flight and Alder Bend at
+water level for the lower chase view. Inspect the same valley at Western Ridge Overlook.
+Clear the overlays during capture. Set `PLAYWRIGHT_MODULE` and optionally `CHROME_EXECUTABLE`
+as above. For two local clients, start a separate dev server pointing to the fixture port.
+
+```bash
+VITE_MULTIPLAYER_URL=ws://127.0.0.1:43873 npm run dev -- --host 127.0.0.1 --port 43870 --strictPort
+# In another terminal
+QA_SURFACE_SCENARIO=river CAPTURE_DPR=1 CAPTURE_QUALITY=high node scripts/capturePlanetaryViews.mjs http://127.0.0.1:43870 43873 test-results/river-pair river seamless-multiplayer
+BENCH_SCENARIO=river-mist BENCH_ROUTE=authored npm run verify:realms -- http://127.0.0.1:43870 benchmark test-results/river
+BENCH_SCENARIO=forest-fast BENCH_ROUTE=boost npm run verify:realms -- http://127.0.0.1:43870 benchmark test-results/forest-fast
+```
+
+The planetary course saves both an early start and a second frame after four more seconds
+for Silver Run, Alder Bend, Forest Corridor and Western Ridge Overlook. The output JSON
+retains the two statuses separately. Compare the early frames together and use the settled
+frames to inspect the materials after admission.
+
+The pair uses a server fixture to stage two pilots 80 m apart above the local surface. It
+compares body, clearance and patch counts under High and Low. The normal flight harness uses
+keyboard input. Inspect `flightSamples` for motion, exposed tiles and asset failures. Crown
+counts include resident records outside the frustum. The renderer's triangle count is the
+number actually submitted.
+
 ## Collect comparable measurements
 
 Use the same viewport, device pixel ratio, graphics preset, camera, scenario overrides and route
@@ -149,6 +176,13 @@ timer availability. Use the separate `capturePlanetaryViews.mjs` motion benchmar
 times where WebGL timer queries are supported.
 A hidden interval or a frame over 250 ms invalidates the run. Renderer resource counters help track
 repeated switching. Long-run heap and GPU leak analysis still requires browser profiling.
+
+The planetary course combines the showcase, vegetation, water, weather and Fleet Lab scenes.
+Set `PLANETARY_ROUTE=river-mist,barrier-islands,planetary-stress` for a short art inspection and
+`PLANETARY_ROUTE_SECONDS=14` for a brief pass at each start. The full route uses longer flight
+windows. Use `BENCH_ROUTE=boost BENCH_SCENARIO=forest-fast` for the repeatable 60-second
+boost and reversal benchmark. The selected spacecraft and the production renderer, physics,
+traffic and keyboard controls are used throughout.
 The benchmark suite records flight phase, speed, altitude, docking, and jump state during the
 capture. Use those samples to identify phases such as touchdown in a longer window. Set
 `BENCH_CPU_PROFILE=1` to capture a separate Chromium CPU profile while the benchmark runs. Profile
@@ -250,3 +284,33 @@ LOD for forced tiers and the repeatable camera sweep, Materials for PBR channel 
 Stress for instanced versus individual draw measurements. Run the asset benchmark after
 `npm run assets:generate -- meridian-peregrine` to compare a fresh raw GLB with the production file.
 See the [asset pipeline guide](../asset-pipeline.md).
+
+## Aerial landscapes
+
+Start **Planetary Laboratory**, press Escape, open Laboratory and choose the **Aerial
+landscapes** group. The Elysium scenarios use the same local coordinates and heading.
+Use V to descend, R to climb and W for forward flight. In chase view, check whether
+woodland edges hold still as you descend from 2.5 km into the canopy and reverse course.
+Compare sunset and night at the same location. On Boreal check the ice at 25 and 55 km
+for repeated tiles. On Thalassa check for dark polygons around the barrier islands.
+
+With the default development server running, set `PLAYWRIGHT_MODULE` to an installed
+Playwright ESM entry. Optionally set `CHROME_EXECUTABLE` to a local Chrome binary.
+Use a fresh output directory for each build. Keep the timing runs separate from other
+GPU workloads and run the same list in the same order on both builds.
+
+```sh
+node scripts/playtestAerial.mjs http://127.0.0.1:43170 test-results/aerial/stills 0 \
+  coast-500 coast-1000 coast-day coast-dusk coast-night coast-5000 coast-10000 \
+  ice-25000 ice-55000 aerial-reef aerial-ash aerial-dunes aerial-crater aerial-bands river-mist coast-orbit deep
+node scripts/playtestAerial.mjs http://127.0.0.1:43170 test-results/aerial/reversal sweep coast-10000
+node scripts/playtestAerial.mjs http://127.0.0.1:43170 test-results/aerial/flights 60 coast-day ice-55000
+```
+
+Stills and benchmarks use High at 1920 × 1080 CSS and DPR 1.5. The 1366 × 768 sweep
+takes screenshots during flight and checks coverage, hull and worker status. Benchmarks
+wait 6.5 seconds before the initial capture, tap W and measure browser callback intervals
+with performance.now(). The end capture follows the timed window. Compare recorded speed
+and endpoint altitude as keyboard events can cross a simulation tick. The JSON includes
+the drawing buffer, renderer, flight telemetry, measured intervals and sampled resources.
+See the [9.5.1 record](../milestone-9.5.1.md) for paired images.

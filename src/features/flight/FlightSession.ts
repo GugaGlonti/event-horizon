@@ -323,6 +323,7 @@ export class FlightSession {
   readonly scenario?: RealmScenario;
   readonly scenarioTime?: number;
   inspection: { angle: number; distance: number; fov: number } | null = null;
+  labFlightFov: number | null = null;
 
   constructor(
     realm: RealmDefinition = MAIN_REALM,
@@ -643,6 +644,11 @@ export class FlightSession {
     this.controller.setFlightMode('combat');
     this.publishPlanetary();
     return true;
+  }
+
+  setLabFlightFov(fov: number | null) {
+    if (!this.developerTools || this.multiplayer.network.connected) return;
+    if (fov === null || (Number.isFinite(fov) && fov >= 30 && fov <= 92)) this.labFlightFov = fov;
   }
 
   startBenchmarkFlight() {

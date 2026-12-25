@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
 import { FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
-import type { ScenarioSetup } from '@/engine/realms/realmTypes';
+import type { RealmScenario, ScenarioSetup } from '@/engine/realms/realmTypes';
 import { setRenderTracing } from '@/engine/rendering/renderDiagnostics';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
@@ -31,6 +31,7 @@ export function LaboratoryPanel({
   const [distance, setDistance] = useState(55);
   const [angle, setAngle] = useState(45);
   const [fov, setFov] = useState(55);
+  const [flightFov, setFlightFov] = useState(session.labFlightFov?.toString() ?? '');
   const status = useMultiplayerStore((state) => state.status);
   const diagnostics = useSceneStore((state) => state.labDiagnostics);
   const debugMode = useSceneStore((state) => state.labDebugMode);
@@ -51,6 +52,13 @@ export function LaboratoryPanel({
     (!asteroidSetup ||
       (between(asteroids, 0, asteroidLimit) && Number.isInteger(Number(asteroids))));
   if (!session.developerTools || !scenario) return null;
+  const scenarioGroups = new Map<string, RealmScenario[]>();
+  for (const entry of session.realm.scenarios) {
+    const group = entry.group ?? 'Flight';
+    const entries = scenarioGroups.get(group);
+    if (entries) entries.push(entry);
+    else scenarioGroups.set(group, [entry]);
+  }
 
   function exportReport() {
     if (!complete || !scenario || !raw) return;
@@ -103,10 +111,14 @@ export function LaboratoryPanel({
               setAsteroids('');
             }}
           >
-            {session.realm.scenarios.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.name}
-              </option>
+            {[...scenarioGroups].map(([group, entries]) => (
+              <optgroup key={group} label={group}>
+                {entries.map((entry) => (
+                  <option key={entry.id} value={entry.id}>
+                    {entry.name}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </label>
@@ -343,8 +355,30 @@ export function LaboratoryPanel({
             <option value="city-lod">City LOD</option>
             <option value="coverage">Scenery coverage</option>
             <option value="bounds">Scenery bounds</option>
+            <option value="density">Canopy density</option>
+            <option value="biome">Biome cover</option>
+            <option value="species">Scenery families</option>
           </select>
         </label>
+        {session.exploration.world.definition.bodies.some((body) => body.terrain) && (
+          <label>
+            Flight field of view (degrees)
+            <input
+              type="number"
+              min={30}
+              max={92}
+              placeholder="Default"
+              className={input}
+              value={flightFov}
+              disabled={!offline}
+              onChange={(event) => {
+                const next = event.target.value;
+                setFlightFov(next);
+                session.setLabFlightFov(next === '' ? null : Number(next));
+              }}
+            />
+          </label>
+        )}
         <InstrumentButton
           onClick={() => {
             useSceneStore.setState({ labDiagnostics: false, labDebugMode: '' });

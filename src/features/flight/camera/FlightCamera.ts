@@ -147,7 +147,8 @@ export class FlightCamera {
       else camera.position.lerp(this.targetPosition, 1 - Math.exp(-config.positionDamping * dt));
       camera.quaternion.slerp(this.targetOrientation, 1 - Math.exp(-config.rotationDamping * dt));
     }
-    const baseFov = mode === 'cockpit' ? config.cockpitFov : config.chaseFov;
+    const baseFov =
+      session.labFlightFov ?? (mode === 'cockpit' ? config.cockpitFov : config.chaseFov);
     const targetFov =
       baseFov +
       (reducedMotion

@@ -3,7 +3,7 @@ import type { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { daylightAt, weatherAt } from '@/engine/planetary/environment';
 import { describeSurface } from '@/engine/planetary/surfaceDescription';
-import { terrainHeight } from '@/engine/planetary/terrain';
+import { surfaceHeight, terrainHeight } from '@/engine/planetary/terrain';
 import { portPose, stationPose } from '@/engine/stations/stationGeometry';
 export const verificationScenarios = [
   'deep',
@@ -19,6 +19,7 @@ export const verificationScenarios = [
   'city-pad',
   'regional',
   'lunar',
+  'river',
   'coast',
   'forest',
   'ridge',
@@ -54,13 +55,15 @@ export function placeVerificationPilots(world: MultiplayerWorld, scenario: Verif
     world.simulation.stations?.remove(pilot.id);
     pilot.inputs.clear();
     const reference =
-      scenario === 'coast'
-        ? [-0.035, 2.27]
-        : scenario === 'forest'
-          ? [0.015, 2.26]
-          : scenario === 'ridge'
-            ? [0.025, 2.22]
-            : null;
+      scenario === 'river'
+        ? [0.0105, 2.2393]
+        : scenario === 'coast'
+          ? [-0.035, 2.27]
+          : scenario === 'forest'
+            ? [0.015, 2.26]
+            : scenario === 'ridge'
+              ? [0.025, 2.22]
+              : null;
     const up = surfaceDirection(
         reference?.[0] ?? zone?.latitude ?? 0,
         reference?.[1] ?? zone?.longitude ?? 0,
@@ -69,23 +72,25 @@ export function placeVerificationPilots(world: MultiplayerWorld, scenario: Verif
     const east = new Vector3(1, 0, 0).applyQuaternion(orientation),
       north = new Vector3(0, 0, -1).applyQuaternion(orientation);
     const altitude =
-      scenario === 'coast'
-        ? 400
-        : scenario === 'forest'
-          ? 120
-          : scenario === 'ridge'
-            ? 350
-            : scenario === 'deep'
-              ? 400000
-              : scenario === 'orbit'
-                ? 22000
-                : scenario === 'descent'
-                  ? 6000
-                  : scenario === 'entry'
-                    ? 13000
-                    : scenario === 'low'
-                      ? 120
-                      : 5.01;
+      scenario === 'river'
+        ? 92
+        : scenario === 'coast'
+          ? 400
+          : scenario === 'forest'
+            ? 120
+            : scenario === 'ridge'
+              ? 350
+              : scenario === 'deep'
+                ? 400000
+                : scenario === 'orbit'
+                  ? 22000
+                  : scenario === 'descent'
+                    ? 6000
+                    : scenario === 'entry'
+                      ? 13000
+                      : scenario === 'low'
+                        ? 120
+                        : 5.01;
     const direction = up
       .clone()
       .multiplyScalar(body.radius)
@@ -93,9 +98,11 @@ export function placeVerificationPilots(world: MultiplayerWorld, scenario: Verif
       .addScaledVector(north, Math.floor(i / 4) * 80)
       .normalize();
     const rotation = bodyRotation(body, world.time);
+    const ground =
+      scenario === 'river' ? surfaceHeight(body, direction) : terrainHeight(body, direction);
     const point = direction
       .clone()
-      .multiplyScalar(body.radius + terrainHeight(body, direction) + altitude)
+      .multiplyScalar(body.radius + ground + altitude)
       .applyQuaternion(rotation)
       .add(center);
     orientation.copy(rotation.clone().multiply(orientation.clone()));
