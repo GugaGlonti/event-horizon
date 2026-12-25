@@ -9,6 +9,7 @@ import { useExplorationStore } from '@/stores/explorationStore';
 
 const callbacks = () => ({
   onPause: vi.fn(),
+  onMapChange: vi.fn(),
   onDepart: vi.fn(),
   onCommit: vi.fn(),
   onRestore: vi.fn(),
@@ -45,7 +46,7 @@ afterEach(() => {
 });
 
 describe('exploration transactions', () => {
-  it('pauses once while moving between charts and keeps the selected destination', () => {
+  it('keeps map focus and the selected destination across charts without pausing', () => {
     const { session, events } = create();
     session.openMap('galaxy');
     session.selectDestination('vesper');
@@ -57,8 +58,10 @@ describe('exploration transactions', () => {
       overlay: 'galaxy',
       destinationId: 'vesper',
     });
-    expect(events.onPause).toHaveBeenCalledOnce();
+    expect(events.onPause).not.toHaveBeenCalled();
+    expect(events.onMapChange.mock.calls).toEqual([[true]]);
     session.closeMap();
+    expect(events.onMapChange).toHaveBeenLastCalledWith(false);
     session.openMap();
     expect(useExplorationStore.getState()).toMatchObject({
       overlay: 'local',

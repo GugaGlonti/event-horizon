@@ -142,8 +142,8 @@ Celestial time advances only during active flight or an unsuspended jump. Flight
 `ExplorationSession.advanceWorld` once per fixed gameplay tick before preparing moving celestial
 colliders. Standalone exploration and cinematic jumps retain bounded explicit frame deltas. Each
 frame contributes at most 0.1 seconds. Positions are analytical functions of this explicit session time, not accumulated
-Euler transforms or random frame deltas. Visual axial spin uses the same time. Paused maps therefore
-hold orbits still. Reduced motion suppresses visual axial spin, not essential logical moon positions.
+Euler transforms or random frame deltas. Visual axial spin uses the same time. Orbits continue while the navigation
+map is open during flight. Reduced motion suppresses visual axial spin, not essential logical moon positions.
 
 ## Combat simulation and collisions
 
@@ -285,8 +285,9 @@ retreat without firing. Disengagement returns home before reacquiring. FlightCon
 actual acceleration, speed, inertia and turning constraints. This is steering, not pathfinding or
 strategic planning.
 
-In offline mode, maps/focus loss/pause stop the shared clock and clear fire as well as flight input. Hyperdrive
-departure clears the encounter and suspends normal collision/combat simulation. Arrival or abort
+In offline mode, focus loss and pause stop the shared clock. Maps clear fire and flight input
+while the shared clock keeps running. Hyperdrive departure clears the encounter and suspends
+normal collision/combat simulation. Arrival or abort
 rebuilds celestial colliders at the matching runtime's current time; existing masked handoff rules
 are unchanged. Player damage persists across jumps. Teardown clears entities and closes audio;
 reattachment rebuilds colliders for React Strict Mode.
@@ -565,9 +566,10 @@ menu. T/X cycle or clear targets outside maps and jumps. Escape closes a map or 
 menu. Active jumps block maps and normal flight controls.
 
 Flight begins when the renderer is ready and the window is visible and focused. Audio unlocks on
-user input. Maps contain keyboard focus and pause normal flight. Closing a map or returning focus
-restores previously active flight with neutral controls. A map opened from the Escape menu
-returns there on close. Selected destinations and targets use pressed states. Current-system,
+user input. Maps contain keyboard focus and release held controls without changing the flight
+phase. Returning focus resumes previously active flight, with pilot keys disabled until the map
+closes. A map opened from the Escape menu returns there on close. Selected destinations and
+targets use pressed states. Current-system,
 missing-selection, unready and cooldown jumps show why the action is disabled. Target HUD
 distances are surface distances. The instrument scope shows ship-relative bearing and the scene
 marker follows the active camera.

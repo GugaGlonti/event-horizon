@@ -387,7 +387,16 @@ export class FlightSession {
         onTargetChange: () => {
           this.disengageAutopilot();
         },
-        onMapClose: this.resumeFlight,
+        onMapChange: (open) => {
+          this.manager?.setKeyboardBlocked(open);
+          if (!open) return this.resumeFlight();
+          this.releasePilotControls();
+          useFlightStore.setState({
+            contextFeedback: null,
+            collisionWarning: null,
+            collisionAdvisory: null,
+          });
+        },
         onDepart: (direction, launchDirection) => {
           this.resumePending = true;
           if (useExplorationStore.getState().overlay)
@@ -871,7 +880,6 @@ export class FlightSession {
       !this.windowBlurred &&
       !document.hidden &&
       !this.exploration.jump.busy &&
-      !useExplorationStore.getState().overlay &&
       !this.combat.simulation.player.health.destroyed
     ) {
       this.resumePending = false;
@@ -903,12 +911,15 @@ export class FlightSession {
     useFlightStore.getState().setFlightActive(false);
   }
   private clearFlightControls() {
+    this.releasePilotControls();
+    this.engineAudio.stop();
+    this.combat.audio.stop();
+  }
+  private releasePilotControls() {
     this.reticleTarget = null;
     this.disengageAutopilot();
     this.cancelDockingApproach();
     this.multiplayer.pause(useFlightStore.getState().flightMode);
-    this.engineAudio.stop();
-    this.combat.audio.stop();
     this.collisionAudio.stop();
     this.clearCollisionForecast();
     this.combat.cancelWeaponCharge();
@@ -1481,7 +1492,7 @@ export class FlightSession {
         delta,
         this.sampleFlight,
         this.manager?.firing ?? false,
-        !flying,
+        !flying || Boolean(useExplorationStore.getState().overlay),
         state.flightMode,
         this.autopilotRequest,
         this.guideAutopilot,

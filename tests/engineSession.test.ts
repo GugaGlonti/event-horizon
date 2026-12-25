@@ -134,7 +134,7 @@ describe('engine audio session boundaries', () => {
     expect(session.controller.brakingEffort).toBeGreaterThan(0);
   });
 
-  it('stops on blur/visibility, maps, mute, reset, renderer failure and teardown', () => {
+  it('stops on blur/visibility, mute, reset, renderer failure and teardown', () => {
     const { session, update, stop, dispose } = setup();
     windowTarget.dispatchEvent(new Event('blur'));
     expect(stop).toHaveBeenCalled();
@@ -146,11 +146,7 @@ describe('engine audio session boundaries', () => {
     expect(useFlightStore.getState().phase).toBe('paused');
     documentTarget.hidden = false;
     documentTarget.dispatchEvent(new Event('visibilitychange'));
-    session.exploration.openMap('local');
-    expect(useFlightStore.getState().phase).toBe('paused');
-    session.advance(0.1);
-    expect(update.mock.lastCall?.[2]).toBe(false);
-    session.exploration.closeMap();
+
     session.toggleEngineSound();
     session.advance(0.1);
     expect(useFlightStore.getState().engineSound).toBe(false);
@@ -193,6 +189,20 @@ describe('engine audio session boundaries', () => {
     expect(context.sources).toHaveLength(1);
     expect(useFlightStore.getState().collisionWarning).toEqual(collisionWarning);
     expect(useFlightStore.getState().collisionSound).toBe(false);
+  });
+
+  it('keeps engines running while browsing both charts in flight', () => {
+    const { session, stop, update } = setup();
+    session.advance(0.1);
+    stop.mockClear();
+    session.exploration.openMap('local');
+    expect(useFlightStore.getState().phase).toBe('flying');
+    session.advance(0.1);
+    expect(update.mock.lastCall?.[2]).toBe(true);
+    session.exploration.openMap('galaxy');
+    session.advance(0.1);
+    expect(update.mock.lastCall?.[2]).toBe(true);
+    expect(stop).not.toHaveBeenCalled();
   });
 
   it('unlocks in the jump gesture, stays silent in transit and restores engines on arrival', async () => {

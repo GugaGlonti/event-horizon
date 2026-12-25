@@ -25,7 +25,7 @@ import {
 
 interface Callbacks {
   onPause: () => void;
-  onMapClose?: () => void;
+  onMapChange: (open: boolean) => void;
   onDepart: (direction: Readonly<Vector3>, launchDirection: Readonly<Vector3>) => void;
   onCommit: (system: SystemRuntime) => void;
   onRestore: () => void;
@@ -165,8 +165,8 @@ export class ExplorationSession {
     if (!this.canOpenMap(view) || this.jump.busy || this.authorizing) return false;
     const { overlay } = useExplorationStore.getState();
     if (overlay === view) return true;
-    if (!overlay) this.callbacks.onPause();
     useExplorationStore.setState({ overlay: view, error: null });
+    if (!overlay) this.callbacks.onMapChange(true);
     this.publish();
     return true;
   };
@@ -175,7 +175,7 @@ export class ExplorationSession {
       this.cancelJump('Travel request cancelled. Holding in the current system.');
     if (!useExplorationStore.getState().overlay) return;
     useExplorationStore.setState({ overlay: null });
-    this.callbacks.onMapClose?.();
+    this.callbacks.onMapChange(false);
   };
   selectDestination = (id: string) => {
     if (
@@ -246,7 +246,8 @@ export class ExplorationSession {
     if (!launch) {
       this.departureDestination = target.id;
       this.departureWaypoint = null;
-      useExplorationStore.setState({ overlay: null, error: null });
+      this.closeMap();
+      useExplorationStore.setState({ error: null });
       this.publish();
       this.callbacks.onGuide?.();
       return false;

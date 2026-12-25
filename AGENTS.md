@@ -140,9 +140,10 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   Preserve the selected Sublight throttle and offline velocity when releasing controls. In
   multiplayer, a pause supersedes queued steering and fire while server physics keeps running.
   Remove active listeners when paused and all listeners on unmount. Open the pause menu only on
-  Escape outside maps, including during jumps. Normal flight resumes after map close or focus and
-  visibility return when the pilot was already flying. Start piloting when the renderer is ready and the
-  window is visible and focused. Unlock audio on user input. Piloting uses the keyboard.
+  Escape outside maps, including during jumps. Maps release controls without pausing active flight.
+  Restore active flight on focus and visibility return, keeping pilot input blocked in maps.
+  Start piloting when the renderer is ready and the window is visible and focused.
+  Unlock audio on user input. Piloting uses the keyboard.
   Menus and maps retain pointer interaction. Reset flight must reset interpolation and snap the camera.
 - Keep logical double-precision system coordinates independent of the 1024 m render-origin grid.
   Rebase the camera's existing position before follow damping. Compute HUD distances in logical space.
@@ -150,8 +151,8 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
 - World definitions must stay JSON-serializable with stable system/body IDs, parent-relative positions
   or explicit analytical orbits, distinct finite galactic coordinates, normalized spawn quaternions,
   and safe arrival anchors. Validate at the preparation boundary. Celestial time is explicit and
-  pauses with flight/maps; no random or
-  frame-accumulated moon transforms. Parent axial spin must not drag children around.
+  keeps advancing in maps during flight. Avoid random or frame-accumulated moon transforms.
+  Parent axial spin must not drag children around.
 - Keep hyperspace timing independent of rendering, audio, promises and stores. ExplorationSession
   owns abort/generation tokens and atomically commits prepared systems under the opaque tunnel.
   Gate exit progress on the matching destination scene's first frame; stale source frames cannot

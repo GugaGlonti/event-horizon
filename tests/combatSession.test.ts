@@ -156,7 +156,7 @@ describe('integrated combat lifecycle', () => {
     expect(simulation.targetId).toBe(contact.id);
   });
 
-  it('freezes reinforcement timers in maps and cancels pending respawns on hyperspace departure', () => {
+  it('runs reinforcement timers in maps and cancels pending respawns on hyperspace departure', () => {
     session.startEncounter();
     session.combat.simulation.player.health.invulnerability = 100;
     const ship = [...session.combat.simulation.ships.values()].find(
@@ -167,9 +167,10 @@ describe('integrated combat lifecycle', () => {
     session.combat.simulation.damage(ship, 1000);
     advance(0.1);
     const remaining = session.combat.encounter.nextRespawn;
+    if (remaining === null) throw new Error('Expected pending reinforcement');
     key('KeyM');
-    advance(20);
-    expect(session.combat.encounter.nextRespawn).toBe(remaining);
+    advance(0.5);
+    expect(session.combat.encounter.nextRespawn).toBeLessThan(remaining);
     key('Escape');
     session.exploration.selectDestination('vesper');
     expect(session.exploration.beginJump()).toBe(true);
@@ -267,24 +268,36 @@ describe('integrated combat lifecycle', () => {
     },
   );
 
-  it('holds enemies, celestial time, cooldowns and projectiles in maps and clears held fire', () => {
+  it('advances combat, celestial time and projectiles in maps while clearing held fire', () => {
     session.startEncounter(true);
     key('Space');
     advance(0.1);
     const time = session.combat.simulation.time;
     const celestialTime = session.exploration.world.time;
-    const shots = session.combat.simulation.projectiles.length;
+    expect(session.combat.simulation.projectiles.length).toBeGreaterThan(0);
     key('KeyM');
+    key('Space');
     advance(5);
-    expect(session.combat.simulation.time).toBe(time);
-    expect(session.exploration.world.time).toBe(celestialTime);
-    expect(session.combat.simulation.projectiles.length).toBe(shots);
+    expect(session.combat.simulation.time).toBeCloseTo(time + 5);
+    expect(session.exploration.world.time).toBeCloseTo(celestialTime + 5);
+    expect(session.combat.simulation.projectiles).toHaveLength(0);
     key('KeyB');
     expect(session.combat.simulation.ships.size).toBe(2);
     key('Escape');
     advance(3);
     expect(session.combat.simulation.projectiles).toHaveLength(0);
   });
+  it('closes the live map on destruction and keeps the wreck paused', () => {
+    const { simulation } = session.combat;
+    key('KeyM');
+    simulation.player.health.invulnerability = 0;
+    simulation.damage(simulation.player, 500);
+    advance(dt);
+    expect(useExplorationStore.getState().overlay).toBeNull();
+    expect(session.destruction).not.toBeNull();
+    expect(useFlightStore.getState().phase).toBe('paused');
+  });
+
   it('cleans up departures and cancelled jumps, rebuilds celestial colliders, and preserves damage', () => {
     key('KeyB');
     key('Space');

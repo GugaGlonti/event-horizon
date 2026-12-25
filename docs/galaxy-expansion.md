@@ -281,8 +281,8 @@ DOM instruments retain their native resolution.
 
 **M** opens **Local system**. Choose **Galaxy** to plot a jump. Press **M** again to close either view.
 Selecting a planet or moon on the local chart changes the globe on the right. Surface targets
-keep their parent world in view. Opening the map clears held input, keeps keyboard focus inside
-and pauses offline flight. The map is unavailable during jumps.
+keep their parent world in view. Opening the map clears held input and keeps keyboard focus inside.
+Flight, orbits and combat continue unless already paused. The map is unavailable during jumps.
 
 The body-fixed planetary map samples shared biomes, marks the current position, capital, regional
 cities, outposts, zones, landmarks and restricted areas. Its catalogue gives great-circle ground

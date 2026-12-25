@@ -54,6 +54,7 @@ export class FlightInputManager {
   private lastThrottleTap: { code: string; time: number } | null = null;
   private throttlePreset: SublightThrottlePreset | null = null;
   private active = false;
+  private keyboardBlocked = false;
   private disposed = false;
 
   constructor(target: HTMLElement, callbacks: InputCallbacks) {
@@ -64,23 +65,38 @@ export class FlightInputManager {
   startKeyboard() {
     if (this.disposed || this.active) return;
     this.active = true;
-    window.addEventListener('keydown', this.onKeyDown);
-    window.addEventListener('keyup', this.onKeyUp);
-    this.target.focus({ preventScroll: true });
+    this.syncKeyboard();
     this.callbacks.onActiveChange(true);
   }
 
   pause = () => {
     if (!this.active) return false;
     this.active = false;
+    this.syncKeyboard();
+    this.callbacks.onActiveChange(false);
+    return true;
+  };
+
+  /** A dialog can own the keyboard while flight continues, even across blur and focus. */
+  setKeyboardBlocked(blocked: boolean) {
+    if (this.keyboardBlocked === blocked) return;
+    this.keyboardBlocked = blocked;
+    if (this.active) this.syncKeyboard();
+  }
+
+  private syncKeyboard() {
+    if (this.active && !this.keyboardBlocked) {
+      window.addEventListener('keydown', this.onKeyDown);
+      window.addEventListener('keyup', this.onKeyUp);
+      this.target.focus({ preventScroll: true });
+      return;
+    }
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     this.keys.clear();
     this.clearThrottleShortcut();
     Object.assign(this.input, createFlightInput());
-    this.callbacks.onActiveChange(false);
-    return true;
-  };
+  }
 
   private onKeyDown = (event: KeyboardEvent) => {
     if (!FLIGHT_KEYS.has(event.code) || event.metaKey || event.ctrlKey || event.altKey) return;

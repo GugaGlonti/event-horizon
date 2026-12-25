@@ -247,8 +247,9 @@ visual scenery; they do not add flight collisions. Buildings and terrain remain 
 
 **M** opens **Local system** every time. Choose **Galaxy** to plot a jump in realms that support
 galaxy travel. **M** or **Esc** closes the map from either view and returns to flight or
-the pause menu. The map keeps keyboard focus, clears held input and pauses flight and celestial
-time offline.
+the pause menu. Opening the map during flight clears held controls and keeps keyboard focus
+inside the map. Your ship keeps its selected Sublight throttle. Orbits and combat continue,
+so you can still take damage. Opening the map from the pause menu keeps offline play paused.
 
 In **Local system**, select a planet or moon on the left chart or in the contact list to show
 its globe on the right. Gas giants show cloud bands and have no landing sites.
@@ -363,7 +364,8 @@ after **eight seconds of active flight**; choosing practice replaces this with a
 Destroyed patrol slots return after **12 seconds**, keeping their system-scoped IDs and gaining
 **three seconds of spawn protection**. The HUD reports the next reinforcement. Every spawn searches
 clear space around the current player, outside ships and solid celestial bodies; blocked slots retry
-after two seconds. Maps and pauses freeze these timers. B can replace a cleared wave immediately.
+after two seconds. These timers keep running in maps and freeze on pause. B can replace a cleared
+wave immediately.
 Reset, player respawn and departure cancel all pending reinforcements. Arrival starts a new schedule.
 
 In Combat, Tab locks the ship marked inside the reticle within sensor range. N cycles nearby
@@ -420,8 +422,9 @@ to spoil their aim. Destroyed enemies are removed immediately. Player destructio
 controls and frames the wreck for 2.3 seconds of visible playback. The **DESTROYED** screen then
 desaturates the wreck view and reveals **Respawn**. Reduced motion keeps the reveal static. Offline
 combat pauses on impact. Respawning at a safe arrival restores hull, shields and fuel with three
-seconds of protection. Maps, Escape and focus/visibility loss pause the offline fight
-and clear held fire. Jumping leaves the encounter behind and preserves player damage.
+seconds of protection. Opening a map clears held fire. The offline fight pauses when you open
+the Escape menu or the window loses focus or visibility. Jumping leaves the encounter behind
+and preserves player damage.
 
 Combat effects use bounded instance buffers. Ship destruction and missile detonations roll from a
 hot flash into billowing smoke with a soft shock front and fading embers. Hull impacts kick out
@@ -458,7 +461,7 @@ centered. Shield discharge, hull impact, missile detonation and ship destruction
 sounds. The mix follows up to three nearby missiles and three moving ships.
 
 Flight and combat share a gesture-unlocked mix. Player fire and close hits briefly lower the
-continuous beds. Pause, maps, reset, destruction and departure silence normal-flight audio. The
+continuous beds. Pause, reset, destruction and departure silence normal-flight audio. The
 samples are bundled and optional. Loading and decoding are independent of flight.
 See [CREDITS.md](CREDITS.md) for the mastering recipe and offline audition command.
 

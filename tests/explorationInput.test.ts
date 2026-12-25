@@ -417,7 +417,7 @@ describe('exploration input integration', () => {
   });
 
   it.each(['galaxy', 'local'] as const)(
-    'toggles the map with M and resumes without held input from %s',
+    'keeps flying at the selected throttle without accepting pilot input in %s',
     (view) => {
       key('KeyW');
       advance(1);
@@ -428,11 +428,17 @@ describe('exploration input integration', () => {
       expect(useExplorationStore.getState().overlay).toBe('local');
       if (view === 'galaxy') session.exploration.openMap(view);
       expect(useExplorationStore.getState().overlay).toBe(view);
-      expect(useFlightStore.getState().phase).toBe('paused');
-      expect(useFlightStore.getState().pauseMenuOpen).toBe(false);
-      advance(10);
-      expect(session.position.equals(position)).toBe(true);
-      expect(session.controller.enginePower).toBe(power);
+      expect(useFlightStore.getState()).toMatchObject({ phase: 'flying', pauseMenuOpen: false });
+      const { ship } = useExplorationStore.getState().chart;
+      advance(0.5);
+      expect(session.controller.throttleSetting).toBe(throttle);
+      key('KeyF');
+      key('KeyS');
+      advance(0.5);
+      expect(session.position.distanceTo(position)).toBeGreaterThan(1);
+      expect(useExplorationStore.getState().chart.ship).not.toEqual(ship);
+      expect(session.controller.flightMode).toBe('travel');
+      expect(session.controller.throttleSetting).toBe(throttle);
       key('KeyM', true);
       expect(useExplorationStore.getState().overlay).toBe(view);
       key('KeyM');
@@ -483,7 +489,7 @@ describe('exploration input integration', () => {
   });
 
   it.each(['pelagos', 'cairn', 'lyra', 'aureole', 'solara-star', 'solara-orbital'])(
-    'locks %s without leaving the local chart or resuming flight',
+    'locks %s while flying with the local chart open',
     (id) => {
       key('KeyM');
       session.exploration.selectTarget(id);
@@ -491,18 +497,25 @@ describe('exploration input integration', () => {
         overlay: 'local',
         navigation: { targetId: id },
       });
-      expect(useFlightStore.getState().phase).toBe('paused');
+      expect(useFlightStore.getState().phase).toBe('flying');
       key('Escape');
       expect(session.exploration.navigationLock).toBe(id);
       expect(useFlightStore.getState().phase).toBe('flying');
     },
   );
 
-  it('resumes when a switched map closes, but preserves an Escape-opened pause menu', () => {
+  it('resumes behind the map on focus and preserves an Escape-opened pause menu', () => {
     session.exploration.openMap('local');
+    const world = session.exploration.world;
+    const time = world.time;
     windowTarget.dispatchEvent(new Event('blur'));
+    advance(0.5);
+    expect(world.time).toBe(time);
     windowTarget.dispatchEvent(new Event('focus'));
-    expect(useFlightStore.getState().phase).toBe('paused');
+    key('KeyF');
+    advance(0.5);
+    expect(world.time).toBeGreaterThan(time);
+    expect(useFlightStore.getState()).toMatchObject({ phase: 'flying', flightMode: 'travel' });
     session.exploration.openMap('galaxy');
     session.exploration.closeMap();
     expect(useFlightStore.getState()).toMatchObject({ phase: 'flying', pauseMenuOpen: false });
@@ -510,6 +523,9 @@ describe('exploration input integration', () => {
     key('Escape');
     expect(useFlightStore.getState()).toMatchObject({ phase: 'paused', pauseMenuOpen: true });
     key('KeyM');
+    const pausedAt = world.time;
+    advance(0.5);
+    expect(world.time).toBe(pausedAt);
     key('Escape');
     expect(useExplorationStore.getState().overlay).toBeNull();
     expect(useFlightStore.getState()).toMatchObject({ phase: 'paused', pauseMenuOpen: true });
