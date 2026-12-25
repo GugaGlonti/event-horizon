@@ -41,6 +41,25 @@ automated validation, and the development-only Production Asset Laboratory. Play
 the game use the checked-in assets. Use `npm run assets:doctor` and the
 [asset authoring guide](docs/asset-pipeline.md) to create and inspect new models.
 
+## Spacecraft and shipyards
+
+Main Universe starts each fleet with a P-8 Peregrine named Kestrel and 12,500 credits. Use
+**G** to dock at a compatible berth, then open **Esc → Shipyard**. Compare and purchase
+spacecraft at the dealership, retrieve stored ships, install owned parts, save a loadout,
+preview paint, and pay for repairs, fuel, shields and ammunition. Each stored ship stays at
+its facility. Patrol kills pay 620 credits. Practice targets and PvP do not award credits.
+
+The catalogue spans 12 original spacecraft from four manufacturers. Flight, weapons,
+equipment, power and ballast all use shared simulation rules. Offline Main stores its fleet
+in this browser. Multiplayer uses separate authoritative fleets. **Use persistent multiplayer
+fleet** is selected by default in Main. Clear it to connect as a guest. The standalone
+authority stores fleets at `data/fleet.sqlite`. Set `SERVER_FLEET_DB` to use another location.
+
+The development **Spacecraft & Shipyard Laboratory** supplies disposable test fleets,
+standardized flight and Pelagos scenarios for each hull, and optional loopback multiplayer.
+Use the **Production Asset Laboratory** to inspect hulls, paint, LODs, weapons and landing gear.
+See the [spacecraft guide and milestone verification](docs/milestone-9.md).
+
 ## Start multiplayer
 
 ```bash
@@ -60,14 +79,14 @@ Optional settings are listed in `.env.example`. `VITE_MULTIPLAYER_URL` is the pu
 Node settings control host/port, tick/snapshot rates, capacity, relevance and reconnection grace.
 When overriding `SERVER_PORT` in `.env`, update `VITE_MULTIPLAYER_URL` to the matching address and
 restart the server and Vite. Existing `.env` files may still contain the previous port `2567`.
-With `SERVER_TEST_REALMS=true` on a loopback server, the Hyperspace & Multiplayer Range also
-supports named test instances and simulated network conditions.
+With `SERVER_TEST_REALMS=true` on a loopback server, the Hyperspace & Multiplayer Range and
+Spacecraft & Shipyard Laboratory support named test instances and simulated network conditions.
 See [multiplayer setup, protocol and architecture](docs/multiplayer.md) and the
 [Milestone 5 verification record](docs/milestone-5.md) for measured limits and remaining caveats.
 
 ## Start exploring offline
 
-Requires **Node.js 22.12+ on the 22.x line, or Node.js 24+**, npm 10+, and a desktop browser with
+Requires **Node.js 22.13+ on the 22.x line, or Node.js 24+**, npm 10+, and a desktop browser with
 WebGL 2 and a keyboard. Hardware acceleration is recommended. `.nvmrc` selects Node 22.
 
 ```bash
@@ -90,11 +109,10 @@ Local ports are `43170` for development, `43171` for `npm run preview` after a b
 for the multiplayer authority. Vite exits if its selected port is occupied. To choose another web
 port, use `npm run dev -- --port 43270` or `npm run preview -- --port 43271`.
 
-The Kestrel uses Quaternius's blue **Spitfire** hull; patrols mix red **Striker** and **Insurgent**
-hulls, each with its own engine mounts. Three bundled GLBs share geometry/materials across enemies
-and total about 1.6 MB, including 1024px textures. Their silhouettes fit the existing collision spheres;
-flight handling, weapons and damage rules are unchanged. The cockpit remains the original procedural
-flight deck. See [CREDITS.md](CREDITS.md) for the CC0 release, source mirror and asset preparation recipe.
+The starter Kestrel now uses the original Blender P-8 Peregrine. Owned ships use their model's
+cockpit, physical sockets and fitting rules. Unfitted remote guests and hostile patrols still use
+the bundled Quaternius Spitfire, Striker and Insurgent where applicable. See
+[CREDITS.md](CREDITS.md) for the original asset policy, the legacy CC0 release and its source recipe.
 
 Idle engines show a faint nozzle core. Under thrust, a short 3D plume tapers into the contrail.
 Irregular bursts range from tiny embers to bright streaks just off each nozzle lip. The sparks
@@ -111,7 +129,7 @@ animation, sparks and contrails.
 Solid objects occlude the effects, and the small running-light glow stays readable at combat ranges.
 
 The interface is a 1980s flight terminal: green phosphor displays, amber seven-segment speed
-and heading readouts, segmented engine gauges, a bearing scope, and a wireframe Kestrel schematic.
+and heading readouts, segmented engine gauges, a bearing scope, and an airframe readout.
 Flight instruments float over the scene with short reference rules, slim gauges, and a quiet header;
 the briefing, survey charts, and warnings retain framed terminal panels. Controls share visible
 keyboard focus. The header FPS counter shows rendered frames per second, averaged and refreshed
@@ -544,6 +562,7 @@ and verify Fiber compatibility before changing that pin.
 | `npm run test:integration` | Real server/client lifecycle and combat tests     |
 | `npm run test:load`        | Simulated 2/8/16-client measurements              |
 | `npm run verify:realms`    | Optional Playwright realm and benchmark suites    |
+| `npm run verify:fleet`     | Browser shipyard, flight and multiplayer checks   |
 | `npm run dev`              | Vite development server                           |
 | `npm run build`            | Strict type check and production build to `dist/` |
 | `npm run preview`          | Serve the built `dist/` locally                   |
@@ -584,7 +603,7 @@ src/features/
   flight/                 Input/session lifetime, interpolation, camera, HUD, tuning
   planets/                Worker terrain LOD, atmospheres, landing presentation and telemetry
   stations/               Modular facilities and docking guidance
-  spacecraft/             Original Kestrel model, independent of physics
+  spacecraft/             Authored hull presentation, fitted components and engine effects
   space/                  Seeded stars, nebula backdrop, periodic dust and approach beacons
 server/                   Colyseus system rooms, guest/travel lifecycle and fixed authority loop
 scripts/loadTest.ts       Real-client load and bandwidth measurements
@@ -695,7 +714,9 @@ and exact regeneration timing are covered by headless tests. See the
 - [x] Milestone 6 — Planetary scale, atmospheric entry/flight, terrain LOD, gravity, landing/takeoff
 - [x] Milestone 7 — Orbital hangar, distinct orbital facilities, authoritative docking/services,
   ten-system expansion, settlements/capitals, city LOD, surface and lunar ports, charts and traffic
-- [ ] Next — Missions, Contracts & Player Progression
+- [x] Milestone 8.9 — Professional Blender asset pipeline and production asset laboratories
+- [x] Milestone 9 — Original spacecraft catalogue, persistent fleets, shipyards and equipment
+- [ ] Next — Planetary landscape improvements and expanded progression
 - [ ] Later — Larger battles, squadrons, persistent progression, wider hardware support
 
 Licensed under [MIT](LICENSE).

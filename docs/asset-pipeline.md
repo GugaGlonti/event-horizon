@@ -179,13 +179,22 @@ Stress can mix in a second model, add a distant LOD sample, and animate up to ei
 LOD selection uses a CSS-pixel projected radius and complementary opaque dither intervals.
 Representations share source textures and geometry buffers and arrive together in the GLB,
 so the outgoing tier remains resident until any transition completes. Cabins and mechanisms are
-separate from static LOD groups. The flight integration uses the Peregrine presentation for the
-local Kestrel, updates the engine effects from its sockets and drives gear from the existing
-landing phase. It preserves the established flight controls, colliders, weapons and cockpit HUD.
-Solara Orbital uses the authored Port Beacon beside the existing hangar approach when the pilot
-flies nearby. The beacons share a cached GLB and leave the berth, colliders and approach geometry
-under the existing authority. The remote/AI hull library and procedural world placement remain
-in service. The Mule and other modules are reference assets for subsequent integration.
+separate from static LOD groups. The flight deck uses the 12 fitted hulls and aftermarket assemblies in the shared rendering
+path. Producer- or vendor-defined paint regions refer to actual glTF materials and are checked
+during generation. Weapon variants mount relative to the authored projectile origin, while
+exhaust sleeves inherit the exhaust socket orientation. The GLB validator checks deployed feet
+against the 1.4 m contact plane and verifies that the complete mechanism fits inside the
+authority proxy. Camera, projectile, paint and collision metadata are checked against the
+shared gameplay definitions.
+
+Single-asset generation fingerprints the catalogue recipe, its source, declared source
+dependencies and shared Blender scripts. Editing a separate recipe leaves unrelated assets
+valid. Format the catalogue and generated manifest with the project's Biome formatter before
+checking in generated output.
+
+Solara Orbital uses the authored Port Beacon and preserves the existing berth and approach
+geometry. Factory hulls remain available through the normal shipyard and realm workflows.
+See the [spacecraft authoring guide](milestone-9.md) for dealership and flight integration.
 
 ## Verification and limits
 

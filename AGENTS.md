@@ -316,6 +316,29 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   playtest assets integrated into flight and record measured performance and limitations before
   adopting them across the game.
 
+## Spacecraft and ownership
+
+- The Blender production pipeline established in Milestone 8.9 is the primary workflow for
+  authored spacecraft, cockpits, visibly fitted modules and mechanical parts. Runtime effects and
+  procedural environments still use the existing rendering systems. Refer to
+  `docs/asset-pipeline.md` and `docs/milestone-9.md` before adding a hull or a part.
+- Put serializable manufacturer, model, equipment and loadout contracts in `engine/fleet`. Offline
+  and server use the same Fleet actions and derived tuning, including condition, ballast and
+  power. Browser prediction consumes the same fitted configuration. Keep transactions independent
+  of React, the renderer and time. Only the server issues multiplayer credits or changes ownership.
+- Each new ship needs an original silhouette, coherent manufacturer construction, a cockpit, typed
+  factory fit, matching dimensions and sockets, a collision proxy and an authored LOD path.
+  Keep metres, local forward -Z and up +Y. Match the fitted landing-contact plane to the deployed
+  gear and keep visual LOD independent of collision. Preserve asset-source and editable Blender files.
+- Keep fleet repositories private and authoritative. Persist credits, installed parts and ownership
+  together. Validate dock leases, accepted model sizes, revisions and idempotent request IDs.
+  Serialize deployment ownership across reconnect and travel. Store bearer fingerprints on the
+  server. Do not log credentials, transmit them to other pilots or put them in the web build.
+- Protect Main from Test Realm activity. Development fleets use disposable local state or the
+  separate loopback authority store. Verify real UI play, model swaps, remote paint/loadout,
+  resource release and browser frame-time percentiles. Use `npm run verify:fleet` and the existing
+  production asset benchmark. Record fixtures, hardware, sample windows and unverified cases.
+
 ## Tests and verification
 
 - Add meaningful behavior tests for changed math, simulation, state transitions, and bug regressions.

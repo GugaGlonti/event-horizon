@@ -53,6 +53,20 @@ station recipes and production simulation. Scenario settings change start condit
 its production clock and climate. Resource scheduling, frame timing and network arrivals can vary
 across runs. Compare those separately from deterministic starting conditions.
 
+## Spacecraft and shipyard testing
+
+Use the **Spacecraft & Shipyard Laboratory** for disposable ship purchases, refits, a worn-hull
+service case, emergency insurance, and repeatable space and Pelagos trajectories. Start a patrol
+or practice target from the space course. For two-player testing, run the authority on loopback
+with `SERVER_TEST_REALMS=true` and join the same named instance from both browsers. Those fleets
+use temporary server storage. The Main fleet retains separate credits and configuration.
+
+`npm run verify:fleet -- <url> <output> <suite>` supports `main`, `local`, `network` and `flight`.
+Set `FLEET_TEST_MODELS` to a comma-separated model list for targeted flight comparisons.
+`FLEET_SAMPLE_SECONDS` selects window length and `FLEET_QUALITY` selects a production graphics
+preset. Use `npm run assets:benchmark -- <url> <output> fleet` for the asset catalogue and extended
+mixed-fleet stress scenes. See the [milestone verification](../milestone-9.md).
+
 ## Run browser playtests
 
 Use an existing Playwright installation. Set `PLAYWRIGHT_MODULE` to its absolute entry-point path

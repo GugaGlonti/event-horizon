@@ -19,8 +19,8 @@ npm run dev
 
 Open `http://127.0.0.1:43170` in two tabs or windows. The authority listens at
 `ws://127.0.0.1:43172`. Enter the Main Universe, press **Esc**, enter different callsigns, and choose
-**Connect multiplayer**. Press **Esc** again to fly. Both guests join the public Solara instance in
-Sublight. The room starts its arrival patrol after eight seconds of engaged controls. Practice
+**Connect multiplayer**. Press **Esc** again to fly. Pilots join the public Solara instance in
+Sublight. Main can use a persistent server fleet or a guest deployment. The room starts its arrival patrol after eight seconds of engaged controls. Practice
 target starts a stationary shared enemy. Press F for Combat, Space to fire, 1–4 to select weapons,
 N or Tab to select hostile ships, and C for cameras. Remote pilot markers include names and distance.
 PvP is enabled between guests. Hostiles do not damage other hostiles. The server runs all four
@@ -41,12 +41,12 @@ restores keyboard control. Other pilots stay in their current room. Guests arriv
 non-full public instance meet again. A full room creates another instance, identified by Colyseus
 room ID. The wire `instanceId` is that unique room ID; the join option `instanceId: public`
 selects the matchmaking pool, independently of the actual instance identity.
-Protocol 24 scopes matchmaking by `realmId`, join `instanceId` (pool), and `systemId`. Welcome and
+Protocol 27 scopes matchmaking by `realmId`, join `instanceId` (pool), and `systemId`. Welcome and
 snapshots include the realm, pool, and actual room ID. Direct joins validate all three match fields.
 Travel permits stay in the source realm and pool, including when a destination needs a new room.
 Client reconnect tokens use the endpoint, realm and pool as their per-tab storage namespace.
 
-`SERVER_TEST_REALMS=true` enables the Hyperspace & Multiplayer Range on loopback. Main users use
+`SERVER_TEST_REALMS=true` enables the Hyperspace & Multiplayer Range and the Spacecraft & Shipyard Laboratory on loopback. Main users use
 the public pool and the full catalogue. Lab users can name an instance and travel among its scoped
 systems. Both use the same validated gameplay intentions and authority. The server caps test room
 creation at 24 rooms, including rooms waiting for grace expiry or idle cleanup.
@@ -61,20 +61,28 @@ The default endpoint is loopback, never a production endpoint. Deploy the client
 assets and run the Node authority separately; use a TLS WebSocket endpoint for an HTTPS client.
 `npm run server:dev` watches server/shared files. Normal `npm run dev` remains fully usable offline.
 
-| Setting                      | Default                | Meaning                                             |
-| ---------------------------- | ---------------------- | --------------------------------------------------- |
-| `VITE_MULTIPLAYER_URL`       | `ws://127.0.0.1:43172` | Public server address                               |
-| `VITE_INTERPOLATION_MS`      | 100                    | Remote buffer delay, bounded to 50–300 ms           |
-| `SERVER_HOST`, `SERVER_PORT` | `127.0.0.1`, 43172     | Listening address                                   |
-| `SERVER_TICK_RATE`           | 30                     | Fixed authority/input rate, 10–60 Hz                |
-| `SERVER_SNAPSHOT_RATE`       | 20                     | Per-recipient snapshots; capped to tick rate        |
-| `SERVER_CAPACITY`            | 16                     | Guests per room; configurable 2–32, tested up to 16 |
-| `SERVER_RECONNECT_SECONDS`   | 15                     | Dropped guest reservation grace, 1–60 seconds       |
-| `SERVER_RELEVANCE_METRES`    | 6000                   | Full-frequency nearby state, minimum 4000 m         |
-| `SERVER_DEBUG`               | false                  | Five-second room metrics in the Node console        |
-| `SERVER_TEST_REALMS`         | false                  | Opt in to lab rooms on a loopback listener          |
+| Setting                      | Default                | Meaning                                                 |
+| ---------------------------- | ---------------------- | ------------------------------------------------------- |
+| `VITE_MULTIPLAYER_URL`       | `ws://127.0.0.1:43172` | Public server address                                   |
+| `VITE_INTERPOLATION_MS`      | 100                    | Remote buffer delay, bounded to 50–300 ms               |
+| `SERVER_HOST`, `SERVER_PORT` | `127.0.0.1`, 43172     | Listening address                                       |
+| `SERVER_TICK_RATE`           | 30                     | Fixed authority/input rate, 10–60 Hz                    |
+| `SERVER_SNAPSHOT_RATE`       | 20                     | Per-recipient snapshots; capped to tick rate            |
+| `SERVER_CAPACITY`            | 16                     | Guests per room; configurable 2–32, tested up to 16     |
+| `SERVER_RECONNECT_SECONDS`   | 15                     | Dropped guest reservation grace, 1–60 seconds           |
+| `SERVER_RELEVANCE_METRES`    | 6000                   | Full-frequency nearby state, minimum 4000 m             |
+| `SERVER_FLEET_DB`            | `data/fleet.sqlite`    | Durable Main fleet storage for the standalone authority |
+| `SERVER_DEBUG`               | false                  | Five-second room metrics in the Node console            |
+| `SERVER_TEST_REALMS`         | false                  | Opt in to lab rooms on a loopback listener              |
 
 ## Ownership and protocol
+
+Fleet profiles and credentials are private messages sent only to the owning client. Shared snapshots
+include model, equipment identifiers, paint, registration, relevant component condition and
+ammunition/heat where applicable. Prediction resolves the same fitting rules as authority.
+Ownership, stock, credits, refits and insurance are server transactions. Test fleet profiles live
+in a separate transient repository on the loopback authority. See
+[spacecraft and fleet persistence](milestone-9.md).
 
 ```mermaid
 flowchart LR
@@ -95,7 +103,7 @@ flowchart LR
   shared tuning and catalogue. Authority has no Three.js, React, browser, store or feature imports.
   `world/RenderOrigin` is a client presentation utility and intentionally retains Three.js.
 - `engine/network/protocol.ts`: one versioned Zod/TypeScript contract for join, input, actions,
-  compact ship/projectile/effect state, attributed combat events and snapshots. No static ship or
+  compact ship/projectile/effect state, attributed combat events and snapshots. No full model meshes or
   celestial definitions are sent every tick. Colyseus encodes messages with MessagePack.
 - `engine/network/MultiplayerWorld.ts`: one system's players, shared encounters, safe spawn selection,
   nearest-live-player AI targeting, celestial collider updates, kills/deaths and authority snapshots.

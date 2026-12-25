@@ -15,6 +15,17 @@ normal Combat flight, Sublight transit and surface coasting. G handles docking a
 W/S leave coasting; reset, arrival, grounding and docking clear surface handling. Tab confirms a
 pure contextual suggestion, published with existing HUD telemetry. See [flight modes](flight-modes.md).
 
+## Fleet ownership and fitting
+
+`engine/fleet` derives flight, combat and surface tuning from a typed hull and equipped inventory.
+Its transaction function returns a replacement profile after checking the active ship, station
+lease, station stock, available credits, fit, dimensions and command revision. The offline flight
+adapter stores Main profiles locally. Colyseus checkpoints multiplayer condition and commits fleet
+changes to a SQLite repository using optimistic revisions and durable idempotency receipts. Clients
+receive private profiles and observers receive the bounded fitted spacecraft data needed by rendering
+and prediction. The authoritative simulation has no browser storage or rendering dependency.
+See the [fleet architecture and test guide](milestone-9.md).
+
 ## Dependencies and ownership
 
 The browser entry point checks device identity before loading the flight app. Mobile browsers on
@@ -704,16 +715,16 @@ from the journey clock; both the wall shader and foreground lamps consume that s
 One broad camera-relative spotlight drifts along an asymmetric path and casts soft shadows, with a
 dim opposite fill and restrained ambient.
 System sun/ambient/sky fill fade with world coverage so the tunnel light retains contrast.
-Only the visible player hull or cockpit casts/receives shadows: one hull draw or fourteen small
-cockpit draws into a 512×512 map, with a 32 m light frustum. The light updates its map only during
+Only the visible player hull or cockpit casts and receives tunnel shadows in a 512×512 map
+with a 32 m light frustum. The light updates its map only during
 an active, unheld jump; normal flight has no shadow pass. Fiber owns the light and its map, retained
 across journeys and disposed on teardown (roughly 2 MiB color/depth storage).
 FlightWorld owns/disposes one shared custom depth material. `shadowDepth` removes logarithmic-depth
 chunks only from the shadow pass: comparisons require projected light depth even though the world
 camera uses logarithmic depth. Hulls retain their existing shared GLB resource ownership.
 Reduced motion freezes light directions/pulses and cloud motion while retaining steady illumination.
-The original Kestrel canopy has ribs, instrument housings and faint procedural glass highlights.
-It follows the craft's nominal cockpit pose while the camera impulse moves relative to it.
+The cockpit follows the hull-specific socket while the camera impulse moves relative to it.
+Authored cockpit meshes share the existing cockpit and tunnel lighting path.
 During jumps, glass highlights share the continuous journey clock with the tunnel lamps, avoiding a
 reflection reset when the destination world changes.
 
