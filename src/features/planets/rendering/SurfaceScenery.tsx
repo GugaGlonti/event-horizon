@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import {
   Frustum,
@@ -14,32 +14,47 @@ import { bodyRotation, tangentFrame } from '@/engine/planetary/coordinates';
 import { environmentArt } from '@/engine/planetary/environmentArt';
 import { selectSceneryTiles } from '@/engine/planetary/sceneryCells';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
+import atlas from '@/features/assets/canopyAtlas.json';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
 import type { PlanetGeneration } from './PlanetGeneration';
 import { createSceneryBatches } from './sceneryBatches';
 import { createSceneryDebug } from './sceneryDebug';
+import { streamSceneryModels } from './sceneryModels';
 import { SceneryStream } from './sceneryStream';
+import { useSurfaceTexture } from './useTerrainBrush';
+import { valleyMistUniforms } from './valleyMist';
 import { emptySceneryStats, visualMetrics } from './visualBudget';
+import { createWoodland, type Woodland } from './woodland';
 
 export function SurfaceScenery({
   body,
   session,
   generation,
   terrainWeight,
+  star,
 }: {
   body: CelestialDefinition;
   session: FlightSession;
   generation: PlanetGeneration;
   terrainWeight: RefObject<number>;
+  star: CelestialDefinition | undefined;
 }) {
   const group = useRef<Group>(null);
+  const style = environmentArt(body);
+  const canopy = useSurfaceTexture(
+    style === 'meadow' || style === 'orchard' ? atlas.file : undefined,
+  );
+  const gl = useThree((state) => state.gl);
   const active = useRef<{
     batches: ReturnType<typeof createSceneryBatches>;
     stream: SceneryStream;
-    debug: ReturnType<typeof createSceneryDebug>;
+    loadModels: () => void;
+    mistSun: Vector3;
+    woodland: Woodland;
   } | null>(null);
+  const debugRef = useRef<ReturnType<typeof createSceneryDebug>>(null);
   const animate = useRotationEnabled();
   const scratch = useMemo(
     () => ({
@@ -51,11 +66,16 @@ export function SurfaceScenery({
       velocity: new LogicalVector(),
       look: new LogicalVector(),
       lookVector: new Vector3(),
+      lastLook: new Vector3(),
+      view: { direction: new Vector3(), cornerCosine: 0 },
       ground: new Vector3(),
       predicted: new Vector3(),
       lastBuild: new Vector3(Infinity, Infinity, Infinity),
       projected: 0,
       lastRevision: -1,
+      lastAssetRevision: -1,
+      wasPublishing: false,
+      hasAtlas: false,
       lastQuality: useSceneStore.getState().graphics,
       previous: -Infinity,
       frustum: new Frustum(),
@@ -69,26 +89,65 @@ export function SurfaceScenery({
   useEffect(() => {
     const parent = group.current;
     if (!parent) return;
-    const batches = createSceneryBatches(environmentArt(body));
+    const art = environmentArt(body);
+    const field = valleyMistUniforms(body);
+    const mistSun = new Vector3(1, 0, 0);
+    const batches = createSceneryBatches(
+      art,
+      field.count
+        ? {
+            field,
+            radius: { value: body.radius },
+            sun: { value: mistSun },
+          }
+        : undefined,
+    );
     const stream = new SceneryStream(body, generation);
+    const woodland = createWoodland(
+      body.radius,
+      batches.cameraLocal.value,
+      mistSun,
+      field,
+      batches.terrainCoverage,
+    );
+    batches.root.add(woodland.root);
+    let cancelModels: (() => void) | undefined;
+    parent.add(batches.root);
+    active.current = {
+      batches,
+      stream,
+      mistSun,
+      woodland,
+      loadModels: () => {
+        cancelModels ??= streamSceneryModels(gl, art, batches.addModel);
+      },
+    };
+    return () => {
+      active.current = null;
+      cancelModels?.();
+      parent.remove(batches.root);
+      stream.dispose();
+      woodland.dispose();
+      batches.dispose();
+      visualMetrics.scenery = emptySceneryStats();
+      visualMetrics.sceneryCells = visualMetrics.sceneryInstances = 0;
+    };
+  }, [body, generation, gl]);
+  useEffect(() => {
+    const parent = group.current;
+    if (!parent) return;
     const mode = import.meta.env.DEV
       ? (selectedMode ?? new URLSearchParams(location.search).get('environmentDebug'))
       : null;
     const debug = createSceneryDebug(mode, body);
-    parent.add(batches.root);
     if (debug) parent.add(debug.lines);
-    active.current = { batches, stream, debug };
+    debugRef.current = debug;
     return () => {
-      active.current = null;
-      parent.remove(batches.root);
+      debugRef.current = null;
       if (debug) parent.remove(debug.lines);
-      stream.dispose();
-      batches.dispose();
       debug?.dispose();
-      visualMetrics.scenery = emptySceneryStats();
-      visualMetrics.sceneryCells = visualMetrics.sceneryInstances = 0;
     };
-  }, [body, generation, selectedMode]);
+  }, [body, selectedMode]);
 
   useFrame(({ camera, size }) => {
     const root = group.current;
@@ -98,7 +157,8 @@ export function SurfaceScenery({
     if (!root || !runtime || !center || !(camera instanceof PerspectiveCamera)) return;
     root.position.copy(center).sub(session.origin.position);
     bodyRotation(body, world.time, root.quaternion);
-    const { batches, stream, debug } = runtime;
+    const { batches, stream } = runtime;
+    const debug = debugRef.current;
     batches.root.visible = terrainWeight.current > 0;
     batches.terrainCoverage.value = terrainWeight.current;
     batches.breeze.value = animate
@@ -106,6 +166,8 @@ export function SurfaceScenery({
       : 0;
 
     scratch.rotation.copy(root.quaternion).invert();
+    const sun = star && world.positions.get(star.id);
+    if (sun) runtime.mistSun.copy(sun).sub(center).normalize().applyQuaternion(scratch.rotation);
     batches.cameraLocal.value
       .copy(camera.position)
       .sub(root.position)
@@ -118,10 +180,8 @@ export function SurfaceScenery({
     scratch.planetCenter.copy(session.position).sub(center).applyQuaternion(scratch.rotation);
     const { x, y, z } = scratch.planetCenter;
     scratch.pilot.set(x, y, z);
-    scratch.velocity.subVectors(scratch.pilot, scratch.lastPilot);
-    if (scratch.velocity.lengthSq() > 2700 ** 2 || !Number.isFinite(dt))
-      scratch.velocity.set(0, 0, 0);
-    else scratch.velocity.multiplyScalar(1000 / dt);
+    scratch.velocity.subVectors(scratch.pilot, scratch.lastPilot).multiplyScalar(1000 / dt);
+    if (scratch.velocity.lengthSq() > 6200 ** 2) scratch.velocity.set(0, 0, 0);
     scratch.lastPilot.copy(scratch.pilot);
     camera.getWorldDirection(scratch.lookVector).applyQuaternion(scratch.rotation);
     scratch.look.set(scratch.lookVector.x, scratch.lookVector.y, scratch.lookVector.z);
@@ -130,15 +190,33 @@ export function SurfaceScenery({
       0,
       readout.bodyId === body.id ? readout.altitude : scratch.pilot.length() - body.radius,
     );
+    if (altitude < 18500) runtime.loadModels();
+    // Woodland fades to the filtered terrain field before 3.4 km.
+    // Lead a descending pilot by one second and allow for nearby uphill cells.
+    const radialSpeed = scratch.pilot.dot(scratch.velocity) / Math.max(1, scratch.pilot.length());
+    const limit = style === 'meadow' || style === 'orchard' ? 4100 : 9500;
     const wanted =
-      altitude < 9500
-        ? selectSceneryTiles(body, scratch.pilot, scratch.velocity, scratch.look, altitude)
+      altitude + Math.min(0, radialSpeed) < limit
+        ? selectSceneryTiles(
+            body,
+            scratch.pilot,
+            scratch.velocity,
+            scratch.look,
+            altitude,
+            stream.latencyMs,
+          )
         : [];
     const ready = stream.update(wanted, now);
     const quality = useSceneStore.getState().graphics;
     const projected = size.height * 0.5 * camera.projectionMatrix.elements[5];
+    const publishing = batches.isPublishing(now);
     if (
       stream.revision === scratch.lastRevision &&
+      batches.assets.revision === scratch.lastAssetRevision &&
+      scratch.hasAtlas === Boolean(canopy.current) &&
+      !publishing &&
+      !scratch.wasPublishing &&
+      scratch.lastLook.dot(scratch.lookVector) > 0.997 &&
       quality === scratch.lastQuality &&
       scratch.eye.distanceToSquared(scratch.lastBuild) < 7 ** 2 &&
       Math.abs(projected - scratch.projected) < 3 &&
@@ -147,14 +225,36 @@ export function SurfaceScenery({
       return;
 
     scratch.lastRevision = stream.revision;
+    scratch.lastAssetRevision = batches.assets.revision;
+    scratch.wasPublishing = publishing;
+    scratch.hasAtlas = Boolean(canopy.current);
     scratch.lastQuality = quality;
     scratch.lastBuild.copy(scratch.eye);
+    scratch.lastLook.copy(scratch.lookVector);
     scratch.projected = projected;
     scratch.ground.copy(scratch.pilot).setLength(body.radius);
     const up = scratch.pilot.clone().normalize();
     const east = new LogicalVector(1, 0, 0).applyQuaternion(tangentFrame(up));
-    const batchMs =
-      batches.update(ready, scratch.eye, scratch.ground, east, projected, quality) ?? 0;
+    scratch.view.direction.copy(scratch.lookVector);
+    const tangent = Math.tan((camera.getEffectiveFOV() * Math.PI) / 360);
+    scratch.view.cornerCosine = 1 / Math.hypot(1, tangent * Math.hypot(1, camera.aspect));
+    const crowns = runtime.woodland.sync(
+      ready,
+      canopy.current,
+      1060 + quality.sceneryDetailRange,
+      quality.shadowSamples > 0,
+    );
+    const batchMs = batches.update(
+      ready,
+      scratch.eye,
+      scratch.ground,
+      east,
+      projected,
+      quality,
+      now,
+      scratch.view,
+      runtime.woodland,
+    );
 
     camera.updateMatrixWorld();
     root.updateMatrixWorld();
@@ -203,6 +303,10 @@ export function SurfaceScenery({
       local: batches.counts.local,
       regional: batches.counts.regional,
       dropped: batches.counts.dropped,
+      crowns,
+      triangles: batches.counts.triangles + crowns * 4,
+      models: batches.assets.ready,
+      modelFailures: batches.assets.failed,
       byKind: { ...batches.byKind },
     };
   });

@@ -1,8 +1,13 @@
-import { Frustum, Matrix4, PerspectiveCamera, Vector3 as ThreeVector } from 'three';
+import { Frustum, Matrix4, PerspectiveCamera, Texture, Vector3 as ThreeVector } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Vector3 } from '@/engine/math/linear';
 import { surfaceDirection } from '@/engine/planetary/coordinates';
-import { buildSceneryCell, buildSceneryTile } from '@/engine/planetary/scenery';
+import {
+  buildSceneryCell,
+  buildSceneryTile,
+  CANOPY_STRIDE,
+  createCanopyTile,
+} from '@/engine/planetary/scenery';
 import {
   SCENERY_CELL_LIMIT,
   SCENERY_REGION_FACTOR,
@@ -23,6 +28,9 @@ import type { PlanetGeneration } from '@/features/planets/rendering/PlanetGenera
 import { createSceneryBatches } from '@/features/planets/rendering/sceneryBatches';
 import { sceneryCoverage } from '@/features/planets/rendering/sceneryLod';
 import { SCENERY_CACHE_LIMIT, SceneryStream } from '@/features/planets/rendering/sceneryStream';
+import { valleyMistUniforms } from '@/features/planets/rendering/valleyMist';
+import { visualMetrics } from '@/features/planets/rendering/visualBudget';
+import { createWoodland } from '@/features/planets/rendering/woodland';
 
 const body = SYSTEMS.flatMap((system) => system.bodies).find(({ id }) => id === 'pelagos');
 if (!body) throw new Error('Pelagos fixture missing.');
@@ -69,6 +77,32 @@ describe('planetary environment ownership', () => {
         y: region.y * SCENERY_REGION_FACTOR + Math.floor(index / SCENERY_REGION_FACTOR),
       }),
     ).flat();
+    const tile = { ...region, lod: 'regional' } as const;
+    const packet = createCanopyTile(body, tile);
+    if (!packet) throw new Error('Missing woodland');
+    expect(createCanopyTile(body, { ...tile, lod: 'local' })).toBeUndefined();
+    expect(buildSceneryTile(body, tile, [], packet)).toEqual(regional);
+    const trees = children.filter(({ kind }) => kind === 'broadleaf' || kind === 'conifer');
+    expect(packet.count).toBe(trees.length);
+    expect(packet.count).toBeGreaterThan(100);
+    const indices = new Set<number>();
+    for (const tree of trees) {
+      const index = packet.slots[tree.canopySlot ?? -1];
+      if (!index || index > packet.count) throw new Error('Lost packed crown');
+      indices.add(index);
+      const offset = (index - 1) * CANOPY_STRIDE;
+      expect(packet.trees.subarray(offset, offset + CANOPY_STRIDE)).toEqual(
+        new Float32Array([
+          ...tree.position,
+          tree.kind === 'conifer' ? -tree.width : tree.width,
+          tree.height,
+          tree.tint,
+          tree.detailRank,
+          ...tree.normal,
+        ]),
+      );
+    }
+    expect(indices.size).toBe(packet.count);
     expect(regional.length).toBeGreaterThan(10);
     expect(children.filter((item) => item.regional)).toEqual(regional);
     expect(new Set(children.map((item) => item.id)).size).toBe(children.length);
@@ -80,6 +114,72 @@ describe('planetary environment ownership', () => {
       const ground = body.radius + terrainHeight(body, up);
       expect(ground - point.length()).toBeGreaterThanOrEqual(-1e-8);
       expect(ground - point.length()).toBeLessThan(item.height * 0.36 + 1e-8);
+    }
+  });
+
+  it('hands a packed crown to a resident mesh, restores it on departure and releases the stand', () => {
+    const local = { ...sceneryCellAt(body.radius, lowlands), lod: 'local' } as const;
+    const region = { ...sceneryCellAt(body.radius, lowlands, true), lod: 'regional' } as const;
+    const writer = createCanopyTile(body, region);
+    if (!writer) throw new Error('Canopy writer missing');
+    const instances = buildSceneryTile(body, region, [], writer);
+    const candidate = buildSceneryCell(body, local).find((tree) => tree.kind === 'broadleaf');
+    if (candidate?.canopySlot === undefined) throw new Error('Alder missing');
+    const index = (writer.slots[candidate.canopySlot] ?? 0) - 1;
+    const canopy = {
+      slots: writer.slots,
+      trees: writer.trees.slice(0, writer.count * CANOPY_STRIDE),
+    };
+    const ready = [
+      { tile: region, canopy, instances, fade: 1 },
+      { tile: local, instances: [candidate], fade: 1 },
+    ];
+    const texture = new Texture();
+    const batches = createSceneryBatches('meadow');
+    batches.addModel('broadleaf', undefined, 0);
+    const baseBytes = visualMetrics.bytes;
+    const eye = new ThreeVector().fromArray(candidate.position).addScalar(18);
+    const ground = new ThreeVector().fromArray(candidate.position).setLength(body.radius);
+    const woodland = createWoodland(
+      body.radius,
+      eye,
+      new ThreeVector(1, 0, 0),
+      valleyMistUniforms(body),
+      { value: 1 },
+    );
+    try {
+      expect(woodland.sync(ready, null, 1600, true)).toBe(0);
+      expect(woodland.sync(ready, texture, 1600, true)).toBe(writer.count);
+      expect(visualMetrics.bytes).toBeGreaterThan(baseBytes);
+      const stand = woodland.stand(local);
+      expect(stand).toBe(woodland.stand(region));
+      const update = (now: number) =>
+        batches.update(
+          ready,
+          eye,
+          ground,
+          new Vector3(1, 0, 0),
+          720,
+          resolveGraphics(graphicsOptions(graphicsPresets.high)),
+          now,
+          undefined,
+          woodland,
+        );
+      update(0);
+      expect(stand?.detail.getX(index)).toBe(0);
+      update(1000);
+      expect(stand?.detail.getX(index)).toBe(1);
+      eye.addScalar(250);
+      woodland.sync(ready, texture, 1600, true);
+      update(1200);
+      expect(stand?.detail.getX(index)).toBe(0);
+      expect(woodland.sync([], texture, 1600, true)).toBe(0);
+      expect(woodland.root.children).toHaveLength(0);
+      expect(visualMetrics.bytes).toBe(baseBytes);
+    } finally {
+      woodland.dispose();
+      batches.dispose();
+      texture.dispose();
     }
   });
 
@@ -126,6 +226,7 @@ describe('scenery representations', () => {
     const eye = ground.clone().multiplyScalar(1.002);
     const readMatrix = new Matrix4();
     const batches = createSceneryBatches('meadow');
+    batches.addModel('broadleaf', undefined, 0);
     try {
       batches.update(
         [24, 72].map((offset) => ({
@@ -142,6 +243,7 @@ describe('scenery representations', () => {
         new Vector3(0, 1, 0),
         720,
         resolveGraphics(graphicsOptions(graphicsPresets.high)),
+        1000,
       );
       const batch = batches.batches.get('broadleaf/1');
       expect(batch?.mesh.count).toBe(batch?.capacity);
@@ -163,6 +265,8 @@ describe('scenery representations', () => {
     const instances = buildSceneryTile(body, { ...region, lod: 'regional' });
     const ground = new ThreeVector(lowlands.x, lowlands.y, lowlands.z).multiplyScalar(body.radius);
     const batches = createSceneryBatches('meadow');
+    batches.addModel('broadleaf', undefined, 0);
+    batches.addModel('conifer', undefined, 0);
     try {
       const eye = ground.clone().multiplyScalar(1.002);
       batches.update(
@@ -172,6 +276,7 @@ describe('scenery representations', () => {
         new Vector3(1, 0, 0),
         720,
         resolveGraphics(graphicsOptions(graphicsPresets.high)),
+        1000,
       );
       const camera = new PerspectiveCamera(65, 1.77, 0.1, 100000);
       const frustum = new Frustum();

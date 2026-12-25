@@ -20,10 +20,12 @@ view follows the streaming cutoff, even with correct instance bounds.
 
 [sceneryCells.ts](../src/engine/planetary/sceneryCells.ts) lays out six cube-sphere faces with
 whole-cell edges. A local cell is approximately 256 m in the cube projection, and a regional tile
-owns an 8 × 8 grid of local cells. Face, cell and jittered slot give each object one owner. The
+owns a 4 × 4 grid of local cells. Face, cell and jittered slot give each object one owner. The
 ID uses body, face, cell and slot. The terrain seed and slot drive an independent random stream for
-coordinates, family, size, rotation, tint and detail rank. Regional generation skips most slots
-before sampling height and generates the selected objects using the exact local placement code.
+coordinates, family, size, rotation, tint and detail rank. Regional generation uses the same placement rules.
+Meadows and orchards pack the complete tree population for relightable cards. Only a sparse
+subset of other regional objects enters the mesh queue. The original eight-cell block splits
+into four worker jobs while preserving its local grid.
 
 [scenery.ts](../src/engine/planetary/scenery.ts) uses the shared terrain height and normal,
 continuous forest and meadow fields, climate, exposed stone and slope. The wet margin, engineered
@@ -60,13 +62,14 @@ flowchart LR
 | View                 | Representation                                                                              |
 | -------------------- | ------------------------------------------------------------------------------------------- |
 | Orbit                | Baked biome and canopy coloration, terrain landforms, settlement footprints and lights      |
-| Atmospheric approach | Sparse regional canopy, boulder and crystal silhouettes from stable object IDs              |
+| Atmospheric approach | Filtered canopy relief, regional crowns and stable rock and crystal silhouettes             |
 | Medium distance      | Full local placement set, with simplified silhouettes on large families where appropriate   |
 | Near and surface     | Curved and layered meshes, understory, small ground objects, bounded contact shade and wind |
 
 The nearest solid body's active scenery target holds up to 18 regional tiles and 14 local tiles.
-The current ground neighborhood is seeded first. A 0.9-second velocity projection, bounded
-look direction and altitude bias the remaining requests. Terrain collision uses the shared
+The current ground neighborhood is seeded first. Regional tiles lead motion by 1.1 seconds and
+local cells by 0.76 seconds, plus up to 0.55 seconds of recent worker latency. The look
+direction and altitude bias the remaining requests. Terrain collision uses the shared
 analytical height immediately, while terrain root/refinement gets priority in the existing
 two-worker queue. Scenery caps outstanding jobs at seven and admits up to four ready packets
 per 100 ms update. Tile identity and request ID guard against obsolete responses.
@@ -81,6 +84,15 @@ provide coverage. When the simplified local representation and a regional copy c
 stream submits the same object once at that mesh detail. Small flowers lose visibility at a
 larger projected size than tall trees and rocks. Low and High keep the same regional selection
 and placement. They adjust the local range and the stable subset of small ground detail.
+
+A meadow or orchard stand shares a compressed atlas across at most 1,936 packed records in
+a regional tile. Each record links to the same local tree by a one-based slot index. A
+missing atlas or a refused allocation leaves the sparse representation available. Packed
+crowns have their own bounded buffer in addition to the 4,096 full mesh instances. The
+`crowns` diagnostic counts resident records, including culled stands. See the
+[revision 7 flight record](milestone-9.5.md#revision-7-flight-record) for measurements.
+Local riverbank plants use an independent seed stream with at most 80 additional candidates
+admitted per local cell, drawing from the same existing grass, flower and shrub capacities.
 
 Instance meshes are grouped by family and split into two tangent sectors for simplified silhouettes.
 Each changed batch uploads its populated instance ranges and rebuilds its Three.js sphere using the

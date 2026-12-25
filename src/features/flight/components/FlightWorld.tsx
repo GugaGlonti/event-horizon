@@ -52,6 +52,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     triangles: 0,
     visualBytes: 0,
     scenery: 0,
+    crowns: 0,
     cells: 0,
     blocks: 0,
   });
@@ -134,6 +135,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         triangles: 0,
         visualBytes: 0,
         scenery: 0,
+        crowns: 0,
         cells: 0,
         blocks: 0,
       };
@@ -144,6 +146,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       peaks.triangles = Math.max(peaks.triangles, state.gl.info.render.triangles);
       peaks.visualBytes = Math.max(peaks.visualBytes, visualMetrics.bytes);
       peaks.scenery = Math.max(peaks.scenery, visualMetrics.sceneryInstances);
+      peaks.crowns = Math.max(peaks.crowns, visualMetrics.scenery.crowns);
       peaks.cells = Math.max(peaks.cells, visualMetrics.sceneryCells);
       peaks.blocks = Math.max(peaks.blocks, visualMetrics.cityBlocks);
     }

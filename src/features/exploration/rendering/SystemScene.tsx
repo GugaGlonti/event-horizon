@@ -287,6 +287,7 @@ function SystemBody({
             session={session}
             generation={generation}
             terrainWeight={weight}
+            star={star}
           />
         </>
       )}

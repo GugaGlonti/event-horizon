@@ -1,4 +1,4 @@
-import type { SceneryInstance } from '@/engine/planetary/scenery';
+import type { CanopyTile, SceneryInstance } from '@/engine/planetary/scenery';
 import {
   SCENERY_CELL_LIMIT,
   type SceneryTile,
@@ -15,12 +15,14 @@ const FADE_MS = 460;
 
 export interface ReadySceneryTile {
   tile: SceneryTile;
+  canopy?: CanopyTile;
   instances: readonly SceneryInstance[];
   fade: number;
 }
 
 interface Entry {
   tile: SceneryTile;
+  canopy?: CanopyTile;
   lastWanted: number;
   wanted: boolean;
   fade: number;
@@ -101,7 +103,12 @@ export class SceneryStream {
       if (fade !== entry.fade) this.revision++;
       entry.fade = fade;
       if (entry.fade > 0)
-        ready.push({ tile: entry.tile, instances: entry.instances, fade: entry.fade });
+        ready.push({
+          tile: entry.tile,
+          instances: entry.instances,
+          fade: entry.fade,
+          ...(entry.canopy ? { canopy: entry.canopy } : {}),
+        });
     }
 
     // Central regional coverage comes first; alternate ahead coverage with local upgrades.
@@ -144,6 +151,7 @@ export class SceneryStream {
         this.generationMs = response.ms;
         this.latencyMs = performance.now() - start;
         entry.instances = response.result.instances;
+        if (response.result.canopy) entry.canopy = response.result.canopy;
       },
       settle,
     );

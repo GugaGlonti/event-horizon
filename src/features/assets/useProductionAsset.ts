@@ -1,6 +1,6 @@
 import { useThree } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
-import { LoadingManager, type WebGLRenderer } from 'three';
+import { type CompressedTexture, LoadingManager, type WebGLRenderer } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
@@ -56,6 +56,17 @@ function acquireDecoder(gl: WebGLRenderer) {
   };
 }
 
+export async function decodeProductionTexture(gl: WebGLRenderer, data: ArrayBuffer) {
+  const decoder = acquireDecoder(gl);
+  try {
+    return await new Promise<CompressedTexture>((resolve, reject) => {
+      decoder.loader.parse(data, resolve, reject);
+    });
+  } finally {
+    decoder.release();
+  }
+}
+
 async function decode(
   gl: WebGLRenderer,
   entry: AssetEntry,
@@ -87,7 +98,14 @@ async function decode(
   }
 }
 
-function acquire(gl: WebGLRenderer, entry: AssetEntry, url: string, raw: boolean) {
+function productionUrl(entry: AssetEntry, raw: boolean) {
+  return raw
+    ? `${import.meta.env.BASE_URL}test-results/asset-pipeline/raw/${entry.id}.glb`
+    : `${import.meta.env.BASE_URL}assets/${entry.file}`;
+}
+
+export function acquireProductionAsset(gl: WebGLRenderer, entry: AssetEntry, raw = false) {
+  const url = productionUrl(entry, raw);
   let records = cache.get(gl);
   if (!records) {
     records = new Map();
@@ -114,9 +132,12 @@ function acquire(gl: WebGLRenderer, entry: AssetEntry, url: string, raw: boolean
   }
   const current = lease;
   current.users++;
+  let retained = true;
   return {
     result: current.promise,
     release: () => {
+      if (!retained) return;
+      retained = false;
       current.users--;
       queueMicrotask(() => {
         if (current.users || store.get(url) !== current) return;
@@ -131,15 +152,11 @@ function acquire(gl: WebGLRenderer, entry: AssetEntry, url: string, raw: boolean
 /** A renderer-local lease shares textures and geometry. Only committed consumers start requests. */
 export function useProductionAsset(entry: AssetEntry | undefined, raw = false): State {
   const gl = useThree((state) => state.gl);
-  const url = !entry
-    ? undefined
-    : raw
-      ? `${import.meta.env.BASE_URL}test-results/asset-pipeline/raw/${entry.id}.glb`
-      : `${import.meta.env.BASE_URL}assets/${entry.file}`;
+  const url = entry && productionUrl(entry, raw);
   const [result, setResult] = useState<{ url: string; state: State }>();
   useEffect(() => {
     if (!entry || !url) return;
-    const lease = acquire(gl, entry, url, raw);
+    const lease = acquireProductionAsset(gl, entry, raw);
     let active = true;
     lease.result.then(
       (asset) => {

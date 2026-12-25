@@ -48,8 +48,8 @@ function RenderingStats() {
         tracked
       </div>
       <div>
-        Scenery {stats.scenery.local} near / {stats.scenery.regional} proxy /{' '}
-        {stats.scenery.missing} missing
+        Scenery {stats.scenery.crowns} crowns / {stats.scenery.local} near /{' '}
+        {stats.scenery.regional} proxy / {stats.scenery.missing} missing
       </div>
       <div>System coordinates / origin {origin.join(', ')} m</div>
       <ol className="mt-1 text-phosphor-dim">
