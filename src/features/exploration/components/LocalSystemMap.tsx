@@ -121,7 +121,7 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
                 type="button"
                 aria-label={`Chart target ${body.name}`}
                 aria-pressed={targetId === body.id}
-                onClick={() => session.exploration.selectTarget(body.id)}
+                onClick={() => session.exploration.selectLocalContact(body.id)}
                 style={{
                   left: `${location[0]}%`,
                   top: `${location[1]}%`,
@@ -165,7 +165,7 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
         </button>
         <p className="mt-4 text-[11px] leading-relaxed normal-case text-phosphor-dim">
           Top-down survey chart · Moon orbits enlarged for legibility. Distances are measured to the
-          surface. Select a contact to track it.
+          surface. Select a contact to track it. Solid planets and moons open their globe.
         </p>
       </div>
       <aside className="p-8" aria-label="Local celestial bodies">
@@ -184,7 +184,7 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
               type="button"
               aria-label={`Target ${body.name}`}
               aria-pressed={targetId === body.id}
-              onClick={() => session.exploration.selectTarget(body.id)}
+              onClick={() => session.exploration.selectLocalContact(body.id)}
               className="flex cursor-pointer items-center justify-between gap-3 border border-line px-3 py-2.5 text-left hover:border-phosphor/60 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-phosphor aria-pressed:bg-phosphor/10"
             >
               <span>

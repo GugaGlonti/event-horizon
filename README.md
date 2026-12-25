@@ -250,7 +250,8 @@ destination. The list includes sites on the far side and turns the globe to the 
 Choose **Target spaceport** to lock a city's port. Dashed amber rings mark restricted sites.
 
 The local chart displays every celestial body, approximate player position, and surface distances.
-Choose a marker or a body in the contact list to target it. Moon orbits are enlarged on this diagram
+Choose a marker or a contact in the list to target it. Selecting a solid planet or moon also
+opens its globe. Press **L** to return to the local chart. Moon orbits are enlarged on this diagram
 for legibility. The flight HUD shows the target's name/type, surface distance, course alignment, and
 camera-relative targeting brackets. An amber diamond and **LOCKED** identify the selected destination.
 The reticle tightens once on selection when motion is enabled. Open phosphor brackets with a **TAB**

@@ -168,6 +168,11 @@ export class ExplorationSession {
       useExplorationStore.setState({ destinationId: id, error: null });
     }
   };
+  selectLocalContact = (id: string) => {
+    this.selectTarget(id);
+    if (this.world.definition.bodies.some((body) => body.id === id && body.terrain))
+      this.openMap('planetary');
+  };
   selectTarget = (id: string | null) => {
     if (this.navigation.select(id, this.world)) this.publish();
   };

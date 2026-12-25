@@ -312,6 +312,23 @@ describe('exploration input integration', () => {
     );
   });
 
+  it.each([
+    ['pelagos', 'planetary'],
+    ['cairn', 'planetary'],
+    ['lyra', 'planetary'],
+    ['aureole', 'local'],
+    ['solara-star', 'local'],
+    ['solara-orbital', 'local'],
+  ])('locks %s from the local chart and keeps flight paused in the %s view', (id, overlay) => {
+    key('KeyL');
+    session.exploration.selectLocalContact(id);
+    expect(useExplorationStore.getState()).toMatchObject({ overlay, navigation: { targetId: id } });
+    expect(useFlightStore.getState().phase).toBe('paused');
+    key('Escape');
+    expect(session.exploration.navigation.targetId).toBe(id);
+    expect(useFlightStore.getState().phase).toBe('flying');
+  });
+
   it('resumes when a switched map closes, but preserves an Escape-opened pause menu', () => {
     session.exploration.openMap('local');
     windowTarget.dispatchEvent(new Event('blur'));
