@@ -1,6 +1,7 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  CatmullRomCurve3,
   Color,
   CylinderGeometry,
   IcosahedronGeometry,
@@ -35,7 +36,7 @@ export function createSceneryGeometry(kind: SceneryKind, style: EnvironmentArt, 
     color.set(hex);
     for (let i = 0; i < positions.count; i++) {
       const height = Math.min(1, Math.max(0, positions.getY(i)));
-      const shade = 0.76 + 0.25 * height + 0.12 * Math.max(0, normals.getY(i));
+      const shade = 0.88 + 0.27 * height + 0.17 * Math.max(0, normals.getY(i));
       rgb.copy(color).multiplyScalar(shade * top);
       colors.set([rgb.r, rgb.g, rgb.b], i * 3);
     }
@@ -53,11 +54,43 @@ export function createSceneryGeometry(kind: SceneryKind, style: EnvironmentArt, 
     start.fromArray(a);
     end.fromArray(b);
     direction.subVectors(end, start);
-    const limb = new CylinderGeometry(width * taper, width, direction.length(), 5);
+    const limb = new CylinderGeometry(width * taper, width, direction.length(), distant ? 3 : 5);
     rotation.setFromUnitVectors(axis, direction.normalize());
     limb.applyQuaternion(rotation);
     limb.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
     add(limb, tone);
+  }
+
+  function trunk(height: number, flare: number, lean: number, twist: number) {
+    if (distant) {
+      branch([0, -0.07, 0], [lean, height, twist], flare * 0.73);
+      return;
+    }
+    const path = new CatmullRomCurve3([
+      new Vector3(0, -0.08, 0),
+      new Vector3(lean * -1.5, height * 0.39, twist * 0.33),
+      new Vector3(lean * 0.28, height * 0.72, twist * 0.1),
+      new Vector3(lean, height, twist),
+    ]);
+    const profile = [
+      [0, 0.1],
+      [1, 0.65],
+      [2, 0.48],
+      [3, 0.33],
+      [4, 0.21],
+      [5, 0],
+    ];
+    const mesh = new LatheGeometry(
+      profile.map(([i = 0, r = 0]) => new Vector2((i === 0 ? 1 : r) * flare, i / 5)),
+      6,
+    );
+    const p = mesh.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      const along = path.getPoint(p.getY(i), direction);
+      p.setXYZ(i, p.getX(i) + along.x, along.y, p.getZ(i) + along.z);
+    }
+    mesh.computeVertexNormals();
+    add(mesh, palette.bark, 1.15);
   }
 
   function rounded(
@@ -78,7 +111,7 @@ export function createSceneryGeometry(kind: SceneryKind, style: EnvironmentArt, 
       const vx = p.getX(i),
         vy = p.getY(i),
         vz = p.getZ(i);
-      const swell = 1 + 0.11 * Math.sin(vx * 4.1 + vz * 3.3) * Math.cos(vy * 3.7);
+      const swell = 1 + 0.095 * Math.sin(vx * 4.6 + vz * 4.1) * Math.cos(vy * 4.3);
       direction.set(vx / width, vy / height, vz / depth).normalize();
       n.setXYZ(i, direction.x, direction.y, direction.z);
       p.setXYZ(i, x + vx * width * swell, y + vy * height * swell, z + vz * depth * swell);
@@ -105,43 +138,61 @@ export function createSceneryGeometry(kind: SceneryKind, style: EnvironmentArt, 
           [0, 1],
         ];
     const rings = profile.map(([r = 0, h = 0]) => new Vector2(r * radius, h * height));
-    const geometry = new LatheGeometry(rings, distant ? 5 : 8);
+    const geometry = new LatheGeometry(rings, distant ? 5 : 7);
+    if (!distant) {
+      const p = geometry.getAttribute('position');
+      for (let i = 0; i < p.count; i++) {
+        const angle = Math.atan2(p.getZ(i), p.getX(i));
+        const lobe = 1 + 0.13 * Math.sin(angle * 3 + y * 14) + 0.09 * Math.cos(angle * 5 + x * 10);
+        const edge = Math.hypot(p.getX(i), p.getZ(i)) / radius;
+        p.setXYZ(
+          i,
+          p.getX(i) * lobe,
+          p.getY(i) + edge * height * 0.1 * Math.cos(angle * 3 + y * 11),
+          p.getZ(i) * lobe,
+        );
+      }
+      geometry.computeVertexNormals();
+    }
     geometry.rotateZ((x - 0.04) * 0.55).translate(x, y, z);
     add(geometry, cap ? palette.canopy : palette.pine, 0.98 + y * 0.16);
   }
 
   if (kind === 'broadleaf') {
-    branch([0, -0.05, 0], [0.068, 0.42, -0.01], 0.075);
-    branch([0.066, 0.36, -0.01], [-0.045, 0.76, 0.016], 0.048);
+    trunk(0.82, 0.105, -0.085, 0.037);
     if (style === 'bloom') {
-      crown(-0.035, 0.61, 0, 0.52, 0.45, true);
+      crown(-0.035, 0.59, 0, 0.56, 0.48, true);
       if (!distant) {
-        branch([0.07, 0.36, -0.02], [0.26, 0.59, -0.19], 0.029);
-        crown(0.25, 0.55, -0.17, 0.23, 0.22, true);
+        branch([0.1, 0.36, -0.02], [0.34, 0.58, -0.16], 0.043, palette.bark, 0.62);
+        crown(0.32, 0.52, -0.17, 0.24, 0.23, true);
       }
     } else {
-      rounded(-0.05, 0.78, 0.02, 0.4, 0.32, 0.38, distant ? 0 : 1, palette.canopy, 1.08);
-      rounded(0.23, 0.66, -0.1, 0.28, 0.26, 0.27, 0, palette.canopy, 1.21);
+      rounded(-0.066, 0.81, 0.036, 0.39, 0.255, 0.37, distant ? 0 : 1, palette.canopy, 1.1);
+      rounded(0.24, 0.69, -0.11, 0.264, 0.203, 0.263, 0, palette.canopy, 1.16);
       if (!distant) {
-        branch([0.065, 0.36, 0], [0.235, 0.66, -0.105], 0.028);
-        branch([0.021, 0.54, -0.003], [-0.285, 0.67, 0.16], 0.023);
-        rounded(-0.26, 0.67, 0.16, 0.28, 0.21, 0.23, 0, palette.pine, 1.25);
+        branch([0.083, 0.35, 0], [0.263, 0.685, -0.115], 0.041, palette.bark, 0.61);
+        branch([0.03, 0.52, 0.013], [-0.32, 0.67, -0.145], 0.029);
+        branch([0.035, 0.48, 0.068], [-0.04, 0.65, 0.258], 0.033);
+        rounded(-0.29, 0.69, -0.1, 0.251, 0.195, 0.223, 0, palette.pine, 1.22);
+        rounded(-0.046, 0.675, 0.247, 0.29, 0.198, 0.233, 0, palette.canopy, 0.91);
       }
     }
   } else if (kind === 'conifer') {
-    branch([0, -0.04, 0], [0.03, 0.82, 0.025], 0.057);
+    trunk(0.89, 0.081, 0.038, 0.014);
     if (distant) {
-      crown(-0.025, 0.23, 0, 0.44, 0.47, false);
-      crown(0.012, 0.45, 0.02, 0.31, 0.59, false);
+      crown(0, 0.25, 0, 0.46, 0.78, false);
     } else {
-      crown(0.025, 0.19, 0.015, 0.48, 0.42, false);
-      crown(-0.052, 0.35, 0.018, 0.38, 0.43, false);
-      crown(0.037, 0.53, -0.01, 0.31, 0.39, false);
-      crown(0.02, 0.71, 0.033, 0.22, 0.33, false);
+      crown(-0.046, 0.22, 0.018, 0.49, 0.5, false);
+      crown(0.041, 0.4, -0.015, 0.393, 0.43, false);
+      crown(-0.021, 0.57, 0.016, 0.291, 0.37, false);
+      crown(0.037, 0.72, 0.014, 0.195, 0.34, false);
     }
   } else if (kind === 'rock') {
-    rounded(-0.1, 0.18, 0.04, 0.47, 0.52, 0.37, 0, palette.mineral);
-    rounded(0.25, 0.13, -0.11, 0.29, 0.29, 0.33, 0, palette.mineral, 0.91);
+    rounded(-0.069, 0.18, 0.043, 0.466, 0.67, 0.39, 0, palette.mineral);
+    if (!distant) {
+      rounded(0.24, 0.132, -0.105, 0.31, 0.36, 0.3, 0, palette.mineral, 0.83);
+      rounded(0.13, 0.12, 0.22, 0.248, 0.39, 0.24, 0, palette.mineral, 1.09);
+    }
   } else if (kind === 'deadwood') {
     branch([-0.49, 0.11, 0.08], [0.43, 0.27, -0.054], 0.075, palette.bark, 0.9);
     branch([-0.11, 0.19, 0.04], [0.18, 0.44, 0.12], 0.052);
@@ -161,7 +212,8 @@ export function createSceneryGeometry(kind: SceneryKind, style: EnvironmentArt, 
   } else if (kind === 'crystal') {
     branch([0.03, -0.2, 0.04], [-0.12, 0.99, 0], 0.2, palette.mineral, 0.065);
     branch([0.12, -0.18, 0.1], [0.36, 0.62, 0.16], 0.17, palette.accent, 0.09);
-    branch([-0.13, -0.11, 0.08], [-0.39, 0.49, -0.16], 0.13, palette.accentSecondary, 0.06);
+    if (!distant)
+      branch([-0.13, -0.11, 0.08], [-0.39, 0.49, -0.16], 0.13, palette.accentSecondary, 0.06);
   } else if (kind === 'tuft' || kind === 'flowers') {
     const flowers = kind === 'flowers';
     const positions: number[] = [];
