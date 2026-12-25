@@ -26,13 +26,10 @@ for those assets.
   use broad brush variation, bands on slopes, distinct snow and sand, and modest detail.
   Moisture, slope, elevation, biome and additional seeded clearings determine canopies and
   understory. Wet areas, road ribbons, engineered sites and pad approaches exclude placements.
-- **Scenery.** Round deciduous crowns and sculpted evergreen skirts share near and far
-  geometry kits. Far crowns use two tangent-sector batches per family, with independent
-  bounds. Grass and flowers use thin clustered geometry, while mushrooms, cacti, crystal
-  clusters and rounded boulders use shared instanced meshes. Close contact shades use one
-  bounded batch and body-local terrain normals. Terrain color carries forest coverage
-  beyond the individual tree range. The nearest body streams up to 32 projected cells.
-  The kits have at most 3,816 placement slots and 96 shade decals.
+- **Scenery.** [The streaming overhaul](environment-streaming.md) extends this art kit with
+  curved trunks, sculpted foliage and separate regional and local visibility. The same
+  canopy field darkens close terrain and orbital maps. Ice crystals, bloomcaps, succulents,
+  flowers, grounded rock and understory use instanced meshes and family-specific transitions.
 - **Sky and water.** Existing optical depth, stellar direction, atmosphere profiles, and
   logarithmic-depth occlusion carry through the pass. Cloud tints vary with the planet.
   Water uses the same shared liquid datum, soft glints, a coastal color and restrained
@@ -52,18 +49,18 @@ Open **Esc → Graphics**. High is the default. Ratios are measured against the 
 so High at 1920 × 1080 renders at 1920 × 1080. The independent HUD scanline setting
 does not change rendering resolution.
 
-| Preset | Internal ratio | Terrain leaves | Cloud layers × samples | Sky samples | Scenery distance |
-| ------ | -------------: | -------------: | ---------------------: | ----------: | ---------------: |
-| Low    |            72% |             90 |                  1 × 2 |           4 |            550 m |
-| Medium |            87% |            114 |                  1 × 3 |           5 |            800 m |
-| High   |           100% |            135 |                  2 × 4 |           6 |          1,080 m |
-| Ultra  |           150% |            150 |                  2 × 7 |           8 |          1,300 m |
+| Preset | Internal ratio | Terrain leaves | Cloud layers × samples | Sky samples | Local scenery reach |
+| ------ | -------------: | -------------: | ---------------------: | ----------: | ------------------: |
+| Low    |            72% |             90 |                  1 × 2 |           4 |               370 m |
+| Medium |            87% |            114 |                  1 × 3 |           5 |               480 m |
+| High   |           100% |            135 |                  2 × 4 |           6 |               600 m |
+| Ultra  |           150% |            150 |                  2 × 7 |           8 |               720 m |
 
 Custom exposes resolution, terrain geometry and materials, vegetation density, scenery
 distance, environmental object density, cloud and atmosphere detail, water, shadows and
 post and surface effects. The effects setting covers the vignette, cosmetic weather,
 surface wash and close ring dust. The four shadow levels use zero, one, two or four terrain atlas samples.
-Ground shade decals follow the shadow setting.
+Ground shade decals follow the shadow setting. Regional coverage retains the same seed and reach across presets.
 
 Adaptive starts at High, drops a tier after five half-second samples over 19.8 ms, and
 recovers a tier after 24 half-second samples below 17.35 ms. It stays between Low and

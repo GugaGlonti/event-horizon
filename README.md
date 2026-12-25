@@ -158,6 +158,10 @@ Shared surface generation revision 4 drives navigation, collision and rendering.
 [design, authoring, quality settings and verification](docs/stylized-worlds.md) and the earlier
 [Phase II record](docs/planetary-environment-phase-ii.md).
 
+[Environmental streaming](docs/environment-streaming.md) extends canopy and geological coverage
+through atmospheric approach. Planet-local ownership is shared by regional and local scenery.
+Projected size, a short lookahead and dithered handovers govern how much geometry the pilot sees.
+
 **Multiplayer requires matching client and authority builds. Restart both after updating.**
 The protocol gates the shared flight state, catalogue and collision geometry.
 No terrain meshes or decorative scenery are sent over the network. Vegetation and small rocks are

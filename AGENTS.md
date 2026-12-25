@@ -264,8 +264,11 @@ without a task requirement. Current scope and verification limits live in docs/g
 - SystemScene owns PlanetGeneration's two workers and cancels jobs on teardown. Queue short atlas
   strips behind visible terrain, tag requests with the shared surface revision and discard cancelled
   results. Published textures must survive until their React replacement commits.
-- Scenery streams at most 32 projected 256 m cells, with 4,096 instances maximum (current kit up to 3,816 placement slots plus 96 shade decals).
-  Keep scatter decorative, exclude facilities/roads/liquids and fade into distant canopy shading.
+- Scenery selects up to 32 projected tiles per nearest body, split between local cells and regional
+  groups. Retain up to 32 tiles per tier, cap scenery jobs at seven and preserve the 4,096-instance
+  budget. Regional groups sample the same local candidates by stable ID. Keep selection independent
+  of terrain LOD and graphics presets. Use the same canopy field for placement and distant shading.
+  Scenery stays decorative, excludes facilities, roads and liquids, and uses depth-tested dither.
   Only the nearest city streams up to 16 full-detail blocks. Shared building recipes own both mesh
   parts and collision boxes; preserve pad frames and keep the 512-box facility ceiling.
 - Track incremental planetary GPU allocation estimates, including texture mipmaps, against 32 MiB.

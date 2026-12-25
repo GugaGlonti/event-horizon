@@ -769,10 +769,12 @@ load measurements. Milestones 6–7 add planetary/station systems; see the
 ## Seeded planetary visual generation
 
 [Stylized Worlds](stylized-worlds.md) adds an authored environment palette resolved by both
-orbital baking and local materials. Scenery batches share meshes and split distant canopy by
-tangent sector. Ground shade decals use the shared normals. Graphics tier and user preferences
-are low-frequency store fields. Camera-aware refinement supplies a bounded future eye to
-the selector while leaving culling on the live viewpoint.
+orbital baking and local materials. [Environmental streaming](environment-streaming.md) owns
+a fixed-level cube-sphere grid independent of terrain patches. Regional packets sample the
+same placements as local cells. The camera and projected asset size control representation,
+while ship motion and camera orientation prioritize worker preparation and terrain retains
+its own camera-aware refinement. Ground shade decals use the shared normals. Graphics tier
+and user preferences are low-frequency store fields.
 
 [Phase II](planetary-environment-phase-ii.md) extends the shared terrain with warped ridge belts,
 drainage cuts, impact structures and body-local relief. Workers bake the same heightfield into
@@ -798,7 +800,8 @@ allocation estimates include mipmaps and fixed instance capacities.
 
 A small pure building-recipe module supplies normalized parts to renderer geometry and oriented
 collision boxes. District layouts and the authored pad corridor remain static and serializable.
-Only the nearest city streams full-detail blocks; distant proxies and night footprints remain cheap.
+The nearest city prepares up to sixteen full-detail blocks. Projected sizes and complementary
+dither masks hand off between building proxies and detailed geometry. Night footprints remain visible from orbit.
 Cached rotated box bounds reject irrelevant sweeps before the existing precise solver. Decorative
 vegetation and small rocks never enter authority or network snapshots.
 
