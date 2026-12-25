@@ -3,6 +3,7 @@ import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { surfaceDirection } from './coordinates';
 
 import { foundationRadius } from './foundations';
+import { impactRelief, ridgeRange, surveyRegionHeight } from './geology';
 import { clamp01, surfaceNoise as noise, range, smooth } from './surfaceNoise';
 
 /** Bounded spherical field: continental shelves, warped ridge belts and regional detail. */
@@ -39,7 +40,27 @@ export function naturalTerrainHeight(body: CelestialDefinition, direction: Reado
         ) - 0.5
       : 0;
   const belt = range(0.48, 0.76, regional);
-  let value = 0.1 + continent * 0.42 + belt * ridge ** 4 * 0.32 + detail * 0.07 + fine * 0.018;
+  const dissected =
+    terrain.octaves >= 5 ? ridgeRange(x * 29, y * 24, z * 29, seed, warp) : ridge ** 4;
+  const shelf = range(0.18, 0.43, continent);
+  let value =
+    0.08 +
+    continent * 0.38 +
+    shelf * 0.07 +
+    belt * dissected * 0.34 +
+    detail * (0.046 + belt * 0.068) +
+    fine * (0.018 + belt * 0.022);
+  const localRelief =
+    terrain.octaves >= 6
+      ? (noise(
+          (x * body.radius) / 180,
+          (y * body.radius) / 180,
+          (z * body.radius) / 180,
+          seed + 701,
+        ) -
+          0.5) *
+        Math.min(7, relief * 0.004)
+      : 0;
   for (let octave = 6; octave < terrain.octaves; octave++) {
     const frequency = terrain.frequency * 12 * 2 ** (octave - 5);
     value +=
@@ -55,38 +76,22 @@ export function naturalTerrainHeight(body: CelestialDefinition, direction: Reado
       value -= 0.23;
       break;
     case 'desert':
-      value += Math.sin(x * 210 + z * 90 + warp * 12) * 0.025;
-      value -= Math.exp(-Math.abs(regional - 0.48) * 75) * 0.14;
+      value += Math.sin(x * 210 + z * 90 + warp * 12) * (1 - belt) * 0.037;
+      value -= Math.exp(-Math.abs(regional - 0.48) * 58) * (0.11 + 0.08 * dissected);
+      value += 0.07 * belt * range(0.47, 0.52, regional);
       break;
     case 'frozen':
-      value += 0.12 - Math.exp(-Math.abs(regional - 0.5) * 100) * 0.14;
+      value += 0.12 - Math.exp(-Math.abs(regional - 0.5 + detail * 0.08) * 85) * 0.16;
       break;
     case 'volcanic':
-      value += ridge ** 6 * 0.2;
+      value += 0.2 * ridge ** 6 + 0.08 * dissected ** 2;
       break;
-    case 'barren': {
-      const crater = Math.abs(regional - 0.46);
-      value +=
-        Math.exp(-((crater - 0.045) ** 2) * 4000) * 0.13 - Math.exp(-crater * crater * 1800) * 0.13;
+    case 'barren':
+      value += terrain.octaves >= 4 ? impactRelief(x * 8, y * 8, z * 8, seed) : 0;
       break;
-    }
   }
-  let height = relief * value;
-  // Authored reference region joins coast, lowlands and the existing Western Ridge.
-  if (body.id === 'pelagos') {
-    const latitude = Math.asin(Math.max(-1, Math.min(1, y))),
-      longitude = Math.atan2(z, x);
-    const east = (longitude - 2.25) * body.radius,
-      north = (latitude - 0.02) * body.radius;
-    const distance = Math.hypot(east, north);
-    if (distance < 32000) {
-      const ridgeEast = east + 5600 + north * 0.18;
-      const mountain = Math.exp(-((ridgeEast / 1500) ** 2)) * Math.exp(-((north / 11000) ** 4));
-      const reference =
-        (body.ocean?.level ?? 300) + 120 + north * 0.012 + (regional - 0.5) * 90 + mountain * 850;
-      height += (reference - height) * (1 - range(22000, 32000, distance));
-    }
-  }
+  let height = relief * value + localRelief;
+  if (body.id === 'pelagos') height = surveyRegionHeight(body, direction, height, localRelief);
   for (const landmark of body.pointsOfInterest ?? []) {
     if (!landmark.landform || (body.id === 'pelagos' && landmark.id === 'pelagos-ridge')) continue;
     const center = surfaceDirection(landmark.latitude, landmark.longitude);
@@ -99,15 +104,16 @@ export function naturalTerrainHeight(body: CelestialDefinition, direction: Reado
         (x * Math.cos(landmark.longitude) + z * Math.sin(landmark.longitude)) *
           Math.sin(landmark.latitude)) *
       body.radius;
-    const elongated = Math.exp(-(((east + north * 0.25) / 1800) ** 2) - (north / 10000) ** 4);
+    const spine = east + north * 0.25 + 370 * Math.sin(north / 1900);
+    const elongated = Math.exp(-((spine / 1800) ** 2) - (north / 10000) ** 4);
     const distance = Math.sqrt(distance2) / 6500;
     switch (landmark.landform) {
       case 'mountain':
-        height += relief * elongated * 0.52;
+        height += relief * elongated * (0.24 + 0.38 * dissected);
         break;
       case 'canyon':
       case 'fracture':
-        height -= relief * elongated * 0.35;
+        height -= relief * elongated * (0.26 + 0.15 * ridge);
         break;
       case 'crater':
       case 'caldera':

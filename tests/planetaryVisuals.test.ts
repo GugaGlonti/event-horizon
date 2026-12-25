@@ -22,6 +22,7 @@ import { SURFACE_GENERATION_REVISION } from '@/engine/planetary/surfaceNoise';
 import {
   maximumTerrainHeight,
   naturalTerrainHeight,
+  surfaceHeight,
   terrainHeight,
 } from '@/engine/planetary/terrain';
 import { buildTerrainPatch, cubeDirection } from '@/engine/planetary/terrainLod';
@@ -89,8 +90,8 @@ describe('surface revision and preserved chart', () => {
         expect(station.ports).toEqual(previous.ports);
       }
     }
-    expect(PROTOCOL_VERSION).toBeGreaterThan(13);
-    expect(joinSchema.safeParse({ v: 13, name: 'Old client', systemId: 'solara' }).success).toBe(
+    expect(PROTOCOL_VERSION).toBeGreaterThan(22);
+    expect(joinSchema.safeParse({ v: 22, name: 'Old client', systemId: 'solara' }).success).toBe(
       false,
     );
   });
@@ -150,6 +151,27 @@ describe('coherent physical surfaces', () => {
     expect(forest.forest).toBeGreaterThan(0.4);
     expect(ridge.elevation).toBeGreaterThan(forest.elevation + 600);
     expect(ridge.cover[3]).toBeGreaterThan(0.2);
+  });
+  it('shares an inland lake datum across surface description, contact and adjacent dry terrain', () => {
+    const datum = required(pelagos.ocean).level;
+    const floor = surfaceDirection(0.0259, 2.2764);
+    expect(terrainHeight(pelagos, floor)).toBeLessThan(datum - 20);
+    expect(surfaceHeight(pelagos, floor)).toBe(datum);
+    expect(describeSurface(pelagos, floor).biome).toBe('ocean');
+    const rim = surfaceDirection(0.039, 2.281);
+    expect(surfaceHeight(pelagos, rim)).toBe(terrainHeight(pelagos, rim));
+    expect(terrainHeight(pelagos, rim)).toBeGreaterThan(datum + 20);
+  });
+  it('cuts alternating slopes and rock exposures along the Western Ridge spine', () => {
+    const samples = Array.from({ length: 28 }, (_, i) =>
+      describeSurface(pelagos, surfaceDirection(-0.006 + i * 0.003, 2.219)),
+    );
+    expect(
+      Math.max(...samples.map((sample) => sample.elevation)) -
+        Math.min(...samples.map((sample) => sample.elevation)),
+    ).toBeGreaterThan(500);
+    expect(samples.some((sample) => sample.slope > 0.07 && sample.cover[1] > 0.3)).toBe(true);
+    expect(samples.some((sample) => sample.slope < 0.04 && sample.cover[3] > 0.2)).toBe(true);
   });
   it('honors the bounded terrain detail setting', () => {
     const direction = surfaceDirection(0.3, -1);

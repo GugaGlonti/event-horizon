@@ -440,7 +440,7 @@ it('bridges a short sampled inlet and keeps the deck over the ocean', () => {
     settlements: [],
   };
   const sample = required(pelagos.settlements?.[1]);
-  const latitude = -1;
+  const latitude = -1.03;
   const anchor = (id: string, longitude: number) => ({
     ...sample,
     id,
@@ -452,7 +452,7 @@ it('bridges a short sampled inlet and keeps the deck over the ocean', () => {
   const route = required(
     generateTransportRoutes({
       ...body,
-      settlements: [anchor('west', -2.28), anchor('east', -2.03)],
+      settlements: [anchor('west', -1.9), anchor('east', -1.65)],
     })[0],
   );
   expect(route.bridges).toBe(1);

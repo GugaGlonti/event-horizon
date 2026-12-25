@@ -16,15 +16,10 @@ export function surfaceNoise(x: number, y: number, z: number, seed: number) {
   const tx = smooth(x - ix),
     ty = smooth(y - iy),
     tz = smooth(z - iz);
-  let sum = 0;
-  for (let a = 0; a < 2; a++)
-    for (let b = 0; b < 2; b++)
-      for (let c = 0; c < 2; c++)
-        sum +=
-          hash(ix + a, iy + b, iz + c, seed) *
-          (a ? tx : 1 - tx) *
-          (b ? ty : 1 - ty) *
-          (c ? tz : 1 - tz);
-  return sum;
+  const x00 = hash(ix, iy, iz, seed) * (1 - tx) + hash(ix + 1, iy, iz, seed) * tx;
+  const x10 = hash(ix, iy + 1, iz, seed) * (1 - tx) + hash(ix + 1, iy + 1, iz, seed) * tx;
+  const x01 = hash(ix, iy, iz + 1, seed) * (1 - tx) + hash(ix + 1, iy, iz + 1, seed) * tx;
+  const x11 = hash(ix, iy + 1, iz + 1, seed) * (1 - tx) + hash(ix + 1, iy + 1, iz + 1, seed) * tx;
+  return (x00 * (1 - ty) + x10 * ty) * (1 - tz) + (x01 * (1 - ty) + x11 * ty) * tz;
 }
-export const SURFACE_GENERATION_REVISION = 2;
+export const SURFACE_GENERATION_REVISION = 4;

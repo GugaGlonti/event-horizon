@@ -34,6 +34,7 @@ function planet(
   extra: Partial<
     Pick<
       CelestialDefinition,
+      | 'artProfile'
       | 'atmosphere'
       | 'rings'
       | 'terrain'
@@ -302,7 +303,7 @@ const originalSystems: readonly StarSystemDefinition[] = [
         'ocean',
         ['#112c57', '#247e9c', '#c7e5f2'],
         'A world-spanning ocean beneath pearlescent storm fronts.',
-        { atmosphere: { color: '#59cfed', strength: 0.7, scale: 1.05 } },
+        { artProfile: 'bloom', atmosphere: { color: '#59cfed', strength: 0.7, scale: 1.05 } },
       ),
       moon('lilt', 'Lilt', 'serein', 125, 1600, -0.5, ['#424f66', '#91a5bc', '#c9d6df']),
       planet(

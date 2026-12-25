@@ -64,6 +64,10 @@ export interface TerrainView {
   /** Sine of the angle from the view axis to a corner of the frustum. */
   cornerSin: number;
   cornerCos: number;
+  /** Split patches from the previous selection receive a modest merge margin. */
+  previousSplits?: ReadonlySet<string>;
+  /** Bounded body-local future eye. The current view still determines visibility. */
+  lead?: Readonly<Vector3>;
 }
 
 /** Keep coarse coverage everywhere. Spend the subdivision budget on visible projected error. */
@@ -123,7 +127,10 @@ export function selectTerrainPatches(
       );
       separationFromSurface = closest.distanceTo(camera);
     }
-    const distance = Math.max(12, separationFromSurface);
+    const lead = view?.lead;
+    // Keep detail where the camera is now. Bias only patches that are closer ahead.
+    const advance = lead ? Math.max(0, range - center.distanceTo(lead)) * 0.72 : 0;
+    const distance = Math.max(12, separationFromSurface - advance);
     if (view) {
       const cosine = toPatch.dot(view.direction) / Math.max(1, range);
       const separation =
@@ -135,7 +142,8 @@ export function selectTerrainPatches(
     const cell = span / resolution;
     const chordError = cell ** 2 / (8 * body.radius);
     const reliefError = Math.min(relief * 0.18, cell * 0.17);
-    return ((chordError + reliefError) * (view?.pixelsPerRadian ?? 810)) / distance;
+    const projected = ((chordError + reliefError) * (view?.pixelsPerRadian ?? 810)) / distance;
+    return view?.previousSplits?.has(patchKey(patch)) ? projected * 1.18 : projected;
   };
   const errors = leaves.map(error);
   while (leaves.length + 3 <= budget) {
@@ -155,6 +163,21 @@ export function selectTerrainPatches(
     errors.splice(best, 1, ...children.map(error));
   }
   return leaves;
+}
+export function terrainSplitKeys(leaves: readonly TerrainPatch[]) {
+  const splits = new Set<string>();
+  for (const leaf of leaves) {
+    let { level, x, y } = leaf;
+    while (level > 0) {
+      level--;
+      x >>= 1;
+      y >>= 1;
+      const key = patchKey({ face: leaf.face, level, x, y });
+      if (splits.has(key)) break;
+      splits.add(key);
+    }
+  }
+  return splits;
 }
 export interface PatchMesh {
   anchor: [number, number, number];

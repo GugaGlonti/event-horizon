@@ -8,6 +8,7 @@ import {
   patchKey,
   selectTerrainPatches,
   type TerrainPatch,
+  terrainSplitKeys,
 } from '@/engine/planetary/terrainLod';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
@@ -40,6 +41,52 @@ describe('camera-aware terrain coverage', () => {
     expect(high.length).toBeLessThanOrEqual(150);
     expect(high.some((patch) => patch.face === 5 && patch.level > 0)).toBe(false);
     expect(new Set(high.map((patch) => patch.face)).size).toBe(6);
+  });
+  it('retains existing subdivisions through small changes in projected error', () => {
+    const eye = new Vector3(0, 0, pelagos.radius + 9800);
+    const view = {
+      direction: new Vector3(0, 0, -1),
+      cornerSin: 0.44,
+      cornerCos: Math.sqrt(1 - 0.44 ** 2),
+      pixelsPerRadian: 170,
+      errorPixels: 6,
+    };
+    const previous = selectTerrainPatches(pelagos, eye, 150, view);
+    const zoomedOut = { ...view, pixelsPerRadian: 160 };
+    const stable = selectTerrainPatches(pelagos, eye, 150, {
+      ...zoomedOut,
+      previousSplits: terrainSplitKeys(previous),
+    });
+    expect(stable.map(patchKey)).toEqual(previous.map(patchKey));
+    expect(selectTerrainPatches(pelagos, eye, 150, zoomedOut).length).toBeLessThan(stable.length);
+  });
+  it('spends more of the visible refinement budget along an approaching low-flight path', () => {
+    const eye = new Vector3(0, 0, pelagos.radius + 380);
+    const view = {
+      direction: new Vector3(1, 0, -0.17).normalize(),
+      cornerSin: 0.55,
+      cornerCos: Math.sqrt(1 - 0.55 ** 2),
+      pixelsPerRadian: 980,
+      errorPixels: 3,
+    };
+    const stationary = selectTerrainPatches(pelagos, eye, 135, view);
+    const approaching = selectTerrainPatches(pelagos, eye, 135, {
+      ...view,
+      lead: eye.clone().add(new Vector3(850, 0, -100)),
+    });
+    const detailsAhead = (list: readonly TerrainPatch[]) =>
+      list.filter((patch) => {
+        const size = 2 / 2 ** patch.level;
+        const center = cubeDirection(
+          patch.face,
+          -1 + (patch.x + 0.5) * size,
+          -1 + (patch.y + 0.5) * size,
+        );
+        return patch.level >= 8 && center.x * pelagos.radius > 400;
+      }).length;
+    expect(detailsAhead(approaching)).toBeGreaterThan(detailsAhead(stationary));
+    expect(approaching.length).toBeLessThanOrEqual(135);
+    expect(approaching.some((patch) => patch.face === 5 && patch.level > 0)).toBe(false);
   });
   it('uses the camera heading while keeping all six faces covered', () => {
     const eye = new Vector3(0, 0, pelagos.radius * 1.12);

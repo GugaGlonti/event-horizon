@@ -1,3 +1,4 @@
+import type { EnvironmentArt } from '@/engine/planetary/environmentArt';
 import type {
   Civilization,
   ClimateDefinition,
@@ -26,6 +27,7 @@ export interface CelestialDefinition {
   readonly kind: BodyKind;
   readonly radius: number;
   readonly archetype?: PlanetArchetype;
+  readonly artProfile?: EnvironmentArt;
   readonly civilization?: Civilization;
   readonly climate?: ClimateDefinition;
   /** Omit for the archetype default; null explicitly disables the ocean. */

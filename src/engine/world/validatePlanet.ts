@@ -1,5 +1,6 @@
 import { settlementSuitability } from '@/engine/planetary/cities';
 import { surfaceDirection } from '@/engine/planetary/coordinates';
+import { ENVIRONMENT_ART } from '@/engine/planetary/environmentArt';
 import { terrainHeight, terrainNormal } from '@/engine/planetary/terrain';
 import type { CelestialDefinition } from './worldTypes';
 
@@ -18,6 +19,8 @@ export function validatePlanet(body: CelestialDefinition, fail: (message: string
       (body.archetype === 'gas-giant') !== (body.kind === 'gas-giant'))
   )
     fail(`Invalid archetype for ${body.id}.`);
+  if (body.artProfile !== undefined && !Object.hasOwn(ENVIRONMENT_ART, body.artProfile))
+    fail(`Invalid environment art profile for ${body.id}.`);
   if (body.civilization && !civilizations.includes(body.civilization))
     fail('Invalid civilization.');
   if (
