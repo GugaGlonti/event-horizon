@@ -253,7 +253,7 @@ function capitalLab() {
         name: 'Port Helios · district streaming',
         systemId: pelagos.id,
         time: 30,
-        location: { kind: 'berth', station: bodyPort, approach: [0, 540, 1300], pitch: -0.24 },
+        location: { kind: 'berth', station: bodyPort, approach: [0, 540, 1300] },
         trajectory: 'forward',
         benchmark: true,
       },

@@ -486,6 +486,7 @@ try {
     const id = process.env.BENCH_REALM ?? 'planetary-lab';
     const selected = process.env.BENCH_SCENARIO ?? 'low';
     const quality = process.env.BENCH_GRAPHICS ?? 'high';
+    const patrolCount = Number(process.env.BENCH_PATROL_COUNT ?? 0);
     const warmupSeconds = 12;
     assert(labs.includes(id));
     await enter(page, id);
@@ -495,7 +496,43 @@ try {
     await page.keyboard.press('Escape');
     await delay(warmupSeconds * 1000);
     await menu(page);
+    if (patrolCount) {
+      assert.equal(id, 'combat-arena', 'Patrol capture requires the Combat & Debris Arena.');
+      await page.getByRole('spinbutton', { name: 'Hostile count' }).fill(String(patrolCount));
+      await button(page, 'Stage patrol').click();
+      assert.equal((await from(page)).hostiles, patrolCount);
+    }
+    const cpu =
+      process.env.BENCH_CPU_PROFILE === '1' ? await page.context().newCDPSession(page) : null;
+    if (cpu) {
+      await cpu.send('Profiler.enable');
+      await cpu.send('Profiler.start');
+    }
     await button(page, 'Record 60 seconds').click();
+    const flight = await page.evaluateHandle(() => {
+      const samples = [];
+      const started = performance.now();
+      const sample = () => {
+        const state = window.eventHorizonLab?.status();
+        if (!state || samples.length >= 180) return;
+        samples.push({
+          ms: Math.round(performance.now() - started),
+          system: state.systemId,
+          position: state.position,
+          speed: state.speed,
+          altitude: state.surface.altitude,
+          surfacePhase: state.surface.phase,
+          dockingPhase: state.dockingPhase,
+          jumpPhase: state.jumpPhase,
+          hostiles: state.hostiles,
+          hull: state.hull,
+          cityBlocks: state.rendering.cityBlocks,
+          queued: state.rendering.workersQueued,
+        });
+      };
+      sample();
+      return { samples, timer: setInterval(sample, 500) };
+    });
     const route = process.env.BENCH_ROUTE === 'authored' ? (await from(page)).trajectory : null;
     const complete = () => window.eventHorizonLab?.status().rendering.benchmarkComplete;
     if (route === 'descent' || route === 'ascent')
@@ -515,7 +552,47 @@ try {
         await page.keyboard.up(key);
       }
     }
+    if (patrolCount) {
+      const respawn = button(page, 'Respawn');
+      for (let pass = 0; pass < 9; pass++) {
+        if (await respawn.isVisible()) {
+          await respawn.click();
+          await ready(page, id);
+          await page.keyboard.press('f');
+        }
+        await page.keyboard.press('n');
+        const key = pass % 2 === 0 ? 'e' : 'q';
+        await page.keyboard.down('Space');
+        await page.keyboard.down('w');
+        try {
+          await delay(800);
+          await page.keyboard.down(key);
+          await delay(700);
+          await page.keyboard.up('w');
+          await page.keyboard.up(key);
+          await delay(4400);
+        } finally {
+          await page.keyboard.up('Space');
+          await page.keyboard.up('w');
+          await page.keyboard.up(key);
+        }
+      }
+    }
     await page.waitForFunction(complete, null, { timeout: 80000 });
+    const flightSamples = await flight.evaluate(({ timer, samples }) => {
+      clearInterval(timer);
+      return samples;
+    });
+    await flight.dispose();
+    if (cpu) {
+      const { profile } = await cpu.send('Profiler.stop');
+      await writeFile(join(output, `${id}-${selected}.cpuprofile`), JSON.stringify(profile));
+      await cpu.detach();
+    }
+    if (patrolCount && (await button(page, 'Respawn').isVisible())) {
+      await button(page, 'Respawn').click();
+      await ready(page, id);
+    }
     await menu(page);
     const downloading = page.waitForEvent('download');
     await button(page, 'Export benchmark JSON').click();
@@ -524,25 +601,31 @@ try {
     await download.saveAs(file);
     const data = JSON.parse(await readFile(file, 'utf8'));
     try {
-      if (!data.revision)
-        data.revision = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
-          encoding: 'utf8',
-        }).trim();
-      data.workingTreeDirty = Boolean(
+      data.harnessRevision = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
+        encoding: 'utf8',
+      }).trim();
+      data.harnessWorkingTreeDirty = Boolean(
         execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim(),
       );
     } catch {
-      data.workingTreeDirty = null;
+      data.harnessRevision = null;
+      data.harnessWorkingTreeDirty = null;
     }
-    const renderer = await page.evaluate(() => {
+    const gpu = await page.evaluate(() => {
       const gl = document.querySelector('canvas')?.getContext('webgl2');
       const info = gl?.getExtension('WEBGL_debug_renderer_info');
-      return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null;
+      return {
+        renderer: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : null,
+        timingAvailable: !!gl?.getExtension('EXT_disjoint_timer_query_webgl2'),
+      };
     });
     Object.assign(data, {
-      renderer,
+      renderer: gpu.renderer,
+      gpuTimerAvailable: gpu.timingAvailable,
       warmupSeconds,
       route,
+      patrolCount,
+      flightSamples,
       final: await from(page),
       ready: report.checks,
     });
@@ -553,6 +636,16 @@ try {
     assert.equal(data.metrics.width, options.viewport.width * options.deviceScaleFactor);
     assert.equal(data.metrics.height, options.viewport.height * options.deviceScaleFactor);
     assert(data.metrics.frames > 60);
+    if (route === 'forward' && selected === 'capital-flyover') {
+      assert(
+        flightSamples.every((sample) => sample.surfacePhase === 'flying'),
+        'The city flyover must stay airborne.',
+      );
+      assert(
+        flightSamples.some((sample) => sample.cityBlocks > 0 && sample.speed > 50),
+        'The city flyover must exercise detailed districts while moving.',
+      );
+    }
     report.benchmark = file;
     await leave(page);
   } else if (suite === 'network') {
