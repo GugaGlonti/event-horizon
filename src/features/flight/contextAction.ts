@@ -2,7 +2,7 @@ import type { LandingPhase } from '@/engine/planetary/planetTypes';
 import type { FlightMode } from '@/engine/simulation/flightTypes';
 import type { GameplayAction } from '@/engine/simulation/shipActions';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
-import type { StationReadout } from '@/engine/stations/telemetry';
+import { freeBerthApproach, type StationReadout } from '@/engine/stations/telemetry';
 
 export type ContextAction =
   | { kind: 'ship'; label: string; action: GameplayAction }
@@ -34,13 +34,9 @@ export function suggestDockingAction(
     };
   if (docking.phase !== 'undocked')
     return { kind: 'ship', label: 'Cancel docking', action: { kind: 'cancel-docking' } };
-  const port = docking.ports.some(
-    (candidate) =>
-      !candidate.occupant &&
-      candidate.approachDistance <= DOCKING_CONFIG.requestRange &&
-      (!requireRequestSpeed || candidate.relativeSpeed < DOCKING_CONFIG.requestMaxSpeed),
-  );
-  if (docking.stationId && port)
+  const approach = freeBerthApproach(docking.ports);
+  const inRange = approach.distance <= DOCKING_CONFIG.requestRange;
+  if (docking.stationId && (requireRequestSpeed ? approach.ready : inRange))
     return {
       kind: 'ship',
       label: `Dock / ${docking.stationName}`,
@@ -74,12 +70,8 @@ export function suggestContextAction(
       : null;
   }
   if (docking.kind === 'ship') return docking;
-  const slowForBerth = context.docking.ports.some(
-    (port) =>
-      !port.occupant &&
-      port.approachDistance <= DOCKING_CONFIG.requestRange &&
-      port.relativeSpeed >= DOCKING_CONFIG.requestMaxSpeed,
-  );
+  const approach = freeBerthApproach(context.docking.ports);
+  const slowForBerth = approach.distance <= DOCKING_CONFIG.requestRange && !approach.ready;
   const speedNotice = `Dock below ${DOCKING_CONFIG.requestMaxSpeed} m/s relative to the berth.`;
   if (context.contact)
     return {

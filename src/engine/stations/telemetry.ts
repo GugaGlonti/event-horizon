@@ -1,5 +1,6 @@
 import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import { Vector3, type VectorLike } from '@/engine/math/linear';
+import { DOCKING_CONFIG } from './config';
 import { dockingGuidancePoint, portPose, stationPose } from './stationGeometry';
 import { createDockingState } from './stationTypes';
 
@@ -78,3 +79,18 @@ export function stationTelemetry(
   };
 }
 export type StationReadout = ReturnType<typeof stationTelemetry>;
+
+export function freeBerthApproach(ports: StationReadout['ports']) {
+  let count = 0;
+  let distance = Infinity;
+  let ready = false;
+  for (const port of ports) {
+    if (port.occupant) continue;
+    count++;
+    distance = Math.min(distance, port.approachDistance);
+    ready ||=
+      port.approachDistance <= DOCKING_CONFIG.requestRange &&
+      port.relativeSpeed < DOCKING_CONFIG.requestMaxSpeed;
+  }
+  return { count, distance, ready };
+}

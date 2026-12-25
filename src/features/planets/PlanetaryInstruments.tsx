@@ -1,6 +1,10 @@
 import type { PlanetaryReadout } from '@/engine/planetary/telemetry';
 import { formatDistance } from '@/features/exploration/components/LocalSystemMap';
-import { descentTape } from '@/features/planets/descentTape';
+import {
+  descentTape,
+  formatVerticalSpeed,
+  landingAttitudeCue,
+} from '@/features/planets/descentTape';
 
 const labelClassName = 'text-[9px] leading-3 tracking-wider text-phosphor-dim';
 
@@ -15,13 +19,21 @@ export function PlanetaryInstruments({
   const finalApproach = approach && planet.approachStage === 'FINAL APPROACH';
   const brake = approach && planet.brakeNow;
   const handling =
-    planet.travelMode === 'surface' ? 'Coast' : planet.transit ? 'Sublight' : 'Combat';
-  const verticalSpeed = Math.abs(planet.verticalSpeed) < 0.05 ? 0 : planet.verticalSpeed;
+    planet.travelMode === 'surface'
+      ? 'Coast'
+      : planet.flightMode === 'travel'
+        ? 'Sublight'
+        : 'Combat';
+  const verticalSpeed = planet.verticalSpeed;
   const tape = descentTape(verticalSpeed, planet.descentLimit);
   const reference = planet.referenceAltitude;
   const heading = Math.round(planet.heading) % 360;
   const priorityCell = finalApproach ? 'col-span-3' : 'col-span-2';
   const priorityValue = finalApproach ? 'text-2xl leading-7' : 'text-base leading-5';
+  const correction =
+    planet.guidance === 'Level with horizon' && planet.landingCorrection
+      ? landingAttitudeCue(planet.landingCorrection)
+      : null;
 
   return (
     <section
@@ -37,10 +49,12 @@ export function PlanetaryInstruments({
             {formatDistance(planet.weather.visibility)}
           </p>
         )}
-        <p className="border-l border-line pl-2">
-          <span className="sr-only">Handling </span>
-          {handling}
-        </p>
+        {approach && (
+          <p className="border-l border-line pl-2">
+            <span className="sr-only">Handling </span>
+            {handling}
+          </p>
+        )}
       </div>
 
       <dl className="mt-2 grid grid-cols-6 items-start gap-x-2 gap-y-2 text-xs leading-4 min-[1100px]:gap-x-3">
@@ -52,9 +66,9 @@ export function PlanetaryInstruments({
         </div>
         <div className={priorityCell}>
           <dt className={labelClassName}>{finalApproach ? 'Vertical speed' : 'Vert'}</dt>
-          <dd className={`flex items-center justify-end gap-2 ${brake ? 'text-instrument' : ''}`}>
-            <span className={finalApproach ? priorityValue : ''}>
-              {verticalSpeed.toFixed(1)} <span className="text-xs">m/s</span>
+          <dd className={`flex items-center justify-end gap-1 ${brake ? 'text-instrument' : ''}`}>
+            <span className={`whitespace-nowrap ${finalApproach ? priorityValue : ''}`}>
+              {formatVerticalSpeed(verticalSpeed)} <span className="text-xs">m/s</span>
             </span>
             <span
               aria-hidden="true"
@@ -141,7 +155,16 @@ export function PlanetaryInstruments({
       )}
       {planet.phase === 'flying' && planet.altitude < 250 && (
         <p className={`mt-1 text-[10px] ${planet.safe ? 'text-phosphor' : 'text-instrument'}`}>
-          {planet.guidance}
+          {correction ? (
+            <>
+              <kbd className="mr-1 rounded border border-current px-1 font-mono">
+                {correction.key}
+              </kbd>
+              {correction.text}
+            </>
+          ) : (
+            planet.guidance
+          )}
         </p>
       )}
     </section>

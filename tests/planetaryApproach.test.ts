@@ -12,7 +12,11 @@ import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
-import { descentTape } from '@/features/planets/descentTape';
+import {
+  descentTape,
+  formatVerticalSpeed,
+  landingAttitudeCue,
+} from '@/features/planets/descentTape';
 
 function fixture(altitude: number) {
   const definition = SYSTEMS[0];
@@ -40,6 +44,33 @@ it('reports mean-radius altitude independently of terrain clearance', () => {
 });
 
 describe('descent tape', () => {
+  it('keeps high-speed values compact and preserves touchdown precision', () => {
+    expect(formatVerticalSpeed(-800.02)).toBe('-800');
+    expect(formatVerticalSpeed(-2.2)).toBe('-2.2');
+    expect(formatVerticalSpeed(4.5)).toBe('4.5');
+    expect(formatVerticalSpeed(-0.02)).toBe('0.0');
+  });
+
+  it.each([
+    [new Vector3(0, 0, 1), Math.PI / 2, '→', 'Roll right 90°'],
+    [new Vector3(0, 0, 1), -Math.PI / 2, '←', 'Roll left 90°'],
+    [new Vector3(1, 0, 0), Math.PI / 3, '↑', 'Pitch down 60°'],
+    [new Vector3(1, 0, 0), -Math.PI / 2, '↓', 'Pitch up 90°'],
+  ] as const)(
+    'guides a misaligned ship back toward the landing normal',
+    (axis, angle, key, text) => {
+      const { controller, point, up } = fixture(120);
+      const level = tangentFrame(up);
+      const tilt = new Quaternion().setFromAxisAngle(axis, angle);
+      controller.relocate(point, level.clone().multiply(tilt));
+      const { landingCorrection, safe } = planetaryTelemetry(controller);
+      expect(safe).toBe(false);
+      expect(landingCorrection && landingAttitudeCue(landingCorrection)).toEqual({ key, text });
+      controller.relocate(point, level);
+      expect(planetaryTelemetry(controller).landingCorrection).toBeNull();
+    },
+  );
+
   it('separates climb, permitted descent and overspeed on the same live scale', () => {
     expect(descentTape(4, 8).needle).toBeLessThan(50);
     expect(descentTape(0, 8).needle).toBe(50);

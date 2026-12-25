@@ -6,7 +6,7 @@ import { NavigationComputer } from '@/engine/navigation/NavigationComputer';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import type { FlightMode } from '@/engine/simulation/flightTypes';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
-import { stationTelemetry } from '@/engine/stations/telemetry';
+import { freeBerthApproach, stationTelemetry } from '@/engine/stations/telemetry';
 import { ContextActionPrompt } from '@/features/flight/components/ContextActionControl';
 import { suggestContextAction, suggestDockingAction } from '@/features/flight/contextAction';
 import type { DepartureGuidance } from '@/stores/explorationStore';
@@ -102,6 +102,16 @@ describe('contextual Tab suggestions', () => {
       },
     ];
     const docking = { ...base.docking, stationId: 'station', ports };
+    expect(freeBerthApproach(ports)).toEqual({
+      count: 2,
+      distance: DOCKING_CONFIG.requestRange,
+      ready: true,
+    });
+    expect(freeBerthApproach(ports.slice(0, 2))).toEqual({
+      count: 1,
+      distance: DOCKING_CONFIG.requestRange + 1,
+      ready: false,
+    });
     expect(suggestContextAction({ ...base, docking })).toMatchObject({
       action: { kind: 'dock', stationId: 'station' },
     });

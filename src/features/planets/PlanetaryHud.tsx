@@ -1,6 +1,7 @@
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import type { PlanetaryReadout } from '@/engine/planetary/telemetry';
-import type { StationReadout } from '@/engine/stations/telemetry';
+import { DOCKING_CONFIG } from '@/engine/stations/config';
+import { freeBerthApproach, type StationReadout } from '@/engine/stations/telemetry';
 import { formatDistance } from '@/features/exploration/components/LocalSystemMap';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { PlanetaryInstruments } from '@/features/planets/PlanetaryInstruments';
@@ -24,10 +25,12 @@ export function PlanetaryHud({
   const stats = useRenderStatsStore(),
     debug = useMultiplayerStore((s) => s.debug);
   if (!planet && !station && !(import.meta.env.DEV && debug)) return null;
+  const freeBerths = station?.phase === 'undocked' ? freeBerthApproach(station.ports) : null;
+  const airborne = !planet || planet.phase === 'flying';
   return (
     <section
       aria-label="Planetary and docking guidance"
-      className={`pointer-events-auto absolute top-36 right-6 max-h-[calc(100svh-354px)] max-w-[min(43%,18rem)] overflow-y-auto overscroll-contain px-2 text-right text-xs tracking-wider max-[999px]:top-48 max-[999px]:max-h-[calc(100svh-402px)] max-[999px]:max-w-[30%] ${planet ? 'w-72' : 'w-max'}`}
+      className={`pointer-events-auto absolute top-36 right-6 max-h-[calc(100svh-354px)] max-w-[min(43%,18rem)] overflow-y-auto overscroll-contain bg-linear-to-l from-space/75 via-space/55 to-space/20 px-2 py-1 text-right text-xs tracking-wider max-[999px]:top-48 max-[999px]:max-h-[calc(100svh-402px)] max-[999px]:max-w-[30%] ${planet ? 'w-72' : 'w-max'}`}
     >
       {planet && (
         <>
@@ -80,11 +83,22 @@ export function PlanetaryHud({
           <p className="mt-1">
             {station.phase.toUpperCase()} {station.portName}
           </p>
-          {station.phase === 'undocked' ? (
-            <p className="mt-2 text-phosphor-dim">
-              G / Automatic docking · {station.ports.filter((port) => !port.occupant).length} free
-              berths
-            </p>
+          {freeBerths ? (
+            <div className="mt-2 text-phosphor-dim">
+              <p>
+                {airborne && freeBerths.ready && 'G / Automatic docking · '}
+                {freeBerths.count === 0
+                  ? 'No free berths'
+                  : `${freeBerths.count} free ${freeBerths.count === 1 ? 'berth' : 'berths'}`}
+              </p>
+              {airborne && freeBerths.count > 0 && !freeBerths.ready && (
+                <p className="mt-1 text-instrument">
+                  {freeBerths.distance > DOCKING_CONFIG.requestRange
+                    ? `Nearest free approach ${formatDistance(freeBerths.distance)} / range ${formatDistance(DOCKING_CONFIG.requestRange)}`
+                    : `Slow below ${DOCKING_CONFIG.requestMaxSpeed} m/s relative to the berth`}
+                </p>
+              )}
+            </div>
           ) : station.phase === 'docked' ? (
             <>
               <p className="mt-2 text-phosphor-dim">Berth secured / services free</p>

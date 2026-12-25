@@ -32,7 +32,17 @@ export function planetaryTelemetry(controller: FlightController) {
     .applyQuaternion(tangentFrame(sample.up).invert());
   const zone = sample.body?.landingZones?.find((p) => p.id === sample.zoneId);
   const restricted = sample.body && restrictedAirspace(sample.body, sample.local, sample.altitude);
-  const alignment = new Vector3(0, 1, 0).applyQuaternion(orientation).dot(sample.normal);
+  const normalInShip = sample.normal.clone().applyQuaternion(orientation.invert());
+  const alignment = normalInShip.y;
+  const landingCorrection =
+    sample.body?.landable && !sample.liquid && alignment < surface.minLandingAlignment
+      ? {
+          roll: Math.atan2(normalInShip.x, normalInShip.y) * MathUtils.RAD2DEG,
+          pitch:
+            Math.atan2(normalInShip.z, Math.hypot(normalInShip.x, normalInShip.y)) *
+            MathUtils.RAD2DEG,
+        }
+      : null;
   const slopeAlignment = sample.normal.dot(sample.up);
   const safe = Boolean(
     sample.body?.landable &&
@@ -79,13 +89,14 @@ export function planetaryTelemetry(controller: FlightController) {
     groundSpeed: ground,
     heading: (Math.atan2(-localForward.x, -localForward.z) * MathUtils.RAD2DEG + 360) % 360,
     phase: controller.surface.phase,
-    transit: controller.transit,
+    flightMode: controller.flightMode,
     travelMode: controller.travelMode,
     zoneId: zone?.id ?? null,
     zoneName: zone?.name ?? '',
     zoneDistance: Math.hypot(sample.zoneDistance, sample.altitude),
     zoneGroundDistance: sample.zoneDistance,
     safe,
+    landingCorrection,
     guidance: !sample.body?.landable
       ? 'Surface unavailable'
       : sample.liquid
