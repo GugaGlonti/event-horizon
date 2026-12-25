@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import {
   Frustum,
   type Group,
@@ -27,10 +27,12 @@ export function SurfaceScenery({
   body,
   session,
   generation,
+  terrainWeight,
 }: {
   body: CelestialDefinition;
   session: FlightSession;
   generation: PlanetGeneration;
+  terrainWeight: RefObject<number>;
 }) {
   const group = useRef<Group>(null);
   const active = useRef<{
@@ -97,6 +99,8 @@ export function SurfaceScenery({
     root.position.copy(center).sub(session.origin.position);
     bodyRotation(body, world.time, root.quaternion);
     const { batches, stream, debug } = runtime;
+    batches.root.visible = terrainWeight.current > 0;
+    batches.terrainCoverage.value = terrainWeight.current;
     batches.breeze.value = animate
       ? world.time * (0.7 + (session.planetaryReadout.weather?.intensity ?? 0))
       : 0;

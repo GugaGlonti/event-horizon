@@ -202,11 +202,6 @@ export function SystemScene({ session }: { session: FlightSession }) {
             generation={generation}
           />
         ))}
-      {world.definition.bodies
-        .filter((body) => body.id === detailedBodyId)
-        .map((body) => (
-          <SurfaceScenery key={body.id} body={body} session={session} generation={generation} />
-        ))}
       <CityScene session={session} generation={generation} />
       <StationScene session={session} />
       {effects && <WeatherEffects session={session} />}
@@ -272,15 +267,23 @@ function SystemBody({
         terrainWeight={weight}
       />
       {detailed && (
-        <PlanetTerrain
-          body={body}
-          session={session}
-          atlas={coarse}
-          weight={weight}
-          generation={generation}
-          star={star}
-          onReady={() => onReady(body.id)}
-        />
+        <>
+          <PlanetTerrain
+            body={body}
+            session={session}
+            atlas={coarse}
+            weight={weight}
+            generation={generation}
+            star={star}
+            onReady={() => onReady(body.id)}
+          />
+          <SurfaceScenery
+            body={body}
+            session={session}
+            generation={generation}
+            terrainWeight={weight}
+          />
+        </>
       )}
     </>
   );

@@ -45,6 +45,7 @@ function createBatch(
   regional: boolean,
   breeze: { value: number },
   cameraLocal: { value: Vector3 },
+  terrainCoverage: { value: number },
 ) {
   const geometry = createSceneryGeometry(kind, style, regional);
   const coverage = new InstancedBufferAttribute(new Float32Array(capacity * 2), 2).setUsage(
@@ -70,6 +71,7 @@ function createBatch(
   });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uBreeze = breeze;
+    shader.uniforms.uTerrainCoverage = terrainCoverage;
     if (cameraClearance) shader.uniforms.uSceneryEye = cameraLocal;
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -102,14 +104,17 @@ function createBatch(
       }`,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vCoverage;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec2 vCoverage; uniform float uTerrainCoverage;',
+      )
       .replace(
         '#include <alphatest_fragment>',
         `#include <alphatest_fragment>
-      if (vCoverage.x > 0. || vCoverage.y < 1.) {
+      if (vCoverage.x > 0. || vCoverage.y < 1. || uTerrainCoverage < 1.) {
         vec2 p = floor(gl_FragCoord.xy);
         float mask = fract(52.9829189 * fract(dot(p, vec2(.06711056,.00583715))));
-        if (mask < vCoverage.x || mask >= vCoverage.y) discard;
+        if (mask < vCoverage.x*uTerrainCoverage || mask >= vCoverage.y*uTerrainCoverage) discard;
       }`,
       );
   };
@@ -146,6 +151,7 @@ export function createSceneryBatches(style: EnvironmentArt) {
   const root = new Group();
   const breeze = { value: 0 };
   const cameraLocal = { value: new Vector3() };
+  const terrainCoverage = { value: 1 };
   const batches = new Map<string, ReturnType<typeof createBatch>>();
   const shade = createSceneryShade(style);
   const shadow = new InstancedMesh(shade.geometry, shade.material, SCENERY_SHADE_LIMIT);
@@ -157,13 +163,29 @@ export function createSceneryBatches(style: EnvironmentArt) {
   for (const [family, config] of Object.entries(SCENERY_FAMILIES)) {
     const kind = family as SceneryKind;
     if (!includesKind(style, kind)) continue;
-    const local = createBatch(kind, style, config.local, false, breeze, cameraLocal);
+    const local = createBatch(
+      kind,
+      style,
+      config.local,
+      false,
+      breeze,
+      cameraLocal,
+      terrainCoverage,
+    );
     batches.set(kind, local);
     root.add(local.mesh);
     bytes += local.bytes;
     if (config.regional > 0) {
       for (let side = 0; side < 2; side++) {
-        const batch = createBatch(kind, style, config.regional, true, breeze, cameraLocal);
+        const batch = createBatch(
+          kind,
+          style,
+          config.regional,
+          true,
+          breeze,
+          cameraLocal,
+          terrainCoverage,
+        );
         batches.set(`${kind}/${side}`, batch);
         root.add(batch.mesh);
         bytes += batch.bytes;
@@ -363,5 +385,5 @@ export function createSceneryBatches(style: EnvironmentArt) {
     return performance.now() - start;
   }
 
-  return { root, breeze, cameraLocal, update, dispose, counts, byKind, batches };
+  return { root, breeze, cameraLocal, terrainCoverage, update, dispose, counts, byKind, batches };
 }

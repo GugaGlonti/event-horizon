@@ -114,14 +114,20 @@ export function selectSceneryTiles(
     limit: number,
     leadMetres: number,
   ) => {
-    const lead = motion.clone().multiplyScalar(0.9);
+    const lead = motion.clone().multiplyScalar(lod === 'regional' ? 1.1 : 0.58);
     lead.add(aim.clone().multiplyScalar(lod === 'regional' ? 1 : 0.18));
     if (lead.lengthSq() > leadMetres ** 2) lead.normalize().multiplyScalar(leadMetres);
     const regional = lod === 'regional';
     const current = nearbyCells(body.radius, up, regional, eyeCount);
+    const corridor = nearbyCells(
+      body.radius,
+      toward(lead.clone().multiplyScalar(0.48)),
+      regional,
+      3,
+    );
     const ahead = nearbyCells(body.radius, toward(lead), regional, limit);
     const cells = new Map(current.map((cell) => [sceneryCellKey(cell), cell]));
-    for (const cell of ahead) {
+    for (const cell of [...corridor, ...ahead]) {
       if (cells.size === limit) break;
       cells.set(sceneryCellKey(cell), cell);
     }
