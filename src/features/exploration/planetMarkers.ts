@@ -36,6 +36,7 @@ interface MarkerSelection {
   readonly suggestedId: string | null;
   readonly showNearby: boolean;
   readonly impactPoint?: Readonly<{ x: number; y: number }> | null;
+  readonly instrumentInset?: number;
 }
 
 const nearbyOnly: MarkerSelection = { selectedId: null, suggestedId: null, showNearby: true };
@@ -72,13 +73,15 @@ export class PlanetMarkerProjector {
     const centreX = width / 2;
     const centreY = height / 2;
     const edgeWidth = centreX - MARKER_EDGE_INSET.x;
-    const edgeHeight = centreY - MARKER_EDGE_INSET.y;
+    const upperEdge = MARKER_EDGE_INSET.y;
+    const lowerEdge = height - Math.max(MARKER_EDGE_INSET.y, (selection.instrumentInset ?? 0) + 22);
     const labelHalfWidth = PLANET_MARKER_SIZE.width / 2;
     const labelHalfHeight = PLANET_MARKER_SIZE.height / 2;
     if (
       !Number.isFinite(width + height) ||
       edgeWidth <= labelHalfWidth ||
-      edgeHeight <= labelHalfHeight
+      centreY - upperEdge <= labelHalfHeight ||
+      lowerEdge - centreY <= labelHalfHeight
     )
       return markers;
 
@@ -111,11 +114,15 @@ export class PlanetMarkerProjector {
       const dx = x * (projection[0] ?? 1) * centreX;
       let dy = -y * (projection[5] ?? 1) * centreY;
       if (behind && dx === 0 && dy === 0) dy = 1;
-      const offScreen = behind || Math.abs(dx) > -z * centreX || Math.abs(dy) > -z * centreY;
+      const offScreen =
+        behind ||
+        Math.abs(dx) > -z * centreX ||
+        dy < z * centreY ||
+        dy > -z * (selection.instrumentInset ? lowerEdge - centreY : centreY);
       if (role === 'nearby' && !offScreen) continue;
 
       const horizontal = Math.abs(dx) / edgeWidth;
-      const vertical = Math.abs(dy) / edgeHeight;
+      const vertical = Math.abs(dy) / (dy < 0 ? centreY - upperEdge : lowerEdge - centreY);
       const edge = offScreen
         ? horizontal > vertical
           ? dx < 0
@@ -188,11 +195,7 @@ export class PlanetMarkerProjector {
               )
             : x;
         const nextY = vertical
-          ? clamp(
-              y + offset,
-              MARKER_EDGE_INSET.y + labelHalfHeight,
-              height - MARKER_EDGE_INSET.y - labelHalfHeight,
-            )
+          ? clamp(y + offset, upperEdge + labelHalfHeight, lowerEdge - labelHalfHeight)
           : y;
         if (
           markers.some(

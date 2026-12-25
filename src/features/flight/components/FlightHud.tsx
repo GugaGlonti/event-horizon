@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import { type ReactNode, type Ref, useRef } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { InstrumentHeading } from '@/components/ui/InstrumentHeading';
 import { SegmentReadout } from '@/components/ui/SegmentReadout';
@@ -178,6 +178,7 @@ export function FlightHud({
   onLeave: () => void;
   laboratory?: ReactNode;
 }) {
+  const instruments = useRef<HTMLDivElement>(null);
   const scanlines = useSceneStore((state) => state.scanlines);
   const combatLighting = useCombatLighting();
   const combatContact = useCombatStore(
@@ -416,7 +417,10 @@ export function FlightHud({
               </p>
             )}
           </div>
-          <div className="absolute inset-x-8 bottom-4 grid grid-cols-[1fr_1.1fr_1.3fr_0.8fr] items-start gap-x-6">
+          <div
+            ref={instruments}
+            className="absolute inset-x-8 bottom-4 grid grid-cols-[1fr_1.1fr_1.3fr_0.8fr] items-start gap-x-6"
+          >
             <section aria-label="Flight telemetry" className="min-w-0">
               <InstrumentHeading>Velocity</InstrumentHeading>
               <div className="flex items-end gap-3 pb-3">
@@ -495,7 +499,7 @@ export function FlightHud({
               </div>
             </section>
           </div>
-          {!departure && <NavigationMarkers ref={markersRef} />}
+          {!departure && <NavigationMarkers ref={markersRef} instruments={instruments} />}
         </>
       )}
       {showGuidance && (

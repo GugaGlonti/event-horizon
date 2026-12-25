@@ -1,4 +1,12 @@
-import { createRef, type Ref, useImperativeHandle, useRef, useState } from 'react';
+import {
+  createRef,
+  type Ref,
+  type RefObject,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { formatDistance } from '@/features/exploration/components/LocalSystemMap';
 import { type NavigationMarker, PLANET_MARKER_SIZE } from '@/features/exploration/planetMarkers';
 import { GAME_CONFIG } from '@/features/flight/config';
@@ -7,6 +15,7 @@ type MarkerDistances = readonly { id: string; distance: number }[];
 
 export interface NavigationMarkerView {
   hide(): void;
+  getInstrumentInset(): number;
   present(
     markers: readonly Readonly<NavigationMarker>[],
     distances: MarkerDistances,
@@ -28,8 +37,28 @@ const labelPlacement =
   'group-data-[edge=left]:left-5 group-data-[edge=left]:-translate-y-1/2 group-data-[edge=left]:text-left ' +
   'group-data-[edge=right]:right-5 group-data-[edge=right]:-translate-y-1/2 group-data-[edge=right]:text-right';
 
-export function NavigationMarkers({ ref }: { ref: Ref<NavigationMarkerView> }) {
+export function NavigationMarkers({
+  ref,
+  instruments,
+}: {
+  ref: Ref<NavigationMarkerView>;
+  instruments: RefObject<HTMLDivElement | null>;
+}) {
   const layer = useRef<HTMLUListElement>(null);
+  const instrumentInset = useRef(0);
+  useLayoutEffect(() => {
+    const panel = instruments.current;
+    const deck = panel?.parentElement;
+    if (!panel || !deck) return;
+    const measure = () => {
+      instrumentInset.current = deck.clientHeight - panel.offsetTop;
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(panel);
+    observer.observe(deck);
+    return () => observer.disconnect();
+  }, [instruments]);
   const [slots] = useState(() =>
     Array.from({ length: GAME_CONFIG.planetMarkers.limit + 2 }, (_, index) => ({
       index,
@@ -48,6 +77,9 @@ export function NavigationMarkers({ ref }: { ref: Ref<NavigationMarkerView> }) {
     return {
       hide() {
         layer.current?.toggleAttribute('hidden', true);
+      },
+      getInstrumentInset() {
+        return instrumentInset.current;
       },
       present(markers, distances, viewport) {
         layer.current?.toggleAttribute('hidden', !markers.length);
@@ -71,7 +103,7 @@ export function NavigationMarkers({ ref }: { ref: Ref<NavigationMarkerView> }) {
           if (!marker.edge) {
             const labelMargin = PLANET_MARKER_SIZE.width / 2 + 8;
             const labelX = Math.max(labelMargin, Math.min(viewport.width - labelMargin, marker.x));
-            const showAbove = marker.y + 72 > viewport.height;
+            const showAbove = marker.y + 72 > viewport.height - instrumentInset.current;
             element.style.setProperty('--marker-label-shift', `${labelX - marker.x}px`);
             element.style.setProperty('--marker-label-top', showAbove ? 'auto' : '40px');
             element.style.setProperty('--marker-label-bottom', showAbove ? '40px' : 'auto');

@@ -47,6 +47,7 @@ function setup(width = 1440, height = 900, limit: number = GAME_CONFIG.planetMar
       selectedId: string | null = null,
       suggestedId: string | null = null,
       impactPoint: { x: number; y: number } | null = null,
+      instrumentInset = 0,
     ) => {
       camera.updateMatrixWorld();
       return projector.sample(world, ship, camera, origin, viewport, {
@@ -54,6 +55,7 @@ function setup(width = 1440, height = 900, limit: number = GAME_CONFIG.planetMar
         suggestedId,
         showNearby: true,
         impactPoint,
+        instrumentInset,
       });
     },
     target: (id = 'pelagos') => {
@@ -120,6 +122,14 @@ describe('nearby planet edge markers', () => {
     const view = setup();
     view.place('pelagos', 0, 0, 4000);
     expect(view.sample()[0]).toMatchObject({ edge: 'bottom', behind: true, angle: 90, x: 720 });
+  });
+
+  it('uses a downward bearing cue when a visible target would sit on the instruments', () => {
+    const view = setup(1024, 680);
+    view.place('pelagos', 0, -1800, -4000);
+    expect(view.sample('pelagos')[0]?.edge).toBeNull();
+    const marker = view.sample('pelagos', null, null, 154)[0];
+    expect(marker).toMatchObject({ edge: 'bottom', behind: false, angle: 90, x: 512, y: 504 });
   });
 
   it('uses the surface range limit and excludes stars and moons', () => {

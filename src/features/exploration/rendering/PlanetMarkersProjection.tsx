@@ -47,6 +47,7 @@ export function PlanetMarkersProjection({
         suggestedId: flying && action?.kind === 'target' ? action.targetId : null,
         showNearby: flying,
         impactPoint: getImpactPoint(),
+        instrumentInset: view.getInstrumentInset(),
       },
     );
     view.present(markers, exploration.chart.bodies, size);
