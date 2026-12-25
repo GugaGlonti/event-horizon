@@ -23,6 +23,8 @@ const fragment = /* glsl */ `
   uniform mat3 uFrame;
   uniform samplerCube uSurface;
   uniform float uSea;
+  uniform bool uGiant;
+  uniform float uSeed;
   uniform bool uReady;
   varying vec3 vSphere;
 
@@ -43,7 +45,12 @@ const fragment = /* glsl */ `
     float sun = max(0., dot(light,n));
     vec3 mint = vec3(.43,1.,.79);
     vec3 color = vec3(.02,.12,.14) + vec3(.01,.12,.1) * sun;
-    if (uReady) {
+    if (uGiant) {
+      // Schematic cloud belts for worlds without a solid surface atlas.
+      float belt = latitude * 31. + sin(p.x * 6. + uSeed) * .55 + sin(p.z * 11.) * .25;
+      float bands = .5 + .32 * sin(belt) + .13 * sin(belt * 3.2) + .05 * sin(belt * 9.);
+      color = mix(vec3(.04,.24,.3), mint, bands) * (.44 + .65 * sun);
+    } else if (uReady) {
       vec4 texel = textureCube(uSurface, p);
       float height = texel.a;
       float shore = height - uSea;
@@ -91,6 +98,8 @@ export function SurveySphere({
       uFrame: { value: new Matrix3() },
       uSurface: { value: null },
       uSea: { value: body.ocean ? body.ocean.level / (body.terrain?.relief ?? 1) : -1 },
+      uGiant: { value: body.kind === 'gas-giant' },
+      uSeed: { value: body.surface.seed },
       uReady: { value: false },
     }),
     [body],

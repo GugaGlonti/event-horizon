@@ -243,7 +243,7 @@ the pause menu. The map keeps keyboard focus, clears held input and pauses fligh
 time offline.
 
 In **Local system**, select a planet or moon on the left chart or in the contact list to show
-its globe on the right.
+its globe on the right. Gas giants show cloud bands and have no landing sites.
 Drag the globe or focus it and use the arrow keys to rotate. **Home**
 or **Center ship** brings the amber ship marker back to the center. Click a marker to lock a
 destination. The list includes sites on the far side and turns the globe to the selected site.
