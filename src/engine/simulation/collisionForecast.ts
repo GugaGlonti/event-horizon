@@ -18,6 +18,12 @@ interface CollisionHazard {
 export interface CollisionWarning {
   readonly name: string;
   readonly seconds: number;
+  readonly critical?: true;
+}
+
+export function collisionSeverity(warning: CollisionWarning) {
+  if (warning.critical) return 'critical';
+  return warning.seconds <= COLLISION_IMMINENT_SECONDS ? 'imminent' : 'caution';
 }
 
 export interface CollisionContact {
@@ -34,8 +40,6 @@ export interface CollisionPass {
   readonly name: string;
   readonly seconds: number;
   readonly clearance: number;
-  /** The other ship's travel from now to closest approach. */
-  readonly travel: Readonly<Vector3>;
 }
 
 export interface CollisionForecast {
@@ -44,6 +48,7 @@ export interface CollisionForecast {
   readonly warning: CollisionWarning | null;
   /** The first impact, or that same hazard while the projected pass remains close. */
   readonly hazard: CollisionHazard | null;
+  readonly encounterSeconds: number | null;
   readonly traffic: readonly CollisionPass[];
 }
 
@@ -65,7 +70,7 @@ export function forecastCollision(
     fraction: Infinity,
     hazard: null,
   };
-  let closePass = false;
+  let closePass: number | null = null;
   const sphereFraction = (combinedRadius: number) =>
     sweepSphere(relative.x, relative.y, relative.z, motion.x, motion.y, motion.z, combinedRadius);
   const considerImpact = (
@@ -88,7 +93,7 @@ export function forecastCollision(
     const combinedRadius = radius + contactRadius;
     const fraction = sphereFraction(combinedRadius);
     if (trackedHazard?.kind === kind && trackedHazard.id === id)
-      closePass = sphereFraction(combinedRadius + EVASION_CLEARANCE_M) !== null;
+      closePass = sphereFraction(combinedRadius + EVASION_CLEARANCE_M);
     if (fraction === null || relative.dot(motion) + fraction * motion.lengthSq() >= -1e-8)
       return false;
     considerImpact(fraction, kind, id, name);
@@ -115,7 +120,6 @@ export function forecastCollision(
       name: contact.name,
       seconds,
       clearance,
-      travel: new Vector3().copy(contact.velocity).multiplyScalar(seconds),
     });
   }
 
@@ -148,24 +152,19 @@ export function forecastCollision(
       environment.forecastImpact(position, end, horizon, {
         bodyId: trackedHazard.id,
         clearance: EVASION_CLEARANCE_M,
-      }) !== null;
+      })?.fraction ?? null;
   } else if (!warning && trackedHazard?.kind === 'station') {
     closePass =
-      traceStation(
-        world,
-        position,
-        end,
-        radius + EVASION_CLEARANCE_M,
-        horizon,
-        'start',
-        trackedHazard.id,
-      ) !== null;
+      traceStation(world, position, end, radius + EVASION_CLEARANCE_M, horizon, 'start', {
+        stationId: trackedHazard.id,
+      })?.fraction ?? null;
   }
   return {
     end: warning ? end.copy(position).addScaledVector(velocity, warning.seconds) : end,
     velocity: new Vector3().copy(velocity),
     warning,
-    hazard: first.hazard ?? (closePass ? (trackedHazard ?? null) : null),
+    hazard: first.hazard ?? (closePass !== null ? (trackedHazard ?? null) : null),
+    encounterSeconds: warning?.seconds ?? (closePass === null ? null : closePass * horizon),
     traffic: passes
       .filter(({ seconds }) => seconds < (warning?.seconds ?? Infinity))
       .sort(

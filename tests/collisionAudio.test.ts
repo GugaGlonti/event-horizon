@@ -9,6 +9,27 @@ function fixture() {
   return { audio, mix, update: (seconds: number) => audio.update({ name: 'Station', seconds }) };
 }
 
+function pulseStarts(samples: Float32Array, sampleRate: number) {
+  const starts: number[] = [];
+  let lastActiveSample = -Infinity;
+  samples.forEach((sample, index) => {
+    if (Math.abs(sample) < 0.02) return;
+    if (index - lastActiveSample > sampleRate * 0.015) starts.push(index / sampleRate);
+    lastActiveSample = index;
+  });
+  return starts;
+}
+
+function firstPulseCycles(samples: Float32Array, sampleRate: number) {
+  let cycles = 0;
+  const start = Math.round(sampleRate * 0.015);
+  const end = Math.round(sampleRate * 0.065);
+  for (let index = start; index < end; index++) {
+    if ((samples[index - 1] ?? 0) <= 0 && (samples[index] ?? 0) > 0) cycles++;
+  }
+  return cycles;
+}
+
 beforeEach(() => {
   ContextStub.instances = [];
   vi.stubGlobal('AudioContext', ContextStub);
@@ -76,6 +97,61 @@ describe('collision audio', () => {
     expect(context.sources[2]?.buffer).toBe(imminent?.buffer);
     audio.update(null);
     expect(context.sources[2]?.stop).toHaveBeenCalledOnce();
+    audio.dispose();
+    mix.dispose();
+  });
+
+  it('switches to the faster brace alarm and back to imminent when a route opens', () => {
+    const { audio, mix, update } = fixture();
+    mix.unlock();
+    const context = ContextStub.instances[0];
+    if (!context) throw new Error('Missing context');
+    update(2);
+    audio.update({ name: 'Station', seconds: 1.8, critical: true });
+    audio.update({ name: 'Station', seconds: 1.5, critical: true });
+    const [imminent, brace] = context.sources;
+    expect(context.sources).toHaveLength(2);
+    expect(imminent?.stop).toHaveBeenCalledOnce();
+    expect(brace?.loop).toBe(true);
+    expect(brace?.connect).toHaveBeenCalledWith(mix.alerts);
+    expect(brace?.start).toHaveBeenCalledOnce();
+    expect(brace?.buffer?.duration).toBeLessThan(imminent?.buffer?.duration ?? 0);
+    expect(audio.activity).toBe(1);
+
+    update(1.4);
+    expect(brace?.stop).toHaveBeenCalledOnce();
+    expect(context.sources[2]?.buffer).toBe(imminent?.buffer);
+    audio.update(null);
+    expect(context.sources[2]?.stop).toHaveBeenCalledOnce();
+    expect(audio.activity).toBe(0);
+    audio.dispose();
+    mix.dispose();
+  });
+
+  it('raises the chime pitch across all three levels and tightens the three-pulse pattern for brace', () => {
+    const { audio, mix, update } = fixture();
+    mix.unlock();
+    const context = ContextStub.instances[0];
+    if (!context) throw new Error('Missing context');
+    const buffers = vi.spyOn(context, 'createBuffer');
+    update(6);
+    update(2);
+    audio.update({ name: 'Station', seconds: 1.8, critical: true });
+
+    const [caution, imminent, brace] = buffers.mock.results.map(({ value }) =>
+      value.getChannelData(0),
+    );
+    if (!caution || !imminent || !brace) throw new Error('Missing chime samples');
+    const rate = context.sampleRate;
+    const imminentPulses = pulseStarts(imminent, rate);
+    const bracePulses = pulseStarts(brace, rate);
+    expect(pulseStarts(caution, rate)).toHaveLength(1);
+    expect(imminentPulses).toHaveLength(3);
+    expect(bracePulses).toHaveLength(3);
+    expect(bracePulses.at(-1)).toBeLessThan(imminentPulses.at(-1) ?? 0);
+    expect(firstPulseCycles(imminent, rate)).toBeGreaterThan(firstPulseCycles(caution, rate));
+    expect(firstPulseCycles(brace, rate)).toBeGreaterThan(firstPulseCycles(imminent, rate));
+    expect(Math.max(...brace.map(Math.abs))).toBeGreaterThan(Math.max(...imminent.map(Math.abs)));
     audio.dispose();
     mix.dispose();
   });

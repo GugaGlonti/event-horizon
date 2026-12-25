@@ -1,9 +1,6 @@
 import type { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
 import { ring } from '@/engine/audio/soundSynthesis';
-import {
-  COLLISION_IMMINENT_SECONDS,
-  type CollisionWarning,
-} from '@/engine/simulation/collisionForecast';
+import { type CollisionWarning, collisionSeverity } from '@/engine/simulation/collisionForecast';
 
 const cues = {
   caution: {
@@ -22,10 +19,18 @@ const cues = {
     offsets: [0, 0.16, 0.32],
     duration: 0.86,
   },
+  critical: {
+    pitch: 1175,
+    gain: 0.39,
+    decay: 0.1,
+    pulseLength: 0.082,
+    offsets: [0, 0.105, 0.21],
+    duration: 0.56,
+  },
 } as const;
 type Cue = keyof typeof cues;
 
-/** Original centered cockpit chimes. The repeating warning runs on the audio clock. */
+/** Use the same chime timbre at each level. Repeating patterns run on the audio clock. */
 function synthesizeCue(context: AudioContext, cue: Cue) {
   const { pitch, gain, decay, pulseLength, offsets, duration } = cues[cue];
   const sampleRate = Math.min(24_000, context.sampleRate);
@@ -55,7 +60,7 @@ export class CollisionAudio {
   }
 
   get activity() {
-    return this.source ? (this.cue === 'imminent' ? 1 : 0.5) : 0;
+    return this.source ? (this.cue === 'caution' ? 0.5 : 1) : 0;
   }
 
   update(warning: CollisionWarning | null) {
@@ -64,7 +69,7 @@ export class CollisionAudio {
       this.stop();
       return;
     }
-    const cue = warning.seconds <= COLLISION_IMMINENT_SECONDS ? 'imminent' : 'caution';
+    const cue = collisionSeverity(warning);
     if (cue === this.cue) return;
     const enteringDanger = this.cue === null;
     this.stop();
@@ -80,7 +85,7 @@ export class CollisionAudio {
       const source = context.createBufferSource();
       this.source = source;
       source.buffer = buffer;
-      source.loop = cue === 'imminent';
+      source.loop = cue !== 'caution';
       source.onended = () => {
         source.disconnect();
         this.source = null;

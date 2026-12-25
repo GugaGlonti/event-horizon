@@ -22,5 +22,3 @@ export const COCKPIT_HUD_GLASS = [
   COCKPIT_CANOPY.shoulder,
   lowerGlass,
 ] as const;
-
-export const COCKPIT_COLLISION_READOUT = [0, -0.61, -1.72] as const;

@@ -1,18 +1,14 @@
 import { type PerspectiveCamera, type Quaternion, Vector2, Vector3 } from 'three';
-import type { VectorLike } from '@/engine/math/linear';
-import { COLLISION_WARNING_SECONDS } from '@/engine/simulation/collisionForecast';
-import {
-  COCKPIT_COLLISION_READOUT,
-  COCKPIT_HUD_GLASS,
-  type CockpitPoint,
-} from '@/features/flight/cockpitGeometry';
+import { Vector3 as FlightVector, type VectorLike } from '@/engine/math/linear';
+import { type ManeuverPreview, maneuverPointAt } from '@/engine/simulation/ManeuverForecast';
+import { COCKPIT_HUD_GLASS, type CockpitPoint } from '@/features/flight/cockpitGeometry';
 import { GAME_CONFIG } from '@/features/flight/config';
 
 const PATH_LEAD_M = { chase: 8, cockpit: 6 } as const;
-const TICK_SPACING_PX = 25;
 const GATE_EDGE_INSET_PX = 42;
 const GATE_END_BUFFER_PX = 28;
 export const MAX_TRAJECTORY_GATES = 5;
+export const MANEUVER_GATE_TIMES = [0.19, 0.4, 0.65, 0.9] as const;
 
 function clipAxis(start: number, delta: number, min: number, max: number, range: Vector2) {
   if (delta === 0) return start >= min && start <= max;
@@ -50,17 +46,23 @@ export class CollisionProjection {
   private viewport!: CollisionViewport;
   readonly start = new Vector2();
   readonly end = new Vector2();
-  readonly cockpitReadout = new Vector2();
+  private readonly maneuverPoint = new FlightVector();
+  private readonly straightPoint = new FlightVector();
+  private readonly straightScreen = new Vector2();
+  readonly maneuverGates = MANEUVER_GATE_TIMES.map((fraction) => ({
+    fraction,
+    point: new Vector2(),
+    visible: false,
+    angle: 0,
+  }));
+  readonly maneuverRange = { from: new Vector2(), to: new Vector2(), visible: false, angle: 0 };
+  readonly maneuverHazard = { point: new Vector2(), visible: false };
   readonly gates = Array.from({ length: MAX_TRAJECTORY_GATES }, () => ({
     point: new Vector2(),
     scale: 0,
   }));
   gateCount = 0;
   gateAngle = 0;
-  readonly ticks = Array.from({ length: COLLISION_WARNING_SECONDS }, () => ({
-    point: new Vector2(),
-    visible: false,
-  }));
 
   begin(
     camera: PerspectiveCamera,
@@ -76,9 +78,7 @@ export class CollisionProjection {
   }
 
   private projectWindshield(pose: CockpitPose) {
-    const { width, height } = this.viewport;
     this.glassVisible = false;
-    this.cockpitReadout.set(width * 0.5, height * 0.7);
     this.cockpitOrigin
       .fromArray(GAME_CONFIG.camera.cockpitOffset)
       .applyQuaternion(pose.orientation)
@@ -105,7 +105,6 @@ export class CollisionProjection {
       edge.offset = edge.x * a.x + edge.y * a.y;
     }
     this.glassVisible = true;
-    this.projectCanopyPoint(COCKPIT_COLLISION_READOUT, pose.orientation, this.cockpitReadout);
   }
 
   private projectCanopyPoint(point: CockpitPoint, orientation: Readonly<Quaternion>, out: Vector2) {
@@ -138,15 +137,6 @@ export class CollisionProjection {
 
   onScreen({ x, y }: Vector2, margin: number) {
     return this.inFlightView(x, y, margin);
-  }
-
-  labelFits(x: number, y: number, width: number, height: number) {
-    return (
-      this.inFlightView(x, y, 4) &&
-      this.inFlightView(x + width, y, 4) &&
-      this.inFlightView(x, y + height, 4) &&
-      this.inFlightView(x + width, y + height, 4)
-    );
   }
 
   private inFlightView(x: number, y: number, margin: number) {
@@ -183,13 +173,63 @@ export class CollisionProjection {
     return true;
   }
 
-  clipTrafficTrail(from: Vector2, end: Vector2) {
-    if (!this.cockpit) return true;
-    const dx = end.x - from.x;
-    const dy = end.y - from.y;
-    if (!this.clipFlightView(from.x, from.y, dx, dy, 7)) return false;
-    end.set(from.x + dx * this.visibleRange.y, from.y + dy * this.visibleRange.y);
-    return true;
+  maneuver(
+    preview: ManeuverPreview | null,
+    start: VectorLike,
+    velocity: VectorLike,
+    primaryHazard?: string,
+  ) {
+    const range = this.maneuverRange;
+    range.visible = false;
+    this.maneuverHazard.visible = false;
+    for (const gate of this.maneuverGates) gate.visible = false;
+    if (!preview) return;
+
+    const { held, best, comparisonSeconds } = preview;
+    if (held.obstruction && held.obstruction.name !== primaryHazard) {
+      const { point } = this.maneuverHazard;
+      maneuverPointAt(held.points, held.obstruction.seconds, this.maneuverPoint);
+      this.maneuverHazard.visible =
+        this.project(this.maneuverPoint, point) && this.onScreen(point, 16);
+    }
+    const end = Math.min(comparisonSeconds, held.obstruction?.seconds ?? comparisonSeconds);
+    let previous: Vector2 | null = null;
+    for (const gate of this.maneuverGates) {
+      const time = gate.fraction * end;
+      maneuverPointAt(held.points, time, this.maneuverPoint);
+      if (!this.project(this.maneuverPoint, gate.point) || !this.onScreen(gate.point, 24)) continue;
+      this.straightPoint.copy(start).addScaledVector(velocity, time);
+      const separates =
+        !this.project(this.straightPoint, this.straightScreen) ||
+        this.straightScreen.distanceToSquared(gate.point) >= 11 ** 2;
+      gate.visible = separates && (!previous || previous.distanceToSquared(gate.point) >= 14 ** 2);
+      if (gate.visible) {
+        maneuverPointAt(held.points, Math.min(end, time + 0.075), this.maneuverPoint);
+        if (this.project(this.maneuverPoint, this.straightScreen)) {
+          const dx = this.straightScreen.x - gate.point.x;
+          const dy = this.straightScreen.y - gate.point.y;
+          gate.angle = (Math.atan2(dx, -dy) * 180) / Math.PI;
+        }
+        previous = gate.point;
+      }
+    }
+    if (best === held || best.obstruction || !best.comparisonPoint) return;
+    this.straightPoint.copy(start).addScaledVector(velocity, comparisonSeconds);
+    const from = this.toView(held.comparisonPoint ?? this.straightPoint, this.viewStart);
+    const to = this.toView(best.comparisonPoint, this.viewEnd);
+    const near = -this.camera.near;
+    if (from.z > near) return;
+    if (to.z > near) to.lerp(from, (near - to.z) / (from.z - to.z));
+    this.toScreen(from, range.from);
+    this.toScreen(to, range.to);
+    if (!this.onScreen(range.from, 18)) return;
+    const dx = range.to.x - range.from.x;
+    const dy = range.to.y - range.from.y;
+    if (!this.clipFlightView(range.from.x, range.from.y, dx, dy, 24)) return;
+    range.to.set(range.from.x + dx * this.visibleRange.y, range.from.y + dy * this.visibleRange.y);
+    if (range.from.distanceToSquared(range.to) < 18 ** 2) return;
+    range.visible = true;
+    range.angle = (Math.atan2(dy, dx) * 180) / Math.PI;
   }
 
   private spaceGates() {
@@ -227,7 +267,6 @@ export class CollisionProjection {
     mode: keyof typeof PATH_LEAD_M = 'chase',
   ) {
     this.gateCount = 0;
-    for (const tick of this.ticks) tick.visible = false;
     const displacement = this.displacement.subVectors(endpoint, position);
     const distance = displacement.length();
     const leadMetres = PATH_LEAD_M[mode];
@@ -246,24 +285,6 @@ export class CollisionProjection {
     this.toScreen(to, this.end);
     this.spaceGates();
 
-    let last = this.start;
-    for (let index = 0; index < this.ticks.length; index++) {
-      const tick = this.ticks[index];
-      const time = index + 1;
-      if (time >= seconds) break;
-      const fraction = time / seconds;
-      if (!tick || fraction <= lead) continue;
-      this.point.copy(position).addScaledVector(displacement, fraction);
-      if (
-        this.project(this.point, tick.point) &&
-        this.onScreen(tick.point, 24) &&
-        tick.point.distanceToSquared(last) >= TICK_SPACING_PX ** 2 &&
-        tick.point.distanceToSquared(this.end) >= 14 ** 2
-      ) {
-        tick.visible = true;
-        last = tick.point;
-      }
-    }
     return true;
   }
 }

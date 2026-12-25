@@ -214,6 +214,10 @@ export class FlightController {
     return out.copy(this.velocity);
   }
 
+  createMotionPreview() {
+    return new FlightController(this.config, this.planetaryConfig);
+  }
+
   /** Detached authoritative state for transport/debugging; never sampled at render frequency. */
   snapshot() {
     return {
@@ -377,20 +381,32 @@ export class FlightController {
   }
 
   step(input: Readonly<FlightInput>, dt: number) {
+    this.integrate(input, dt, this.environment ? this.surfaceSample : null, this.environment);
+  }
+
+  /** Advance a detached controller using sampled conditions. The caller sweeps the resulting path. */
+  previewMotion(input: Readonly<FlightInput>, dt: number, conditions: SurfaceSample) {
+    this.integrate(input, dt, conditions, null);
+  }
+
+  private integrate(
+    input: Readonly<FlightInput>,
+    dt: number,
+    sample: SurfaceSample | null,
+    field: PlanetaryEnvironment | null,
+  ) {
     if (!Number.isFinite(dt) || dt < 0)
       throw new RangeError('Flight dt must be finite and nonnegative.');
     if (dt === 0) return;
     this.lastFuelBurnRate = 0;
     this.impactSpeed = 0;
     if (this.flightLocked) return;
-    const field = this.environment;
-    const sample = this.surfaceSample;
-    field?.sample(this.position, sample);
+    if (sample) field?.sample(this.position, sample);
     if (field && this.grounded(dt)) return;
     const hasFuel = this.fuel > 0;
     const wasCoasting = this.travelMode === 'surface';
     const nearSurface = Boolean(
-      field && sample.body?.landable && sample.altitude < SURFACE_FLIGHT_CONFIG.liftMaxAltitude,
+      sample?.body?.landable && sample.altitude < SURFACE_FLIGHT_CONFIG.liftMaxAltitude,
     );
     // Surface coasting is automatic handling inside either stabilized flight mode.
     if (
@@ -412,14 +428,14 @@ export class FlightController {
     const brake = input.brake || combatBrake;
     // Unassisted gravity is not erased by the space controller's automatic engine braking.
     const fallingSpeed =
-      field && !travel && sample.gravity > 0 && !this.assistance && !brake && !surfaceTravel
+      sample?.body && !travel && sample.gravity > 0 && !this.assistance && !brake && !surfaceTravel
         ? this.velocity.dot(sample.up)
         : 0;
-    if (fallingSpeed) this.velocity.addScaledVector(sample.up, -fallingSpeed);
+    if (sample && fallingSpeed) this.velocity.addScaledVector(sample.up, -fallingSpeed);
     this.motionStart.copy(this.position);
-    const density = field ? sample.density : 0;
+    const density = sample?.density ?? 0;
     let surfaceJetSpeed = MIN_FLIGHT_SPEED;
-    if (field && surfaceTravel) {
+    if (surfaceTravel && sample) {
       surfaceJetSpeed = descentSpeedLimit(
         sample.altitude - SURFACE_FLIGHT_CONFIG.contactClearance,
         this.planetaryConfig,
@@ -480,10 +496,10 @@ export class FlightController {
       this.rotation.setFromAxisAngle(this.rotationAxis, angularSpeed * dt);
       this.orientation.multiply(this.rotation).normalize();
     }
-    if (surfaceTravel) {
+    if (surfaceTravel && sample) {
       this.clearThrottle();
       this.coastSurface(input, sample, surfaceJetSpeed, dt);
-      this.finishMotion(field, sample, dt);
+      this.finishMotion(field, dt);
       return;
     }
 
@@ -511,11 +527,11 @@ export class FlightController {
       this.velocity.clampLength(0, previousSpeed);
     } else this.stepCombat(input, maneuvering, combatBrake, dt);
 
-    if (field && sample.body) {
+    if (sample?.body) {
       if (fallingSpeed) this.velocity.addScaledVector(sample.up, fallingSpeed);
       this.applyGravity(sample, dt);
     }
-    this.finishMotion(field, sample, dt);
+    this.finishMotion(field, dt);
   }
 
   private stepCombat(
@@ -799,9 +815,10 @@ export class FlightController {
       );
   }
 
-  private finishMotion(field: PlanetaryEnvironment | null, sample: SurfaceSample, dt: number) {
+  private finishMotion(field: PlanetaryEnvironment | null, dt: number) {
     this.position.addScaledVector(this.velocity, dt);
     if (field) {
+      const sample = this.surfaceSample;
       const surface = SURFACE_FLIGHT_CONFIG;
       const hit = field.trace(this.motionStart, this.position, surface.contactClearance);
       if (hit !== null) {

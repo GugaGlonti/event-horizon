@@ -127,18 +127,27 @@ pileup freezes remaining travel instead of tunneling. True celestial positions a
 analytical runtime after solving. All collision math uses logical doubles and never the render origin.
 Impact damage is bounded, energy-scaled arcade tuning with a 12 m/s harmless-contact threshold.
 
-`FlightSession` samples an eight-second collision forecast on the existing 10 Hz HUD cadence.
+`FlightSession` samples an eight-second collision forecast at 20 Hz.
 The engine reuses the sphere, terrain and facility sweeps in logical space and bounds traffic
 guidance to two close passes before the earliest predicted impact. In multiplayer, it compares
 the predicted pilot pose with ships present in the latest snapshot. The estimates use current
 velocities. Once the predicted impact clears, a 12 m margin around the last warned hazard can
 keep the close-pass readout visible. The exact impact forecast drives the countdown and audio.
-After the camera and origin update, the chase and cockpit HUD reproject the path,
-impact point and interpolated traffic positions through DOM and SVG refs. A bounded set of gates
-follows the visible part of the projected path. In cockpit view, the HUD projects the shared canopy
-outline to clip spatial guidance and keeps the countdown above the dashboard. Off-screen impacts keep
-a compact countdown. The overlay appears only for an impact, an active evasion close pass,
-or a close traffic pass in view.
+During an alert, a detached controller estimates the held course, four brief full-input turns,
+and the bound braking input. It uses the current flight settings and samples local conditions along
+each path. Short segments check moving ships, celestial bodies, terrain, and facilities. The HUD
+compares measured velocity turn rate with the peak over the next half second and shows the held
+and best tested clearance in the same readout. The estimate never issues flight commands.
+Before escalating to **Brace for impact**, the preview also tests steering under braking. The alert
+requires every sampled path to predict contact within three seconds. A clear path or a maneuver
+that buys more time restores the regular warning. The maneuver search runs at 10 Hz. Between
+searches, the HUD reuses maneuvers for the same hazard and discards them when the hazard changes
+or the forecast switches between impact and close pass.
+After the camera and origin update, the chase and cockpit HUD reproject the path, impact point, and
+interpolated traffic positions through SVG refs. The shared canopy outline clips spatial guidance in
+cockpit view. The warning and maneuver values populate the top-center flight instrument slot
+during an impact or evasion close pass, including when the hazard is off-screen. The contextual
+action prompt returns when the warning clears.
 
 Rapier was evaluated against its official [CCD documentation](https://rapier.rs/docs/user_guides/javascript/rigid_bodies/)
 and [determinism contract](https://rapier.rs/docs/user_guides/javascript/determinism/). It offers richer
@@ -453,9 +462,10 @@ alert channels, low-frequency filter and common compressor. Important weapon, hi
 duck the two continuous beds with an 18 ms attack and 240 ms release. The session closes the shared
 context after the adapters dispose their nodes. Hyperdrive audio owns a separate context.
 
-`CollisionAudio` synthesizes a single caution chime and a repeating imminent warning on the shared
-context. Only one alert voice plays at a time. The imminent warning loops on the audio clock until
-the pilot slows or changes course, leaves active flight, or mutes collision audio.
+`CollisionAudio` synthesizes the three warning levels with the same chime timbre on the shared
+context. Caution sounds once. Imminent repeats three higher pulses, and Brace increases their
+pitch and pace. A level change replaces the current voice. Repeating cues run on the audio clock.
+Leaving active flight or muting collision audio releases the voice.
 
 `EngineSoundModel` consumes a reused scalar input. Engine power sets the turbine spool, active
 boost sets the pressure bed, and drive acceleration opposing motion sets braking jet intensity.

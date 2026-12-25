@@ -5,11 +5,16 @@ import { PLAYER_SHIP } from '@/engine/combat/config';
 import { FlightInputManager } from '@/engine/input/FlightInputManager';
 import type { JoinOptions, TravelPermit } from '@/engine/network/protocol';
 import { planetaryTelemetry } from '@/engine/planetary/telemetry';
-import { type CollisionForecast, forecastCollision } from '@/engine/simulation/collisionForecast';
+import {
+  COLLISION_IMMINENT_SECONDS,
+  type CollisionForecast,
+  forecastCollision,
+} from '@/engine/simulation/collisionForecast';
 import { sublightBoostFraction } from '@/engine/simulation/config';
 import { FixedStepLoop } from '@/engine/simulation/FixedStepLoop';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
+import { ManeuverForecast, type ManeuverPreview } from '@/engine/simulation/ManeuverForecast';
 import { type GameplayAction, performGameplayAction } from '@/engine/simulation/shipActions';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
 import { stationTelemetry } from '@/engine/stations/telemetry';
@@ -49,12 +54,21 @@ const shipConfirmations: Partial<Record<GameplayAction['kind'], string>> = {
 };
 const DESTRUCTION_PLAYBACK_SECONDS = 2.3;
 
+function collisionIntervalRemainder(elapsed: number, interval: number) {
+  // Skip missed samples on slow frames. One current sample is enough for each forecast.
+  return Math.max(0, elapsed - Math.floor((elapsed + Number.EPSILON) / interval) * interval);
+}
+
 /** One player session. Logical poses stay in system coordinates; GPU poses use renderOrigin. */
 export class FlightSession {
   resetVersion = 0;
   private forecast: CollisionForecast | null = null;
   get collisionForecast() {
     return this.forecast;
+  }
+  private maneuver: ManeuverPreview | null = null;
+  get collisionManeuver() {
+    return this.maneuver;
   }
   get planetaryReadout() {
     return usePlanetaryStore.getState().readout ?? planetaryTelemetry(this.controller);
@@ -81,7 +95,7 @@ export class FlightSession {
       contextAction: this.contextSuggestion(docking),
     });
   }
-  private publishCollisionForecast() {
+  private updateCollisionForecast(delta: number) {
     const state = useFlightStore.getState();
     const simulation = this.combat.simulation;
     const { environment, player } = simulation;
@@ -96,22 +110,102 @@ export class FlightSession {
       !this.controller.flightLocked &&
       this.controller.surface.phase === 'flying' &&
       (!this.multiplayer.enabled || snapshot?.systemId === environment?.world.definition.id);
-    const forecast =
-      canForecast && environment
-        ? forecastCollision(
-            player.position,
-            player.velocity,
-            player.radius,
-            environment,
-            flightCollisionContacts(simulation, snapshot ?? undefined),
-            this.forecast?.hazard,
-          )
-        : null;
-    this.forecast = forecast && (forecast.hazard || forecast.traffic.length > 0) ? forecast : null;
-    const collisionWarning = this.forecast?.warning ?? null;
-    if (collisionWarning || state.collisionWarning) useFlightStore.setState({ collisionWarning });
+    if (!canForecast || !environment) {
+      if (this.forecast || this.collisionForecastElapsed || this.collisionManeuverElapsed)
+        this.clearCollisionForecast();
+      if (state.collisionWarning || state.collisionAdvisory)
+        useFlightStore.setState({ collisionWarning: null, collisionAdvisory: null });
+      return;
+    }
+
+    const elapsed = Math.min(delta, GAME_CONFIG.maxFrameTime);
+    this.collisionForecastElapsed += elapsed;
+    this.collisionManeuverElapsed += elapsed;
+    const forecastInterval = GAME_CONFIG.collisionForecastInterval;
+    const maneuverInterval = GAME_CONFIG.collisionManeuverInterval;
+    if (this.collisionForecastElapsed + Number.EPSILON < forecastInterval) return;
+    this.collisionForecastElapsed = collisionIntervalRemainder(
+      this.collisionForecastElapsed,
+      forecastInterval,
+    );
+
+    const previousHazard = this.forecast?.hazard;
+    const previousManeuver = this.maneuver;
+    const contacts = [...flightCollisionContacts(simulation, snapshot ?? undefined)];
+    const forecast = forecastCollision(
+      player.position,
+      player.velocity,
+      player.radius,
+      environment,
+      contacts,
+      previousHazard,
+    );
+    const { hazard, warning } = forecast;
+    if (
+      hazard?.id !== previousHazard?.id ||
+      hazard?.kind !== previousHazard?.kind ||
+      Boolean(warning) !== Boolean(this.forecast?.warning)
+    )
+      this.maneuver = null;
+    if (this.collisionManeuverElapsed + Number.EPSILON >= maneuverInterval) {
+      this.maneuver = this.maneuverForecast.update(
+        forecast,
+        this.input,
+        environment,
+        contacts,
+        player.radius,
+        this.collisionManeuverElapsed,
+      );
+      this.collisionManeuverElapsed = collisionIntervalRemainder(
+        this.collisionManeuverElapsed,
+        maneuverInterval,
+      );
+    }
+
+    const critical =
+      this.maneuver?.critical && warning && warning.seconds <= COLLISION_IMMINENT_SECONDS;
+    const collisionWarning: CollisionForecast['warning'] = critical
+      ? { ...warning, critical: true }
+      : warning;
+    this.forecast = hazard || forecast.traffic.length > 0 ? forecast : null;
+    if (critical) this.forecast = { ...forecast, warning: collisionWarning };
+
+    const closePass = warning ? null : (hazard?.name ?? null);
+    const maneuver = critical ? null : this.maneuver;
+    const previousAdvisory = state.collisionAdvisory;
+    let collisionAdvisory: typeof state.collisionAdvisory = null;
+    if (maneuver || closePass) {
+      if (maneuver === previousManeuver && previousAdvisory?.closePass === closePass) {
+        collisionAdvisory = previousAdvisory;
+      } else {
+        collisionAdvisory = {
+          closePass,
+          maneuver: maneuver && {
+            turnRate: maneuver.courseRate,
+            availableTurnRate: maneuver.availableCourseRate,
+            clearance: maneuver.held.obstruction ? null : maneuver.held.clearance,
+            bestClearance: maneuver.best.obstruction ? null : maneuver.best.clearance,
+            crossing:
+              maneuver.held.obstruction?.name === hazard?.name
+                ? null
+                : (maneuver.held.obstruction?.name ?? null),
+            brake: maneuver.brake,
+          },
+        };
+      }
+    }
+    if (collisionWarning !== state.collisionWarning || collisionAdvisory !== previousAdvisory)
+      useFlightStore.setState({ collisionWarning, collisionAdvisory });
+  }
+  private clearCollisionForecast() {
+    this.collisionForecastElapsed = 0;
+    this.collisionManeuverElapsed = 0;
+    this.forecast = null;
+    this.maneuver = null;
+    this.maneuverForecast.reset();
   }
   readonly controller = new FlightController(PLAYER_SHIP.flight);
+  private readonly maneuverForecast = new ManeuverForecast(this.controller);
   readonly position = new Vector3();
   readonly renderPosition = new Vector3();
   readonly origin = new RenderOrigin();
@@ -145,6 +239,8 @@ export class FlightSession {
   private resumePending = false;
   private windowBlurred = false;
   private telemetryElapsed = 0;
+  private collisionForecastElapsed = 0;
+  private collisionManeuverElapsed = 0;
 
   constructor() {
     this.controller.setFlightMode(useFlightStore.getState().flightMode);
@@ -312,8 +408,8 @@ export class FlightSession {
     this.input = createFlightInput();
     this.telemetryElapsed = 0;
     this.collisionAudio.stop();
-    this.forecast = null;
-    useFlightStore.setState({ collisionWarning: null });
+    this.clearCollisionForecast();
+    useFlightStore.setState({ collisionWarning: null, collisionAdvisory: null });
     if (resetCamera) this.resetVersion += 1;
     this.publishPlanetary();
   }
@@ -540,7 +636,7 @@ export class FlightSession {
     this.engineAudio.stop();
     this.combat.audio.stop();
     this.collisionAudio.stop();
-    this.forecast = null;
+    this.clearCollisionForecast();
     this.combat.cancelWeaponCharge();
   }
   connectMultiplayer = (name: string) => {
@@ -889,7 +985,6 @@ export class FlightSession {
           this.telemetryElapsed,
         );
         this.publishPlanetary();
-        this.publishCollisionForecast();
         this.telemetryElapsed %= GAME_CONFIG.telemetryInterval;
         if (!flying && !this.exploration.jump.busy)
           this.exploration.syncPose(this.position, this.orientation);
@@ -910,11 +1005,11 @@ export class FlightSession {
       if (this.telemetryElapsed >= GAME_CONFIG.telemetryInterval) {
         state.publishTelemetry(this.controller.getTelemetry(), this.telemetryElapsed);
         this.publishPlanetary();
-        this.publishCollisionForecast();
         this.telemetryElapsed %= GAME_CONFIG.telemetryInterval;
         this.combat.publish();
       }
     } else this.loop.reset();
+    this.updateCollisionForecast(delta);
     if (wreck && wreck === this.wreck) {
       if (!this.combat.simulation.player.health.destroyed) this.clearDestruction();
       else if (!document.hidden && !this.windowBlurred && wreck.age < wreck.lifetime) {

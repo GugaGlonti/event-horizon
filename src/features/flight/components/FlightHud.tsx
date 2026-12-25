@@ -19,6 +19,7 @@ import {
   CollisionGuidance,
   type CollisionGuidanceView,
 } from '@/features/flight/components/CollisionGuidance';
+import { CollisionReadout } from '@/features/flight/components/CollisionReadout';
 import { ContextActionControl } from '@/features/flight/components/ContextActionControl';
 import { FlightMenu } from '@/features/flight/components/FlightMenu';
 import { FpsCounter } from '@/features/flight/components/FpsCounter';
@@ -244,7 +245,7 @@ export function FlightHud({
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-space/15 via-space/5 to-transparent"
       />
-      <CollisionGuidance ref={guidanceRef} active={showGuidance && !departure} />
+      <CollisionGuidance ref={guidanceRef} />
       <HyperspaceLaneMap exploration={session.exploration} />
       <header
         className="absolute inset-x-8 top-6 flex items-start justify-between gap-x-4"
@@ -352,7 +353,9 @@ export function FlightHud({
       {!busy && (
         <>
           <div className="absolute inset-x-8 top-36 z-10 flex flex-col items-center gap-2 min-[1000px]:top-24 min-[1000px]:[@media(max-height:650px)]:top-20">
-            {showGuidance && <ContextActionControl session={session} />}
+            <CollisionReadout active={showGuidance && !departure}>
+              {showGuidance && <ContextActionControl session={session} />}
+            </CollisionReadout>
             <section
               aria-label="Orientation"
               className="w-64 max-w-full text-center min-[1000px]:-order-1 [@media(max-height:650px)]:hidden"

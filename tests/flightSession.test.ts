@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Vector3 as FlightVector } from '@/engine/math/linear';
 import { HYPERSPACE_ENTRY, HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
+import { ManeuverForecast } from '@/engine/simulation/ManeuverForecast';
 import { sampleJumpTurbulence } from '@/features/exploration/hyperspaceVisuals';
 import { CollisionProjection } from '@/features/flight/camera/CollisionProjection';
 import { FlightCamera } from '@/features/flight/camera/FlightCamera';
@@ -75,6 +76,49 @@ describe('flight presentation boundaries', () => {
     expect(session.resetVersion).toBe(version + 1);
   });
 
+  it('updates the countdown at 20 Hz and searches escape paths at 10 Hz', () => {
+    const session = new FlightSession();
+    const origin = new FlightVector(12_000_000, 10_000_000, 12_000_000);
+    const position = origin.clone().add(new FlightVector(0, 0, -1400));
+    session.combat.simulation.obstacles.push({
+      id: 'cadence-asteroid',
+      kind: 'asteroid',
+      radius: 25,
+      position,
+      previous: position.clone(),
+      velocity: new FlightVector(),
+      inverseMass: 0,
+      layer: 2,
+      mask: 5,
+    });
+    session.controller.relocate(origin, new Quaternion(), 600);
+    useFlightStore.getState().setFlightActive(true);
+    const search = vi.spyOn(ManeuverForecast.prototype, 'update');
+    let warnings = 0;
+    const unsubscribe = useFlightStore.subscribe((state, previous) => {
+      if (state.collisionWarning && state.collisionWarning !== previous.collisionWarning)
+        warnings++;
+    });
+    try {
+      for (let frame = 0; frame < 6; frame++) session.advance(1 / 120);
+      expect(warnings).toBe(1);
+      expect(search).not.toHaveBeenCalled();
+      for (let frame = 6; frame < 12; frame++) session.advance(1 / 120);
+      expect(warnings).toBe(2);
+      expect(search).toHaveBeenCalledTimes(1);
+      const maneuver = session.collisionManeuver;
+      for (let frame = 12; frame < 18; frame++) session.advance(1 / 120);
+      expect(warnings).toBe(3);
+      expect(session.collisionManeuver).toBe(maneuver);
+      for (let frame = 18; frame < 120; frame++) session.advance(1 / 120);
+      expect(warnings).toBe(20);
+      expect(search).toHaveBeenCalledTimes(10);
+    } finally {
+      unsubscribe();
+      search.mockRestore();
+    }
+  });
+
   it('keeps close-pass guidance during evasion and clears it after a safe course change or pause', () => {
     const session = new FlightSession();
     const position = new FlightVector(12_000_000, 10_000_000, 12_000_000);
@@ -90,29 +134,37 @@ describe('flight presentation boundaries', () => {
       layer: 2,
       mask: 5,
     });
-    const cruise = (axis: [number, number, number]) => {
+    const cruise = (axis: [number, number, number], elapsed = 0.1) => {
       session.controller.relocate(
         position,
         new Quaternion().setFromUnitVectors(new Vector3(0, 0, -1), new Vector3(...axis)),
         100,
       );
-      for (let frame = 0; frame < 8; frame++) session.advance(1 / 60);
+      session.advance(elapsed);
     };
     useFlightStore.getState().setFlightActive(true);
     cruise([0, 0, -1]);
     expect(useFlightStore.getState().collisionWarning?.name).toBe('Asteroid');
+    expect(useFlightStore.getState().collisionAdvisory).toMatchObject({ closePass: null });
     expect(session.collisionForecast?.end.z).toBeCloseTo(rock.z + 25);
+    expect(session.collisionManeuver?.held.points.length).toBeGreaterThan(2);
     const length = Math.hypot(5.3, 100);
-    cruise([5.3 / length, 0, -100 / length]);
+    cruise([5.3 / length, 0, -100 / length], 0.05);
     expect(useFlightStore.getState().collisionWarning).toBeNull();
+    expect(useFlightStore.getState().collisionAdvisory?.closePass).toBe('Asteroid');
+    expect(useFlightStore.getState().collisionAdvisory?.maneuver).toBeNull();
     expect(session.collisionForecast?.hazard?.id).toBe('test-asteroid');
     cruise([1, 0, 0]);
     expect(useFlightStore.getState().collisionWarning).toBeNull();
+    expect(useFlightStore.getState().collisionAdvisory).toBeNull();
     expect(session.collisionForecast).toBeNull();
+    expect(session.collisionManeuver).toBeNull();
     cruise([0, 0, -1]);
     session.exploration.openMap('galaxy');
     expect(useFlightStore.getState().collisionWarning).toBeNull();
+    expect(useFlightStore.getState().collisionAdvisory).toBeNull();
     expect(session.collisionForecast).toBeNull();
+    expect(session.collisionManeuver).toBeNull();
   });
 
   it('projects one logical trajectory through both flight cameras across an origin rebase', () => {
@@ -157,6 +209,54 @@ describe('flight presentation boundaries', () => {
     expect(projection.gateCount).toBe(0);
   });
 
+  it('publishes the brace level only while every tested escape still hits within three seconds', () => {
+    const session = new FlightSession();
+    const origin = new FlightVector(12_000_000, 10_000_000, 12_000_000);
+    const obstacles = session.combat.simulation.obstacles;
+    const obstacleSlot = obstacles.length;
+    const setObstacle = (id: string, distance: number) => {
+      const position = origin.clone().add(new FlightVector(0, 0, -distance));
+      obstacles.splice(obstacleSlot, 1, {
+        id,
+        kind: 'asteroid',
+        radius: 25,
+        position,
+        previous: position.clone(),
+        velocity: new FlightVector(),
+        inverseMass: 0,
+        layer: 2,
+        mask: 5,
+      });
+    };
+    const approach = (elapsed: number) => {
+      session.controller.relocate(origin, new Quaternion(), 450);
+      session.advance(elapsed);
+    };
+    useFlightStore.getState().setFlightActive(true);
+    setObstacle('brace-test', 160);
+    approach(0.1);
+    expect(useFlightStore.getState().collisionWarning).toMatchObject({
+      name: 'Asteroid',
+      critical: true,
+    });
+    expect(session.collisionForecast?.warning).toBe(useFlightStore.getState().collisionWarning);
+    expect(useFlightStore.getState().collisionAdvisory).toBeNull();
+
+    setObstacle('different-asteroid', 680);
+    approach(0.05);
+    const warning = useFlightStore.getState().collisionWarning;
+    expect(warning?.seconds).toBeLessThan(3);
+    expect(warning?.critical).toBeUndefined();
+    expect(session.collisionForecast?.hazard?.id).toBe('different-asteroid');
+    expect(session.collisionManeuver).toBeNull();
+    expect(useFlightStore.getState().collisionAdvisory).toBeNull();
+    session.advance(0.05);
+    expect(useFlightStore.getState().collisionAdvisory?.maneuver).toBeDefined();
+    expect(useFlightStore.getState().collisionAdvisory?.maneuver).not.toBeNull();
+    session.exploration.openMap('galaxy');
+    expect(useFlightStore.getState().collisionWarning).toBeNull();
+  });
+
   it('keeps sideways trajectory gates in view when the projected endpoint is off-screen', () => {
     const camera = new PerspectiveCamera(60, 16 / 9, 0.1);
     const projection = new CollisionProjection();
@@ -173,6 +273,53 @@ describe('flight presentation boundaries', () => {
     }
   });
 
+  it('clips an off-screen maneuver limit to the windshield and keeps the held path distinct', () => {
+    const camera = new PerspectiveCamera(78, 896 / 560, 0.1);
+    const projection = new CollisionProjection();
+    const viewport = { width: 896, height: 560 };
+    const start = new FlightVector();
+    camera.position.fromArray(GAME_CONFIG.camera.cockpitOffset);
+    camera.updateMatrixWorld();
+    projection.begin(camera, new Vector3(), viewport, {
+      renderPosition: new Vector3(),
+      orientation: new Quaternion(),
+    });
+    const heldPoint = new FlightVector(36, 0, -180);
+    const held = {
+      points: [
+        { position: start, seconds: 0 },
+        { position: new FlightVector(6, 0, -50), seconds: 0.5 },
+        { position: heldPoint, seconds: 2 },
+      ],
+      comparisonPoint: heldPoint,
+      clearance: 18,
+      obstruction: null,
+      peakCourseRate: 6,
+    };
+    const outside = new FlightVector(400, 0, -180);
+    const best = { ...held, comparisonPoint: outside, clearance: 50 };
+    projection.maneuver(
+      {
+        held,
+        best,
+        comparisonSeconds: 2,
+        courseRate: 4,
+        availableCourseRate: 20,
+        brake: false,
+        critical: false,
+      },
+      start,
+      new FlightVector(0, 0, -100),
+    );
+
+    const gates = projection.maneuverGates.filter(({ visible }) => visible);
+    expect(gates.length).toBeGreaterThan(0);
+    expect(gates.every(({ point }) => projection.onScreen(point, 24))).toBe(true);
+    expect(projection.maneuverRange.visible).toBe(true);
+    expect(projection.onScreen(projection.maneuverRange.to, 23)).toBe(true);
+    expect(projection.maneuverRange.to.x).toBeGreaterThan(projection.maneuverRange.from.x);
+  });
+
   it('keeps cockpit collision cues inside the canopy as the lens widens', () => {
     const viewport = { width: 896, height: 560 };
     const camera = new PerspectiveCamera(78, viewport.width / viewport.height, 0.1);
@@ -180,6 +327,7 @@ describe('flight presentation boundaries', () => {
     const cockpit = { renderPosition: new Vector3(), orientation: new Quaternion() };
     const centre = new Vector2(viewport.width / 2, viewport.height / 2);
     const sideWindow = new Vector2(32, centre.y);
+    const nearRib = new Vector2(240, centre.y);
     const dashboard = new Vector2(centre.x, viewport.height - 25);
     camera.position.fromArray(GAME_CONFIG.camera.cockpitOffset);
     camera.updateMatrixWorld();
@@ -188,13 +336,7 @@ describe('flight presentation boundaries', () => {
     expect(projection.onScreen(centre, 24)).toBe(true);
     expect(projection.onScreen(sideWindow, 24)).toBe(false);
     expect(projection.onScreen(dashboard, 24)).toBe(false);
-    const readout = projection.cockpitReadout.clone();
-    expect(projection.labelFits(readout.x - 72, readout.y - 20, 144, 42)).toBe(true);
-
-    const trackEnd = sideWindow.clone();
-    expect(projection.clipTrafficTrail(centre, trackEnd)).toBe(true);
-    expect(trackEnd.x).toBeGreaterThan(sideWindow.x);
-    expect(projection.onScreen(trackEnd, 4)).toBe(true);
+    expect(projection.onScreen(nearRib, 12)).toBe(true);
 
     expect(projection.trajectory(new Vector3(), new Vector3(700, 0, -400), 4, 'cockpit')).toBe(
       true,
@@ -204,8 +346,7 @@ describe('flight presentation boundaries', () => {
     camera.fov = 90;
     camera.updateProjectionMatrix();
     projection.begin(camera, new Vector3(), viewport, cockpit);
-    expect(projection.cockpitReadout.y).toBeLessThan(readout.y);
-    expect(projection.onScreen(trackEnd, 4)).toBe(false);
+    expect(projection.onScreen(nearRib, 12)).toBe(false);
     projection.begin(camera, new Vector3(), viewport);
     expect(projection.onScreen(sideWindow, 24)).toBe(true);
   });

@@ -12,6 +12,20 @@ export type ContextFeedback = {
   status: 'confirmed' | 'pending' | 'blocked';
 };
 
+interface CollisionManeuverReadout {
+  readonly turnRate: number;
+  readonly availableTurnRate: number;
+  readonly clearance: number | null;
+  readonly bestClearance: number | null;
+  readonly crossing: string | null;
+  readonly brake: boolean;
+}
+
+interface CollisionAdvisory {
+  readonly closePass: string | null;
+  readonly maneuver: CollisionManeuverReadout | null;
+}
+
 const nextCameraMode: Record<CameraMode, CameraMode> = {
   chase: 'cockpit',
   cockpit: 'rear',
@@ -28,6 +42,7 @@ interface FlightState {
   rendererReady: boolean;
   notice: string | null;
   collisionWarning: CollisionWarning | null;
+  collisionAdvisory: CollisionAdvisory | null;
   contextAction: ContextAction | null;
   contextFeedback: ContextFeedback | null;
   dockingAction: string;
@@ -52,6 +67,7 @@ export const useFlightStore = create<FlightState>()((set) => ({
   rendererReady: false,
   notice: null,
   collisionWarning: null,
+  collisionAdvisory: null,
   contextAction: null,
   contextFeedback: null,
   dockingAction: 'Dock',
@@ -79,6 +95,7 @@ export const useFlightStore = create<FlightState>()((set) => ({
       speedTrend: 'steady',
       contextFeedback: null,
       collisionWarning: null,
+      collisionAdvisory: null,
       phase: active ? 'flying' : state.phase === 'ready' ? 'ready' : 'paused',
       ...(active ? { notice: null, pauseMenuOpen: false } : {}),
     })),

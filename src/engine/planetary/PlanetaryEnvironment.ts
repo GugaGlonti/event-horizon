@@ -15,7 +15,8 @@ import {
 } from './terrain';
 
 interface SurfaceNearPass {
-  readonly bodyId: string;
+  readonly bodyId?: string;
+  readonly elapsed?: number;
   readonly clearance: number;
 }
 
@@ -125,7 +126,7 @@ export class PlanetaryEnvironment {
     return this.traceTerrain(start, end, radius, 0)?.fraction ?? null;
   }
 
-  /** Forecast unsafe contact, or proximity to a previously tracked surface. */
+  /** Forecast unsafe contact, or sweep a terrain clearance volume at a future time. */
   forecastImpact(
     start: Readonly<Vector3>,
     end: Readonly<Vector3>,
@@ -149,17 +150,20 @@ export class PlanetaryEnvironment {
       inverse = new Quaternion();
     const clearanceRadius = radius + (nearPass?.clearance ?? 0);
     for (const body of this.world.definition.bodies) {
-      if (!body.terrain || (nearPass && body.id !== nearPass.bodyId)) continue;
-      const center = this.world.positions.get(body.id);
+      if (!body.terrain || (nearPass?.bodyId && body.id !== nearPass.bodyId)) continue;
+      const currentTime = this.world.time + (nearPass?.elapsed ?? 0);
+      const center = nearPass?.elapsed
+        ? this.world.bodyPositionAt(body, currentTime, point)
+        : this.world.positions.get(body.id);
       if (!center) continue;
       offset.subVectors(start, center);
       if (seconds === 0) direction.subVectors(end, start);
       else {
         // Approximate the path by a chord in the moving terrain's own frame.
-        const future = this.world.time + seconds;
+        const future = currentTime + seconds;
         this.world.bodyPositionAt(body, future, point);
         direction.subVectors(end, point).applyQuaternion(bodyRotation(body, future).invert());
-        offset.applyQuaternion(bodyRotation(body, this.world.time, inverse).invert());
+        offset.applyQuaternion(bodyRotation(body, currentTime, inverse).invert());
         direction.sub(offset);
         inverse.identity();
       }
@@ -175,7 +179,7 @@ export class PlanetaryEnvironment {
         body.radius + maximumTerrainHeight(body) + clearanceRadius,
       );
       if (broad === null) continue;
-      if (seconds === 0) bodyRotation(body, this.world.time, inverse).invert();
+      if (seconds === 0) bodyRotation(body, currentTime, inverse).invert();
       const slopeBound =
         1 + (6 * body.terrain.relief * body.terrain.frequency * body.terrain.octaves) / body.radius;
       let t = broad;
@@ -198,7 +202,11 @@ export class PlanetaryEnvironment {
         t += Math.max(1e-8, clearance / (length * slopeBound));
       }
       // A nearly tangent sweep may exhaust the work budget. Hold at the last safe point.
-      if (seconds === 0 && iteration === 128 && t <= (earliest?.fraction ?? 1))
+      if (
+        (seconds === 0 || nearPass?.elapsed !== undefined) &&
+        iteration === 128 &&
+        t <= (earliest?.fraction ?? 1)
+      )
         earliest = { fraction: t, body };
     }
     return earliest;

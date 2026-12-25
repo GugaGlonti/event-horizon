@@ -101,18 +101,24 @@ CRT texture adds scanlines to selected flight instruments without covering the w
 Share Tech Mono font is distributed under the SIL Open Font License; see
 [`public/assets/fonts/OFL-ShareTechMono.txt`](public/assets/fonts/OFL-ShareTechMono.txt).
 
-In offline and multiplayer flight, collision guidance uses narrowing gates to mark your projected
-path up to eight seconds ahead in chase and cockpit views. Time labels appear where there is room.
-At the first predicted impact, a highlighted bracket shows the hazard name and countdown. It turns
-red at three seconds.
+In offline and multiplayer flight, narrowing gates mark your projected path up to eight seconds
+ahead in chase and cockpit views. A bracket marks the first predicted impact. The top-center flight
+instruments show the hazard and countdown in the contextual action slot. The forecast and countdown
+refresh at 20 Hz and the escape-path search runs at 10 Hz. The warning turns red at three seconds.
 During an evasive maneuver, the countdown changes to **Close pass** while the projected path is
 still within a 12 m clearance margin of the same hazard.
-In cockpit view, the gates and traffic tracks stay inside the windshield, with a compact countdown
-above the dashboard. Off-screen impacts still show a countdown. Up to two close, approaching
-traffic passes show a dashed track and estimated hull clearance before the first predicted impact.
-An Airbus-inspired single chime marks the amber warning. The red warning repeats a three-pulse
-chime until the immediate danger clears. **Collision audio on/off** in the pause menu's **Audio**
-tab controls these sounds independently of engine and combat audio.
+Faint gates show the path if you hold your current inputs. A bracket marks where the best tested
+turn could put you at the encounter. The warning readout compares your measured turn rate with
+the available rate and the held course's clearance with the best estimate. The **S Brake** cue
+appears when holding S opens a clear path with more room. Nearby traffic is checked along each path.
+In cockpit view, the gates and traffic marks stay inside the windshield. Off-screen impacts keep
+their countdown in the flight instruments. Small diamonds mark up to two close, approaching ships.
+The amber warning sounds a single chime. The red warning repeats three higher chimes until the
+immediate danger clears. **Brace for impact** replaces the maneuver readout when the current
+course, all tested turns, and braking still predict contact within three seconds. A reinforced
+impact bracket and a faster, higher version of the red warning mark this level. **Collision
+audio on/off** in the pause menu's **Audio** tab controls these sounds independently of engine and
+combat audio.
 
 ## The charted reaches
 
@@ -547,7 +553,7 @@ src/features/
   space/                  Seeded stars, nebula backdrop, periodic dust and approach beacons
 server/                   Colyseus system rooms, guest/travel lifecycle and fixed authority loop
 scripts/loadTest.ts       Real-client load and bandwidth measurements
-src/stores/               Discrete choices and detached read models, published at 10 Hz
+src/stores/               Discrete choices and detached HUD read models
 ```
 
 Logical positions use JavaScript double-precision metres within a system; time is in seconds and

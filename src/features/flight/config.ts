@@ -6,6 +6,8 @@ export { FLIGHT_CONFIG } from '@/engine/simulation/config';
 export const GAME_CONFIG = {
   ...FLIGHT_STEP_CONFIG,
   telemetryInterval: 0.1,
+  collisionForecastInterval: 0.05,
+  collisionManeuverInterval: 0.1,
   navigationKeys: {
     galaxy: 'KeyM',
     local: 'KeyL',

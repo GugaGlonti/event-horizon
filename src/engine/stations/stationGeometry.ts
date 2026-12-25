@@ -138,7 +138,7 @@ function colliders(station: StationDefinition) {
 export function stationExtent(station: StationDefinition) {
   return colliders(station).extent;
 }
-/** Continuous sphere/expanded oriented-box sweep. A tracked station also reports initial overlap. */
+/** Continuous sphere/expanded oriented-box sweep. Clearance queries include initial overlap. */
 export function traceStation(
   world: SystemRuntime,
   start: Readonly<Vector3>,
@@ -146,7 +146,7 @@ export function traceStation(
   radius: number,
   dt = 0,
   poseTime: 'start' | 'end' = 'end',
-  nearPassStationId?: string,
+  nearPass?: { readonly stationId?: string; readonly elapsed?: number },
 ) {
   let hit: { fraction: number; normal: Vector3; stationId: string; velocity: Vector3 } | null =
     null;
@@ -154,13 +154,13 @@ export function traceStation(
     boxDelta = new Vector3(),
     normal = new Vector3();
   for (const station of world.definition.stations ?? []) {
-    if (nearPassStationId && station.id !== nearPassStationId) continue;
+    if (nearPass?.stationId && station.id !== nearPass.stationId) continue;
     const pose = stationPose(world, station),
       inverse = pose.orientation.clone().invert(),
       data = colliders(station);
     const local = new Vector3()
       .subVectors(start, pose.position)
-      .addScaledVector(pose.velocity, poseTime === 'end' ? dt : 0)
+      .addScaledVector(pose.velocity, (poseTime === 'end' ? dt : 0) - (nearPass?.elapsed ?? 0))
       .applyQuaternion(inverse);
     const delta = new Vector3()
       .subVectors(end, start)
@@ -239,7 +239,7 @@ export function traceStation(
         axis = nearestAxis;
         sign = nearestSign;
         const motion = axis === 0 ? boxDelta.x : axis === 1 ? boxDelta.y : boxDelta.z;
-        if (!nearPassStationId && motion * sign >= -1e-10) continue;
+        if (!nearPass && motion * sign >= -1e-10) continue;
       }
       if (axis < 0 || (hit && enter >= hit.fraction)) continue;
       normal

@@ -1,0 +1,204 @@
+import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
+import { type PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
+import {
+  COLLISION_IMMINENT_SECONDS,
+  COLLISION_WARNING_SECONDS,
+  type CollisionContact,
+  type CollisionForecast,
+} from './collisionForecast';
+import type { FlightController } from './FlightController';
+import { createFlightInput, type FlightInput } from './flightTypes';
+import { ManeuverClearance, type ManeuverPoint, type PathClearance } from './maneuverClearance';
+
+const PATH_STEP_SECONDS = 1 / 8;
+const INTEGRATION_STEP_SECONDS = 1 / 32;
+const RATE_WINDOW_SECONDS = 0.5;
+const FULL_TURN_SECONDS = 0.8;
+const MIN_COURSE_SPEED_SQUARED = 5 ** 2;
+const BRAKE_ADVANTAGE_M = 8;
+
+const turns = [
+  { yaw: -1, strafe: -1 },
+  { yaw: 1, strafe: 1 },
+  { pitch: -1, lift: -1 },
+  { pitch: 1, lift: 1 },
+] as const;
+
+function courseRate(before: Readonly<Vector3>, after: Readonly<Vector3>, seconds: number) {
+  if (
+    seconds <= 0 ||
+    before.lengthSq() < MIN_COURSE_SPEED_SQUARED ||
+    after.lengthSq() < MIN_COURSE_SPEED_SQUARED
+  )
+    return 0;
+  return (before.angleTo(after) * MathUtils.RAD2DEG) / seconds;
+}
+
+export function maneuverPointAt(path: readonly ManeuverPoint[], seconds: number, out: Vector3) {
+  for (let index = 1; index < path.length; index++) {
+    const previous = path[index - 1];
+    const next = path[index];
+    if (previous && next && seconds <= next.seconds)
+      return out.lerpVectors(
+        previous.position,
+        next.position,
+        Math.max(0, (seconds - previous.seconds) / (next.seconds - previous.seconds)),
+      );
+  }
+  const end = path.at(-1);
+  return end ? out.copy(end.position) : out;
+}
+
+interface ManeuverPath extends PathClearance {
+  readonly points: readonly ManeuverPoint[];
+  readonly comparisonPoint: Readonly<Vector3> | null;
+  readonly peakCourseRate: number;
+}
+
+export interface ManeuverPreview {
+  readonly held: ManeuverPath;
+  readonly best: ManeuverPath;
+  readonly comparisonSeconds: number;
+  readonly courseRate: number;
+  readonly availableCourseRate: number;
+  readonly brake: boolean;
+  readonly critical: boolean;
+}
+
+function comparePaths(a: ManeuverPath, b: ManeuverPath) {
+  const impactA = a.obstruction?.seconds ?? Infinity;
+  const impactB = b.obstruction?.seconds ?? Infinity;
+  if (impactA !== impactB) return impactA - impactB;
+  return a.clearance - b.clearance;
+}
+
+/** Local estimates using a detached copy of flight state. No commands or effects are emitted. */
+export class ManeuverForecast {
+  private readonly ship: FlightController;
+  private readonly preview: FlightController;
+  private readonly conditions = new SurfaceSample();
+  private readonly position = new Vector3();
+  private readonly orientation = new Quaternion();
+  private readonly velocity = new Vector3();
+  private readonly lastVelocity = new Vector3();
+  private readonly recentVelocity = new Vector3();
+  private readonly sampledVelocity = new Vector3();
+
+  constructor(ship: FlightController) {
+    this.ship = ship;
+    this.preview = ship.createMotionPreview();
+  }
+
+  reset() {
+    this.lastVelocity.set(0, 0, 0);
+  }
+
+  update(
+    forecast: CollisionForecast,
+    input: Readonly<FlightInput>,
+    environment: PlanetaryEnvironment,
+    contacts: readonly CollisionContact[],
+    hullRadius: number,
+    elapsed: number,
+  ): ManeuverPreview | null {
+    this.ship.copyVelocity(this.velocity);
+    const actualCourseRate = courseRate(this.lastVelocity, this.velocity, elapsed);
+    this.lastVelocity.copy(this.velocity);
+    if (forecast.encounterSeconds === null) return null;
+
+    const state = this.ship.snapshot();
+    const start = new Vector3().fromArray(state.position);
+    const comparisonSeconds = Math.max(PATH_STEP_SECONDS, forecast.encounterSeconds);
+    // Include the space beyond the original encounter when checking for another hazard.
+    const horizon = Math.min(COLLISION_WARNING_SECONDS, Math.max(4, comparisonSeconds + 2));
+    const field = new ManeuverClearance(environment, hullRadius, contacts, horizon);
+    const cruise = createFlightInput();
+    cruise.throttleAdjust =
+      state.flightMode === 'travel' ? 0 : Math.max(0, input.throttleAdjust ?? input.throttle);
+
+    const rollOut = (
+      active: Readonly<FlightInput>,
+      changeAt = horizon,
+      followThrough = cruise,
+    ): ManeuverPath => {
+      this.preview.restore(state);
+      this.position.copy(start);
+      this.recentVelocity.copy(this.velocity);
+      let peakCourseRate = 0;
+      let seconds = 0;
+      const points: ManeuverPoint[] = [{ position: start, seconds }];
+      while (seconds < horizon) {
+        // Refresh local gravity and atmospheric handling as the path moves through the field.
+        if (points.length % 8 === 1) environment.sample(this.position, this.conditions);
+        const next = Math.min(horizon, seconds + PATH_STEP_SECONDS);
+        while (seconds < next) {
+          const dt = Math.min(INTEGRATION_STEP_SECONDS, next - seconds);
+          this.preview.previewMotion(
+            seconds < changeAt ? active : followThrough,
+            dt,
+            this.conditions,
+          );
+          seconds += dt;
+          if (seconds <= RATE_WINDOW_SECONDS) {
+            this.preview.copyVelocity(this.sampledVelocity);
+            peakCourseRate = Math.max(
+              peakCourseRate,
+              courseRate(this.recentVelocity, this.sampledVelocity, dt),
+            );
+            this.recentVelocity.copy(this.sampledVelocity);
+          }
+        }
+        this.preview.copyTransform(this.position, this.orientation);
+        points.push({ position: this.position.clone(), seconds });
+      }
+      const result = field.scan(points);
+      const reachesComparison =
+        !result.obstruction || result.obstruction.seconds >= comparisonSeconds;
+      const comparisonPoint = reachesComparison
+        ? maneuverPointAt(points, comparisonSeconds, new Vector3())
+        : null;
+      return { ...result, points, comparisonPoint, peakCourseRate };
+    };
+
+    const held = rollOut(input);
+    let best = held;
+    let availableCourseRate = held.peakCourseRate;
+    const turnDuration = Math.min(comparisonSeconds, FULL_TURN_SECONDS);
+    for (const turn of turns) {
+      const path = rollOut({ ...cruise, ...turn }, turnDuration);
+      availableCourseRate = Math.max(availableCourseRate, path.peakCourseRate);
+      if (comparePaths(path, best) > 0) best = path;
+    }
+    const brakeInput = { ...createFlightInput(), throttleAdjust: -1 };
+    const braking = rollOut(brakeInput);
+    // The best turn includes the held controls. Braking still counts if the gap is too small
+    // for a brake suggestion, and a path that buys time keeps the normal warning active.
+    const latestImpact = Math.max(
+      forecast.warning?.seconds ?? Infinity,
+      best.obstruction?.seconds ?? Infinity,
+      braking.obstruction?.seconds ?? Infinity,
+    );
+    let critical = latestImpact <= COLLISION_IMMINENT_SECONDS;
+    if (critical) {
+      for (const turn of turns) {
+        const path = rollOut({ ...brakeInput, ...turn }, turnDuration, brakeInput);
+        availableCourseRate = Math.max(availableCourseRate, path.peakCourseRate);
+        if (comparePaths(path, best) > 0) best = path;
+      }
+      critical =
+        best.obstruction !== null && best.obstruction.seconds <= COLLISION_IMMINENT_SECONDS;
+    }
+    return {
+      held,
+      best,
+      comparisonSeconds,
+      courseRate: actualCourseRate,
+      availableCourseRate,
+      critical,
+      brake:
+        !braking.obstruction &&
+        braking.clearance >= BRAKE_ADVANTAGE_M &&
+        (held.obstruction !== null || braking.clearance - held.clearance >= BRAKE_ADVANTAGE_M),
+    };
+  }
+}

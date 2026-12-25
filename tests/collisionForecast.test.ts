@@ -197,7 +197,6 @@ describe('collision forecast', () => {
     const crossing = forecast.traffic[0];
     expect(crossing?.seconds).toBeCloseTo(1.86, 2);
     expect(crossing?.clearance).toBeCloseTo(15.72, 1);
-    expect(crossing?.travel.x).toBeCloseTo(-9.31, 1);
     const clear = forecastCollision(position, velocity, 5, environment, []);
     expect(clear.warning).toBeNull();
     expect(clear.end.distanceTo(position)).toBeCloseTo(800);
