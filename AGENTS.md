@@ -257,14 +257,14 @@ without a task requirement. Current scope and verification limits live in docs/g
   Facilities are capped at 16/system, 32 ports/system and 512 boxes/facility. DPR is capped at 1.5. Terminate workers and dispose
   cached resources on teardown. Add richer terrain/adaptive quality only with measured need.
 
-- Surface revision 2 shares seeded height/biome rules between authority, terrain workers and orbital
+- Surface revision 4 shares seeded height/biome rules between authority, terrain workers and orbital
   map baking. Keep the height-only physics path independent of cover/scenery queries. Preserve the
   authored anchor distinction: generated sites require suitable natural terrain; authored sites
   require dry, safe engineered foundations. Never derive authority height from a GPU map.
 - SystemScene owns PlanetGeneration's two workers and cancels jobs on teardown. Queue short atlas
   strips behind visible terrain, tag requests with the shared surface revision and discard cancelled
   results. Published textures must survive until their React replacement commits.
-- Scenery streams at most 32 projected 256 m cells, with 4,096 instances maximum (current kit 3,072).
+- Scenery streams at most 32 projected 256 m cells, with 4,096 instances maximum (current kit up to 3,816 placement slots plus 96 shade decals).
   Keep scatter decorative, exclude facilities/roads/liquids and fade into distant canopy shading.
   Only the nearest city streams up to 16 full-detail blocks. Shared building recipes own both mesh
   parts and collision boxes; preserve pad frames and keep the 512-box facility ceiling.

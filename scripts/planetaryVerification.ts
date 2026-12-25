@@ -5,19 +5,25 @@ import { createGameServer } from '../server/createServer';
 import {
   celestialViewStages,
   placeCelestialView,
+  placeSurveyView,
   placeVerificationPilots,
   setVerificationLight,
   setVerificationWeather,
+  surveyViewNames,
   verificationScenarios,
 } from './planetaryFixtures';
 
 const game = await createGameServer({ ...serverConfig(), host: '127.0.0.1' });
 console.info(
-  `QA authority: ws://127.0.0.1:${game.port}. Commands: ${verificationScenarios.join(', ')}, day, night, dawn, dusk, weather, status, damage, view <body-id> <stage> [night], exit.`,
+  `QA authority: ws://127.0.0.1:${game.port}. Commands: ${verificationScenarios.join(', ')}, day, night, dawn, dusk, weather, status, damage, view <body-id> <stage> [night], survey <name>, time <seconds>, exit.`,
 );
 const input = createInterface({ input: process.stdin, output: process.stdout });
 input.on('line', (line) => {
   const command = line.trim();
+  if (command === 'survey') {
+    console.info(surveyViewNames.join(', '));
+    return;
+  }
   if (command === 'exit') {
     input.close();
     void game.close().then(() => process.exit(0));
@@ -26,6 +32,20 @@ input.on('line', (line) => {
   for (const room of game.rooms) {
     const world = room.world;
     const [action, bodyId, stage, light] = command.split(/\s+/);
+    if (!world.pilots.size && command !== 'status') continue;
+    if (action === 'time' && bodyId) {
+      const time = Number(bodyId);
+      if (Number.isFinite(time) && time >= 0 && time <= 1000000) {
+        world.traffic.clear();
+        world.time = time;
+        world.system.update(time);
+      }
+      continue;
+    }
+    if (action === 'survey' && bodyId) {
+      if (placeSurveyView(world, bodyId)) console.info(`Survey view: ${bodyId}`);
+      continue;
+    }
     if (action === 'view' && bodyId) {
       const match = celestialViewStages.find((candidate) => candidate === stage);
       if (match && placeCelestialView(world, bodyId, match, light === 'night'))

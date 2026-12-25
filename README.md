@@ -97,7 +97,7 @@ with actual speed changes, including in reverse; directional chevrons, a speed t
 cursors and a flight-status pulse animate
 the live instruments. Speed trends use the existing 10 Hz telemetry cadence, settle at steady speed,
 and clear on pause. Reduced motion keeps lamps steady and removes animation/transitions. A static
-CRT texture adds scanlines without flicker or animation. The bundled
+CRT texture adds scanlines to selected flight instruments without covering the world. The bundled
 Share Tech Mono font is distributed under the SIL Open Font License; see
 [`public/assets/fonts/OFL-ShareTechMono.txt`](public/assets/fonts/OFL-ShareTechMono.txt).
 
@@ -141,11 +141,16 @@ Independent cloud volumes share the rotating body frame. Giants have their own j
 and polar shading. Stellar disks use granulation, spots and limb darkening. Rings use translucent
 density bands, reciprocal planet shadows and bounded nearby particles.
 
-In the pause menu, **Graphics** offers Compact, Balanced and High planetary detail and a scanline
-toggle. The planetary instruments show AGL or final-approach ground clearance, altitude above the
-reference radius, and local air density when present. See the [celestial rendering guide](docs/celestial-rendering.md)
-for configuration, quality limits and verification, and the [seeded generation notes](docs/planetary-visual-generation.md)
-for the shared terrain and city pipeline.
+In the pause menu, **Graphics** offers Low, Medium, High, Ultra, Custom and Adaptive.
+High renders at a 1:1 internal pixel ratio. Custom exposes resolution and separate planetary
+detail controls. Adaptive adjusts its tier during active flight. HUD scanlines are independent.
+
+**Stylized Worlds** gives Pelagos sculpted ridge spurs, painterly grass, rounded forest crowns,
+flower patches, coastal water and color-trimmed survey facilities. Serein's bloomcap islands,
+Cairn's terracotta, Rime's ice and Pyra's charcoal terrain have distinct palettes and ecosystems.
+Shared surface generation revision 4 drives navigation, collision and rendering. See
+[design, authoring, quality settings and verification](docs/stylized-worlds.md) and the earlier
+[Phase II record](docs/planetary-environment-phase-ii.md).
 
 **Multiplayer requires matching client and authority builds. Restart both after updating.**
 The protocol gates the shared flight state, catalogue and collision geometry.

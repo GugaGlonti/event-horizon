@@ -2,6 +2,7 @@ import { Quaternion, Vector3 } from '@/engine/math/linear';
 import type { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { daylightAt, weatherAt } from '@/engine/planetary/environment';
+import { describeSurface } from '@/engine/planetary/surfaceDescription';
 import { terrainHeight } from '@/engine/planetary/terrain';
 import { portPose, stationPose } from '@/engine/stations/stationGeometry';
 export const verificationScenarios = [
@@ -156,7 +157,15 @@ export function placeVerificationPilots(world: MultiplayerWorld, scenario: Verif
   return true;
 }
 
-export const celestialViewStages = ['deep', 'orbit', 'entry', 'cloud', 'low', 'ground'] as const;
+export const celestialViewStages = [
+  'deep',
+  'orbit',
+  'entry',
+  'cloud',
+  'low',
+  'ground',
+  'ecosystem',
+] as const;
 type CelestialViewStage = (typeof celestialViewStages)[number];
 
 /** Point normal flight cameras at a repeatable day-side approach for any catalogue body. */
@@ -180,6 +189,24 @@ export function placeCelestialView(
   if (night) point.negate();
   point.normalize();
   const local = point.clone().applyQuaternion(rotation.clone().invert());
+  if (stage === 'ecosystem' && body.terrain) {
+    // Match the catalogue's seed, while framing a sunlit stand on the dry side of the coast.
+    const light = local.clone(),
+      candidate = new Vector3();
+    let best = -Infinity;
+    for (let i = 0; i < 5000; i++) {
+      surfaceDirection(Math.asin((i + 0.5) / 2500 - 1), i * 2.39996323, candidate);
+      const sunlit = candidate.dot(light);
+      if (sunlit < 0.46) continue;
+      const sample = describeSurface(body, candidate);
+      if (sample.elevation < (body.ocean?.level ?? 0) + 32 || sample.slope > 0.05) continue;
+      const score = sample.forest * 2 + sample.cover[0] * 0.1 + sunlit * 0.19;
+      if (score <= best) continue;
+      best = score;
+      local.copy(candidate);
+    }
+    point.copy(local).applyQuaternion(rotation);
+  }
   const air = body.atmosphere?.height ?? 12000;
   const nonSolid = !body.terrain;
   const clearance =
@@ -197,7 +224,7 @@ export function placeCelestialView(
   const radialHeight = Math.max(body.ocean?.level ?? 0, terrainHeight(body, local));
   point.multiplyScalar(body.radius + radialHeight + clearance).add(center);
   const tilt = stage === 'deep' || nonSolid ? -Math.PI / 2 : stage === 'orbit' ? -0.84 : -0.15;
-  const facing = tangentFrame(local).multiply(
+  const facing = tangentFrame(local, stage === 'ecosystem' ? 0.74 : 0).multiply(
     new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), tilt),
   );
   const orientation = rotation.clone().multiply(facing);
@@ -280,4 +307,62 @@ function placeCityAtTime(world: MultiplayerWorld, time: number) {
   world.time = time;
   world.system.update(time);
   return placeVerificationPilots(world, 'city');
+}
+
+const surveyViews = {
+  'ridge-high': [0.01, 2.191, 3200, 0.78, -0.31],
+  'ridge-valley': [0.031, 2.211, 170, -0.45, -0.22],
+  'ridge-peak': [0.023, 2.222, 42, -0.95, -0.29],
+  'ridge-ground': [0.029, 2.222, 8, 1.26, -0.11],
+  'forest-high': [0.008, 2.27, 1200, -0.55, -0.45],
+  'forest-clearing': [0.0171, 2.2609, 18, -1.6, -0.14],
+  'forest-floor': [0.0162, 2.2602, 6, 0.68, -0.1],
+  'meadow-floor': [0.0164, 2.26103, 7.5, 0, -0.14],
+  'forest-edge': [0.027, 2.252, 95, 1.1, -0.18],
+  'sea-low': [-0.037, 2.273, 20, -0.32, -0.11],
+  beach: [-0.005, 2.28, 24, 2.69, -0.2],
+  lake: [0.0259, 2.2764, 97, 0.82, -0.41],
+  'cloud-above': [0.019, 2.252, 13400, -0.42, -0.42],
+  'cloud-inside': [0.015, 2.261, 7800, 0.84, 0],
+  'cloud-bank': [0.125, 2.17, 7200, 0.22, -0.07],
+  'cloud-below': [0.017, 2.261, 2800, -0.9, 0.11],
+  'pad-above': [0, Math.atan2(0.8, -0.6), 280, 0.12, -1.25],
+} as const;
+
+export const surveyViewNames = Object.keys(surveyViews);
+
+export function placeSurveyView(world: MultiplayerWorld, name: string) {
+  const view = Object.entries(surveyViews).find(([key]) => key === name)?.[1];
+  const body = world.system.definition.bodies.find((candidate) => candidate.id === 'pelagos');
+  const center = body && world.system.positions.get(body.id);
+  if (!view || !body || !center) return false;
+  const [latitude, longitude, altitude, heading, pitch] = view;
+  const direction = surfaceDirection(latitude, longitude);
+  const ground = Math.max(body.ocean?.level ?? 0, terrainHeight(body, direction));
+  const rotation = bodyRotation(body, world.time);
+  const point = direction
+    .clone()
+    .multiplyScalar(body.radius + ground + altitude)
+    .applyQuaternion(rotation)
+    .add(center);
+  const orientation = rotation
+    .multiply(tangentFrame(direction, heading))
+    .multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), pitch));
+  world.encounter.clear();
+  world.traffic.clear();
+  for (const [id, ship] of world.simulation.ships)
+    if (ship.team === 'hostile') world.simulation.ships.delete(id);
+  for (const pilot of world.pilots.values()) {
+    world.simulation.stations?.remove(pilot.id);
+    pilot.inputs.clear();
+    const ship = pilot.ship;
+    ship.controller.relocate(point, orientation);
+    ship.health.hull = 100;
+    ship.health.shields = 100;
+    ship.health.invulnerability = 120;
+    ship.sync();
+    ship.previous.copy(point);
+    ship.previousOrientation.copy(orientation);
+  }
+  return true;
 }

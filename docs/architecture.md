@@ -758,6 +758,18 @@ load measurements. Milestones 6–7 add planetary/station systems; see the
 
 ## Seeded planetary visual generation
 
+[Stylized Worlds](stylized-worlds.md) adds an authored environment palette resolved by both
+orbital baking and local materials. Scenery batches share meshes and split distant canopy by
+tangent sector. Ground shade decals use the shared normals. Graphics tier and user preferences
+are low-frequency store fields. Camera-aware refinement supplies a bounded future eye to
+the selector while leaving culling on the live viewpoint.
+
+[Phase II](planetary-environment-phase-ii.md) extends the shared terrain with warped ridge belts,
+drainage cuts, impact structures and body-local relief. Workers bake the same heightfield into
+terrain geometry and orbital atlases. Presentation owns the scenery kit, water optics, analytic
+ship shadows and surface wash. These consume the body frame and world clock without authority
+state.
+
 The [celestial rendering guide](celestial-rendering.md) covers the terrain streaming and stitching
 policy, body-frame atmosphere and cloud integration, lighting, quality presets and body authoring.
 

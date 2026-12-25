@@ -1,0 +1,1257 @@
+{
+  "hardware": "Apple M2 Pro",
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+  "browser": "Headless desktop Chrome, reduced motion",
+  "cssViewport": [1920, 1080],
+  "drawingBuffer": [2880, 1620],
+  "dpr": 1.5,
+  "baselineRevision": "2fc94ca",
+  "baselineTiming": {
+    "label": "before",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "errors": [],
+    "scenes": {
+      "forest": {
+        "frames": 3567,
+        "median": 16.69999999999709,
+        "p95": 16.799999999995634,
+        "p99": 16.80000000000291,
+        "width": 2880,
+        "height": 1620
+      },
+      "orbit": {
+        "frames": 3600,
+        "median": 16.69999999999709,
+        "p95": 16.79999999998836,
+        "p99": 16.80000000000291,
+        "width": 2880,
+        "height": 1620
+      }
+    }
+  },
+  "balancedTiming": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "errors": [],
+    "scenes": {
+      "orbit": {
+        "stats": {
+          "drawCalls": 57,
+          "triangles": 79312,
+          "patches": 135,
+          "cache": 256,
+          "generationMs": 2,
+          "visualMiB": 10.77472432454427,
+          "sceneryInstances": 0,
+          "workerFailures": 0
+        },
+        "frames": {
+          "count": 3594,
+          "fps": 59.90249593733073,
+          "p50": 16.69999999999709,
+          "p95": 16.70000000001164,
+          "p99": 16.80000000000291,
+          "max": 33.30000000000291,
+          "valid": true,
+          "width": 2880,
+          "height": 1620,
+          "peaks": {
+            "drawCalls": 57,
+            "triangles": 79312,
+            "visualMiB": 10.77472432454427,
+            "workerMs": 2,
+            "patches": 135,
+            "cache": 256,
+            "sceneryInstances": 0,
+            "workerFailures": 0,
+            "speedMetresPerSecond": 0.005176805372130133
+          }
+        }
+      },
+      "forest": {
+        "stats": {
+          "drawCalls": 82,
+          "triangles": 270154,
+          "patches": 135,
+          "cache": 256,
+          "generationMs": 1.399999976158142,
+          "visualMiB": 10.84894307454427,
+          "sceneryInstances": 1680,
+          "workerFailures": 0
+        },
+        "frames": {
+          "count": 3390,
+          "fps": 56.50226009040361,
+          "p50": 16.69999999999709,
+          "p95": 16.80000000000291,
+          "p99": 49.89999999999418,
+          "max": 99.89999999999418,
+          "valid": true,
+          "width": 2880,
+          "height": 1620,
+          "peaks": {
+            "drawCalls": 84,
+            "triangles": 277178,
+            "visualMiB": 10.84894307454427,
+            "workerMs": 1.399999976158142,
+            "patches": 135,
+            "cache": 256,
+            "sceneryInstances": 1680,
+            "workerFailures": 0,
+            "speedMetresPerSecond": 0.006460790033596948
+          }
+        }
+      }
+    }
+  },
+  "compactTiming": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "quality": "compact",
+    "errors": [],
+    "scenes": {
+      "forest": {
+        "stats": {
+          "drawCalls": 64,
+          "triangles": 172966,
+          "patches": 90,
+          "cache": 234,
+          "generationMs": 1.5,
+          "visualMiB": 10.191634496053059,
+          "sceneryInstances": 897,
+          "workerFailures": 0
+        },
+        "frames": {
+          "count": 3599,
+          "fps": 59.98583274303096,
+          "p50": 16.69999999999709,
+          "p95": 16.700000000004366,
+          "p99": 16.80000000000291,
+          "max": 33.30000000000291,
+          "valid": true,
+          "width": 2880,
+          "height": 1620,
+          "peaks": {
+            "drawCalls": 66,
+            "triangles": 179990,
+            "visualMiB": 10.191634496053059,
+            "workerMs": 1.5,
+            "patches": 90,
+            "cache": 234,
+            "sceneryInstances": 897,
+            "workerFailures": 0,
+            "speedMetresPerSecond": 0.006460790048512946
+          }
+        }
+      }
+    }
+  },
+  "streamingTiming": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "quality": "balanced",
+    "errors": [],
+    "scenes": {
+      "streaming-flight": {
+        "frames": {
+          "count": 3598,
+          "fps": 59.96906542928383,
+          "p50": 16.69999999999709,
+          "p95": 16.70000000001164,
+          "p99": 16.80000000000291,
+          "max": 50,
+          "valid": true,
+          "width": 2880,
+          "height": 1620,
+          "peaks": {
+            "drawCalls": 70,
+            "triangles": 239382,
+            "visualMiB": 11.207475026448567,
+            "workerMs": 2,
+            "patches": 135,
+            "cache": 256,
+            "sceneryInstances": 1714,
+            "workerFailures": 0,
+            "speedMetresPerSecond": 1819.9986758641385
+          }
+        },
+        "stats": {
+          "drawCalls": 67,
+          "triangles": 86352,
+          "patches": 135,
+          "cache": 256,
+          "generationMs": 1.4000000953674316,
+          "visualMiB": 10.77472432454427,
+          "sceneryInstances": 0,
+          "workerFailures": 0
+        }
+      }
+    }
+  },
+  "continuousDescentAndControls": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+    "errors": [],
+    "scenes": {
+      "descent-start": {
+        "stats": {
+          "drawCalls": 57,
+          "triangles": 79312,
+          "patches": 135,
+          "cache": 256,
+          "generationMs": 0.8999999761581421,
+          "visualMiB": 10.77472432454427,
+          "sceneryInstances": 0,
+          "workerFailures": 0
+        }
+      },
+      "descent": {
+        "landed": true,
+        "takeoff": true,
+        "desktopControls": true,
+        "stats": {
+          "drawCalls": 119,
+          "triangles": 98618,
+          "patches": 135,
+          "cache": 256,
+          "generationMs": 1.6999999284744263,
+          "visualMiB": 10.77472432454427,
+          "sceneryInstances": 76,
+          "workerFailures": 0
+        }
+      }
+    }
+  },
+  "matchedViews": {
+    "baseline": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "errors": [],
+      "scenes": {
+        "ridge": {
+          "stats": {
+            "drawCalls": 66,
+            "triangles": 88748,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.8999999761581421,
+            "visualMiB": 10.73114522298177,
+            "sceneryInstances": 256,
+            "workerFailures": 0
+          }
+        },
+        "forest": {
+          "stats": {
+            "drawCalls": 75,
+            "triangles": 293090,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.7999999523162842,
+            "visualMiB": 10.73114522298177,
+            "sceneryInstances": 1895,
+            "workerFailures": 0
+          }
+        },
+        "orbit": {
+          "stats": {
+            "drawCalls": 57,
+            "triangles": 77264,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1,
+            "visualMiB": 10.65692647298177,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "view-pelagos-deep": {
+          "stats": {
+            "drawCalls": 19,
+            "triangles": 69656,
+            "patches": 0,
+            "cache": 0,
+            "generationMs": 0,
+            "visualMiB": 0.6008453369140612,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "view-pelagos-orbit-night": {
+          "stats": {
+            "drawCalls": 89,
+            "triangles": 95656,
+            "patches": 135,
+            "cache": 246,
+            "generationMs": 1,
+            "visualMiB": 10.283931096394856,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "coast": {
+          "stats": {
+            "drawCalls": 69,
+            "triangles": 86372,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.9000000953674316,
+            "visualMiB": 10.73114522298177,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "ridge-high": {
+          "stats": {
+            "drawCalls": 83,
+            "triangles": 96732,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.8999999761581421,
+            "visualMiB": 10.65692647298177,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "ridge-valley": {
+          "stats": {
+            "drawCalls": 64,
+            "triangles": 181532,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.8999999761581421,
+            "visualMiB": 10.73114522298177,
+            "sceneryInstances": 1121,
+            "workerFailures": 0
+          }
+        },
+        "ridge-peak": {
+          "stats": {
+            "drawCalls": 66,
+            "triangles": 88988,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.9000000953674316,
+            "visualMiB": 10.73114522298177,
+            "sceneryInstances": 330,
+            "workerFailures": 0
+          }
+        },
+        "ridge-ground": {
+          "stats": {
+            "drawCalls": 74,
+            "triangles": 126580,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.8999999761581421,
+            "visualMiB": 10.73114522298177,
+            "sceneryInstances": 487,
+            "workerFailures": 0
+          }
+        },
+        "forest-high": {
+          "stats": {
+            "drawCalls": 72,
+            "triangles": 223656,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.8999999761581421,
+            "visualMiB": 10.73114522298177,
+            "sceneryInstances": 1326,
+            "workerFailures": 0
+          }
+        },
+        "forest-clearing": {
+          "stats": {
+            "drawCalls": 77,
+            "triangles": 288700,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1,
+            "visualMiB": 10.73114522298177,
+            "sceneryInstances": 1944,
+            "workerFailures": 0
+          }
+        },
+        "forest-floor": {
+          "stats": {
+            "drawCalls": 98,
+            "triangles": 308902,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.9000000953674316,
+            "visualMiB": 10.73114522298177,
+            "sceneryInstances": 1930,
+            "workerFailures": 0
+          }
+        },
+        "forest-edge": {
+          "stats": {
+            "drawCalls": 99,
+            "triangles": 327790,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.8000000715255737,
+            "visualMiB": 10.73114522298177,
+            "sceneryInstances": 2048,
+            "workerFailures": 0
+          }
+        },
+        "sea-low": {
+          "stats": {
+            "drawCalls": 85,
+            "triangles": 92972,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1,
+            "visualMiB": 10.73114522298177,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "beach": {
+          "stats": {
+            "drawCalls": 74,
+            "triangles": 99284,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.8000000715255737,
+            "visualMiB": 10.73114522298177,
+            "sceneryInstances": 256,
+            "workerFailures": 0
+          }
+        },
+        "lake": {
+          "stats": {
+            "drawCalls": 97,
+            "triangles": 296134,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.8000000715255737,
+            "visualMiB": 10.73114522298177,
+            "sceneryInstances": 2048,
+            "workerFailures": 0
+          }
+        },
+        "cloud-above": {
+          "stats": {
+            "drawCalls": 78,
+            "triangles": 90704,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.7999999523162842,
+            "visualMiB": 10.65692647298177,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "cloud-inside": {
+          "stats": {
+            "drawCalls": 76,
+            "triangles": 123944,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.9000000953674316,
+            "visualMiB": 10.73114522298177,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "cloud-below": {
+          "stats": {
+            "drawCalls": 57,
+            "triangles": 80164,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1,
+            "visualMiB": 10.73114522298177,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "pad-above": {
+          "stats": {
+            "drawCalls": 51,
+            "triangles": 92996,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.7999999523162842,
+            "visualMiB": 10.65692647298177,
+            "sceneryInstances": 85,
+            "workerFailures": 0
+          }
+        },
+        "pelagos-overcast": {
+          "stats": {
+            "drawCalls": 113,
+            "triangles": 110478,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.8999999761581421,
+            "visualMiB": 10.76825459798177,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "city-approach": {
+          "stats": {
+            "drawCalls": 98,
+            "triangles": 97700,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.8000000715255737,
+            "visualMiB": 10.65692647298177,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "city-pad": {
+          "stats": {
+            "drawCalls": 99,
+            "triangles": 103414,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.2000000476837158,
+            "visualMiB": 10.76825459798177,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "final-approach": {
+          "stats": {
+            "drawCalls": 77,
+            "triangles": 94142,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1,
+            "visualMiB": 10.65692647298177,
+            "sceneryInstances": 85,
+            "workerFailures": 0
+          }
+        },
+        "view-lyra-ground": {
+          "stats": {
+            "drawCalls": 77,
+            "triangles": 78028,
+            "patches": 135,
+            "cache": 206,
+            "generationMs": 0.6000000238418579,
+            "visualMiB": 9.1259339650472,
+            "sceneryInstances": 188,
+            "workerFailures": 0
+          }
+        },
+        "view-cairn-low": {
+          "stats": {
+            "drawCalls": 69,
+            "triangles": 84216,
+            "patches": 135,
+            "cache": 182,
+            "generationMs": 0.5,
+            "visualMiB": 8.371760686238606,
+            "sceneryInstances": 256,
+            "workerFailures": 0
+          }
+        },
+        "view-aureole-deep": {
+          "stats": {
+            "drawCalls": 8,
+            "triangles": 44408,
+            "patches": 0,
+            "cache": 0,
+            "generationMs": 0,
+            "visualMiB": 0.6008453369140612,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "view-solara-star-deep": {
+          "stats": {
+            "drawCalls": 15,
+            "triangles": 79352,
+            "patches": 0,
+            "cache": 0,
+            "generationMs": 0,
+            "visualMiB": 0.6008453369140612,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "view-nacre-deep": {
+          "stats": {
+            "drawCalls": 10,
+            "triangles": 49784,
+            "patches": 0,
+            "cache": 0,
+            "generationMs": 0,
+            "visualMiB": 0.6829986572265612,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "view-nacre-orbit-night": {
+          "stats": {
+            "drawCalls": 16,
+            "triangles": 79736,
+            "patches": 0,
+            "cache": 0,
+            "generationMs": 0,
+            "visualMiB": 0.6829986572265612,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "view-rime-low": {
+          "stats": {
+            "drawCalls": 67,
+            "triangles": 84344,
+            "patches": 135,
+            "cache": 186,
+            "generationMs": 0.6999999284744263,
+            "visualMiB": 8.573424657185871,
+            "sceneryInstances": 256,
+            "workerFailures": 0
+          }
+        },
+        "view-pyra-low": {
+          "stats": {
+            "drawCalls": 73,
+            "triangles": 86776,
+            "patches": 135,
+            "cache": 186,
+            "generationMs": 0.5,
+            "visualMiB": 8.582900365193684,
+            "sceneryInstances": 256,
+            "workerFailures": 0
+          }
+        },
+        "aether-day": {
+          "stats": {
+            "drawCalls": 82,
+            "triangles": 112954,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.5,
+            "visualMiB": 10.785664876302082,
+            "sceneryInstances": 151,
+            "workerFailures": 0
+          }
+        },
+        "aether-dawn": {
+          "stats": {
+            "drawCalls": 76,
+            "triangles": 83082,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.6000000238418579,
+            "visualMiB": 10.785664876302082,
+            "sceneryInstances": 155,
+            "workerFailures": 0
+          }
+        },
+        "aether-dusk": {
+          "stats": {
+            "drawCalls": 77,
+            "triangles": 82942,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.5,
+            "visualMiB": 10.785664876302082,
+            "sceneryInstances": 148,
+            "workerFailures": 0
+          }
+        },
+        "view-serein-orbit": {
+          "stats": {
+            "drawCalls": 101,
+            "triangles": 103928,
+            "patches": 135,
+            "cache": 242,
+            "generationMs": 0.6000000238418579,
+            "visualMiB": 10.256049474080402,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "view-serein-low": {
+          "stats": {
+            "drawCalls": 72,
+            "triangles": 85368,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.6000000238418579,
+            "visualMiB": 10.674336751302082,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        }
+      }
+    },
+    "phaseII": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      "errors": [],
+      "scenes": {
+        "ridge": {
+          "stats": {
+            "drawCalls": 67,
+            "triangles": 130056,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5,
+            "visualMiB": 10.84894307454427,
+            "sceneryInstances": 449,
+            "workerFailures": 0
+          }
+        },
+        "forest": {
+          "stats": {
+            "drawCalls": 82,
+            "triangles": 270154,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5,
+            "visualMiB": 10.84894307454427,
+            "sceneryInstances": 1680,
+            "workerFailures": 0
+          }
+        },
+        "orbit": {
+          "stats": {
+            "drawCalls": 57,
+            "triangles": 79312,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5,
+            "visualMiB": 10.77472432454427,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "view-pelagos-deep": {
+          "stats": {
+            "drawCalls": 19,
+            "triangles": 69656,
+            "patches": 0,
+            "cache": 0,
+            "generationMs": 0,
+            "visualMiB": 0.6008453369140612,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "view-pelagos-orbit-night": {
+          "stats": {
+            "drawCalls": 91,
+            "triangles": 101688,
+            "patches": 135,
+            "cache": 230,
+            "generationMs": 1.1999999284744263,
+            "visualMiB": 9.923686345418293,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "coast": {
+          "stats": {
+            "drawCalls": 60,
+            "triangles": 82660,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5,
+            "visualMiB": 10.84894307454427,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "ridge-high": {
+          "stats": {
+            "drawCalls": 83,
+            "triangles": 98780,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5,
+            "visualMiB": 10.77472432454427,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "ridge-valley": {
+          "stats": {
+            "drawCalls": 70,
+            "triangles": 135632,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5,
+            "visualMiB": 10.84894307454427,
+            "sceneryInstances": 520,
+            "workerFailures": 0
+          }
+        },
+        "ridge-peak": {
+          "stats": {
+            "drawCalls": 71,
+            "triangles": 133972,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5,
+            "visualMiB": 10.84894307454427,
+            "sceneryInstances": 562,
+            "workerFailures": 0
+          }
+        },
+        "ridge-ground": {
+          "stats": {
+            "drawCalls": 74,
+            "triangles": 171612,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 2.299999952316284,
+            "visualMiB": 10.84894307454427,
+            "sceneryInstances": 658,
+            "workerFailures": 0
+          }
+        },
+        "forest-high": {
+          "stats": {
+            "drawCalls": 72,
+            "triangles": 92464,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.600000023841858,
+            "visualMiB": 10.84894307454427,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "forest-clearing": {
+          "stats": {
+            "drawCalls": 106,
+            "triangles": 269246,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5,
+            "visualMiB": 10.84894307454427,
+            "sceneryInstances": 1690,
+            "workerFailures": 0
+          }
+        },
+        "forest-floor": {
+          "stats": {
+            "drawCalls": 103,
+            "triangles": 287482,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.399999976158142,
+            "visualMiB": 10.84894307454427,
+            "sceneryInstances": 1714,
+            "workerFailures": 0
+          }
+        },
+        "forest-edge": {
+          "stats": {
+            "drawCalls": 103,
+            "triangles": 302646,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5,
+            "visualMiB": 10.84894307454427,
+            "sceneryInstances": 1658,
+            "workerFailures": 0
+          }
+        },
+        "sea-low": {
+          "stats": {
+            "drawCalls": 106,
+            "triangles": 93306,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5,
+            "visualMiB": 10.84894307454427,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "beach": {
+          "stats": {
+            "drawCalls": 71,
+            "triangles": 94932,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5999999046325684,
+            "visualMiB": 10.84894307454427,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "lake": {
+          "stats": {
+            "drawCalls": 94,
+            "triangles": 136318,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.3000000715255737,
+            "visualMiB": 10.84894307454427,
+            "sceneryInstances": 467,
+            "workerFailures": 0
+          }
+        },
+        "cloud-above": {
+          "stats": {
+            "drawCalls": 78,
+            "triangles": 92752,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.899999976158142,
+            "visualMiB": 10.77472432454427,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "cloud-inside": {
+          "stats": {
+            "drawCalls": 84,
+            "triangles": 131112,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.600000023841858,
+            "visualMiB": 10.84894307454427,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "cloud-below": {
+          "stats": {
+            "drawCalls": 57,
+            "triangles": 82212,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.600000023841858,
+            "visualMiB": 10.84894307454427,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "pad-above": {
+          "stats": {
+            "drawCalls": 71,
+            "triangles": 94346,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5,
+            "visualMiB": 10.77472432454427,
+            "sceneryInstances": 89,
+            "workerFailures": 0
+          }
+        },
+        "pelagos-overcast": {
+          "stats": {
+            "drawCalls": 113,
+            "triangles": 112526,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5,
+            "visualMiB": 10.88605244954427,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "city-approach": {
+          "stats": {
+            "drawCalls": 125,
+            "triangles": 101874,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.600000023841858,
+            "visualMiB": 10.77472432454427,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "city-pad": {
+          "stats": {
+            "drawCalls": 93,
+            "triangles": 110350,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.600000023841858,
+            "visualMiB": 10.88605244954427,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "final-approach": {
+          "stats": {
+            "drawCalls": 89,
+            "triangles": 96228,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 1.5,
+            "visualMiB": 10.77472432454427,
+            "sceneryInstances": 72,
+            "workerFailures": 0
+          }
+        },
+        "view-lyra-ground": {
+          "stats": {
+            "drawCalls": 71,
+            "triangles": 114028,
+            "patches": 135,
+            "cache": 206,
+            "generationMs": 0.7999999523162842,
+            "visualMiB": 9.2437318166097,
+            "sceneryInstances": 436,
+            "workerFailures": 0
+          }
+        },
+        "view-cairn-low": {
+          "stats": {
+            "drawCalls": 69,
+            "triangles": 122696,
+            "patches": 135,
+            "cache": 178,
+            "generationMs": 0.8000000715255737,
+            "visualMiB": 8.37004788716634,
+            "sceneryInstances": 436,
+            "workerFailures": 0
+          }
+        },
+        "view-aureole-deep": {
+          "stats": {
+            "drawCalls": 8,
+            "triangles": 44408,
+            "patches": 0,
+            "cache": 0,
+            "generationMs": 0,
+            "visualMiB": 0.6008453369140612,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "view-solara-star-deep": {
+          "stats": {
+            "drawCalls": 15,
+            "triangles": 79352,
+            "patches": 0,
+            "cache": 0,
+            "generationMs": 0,
+            "visualMiB": 0.6008453369140612,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "view-nacre-deep": {
+          "stats": {
+            "drawCalls": 10,
+            "triangles": 49784,
+            "patches": 0,
+            "cache": 0,
+            "generationMs": 0,
+            "visualMiB": 0.6829986572265612,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "view-nacre-orbit-night": {
+          "stats": {
+            "drawCalls": 16,
+            "triangles": 79736,
+            "patches": 0,
+            "cache": 0,
+            "generationMs": 0,
+            "visualMiB": 0.6829986572265612,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "view-rime-low": {
+          "stats": {
+            "drawCalls": 67,
+            "triangles": 122824,
+            "patches": 135,
+            "cache": 178,
+            "generationMs": 1.399999976158142,
+            "visualMiB": 8.45220120747884,
+            "sceneryInstances": 436,
+            "workerFailures": 0
+          }
+        },
+        "view-pyra-low": {
+          "stats": {
+            "drawCalls": 76,
+            "triangles": 127176,
+            "patches": 135,
+            "cache": 178,
+            "generationMs": 0.7000000476837158,
+            "visualMiB": 8.461676915486652,
+            "sceneryInstances": 436,
+            "workerFailures": 0
+          }
+        },
+        "aether-day": {
+          "stats": {
+            "drawCalls": 76,
+            "triangles": 149694,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.6999999284744263,
+            "visualMiB": 10.903462727864582,
+            "sceneryInstances": 436,
+            "workerFailures": 0
+          }
+        },
+        "aether-dawn": {
+          "stats": {
+            "drawCalls": 70,
+            "triangles": 119742,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.8999999761581421,
+            "visualMiB": 10.903462727864582,
+            "sceneryInstances": 436,
+            "workerFailures": 0
+          }
+        },
+        "aether-dusk": {
+          "stats": {
+            "drawCalls": 74,
+            "triangles": 121662,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.6999999284744263,
+            "visualMiB": 10.903462727864582,
+            "sceneryInstances": 436,
+            "workerFailures": 0
+          }
+        },
+        "view-serein-orbit": {
+          "stats": {
+            "drawCalls": 108,
+            "triangles": 108408,
+            "patches": 135,
+            "cache": 210,
+            "generationMs": 0.7999999523162842,
+            "visualMiB": 9.417762120564777,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        },
+        "view-serein-low": {
+          "stats": {
+            "drawCalls": 72,
+            "triangles": 85368,
+            "patches": 135,
+            "cache": 256,
+            "generationMs": 0.7999999523162842,
+            "visualMiB": 10.792134602864582,
+            "sceneryInstances": 0,
+            "workerFailures": 0
+          }
+        }
+      }
+    },
+    "denseCloudBank": {
+      "baseline": {
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        "quality": "balanced",
+        "errors": [],
+        "scenes": {
+          "cloud-bank": {
+            "stats": {
+              "drawCalls": 71,
+              "triangles": 86864,
+              "patches": 135,
+              "cache": 256,
+              "generationMs": 0.8999999761581421,
+              "visualMiB": 10.65692647298177,
+              "sceneryInstances": 0,
+              "workerFailures": 0
+            }
+          }
+        }
+      },
+      "phaseII": {
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        "quality": "balanced",
+        "errors": [],
+        "scenes": {
+          "cloud-bank": {
+            "stats": {
+              "drawCalls": 68,
+              "triangles": 86992,
+              "patches": 135,
+              "cache": 256,
+              "generationMs": 1.2000000476837158,
+              "visualMiB": 10.77472432454427,
+              "sceneryInstances": 0,
+              "workerFailures": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "authorityLoad": {
+    "runtime": "v22.20.0",
+    "platform": "darwin",
+    "measurement": "Single process: server plus bots; binary transport payload sizes exclude WebSocket/TCP headers. JSON sizes are diagnostic.",
+    "results": [
+      {
+        "scenario": "descent",
+        "flightMode": "combat",
+        "players": 2,
+        "seconds": 15,
+        "simulatedOneWayLatencyMs": 0,
+        "actualTickHz": 30,
+        "meanTickMs": 0.859,
+        "maxTickMs": 20.659250000000156,
+        "overruns": 0,
+        "cpuPercentOneCore": 6.5,
+        "rssMiB": 171.3,
+        "rssDeltaMiB": 18.4,
+        "meanBinaryMessageBytes": 2680,
+        "perClientDownKiBPerSecond": 52.7,
+        "perClientUpKiBPerSecond": 4.6,
+        "meanSnapshotJsonBytes": 3669,
+        "p95SnapshotJsonBytes": 3680,
+        "perClientJsonKiBPerSecond": 71.9,
+        "p95InputAckMs": 36
+      },
+      {
+        "scenario": "descent",
+        "flightMode": "combat",
+        "players": 8,
+        "seconds": 15,
+        "simulatedOneWayLatencyMs": 0,
+        "actualTickHz": 29.99,
+        "meanTickMs": 1.204,
+        "maxTickMs": 2.4897500000006403,
+        "overruns": 0,
+        "cpuPercentOneCore": 8.8,
+        "rssMiB": 181.7,
+        "rssDeltaMiB": 9.1,
+        "meanBinaryMessageBytes": 6803,
+        "perClientDownKiBPerSecond": 133.3,
+        "perClientUpKiBPerSecond": 4.6,
+        "meanSnapshotJsonBytes": 9857,
+        "p95SnapshotJsonBytes": 9870,
+        "perClientJsonKiBPerSecond": 192.5,
+        "p95InputAckMs": 37
+      },
+      {
+        "scenario": "descent",
+        "flightMode": "combat",
+        "players": 16,
+        "seconds": 15,
+        "simulatedOneWayLatencyMs": 0,
+        "actualTickHz": 30,
+        "meanTickMs": 2.508,
+        "maxTickMs": 5.098707999997714,
+        "overruns": 0,
+        "cpuPercentOneCore": 15.2,
+        "rssMiB": 185.5,
+        "rssDeltaMiB": 3.4,
+        "meanBinaryMessageBytes": 12307,
+        "perClientDownKiBPerSecond": 241.2,
+        "perClientUpKiBPerSecond": 4.6,
+        "meanSnapshotJsonBytes": 18094,
+        "p95SnapshotJsonBytes": 18115,
+        "perClientJsonKiBPerSecond": 353.4,
+        "p95InputAckMs": 35
+      }
+    ]
+  }
+}

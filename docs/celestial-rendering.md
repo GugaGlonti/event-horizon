@@ -1,5 +1,8 @@
 # Celestial rendering
 
+For current rendering defaults and presets, see [Stylized Worlds](stylized-worlds.md).
+[Planetary Environment Phase II](planetary-environment-phase-ii.md) records the intervening pass.
+
 The existing authority and render paths already shared a deterministic surface field. The gaps
 were in presentation. Terrain refinement used a fixed distance ratio, mixed-resolution neighbors
 relied on deep radial skirts, and the ocean mesh approximated the liquid datum with triangles.

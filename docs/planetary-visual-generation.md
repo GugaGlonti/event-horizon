@@ -1,5 +1,8 @@
 # Seeded planetary visual generation
 
+This document records revision 2 and its measured acceptance. The current generator is described in
+[Planetary Environment Phase II](planetary-environment-phase-ii.md).
+
 Surface generation revision 2 builds on the existing charted galaxy. The ten systems, 69 bodies,
 49 landable surfaces and 45 named settlements retain their identities. Settlement coordinates,
 elevations, sizes and seeds are now explicit authored anchors. Survey zones, body radii/rotation,
