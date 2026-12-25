@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import { type Group, PerspectiveCamera } from 'three';
 import { FrameCapture } from '@/engine/rendering/FrameCapture';
+import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
 import { createShadowDepthMaterial } from '@/engine/rendering/shadowDepth';
 import { SUBLIGHT_CONFIG, sublightBoostFraction } from '@/engine/simulation/config';
 import { CombatScene } from '@/features/combat/components/CombatScene';
@@ -140,6 +141,14 @@ export function FlightWorld({ session }: { session: FlightSession }) {
       stats.elapsed = stats.frames = 0;
     }
     session.advance(delta, reducedMotion);
+    if (import.meta.env.DEV) {
+      const origin = session.origin.position;
+      const previous = renderDiagnostics.origin;
+      if (origin.x !== previous[0] || origin.y !== previous[1] || origin.z !== previous[2]) {
+        renderDiagnostics.origin = [origin.x, origin.y, origin.z];
+        traceRendering('origin-rebase', renderDiagnostics.origin.join('/'));
+      }
+    }
     effectTime.current = session.exploration.world.time;
     const jump = session.exploration.jump;
     if (ship.current) {

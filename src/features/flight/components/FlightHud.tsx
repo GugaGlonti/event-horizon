@@ -35,6 +35,7 @@ import { useFlightStore } from '@/stores/flightStore';
 import { usePlanetaryStore } from '@/stores/planetaryStore';
 import { useSceneStore } from '@/stores/sceneStore';
 import { useStationStore } from '@/stores/stationStore';
+import { RenderingDiagnostics } from './RenderingDiagnostics';
 
 const gaugeSegments = Array.from({ length: 24 }, (_, position) => position);
 const compassTicks = Array.from({ length: 25 }, (_, position) => position);
@@ -503,6 +504,7 @@ export function FlightHud({
         />
       )}
       <CombatHud session={session} />
+      <RenderingDiagnostics />
       <HyperspaceStatus />
       <p id="scene-instructions" className="sr-only">
         Up arrow pitches the nose down and Down arrow pitches the nose up. Left and Right arrows
