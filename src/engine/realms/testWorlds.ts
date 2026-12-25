@@ -1,5 +1,5 @@
 import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
-import { surfaceDirection } from '@/engine/planetary/coordinates';
+import { bodyRotation, surfaceCoordinates, surfaceDirection } from '@/engine/planetary/coordinates';
 import { daylightAt, weatherAt } from '@/engine/planetary/environment';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
@@ -87,6 +87,18 @@ function planetaryLab() {
     ['vesper', 'nacre', 'Ringed gas giant'],
   ] as const;
   const pelagos = bodySystem('solara', 'pelagos', 0);
+  const nearbyWorlds = archetypes.map(([system, body], i) => bodySystem(system, body, i + 1));
+  const lunarSystem = nearbyWorlds.find((system) => system.id === 'lyra-lab');
+  if (!lunarSystem) throw new Error('The planetary laboratory needs Lyra.');
+  const time = 30;
+  const runtime = new SystemRuntime(lunarSystem, time);
+  const lyra = lunarSystem.bodies.find((body) => body.id === 'lyra');
+  const moon = runtime.positions.get('lyra');
+  const parent = runtime.positions.get('pelagos');
+  if (!lyra || !moon || !parent) throw new Error('Missing lunar handoff anchors.');
+  const parentFacing = surfaceCoordinates(
+    parent.clone().sub(moon).applyQuaternion(bodyRotation(lyra, time).invert()),
+  );
   const survey = pelagos.bodies.find((body) => body.id === 'pelagos')?.landingZones?.[0];
   if (!survey) throw new Error('The planetary laboratory needs the Pelagos survey site.');
   const stages = [
@@ -99,7 +111,7 @@ function planetaryLab() {
     ['surface', 'Surface survey · ascent', 32],
   ] as const;
   return {
-    systems: [pelagos, ...archetypes.map(([system, body], i) => bodySystem(system, body, i + 1))],
+    systems: [pelagos, ...nearbyWorlds],
     startSystemId: pelagos.id,
     scenarios: [
       ...stages.map(([id, name, altitude]): RealmScenario => {
@@ -138,6 +150,21 @@ function planetaryLab() {
           altitude: 180,
         },
         trajectory: 'boundary',
+        benchmark: true,
+      },
+      {
+        id: 'lunar-handoff',
+        name: 'Lyra → Pelagos · terrain handoff',
+        systemId: lunarSystem.id,
+        time,
+        location: {
+          kind: 'surface',
+          body: 'lyra',
+          ...parentFacing,
+          altitude: lyra.radius * 0.75,
+          pitch: Math.PI / 2,
+        },
+        trajectory: 'ascent',
         benchmark: true,
       },
       ...archetypes.map(

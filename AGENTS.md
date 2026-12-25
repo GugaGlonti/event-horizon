@@ -267,7 +267,8 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
 - Keep device pixel ratio bounded. Terrain uses a 150-leaf quadtree, 256-patch retention target and hard 384-patch cache ceiling;
   retain parent coverage until all four siblings are resident, morph splits and merges, and stitch
   mixed LOD seams across cube faces. Stream one nearby solid body with exit hysteresis. Dither the
-  globe and terrain together once roots cover it. Cities retain orbital footprints and admit up to
+  globe and terrain together once roots cover it. Restore full globe coverage before releasing
+  outgoing terrain during a body handoff. Cities retain orbital footprints and admit up to
   sixteen detailed blocks progressively. Generate city layouts and transport ribbons in workers.
   Facilities are capped at 16/system, 32 ports/system and 512 boxes/facility. DPR is capped at 1.5. Terminate workers and dispose
   cached resources on teardown.
@@ -276,9 +277,10 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   map baking. Keep the height-only physics path independent of cover/scenery queries. Preserve the
   authored anchor distinction: generated sites require suitable natural terrain; authored sites
   require dry, safe engineered foundations. Never derive authority height from a GPU map.
-- SystemScene owns PlanetGeneration's two workers and cancels jobs on teardown. Queue short atlas
-  strips behind visible terrain, coalesce requests by resource and shared surface revision,
-  and discard obsolete results. Published textures survive their overlap and React replacement.
+- SystemScene starts PlanetGeneration's two workers only when a system has terrain and cancels
+  jobs on teardown. Queue short atlas strips behind visible terrain, coalesce requests by resource
+  and shared surface revision, and discard obsolete results. Published textures survive their
+  overlap and React replacement.
 - Use shared projected-size helpers in engine/rendering for new object LOD. Retain the current
   representation until its replacement is resident. Preserve stable IDs, seeds and bounded
   ownership through hysteresis and reversible blends. The destination scene must render a frame

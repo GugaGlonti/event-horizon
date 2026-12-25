@@ -51,6 +51,8 @@ function status(session: FlightSession) {
       workersQueued: renderDiagnostics.workersQueued,
       workersRunning: renderDiagnostics.workersRunning,
       workerFailures: stats.workerFailures,
+      terrainHandoff: renderDiagnostics.events.findLast(({ kind }) => kind === 'terrain-handoff')
+        ?.resource,
       origin: [...renderDiagnostics.origin],
       benchmarkComplete: stats.captureComplete,
     },

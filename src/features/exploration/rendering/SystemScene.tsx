@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type AmbientLight,
   Color,
@@ -37,17 +37,17 @@ export function SystemScene({ session }: { session: FlightSession }) {
   const world = session.exploration.world;
   const [generation] = useState(() => new PlanetGeneration());
   const [arrivalGate] = useState(() => new ArrivalVisualGate());
-  useEffect(() => {
-    generation.start();
-    return () => {
-      generation.dispose();
-      arrivalGate.reset();
-    };
-  }, [generation, arrivalGate]);
   const terrainBodies = useMemo(
     () => world.definition.bodies.filter((body) => body.terrain),
     [world],
   );
+  useEffect(() => {
+    if (terrainBodies.length > 0) generation.start();
+    return () => {
+      generation.dispose();
+      arrivalGate.reset();
+    };
+  }, [generation, arrivalGate, terrainBodies]);
   const nearestTerrain = useCallback(
     (current: string | null = null) => {
       let ratio = 2.5;
@@ -68,16 +68,21 @@ export function SystemScene({ session }: { session: FlightSession }) {
   );
   const [detailedBodyId, setDetailedBodyId] = useState(() => nearestTerrain());
   const [readyBodyId, setReadyBodyId] = useState<string | null>(null);
+  const requestedBodyId = useRef(detailedBodyId);
+  const completeHandoff = useCallback((outgoingId: string | null) => {
+    const incomingId = requestedBodyId.current;
+    if (outgoingId === incomingId) return;
+    if (outgoingId) traceRendering('terrain-handoff', outgoingId);
+    setReadyBodyId(null);
+    setDetailedBodyId(incomingId);
+  }, []);
   useEffect(() => {
     const interval = setInterval(() => {
-      const id = nearestTerrain(detailedBodyId);
-      if (id !== detailedBodyId) {
-        setReadyBodyId(null);
-        setDetailedBodyId(id);
-      }
+      requestedBodyId.current = nearestTerrain(detailedBodyId);
+      if (!detailedBodyId) completeHandoff(null);
     }, 200);
     return () => clearInterval(interval);
-  }, [nearestTerrain, detailedBodyId]);
+  }, [nearestTerrain, detailedBodyId, completeHandoff]);
   const geometry = useMemo(() => new SphereGeometry(1, 64, 40), []);
   const light = useRef<DirectionalLight>(null);
   const ambient = useRef<AmbientLight>(null);
@@ -176,6 +181,8 @@ export function SystemScene({ session }: { session: FlightSession }) {
           star={star}
           detailed={body.id === detailedBodyId}
           terrainReady={body.id === detailedBodyId && readyBodyId === body.id}
+          requestedBodyId={requestedBodyId}
+          onHandoff={completeHandoff}
           onReady={setReadyBodyId}
         />
       ))}
@@ -216,6 +223,8 @@ function SystemBody({
   star,
   detailed,
   terrainReady,
+  requestedBodyId,
+  onHandoff,
   onReady,
 }: {
   body: CelestialDefinition;
@@ -225,19 +234,28 @@ function SystemBody({
   star: CelestialDefinition | undefined;
   detailed: boolean;
   terrainReady: boolean;
+  requestedBodyId: RefObject<string | null>;
+  onHandoff: (outgoingId: string) => void;
   onReady: (id: string) => void;
 }) {
   const { coarse, fine } = usePlanetSurface(body, detailed, generation);
   const weight = useRef(0);
   useFrame((_, dt) => {
+    if (!detailed) {
+      weight.current = 0;
+      return;
+    }
+    const retiring = requestedBodyId.current !== body.id;
     const distance =
       session.exploration.world.positions.get(body.id)?.distanceTo(session.position) ?? Infinity;
     weight.current = advanceBlend(
       weight.current,
-      terrainReady ? 1 - smoothLod(2.23, 2.53, distance / body.radius) : 0,
+      terrainReady && !retiring ? 1 - smoothLod(2.23, 2.53, distance / body.radius) : 0,
       dt,
       0.6,
     );
+    // Keep outgoing patches mounted until the globe owns every pixel again.
+    if (retiring && weight.current === 0) onHandoff(body.id);
   }, -0.75);
   return (
     <>

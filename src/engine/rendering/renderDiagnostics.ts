@@ -3,6 +3,7 @@ type RenderEventKind =
   | 'terrain-ready'
   | 'terrain-split'
   | 'terrain-merge'
+  | 'terrain-handoff'
   | 'district-change'
   | 'station-detail'
   | 'origin-rebase'
