@@ -1,9 +1,10 @@
 import type { CityLayout } from '@/engine/planetary/cityLayout';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
-import type { SceneryInstance } from '@/engine/planetary/scenery';
-import type { SceneryTile } from '@/engine/planetary/sceneryCells';
+import type { CanopyTile, SceneryInstance } from '@/engine/planetary/scenery';
+import type { SceneryCell, SceneryTile } from '@/engine/planetary/sceneryCells';
 import type { PatchMesh, TerrainPatch } from '@/engine/planetary/terrainLod';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
+import type { RegionalLayer } from './regionalSurface';
 export type PlanetJob =
   | { kind: 'terrain'; body: CelestialDefinition; patch: TerrainPatch }
   | {
@@ -15,13 +16,22 @@ export type PlanetJob =
       rows: number;
     }
   | { kind: 'scenery'; body: CelestialDefinition; tile: SceneryTile }
+  | {
+      kind: RegionalLayer;
+      span: number;
+      body: CelestialDefinition;
+      tile: SceneryCell;
+      row: number;
+      rows: number;
+    }
   | { kind: 'roads'; body: CelestialDefinition }
   | { kind: 'city'; city: SettlementDefinition };
 export type CityRenderLayout = Pick<CityLayout, 'buildings' | 'blocks' | 'roads'>;
 export type PlanetResult =
   | { kind: 'terrain'; data: PatchMesh }
   | { kind: 'surface'; pixels: Uint8Array }
-  | { kind: 'scenery'; instances: SceneryInstance[] }
+  | { kind: RegionalLayer; pixels: Uint8Array }
+  | { kind: 'scenery'; instances: SceneryInstance[]; canopy?: CanopyTile }
   | { kind: 'roads'; vertices: Float32Array; triangles: Uint16Array }
   | { kind: 'city'; layout: CityRenderLayout };
 export interface PlanetWorkerRequest {

@@ -11,7 +11,11 @@ export const emptySceneryStats = () => ({
   visibleBatches: 0,
   local: 0,
   regional: 0,
+  crowns: 0,
   dropped: 0,
+  triangles: 0,
+  models: 0,
+  modelFailures: 0,
   byKind: {} as Partial<Record<SceneryKind, number>>,
 });
 
@@ -24,6 +28,9 @@ export const visualMetrics = {
   sceneryInstances: 0,
   cityBlocks: 0,
   workerFailures: 0,
+  coastalMaps: 0,
+  terrainBrushBytes: 0,
+  terrainBrushFormat: 0,
 };
 /** Incremental GPU allocation estimate, including texture mipmaps; releases are idempotent. */
 export function reserveVisualBytes(bytes: number): (() => void) | null {

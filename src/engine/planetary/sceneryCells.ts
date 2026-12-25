@@ -1,10 +1,10 @@
 import { Vector3 } from '@/engine/math/linear';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { tangentFrame } from './coordinates';
-import { cubeDirection, cubeFaceUV } from './terrainLod';
+import { cubeDirection, cubeFaceIndex, cubeFaceUV } from './terrainLod';
 
 export const SCENERY_CELL_METRES = 256;
-export const SCENERY_REGION_FACTOR = 8;
+export const SCENERY_REGION_FACTOR = 4;
 export const SCENERY_CELL_LIMIT = 32;
 export const SCENERY_REGION_LIMIT = 18;
 export const SCENERY_LOCAL_LIMIT = SCENERY_CELL_LIMIT - SCENERY_REGION_LIMIT;
@@ -20,8 +20,9 @@ export interface SceneryTile extends SceneryCell {
 
 export const sceneryCellKey = (cell: SceneryCell) => `${cell.face}/${cell.x}/${cell.y}`;
 export const sceneryTileKey = (tile: SceneryTile) => `${tile.lod}/${sceneryCellKey(tile)}`;
+// Subdivide each original eight-cell block into four worker jobs without moving any local slot.
 const regionsPerFace = (radius: number) =>
-  Math.max(1, Math.ceil((2 * radius) / (SCENERY_CELL_METRES * SCENERY_REGION_FACTOR)));
+  2 * Math.max(1, Math.ceil((2 * radius) / (SCENERY_CELL_METRES * 8)));
 
 export function sceneryCellDirection(
   radius: number,
@@ -35,21 +36,7 @@ export function sceneryCellDirection(
 }
 
 export function sceneryCellAt(radius: number, direction: Readonly<Vector3>, regional = false) {
-  const ax = Math.abs(direction.x);
-  const ay = Math.abs(direction.y);
-  const az = Math.abs(direction.z);
-  const face =
-    ax >= ay && ax >= az
-      ? direction.x >= 0
-        ? 0
-        : 1
-      : ay >= az
-        ? direction.y >= 0
-          ? 2
-          : 3
-        : direction.z >= 0
-          ? 4
-          : 5;
+  const face = cubeFaceIndex(direction);
   const { u, v } = cubeFaceUV(face, direction);
   const count = regionsPerFace(radius) * (regional ? 1 : SCENERY_REGION_FACTOR);
   const index = (value: number) =>
@@ -100,12 +87,15 @@ export function selectSceneryTiles(
   velocity: Readonly<Vector3>,
   look: Readonly<Vector3>,
   altitude: number,
+  latencyMs = 0,
 ) {
   const up = new Vector3().copy(eye).normalize();
   const tangent = (vector: Readonly<Vector3>) =>
     new Vector3().copy(vector).addScaledVector(up, -up.dot(vector));
   const motion = tangent(velocity);
-  const aim = tangent(look).multiplyScalar(Math.min(2300, 170 + altitude * 0.68));
+  const aim = tangent(look).multiplyScalar(Math.min(1420, 510 + altitude * 0.58));
+  const latency = Math.min(0.55, latencyMs / 1000);
+  const predictedAltitude = altitude + Math.min(0, up.dot(velocity)) * (0.78 + latency);
   const toward = (offset: Vector3) =>
     up.clone().multiplyScalar(body.radius).add(offset).normalize();
   const orderedTiles = (
@@ -114,27 +104,35 @@ export function selectSceneryTiles(
     limit: number,
     leadMetres: number,
   ) => {
-    const lead = motion.clone().multiplyScalar(lod === 'regional' ? 1.1 : 0.58);
+    const lead = motion.clone().multiplyScalar((lod === 'regional' ? 1.1 : 0.76) + latency);
     lead.add(aim.clone().multiplyScalar(lod === 'regional' ? 1 : 0.18));
     if (lead.lengthSq() > leadMetres ** 2) lead.normalize().multiplyScalar(leadMetres);
     const regional = lod === 'regional';
     const current = nearbyCells(body.radius, up, regional, eyeCount);
-    const corridor = nearbyCells(
+    const nearCorridor = nearbyCells(
       body.radius,
-      toward(lead.clone().multiplyScalar(0.48)),
+      toward(lead.clone().multiplyScalar(0.31)),
+      regional,
+      3,
+    );
+    const farCorridor = nearbyCells(
+      body.radius,
+      toward(lead.clone().multiplyScalar(0.66)),
       regional,
       3,
     );
     const ahead = nearbyCells(body.radius, toward(lead), regional, limit);
     const cells = new Map(current.map((cell) => [sceneryCellKey(cell), cell]));
-    for (const cell of [...corridor, ...ahead]) {
+    for (const cell of [...nearCorridor, ...farCorridor, ...ahead]) {
       if (cells.size === limit) break;
       cells.set(sceneryCellKey(cell), cell);
     }
     return [...cells.values()].map((cell) => ({ ...cell, lod }));
   };
   return [
-    ...orderedTiles('regional', 9, SCENERY_REGION_LIMIT, 3200),
-    ...(altitude < 1500 ? orderedTiles('local', 8, SCENERY_LOCAL_LIMIT, 850) : []),
+    ...orderedTiles('regional', 9, SCENERY_REGION_LIMIT, 2650),
+    ...(altitude < 1575 || predictedAltitude < 1260
+      ? orderedTiles('local', 6, SCENERY_LOCAL_LIMIT, 2550)
+      : []),
   ];
 }

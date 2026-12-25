@@ -52,6 +52,7 @@ export class TerrainCoverage {
     now: number,
     limit: number,
     onSwap?: (kind: 'terrain-split' | 'terrain-merge', key: string) => void,
+    visible = true,
   ) {
     let changed = false;
     const splits = terrainSplitKeys(target);
@@ -103,8 +104,11 @@ export class TerrainCoverage {
         continue;
       visited.add(key);
       const children = patchChildren(parent);
-      if (children.every((child) => this.leaves.has(patchKey(child))))
-        this.handovers.set(key, { parent, children, start: now, weight: 1, merging: true });
+      if (children.every((child) => this.leaves.has(patchKey(child)))) {
+        const merge = { parent, children, start: now, weight: 1, merging: true };
+        if (visible) this.handovers.set(key, merge);
+        else replace(merge);
+      }
     }
     for (const patch of leaves) {
       if (this.handovers.size >= 4 || this.leaves.size + 3 > limit) break;
@@ -113,7 +117,7 @@ export class TerrainCoverage {
       const children = patchChildren(patch);
       if (!children.every((child) => available.has(patchKey(child)))) continue;
       const handover = { parent: patch, children, start: now, weight: 0, merging: false };
-      this.handovers.set(key, handover);
+      if (visible) this.handovers.set(key, handover);
       replace(handover);
     }
     return changed;

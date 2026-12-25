@@ -46,6 +46,29 @@ export function cubeFaceUV(face: number, p: Readonly<Vector3>) {
   }
 }
 
+export function cubeFaceIndex(direction: Readonly<Vector3>) {
+  const { x, y, z } = direction;
+  const ax = Math.abs(x),
+    ay = Math.abs(y),
+    az = Math.abs(z);
+  if (ax >= ay && ax >= az) return x >= 0 ? 0 : 1;
+  if (ay >= az) return y >= 0 ? 2 : 3;
+  return z >= 0 ? 4 : 5;
+}
+
+export function terrainDepthAt(patches: Iterable<TerrainPatch>, direction: Readonly<Vector3>) {
+  const face = cubeFaceIndex(direction);
+  const { u, v } = cubeFaceUV(face, direction);
+  for (const patch of patches) {
+    if (patch.face !== face) continue;
+    const side = 2 ** patch.level;
+    const x = Math.min(side - 1, Math.floor((u + 1) * side * 0.5));
+    const y = Math.min(side - 1, Math.floor((v + 1) * side * 0.5));
+    if (patch.x === x && patch.y === y) return patch.level;
+  }
+  return -1;
+}
+
 export function patchChildren(p: TerrainPatch): TerrainPatch[] {
   return [0, 1, 2, 3].map((i) => ({
     face: p.face,
@@ -130,7 +153,7 @@ export function selectTerrainPatches(
     const lead = view?.lead;
     // Keep detail where the camera is now. Bias only patches that are closer ahead.
     const advance = lead ? Math.max(0, range - center.distanceTo(lead)) * 0.72 : 0;
-    const distance = Math.max(12, separationFromSurface - advance);
+    const distance = Math.max(12, separationFromSurface * 0.37, separationFromSurface - advance);
     if (view) {
       const cosine = toPatch.dot(view.direction) / Math.max(1, range);
       const separation =
@@ -141,7 +164,7 @@ export function selectTerrainPatches(
     }
     const cell = span / resolution;
     const chordError = cell ** 2 / (8 * body.radius);
-    const reliefError = Math.min(relief * 0.18, cell * 0.17);
+    const reliefError = Math.min((body.terrain?.baseRelief ?? relief) * 0.18, cell * 0.17);
     const projected = ((chordError + reliefError) * (view?.pixelsPerRadian ?? 810)) / distance;
     return view?.previousSplits?.has(patchKey(patch)) ? projected * 1.18 : projected;
   };
@@ -188,6 +211,7 @@ export interface PatchMesh {
   directions: Float32Array<ArrayBuffer>;
   cover: Float32Array<ArrayBuffer>;
   climate: Float32Array<ArrayBuffer>;
+  wetness: Uint8Array<ArrayBuffer>;
   indices: Uint16Array<ArrayBuffer>;
 }
 /** Patch-local floats; all large-coordinate subtraction happens first in CPU doubles. */
@@ -203,6 +227,7 @@ export function buildTerrainPatch(body: CelestialDefinition, patch: TerrainPatch
   const directions = new Float32Array(count * 3),
     cover = new Float32Array(count * 4),
     climate = new Float32Array(count * 4);
+  const wetness = new Uint8Array(count);
   const size = 2 / 2 ** patch.level,
     u0 = -1 + patch.x * size,
     v0 = -1 + patch.y * size;
@@ -233,6 +258,7 @@ export function buildTerrainPatch(body: CelestialDefinition, patch: TerrainPatch
         [description.forest, description.lava, description.pigment, description.cultivation],
         i * 4,
       );
+      wetness[i] = Math.round(description.wetness * 255);
       positions.set(point.sub(anchor).toArray(), i * 3);
     }
   // Parent vertices coincide with every second child sample. Reuse those heights.
@@ -293,6 +319,7 @@ export function buildTerrainPatch(body: CelestialDefinition, patch: TerrainPatch
       directions.set(directions.subarray(source * 3, source * 3 + 3), index * 3);
       cover.set(cover.subarray(source * 4, source * 4 + 4), index * 4);
       climate.set(climate.subarray(source * 4, source * 4 + 4), index * 4);
+      wetness[index] = wetness[source] ?? 0;
       if (k < resolution) {
         const nextSource =
           edge === 0
@@ -314,6 +341,7 @@ export function buildTerrainPatch(body: CelestialDefinition, patch: TerrainPatch
     directions,
     cover,
     climate,
+    wetness,
     indices: new Uint16Array(indices),
   };
 }

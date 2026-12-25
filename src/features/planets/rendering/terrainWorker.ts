@@ -1,13 +1,28 @@
 import { generateTransportRoutes, type TransportRoute } from '@/engine/planetary/cities';
 import { generateCityLayout } from '@/engine/planetary/cityLayout';
-import { buildSceneryTile } from '@/engine/planetary/scenery';
+import { bakeCoastalDepth } from '@/engine/planetary/coastalDepth';
+import { buildSceneryTile, CANOPY_STRIDE, createCanopyTile } from '@/engine/planetary/scenery';
 import { SURFACE_GENERATION_REVISION } from '@/engine/planetary/surfaceNoise';
 import { buildTerrainPatch } from '@/engine/planetary/terrainLod';
+import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { buildInfrastructure } from './infrastructureWorker';
 import type { PlanetResult, PlanetWorkerRequest } from './planetGenerationJobs';
+import { bakeRegionalSurface } from './regionalSurface';
 import { bakeSurfaceFace } from './surfaceBake';
 
-const roads = new Map<string, TransportRoute[]>();
+const bodies = new Map<string, { definition: CelestialDefinition; routes?: TransportRoute[] }>();
+
+function surface(body: CelestialDefinition) {
+  let state = bodies.get(body.id);
+  if (!state) {
+    // The generation queue belongs to one immutable system catalogue. Reusing the
+    // first structured clone retains its terrain, watershed and foundation caches.
+    state = { definition: body };
+    bodies.set(body.id, state);
+  }
+  return state;
+}
+
 self.onmessage = (event: MessageEvent<PlanetWorkerRequest>) => {
   const { id, revision, job } = event.data;
   if (revision !== SURFACE_GENERATION_REVISION) return;
@@ -16,7 +31,7 @@ self.onmessage = (event: MessageEvent<PlanetWorkerRequest>) => {
   const transfer: ArrayBuffer[] = [];
   switch (job.kind) {
     case 'terrain': {
-      const data = buildTerrainPatch(job.body, job.patch);
+      const data = buildTerrainPatch(surface(job.body).definition, job.patch);
       transfer.push(
         data.positions.buffer,
         data.coarse.buffer,
@@ -26,25 +41,60 @@ self.onmessage = (event: MessageEvent<PlanetWorkerRequest>) => {
         data.directions.buffer,
         data.cover.buffer,
         data.climate.buffer,
+        data.wetness.buffer,
       );
       result = { kind: 'terrain', data };
       break;
     }
     case 'surface': {
-      const pixels = bakeSurfaceFace(job.body, job.face, job.resolution, job.row, job.rows);
+      const pixels = bakeSurfaceFace(
+        surface(job.body).definition,
+        job.face,
+        job.resolution,
+        job.row,
+        job.rows,
+      );
       transfer.push(pixels.buffer);
       result = { kind: 'surface', pixels };
       break;
     }
     case 'scenery': {
-      let routes = roads.get(job.body.id);
-      if (!routes) {
-        routes = generateTransportRoutes(job.body);
-        roads.set(job.body.id, routes);
-      }
-      const instances = buildSceneryTile(job.body, job.tile, routes);
+      const state = surface(job.body);
+      state.routes ??= generateTransportRoutes(state.definition);
+      const writer = createCanopyTile(state.definition, job.tile);
+      const instances = buildSceneryTile(state.definition, job.tile, state.routes, writer);
       instances.sort((a, b) => a.detailRank - b.detailRank);
       result = { kind: 'scenery', instances };
+      if (writer?.count) {
+        const { trees, slots, count } = writer;
+        const packed = trees.slice(0, count * CANOPY_STRIDE);
+        result.canopy = { trees: packed, slots };
+        transfer.push(packed.buffer, slots.buffer);
+      }
+      break;
+    }
+    case 'relief': {
+      const pixels = bakeRegionalSurface(
+        surface(job.body).definition,
+        job.tile,
+        job.span,
+        job.row,
+        job.rows,
+      );
+      transfer.push(pixels.buffer);
+      result = { kind: 'relief', pixels };
+      break;
+    }
+    case 'coastal-depth': {
+      const pixels = bakeCoastalDepth(
+        surface(job.body).definition,
+        job.tile,
+        job.row,
+        job.rows,
+        job.span,
+      );
+      transfer.push(pixels.buffer);
+      result = { kind: 'coastal-depth', pixels };
       break;
     }
     case 'city': {
@@ -53,7 +103,7 @@ self.onmessage = (event: MessageEvent<PlanetWorkerRequest>) => {
       break;
     }
     case 'roads': {
-      const data = buildInfrastructure(job.body);
+      const data = buildInfrastructure(surface(job.body).definition);
       transfer.push(data.vertices.buffer, data.triangles.buffer);
       result = { kind: 'roads', ...data };
       break;
