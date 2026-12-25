@@ -106,6 +106,7 @@ export class ManeuverForecast {
     this.lastVelocity.copy(this.velocity);
     if (forecast.encounterSeconds === null) return null;
 
+    this.ship.copyTuningTo(this.preview);
     const state = this.ship.snapshot();
     const start = new Vector3().fromArray(state.position);
     const comparisonSeconds = Math.max(PATH_STEP_SECONDS, forecast.encounterSeconds);

@@ -496,7 +496,7 @@ it('flies each courier through local transit, departs near the area edge and rel
       if (world.simulation.ships.get(ship.id) === ship) continue;
       expect(local.length()).toBeGreaterThan(11500);
       expect(local.length()).toBeLessThan(12000);
-      expect(ship.health.hull).toBe(100);
+      expect(ship.health.hull).toBe(ship.config.defense.hull);
       expect(ship.command.fire).toBe(false);
       completed.add(ship.id);
     }

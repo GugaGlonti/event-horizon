@@ -1,7 +1,9 @@
 import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import { CombatShip } from '@/engine/combat/combatTypes';
-import { COMBAT_ENTITY_LIMITS, PLAYER_SHIP } from '@/engine/combat/config';
+import { COMBAT_ENTITY_LIMITS } from '@/engine/combat/config';
+import { deriveShip, factoryFit } from '@/engine/fleet/shipFit';
 import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
+import { PLANETARY_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { maximumTerrainHeight } from '@/engine/planetary/terrain';
 import { FLIGHT_CONFIG } from '@/engine/simulation/config';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
@@ -23,6 +25,11 @@ const MAX_ROUTE_SECONDS = 420;
 const MAX_ACTIVE_COURIERS = 3;
 const DESTROYED_COURIER_COOLDOWN_SECONDS = 120;
 const COURIER_MAX_SPEED = 95;
+const courierConfigs = [
+  deriveShip(factoryFit('mule')),
+  deriveShip(factoryFit('gantry')),
+  deriveShip(factoryFit('nomad')),
+] as const;
 const ARRIVAL_HEADING = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -Math.PI / 2);
 
 function courierRoute(clearance: number, lane: number): readonly [Vector3, ...Vector3[]] {
@@ -110,10 +117,12 @@ export class AmbientTraffic {
         [...this.simulation.ships.values()].some((s) => s.position.distanceTo(this.point) < 150)
       )
         continue;
+      const courier = courierConfigs[lane % courierConfigs.length] ?? courierConfigs[0];
       const ship = new CombatShip(id, 'player', {
-        ...PLAYER_SHIP,
+        ...courier,
         name: `Surface courier ${lane + 1}`,
         flight: { ...FLIGHT_CONFIG, maxSpeed: COURIER_MAX_SPEED },
+        planetary: PLANETARY_FLIGHT_CONFIG,
       });
       ship.controller.relocate(this.point, pose.orientation.clone().multiply(ARRIVAL_HEADING));
       ship.controller.resolveMotion(

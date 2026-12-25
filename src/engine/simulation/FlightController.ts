@@ -72,14 +72,15 @@ export class FlightController {
   landingClearance = true;
   private readonly surfaceSample = new SurfaceSample();
   private readonly motionStart = new Vector3();
-  private readonly config: FlightConfig;
-  readonly planetaryConfig: Readonly<PlanetaryFlightConfig>;
+  private config: FlightConfig;
+  private planetary: Readonly<PlanetaryFlightConfig>;
   private readonly position = new Vector3();
   private readonly velocity = new Vector3();
   private readonly orientation = new Quaternion();
   private readonly angularVelocity = new Vector3();
   private readonly forward = new Vector3();
   private readonly lateral = new Vector3();
+  private readonly normalInHull = new Vector3();
   private readonly translation = new Vector3();
   private readonly driveAcceleration = new Vector3();
   private readonly requestedAcceleration = new Vector3();
@@ -98,7 +99,42 @@ export class FlightController {
     planetaryConfig: Readonly<PlanetaryFlightConfig> = PLANETARY_FLIGHT_CONFIG,
   ) {
     this.config = config;
-    this.planetaryConfig = planetaryConfig;
+    this.planetary = planetaryConfig;
+  }
+
+  get planetaryConfig() {
+    return this.planetary;
+  }
+
+  configure(config: FlightConfig, planetary = PLANETARY_FLIGHT_CONFIG) {
+    this.config = config;
+    this.planetary = planetary;
+  }
+
+  get landingClearanceMetres() {
+    return this.config.groundFootprint?.[1] ?? SURFACE_FLIGHT_CONFIG.contactClearance;
+  }
+
+  private terrainClearance(normal: Readonly<Vector3>) {
+    const footprint = this.config.groundFootprint;
+    if (!footprint || normal.lengthSq() < 0.5) return SURFACE_FLIGHT_CONFIG.contactClearance;
+    this.normalInHull.copy(normal).applyQuaternion(this.rotation.copy(this.orientation).invert());
+    const { x, y, z } = this.normalInHull;
+    return Math.min(
+      SURFACE_FLIGHT_CONFIG.contactClearance,
+      Math.abs(y) * footprint[1] +
+        (Math.abs(x) * footprint[0]) / 2 +
+        (Math.abs(z) * footprint[2]) / 2,
+    );
+  }
+
+  get fuelFraction() {
+    return this.fuel;
+  }
+
+  setFuel(fraction: number) {
+    this.fuel = MathUtils.clamp(fraction, 0, 1);
+    this.lastFuelBurnRate = 0;
   }
 
   get speed() {
@@ -216,6 +252,10 @@ export class FlightController {
 
   createMotionPreview() {
     return new FlightController(this.config, this.planetaryConfig);
+  }
+
+  copyTuningTo(preview: FlightController) {
+    preview.configure(this.config, this.planetaryConfig);
   }
 
   /** Detached authoritative state for transport/debugging; never sampled at render frequency. */
@@ -350,7 +390,7 @@ export class FlightController {
         sample.up,
         sample.body.radius +
           terrainHeight(sample.body, sample.local) +
-          (surface.contactClearance + surface.contactSeparation),
+          (this.landingClearanceMetres + surface.contactSeparation),
       );
     this.throttle = 0;
     this.driveAcceleration.set(0, 0, 0);
@@ -437,7 +477,7 @@ export class FlightController {
     let surfaceJetSpeed = MIN_FLIGHT_SPEED;
     if (surfaceTravel && sample) {
       surfaceJetSpeed = descentSpeedLimit(
-        sample.altitude - SURFACE_FLIGHT_CONFIG.contactClearance,
+        sample.altitude - this.landingClearanceMetres,
         this.planetaryConfig,
       );
       if (!travel) surfaceJetSpeed = Math.min(surfaceJetSpeed, this.config.boostMaxSpeed);
@@ -665,8 +705,12 @@ export class FlightController {
       .addScaledVector(this.forward, setSpeed)
       .clampLength(0, limit);
     const targetSpeed = this.translation.length();
-    const braking = input.brake ? travel.braking : sublightBrakingRate(speed);
-    let rate = speed > targetSpeed ? braking : travel.acceleration;
+    const brakes = this.config.travelBrakingScale ?? 1;
+    const braking = (input.brake ? travel.braking : sublightBrakingRate(speed)) * brakes;
+    let rate =
+      speed > targetSpeed
+        ? braking
+        : travel.acceleration * (this.config.travelAccelerationScale ?? 1);
     let spool = FLIGHT_RESPONSE.sublightSpool;
     this.translation.sub(this.velocity);
     this.requestedAcceleration
@@ -683,7 +727,7 @@ export class FlightController {
         this.lateral,
         1 / FLIGHT_RESPONSE.translation - 1 / FLIGHT_RESPONSE.sublightVelocity,
       );
-      rate += (travel.turnAcceleration - rate) * lateralShare;
+      rate += (travel.turnAcceleration * brakes - rate) * lateralShare;
       spool += (FLIGHT_RESPONSE.steering - spool) * lateralShare;
     }
     this.requestedAcceleration.clampLength(0, rate);
@@ -822,7 +866,11 @@ export class FlightController {
     if (field) {
       const sample = this.surfaceSample;
       const surface = SURFACE_FLIGHT_CONFIG;
-      const hit = field.trace(this.motionStart, this.position, surface.contactClearance);
+      const hit = field.trace(
+        this.motionStart,
+        this.position,
+        this.terrainClearance(sample.normal),
+      );
       if (hit !== null) {
         this.position.lerpVectors(this.motionStart, this.position, hit);
         field.sample(this.position, sample);

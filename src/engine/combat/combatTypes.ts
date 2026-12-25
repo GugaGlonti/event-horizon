@@ -1,5 +1,7 @@
+import type { ShipFit } from '@/engine/fleet/fleetTypes';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { COLLISION_LAYERS } from '@/engine/physics/spheres';
+import type { PlanetaryFlightConfig } from '@/engine/planetary/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import {
   createFlightInput,
@@ -51,6 +53,12 @@ export interface ShipConfig {
   readonly missile: MissileConfig;
   readonly railgun: RailgunConfig;
   readonly flak: FlakConfig;
+  readonly fit?: ShipFit;
+  readonly footprint?: readonly [number, number, number];
+  readonly planetary?: Readonly<PlanetaryFlightConfig>;
+  readonly cooling?: number;
+  readonly gunHeat?: number;
+  readonly sensorRange?: number;
 }
 export interface AiConfig {
   readonly detectionRange: number;
@@ -87,7 +95,7 @@ export class CombatShip {
     COLLISION_LAYERS.ship | COLLISION_LAYERS.environment | COLLISION_LAYERS.projectile;
   readonly id: string;
   readonly team: 'player' | 'hostile';
-  readonly config: ShipConfig;
+  config: ShipConfig;
   readonly controller: FlightController;
   readonly health: ShipHealth;
   readonly position = new Vector3();
@@ -106,6 +114,9 @@ export class CombatShip {
   readonly aiPhase: number;
   targetId: string | null = null;
   transferring = false;
+  heat = 0;
+  missiles = 0;
+  flak = 0;
   cooldown = 0;
   railgunCharge = 0;
   weapon: WeaponSlot = 1;
@@ -118,7 +129,7 @@ export class CombatShip {
     id: string,
     team: CombatShip['team'],
     config: ShipConfig,
-    controller = new FlightController(config.flight),
+    controller = new FlightController(config.flight, config.planetary),
   ) {
     this.id = id;
     let seed = 2166136261;
@@ -132,6 +143,27 @@ export class CombatShip {
     this.previous.copy(this.position);
     this.previousOrientation.copy(this.orientation);
     this.home.copy(this.position);
+  }
+
+  configure(config: ShipConfig) {
+    this.config = config;
+    this.controller.configure(config.flight, config.planetary);
+    this.health.configure(config.defense);
+  }
+
+  get weaponHeat() {
+    return this.weapon === 1 ? (this.config.gunHeat ?? 3) : this.weapon === 3 ? 34 : 12;
+  }
+
+  get heatLimited() {
+    return Boolean(this.config.fit && this.heat + this.weaponHeat > 100);
+  }
+
+  get ammunitionEmpty() {
+    return Boolean(
+      this.config.fit &&
+        ((this.weapon === 2 && this.missiles <= 0) || (this.weapon === 4 && this.flak <= 0)),
+    );
   }
 
   get radius() {

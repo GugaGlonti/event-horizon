@@ -1,10 +1,11 @@
 import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
+import { SHIP_MODELS, type ShipModelId } from '@/engine/fleet/definitions';
 import { bodyRotation, surfaceCoordinates, surfaceDirection } from '@/engine/planetary/coordinates';
 import { daylightAt, weatherAt } from '@/engine/planetary/environment';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
-import type { RealmId } from './realmDirectory';
+import { FLEET_LAB_ID, type RealmId } from './realmDirectory';
 import type { RealmScenario } from './realmTypes';
 
 const source = (id: string) => {
@@ -407,6 +408,109 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
       return planetaryLab();
     case 'capital-lab':
       return capitalLab();
+    case FLEET_LAB_ID: {
+      const solara = source('solara');
+      const course = {
+        ...range('fleet-course', 'Spacecraft Trials'),
+        galacticPosition: [12, 0, 0] as Position3,
+      };
+      const survey = solara.bodies.find((body) => body.id === 'pelagos')?.landingZones?.[0];
+      if (!survey) throw new Error('Missing Pelagos survey landing zone.');
+      const models = Object.keys(SHIP_MODELS) as ShipModelId[];
+      const time = 30;
+      return {
+        systems: [solara, course],
+        startSystemId: solara.id,
+        scenarios: [
+          {
+            id: 'shipyard',
+            name: 'Solara Orbital · shipyard and multiplayer',
+            systemId: solara.id,
+            time,
+            location: { kind: 'berth', station: 'solara-orbital' },
+            trajectory: 'dock',
+            benchmark: true,
+          },
+          {
+            id: 'shipyard-service',
+            name: 'Worn M-42 Mule · repair and rearm',
+            systemId: solara.id,
+            time,
+            fleetModel: 'mule',
+            fleetCondition: 'worn',
+            location: { kind: 'berth', station: 'solara-orbital' },
+            trajectory: 'dock',
+          },
+          {
+            id: 'shipyard-recovery',
+            name: 'Lost P-8 Peregrine · emergency recovery',
+            systemId: course.id,
+            fleetModel: 'peregrine',
+            fleetCondition: 'destroyed',
+            location: { kind: 'arrival' },
+          },
+          {
+            id: 'touchdown-mule',
+            name: 'M-42 Mule · Pelagos survey touchdown',
+            systemId: solara.id,
+            time,
+            fleetModel: 'mule',
+            trajectory: 'descent',
+            location: {
+              kind: 'surface',
+              body: 'pelagos',
+              latitude: survey.latitude,
+              longitude: survey.longitude,
+              altitude: 75,
+            },
+          },
+          {
+            id: 'touchdown-peregrine',
+            name: 'P-8 Peregrine · Pelagos survey touchdown',
+            systemId: solara.id,
+            time,
+            fleetModel: 'peregrine',
+            trajectory: 'descent',
+            location: {
+              kind: 'surface',
+              body: 'pelagos',
+              latitude: survey.latitude,
+              longitude: survey.longitude,
+              altitude: 75,
+            },
+          },
+          ...models.map(
+            (fleetModel): RealmScenario => ({
+              id: `space-${fleetModel}`,
+              name: `${SHIP_MODELS[fleetModel].name} · flight and weapons`,
+              systemId: course.id,
+              fleetModel,
+              location: { kind: 'arrival' },
+              trajectory: 'forward',
+              benchmark: true,
+            }),
+          ),
+          ...models.map(
+            (fleetModel): RealmScenario => ({
+              id: `pelagos-${fleetModel}`,
+              name: `${SHIP_MODELS[fleetModel].name} · atmospheric approach`,
+              systemId: solara.id,
+              time,
+              fleetModel,
+              location: {
+                kind: 'surface',
+                body: 'pelagos',
+                latitude: 0.16,
+                longitude: 1.24,
+                altitude: 19000,
+                pitch: -0.11,
+              },
+              trajectory: 'descent',
+            }),
+          ),
+        ],
+      };
+    }
     case 'docking-lab': {
       const solara = source('solara'),
         vesper = source('vesper');

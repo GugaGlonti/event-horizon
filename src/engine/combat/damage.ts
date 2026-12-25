@@ -11,12 +11,18 @@ export class ShipHealth {
   hull: number;
   sinceDamage = 0;
   invulnerability = 0;
-  readonly config: DefenseConfig;
+  config: DefenseConfig;
 
   constructor(config: DefenseConfig) {
     this.config = config;
     this.shields = config.shields;
     this.hull = config.hull;
+  }
+
+  configure(config: DefenseConfig) {
+    this.hull = (this.hull / this.config.hull) * config.hull;
+    this.shields = this.config.shields ? (this.shields / this.config.shields) * config.shields : 0;
+    this.config = config;
   }
 
   get destroyed() {

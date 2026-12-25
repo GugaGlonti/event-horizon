@@ -1,3 +1,4 @@
+import type { ShipModelId } from '@/engine/fleet/definitions';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
 import type { RealmId, RealmMetadata } from './realmDirectory';
 
@@ -24,6 +25,8 @@ export interface RealmScenario {
   readonly trajectory?: 'descent' | 'ascent' | 'forward' | 'boundary' | 'dock' | 'jump';
   readonly benchmark?: boolean;
   readonly inspection?: boolean;
+  readonly fleetModel?: ShipModelId;
+  readonly fleetCondition?: 'worn' | 'destroyed';
   readonly configurableAsteroids?: boolean;
 }
 

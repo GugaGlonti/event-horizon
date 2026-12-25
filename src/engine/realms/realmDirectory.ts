@@ -1,3 +1,4 @@
+export const FLEET_LAB_ID = 'fleet-lab';
 export const MAIN_REALM_ID = 'event-horizon';
 
 // This directory is safe to load before the game and its world catalogue.
@@ -35,6 +36,18 @@ export const REALMS = [
     multiplayer: false,
     hyperspace: false,
     combat: false,
+    persistence: 'DISPOSABLE',
+  },
+  {
+    id: FLEET_LAB_ID,
+    name: 'Spacecraft & Shipyard Laboratory',
+    category: 'TEST',
+    purpose:
+      'Compare flight characteristics, test station services, and verify loadouts with other pilots.',
+    type: 'Spacecraft, ownership and multiplayer test',
+    multiplayer: true,
+    hyperspace: false,
+    combat: true,
     persistence: 'DISPOSABLE',
   },
   {

@@ -63,6 +63,10 @@ export class CombatSimulation {
   readonly aiConfig: AiConfig;
   readonly targeting: TargetingConfig;
 
+  get targetRange() {
+    return this.player.config.sensorRange ?? this.targeting.range;
+  }
+
   constructor(
     config: ShipConfig,
     aiConfig: AiConfig,
@@ -143,7 +147,7 @@ export class CombatSimulation {
 
   private nextTargetId() {
     const nearby = [...this.ships.values()].filter((ship) =>
-      validTarget(ship, this.player, this.targeting.range),
+      validTarget(ship, this.player, this.targetRange),
     );
     const index = nearby.findIndex((ship) => ship.id === this.targetId);
     return nearby[(index + 1) % nearby.length]?.id ?? null;
@@ -151,7 +155,10 @@ export class CombatSimulation {
 
   private aheadTargetId() {
     this.direction.set(0, 0, -1).applyQuaternion(this.player.orientation);
-    return nearestAhead(this.ships.values(), this.player, this.direction, this.targeting);
+    return nearestAhead(this.ships.values(), this.player, this.direction, {
+      ...this.targeting,
+      range: this.targetRange,
+    });
   }
 
   targetAhead() {
@@ -160,8 +167,7 @@ export class CombatSimulation {
 
   suggestTarget() {
     const current = this.targetId ? this.ships.get(this.targetId) : undefined;
-    const hasTarget =
-      current !== undefined && validTarget(current, this.player, this.targeting.range);
+    const hasTarget = current !== undefined && validTarget(current, this.player, this.targetRange);
     const id = hasTarget ? this.nextTargetId() : (this.aheadTargetId() ?? this.nextTargetId());
     return id && id !== this.targetId ? { id, hasTarget } : null;
   }
@@ -260,6 +266,12 @@ export class CombatSimulation {
       this.projectiles.length + projectileCount > COMBAT_ENTITY_LIMITS.projectiles
     )
       return;
+    if (ship.config.fit) {
+      if (ship.heatLimited || ship.ammunitionEmpty) return;
+      ship.heat += ship.weaponHeat;
+      if (ship.weapon === 2) ship.missiles--;
+      if (ship.weapon === 4) ship.flak--;
+    }
     this.direction.set(0, 0, -1).applyQuaternion(ship.orientation);
     this.point
       .set(0, ship.weapon === 2 ? -0.4 : 0, -6)
@@ -569,6 +581,7 @@ export class CombatSimulation {
       ship.health.step(dt, ship.controller.shieldsEnabled);
       ship.hitFlash = Math.max(0, ship.hitFlash - dt);
       ship.cooldown = Math.max(0, ship.cooldown - dt);
+      ship.heat = Math.max(0, ship.heat - (ship.config.cooling ?? 0) * dt);
       if (ship.health.destroyed || ship.transferring) continue;
       if (ship.team === 'hostile') {
         let target = this.player;
@@ -675,7 +688,7 @@ export class CombatSimulation {
       this.targetId &&
       (!this.ships.has(this.targetId) ||
         (this.ships.get(this.targetId)?.position.distanceTo(this.player.position) ?? Infinity) >
-          this.targeting.range)
+          this.targetRange)
     )
       this.targetId = null;
   }

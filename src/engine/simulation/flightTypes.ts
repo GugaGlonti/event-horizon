@@ -44,6 +44,10 @@ export interface FlightConfig extends FlightManeuvering {
   readonly unassistedAngularDamping: number;
   readonly reverseMaxSpeed: number;
   readonly combatManeuvering?: FlightManeuvering;
+  readonly travelAccelerationScale?: number;
+  readonly travelBrakingScale?: number;
+  /** Ground support uses fitted dimensions while space and structure sweeps retain their sphere. */
+  readonly groundFootprint?: readonly [width: number, clearance: number, length: number];
 }
 
 /** Scalar snapshots cannot mutate the simulation's vectors or quaternion. */

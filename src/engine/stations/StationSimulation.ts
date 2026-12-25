@@ -1,4 +1,5 @@
 import type { CombatShip } from '@/engine/combat/combatTypes';
+import { portFits } from '@/engine/fleet/definitions';
 import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
 import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
 import type { FlightInput } from '@/engine/simulation/flightTypes';
@@ -38,7 +39,12 @@ export class StationSimulation {
       (p) => (!portId || p.id === portId) && !this.occupancy.has(`${station.id}/${p.id}`),
     );
     if (!available.length) return 'Docking port occupied.';
-    const nearby = available
+    const model = ship.config.fit?.model;
+    const compatible = model
+      ? available.filter((port) => portFits(model, port.kind, port.clearance))
+      : available;
+    if (!compatible.length) return 'This spacecraft does not fit the free berths.';
+    const nearby = compatible
       .map((port) => ({ port, pose: portPose(this.world, station, port) }))
       .filter(({ pose }) => ship.position.distanceTo(pose.approach) <= DOCKING_CONFIG.requestRange);
     if (!nearby.length)
@@ -76,6 +82,30 @@ export class StationSimulation {
     ship.controller.travelMode = 'normal';
     return null;
   }
+  /** Restore a locally available berth from authoritative storage metadata. */
+  restoreDocked(id: string, stationId: string) {
+    const ship = this.ships.get(id);
+    const station = this.world.definition.stations?.find((entry) => entry.id === stationId);
+    if (!ship || !station || ship.health.destroyed || this.state(id).phase !== 'undocked')
+      return false;
+    const model = ship.config.fit?.model;
+    for (const port of station.ports) {
+      const key = `${stationId}/${port.id}`;
+      if (this.occupancy.has(key) || (model && !portFits(model, port.kind, port.clearance)))
+        continue;
+      const pose = portPose(this.world, station, port);
+      if (!this.clearance(id, pose.position, pose.position)) continue;
+      this.occupancy.set(key, id);
+      this.states.set(id, { ...createDockingState(), phase: 'docked', stationId, portId: port.id });
+      ship.controller.lockPose(pose.position, pose.orientation, pose.velocity);
+      ship.sync();
+      ship.previous.copy(ship.position);
+      ship.previousOrientation.copy(ship.orientation);
+      return true;
+    }
+    return false;
+  }
+
   cancel(id: string) {
     const state = this.states.get(id),
       ship = this.ships.get(id);

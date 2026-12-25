@@ -249,7 +249,11 @@ export function validateSystem(system: StarSystemDefinition): void {
         !tuple(port.approach, 3) ||
         !tuple(port.orientation, 4) ||
         Math.abs(Math.hypot(...port.orientation) - 1) > 0.001 ||
-        !['external', 'hangar', 'surface'].includes(port.kind)
+        !['external', 'hangar', 'surface'].includes(port.kind) ||
+        (port.clearance !== undefined &&
+          (port.clearance.length !== 3 ||
+            !port.clearance.every(Number.isFinite) ||
+            port.clearance.some((length) => length <= 0)))
       )
         fail('Invalid docking port.');
       ports.add(port.id);

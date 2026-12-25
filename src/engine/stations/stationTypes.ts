@@ -11,6 +11,8 @@ export interface DockingPortDefinition {
   readonly id: string;
   readonly name: string;
   readonly kind: 'external' | 'hangar' | 'surface';
+  /** Maximum fitted hull width, height and length in metres. */
+  readonly clearance?: Position3;
   readonly position: Position3;
   readonly orientation: Rotation4;
   readonly approach: Position3;

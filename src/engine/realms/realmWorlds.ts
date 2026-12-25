@@ -1,6 +1,8 @@
+import { SHIP_MODELS } from '@/engine/fleet/definitions';
 import { SYSTEMS } from '@/engine/world/systems';
 import { validateCatalog, validateSystem } from '@/engine/world/validateSystem';
 import {
+  FLEET_LAB_ID,
   MAIN_REALM_ID,
   REALMS,
   type RealmId,
@@ -49,6 +51,9 @@ export function validateRealm(realm: RealmDefinition) {
       !/^[a-z][a-z0-9-]*$/.test(scenario.id) ||
       ids.has(scenario.id) ||
       !scenario.name.trim() ||
+      (scenario.fleetCondition && (realm.metadata.id !== FLEET_LAB_ID || !scenario.fleetModel)) ||
+      (scenario.fleetModel !== undefined &&
+        (realm.metadata.id !== FLEET_LAB_ID || !Object.hasOwn(SHIP_MODELS, scenario.fleetModel))) ||
       !system ||
       (scenario.time !== undefined &&
         (!Number.isFinite(scenario.time) || scenario.time < 0 || scenario.time > 1000000))
