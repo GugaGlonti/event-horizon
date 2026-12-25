@@ -139,6 +139,14 @@ export function PlanetaryHud({
           detail {stats.visualMiB.toFixed(1)} MiB / scenery {stats.sceneryCells}:
           {stats.sceneryInstances} / blocks {stats.cityBlocks} / worker errors{' '}
           {stats.workerFailures}
+          <div>
+            local {stats.scenery.local} / regional {stats.scenery.regional} / batches{' '}
+            {stats.scenery.visibleBatches} / wanted {stats.scenery.wanted} / missing{' '}
+            {stats.scenery.missing} / pending {stats.scenery.pending} / cache {stats.scenery.cache}{' '}
+            / capped {stats.scenery.dropped} / generation {stats.scenery.generationMs.toFixed(1)} ms
+            / latency {stats.scenery.latencyMs.toFixed(1)} ms / batching{' '}
+            {stats.scenery.batchMs.toFixed(1)} ms
+          </div>
           <InstrumentButton
             variant="hud"
             className="ml-2"

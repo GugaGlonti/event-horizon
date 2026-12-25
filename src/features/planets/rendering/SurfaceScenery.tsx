@@ -1,64 +1,27 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {
-  Color,
-  DoubleSide,
-  FrontSide,
+  Frustum,
   type Group,
-  type InstancedMesh,
   Matrix4,
-  MeshStandardMaterial,
+  PerspectiveCamera,
   Quaternion,
+  Sphere,
   Vector3,
 } from 'three';
 import { Vector3 as LogicalVector } from '@/engine/math/linear';
 import { bodyRotation, tangentFrame } from '@/engine/planetary/coordinates';
-import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
-import {
-  type SceneryInstance,
-  type SceneryKind,
-  sceneryCellKey,
-  selectSceneryCells,
-} from '@/engine/planetary/scenery';
+import { environmentArt } from '@/engine/planetary/environmentArt';
+import { selectSceneryTiles } from '@/engine/planetary/sceneryCells';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
 import type { PlanetGeneration } from './PlanetGeneration';
-import { createSceneryGeometry } from './sceneryGeometry';
-import { createSceneryShade, SCENERY_SHADE_LIMIT } from './sceneryShade';
-import { reserveVisualBytes, visualMetrics } from './visualBudget';
-
-const families = [
-  { kind: 'broadleaf', sector: 'near', capacity: 112 },
-  { kind: 'conifer', sector: 'near', capacity: 112 },
-  { kind: 'broadleaf', sector: 'west', capacity: 384 },
-  { kind: 'broadleaf', sector: 'east', capacity: 384 },
-  { kind: 'conifer', sector: 'west', capacity: 384 },
-  { kind: 'conifer', sector: 'east', capacity: 384 },
-  { kind: 'shrub', sector: 'near', capacity: 368 },
-  { kind: 'rock', sector: 'near', capacity: 400 },
-  { kind: 'tuft', sector: 'near', capacity: 560 },
-  { kind: 'deadwood', sector: 'near', capacity: 96 },
-  { kind: 'flowers', sector: 'near', capacity: 280 },
-  { kind: 'fungi', sector: 'near', capacity: 128 },
-  { kind: 'succulent', sector: 'near', capacity: 112 },
-  { kind: 'crystal', sector: 'near', capacity: 112 },
-] as const satisfies readonly {
-  kind: SceneryKind;
-  sector: 'near' | 'west' | 'east';
-  capacity: number;
-}[];
-const plant = new Set<SceneryKind>([
-  'broadleaf',
-  'conifer',
-  'shrub',
-  'tuft',
-  'flowers',
-  'fungi',
-  'succulent',
-]);
-const tree = (kind: SceneryKind) => kind === 'broadleaf' || kind === 'conifer';
+import { createSceneryBatches } from './sceneryBatches';
+import { createSceneryDebug } from './sceneryDebug';
+import { SceneryStream } from './sceneryStream';
+import { emptySceneryStats, visualMetrics } from './visualBudget';
 
 export function SurfaceScenery({
   body,
@@ -70,286 +33,169 @@ export function SurfaceScenery({
   generation: PlanetGeneration;
 }) {
   const group = useRef<Group>(null);
-  const shadeMesh = useRef<InstancedMesh>(null);
-  const meshes = useRef<(InstancedMesh | null)[]>([]);
-  const quality = useSceneStore((state) => state.graphics);
+  const active = useRef<{
+    batches: ReturnType<typeof createSceneryBatches>;
+    stream: SceneryStream;
+    debug: ReturnType<typeof createSceneryDebug>;
+  } | null>(null);
   const animate = useRotationEnabled();
-  const breeze = useMemo(() => ({ value: 0 }), []);
-  const style = environmentArt(body);
-  const shade = useMemo(() => createSceneryShade(style), [style]);
-  const kit = useMemo(
-    () =>
-      families
-        .filter(({ kind }) =>
-          style === 'mesa'
-            ? ['succulent', 'rock', 'tuft', 'shrub'].includes(kind)
-            : style === 'glacier' || style === 'ember' || style === 'regolith'
-              ? kind === 'rock' || kind === 'crystal'
-              : kind !== 'succulent' &&
-                kind !== 'crystal' &&
-                (style !== 'bloom' || kind !== 'conifer'),
-        )
-        .map(({ kind, capacity, sector }) => {
-          const distant = sector !== 'near';
-          const flexible = plant.has(kind) && !distant && kind !== 'succulent';
-          const maxDistance = Math.min(
-            quality.sceneryRange,
-            {
-              tuft: 168,
-              flowers: 255,
-              shrub: 460,
-              fungi: 420,
-              deadwood: 480,
-              broadleaf: 1350,
-              conifer: 1350,
-              rock: 1350,
-              succulent: 720,
-              crystal: 950,
-            }[kind],
-          );
-          const fadeRange = { value: maxDistance };
-          const material = new MeshStandardMaterial({
-            color: '#ffffff',
-            vertexColors: true,
-            roughness: kind === 'crystal' ? 0.53 : 0.91,
-            side: kind === 'tuft' || kind === 'flowers' ? DoubleSide : FrontSide,
-            ...(kind === 'crystal'
-              ? { emissive: ENVIRONMENT_ART[style].accent, emissiveIntensity: 0.075 }
-              : {}),
-          });
-          material.onBeforeCompile = (shader) => {
-            shader.uniforms.uBreeze = breeze;
-            shader.uniforms.uFadeRange = fadeRange;
-            shader.vertexShader = shader.vertexShader
-              .replace('#include <common>', '#include <common>\nuniform float uBreeze,uFadeRange;')
-              .replace(
-                '#include <begin_vertex>',
-                `#include <begin_vertex>
-      vec3 center=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
-      float distanceToEye=length(center-cameraPosition);
-      float fade=1.-smoothstep(uFadeRange*.76,uFadeRange,distanceToEye);
-      ${flexible ? 'transformed.x += position.y*position.y * .034 * sin(uBreeze + dot(instanceMatrix[3].xz, vec2(.021,.027))) * step(.0001,uBreeze);' : ''}
-      transformed*=fade;`,
-              );
-          };
-          material.customProgramCacheKey = () => `scenery-v4/${Number(flexible)}`;
-          return {
-            kind,
-            sector,
-            capacity,
-            maxDistance,
-            geometry: createSceneryGeometry(kind, style, distant),
-            material,
-          };
-        }),
-    [style, breeze, quality.sceneryRange],
-  );
   const scratch = useMemo(
-    () => ({ rotation: new Quaternion(), position: new Vector3(), local: new LogicalVector() }),
+    () => ({
+      rotation: new Quaternion(),
+      planetCenter: new Vector3(),
+      eye: new Vector3(),
+      pilot: new LogicalVector(),
+      lastPilot: new LogicalVector(),
+      velocity: new LogicalVector(),
+      look: new LogicalVector(),
+      lookVector: new Vector3(),
+      ground: new Vector3(),
+      predicted: new Vector3(),
+      lastBuild: new Vector3(Infinity, Infinity, Infinity),
+      projected: 0,
+      lastRevision: -1,
+      lastQuality: useSceneStore.getState().graphics,
+      previous: -Infinity,
+      frustum: new Frustum(),
+      viewProjection: new Matrix4(),
+      worldSphere: new Sphere(),
+    }),
     [],
   );
 
   useEffect(() => {
-    let disposed = false,
-      timer: ReturnType<typeof setTimeout> | undefined;
-    const cells = new Map<string, SceneryInstance[]>();
-    const pending = new Map<string, () => void>();
-    const batches = new Map(kit.map(({ kind, sector }, index) => [`${kind}/${sector}`, index]));
-    let desired = new Set<string>();
-    const lastBuild = new Vector3(Infinity, Infinity, Infinity);
-    const bytes = kit.reduce(
-      (sum, item) =>
-        sum +
-        Object.values(item.geometry.attributes).reduce((n, a) => n + a.array.byteLength, 0) +
-        item.capacity * 19 * 4,
-      SCENERY_SHADE_LIMIT * 16 * 4 + 128,
-    );
-    const release = reserveVisualBytes(bytes);
-    const rebuild = () => {
-      if (disposed || !release) return;
-      const counts = kit.map(() => 0);
-      lastBuild.copy(scratch.position);
-      const matrix = new Matrix4(),
-        position = new Vector3(),
-        scale = new Vector3();
-      const rotation = new Quaternion(),
-        color = new Color();
-      let shadeCount = 0;
-      const shadow = shadeMesh.current;
-      const localUp = new Vector3(0, 1, 0),
-        normal = new Vector3(),
-        radial = new Vector3();
-      const up = scratch.local.clone().normalize();
-      const east = new LogicalVector(1, 0, 0).applyQuaternion(tangentFrame(up));
-      for (const key of desired) {
-        for (const item of cells.get(key) ?? []) {
-          const range = position.fromArray(item.position).distanceTo(scratch.position);
-          const isPlant = plant.has(item.kind);
-          const density = isPlant ? quality.sceneryDensity : quality.objectDensity;
-          let family = batches.get(`${item.kind}/near`);
-          if (
-            tree(item.kind) &&
-            (range > quality.treeDetailRange ||
-              (counts[family ?? -1] ?? 0) >= (kit[family ?? -1]?.capacity ?? 0) * density)
-          ) {
-            const side = position.x * east.x + position.y * east.y + position.z * east.z;
-            family = batches.get(`${item.kind}/${side < 0 ? 'west' : 'east'}`);
-          }
-          if (family === undefined) continue;
-          const index = counts[family] ?? 0;
-          const batch = kit[family],
-            mesh = meshes.current[family];
-          if (!batch || !mesh || range >= batch.maxDistance || index >= batch.capacity * density)
-            continue;
-          const logic = new LogicalVector(...item.position).normalize();
-          const frame = tangentFrame(logic, item.heading);
-          rotation.set(frame.x, frame.y, frame.z, frame.w);
-          matrix.compose(position, rotation, scale.set(item.width, item.height, item.width));
-          mesh.setMatrixAt(index, matrix);
-          const t = item.tint;
-          const warmth = item.warmth - 0.5;
-          mesh.setColorAt(index, color.setRGB(t * (1 - warmth * 0.13), t, t * (1 + warmth * 0.12)));
-          counts[family] = index + 1;
-          if (
-            shadow &&
-            quality.shadowSamples > 0 &&
-            range < 155 &&
-            shadeCount < SCENERY_SHADE_LIMIT &&
-            (tree(item.kind) || (item.kind === 'rock' && item.width > 2.5))
-          ) {
-            normal.fromArray(item.normal);
-            radial.set(logic.x, logic.y, logic.z);
-            if (normal.dot(radial) > 0.979) {
-              position.addScaledVector(radial, Math.min(0.38, item.height * 0.14) + 0.13);
-              rotation.setFromUnitVectors(localUp, normal);
-              const width = item.width * (range < 120 ? 1.24 : (1.24 * (155 - range)) / 35);
-              matrix.compose(position, rotation, scale.set(width, 1, width * 0.88));
-              shadow.setMatrixAt(shadeCount++, matrix);
-            }
-          }
-        }
-      }
-      for (const [family, mesh] of meshes.current.entries()) {
-        if (!mesh) continue;
-        mesh.count = counts[family] ?? 0;
-        mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-        if (mesh.count) mesh.computeBoundingSphere();
-      }
-      if (shadow) {
-        shadow.count = shadeCount;
-        shadow.instanceMatrix.needsUpdate = true;
-        if (shadeCount) shadow.computeBoundingSphere();
-      }
-      visualMetrics.sceneryCells = cells.size;
-      visualMetrics.sceneryInstances = counts.reduce((a, b) => a + b, 0);
-    };
-    const schedule = () => {
-      if (timer !== undefined) return;
-      timer = setTimeout(() => {
-        timer = undefined;
-        rebuild();
-      }, 30);
-    };
-    const update = () => {
-      const center = session.exploration.world.positions.get(body.id);
-      if (!center) return;
-      bodyRotation(body, session.exploration.world.time, scratch.rotation).invert();
-      scratch.position.copy(session.position).sub(center).applyQuaternion(scratch.rotation);
-      scratch.local.set(scratch.position.x, scratch.position.y, scratch.position.z);
-      const readout = session.planetaryReadout;
-      const next =
-        readout.bodyId === body.id && readout.altitude < quality.sceneryRange && release
-          ? selectSceneryCells(body, scratch.local)
-          : [];
-      desired = new Set(next.map(sceneryCellKey));
-      if (scratch.position.distanceToSquared(lastBuild) > 40 ** 2) schedule();
-      for (const [key, cancel] of pending)
-        if (!desired.has(key)) {
-          cancel();
-          pending.delete(key);
-        }
-      for (const key of cells.keys())
-        if (!desired.has(key)) {
-          cells.delete(key);
-          schedule();
-        }
-      for (const cell of next) {
-        const key = sceneryCellKey(cell);
-        if (cells.has(key) || pending.has(key)) continue;
-        pending.set(
-          key,
-          generation.request(
-            `${body.id}/scenery/${key}`,
-            2,
-            { kind: 'scenery', body, cell },
-            (response) => {
-              pending.delete(key);
-              if (disposed || !desired.has(key) || response.result.kind !== 'scenery') return;
-              cells.set(key, response.result.instances);
-              schedule();
-            },
-          ),
-        );
-      }
-    };
-    const ownedMeshes = meshes.current.filter((mesh) => mesh !== null);
-    if (shadeMesh.current) ownedMeshes.push(shadeMesh.current);
-    for (const mesh of ownedMeshes) mesh.count = 0;
-    update();
-    const interval = setInterval(update, 250);
+    const parent = group.current;
+    if (!parent) return;
+    const batches = createSceneryBatches(environmentArt(body));
+    const stream = new SceneryStream(body, generation);
+    const mode = import.meta.env.DEV
+      ? new URLSearchParams(location.search).get('environmentDebug')
+      : null;
+    const debug = createSceneryDebug(mode, body);
+    parent.add(batches.root);
+    if (debug) parent.add(debug.lines);
+    active.current = { batches, stream, debug };
     return () => {
-      disposed = true;
-      clearInterval(interval);
-      if (timer !== undefined) clearTimeout(timer);
-      for (const cancel of pending.values()) cancel();
-      for (const mesh of ownedMeshes) mesh.dispose();
-      release?.();
+      active.current = null;
+      parent.remove(batches.root);
+      if (debug) parent.remove(debug.lines);
+      stream.dispose();
+      batches.dispose();
+      debug?.dispose();
+      visualMetrics.scenery = emptySceneryStats();
       visualMetrics.sceneryCells = visualMetrics.sceneryInstances = 0;
     };
-  }, [body, session, generation, kit, scratch, quality]);
-  useEffect(
-    () => () => {
-      for (const item of kit) {
-        item.geometry.dispose();
-        item.material.dispose();
-      }
-    },
-    [kit],
-  );
-  useEffect(
-    () => () => {
-      shade.geometry.dispose();
-      shade.material.dispose();
-    },
-    [shade],
-  );
-  useFrame(() => {
-    const root = group.current,
-      center = session.exploration.world.positions.get(body.id);
-    if (!root || !center) return;
+  }, [body, generation]);
+
+  useFrame(({ camera, size }) => {
+    const root = group.current;
+    const runtime = active.current;
+    const world = session.exploration.world;
+    const center = world.positions.get(body.id);
+    if (!root || !runtime || !center || !(camera instanceof PerspectiveCamera)) return;
     root.position.copy(center).sub(session.origin.position);
-    const time = session.exploration.world.time;
-    bodyRotation(body, time, root.quaternion);
-    breeze.value = animate ? time * (0.7 + (session.planetaryReadout.weather?.intensity ?? 0)) : 0;
+    bodyRotation(body, world.time, root.quaternion);
+    const { batches, stream, debug } = runtime;
+    batches.breeze.value = animate
+      ? world.time * (0.7 + (session.planetaryReadout.weather?.intensity ?? 0))
+      : 0;
+
+    const now = performance.now();
+    const dt = now - scratch.previous;
+    if (dt < 100) return;
+    scratch.previous = now;
+    scratch.rotation.copy(root.quaternion).invert();
+    scratch.eye.copy(camera.position).sub(root.position).applyQuaternion(scratch.rotation);
+    scratch.planetCenter.copy(session.position).sub(center).applyQuaternion(scratch.rotation);
+    const { x, y, z } = scratch.planetCenter;
+    scratch.pilot.set(x, y, z);
+    scratch.velocity.subVectors(scratch.pilot, scratch.lastPilot);
+    if (scratch.velocity.lengthSq() > 2700 ** 2 || !Number.isFinite(dt))
+      scratch.velocity.set(0, 0, 0);
+    else scratch.velocity.multiplyScalar(1000 / dt);
+    scratch.lastPilot.copy(scratch.pilot);
+    camera.getWorldDirection(scratch.lookVector).applyQuaternion(scratch.rotation);
+    scratch.look.set(scratch.lookVector.x, scratch.lookVector.y, scratch.lookVector.z);
+    const readout = session.planetaryReadout;
+    const altitude = Math.max(
+      0,
+      readout.bodyId === body.id ? readout.altitude : scratch.pilot.length() - body.radius,
+    );
+    const wanted =
+      altitude < 9500
+        ? selectSceneryTiles(body, scratch.pilot, scratch.velocity, scratch.look, altitude)
+        : [];
+    const ready = stream.update(wanted, now);
+    const quality = useSceneStore.getState().graphics;
+    const projected = size.height * 0.5 * camera.projectionMatrix.elements[5];
+    if (
+      stream.revision === scratch.lastRevision &&
+      quality === scratch.lastQuality &&
+      scratch.eye.distanceToSquared(scratch.lastBuild) < 7 ** 2 &&
+      Math.abs(projected - scratch.projected) < 3 &&
+      !debug
+    )
+      return;
+
+    scratch.lastRevision = stream.revision;
+    scratch.lastQuality = quality;
+    scratch.lastBuild.copy(scratch.eye);
+    scratch.projected = projected;
+    scratch.ground.copy(scratch.pilot).setLength(body.radius);
+    const up = scratch.pilot.clone().normalize();
+    const east = new LogicalVector(1, 0, 0).applyQuaternion(tangentFrame(up));
+    const batchMs =
+      batches.update(ready, scratch.eye, scratch.ground, east, projected, quality) ?? 0;
+
+    camera.updateMatrixWorld();
+    root.updateMatrixWorld();
+    scratch.frustum.setFromProjectionMatrix(
+      scratch.viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    );
+    const bounds = [];
+    let visibleBatches = 0;
+    for (const { mesh, regional } of batches.batches.values()) {
+      if (!mesh.count || !mesh.boundingSphere) continue;
+      scratch.worldSphere.copy(mesh.boundingSphere).applyMatrix4(mesh.matrixWorld);
+      const visible = scratch.frustum.intersectsSphere(scratch.worldSphere);
+      if (visible) visibleBatches++;
+      if (debug) bounds.push({ sphere: mesh.boundingSphere, regional, visible });
+    }
+    scratch.predicted
+      .copy(scratch.velocity)
+      .multiplyScalar(0.9)
+      .clampLength(0, 2200)
+      .add(scratch.ground)
+      .setLength(body.radius + (body.terrain?.relief ?? 0) + 12);
+    debug?.update(wanted, ready, bounds, scratch.predicted, scratch.ground);
+    visualMetrics.sceneryCells = ready.length;
+    visualMetrics.sceneryInstances = batches.counts.local + batches.counts.regional;
+    visualMetrics.scenery = {
+      wanted: wanted.length,
+      pending: stream.pending,
+      cache: stream.cacheSize,
+      missing:
+        wanted.length -
+        ready.filter(
+          (tile) =>
+            tile.fade > 0 &&
+            wanted.some(
+              (key) =>
+                key.lod === tile.tile.lod &&
+                key.face === tile.tile.face &&
+                key.x === tile.tile.x &&
+                key.y === tile.tile.y,
+            ),
+        ).length,
+      generationMs: stream.generationMs,
+      latencyMs: stream.latencyMs,
+      batchMs,
+      visibleBatches,
+      local: batches.counts.local,
+      regional: batches.counts.regional,
+      dropped: batches.counts.dropped,
+      byKind: { ...batches.byKind },
+    };
   });
-  return (
-    <group ref={group}>
-      <instancedMesh
-        ref={shadeMesh}
-        args={[shade.geometry, shade.material, SCENERY_SHADE_LIMIT]}
-        dispose={null}
-      />
-      {kit.map((item, index) => (
-        <instancedMesh
-          key={`${item.kind}/${item.sector}`}
-          ref={(mesh) => {
-            meshes.current[index] = mesh;
-          }}
-          args={[item.geometry, item.material, item.capacity]}
-          dispose={null}
-        />
-      ))}
-    </group>
-  );
+  return <group ref={group} />;
 }

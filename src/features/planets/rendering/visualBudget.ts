@@ -1,7 +1,25 @@
+import type { SceneryKind } from '@/engine/planetary/scenery';
+
+export const emptySceneryStats = () => ({
+  wanted: 0,
+  pending: 0,
+  cache: 0,
+  missing: 0,
+  generationMs: 0,
+  latencyMs: 0,
+  batchMs: 0,
+  visibleBatches: 0,
+  local: 0,
+  regional: 0,
+  dropped: 0,
+  byKind: {} as Partial<Record<SceneryKind, number>>,
+});
+
 export const PLANET_VISUAL_BYTES = 32 * 1024 * 1024;
 export const visualMetrics = {
   bytes: 0,
   peakBytes: 0,
+  scenery: emptySceneryStats(),
   sceneryCells: 0,
   sceneryInstances: 0,
   cityBlocks: 0,

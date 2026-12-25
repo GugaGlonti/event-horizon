@@ -54,7 +54,7 @@ export function describeSurface(
   let biome: Biome = 'rock';
   switch (body.archetype) {
     case 'temperate':
-    case 'oceanic':
+    case 'oceanic': {
       snow = Math.max(
         snow,
         range(relief * 0.72, relief * 0.94, elevation) * (0.6 + Math.abs(local.y) * 0.4),
@@ -77,6 +77,15 @@ export function describeSurface(
         (1 - rock) *
         (1 - sand) *
         (1 - snow);
+      const groveScale = body.radius / 225;
+      const warp = (drainage - 0.5) * 3.2;
+      const grove = surfaceNoise(
+        local.x * groveScale + warp,
+        local.y * groveScale - warp * 0.62,
+        local.z * groveScale + warp * 0.34,
+        seed + 311,
+      );
+      forest *= (0.16 + 0.84 * range(0.27, 0.64, grove)) * (1 - range(0.075, 0.16, slope));
       if (snow > 0.65) biome = 'polar';
       else if (rock > 0.45) biome = 'mountain';
       else if (wetland > 0.42) biome = 'wetland';
@@ -85,6 +94,7 @@ export function describeSurface(
         biome = temperature < 277 ? 'taiga' : temperature > 294 ? 'tropical forest' : 'forest';
       else biome = 'plains';
       break;
+    }
     case 'desert':
       sand = 1;
       snow = 0;
@@ -158,7 +168,7 @@ export function surfacePalette(body: CelestialDefinition): SurfacePalette {
 export function surfaceColor(body: CelestialDefinition, sample: SurfaceDescription): LinearRgb {
   const p = surfacePalette(body),
     w = sample.cover;
-  const forest = 1 - sample.forest * 0.48;
+  const forest = 1 - sample.forest * 0.72;
   const channel = (i: 0 | 1 | 2) =>
     p.vegetation[i] * w[0] * forest + p.stone[i] * w[1] + p.sediment[i] * w[2] + p.frozen[i] * w[3];
   return [channel(0), channel(1), channel(2)];

@@ -27,11 +27,11 @@ describe('scene settings', () => {
     const store = useSceneStore.getState();
     store.setGraphicsOption('resolution', 0);
     store.setGraphicsOption('distance', 3);
-    expect(useSceneStore.getState().graphics).toMatchObject({ dpr: 0.72, sceneryRange: 1300 });
+    expect(useSceneStore.getState().graphics).toMatchObject({ dpr: 0.72, sceneryDetailRange: 720 });
     store.setCelestialQuality('high');
-    expect(useSceneStore.getState().graphics).toMatchObject({ dpr: 1, sceneryRange: 1080 });
+    expect(useSceneStore.getState().graphics).toMatchObject({ dpr: 1, sceneryDetailRange: 600 });
     store.setCelestialQuality('custom');
-    expect(useSceneStore.getState().graphics).toMatchObject({ dpr: 0.72, sceneryRange: 1300 });
+    expect(useSceneStore.getState().graphics).toMatchObject({ dpr: 0.72, sceneryDetailRange: 720 });
   });
 
   it('reduces adaptive detail on a sustained slowdown and recovers after a longer stable interval', () => {

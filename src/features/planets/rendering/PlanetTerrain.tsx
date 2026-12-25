@@ -114,6 +114,9 @@ export function PlanetTerrain({
   atlas: CubeTexture | null;
   star: CelestialDefinition | undefined;
 }) {
+  const debug = import.meta.env.DEV
+    ? new URLSearchParams(location.search).get('environmentDebug')
+    : null;
   const ready = useRef(false);
   const [visible, setVisible] = useState<CachedPatch[]>([]);
   const cache = useMemo(() => new Map<string, CachedPatch>(), []);
@@ -129,9 +132,11 @@ export function PlanetTerrain({
   const material = useMemo(
     () =>
       new ShaderMaterial({
+        wireframe: debug === 'terrain',
         vertexShader: terrainVertex,
         fragmentShader: terrainFragment,
         uniforms: {
+          uEnvironmentDebug: { value: debug === 'density' ? 1 : debug === 'biome' ? 2 : 0 },
           ...air,
           ...lighting,
           uAnimation: { value: new Vector2() },
@@ -164,7 +169,7 @@ export function PlanetTerrain({
           },
         },
       }),
-    [body, detail, palette, art, air, lighting, quality],
+    [body, detail, palette, art, air, lighting, quality, debug],
   );
   const scratch = useMemo(
     () => ({

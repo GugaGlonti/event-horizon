@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { emptySceneryStats } from '@/features/planets/rendering/visualBudget';
 export const useRenderStatsStore = create<{
   fps: number;
   frameMs: number;
@@ -10,6 +11,7 @@ export const useRenderStatsStore = create<{
   cache: number;
   generationMs: number;
   visualMiB: number;
+  scenery: ReturnType<typeof emptySceneryStats>;
   sceneryCells: number;
   sceneryInstances: number;
   cityBlocks: number;
@@ -27,6 +29,7 @@ export const useRenderStatsStore = create<{
   cache: 0,
   generationMs: 0,
   visualMiB: 0,
+  scenery: emptySceneryStats(),
   sceneryCells: 0,
   sceneryInstances: 0,
   cityBlocks: 0,

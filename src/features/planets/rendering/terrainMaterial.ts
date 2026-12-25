@@ -66,6 +66,7 @@ void main(){
 
 export const terrainFragment = /* glsl */ `
 #include <logdepthbuf_pars_fragment>
+uniform float uEnvironmentDebug;
 uniform vec3 uLight,uVegetation,uForestTone,uShade,uStone,uSediment,uFrozen,uStarlight;
 uniform float uRadius,uType,uSeed,uClouds,uDetailQuality,uWaterLevel;
 uniform vec3 uShipCenter,uShipRight,uShipForward;
@@ -137,7 +138,7 @@ void main(){
   float cliff = smoothstep(.035,.25,slope);
   float shore = (1.-smoothstep(3.,52.,vElevation-uWaterLevel))*(1.-cliff);
   float wet = shore*smoothstep(.35,.68,regional.g);
-  float forest = smoothstep(.13,.74,vClimate.x)*cover.x;
+  float forest = smoothstep(.07,.53,vClimate.x)*cover.x;
   vec3 vegetation = mix(uVegetation*vec3(.87,.86,.96),uVegetation*vec3(1.14,1.10,.85),
     smoothstep(.23,.74,regional.g));
   vegetation = mix(vegetation,uForestTone*.85,forest*(.58+.30*smoothstep(.29,.79,regional.r)));
@@ -155,6 +156,14 @@ void main(){
   vec3 frost = mix(uFrozen*vec3(.71,.81,1.04),uFrozen*vec3(1.05,1.02,.92),
     smoothstep(.20,.76,regional.r));
   vec3 color=vegetation*cover.x+stone*cover.y+deposits*sediment+frost*snow;
+  if(uEnvironmentDebug>.5) {
+    vec3 density=mix(vec3(.51,.21,.08),vec3(.07,.69,.34),smoothstep(.0,.63,vClimate.x));
+    vec3 biome=vec3(.09,.65,.25)*cover.x+vec3(.56,.36,.78)*cover.y+
+      vec3(.91,.67,.23)*cover.z+vec3(.76,.91,.98)*cover.w;
+    gl_FragColor=vec4(uEnvironmentDebug>1.5 ? biome : density,1.0);
+    #include <colorspace_fragment>
+    return;
+  }
   float close=1.-smoothstep(78.,760.,distance);
   float roughness = dot(cover,vec4(.90,.77,.94,.62)) - wet*.25;
   if(close>.004){

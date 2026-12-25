@@ -116,6 +116,7 @@ export function FlightWorld({ session }: { session: FlightSession }) {
         cache: terrainMetrics.cache,
         generationMs: terrainMetrics.generationMs,
         visualMiB: visualMetrics.bytes / 1048576,
+        scenery: visualMetrics.scenery,
         sceneryCells: visualMetrics.sceneryCells,
         sceneryInstances: visualMetrics.sceneryInstances,
         cityBlocks: visualMetrics.cityBlocks,

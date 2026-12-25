@@ -11,12 +11,8 @@ import { generateCityLayout, selectCityBlocks } from '@/engine/planetary/cityLay
 import { surfaceDirection } from '@/engine/planetary/coordinates';
 import { weatherAt } from '@/engine/planetary/environment';
 import { foundationRadius } from '@/engine/planetary/foundations';
-import {
-  buildSceneryCell,
-  sceneryCellKey,
-  sceneryExcluded,
-  selectSceneryCells,
-} from '@/engine/planetary/scenery';
+import { buildSceneryCell, sceneryExcluded } from '@/engine/planetary/scenery';
+import { sceneryCellKey, selectSceneryCells } from '@/engine/planetary/sceneryCells';
 import { describeSurface, surfaceColor } from '@/engine/planetary/surfaceDescription';
 import { SURFACE_GENERATION_REVISION } from '@/engine/planetary/surfaceNoise';
 import {

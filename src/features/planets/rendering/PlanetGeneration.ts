@@ -73,7 +73,16 @@ export class PlanetGeneration {
       if (this.failures < 4) {
         slot.worker = this.factory();
         this.bind(slot);
-      } else this.slots = this.slots.filter((candidate) => candidate !== slot);
+      } else {
+        this.slots = this.slots.filter((candidate) => candidate !== slot);
+        if (!this.slots.length) {
+          for (const abandoned of this.queue) {
+            this.pending.delete(abandoned.id);
+            abandoned.failed();
+          }
+          this.queue = [];
+        }
+      }
       this.pump();
     };
   }
@@ -84,7 +93,7 @@ export class PlanetGeneration {
     done: Pending['done'],
     failed: () => void = () => {},
   ) {
-    if (this.queue.length >= 96) {
+    if (this.queue.length >= 96 || (this.failures >= 4 && !this.slots.length)) {
       failed();
       return () => {};
     }

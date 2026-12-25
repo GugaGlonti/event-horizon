@@ -1,4 +1,5 @@
-import type { SceneryCell, SceneryInstance } from '@/engine/planetary/scenery';
+import type { SceneryInstance } from '@/engine/planetary/scenery';
+import type { SceneryTile } from '@/engine/planetary/sceneryCells';
 import type { PatchMesh, TerrainPatch } from '@/engine/planetary/terrainLod';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 export type PlanetJob =
@@ -11,7 +12,7 @@ export type PlanetJob =
       row: number;
       rows: number;
     }
-  | { kind: 'scenery'; body: CelestialDefinition; cell: SceneryCell }
+  | { kind: 'scenery'; body: CelestialDefinition; tile: SceneryTile }
   | { kind: 'roads'; body: CelestialDefinition };
 export type PlanetResult =
   | { kind: 'terrain'; data: PatchMesh }
