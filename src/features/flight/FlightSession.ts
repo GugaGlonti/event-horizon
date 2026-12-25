@@ -803,12 +803,7 @@ export class FlightSession {
       return;
     }
     const keys = GAME_CONFIG.navigationKeys;
-    if (
-      ![keys.galaxy, keys.local, keys.planetary, keys.clearTarget].some(
-        (code) => code === event.code,
-      )
-    )
-      return;
+    if (event.code !== keys.map && event.code !== keys.clearTarget) return;
     event.preventDefault();
     if (
       !useFlightStore.getState().rendererReady ||
@@ -816,15 +811,9 @@ export class FlightSession {
       this.combat.simulation.player.health.destroyed
     )
       return;
-    if (event.code === keys.galaxy || event.code === keys.local || event.code === keys.planetary) {
-      const view =
-        event.code === keys.galaxy
-          ? 'galaxy'
-          : event.code === keys.planetary
-            ? 'planetary'
-            : 'local';
-      if (overlay === view) this.exploration.closeMap();
-      else this.exploration.openMap(view);
+    if (event.code === keys.map) {
+      if (overlay) this.exploration.closeMap();
+      else this.exploration.openMap();
     } else if (!overlay) {
       this.exploration.selectTarget(null);
       this.combat.simulation.clearTarget();

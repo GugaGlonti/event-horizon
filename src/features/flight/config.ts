@@ -9,9 +9,7 @@ export const GAME_CONFIG = {
   collisionForecastInterval: 0.05,
   collisionManeuverInterval: 0.1,
   navigationKeys: {
-    galaxy: 'KeyM',
-    local: 'KeyL',
-    planetary: 'KeyY',
+    map: 'KeyM',
     clearTarget: 'KeyX',
   },
   planetMarkers: { range: 300_000, limit: 3 },

@@ -179,7 +179,7 @@ describe('exploration input integration', () => {
     windowTarget.dispatchEvent(focused);
     expect(focused.defaultPrevented).toBe(false);
     expect(session.exploration.navigation.targetId).toBe(selected);
-    key('KeyL');
+    key('KeyM');
     key('Tab');
     expect(session.exploration.navigation.targetId).toBe(selected);
     expect(useFlightStore.getState().contextFeedback).toBeNull();
@@ -318,38 +318,48 @@ describe('exploration input integration', () => {
     key('KeyG');
     advance(0.1);
     expect(session.controller.flightLocked).toBe(true);
-    key('KeyL');
+    key('KeyM');
     expect(session.combat.simulation.stations?.state('player').phase).toBe('undocked');
     expect(session.controller.flightLocked).toBe(false);
   });
 
-  it.each([
-    ['KeyM', 'galaxy'],
-    ['KeyL', 'local'],
-    ['KeyY', 'planetary'],
-  ])('opens %s safely and resumes without held input when the chart closes', (shortcut, view) => {
-    key('KeyW');
-    advance(1);
-    const power = session.controller.enginePower,
-      throttle = session.controller.throttleSetting,
-      position = session.position.clone();
-    key(shortcut);
-    expect(useExplorationStore.getState().overlay).toBe(view);
-    expect(useFlightStore.getState().phase).toBe('paused');
-    expect(useFlightStore.getState().pauseMenuOpen).toBe(false);
-    advance(10);
-    expect(session.position.equals(position)).toBe(true);
-    expect(session.controller.enginePower).toBe(power);
-    key(shortcut, true);
-    expect(useExplorationStore.getState().overlay).toBe(view);
-    key(shortcut);
+  it.each(['galaxy', 'local', 'planetary'] as const)(
+    'toggles the map with M and resumes without held input from %s',
+    (view) => {
+      key('KeyW');
+      advance(1);
+      const power = session.controller.enginePower,
+        throttle = session.controller.throttleSetting,
+        position = session.position.clone();
+      key('KeyM');
+      expect(useExplorationStore.getState().overlay).toBe('galaxy');
+      if (view !== 'galaxy') session.exploration.openMap(view);
+      expect(useExplorationStore.getState().overlay).toBe(view);
+      expect(useFlightStore.getState().phase).toBe('paused');
+      expect(useFlightStore.getState().pauseMenuOpen).toBe(false);
+      advance(10);
+      expect(session.position.equals(position)).toBe(true);
+      expect(session.controller.enginePower).toBe(power);
+      key('KeyM', true);
+      expect(useExplorationStore.getState().overlay).toBe(view);
+      key('KeyM');
+      expect(useExplorationStore.getState().overlay).toBeNull();
+      expect(useFlightStore.getState().phase).toBe('flying');
+      key('KeyW', true);
+      advance(1);
+      expect(session.controller.throttleSetting).toBe(throttle);
+      expect(session.controller.enginePower).toBeGreaterThan(power);
+      expect(session.controller.enginePower).toBeCloseTo(throttle);
+    },
+  );
+
+  it.each(['KeyL', 'KeyY'])('leaves %s unbound both in flight and inside the map', (code) => {
+    key(code);
     expect(useExplorationStore.getState().overlay).toBeNull();
     expect(useFlightStore.getState().phase).toBe('flying');
-    key('KeyW', true);
-    advance(1);
-    expect(session.controller.throttleSetting).toBe(throttle);
-    expect(session.controller.enginePower).toBeGreaterThan(power);
-    expect(session.controller.enginePower).toBeCloseTo(throttle);
+    key('KeyM');
+    key(code);
+    expect(useExplorationStore.getState().overlay).toBe('galaxy');
   });
 
   it('resumes from Escape with the same Sublight throttle and velocity', () => {
@@ -387,7 +397,8 @@ describe('exploration input integration', () => {
     ['solara-star', 'local'],
     ['solara-orbital', 'local'],
   ])('locks %s from the local chart and keeps flight paused in the %s view', (id, overlay) => {
-    key('KeyL');
+    key('KeyM');
+    session.exploration.openMap('local');
     session.exploration.selectLocalContact(id);
     expect(useExplorationStore.getState()).toMatchObject({ overlay, navigation: { targetId: id } });
     expect(useFlightStore.getState().phase).toBe('paused');
@@ -407,7 +418,7 @@ describe('exploration input integration', () => {
 
     key('Escape');
     expect(useFlightStore.getState()).toMatchObject({ phase: 'paused', pauseMenuOpen: true });
-    key('KeyL');
+    key('KeyM');
     key('Escape');
     expect(useExplorationStore.getState().overlay).toBeNull();
     expect(useFlightStore.getState()).toMatchObject({ phase: 'paused', pauseMenuOpen: true });
@@ -440,13 +451,13 @@ describe('exploration input integration', () => {
     expect(useFlightStore.getState()).toMatchObject({ phase: 'paused', pauseMenuOpen: true });
   });
 
-  it('ignores T, clears targets with X and releases all map shortcuts on disposal', () => {
+  it('ignores T, clears targets with X and releases the map shortcut on disposal', () => {
     const initial = session.exploration.navigation.targetId;
     key('KeyT');
     expect(session.exploration.navigation.targetId).toBe(initial);
     key('KeyX');
     expect(session.exploration.navigation.targetId).toBeNull();
-    key('KeyL');
+    key('KeyM');
     key('Escape');
     expect(useExplorationStore.getState().overlay).toBeNull();
     expect(useFlightStore.getState()).toMatchObject({ phase: 'flying', pauseMenuOpen: false });
@@ -465,7 +476,6 @@ describe('exploration input integration', () => {
     key('KeyW');
     key('ArrowDown');
     key('KeyM');
-    key('KeyL');
     advance(1);
     expect(useExplorationStore.getState().overlay).toBeNull();
     expect(session.controller.enginePower).toBe(0);

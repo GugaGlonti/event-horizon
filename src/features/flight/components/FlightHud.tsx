@@ -290,21 +290,13 @@ export function FlightHud({
           <nav aria-label="Flight panels" className="pointer-events-auto flex gap-2">
             <InstrumentButton
               variant="hud"
-              aria-label="Open local system map"
-              disabled={!ready || busy || !session.exploration.canOpenMap('local')}
-              onClick={() => session.exploration.openMap('local')}
+              aria-label="Open map"
+              aria-keyshortcuts="M"
+              disabled={!ready || busy || !session.exploration.canOpenMap()}
+              onClick={() => session.exploration.openMap()}
               className="min-w-0"
             >
-              <kbd className="text-instrument">L</kbd> System
-            </InstrumentButton>
-            <InstrumentButton
-              variant="hud"
-              aria-label="Open galaxy map"
-              disabled={!ready || busy || !session.exploration.canOpenMap('galaxy')}
-              onClick={() => session.exploration.openMap('galaxy')}
-              className="min-w-0"
-            >
-              <kbd className="text-instrument">M</kbd> Galaxy
+              <kbd className="text-instrument">M</kbd> Map
             </InstrumentButton>
             {active && (
               <span className="self-center text-[10px] tracking-wider text-phosphor-dim">
@@ -541,8 +533,8 @@ export function FlightHud({
         press Tab to lock it. Press Tab again in Sublight to engage autopilot. In Sublight, hold
         Shift at full normal throttle to raise the boost setting, release to hold it, and press S to
         lower it. In Combat, hold Shift with W to boost. Boost burns extra fuel. C cycles views, F
-        requests Sublight or Combat, and Escape opens or closes the flight menu. M opens the galaxy
-        map to engage Hyperspace. L opens the local map and Y opens the planetary map.
+        requests Sublight or Combat, and Escape opens or closes the flight menu. M opens or closes
+        the navigation map. Choose Galaxy, Local system or Planet inside the map.
       </p>
       <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
     </div>

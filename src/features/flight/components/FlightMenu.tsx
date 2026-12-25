@@ -40,7 +40,7 @@ const controls = [
   ['TAB', 'Confirm the HUD action. Engage Sublight autopilot in Navigation.'],
   ['C', 'Cycle chase, cockpit and rear view'],
   ['F', 'Request Sublight or Combat'],
-  ['M / L / Y', 'Galaxy / local / planetary chart'],
+  ['M', 'Open or close the navigation map'],
   ['X', 'Clear navigation and combat targets'],
   ['ESC', 'Open / close flight menu'],
 ] as const;
@@ -160,18 +160,12 @@ export function FlightMenu({
         <div className="flex flex-col items-start gap-4">
           <div className="flex w-full flex-wrap gap-2">
             <InstrumentButton
-              disabled={!ready || jumping || !session.exploration.canOpenMap('local')}
-              onClick={() => session.exploration.openMap('local')}
+              disabled={!ready || jumping || !session.exploration.canOpenMap()}
+              aria-keyshortcuts="M"
+              onClick={() => session.exploration.openMap()}
               className="flex-1"
             >
-              <kbd className="text-instrument">L</kbd> Local system
-            </InstrumentButton>
-            <InstrumentButton
-              disabled={!ready || jumping || !session.exploration.canOpenMap('galaxy')}
-              onClick={() => session.exploration.openMap('galaxy')}
-              className="flex-1"
-            >
-              <kbd className="text-instrument">M</kbd> Galaxy map
+              <kbd className="text-instrument">M</kbd> Map
             </InstrumentButton>
           </div>
           <div className="flex w-full flex-wrap gap-2 border-t border-line pt-4">

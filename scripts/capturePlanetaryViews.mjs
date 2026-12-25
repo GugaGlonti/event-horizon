@@ -71,7 +71,7 @@ try {
     await pilot.keyboard.press('Escape');
   }
   await connectPilot(page, 'Planetary QA');
-  const ready = page.getByRole('button', { name: 'Open galaxy map' });
+  const ready = page.getByRole('button', { name: 'Open map' });
   await delay(1000);
   const renderer = await page.evaluate(() => {
     const gl = document.querySelector('canvas').getContext('webgl2');
@@ -350,7 +350,7 @@ try {
     assert.ok(await destination.isVisible(), `The pilot was destroyed before reaching ${system}.`);
     await ready.waitFor({ timeout: 90000 });
     await page.waitForFunction(
-      () => !document.querySelector('[aria-label="Open galaxy map"]')?.disabled,
+      () => !document.querySelector('[aria-label="Open map"]')?.disabled,
       null,
       { timeout: 90000 },
     );
@@ -854,7 +854,11 @@ try {
     await page.getByRole('button', { name: 'Scanlines off' }).click();
     assert.equal(await page.locator('[data-scanlines]').count(), 1);
     await page.keyboard.press('Escape');
-    await page.keyboard.press('l');
+    await page.keyboard.press('m');
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Local system', exact: true })
+      .click();
     const chart = page.getByRole('dialog');
     await chart.waitFor();
     await page.keyboard.press('Tab');

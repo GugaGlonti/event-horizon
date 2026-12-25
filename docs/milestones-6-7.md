@@ -143,7 +143,7 @@ K deploys gear; F toggles gravity compensation/leveling. Brake with S, descend w
 Safe landing requires gear, ≤3 m/s vertical and ≤5 m/s horizontal speed, upright orientation and
 gentle terrain. U starts takeoff or undocking. P requests/captures docking, I cancels; use HUD service
 buttons while docked. O enables bounded transit away from atmospheres/stations. Existing flight,
-combat, C camera and M/L maps remain available. See [controls and instructions](../README.md#planetary-flight-and-docking).
+combat, C camera and the M navigation map remain available. See [controls and instructions](../README.md#planetary-flight-and-docking).
 
 Configuration/extension recipes are in [planetary architecture](planetary-exploration.md).
 Only Pelagos is landable. There are no walking characters, weather, vegetation, ground NPC enemies,

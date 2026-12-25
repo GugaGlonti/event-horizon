@@ -79,7 +79,7 @@ describe('integrated combat lifecycle', () => {
     expect(useFlightStore.getState().phase).toBe('paused');
     expect(useFlightStore.getState().pauseMenuOpen).toBe(true);
     buttonKey('Escape');
-    key('KeyL');
+    key('KeyM');
     buttonKey('Escape');
     expect(useExplorationStore.getState().overlay).toBeNull();
   });
@@ -97,7 +97,7 @@ describe('integrated combat lifecycle', () => {
     target.dispatchEvent(tab);
     expect(tab.defaultPrevented).toBe(true);
     expect(session.combat.simulation.targetId).toBe(id);
-    key('KeyL');
+    key('KeyM');
     key('KeyX');
     expect(session.combat.simulation.targetId).toBe(id);
     const menuTab = Object.assign(new Event('keydown', { cancelable: true }), { code: 'Tab' });
@@ -167,7 +167,7 @@ describe('integrated combat lifecycle', () => {
     session.combat.simulation.damage(ship, 1000);
     advance(0.1);
     const remaining = session.combat.encounter.nextRespawn;
-    key('KeyL');
+    key('KeyM');
     advance(20);
     expect(session.combat.encounter.nextRespawn).toBe(remaining);
     key('Escape');
@@ -209,7 +209,7 @@ describe('integrated combat lifecycle', () => {
     key('KeyF');
     key('Digit2');
     expect(useCombatStore.getState().readout.weapon).toBe(2);
-    key('KeyL');
+    key('KeyM');
     key('Digit4');
     expect(session.combat.simulation.player.weapon).toBe(2);
     key('Escape');
@@ -243,7 +243,7 @@ describe('integrated combat lifecycle', () => {
       expect(useCombatStore.getState().readout.weaponCharge).toBeGreaterThan(0);
       if (reason === 'escape') key('Escape');
       if (reason === 'blur') target.dispatchEvent(new Event('blur'));
-      if (reason === 'map') key('KeyL');
+      if (reason === 'map') key('KeyM');
       if (reason === 'visibility') {
         Object.assign(document, { hidden: true });
         document.dispatchEvent(new Event('visibilitychange'));
@@ -274,7 +274,7 @@ describe('integrated combat lifecycle', () => {
     const time = session.combat.simulation.time;
     const celestialTime = session.exploration.world.time;
     const shots = session.combat.simulation.projectiles.length;
-    key('KeyL');
+    key('KeyM');
     advance(5);
     expect(session.combat.simulation.time).toBe(time);
     expect(session.exploration.world.time).toBe(celestialTime);

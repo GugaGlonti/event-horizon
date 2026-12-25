@@ -9,7 +9,7 @@ export function ExplorationOverlay({ session }: { session: FlightSession }) {
   const overlay = useExplorationStore((state) => state.overlay);
   if (!overlay) return null;
   return (
-    <MapDialog key={overlay} view={overlay} exploration={session.exploration}>
+    <MapDialog view={overlay} exploration={session.exploration}>
       {overlay === 'galaxy' ? (
         <GalaxyMap session={session} />
       ) : overlay === 'planetary' ? (

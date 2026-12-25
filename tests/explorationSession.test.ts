@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
+import { resolveRealm } from '@/engine/realms/realmWorlds';
 import type { StarSystemDefinition } from '@/engine/world/worldTypes';
 import { SYSTEMS } from '@/features/exploration/data/systems';
 import { ExplorationSession } from '@/features/exploration/ExplorationSession';
@@ -44,6 +45,32 @@ afterEach(() => {
 });
 
 describe('exploration transactions', () => {
+  it('pauses once while moving between charts and keeps the selected destination', () => {
+    const { session, events } = create();
+    session.openMap();
+    session.selectDestination('vesper');
+    session.openMap('local');
+    session.selectLocalContact('pelagos');
+    expect(useExplorationStore.getState().overlay).toBe('planetary');
+    session.openMap('galaxy');
+    expect(useExplorationStore.getState()).toMatchObject({
+      overlay: 'galaxy',
+      destinationId: 'vesper',
+    });
+    expect(events.onPause).toHaveBeenCalledOnce();
+  });
+
+  it('opens the local chart in realms without galaxy travel', () => {
+    const realm = resolveRealm('planetary-lab', true);
+    if (!realm) throw new Error('Missing planetary laboratory.');
+    const session = new ExplorationSession(callbacks(), undefined, realm);
+    sessions.push(session);
+    expect(session.openMap()).toBe(true);
+    expect(session.openMap('galaxy')).toBe(false);
+    expect(useExplorationStore.getState().overlay).toBe('local');
+    expect(session.openMap('planetary')).toBe(true);
+  });
+
   it('publishes route distance, remaining time and source identity, and freezes the HUD on hold', async () => {
     const { session } = create();
     session.selectDestination('vesper');

@@ -99,8 +99,7 @@ Open Vite's printed Local URL (default `http://127.0.0.1:43170`) and enter the M
 On a first visit, you start stationary in Sublight near Pelagos in Solara, close to its orbital station and 22 km
 above the reference surface. W and S raise and lower the selected throttle. Release the keys to
 hold the setting. Press **Esc** and open the **Controls** tab for the keyboard reference.
-T selects the next contact, including the moon Lyra. L opens
-the local system map; M opens the galaxy map. Select Vesper and choose **Engage hyperdrive**.
+Press **M** to open the navigation map. On **Galaxy**, select Vesper and choose **Engage hyperdrive**.
 
 No API keys, external services, or separate asset downloads are required. **No dependencies were added
 for Milestones 3 or 4.** All celestial definitions, shaders, audio, and interface assets are local.
@@ -234,15 +233,14 @@ visual scenery; they do not add flight collisions. Buildings and terrain remain 
 | Tab           | Confirm the Navigation or top-center HUD action                |
 | C             | Cycle chase → cockpit → rear view → chase                      |
 | F             | Request Sublight or Combat                                     |
-| M             | Open/close galaxy map                                          |
-| L             | Open/close local system map                                    |
-| Y             | Open/close the planetary globe                                 |
+| M             | Open or close the navigation map                               |
 | X             | Clear navigation and combat targets                            |
 | Esc           | Open or close the flight menu, or close a map                  |
 
-Map shortcuts are configured in `features/flight/config.ts`. Maps clear held input and pause flight
-and celestial time offline. Closing a map returns to the view it was opened from. Map dialogs
-contain keyboard focus and expose selected and disabled actions to assistive technology.
+Use **Galaxy**, **Local system** and **Planet** in the same window. Realms without galaxy travel
+open on **Local system**. **M** or **Esc** closes the map from any view and returns to flight or
+the pause menu. The map keeps keyboard focus, clears held input and pauses flight and celestial
+time offline.
 
 On the planetary map, drag the globe or focus it and use the arrow keys to rotate. **Home**
 or **Center ship** brings the amber ship marker back to the center. Click a marker to lock a
@@ -251,7 +249,7 @@ Choose **Target spaceport** to lock a city's port. Dashed amber rings mark restr
 
 The local chart displays every celestial body, approximate player position, and surface distances.
 Choose a marker or a contact in the list to target it. Selecting a solid planet or moon also
-opens its globe. Press **L** to return to the local chart. Moon orbits are enlarged on this diagram
+opens its globe. Choose **Local system** to return. Moon orbits are enlarged on this diagram
 for legibility. The flight HUD shows the target's name/type, surface distance, course alignment, and
 camera-relative markers. Put a contact inside the shared reticle in Travel or Combat and press
 **Tab** when its marker displays the **TAB** cue. The reticle picks the closest eligible marker to
@@ -336,7 +334,7 @@ Landing/docking preserve damage; services update authoritative state. Other gues
 occupancy. Menus keep the server running. Planetary and docking instruments publish at 10 Hz.
 
 Landings require an eligible solid world and suitable dry terrain. Scoria has solid terrain and
-collision and is closed to landings. **Y** opens the planetary survey with capitals, regional
+collision and is closed to landings. Press **M** and choose **Planet** to see capitals, regional
 cities, outposts, spaceports, landmarks and restricted areas. Select a destination for ground range,
 grid bearing and target elevation. Use **Target spaceport**, fly within range and press **G** for
 clearance. The chart and flight warning use the same restricted airspace geometry and AGL ceiling.

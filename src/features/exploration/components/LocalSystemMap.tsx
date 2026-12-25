@@ -156,13 +156,6 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
             </span>
           </div>
         </div>
-        <button
-          type="button"
-          className={`${instrumentButtonClassName} mt-4`}
-          onClick={() => session.exploration.openMap('planetary')}
-        >
-          Y / Open planetary survey
-        </button>
         <p className="mt-4 text-[11px] leading-relaxed normal-case text-phosphor-dim">
           Top-down survey chart · Moon orbits enlarged for legibility. Distances are measured to the
           surface. Select a contact to track it. Solid planets and moons open their globe.

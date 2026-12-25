@@ -38,15 +38,6 @@ export function PlanetaryHud({
             {planet.bodyName} / {planet.density > 0.001 ? 'ATMOSPHERE' : 'ORBIT'}
           </p>
           <PlanetaryInstruments planet={planet} combatPriority={combatPriority} />
-          <div>
-            <InstrumentButton
-              variant="hud"
-              className="mt-2 pr-0"
-              onClick={() => session.exploration.openMap('planetary')}
-            >
-              Y / Planetary map
-            </InstrumentButton>
-          </div>
           {planet.restricted && (
             <p role="alert" className="mt-2 text-instrument">
               RESTRICTED / {planet.restricted.name} / BELOW{' '}
