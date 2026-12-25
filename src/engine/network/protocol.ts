@@ -9,6 +9,7 @@ import {
   type ShipSystems,
   shipSystemsSchema,
 } from '@/engine/fleet/fleetTypes';
+import { AUTOPILOT_MAX_POINTS, type AutopilotReadout } from '@/engine/navigation/Autopilot';
 import { INSTANCE_PATTERN, isRealmId, type RealmId } from '@/engine/realms/realmDirectory';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { MAX_SUBLIGHT_THROTTLE } from '@/engine/simulation/config';
@@ -17,7 +18,7 @@ import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
 import { type DockingState, STATION_SERVICES } from '@/engine/stations/stationTypes';
 import { NETWORK_TICK_RATE } from './config';
 
-export const PROTOCOL_VERSION = 27;
+export const PROTOCOL_VERSION = 28;
 export const ROOM_NAME = 'star-system';
 const axis = z.number().finite().min(-1).max(1);
 const id = z.string().min(1).max(80);
@@ -69,6 +70,13 @@ export const inputSchema = z.strictObject({
   targetId: id.nullable(),
   paused: z.boolean(),
   flightMode: z.enum(['travel', 'combat']),
+  autopilot: z
+    .strictObject({
+      kind: z.enum(['contact', 'departure']),
+      id,
+      revision: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+    })
+    .optional(),
 });
 export const gameplayActionSchemas = [
   z.strictObject({ kind: z.literal('takeoff') }),
@@ -152,6 +160,7 @@ export interface WorldSnapshot {
   instanceId: string;
   playerId: string;
   ack: number;
+  autopilot?: AutopilotReadout | undefined;
   tickRate: number;
   players: number;
   kills: number;
@@ -260,6 +269,14 @@ export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
   instanceId: id,
   playerId: id,
   ack: scalar,
+  autopilot: z
+    .strictObject({
+      revision: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+      phase: z.enum(['flying', 'arrived', 'blocked']),
+      path: z.array(vec).max(AUTOPILOT_MAX_POINTS),
+      reason: z.string().max(160).nullable(),
+    })
+    .optional(),
   tickRate: scalar.min(NETWORK_TICK_RATE.min).max(NETWORK_TICK_RATE.max),
   players: scalar,
   kills: scalar,

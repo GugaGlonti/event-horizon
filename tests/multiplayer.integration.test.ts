@@ -103,6 +103,59 @@ afterAll(async () => {
   await game.close();
 });
 describe('real authoritative room protocol', () => {
+  it('plans autopilot on the authority and releases it on manual steering and pause', async () => {
+    const client = await join('Autopilot test');
+    try {
+      const initial = await until<WorldSnapshot>(client, 'snapshot');
+      const pilot = activePilot(client);
+      pilot.stop();
+      const flight = { ...neutralInput().flight, throttleAdjust: 0 };
+      const autopilot = { kind: 'contact', id: 'pelagos', revision: 1 } as const;
+      const seq = pilot.send({ flight, autopilot });
+      const planned = await until<WorldSnapshot>(
+        client,
+        'snapshot',
+        (snapshot) => snapshot.ack >= seq && !!snapshot.autopilot,
+      );
+      expect(snapshotSchema.safeParse(planned).success).toBe(true);
+      expect(planned.autopilot).toMatchObject({ revision: 1, phase: 'flying' });
+      expect(planned.autopilot?.path.length).toBeGreaterThan(0);
+      expect(
+        planned.ships.find((ship) => ship.id === initial.playerId)?.flight.selectedThrottle,
+      ).toBe(0);
+      const moving = pilot.send({ flight: { ...flight, throttleAdjust: 0.5 }, autopilot });
+      const underway = await until<WorldSnapshot>(client, 'snapshot', (snapshot) => {
+        const own = snapshot.ships.find((ship) => ship.id === initial.playerId);
+        return snapshot.ack >= moving && !!own && own.flight.selectedThrottle > 0;
+      });
+      expect(underway.autopilot?.phase).toBe('flying');
+
+      const manual = pilot.send({ flight: { ...flight, roll: 1 }, autopilot });
+      expect(
+        (await until<WorldSnapshot>(client, 'snapshot', (s) => s.ack >= manual)).autopilot,
+      ).toBeUndefined();
+
+      const reengaged = pilot.send({ flight, autopilot: { ...autopilot, revision: 2 } });
+      await until<WorldSnapshot>(
+        client,
+        'snapshot',
+        (s) => s.ack >= reengaged && s.autopilot?.revision === 2,
+      );
+      const beforePause = await until<WorldSnapshot>(client, 'snapshot', (s) => s.ack >= reengaged);
+      const selectedThrottle = beforePause.ships.find((ship) => ship.id === initial.playerId)
+        ?.flight.selectedThrottle;
+      expect(selectedThrottle).toBeGreaterThan(0);
+      const pause = pilot.send({ flight, paused: true, autopilot });
+      const paused = await until<WorldSnapshot>(client, 'snapshot', (s) => s.ack >= pause);
+      expect(paused.autopilot).toBeUndefined();
+      expect(
+        paused.ships.find((ship) => ship.id === initial.playerId)?.flight.selectedThrottle,
+      ).toBe(selectedThrottle);
+    } finally {
+      await client.leave();
+    }
+  });
+
   it('applies Sublight throttle shortcuts and ignores them in Combat over real sockets', async () => {
     const client = await join('Throttle shortcuts');
     const initial = await until<WorldSnapshot>(client, 'snapshot');

@@ -8,6 +8,7 @@ import {
 } from '@/engine/combat/config';
 import { deriveShip, sameFit } from '@/engine/fleet/shipFit';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
+import type { AutopilotRequest } from '@/engine/navigation/Autopilot';
 import { neutralInput, RELEASED_FLIGHT_CONTROLS } from '@/engine/network/InputQueue';
 import { Prediction } from '@/engine/network/Prediction';
 import type { JoinOptions, NetworkInput, WorldSnapshot } from '@/engine/network/protocol';
@@ -32,6 +33,12 @@ export class MultiplayerSession {
   private readonly currentPosition = new Vector3();
   private readonly currentOrientation = new Quaternion();
   private sequence = 0;
+  private firstAutopilotCommand: { revision: number; sequence: number } | null = null;
+
+  hasAcknowledgedAutopilot(revision: number) {
+    const command = this.firstAutopilotCommand;
+    return command?.revision === revision && (this.network.latest?.ack ?? 0) >= command.sequence;
+  }
   private elapsed = 0;
   private publication = 0;
   private lastReceived = 0;
@@ -235,6 +242,8 @@ export class MultiplayerSession {
     fire: boolean,
     paused: boolean,
     flightMode: FlightMode,
+    autopilot?: AutopilotRequest,
+    guide?: (input: Readonly<FlightInput>) => Readonly<FlightInput> | null,
   ) {
     this.network.ping();
     const snapshot = this.network.latest,
@@ -254,10 +263,19 @@ export class MultiplayerSession {
         flightMode,
         weapon: this.combat.requestedWeapon,
         targetId: paused ? null : simulation.targetId,
+        ...(!paused && autopilot ? { autopilot } : {}),
       };
+      if (command.autopilot && this.firstAutopilotCommand?.revision !== command.autopilot.revision)
+        this.firstAutopilotCommand = {
+          revision: command.autopilot.revision,
+          sequence: command.seq,
+        };
       this.prediction.controller.copyTransform(this.previousPosition, this.previousOrientation);
       if (!simulation.player.health.destroyed && !simulation.player.transferring)
-        this.prediction.apply(command);
+        this.prediction.apply(
+          command,
+          !paused ? (guide?.(command.flight) ?? undefined) : undefined,
+        );
       this.network.send(command);
     }
     this.prediction.visualOffset.multiplyScalar(Math.exp(-12 * dt));

@@ -1,13 +1,17 @@
 import { Quaternion, Vector3 } from '@/engine/math/linear';
-import { HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
+import { HYPERSPACE_MOTION, HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
 import {
   departureObstruction,
+  departureWindow,
   jumpBodyRadius,
   jumpStationBounds,
+  planDepartureDirection,
   routeOrientation,
+  travelDirection,
 } from '@/engine/navigation/hyperspaceRoute';
 import { traceStation } from '@/engine/stations/stationGeometry';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
+import type { StarSystemDefinition } from '@/engine/world/worldTypes';
 
 const WAYPOINT_CLEARANCE_MARGIN = 150;
 
@@ -99,4 +103,18 @@ export function departureBearing(
   if (local.z > 0 && Math.abs(x) + Math.abs(y) < 0.001) x = 1;
   const edge = Math.max(1, Math.abs(x), Math.abs(y));
   return { bearingX: x / edge, bearingY: y / edge, behind: local.z > 0 };
+}
+
+/** Derive an escape point from catalogue data and the current ship position. */
+export function departureWaypoint(
+  world: SystemRuntime,
+  start: Readonly<Vector3>,
+  destination: StarSystemDefinition,
+) {
+  const direction = travelDirection(world.definition, destination);
+  const horizon = departureWindow(world.definition, destination);
+  const distance = HYPERSPACE_MOTION.entryDistanceM;
+  const nearby = findDepartureWaypoint(world, start, direction, 0, horizon);
+  if (nearby && planDepartureDirection(world, nearby, direction, distance, horizon)) return nearby;
+  return findDepartureWaypoint(world, start, direction, distance, horizon);
 }

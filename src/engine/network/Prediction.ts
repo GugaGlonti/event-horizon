@@ -1,6 +1,7 @@
 import { Vector3 } from '@/engine/math/linear';
 import { flightSubsteps } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
+import type { FlightInput } from '@/engine/simulation/flightTypes';
 import { NETWORK_TICK_RATE } from './config';
 import { RELEASED_FLIGHT_CONTROLS } from './InputQueue';
 import type { FlightState, NetworkInput } from './protocol';
@@ -10,14 +11,19 @@ const CORRECTION_THRESHOLD_SQUARED = 0.01;
 const MAX_VISUAL_CORRECTION = 50;
 const SNAP_DISTANCE = 250;
 
-export function predict(controller: FlightController, input: NetworkInput, tickRate: number) {
+export function predict(
+  controller: FlightController,
+  input: NetworkInput,
+  tickRate: number,
+  guidance?: Readonly<FlightInput>,
+) {
   controller.setFlightMode(input.flightMode);
-  const flight = input.paused ? RELEASED_FLIGHT_CONTROLS : input.flight;
+  const flight = input.paused ? RELEASED_FLIGHT_CONTROLS : (guidance ?? input.flight);
   const substeps = flightSubsteps(tickRate);
   for (let i = 0; i < substeps; i++) controller.step(flight, 1 / tickRate / substeps);
 }
 export class Prediction {
-  private history: NetworkInput[] = [];
+  private history: { input: NetworkInput; guidance?: Readonly<FlightInput> | undefined }[] = [];
   corrections = 0;
   readonly visualOffset = new Vector3();
   readonly controller: FlightController;
@@ -26,16 +32,20 @@ export class Prediction {
     this.controller = controller;
     this.tickRate = tickRate;
   }
-  apply(input: NetworkInput) {
-    this.history.push(input);
+  apply(input: NetworkInput, guidance?: Readonly<FlightInput>) {
+    this.history.push({
+      input,
+      guidance: guidance && { ...guidance },
+    });
     if (this.history.length > MAX_PREDICTION_INPUTS) this.history.shift();
-    predict(this.controller, input, this.tickRate);
+    predict(this.controller, input, this.tickRate, guidance);
   }
   reconcile(state: FlightState, ack: number) {
     const before = this.controller.snapshot();
-    this.history = this.history.filter((input) => input.seq > ack);
+    this.history = this.history.filter(({ input }) => input.seq > ack);
     this.controller.restore(state);
-    for (const input of this.history) predict(this.controller, input, this.tickRate);
+    for (const { input, guidance } of this.history)
+      predict(this.controller, input, this.tickRate, guidance);
     const after = this.controller.snapshot();
     const error = new Vector3()
       .fromArray(before.position)

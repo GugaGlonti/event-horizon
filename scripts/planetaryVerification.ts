@@ -67,6 +67,7 @@ input.on('line', (line) => {
             },
             flight: p.ship.controller.snapshot(),
             docking: world.simulation.stations?.state(p.id),
+            autopilot: p.autopilot.readout,
           })),
           events: world.simulation.events.slice(-8),
         }),

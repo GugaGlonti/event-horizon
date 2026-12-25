@@ -16,6 +16,7 @@ import { applyOwnedShip, checkpointShip, fleetContext } from '@/engine/fleet/fle
 import type { FleetProfile } from '@/engine/fleet/fleetTypes';
 import { activeShip } from '@/engine/fleet/shipFit';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
+import { Autopilot, manualSteering } from '@/engine/navigation/Autopilot';
 import {
   HYPERSPACE_MOTION,
   HYPERSPACE_TIMING,
@@ -40,13 +41,22 @@ import { StationSimulation } from '@/engine/stations/StationSimulation';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { NETWORK_TICK_RATE } from './config';
 import { InputQueue, neutralInput } from './InputQueue';
-import { type FlightState, PROTOCOL_VERSION, type ShipState, type WorldSnapshot } from './protocol';
+import {
+  type FlightState,
+  type NetworkInput,
+  PROTOCOL_VERSION,
+  type ShipState,
+  type WorldSnapshot,
+} from './protocol';
 
 export interface Pilot {
   id: string;
   name: string;
   ship: CombatShip;
   inputs: InputQueue;
+  autopilot: Autopilot;
+  autopilotRevision: number;
+  revokedAutopilotRevision: number;
   kills: number;
   deaths: number;
   connected: boolean;
@@ -62,6 +72,7 @@ export class MultiplayerWorld {
   time = 0;
   private eventCursor = 0;
   private readonly commands = new Map<string, ShipCommand>();
+  private readonly guided = new Map<string, NonNullable<NetworkInput['autopilot']>>();
   readonly instanceId: string;
   readonly tickRate: number;
   readonly realm: RealmDefinition;
@@ -186,6 +197,9 @@ export class MultiplayerWorld {
       name,
       ship,
       inputs: new InputQueue(),
+      autopilot: new Autopilot(),
+      autopilotRevision: 0,
+      revokedAutopilotRevision: 0,
       kills: health?.kills ?? 0,
       deaths: health?.deaths ?? 0,
       connected: true,
@@ -335,6 +349,7 @@ export class MultiplayerWorld {
     this.tick++;
     this.commands.clear();
     let hasActive = false;
+    this.guided.clear();
     for (const pilot of this.pilots.values()) {
       const input = pilot.inputs.step(dt),
         ship = pilot.ship;
@@ -357,6 +372,27 @@ export class MultiplayerWorld {
           (ship.config.sensorRange ?? TARGETING_CONFIG.range)
       )
         ship.targetId = null;
+      const autopilot = command.autopilot;
+      if (
+        active &&
+        !command.paused &&
+        command.flightMode === 'travel' &&
+        autopilot &&
+        autopilot.revision > pilot.revokedAutopilotRevision &&
+        !manualSteering(command.flight) &&
+        (autopilot.kind === 'contact' || this.realm.metadata.hyperspace) &&
+        this.simulation.stations?.state(ship.id).phase === 'undocked'
+      ) {
+        this.guided.set(pilot.id, autopilot);
+        pilot.autopilotRevision = autopilot.revision;
+      } else {
+        pilot.revokedAutopilotRevision = Math.max(
+          pilot.revokedAutopilotRevision,
+          pilot.autopilotRevision,
+          autopilot?.revision ?? 0,
+        );
+        pilot.autopilot.clear();
+      }
       this.commands.set(pilot.id, {
         flight: command.flight,
         fire: active && !command.paused && command.fire,
@@ -374,6 +410,31 @@ export class MultiplayerWorld {
         const center = this.system.positions.get(obstacle.id.slice(5));
         if (center) obstacle.velocity.subVectors(center, obstacle.previous).divideScalar(subDt);
       }
+      if (sub === 0)
+        for (const [id, request] of this.guided) {
+          const pilot = this.pilots.get(id);
+          const command = this.commands.get(id);
+          if (!pilot || !command) continue;
+          const neighbors = pilot.autopilot.needsPlan(this.system)
+            ? [...this.simulation.ships.values()].filter(
+                (other) => other !== pilot.ship && !other.health.destroyed && !other.transferring,
+              )
+            : undefined;
+          const guide = pilot.autopilot.guide(
+            request,
+            this.system,
+            this.realm.systems,
+            pilot.ship.controller,
+            command.flight,
+            pilot.ship.radius,
+            neighbors,
+          );
+          if (guide)
+            this.commands.set(id, {
+              ...command,
+              flight: guide,
+            });
+        }
       this.traffic.update(
         subDt,
         [...this.pilots.values()]
@@ -449,8 +510,10 @@ export class MultiplayerWorld {
     }
     const nearby = (position: Vector3) =>
       position.distanceToSquared(pilot.ship.position) <= relevance ** 2;
+    const autopilot = pilot.autopilot.readout;
     return {
       v: PROTOCOL_VERSION,
+      ...(autopilot ? { autopilot } : {}),
       tick: this.tick,
       time: this.time,
       systemId: this.system.definition.id,
