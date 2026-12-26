@@ -40,6 +40,23 @@ export function lateralSpeedLimit(radius: number, ship: FlightController) {
   return slope / 2 + Math.sqrt((slope / 2) ** 2 + normal - slope * maxSpeed);
 }
 
+// Integrate each part of the ramp at the fitted acceleration for its speed band.
+function rampDistance(start: number, peak: number, ship: FlightController) {
+  const boundary = MathUtils.clamp(SUBLIGHT_CONFIG.maxSpeed, start, peak);
+  return (
+    (boundary ** 2 - start ** 2) / (2 * ship.sublightAcceleration) +
+    (peak ** 2 - boundary ** 2) / (2 * ship.sublightBoostAcceleration)
+  );
+}
+
+function rampTime(start: number, peak: number, ship: FlightController) {
+  const boundary = MathUtils.clamp(SUBLIGHT_CONFIG.maxSpeed, start, peak);
+  return (
+    (boundary - start) / ship.sublightAcceleration +
+    (peak - boundary) / ship.sublightBoostAcceleration
+  );
+}
+
 // Solve the accelerate / coast / brake profile for the available leg length.
 function legTime(
   length: number,
@@ -49,7 +66,6 @@ function legTime(
   ship: FlightController,
 ): number {
   if (length <= 0) return 0;
-  const acceleration = ship.sublightAcceleration;
   const scale = ship.brakingScale;
   const stop = (speed: number) => stoppingDistance(speed, scale) / APPROACH_MARGIN;
   if (start > limit) {
@@ -61,14 +77,13 @@ function legTime(
     high = limit;
   for (let i = 0; i < 10; i++) {
     const peak = (low + high) / 2;
-    if ((peak ** 2 - start ** 2) / (2 * acceleration) + stop(peak) - stop(end) > length)
-      high = peak;
+    if (rampDistance(start, peak, ship) + stop(peak) - stop(end) > length) high = peak;
     else low = peak;
   }
-  if (low <= 0) return 2 * Math.sqrt(length / acceleration);
+  if (low <= 0) return 2 * Math.sqrt(length / ship.sublightAcceleration);
   const brake = stop(low) - stop(end);
-  const coast = Math.max(0, length - brake - (low ** 2 - start ** 2) / (2 * acceleration));
-  return (low - start) / acceleration + coast / low + (2 * brake) / (low + end);
+  const coast = Math.max(0, length - brake - rampDistance(start, low, ship));
+  return rampTime(start, low, ship) + coast / low + (2 * brake) / (low + end);
 }
 
 // Curve samples share one speed profile. They are not independent braking points.
@@ -112,9 +127,20 @@ export function routeSeconds(
       );
     }
     if (!after && departure) {
-      const peak = Math.min(limit, Math.sqrt(speed ** 2 + 2 * ship.sublightAcceleration * length));
-      const ramp = Math.max(0, (peak - speed) / ship.sublightAcceleration);
-      time += ramp + Math.max(0, length - (ramp * (speed + peak)) / 2) / peak;
+      const start = Math.min(speed, limit);
+      const boundary = MathUtils.clamp(SUBLIGHT_CONFIG.maxSpeed, start, limit);
+      const normal = Math.min(length, rampDistance(start, boundary, ship));
+      const peak = Math.min(
+        limit,
+        Math.sqrt(
+          start ** 2 +
+            2 *
+              (ship.sublightAcceleration * normal +
+                ship.sublightBoostAcceleration * (length - normal)),
+        ),
+      );
+      time +=
+        rampTime(start, peak, ship) + Math.max(0, length - rampDistance(start, peak, ship)) / peak;
     } else {
       time += legTime(length, speed, end, limit, ship);
       // The final velocity match converges over several drive response times.

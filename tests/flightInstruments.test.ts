@@ -27,6 +27,17 @@ describe('autopilot arrival estimate', () => {
     expect(routeSeconds(start, direct, ship, 0, false, 0)).toBeNull();
     expect(routeSeconds(start, [], ship, 100, false, 0)).toBeNull();
   });
+  it('accounts for both acceleration bands on boosted departures and arrivals', () => {
+    const ship = new FlightController(FLIGHT_CONFIG);
+    const start = new Vector3();
+    const path = [new Vector3(0, 0, -2_000_000)];
+    // From rest the ramp takes 17.86 s to cruise, then 33.93 s to full boost.
+    expect(routeSeconds(start, path, ship, 100_000, true, 0)).toBeCloseTo(53.53, 1);
+    const arrival = routeSeconds(start, path, ship, 100_000, false, 0);
+    expect(arrival).toBeGreaterThan(60);
+    expect(arrival).toBeLessThan(70);
+  });
+
   it('rounds up short legs, handles hours and withholds an unavailable estimate', () => {
     expect(formatRouteTime(0.1)).toBe('00:01');
     expect(formatRouteTime(7000)).toBe('1:56:40');
