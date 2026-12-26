@@ -30,7 +30,7 @@ export async function playMainEndurance(page, output, report) {
     page.evaluate((key) => JSON.parse(localStorage.getItem(key))?.systemId, mainProfile);
   const pilot = page.getByText('Flight active', { exact: true });
   const respawn = page.getByRole('button', { name: 'Respawn', exact: true });
-  const guidance = page.getByRole('region', { name: 'Planetary and docking guidance' });
+  const guidance = page.getByRole('region', { name: 'Landing guidance' });
   const telemetry = page.getByRole('region', { name: 'Flight telemetry' });
   const diagnostics = page.getByRole('complementary', { name: 'Rendering diagnostics' });
   const hold = async (key, ms) => {
@@ -140,7 +140,7 @@ export async function playMainEndurance(page, output, report) {
   }
   async function jump(name) {
     await canPilot();
-    const undock = page.getByRole('button', { name: /^Undock\b/i });
+    const undock = page.getByRole('button', { name: /^Take off\b/i });
     if (await undock.isVisible()) {
       await page.keyboard.press('Tab');
       const clearing = page.getByText('Clearing berth / controls return when clear', {

@@ -108,7 +108,7 @@ it('replicates authoritative refits and restores purchases and the berth after r
     });
     expect(rejected.ok).toBe(false);
     // Fixture only stages the berth. All mutations below traverse the production protocol.
-    expect(world.simulation.stations?.restoreDocked(shipId, 'solara-orbital')).toBe(true);
+    expect(world.simulation.stations?.restorePadLanding(shipId, 'solara-orbital')).toBe(true);
     const orderId = randomUUID();
     const order = { kind: 'buy-ship', model: 'mule' } as const;
     const bought = await submit(owner, initial.profile.revision, order, orderId);

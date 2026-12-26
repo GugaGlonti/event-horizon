@@ -90,7 +90,7 @@ export function DockingGuide({ session }: { session: FlightSession }) {
       readout.phase !== 'requested' &&
       readout.phase !== 'approaching' &&
       readout.phase !== 'aligning' &&
-      readout.phase !== 'docking'
+      readout.phase !== 'final'
     )
       return;
     const world = session.exploration.world;

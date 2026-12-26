@@ -51,7 +51,7 @@ export function fleetContext(
   interstellar = true,
 ): FleetContext {
   const state = stations?.state(ship.id);
-  const station = state?.phase === 'docked' ? stations?.facility(state.stationId) : undefined;
+  const station = state?.phase === 'landed' ? stations?.facility(state.stationId) : undefined;
   const port = station?.ports.find((candidate) => candidate.id === state?.portId);
   return {
     interstellar,
@@ -261,7 +261,7 @@ export function applyFleetRequest(
     return done('Power allocation set.');
   }
   if (!dock || current.status !== 'deployed')
-    return fail('Dock a live spacecraft to use shipyard services.');
+    return fail('Land a live spacecraft at a port to use shipyard services.');
 
   const target =
     'ship' in command ? profile.ships.find((ship) => ship.id === command.ship) : undefined;

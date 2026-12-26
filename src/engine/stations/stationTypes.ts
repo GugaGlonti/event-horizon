@@ -56,28 +56,17 @@ export function stationForTarget(
   );
 }
 
-export type DockingPhase =
-  | 'undocked'
-  | 'requested'
-  | 'approaching'
-  | 'aligning'
-  | 'docking'
-  | 'docked'
-  | 'undocking';
-export interface DockingState {
-  phase: DockingPhase;
-  stationId: string | null;
-  portId: string | null;
-  timer: number;
-  /** Berth-local offset of the free end of the capture or release path. */
-  start: Position3 | null;
-  orientation: Rotation4 | null;
+export type PadApproach = 'requested' | 'approaching' | 'aligning' | 'final';
+
+/** Only the approach and the cleared corridor belong to the lease.
+ * Once in contact, the controller owns the entire landing lifecycle. */
+export interface PadLease {
+  stationId: string;
+  portId: string;
+  approach: PadApproach | null;
+  elapsed: number;
+  /** Remaining descent or approved departure offset in pad coordinates. */
+  offset: Position3 | null;
 }
-export const createDockingState = (): DockingState => ({
-  phase: 'undocked',
-  stationId: null,
-  portId: null,
-  timer: 0,
-  start: null,
-  orientation: null,
-});
+
+export type PadStatus = 'none' | PadApproach | Exclude<import('@/engine/planetary/planetTypes').LandingPhase, 'flying'>;

@@ -6,7 +6,7 @@ import type { FlightMode } from '@/engine/simulation/flightTypes';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
 import { freeBerthApproach, stationTelemetry } from '@/engine/stations/telemetry';
 import { ContextActionPrompt } from '@/features/flight/components/ContextActionControl';
-import { suggestContextAction, suggestDockingAction } from '@/features/flight/contextAction';
+import { suggestContextAction, suggestLandingAction } from '@/features/flight/contextAction';
 import type { DepartureGuidance } from '@/stores/explorationStore';
 
 function context() {
@@ -52,7 +52,7 @@ describe('contextual Tab suggestions', () => {
     ).toMatchObject({ kind: 'target', targetId: 'pelagos' });
   });
 
-  it('prioritizes a landed or docked ship before targeting', () => {
+  it('prioritizes takeoff from terrain or a pad before targeting', () => {
     const base = context();
     expect(suggestContextAction({ ...base, mode: 'combat', surfacePhase: 'landed' })).toMatchObject(
       {
@@ -60,8 +60,8 @@ describe('contextual Tab suggestions', () => {
       },
     );
     expect(
-      suggestContextAction({ ...base, docking: { ...base.docking, phase: 'docked' } }),
-    ).toMatchObject({ action: { kind: 'undock' } });
+      suggestContextAction({ ...base, surfacePhase: 'landed', docking: { ...base.docking, phase: 'landed' } }),
+    ).toMatchObject({ action: { kind: 'takeoff' } });
   });
 
   it('treats a landing zone as a navigation target', () => {
@@ -148,18 +148,18 @@ describe('contextual Tab suggestions', () => {
     ).toMatchObject({ action: { kind: 'cancel-docking' } });
   });
 
-  it('waits for touchdown, takeoff and undocking to finish', () => {
+  it('waits for touchdown and takeoff to finish', () => {
     const base = context();
-    expect(suggestDockingAction({ ...base, surfacePhase: 'landing' })).toMatchObject({
+    expect(suggestLandingAction({ ...base, surfacePhase: 'landing' })).toMatchObject({
       kind: 'guidance',
       label: 'Touchdown',
     });
-    expect(suggestDockingAction({ ...base, surfacePhase: 'taking-off' })).toMatchObject({
+    expect(suggestLandingAction({ ...base, surfacePhase: 'taking-off' })).toMatchObject({
       kind: 'guidance',
       label: 'Taking off',
     });
     expect(
-      suggestDockingAction({ ...base, docking: { ...base.docking, phase: 'undocking' } }),
+      suggestLandingAction({ ...base, surfacePhase: 'taking-off', docking: { ...base.docking, phase: 'taking-off' } }),
     ).toMatchObject({ kind: 'guidance' });
   });
 });
@@ -200,12 +200,12 @@ describe('Tab prompt display', () => {
       { state: { ...base, docking }, label: 'Lock Solara Orbital', available: true },
       {
         state: { ...base, docking: { ...docking, phase: 'requested' as const } },
-        label: 'Cancel docking',
+        label: 'Cancel landing',
         available: true,
       },
       {
-        state: { ...base, docking: { ...docking, phase: 'docked' as const } },
-        label: 'Undock',
+        state: { ...base, surfacePhase: 'landed' as const, docking: { ...docking, phase: 'landed' as const } },
+        label: 'Take off',
         available: true,
       },
       { state: { ...base, surfacePhase: 'landed' as const }, label: 'Take off', available: true },
@@ -253,8 +253,8 @@ describe('Tab prompt display', () => {
         available: false,
       },
       {
-        state: { ...base, docking: { ...docking, phase: 'undocking' as const } },
-        label: 'Undocking',
+        state: { ...base, surfacePhase: 'taking-off' as const, docking: { ...docking, phase: 'taking-off' as const } },
+        label: 'Taking off',
         available: false,
       },
     ];

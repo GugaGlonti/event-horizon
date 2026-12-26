@@ -3,7 +3,7 @@ import { sweepSphere } from '@/engine/physics/spheres';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { orbitalOffset, type SystemRuntime } from '@/engine/world/SystemRuntime';
 import { DOCKING_CONFIG } from './config';
-import type { DockingPhase, DockingPortDefinition, StationDefinition } from './stationTypes';
+import type { PadStatus, DockingPortDefinition, StationDefinition } from './stationTypes';
 
 export function stationPose(world: SystemRuntime, station: StationDefinition) {
   const position = new Vector3().fromArray(station.position);
@@ -100,7 +100,7 @@ export function withinDockingApproach(pose: ReturnType<typeof portPose>, from: V
 
 export function dockingGuidancePoint(
   pose: ReturnType<typeof portPose>,
-  phase: DockingPhase,
+  phase: PadStatus,
   from: VectorLike,
 ) {
   if (phase === 'requested' || phase === 'approaching') return pose.approach;

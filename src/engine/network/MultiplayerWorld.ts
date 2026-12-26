@@ -46,6 +46,7 @@ import { InputQueue, neutralInput } from './InputQueue';
 import {
   type FlightState,
   type NetworkInput,
+  padSnapshot,
   PROTOCOL_VERSION,
   type ShipState,
   type WorldSnapshot,
@@ -220,7 +221,7 @@ export class MultiplayerWorld {
     if (fleet && !sourceId) {
       const site = activeShip(fleet).site;
       if (site?.systemId === this.system.definition.id)
-        this.simulation.stations?.restoreDocked(id, site.stationId);
+        this.simulation.stations?.restorePadLanding(id, site.stationId);
     }
     return pilot;
   }
@@ -300,7 +301,7 @@ export class MultiplayerWorld {
       pilot.ship.transferring ||
       pilot.travelCooldown > 0 ||
       pilot.ship.controller.surface.phase !== 'flying' ||
-      this.simulation.stations?.state(id).phase !== 'undocked'
+      this.simulation.stations?.leases.has(id)
     )
       return false;
     return (
@@ -397,7 +398,7 @@ export class MultiplayerWorld {
           pilot.autopilotRevision,
           autopilot?.revision ?? 0,
         );
-        if (pilot.autopilot.capturing) this.simulation.stations?.cancel(ship.id);
+        if (pilot.autopilot.landing) this.simulation.stations?.cancel(ship.id);
         pilot.autopilot.clear();
       }
       this.commands.set(pilot.id, {
@@ -488,16 +489,7 @@ export class MultiplayerWorld {
             }
           : {}),
         flight: ship.controller.snapshot(),
-        docking: {
-          ...(this.simulation.stations?.state(ship.id) ?? {
-            phase: 'undocked' as const,
-            stationId: null,
-            portId: null,
-            timer: 0,
-            start: null,
-            orientation: null,
-          }),
-        },
+        docking: padSnapshot(this.simulation.stations?.leases.get(ship.id), ship.controller.surface),
         shields: ship.health.shields,
         hull: ship.health.hull,
         protection: ship.health.invulnerability,

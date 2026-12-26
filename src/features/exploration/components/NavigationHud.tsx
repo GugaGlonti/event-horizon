@@ -59,14 +59,12 @@ export function NavigationHud({
   const end = status?.path.at(-1);
   const arrival = session.autopilotDepartureId
     ? 'Jump'
-    : session.autopilotStation
-      ? 'Dock'
-      : target?.landable
+    : session.autopilotStation || target?.landable
         ? 'Land'
         : followed
           ? 'Follow'
           : 'Hold';
-  const berth = status?.stage === 'Docking' ? session.stationReadout : null;
+  const berth = status?.stage === 'Landing' && session.autopilotStation ? session.stationReadout : null;
   const directRange =
     end && !waypoint && status?.path.length === 1
       ? Math.hypot(end[0] - ship[0], end[1] - ship[1], end[2] - ship[2])
@@ -216,7 +214,7 @@ export function NavigationHud({
             <p className="text-[10px] leading-4 text-instrument" role="status">
               {status.stage === 'Set throttle' ? 'W / Set throttle' : status.stage}
               <span className="block truncate text-phosphor-dim">
-                {status.stage === 'Docking' ? 'Berth' : `Arrival / ${arrival}`}
+                {berth ? 'Berth' : `Arrival / ${arrival}`}
                 {status.port && ` / ${status.port}`}
               </span>
             </p>

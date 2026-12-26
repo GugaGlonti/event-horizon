@@ -359,13 +359,13 @@ it('shares rotating planetary port occupancy, services, building collision and c
   a.ship.controller.resolveMotion(point, pose.velocity);
   a.ship.sync();
   expect(ops.assist('a')).toBeNull();
-  ops.step(2.1);
-  expect(ops.state('a').phase).toBe('docked');
+  for (let i=0;i<120*11;i++) ops.step(1/120);
+  expect(ops.state('a').phase).toBe('landed');
   a.ship.health.hull = 35;
   expect(ops.service('a', 'repair')).toBeNull();
   expect(a.ship.health.hull).toBe(100);
   const before = a.ship.position.clone();
-  expect(ops.undock('a')).toBeNull();
+  expect(ops.takeoff('a')).toBeNull();
   ops.step(0.01);
   expect(a.ship.position.distanceTo(before)).toBeLessThan(1);
   ops.step(4.1);

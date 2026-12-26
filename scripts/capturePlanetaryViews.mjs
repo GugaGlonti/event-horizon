@@ -530,7 +530,7 @@ try {
     );
   }
   if (suite === 'seamless-stations') {
-    const guidance = page.getByRole('region', { name: 'Planetary and docking guidance' });
+    const guidance = page.getByRole('region', { name: 'Landing guidance' });
     const transitions = [];
     const phaseNow = () =>
       page.evaluate(async () => {
@@ -566,12 +566,12 @@ try {
       await page.getByRole('main').focus();
       try {
         await engageDocking(page, fixture === 'city' ? 'Port Helios' : 'Solara Orbital');
-        await phase('docked');
+        await phase('landed');
         await screenshot(`${name}-docked`);
         await page.keyboard.press('Tab');
-        await phase('undocking');
+        await phase('taking-off');
         await screenshot(`${name}-undocking`);
-        await phase('undocked');
+        await phase('none');
         result.scenes[name] = {
           docked: true,
           undocked: true,
@@ -887,7 +887,7 @@ try {
     await chart.waitFor({ state: 'hidden' });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 1024);
     await page.setViewportSize({ width: 1920, height: 1080 });
-    const guidance = page.getByRole('region', { name: 'Planetary and docking guidance' });
+    const guidance = page.getByRole('region', { name: 'Landing guidance' });
     await shot(process.env.CAPTURE_DESCENT_START ?? 'orbit', 'descent-start');
     await page.bringToFront();
     await page.getByRole('main').focus();

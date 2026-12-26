@@ -388,7 +388,7 @@ describe('exploration input integration', () => {
     const selected = session.exploration.navigation.targetId;
     expect(selected).not.toBe(before);
     expect(selected).toBe(session.stationReadout.stationId);
-    expect(session.stationReadout.phase).toBe('undocked');
+    expect(session.stationReadout.phase).toBe('none');
     expect(useFlightStore.getState().contextAction?.kind).toBe('engage-autopilot');
     const focused = Object.assign(new Event('keydown', { cancelable: true }), { code: 'Tab' });
     Object.defineProperty(focused, 'target', { value: { tagName: 'BUTTON' } });
@@ -413,7 +413,7 @@ describe('exploration input integration', () => {
     key('Tab');
 
     expect(session.exploration.navigation.targetId).not.toBe(before);
-    expect(session.stationReadout.phase).toBe('undocked');
+    expect(session.stationReadout.phase).toBe('none');
     expect(useFlightStore.getState().contextAction).toMatchObject({
       kind: 'engage-autopilot',
       target: { kind: 'contact', id: session.exploration.navigation.targetId },
@@ -513,12 +513,12 @@ describe('exploration input integration', () => {
       advance(0.25);
       expect(session.autopilotRoute?.port).toBeTruthy();
       expect(useFlightStore.getState().contextAction?.kind).toBe('release-autopilot');
-      for (let i = 0; i < 65 && session.stationReadout.phase !== 'docked'; i++) advance(1);
-      expect(session.stationReadout).toMatchObject({ stationId, phase: 'docked' });
+      for (let i = 0; i < 65 && session.stationReadout.phase !== 'landed'; i++) advance(1);
+      expect(session.stationReadout).toMatchObject({ stationId, phase: 'landed' });
       expect(session.autopilotRoute).toBeNull();
       expect(useFlightStore.getState().contextAction).toMatchObject({
         kind: 'ship',
-        action: { kind: 'undock' },
+        action: { kind: 'takeoff' },
       });
     },
     15000,
@@ -551,21 +551,21 @@ describe('exploration input integration', () => {
       advance(0.25);
       expect(session.stationReadout).toMatchObject({ phase: 'aligning', portId: port.id });
       advance(14);
-      expect(session.stationReadout.phase).toBe('docked');
+      expect(session.stationReadout.phase).toBe('landed');
     },
   );
 
   it('hands a clear autopilot arrival to the station at speed and brakes before capture', () => {
     session.exploration.selectTarget('solara-orbital');
     key('Tab');
-    for (let i = 0; i < 300 && session.stationReadout.phase === 'undocked'; i++) advance(0.1);
+    for (let i = 0; i < 300 && session.stationReadout.phase === 'none'; i++) advance(0.1);
     expect(session.stationReadout.speed).toBeGreaterThan(100);
     expect(session.stationReadout.speed).toBeLessThanOrEqual(DOCKING_CONFIG.requestMaxSpeed);
-    for (let i = 0; i < 200 && session.stationReadout.phase !== 'docking'; i++) advance(0.1);
-    expect(session.stationReadout.phase).toBe('docking');
+    for (let i = 0; i < 200 && session.stationReadout.phase !== 'final'; i++) advance(0.1);
+    expect(session.stationReadout.phase).toBe('final');
     expect(session.stationReadout.speed).toBeLessThanOrEqual(DOCKING_CONFIG.captureMaxSpeed);
-    advance(2.1);
-    expect(session.stationReadout.phase).toBe('docked');
+    advance(4);
+    expect(session.stationReadout.phase).toBe('landed');
   });
 
   it('descends over a pad without flying out to its approach lights and back', () => {
@@ -585,14 +585,14 @@ describe('exploration input integration', () => {
     session.exploration.selectTarget(station.id);
     key('Tab');
     let drift = 0;
-    for (let i = 0; i < 350 && session.stationReadout.phase !== 'docked'; i++) {
+    for (let i = 0; i < 350 && session.stationReadout.phase !== 'landed'; i++) {
       advance(0.1);
       const current = portPose(world, station, port);
       up.set(0, 1, 0).applyQuaternion(current.orientation);
       const offset = player.position.clone().sub(current.position);
       drift = Math.max(drift, offset.addScaledVector(up, -offset.dot(up)).length());
     }
-    expect(session.stationReadout.phase).toBe('docked');
+    expect(session.stationReadout.phase).toBe('landed');
     expect(drift).toBeLessThan(30);
   });
 
@@ -608,8 +608,8 @@ describe('exploration input integration', () => {
     stations.occupancy.set(`solara-orbital/${berth.id}`, 'guest');
     advance(0.5);
     expect(session.autopilotRoute?.port).not.toBe(original);
-    for (let i = 0; i < 30 && session.stationReadout.phase === 'undocked'; i++) advance(1);
-    expect(session.stationReadout.phase).not.toBe('undocked');
+    for (let i = 0; i < 30 && session.stationReadout.phase === 'none'; i++) advance(1);
+    expect(session.stationReadout.phase).not.toBe('none');
     expect(session.stationReadout.portName).not.toBe(original);
     expect(stations.occupancy.get(`solara-orbital/${berth.id}`)).toBe('guest');
   });
@@ -625,7 +625,7 @@ describe('exploration input integration', () => {
     key('Tab');
     advance(0.25);
     expect(session.autopilotRoute?.stage).toBe('Waiting for berth');
-    expect(session.stationReadout.phase).toBe('undocked');
+    expect(session.stationReadout.phase).toBe('none');
     stations.occupancy.clear();
     advance(0.5);
     expect(session.autopilotRoute?.port).toBeTruthy();
@@ -635,12 +635,12 @@ describe('exploration input integration', () => {
     session.exploration.selectTarget('solara-orbital');
     key('Tab');
     key('KeyW');
-    for (let i = 0; i < 30 && session.stationReadout.phase === 'undocked'; i++) advance(1);
+    for (let i = 0; i < 30 && session.stationReadout.phase === 'none'; i++) advance(1);
     expect(useFlightStore.getState().contextAction?.kind).toBe('release-autopilot');
-    expect(session.autopilotRoute?.stage).toBe('Docking');
+    expect(session.autopilotRoute?.stage).toBe('Landing');
     key('Tab');
     advance(1);
-    expect(session.stationReadout.phase).toBe('undocked');
+    expect(session.stationReadout.phase).toBe('none');
     expect(session.autopilotRoute).toBeNull();
   });
 
@@ -649,8 +649,8 @@ describe('exploration input integration', () => {
     key('Tab');
     advance(0.25);
     key('KeyM');
-    for (let i = 0; i < 65 && session.stationReadout.phase !== 'docked'; i++) advance(1);
-    expect(session.stationReadout).toMatchObject({ stationId: 'solara-orbital', phase: 'docked' });
+    for (let i = 0; i < 65 && session.stationReadout.phase !== 'landed'; i++) advance(1);
+    expect(session.stationReadout).toMatchObject({ stationId: 'solara-orbital', phase: 'landed' });
     expect(session.autopilotActive).toBe(false);
     expect(useExplorationStore.getState().overlay).toBe('local');
   }, 15000);
@@ -795,17 +795,17 @@ describe('exploration input integration', () => {
     expect(session.autopilotRoute).toBeNull();
   });
 
-  it('only undocks on Tab when no route is selected', () => {
-    expect(session.combat.simulation.stations?.restoreDocked('player', 'solara-orbital')).toBe(
+  it('only takes off on Tab when no route is selected', () => {
+    expect(session.combat.simulation.stations?.restorePadLanding('player', 'solara-orbital')).toBe(
       true,
     );
     advance(0.25);
-    expect(session.stationReadout.phase).toBe('docked');
+    expect(session.stationReadout.phase).toBe('landed');
     key('KeyG');
     advance(0.25);
-    expect(session.stationReadout.phase).toBe('docked');
+    expect(session.stationReadout.phase).toBe('landed');
     key('Tab');
-    expect(session.stationReadout.phase).toBe('undocking');
+    expect(session.stationReadout.phase).toBe('taking-off');
   });
 
   it('keeps the existing gear position between the two clearance thresholds in manual flight', () => {
@@ -862,7 +862,7 @@ describe('exploration input integration', () => {
   }, 15000);
 
   it('flies from a berth to touchdown and returns from the surface on one engagement per leg', () => {
-    expect(session.combat.simulation.stations?.restoreDocked('player', 'solara-orbital')).toBe(
+    expect(session.combat.simulation.stations?.restorePadLanding('player', 'solara-orbital')).toBe(
       true,
     );
     for (const id of ['pelagos-survey', 'solara-orbital']) {
@@ -882,10 +882,10 @@ describe('exploration input integration', () => {
       ]);
       if (id === 'pelagos-survey') {
         expect(session.controller.surface.phase, debug).toBe('landed');
-        expect(phases.has('Undocking')).toBe(true);
+        expect(phases.has('Taking off')).toBe(true);
         expect(phases.has('Landing')).toBe(true);
       } else {
-        expect(session.stationReadout.phase, debug).toBe('docked');
+        expect(session.stationReadout.phase, debug).toBe('landed');
         expect(phases.has('Taking off')).toBe(true);
       }
       expect(session.autopilotRoute).toBeNull();
@@ -910,7 +910,7 @@ describe('exploration input integration', () => {
     expect(session.position.distanceTo(center)).toBeLessThan(320_000);
   });
 
-  it('flies from Solara to Rime Survey and docks while the tab is hidden', async () => {
+  it('flies from Solara to Rime Survey and lands while the tab is hidden', async () => {
     session.exploration.openMap();
     const source = session.exploration.world.definition;
     session.goToMapDestination('vesper', 'rime-regional-0');
@@ -938,19 +938,19 @@ describe('exploration input integration', () => {
     for (let second = 0; second < 540 && session.autopilotContactId; second++) advance(1);
     expect(session.stationReadout).toMatchObject({
       stationId: 'rime-regional-0-spaceport',
-      phase: 'docked',
+      phase: 'landed',
     });
     expect(session.autopilotActive).toBe(false);
   }, 60000);
 
   it('clears the berth and launches a plotted jump without another confirmation', () => {
-    expect(session.combat.simulation.stations?.restoreDocked('player', 'solara-orbital')).toBe(
+    expect(session.combat.simulation.stations?.restorePadLanding('player', 'solara-orbital')).toBe(
       true,
     );
     session.exploration.openMap('galaxy');
     session.goToMapDestination('vesper', null);
     advance(0.5);
-    expect(session.stationReadout.phase).toBe('undocking');
+    expect(session.stationReadout.phase).toBe('taking-off');
     for (let i = 0; i < 55 && !session.exploration.jump.busy; i++) advance(1);
     expect(session.exploration.jump.destinationId).toBe('vesper');
     expect(session.exploration.jump.busy).toBe(true);
@@ -1042,17 +1042,17 @@ describe('exploration input integration', () => {
       .mockReturnValueOnce('Docking berth obstructed.');
     session.exploration.selectTarget('solara-orbital');
     key('Tab');
-    for (let i = 0; i < 65 && session.stationReadout.phase !== 'docked'; i++) advance(1);
+    for (let i = 0; i < 65 && session.stationReadout.phase !== 'landed'; i++) advance(1);
     expect(request).toHaveBeenCalledTimes(2);
-    expect(session.stationReadout.phase).toBe('docked');
+    expect(session.stationReadout.phase).toBe('landed');
   }, 15000);
 
   it('does not request docking with G in either flight mode', () => {
     key('KeyG');
-    expect(session.stationReadout.phase).toBe('undocked');
+    expect(session.stationReadout.phase).toBe('none');
     key('KeyF');
     for (const code of ['KeyK', 'KeyU', 'KeyP', 'KeyI', 'KeyJ', 'KeyH', 'KeyG']) key(code);
-    expect(session.stationReadout.phase).toBe('undocked');
+    expect(session.stationReadout.phase).toBe('none');
   });
 
   it.each(['galaxy', 'local'] as const)(

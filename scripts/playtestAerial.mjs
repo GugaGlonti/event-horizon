@@ -234,7 +234,7 @@ try {
     assert.equal(end.graphics, 'high');
     assert.equal(end.hull, start.hull);
     if (duration && (!capital || id === 'capital-orbit')) assert(metrics.peakSpeed > 15);
-    if (id === 'capital-orbit' && duration >= 60) assert.equal(end.dockingPhase, 'docked');
+    if (id === 'capital-orbit' && duration >= 60) assert.equal(end.padStatus, 'landed');
     assert.equal(errors.length, 0);
   }
 } finally {

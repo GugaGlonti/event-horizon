@@ -5,7 +5,6 @@ export type GameplayAction =
   | { kind: 'dock'; stationId: string; portId?: string | undefined }
   | { kind: 'capture' }
   | { kind: 'cancel-docking' }
-  | { kind: 'undock' }
   | { kind: 'service'; service: StationService };
 /** The same intention validation is used by offline composition and the room authority. */
 export function performGameplayAction(
@@ -18,6 +17,7 @@ export function performGameplayAction(
   if (!ship || ship.health.destroyed || ship.transferring) return 'Ship is unavailable.';
   switch (action.kind) {
     case 'takeoff':
+      if (stations?.leases.has(id)) return stations.takeoff(id);
       if (
         [...simulation.ships.values()].some(
           (other) =>
@@ -31,14 +31,12 @@ export function performGameplayAction(
     case 'dock':
       return stations
         ? stations.request(id, action.stationId, action.portId)
-        : 'Docking unavailable.';
+        : 'Pad unavailable.';
     case 'capture':
-      return stations ? stations.assist(id) : 'Docking unavailable.';
+      return stations ? stations.assist(id) : 'Pad unavailable.';
     case 'cancel-docking':
-      return stations?.cancel(id) ? null : 'Undock to release this berth.';
-    case 'undock':
-      return stations ? stations.undock(id) : 'Docking unavailable.';
+      return stations?.cancel(id) ? null : 'Take off to release this pad.';
     case 'service':
-      return stations ? stations.service(id, action.service) : 'Docking unavailable.';
+      return stations ? stations.service(id, action.service) : 'Pad unavailable.';
   }
 }

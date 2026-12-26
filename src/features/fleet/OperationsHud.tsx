@@ -38,7 +38,7 @@ export function OperationsHud({ session, career }: { session: FlightSession; car
   const failed = incident && incident === loss && !contract ? career.history[0] : undefined;
   const invite = directory?.invites[0];
   const rally = directory?.squad?.system;
-  if (docking && docking !== 'undocked') return null;
+  if (docking && docking !== 'none') return null;
   if (!ally && !enemy && !contract && !talking && !invite && !wing && !rally && !failed)
     return null;
   const face = talking

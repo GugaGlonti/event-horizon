@@ -163,7 +163,7 @@ export function operation(
       c.order = 'escort';
       return ok(c.wing ? `${roster[c.wing].name} will join in clear space.` : 'Escort released.');
     case 'trade': {
-      if (!dock || current.status !== 'deployed') return fail('Dock before trading.');
+      if (!dock || current.status !== 'deployed') return fail('Land at a port before trading.');
       const { good, units, side } = command;
       const rates = quote(dock.trade, good, c);
       current.goods ??= {};
@@ -203,7 +203,7 @@ export function operation(
       if (job === 'courier' || job === 'rescue') {
         if (job === 'rescue') {
           if (dock?.site.stationId !== carrier || c.evacuation !== system)
-            return fail('Earn a rescue assignment in this system and dock on Daybreak.');
+            return fail('Earn a rescue assignment in this system and land on Daybreak.');
           delete c.evacuation;
         }
         if (!dock) return fail('Pick up sealed freight at a port.');

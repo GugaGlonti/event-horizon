@@ -43,7 +43,7 @@ interface Peer {
   radioNext?: number;
   pendingReward: number;
   destroyed: boolean;
-  docked: boolean;
+  onPad: boolean;
 }
 export interface RoomMetrics {
   ticks: number;
@@ -220,7 +220,7 @@ export class StarSystemRoom extends Room {
       ...(seat ? { fleet: seat } : {}),
       pendingReward: previous?.pendingReward ?? 0,
       destroyed: pilot.ship.health.destroyed,
-      docked: this.world.simulation.stations?.states.get(id)?.phase === 'docked',
+      onPad: this.world.simulation.stations?.state(id).phase === 'landed',
     });
     this.sendWelcome(client, id);
   }
@@ -369,7 +369,7 @@ export class StarSystemRoom extends Room {
           this.error(client, 'FLEET', 'Use the shipyard service desk for a fleet spacecraft.');
           return;
         }
-        const error = performGameplayAction(this.world.simulation, peer.id, action.data);
+        const error = performGameplayAction(this.world.simulation, peer.id, action.data.kind === 'undock' ? {kind: 'takeoff'} : action.data);
         if (error) this.error(client, 'SHIP_ACTION', error);
         break;
       }
@@ -510,10 +510,10 @@ export class StarSystemRoom extends Room {
       if (!pilot) continue;
       const destroyed = pilot.ship.health.destroyed;
       // A berth handoff can finish a job or change the service quote without a client request.
-      const docked = this.world.simulation.stations?.states.get(peer.id)?.phase === 'docked';
+      const onPad = this.world.simulation.stations?.state(peer.id).phase === 'landed';
       const changed =
-        docked !== peer.docked || destroyed !== peer.destroyed || !!pilot.ship.battleResult;
-      peer.docked = docked;
+        onPad !== peer.onPad || destroyed !== peer.destroyed || !!pilot.ship.battleResult;
+      peer.onPad = onPad;
       peer.destroyed = destroyed;
       if (changed || peer.pendingReward || this.world.tick % (this.config.tickRate * 3) === 0) {
         const client = this.clients.find((item) => this.peers.get(item.sessionId) === peer);

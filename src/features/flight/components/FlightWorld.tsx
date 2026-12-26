@@ -280,7 +280,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       effectTime.current,
       session.resetVersion,
       player.health.destroyed ||
-        session.combat.simulation.stations?.states.get(player.id)?.phase === 'docked',
+        player.controller.surface.phase === 'landed',
       jump,
     );
     if (player.config.fit !== fitPublished.current) {

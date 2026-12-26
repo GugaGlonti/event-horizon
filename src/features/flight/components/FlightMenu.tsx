@@ -42,7 +42,7 @@ const controls = [
   ['A / D', 'Strafe left / right'],
   ['B / N', 'Start patrol / cycle hostile'],
   ['R / V', 'Raise / lower the ship'],
-  ['TAB', 'Confirm the HUD action, including autopilot, takeoff or undocking.'],
+  ['TAB', 'Confirm the HUD action, including autopilot or takeoff.'],
   ['C', 'Cycle Chase, Cockpit, Rear and Cinematic. Press C again to exit Cinematic.'],
   ['F', 'Request Sublight or Combat'],
   ['M', 'Open or close the navigation map'],
@@ -240,7 +240,7 @@ export function FlightMenu({
         <p className="mt-4 border-l-2 border-instrument/70 pl-3 text-[11px] leading-5 normal-case text-phosphor-dim">
           Autopilot starts cruising from rest. In Sublight, release W and S to hold the selected
           throttle. In Combat, hold W to accelerate and S to brake, then reverse. Release both to
-          slow to a stop. Thrust burns fuel, and boost burns it faster. Refuel while docked.
+          slow to a stop. Thrust burns fuel, and boost burns it faster. Refuel at a port.
         </p>
       </>
     ),

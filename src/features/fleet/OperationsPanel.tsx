@@ -249,7 +249,7 @@ function Contracts({ session, profile }: Props) {
           <p>Interstellar contracts require Main.</p>
         ) : (
           <>
-            {requiresPort && <p>Dock at a permanent port to collect vaccines.</p>}
+            {requiresPort && <p>Land at a permanent port to collect vaccines.</p>}
             <Button
               primary
               disabled={locked}
@@ -341,7 +341,7 @@ function Exchange({ session, profile }: Props) {
             <p className={heading}>{dock ? `${trade} exchange` : 'Cargo manifest'}</p>
             <p className={row}>
               {dock && <Insignia faction={market.faction} />}
-              {dock ? faction.name : 'Dock to buy or sell'}
+              {dock ? faction.name : 'Land at a port to buy or sell'}
             </p>
             <p>
               {fit.cargo ?? 0} / {fitStats(fit).cargo} t{' '}
@@ -431,7 +431,7 @@ function TaskForce({ session, profile }: Props) {
         <p>
           Launch beyond station and atmosphere limits with no hostiles nearby. Switch to Combat with
           F. Aim at Halberd, press N to lock and hold Space to fire. After victory, Tab requests
-          docking. Depart 800 m before calling another force.
+          landing clearance. Depart 800 m before calling another force.
         </p>
         <label className="block">
           Enemy screen · {count} fighters

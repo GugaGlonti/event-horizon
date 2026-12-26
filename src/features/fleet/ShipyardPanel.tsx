@@ -232,7 +232,7 @@ export function ShipyardPanel({ session }: { session: FlightSession }) {
   const pendingModel =
     pane === 'Hangar' && selected?.id !== active?.id ? selected?.model : undefined;
   useEffect(() => {
-    if (view.online && (phase === 'docked' || phase === 'undocked')) session.refreshFleet();
+    if (view.online && (phase === 'landed' || phase === 'none')) session.refreshFleet();
   }, [session, phase, view.online]);
   useEffect(() => {
     session.fleet.preview(pendingModel);
@@ -274,7 +274,7 @@ export function ShipyardPanel({ session }: { session: FlightSession }) {
       </header>
       <p className="text-xs normal-case text-phosphor-dim">
         {view.online ? 'Authoritative multiplayer fleet' : 'Offline fleet'} ·
-        {dock ? ` docked at ${station}` : ' dock to buy, retrieve, refit or repair'}
+        {dock ? ` landed at ${station}` : ' land at a port to buy, retrieve, refit or repair'}
       </p>
       <nav className="flex flex-wrap gap-2" aria-label="Shipyard sections">
         {panes.map((tab) => (

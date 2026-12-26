@@ -89,13 +89,13 @@ describe('engine audio session boundaries', () => {
         documentTarget.hidden = false;
       }
       expect(useFlightStore.getState().phase).toBe(path === 'Escape' ? 'paused' : 'flying');
-      expect(session.stationReadout.phase).toBe('undocked');
+      expect(session.stationReadout.phase).toBe('none');
       if (path === 'Escape') key('keydown', 'Escape');
       else if (path === 'blur') windowTarget.dispatchEvent(new Event('focus'));
       else documentTarget.dispatchEvent(new Event('visibilitychange'));
       expect(useFlightStore.getState().phase).toBe('flying');
       session.advance(1 / 120);
-      expect(session.stationReadout.phase).toBe('undocked');
+      expect(session.stationReadout.phase).toBe('none');
     },
   );
   it('passes actual throttle/boost/brake and camera state without publishing frame-rate stores', () => {

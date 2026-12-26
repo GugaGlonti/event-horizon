@@ -75,13 +75,13 @@ async function dock(page) {
   await page.bringToFront();
   await engageDocking(page);
   try {
-    await page.getByText(/^DOCKED /).waitFor({ timeout: 95_000 });
+    await page.getByText(/^LANDED /).waitFor({ timeout: 95_000 });
   } catch (error) {
     report.checks.push({
       failedDock: await observe(page),
       guidance: await page
         .getByRole('region', {
-          name: 'Planetary and docking guidance',
+          name: 'Landing guidance',
         })
         .textContent(),
     });
@@ -280,7 +280,7 @@ try {
     );
     await page.reload();
     await enter(page, main);
-    await page.getByText(/^DOCKED /).waitFor();
+    await page.getByText(/^LANDED /).waitFor();
     assert.deepEqual((await read()).ships, first.ships);
     await image(page, 'main-restored-berth');
     report.checks.push({ offlineReload: true, model: active.model, credits: first.credits });
@@ -338,7 +338,7 @@ try {
     report.checks.push({ retrievalCycles: await switchRepeatedly(page) });
     await page.keyboard.press('Escape');
     await page.keyboard.press('Tab');
-    await expectLab(page, () => window.eventHorizonLab?.status().dockingPhase === 'undocked');
+    await expectLab(page, () => window.eventHorizonLab?.status().padStatus === 'none');
     await page.keyboard.press('c');
     await page.waitForTimeout(700);
     await image(page, 'mule-undocked');

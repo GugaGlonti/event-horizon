@@ -46,24 +46,22 @@ interface DockingContext {
   docking: StationReadout;
 }
 
-export function suggestDockingAction({
+export function suggestLandingAction({
   surfacePhase,
   docking,
 }: DockingContext): Extract<FlightPromptAction, { kind: 'ship' | 'guidance' }> | null {
-  if (docking.phase === 'docked')
-    return { kind: 'ship', label: 'Undock', action: { kind: 'undock' } };
   if (surfacePhase === 'landed')
     return { kind: 'ship', label: 'Take off', action: { kind: 'takeoff' } };
   if (surfacePhase === 'landing')
     return { kind: 'guidance', label: 'Touchdown', notice: 'Wait for the ship to settle.' };
-  if (surfacePhase === 'taking-off' || docking.phase === 'undocking')
+  if (surfacePhase === 'taking-off')
     return {
       kind: 'guidance',
-      label: surfacePhase === 'taking-off' ? 'Taking off' : 'Undocking',
+      label: 'Taking off',
       notice: 'Flight controls return when clear.',
     };
-  if (docking.phase !== 'undocked')
-    return { kind: 'ship', label: 'Cancel docking', action: { kind: 'cancel-docking' } };
+  if (docking.phase !== 'none')
+    return { kind: 'ship', label: 'Cancel landing', action: { kind: 'cancel-docking' } };
   return null;
 }
 
@@ -74,7 +72,7 @@ export function suggestContextAction(
     combatTarget: { id: string; name: string } | null;
   },
 ): FlightPromptAction | null {
-  const procedure = suggestDockingAction(context);
+  const procedure = suggestLandingAction(context);
   if (procedure) return procedure;
   if (
     context.docking.stationId === carrier &&
@@ -82,7 +80,7 @@ export function suggestContextAction(
       (p) => !p.occupant && p.approachDistance < DOCKING_CONFIG.requestRange,
     )
   )
-    return { kind: 'ship', label: 'Dock Daybreak', action: { kind: 'dock', stationId: carrier } };
+    return { kind: 'ship', label: 'Land on Daybreak', action: { kind: 'dock', stationId: carrier } };
   if (context.mode === 'combat') {
     const target = context.combatTarget;
     return target

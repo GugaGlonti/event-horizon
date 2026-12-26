@@ -20,7 +20,7 @@ export function MapCourse({
   const empty = useFlightStore((state) => state.telemetry.fuel <= 0);
   const connection = useMultiplayerStore((state) => state.status);
   const docked = useStationStore((state) =>
-    state.readout?.phase === 'docked' ? state.readout.stationId : null,
+    state.readout?.phase === 'landed' ? state.readout.stationId : null,
   );
   const contact = useMemo(() => {
     if (!targetId) return null;
@@ -34,7 +34,7 @@ export function MapCourse({
       ? system.bodies.find((body) => body.id === contact.parentId)
       : null;
   const path = [system.name, parent?.name, contact?.name].filter(Boolean).join(' → ');
-  const action = station ? 'Dock' : contact?.landable ? 'Land' : 'Hold position';
+  const action = station || contact?.landable ? 'Land' : 'Hold position';
   const plan = preview
     ? contact
       ? `Hyperspace → ${action}`
@@ -47,7 +47,7 @@ export function MapCourse({
     if (preview && phase !== 'IDLE') return 'Hyperdrive cooling down';
     if (targetId && !contact) return 'Choose a world or station, or clear the preview';
     if (!preview && !contact) return 'Select a destination';
-    if (!preview && station?.id === docked) return 'Already docked here';
+    if (!preview && station?.id === docked) return 'Already landed here';
     return null;
   }
   const reason = unavailable();

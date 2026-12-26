@@ -1,3 +1,4 @@
+import { readPadLease } from '@/engine/network/protocol';
 import { capitalConfig, isCapital } from '@/engine/combat/capital';
 import { CombatShip } from '@/engine/combat/combatTypes';
 import {
@@ -122,6 +123,7 @@ export class MultiplayerSession {
     for (const [id, ship] of simulation.ships)
       if (ship !== simulation.player && !ids.has(id)) {
         simulation.ships.delete(id);
+        simulation.stations?.leases.delete(id);
         this.names.delete(id);
       }
     this.names.set('player', useMultiplayerStore.getState().name);
@@ -158,7 +160,9 @@ export class MultiplayerSession {
           ? group.squad.id
           : null;
       this.names.set(ship.id, squadLabel(ship.id, state.name));
-      simulation.stations?.states.set(ship.id, structuredClone(state.docking));
+      const lease = readPadLease(state);
+      if (lease) simulation.stations?.leases.set(ship.id, lease);
+      else simulation.stations?.leases.delete(ship.id);
       if (!own) ship.controller.restore(state.flight);
       ship.health.shields = state.shields;
       ship.health.hull = state.hull;

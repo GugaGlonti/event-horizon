@@ -4,7 +4,7 @@ import { portFits } from '@/engine/fleet/definitions';
 import { Vector3, type VectorLike } from '@/engine/math/linear';
 import { DOCKING_CONFIG } from './config';
 import { dockingGuidancePoint, portPose, stationPose } from './stationGeometry';
-import { createDockingState, stationForTarget } from './stationTypes';
+import { stationForTarget } from './stationTypes';
 
 export function dockingClosingSpeed(
   position: VectorLike,
@@ -23,7 +23,7 @@ export function stationTelemetry(
 ) {
   const ship = simulation.ships.get(id),
     operations = simulation.stations;
-  const state = operations?.state(id) ?? createDockingState();
+  const state = operations?.state(id) ?? { phase: 'none' as const, stationId: null, portId: null, offset: null };
   const model = ship?.config.fit?.model;
   let station =
     operations?.facility(state.stationId ?? targetId) ??
@@ -45,8 +45,8 @@ export function stationTelemetry(
   const pose = operations && station && port ? portPose(operations.world, station, port) : null;
   const waypoint =
     pose &&
-    (state.phase === 'undocking' && state.start
-      ? new Vector3().fromArray(state.start).applyQuaternion(pose.orientation).add(pose.position)
+    (state.phase === 'taking-off' && state.offset
+      ? new Vector3().fromArray(state.offset).applyQuaternion(pose.orientation).add(pose.position)
       : dockingGuidancePoint(pose, state.phase, ship?.position ?? pose.position));
   let waypointVelocity = pose?.velocity;
   if (pose && waypoint && waypoint !== pose.position) {

@@ -183,10 +183,10 @@ it('recovers two pilots on separate decks and releases only the departing pilotâ
   expect(station.request(waiting.id, carrier)).toMatch(/occupied/);
   const command = { flight: createFlightInput(), fire: false };
   for (let i = 0; i < 120 * 20; i++) sim.step(command, 1 / 120);
-  for (const pilot of pilots) expect(station.state(pilot.id).phase).toBe('docked');
+  for (const pilot of pilots) expect(station.state(pilot.id).phase).toBe('landed');
   world.removePlayer('a');
   expect(station.occupancy.size).toBe(1);
-  expect(station.state('b').phase).toBe('docked');
+  expect(station.state('b').phase).toBe('landed');
 });
 it('guards squad roles, invitation scope, private channels and stale revisions', () => {
   const db = new FleetRepository(':memory:');

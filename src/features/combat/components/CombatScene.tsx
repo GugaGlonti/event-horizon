@@ -111,7 +111,7 @@ function EnemySlot({
         effectTimeRef.current,
         session.resetVersion,
         ship.transferring ||
-          session.combat.simulation.stations?.states.get(ship.id)?.phase === 'docked',
+          ship.controller.surface.phase === 'landed',
       );
       trailEmitter.sample(
         trail,

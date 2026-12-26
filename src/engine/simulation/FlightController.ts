@@ -230,7 +230,7 @@ export class FlightController {
   }
 
   get weaponsEnabled() {
-    return this.shieldsEnabled;
+    return this.shieldsEnabled && this.surface.phase === 'flying';
   }
 
   setAssistance(enabled: boolean) {
@@ -391,6 +391,17 @@ export class FlightController {
     this.lastFuelBurnRate = 0;
   }
 
+  /** A pad supplies its frame through its lease. Terrain retains a body-local anchor. */
+  touchDown(bodyId: string | null) {
+    Object.assign(this.surface, createSurfaceState(), { phase: 'landing', bodyId });
+    this.clearThrottle();
+  }
+
+  releaseSurface() {
+    Object.assign(this.surface, createSurfaceState());
+    this.flightLocked = false;
+  }
+
   requestTakeoff() {
     if (this.surface.phase !== 'landed') return false;
     this.surface.phase = 'taking-off';
@@ -418,28 +429,65 @@ export class FlightController {
     this.driveAcceleration.set(0, 0, 0);
     this.boosting = false;
     this.angularVelocity.set(0, 0, 0);
-    this.surface.timer += dt;
     this.velocity.copy(sample.velocity);
     if (this.surface.orientation)
       this.orientation
         .copy(sample.rotation)
         .multiply(this.rotation.fromArray(this.surface.orientation));
-    if (this.surface.phase === 'landing' && this.surface.timer >= surface.landingSettleSeconds) {
-      this.surface.phase = 'landed';
-      this.surface.timer = 0;
-    }
-    if (this.surface.phase === 'taking-off') {
-      const powered = Math.max(0, this.surface.timer - surface.takeoffSpoolSeconds);
-      const height = (surface.takeoffAcceleration / 2) * powered * powered;
-      this.position.addScaledVector(sample.up, height);
-      this.velocity.addScaledVector(sample.up, surface.takeoffAcceleration * powered);
-      if (height > surface.takeoffReleaseAltitude) {
-        this.surface.phase = 'flying';
-        this.surface.anchor = null;
-        this.surface.orientation = null;
-      }
-    }
+    this.advanceLanding(dt, sample.up);
     return true;
+  }
+
+  /** Start from the current moving support pose. A corridor can constrain the launch
+   * axis, release speed and duration, or hold the ship until the next segment clears. */
+  advanceLanding(
+    dt: number,
+    axis: Vector3,
+    corridor?: {
+      length: number;
+      seconds: number;
+      endSpeed: number;
+      angularVelocity: Vector3;
+      clear: (next: Vector3) => boolean;
+    },
+  ) {
+    const config = SURFACE_FLIGHT_CONFIG;
+    const state = this.surface;
+    if (state.phase === 'landed') return;
+    if (state.phase === 'landing') {
+      state.timer += dt;
+      if (state.timer >= config.landingSettleSeconds) {
+        state.phase = 'landed';
+        state.timer = 0;
+      }
+      return;
+    }
+    if (state.phase !== 'taking-off') return;
+    const length = corridor?.length ?? config.takeoffReleaseAltitude;
+    const duration = corridor
+      ? corridor.seconds - config.takeoffSpoolSeconds
+      : Math.sqrt(2 * length / config.takeoffAcceleration);
+    const powered = Math.max(0, state.timer + dt - config.takeoffSpoolSeconds);
+    const t = Math.min(1, powered / duration);
+    // Hermite launch from rest. A free climb has slope 2 (constant acceleration).
+    const slope = corridor ? Math.min(2, corridor.endSpeed * duration / length) : 2;
+    const distance = length * t * t * (3 - 2 * t + slope * (t - 1));
+    const speed = length * (6 * t * (1 - t) + slope * t * (3 * t - 2)) / duration;
+    const point = this.translation.copy(this.position).addScaledVector(axis, distance);
+    if (corridor && !corridor.clear(point)) {
+      // Hold at the last clear distance in the moving frame. Do not consume time.
+      const prior = Math.max(0, state.timer - config.takeoffSpoolSeconds) / duration;
+      const held = length * prior * prior * (3 - 2 * prior + slope * (prior - 1));
+      this.position.addScaledVector(axis, held);
+      this.velocity.addScaledVector(this.lateral.crossVectors(corridor.angularVelocity, axis), held);
+      return;
+    }
+    state.timer += dt;
+    this.position.copy(point);
+    this.velocity.addScaledVector(axis, speed);
+    if (corridor)
+      this.velocity.addScaledVector(this.lateral.crossVectors(corridor.angularVelocity, axis), distance);
+    if (t >= 1) this.releaseSurface();
   }
 
   step(input: Readonly<FlightInput>, dt: number) {
@@ -919,9 +967,7 @@ export class FlightController {
           safeTouchdown(this.planetaryConfig, vertical, horizontal, up.dot(sample.normal)) &&
           sample.up.dot(sample.normal) >= surface.minLandingSlopeAlignment;
         if (safe) {
-          this.surface.phase = 'landing';
-          this.surface.bodyId = sample.body?.id ?? null;
-          this.surface.timer = 0;
+          this.touchDown(sample.body?.id ?? null);
           this.surface.anchor = sample.local.toArray();
           const target = tangentFrame(sample.normal);
           // Preserve heading as the hull settles onto the local tangent.

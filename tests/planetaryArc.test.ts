@@ -10,7 +10,7 @@ import { FlightController } from '@/engine/simulation/FlightController';
 import { RouteLine } from '@/features/flight/camera/RouteLine';
 
 describe('planetary autopilot', () => {
-  it('banks along the published Serein Haven route, descends and docks with a level hull', () => {
+  it('banks along the published Serein Haven route, descends and lands with a level hull', () => {
     const room = new MultiplayerWorld('aether');
     const pilot = room.addPlayer('pilot', 'Pilot');
     const { ship, autopilot } = pilot;
@@ -98,7 +98,7 @@ describe('planetary autopilot', () => {
     expect(bank).toBeLessThan(0.55);
     expect(descent).toBeGreaterThan(25);
     expect(level).toBeLessThan(0.05);
-    expect(autopilot.readout?.stage).toBe('Docked');
+    expect(autopilot.readout?.stage).toBe('Landed');
     expect(ship.health.hull).toBe(hull);
   }, 30000);
 
@@ -118,14 +118,14 @@ describe('planetary autopilot', () => {
       });
       room.step();
       const { ship, autopilot } = pilot;
-      if (autopilot.capturing) break;
+      if (autopilot.landing) break;
       radial.subVectors(ship.position, center).normalize();
       if (autopilot.followingArc && ship.position.distanceTo(center) < 190000) descending = true;
       if (descending) climb = Math.max(climb, ship.velocity.dot(radial));
     }
     expect(descending).toBe(true);
     expect(climb).toBeLessThan(5);
-    expect(pilot.autopilot.capturing).toBe(true);
+    expect(pilot.autopilot.landing).toBe(true);
   }, 30000);
 
   it('joins uneven spans tangentially and bounds the deviation of every swept chord', () => {

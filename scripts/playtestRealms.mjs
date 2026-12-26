@@ -209,7 +209,7 @@ try {
         seconds: s.worldSeconds,
         altitude: s.surface.altitude,
         speed: s.speed,
-        phase: s.dockingPhase,
+        phase: s.padStatus,
         rendering: s.rendering,
       });
     };
@@ -273,14 +273,14 @@ try {
           await shot(`${id}-${level}`);
         }
         await page.waitForFunction(
-          () => window.eventHorizonLab.status().dockingPhase === 'docked',
+          () => window.eventHorizonLab.status().padStatus === 'landed',
           null,
           { timeout: 45000 },
         );
         await shot(`${id}-docked`);
         await page.keyboard.press('Tab');
         await page.waitForFunction(
-          () => window.eventHorizonLab.status().dockingPhase === 'undocked',
+          () => window.eventHorizonLab.status().padStatus === 'none',
           null,
           { timeout: 25000 },
         );
@@ -760,7 +760,7 @@ try {
     await enter(page, 'docking-lab');
     await engageDocking(page);
     await page.waitForFunction(
-      () => window.eventHorizonLab?.status().dockingPhase === 'docked',
+      () => window.eventHorizonLab?.status().padStatus === 'landed',
       null,
       { timeout: 35000 },
     );
@@ -926,7 +926,7 @@ try {
           speed: state.speed,
           altitude: state.surface.altitude,
           surfacePhase: state.surface.phase,
-          dockingPhase: state.dockingPhase,
+          padStatus: state.padStatus,
           jumpPhase: state.jumpPhase,
           hostiles: state.hostiles,
           model: state.model,
@@ -1116,7 +1116,7 @@ try {
     const destination = await from(alpha);
     assert(destination.network.room && destination.network.room !== states[0].network.room);
     await alpha.waitForFunction(
-      () => window.eventHorizonLab?.status().dockingPhase === 'docked',
+      () => window.eventHorizonLab?.status().padStatus === 'landed',
       null,
       { timeout: 240000 },
     );
@@ -1130,7 +1130,7 @@ try {
     report.checks.push({
       sharedTestRoom: states[0].network.room,
       transferredTo: destination.systemId,
-      arrival: docked.dockingPhase,
+      arrival: docked.padStatus,
       hull: docked.hull,
       mainPilots: 1,
     });

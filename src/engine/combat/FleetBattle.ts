@@ -139,7 +139,7 @@ export class FleetBattle {
     if (prior) {
       if (
         prior.position.distanceTo(pilot.position) < 800 ||
-        [...(sim.stations?.states.values() ?? [])].some((s) => s.stationId === carrier)
+        [...(sim.stations?.leases.values() ?? [])].some((s) => s.stationId === carrier)
       )
         return false;
     }

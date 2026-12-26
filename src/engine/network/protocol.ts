@@ -19,7 +19,7 @@ import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { MAX_SUBLIGHT_THROTTLE } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
-import { type DockingState, STATION_SERVICES } from '@/engine/stations/stationTypes';
+import { type PadLease, STATION_SERVICES } from '@/engine/stations/stationTypes';
 import { NETWORK_TICK_RATE } from './config';
 
 import { socialOperation } from './social';
@@ -132,7 +132,7 @@ export interface ShipState {
   sections?: import('@/engine/combat/capital').Sections | undefined;
   systems?: ShipSystems | undefined;
   flight: FlightState;
-  docking: DockingState;
+  docking: z.infer<typeof dockingStateSchema>;
   shields: number;
   hull: number;
   protection: number;
@@ -262,7 +262,7 @@ const eventSchema = z.discriminatedUnion('kind', [
     hull: scalar,
   }),
 ]);
-const dockingStateSchema: z.ZodType<DockingState> = z.strictObject({
+const dockingStateSchema = z.strictObject({
   phase: z.enum([
     'undocked',
     'requested',
@@ -278,6 +278,30 @@ const dockingStateSchema: z.ZodType<DockingState> = z.strictObject({
   start: vec.nullable(),
   orientation: quat.nullable(),
 });
+/** Protocol 34 retains the old pad labels. They are derived from flight, never
+ * used to drive a second landing state machine. */
+export function padSnapshot(lease: PadLease | undefined, surface: Pick<FlightState['surface'], 'phase' | 'timer'>): ShipState['docking'] {
+  const phase = !lease ? 'undocked' : lease.approach === 'final' ? 'docking' :
+    lease.approach ?? (surface.phase === 'landed' ? 'docked' :
+      surface.phase === 'taking-off' ? 'undocking' : 'docking');
+  return {
+    phase,
+    stationId: lease?.stationId ?? null,
+    portId: lease?.portId ?? null,
+    timer: lease?.approach ? lease.elapsed : surface.timer,
+    start: lease?.offset ? [...lease.offset] : null,
+    orientation: null,
+  };
+}
+
+export function readPadLease(ship: ShipState): PadLease | null {
+  const { stationId, portId, phase, timer, start } = ship.docking;
+  if (!stationId || !portId || phase === 'undocked') return null;
+  const approach = phase === 'requested' || phase === 'approaching' || phase === 'aligning'
+    ? phase : ship.flight.surface.phase === 'flying' ? 'final' : null;
+  return { stationId, portId, approach, elapsed: timer, offset: start && [...start] };
+}
+
 const integrity = z.number().min(0).max(100);
 export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
   v: z.literal(PROTOCOL_VERSION),

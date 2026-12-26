@@ -120,7 +120,7 @@ export function PlanetMarkersProjection({
     const canLock =
       !session.controller.flightLocked &&
       session.controller.surface.phase === 'flying' &&
-      (simulation.stations?.state('player').phase ?? 'undocked') === 'undocked';
+      (simulation.stations?.state('player').phase ?? 'none') === 'none';
     const candidate = canLock ? projected.candidate : null;
     session.offerReticleTarget(candidate ? { id: candidate.id, name: candidate.name, mode } : null);
     markers.length = 0;

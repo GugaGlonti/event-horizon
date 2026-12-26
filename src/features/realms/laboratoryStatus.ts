@@ -41,7 +41,7 @@ function status(session: FlightSession) {
       zoneId: surface?.zoneId ?? null,
       guidance: surface?.guidance ?? null,
     },
-    dockingPhase: session.stationReadout?.phase ?? 'undocked',
+    padStatus: session.stationReadout?.phase ?? 'none',
     hostiles: ships.filter((ship) => ship.team === 'hostile').length,
     traffic: ships.filter((ship) => ship.id.startsWith('traffic-')).length,
     ...(session.realm.metadata.id === FLEET_LAB_ID

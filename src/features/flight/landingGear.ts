@@ -33,11 +33,10 @@ export class LandingGear {
         if (surface?.body?.landable)
           clearance = surface.altitude - ship.controller.landingClearanceMetres;
       }
-      const berth = simulation.stations?.states.get(ship.id)?.phase;
+      const lease = simulation.stations?.leases.get(ship.id);
       if (
         ship.controller.surface.phase !== 'flying' ||
-        berth === 'docking' ||
-        berth === 'docked' ||
+        lease?.approach === 'final' ||
         clearance <= LOWER_AT
       )
         this.lowered.add(ship);

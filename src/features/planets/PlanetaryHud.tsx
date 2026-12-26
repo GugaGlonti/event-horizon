@@ -24,11 +24,11 @@ export function PlanetaryHud({
   const stats = useRenderStatsStore(),
     debug = useMultiplayerStore((s) => s.debug);
   if (!planet && !station && !(import.meta.env.DEV && debug)) return null;
-  const freeBerths = station?.phase === 'undocked' ? freeBerthApproach(station.ports) : null;
+  const freeBerths = station?.phase === 'none' ? freeBerthApproach(station.ports) : null;
   const manualApproach = !session.autopilotActive && (!planet || planet.phase === 'flying');
   return (
     <section
-      aria-label="Planetary and docking guidance"
+      aria-label="Landing guidance"
       className={`pointer-events-auto absolute top-36 right-6 max-h-[calc(100svh-354px)] max-w-[min(43%,18rem)] overflow-y-auto overscroll-contain bg-linear-to-l from-space/75 via-space/55 to-space/20 px-2 py-1 text-right text-xs tracking-wider max-[999px]:top-48 max-[999px]:max-h-[calc(100svh-402px)] max-[999px]:max-w-[30%] ${planet ? 'w-72' : 'w-max'}`}
     >
       {planet && (
@@ -87,29 +87,30 @@ export function PlanetaryHud({
         <div className={planet ? 'mt-4 border-t border-line pt-3' : ''}>
           <p className="text-instrument">
             {station.stationName}
-            {station.phase !== 'docked' &&
+            {station.phase !== 'landed' &&
               (freeBerths?.ready
                 ? ` / Approach ${formatDistance(freeBerths.distance)}`
                 : ` / ${formatDistance(station.distance)}`)}
           </p>
+          {!planet && session.automaticGear && <p className="text-phosphor" aria-label="Automatic landing gear lowered">Gear ↓</p>}
           <p className="mt-1">
-            {station.phase.toUpperCase()} {station.portName}
+            {station.phase === 'none' ? null : station.phase === 'final' ? 'LANDING' : station.phase.replace('-', ' ').toUpperCase()} {station.portName}
           </p>
           {freeBerths ? (
             <div className="mt-2 text-phosphor-dim">
               <p>
-                {session.autopilotStation && 'Auto dock · '}
+                {session.autopilotStation && 'Auto land · '}
                 {freeBerths.count === 0
                   ? 'No free berths'
                   : `${freeBerths.count} free ${freeBerths.count === 1 ? 'berth' : 'berths'}`}
               </p>
               {manualApproach && (
                 <p className="mt-1 text-instrument">
-                  Select this port and engage autopilot to dock
+                  Select this port and engage autopilot to land
                 </p>
               )}
             </div>
-          ) : station.phase === 'docked' ? (
+          ) : station.phase === 'landed' ? (
             <>
               <p className="mt-2 text-phosphor-dim">
                 {session.fleet.getSnapshot().profile
@@ -142,16 +143,16 @@ export function PlanetaryHud({
               <p>
                 ALIGN {station.alignment.toFixed(1)}° / REL {station.speed.toFixed(1)} m/s
               </p>
-              {station.phase !== 'undocking' && (
+              {station.phase !== 'taking-off' && (
                 <p className="sr-only">
                   {station.closingSpeed <= -0.05 ? 'Opening' : 'Closing'}{' '}
                   {Math.abs(station.closingSpeed).toFixed(1)} m/s
                 </p>
               )}
               <p className="mt-2 text-phosphor-dim">
-                {station.phase === 'undocking'
+                {station.phase === 'taking-off'
                   ? 'Clearing berth / controls return when clear'
-                  : 'Automatic docking / Tab or steering cancels'}
+                  : station.phase === 'landing' ? 'Touchdown' : 'Automatic landing / Tab or steering cancels'}
               </p>
             </>
           )}

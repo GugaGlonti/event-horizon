@@ -693,7 +693,7 @@ describe('Sublight autopilot', () => {
     expect(stations?.state(pilot.id).phase).toBe('approaching');
     pilot.inputs.accept({ ...input, seq: 3 });
     authority.step();
-    expect(stations?.state(pilot.id).phase).toBe('undocked');
+    expect(stations?.state(pilot.id).phase).toBe('none');
   });
 
   it.each(['solara', 'vesper'])(
@@ -730,10 +730,10 @@ describe('Sublight autopilot', () => {
           if (offset.addScaledVector(current.up, -height).length() < 30)
             heightOverDeck = Math.max(heightOverDeck, height);
         }
-        if (state.phase === 'docked') break;
+        if (state.phase === 'landed') break;
       }
       expect(heightOverDeck).toBeGreaterThan(25);
-      expect(operations.state(pilot.id)).toMatchObject({ phase: 'docked', portId: port.id });
+      expect(operations.state(pilot.id)).toMatchObject({ phase: 'landed', portId: port.id });
       expect(pilot.ship.health.hull).toBe(100);
     },
   );
@@ -813,7 +813,7 @@ describe('Sublight autopilot', () => {
     const authority = new MultiplayerWorld('solara');
     const pilot = authority.addPlayer('pilot', 'Pilot');
     const stations = authority.simulation.stations;
-    expect(stations?.restoreDocked(pilot.id, 'solara-orbital')).toBe(true);
+    expect(stations?.restorePadLanding(pilot.id, 'solara-orbital')).toBe(true);
     let seq = 0;
     for (const [revision, id] of [
       [1, 'pelagos-survey'],
@@ -829,11 +829,11 @@ describe('Sublight autopilot', () => {
         if (pilot.autopilot.readout?.phase !== 'flying') break;
       }
       expect(pilot.autopilot.readout).toMatchObject({
-        stage: revision === 1 ? 'Landed' : 'Docked',
+        stage: 'Landed',
         phase: 'arrived',
       });
-      if (revision === 1) expect(pilot.ship.controller.surface.phase).toBe('landed');
-      else expect(stations?.state(pilot.id)).toMatchObject({ phase: 'docked', stationId: id });
+      expect(pilot.ship.controller.surface.phase).toBe('landed');
+      if (revision === 2) expect(stations?.state(pilot.id)).toMatchObject({ phase: 'landed', stationId: id });
     }
   }, 30000);
 

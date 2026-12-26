@@ -151,7 +151,7 @@ async function battle(p) {
   await p.getByText(/recovery decks open/i).waitFor({ timeout: 40000 });
   await key(p, 'Tab');
   await p.waitForFunction(
-    () => window.eventHorizonLab?.status().dockingPhase === 'docked',
+    () => window.eventHorizonLab?.status().padStatus === 'landed',
     undefined,
     { timeout: 42000 },
   );
@@ -163,7 +163,7 @@ async function battle(p) {
   await snap(p, 'reward');
   await key(p, 'Escape');
   await key(p, 'Tab');
-  await p.waitForFunction(() => window.eventHorizonLab?.status().dockingPhase === 'undocked');
+  await p.waitForFunction(() => window.eventHorizonLab?.status().padStatus === 'none');
   report.recovery = await status(p);
 }
 try {
@@ -195,7 +195,7 @@ try {
     await engageDocking(p, 'Port Helios');
     await p.waitForTimeout(4800);
     await snap(p, 'helios-approach');
-    await p.getByText(/^DOCKED /).waitFor({ timeout: 95000 });
+    await p.getByText(/^LANDED /).waitFor({ timeout: 95000 });
     const initial = await status(p);
     await tab(p);
     await click(p, 'Exchange');
@@ -249,7 +249,7 @@ try {
     await snap(p, 'pilot');
     await key(p, 'Escape');
     await engageDocking(p);
-    await p.getByText(/^DOCKED /).waitFor({ timeout: 95000 });
+    await p.getByText(/^LANDED /).waitFor({ timeout: 95000 });
     await tab(p);
     await click(p, 'Exchange');
     await click(p, 'buy circuits');
@@ -280,7 +280,7 @@ try {
     if (mode !== 'market') {
       await key(p, 'Escape');
       await key(p, 'Tab');
-      await p.getByText(/^DOCKED /).waitFor({ state: 'hidden' });
+      await p.getByText(/^LANDED /).waitFor({ state: 'hidden' });
       await p.waitForTimeout(6500);
       await key(p, 'm');
       await click(p, 'Select Vesper');
@@ -300,7 +300,7 @@ try {
       await key(p, 'Escape');
       await engageDocking(p, 'Vesper Outpost');
       // The clear arrival corridor can place the pilot almost 500 km from Nacre.
-      const docked = p.getByText(/^DOCKED /);
+      const docked = p.getByText(/^LANDED /);
       for (let i = 0; i < 12 && !(await docked.isVisible()); i++) {
         await docked.waitFor({ timeout: 30000 }).catch((error) => {
           if (error.name !== 'TimeoutError') throw error;
@@ -337,7 +337,7 @@ try {
       await p.getByText(/recovery decks open/i).waitFor({ timeout: 62000 });
       await p.keyboard.up('Space');
       await key(p, 'Tab');
-      await p.getByText(/^DOCKED /).waitFor({ timeout: 42000 });
+      await p.getByText(/^LANDED /).waitFor({ timeout: 42000 });
       await tab(p);
       await click(p, 'Contracts');
       await click(p, 'Claim reward');
@@ -404,7 +404,7 @@ try {
     await b.getByText(/recovery decks open/i).waitFor({ timeout: 60000 });
     await b.keyboard.up('Space');
     await key(b, 'Tab');
-    await b.getByText(/^DOCKED /).waitFor({ timeout: 42000 });
+    await b.getByText(/^LANDED /).waitFor({ timeout: 42000 });
     await snap(b, 'multiplayer-deck');
     await tab(b);
     await click(b, 'Contracts');
@@ -418,14 +418,14 @@ try {
     await result(b, /accepted/);
     await key(b, 'Escape');
     await key(b, 'Tab');
-    await b.getByText(/^DOCKED /).waitFor({ state: 'hidden' });
+    await b.getByText(/^LANDED /).waitFor({ state: 'hidden' });
     await b.waitForTimeout(7400);
     await key(b, 'f');
     await b.waitForTimeout(1200);
     await engageDocking(b);
     await b.waitForTimeout(5000);
     await snap(b, 'medevac-route');
-    await b.getByText(/^DOCKED /).waitFor({ timeout: 97000 });
+    await b.getByText(/^LANDED /).waitFor({ timeout: 97000 });
     await tab(b);
     await click(b, 'Contracts');
     await click(b, 'Claim reward');

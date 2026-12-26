@@ -60,14 +60,11 @@ export interface AutopilotRequest {
 
 export const GUIDANCE_STAGES = [
   'Taking off',
-  'Undocking',
   'Waiting for clearance',
   'Waiting for berth',
   'Waiting for traffic',
   'Position hold',
   'Landing',
-  'Docking',
-  'Docked',
   'Landed',
   'Aligning',
   'Set throttle',
@@ -149,8 +146,8 @@ export class Autopilot {
     return this.request ? this.stage : null;
   }
 
-  get capturing() {
-    return !!this.request && this.stage === 'Docking';
+  get landing() {
+    return !!this.request && this.stage === 'Landing';
   }
 
   get followingArc() {
@@ -288,9 +285,9 @@ export class Autopilot {
     if (this.phase === 'blocked') return this.block(this.reason ?? 'Route blocked');
     if (this.phase === 'arrived') return this.released;
     if (ship.fuelFraction <= 0) return this.block('Fuel depleted');
-    const docking = pilot && simulation?.stations?.states.get(pilot.id);
+    const lease = pilot && simulation?.stations?.leases.get(pilot.id);
     const landed = ship.surface.phase === 'landed';
-    const onTarget = request.kind === 'contact' && ship.surface.bodyId === request.id;
+    const onTarget = !lease && request.kind === 'contact' && ship.surface.bodyId === request.id;
     if (
       ship.surface.phase === 'landing' ||
       (landed && (onTarget || (!starting && this.stage === 'Landing')))
@@ -299,12 +296,7 @@ export class Autopilot {
       if (landed) this.phase = 'arrived';
       return this.released;
     }
-    if (docking?.phase === 'docked' && !starting && this.stage === 'Docking') {
-      this.phase = 'arrived';
-      this.stage = 'Docked';
-      return this.released;
-    }
-    if (landed || docking?.phase === 'docked') {
+    if (landed) {
       if (!simulation || !pilot || request.hold) return this.block('Ship unavailable');
       const valid =
         request.kind === 'contact'
@@ -313,25 +305,25 @@ export class Autopilot {
             systems.some((s) => s.id === request.id && s.id !== world.definition.id);
       if (!valid) return this.block('Destination unavailable');
       if (
-        docking &&
-        stationForTarget(world.definition.stations, request.id)?.id === docking.stationId
+        lease &&
+        stationForTarget(world.definition.stations, request.id)?.id === lease.stationId
       )
-        return this.block('Already docked here');
+        return this.block('Already landed here');
       if (!predict && world.time >= this.retryAt) {
         this.reason = performGameplayAction(simulation, pilot.id, {
-          kind: landed ? 'takeoff' : 'undock',
+          kind: 'takeoff',
         });
         this.retryAt = world.time + 1;
       }
-      this.stage = this.reason ? 'Waiting for clearance' : landed ? 'Taking off' : 'Undocking';
+      this.stage = this.reason ? 'Waiting for clearance' : 'Taking off';
       return this.released;
     }
-    if (docking?.phase === 'undocking' || ship.surface.phase === 'taking-off') {
-      this.stage = docking?.phase === 'undocking' ? 'Undocking' : 'Taking off';
+    if (ship.surface.phase === 'taking-off') {
+      this.stage = 'Taking off';
       return this.released;
     }
-    if (docking && docking.phase !== 'undocked') {
-      this.stage = 'Docking';
+    if (lease) {
+      this.stage = 'Landing';
       this.path = [];
       this.seconds = null;
       return this.released;
@@ -405,7 +397,6 @@ export class Autopilot {
     const launch =
       starting ||
       this.stage === 'Taking off' ||
-      this.stage === 'Undocking' ||
       this.waiting !== null;
     const departure = request.kind === 'departure';
     if (planning) {
@@ -491,7 +482,7 @@ export class Autopilot {
             });
             this.retryAt = world.time + 1;
             if (!this.reason) {
-              this.stage = 'Docking';
+              this.stage = 'Landing';
               this.path = [];
               this.seconds = null;
               return this.released;
