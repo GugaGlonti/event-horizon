@@ -1,6 +1,15 @@
 import { useFrame } from '@react-three/fiber';
 import { type RefObject, useMemo, useRef } from 'react';
-import { AdditiveBlending, type Group, type Mesh, type ShaderMaterial, Vector2 } from 'three';
+import {
+  AdditiveBlending,
+  type Group,
+  type Mesh,
+  type ShaderMaterial,
+  Vector2,
+  Vector4,
+} from 'three';
+import type { EngineLighting } from '../engineLighting';
+import type { ManeuverDemand } from '../rcs';
 import {
   createShipEffectAttributes,
   type EngineAppearance,
@@ -19,6 +28,8 @@ const indices = new Uint16Array([0, 1, 2, 0, 2, 3]);
 export function ShipEffects({
   model,
   modelRef,
+  engineLighting,
+  maneuver,
   engineAppearance,
   jumpExhaust,
   effectTimeRef,
@@ -29,6 +40,8 @@ export function ShipEffects({
 }: {
   model: SpacecraftModel;
   modelRef: RefObject<Group | null>;
+  engineLighting: EngineLighting;
+  maneuver: ManeuverDemand;
   engineAppearance: RefObject<EngineAppearance>;
   jumpExhaust: RefObject<JumpExhaustAppearance> | undefined;
   effectTimeRef: RefObject<number>;
@@ -40,14 +53,22 @@ export function ShipEffects({
   const material = useRef<ShaderMaterial>(null);
   const emitter = useRef<Mesh>(null);
   const attributes = useMemo(
-    () => createShipEffectAttributes(model.engines, model.lighting, Boolean(jumpExhaust)),
-    [model, jumpExhaust],
+    () =>
+      createShipEffectAttributes(
+        model.engines,
+        model.lighting,
+        Boolean(jumpExhaust),
+        engineLighting.ports,
+      ),
+    [model, jumpExhaust, engineLighting],
   );
   const uniforms = useMemo(
     () => ({
+      uRcs: engineLighting.rcs,
       uTime: { value: 0 },
       uLodOpacity: { value: 1 },
       uPower: { value: 0 },
+      uThermal: { value: new Vector4() },
       uExhaustTint: { value: 0 },
       uPlumeLength: { value: 0 },
       uSpeedFactor: { value: 0 },
@@ -66,10 +87,11 @@ export function ShipEffects({
       uViewportHeight: { value: 900 },
       uCombatLights: { value: 0 },
     }),
-    [phase],
+    [phase, engineLighting],
   );
   useFrame(({ size }) => {
-    if (!material.current || !modelRef.current?.visible) return;
+    if (!material.current || !modelRef.current || (!modelRef.current.visible && !jumpExhaust))
+      return;
     const target = material.current.uniforms;
     if (emitter.current) emitter.current.visible = lodOpacity.current > 0;
     if (target.uLodOpacity) target.uLodOpacity.value = lodOpacity.current;
@@ -77,7 +99,21 @@ export function ShipEffects({
     const renderedPower = visualEnginePower(power);
     const speedFactor = exhaustSpeedFactor(speed);
     const jump = jumpExhaust?.current;
-    if (target.uTime) target.uTime.value = (jump?.time ?? effectTimeRef.current) % 1024;
+    const time = jump?.time ?? effectTimeRef.current;
+    engineLighting.frame.value = modelRef.current.matrixWorld;
+    engineLighting.update(
+      time,
+      renderedPower,
+      tint,
+      jump?.white ?? 0,
+      jump?.time != null,
+      reducedMotion,
+    );
+    if (!modelRef.current.visible) return;
+    engineLighting.updatePorts(maneuver, time, reducedMotion);
+    if (target.uRcs) target.uRcs.value = engineLighting.rcs.value;
+    if (target.uThermal) target.uThermal.value.copy(engineLighting.thermal);
+    if (target.uTime) target.uTime.value = time % 1024;
     if (target.uPower) target.uPower.value = renderedPower;
     if (target.uExhaustTint) target.uExhaustTint.value = tint;
     if (target.uPlumeLength)

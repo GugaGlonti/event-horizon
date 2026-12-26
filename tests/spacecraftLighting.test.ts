@@ -8,6 +8,7 @@ import {
   sublightBoostFraction,
 } from '@/engine/simulation/config';
 import manifest from '@/features/spacecraft/assets/manifest.json';
+import { EngineLighting } from '@/features/spacecraft/engineLighting';
 import {
   createShipEffectAttributes,
   EngineBoostAnimation,
@@ -187,7 +188,55 @@ describe('spacecraft visibility effects', () => {
     expect(exhaustPlumeLength(1, lowSpeed)).toBeLessThan(exhaustPlumeLength(1, combatSpeed));
     expect(exhaustPlumeLength(1, combatSpeed)).toBeLessThan(exhaustPlumeLength(1, fast));
     expect(exhaustPlumeLength(2.4, fast)).toBeGreaterThan(exhaustPlumeLength(1, fast));
-    expect(exhaustPlumeLength(5, exhaustSpeedFactor(1_000_000))).toBeLessThan(2);
+    // Boost extends the jet, but even the white-hot jump surge stays local to the ship.
+    expect(exhaustPlumeLength(2.4, fast)).toBeGreaterThan(1.7 * exhaustPlumeLength(1, fast));
+    expect(exhaustPlumeLength(5, exhaustSpeedFactor(1_000_000))).toBeLessThan(4.1);
+  });
+
+  it('fires once on ignition and boost, then cools the collar after the jet cuts out', () => {
+    const lighting = new EngineLighting(manifest.spitfire.engines);
+    const heat = lighting.thermal;
+    lighting.update(0, 0, 0, 0, false, false);
+    expect(heat.x).toBe(0);
+    lighting.update(0.1, 0.3, 0, 0, false, false);
+    expect(heat.z).toBe(1);
+    lighting.update(0.6, 1, 0, 0, false, false);
+    expect(heat.z).toBeLessThan(0.05);
+    lighting.update(0.7, 1.4, 1, 0, false, false);
+    expect(heat.z).toBe(1);
+    lighting.update(1.5, 2.4, 2, 0, false, false);
+    const peak = heat.clone();
+    expect(peak.x).toBeGreaterThan(0.95);
+    expect(peak.z).toBeLessThan(0.01);
+    lighting.update(1.7, 0, 0, 0, false, false);
+    expect(heat.x).toBeLessThan(peak.x);
+    expect(heat.x).toBeGreaterThan(0.6);
+    expect(heat.y).toBe(2);
+    const paused = heat.clone();
+    lighting.update(1.7, 0, 0, 0, false, false);
+    expect(heat).toEqual(paused);
+    for (let i = 1; i <= 4; i++) lighting.update(1.7 + i, 0, 0, 0, false, false);
+    expect(heat.x).toBeLessThan(0.01);
+  });
+
+  it('keeps heat independent of frame rate and defers to jump and reduced-motion cues', () => {
+    const lighting = new EngineLighting(manifest.spitfire.engines);
+    const slow = new EngineLighting(manifest.spitfire.engines);
+    for (const drive of [lighting, slow]) drive.update(0, 0, 0, 0, false, false);
+    for (let frame = 1; frame <= 60; frame++) {
+      lighting.update(frame / 120, 1, 0, 0, false, false);
+    }
+    slow.update(0.5, 1, 0, 0, false, false);
+    expect(lighting.thermal.x).toBeCloseTo(slow.thermal.x, 10);
+    lighting.update(0.6, 4, 0, 1, true, false);
+    expect(lighting.thermal.z).toBe(0);
+    lighting.update(0.7, 1, 0, 0, true, false);
+    lighting.update(0.8, 1, 0, 0, false, false);
+    expect(lighting.thermal.z).toBe(0);
+    lighting.update(0.9, 2.4, 2, 0, false, true);
+    expect(lighting.thermal.toArray()).toEqual([1, 2, 0, 1]);
+    lighting.update(0, 0, 0, 0, false, false);
+    expect(lighting.thermal.toArray()).toEqual([0, 0, 0, 1]);
   });
 
   it.each([false, true])('eases both ends of the boost transition from %s', (boosting) => {

@@ -38,6 +38,11 @@ export type InspectionMaterial =
   | 'normal';
 type Window = { value: Vector3 };
 
+export interface AssetSurfaceEffect {
+  readonly key: string;
+  apply(shader: Parameters<MeshStandardMaterial['onBeforeCompile']>[0], material: string): void;
+}
+
 function surfaceMaterial(
   base: MeshStandardMaterial,
   interval: Window | null,
@@ -46,6 +51,7 @@ function surfaceMaterial(
   flight = false,
   hull = false,
   field?: FlightLighting | null,
+  surfaceEffect?: AssetSurfaceEffect,
 ) {
   const material = base.clone();
   if (paint) material.color.set(paint);
@@ -83,9 +89,10 @@ function surfaceMaterial(
       );
     if (hull) finishHull(shader);
     if (field) shadeFlightHull(shader, field);
+    surfaceEffect?.apply(shader, base.name);
   };
   material.customProgramCacheKey = () =>
-    `production-asset/${Boolean(interval)}/${inspection}/${flight}/${hull}/${Boolean(field)}`;
+    `production-asset/${Boolean(interval)}/${inspection}/${flight}/${hull}/${Boolean(field)}/${surfaceEffect?.key ?? ''}`;
   return material;
 }
 
@@ -101,6 +108,7 @@ function assemble(
     count,
     instanced,
     interior,
+    surfaceEffect,
   }: {
     inspection: InspectionMaterial;
     field: FlightLighting | null;
@@ -111,6 +119,7 @@ function assemble(
     count: number;
     instanced: boolean;
     interior: boolean;
+    surfaceEffect: AssetSurfaceEffect | undefined;
   },
 ) {
   const object = clone(asset.gltf.scene);
@@ -141,6 +150,7 @@ function assemble(
             (asset.entry.paint.includes(base.name) ||
               ['Steel', 'Aluminum', 'Composite', 'Porcelain'].includes(base.name)),
           field,
+          surfaceEffect,
         );
         byOriginal.set(base, material);
         materials.push(material);
@@ -232,6 +242,7 @@ export function ProductionAsset({
   playing = false,
   progress,
   illumination,
+  surfaceEffect,
 }: {
   asset: LoadedProductionAsset;
   lod?: number | 'auto';
@@ -248,6 +259,7 @@ export function ProductionAsset({
   playing?: boolean;
   progress?: (() => number) | undefined;
   illumination?: (material: MeshStandardMaterial) => void;
+  surfaceEffect?: AssetSurfaceEffect;
 }) {
   const environment = useContext(FlightLightingContext);
   const field =
@@ -276,38 +288,54 @@ export function ProductionAsset({
       count,
       instanced,
       interior,
+      surfaceEffect,
     });
     setView(instance);
     return () => {
       for (const batch of instance.ownInstances) batch.dispose();
       for (const material of instance.materials) material.dispose();
     };
-  }, [asset, field, inspection, paint, paintRegion, colors, shadow, count, instanced, interior]);
+  }, [
+    asset,
+    field,
+    inspection,
+    paint,
+    paintRegion,
+    colors,
+    shadow,
+    count,
+    instanced,
+    interior,
+    surfaceEffect,
+  ]);
   useEffect(() => {
     const source = asset.gltf.animations.find((action) => action.name === clip);
     if (!view || !source || !view.mechanics || count > 1) return;
     const mixer = new AnimationMixer(view.object);
     const action = mixer.clipAction(source);
     action.play().paused = true;
-    phase.current = 0;
+    phase.current = progress?.() ?? 0;
     animation.current = { mixer, action, duration: source.duration };
     return () => {
       mixer.stopAllAction();
       mixer.uncacheRoot(view.object);
       animation.current = undefined;
     };
-  }, [view, asset, clip, count]);
+  }, [view, asset, clip, count, progress]);
 
   useFrame(({ camera, size }, dt) => {
-    if (!view || !root.current?.parent?.visible) return;
+    if (!view) return;
+    // Keep the gear in sync while the cockpit camera hides the exterior.
+    if (animation.current && progress)
+      phase.current = advanceBlend(phase.current, progress(), dt, animation.current.duration);
+    if (!root.current?.parent?.visible) return;
     if (illumination)
       for (const finish of view.materials) {
         if (finish instanceof MeshStandardMaterial) illumination(finish);
       }
     if (animation.current) {
       const { mixer, action, duration } = animation.current;
-      if (progress) phase.current = advanceBlend(phase.current, progress(), dt, duration);
-      else if (playing) phase.current = (phase.current + dt / duration) % 2;
+      if (!progress && playing) phase.current = (phase.current + dt / duration) % 2;
       const time = Math.min(duration, duration * (1 - Math.abs(phase.current - 1)));
       action.time = time;
       mixer.update(0);

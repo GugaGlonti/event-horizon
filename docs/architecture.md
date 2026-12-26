@@ -765,7 +765,25 @@ largest hull uses at most 890 quads. Each plume integrates its ellipsoid in at m
 and uses the first luminous sample for logarithmic depth. Mounted shader uniforms consume engine
 power, speed, CSS viewport height and explicit world time through refs. Sparks start just beyond
 each nozzle lip. Seeded bursts vary their timing and strength, and each spark has its own size,
-lifetime and curved path. Distant nozzles render fewer sparks.
+lifetime and curved path. A small subset remains active in cruise. Ignition, boost and the
+two jump bursts use more of the same pool. Distant nozzles render fewer sparks.
+The plume samples a narrow core and a turbulent outer layer together, with compression bands
+under boost. Its length stays below 4.1 m even during a jump.
+
+Each `Starfighter` shares one `EngineLighting` instance between the exhaust and its production
+hull and equipment materials. It follows engine power on the effect clock, holding the last
+hot tint as the metal cools. Jump cues and reduced motion bypass the normal ignition envelope.
+The material shader transforms individual GLB parts into the ship's socket frame and applies
+local light falloff around each nozzle. Only the recessed baffles change emission on the shared
+Ion material. The effect adds no scene lights, shadow maps or render passes.
+
+`ManeuverEffects` reads body angular rates and world drive acceleration from the controller.
+Differencing rates produces counter-thrust during stabilization. Station locks and takeoff use
+pose and velocity changes, and jump alignment uses the analytical orientation on the journey
+clock. Resetting the sample history prevents bursts across relocations. Each authored hull
+uses a cached set of up to 16 ray intersections on LOD0. The instanced exhaust pass and the
+hull shader share the same port positions and pulse strengths. No forces feed back into flight.
+
 Speed scales the plume, ember streaks and the spread of the wider bursts. The eased boost blend
 shifts blue flames and glow to amber in Combat. Sublight uses the selected boost setting and
 continues from amber at minimum boost to crimson at maximum.

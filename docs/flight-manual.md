@@ -613,10 +613,15 @@ damage/destruction events. The multiplayer room consumes these same authority ru
 
 ### Engine effects
 
-Idle engines show a faint nozzle core. Under thrust, a short 3D plume tapers into the contrail.
-Irregular bursts range from tiny embers to bright streaks just off each nozzle lip. The sparks
-vary in size, lifetime and direction. Slow flight produces a tight sputter. At speed, streaks
-lengthen and some sparks peel away from the plume.
+Small blue-white reaction control jets fire in pairs as you pitch, yaw or roll. Watch the
+opposite ports fire as the ship steadies. The jets also show strafing, lift, braking and
+reverse thrust. Each burst casts a brief blue glow on the surrounding panels. Reduced motion
+keeps the light steady during a burn.
+
+At idle, a faint blue glow reveals the recessed rings and segmented baffles. Ignition and boost
+throw a brief spray of sparks. In cruise, a bright core runs through a softer, turbulent plume.
+Boost lengthens the jet and adds bands of compression. The exhaust lights nearby hull panels
+and engine housings. When you cut thrust, the jet collapses and the hot rings fade back to blue.
 Sublight boost shifts the flame, nozzle glow and newly emitted exhaust from amber at minimum
 boost to crimson at maximum. Combat boost tops out at amber. Fresh trail particles get a stronger
 rearward kick at high speed. They keep drifting as you bank or brake, retaining their original

@@ -19,6 +19,7 @@ import { productionAsset } from '@/features/assets/assetCatalogue';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import { shipColors } from '@/features/fleet/shipColors';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { ManeuverEffects } from '@/features/flight/maneuverEffects';
 import { authoredSpacecraft } from '@/features/spacecraft/authoredSpacecraft';
 import { Starfighter } from '@/features/spacecraft/components/Starfighter';
 import { type EngineTrail, EngineTrailEmitter } from '@/features/spacecraft/engineTrail';
@@ -66,6 +67,7 @@ function EnemySlot({
     const ship = id && session.combat.simulation.ships.get(id);
     return Number(!!ship && session.landingGear.down(ship));
   }, [session, slots, slot]);
+  const [maneuver] = useState(() => new ManeuverEffects());
   const engineAppearance = useRef({ power: 0.3, tint: 0, speed: 0 });
   const engineBoost = useRef(new EngineBoostAnimation());
   const [trailEmitter] = useState(() => new EngineTrailEmitter());
@@ -103,6 +105,14 @@ function EnemySlot({
           : 'combat',
       );
       engineAppearance.current.speed = controller.speed;
+      maneuver.sample(
+        controller,
+        scratch.orientation,
+        effectTimeRef.current,
+        session.resetVersion,
+        ship.transferring ||
+          session.combat.simulation.stations?.states.get(ship.id)?.phase === 'docked',
+      );
       trailEmitter.sample(
         trail,
         ship.transferring || model.current.position.lengthSq() > 5_000 ** 2 ? null : ship,
@@ -117,6 +127,7 @@ function EnemySlot({
   return (
     <Starfighter
       modelRef={model}
+      maneuver={maneuver}
       engineAppearance={engineAppearance}
       effectTimeRef={effectTimeRef}
       model={spacecraft}

@@ -265,6 +265,13 @@ export class FlightController {
     return out.copy(this.velocity);
   }
 
+  /** Body angular rate and world drive force per unit mass, excluding environmental forces. */
+  copyManeuver(rate: Vector3, acceleration: Vector3, orientation: Quaternion) {
+    orientation.copy(this.orientation);
+    rate.copy(this.angularVelocity);
+    acceleration.copy(this.driveAcceleration);
+  }
+
   createMotionPreview() {
     return new FlightController(this.config, this.planetaryConfig);
   }

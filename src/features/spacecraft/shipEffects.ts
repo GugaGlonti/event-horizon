@@ -1,3 +1,4 @@
+import { MAX_RCS_PORTS, type RcsPort } from './rcs';
 import type { EngineMount, HullLighting } from './spacecraftLighting';
 
 export const SPARKS_PER_ENGINE = 144;
@@ -41,7 +42,7 @@ export function exhaustSpeedFactor(speed: number) {
 export function exhaustPlumeLength(power: number, speedFactor: number) {
   const thrust = Math.min(1, power);
   const boost = Math.min(1, (power - thrust) / 1.4);
-  return thrust * (0.38 + speedFactor * 1.28 + boost * 0.24);
+  return thrust * (1.05 + speedFactor * 1.12 + boost * 1.85);
 }
 
 /** Normal throttle spans 0..1; boost has a distinct, brighter exhaust envelope. */
@@ -83,10 +84,12 @@ export function createShipEffectAttributes(
   engines: readonly EngineMount[],
   lighting: HullLighting,
   withJumpWake = false,
+  ports: readonly RcsPort[] = [],
 ) {
   const count =
     engines.length * (3 + SPARKS_PER_ENGINE + (withJumpWake ? wakeSegments : 0)) +
-    lighting.markers.length;
+    lighting.markers.length +
+    ports.length;
   const origins = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
   const parameters = new Float32Array(count * 3);
@@ -129,12 +132,18 @@ export function createShipEffectAttributes(
   for (const { position } of lighting.markers) {
     add(position.x, position.y, position.z, 0.46, 1);
   }
+  for (const [slot, { position, exhaust }] of ports.entries()) {
+    add(position.x, position.y, position.z, 0.39, -1, slot);
+    exhaust.toArray(colors, (index - 1) * 3);
+  }
   return { count, origins, colors, parameters };
 }
 
 export const shipEffectVertex = /* glsl */ `
   #include <common>
   #include <logdepthbuf_pars_vertex>
+  uniform vec4 uRcs[${MAX_RCS_PORTS}];
+  uniform vec4 uThermal;
   uniform float uPower, uPhase, uViewportHeight, uCombatLights;
   uniform float uTime, uMotion, uPlumeLength, uSpeedFactor;
   uniform float uJumpWhite, uJumpWake, uSparkGain, uBurstAge, uBurstSpread;
@@ -164,6 +173,7 @@ export const shipEffectVertex = /* glsl */ `
     vec3 origin = aOrigin;
     float radius = aParameters.x;
     float kind = aParameters.y;
+    bool jet = kind < -0.5;
     bool plume = kind > 1.5 && kind < 2.5;
     bool wake = kind > 4.5;
     bool spark = kind > 3.5 && !wake;
@@ -172,9 +182,21 @@ export const shipEffectVertex = /* glsl */ `
     float glowRamp = smoothstep(0.0, 0.5, uPower);
     float glowPower = min(uPower, 2.4);
     vec3 exhaustAxis = vec3(0.0, 0.0, 1.0);
+    float flare = uThermal.z;
+    float boost = smoothstep(1.0, 2.4, uPower);
     float streakLength = 0.0;
     float sparkSize = 1.0;
-    if (wake) {
+    if (jet) {
+      vGain = uRcs[int(aParameters.z)].w;
+      if (vGain < .015) {
+        gl_Position = vec4(2.,2.,2.,1.);
+        #include <logdepthbuf_vertex>
+        return;
+      }
+      exhaustAxis = aColor;
+      streakLength = .42 + 1.16 * vGain;
+      radius *= .58 + .42 * vGain;
+    } else if (wake) {
       vGain = uJumpWake * uMotion * 0.60;
       streakLength = uWakeLength;
       // Preserve the single straight quad on both crossings.
@@ -194,6 +216,14 @@ export const shipEffectVertex = /* glsl */ `
       float slot = aParameters.z;
       bool pulse = uBurstAge >= 0.0
         && mod(slot, ${SPARKS_PER_ENGINE.toFixed(1)}) < 32.0 + uJumpDrive * 28.0;
+      // Keep ignition and crossing bursts, leaving the steady jet mostly clear.
+      float activity = max(flare, uJumpDrive);
+      float fraction = min(1.0, 0.095 + 0.085 * boost + activity * 1.5);
+      if (!pulse && (uMotion == 0.0 || glowRamp == 0.0 || sparkHash(slot + 8.3) > fraction)) {
+        gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        #include <logdepthbuf_vertex>
+        return;
+      }
       float cluster = floor(slot / 6.0) * 9.73 + uPhase * 17.3;
       float cadence = mix(6.8, 11.6, sparkHash(cluster + 2.3));
       float clock = uTime * cadence + sparkHash(cluster + 6.1);
@@ -216,7 +246,8 @@ export const shipEffectVertex = /* glsl */ `
       float life = smoothstep(0.0, 0.13, age)
         * (1.0 - smoothstep(mix(0.53, 0.79, sparkHash(seed + 19.3)), 1.0, age));
       vGain = uMotion * glowRamp * sqrt(min(1.0, uPower)) * sparkMask * life
-        * strength * mix(0.47, 1.06, sparkHash(seed + 25.9)) * uSparkGain;
+        * strength * mix(0.47, 1.06, sparkHash(seed + 25.9)) * uSparkGain
+        * mix(0.51, 1.0, activity);
       if (pulse) {
         vGain = uMotion * life * (0.56 + streak * 0.40);
         vSparkWhite = 1.0;
@@ -235,7 +266,7 @@ export const shipEffectVertex = /* glsl */ `
         spread = uBurstSpread * mix(0.68, 3.5, sparkHash(seed + 8.3));
         reach = mix(1.4, 4.3, sparkHash(seed + 2.0));
       } else {
-        reach *= 1.0 + uJumpWhite * 0.65 + uJumpDrive * 1.45;
+        reach *= 0.87 + flare * 0.5 + uJumpWhite * 0.21;
       }
       vec2 sideways = vec2(-fan.y, fan.x) * (sparkHash(seed + 23.8) - 0.5)
         * (0.09 + uSpeedFactor * 0.21);
@@ -250,14 +281,16 @@ export const shipEffectVertex = /* glsl */ `
         * mix(0.62, 1.36, sparkHash(seed + 29.5)) * (1.0 - age * 0.47)
         * (pulse ? 1.55 + uJumpDrive : 1.0 + uJumpWhite * 0.65 + uJumpDrive * 1.8);
     } else if (nozzle) {
-      vGain = mix(0.012, 0.12 + glowPower * 0.32, glowRamp) * (1.0 + uJumpDrive * 0.31);
+      vGain = 1.0;
     } else if (plume) {
-      origin.z += uPlumeLength * 0.5;
-      radius *= 0.78 + uSpeedFactor * 0.22;
-      vGain = min(uPower, 2.4) * 0.32 * glowRamp * (1.0 + uJumpDrive * 0.37);
+      origin.z += uPlumeLength * 0.43;
+      radius *= 0.87 + uSpeedFactor * 0.14 + boost * 0.09 + flare * 0.14;
+      vGain = (0.82 * min(uPower, 1.0) + 0.11 * boost + 0.26 * flare) * glowRamp
+        * uThermal.w * (1.0 + uJumpDrive * 0.24);
     } else if (kind < 0.5) {
-      radius *= 0.53 + glowPower * 0.15;
-      vGain = (0.028 + glowPower * 0.09) * glowRamp * (1.0 + uJumpDrive * 0.71);
+      radius *= 0.85 + glowPower * 0.22 + flare * 0.25;
+      vGain = (0.09 + glowPower * 0.055 + flare * 0.14) * glowRamp * uThermal.w
+        * (1.0 + uJumpDrive * 0.71);
     }
     vec4 center = modelViewMatrix * vec4(origin, 1.0);
     float depth = max(0.1, -center.z);
@@ -266,26 +299,37 @@ export const shipEffectVertex = /* glsl */ `
     radius = max(radius, min(8.0, unitsPerPixel * pixels));
     if (kind > 0.5 && kind < 1.5) radius *= 1.0 + uCombatLights * 0.45;
     if (nozzle) {
+      vPlumeEye = transpose(mat3(modelViewMatrix)) * normalize(-center.xyz);
       center = modelViewMatrix * vec4(origin + vec3(position.xy * radius, 0.0), 1.0);
     } else if (plume) {
-      // Project a tight proxy for the ellipsoid, then pass the view ray in its scaled local frame.
+      // Perspective shifts the near end away from the screen centre. Bound the
+      // projected displacement (delta.xy + slope * delta.z) at the nearest depth.
       vec3 extent = vec3(radius, radius, max(0.045, uPlumeLength * 0.5));
-      float bound = max(radius, extent.z);
-      vec2 axis = modelViewMatrix[2].xy;
-      vec2 proxy = sqrt(radius * radius + (extent.z * extent.z - radius * radius) * axis * axis);
-      proxy *= depth / max(0.2, depth - bound);
+      vec3 axis = modelViewMatrix[2].xyz;
+      vec2 slope = center.xy / depth;
+      vec2 projectedAxis = axis.xy + slope * axis.z;
+      float r2 = radius * radius;
+      float stretch = extent.z * extent.z - r2;
+      float depthRadius = sqrt(r2 + stretch * axis.z * axis.z);
+      vec2 proxy = sqrt(r2 * (1.0 + slope * slope) + stretch * projectedAxis * projectedAxis);
+      proxy *= depth / max(0.1, depth - depthRadius);
       mat3 toLocal = transpose(mat3(modelViewMatrix));
       vPlumeEye = toLocal * (-center.xyz) / extent;
-      center.xy += position.xy * proxy * 1.04;
+      center.xy += position.xy * proxy;
       vPlumeRay = toLocal * center.xyz / extent;
       vPlumeDepth = depth;
       vGain *= smoothstep(0.65, 1.6, depth) * (1.0 - smoothstep(95.0, 240.0, depth));
-    } else if (spark || wake) {
+    } else if (spark || wake || jet) {
       vec3 aft = normalize((modelViewMatrix * vec4(exhaustAxis, 0.0)).xyz);
       vec3 side = cross(aft, normalize(-center.xyz));
       side = dot(side, side) > 0.0001 ? normalize(side) : vec3(1.0, 0.0, 0.0);
       float along = vUv.y * 0.5 + 0.5;
-      if (spark) {
+      if (jet) {
+        vGain *= 1. - smoothstep(48., 100., depth);
+        // Keep a small visible throat when looking along the nozzle axis.
+        vec3 view = normalize(-center.xyz);
+        center.xyz += cross(view, side) * along * .22 * pow(abs(dot(view, aft)), 6.);
+      } else if (spark) {
         radius = max(radius, min(0.14, unitsPerPixel * mix(0.61, 1.35, vSeed) * sparkSize));
         vGain *= 1.0 - smoothstep(90.0, 240.0, depth);
       } else {
@@ -320,8 +364,9 @@ export const exhaustColorGLSL = /* glsl */ `
 
 export const shipEffectFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
+  uniform vec4 uThermal;
   uniform float uLodOpacity;
-  uniform float uTime, uMotion, uCombatLights, uExhaustTint, uJumpWhite;
+  uniform float uTime, uMotion, uCombatLights, uExhaustTint, uJumpWhite, uPower;
   uniform float uWakeTailTint, uWakeTailWhite;
   varying vec2 vUv;
   varying vec3 vColor;
@@ -333,7 +378,19 @@ export const shipEffectFragment = /* glsl */ `
     #include <logdepthbuf_fragment>
     if (vGain < 0.002) discard;
     float time = uTime * uMotion;
-    if (vKind > 4.5) {
+    if (vKind < -.5) {
+      float t = vUv.y * .5 + .5;
+      float flow = t * 19. - time * 37. + vSeed * 5.;
+      float noise = sin(flow) * .6 + sin(flow * 1.81 + vUv.x * 8.) * .4;
+      float x = abs(vUv.x + .14 * noise * t);
+      float width = .19 + sqrt(t) * (.66 + noise * .15);
+      float mist = exp(-2. * x * x / (width * width)) * (1. - smoothstep(.1, 1., t));
+      float core = exp(-68. * x * x) * (1. - smoothstep(.04, .52, t));
+      float halo = exp(-5. * x * x - 11. * t);
+      float alpha = mist * (.65 + noise * .18) + core + .53 * halo;
+      vec3 color = mix(vec3(.15,.55,1.), vec3(.92,.99,1.), min(1., core + .42 * mist));
+      gl_FragColor = vec4(color, alpha * sqrt(vGain) * uLodOpacity);
+    } else if (vKind > 4.5) {
       float along = vUv.y * 0.5 + 0.5;
       float eddy = sin(along * 16.0 - time * 12.0 + vSeed * 4.0);
       float radial = abs(vUv.x + eddy * along * 0.23);
@@ -376,26 +433,33 @@ export const shipEffectFragment = /* glsl */ `
       float firstGlow = farHit;
       float opacity = 0.0;
       vec3 light = vec3(0.0);
-      vec3 bodyColor = mix(exhaustBodyColor(uExhaustTint) * 0.84,
-        vec3(0.07, 0.49, 1.0), uJumpWhite);
-      vec3 coreColor = mix(exhaustCoreColor(uExhaustTint) * 1.18,
-        vec3(0.92, 0.98, 1.22), uJumpWhite);
+      vec3 bodyColor = mix(exhaustBodyColor(uExhaustTint), vec3(.045,.42,1.), uJumpWhite);
+      vec3 coreColor = mix(exhaustCoreColor(uExhaustTint), vec3(.78,.97,1.), uJumpWhite);
+      float boost = smoothstep(1.0, 2.4, uPower);
       for (int sampleIndex = 0; sampleIndex < 8; sampleIndex++) {
         vec3 p = vPlumeEye + ray * sampleDepth;
-        float along = p.z * 0.5 + 0.5;
-        float flow = along * 23.0 - time * 45.0 + vSeed * 6.283185;
+        float along = p.z * 0.5 + 0.43;
+        // A tight axial jet inside a slower, independently seeded turbulent sheath.
+        float flow = along * 15.0 - time * 16.0 + vSeed * 9.0;
         vec2 swirl = vec2(sin(flow + p.y * 3.6), sin(flow * 1.47 - p.x * 4.2));
-        float radius = (0.96 - along * 0.46) * (0.86 + swirl.y * 0.22);
-        float radial = length(p.xy - swirl * (0.08 + along * 0.21)) / radius;
-        float skirt = (1.0 - smoothstep(0.34, 1.06, radial))
-          * (1.0 - smoothstep(0.55, 1.0, along));
-        float hot = (1.0 - smoothstep(0.07, 0.56, radial))
-          * (1.0 - smoothstep(0.14, 0.67, along));
-        float density = (skirt * 0.67 + hot * 0.63) * smoothstep(0.0, 0.15, along)
-          * (0.74 + swirl.x * 0.26);
+        float taper = 1.0 - along * .74;
+        float radial = length(p.xy - swirl * (.025 + along * .17)) / taper;
+        float shear = sin(flow * 2.1 + radial * 6. + swirl.y * 1.8);
+        float skirt = 1. - smoothstep(.16, .91 + .14 * shear, radial);
+        float cells = .5 + .5 * cos(along * 21. - .35 * swirl.x);
+        float pinch = boost * cells * cells;
+        float axial = length(p.xy - swirl * .022) / taper;
+        float core = 1. - smoothstep(.035, .46 - .17 * pinch, axial);
+        float hot = core * (.88 - .36 * boost + .71 * pinch) * (1. - smoothstep(.13,.84,along));
+        float flame = smoothstep(-.06,.025,along) * (1. - smoothstep(.32,.93,along));
+        // Let the contrail show through before the ray leaves the plasma volume.
+        flame *= 1. - smoothstep(.72, 1., dot(p,p));
+        float density = (skirt * (.54 + .20 * shear + .14 * swirl.y)
+          + core * (1.7 + pinch * 2.8)) * flame;
         float weight = (1.0 - opacity) * (1.0 - exp(-density * stride * 2.8));
         if (weight > 0.013) firstGlow = min(firstGlow, sampleDepth);
-        light += mix(bodyColor, coreColor, hot) * weight;
+        vec3 column = mix(bodyColor * .68, coreColor, core);
+        light += mix(column, vec3(1.4,1.48,1.6), min(1., hot * hot)) * weight;
         opacity += weight;
         sampleDepth += stride;
         if (opacity > 0.97) break;
@@ -425,13 +489,24 @@ export const shipEffectFragment = /* glsl */ `
       }
       vec3 radiance = tint * halo * 0.8 + hot * core * 1.6;
       if (vKind > 2.5) {
-        float rim = smoothstep(0.40, 0.56, r2) * (1.0 - smoothstep(0.70, 0.95, r2));
-        vec3 nozzle = exhaustColor(
-          vec3(0.45, 0.8, 1.2), vec3(1.25, 0.92, 0.40), vec3(1.25, 0.18, 0.24), heat
-        );
-        nozzle = mix(nozzle, vec3(0.92, 1.03, 1.26), uJumpWhite);
-        radiance = mix(nozzle, tint * 1.3, smoothstep(0.05, 0.55, r2))
-          + rim * tint * 0.45;
+        // A recessed hot throat behind a stationary segmented injector ring.
+        vec2 throat = vUv + vPlumeEye.xy * .31;
+        float r = length(vUv);
+        float bore = length(throat);
+        float aa = clamp(fwidth(r), .012, .16);
+        float slots = .5 + .5 * cos(atan(vUv.y, vUv.x) * 12.);
+        float vanes = smoothstep(.16,.42,slots);
+        float ring = 1. - smoothstep(.052, .052 + aa, abs(r - .82));
+        float lip = 1. - smoothstep(.018, .018 + aa, abs(bore - .55));
+        float load = min(1.,uPower);
+        float pulse = uThermal.w * (1. + .08 * sin(time * 5. + vSeed * 9.));
+        vec3 metal = mix(tint, exhaustBodyColor(uThermal.y), (1. - uJumpWhite) * smoothstep(.0,.32,uThermal.x));
+        float chamber = exp(-bore * bore * 8.) * (1. - smoothstep(.5,.82,r));
+        vec3 arc = mix(hot, vec3(1.25,1.3,1.45), smoothstep(.45,2.4,uPower));
+        radiance = metal * ring * (.06 + .94 * vanes) * (.15 + .72 * uThermal.x);
+        radiance += tint * lip * (.085 + load * .22);
+        radiance += mix(tint, arc, load) * chamber * (.115 + .85 * load + .38 * uThermal.z);
+        radiance *= pulse * pulse;
       } else if (vKind > 0.5 && vKind < 1.5) {
         vec3 combatRed = vec3(1.0, 0.055, 0.03) * (halo * 1.5 + core * 0.9);
         radiance = mix(radiance, combatRed, uCombatLights);

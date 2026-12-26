@@ -21,6 +21,7 @@ import {
   createJumpExhaustAppearance,
   sampleJumpExhaust,
 } from '@/features/flight/hyperspaceExhaust';
+import { ManeuverEffects } from '@/features/flight/maneuverEffects';
 import { useBackgroundFlight } from '@/features/flight/useBackgroundFlight';
 import { useCombatLighting } from '@/features/flight/useCombatLighting';
 import { adaptiveGraphicsStep } from '@/features/planets/rendering/celestialQuality';
@@ -59,6 +60,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     blocks: 0,
   });
   const ship = useRef<Group>(null);
+  const [maneuver] = useState(() => new ManeuverEffects());
   const engineAppearance = useRef({ power: 0.25, tint: 0, speed: 0 });
   const departure = useRef({ power: 0, tint: 0, speed: 0, time: 0 });
   const engineBoost = useRef(new EngineBoostAnimation());
@@ -272,6 +274,15 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       session.planetaryReadout,
     );
     const player = session.combat.simulation.player;
+    maneuver.sample(
+      controller,
+      session.orientation,
+      effectTime.current,
+      session.resetVersion,
+      player.health.destroyed ||
+        session.combat.simulation.stations?.states.get(player.id)?.phase === 'docked',
+      jump,
+    );
     if (player.config.fit !== fitPublished.current) {
       fitPublished.current = player.config.fit;
       setFit(player.config.fit);
@@ -339,6 +350,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         shadowDepth={shadowDepth}
         distanceLod={inspecting}
         modelRef={ship}
+        maneuver={maneuver}
         engineAppearance={engineAppearance}
         jumpExhaust={jumpExhaust}
         effectTimeRef={effectTime}

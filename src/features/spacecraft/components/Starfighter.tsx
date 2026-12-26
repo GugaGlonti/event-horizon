@@ -1,11 +1,13 @@
 import { useFrame } from '@react-three/fiber';
-import { type RefObject, useRef } from 'react';
+import { type RefObject, useMemo, useRef } from 'react';
 import { type Group, type Material, type Mesh, PerspectiveCamera } from 'three';
 import type { ShipFit } from '@/engine/fleet/fleetTypes';
 import { focalPixels, projectedRadius, smoothLod } from '@/engine/rendering/renderLod';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset';
 import { useSceneStore } from '@/stores/sceneStore';
+import { EngineLighting } from '../engineLighting';
+import { hullPorts, type ManeuverDemand } from '../rcs';
 import type { EngineAppearance, JumpExhaustAppearance } from '../shipEffects';
 import type { SpacecraftModel } from '../useSpacecraftModels';
 import { MountedEquipment } from './MountedEquipment';
@@ -14,6 +16,7 @@ import { ShipRegistration } from './ShipRegistration';
 
 interface StarfighterProps {
   modelRef: RefObject<Group | null>;
+  maneuver: ManeuverDemand;
   engineAppearance: RefObject<EngineAppearance>;
   jumpExhaust?: RefObject<JumpExhaustAppearance>;
   effectTimeRef: RefObject<number>;
@@ -33,6 +36,7 @@ interface StarfighterProps {
 /** Shared opaque hull and per-ship, depth-tested lighting/exhaust instances. */
 export function Starfighter({
   modelRef,
+  maneuver,
   engineAppearance,
   jumpExhaust,
   effectTimeRef,
@@ -49,6 +53,10 @@ export function Starfighter({
   gear,
 }: StarfighterProps) {
   const levels = useRef<(Mesh | null)[]>([]);
+  const engineLighting = useMemo(
+    () => new EngineLighting(model.engines, production ? hullPorts(production) : []),
+    [model.engines, production],
+  );
   const effects = useRef(1);
   useFrame(({ camera, size }) => {
     if (!distanceLod || !modelRef.current?.visible || !(camera instanceof PerspectiveCamera))
@@ -72,6 +80,7 @@ export function Starfighter({
       {production ? (
         <ProductionAsset
           asset={production}
+          surfaceEffect={engineLighting}
           colors={colors}
           lod={distanceLod ? 'auto' : 0}
           shadow={shadowDepth}
@@ -101,14 +110,18 @@ export function Starfighter({
           customDepthMaterial={shadowDepth}
         />
       )}
-      {production && fit && <MountedEquipment fit={fit} hull={production.entry} />}
+      {production && fit && (
+        <MountedEquipment fit={fit} hull={production.entry} engineLighting={engineLighting} />
+      )}
       {production && fit?.registration && (
         <ShipRegistration text={fit.registration} hull={production.entry} />
       )}
       <ShipEffects
+        engineLighting={engineLighting}
         model={model}
         lodOpacity={effects}
         modelRef={modelRef}
+        maneuver={maneuver}
         engineAppearance={engineAppearance}
         jumpExhaust={jumpExhaust}
         effectTimeRef={effectTimeRef}

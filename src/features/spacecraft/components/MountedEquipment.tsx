@@ -5,17 +5,23 @@ import type { ShipFit } from '@/engine/fleet/fleetTypes';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
+import type { EngineLighting } from '../engineLighting';
 
 const upgradeSlots = ['weapon', 'engine'] as const;
+
+interface EquipmentProps {
+  fit: ShipFit;
+  hull: AssetEntry;
+  engineLighting: EngineLighting;
+}
 
 function EquipmentSlot({
   slot,
   fit,
   hull,
-}: {
+  engineLighting,
+}: EquipmentProps & {
   slot: (typeof upgradeSlots)[number];
-  fit: ShipFit;
-  hull: AssetEntry;
 }) {
   const part = fit.equipment[SLOT_IDS.indexOf(slot)];
   const installed = part ? equipmentPart(part).asset : undefined;
@@ -38,12 +44,12 @@ function EquipmentSlot({
         position={muzzle ? [-muzzle[0], -muzzle[1], -muzzle[2]] : [0, 0, 0]}
         scale={slot === 'engine' ? (radius ?? 0.31) / 0.31 : 1}
       >
-        <ProductionAsset asset={asset} lod="auto" />
+        <ProductionAsset asset={asset} lod="auto" surfaceEffect={engineLighting} />
       </group>
     </group>
   ));
 }
 
-export function MountedEquipment({ fit, hull }: { fit: ShipFit; hull: AssetEntry }) {
-  return upgradeSlots.map((slot) => <EquipmentSlot key={slot} slot={slot} fit={fit} hull={hull} />);
+export function MountedEquipment(props: EquipmentProps) {
+  return upgradeSlots.map((slot) => <EquipmentSlot key={slot} slot={slot} {...props} />);
 }
