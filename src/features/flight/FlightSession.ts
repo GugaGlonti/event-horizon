@@ -62,7 +62,11 @@ import {
 import { loadEngineAssets } from '@/features/flight/audio/engineAssets';
 import { FlightAlertAudio } from '@/features/flight/audio/FlightAlertAudio';
 import { GAME_CONFIG } from '@/features/flight/config';
-import { type ContextAction, suggestContextAction } from '@/features/flight/contextAction';
+import {
+  type ContextAction,
+  suggestContextAction,
+  suggestLandingAction,
+} from '@/features/flight/contextAction';
 import { flightCollisionContacts } from '@/features/flight/flightCollisionContacts';
 import { fuelRangeAtSetting, remainingRouteDistance } from '@/features/flight/flightInstruments';
 import { HyperspaceFlight, JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
@@ -1279,6 +1283,7 @@ export class FlightSession {
     };
   }
   private contextSuggestion(context = this.landingContext()) {
+    if (context.surfacePhase === 'landing') return suggestLandingAction(context);
     const mode = useFlightStore.getState().flightMode;
     const departure = useExplorationStore.getState().departure;
     if (this.autopilotRequest?.hold)

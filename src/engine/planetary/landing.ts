@@ -6,7 +6,19 @@ import { type PlanetaryFlightConfig, SURFACE_FLIGHT_CONFIG } from './config';
 export function flareSpeed(height: number, config: Readonly<PlanetaryFlightConfig>) {
   const { touchdownSpeedAltitude, contactSpeed } = SURFACE_FLIGHT_CONFIG;
   const fraction = MathUtils.clamp(height / touchdownSpeedAltitude, 0, 1);
-  return Math.sqrt(contactSpeed ** 2 + fraction * (config.touchdownDescentSpeed ** 2 - contactSpeed ** 2));
+  return Math.sqrt(
+    contactSpeed ** 2 + fraction * (config.touchdownDescentSpeed ** 2 - contactSpeed ** 2),
+  );
+}
+
+/** Blend the remaining rotation using the ratio of successive smoothstep tails.
+ * The current orientation and timer suffice to replay a partially settled ship. */
+export function settlingBlend(elapsed: number, dt: number) {
+  const duration = SURFACE_FLIGHT_CONFIG.landingSettleSeconds;
+  const remaining = Math.max(0, 1 - elapsed / duration);
+  const next = Math.max(0, remaining - dt / duration);
+  if (!next) return 1;
+  return 1 - (next * next * (3 - 2 * next)) / (remaining * remaining * (3 - 2 * remaining));
 }
 
 /** Velocity relative to the moving surface. Hold height until centred and level. */
@@ -17,18 +29,23 @@ export function landingVelocity(
   height: number,
   level: boolean,
   config: PlanetaryFlightConfig,
+  responseSeconds = 0,
 ) {
+  // Allow for the steering jets' response time when tracking the flare.
+  const projectedHeight = height - responseSeconds * flareSpeed(height, config);
   const sink =
     level && tangentError.lengthSq() < 9
-      ? MathUtils.clamp(height * 0.28, flareSpeed(height, config), 18)
+      ? MathUtils.clamp(height * 0.28, flareSpeed(projectedHeight, config), 18)
       : 0;
   // Remove lateral error by contact, even when starting a little off centre.
   const correction = sink && height > 0 ? Math.max(0.5, sink / height) : 0.5;
-  return out
+  out
     .copy(tangentError)
     .multiplyScalar(correction)
     .clampLength(0, config.landingGroundSpeed)
     .addScaledVector(up, -sink);
+  // Spend part of the descent speed on centring instead of arriving sideways.
+  return sink > 0 ? out.clampLength(0, sink) : out;
 }
 
 export function safeTouchdown(

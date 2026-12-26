@@ -795,7 +795,10 @@ describe('Sublight autopilot', () => {
     ship.relocate(point, tangentFrame(sample.up), 0, 'travel');
     ship.resolveMotion(point, sample.velocity);
     pilot.ship.sync();
+    let lastSink = 0;
     for (let seq = 1; seq <= room.tickRate * 10; seq++) {
+      if (ship.surface.phase === 'flying')
+        lastSink = sample.velocity.clone().sub(pilot.ship.velocity).dot(sample.up);
       pilot.inputs.accept({
         ...neutralInput(seq),
         paused: false,
@@ -806,6 +809,8 @@ describe('Sublight autopilot', () => {
       expect(sample.altitude).toBeLessThan(7.1);
     }
     expect(ship.surface.phase).toBe('landed');
+    expect(lastSink).toBeGreaterThan(0);
+    expect(lastSink).toBeLessThan(0.5);
     expect(pilot.autopilot.readout?.stage).toBe('Landed');
   });
 

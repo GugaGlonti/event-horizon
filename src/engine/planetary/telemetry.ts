@@ -24,7 +24,7 @@ export function planetaryTelemetry(controller: FlightController) {
   const normalSpeed = velocity.dot(sample.normal);
   const contactVertical = Math.abs(normalSpeed);
   const contactGround = velocity.addScaledVector(sample.normal, -normalSpeed).length();
-  const clearance = Math.max(0, sample.altitude - controller.landingClearanceMetres),
+  const clearance = Math.max(0, sample.altitude - controller.terrainClearance(sample.normal)),
     downSpeed = Math.max(0, -vertical);
   const descentLimit = descentSpeedLimit(clearance, controller.planetaryConfig);
   const brakingDistance = downSpeed ** 2 / (2 * controller.planetaryConfig.descentBraking);

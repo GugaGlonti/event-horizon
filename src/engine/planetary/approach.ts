@@ -12,8 +12,12 @@ export function descentSpeedLimit(clearance: number, config: Readonly<PlanetaryF
     // Round off the square-root curve before the flare so its slope stays finite.
     const height = clearance - touchdownAltitude;
     const span = config.descentFinalAltitude - touchdownAltitude;
-    const blend = height / span * Math.sqrt((span + touchdownAltitude) / (height + touchdownAltitude));
-    return config.touchdownDescentSpeed + (config.descentFinalSpeed - config.touchdownDescentSpeed) * blend;
+    const blend =
+      (height / span) * Math.sqrt((span + touchdownAltitude) / (height + touchdownAltitude));
+    return (
+      config.touchdownDescentSpeed +
+      (config.descentFinalSpeed - config.touchdownDescentSpeed) * blend
+    );
   }
   return Math.min(
     config.descentMaxSpeed,

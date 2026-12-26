@@ -158,6 +158,11 @@ Landable bodies and marked landing zones share a 100 m final approach. A body lo
 the subship point in the rotating body frame. Guidance levels the ship and controls sink
 rate, switching to a body-relative hold when the landing surface is unsafe or obstructed.
 `FlightController` resolves touchdown with the same checks as a manual descent.
+Manual descent, autopilot and pad guidance share a four-metre flare. The pad controller
+limits acceleration from the incoming velocity in the rotating pad frame. On terrain,
+the projected gear footprint determines first contact. The hull levels around that contact
+over 0.8 seconds. The current orientation, body-local target and remaining settling time
+are sufficient to resume the motion after reconciliation.
 At the planetary telemetry cadence, `LandingGear` uses hull clearance and pad proximity
 to drive the existing animated legs for the player and nearby fitted ships. The 40 m
 extension and 60 m retraction thresholds affect presentation only.

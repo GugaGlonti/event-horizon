@@ -499,7 +499,7 @@ export class StationSimulation {
         ),
       );
     const alignment = new Vector3(0, 1, 0).applyQuaternion(orientation).dot(pose.up);
-    const relative = landingVelocity(
+    const desired = landingVelocity(
       new Vector3(),
       tangent,
       pose.up,
@@ -509,10 +509,19 @@ export class StationSimulation {
     );
     // Keep the approach velocity continuous across the handoff to final descent.
     // Work in the moving pad frame, including the rotation at the ship's offset.
-    const incoming = new Vector3().crossVectors(pose.angularVelocity, offset)
-      .add(pose.velocity).sub(ship.velocity).negate();
-    const change = relative.sub(incoming).clampLength(0, DOCKING_CONFIG.finalAcceleration * dt);
-    relative.copy(incoming.add(change));
+    const incoming = new Vector3()
+      .crossVectors(pose.angularVelocity, offset)
+      .add(pose.velocity)
+      .sub(ship.velocity)
+      .negate();
+    // A very low handoff with sideways drift needs room to turn back toward
+    // the centre. Allow braking over half the remaining height in that case.
+    const acceleration = MathUtils.clamp(
+      incoming.lengthSq() / height,
+      DOCKING_CONFIG.finalAcceleration,
+      DOCKING_CONFIG.approachAcceleration,
+    );
+    const relative = incoming.add(desired.sub(incoming).clampLength(0, acceleration * dt));
     const vertical = relative.dot(pose.up);
     const contact = height + vertical * dt <= 0;
     if (contact) offset.set(0, 0, 0);

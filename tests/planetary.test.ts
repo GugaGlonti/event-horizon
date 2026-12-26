@@ -141,6 +141,54 @@ describe('shared planetary flight', () => {
         .dot(up),
     ).toBeGreaterThan(25);
   });
+  it('flares at first gear contact and settles a tilted hull continuously on moving ground', () => {
+    const { controller, world, up, position } = nearSurface(6);
+    const config = { ...FLIGHT_CONFIG, groundFootprint: [10, 1.4, 14] as const };
+    controller.configure(config);
+    const field = required(controller.environment ?? undefined);
+    const sample = field.sample(position, new SurfaceSample());
+    const pitch = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.17);
+    const pose = tangentFrame(up).multiply(pitch);
+    controller.relocate(position, pose);
+    controller.resolveMotion(position, sample.velocity);
+    const input = { ...createFlightInput(), lift: -1 };
+    const previous = new Quaternion();
+    let replay: FlightController | undefined;
+    let contactSpeed = 0;
+    for (let tick = 1; tick <= 720 && controller.surface.phase !== 'landed'; tick++) {
+      const flying = controller.surface.phase === 'flying';
+      const sink = sample.velocity
+        .clone()
+        .sub(controller.copyVelocity(new Vector3()))
+        .dot(sample.up);
+      const altitude = sample.altitude;
+      previous.copy(pose);
+      world.update(tick / 120);
+      controller.step(input, 1 / 120);
+      controller.copyTransform(position, pose);
+      field.sample(position, sample);
+      expect(previous.angleTo(pose)).toBeLessThan(0.005);
+      expect(Math.abs(sample.altitude - altitude)).toBeLessThan(0.04);
+      if (flying && controller.surface.phase === 'landing') {
+        contactSpeed = sink;
+        expect(sample.altitude).toBeGreaterThan(2.5);
+      }
+      if (replay) {
+        replay.step(input, 1 / 120);
+        expect(replay.snapshot()).toEqual(controller.snapshot());
+      } else if (controller.surface.phase === 'landing' && controller.surface.timer >= 0.4) {
+        replay = new FlightController(config);
+        replay.environment = field;
+        replay.restore(controller.snapshot());
+      }
+    }
+    expect(replay).toBeDefined();
+    expect(contactSpeed).toBeGreaterThan(0);
+    expect(contactSpeed).toBeLessThan(0.4);
+    expect(controller.surface.phase).toBe('landed');
+    expect(sample.altitude).toBeCloseTo(1.4, 3);
+    expect(new Vector3(0, 1, 0).applyQuaternion(pose).dot(sample.normal)).toBeCloseTo(1, 6);
+  });
   it('rejects a slow inertial descent across a faster rotating landing zone', () => {
     const { controller, position, up } = nearSurface(5.01);
     controller.resolveMotion(position, up.clone().multiplyScalar(-3));

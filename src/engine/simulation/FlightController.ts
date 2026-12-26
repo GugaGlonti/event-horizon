@@ -6,7 +6,7 @@ import {
   SURFACE_FLIGHT_CONFIG,
 } from '@/engine/planetary/config';
 import { tangentFrame } from '@/engine/planetary/coordinates';
-import { safeTouchdown } from '@/engine/planetary/landing';
+import { safeTouchdown, settlingBlend } from '@/engine/planetary/landing';
 import { type PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { createSurfaceState } from '@/engine/planetary/planetTypes';
 import { terrainHeight } from '@/engine/planetary/terrain';
@@ -88,6 +88,7 @@ export class FlightController {
   private readonly requestedAcceleration = new Vector3();
   private readonly rotationAxis = new Vector3();
   private readonly rotation = new Quaternion();
+  private readonly landingTarget = new Quaternion();
   private throttle = 0;
   private fuel = 1;
   private lastFuelBurnRate = 0;
@@ -130,7 +131,7 @@ export class FlightController {
     return this.config.groundFootprint?.[1] ?? SURFACE_FLIGHT_CONFIG.contactClearance;
   }
 
-  private terrainClearance(normal: Readonly<Vector3>) {
+  terrainClearance(normal: Readonly<Vector3>) {
     const footprint = this.config.groundFootprint;
     if (!footprint || normal.lengthSq() < 0.5) return SURFACE_FLIGHT_CONFIG.contactClearance;
     this.normalInHull.copy(normal).applyQuaternion(this.rotation.copy(this.orientation).invert());
@@ -414,29 +415,33 @@ export class FlightController {
 
   private grounded(dt: number) {
     const sample = this.surfaceSample;
-    const surface = SURFACE_FLIGHT_CONFIG;
     if (!sample.body || !this.surface.anchor) return false;
     if (!['landing', 'landed', 'taking-off'].includes(this.surface.phase)) return false;
     this.travelMode = 'normal';
     sample.local.fromArray(this.surface.anchor);
     sample.up.copy(sample.local).applyQuaternion(sample.rotation);
+    const settling = this.surface.phase === 'landing';
+    if (this.surface.orientation) {
+      const target = this.landingTarget
+        .copy(sample.rotation)
+        .multiply(this.rotation.fromArray(this.surface.orientation));
+      if (settling) this.orientation.slerp(target, settlingBlend(this.surface.timer, dt));
+      else this.orientation.copy(target);
+    }
+    // With a tilted hull one foot touches first. Lower the centre as the other
+    // feet come down, keeping the support point on the moving terrain.
+    const clearance = settling ? this.terrainClearance(sample.normal) : this.landingClearanceMetres;
     this.position
       .copy(sample.center)
       .addScaledVector(
         sample.up,
-        sample.body.radius +
-          terrainHeight(sample.body, sample.local) +
-          (this.landingClearanceMetres + surface.contactSeparation),
+        sample.body.radius + terrainHeight(sample.body, sample.local) + clearance,
       );
     this.throttle = 0;
     this.driveAcceleration.set(0, 0, 0);
     this.boosting = false;
     this.angularVelocity.set(0, 0, 0);
     this.velocity.copy(sample.velocity);
-    if (this.surface.orientation)
-      this.orientation
-        .copy(sample.rotation)
-        .multiply(this.rotation.fromArray(this.surface.orientation));
     this.advanceLanding(dt, sample.up);
     return true;
   }
@@ -557,7 +562,7 @@ export class FlightController {
     let surfaceJetSpeed = MIN_FLIGHT_SPEED;
     if (surfaceTravel && sample) {
       surfaceJetSpeed = descentSpeedLimit(
-        sample.altitude - this.landingClearanceMetres,
+        sample.altitude - this.terrainClearance(sample.normal),
         this.planetaryConfig,
       );
       if (!travel) surfaceJetSpeed = Math.min(surfaceJetSpeed, this.config.boostMaxSpeed);
@@ -921,7 +926,8 @@ export class FlightController {
       this.requestedAcceleration.addScaledVector(
         sample.up,
         MathUtils.clamp(
-          (input.lift * (input.lift > 0 ? climbLimit : limit) - radial) / FLIGHT_RESPONSE.translation,
+          (input.lift * (input.lift > 0 ? climbLimit : limit) - radial) /
+            FLIGHT_RESPONSE.translation,
           -this.planetaryConfig.descentAcceleration,
           this.planetaryConfig.descentAcceleration,
         ),
@@ -985,12 +991,8 @@ export class FlightController {
           const forward = new Vector3(0, 0, -1)
             .applyQuaternion(this.orientation)
             .applyQuaternion(target.clone().invert());
-          this.orientation.copy(tangentFrame(sample.normal, Math.atan2(-forward.x, -forward.z)));
-          this.surface.orientation = sample.rotation
-            .clone()
-            .invert()
-            .multiply(this.orientation)
-            .toArray();
+          tangentFrame(sample.normal, Math.atan2(-forward.x, -forward.z), target);
+          this.surface.orientation = sample.rotation.clone().invert().multiply(target).toArray();
           this.grounded(0);
         } else {
           const impact = Math.abs(vertical);

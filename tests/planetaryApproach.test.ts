@@ -314,7 +314,10 @@ describe('planet-relative descent', () => {
     expect(limit(22000)).toBe(800);
     expect(limit(100)).toBe(60);
     expect(limit(100.001) - limit(100)).toBeLessThan(0.01);
-    expect(limit(0)).toBe(2.2);
+    expect(limit(4)).toBe(2.2);
+    expect(limit(4.001) - limit(3.999)).toBeLessThan(0.01);
+    expect(limit(1)).toBeLessThan(limit(4));
+    expect(limit(0)).toBeCloseTo(0.32);
     expect(limit(5)).toBeLessThan(limit(20));
   });
   it('uses the planet up direction for V and R even when the nose is tilted', () => {

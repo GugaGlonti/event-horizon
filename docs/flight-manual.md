@@ -328,7 +328,9 @@ descend or **R** to rise. Touchdown requires at most 3 m/s vertical speed and 5 
 level attitude and clearance from nearby ships. Survey zones remain navigation targets. The
 planetary HUD shows approach limits and an estimated time for a continuing descent. On final
 approach, ground clearance and vertical speed get larger readouts. The amber mark on the
-vertical-speed tape shows the current descent limit. After touchdown, press **Tab** to take off.
+vertical-speed tape shows the current descent limit. Over the last four metres, the ship
+eases down toward the ground or pad. Hold **V** through a manual descent. At **Touchdown**,
+let the gear settle. Once **Landed** appears, press **Tab** to take off.
 With a destination selected, the same key starts the entire route.
 
 All eight orbital stations have three berths. City spaceports have three pads at capitals, two at

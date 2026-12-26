@@ -32,7 +32,7 @@ export class LandingGear {
           continue;
         const surface = simulation.environment?.sample(ship.position, this.sample);
         if (surface?.body?.landable)
-          clearance = surface.altitude - ship.controller.landingClearanceMetres;
+          clearance = surface.altitude - ship.controller.terrainClearance(surface.normal);
       }
       const stations = simulation.stations;
       const lease = stations?.leases.get(ship.id);

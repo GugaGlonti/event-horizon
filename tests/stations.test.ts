@@ -36,6 +36,51 @@ describe('authoritative station operations', () => {
     expect(fixture().station.ports.some((p) => p.kind === 'hangar')).toBe(true);
     expect(fixture('vesper').station.type).toBe('industrial');
   });
+  it('carries approach velocity into the flare and slows before pad contact', () => {
+    const { operations, station, port, a, pose } = fixture();
+    expect(operations.request(a.id, station.id, port.id)).toBeNull();
+    const previous = new Vector3();
+    let contactSpeed = 0;
+    for (let i = 0; i < 120 * 20; i++) {
+      const final = operations.state(a.id).phase === 'final';
+      previous.copy(a.ship.velocity);
+      operations.step(1 / 120);
+      if (!final) continue;
+      if (a.ship.controller.surface.phase === 'landing') {
+        contactSpeed = previous.sub(pose.velocity).length();
+        break;
+      } else {
+        expect(a.ship.velocity.distanceTo(previous)).toBeLessThanOrEqual(
+          DOCKING_CONFIG.finalAcceleration / 120 + 1e-6,
+        );
+      }
+    }
+    expect(contactSpeed).toBeGreaterThan(0);
+    expect(contactSpeed).toBeLessThan(0.4);
+  });
+  it('brakes lateral drift on a low final approach without snapping to the pad centre', () => {
+    const { operations, station, port, a, pose } = fixture();
+    expect(operations.request(a.id, station.id, port.id)).toBeNull();
+    operations.step(1 / 120);
+    const point = pose.position
+      .clone()
+      .add(new Vector3(0.2, 1, 0).applyQuaternion(pose.orientation));
+    const velocity = pose.velocity
+      .clone()
+      .add(new Vector3(2, -2, 0).applyQuaternion(pose.orientation));
+    a.ship.controller.resolveMotion(point, velocity);
+    a.ship.sync();
+    expect(operations.assist(a.id)).toBeNull();
+    for (let i = 0; i < 120 * 3 && a.ship.controller.surface.phase === 'flying'; i++) {
+      point.copy(a.ship.position);
+      velocity.copy(a.ship.velocity);
+      operations.step(1 / 120);
+      expect(point.distanceTo(a.ship.position)).toBeLessThan(0.025);
+    }
+    expect(a.ship.controller.surface.phase).toBe('landing');
+    expect(velocity.distanceTo(pose.velocity)).toBeLessThan(0.4);
+    expect(a.ship.position.distanceTo(pose.position)).toBeLessThan(0.001);
+  });
   const catalogueBerths = SYSTEMS.flatMap((system) =>
     (system.stations ?? []).flatMap((station) =>
       station.ports.map((port) => [system.id, station.id, port.id] as const),
@@ -485,7 +530,8 @@ it('requires both touchdown and ownership for pad services and releases a lost l
   expect(operations.assist(a.id)).toBeNull();
   expect(controller.surface.phase).toBe('flying');
   expect(operations.service(a.id, 'repair')).toMatch(/landed/);
-  for (let i = 0; i < 240 && controller.surface.phase === 'flying'; i++) operations.step(1 / 120);
+  for (let i = 0; i < 120 * 3 && controller.surface.phase === 'flying'; i++)
+    operations.step(1 / 120);
   expect(controller.surface.phase).toBe('landing');
   expect(operations.cancel(a.id)).toBe(false);
   expect(operations.service(a.id, 'repair')).toMatch(/landed/);

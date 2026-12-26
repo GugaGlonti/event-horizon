@@ -15,8 +15,8 @@ export function PlanetaryInstruments({
   planet: PlanetaryReadout;
   combatPriority: boolean;
 }) {
-  const approach = planet.phase !== 'landed' && planet.phase !== 'taking-off';
-  const finalApproach = approach && planet.approachStage === 'FINAL APPROACH';
+  const approach = planet.phase === 'flying';
+  const finalApproach = planet.phase !== 'taking-off' && planet.approachStage === 'FINAL APPROACH';
   const brake = approach && planet.brakeNow;
   const handling =
     planet.travelMode === 'surface'
@@ -49,10 +49,10 @@ export function PlanetaryInstruments({
             {formatDistance(planet.weather.visibility)}
           </p>
         )}
-        {approach && (
+        {(approach || finalApproach) && (
           <p className="border-l border-line pl-2">
-            <span className="sr-only">Handling </span>
-            {handling}
+            {approach && <span className="sr-only">Handling </span>}
+            {approach ? handling : planet.phase === 'landing' ? 'Touchdown' : 'Landed'}
           </p>
         )}
       </div>
@@ -147,7 +147,7 @@ export function PlanetaryInstruments({
             <p className="mt-0.5 text-phosphor-dim">
               {planet.verticalSpeed < -3 && <>Stop {formatDistance(planet.brakingDistance)} / </>}
               <span className="text-instrument">
-                Descent limit {Math.round(planet.descentLimit)} m/s
+                Descent limit {planet.descentLimit.toFixed(planet.descentLimit < 3 ? 1 : 0)} m/s
               </span>
             </p>
           )}

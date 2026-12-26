@@ -92,7 +92,7 @@ export class LandingApproach {
       sample.up.dot(sample.normal) < SURFACE_FLIGHT_CONFIG.minLandingSlopeAlignment
     )
       return 'Unsafe landing surface';
-    const height = Math.max(0, sample.altitude - ship.landingClearanceMetres);
+    const height = Math.max(0, sample.altitude - ship.terrainClearance(sample.normal));
     this.foot.copy(position).addScaledVector(sample.up, -height);
     if (
       traceStation(world, position, this.foot, radius) ||
@@ -107,11 +107,21 @@ export class LandingApproach {
     const level =
       this.up.dot(sample.up) > 0.99 &&
       this.up.dot(sample.normal) >= SURFACE_FLIGHT_CONFIG.minLandingAlignment;
-    landingVelocity(desired, this.tangent, sample.up, height, level, ship.planetaryConfig)
+    // As the ship matches rotating ground, gravity acts across its velocity.
+    // Compensate with the faster steering response to avoid hovering in the flare.
+    landingVelocity(
+      desired,
+      this.tangent,
+      sample.up,
+      height,
+      level,
+      ship.planetaryConfig,
+      FLIGHT_RESPONSE.translation,
+    )
       .add(sample.velocity)
       .addScaledVector(
         sample.acceleration,
-        -(1 - ship.planetaryConfig.gravityCompensation) * FLIGHT_RESPONSE.sublightVelocity,
+        -(1 - ship.planetaryConfig.gravityCompensation) * FLIGHT_RESPONSE.translation,
       );
     return null;
   }
