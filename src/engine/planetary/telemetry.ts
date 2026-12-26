@@ -76,6 +76,11 @@ export function planetaryTelemetry(controller: FlightController) {
       : Infinity,
     clearance,
     density: sample.density,
+    airVelocity: {
+      x: sample.velocity.x + sample.wind.x,
+      y: sample.velocity.y + sample.wind.y,
+      z: sample.velocity.z + sample.wind.z,
+    },
     gravity: sample.gravity,
     verticalSpeed: vertical,
     descentLimit,

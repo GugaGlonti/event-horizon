@@ -10,22 +10,31 @@ function fixture() {
   const origin = new RenderOrigin();
   const position = new Vector3(30_000_000, 0, 0);
   const orientation = new Quaternion();
+  const velocity = new Vector3();
+  const air = { density: 0, airVelocity: new Vector3() };
   const engines = [{ x: 2, y: 0, z: 1.4, radius: 0.4 }];
   const world = {};
   const pilot = {};
   const appearance = { power: 1, tint: 0, speed: 0 };
-  const frame = (time: number, power = 1, source = pilot, enabled = true, reset = 0) => {
+  const frame = (
+    time: number,
+    power = 1,
+    source = pilot,
+    enabled = true,
+    reset = 0,
+    strength = 1,
+  ) => {
     origin.update(position);
-    trail.beginFrame(time, origin.position, world, reset, enabled);
+    trail.beginFrame(time, origin.position, world, reset, enabled, air);
     appearance.power = power;
-    emitter.sample(trail, source, engines, position, orientation, appearance);
+    emitter.sample(trail, source, engines, position, orientation, appearance, velocity, strength);
     return trail.projectHistory();
   };
-  return { trail, origin, position, orientation, frame, appearance };
+  return { trail, origin, position, orientation, frame, appearance, velocity, air, engines };
 }
 
 describe('engine contrails', () => {
-  it('keeps settled particles in place through a turn and render-origin shift', () => {
+  it('keeps drifting along the original axis through a turn and render-origin shift', () => {
     const { trail, origin, position, orientation, frame } = fixture();
     expect(frame(0)).toBe(0);
     position.z -= 20;
@@ -33,16 +42,18 @@ describe('engine contrails', () => {
     expect((trail.starts[0] ?? NaN) + origin.position.x).toBe(30_000_002);
     expect(trail.ends[2]).toBe(-18.25);
     expect(frame(0.2, 0)).toBe(1);
-    const startZ = trail.starts[2];
-    const endZ = trail.ends[2];
+    const startZ = trail.starts[2] ?? NaN;
+    const endZ = trail.ends[2] ?? NaN;
 
     position.z = -520;
     orientation.setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2);
     expect(frame(0.21, 0)).toBe(1);
     expect(origin.position.z).toBe(-1024);
     expect((trail.starts[0] ?? NaN) + origin.position.x).toBe(30_000_002);
-    expect((trail.starts[2] ?? NaN) + origin.position.z).toBeCloseTo(startZ ?? NaN, 4);
-    expect((trail.ends[2] ?? NaN) + origin.position.z).toBeCloseTo(endZ ?? NaN, 4);
+    const delta = (trail.starts[2] ?? NaN) + origin.position.z - startZ;
+    expect(delta).toBeGreaterThan(0);
+    expect(delta).toBeLessThan(0.1);
+    expect((trail.ends[2] ?? NaN) + origin.position.z - endZ).toBeCloseTo(delta, 4);
   });
 
   it('pushes sideways-flight exhaust aft in the direction captured at emission', () => {
@@ -58,14 +69,14 @@ describe('engine contrails', () => {
     expect(trail.ends[2]).toBeGreaterThan(2);
     expect((trail.ends[0] ?? NaN) + origin.position.x).toBe(30_000_022);
     expect(frame(0.2, 0)).toBe(1);
-    const settledZ = trail.ends[2];
-    expect(settledZ).toBeGreaterThan(2);
-    expect(settledZ).toBeLessThan(32);
+    const coastingZ = trail.ends[2];
+    expect(coastingZ).toBeGreaterThan(2);
+    expect(coastingZ).toBeLessThan(32);
     expect(frame(0.3, 0)).toBe(1);
-    expect(trail.ends[2]).toBe(settledZ);
+    expect(trail.ends[2]).toBeGreaterThan(coastingZ ?? NaN);
   });
 
-  it('gives fresh high-speed exhaust more aft clearance without moving settled particles', () => {
+  it('gives fresh high-speed exhaust more aft clearance without accelerating older exhaust', () => {
     const { trail, position, orientation, frame, appearance } = fixture();
     appearance.speed = 200;
     frame(0);
@@ -81,19 +92,20 @@ describe('engine contrails', () => {
     const slowEndIndex = (count - 1) * 4 + 2;
     expect(count).toBeGreaterThan(2);
     expect(trail.ends[2]).toBe(1.75);
-    expect(trail.ends[slowEndIndex]).toBe(slowEndZ);
+    const slowRate = ((trail.ends[slowEndIndex] ?? NaN) - slowEndZ) / 0.06;
 
     appearance.speed = 200;
     orientation.setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2);
     expect(frame(0.25, 0)).toBe(count);
     expect(trail.ends[2]).toBeGreaterThan(slowEndZ + 3);
-    expect(trail.ends[slowEndIndex]).toBe(slowEndZ);
+    expect(trail.ends[slowEndIndex]).toBeCloseTo(slowEndZ + slowRate * 0.09, 4);
     expect(frame(0.33, 0)).toBe(count);
     const fastEnd = trail.ends.slice(0, 3);
     appearance.speed = SUBLIGHT_CONFIG.boostMaxSpeed;
     expect(frame(0.34)).toBe(count);
-    expect(trail.ends.slice(0, 3)).toEqual(fastEnd);
-    expect(trail.ends[slowEndIndex]).toBe(slowEndZ);
+    expect(trail.ends[0]).toBe(fastEnd[0]);
+    expect(trail.ends[2]).toBeGreaterThan(fastEnd[2] ?? NaN);
+    expect(trail.ends[slowEndIndex]).toBeCloseTo(slowEndZ + slowRate * 0.18, 4);
   });
 
   it('keeps adjacent particles joined while the nozzle turns and thrust changes', () => {
@@ -109,6 +121,84 @@ describe('engine contrails', () => {
     position.x += 12;
     expect(frame(0.1, 2.4)).toBe(2);
     expect(trail.starts.slice(0, 3)).toEqual(trail.ends.slice(4, 7));
+  });
+
+  it('retains lateral momentum through braking independent of frame rate and pause', () => {
+    const run = (withSteps: boolean) => {
+      const { velocity, position, trail, frame } = fixture();
+      velocity.x = 100;
+      frame(0);
+      position.x += 5;
+      frame(0.05);
+      const nozzle = trail.ends[0] ?? NaN;
+      velocity.x = -100;
+      if (withSteps) {
+        frame(0.15, 0);
+        frame(0.2, 0);
+        frame(0.2, 0);
+      }
+      expect(frame(0.45, 0)).toBe(1);
+      expect((trail.ends[0] ?? NaN) - nozzle).toBeCloseTo(4.8, 4);
+      return trail.ends.slice(0, 4);
+    };
+    expect(run(true)).toEqual(run(false));
+  });
+
+  it('captures crosswind at emission and ignores it in vacuum', () => {
+    const run = (density: number) => {
+      const { air, position, trail, frame } = fixture();
+      air.density = density;
+      air.airVelocity.x = 16;
+      frame(0);
+      position.z -= 15;
+      frame(0.05);
+      const nozzle = trail.ends[0] ?? NaN;
+      air.airVelocity.x = -16;
+      air.density = 0;
+      expect(frame(0.55, 0)).toBe(1);
+      return (trail.ends[0] ?? NaN) - nozzle;
+    };
+    expect(run(0)).toBe(0);
+    expect(run(1)).toBeCloseTo(16 * (0.5 - (1 - Math.exp(-1.75)) / 3.5), 4);
+  });
+
+  it('adjusts thickness, light and persistence for thrust and local density', () => {
+    const run = (power: number, density: number) => {
+      const { air, position, trail, frame } = fixture();
+      air.density = density;
+      frame(0, power);
+      position.z -= 10;
+      expect(frame(0.05, power)).toBe(1);
+      const width = trail.starts[3] ?? NaN;
+      const brightness = trail.ends[3] ?? NaN;
+      return { width, brightness, remaining: frame(1, 0) };
+    };
+    const cruise = run(1, 0);
+    const boost = run(2.4, 0);
+    const atmosphere = run(1, 1);
+    expect(boost.width).toBeGreaterThan(cruise.width);
+    expect(boost.brightness).toBeGreaterThan(cruise.brightness);
+    expect(atmosphere.width).toBeGreaterThan(cruise.width);
+    expect(atmosphere.brightness).toBeLessThan(cruise.brightness);
+    expect([cruise.remaining, boost.remaining, atmosphere.remaining]).toEqual([0, 1, 1]);
+  });
+
+  it('carries distinct nozzle phases and ages across subdivisions and the live tip', () => {
+    const { engines, frame, position, trail } = fixture();
+    engines.push({ x: -2, y: 0, z: 1.4, radius: 0.4 });
+    frame(0);
+    position.z -= 64;
+    expect(frame(0.05)).toBe(4);
+    const flow = trail.flow;
+    expect(flow[0]).not.toBe(flow[8]);
+    expect(flow[0]).toBeCloseTo((flow[4] ?? NaN) + (flow[5] ?? NaN));
+    expect(flow[2]).toBe(flow[7]);
+    position.z -= 8;
+    expect(frame(0.07)).toBe(6);
+    // Tips are in mount order, followed by history in reverse insertion order.
+    expect(flow[4]).toBeCloseTo((flow[8] ?? NaN) + (flow[9] ?? NaN));
+    expect(flow[6]).toBe(flow[11]);
+    expect(flow[7]).toBe(0);
   });
 
   it('widens, fades and expires after throttle is cut, using only effect time', () => {
@@ -140,7 +230,7 @@ describe('engine contrails', () => {
     expect(frame(0.2, 0)).toBe(fastCount + 1);
     const fastEnd = trail.ends[6];
     expect(frame(1, 0)).toBe(fastCount);
-    expect(trail.ends[2]).toBe(fastEnd);
+    expect(trail.ends[2]).toBeGreaterThan(fastEnd ?? NaN);
   });
 
   it('resolves a high-speed turn before the next timed emission', () => {
@@ -252,6 +342,25 @@ describe('engine contrails', () => {
     expect(frame(0.11, 1, {})).toBe(1);
     expect(trail.ends[2]).toBeGreaterThanOrEqual(lastNozzle);
     expect(trail.ends[2]).toBeLessThan(lastNozzle + 6);
+  });
+
+  it('fades new contrail samples independently of stored exhaust and breaks the path at zero', () => {
+    const { position, frame, trail, appearance } = fixture();
+    const ship = {};
+    const emit = (time: number, strength: number) => {
+      position.z -= 20;
+      return frame(time, 2.4, ship, true, 0, strength);
+    };
+    appearance.tint = 2;
+    emit(0, 1);
+    expect(emit(0.05, 1)).toBe(1);
+    expect(emit(0.1, 0.25)).toBe(2);
+    expect(trail.ends[3]).toBeGreaterThan(0);
+    expect(trail.ends[3]).toBeLessThan(trail.ends[7] ?? 0);
+    expect([...trail.tints.slice(0, 2)]).toEqual([2, 2]);
+    expect(emit(0.15, 0)).toBe(2);
+    expect(emit(0.2, 1)).toBe(2);
+    expect(emit(0.25, 1)).toBe(3);
   });
 
   it('lets source exhaust fade during alignment and clears it when the destination commits', () => {

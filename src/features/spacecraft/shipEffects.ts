@@ -17,6 +17,7 @@ export interface JumpExhaustAppearance {
   tint: number;
   white: number;
   drive: number;
+  trailStrength: number;
   wake: number;
   wakeLength: number;
   wakeBendX: number;

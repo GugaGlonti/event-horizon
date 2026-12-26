@@ -96,6 +96,36 @@ describe('hyperspace exhaust choreography', () => {
     expect(exhaust.white).toBe(1);
   });
 
+  it.each([
+    { power: 0, speed: 0, tint: 0 },
+    { power: 1, speed: 2000, tint: 0 },
+    { power: 2.4, speed: 10000, tint: 2 },
+  ])('keeps a long trail through the turn and ignition at $speed m/s', (initial) => {
+    const jump = new HyperspaceController();
+    const exhaust = createJumpExhaustAppearance();
+    jump.request('solara', 'vesper', ['vesper']);
+    jump.phase = 'ACCELERATING';
+    sampleJumpExhaust(jump, exhaust, false, initial);
+    expect(exhaust.trailStrength).toBe(1);
+    let overlap = false;
+    for (let frame = 1; frame <= Math.floor(departureBurst * 60); frame++) {
+      jump.elapsed = frame / 60;
+      const previous = exhaust.trailStrength;
+      sampleJumpExhaust(jump, exhaust, false, initial);
+      expect(exhaust.trailStrength).toBeLessThanOrEqual(previous);
+      expect(previous - exhaust.trailStrength).toBeLessThan(0.1);
+      if (exhaust.trailStrength > 0 && exhaust.trailStrength < 1 && exhaust.wake > 0.4)
+        overlap = true;
+      if (exhaust.trailStrength < 0.25) {
+        expect(exhaust.wakeLength).toBeGreaterThan(12);
+        expect(exhaust.wake).toBeGreaterThan(0.6);
+      }
+      if (jump.elapsed >= HYPERSPACE_TIMING.overlapSeconds) expect(exhaust.trailStrength).toBe(0);
+      if (initial.tint === 2) expect(exhaust.tint).toBe(2);
+    }
+    expect(overlap).toBe(true);
+  });
+
   it('sustains white-hot thrust in transit and holds it through a delayed destination frame', () => {
     const jump = new HyperspaceController();
     const exhaust = createJumpExhaustAppearance();

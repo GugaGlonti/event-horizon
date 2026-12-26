@@ -619,9 +619,10 @@ vary in size, lifetime and direction. Slow flight produces a tight sputter. At s
 lengthen and some sparks peel away from the plume.
 Sublight boost shifts the flame, nozzle glow and newly emitted exhaust from amber at minimum
 boost to crimson at maximum. Combat boost tops out at amber. Fresh trail particles get a stronger
-rearward kick at high speed, then settle in space and keep their emission color as they fade.
-They can linger for up to three seconds. Faster ships leave more closely spaced trail samples to
-smooth sharp turns. Nose, wing and dorsal running lights, colored light spill and a restrained
+rearward kick at high speed. They keep drifting as you bank or brake, retaining their original
+color while the bright core fades into wisps. Boost leaves a wider, brighter trail. In dense air
+the trail spreads and drifts with the wind. Exhaust can linger for up to three seconds.
+Faster ships leave more closely spaced trail samples to smooth sharp turns. Nose, wing and dorsal running lights, colored light spill and a restrained
 hull rim keep ships visible against dark space. Player lamps are cyan and enemy lamps are amber.
 Effects use the world clock. Reduced motion keeps steady lights and flame shapes and suppresses flame
 animation, sparks and contrails.

@@ -774,10 +774,13 @@ optical radius and faded beyond combat ranges.
 
 `FlightWorld` owns one shared instanced contrail batch. Each emitter samples its moving nozzles
 into a ring of at most 12,288 stretched particles. Each endpoint retains its double-precision
-system position and a rearward offset from the nozzle orientation, thrust and speed at emission.
-Extra clearance ramps in between one-quarter and full normal Sublight speed. The drift settles
-after 0.1 world seconds. The particles retain their emission tint, widen and fade over 0.75–3
-world seconds based on speed at emission. Emitters sample by time or distance and subdivide long
+system position, launch direction, a bounded share of the ship's velocity and the local air
+at emission. The initial rearward kick eases over 0.1 world seconds. Particles then coast in
+vacuum or drift toward the moving air velocity under analytical drag. Nearby ships share the
+player's planetary readout for density, ground motion and wind. Speed, thrust and density set
+lifetimes up to three world seconds. Each nozzle carries a continuous turbulence phase along
+the sampled path, and the bright core cools before the diffuse skirt fades.
+Emitters sample by time or distance and subdivide long
 frame-to-frame paths into shorter sections using the sampled positions and emission times. A live
 tip fills the interval between samples. The trail shares the plume's tinted skirt and brighter
 core, with tight overlapping caps at the nozzle and between samples. Positions convert to
@@ -790,7 +793,10 @@ The shaders use logarithmic depth and render at exhaust order 30. Fiber disposes
 and materials. Shared hull resources retain their existing library ownership.
 
 During jumps, FlightWorld samples the cinematic phase and passes a bounded exhaust appearance to
-the player hull. Each player nozzle uses eight instanced strips to curve the wake toward the
+the player hull. During the second half of the overlap between alignment and acceleration, new
+contrail emissions fade as the local wake stretches and brightens. The wake takes over by the end
+of the turn, before the straight run can outrun the world particle sampler.
+Each player nozzle uses eight instanced strips to curve the wake toward the
 earlier flight path. A single straight quad handles the crossings. Both bursts reuse existing
 spark slots. These local effects stay inside the tunnel's foreground
 depth boundary. The wake grows and heats through entry, stays white-hot in transit and recedes at the

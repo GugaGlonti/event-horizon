@@ -110,6 +110,7 @@ function EnemySlot({
         scratch.position,
         scratch.orientation,
         engineAppearance.current,
+        ship.velocity,
       );
     } else trailEmitter.stop();
   }, -0.5);

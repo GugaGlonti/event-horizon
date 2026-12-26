@@ -269,24 +269,22 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       session.exploration.world,
       session.resetVersion,
       !reducedMotion,
+      session.planetaryReadout,
     );
     const player = session.combat.simulation.player;
     if (player.config.fit !== fitPublished.current) {
       fitPublished.current = player.config.fit;
       setFit(player.config.fit);
     }
-    // Let existing segments dissipate as the shader wake takes over, before hyperspeed.
-    const emitTrail =
-      !jump.busy ||
-      jump.phase === 'ALIGNMENT' ||
-      (jump.phase === 'ACCELERATING' && jump.progress < 0.36);
     playerTrail.sample(
       trail,
-      !emitTrail || player.health.destroyed ? null : player,
+      player.health.destroyed ? null : player,
       playerModel.engines,
       session.position,
       session.orientation,
       engineAppearance.current,
+      jump.busy ? undefined : player.velocity,
+      exhaust.trailStrength,
     );
     if (sky.current) {
       sky.current.position.copy(session.renderPosition);

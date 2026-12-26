@@ -3,6 +3,7 @@ import {
   HYPERSPACE_ENTRY,
   HYPERSPACE_EXIT,
   HYPERSPACE_MOTION,
+  HYPERSPACE_TIMING,
   type HyperspaceController,
   smoothRamp,
 } from '@/engine/navigation/HyperspaceController';
@@ -21,6 +22,7 @@ export function createJumpExhaustAppearance(): JumpExhaustAppearance {
     tint: 0,
     white: 0,
     drive: 0,
+    trailStrength: 1,
     wake: 0,
     wakeLength: 0,
     wakeBendX: 0,
@@ -52,6 +54,7 @@ export function sampleJumpExhaust(
   out.time = jump.busy ? startTime + jump.journeyElapsed : null;
   out.power = 0;
   out.speed = 0;
+  out.trailStrength = !jump.busy || jump.phase === 'ALIGNMENT' ? 1 : 0;
   out.tint = out.white = out.drive = out.wake = out.wakeLength = 0;
   out.wakeBendX = out.wakeBendY = 0;
   out.wakeTailTint = out.wakeTailWhite = 0;
@@ -71,15 +74,24 @@ export function sampleJumpExhaust(
     const buildup = Math.min(1, progress / HYPERSPACE_ENTRY.tunnelStart);
     const cover = jump.coverage;
     const thrust = entrySurge(progress);
-    const surge = (0.52 * buildup + 0.48 * thrust) * (1 - cover);
+    const charge = 0.52 * buildup + 0.48 * thrust;
+    const surge = charge * (1 - cover);
     out.drive = surge + cover * transit.drive;
     out.power = loaded + surge * (4.7 - loaded) + cover * (transit.power - loaded);
     const cruise = HYPERSPACE_MOTION.resumeSpeedMps;
     out.speed = speed + Math.max(0, cruise - speed) * surge + (cruise - speed) * cover;
     out.tint = departureTint(progress, initial.tint);
     out.white = thrust;
-    out.wake = surge * 0.94 + cover * transit.wake;
-    out.wakeLength = 3.5 + surge * 16 + cover * (transit.wakeLength - 3.5);
+    // Crossfade while still following the turn. Once the straight run starts,
+    // the ship can outpace even the boost-speed world particle sampler.
+    const turnEnd = HYPERSPACE_TIMING.overlapSeconds;
+    const handoff = smoothRamp(turnEnd * 0.5, turnEnd, jump.elapsed);
+    out.trailStrength = 1 - handoff;
+    const stretch = (charge + (1 - charge) * 0.82 * handoff) * (1 - cover);
+    // Match the brightness of the colored contrail until the white ignition surge.
+    const gain = 0.94 + 0.42 * handoff * (1 - thrust);
+    out.wake = stretch * gain + cover * transit.wake;
+    out.wakeLength = 3.5 + stretch * 16 + cover * (transit.wakeLength - 3.5);
     // Sample an earlier part of the ramp at the far end of the wake.
     const tailProgress = progress - surge * 0.16;
     out.wakeTailTint = departureTint(tailProgress, initial.tint);
