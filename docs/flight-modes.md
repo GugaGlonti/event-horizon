@@ -3,12 +3,12 @@
 | Mode       | Purpose                                    | Speed and handling                                                                           |
 | ---------- | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
 | Hyperspace | Travel between star systems                | Confirm a clear lane on the galaxy chart. Resume in Sublight at 2,000 m/s and 100% throttle. |
-| Sublight   | Travel between planets, moons and stations | 0–2,000 m/s at normal throttle and 2,000–5,000 m/s on boost.                                 |
+| Sublight   | Travel between planets, moons and stations | 0–2,000 m/s at normal throttle and 2,000–10,000 m/s on boost.                                |
 | Combat     | Maneuver and fight near other ships        | 0–180 m/s normal thrust, 260 m/s boost and up to 120 m/s of strafe.                          |
 
 New offline and multiplayer pilots start in Sublight. W and S raise and lower its throttle setting.
 Releasing both keys holds that setting. At full normal throttle, Shift raises the setting through
-the boost range up to 5,000 m/s. Releasing Shift holds it, and S lowers it through both ranges.
+the boost range up to 10,000 m/s. Releasing Shift holds it, and S lowers it through both ranges.
 Double-tap W to select full normal throttle (2,000 m/s) or double-tap S to select zero throttle.
 The ship accelerates or brakes toward the new setting at its usual rate.
 In Combat, hold W to accelerate and S to brake. Continued S
@@ -52,10 +52,9 @@ departure position, route and approach.
 
 At full command, normal thrust can burn 0.0015% of a tank per second in Combat or 0.0025% in Sublight.
 Boost adds up to 0.0975% per second, scaled by forward thrust, the boost setting, and actual forward
-speed as a share of 5,000 m/s in Sublight or 3,000 m/s in Combat. Combat at full boost and 260 m/s
-burns 0.00995% per second. Sublight burns about 0.0106% per second at a steady 2,500 m/s
-and 0.1% per second at 5,000 m/s. Fuel carries
-through hyperspace and reconnects.
+speed as a share of 10,000 m/s in Sublight or 3,000 m/s in Combat. Combat at full boost and 260 m/s
+burns 0.00995% per second. Sublight burns about 0.0208% per second at a steady 5,000 m/s
+and 0.1% per second at 10,000 m/s. Fuel carries through hyperspace and reconnects.
 
 Braking and passive coasting are free. Powered reverse, strafe and lift use the normal fuel rate
 in proportion to their input, including manual surface jets.
