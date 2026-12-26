@@ -35,6 +35,7 @@ interface Ticket {
   expires: number;
 }
 interface Peer {
+  walking: boolean;
   id: string;
   event: number;
   actions: number;
@@ -191,6 +192,7 @@ export class StarSystemRoom extends Room {
       if (seat && !previous?.fleet) this.fleetRepository.release(seat);
       throw error;
     }
+    pilot.walkingEnabled = pilot.walkingEnabled && !!join.walking;
     if (seat) pilot.ship.squad = this.fleetRepository.social.membership(seat.owner);
     if (ticket && join.ticket) {
       if (seat) {
@@ -204,7 +206,10 @@ export class StarSystemRoom extends Room {
         }
       }
       pilot.ship.transferring = true;
-      if (source) pilot.ship.heat = source.ship.heat;
+      if (source) {
+        pilot.ship.heat = source.ship.heat;
+        pilot.suit = source.suit;
+      }
       if (previous?.directory) {
         this.fleetRepository.social.disconnect(previous.directory, id);
         delete previous.directory;
@@ -214,6 +219,7 @@ export class StarSystemRoom extends Room {
       this.tickets.delete(join.ticket);
     }
     this.peers.set(client.sessionId, {
+      walking: pilot.walkingEnabled,
       id,
       event: this.world.simulation.events.at(-1)?.id ?? 0,
       actions: 0,
@@ -359,7 +365,19 @@ export class StarSystemRoom extends Room {
     }
     const pilot = this.world.pilots.get(peer.id);
     if (!pilot) return;
+    if (
+      pilot.walk?.access.away &&
+      !['pilot', 'suit', 'ping', 'directory', 'social', 'fleet-view'].includes(action.data.kind)
+    ) {
+      this.error(client, 'WALKING', 'Board your ship before using flight or fleet controls.');
+      return;
+    }
     switch (action.data.kind) {
+      case 'pilot':
+      case 'suit':
+        if (!this.world.pilotAction(peer.id, action.data))
+          this.error(client, 'WALKING', 'Pilot action unavailable here.');
+        return;
       case 'takeoff':
       case 'dock':
       case 'capture':
@@ -557,6 +575,7 @@ export class StarSystemRoom extends Room {
           this.config.relevance,
           this.world.tick % this.config.tickRate === 0,
           peer.event,
+          peer.walking,
         );
         snapshot.tickMs = this.latestTickMs;
         snapshot.overruns = this.metrics.overruns;

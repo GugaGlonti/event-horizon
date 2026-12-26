@@ -1,3 +1,5 @@
+import type { WalkingInput } from '@/engine/characters/CharacterController';
+import type { SuitId } from '@/engine/characters/surfacePilot';
 import { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import { carrier } from '@/engine/combat/capital';
 import { CombatShip, type ShipCommand } from '@/engine/combat/combatTypes';
@@ -34,6 +36,7 @@ import {
   travelDistance,
 } from '@/engine/navigation/hyperspaceRoute';
 import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
+import { MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
 import type { RealmDefinition } from '@/engine/realms/realmTypes';
 import { MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { DEFAULT_PLAYER_FLIGHT_MODE, flightSubsteps } from '@/engine/simulation/config';
@@ -50,8 +53,14 @@ import {
   type ShipState,
   type WorldSnapshot,
 } from './protocol';
+import { SharedWalk, sameSite, walkSite } from './SharedWalk';
+import type { PilotAction } from './walking';
 
 export interface Pilot {
+  walk: SharedWalk | null;
+  walkingEnabled: boolean;
+  suit: SuitId;
+  movement: WalkingInput | undefined;
   id: string;
   name: string;
   ship: CombatShip;
@@ -195,6 +204,10 @@ export class MultiplayerWorld {
       ship.health.sinceDamage = health.sinceDamage ?? 0;
     }
     const pilot: Pilot = {
+      walk: null,
+      walkingEnabled: this.realm.metadata.id === MAIN_REALM_ID,
+      suit: 'flight',
+      movement: undefined,
       id,
       name,
       ship,
@@ -268,6 +281,8 @@ export class MultiplayerWorld {
     if (fleet) applyOwnedShip(replacement.ship, fleet);
     replacement.ship.controller.setFlightMode(flightMode);
     replacement.inputs = pilot.inputs;
+    replacement.walkingEnabled = pilot.walkingEnabled;
+    replacement.suit = pilot.suit;
     return true;
   }
   checkpoint(id: string, profile: FleetProfile) {
@@ -280,6 +295,26 @@ export class MultiplayerWorld {
       );
   }
 
+  private syncWalk(pilot: Pilot) {
+    if (!pilot.walkingEnabled) return;
+    if (pilot.walk && sameSite(pilot.walk.site, this.simulation, pilot.ship)) return;
+    const site = walkSite(this.simulation, pilot.ship);
+    pilot.walk = site ? new SharedWalk(site, pilot.ship, this.system, pilot.suit) : null;
+  }
+  pilotAction(id: string, action: PilotAction) {
+    const pilot = this.pilots.get(id);
+    if (!pilot?.connected || !pilot.walkingEnabled) return false;
+    this.syncWalk(pilot);
+    if (!pilot.walk?.request(action)) return false;
+    if (action.kind === 'suit') pilot.suit = action.suit;
+    else if (action.op !== 'door') {
+      pilot.inputs.clear(pilot.ship.controller.flightMode);
+      pilot.ship.command.fire = false;
+      pilot.movement = undefined;
+      pilot.autopilot.clear();
+    }
+    return true;
+  }
   canTravel(id: string, destination: string, contactId?: string) {
     if (!this.realm.metadata.hyperspace) return false;
     const pilot = this.pilots.get(id),
@@ -287,6 +322,7 @@ export class MultiplayerWorld {
     if (
       !pilot ||
       !target ||
+      pilot.walk?.access.away ||
       destination === this.system.definition.id ||
       (contactId !== undefined && !arrivalTarget(target, contactId)) ||
       pilot.ship.health.destroyed ||
@@ -356,7 +392,10 @@ export class MultiplayerWorld {
     for (const pilot of this.pilots.values()) {
       const input = pilot.inputs.step(dt),
         ship = pilot.ship;
-      const active = pilot.connected && !ship.transferring && !ship.health.destroyed;
+      this.syncWalk(pilot);
+      const walking = pilot.walk?.access.away;
+      pilot.movement = walking && pilot.connected && !input.paused ? input.walk : undefined;
+      const active = pilot.connected && !walking && !ship.transferring && !ship.health.destroyed;
       const command = active
         ? input
         : { ...neutralInput(), flightMode: ship.controller.flightMode };
@@ -438,6 +477,15 @@ export class MultiplayerWorld {
       for (const [id, ship] of this.simulation.ships)
         if (id.startsWith('traffic-')) this.commands.set(id, ship.command);
       this.simulation.step({ flight: neutralInput().flight, fire: false }, subDt, this.commands);
+      for (const pilot of this.pilots.values()) {
+        this.syncWalk(pilot);
+        const walk = pilot.walk;
+        if (!walk) continue;
+        const away = walk.access.away;
+        walk.step(subDt, pilot.movement);
+        if (away && !walk.access.away) pilot.inputs.clear(pilot.ship.controller.flightMode);
+        if (sub === substeps - 1) walk.updateLocation();
+      }
       for (const obstacle of this.simulation.obstacles) {
         const center = this.system.positions.get(obstacle.id.slice(5));
         if (center) obstacle.position.copy(center);
@@ -455,12 +503,26 @@ export class MultiplayerWorld {
     if (this.encounter.mode !== 'waiting' || hasActive)
       this.encounter.advance(dt, this.simulation.ships, this.spawn);
   }
-  snapshot(id: string, relevance: number, distant = false, afterEvent = 0): WorldSnapshot {
+  snapshot(
+    id: string,
+    relevance: number,
+    distant = false,
+    afterEvent = 0,
+    walking = true,
+  ): WorldSnapshot {
     const pilot = this.pilots.get(id);
     if (!pilot) throw new Error('Player is not in this room.');
     const ships: ShipState[] = [];
+    const viewer = pilot.walk?.location ?? pilot.ship.position;
     for (const ship of this.simulation.ships.values()) {
+      const visit = walking ? this.pilots.get(ship.id)?.walk : null;
+      const includeWalk =
+        visit &&
+        (ship.id === id ||
+          (visit.access.away && viewer.distanceToSquared(visit.location) <= relevance ** 2));
       if (
+        !includeWalk &&
+        viewer.distanceToSquared(ship.position) > relevance ** 2 &&
         !distant &&
         ship.id !== id &&
         ship.position.distanceToSquared(pilot.ship.position) > relevance ** 2 &&
@@ -469,6 +531,7 @@ export class MultiplayerWorld {
       )
         continue;
       ships.push({
+        ...(includeWalk ? { walk: visit.snapshot() } : {}),
         id: ship.id,
         ...(ship.sections ? { sections: { ...ship.sections } } : {}),
         name: this.pilots.get(ship.id)?.name ?? ship.config.name,

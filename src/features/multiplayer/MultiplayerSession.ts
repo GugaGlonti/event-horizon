@@ -1,3 +1,4 @@
+import type { WalkingInput } from '@/engine/characters/CharacterController';
 import { capitalConfig, isCapital } from '@/engine/combat/capital';
 import { CombatShip } from '@/engine/combat/combatTypes';
 import {
@@ -112,11 +113,11 @@ export class MultiplayerSession {
         ? Math.max(0, (previousFuel.fuel - fuel.fuel) / (fuel.time - previousFuel.time))
         : null;
     if (local && !this.busy()) {
-      if (respawned) this.prediction.reset();
-      if (first || fitChanged || local.hull <= 0 || local.transferring)
+      if (respawned || local.walk) this.prediction.reset();
+      if (first || local.walk || fitChanged || local.hull <= 0 || local.transferring)
         this.prediction.controller.restore(local.flight);
       else this.prediction.reconcile(local.flight, snapshot.ack);
-      if (respawned || fitChanged)
+      if (respawned || fitChanged || local.walk)
         this.prediction.controller.copyTransform(this.previousPosition, this.previousOrientation);
     }
     const ids = new Set(snapshot.roster);
@@ -260,6 +261,7 @@ export class MultiplayerSession {
     flightMode: FlightMode,
     autopilot?: AutopilotRequest,
     guide?: (input: Readonly<FlightInput>) => Readonly<FlightInput> | null,
+    sampleWalk?: () => WalkingInput,
   ) {
     this.network.ping();
     const snapshot = this.network.latest,
@@ -268,18 +270,21 @@ export class MultiplayerSession {
     const dt = Math.min(0.1, delta);
     this.elapsed += dt;
     const step = 1 / snapshot.tickRate;
+    const walk = snapshot.ships.find((s) => s.id === snapshot.playerId)?.walk;
+    const released = paused || !!(walk && walk.mode !== 'seated');
     for (let count = 0; this.elapsed >= step && count < 6; count++) {
       this.elapsed -= step;
       if (!this.network.active || this.busy()) continue;
       const command: NetworkInput = {
         ...neutralInput(++this.sequence),
-        flight: paused ? RELEASED_FLIGHT_CONTROLS : { ...sampleFlight() },
-        fire: !paused && fire,
+        ...(sampleWalk && !paused && walk?.mode === 'walking' ? { walk: { ...sampleWalk() } } : {}),
+        flight: released ? RELEASED_FLIGHT_CONTROLS : { ...sampleFlight() },
+        fire: !released && fire,
         paused,
         flightMode,
         weapon: this.combat.requestedWeapon,
         targetId: paused ? null : simulation.targetId,
-        ...(!paused && autopilot ? { autopilot } : {}),
+        ...(!released && autopilot ? { autopilot } : {}),
       };
       if (command.autopilot && this.firstAutopilotCommand?.revision !== command.autopilot.revision)
         this.firstAutopilotCommand = {
@@ -287,7 +292,7 @@ export class MultiplayerSession {
           sequence: command.seq,
         };
       this.prediction.controller.copyTransform(this.previousPosition, this.previousOrientation);
-      if (!simulation.player.health.destroyed && !simulation.player.transferring)
+      if (!walk && !simulation.player.health.destroyed && !simulation.player.transferring)
         this.prediction.apply(
           command,
           !paused ? (guide?.(command.flight) ?? undefined) : undefined,

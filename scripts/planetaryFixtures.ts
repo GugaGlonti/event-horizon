@@ -1,9 +1,10 @@
+import { bankFrame, landingFrame } from '@/engine/characters/fieldWalk';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import type { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { daylightAt, weatherAt } from '@/engine/planetary/environment';
 import { describeSurface } from '@/engine/planetary/surfaceDescription';
-import { surfaceHeight, terrainHeight } from '@/engine/planetary/terrain';
+import { surfaceHeight, terrainHeight, terrainNormal } from '@/engine/planetary/terrain';
 import { portPose, stationPose } from '@/engine/stations/stationGeometry';
 export const verificationScenarios = [
   'deep',
@@ -389,4 +390,35 @@ export function placeSurveyView(world: MultiplayerWorld, name: string) {
     ship.previousOrientation.copy(orientation);
   }
   return true;
+}
+
+/** Park a line of player ships on dry ground alongside Silver Run. */
+export function placeWalkingPilots(world: MultiplayerWorld) {
+  const body = world.system.definition.bodies.find((b) => b.id === 'pelagos');
+  const center = body && world.system.positions.get(body.id);
+  if (!body || !center) throw Error('Missing Pelagos');
+  const home = bankFrame(body);
+  const spin = bodyRotation(body, world.system.time);
+  let index = 0;
+  for (const { ship } of world.pilots.values()) {
+    const offset = index++ - Math.floor(world.pilots.size / 2);
+    const up = new Vector3(0, 0, offset * 18)
+      .applyQuaternion(home.rotation)
+      .add(home.center)
+      .normalize();
+    const frame = landingFrame(body, up.toArray(), tangentFrame(terrainNormal(body, up)).toArray());
+    if (!frame) throw Error('Unsafe landing for walking benchmark');
+    const controller = ship.controller;
+    controller.relocate(
+      frame.center.clone().applyQuaternion(spin).add(center),
+      spin.clone().multiply(frame.rotation),
+    );
+    Object.assign(controller.surface, {
+      phase: 'landed',
+      bodyId: body.id,
+      anchor: frame.up.toArray(),
+      orientation: frame.rotation.toArray(),
+    });
+    ship.sync();
+  }
 }

@@ -165,12 +165,13 @@ export class StationSimulation {
     return null;
   }
   /** Restore a locally available berth from authoritative storage metadata. */
-  restorePadLanding(id: string, stationId: string) {
+  restorePadLanding(id: string, stationId: string, portId?: string) {
     const ship = this.ships.get(id);
     const station = this.facility(stationId);
     if (!ship || !station || ship.health.destroyed || this.leases.has(id)) return false;
     const model = ship.config.fit?.model;
     for (const port of station.ports) {
+      if (portId && port.id !== portId) continue;
       const key = `${stationId}/${port.id}`;
       if (this.occupancy.has(key) || (model && !portFits(model, port.kind, port.clearance)))
         continue;

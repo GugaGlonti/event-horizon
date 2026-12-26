@@ -1,0 +1,167 @@
+import { expect, it } from 'vitest';
+import { boardingLayouts } from '@/engine/characters/boardingLayout';
+import { neutralWalk } from '@/engine/characters/CharacterController';
+import { bankFrame } from '@/engine/characters/fieldWalk';
+import { walkingPorts } from '@/engine/characters/walkingPorts';
+import { createFleet } from '@/engine/fleet/fleetOperations';
+import { neutralInput } from '@/engine/network/InputQueue';
+import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
+import { actionSchema, snapshotSchema } from '@/engine/network/protocol';
+import { bodyRotation } from '@/engine/planetary/coordinates';
+import { RemoteFrame } from '@/features/multiplayer/remoteFrame';
+
+function advance(world: MultiplayerWorld, seconds = 8) {
+  for (let i = 0; i < world.tickRate * seconds; i++) world.step();
+}
+const exit = { kind: 'pilot', op: 'exit' } as const;
+const board = { kind: 'pilot', op: 'board' } as const;
+it.each(Object.values(walkingPorts))(
+  'holds $name and reports a walking pilot until reboarding',
+  ({ system, station, ports }) => {
+    const world = new MultiplayerWorld(system);
+    const p = world.addPlayer('pilot', 'Pilot');
+    const observer = world.addPlayer('other', 'Observer');
+    expect(world.pilotAction(p.id, exit)).toBe(false);
+    const stations = world.simulation.stations;
+    expect(stations?.restorePadLanding(p.id, station, ports[0])).toBe(true);
+    expect(world.pilotAction(p.id, exit)).toBe(true);
+    expect(world.pilotAction(p.id, exit)).toBe(false);
+    advance(world);
+    expect(p.walk?.access.mode).toBe('walking');
+    const snap = world.snapshot(observer.id, 1e10);
+    expect(snapshotSchema.parse(snap).ships.find((s) => s.id === p.id)?.walk?.actor?.grounded).toBe(
+      true,
+    );
+    expect(world.snapshot(observer.id, 1e10, false, 0, false).ships.some((s) => s.walk)).toBe(
+      false,
+    );
+    expect(world.snapshot(observer.id, 1).ships.find((s) => s.id === p.id)?.walk).toBeUndefined();
+    expect(stations?.occupancy.get(`${station}/${ports[0]}`)).toBe(p.id);
+    expect(world.pilotAction(observer.id, board)).toBe(false);
+    expect(world.pilotAction(p.id, board)).toBe(true);
+    advance(world);
+    expect(p.walk?.access.mode).toBe('seated');
+    expect(
+      world.snapshot(observer.id, 1e10).ships.find((s) => s.id === p.id)?.walk,
+    ).toBeUndefined();
+    stations?.remove(p.id);
+    expect(world.pilotAction(p.id, exit)).toBe(false);
+  },
+);
+function land(world: MultiplayerWorld, p: ReturnType<MultiplayerWorld['addPlayer']>) {
+  const body = world.system.definition.bodies.find((b) => b.id === 'pelagos');
+  if (!body) throw Error('Missing Pelagos');
+  const frame = bankFrame(body);
+  const spin = bodyRotation(body, world.system.time);
+  const center = world.system.positions.get(body.id);
+  if (!center) throw Error('Missing center');
+  const pos = frame.center.clone().applyQuaternion(spin).add(center);
+  const c = p.ship.controller;
+  c.relocate(pos, spin.multiply(frame.rotation));
+  Object.assign(c.surface, {
+    phase: 'landed',
+    bodyId: body.id,
+    anchor: frame.up.toArray(),
+    orientation: frame.rotation.toArray(),
+  });
+  p.ship.sync();
+}
+it.each(Object.values(boardingLayouts))(
+  'uses the deployed $code lift and body frame online',
+  ({ model, entryX }) => {
+    const world = new MultiplayerWorld('solara');
+    const fleet = createFleet(() => crypto.randomUUID(), model);
+    const p = world.addPlayer('pilot', 'Pilot', undefined, undefined, fleet);
+    land(world, p);
+    expect(world.pilotAction(p.id, exit)).toBe(true);
+    advance(world);
+    const actor = p.walk?.snapshot().actor;
+    if (!p.walk || !actor) throw Error('Missing actor');
+    expect(p.walk.access.mode).toBe('walking');
+    expect(actor.pose.position[0]).toBeCloseTo(entryX);
+    const frame = new RemoteFrame();
+    expect(frame.set(world.system, actor)).toBe(true);
+    expect(frame.worldPoint.distanceTo(p.walk.location)).toBeLessThan(1e-6);
+    expect(world.pilotAction(p.id, board)).toBe(true);
+    advance(world);
+    expect(p.walk.access.mode).toBe('seated');
+  },
+);
+it('keeps terrain motion authoritative and releases held walking on timeout', () => {
+  const world = new MultiplayerWorld('solara');
+  const p = world.addPlayer('pilot', 'Pilot');
+  land(world, p);
+  const c = p.ship.controller;
+  expect(world.pilotAction(p.id, { kind: 'suit', suit: 'expedition' })).toBe(true);
+  expect(world.pilotAction(p.id, exit)).toBe(true);
+  advance(world);
+  expect(p.walk?.access.mode).toBe('walking');
+  const walk = { ...neutralWalk, forward: 1 };
+  const input = { ...neutralInput(1), paused: false, fire: true, walk };
+  expect(p.inputs.accept({ ...input, walk: { ...walk, position: [1, 2, 3] } })).toBe(false);
+  expect(actionSchema.safeParse({ ...board, shipId: 'other' }).success).toBe(false);
+  if (!p.walk) throw Error('Missing terrain pilot');
+  const before = p.walk.location.clone();
+  for (let i = 1; i <= world.tickRate * 2; i++) {
+    expect(p.inputs.accept({ ...input, seq: i })).toBe(true);
+    world.step();
+  }
+  expect(p.ship.command.fire).toBe(false);
+  expect(p.walk?.snapshot().suit).toBe('expedition');
+  expect(before.distanceTo(p.walk.location)).toBeGreaterThan(1);
+  expect(world.pilotAction(p.id, board)).toBe(false);
+  advance(world, 1);
+  const walker = p.walk.access.walker;
+  if (!walker) throw Error('Missing walker');
+  const stopped = walker.pose.position.clone();
+  advance(world, 1);
+  expect(walker.pose.position.distanceTo(stopped)).toBeLessThan(0.001);
+  expect(c.surface.phase).toBe('landed');
+});
+
+it('keeps a nearby walker visible across a tangent frame change even when their ship is out of range', () => {
+  const world = new MultiplayerWorld('solara');
+  const p = world.addPlayer('pilot', 'Pilot');
+  const observer = world.addPlayer('viewer', 'Viewer');
+  land(world, p);
+  expect(world.pilotAction(p.id, exit)).toBe(true);
+  advance(world);
+  if (!p.walk) throw Error('Missing walker');
+  for (let i = 1; i <= world.tickRate * 12 && !p.walk.site.outdoors?.roaming; i++) {
+    p.inputs.accept({
+      ...neutralInput(i),
+      paused: false,
+      walk: { ...neutralWalk, forward: 1, run: true },
+    });
+    world.step();
+  }
+  expect(p.walk.site.outdoors?.roaming).toBe(true);
+  observer.ship.position.copy(p.walk.location);
+  expect(observer.ship.position.distanceTo(p.ship.position)).toBeGreaterThan(12);
+  const actor = world.snapshot(observer.id, 10).ships.find((ship) => ship.id === p.id)?.walk?.actor;
+  if (!actor) throw Error('Walker was culled with the parked ship');
+  const frame = new RemoteFrame();
+  expect(frame.set(world.system, actor)).toBe(true);
+  expect(frame.worldPoint.distanceTo(observer.ship.position)).toBeLessThan(1e-6);
+  expect(world.pilotAction(p.id, board)).toBe(false);
+});
+it('keeps Rime exposure active through a connection drop and recovers in the same seat', () => {
+  const { system, station, ports } = walkingPorts.rime;
+  const world = new MultiplayerWorld(system);
+  const p = world.addPlayer('pilot', 'Pilot');
+  expect(world.simulation.stations?.restorePadLanding(p.id, station, ports[0])).toBe(true);
+  expect(world.pilotAction(p.id, exit)).toBe(true);
+  advance(world);
+  if (!p.walk) throw Error('Missing outdoor visit');
+  const injured = p.walk.snapshot().health;
+  expect(injured).toBeLessThan(100);
+  expect(world.pilotAction(p.id, { kind: 'suit', suit: 'expedition' })).toBe(true);
+  advance(world, 1);
+  expect(p.walk.snapshot().health).toBe(injured);
+  expect(world.pilotAction(p.id, { kind: 'suit', suit: 'flight' })).toBe(true);
+  p.connected = false;
+  expect(world.pilotAction(p.id, board)).toBe(false);
+  for (let i = 0; i < world.tickRate * 60 && p.walk.access.away; i++) world.step();
+  expect(p.walk.snapshot()).toMatchObject({ mode: 'seated', health: 100, recovered: true });
+  expect(world.simulation.stations?.occupancy.get(`${station}/${ports[0]}`)).toBe(p.id);
+});

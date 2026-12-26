@@ -1,16 +1,23 @@
 import { Client, type Room } from '@colyseus/sdk';
+import { neutralWalk } from '@/engine/characters/CharacterController';
 import { NETWORK_TICK_RATE } from '@/engine/network/config';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { PROTOCOL_VERSION, ROOM_NAME, type WorldSnapshot } from '@/engine/network/protocol';
 import { serverConfig } from '../server/config';
 import { createGameServer } from '../server/createServer';
-import { placeVerificationPilots, verificationScenarios } from './planetaryFixtures';
+import {
+  placeVerificationPilots,
+  placeWalkingPilots,
+  verificationScenarios,
+} from './planetaryFixtures';
 
+const walking = process.env.LOAD_SCENARIO === 'walking';
 const scenario = verificationScenarios.find((s) => s === process.env.LOAD_SCENARIO);
 const battle = process.env.LOAD_DAYBREAK === 'true';
 const fleets = battle || process.env.LOAD_FLEETS === 'true';
 const autopilot = process.env.LOAD_AUTOPILOT === 'true';
-const flightMode = autopilot || process.env.LOAD_FLIGHT_MODE === 'travel' ? 'travel' : 'combat';
+const flightMode =
+  walking || autopilot || process.env.LOAD_FLIGHT_MODE === 'travel' ? 'travel' : 'combat';
 const seconds = Math.max(3, Math.min(120, Number(process.env.LOAD_SECONDS) || 10));
 const latency = Math.max(0, Math.min(1000, Number(process.env.LOAD_LATENCY_MS) || 0));
 const populations = process.argv
@@ -39,6 +46,7 @@ try {
         ROOM_NAME,
         {
           v: PROTOCOL_VERSION,
+          ...(walking ? { walking: true } : {}),
           name: `Load-${i}`,
           realmId: 'event-horizon',
           systemId: 'solara',
@@ -93,13 +101,26 @@ try {
         throw new Error('Load clients did not join one shared room.');
       rooms.push(room);
     }
-    if (!autopilot)
+    if (!autopilot && !walking)
       rooms[0]?.send(
         'action',
         battle ? { kind: 'sortie', count: 7 } : { kind: 'encounter', practice: false },
       );
     const authority = [...game.rooms].find((room) => room.roomId === rooms[0]?.roomId);
     if (authority && scenario) placeVerificationPilots(authority.world, scenario);
+    if (walking) {
+      if (!authority || autopilot || battle)
+        throw Error('Walking requires a dedicated surface run.');
+      placeWalkingPilots(authority.world);
+      for (const room of rooms) room.send('action', { kind: 'pilot', op: 'exit' });
+      const deadline = performance.now() + 15000;
+      while ([...authority.world.pilots.values()].some((p) => p.walk?.access.mode !== 'walking')) {
+        if (performance.now() > deadline) throw Error('Missing walker in load run');
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      wireBytes = wireMessages = inputBytes = bytes = snapshots = 0;
+      sizes.length = 0;
+    }
     const before = authority ? { ...authority.metrics } : null;
     const cpu = process.cpuUsage(),
       start = performance.now(),
@@ -113,24 +134,27 @@ try {
             ...neutralInput(seq),
             paused: false,
             flightMode,
-            fire: !autopilot && scenario !== 'descent',
+            fire: !walking && !autopilot && scenario !== 'descent',
+            ...(walking ? { walk: { ...neutralWalk, forward: 1, run: true } } : {}),
             ...(autopilot && {
               autopilot: { kind: 'contact', id: 'pelagos', revision: 1 },
             }),
-            flight: {
-              ...neutralInput().flight,
-              throttle:
-                scenario === 'low' ||
-                scenario === 'land' ||
-                scenario === 'descent' ||
-                scenario === 'city' ||
-                scenario === 'city-pad'
-                  ? 0
-                  : 0.5,
-              lift: scenario === 'descent' ? -1 : 0,
-              strafe: scenario === 'low' ? 0.08 : 0,
-              yaw: autopilot || scenario === 'descent' ? 0 : Math.sin(seq / 80 + i) * 0.25,
-            },
+            flight: walking
+              ? neutralInput().flight
+              : {
+                  ...neutralInput().flight,
+                  throttle:
+                    scenario === 'low' ||
+                    scenario === 'land' ||
+                    scenario === 'descent' ||
+                    scenario === 'city' ||
+                    scenario === 'city-pad'
+                      ? 0
+                      : 0.5,
+                  lift: scenario === 'descent' ? -1 : 0,
+                  strafe: scenario === 'low' ? 0.08 : 0,
+                  yaw: autopilot || scenario === 'descent' ? 0 : Math.sin(seq / 80 + i) * 0.25,
+                },
           };
           sent[i]?.set(seq, performance.now());
           if ((sent[i]?.size ?? 0) > 120) sent[i]?.delete(seq - 120);
@@ -154,7 +178,11 @@ try {
     ackDelays.sort((a, b) => a - b);
     results.push({
       ...(battle && { battleFrames }),
-      scenario: battle ? 'daybreak' : (scenario ?? (autopilot ? 'autopilot' : 'space-combat')),
+      scenario: walking
+        ? 'walking'
+        : battle
+          ? 'daybreak'
+          : (scenario ?? (autopilot ? 'autopilot' : 'space-combat')),
       ...(autopilot && { guidedSnapshots, snapshots }),
       fleets,
       flightMode,

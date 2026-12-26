@@ -1,5 +1,6 @@
 import { Client, type Room } from '@colyseus/sdk';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { neutralWalk } from '@/engine/characters/CharacterController';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { HYPERSPACE_MOTION } from '@/engine/navigation/HyperspaceController';
 import { neutralInput } from '@/engine/network/InputQueue';
@@ -76,11 +77,13 @@ async function join(
   ticket?: string,
   realmId: RealmId = MAIN_REALM_ID,
   instanceId = 'public',
+  walking = false,
 ) {
   const room = await new Client(`ws://127.0.0.1:${game.port}`).joinOrCreate<unknown>(ROOM_NAME, {
     v: PROTOCOL_VERSION,
     name,
     systemId,
+    ...(walking ? { walking: true } : {}),
     instanceId,
     realmId,
     ...(ticket ? { ticket } : {}),
@@ -104,6 +107,65 @@ afterAll(async () => {
   await game.close();
 });
 describe('real authoritative room protocol', () => {
+  it('shares an occupied hangar, blocks takeoff and restores its walking owner on reconnect', async () => {
+    const owner = await join('Walker', 'solara', undefined, MAIN_REALM_ID, 'public', true);
+    const other = await join('Observer', 'solara', undefined, MAIN_REALM_ID, 'public', true);
+    const initial = await until<WorldSnapshot>(owner, 'snapshot');
+    const room = [...game.rooms].find((candidate) => candidate.roomId === owner.roomId);
+    if (!room) throw Error('Missing room');
+    const id = initial.playerId;
+    const pilot = room.world.pilots.get(id);
+    if (!pilot) throw Error('Missing owner');
+    const stations = room.world.simulation.stations;
+    expect(stations?.restorePadLanding(id, 'solara-orbital', 'hangar-1')).toBe(true);
+    const own = (s: WorldSnapshot) => s.ships.find((ship) => ship.id === id);
+    owner.send('action', { kind: 'pilot', op: 'exit' });
+    await until<WorldSnapshot>(owner, 'snapshot', (s) => own(s)?.walk?.mode === 'exiting');
+    const refusal = until<{ code: string }>(owner, 'error');
+    owner.send('action', { kind: 'takeoff' });
+    expect((await refusal).code).toBe('WALKING');
+    // Put the observer beside the hangar, outside the occupied pad.
+    const observer = [...room.world.pilots.values()].find((p) => p.id !== id);
+    if (!observer) throw Error('Missing observer');
+    observer.ship.controller.relocate(
+      pilot.ship.position.clone().add({ x: 0, y: 300, z: 0 }),
+      new Quaternion(),
+    );
+    observer.ship.sync();
+    const shared = await until<WorldSnapshot>(
+      other,
+      'snapshot',
+      (s) => own(s)?.walk?.mode === 'walking',
+      14000,
+    );
+    const first = own(snapshotSchema.parse(shared))?.walk?.actor?.pose;
+    expect(first).toBeDefined();
+    owner.send('input', {
+      ...neutralInput(1),
+      paused: false,
+      walk: { ...neutralWalk, forward: 1 },
+    });
+    await until<WorldSnapshot>(
+      other,
+      'snapshot',
+      (s) => (own(s)?.walk?.actor?.pose.travel ?? 0) > (first?.travel ?? 0),
+    );
+    const token = owner.reconnectionToken;
+    owner.reconnection.enabled = false;
+    owner.connection.close();
+    await new Promise<void>((resolve) => setTimeout(resolve, 100));
+    const restored = await new Client(`ws://127.0.0.1:${game.port}`).reconnect<unknown>(token);
+    clients.push(restored);
+    restored.onMessage('welcome', () => {});
+    restored.onMessage('error', () => {});
+    const resumed = await until<WorldSnapshot>(restored, 'snapshot');
+    expect(resumed.playerId).toBe(id);
+    expect(own(resumed)?.walk?.mode).toBe('walking');
+    expect(stations?.occupancy.get('solara-orbital/hangar-1')).toBe(id);
+    await restored.leave();
+    await other.leave();
+  }, 20000);
+
   it('plans autopilot on the authority and releases it on manual steering and pause', async () => {
     const client = await join('Autopilot test');
     try {

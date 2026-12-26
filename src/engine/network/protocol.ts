@@ -22,8 +22,8 @@ import type { GameplayAction } from '@/engine/simulation/shipActions';
 import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
 import { type PadLease, STATION_SERVICES } from '@/engine/stations/stationTypes';
 import { NETWORK_TICK_RATE } from './config';
-
 import { socialOperation } from './social';
+import { pilotActions, type WalkState, walkingInputSchema, walkSchema } from './walking';
 
 // Career, fleet action, radio and capital damage wire contracts.
 export const PROTOCOL_VERSION = 34;
@@ -50,6 +50,7 @@ export const joinSchema = z
     instanceId: z.string().regex(INSTANCE_PATTERN),
     ticket: z.string().uuid().optional(),
     fleet: z.literal(true).optional(),
+    walking: z.literal(true).optional(),
     fleetToken: fleetTokenSchema.optional(),
   })
   .refine(
@@ -71,6 +72,7 @@ export const flightInputSchema = z.strictObject({
   reverse: z.boolean(),
 });
 export const inputSchema = z.strictObject({
+  walk: walkingInputSchema.optional(),
   seq: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
   flight: flightInputSchema,
   fire: z.boolean(),
@@ -99,6 +101,7 @@ export const gameplayActionSchemas = [
 ] as const;
 export const actionSchema = z.discriminatedUnion('kind', [
   ...gameplayActionSchemas,
+  ...pilotActions,
   z.strictObject({
     kind: z.literal('travel'),
     destination: systemIdSchema,
@@ -154,6 +157,7 @@ export function decodeShipAction(action: ShipIntention): GameplayAction {
 }
 export type FlightState = ReturnType<FlightController['snapshot']>;
 export interface ShipState {
+  walk?: WalkState | undefined;
   id: string;
   name: string;
   /** Friendly hull archetype, including ambient couriers; snapshot.players counts guests. */
@@ -387,6 +391,7 @@ export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
         name: z.string().max(24),
         player: z.boolean(),
         stationary: z.boolean(),
+        walk: walkSchema.optional(),
         fit: fitSchema.optional(),
         systems: shipSystemsSchema.optional(),
         sections: z

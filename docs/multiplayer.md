@@ -77,7 +77,37 @@ assets and run the Node authority separately; use a TLS WebSocket endpoint for a
 | `SERVER_DEBUG`               | false                  | Five-second room metrics in the Node console            |
 | `SERVER_TEST_REALMS`         | false                  | Opt in to lab rooms on a loopback listener              |
 
+## Walking together
+
+Connect to the same Main Universe room as a guest or with a persistent fleet.
+Land on clear ground near one another or take separate pads at Port Helios,
+Pelagos Haven or Rime Survey. Solara Orbital supports Survey Hangar 1, which
+holds one ship. A nearby pilot can see the occupant walking from outside the berth.
+Other orbital berths stay sealed.
+
+Press **G** to exit or reverse a transfer. **WASD** moves, **Shift** runs,
+**Space** jumps and **H** cycles protective gear outdoors. The **On foot** marker
+follows the pilot even when they leave their ship behind. Use **B** to find your own
+lift, then **E** inside its amber ring to board. See [the controls and suit guide](flight-manual.md#walking-on-open-ground).
+The nearest 12 pilots within 350 m get animated characters. The HUD shows up to ten
+nearby contacts. There is no walking radius around your own ship.
+
+The server checks your seat, hull, landing and berth. Steering, firing, fleet
+changes, ship services and departure require reboarding. The ship remains in
+the combat simulation. Exposure continues through menus and connection loss.
+Reconnect within the room’s grace interval (15 seconds by default) to resume a
+surviving visit. Leaving deliberately or losing the room ends it. Online pilots
+use the standard appearance and their current suit. Offline fittings and saves
+stay local. Shared walks do not include EVA, boarding another ship or on-foot combat.
+
 ## Ownership and protocol
+
+Main clients opt into the protocol 34 walking extension with `walking: true` on join.
+The room accepts bounded walking controls and requests for a suit, exit, reversal,
+door or boarding. Only the server changes pilot health, seat state and position.
+Snapshots for participating clients carry the local visit and relevant remote
+actors in body-relative frames. Observers without the extension retain the ship-only
+snapshot format. Use matching server and client builds.
 
 Fleet profiles and credentials are private messages sent only to the owning client. Shared snapshots
 include model, equipment identifiers, paint, registration, relevant component condition and
@@ -216,6 +246,27 @@ measurements and verification limits. The load harness counts binary transport p
 WebSocket/TCP framing), input acknowledgement delay, tick time/overruns, process CPU and RSS. CPU/RSS
 include both bots and the server in one process. Short local measurements do not establish production
 capacity or thousand-player support.
+
+### Local walking load check
+
+`LOAD_SCENARIO=walking npm run test:load -- 2 8 16` places ships on a dry bank
+on Pelagos. Each client requests exit over a real socket. Timing starts after
+every transfer finishes. The clients then run together for ten seconds.
+
+The table shows a macOS loopback run on an Apple M2 Pro with Node 22.20.0.
+The bots and server share a process. No added latency or graphics rendering.
+Rates, means and overrun counts cover the walking window. The maximum covers
+the whole room lifetime, including simultaneous landing setup.
+
+| Pilots | Tick Hz | Mean / max tick (ms) | Binary down / up per pilot (KiB/s) | p95 input ack (ms) | CPU (% of one core) | RSS (MiB) | Overruns |
+| -----: | ------: | -------------------: | ---------------------------------: | -----------------: | ------------------: | --------: | -------: |
+|      2 |   30.00 |          2.16 / 7.77 |                         79.2 / 6.6 |                 42 |                12.6 |     175.3 |        0 |
+|      8 |   29.98 |         5.01 / 24.85 |                        223.1 / 6.6 |                 37 |                23.5 |     190.4 |        0 |
+|     16 |   29.96 |         6.95 / 77.42 |                        414.9 / 6.7 |                 50 |                35.6 |     224.7 |        0 |
+
+An earlier 16-pilot run of the same terrain sampling approach recorded 15 overruns,
+27.69 Hz and 140 ms p95 acknowledgement. Results vary under local load. These short
+checks do not establish production capacity.
 
 ### Local guidance load check
 
