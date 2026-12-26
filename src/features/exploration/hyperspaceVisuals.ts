@@ -6,6 +6,7 @@ import {
   type HyperspaceController,
   smoothRamp,
 } from '@/engine/navigation/HyperspaceController';
+import { bankAngle, bankCrest, tunnelTime } from './hyperspaceLighting';
 
 const EXPOSURE_EXPONENT = 4;
 
@@ -101,50 +102,33 @@ export function jumpRattle(jump: HyperspaceController) {
   );
 }
 
-function noiseCell(cell: number, seed: number) {
-  let n = Math.imul(cell + seed, 0x45d9f3b);
-  n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
-  return ((n ^ (n >>> 16)) >>> 0) / 2147483647.5 - 1;
-}
-
 export function createJumpTurbulenceSample() {
-  return { sway: 0, heave: 0, bank: 0, rattle: 0, impact: 0 };
+  return { sway: 0, heave: 0, bank: 0, impact: 0 };
 }
 
-/** Short groups of velocity impulses excite the ship's restoring and airframe motion. */
+/** The lit wing dips first. Displacement follows the passing crest, then settles with a
+ * smaller countersteer. Sampling the same field at earlier times avoids a physics integrator. */
 export function sampleJumpTurbulence(
   jump: HyperspaceController,
   out: ReturnType<typeof createJumpTurbulenceSample>,
   reduced = false,
+  delay = 0,
 ) {
-  out.sway = out.heave = out.bank = out.rattle = out.impact = 0;
+  out.sway = out.heave = out.bank = out.impact = 0;
   if (reduced || jump.phase !== 'HYPERSPACE') return;
-  const interval = 3.55;
-  const cell = Math.floor(jump.elapsed / interval);
-  const seed = jump.variation;
-  const start = 0.6 + (noiseCell(cell, seed + 193) + 1) * 0.38;
-  const age = jump.elapsed - cell * interval - start;
-  if (age <= 0 || age >= 1) return;
+  const age = jump.elapsed - delay;
+  const remaining = jump.duration('HYPERSPACE') - age;
+  const envelope = smoothRamp(0.35, 1, age) * smoothRamp(0.45, 1.55, remaining);
+  if (!envelope) return;
 
-  const spacing = 0.16 + (noiseCell(cell, seed + 389) + 1) * 0.02;
-  const envelope =
-    smoothRamp(0.35, 0.75, jump.elapsed) *
-    (1 - smoothRamp(0.87, 1, age)) *
-    (1 - smoothRamp(0.88, 1, jump.progress));
-  const strength = envelope * (0.98 + (noiseCell(cell, seed + 451) + 1) * 0.1);
-  let displacement = 0;
-  for (let hit = 0; hit < 3; hit++) {
-    const time = age - hit * spacing;
-    if (time <= 0) break;
-    const impulse = strength * (1 - hit * 0.16);
-    // Underdamped displacement after a velocity impulse: (Δv / ωd) e^(-γt) sin(ωd t).
-    displacement += impulse * 0.9 * Math.exp(-5.4 * time) * Math.sin(18 * time);
-    out.rattle += impulse * 0.65 * Math.exp(-22 * time) * Math.sin(66 * time);
-    const rumbleAge = time / 0.035;
-    out.impact += impulse * 0.62 * rumbleAge * Math.exp(1 - rumbleAge);
-  }
-  const direction = noiseCell(cell, seed + 719) < 0 ? -1 : 1;
-  out.sway = displacement * direction;
-  out.heave = displacement * noiseCell(cell, seed + 997) * 0.8;
-  out.bank = out.sway * 0.85 + out.rattle * 0.15;
+  const time = tunnelTime(jump) - delay;
+  const crest = bankCrest(time);
+  const direction = bankAngle(time - 0.22);
+  const push = bankCrest(time - 0.22);
+  const recovery = bankCrest(time - 0.68);
+  const pressure = envelope * (push - 0.32 * recovery);
+  out.sway = -Math.cos(direction) * pressure;
+  out.heave = -Math.sin(direction) * pressure;
+  out.bank = Math.cos(direction) * envelope * (crest - 0.52 * recovery);
+  out.impact = 0.65 * envelope * crest;
 }

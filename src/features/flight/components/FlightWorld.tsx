@@ -233,7 +233,10 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         !session.combat.simulation.player.health.destroyed;
       ship.current.position.copy(session.renderPosition);
       ship.current.quaternion.copy(session.orientation);
-      if (jump.busy) ship.current.quaternion.multiply(session.journey.shipRotation);
+      if (jump.busy) {
+        ship.current.position.add(session.journey.shipOffset);
+        ship.current.quaternion.multiply(session.journey.shipRotation);
+      }
     }
     const controller = session.controller;
     const normalEnginePower = engineBoost.current.update(
@@ -315,11 +318,12 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         cockpit.current.visible =
           cameraMode === 'cockpit' && !session.inspection && !player.health.destroyed;
         cockpit.current.quaternion.copy(session.orientation);
-        if (jump.busy) cockpit.current.quaternion.multiply(session.journey.shipRotation);
+        if (jump.busy) cockpit.current.quaternion.multiply(session.journey.cockpitRotation);
         cockpit.current.position
           .fromArray(session.currentModel?.camera ?? GAME_CONFIG.camera.cockpitOffset)
           .applyQuaternion(cockpit.current.quaternion)
           .add(session.renderPosition);
+        if (jump.busy) cockpit.current.position.add(session.journey.shipOffset);
       }
     }
   }, -2);

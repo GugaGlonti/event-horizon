@@ -14,6 +14,7 @@ import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import {
   sampleTunnelLights,
   type TunnelLightSample,
+  tunnelTime,
 } from '@/features/exploration/hyperspaceLighting';
 import {
   jumpExposure,
@@ -99,7 +100,7 @@ export function HyperspaceTunnel({
       hullLight?.set(0, 0, 0, 0);
       return;
     }
-    const time = reduced ? 0 : jump.flightElapsed + (jump.variation % 1000) * 0.1;
+    const time = reduced ? 0 : tunnelTime(jump);
     sampleTunnelLights(time, reduced, lamps, jump.coverage === 1);
     const target = material.current?.uniforms;
     // Match the logarithmic depth of an 80 m foreground boundary.
@@ -145,10 +146,14 @@ export function HyperspaceTunnel({
       right.set(1, 0, 0).applyQuaternion(camera.quaternion);
       up.set(0, 1, 0).applyQuaternion(camera.quaternion);
       back.set(0, 0, 1).applyQuaternion(camera.quaternion);
-      aim.position.copy(session.renderPosition).addScaledVector(up, 0.4);
+      aim.position
+        .copy(session.renderPosition)
+        .add(session.journey.shipOffset)
+        .addScaledVector(up, 0.4);
       aim.updateMatrixWorld();
       reflection.current.position
         .copy(session.renderPosition)
+        .add(session.journey.shipOffset)
         .addScaledVector(right, lamps.x)
         .addScaledVector(up, lamps.y)
         .addScaledVector(back, lamps.z);
@@ -167,6 +172,7 @@ export function HyperspaceTunnel({
       if (fill.current) {
         fill.current.position
           .copy(session.renderPosition)
+          .add(session.journey.shipOffset)
           .addScaledVector(right, -lamps.x * 0.7)
           .addScaledVector(up, -lamps.y * 0.5)
           .addScaledVector(back, 2);

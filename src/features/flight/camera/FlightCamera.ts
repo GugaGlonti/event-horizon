@@ -27,7 +27,6 @@ export class FlightCamera {
   private readonly up = new Vector3();
   private readonly back = new Vector3();
   private readonly lastImpulse = new Vector3();
-  private readonly sweepRotation = new Quaternion();
   private readonly lastRotation = new Quaternion();
   private readonly wreckOffset = new Vector3();
   private readonly wreckUp = new Vector3();
@@ -108,7 +107,12 @@ export class FlightCamera {
       this.targetPosition.z *= -1;
     }
     this.flightOrientation.copy(session.orientation);
-    if (jump.busy && !reducedMotion) this.flightOrientation.multiply(session.journey.viewRotation);
+    const surfing = jump.phase === 'HYPERSPACE' && !reducedMotion;
+    if (surfing) {
+      this.flightOrientation.multiply(
+        mode === 'cockpit' ? session.journey.cockpitRotation : session.journey.viewRotation,
+      );
+    }
     this.targetPosition.applyQuaternion(this.flightOrientation).add(session.renderPosition);
     this.targetOrientation.copy(this.flightOrientation);
     if (mode === 'rear') this.targetOrientation.multiply(rearRotation);
@@ -167,30 +171,30 @@ export class FlightCamera {
       this.lastImpulse
         .addScaledVector(this.right, strength)
         .addScaledVector(this.up, strength * 0.55);
-      const { sway, heave, bank, rattle } = session.journey.turbulence;
-      const drift = mode === 'cockpit' ? 0.13 : 0.42;
-      this.lastImpulse
-        .addScaledVector(this.right, (sway + rattle * 0.32) * drift)
-        .addScaledVector(this.up, (heave - rattle * 0.22) * drift)
-        .addScaledVector(this.back, rattle * drift * 0.17);
-      const angle = mode === 'cockpit' ? 0.045 : 0.034;
-      this.lastRotation
-        .set((heave + rattle * 0.38) * angle, -sway * angle, -bank * angle * 0.75, 1)
-        .normalize();
-      // Add the tracking shot after damping, then remove it exactly on the next
-      // update like recoil. Flight and cockpit poses never inherit the camera move.
-      if (mode === 'chase' && jump.phase === 'HYPERSPACE') {
-        const p = jump.progress;
-        const arc = smoothRamp(0, 0.39, p) * (1 - smoothRamp(0.53, 0.99, p));
+      if (surfing && mode === 'chase') {
+        // Follow the ship's earlier position while the camera sweeps out to the side.
+        // Leave some lead room in the frame and keep the horizon almost level.
+        const { follow } = session.journey;
+        const p = MathUtils.clamp((jump.progress - 0.04) / 0.92, 0, 1);
+        const arc = Math.sin(Math.PI * p) ** 2;
         const side = arc * ((jump.variation & 1) === 0 ? 1 : -1);
         const scale = offset[2];
         this.lastImpulse
-          .addScaledVector(this.right, scale * 0.53 * side)
-          .addScaledVector(this.back, scale * 0.15 * arc)
-          .addScaledVector(this.up, scale * 0.058 * arc);
-        this.lastRotation.multiply(
-          this.sweepRotation.set(-0.035 * arc, 0.11 * side, -0.032 * side, 1).normalize(),
-        );
+          .addScaledVector(this.right, scale * 0.62 * side + follow.x * 0.82)
+          .addScaledVector(this.back, scale * 0.105 * arc)
+          .addScaledVector(this.up, scale * 0.09 * arc + follow.y * 0.78);
+        this.lastRotation
+          .set(-0.044 * arc, 0.158 * side, 0.052 * follow.roll - 0.018 * side, 1)
+          .normalize();
+      } else if (surfing) {
+        this.lastImpulse.add(session.journey.shipOffset);
+        if (mode === 'cockpit') {
+          // A small head movement against the load, independent of the chase sweep.
+          const { sway, heave } = session.journey.ride.gust;
+          this.lastImpulse
+            .addScaledVector(this.right, -0.065 * sway)
+            .addScaledVector(this.up, -0.05 * heave);
+        }
       }
       camera.quaternion.multiply(this.lastRotation);
       camera.position.add(this.lastImpulse);

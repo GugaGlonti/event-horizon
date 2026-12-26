@@ -262,33 +262,78 @@ describe('continuous jump motion', () => {
     const jump = new HyperspaceController();
     jump.request(from, to, [from, to], 67.2);
     jump.phase = 'HYPERSPACE';
+    const straight = new HyperspaceFlight();
+    straight.begin(position, orientation, direction);
+    const previous = new Quaternion();
     let bank = 0;
+    let yaw = 0;
+    let drift = 0;
+    let maxStep = 0;
     let gust = 0;
     for (let step = 0; step < 500; step++) {
       jump.elapsed = (step / 500) * jump.duration('HYPERSPACE');
+      jump.flightElapsed = jump.journeyElapsed;
       motion.sample(jump, position, orientation);
-      if (motion.turbulence.impact === 0 && yawSign * motion.viewRotation.y > 0.035) {
-        expect(yawSign * motion.shipRotation.y).toBeGreaterThan(0.06);
-        expect(yawSign * motion.shipRotation.z).toBeGreaterThan(0.07);
-        bank = Math.max(bank, Math.abs(motion.shipRotation.z));
-      }
-      if (motion.turbulence.impact > 0.4) {
+      straight.sample(jump, position, orientation);
+      // Subtract the same current on a straight course to isolate the plotted turn.
+      bank = Math.max(bank, yawSign * (motion.ride.roll - straight.ride.roll));
+      yaw = Math.max(yaw, yawSign * (motion.ride.yaw - straight.ride.yaw));
+      drift = Math.max(drift, motion.shipOffset.length());
+      maxStep = Math.max(maxStep, previous.angleTo(motion.shipRotation));
+      previous.copy(motion.shipRotation);
+      if (motion.ride.gust.impact > 0.4) {
         const attitude = motion.shipRotation.clone();
         const logicalPose = orientation.clone();
+        const offset = motion.shipOffset.clone();
         motion.sample(jump, position, orientation);
         expect(attitude.angleTo(motion.shipRotation)).toBeLessThan(1e-7);
+        expect(motion.shipOffset).toEqual(offset);
         motion.sample(jump, position, orientation, true);
         expect(orientation.angleTo(logicalPose)).toBeLessThan(1e-7);
         expect(motion.shipRotation.angleTo(new Quaternion())).toBe(0);
+        expect(motion.shipOffset.length()).toBe(0);
+        expect(motion.follow.x).toBe(0);
         gust++;
       }
     }
-    expect(bank).toBeGreaterThan(0.12);
+    expect(bank).toBeGreaterThan(0.24);
+    expect(yaw).toBeGreaterThan(0.16);
+    expect(drift).toBeGreaterThan(2);
+    expect(drift).toBeLessThan(5);
+    expect(maxStep).toBeLessThan(0.04);
     expect(gust).toBeGreaterThan(0);
     jump.elapsed = jump.duration('HYPERSPACE');
     motion.sample(jump, position, orientation);
     expect(motion.shipRotation.angleTo(new Quaternion())).toBe(0);
     expect(motion.viewRotation.angleTo(new Quaternion())).toBe(0);
+    expect(motion.shipOffset.length()).toBe(0);
+    expect(motion.follow.x).toBe(0);
+    expect(motion.follow.y).toBe(0);
+  });
+
+  it('lets the chase camera follow the same path after the ship and settle before commit', () => {
+    const { motion, jump, position, orientation } = setup();
+    jump.phase = 'HYPERSPACE';
+    jump.elapsed = 1.15;
+    jump.flightElapsed = jump.journeyElapsed;
+    motion.sample(jump, position, orientation);
+    const past = { ...motion.ride };
+    jump.elapsed += 0.34;
+    jump.flightElapsed = jump.journeyElapsed;
+    motion.sample(jump, position, orientation);
+    expect(motion.follow.x).toBeCloseTo(past.x, 8);
+    expect(motion.follow.y).toBeCloseTo(past.y, 8);
+    expect(motion.follow.roll).toBeCloseTo(past.roll, 8);
+    expect(Math.abs(motion.follow.x - motion.ride.x)).toBeGreaterThan(0.1);
+    for (const phase of ['ACCELERATING', 'HYPERSPACE', 'EXITING'] as const) {
+      jump.phase = phase;
+      jump.elapsed = phase === 'EXITING' ? 0 : jump.duration(phase) - 0.05;
+      motion.sample(jump, position, orientation);
+      expect(motion.shipOffset.length()).toBe(0);
+      expect(motion.follow.x).toBe(0);
+      expect(motion.follow.y).toBe(0);
+      expect(motion.shipRotation.angleTo(new Quaternion())).toBe(0);
+    }
   });
 
   it('moves before tunnel coverage and retains fast arrival coasting through reveal', () => {

@@ -6,6 +6,7 @@ import {
   HyperspaceController,
   type JumpPhase,
 } from '@/engine/navigation/HyperspaceController';
+import { sampleTunnelLights, tunnelTime } from '@/features/exploration/hyperspaceLighting';
 import {
   createJumpTurbulenceSample,
   jumpBeamWidening,
@@ -462,56 +463,50 @@ describe('hyperspace visual timing', () => {
     expect(jumpRecoil(jump)).toBeCloseTo(0);
   });
 
-  it('groups small jolts with a damped reversal and calm stretches between bursts', () => {
+  it('dips the lit wing and drifts away from the passing cloud after the light peaks', () => {
     const jump = new HyperspaceController();
     jump.request('solara', 'vesper', ['solara', 'vesper'], 300);
     jump.phase = 'HYPERSPACE';
-    let burst: ReturnType<typeof gust>[] = [];
-    let settledAt = 0;
-    let events = 0;
-    for (let frame = 0; frame < 3350; frame++) {
+    const light = { x: 0, y: 0, z: 0, pulse: 0, fill: 0 };
+    let previous = gust(jump);
+    let crests = 0;
+    let calm = 0;
+    for (let frame = 0; frame < 3600; frame++) {
       jump.elapsed = frame / 120;
+      jump.flightElapsed = jump.journeyElapsed;
       const sample = gust(jump);
-      if (sample.impact > 0) {
-        if (!burst.length && events) expect(jump.elapsed - settledAt).toBeGreaterThan(1.6);
-        burst.push(sample);
-        continue;
+      const time = tunnelTime(jump);
+      sampleTunnelLights(time, false, light);
+      expect(Math.abs(sample.bank - previous.bank)).toBeLessThan(0.04);
+      expect(Math.hypot(sample.sway - previous.sway, sample.heave - previous.heave)).toBeLessThan(
+        0.04,
+      );
+      if (jump.elapsed > 1) {
+        expect(sample.impact).toBeCloseTo(((light.pulse - 0.2) * 0.65) / 0.8, 8);
+        if (light.pulse > 0.98 && Math.abs(light.x) > 4) {
+          expect(sample.bank * light.x).toBeGreaterThan(0);
+          crests++;
+        }
+        sampleTunnelLights(time - 0.22, false, light);
+        if (light.pulse > 0.96) {
+          expect(sample.sway * light.x + sample.heave * light.y).toBeLessThan(-4);
+        }
+        if (Math.hypot(sample.sway, sample.heave) < 0.05) calm++;
       }
-      const [first] = burst;
-      if (!first) continue;
-      expect(sample).toEqual(createJumpTurbulenceSample());
-      expect(burst.length / 120).toBeLessThan(1.05);
-      const sway = burst.map(({ sway }) => sway * Math.sign(first.sway));
-      const impacts = burst.map(({ impact }) => impact);
-      const visibleJolts = sway.filter(
-        (value, frame) =>
-          value > 0.13 && value > (sway[frame - 1] ?? 0) && value > (sway[frame + 1] ?? 0),
-      );
-      const audibleJolts = impacts.filter(
-        (value, frame) =>
-          value > 0.3 && value > (impacts[frame - 1] ?? 0) && value > (impacts[frame + 1] ?? 0),
-      );
-      expect(visibleJolts).toHaveLength(3);
-      expect(audibleJolts).toHaveLength(3);
-      expect(Math.max(...sway)).toBeLessThan(0.71);
-      expect(Math.min(...sway)).toBeLessThan(-0.09);
-      expect(Math.abs(sway.at(-1) ?? 1)).toBeLessThan(0.002);
-      expect(Math.max(...burst.map(({ rattle }) => Math.abs(rattle)))).toBeLessThan(0.55);
-      expect(Math.max(...impacts)).toBeLessThan(0.75);
-      settledAt = jump.elapsed;
-      events++;
-      burst = [];
+      previous = sample;
     }
-    expect(events).toBeGreaterThanOrEqual(7);
+    expect(crests).toBeGreaterThan(30);
+    expect(calm).toBeGreaterThan(500);
   });
 
-  it('varies hiccup timing between journeys and keeps the shared clock deterministic', () => {
+  it('varies the cloud response between journeys and keeps the shared clock deterministic', () => {
     const jump = new HyperspaceController();
     jump.request('solara', 'vesper', ['solara', 'vesper'], 100);
     jump.phase = 'HYPERSPACE';
     const first: number[] = [];
     for (let frame = 0; frame < 1200; frame++) {
       jump.elapsed = frame / 120;
+      jump.flightElapsed = jump.journeyElapsed;
       const value = gust(jump);
       first.push(value.sway);
       expect(gust(jump)).toEqual(value);
@@ -521,6 +516,7 @@ describe('hyperspace visual timing', () => {
     const activeFrame = first.findIndex((value) => Math.abs(value) > 0.3);
     expect(activeFrame).toBeGreaterThan(0);
     jump.elapsed = activeFrame / 120;
+    jump.flightElapsed = jump.journeyElapsed;
     expect(gust(jump).sway).toBe(first[activeFrame]);
     jump.cancel();
     expect(gust(jump)).toEqual(createJumpTurbulenceSample());
@@ -530,13 +526,13 @@ describe('hyperspace visual timing', () => {
     const second: number[] = [];
     for (let frame = 0; frame < 1200; frame++) {
       jump.elapsed = frame / 120;
+      jump.flightElapsed = jump.journeyElapsed;
       second.push(gust(jump).sway);
     }
     expect(second).not.toEqual(first);
-    expect(second.map((value) => value === 0)).not.toEqual(first.map((value) => value === 0));
   });
 
-  it('settles all hiccups before the arrival reveal', () => {
+  it('settles all disturbances before the arrival reveal', () => {
     const jump = new HyperspaceController();
     jump.request('solara', 'vesper', ['solara', 'vesper']);
     jump.phase = 'EXITING';

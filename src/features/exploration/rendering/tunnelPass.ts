@@ -107,11 +107,8 @@ export function createTunnelPass() {
       sampleTunnelCourse(session.journey.chartRoute, progress, reduced, course);
       sampleTunnelMotion(time, reduced, motion);
       projection.uBend.value.set(course.throat, course.wall);
-      const { sway, heave, rattle } = session.journey.turbulence;
-      projection.uDrift.value.set(
-        reduced ? 0 : sway * 0.085 + rattle * 0.016,
-        reduced ? 0 : heave * 0.071 - rattle * 0.012,
-      );
+      const { x, y } = session.journey.ride;
+      projection.uDrift.value.set(reduced ? 0 : x * 0.014, reduced ? 0 : y * 0.022);
       projection.uLens.value.set(
         1 / view.projectionMatrix.elements[0],
         1 / view.projectionMatrix.elements[5],

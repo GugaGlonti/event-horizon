@@ -352,7 +352,7 @@ describe('hyperdrive audio lifecycle', () => {
     audio.dispose();
   });
 
-  it('pulses the existing field bed in short groups of deeper rumbles', () => {
+  it('deepens the existing field bed as the first luminous bank passes', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => ({ ok: false })),
@@ -376,6 +376,7 @@ describe('hyperdrive audio lifecycle', () => {
     let pulses = 0;
     for (let frame = 0; frame < 360; frame++) {
       jump.elapsed = frame / 120;
+      jump.flightElapsed = jump.journeyElapsed;
       audio.update(jump, false);
       const level = gain.setTargetAtTime.mock.lastCall?.[0] ?? 0;
       peak = Math.max(peak, level);
@@ -387,11 +388,11 @@ describe('hyperdrive audio lifecycle', () => {
         field.playbackRate.setTargetAtTime.mock.lastCall?.[0] ?? 0,
       );
     }
-    expect(pulses).toBe(3);
+    expect(pulses).toBe(1);
     expect(peak).toBeGreaterThan(cruise + 0.15);
     expect(peak).toBeLessThan(cruise + 0.2);
     expect(lowestPitch).toBeLessThan(cruisePitch - 0.1);
-    expect(gain.setTargetAtTime.mock.lastCall?.[0]).toBe(cruise);
+    expect(gain.setTargetAtTime.mock.lastCall?.[0]).toBeCloseTo(cruise, 3);
     expect(context.sources).toHaveLength(voices);
     audio.dispose();
   });
