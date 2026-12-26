@@ -199,19 +199,17 @@ describe('engine audio session boundaries', () => {
     expect(useFlightStore.getState().collisionSound).toBe(false);
   });
 
-  it('ducks engines on the galaxy chart, preserving the voices through departure and muting on pause', () => {
+  it('keeps full engine audio on the map, preserving voices through departure and muting on pause', () => {
     const { session, stop, update } = setup();
     session.advance(0.1);
     stop.mockClear();
     session.exploration.openMap('local');
     expect(useFlightStore.getState().phase).toBe('flying');
     session.advance(0.1);
-    expect(update.mock.lastCall?.[2]).toBe(true);
+    expect(update).toHaveBeenLastCalledWith(expect.anything(), 0.1, true);
     session.exploration.openMap('galaxy');
     session.advance(0.1);
-    expect(update.mock.lastCall?.[2]).toBe(true);
-    expect(update.mock.lastCall?.[3]).toBeGreaterThan(0);
-    expect(update.mock.lastCall?.[3]).toBeLessThan(1);
+    expect(update).toHaveBeenLastCalledWith(expect.anything(), 0.1, true);
     session.exploration.selectDestination('vesper');
     expect(session.exploration.beginJump()).toBe(true);
     session.advance(0.1);

@@ -566,8 +566,9 @@ centered. Shield discharge, hull impact, missile detonation and ship destruction
 sounds. The mix follows up to three nearby missiles and three moving ships.
 
 Flight and combat share a gesture-unlocked mix. Player fire and close hits briefly lower the
-continuous beds. Maps lower engine volume. Pausing, resetting and destruction silence normal-flight
-audio. The samples are bundled and optional. Loading and decoding are independent of flight.
+continuous beds. Opening the map keeps flight audio at its normal level. Pausing, resetting and
+destruction silence normal-flight audio. The samples are bundled and optional. Loading and
+decoding are independent of flight.
 See [CREDITS.md](../CREDITS.md) for the mastering recipe and offline audition command.
 
 ## Start multiplayer

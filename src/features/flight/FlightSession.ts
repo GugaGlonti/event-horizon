@@ -1101,7 +1101,6 @@ export class FlightSession {
       this.planetaryReadout.groundSpeed,
     );
     const jump = this.exploration.jump;
-    const chart = Boolean(useExplorationStore.getState().overlay);
     const departing = jump.phase === 'ALIGNMENT' || jump.phase === 'ACCELERATING';
     const audible =
       state.engineSound &&
@@ -1110,7 +1109,6 @@ export class FlightSession {
       !globalThis.document?.hidden &&
       !state.pauseMenuOpen &&
       !this.exploration.isSuspended;
-    let level = chart ? 0.35 : 1;
     if (departing) {
       // Keep turbine inertia through the turn. The converter takes over during ignition.
       const source = this.departureEngine;
@@ -1121,12 +1119,10 @@ export class FlightSession {
       input.boost = source.boost;
       input.translation = source.translation * (1 - load);
       input.braking = source.braking * (1 - load);
-      level =
+      const level =
         jump.phase === 'ALIGNMENT' ? 1 - 0.35 * load : 0.65 * (1 - smoothRamp(0, 1, jump.charge));
-    }
-    if (chart || departing)
       this.engineAudio.update(input, delta, audible && level > 0, level, true);
-    else this.engineAudio.update(input, delta, audible && flying);
+    } else this.engineAudio.update(input, delta, audible && flying);
     this.collisionAudio.update(state.collisionSound && flying ? state.collisionWarning : null);
     this.audioMix.update(Math.max(this.combatActivity, this.collisionAudio.activity), delta);
   }
