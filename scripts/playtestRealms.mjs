@@ -792,7 +792,7 @@ try {
     await emptySurvey.waitFor();
     await button(page, 'Preview Rime').click();
     await page.getByRole('button', { name: /^Rotate Rime/ }).waitFor();
-    await page.getByText('Hyperspace → Hold position', { exact: true }).waitFor();
+    await page.getByText('Hyperspace → Land', { exact: true }).waitFor();
     await selectRimeSurvey(page);
     assert.equal(
       await page.getByRole('button', { name: /^(Target|Autopilot to) spaceport/ }).count(),
