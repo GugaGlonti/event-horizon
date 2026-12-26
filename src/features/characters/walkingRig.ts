@@ -1,0 +1,384 @@
+import {
+  AnimationClip,
+  AnimationMixer,
+  MeshStandardMaterial,
+  type Object3D,
+  Quaternion,
+  SkinnedMesh,
+  Vector3,
+} from 'three';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { jumpImpulse, runWeight, type WalkingPose } from '@/engine/characters/CharacterController';
+import { type Deck, supportAt, treadHeight } from '@/engine/characters/deck';
+import type { AccessPose } from '@/engine/characters/peregrineBoarding';
+import { poseTransition } from '@/features/assets/poseTransition';
+import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset';
+
+import { type Appearance, dressPilot, readAppearance } from './pilotAppearance';
+
+function node(scene: Object3D, name: string) {
+  const part = scene.getObjectByName(name);
+  if (!part) throw new Error(`Missing canine joint ${name}`);
+  return part;
+}
+const axis = new Vector3(1, 0, 0);
+const lateralAxis = new Vector3(0, 1, 0);
+const turnArc = Math.PI / 5;
+const clamp = (x: number) => Math.min(1, Math.max(0, x));
+const ease = (x: number) => x * x * (3 - 2 * x);
+const approach = (value: number, target: number, step: number) =>
+  value + Math.max(-step, Math.min(step, target - value));
+
+const angle = (v: Vector3) => Math.atan2(v.y, -v.z);
+
+// Match crew.py's sagittal joint solver. Keep the authored swing and ankle
+// direction, but plant the support paw on the actual tread under it.
+function leg(scene: Object3D, fore: boolean, side: string) {
+  const upper = node(scene, (fore ? 'Shoulder' : 'Hip') + side);
+  const lower = node(scene, (fore ? 'Elbow' : 'Stifle') + side);
+  const ankle = node(scene, (fore ? 'Carpus' : 'Hock') + side);
+  const pad = node(scene, (fore ? 'ForePaw' : 'HindPaw') + side);
+  const u = lower.position.length(),
+    v = ankle.position.length();
+  const a = angle(lower.position),
+    b = angle(ankle.position);
+  const joints = [upper, lower, ankle, pad];
+  const saved = joints.map((j) => j.quaternion.clone());
+  const point = new Vector3();
+  const inverse = new Quaternion();
+  const swing = new Quaternion();
+  const socketRest = upper.position.z;
+  const lead = fore === (side === 'L');
+  const savedAngle = (q: Quaternion) => 2 * Math.atan2(q.x, q.w);
+  return {
+    restore() {
+      upper.position.z = socketRest;
+      for (let i = 0; i < joints.length; i++) {
+        const q = saved[i];
+        if (q) joints[i]?.quaternion.copy(q);
+      }
+    },
+    capture() {
+      for (let i = 0; i < joints.length; i++) {
+        const joint = joints[i];
+        if (joint) saved[i]?.copy(joint.quaternion);
+      }
+    },
+    plant(
+      deck: Deck,
+      pose: WalkingPose,
+      scale: number,
+      tilt: Quaternion,
+      lift: number,
+      bodyY: number,
+      pivot: number,
+      turn: number,
+    ) {
+      this.capture();
+      const theta = savedAngle(upper.quaternion);
+      const bend = theta + savedAngle(lower.quaternion);
+      const wrist = bend + savedAngle(ankle.quaternion);
+      const toe = wrist + savedAngle(pad.quaternion);
+      const dy = Math.sin(theta + a) * u + Math.sin(bend + b) * v;
+      const dz = -Math.cos(theta + a) * u - Math.cos(bend + b) * v;
+      const wristY = pad.position.y * Math.cos(wrist) - pad.position.z * Math.sin(wrist);
+      const wristZ = pad.position.z * Math.cos(wrist) + pad.position.y * Math.sin(wrist);
+      const y = (fore ? 0.421 : 0.409) * scale + lift + dz + wristZ;
+      // Blender's local +Y is the dog's forward axis. The scapula glides over
+      // the ribs, so its socket is no longer fixed at the rest position.
+      const socket = upper.position.y + (fore ? 0 : -0.214 * scale);
+      const forward = socket + dy + wristY;
+      // During a pivot each diagonal supports the body for half the cycle.
+      // Undo the yaw since mid-stance, then sweep to the next print in the air.
+      const phase = (pivot + (lead ? 0.5 : 0)) % 1;
+      const t = Math.max(0, phase * 2 - 1);
+      const yaw = (0.25 - phase + t * t * (3 - 2 * t)) * turnArc * turn;
+      const x = upper.position.x;
+      point.set(
+        x * Math.cos(yaw) - forward * Math.sin(yaw),
+        y,
+        -forward * Math.cos(yaw) - x * Math.sin(yaw),
+      );
+      point.applyQuaternion(tilt).add(pose.position);
+      const patch = supportAt(deck, point.x, point.z);
+      if (!patch) return;
+      const rise = Math.max(0, y - 0.04 * scale);
+      // Correct along deck up, not the tilted spine. In particular a stair
+      // must not push the planted foot backwards when the body pitches up.
+      let floor = treadHeight(patch, point.z);
+      // Let the toes lead over a stair edge before the pad centre crosses.
+      // Only authored decks have risers. Loaded pads stay on their own step.
+      if (!deck.sample && rise > 0.001 * scale && pose.speed > 0) {
+        const toe = 0.08 * scale;
+        const z = point.z - Math.cos(pose.yaw) * toe;
+        const ahead = supportAt(deck, point.x - Math.sin(pose.yaw) * toe, z);
+        if (ahead && ahead !== patch) {
+          const step = treadHeight(ahead, z) - floor;
+          if (step > 0 && step <= 0.13 * scale) {
+            const dx = Math.max(0, Math.abs(point.x - ahead.x) - ahead.width / 2);
+            const dz = Math.max(0, Math.abs(point.z - ahead.z) - ahead.depth / 2);
+            const overlap = clamp(1 - Math.hypot(dx, dz) / toe);
+            floor += step * overlap * ease(clamp(rise / (0.015 * scale)));
+          }
+        }
+      }
+      const contact = floor + 0.04 * scale + pose.position.y - bodyY;
+      // A swinging paw already clear of a riser needn't climb it twice.
+      // Keep full support near stance and never aim below the new tread.
+      const support = 1 - ease(clamp(rise / (0.08 * scale)));
+      const correction = Math.max(contact - point.y, (contact + rise - point.y) * support);
+      point.y += Math.max(-0.13, Math.min(0.13, correction));
+      point.sub(pose.position).applyQuaternion(inverse.copy(tilt).invert());
+      const goalY = -point.z - socket - wristY;
+      const lateral = point.x - x;
+      let down = y - dz - point.y;
+      // Let the shoulder drop if the body is already over the next stair.
+      const reach = Math.sqrt(Math.max(0, (u + v) ** 2 - lateral * lateral - goalY * goalY));
+      const drop = Math.min(0.064 * scale, Math.max(0, down - reach));
+      upper.position.z -= drop;
+      down -= drop;
+      const goalZ = -Math.hypot(down, lateral);
+      swing.setFromAxisAngle(lateralAxis, -Math.atan2(lateral, down));
+      const cosine = (goalY * goalY + goalZ * goalZ - u * u - v * v) / (2 * u * v);
+      const joint = (fore ? 1 : -1) * Math.acos(Math.max(-1, Math.min(1, cosine)));
+      const first =
+        Math.atan2(goalY, -goalZ) - Math.atan2(v * Math.sin(joint), u + v * Math.cos(joint));
+      const second = first + joint - b;
+      upper.quaternion.setFromAxisAngle(axis, first - a).premultiply(swing);
+      lower.quaternion.setFromAxisAngle(axis, second - first + a);
+      // Cancel the lateral swing before restoring the authored wrist pitch.
+      ankle.quaternion
+        .setFromAxisAngle(axis, -second)
+        .multiply(swing.invert())
+        .multiply(inverse.setFromAxisAngle(axis, wrist));
+      const pitch = Math.atan(patch.grade * Math.cos(pose.yaw));
+      pad.quaternion.setFromAxisAngle(
+        axis,
+        toe - wrist + (pitch - pose.incline) * (1 - clamp((rise * 24) / scale)),
+      );
+    },
+  };
+}
+
+export function lightCoat(scene: Object3D) {
+  // Use a local fill for the coat under the wing without lighting the whole station.
+  const materials: MeshStandardMaterial[] = [];
+  scene.traverse((part) => {
+    if (!(part instanceof SkinnedMesh) || !(part.material instanceof MeshStandardMaterial)) return;
+    const coat = part.material.clone();
+    coat.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        'outgoingLight += diffuseColor.rgb * 0.32;\n#include <opaque_fragment>',
+      );
+    };
+    materials.push(coat);
+    part.material = coat;
+  });
+  return materials;
+}
+
+// Only change the affected tracks on this actor. The shared lab clips retain
+// the full jump arc and the authored left turn.
+function locomotionClip(source: AnimationClip, mirror: boolean) {
+  const leap = source.name === 'Jump';
+  if (!leap && !mirror) return source;
+  const tracks = source.tracks.map((track) => {
+    if (leap && track.name === 'Seat.position') {
+      // Remove the preview arc before mixing, preserving the crouch after
+      // touchdown and the outgoing stride's vertical motion at takeoff.
+      const copy = track.clone();
+      for (let i = 0; i < copy.times.length; i++) {
+        if ((copy.times[i] ?? 0) > source.duration * touchdown + 1e-6) break;
+        copy.values[i * 3 + 1] = track.values[1] ?? 0;
+      }
+      return copy;
+    }
+    if (mirror && /^(Head|Tail0|Tail1)\.quaternion$/.test(track.name)) {
+      // Reflect the turn's gaze and counterbalance, never the underlying idle.
+      const copy = track.clone();
+      for (let i = 0; i < copy.values.length; i += 4) {
+        copy.values[i + 1] = -(track.values[i + 1] ?? 0);
+        copy.values[i + 2] = -(track.values[i + 2] ?? 0);
+      }
+      return copy;
+    }
+    return track;
+  });
+  return new AnimationClip(source.name, source.duration, tracks);
+}
+
+// crew.py keys the airborne portion over 20 intervals and the recovery over six.
+const touchdown = 20 / 26;
+
+export function walkingRig(
+  asset: LoadedProductionAsset,
+  deck: Deck,
+  scale: number,
+  hangarFill = false,
+  look: Appearance | null = asset.entry.id === 'crew-pilot' ? readAppearance() : null,
+) {
+  const scene = clone(asset.gltf.scene);
+  const release = look ? dressPilot(scene, look) : null;
+  const mixer = new AnimationMixer(scene);
+  const action = (name: string, mirror = false) => {
+    const clip = asset.gltf.animations.find((item) => item.name === name);
+    if (!clip) throw new Error(`Missing gait ${name}`);
+    const value = mixer.clipAction(locomotionClip(clip, mirror)).play();
+    value.paused = true;
+    return value;
+  };
+  const controls = action('Controls'),
+    walk = action('Walk'),
+    run = action('Run'),
+    jump = action('Jump'),
+    idle = action('Idle'),
+    left = action('Turn'),
+    right = action('Turn', true),
+    stop = action('Stop');
+  const legs = [
+    leg(scene, true, 'L'),
+    leg(scene, true, 'R'),
+    leg(scene, false, 'L'),
+    leg(scene, false, 'R'),
+  ];
+  const materials = hangarFill ? lightCoat(scene) : [];
+  const pelvis = node(scene, 'Seat');
+  const restY = pelvis.position.y;
+  const impulse = jumpImpulse(scale);
+  const handoff = poseTransition(scene);
+  let riding: boolean | undefined;
+  let rideTime = 0;
+  let pivot = 0;
+  let stopped = -1;
+  let moving = false;
+  let turnWeight = 0;
+  let stride = 0;
+  let gallop = 0;
+  let leap = 0;
+  let flight = 0;
+  let shortJump = false;
+  let recovering = false;
+  let time = 0;
+  return {
+    scene,
+    ride(pose: AccessPose, clock: number) {
+      // Access time counts backwards when boarding and stops when paused.
+      const dt = riding ? Math.abs(pose.time - rideTime) : 0;
+      if (riding === false) handoff.start(0.16);
+      rideTime = pose.time;
+      riding = true;
+      handoff.restore();
+      for (const limb of legs) limb.restore();
+      controls.weight = pose.controls;
+      controls.time = clock % controls.getClip().duration;
+      idle.weight = (1 - pose.controls) * (1 - pose.stride);
+      walk.weight = (1 - pose.controls) * pose.stride;
+      walk.time = walk.getClip().duration * (pose.travel % 1);
+      idle.time = 0;
+      jump.weight = run.weight = stop.weight = left.weight = right.weight = 0;
+      moving = false;
+      recovering = shortJump = false;
+      stopped = -1;
+      time = pivot = turnWeight = stride = gallop = leap = flight = 0;
+      mixer.update(0);
+      for (const limb of legs) limb.capture();
+      handoff.apply(dt);
+    },
+    update(
+      pose: WalkingPose,
+      tilt: Quaternion,
+      reduced: boolean,
+      bodyY = pose.position.y,
+      floating = false,
+    ) {
+      const airborne = pose.airborneHeight > 0;
+      // A fresh jump or interaction can interrupt the landing crouch.
+      if (riding) handoff.start(0.16);
+      else if (recovering && (airborne || (!pose.landing && leap > 0.1))) handoff.start(0.08);
+      recovering = !airborne && pose.landing > 0;
+      riding = false;
+      handoff.restore();
+      controls.weight = 0;
+      const dt = Math.max(0, pose.time - time);
+      time = pose.time;
+      for (const limb of legs) limb.restore();
+      const speed = pose.speed / scale;
+      // Phase follows the trajectory. Limit how far the limbs can skip when
+      // a ceiling cuts the ascent short or the landing tread changes.
+      if (airborne) {
+        const jumpGravity = pose.gravity;
+        const duration = (2 * impulse) / jumpGravity;
+        const v = pose.jumpSpeed;
+        const remaining = v + Math.sqrt(v * v + 2 * jumpGravity * pose.airborneHeight);
+        const phase =
+          v > 0 ? 0.5 - v / (jumpGravity * duration) : 1 - remaining / (jumpGravity * duration);
+        // A low lintel can leave too little time to complete the tuck even
+        // at double speed. Unfold back toward the matching launch pose.
+        if (v <= 0 && flight < 0.5 && 1 - flight > 2 * (1 - phase)) shortJump = true;
+        flight = approach(flight, clamp(shortJump ? 1 - phase : phase), (2 * dt) / duration);
+      } else {
+        flight = 0;
+        shortJump = false;
+      }
+      leap = approach(leap, airborne ? 1 : pose.landing, dt / 0.11);
+      jump.time =
+        jump.getClip().duration *
+        (airborne ? flight * touchdown : 1 - (1 - touchdown) * pose.landing);
+      jump.weight = ease(leap);
+
+      // Keep both gaits on the same distance clock. The envelopes also bound
+      // a hard wall stop or direction change with no simulation deceleration.
+      stride = approach(stride, clamp(speed / 0.55), dt / 0.12);
+      if (speed > 0.05) gallop = approach(gallop, runWeight(speed), dt / 0.16);
+      else if (!stride) gallop = 0;
+      if (moving && speed < 0.05 && !airborne) stopped = time;
+      moving = speed >= 0.05;
+      const elapsed = stopped < 0 ? 1 : time - stopped;
+      const braking = ease(clamp(elapsed / 0.1)) * (1 - ease(clamp(elapsed / 0.38)));
+      turnWeight = approach(turnWeight, Math.max(-1, Math.min(1, pose.turn / 4)), dt / 0.1);
+
+      const ground = 1 - jump.weight;
+      const weight = ground * ease(stride);
+      const turning = (ground - weight) * ease(Math.abs(turnWeight));
+      run.weight = weight * gallop;
+      walk.weight = weight - run.weight;
+      left.weight = turnWeight > 0 ? turning : 0;
+      right.weight = turnWeight < 0 ? turning : 0;
+      stop.weight = (ground - weight - turning) * braking;
+      idle.weight = ground - weight - turning - stop.weight;
+      walk.time = walk.getClip().duration * (pose.travel % 1);
+      run.time = run.getClip().duration * (pose.travel % 1);
+      idle.time = reduced ? 0 : time % idle.getClip().duration;
+      // Count pivot steps by angle, including turns at zero velocity.
+      pivot = (pivot + (Math.abs(pose.turn) * Math.min(dt, 0.1)) / turnArc) % 1;
+      left.time = right.time = left.getClip().duration * pivot;
+      stop.time = stop.getClip().duration * (0.34 + 0.66 * clamp(elapsed / 0.38));
+      mixer.update(0);
+      if (floating || airborne) {
+        for (const limb of legs) limb.capture();
+      } else
+        for (const limb of legs)
+          limb.plant(
+            deck,
+            pose,
+            scale,
+            tilt,
+            pelvis.position.y - restY,
+            bodyY,
+            pivot,
+            left.weight - right.weight,
+          );
+      handoff.apply(dt);
+    },
+    dispose() {
+      release?.();
+      for (const coat of materials) coat.dispose();
+      mixer.stopAllAction();
+      mixer.uncacheRoot(scene);
+      scene.traverse((child) => {
+        if (child instanceof SkinnedMesh) child.skeleton.dispose();
+      });
+    },
+  };
+}
