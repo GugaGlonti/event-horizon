@@ -32,6 +32,7 @@ export function NavigationHud({
     telemetry.fuel > 0 ? telemetry.selectedThrottle * SUBLIGHT_CONFIG.maxSpeed : 0,
   );
   const action = controls && isNavigationContextAction(contextAction) ? contextAction : null;
+  const resume = action?.kind === 'resume-autopilot';
   const feedback = controls && contextFeedback?.navigation ? contextFeedback : null;
   const waypoint = action && action.kind !== 'target' && departure?.waypoint ? departure : null;
   const destination =
@@ -106,7 +107,7 @@ export function NavigationHud({
       <InstrumentHeading>
         <span>Navigation</span>
         <span className="ml-auto text-phosphor/60">
-          {status || action?.kind === 'release-autopilot'
+          {status || resume || action?.kind === 'release-autopilot'
             ? 'AUTO'
             : target || waypoint || followed
               ? 'TRACK'
@@ -165,30 +166,35 @@ export function NavigationHud({
             <div className="mt-1.5 flex items-center gap-1">
               <button
                 type="button"
-                aria-keyshortcuts="Tab"
+                aria-keyshortcuts={resume ? 'Tab W' : 'Tab'}
                 aria-label={
-                  action.kind === 'release-autopilot' ? 'Release autopilot' : action.label
+                  resume
+                    ? 'Resume autopilot'
+                    : action.kind === 'release-autopilot'
+                      ? 'Release autopilot'
+                      : action.label
                 }
                 title={action.detail ?? action.label}
                 onClick={session.contextAction}
                 className="pointer-events-auto flex min-h-7 min-w-0 cursor-pointer items-center gap-1.5 text-left text-[10px] text-phosphor hover:text-focus focus-visible:outline-2 focus-visible:outline-focus"
               >
                 <kbd className="shrink-0 rounded-xs border border-current/50 px-1 text-[9px] leading-4 text-instrument">
-                  TAB
+                  {resume ? 'TAB / W' : 'TAB'}
                 </kbd>
                 <span className="truncate">{action.label}</span>
               </button>
-              {status && session.canHold && (
+              {status && !resume && session.canHold && (
                 <button
                   type="button"
-                  aria-keyshortcuts="H"
-                  onClick={() => session.toggleHold()}
+                  aria-label="Hold position"
+                  title="Double-tap S to hold position"
+                  onClick={() => session.setAutopilotHold(true)}
                   className="pointer-events-auto shrink-0 cursor-pointer text-[10px] text-phosphor hover:text-focus focus-visible:outline-2 focus-visible:outline-focus"
                 >
                   <kbd className="rounded-xs border border-current/50 px-1 text-[9px] text-instrument">
-                    H
+                    S S
                   </kbd>{' '}
-                  {session.holdingPosition ? 'Resume' : 'Hold'}
+                  Hold
                 </button>
               )}
               {waypoint && (

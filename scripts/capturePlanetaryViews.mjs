@@ -400,6 +400,8 @@ try {
     await page.keyboard.press('s');
     await navigation.getByText('Position hold', { exact: false }).waitFor();
     await page.keyboard.press('Tab');
+    await navigation.getByRole('button', { name: 'Release autopilot', exact: true }).waitFor();
+    await page.keyboard.press('Tab');
     await navigation.getByRole('button', { name: 'Lock launch waypoint', exact: true }).waitFor();
     const waypoint = page
       .getByRole('list', { name: 'Navigation markers' })

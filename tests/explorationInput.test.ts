@@ -594,26 +594,65 @@ describe('exploration input integration', () => {
     expect(session.exploration.jump.busy).toBe(true);
   }, 15000);
 
-  it('holds a journey on H or double S and resumes it on H', () => {
+  it.each(['Tab', 'KeyW'])('holds on double S and resumes the same cruise with %s', (resume) => {
     session.exploration.selectTarget('pelagos');
     key('Tab');
-    for (const action of ['KeyH', 'KeyS']) {
-      advance(1);
-      expect(session.controller.speed).toBeGreaterThan(1);
-      key(action);
-      release(action);
-      if (action === 'KeyS') {
-        key(action);
-        release(action);
-      }
-      advance(7);
-      expect(session.autopilotRoute?.stage).toBe('Position hold');
-      expect(session.controller.throttleSetting).toBe(0);
-      expect(session.autopilotContactId).toBe('pelagos');
-      key('KeyH');
-    }
     advance(1);
+    key('KeyH');
+    release('KeyH');
+    advance(0.25);
     expect(session.autopilotRoute?.stage).not.toBe('Position hold');
+    expect(session.controller.speed).toBeGreaterThan(1);
+
+    key('KeyS');
+    advance(0.1);
+    release('KeyS');
+    const cruise = session.controller.throttleSetting;
+    expect(cruise).toBeGreaterThan(0);
+    expect(cruise).toBeLessThan(1);
+    key('KeyS');
+    release('KeyS');
+    advance(7);
+    expect(session.autopilotRoute?.stage).toBe('Position hold');
+    expect(session.controller.throttleSetting).toBe(0);
+    expect(useFlightStore.getState().contextAction?.kind).toBe('resume-autopilot');
+
+    key('KeyH');
+    release('KeyH');
+    key('KeyS');
+    release('KeyS');
+    key('KeyS');
+    release('KeyS');
+    advance(0.25);
+    expect(session.autopilotRoute?.stage).toBe('Position hold');
+    key(resume);
+    advance(0.2);
+    release(resume);
+    expect(session.autopilotContactId).toBe('pelagos');
+    expect(session.autopilotRoute?.stage).not.toBe('Position hold');
+    expect(session.controller.throttleSetting).toBeCloseTo(cruise);
+    expect(useFlightStore.getState().contextAction?.kind).toBe('release-autopilot');
+    key('Tab');
+    expect(session.autopilotRoute).toBeNull();
+    expect(session.exploration.navigationLock).toBe('pelagos');
+  });
+
+  it('keeps the hold through map input and clears the route on X', () => {
+    session.exploration.selectTarget('pelagos');
+    key('Tab');
+    advance(1);
+    key('KeyS');
+    release('KeyS');
+    key('KeyS');
+    release('KeyS');
+    advance(0.25);
+    key('KeyM');
+    key('Tab');
+    key('KeyW');
+    release('KeyW');
+    advance(0.5);
+    key('Escape');
+    expect(session.autopilotRoute?.stage).toBe('Position hold');
     key('KeyX');
     expect(session.autopilotRoute).toBeNull();
     expect(session.exploration.navigationLock).toBeNull();

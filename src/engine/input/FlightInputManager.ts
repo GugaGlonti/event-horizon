@@ -8,6 +8,7 @@ interface InputCallbacks {
   onWeapon: (slot: WeaponSlot) => void;
   isSublight: () => boolean;
   onStop?: () => void;
+  onResume?: () => boolean;
   onManualSteering?: () => void;
 }
 
@@ -113,6 +114,8 @@ export class FlightInputManager {
     if ((event.code === 'KeyW' || event.code === 'KeyS') && this.callbacks.isSublight()) {
       const { code, timeStamp } = event;
       if (this.keys.has(code)) return;
+      // The first W after a hold restores cruise without adjusting the saved throttle.
+      if (code === 'KeyW' && this.callbacks.onResume?.()) return;
       const opposite = code === 'KeyW' ? 'KeyS' : 'KeyW';
       if (this.keys.has(opposite)) this.lastThrottleTap = null;
       else if (

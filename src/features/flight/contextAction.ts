@@ -13,6 +13,7 @@ export type NavigationContextAction =
       target: Pick<AutopilotRequest, 'id' | 'kind'>;
       detail: string;
     }
+  | { kind: 'resume-autopilot'; label: string; detail?: string }
   | { kind: 'release-autopilot'; label: string; detail?: string | undefined }
   | { kind: 'select-waypoint'; label: string; detail: string };
 
@@ -24,7 +25,7 @@ export type ContextAction =
 
 export type FlightPromptAction = Exclude<
   ContextAction,
-  { kind: 'select-waypoint' | 'engage-autopilot' | 'release-autopilot' }
+  { kind: 'select-waypoint' | 'engage-autopilot' | 'resume-autopilot' | 'release-autopilot' }
 >;
 
 export function isNavigationContextAction(
@@ -34,6 +35,7 @@ export function isNavigationContextAction(
     action?.kind === 'target' ||
     action?.kind === 'select-waypoint' ||
     action?.kind === 'engage-autopilot' ||
+    action?.kind === 'resume-autopilot' ||
     action?.kind === 'release-autopilot'
   );
 }

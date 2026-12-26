@@ -26,7 +26,8 @@ const ShipyardPanel = lazy(async () => ({
 
 const controls = [
   ['W / S', 'Sublight throttle up/down • Combat thrust / brake and reverse'],
-  ['WW / SS', 'Double-tap for full normal / zero throttle in Sublight'],
+  ['WW', 'Full normal throttle in Sublight'],
+  ['SS', 'Zero throttle in Sublight. Hold autopilot position until Tab or W.'],
   ['↑ / ↓', 'Nose down / up'],
   ['← / →', 'Roll left / right'],
   ['Q / E', 'Yaw left / right'],
@@ -36,7 +37,6 @@ const controls = [
   ['A / D', 'Strafe left / right'],
   ['B / N', 'Start patrol / cycle hostile'],
   ['R / V', 'Raise / lower the ship'],
-  ['H', 'Hold position or resume autopilot. Double S also holds.'],
   ['TAB', 'Confirm the HUD action, including autopilot, takeoff or undocking.'],
   ['C', 'Cycle chase, cockpit and rear view'],
   ['F', 'Request Sublight or Combat'],

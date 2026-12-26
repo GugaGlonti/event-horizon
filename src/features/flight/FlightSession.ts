@@ -272,9 +272,6 @@ export class FlightSession {
   get shipLock() {
     return this.trackedShip ? this.combat.simulation.ships.get(this.trackedShip) : undefined;
   }
-  get holdingPosition() {
-    return !!this.autopilotRequest?.hold;
-  }
   private readonly autopilot = new Autopilot();
   private autopilotRequest: AutopilotRequest | undefined;
   private autopilotRevision = 0;
@@ -741,7 +738,8 @@ export class FlightSession {
       onFlightMode: this.toggleFlightMode,
       onWeapon: (slot) => this.combat.selectWeapon(slot),
       isSublight: () => useFlightStore.getState().flightMode === 'travel',
-      onStop: () => this.toggleHold(true),
+      onStop: () => this.setAutopilotHold(true),
+      onResume: () => this.setAutopilotHold(false),
       onManualSteering: () => this.manualAutopilotOverride(),
     });
     this.manager = manager;
@@ -812,7 +810,7 @@ export class FlightSession {
     )
       return;
     this.unlockFlightAudio();
-    if (['KeyB', 'KeyN', 'KeyH', 'Tab'].includes(event.code)) {
+    if (['KeyB', 'KeyN', 'Tab'].includes(event.code)) {
       if (
         event.code === 'Tab' &&
         (event.shiftKey || ['BUTTON', 'A', 'SUMMARY'].includes(tag ?? ''))
@@ -830,8 +828,7 @@ export class FlightSession {
         this.contextAction();
         return;
       }
-      if (event.code === 'KeyH') this.toggleHold();
-      else if (event.code === 'KeyB') this.startEncounter();
+      if (event.code === 'KeyB') this.startEncounter();
       else {
         if (this.controller.flightMode !== 'combat') return;
         this.combat.simulation.cycleTarget();
@@ -1089,6 +1086,8 @@ export class FlightSession {
   private contextSuggestion(docking = this.dockingContext()) {
     const mode = useFlightStore.getState().flightMode;
     const departure = useExplorationStore.getState().departure;
+    if (this.autopilotRequest?.hold)
+      return { kind: 'resume-autopilot', label: 'Resume' } satisfies ContextAction;
     if (this.autopilotRequest)
       return {
         kind: 'release-autopilot',
@@ -1196,6 +1195,10 @@ export class FlightSession {
     }
     if (suggestion?.kind === 'engage-autopilot') {
       this.engageAutopilot(suggestion.target);
+      return;
+    }
+    if (suggestion?.kind === 'resume-autopilot') {
+      this.setAutopilotHold(false);
       return;
     }
     if (suggestion?.kind === 'release-autopilot') {
@@ -1359,16 +1362,13 @@ export class FlightSession {
     );
   }
 
-  toggleHold(stop = false) {
+  setAutopilotHold(hold: boolean) {
     const current = this.autopilotRequest;
-    if (!current || (stop && current.hold) || !this.canHold) return;
-    this.autopilotRequest = {
-      ...current,
-      hold: !current.hold,
-      revision: ++this.autopilotRevision,
-    };
-    if (!stop) this.manager?.releaseThrottle();
+    if (!current || !!current.hold === hold || !this.canHold) return false;
+    this.autopilotRequest = { ...current, hold, revision: ++this.autopilotRevision };
+    if (!hold) this.manager?.releaseThrottle();
     this.publishPlanetary();
+    return true;
   }
 
   startAutomaticJump = () => {

@@ -523,13 +523,13 @@ export function FlightHud({
         Double-tap W for full normal throttle or S for zero. In Combat, hold W to accelerate or S to
         brake and then reverse. Release both keys to slow to a stop. Space fires in Combat. A/D
         strafe and R/V raise or lower the ship. Tab confirms the displayed action, including takeoff
-        and undocking. H holds or resumes autopilot. Aim at a contact and press Tab to lock it.
-        Press Tab again in Sublight to engage autopilot, including docking and landing at marked
-        zones. In Sublight, hold Shift at full normal throttle to raise the boost setting, release
-        to hold it, and press S to lower it. In Combat, hold Shift with W to boost. Boost burns
-        extra fuel. C cycles views, F requests Sublight or Combat, and Escape opens or closes the
-        flight menu. M opens or closes the navigation map. Choose Galaxy or Local system to explore
-        systems and planets.
+        and undocking. Double-tap S to hold position on autopilot. Press Tab or W to resume. Aim at
+        a contact and press Tab to lock it. Press Tab again in Sublight to engage autopilot,
+        including docking and landing at marked zones. In Sublight, hold Shift at full normal
+        throttle to raise the boost setting, release to hold it, and press S to lower it. In Combat,
+        hold Shift with W to boost. Boost burns extra fuel. C cycles views, F requests Sublight or
+        Combat, and Escape opens or closes the flight menu. M opens or closes the navigation map.
+        Choose Galaxy or Local system to explore systems and planets.
       </p>
       <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
     </div>
