@@ -54,11 +54,12 @@ export function PlanetGlobe({
   ref: Ref<(point: GlobeCenter) => void>;
   body: CelestialDefinition;
   locations: readonly GlobeLocation[];
-  player: GlobeCenter;
+  player: GlobeCenter | null;
   targetId: string | null;
   onSelect: (location: GlobeLocation) => void;
 }) {
-  const [view] = useState(() => new GlobeProjection(player));
+  const home = player ?? locations[0] ?? { latitude: 0, longitude: 0 };
+  const [view] = useState(() => new GlobeProjection(home));
   const reducedMotion = useReducedMotion();
   const tracks = useMemo(() => tracksFor(body), [body]);
   const pins = useMemo(
@@ -91,8 +92,8 @@ export function PlanetGlobe({
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
   const moved = useRef(false);
   const shipDirection = useMemo(
-    () => surfaceDirection(player.latitude, player.longitude),
-    [player.latitude, player.longitude],
+    () => player && surfaceDirection(player.latitude, player.longitude),
+    [player],
   );
 
   // Keep the DOM hit targets and shader on one projection, without rendering React on drag.
@@ -102,8 +103,8 @@ export function PlanetGlobe({
     invalidate.current?.();
     for (const track of tracks) track.path.current?.setAttribute('d', view.track(track.points));
     const occupied: { x: number; y: number }[] = [];
-    const pilot = view.project(shipDirection);
-    if (ship.current) {
+    if (ship.current && shipDirection) {
+      const pilot = view.project(shipDirection);
       ship.current.hidden = !pilot.visible;
       if (pilot.visible) {
         position(ship.current, pilot.x * r, pilot.y * r);
@@ -139,12 +140,12 @@ export function PlanetGlobe({
     if (body !== lastBody.current) {
       cancelAnimationFrame(motion.current);
       lastBody.current = body;
-      const center = selected ?? player;
+      const center = selected ?? home;
       view.face(center.latitude, center.longitude);
       drag.current = null;
     }
     paint();
-  }, [body, view, player, selected, paint]);
+  }, [body, view, home, selected, paint]);
 
   useLayoutEffect(() => {
     const element = scope.current;
@@ -255,14 +256,14 @@ export function PlanetGlobe({
         <button
           type="button"
           className="absolute inset-0 cursor-grab active:cursor-grabbing focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
-          aria-label={`Rotate ${body.name}. Drag or use arrow keys. Home centers your ship.`}
+          aria-label={`Rotate ${body.name}. Drag or use arrow keys. Home ${player ? 'centers your ship' : 'resets the view'}.`}
           onClick={(event) => {
-            if (!event.detail) face(player);
+            if (!event.detail) face(home);
           }}
           onKeyDown={(event) => {
             if (event.key === 'Home') {
               event.preventDefault();
-              face(player);
+              face(home);
               return;
             }
             const x = Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft');
@@ -295,26 +296,30 @@ export function PlanetGlobe({
             </span>
           </button>
         ))}
-        <span
-          ref={ship}
-          role="img"
-          aria-label="Your body-relative position"
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-1/2 text-xl text-instrument"
-        >
-          ▲
-        </span>
+        {player && (
+          <span
+            ref={ship}
+            role="img"
+            aria-label="Your body-relative position"
+            className="pointer-events-none absolute top-1/2 left-1/2 -translate-1/2 text-xl text-instrument"
+          >
+            ▲
+          </span>
+        )}
       </div>
       <div className="flex items-center justify-between gap-2 py-2">
         <p className="flex flex-wrap gap-x-4 text-xs text-phosphor-dim">
           <span>Drag or use arrows to rotate</span>
-          <span>
-            <span className="text-instrument">▲ Ship</span>{' '}
-            {((player.latitude * 180) / Math.PI).toFixed(2)}° /{' '}
-            {((player.longitude * 180) / Math.PI).toFixed(2)}°
-          </span>
+          {player && (
+            <span>
+              <span className="text-instrument">▲ Ship</span>{' '}
+              {((player.latitude * 180) / Math.PI).toFixed(2)}° /{' '}
+              {((player.longitude * 180) / Math.PI).toFixed(2)}°
+            </span>
+          )}
         </p>
-        <InstrumentButton className="shrink-0" onClick={() => face(player)}>
-          Center ship
+        <InstrumentButton className="shrink-0" onClick={() => face(home)}>
+          {player ? 'Center ship' : 'Reset view'}
         </InstrumentButton>
       </div>
     </>

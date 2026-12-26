@@ -4,12 +4,6 @@ import type { FlightSession } from '@/features/flight/FlightSession';
 import type { MapView } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 
-const views = [
-  ['galaxy', 'Galaxy'],
-  ['local', 'Local system'],
-] as const;
-
-// This stays mounted across chart changes. Only the readout needs the 10 Hz flight updates.
 function MapFlightStatus({ session }: { session: FlightSession }) {
   const phase = useFlightStore((state) => state.phase);
   const mode = useFlightStore((state) => state.flightMode);
@@ -61,13 +55,13 @@ export function MapDialog({
     };
   }, []);
   useLayoutEffect(() => {
-    panel.current
-      ?.querySelector<HTMLButtonElement>(`[data-map-view="${view}"]`)
-      ?.focus({ preventScroll: true });
+    const chart = panel.current?.querySelector(`[data-map-view="${view}"]`);
+    const target = chart?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
+    (target ?? chart?.querySelector('button'))?.focus({ preventScroll: true });
   }, [view]);
 
   return (
-    <div className="phosphor-glow pointer-events-auto absolute inset-0 z-40 grid place-items-center bg-[#020603e8] px-8 py-4 font-mono uppercase text-phosphor">
+    <div className="phosphor-glow pointer-events-auto absolute inset-0 z-40 grid place-items-center bg-[#020603e8] p-3 xl:p-6 font-mono uppercase text-phosphor">
       <section
         ref={panel}
         role="dialog"
@@ -87,25 +81,12 @@ export function MapDialog({
             first?.focus();
           }
         }}
-        className="flex h-[min(810px,calc(100svh-32px))] w-full max-w-6xl flex-col overflow-hidden border border-phosphor/60 bg-console shadow-[0_0_60px_#0009]"
+        className="flex h-full max-h-[920px] w-full max-w-[1560px] flex-col overflow-hidden border border-phosphor/60 bg-console shadow-[0_0_60px_#0009]"
       >
-        <header className="flex shrink-0 flex-wrap items-center gap-4 border-b border-phosphor/60 bg-phosphor/5 px-8 py-4">
-          <h2 id="map-title" className="mr-3 text-xl font-bold tracking-widest max-[960px]:sr-only">
+        <header className="flex shrink-0 flex-wrap items-center gap-4 border-b border-phosphor/60 bg-phosphor/5 px-4 py-2 xl:py-3">
+          <h2 id="map-title" className="mr-3 text-xl font-bold tracking-widest max-[800px]:sr-only">
             Navigation map
           </h2>
-          <fieldset className="flex min-w-0 gap-2" aria-label="Map view">
-            {views.map(([id, label]) => (
-              <InstrumentButton
-                key={id}
-                data-map-view={id}
-                aria-pressed={id === view}
-                disabled={!exploration.canOpenMap(id)}
-                onClick={() => exploration.openMap(id)}
-              >
-                {label}
-              </InstrumentButton>
-            ))}
-          </fieldset>
           <MapFlightStatus session={session} />
           <InstrumentButton
             aria-label="Close map"
@@ -115,12 +96,7 @@ export function MapDialog({
             Close <kbd className="text-phosphor-dim">M / ESC</kbd>
           </InstrumentButton>
         </header>
-        <div
-          key={view}
-          className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain"
-        >
-          {children}
-        </div>
+        <div className="min-h-0 flex-1 overflow-auto overscroll-contain">{children}</div>
       </section>
     </div>
   );

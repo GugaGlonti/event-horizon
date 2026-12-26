@@ -1,23 +1,59 @@
+import { useState } from 'react';
 import { GalaxyMap } from '@/features/exploration/components/GalaxyMap';
 import { LocalSystemMap } from '@/features/exploration/components/LocalSystemMap';
 import { MapDialog } from '@/features/exploration/components/MapDialog';
 import { PlanetaryMap } from '@/features/exploration/components/PlanetaryMap';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import { useExplorationStore } from '@/stores/explorationStore';
+import { type MapView, useExplorationStore } from '@/stores/explorationStore';
 
 export function ExplorationOverlay({ session }: { session: FlightSession }) {
   const overlay = useExplorationStore((state) => state.overlay);
   if (!overlay) return null;
   return (
     <MapDialog view={overlay} session={session}>
-      {overlay === 'galaxy' ? (
-        <GalaxyMap session={session} />
-      ) : (
-        <div className="grid h-full min-h-[536px] grid-cols-2 grid-rows-[auto_minmax(0,1fr)_auto_clamp(154px,24svh,214px)] py-4">
-          <LocalSystemMap session={session} />
-          <PlanetaryMap session={session} />
-        </div>
-      )}
+      <MapCharts session={session} view={overlay} />
     </MapDialog>
+  );
+}
+
+function MapCharts({ session, view }: { session: FlightSession; view: MapView }) {
+  const { exploration } = session;
+  const galaxy = exploration.canOpenMap('galaxy');
+  const current = exploration.world.definition;
+  const activeTarget = useExplorationStore((state) => state.navigation.targetId);
+  // Browsing is scoped to this dialog. Only engaging a jump replaces an active departure.
+  const [selection, setSelection] = useState<{
+    systemId: string | null;
+    contactId: string | null;
+  } | null>(() => {
+    const { destinationId } = useExplorationStore.getState();
+    return view === 'galaxy' && destinationId ? { systemId: destinationId, contactId: null } : null;
+  });
+  const selected = exploration.systems.find((system) => system.id === selection?.systemId);
+  const system = selected ?? current;
+  const preview = system.id !== current.id;
+  const chart = {
+    system,
+    preview,
+    targetId: selection ? selection.contactId : activeTarget,
+    onSelect: (id: string | null) => {
+      if (!preview) exploration.selectTarget(id);
+      setSelection({ systemId: selected?.id ?? null, contactId: id });
+    },
+  };
+  return (
+    <div
+      className={`grid h-full min-h-[550px] grid-rows-[auto_minmax(250px,1fr)_auto_clamp(184px,29svh,268px)] py-3 ${galaxy ? 'min-w-[900px] grid-cols-[1fr_1fr_1.12fr]' : 'grid-cols-2'}`}
+    >
+      {galaxy && (
+        <GalaxyMap
+          session={session}
+          selected={selected}
+          onSelect={(systemId) => setSelection({ systemId, contactId: null })}
+        />
+      )}
+      <LocalSystemMap key={system.id} {...chart} />
+      <PlanetaryMap session={session} {...chart} followShip={!selection} />
+    </div>
   );
 }

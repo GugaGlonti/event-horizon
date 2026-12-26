@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
-import { InstrumentButton, instrumentButtonClassName } from '@/components/ui/InstrumentButton';
+import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { HYPERSPACE_TIMING, hyperspaceDuration } from '@/engine/navigation/HyperspaceController';
 import { travelDistance } from '@/engine/navigation/hyperspaceRoute';
+import type { StarSystemDefinition } from '@/engine/world/worldTypes';
+import { MapHeading } from '@/features/exploration/components/MapHeading';
 import { GALAXY_CHART_VIEW_BOX, galaxyChartRoute } from '@/features/exploration/hyperspaceLane';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
@@ -13,15 +15,22 @@ const chartStars = Array.from({ length: 90 }, (_, index) => ({
   r: index % 7 === 0 ? 1.4 : 0.6,
 }));
 
-export function GalaxyMap({ session }: { session: FlightSession }) {
+export function GalaxyMap({
+  session,
+  selected,
+  onSelect,
+}: {
+  session: FlightSession;
+  selected: StarSystemDefinition | undefined;
+  onSelect: (id: string) => void;
+}) {
   const systems = session.exploration.systems;
   const current = useExplorationStore((state) => state.systemId);
-  const selectedId = useExplorationStore((state) => state.destinationId);
-  const jump = useExplorationStore((state) => state.jump);
+  const selectedId = selected?.id;
+  const phase = useExplorationStore((state) => state.jump.phase);
   const error = useExplorationStore((state) => state.error);
   const sound = useExplorationStore((state) => state.soundEnabled);
   const ready = useFlightStore((state) => state.rendererReady);
-  const selected = systems.find((system) => system.id === selectedId);
   const currentSystem = systems.find((system) => system.id === current);
   const route = useMemo(
     () => (currentSystem && selected ? galaxyChartRoute(currentSystem, selected, systems) : null),
@@ -34,225 +43,220 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
     hyperspaceDuration(distance) +
     HYPERSPACE_TIMING.EXITING;
   const unavailable = !selected
-    ? 'Select a star system to plot your jump.'
+    ? 'Select a system on the galaxy chart to plot a jump.'
     : selected.id === current
       ? 'You are already in this system.'
-      : jump.phase !== 'IDLE'
+      : phase !== 'IDLE'
         ? 'Hyperdrive cooling down. Flight remains available.'
         : !ready
           ? 'Preparing the flight deck…'
           : null;
   const exploration = session.exploration;
   return (
-    <div className="grid h-full min-h-[480px] grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-      <div className="flex min-w-0 flex-col border-r border-line p-8">
-        <div className="flex justify-between gap-4 font-mono text-[10px] tracking-widest text-phosphor-dim">
-          <span>SECTOR 07 / OUTER REACHES</span>
-          <span>{systems.length.toString().padStart(2, '0')} SYSTEMS</span>
-        </div>
-        <div className="relative mt-4 aspect-5/3 min-h-56 w-full grow overflow-hidden border border-line crt-grid bg-[#030905]">
-          <svg
-            viewBox={GALAXY_CHART_VIEW_BOX}
-            preserveAspectRatio="none"
-            className="absolute inset-0 size-full"
-            aria-hidden="true"
-          >
-            <defs>
-              <pattern id="chart-grid" width="100" height="100" patternUnits="userSpaceOnUse">
-                <path
-                  d="M 100 0 L 0 0 0 100"
-                  fill="none"
-                  stroke="#73f59b"
-                  strokeOpacity="0.14"
-                  strokeWidth="1"
-                />
-              </pattern>
-            </defs>
-            <rect width="1000" height="600" fill="url(#chart-grid)" />
-            <ellipse
-              cx="500"
-              cy="300"
-              rx="380"
-              ry="200"
-              fill="none"
-              stroke="#73f59b"
-              strokeOpacity="0.22"
-              strokeDasharray="3 10"
-            />
-            {chartStars.map((star) => (
-              <circle
-                key={star.x}
-                cx={star.x}
-                cy={star.y}
-                r={star.r}
-                fill="#73f59b"
-                opacity="0.45"
-              />
-            ))}
-            <path
-              d={`M${systems.map((system) => `${system.chartPosition[0] * 10} ${system.chartPosition[1] * 6}`).join('L')}`}
-              fill="none"
-              stroke="#73f59b"
-              strokeOpacity="0.3"
-              strokeDasharray="4 8"
-            />
-            {route && (
-              <path
-                d={route.path}
-                fill="none"
-                stroke="var(--color-instrument)"
-                strokeOpacity="0.85"
-                strokeWidth="1.5"
-                strokeDasharray="4 5"
-                vectorEffect="non-scaling-stroke"
-              />
-            )}
-          </svg>
-          {systems.map((system) => (
-            <button
-              key={system.id}
-              type="button"
-              aria-label={`Select ${system.name}`}
-              aria-pressed={selectedId === system.id}
-              onClick={() => exploration.selectDestination(system.id)}
-              style={{
-                left: `${system.chartPosition[0]}%`,
-                top: `${system.chartPosition[1]}%`,
-              }}
-              className="absolute grid size-10 -translate-1/2 cursor-pointer place-items-center border border-phosphor/50 bg-console text-phosphor outline-none transition-colors hover:border-phosphor focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus motion-reduce:transition-none aria-pressed:border-instrument aria-pressed:text-instrument"
-            >
-              <svg
-                viewBox="0 0 40 40"
-                className="size-8"
-                fill="none"
-                stroke="currentColor"
-                aria-hidden="true"
-              >
-                <circle cx="20" cy="20" r="10" />
-                <ellipse cx="20" cy="20" rx="4" ry="10" />
-                <path d="M10 20h20M20 2v5m0 26v5M2 20h5m26 0h5" />
-              </svg>
-              <span className="absolute top-full mt-1 whitespace-nowrap font-mono text-[11px] tracking-widest">
-                {system.name}
-              </span>
-              {current === system.id && (
-                <span className="absolute bottom-full mb-2 whitespace-nowrap font-mono text-[10px] tracking-widest text-phosphor-dim">
-                  YOU ARE HERE
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-        <p className="mt-4 text-[11px] leading-relaxed text-phosphor-dim">
-          Interstellar chart / Select a system to plot a course.
-        </p>
-      </div>
-      <aside
-        className="flex min-w-0 flex-col overflow-y-auto p-8 [@media(max-height:800px)]:px-5 [@media(max-height:800px)]:py-3"
-        aria-label="Destination information"
+    <section
+      aria-label="Galaxy chart"
+      className="row-span-4 grid min-w-0 grid-rows-subgrid border-r border-line px-3 xl:px-5"
+    >
+      <MapHeading
+        label="Galaxy"
+        name="Outer Reaches"
+        detail={`Sector 07 / ${systems.length} systems`}
+      />
+      <div
+        data-map-view="galaxy"
+        className="relative overflow-hidden border border-line crt-grid bg-[#030905]"
       >
-        <p className="font-mono text-[10px] tracking-[0.2em] text-phosphor-dim">
-          DESTINATION / FLIGHT PLAN
-        </p>
-        <h3 className="mt-5 text-4xl font-bold tracking-[0.06em] [@media(max-height:800px)]:mt-2">
-          {selected?.name ?? 'No course set'}
-        </h3>
-        <p className="mt-3 text-xs leading-relaxed normal-case text-phosphor-dim">
-          {selected?.description ??
-            'Choose a system on the chart to view its details and prepare the hyperdrive.'}
-        </p>
-        {selected && (
-          <dl className="mt-4 grid grid-cols-2 gap-5 border-y border-line py-4 text-xs [@media(max-height:800px)]:gap-2 [@media(max-height:800px)]:py-2">
-            <div>
-              <dt className="text-[10px] text-phosphor-dim">ROUTE DISTANCE</dt>
-              <dd className="mt-1 text-instrument">{distance.toFixed(1)} LY</dd>
-            </div>
-            <div>
-              <dt className="text-[10px] text-phosphor-dim">ESTIMATED JUMP</dt>
-              <dd className="mt-1 text-instrument">
-                {distance > 0 ? `${Math.ceil(seconds)} SEC` : '—'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-[10px] text-phosphor-dim">WORLDS</dt>
-              <dd className="mt-1 text-3xl text-instrument">
-                {
-                  selected.bodies.filter((body) => body.kind !== 'star' && body.kind !== 'moon')
-                    .length
-                }
-              </dd>
-            </div>
-            <div>
-              <dt className="text-[10px] text-phosphor-dim">MOONS</dt>
-              <dd className="mt-1 text-3xl text-instrument">
-                {selected.bodies.filter((body) => body.kind === 'moon').length}
-              </dd>
-            </div>
-            <div className="col-span-2">
-              <dt className="text-[10px] text-phosphor-dim">CIVILIZATION / POINTS OF INTEREST</dt>
-              <dd className="mt-1 text-xs leading-5">
-                {selected.civilization?.replaceAll('_', ' ')} ·{' '}
-                {selected.bodies.flatMap((b) => b.settlements ?? []).length} settlements
-              </dd>
-              <dd className="mt-1 text-xs leading-5 normal-case text-phosphor-dim">
-                {selected.bodies
-                  .flatMap((b) =>
-                    (b.settlements ?? []).filter((c) => c.kind === 'capital').map((c) => c.name),
-                  )
-                  .concat(
-                    (selected.stations ?? [])
-                      .filter((s) => s.type !== 'surface')
-                      .map((s) => s.name),
-                  )
-                  .join(' / ') || 'Uninhabited survey worlds'}
-              </dd>
-            </div>
-            <div className="col-span-2">
-              <dt className="text-[10px] text-phosphor-dim">ARRIVAL ANCHOR</dt>
-              <dd className="mt-1 text-phosphor">
-                {
-                  selected.bodies.find(
-                    (body) =>
-                      body.id ===
-                      selected.spawns.find((spawn) => spawn.id === selected.arrivalId)?.bodyId,
-                  )?.name
-                }{' '}
-                approach
-              </dd>
-            </div>
-          </dl>
-        )}
-        <div className="mt-auto pt-4">
-          <InstrumentButton
-            primary
-            disabled={Boolean(unavailable)}
-            onClick={session.startAutomaticJump}
-            className="w-full py-3.5"
-          >
-            Engage hyperdrive{' '}
-            <span aria-hidden="true" className="ml-3">
-              ↗
-            </span>
-          </InstrumentButton>
-          <p className="mt-2 min-h-8 text-[11px] leading-relaxed normal-case text-phosphor-dim">
-            {unavailable ??
-              'Autopilot departs, finds a clear lane and jumps. Keyboard flight returns on arrival.'}
-          </p>
-          {error && (
-            <p role="alert" className="mt-3 text-xs text-instrument">
-              {error}
-            </p>
+        <svg
+          viewBox={GALAXY_CHART_VIEW_BOX}
+          preserveAspectRatio="none"
+          className="absolute inset-0 size-full"
+          aria-hidden="true"
+        >
+          <defs>
+            <pattern id="chart-grid" width="100" height="100" patternUnits="userSpaceOnUse">
+              <path
+                d="M 100 0 L 0 0 0 100"
+                fill="none"
+                stroke="#73f59b"
+                strokeOpacity="0.14"
+                strokeWidth="1"
+              />
+            </pattern>
+          </defs>
+          <rect width="1000" height="600" fill="url(#chart-grid)" />
+          <ellipse
+            cx="500"
+            cy="300"
+            rx="380"
+            ry="200"
+            fill="none"
+            stroke="#73f59b"
+            strokeOpacity="0.22"
+            strokeDasharray="3 10"
+          />
+          {chartStars.map((star) => (
+            <circle key={star.x} cx={star.x} cy={star.y} r={star.r} fill="#73f59b" opacity="0.45" />
+          ))}
+          <path
+            d={`M${systems.map((system) => `${system.chartPosition[0] * 10} ${system.chartPosition[1] * 6}`).join('L')}`}
+            fill="none"
+            stroke="#73f59b"
+            strokeOpacity="0.3"
+            strokeDasharray="4 8"
+          />
+          {route && (
+            <path
+              d={route.path}
+              fill="none"
+              stroke="var(--color-instrument)"
+              strokeOpacity="0.85"
+              strokeWidth="1.5"
+              strokeDasharray="4 5"
+              vectorEffect="non-scaling-stroke"
+            />
           )}
+        </svg>
+        {systems.map((system) => (
           <button
+            key={system.id}
             type="button"
-            onClick={exploration.toggleSound}
-            aria-pressed={sound}
-            className={`${instrumentButtonClassName} mt-3 w-full`}
+            aria-label={`Select ${system.name}`}
+            aria-pressed={selectedId === system.id}
+            onClick={() => onSelect(system.id)}
+            style={{
+              left: `${system.chartPosition[0]}%`,
+              top: `${system.chartPosition[1]}%`,
+            }}
+            aria-current={current === system.id ? 'location' : undefined}
+            className="absolute grid size-7 -translate-1/2 cursor-pointer place-items-center border border-phosphor/50 bg-console text-phosphor hover:z-10 hover:border-phosphor focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[current=location]:bg-phosphor aria-[current=location]:text-console aria-pressed:border-instrument aria-pressed:bg-instrument aria-pressed:text-console xl:size-8"
           >
-            Jump audio {sound ? 'on' : 'off'}
+            <svg
+              viewBox="0 0 40 40"
+              className="size-6"
+              fill="none"
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <circle cx="20" cy="20" r="10" />
+              <ellipse cx="20" cy="20" rx="4" ry="10" />
+              <path d="M10 20h20M20 2v5m0 26v5M2 20h5m26 0h5" />
+            </svg>
+            <span className="pointer-events-none absolute top-full mt-0.5 whitespace-nowrap bg-console/85 px-0.5 text-[10px] tracking-wide text-phosphor in-aria-pressed:text-instrument xl:text-[11px]">
+              {system.name}
+            </span>
           </button>
+        ))}
+      </div>
+      <div className="flex items-center justify-between gap-2 py-2">
+        <p className="text-[11px] text-phosphor-dim">
+          <span className="text-phosphor">■</span> Here / {currentSystem?.name}
+        </p>
+        <InstrumentButton variant="hud" aria-pressed={sound} onClick={exploration.toggleSound}>
+          Jump audio {sound ? 'on' : 'off'}
+        </InstrumentButton>
+      </div>
+      <aside className="flex min-h-0 flex-col" aria-label="Destination information">
+        <h4 className="flex justify-between border-y border-line py-2 text-[11px] tracking-widest text-phosphor-dim">
+          Flight plan
+          <span aria-live="polite" className="text-instrument">
+            {selected?.name ?? 'No course set'}
+          </span>
+        </h4>
+        <div
+          key={selectedId}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-2 pr-1 text-xs"
+        >
+          {selected && (
+            <dl className="mb-2 flex flex-wrap justify-between gap-x-2 text-[11px]">
+              <div>
+                <dt className="text-phosphor-dim">Distance</dt>
+                <dd className="text-instrument">{distance.toFixed(1)} LY</dd>
+              </div>
+              <div>
+                <dt className="text-phosphor-dim">Jump</dt>
+                <dd className="text-instrument">
+                  {distance > 0 ? `${Math.ceil(seconds)} SEC` : '—'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-phosphor-dim">Worlds</dt>
+                <dd>
+                  {
+                    selected.bodies.filter((body) => body.kind !== 'star' && body.kind !== 'moon')
+                      .length
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt className="text-phosphor-dim">Moons</dt>
+                <dd>{selected.bodies.filter((body) => body.kind === 'moon').length}</dd>
+              </div>
+            </dl>
+          )}
+          <p className="leading-relaxed normal-case text-phosphor-dim">
+            {selected?.description ?? unavailable}
+          </p>
+          {selected && (
+            <dl className="mt-2 grid gap-2 text-[11px]">
+              <div>
+                <dt className="text-[10px] text-phosphor-dim">CIVILIZATION / POINTS OF INTEREST</dt>
+                <dd className="mt-1 text-xs leading-5">
+                  {selected.civilization?.replaceAll('_', ' ')} ·{' '}
+                  {selected.bodies.flatMap((b) => b.settlements ?? []).length} settlements
+                </dd>
+                <dd className="mt-1 text-xs leading-5 normal-case text-phosphor-dim">
+                  {selected.bodies
+                    .flatMap((b) =>
+                      (b.settlements ?? []).filter((c) => c.kind === 'capital').map((c) => c.name),
+                    )
+                    .concat(
+                      (selected.stations ?? [])
+                        .filter((s) => s.type !== 'surface')
+                        .map((s) => s.name),
+                    )
+                    .join(' / ') || 'Uninhabited survey worlds'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[10px] text-phosphor-dim">ARRIVAL ANCHOR</dt>
+                <dd className="mt-1 text-phosphor">
+                  {
+                    selected.bodies.find(
+                      (body) =>
+                        body.id ===
+                        selected.spawns.find((spawn) => spawn.id === selected.arrivalId)?.bodyId,
+                    )?.name
+                  }{' '}
+                  approach
+                </dd>
+              </div>
+            </dl>
+          )}
         </div>
+        {error ? (
+          <p role="alert" className="py-1 text-xs text-instrument">
+            {error}
+          </p>
+        ) : (
+          selected && (
+            <p className="py-1 text-[11px] normal-case text-phosphor-dim">
+              {unavailable ?? 'Autopilot finds a clear lane and jumps.'}
+            </p>
+          )
+        )}
+        <InstrumentButton
+          primary={!unavailable}
+          disabled={Boolean(unavailable)}
+          onClick={() => {
+            if (!selected || exploration.awaitingJumpClearance) return;
+            exploration.selectDestination(selected.id);
+            session.startAutomaticJump();
+          }}
+          className="mt-1 w-full"
+        >
+          Engage hyperdrive <span aria-hidden="true">↗</span>
+        </InstrumentButton>
       </aside>
-    </div>
+    </section>
   );
 }

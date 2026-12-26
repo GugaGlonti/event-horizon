@@ -7,7 +7,8 @@ import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { type GlobeCenter, surveyBody } from '../globeProjection';
-import { formatBearing, formatDistance } from './LocalSystemMap';
+import { formatBearing, formatDistance, type SystemChartProps } from './LocalSystemMap';
+import { MapHeading } from './MapHeading';
 import { type GlobeLocation, PlanetGlobe } from './PlanetGlobe';
 
 function surfaceLocations(body: CelestialDefinition) {
@@ -33,15 +34,18 @@ function surfaceLocations(body: CelestialDefinition) {
   ];
 }
 
-export function PlanetaryMap({ session }: { session: FlightSession }) {
-  const chart = useExplorationStore((s) => s.chart),
-    targetId = useExplorationStore((s) => s.navigation.targetId);
+export function PlanetaryMap({
+  session,
+  system,
+  targetId,
+  preview,
+  onSelect,
+  followShip,
+}: SystemChartProps & { session: FlightSession; followShip: boolean }) {
+  const ship = useExplorationStore((s) => (preview ? null : s.chart.ship));
   const world = session.exploration.world;
-  const nearbyId = session.planetaryReadout.bodyId;
-  const body = useMemo(
-    () => surveyBody(world.definition, targetId, nearbyId),
-    [world.definition, targetId, nearbyId],
-  );
+  const nearbyId = followShip ? session.planetaryReadout.bodyId : undefined;
+  const body = useMemo(() => surveyBody(system, targetId, nearbyId), [system, targetId, nearbyId]);
   const locations = useMemo(() => (body ? surfaceLocations(body) : []), [body]);
   const face = useRef<((point: GlobeCenter) => void) | null>(null);
   const destinations = useRef<HTMLDivElement>(null);
@@ -53,17 +57,27 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
   }, [body, targetId]);
   if (!body)
     return (
-      <p className="row-span-4 self-center text-center text-phosphor-dim">
-        No planets charted in this system.
-      </p>
+      <section
+        aria-label="Planet survey"
+        className="row-span-4 grid min-w-0 grid-rows-subgrid px-3 xl:px-5"
+      >
+        <MapHeading label="Planet" name="No planet selected" detail="" />
+        <p className="grid place-items-center border border-line crt-grid bg-[#030905] px-4 text-center text-xs text-phosphor-dim">
+          {system.bodies.some((item) => item.kind !== 'star')
+            ? `Select a planet or moon in ${system.name}`
+            : 'No planets charted in this system.'}
+        </p>
+      </section>
     );
-  const center = world.positions.get(body.id) ?? new Vector3();
-  const inverse = bodyRotation(body, world.time).invert();
-  const local = new Vector3().fromArray(chart.ship).sub(center).applyQuaternion(inverse);
-  const coordinates = surfaceCoordinates(local);
+  const center = ship && world.positions.get(body.id);
+  const inverse = center && bodyRotation(body, world.time).invert();
+  const local =
+    ship && center && inverse && new Vector3().fromArray(ship).sub(center).applyQuaternion(inverse);
+  const coordinates = local ? surfaceCoordinates(local) : null;
   const track = (id: string) => {
+    if (!local || !inverse || !center || local.lengthSq() === 0) return null;
     const position = world.positions.get(id);
-    if (!position || local.lengthSq() === 0) return null;
+    if (!position) return null;
     return surfaceNavigation(
       body.radius,
       local,
@@ -77,22 +91,20 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
       : '';
   };
   const select = (location: GlobeLocation) => {
-    session.exploration.selectTarget(location.id);
+    onSelect(location.id);
     face.current?.(location);
   };
   const giant = body.kind === 'gas-giant';
   return (
-    <section aria-label="Planet survey" className="row-span-4 grid min-w-0 grid-rows-subgrid px-5">
-      <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
-        <h3 aria-live="polite" className="text-2xl tracking-wider">
-          {body.name}
-        </h3>
-        <p className="text-[11px] tracking-wider text-phosphor-dim">
-          {giant ? 'Gas giant' : (body.archetype ?? body.kind)}
-          {body.civilization && ` / ${body.civilization.replaceAll('_', ' ')}`} / R{' '}
-          {formatDistance(body.radius)}
-        </p>
-      </header>
+    <section
+      aria-label="Planet survey"
+      className="row-span-4 grid min-w-0 grid-rows-subgrid px-3 xl:px-5"
+    >
+      <MapHeading
+        label="Planet"
+        name={body.name}
+        detail={`${giant ? 'Gas giant' : (body.archetype ?? body.kind)}${body.civilization ? ` / ${body.civilization.replaceAll('_', ' ')}` : ''} / R ${formatDistance(body.radius)}`}
+      />
       <PlanetGlobe
         ref={face}
         body={body}
@@ -132,13 +144,13 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
           {locations.map((location) => (
             <div
               key={location.id}
-              className="flex items-center justify-between gap-2 border border-line px-3 py-1 focus-within:border-phosphor/80 has-aria-pressed:border-instrument"
+              className="flex flex-wrap items-center justify-between gap-x-1 border border-line px-2 py-1 focus-within:border-phosphor/80 has-aria-pressed:border-instrument"
             >
               <button
                 type="button"
                 onClick={() => select(location)}
                 aria-pressed={targetId === location.id}
-                className="grow cursor-pointer py-1 text-left text-xs focus-visible:outline-2 focus-visible:outline-focus aria-pressed:text-instrument"
+                className="min-w-0 grow basis-48 cursor-pointer py-1 text-left text-xs focus-visible:outline-2 focus-visible:outline-focus aria-pressed:text-instrument"
               >
                 <span className="flex flex-wrap items-baseline gap-x-3 uppercase">
                   {location.symbol} {location.name}
@@ -155,8 +167,8 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
                   </span>
                 )}
               </button>
-              {location.spaceport && (
-                <>
+              {!preview && location.spaceport && (
+                <div className="ml-auto flex">
                   <InstrumentButton
                     variant="hud"
                     aria-label={`Target spaceport at ${location.name}`}
@@ -173,7 +185,7 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
                   >
                     Autopilot
                   </InstrumentButton>
-                </>
+                </div>
               )}
             </div>
           ))}

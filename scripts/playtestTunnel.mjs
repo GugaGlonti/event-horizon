@@ -161,7 +161,6 @@ try {
   await page.waitForTimeout(1400);
   assert.equal(await page.evaluate(() => window.eventHorizonLab.status().camera), camera);
   await page.keyboard.press('m');
-  await button('Galaxy').click();
   await button('Select Vesper').click();
   await page.waitForTimeout(700);
   if (bench) await page.evaluate(measure, mode === 'gpu');
@@ -182,7 +181,7 @@ try {
     const lane = page.getByRole('region', { name: 'Hyperspace lane map' });
     await page.waitForTimeout(1000);
     await page.keyboard.press('m');
-    assert.equal(await button('Galaxy').count(), 0);
+    assert.equal(await page.getByRole('dialog', { name: 'Navigation map' }).count(), 0);
     await page.keyboard.press('l');
     await page.waitForTimeout(520);
     assert.equal(await lane.evaluate((node) => getComputedStyle(node).opacity), '0');

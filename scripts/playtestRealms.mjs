@@ -145,7 +145,6 @@ async function hold(page, key, condition, argument, timeout) {
 
 async function jump(page, destination) {
   await page.keyboard.press('m');
-  await button(page, 'Galaxy').click();
   await button(page, `Select ${destination}`).click();
   await button(page, 'Engage hyperdrive').click();
 }

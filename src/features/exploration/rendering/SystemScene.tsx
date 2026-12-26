@@ -66,6 +66,9 @@ export function SystemScene({ session }: { session: FlightSession }) {
     () => world.definition.bodies.filter((body) => body.terrain),
     [world],
   );
+  const preview = useSurvey((request) =>
+    request?.body.terrain && !terrainBodies.includes(request.body) ? request.body : null,
+  );
   useEffect(() => {
     if (terrainBodies.length > 0) generation.start();
     return () => {
@@ -286,6 +289,9 @@ export function SystemScene({ session }: { session: FlightSession }) {
       />
       <hemisphereLight ref={skyFill} color="#c7dbea" groundColor="#737660" intensity={0} />
       <HangarLight session={session} />
+      {preview && terrainBodies.length > 0 && (
+        <RemoteSurvey key={preview.id} body={preview} generation={generation} />
+      )}
       <group ref={scenery}>
         <SpaceBackdrop environment={world.definition.environment} />
         <CityGlow.Provider value={lights}>
@@ -332,6 +338,31 @@ export function SystemScene({ session }: { session: FlightSession }) {
   );
 }
 
+function useChartedSurface(
+  body: CelestialDefinition,
+  detailed: boolean,
+  generation: PlanetGeneration,
+) {
+  const publish = useSurvey((s) => (s?.body === body ? s.publish : null));
+  const { coarse, fine } = usePlanetSurface(body, detailed, generation, Boolean(publish));
+  useEffect(() => {
+    if (coarse) publish?.(coarse, fine);
+  }, [publish, coarse, fine]);
+  return { coarse, fine };
+}
+
+// Borrow the scene's bounded worker queue for just the selected atlas, without mounting a body.
+function RemoteSurvey({
+  body,
+  generation,
+}: {
+  body: CelestialDefinition;
+  generation: PlanetGeneration;
+}) {
+  useChartedSurface(body, false, generation);
+  return null;
+}
+
 function SystemBody({
   body,
   session,
@@ -355,11 +386,7 @@ function SystemBody({
   onHandoff: (outgoingId: string) => void;
   onReady: (id: string) => void;
 }) {
-  const publish = useSurvey((s) => (s?.body === body ? s.publish : null));
-  const { coarse, fine } = usePlanetSurface(body, detailed, generation, Boolean(publish));
-  useEffect(() => {
-    if (coarse) publish?.(coarse, fine);
-  }, [publish, coarse, fine]);
+  const { coarse, fine } = useChartedSurface(body, detailed, generation);
   const weight = useRef(0);
   const aerial = useRef(0);
   useFrame((_, dt) => {

@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
 import { instrumentButtonClassName } from '@/components/ui/InstrumentButton';
 import { type NavigationContact, navigationContacts } from '@/engine/navigation/contacts';
-import type { Position3 } from '@/engine/world/worldTypes';
-import type { FlightSession } from '@/features/flight/FlightSession';
+import { SystemRuntime } from '@/engine/world/SystemRuntime';
+import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
+import { MapHeading } from '@/features/exploration/components/MapHeading';
 import { useExplorationStore } from '@/stores/explorationStore';
 
 export function formatDistance(metres: number) {
@@ -35,30 +37,42 @@ export function bodyLabel(body: Pick<NavigationContact, 'kind' | 'stationType'>)
         : 'Moon';
 }
 
-export function LocalSystemMap({ session }: { session: FlightSession }) {
-  const systemId = useExplorationStore((state) => state.systemId);
-  const chart = useExplorationStore((state) => state.chart);
-  const targetId = useExplorationStore((state) => state.navigation.targetId);
-  const system = session.exploration.systems.find((candidate) => candidate.id === systemId);
-  if (!system) return null;
-  const contacts = navigationContacts(system).filter((contact) => !contact.surface);
+export interface SystemChartProps {
+  system: StarSystemDefinition;
+  preview: boolean;
+  targetId: string | null;
+  onSelect: (id: string | null) => void;
+}
+
+export function LocalSystemMap({ system, preview, targetId, onSelect }: SystemChartProps) {
+  const contacts = useMemo(
+    () => navigationContacts(system).filter((contact) => !contact.surface),
+    [system],
+  );
+  const live = useExplorationStore((state) => (preview ? null : state.chart));
+  // The catalogue epoch gives a stable preview without preparing or entering the destination.
+  const bodies = useMemo(() => {
+    if (live) return live.bodies;
+    const world = new SystemRuntime(system);
+    return contacts.map(({ id }) => ({
+      id,
+      position: world.positions.get(id)?.toArray() ?? ([0, 0, 0] as const),
+    }));
+  }, [live, contacts, system]);
   const range =
-    Math.max(1, ...chart.bodies.map((body) => Math.hypot(body.position[0], body.position[2]))) *
-    1.2;
+    Math.max(1, ...bodies.map((body) => Math.hypot(body.position[0], body.position[2]))) * 1.2;
   const project = (position: Position3) =>
     [50 + (position[0] / range) * 42, 50 + (position[2] / range) * 42] as const;
   const marker = (body: NavigationContact) => {
-    const position = chart.bodies.find((candidate) => candidate.id === body.id)?.position ?? [
-      0, 0, 0,
-    ];
+    const position = bodies.find((candidate) => candidate.id === body.id)?.position ?? [0, 0, 0];
     const direct = project(position);
     if (body.kind === 'station') {
-      const parent = chart.bodies.find((p) => p.id === body.parentId);
+      const parent = bodies.find((p) => p.id === body.parentId);
       const base = project(parent?.position ?? position);
       return [base[0] + 8, base[1] + 7] as const;
     }
     if (body.kind !== 'moon') return direct;
-    const parent = chart.bodies.find((candidate) => candidate.id === body.parentId)?.position ?? [
+    const parent = bodies.find((candidate) => candidate.id === body.parentId)?.position ?? [
       0, 0, 0,
     ];
     const base = project(parent);
@@ -67,19 +81,21 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
     const length = Math.max(1, Math.hypot(dx, dz));
     return [base[0] + (dx / length) * 7, base[1] + (dz / length) * 7] as const;
   };
-  const player = project(chart.ship);
+  const player = live && project(live.ship);
   return (
     <section
       aria-label="Local system chart"
-      className="row-span-4 grid min-w-0 grid-rows-subgrid border-r border-line px-5"
+      className="row-span-4 grid min-w-0 grid-rows-subgrid border-r border-line px-3 xl:px-5"
     >
-      <header className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
-        <h3 className="text-2xl tracking-wider">{system.name}</h3>
-        <span className="text-[11px] tracking-widest text-phosphor-dim">
-          System chart / {contacts.length} contacts
-        </span>
-      </header>
-      <div className="grid [container-type:size] place-items-center overflow-hidden border border-line crt-grid bg-[#030905]">
+      <MapHeading
+        label="Local"
+        name={system.name}
+        detail={`${preview ? 'Preview / ' : ''}${contacts.length} contacts`}
+      />
+      <div
+        data-map-view="local"
+        className="grid [container-type:size] place-items-center overflow-hidden border border-line crt-grid bg-[#030905]"
+      >
         <div className="relative aspect-square w-[min(100cqh,100cqw)]">
           <svg className="absolute inset-0 size-full" viewBox="0 0 100 100" aria-hidden="true">
             {[12, 24, 36, 46].map((radius) => (
@@ -98,7 +114,7 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
             {system.bodies
               .filter((body) => body.kind === 'moon')
               .map((body) => {
-                const parent = chart.bodies.find((candidate) => candidate.id === body.parentId);
+                const parent = bodies.find((candidate) => candidate.id === body.parentId);
                 const location = project(parent?.position ?? [0, 0, 0]);
                 return (
                   <circle
@@ -121,9 +137,9 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
               <button
                 key={body.id}
                 type="button"
-                aria-label={`Chart target ${body.name}`}
+                aria-label={`Chart ${preview ? 'preview' : 'target'} ${body.name}`}
                 aria-pressed={targetId === body.id}
-                onClick={() => session.exploration.selectTarget(body.id)}
+                onClick={() => onSelect(body.id)}
                 style={{
                   left: `${location[0]}%`,
                   top: `${location[1]}%`,
@@ -141,45 +157,47 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
               </button>
             );
           })}
-          <div
-            role="img"
-            aria-label="Your approximate position"
-            style={{
-              left: `${Math.max(4, Math.min(96, player[0]))}%`,
-              top: `${Math.max(4, Math.min(96, player[1]))}%`,
-            }}
-            className="pointer-events-none absolute -translate-1/2 text-instrument"
-          >
-            <span className="block text-sm [text-shadow:0_1px_3px_black]">▲</span>
-          </div>
+          {player && (
+            <div
+              role="img"
+              aria-label="Your approximate position"
+              style={{
+                left: `${Math.max(4, Math.min(96, player[0]))}%`,
+                top: `${Math.max(4, Math.min(96, player[1]))}%`,
+              }}
+              className="pointer-events-none absolute -translate-1/2 text-instrument"
+            >
+              <span className="block text-sm [text-shadow:0_1px_3px_black]">▲</span>
+            </div>
+          )}
         </div>
       </div>
       <div className="flex items-center justify-between gap-3 py-2">
         <p className="text-[11px] leading-relaxed text-phosphor-dim">
-          <span className="text-instrument">▲ Ship</span> · Select a planet or moon to inspect it
+          {!preview && <span className="text-instrument">▲ Ship · </span>}Select a planet or moon
         </p>
         <button
           type="button"
-          onClick={() => session.exploration.selectTarget(null)}
+          onClick={() => onSelect(null)}
           disabled={!targetId}
           className={`${instrumentButtonClassName} shrink-0`}
         >
-          Clear target
+          {preview ? 'Clear preview' : 'Clear target'}
         </button>
       </div>
       <aside className="flex min-h-0 flex-col" aria-label="Local celestial bodies">
         <h4 className="flex justify-between border-y border-line py-2 text-[11px] tracking-widest text-phosphor-dim">
           <span>Contact / class</span>
-          <span>Surface range</span>
+          {live && <span>Surface range</span>}
         </h4>
         <div className="grid min-h-0 gap-1 overflow-y-auto overscroll-contain py-2 pr-1">
           {contacts.map((body) => (
             <button
               key={body.id}
               type="button"
-              aria-label={`Target ${body.name}`}
+              aria-label={`${preview ? 'Preview' : 'Target'} ${body.name}`}
               aria-pressed={targetId === body.id}
-              onClick={() => session.exploration.selectTarget(body.id)}
+              onClick={() => onSelect(body.id)}
               className="flex cursor-pointer items-center justify-between gap-3 border border-line px-3 py-2 text-left hover:border-phosphor/60 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-phosphor aria-pressed:bg-phosphor/10"
             >
               <span className="flex flex-wrap items-baseline gap-x-3">
@@ -191,11 +209,13 @@ export function LocalSystemMap({ session }: { session: FlightSession }) {
                     : ''}
                 </span>
               </span>
-              <span className="whitespace-nowrap font-mono text-[12px] text-instrument">
-                {formatDistance(
-                  chart.bodies.find((candidate) => candidate.id === body.id)?.distance ?? 0,
-                )}
-              </span>
+              {live && (
+                <span className="whitespace-nowrap font-mono text-[12px] text-instrument">
+                  {formatDistance(
+                    live.bodies.find((candidate) => candidate.id === body.id)?.distance ?? 0,
+                  )}
+                </span>
+              )}
             </button>
           ))}
           <p className="mt-1 text-[11px] leading-relaxed normal-case text-phosphor-dim">

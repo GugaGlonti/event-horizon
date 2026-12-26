@@ -76,7 +76,8 @@ export function HyperspaceTunnel({
     if (!group.current) return;
     // Link the actual hull/cockpit and shadow variants behind the chart. The
     // idle clock gives zero exposure and zero light, even after an aborted jump.
-    const chart = useExplorationStore.getState().overlay === 'galaxy';
+    const chart =
+      useExplorationStore.getState().overlay !== null && session.exploration.canOpenMap('galaxy');
     const warm = chart && !warmed.current && !jump.busy;
     warmed.current = chart;
     // Queue the destination's normal lighting variant while the crossing still

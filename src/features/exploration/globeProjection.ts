@@ -7,16 +7,14 @@ import type { StarSystemDefinition } from '@/engine/world/worldTypes';
 export function surveyBody(
   system: StarSystemDefinition,
   targetId: string | null,
-  nearbyId: string | null,
+  nearbyId?: string | null,
 ) {
   const contact = navigationContacts(system).find((candidate) => candidate.id === targetId);
   const id = contact?.surface || contact?.kind === 'station' ? contact.parentId : targetId;
   const worlds = system.bodies.filter((body) => body.kind !== 'star');
-  return (
-    worlds.find((body) => body.id === id) ??
-    worlds.find((body) => body.id === nearbyId) ??
-    worlds[0]
-  );
+  const selected = worlds.find((body) => body.id === id);
+  if (selected || nearbyId === undefined) return selected;
+  return worlds.find((body) => body.id === nearbyId) ?? worlds[0];
 }
 
 export interface GlobeCenter {
