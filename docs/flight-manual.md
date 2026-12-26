@@ -38,18 +38,25 @@
 
 ### Maps and targeting
 
-**M** opens **Local system** every time. Choose **Galaxy** to plot a jump in realms that support
-galaxy travel. **M** or **Esc** closes the map from either view and returns to flight or
-the pause menu. Opening the map during flight clears held controls and keeps keyboard focus
+**M** opens the navigation map at your current system. Pick a system in **Galaxy** on the left
+to display it in **Local** in the middle. **Planet** on the right clears until you pick a planet
+or moon. You can explore a distant system and rotate its globes without changing your flight
+target or autopilot route. Choose **Engage hyperdrive** to travel there. Ship markers, ranges
+and spaceport controls are available only in your current system. Realms without galaxy travel
+show only **Local** and **Planet**.
+
+**M** or **Esc** closes the map and returns to flight or the pause menu.
+Opening the map during flight clears held controls and keeps keyboard focus
 inside the map. Your ship keeps its selected Sublight throttle and any active autopilot route.
 The header shows flight mode or autopilot, speed and distance flown since opening the map.
 In Combat, released thrust slows your ship. Orbits and combat continue, so you can still take
 damage. Opening the map from the pause menu keeps offline play paused.
 
-In **Local system**, select a planet or moon on the left chart or in the contact list to show
+In **Local**, select a planet or moon on the chart or in the contact list to show
 its globe on the right. Gas giants show cloud bands and have no landing sites.
 Drag the globe or focus it and use the arrow keys to rotate. **Home**
-or **Center ship** brings the amber ship marker back to the center. Click a marker to lock a
+or **Center ship** brings the amber ship marker back to the center. In a preview, **Home** or
+**Reset view** restores the starting view. In your current system, click a marker to lock a
 destination. The list includes sites on the far side and turns the globe to the selected site.
 Beside a city, **Target** locks its spaceport for manual flight. **Autopilot** locks the port
 and starts the docking route in Sublight. Both buttons return you to flight.
@@ -273,7 +280,7 @@ Landing/docking preserve damage; services update authoritative state. Other gues
 occupancy. Menus keep the server running. Planetary and docking instruments publish at 10 Hz.
 
 Landings require an eligible solid world and suitable dry terrain. Scoria has solid terrain and
-collision and is closed to landings. Press **M** and choose **Local system** to see capitals, regional
+collision and is closed to landings. Press **M** and look under **Planet** to see capitals, regional
 cities, outposts, spaceports, landmarks and restricted areas. Select a destination for ground range,
 grid bearing and target elevation. Choose **Autopilot** beside a city to fly to its spaceport.
 Autopilot requests clearance and docks. The chart and flight warning use the same restricted airspace geometry and AGL ceiling.

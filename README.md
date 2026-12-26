@@ -35,7 +35,7 @@ Single-player flight runs locally with bundled assets. No API keys or game serve
 
 You start above Pelagos in the Solara system with 12,500 credits and a P-8 Peregrine named
 **Kestrel**. To fly the jump pictured above, press <kbd>M</kbd> and choose
-**Galaxy → Vesper → Engage hyperdrive**. Press <kbd>L</kbd> during the jump to hide the chart.
+**Vesper → Engage hyperdrive** under **Galaxy** on the left. Press <kbd>L</kbd> during the jump to hide the chart.
 You'll arrive at full Sublight throttle. Double-tap <kbd>S</kbd> to slow to a stop.
 
 ## Screenshots

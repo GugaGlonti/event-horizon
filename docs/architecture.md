@@ -610,7 +610,7 @@ menu. Active jumps block maps and normal flight controls.
 
 Flight begins when the renderer is ready and the window is visible and focused. Audio unlocks on
 user input. Maps contain keyboard focus and release held controls without changing the flight
-phase. Autopilot keeps its route and revision across both charts. While guidance is active,
+phase. Autopilot keeps its route and revision while browsing the map. While guidance is active,
 the client samples neutral manual input and continues sending the same request to the room.
 A pause packet would revoke that revision. Returning focus resumes previously active flight,
 with pilot keys disabled until the map closes. A map opened from the Escape menu returns there
@@ -618,6 +618,12 @@ on close. Selected destinations and targets use pressed states. Current-system, 
 unready and cooldown jumps show why the action is disabled. Target HUD
 distances are surface distances. The instrument scope shows ship-relative bearing and the scene
 marker follows the active camera.
+
+`MapCharts` keeps the preview system and contact in the open dialog. Picking a system clears
+the survey selection. The local chart uses live telemetry for the ship's system and catalogue
+positions at time zero for distant systems. Only **Engage hyperdrive** commits the jump destination.
+`SystemScene` shares its terrain workers with one remote survey at a time. Changing the survey
+or closing the map releases its surface textures and cancels outstanding work.
 
 ## Rendering and resource lifetime
 
