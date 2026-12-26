@@ -164,10 +164,54 @@ independent settings for vegetation, water, lighting, clouds, shadows and stream
 
 ## Stage handover · 2026-12-25
 
+The flight stage adds Sublight autopilot to the Navigation instrument. The first Tab
+locks the contact in the reticle or locks a launch waypoint. The next Tab engages autopilot. A contact
+selected on a chart is already locked. The radar and target readout show the autopilot
+action and state, while green gates show the programmed route in the flight view. Steering,
+strafing and manual lift disengage immediately and preserve the target. W, S, their double taps
+and Shift adjust cruise speed. A target change, mode change, pause or focus loss releases
+autopilot. It steers toward a stand-off point, a station approach or a waypoint above a surface
+site. The pilot controls throttle and braking, and autopilot releases steering on arrival.
+Docking and landing remain separate pilot actions. A locked departure waypoint uses the
+existing clearance and hyperspace handoff when the ship reaches the clear departure lane.
+
+### Architecture carried forward
+
+- `engine/navigation/Autopilot.ts` owns the bounded route, hazard checks, detours and moving
+  destination tracking. The shared Sublight controller integrates steering guidance, fuel, gravity
+  and acceleration through the normal collisions. Visual gates use logical positions rebased
+  through the active render origin.
+- Protocol 29 carries a contact or departure ID and the request revision. The server derives the
+  actual path from its own world and ship pose, revokes cancelled requests and reports the
+  route to its pilot. Prediction keeps resolved steering guidance for replay.
+  Existing travel authorization and the destination first-frame gate handle the jump.
 - The planetary work in this checkout already includes the Pelagos ridge-to-estuary route, shared
   water and terrain queries, authored ecosystem meshes, terrain brush, canopy representations,
   coastal depth and laboratory routes described above. All source, Blender and generated asset
   changes are present in the working tree for continuation.
+
+### Navigation verification
+
+- The production build and Biome checks for all files changed by the autopilot stage passed.
+  The targeted flight suite passed 94 tests. The real-server integration suite passed 14 tests.
+  Chrome verified the Navigation action, steering override and route display at 1366 × 768 and
+  1000 × 700. The Transition Range browser suite completed Solara → Vesper → Aether → Solara
+  and exercised destination preparation failure. The autopilot waypoint integration test flew
+  through arrival in Vesper without another confirmation. The fixture-assisted multiplayer
+  browser check uses two Tab presses, samples the authority's waypoint route, and applies
+  pilot throttle before verifying that the same pilot resumes flight in Vesper. Run the check with the
+  [browser QA instructions](playtesting/README.md#multiplayer-isolation).
+- The later landscape handover records the resolution of the planetary fixture, hysteresis,
+  low-altitude flight, lint and superseded asset issues found at this navigation checkpoint.
+- The table records the five-second local station Combat smoke runs with the v29 build on Apple
+  M2 Pro and Node 22.20.0. Server and bots shared a process. These runs exercised the normal
+  transport at 2, 8 and 16 clients. Sustained concurrent autopilot planning remains unmeasured.
+
+| Clients | Authority Hz | Mean / max tick ms | Down / up KiB/s per client | p95 input ack ms | CPU % of one core | RSS MiB | Overruns |
+| ------: | -----------: | -----------------: | -------------------------: | ---------------: | ----------------: | ------: | -------: |
+|       2 |        30.00 |       2.71 / 34.97 |                103.3 / 5.4 |               45 |              13.0 |   162.9 |        1 |
+|       8 |        29.79 |       5.23 / 36.43 |                351.6 / 5.4 |               56 |              24.5 |   160.5 |        1 |
+|      16 |        30.00 |      10.13 / 17.14 |                734.9 / 5.5 |               59 |              52.4 |   182.5 |        0 |
 
 ### Remaining Milestone 9.5 objectives
 
