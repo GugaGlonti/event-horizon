@@ -915,11 +915,13 @@ export class FlightController {
     } else if (this.assistance) {
       this.velocity.addScaledVector(this.lateral, Math.expm1(-this.config.lateralDamping * dt));
     }
+    // The descent flare must never reduce the pilot's ability to climb away.
+    const climbLimit = Math.max(limit, this.planetaryConfig.touchdownDescentSpeed);
     if (input.lift)
       this.requestedAcceleration.addScaledVector(
         sample.up,
         MathUtils.clamp(
-          (input.lift * limit - radial) / FLIGHT_RESPONSE.translation,
+          (input.lift * (input.lift > 0 ? climbLimit : limit) - radial) / FLIGHT_RESPONSE.translation,
           -this.planetaryConfig.descentAcceleration,
           this.planetaryConfig.descentAcceleration,
         ),
@@ -938,7 +940,7 @@ export class FlightController {
     const current = this.velocity.dot(sample.up) - sample.velocity.dot(sample.up);
     const governed = approach(
       current,
-      MathUtils.clamp(current, -limit, limit),
+      MathUtils.clamp(current, -limit, climbLimit),
       this.planetaryConfig.descentBraking * dt,
     );
     this.velocity.addScaledVector(sample.up, governed - current);

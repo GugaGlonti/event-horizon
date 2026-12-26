@@ -30,6 +30,7 @@ export const SURFACE_FLIGHT_CONFIG = Object.freeze({
   liftMaxAltitude: 60_000,
   cruiseSteeringScale: 0.62,
   touchdownSpeedAltitude: 4,
+  contactSpeed: 0.32,
   contactClearance: 5,
   contactSeparation: 0.05,
   minLandingAlignment: 0.96,

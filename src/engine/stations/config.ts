@@ -7,6 +7,7 @@ export const DOCKING_CONFIG = Object.freeze({
   approachTimeout: 90,
   approachAbortRange: 4_000,
   approachAcceleration: 60,
+  finalAcceleration: 4,
   speedPerMetre: 0.75,
   maxTurnRate: 0.6,
   orientationResponseRate: 2,
