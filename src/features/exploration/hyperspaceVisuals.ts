@@ -9,6 +9,11 @@ import {
 
 const EXPOSURE_EXPONENT = 4;
 
+/** Complementary opacities for the lane map and the returning flight instruments. */
+export function arrivalInstrumentBlend(progress: number) {
+  return smoothRamp(HYPERSPACE_EXIT.instrumentReturn, 1, progress);
+}
+
 function crossingGrowth(jump: HyperspaceController) {
   return smoothRamp(
     HYPERSPACE_ENTRY.stretchStart,

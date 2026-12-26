@@ -72,6 +72,7 @@ export const HYPERSPACE_EXIT = Object.freeze({
     reverseEntryProgress(HYPERSPACE_ENTRY.tunnelStart) + 0.12 / HYPERSPACE_TIMING.EXITING,
   brakePeakSeconds: 0.21,
   engineReturn: 1 - 0.8 / HYPERSPACE_TIMING.EXITING,
+  instrumentReturn: 1 - 1 / HYPERSPACE_TIMING.EXITING,
   settle: 1,
 });
 const EXIT_COAST_SECONDS = HYPERSPACE_TIMING.EXITING * HYPERSPACE_EXIT.brakingStart;

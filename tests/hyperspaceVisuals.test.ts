@@ -7,6 +7,7 @@ import {
   type JumpPhase,
 } from '@/engine/navigation/HyperspaceController';
 import {
+  arrivalInstrumentBlend,
   createJumpTurbulenceSample,
   jumpBeamBloom,
   jumpExposure,
@@ -453,6 +454,27 @@ describe('hyperspace visual timing', () => {
     jump.elapsed = HYPERSPACE_TIMING.EXITING;
     expect(jumpKick(jump)).toBe(0);
     expect(jumpRecoil(jump)).toBeCloseTo(0);
+  });
+
+  it('restores instruments before turbine audio and keeps both fades on the exit clock', () => {
+    const jump = new HyperspaceController();
+    jump.phase = 'EXITING';
+    for (let frame = 0; frame < 60; frame++) jump.advance(0.1);
+    expect(arrivalInstrumentBlend(jump.progress)).toBe(0);
+    expect(jump.engineReturn).toBe(0);
+    jump.arrivalReady = true;
+    jump.elapsed = 2.52;
+    expect(arrivalInstrumentBlend(jump.progress)).toBeGreaterThan(0);
+    expect(jump.engineReturn).toBe(0);
+    jump.elapsed = 2.92;
+    expect(arrivalInstrumentBlend(jump.progress)).toBeCloseTo(0.5);
+    jump.elapsed = 3.02;
+    expect(jump.engineReturn).toBeCloseTo(0.5);
+    expect(jump.intensity).toBeGreaterThan(0.1);
+    jump.elapsed = HYPERSPACE_TIMING.EXITING;
+    expect(arrivalInstrumentBlend(jump.progress)).toBe(1);
+    expect(jump.engineReturn).toBe(1);
+    expect(jump.intensity).toBe(0);
   });
 
   it('groups small jolts with a damped reversal and calm stretches between bursts', () => {
