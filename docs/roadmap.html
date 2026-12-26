@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071311">
+  <title>Milestone tracker · Event Horizon</title>
+  <link rel="icon" href="../public/assets/favicon.svg">
+  <style>
+    @font-face {
+      font-family: Terminal;
+      src: url('../public/assets/fonts/ShareTechMono-Regular.ttf') format('truetype');
+      font-display: swap;
+    }
+    :root {
+      color-scheme: dark;
+      --ink: #e6f4ee;
+      --muted: #9ab5ad;
+      --mint: #78f3b2;
+      --amber: #ffcb82;
+      --line: #25413a;
+      --panel: #0c1c19;
+      --mono: Terminal, ui-monospace, monospace;
+    }
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+      background: #071311;
+      color: var(--ink);
+      font: 15px/1.45 system-ui, sans-serif;
+    }
+    h1, h2, p { margin: 0 }
+    button, input { color: inherit; font: inherit }
+    button { border: 0; background: none; padding: 0; cursor: pointer }
+    a { color: var(--mint); text-underline-offset: 4px }
+    a:hover, button:hover { color: white }
+    body [hidden] { display: none }
+    fieldset { border: none; margin: 0; padding: 0; min-width: 0 }
+    :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px }
+    svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.6 }
+    .wrap { max-width: 1264px; padding: 0 42px; margin: auto }
+    header { border-bottom: 1px solid var(--line) }
+    header .wrap, .row { display: flex; align-items: center; gap: 12px }
+    header .wrap { height: 66px }
+    .brand { letter-spacing: .15em; font: bold 16px system-ui; margin-right: auto }
+    .brand svg { color: var(--mint) }
+    .utility, .label, .tag, .code, .tabs, .count, .phase-id, .nav-id, .link {
+      font: 15px/1.2 var(--mono);
+    }
+    .utility { color: var(--muted); text-decoration: none; padding: 8px; gap: 8px }
+    .utility:disabled { opacity: .48; cursor: default }
+    .hero {
+      margin: 26px 0;
+      position: relative;
+      background: linear-gradient(90deg, #0d211d 40%, transparent 76%),
+        #0d211d url('../public/assets/realms/event-horizon.webp') right center / auto 143% no-repeat;
+      border: 1px solid #33584b;
+      padding: 30px 36px;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .hero::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(transparent 0 3px, #0001 3px 4px);
+    }
+    .hero-copy { max-width: 53%; position: relative; z-index: 1 }
+    .label { text-transform: uppercase; color: var(--mint); letter-spacing: .12em; font-size: 13px }
+    h1 { font-size: clamp(32px, 3.8vw, 52px); letter-spacing: -.05em; line-height: 1.1; margin: 8px 0 24px }
+    .metrics { justify-content: space-between; flex-wrap: wrap; gap: 6px }
+    .count { color: var(--muted) }
+    .hero .count { font-size: 16px; color: var(--ink) }
+    #percentage { font: 22px var(--mono); color: var(--mint) }
+    progress {
+      display: block;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      background: #243f38;
+      border: none;
+      color: var(--tone, var(--mint));
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    progress::-webkit-progress-bar { background: transparent }
+    progress::-webkit-progress-value { background: var(--tone, var(--mint)) }
+    progress::-moz-progress-bar { background: var(--tone, var(--mint)) }
+    .hero progress {
+      height: 10px;
+      margin-top: 9px;
+      mask: repeating-linear-gradient(90deg, #000 0 calc(2% - 2px), transparent calc(2% - 2px) 2%);
+    }
+    .toolbar { justify-content: space-between; flex-wrap: wrap; margin-bottom: 16px }
+    .tabs { gap: 4px; flex-wrap: wrap }
+    .tabs button { padding: 10px 13px; border: 1px solid transparent; border-radius: 4px; color: var(--muted) }
+    .tabs button:hover { background: var(--panel); color: var(--ink) }
+    .tabs button[aria-pressed=true] { border-color: #3a7459; color: var(--mint); background: #123226 }
+    .tabs span { margin-left: 6px; opacity: .78 }
+    .search {
+      gap: 9px; color: var(--muted); background: var(--panel);
+      border: 1px solid var(--line); padding: 0 12px; border-radius: 4px;
+    }
+    .search:focus-within { border-color: var(--mint) }
+    .search input { width: 234px; height: 39px; color: var(--ink); background: none; border: none; outline: none; font-size: 14px }
+    .search input::placeholder { color: var(--muted) }
+    .workspace { display: grid; grid-template-columns: 1fr 1.06fr; gap: 22px; align-items: start }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; min-width: 0 }
+    #entries { overflow: hidden }
+    .entry {
+      width: 100%; text-align: left; padding: 17px 19px;
+      display: grid; grid-template-columns: 64px 1fr 58px; gap: 13px; align-items: center;
+      border-bottom: 1px solid var(--line); position: relative;
+    }
+    .entry:last-child { border-bottom: none }
+    .entry:hover, .task:hover { background: #112922 }
+    .entry[aria-pressed=true] { background: #15362c; box-shadow: inset 3px 0 var(--mint) }
+    .entry:focus-visible { outline-offset: -3px }
+    .nav-id {
+      text-align: center; padding: 7px 0; border: 1px solid #36554d; border-radius: 3px;
+      color: #b7cfc6; font-size: 17px;
+    }
+    .entry[aria-pressed=true] .nav-id { border-color: #4b9772; color: var(--mint) }
+    .name { font-weight: 580; font-size: 15px; line-height: 1.35; display: block }
+    .entry progress { margin-top: 10px; height: 4px }
+    .entry-end { display: grid; justify-items: end; gap: 8px }
+    .code { color: var(--tone); font-size: 16px }
+    .entry-end .count { font-size: 13px }
+    [data-state=planned] { --tone: var(--muted) }
+    [data-state=active] { --tone: var(--amber) }
+    [data-state=complete] { --tone: var(--mint) }
+    #detail { position: sticky; top: 16px; overflow: hidden; scroll-margin-top: 12px }
+    .detail-top { padding: 23px 26px; border-bottom: 1px solid var(--line); background: #0f231e }
+    .tag { color: var(--tone); display: flex; align-items: center; gap: 8px; font-size: 14px }
+    .tag::before { content: ''; width: 7px; height: 7px; border: 1px solid; border-radius: 50% }
+    [data-state=complete] .tag::before { background: currentColor }
+    [data-state=active] .tag::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%) }
+    h2 { font-size: clamp(21px, 2vw, 28px); letter-spacing: -.035em; margin: 12px 0 8px; line-height: 1.18 }
+    #summary { font-size: 14px; color: #b4cbc3; line-height: 1.6 }
+    .detail-top progress { height: 7px; margin-top: 10px }
+    .check-title { margin-top: 22px }
+    #tasks { padding: 3px 26px 8px }
+    .task { display: flex; align-items: center; gap: 13px; min-height: 44px; padding: 10px 0; cursor: pointer; font-size: 14px }
+    .task + .task { border-top: 1px solid #1b322c }
+    .task input { width: 17px; height: 17px; margin: 0; flex: none; accent-color: var(--mint); cursor: pointer }
+    .phase-id { color: var(--muted); font-size: 14px }
+    .task input:checked + .phase-id { color: var(--mint) }
+    .task input:checked ~ .task-name { color: #abc2b9 }
+    .detail-foot { padding: 15px 26px; border-top: 1px solid var(--line); flex-wrap: wrap }
+    .link { text-decoration: none; gap: 6px }
+    .link:hover { text-decoration: underline }
+    .save { font: 13px var(--mono); color: var(--muted); margin-left: auto }
+    .notice { padding: 40px; text-align: center; color: var(--muted) }
+    footer { padding: 25px 0 40px; font-size: 13px; color: var(--muted) }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+    @media (max-width: 1050px) {
+      .wrap { padding: 0 22px }
+      .workspace { gap: 14px }
+      .entry { padding: 16px 13px; grid-template-columns: 53px 1fr 42px; gap: 10px }
+      .hero { background-size: auto, 55% auto }
+      .hero-copy { max-width: 51% }
+      .tabs button { padding: 9px 8px }
+      .search input { width: 188px }
+      .detail-top, .detail-foot, #tasks { padding-inline: 18px }
+    }
+    @media (max-width: 800px) {
+      .wrap { padding: 0 14px }
+      .workspace { grid-template-columns: 1fr }
+      #entries { max-height: 320px; overflow-y: auto }
+      #detail { position: static }
+      .search, .search input { width: 100% }
+      .hero { padding: 22px; background-size: auto, auto 105%; background-position: center, right -110px center }
+      .hero-copy { max-width: 75% }
+      .brand { font-size: 14px }
+      header .wrap { flex-wrap: wrap; height: auto; padding-block: 12px; gap: 6px }
+      .utility { font-size: 13px }
+      .hero { margin: 16px 0 }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand row">
+        <svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="12"/>
+          <ellipse cx="20" cy="20" rx="21" ry="5" transform="rotate(-32 20 20)"/>
+          <path d="M12 18q2-6 8-7"/>
+        </svg>
+        EVENT HORIZON
+      </div>
+      <a class="utility row" href="../README.md">README ↗</a>
+      <button class="utility row" id="reset" type="button" disabled>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20">
+          <path d="M3 9a7 7 0 1 1 1 5M3 3v6h6"/>
+        </svg>
+        Reset checks
+      </button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="hero">
+      <div class="hero-copy">
+        <p class="label">Development roadmap</p>
+        <h1>Milestone tracker</h1>
+        <div class="row metrics">
+          <span id="overall" class="count"></span>
+          <span id="percentage"></span>
+        </div>
+        <progress id="total" aria-label="All phases completed" value="0"></progress>
+      </div>
+    </div>
+    <noscript>Enable JavaScript to view the interactive phase checklists.</noscript>
+    <div class="toolbar row">
+      <fieldset class="tabs row" id="filters" aria-label="Filter by status"></fieldset>
+      <label class="search row">
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20">
+          <circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/>
+        </svg>
+        <input id="query" type="search" aria-label="Search milestones and phases" placeholder="Search milestones…">
+      </label>
+    </div>
+    <div id="empty" class="notice panel" hidden>
+      <p>No matching milestones.</p>
+      <button class="link" id="clear" type="button">Show all milestones</button>
+    </div>
+    <div class="workspace" id="workspace">
+      <nav class="panel" id="entries" aria-label="Milestones"></nav>
+      <section id="detail" class="panel" aria-labelledby="heading">
+        <div class="detail-top">
+          <div class="row metrics">
+            <span class="label" id="number"></span>
+            <span class="tag" id="state"></span>
+          </div>
+          <h2 id="heading">Milestone details</h2>
+          <p id="summary"></p>
+          <div class="row metrics check-title">
+            <span class="label">Phase checklist</span>
+            <span id="part" class="count"></span>
+          </div>
+          <progress id="bar" aria-label="Selected milestone progress"></progress>
+        </div>
+        <fieldset id="tasks" aria-labelledby="heading"></fieldset>
+        <div class="detail-foot row">
+          <a class="link" id="reference" href="milestone-13.md">View implementation plan ↗</a>
+          <span class="save" id="save"></span>
+        </div>
+      </section>
+    </div>
+    <p class="sr" id="update" role="status"></p>
+    <footer>
+      Progress counts each listed phase equally. Checkmarks are personal to this browser and
+      do not change the project records. Completed entries cover the scope described in their linked docs.
+    </footer>
+  </main>
+  <script>
+    // Keep phase keys stable when renaming or reordering items. Only local deviations are stored.
+    const roadmap = [
+      {
+        id: '13', title: 'Characters & On-Foot Exploration', doc: 'milestone-13.md',
+        summary: 'Step out of the Peregrine at Solara Orbital, meet Pip and Socket in the hangar, then board again and fly out.',
+        phases: {
+          '13.0': 'Stylized characters and rigging',
+          '13.1': 'A customizable player',
+          '13.2': 'Third-person movement, camera and animation',
+          '13.3': 'Physical entry, exit and parked ships',
+          '13.4': 'Walkable modular stations',
+          '13.5': 'Planetary terrain and settlements',
+          '13.6': 'Populated environments and NPC behavior',
+          '13.7': 'Shared interactions',
+          '13.8': 'EVA and zero-gravity groundwork',
+        },
+      },
+      {
+        id: '14', title: 'Story & Missions', doc: 'milestone-14.md',
+        summary: 'Follow a marker to Pip, make a choice about a missing shipment and trace a distress call across Solara and Vesper in Chapter I, A Small Favor.',
+        phases: {
+          '14.0': 'Mission foundation',
+          '14.1': 'Mission discovery and journal',
+          '14.2': 'Dialogue and radio',
+          '14.3': 'Campaign cast and walkable locations',
+          '14.4': 'In-world cinematics',
+          '14.5': 'First chapter production',
+          '14.6': 'Relationships and consequences',
+          '14.7': 'Open-world activities',
+        },
+      },
+      {
+        id: '15', doc: 'milestone-13.md#proposed-roadmap', title: 'Expanded Interiors, EVA & Boarding',
+        summary: 'Proposed scope for leaving the airlock, maneuvering outside a ship and entering another vessel.',
+        phases: {
+          interiors: 'Expand ship and station interiors',
+          airlocks: 'Connect pressurized spaces through airlocks',
+          eva: 'Fly outside a ship in zero gravity',
+          boarding: 'Board and leave another vessel',
+        },
+      },
+      {
+        id: '16', doc: 'milestone-13.md#proposed-roadmap', title: 'Ground Combat & Advanced NPC Behavior',
+        summary: 'Proposed scope for encounters on foot, from a patrol noticing the pilot to a coordinated response.',
+        phases: {
+          combat: 'Develop combat controls and damage on foot',
+          awareness: 'Give NPCs perception and patrol behavior',
+          response: 'Coordinate movement and cover in encounters',
+          recovery: 'Test failure, recovery and return to flight',
+        },
+      },
+      {
+        id: '10–12', title: 'Pilot Operations', doc: 'operations.md', shipped: true,
+        summary: 'The combined playable slice covers pilot careers through the Daybreak engagement. Its numbering overlaps the separate 10.x flight milestones.',
+        phases: {
+          pilots: 'Pilot identities, ranks and reputation',
+          trade: 'Contracts, freight and port markets',
+          wings: 'Wing pilots, squadrons and radio',
+          battle: 'Daybreak defense and recovery decks',
+        },
+      },
+      {
+        id: '10.2', title: 'Hyperspace', doc: 'milestone-10.2.md', shipped: true,
+        summary: 'Fly interstellar routes through a cloud tunnel with a continuous camera handoff.',
+        phases: {
+          lane: 'Distance-based transit and lane guidance',
+          tunnel: 'Cloud tunnel, star trails and ship lighting',
+          cameras: 'Chase, cockpit and cinematic views',
+        },
+      },
+      {
+        id: '10.1', title: 'Night Flight', doc: 'milestone-10.1.md', shipped: true,
+        summary: 'Follow the rotating ground through sunrise and land by the emergency lights at Port Helios.',
+        phases: {
+          rotation: 'Day and night from planetary rotation',
+          lights: 'City circuits and emergency lights',
+          hull: 'Hull reflections and landing lights',
+        },
+      },
+      {
+        id: '10.0', title: 'Port Helios', doc: 'milestone-10.md', shipped: true,
+        summary: 'Bring the capital of Pelagos to life with aligned districts, waterfront facilities and a working spaceport.',
+        phases: {
+          plan: 'Street plans, lots and parks',
+          buildings: 'Building geometry and collision',
+          state: 'City damage and recovery states',
+        },
+      },
+      {
+        id: '9.5.2', title: 'Clouds & Weather', doc: 'milestone-9.5.2.md', shipped: true,
+        summary: 'Fly from orbit into a moving cloud deck with matching sunlight and terrain shadows.',
+        phases: {
+          climate: 'Shared climate, wind and cloud movement',
+          clouds: 'Volumetric cloud layers and shadows',
+          history: 'Cloud history and orbital fallback',
+        },
+      },
+      {
+        id: '9.5.1', title: 'Aerial Landscapes', doc: 'milestone-9.5.1.md', shipped: true,
+        summary: 'Keep relief and coastlines readable between orbital views and low flight.',
+        phases: {
+          relief: 'Regional surface relief',
+          coast: 'Coastal depth and water shading',
+          blend: 'Blends between aerial and ground detail',
+        },
+      },
+      {
+        id: '9.5', title: 'Landscapes & Ecosystems', doc: 'milestone-9.5.md', shipped: true,
+        summary: 'The delivered landscape work includes Silver Run, Western Ridge and their surrounding vegetation. Additional visual goals remain in the handover.',
+        phases: {
+          water: 'River courses, lakes and terrain cuts',
+          land: 'Biomes and regional land cover',
+          scenery: 'Streamed forests and local scenery',
+        },
+      },
+      {
+        id: '9', title: 'Spacecraft & Ownership', doc: 'milestone-9.md', shipped: true,
+        summary: 'Choose a hull, manage a persistent fleet and refit ships at a shipyard.',
+        phases: {
+          hulls: 'Flyable spacecraft and factory loadouts',
+          kits: 'Equipment, paint and shipyard services',
+          ownership: 'Fleet saves, insurance and recovery',
+        },
+      },
+      {
+        id: '8.9', title: '3D Asset Pipeline', doc: 'asset-pipeline.md', shipped: true,
+        summary: 'Move original Blender models from editable scenes into the browser.',
+        phases: {
+          blender: 'Blender sources and model generation',
+          build: 'GLB optimization and validation',
+          lab: 'Asset previews and benchmark laboratory',
+        },
+      },
+      {
+        id: '6–7', title: 'Planetary Flight & Settlements', doc: 'galaxy-expansion.md', shipped: true,
+        summary: 'Explore ten systems with landable worlds, surface ports, settlements and ambient traffic.',
+        phases: {
+          catalogue: 'Expanded catalogue and terrain profiles',
+          landing: 'Atmospheric flight and landing',
+          settlements: 'Civilizations, cities and planetary charts',
+          traffic: 'Station berths and local traffic',
+        },
+      },
+      {
+        id: '5', title: 'Multiplayer', doc: 'milestone-5.md', shipped: true,
+        summary: 'Share a system with other pilots and travel between authoritative rooms.',
+        phases: {
+          server: 'Room authority and validated inputs',
+          updates: 'Prediction, reconciliation and remote ships',
+          play: 'PvP and cooperative combat',
+          transfer: 'Room transfers and reconnects',
+        },
+      },
+      {
+        id: '4', title: 'Combat & PvE', doc: 'milestone-4.md', shipped: true,
+        summary: 'Fight hostile patrols with the same flight and collision rules as the player.',
+        phases: {
+          physics: 'Continuous collision and damage',
+          weapons: 'Weapon controls and targeting',
+          ai: 'AI pilots and scheduled encounters',
+        },
+      },
+      {
+        id: '1–3', title: 'Flight Foundations', doc: 'flight-manual.md', shipped: true,
+        summary: 'Establish the desktop flight deck and connect the original three systems.',
+        phases: {
+          renderer: 'Space renderer and spacecraft',
+          flight: 'Flight controls, cameras and instruments',
+          navigation: 'Orbital navigation and interstellar travel',
+        },
+      },
+    ];
+
+    const byId = id => document.getElementById(id);
+    const labels = { all: 'All', planned: 'Planned', active: 'In progress', complete: 'Complete' };
+    const storageKey = 'event-horizon:roadmap:checks:v1';
+    const checkedKey = (item, key) => `${item.id}/${key}`;
+    const validKeys = new Set(roadmap.flatMap(item =>
+      Object.keys(item.phases).map(key => checkedKey(item, key))));
+    const changes = new Map();
+    let filter = 'all';
+    let selected = roadmap[0];
+
+    function readChecks() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+        for (const key of validKeys) {
+          if (typeof saved?.[key] === 'boolean') changes.set(key, saved[key]);
+        }
+        byId('save').textContent = 'Local to this browser';
+      } catch {
+        byId('save').textContent = 'Session only';
+      }
+    }
+
+    function saveChecks() {
+      try {
+        if (changes.size) localStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(changes)));
+        else localStorage.removeItem(storageKey);
+        byId('save').textContent = 'Saved in this browser';
+      } catch {
+        byId('save').textContent = 'Unable to save · session only';
+      }
+    }
+
+    function checked(item, key) {
+      return changes.get(checkedKey(item, key)) ?? Boolean(item.shipped);
+    }
+
+    const percent = (done, total) => `${Math.round(100 * done / total)}%`;
+
+    function updateBar(bar, done, total) {
+      bar.max = total;
+      bar.value = done;
+    }
+
+    function select(item) {
+      selected = item;
+      for (const entry of roadmap) {
+        entry.button.setAttribute('aria-pressed', String(entry === item));
+      }
+      byId('number').textContent = `Milestone ${item.id}`;
+      byId('heading').textContent = item.title;
+      byId('summary').textContent = item.summary;
+      const link = byId('reference');
+      link.href = item.doc;
+      link.textContent = item.doc.includes('#proposed-roadmap') ? 'View proposed scope ↗' :
+        item.shipped ? 'View documentation ↗' : 'View implementation plan ↗';
+      const tasks = byId('tasks');
+      tasks.replaceChildren();
+      for (const [key, title] of Object.entries(item.phases)) {
+        const row = document.createElement('label');
+        row.className = 'task';
+        row.innerHTML = '<input type="checkbox"><span class="phase-id"></span><span class="task-name"></span>';
+        const input = row.querySelector('input');
+        input.checked = checked(item, key);
+        row.querySelector('.phase-id').textContent = key.startsWith(`${item.id}.`) ? key : '';
+        row.querySelector('.phase-id').hidden = !row.querySelector('.phase-id').textContent;
+        row.querySelector('.task-name').textContent = title;
+        input.addEventListener('change', () => {
+          const id = checkedKey(item, key);
+          if (input.checked === Boolean(item.shipped)) changes.delete(id);
+          else changes.set(id, input.checked);
+          saveChecks();
+          refresh(true);
+        });
+        tasks.append(row);
+      }
+    }
+
+    function refresh(keepSelection = false) {
+      const counts = { all: roadmap.length, planned: 0, active: 0, complete: 0 };
+      let done = 0;
+      for (const item of roadmap) {
+        const keys = Object.keys(item.phases);
+        item.total = keys.length;
+        item.done = keys.filter(key => checked(item, key)).length;
+        item.status = item.done === item.total ? 'complete' : item.done ? 'active' : 'planned';
+        counts[item.status]++;
+        done += item.done;
+        const button = item.button;
+        button.dataset.state = item.status;
+        button.querySelector('.code').textContent = percent(item.done, item.total);
+        button.querySelector('.count').textContent = `${item.done}/${item.total}`;
+        updateBar(button.querySelector('progress'), item.done, item.total);
+        button.setAttribute('aria-label',
+          'Milestone ' + item.id + ', ' + item.title + ', ' + labels[item.status] +
+          ', ' + item.done + ' of ' + item.total + ' phases');
+      }
+      byId('overall').textContent = `${done} of ${validKeys.size} phases complete`;
+      byId('percentage').textContent = percent(done, validKeys.size);
+      updateBar(byId('total'), done, validKeys.size);
+      byId('reset').disabled = changes.size === 0;
+
+      // If a checkbox changes the status, keep the same checklist and keyboard focus.
+      if (keepSelection && filter !== selected.status) filter = 'all';
+      for (const button of byId('filters').children) {
+        button.setAttribute('aria-pressed', String(filter === button.value));
+        button.querySelector('span').textContent = counts[button.value];
+      }
+      const query = byId('query').value.trim().toLowerCase();
+      const matches = roadmap.filter(item => {
+        item.button.hidden = (filter !== 'all' && item.status !== filter) ||
+          !item.search.includes(query);
+        return !item.button.hidden;
+      });
+      byId('empty').hidden = matches.length > 0;
+      byId('workspace').hidden = !matches.length;
+      if (!matches.length) {
+        byId('update').textContent = 'No matching milestones';
+        return;
+      }
+      if (!matches.includes(selected)) select(matches[0]);
+      byId('detail').dataset.state = selected.status;
+      byId('state').textContent = labels[selected.status];
+      byId('part').textContent = selected.done + ' / ' + selected.total + ' · ' +
+        percent(selected.done, selected.total);
+      updateBar(byId('bar'), selected.done, selected.total);
+      byId('update').textContent = matches.length + ' matching milestones. ' + selected.title +
+        ', ' + selected.done + ' of ' + selected.total + ' phases complete.';
+    }
+
+    readChecks();
+    for (const [value, label] of Object.entries(labels)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.value = value;
+      button.append(label, document.createElement('span'));
+      button.addEventListener('click', () => {
+        filter = value;
+        refresh();
+      });
+      byId('filters').append(button);
+    }
+    for (const item of roadmap) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'entry';
+      button.setAttribute('aria-controls', 'detail');
+      button.innerHTML = '<span class="nav-id"></span>' +
+        '<span><span class="name"></span><progress aria-hidden="true"></progress></span>' +
+        '<span class="entry-end"><span class="code"></span><span class="count"></span></span>';
+      button.querySelector('.nav-id').textContent = item.id;
+      button.querySelector('.name').textContent = item.title;
+      button.addEventListener('click', () => {
+        select(item);
+        refresh();
+        if (window.matchMedia('(max-width: 800px)').matches) {
+          byId('detail').scrollIntoView({ block: 'nearest' });
+        }
+      });
+      item.button = button;
+      const [first, last] = item.id.split('–').map(Number);
+      const group = last ? Array.from({ length: last - first + 1 }, (_, i) => first + i) : [];
+      item.search = [item.id, ...group, item.title, item.summary, ...Object.keys(item.phases),
+        ...Object.values(item.phases)].join(' ').toLowerCase();
+      byId('entries').append(button);
+    }
+    byId('query').addEventListener('input', () => refresh());
+    function clearFilters() {
+      filter = 'all';
+      byId('query').value = '';
+      refresh();
+    }
+    byId('clear').addEventListener('click', () => {
+      clearFilters();
+      byId('query').focus();
+    });
+    byId('reset').addEventListener('click', () => {
+      if (!confirm('Restore the original phase checklists? This clears your local roadmap changes.')) return;
+      changes.clear();
+      saveChecks();
+      select(selected);
+      clearFilters();
+      selected.button.focus();
+    });
+    select(selected);
+    refresh();
+  </script>
+</body>
+</html>

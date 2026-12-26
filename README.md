@@ -10,6 +10,7 @@
   <a href="#controls">Controls</a> ·
   <a href="#multiplayer">Multiplayer</a> ·
   <a href="docs/flight-manual.md">Flight manual</a> ·
+  <a href="docs/roadmap.html">Milestone tracker</a> ·
   <a href="#development">Development</a>
 </p>
 
@@ -137,6 +138,10 @@ to `ws://127.0.0.1:43172`. Keep client and server builds in sync.
 [Playtesting](docs/playtesting/README.md) · [Blender pipeline](docs/asset-pipeline.md)
 
 ## Roadmap and limits
+
+Open the [interactive milestone tracker](docs/roadmap.html) in a browser from your checkout
+or [view it on the dev server](http://127.0.0.1:43170/docs/roadmap.html) with `npm run dev`.
+Phase checklists and progress bars save locally in your browser.
 
 - **Playable today** — Planetary exploration, night flight, hyperspace, shipyards, trade,
   contracts, squadrons and the Daybreak engagement.
