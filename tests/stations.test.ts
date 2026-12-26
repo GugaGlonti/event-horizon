@@ -440,10 +440,10 @@ it('reports successful landing, services and takeoff as successful intentions', 
   const f = fixture(),
     act = (action: Parameters<typeof performGameplayAction>[2]) =>
       performGameplayAction(f.world.simulation, 'a', action);
-  expect(act({ kind: 'dock', stationId: f.station.id, portId: f.port.id })).toBeNull();
+  expect(act({ kind: 'request-pad', stationId: f.station.id, portId: f.port.id })).toBeNull();
   f.operations.step(1 / 120);
   f.move('a', f.pose.position.clone().add(new Vector3(0, 20, 0.0002)));
-  expect(act({ kind: 'capture' })).toBeNull();
+  expect(act({ kind: 'final-descent' })).toBeNull();
   for (let i = 0; i < 120 * 14 && f.a.ship.controller.surface.phase !== 'landed'; i++)
     f.operations.step(1 / 120);
   for (const service of ['repair', 'shields', 'fuel'] as const)

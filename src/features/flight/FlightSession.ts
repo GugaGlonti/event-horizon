@@ -19,7 +19,12 @@ import {
 import { planAlignment } from '@/engine/navigation/alignmentPath';
 import { arrivalTarget, navigationContacts } from '@/engine/navigation/contacts';
 import { smoothRamp } from '@/engine/navigation/HyperspaceController';
-import type { JoinOptions, TravelPermit, WorldSnapshot } from '@/engine/network/protocol';
+import {
+  encodeShipAction,
+  type JoinOptions,
+  type TravelPermit,
+  type WorldSnapshot,
+} from '@/engine/network/protocol';
 import { planetaryTelemetry } from '@/engine/planetary/telemetry';
 import { FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
 import type { RealmDefinition, RealmScenario } from '@/engine/realms/realmTypes';
@@ -72,8 +77,8 @@ import { useSceneStore } from '@/stores/sceneStore';
 import { useStationStore } from '@/stores/stationStore';
 
 const shipConfirmations: Partial<Record<GameplayAction['kind'], string>> = {
-  dock: 'Landing clearance requested',
-  'cancel-docking': 'Landing cancelled',
+  'request-pad': 'Landing clearance requested',
+  'cancel-landing': 'Landing cancelled',
   takeoff: 'Takeoff initiated',
 };
 const DESTRUCTION_PLAYBACK_SECONDS = 2.3;
@@ -179,9 +184,9 @@ export class FlightSession {
     const planet = planetaryTelemetry(this.controller);
     this.landingGear.update(this.combat.simulation, planet);
     usePlanetaryStore.setState({ readout: planet });
-    const docking = this.dockingContext(readout);
+    const pad = this.landingContext(readout);
     useFlightStore.setState({
-      contextAction: this.contextSuggestion(docking),
+      contextAction: this.contextSuggestion(pad),
       destinationFuel: this.destinationFuel(),
     });
   }
@@ -1075,9 +1080,9 @@ export class FlightSession {
     }
   }
   private cancelPadApproach() {
-    const docking = this.combat.simulation.stations?.state('player').phase;
-    if (docking && !['none', 'landing', 'landed', 'taking-off'].includes(docking))
-      this.shipAction({ kind: 'cancel-docking' });
+    const pad = this.combat.simulation.stations?.state('player').phase;
+    if (pad && !['none', 'landing', 'landed', 'taking-off'].includes(pad))
+      this.shipAction({ kind: 'cancel-landing' });
   }
   private suspendFlight = () => {
     if (useFlightStore.getState().phase !== 'flying') {
@@ -1250,7 +1255,7 @@ export class FlightSession {
     if (action.kind === 'service' && this.fleet.getSnapshot().profile)
       return this.fleetCommand(action);
     let error = null;
-    if (this.multiplayer.enabled) this.multiplayer.network.action(action);
+    if (this.multiplayer.enabled) this.multiplayer.network.action(encodeShipAction(action));
     else {
       error = performGameplayAction(this.combat.simulation, 'player', action);
       if (error) reportFailure(error);
@@ -1258,26 +1263,22 @@ export class FlightSession {
     this.publishPlanetary();
     return error === null;
   };
-  private dockingContext(
-    docking = stationTelemetry(
-      this.combat.simulation,
-      'player',
-      this.exploration.navigation.targetId,
-    ),
+  private landingContext(
+    pad = stationTelemetry(this.combat.simulation, 'player', this.exploration.navigation.targetId),
   ) {
     if (
-      docking.phase === 'none' &&
-      !docking.ports.some(
+      pad.phase === 'none' &&
+      !pad.ports.some(
         (port) => !port.occupant && port.approachDistance <= DOCKING_CONFIG.requestRange,
       )
     )
-      docking = stationTelemetry(this.combat.simulation, 'player', null);
+      pad = stationTelemetry(this.combat.simulation, 'player', null);
     return {
       surfacePhase: this.controller.surface.phase,
-      docking,
+      pad,
     };
   }
-  private contextSuggestion(docking = this.dockingContext()) {
+  private contextSuggestion(context = this.landingContext()) {
     const mode = useFlightStore.getState().flightMode;
     const departure = useExplorationStore.getState().departure;
     if (this.autopilotRequest?.hold)
@@ -1321,7 +1322,7 @@ export class FlightSession {
         : null;
     const ship = mode === 'combat' && candidate ? combat.ships.get(candidate.id) : null;
     const suggestion = suggestContextAction({
-      ...docking,
+      ...context,
       mode,
       contact: reticleContact,
       combatTarget:
@@ -1342,17 +1343,14 @@ export class FlightSession {
       mode === 'travel' &&
       !departure &&
       selected &&
-      (docking.surfacePhase === 'flying' || docking.surfacePhase === 'landed') &&
-      (docking.docking.phase === 'none' || docking.docking.phase === 'landed')
+      (context.surfacePhase === 'flying' || context.surfacePhase === 'landed') &&
+      (context.pad.phase === 'none' || context.pad.phase === 'landed')
     ) {
       const contact = navigationContacts(this.exploration.world.definition).find(
         (entry) => entry.id === selected,
       );
       const station = stationForTarget(this.exploration.world.definition.stations, selected);
-      if (
-        contact &&
-        !(docking.docking.phase === 'landed' && station?.id === docking.docking.stationId)
-      )
+      if (contact && !(context.pad.phase === 'landed' && station?.id === context.pad.stationId))
         return {
           kind: 'engage-autopilot',
           label: 'Engage autopilot',
@@ -1626,8 +1624,7 @@ export class FlightSession {
       return;
     }
     if (
-      (this.exploration.canDepart?.() &&
-        this.controller.surface.phase !== 'landed') ||
+      (this.exploration.canDepart?.() && this.controller.surface.phase !== 'landed') ||
       !this.controller.fuelFraction ||
       (this.multiplayer.enabled && !this.multiplayer.network.active)
     ) {

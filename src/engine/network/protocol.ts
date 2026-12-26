@@ -18,6 +18,7 @@ import { INSTANCE_PATTERN, isRealmId, type RealmId } from '@/engine/realms/realm
 import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { MAX_SUBLIGHT_THROTTLE } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
+import type { GameplayAction } from '@/engine/simulation/shipActions';
 import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
 import { type PadLease, STATION_SERVICES } from '@/engine/stations/stationTypes';
 import { NETWORK_TICK_RATE } from './config';
@@ -121,6 +122,36 @@ export const actionSchema = z.discriminatedUnion('kind', [
 export type JoinOptions = z.infer<typeof joinSchema>;
 export type NetworkInput = z.infer<typeof inputSchema>;
 export type ClientAction = z.infer<typeof actionSchema>;
+
+// Keep protocol 34 action names at the transport boundary.
+type ShipIntention = z.infer<(typeof gameplayActionSchemas)[number]>;
+export function encodeShipAction(action: GameplayAction): ShipIntention {
+  switch (action.kind) {
+    case 'request-pad':
+      return { ...action, kind: 'dock' };
+    case 'cancel-landing':
+      return { kind: 'cancel-docking' };
+    case 'final-descent':
+      return { kind: 'capture' };
+    default:
+      return action;
+  }
+}
+
+export function decodeShipAction(action: ShipIntention): GameplayAction {
+  switch (action.kind) {
+    case 'dock':
+      return { ...action, kind: 'request-pad' };
+    case 'cancel-docking':
+      return { kind: 'cancel-landing' };
+    case 'capture':
+      return { kind: 'final-descent' };
+    case 'undock':
+      return { kind: 'takeoff' };
+    default:
+      return action;
+  }
+}
 export type FlightState = ReturnType<FlightController['snapshot']>;
 export interface ShipState {
   id: string;
@@ -280,10 +311,20 @@ const dockingStateSchema = z.strictObject({
 });
 /** Protocol 34 retains the old pad labels. They are derived from flight, never
  * used to drive a second landing state machine. */
-export function padSnapshot(lease: PadLease | undefined, surface: Pick<FlightState['surface'], 'phase' | 'timer'>): ShipState['docking'] {
-  const phase = !lease ? 'undocked' : lease.approach === 'final' ? 'docking' :
-    lease.approach ?? (surface.phase === 'landed' ? 'docked' :
-      surface.phase === 'taking-off' ? 'undocking' : 'docking');
+export function padSnapshot(
+  lease: PadLease | undefined,
+  surface: Pick<FlightState['surface'], 'phase' | 'timer'>,
+): ShipState['docking'] {
+  const phase = !lease
+    ? 'undocked'
+    : lease.approach === 'final'
+      ? 'docking'
+      : (lease.approach ??
+        (surface.phase === 'landed'
+          ? 'docked'
+          : surface.phase === 'taking-off'
+            ? 'undocking'
+            : 'docking'));
   return {
     phase,
     stationId: lease?.stationId ?? null,
@@ -297,8 +338,12 @@ export function padSnapshot(lease: PadLease | undefined, surface: Pick<FlightSta
 export function readPadLease(ship: ShipState): PadLease | null {
   const { stationId, portId, phase, timer, start } = ship.docking;
   if (!stationId || !portId || phase === 'undocked') return null;
-  const approach = phase === 'requested' || phase === 'approaching' || phase === 'aligning'
-    ? phase : ship.flight.surface.phase === 'flying' ? 'final' : null;
+  const approach =
+    phase === 'requested' || phase === 'approaching' || phase === 'aligning'
+      ? phase
+      : ship.flight.surface.phase === 'flying'
+        ? 'final'
+        : null;
   return { stationId, portId, approach, elapsed: timer, offset: start && [...start] };
 }
 

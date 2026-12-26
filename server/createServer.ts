@@ -13,6 +13,7 @@ import { activeShip, fitFor } from '@/engine/fleet/shipFit';
 import { MultiplayerWorld, type Pilot } from '@/engine/network/MultiplayerWorld';
 import {
   actionSchema,
+  decodeShipAction,
   type JoinOptions,
   joinSchema,
   PROTOCOL_VERSION,
@@ -369,7 +370,11 @@ export class StarSystemRoom extends Room {
           this.error(client, 'FLEET', 'Use the shipyard service desk for a fleet spacecraft.');
           return;
         }
-        const error = performGameplayAction(this.world.simulation, peer.id, action.data.kind === 'undock' ? {kind: 'takeoff'} : action.data);
+        const error = performGameplayAction(
+          this.world.simulation,
+          peer.id,
+          decodeShipAction(action.data),
+        );
         if (error) this.error(client, 'SHIP_ACTION', error);
         break;
       }

@@ -46,8 +46,8 @@ import { InputQueue, neutralInput } from './InputQueue';
 import {
   type FlightState,
   type NetworkInput,
-  padSnapshot,
   PROTOCOL_VERSION,
+  padSnapshot,
   type ShipState,
   type WorldSnapshot,
 } from './protocol';
@@ -489,7 +489,10 @@ export class MultiplayerWorld {
             }
           : {}),
         flight: ship.controller.snapshot(),
-        docking: padSnapshot(this.simulation.stations?.leases.get(ship.id), ship.controller.surface),
+        docking: padSnapshot(
+          this.simulation.stations?.leases.get(ship.id),
+          ship.controller.surface,
+        ),
         shields: ship.health.shields,
         hull: ship.health.hull,
         protection: ship.health.invulnerability,

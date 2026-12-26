@@ -79,7 +79,7 @@ describe('engine audio session boundaries', () => {
     'cancels a docking approach on the %s input pause path',
     (path) => {
       const { session } = setup();
-      session.shipAction({ kind: 'dock', stationId: 'solara-orbital' });
+      session.shipAction({ kind: 'request-pad', stationId: 'solara-orbital' });
       expect(session.stationReadout.phase).toBe('requested');
       if (path === 'Escape') key('keydown', 'Escape');
       else if (path === 'blur') windowTarget.dispatchEvent(new Event('blur'));

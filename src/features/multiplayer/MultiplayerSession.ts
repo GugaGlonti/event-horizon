@@ -1,4 +1,3 @@
-import { readPadLease } from '@/engine/network/protocol';
 import { capitalConfig, isCapital } from '@/engine/combat/capital';
 import { CombatShip } from '@/engine/combat/combatTypes';
 import {
@@ -15,6 +14,7 @@ import type { AutopilotRequest } from '@/engine/navigation/Autopilot';
 import { neutralInput, RELEASED_FLIGHT_CONTROLS } from '@/engine/network/InputQueue';
 import { Prediction } from '@/engine/network/Prediction';
 import type { JoinOptions, NetworkInput, WorldSnapshot } from '@/engine/network/protocol';
+import { readPadLease } from '@/engine/network/protocol';
 import { SnapshotBuffer } from '@/engine/network/SnapshotBuffer';
 import { MAIN_REALM_ID, type RealmId } from '@/engine/realms/realmDirectory';
 import type { FlightController } from '@/engine/simulation/FlightController';

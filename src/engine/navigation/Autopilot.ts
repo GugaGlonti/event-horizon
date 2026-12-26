@@ -304,10 +304,7 @@ export class Autopilot {
           : request.kind === 'departure' &&
             systems.some((s) => s.id === request.id && s.id !== world.definition.id);
       if (!valid) return this.block('Destination unavailable');
-      if (
-        lease &&
-        stationForTarget(world.definition.stations, request.id)?.id === lease.stationId
-      )
+      if (lease && stationForTarget(world.definition.stations, request.id)?.id === lease.stationId)
         return this.block('Already landed here');
       if (!predict && world.time >= this.retryAt) {
         this.reason = performGameplayAction(simulation, pilot.id, {
@@ -394,10 +391,7 @@ export class Autopilot {
       this.steer(ship, 0, true);
       return this.controls;
     }
-    const launch =
-      starting ||
-      this.stage === 'Taking off' ||
-      this.waiting !== null;
+    const launch = starting || this.stage === 'Taking off' || this.waiting !== null;
     const departure = request.kind === 'departure';
     if (planning) {
       this.reason = null;
@@ -476,7 +470,7 @@ export class Autopilot {
             stopping <= Math.max(range, DOCKING_CONFIG.autoCaptureRange)
           ) {
             this.reason = performGameplayAction(simulation, pilot.id, {
-              kind: 'dock',
+              kind: 'request-pad',
               stationId: station.id,
               portId: this.portId,
             });

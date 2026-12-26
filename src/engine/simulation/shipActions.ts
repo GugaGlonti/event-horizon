@@ -2,9 +2,9 @@ import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import type { StationService } from '@/engine/stations/stationTypes';
 export type GameplayAction =
   | { kind: 'takeoff' }
-  | { kind: 'dock'; stationId: string; portId?: string | undefined }
-  | { kind: 'capture' }
-  | { kind: 'cancel-docking' }
+  | { kind: 'request-pad'; stationId: string; portId?: string | undefined }
+  | { kind: 'final-descent' }
+  | { kind: 'cancel-landing' }
   | { kind: 'service'; service: StationService };
 /** The same intention validation is used by offline composition and the room authority. */
 export function performGameplayAction(
@@ -28,13 +28,11 @@ export function performGameplayAction(
       )
         return 'Takeoff clearance obstructed.';
       return ship.controller.requestTakeoff() ? null : 'Takeoff requires a landed ship.';
-    case 'dock':
-      return stations
-        ? stations.request(id, action.stationId, action.portId)
-        : 'Pad unavailable.';
-    case 'capture':
+    case 'request-pad':
+      return stations ? stations.request(id, action.stationId, action.portId) : 'Pad unavailable.';
+    case 'final-descent':
       return stations ? stations.assist(id) : 'Pad unavailable.';
-    case 'cancel-docking':
+    case 'cancel-landing':
       return stations?.cancel(id) ? null : 'Take off to release this pad.';
     case 'service':
       return stations ? stations.service(id, action.service) : 'Pad unavailable.';

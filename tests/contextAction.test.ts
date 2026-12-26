@@ -15,7 +15,7 @@ function context() {
   return {
     mode: 'travel' as FlightMode,
     surfacePhase: 'flying' as const,
-    docking: { ...stationTelemetry(world.simulation, 'pilot', null), stationId: null, ports: [] },
+    pad: { ...stationTelemetry(world.simulation, 'pilot', null), stationId: null, ports: [] },
     contact: null,
     combatTarget: null,
   };
@@ -60,7 +60,11 @@ describe('contextual Tab suggestions', () => {
       },
     );
     expect(
-      suggestContextAction({ ...base, surfacePhase: 'landed', docking: { ...base.docking, phase: 'landed' } }),
+      suggestContextAction({
+        ...base,
+        surfacePhase: 'landed',
+        pad: { ...base.pad, phase: 'landed' },
+      }),
     ).toMatchObject({ action: { kind: 'takeoff' } });
   });
 
@@ -99,7 +103,7 @@ describe('contextual Tab suggestions', () => {
         relativeSpeed: DOCKING_CONFIG.requestMaxSpeed - 1,
       },
     ];
-    const docking = { ...base.docking, stationId: 'station', ports };
+    const pad = { ...base.pad, stationId: 'station', ports };
     expect(freeBerthApproach(ports)).toEqual({
       count: 2,
       distance: DOCKING_CONFIG.requestRange,
@@ -110,42 +114,42 @@ describe('contextual Tab suggestions', () => {
       distance: DOCKING_CONFIG.requestRange + 1,
       ready: false,
     });
-    expect(suggestContextAction({ ...base, docking })).toMatchObject({
+    expect(suggestContextAction({ ...base, pad })).toMatchObject({
       kind: 'target',
       targetId: 'station',
     });
     const atSpeedLimit = {
-      ...docking,
+      ...pad,
       ports: ports.map((port) =>
         port.id === 'near' ? { ...port, relativeSpeed: DOCKING_CONFIG.requestMaxSpeed } : port,
       ),
     };
-    expect(suggestContextAction({ ...base, docking: atSpeedLimit })).toMatchObject({
+    expect(suggestContextAction({ ...base, pad: atSpeedLimit })).toMatchObject({
       kind: 'target',
       targetId: 'station',
     });
     expect(
       suggestContextAction({
         ...base,
-        docking: atSpeedLimit,
+        pad: atSpeedLimit,
         contact: { id: 'pelagos', name: 'Pelagos' },
       }),
     ).toMatchObject({ kind: 'target', targetId: 'pelagos' });
-    expect(
-      suggestContextAction({ ...base, docking: { ...docking, phase: 'approaching' } }),
-    ).toMatchObject({ action: { kind: 'cancel-docking' } });
-    expect(
-      suggestContextAction({
-        ...base,
-        docking: { ...docking, phase: 'aligning', captureDistance: 20, speed: 2, alignment: 4 },
-      }),
-    ).toMatchObject({ action: { kind: 'cancel-docking' } });
+    expect(suggestContextAction({ ...base, pad: { ...pad, phase: 'approaching' } })).toMatchObject({
+      action: { kind: 'cancel-landing' },
+    });
     expect(
       suggestContextAction({
         ...base,
-        docking: { ...docking, phase: 'aligning', captureDistance: 20, speed: 5, alignment: 4 },
+        pad: { ...pad, phase: 'aligning', captureDistance: 20, speed: 2, alignment: 4 },
       }),
-    ).toMatchObject({ action: { kind: 'cancel-docking' } });
+    ).toMatchObject({ action: { kind: 'cancel-landing' } });
+    expect(
+      suggestContextAction({
+        ...base,
+        pad: { ...pad, phase: 'aligning', captureDistance: 20, speed: 5, alignment: 4 },
+      }),
+    ).toMatchObject({ action: { kind: 'cancel-landing' } });
   });
 
   it('waits for touchdown and takeoff to finish', () => {
@@ -159,7 +163,11 @@ describe('contextual Tab suggestions', () => {
       label: 'Taking off',
     });
     expect(
-      suggestLandingAction({ ...base, surfacePhase: 'taking-off', docking: { ...base.docking, phase: 'taking-off' } }),
+      suggestLandingAction({
+        ...base,
+        surfacePhase: 'taking-off',
+        pad: { ...base.pad, phase: 'taking-off' },
+      }),
     ).toMatchObject({ kind: 'guidance' });
   });
 });
@@ -181,8 +189,8 @@ describe('Tab prompt display', () => {
 
   it('advertises Tab for each available flight action and uses static text during transitions', () => {
     const base = context();
-    const docking = {
-      ...base.docking,
+    const pad = {
+      ...base.pad,
       stationId: 'solara-orbital',
       stationName: 'Solara Orbital',
       ports: [
@@ -197,14 +205,18 @@ describe('Tab prompt display', () => {
       ],
     };
     const cases = [
-      { state: { ...base, docking }, label: 'Lock Solara Orbital', available: true },
+      { state: { ...base, pad }, label: 'Lock Solara Orbital', available: true },
       {
-        state: { ...base, docking: { ...docking, phase: 'requested' as const } },
+        state: { ...base, pad: { ...pad, phase: 'requested' as const } },
         label: 'Cancel landing',
         available: true,
       },
       {
-        state: { ...base, surfacePhase: 'landed' as const, docking: { ...docking, phase: 'landed' as const } },
+        state: {
+          ...base,
+          surfacePhase: 'landed' as const,
+          pad: { ...pad, phase: 'landed' as const },
+        },
         label: 'Take off',
         available: true,
       },
@@ -231,9 +243,9 @@ describe('Tab prompt display', () => {
       {
         state: {
           ...base,
-          docking: {
-            ...docking,
-            ports: docking.ports.map((port) => ({
+          pad: {
+            ...pad,
+            ports: pad.ports.map((port) => ({
               ...port,
               relativeSpeed: DOCKING_CONFIG.requestMaxSpeed,
             })),
@@ -253,7 +265,11 @@ describe('Tab prompt display', () => {
         available: false,
       },
       {
-        state: { ...base, surfacePhase: 'taking-off' as const, docking: { ...docking, phase: 'taking-off' as const } },
+        state: {
+          ...base,
+          surfacePhase: 'taking-off' as const,
+          pad: { ...pad, phase: 'taking-off' as const },
+        },
         label: 'Taking off',
         available: false,
       },

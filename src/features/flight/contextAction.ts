@@ -41,15 +41,15 @@ export function isNavigationContextAction(
   );
 }
 
-interface DockingContext {
+interface LandingContext {
   surfacePhase: LandingPhase;
-  docking: StationReadout;
+  pad: StationReadout;
 }
 
 export function suggestLandingAction({
   surfacePhase,
-  docking,
-}: DockingContext): Extract<FlightPromptAction, { kind: 'ship' | 'guidance' }> | null {
+  pad,
+}: LandingContext): Extract<FlightPromptAction, { kind: 'ship' | 'guidance' }> | null {
   if (surfacePhase === 'landed')
     return { kind: 'ship', label: 'Take off', action: { kind: 'takeoff' } };
   if (surfacePhase === 'landing')
@@ -60,13 +60,13 @@ export function suggestLandingAction({
       label: 'Taking off',
       notice: 'Flight controls return when clear.',
     };
-  if (docking.phase !== 'none')
-    return { kind: 'ship', label: 'Cancel landing', action: { kind: 'cancel-docking' } };
+  if (pad.phase !== 'none')
+    return { kind: 'ship', label: 'Cancel landing', action: { kind: 'cancel-landing' } };
   return null;
 }
 
 export function suggestContextAction(
-  context: DockingContext & {
+  context: LandingContext & {
     mode: FlightMode;
     contact: { id: string; name: string } | null;
     combatTarget: { id: string; name: string } | null;
@@ -75,12 +75,14 @@ export function suggestContextAction(
   const procedure = suggestLandingAction(context);
   if (procedure) return procedure;
   if (
-    context.docking.stationId === carrier &&
-    context.docking.ports.some(
-      (p) => !p.occupant && p.approachDistance < DOCKING_CONFIG.requestRange,
-    )
+    context.pad.stationId === carrier &&
+    context.pad.ports.some((p) => !p.occupant && p.approachDistance < DOCKING_CONFIG.requestRange)
   )
-    return { kind: 'ship', label: 'Land on Daybreak', action: { kind: 'dock', stationId: carrier } };
+    return {
+      kind: 'ship',
+      label: 'Land on Daybreak',
+      action: { kind: 'request-pad', stationId: carrier },
+    };
   if (context.mode === 'combat') {
     const target = context.combatTarget;
     return target
@@ -93,7 +95,7 @@ export function suggestContextAction(
   }
   if (context.contact)
     return { kind: 'target', label: `Lock ${context.contact.name}`, targetId: context.contact.id };
-  const { stationId, stationName, ports } = context.docking;
+  const { stationId, stationName, ports } = context.pad;
   if (stationId && ports.some((port) => port.approachDistance <= DOCKING_CONFIG.requestRange))
     return { kind: 'target', label: `Lock ${stationName}`, targetId: stationId };
   return null;
