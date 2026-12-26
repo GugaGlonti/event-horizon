@@ -389,7 +389,8 @@ an operation generation and abort its signal; late success/failure cannot affect
 preparation readiness and bounded dt. It never changes a world, ship, camera, audio node or store.
 The clock carries fractional frames across the alignment boundary. The flight engine bed
 continues under the converter, which fades in over the last 62% of alignment and reaches full
-charge 1.4 seconds into acceleration.
+charge 1.4 seconds into acceleration. Opening the Galaxy chart gives the tunnel one unlit, transparent
+frame to compile the active hull and cockpit shader variants before engagement.
 
 `ExplorationSession.beginJump` derives heading and light-year distance from shared galactic
 coordinates. The controller scales transit by distance and keeps planned progress separate from

@@ -33,6 +33,7 @@ import {
 } from '@/features/exploration/hyperspaceVisuals';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useExplorationStore } from '@/stores/explorationStore';
 
 const vertex = /* glsl */ `
   varying vec2 vUv;
@@ -196,6 +197,7 @@ const fragment = /* glsl */ `
 /** A depth-tested mask preserves the nearby ship/cockpit while occluding the distant world. */
 export function HyperspaceTunnel({ session }: { session: FlightSession }) {
   const group = useRef<Group>(null);
+  const warmed = useRef(false);
   const material = useRef<ShaderMaterial>(null);
   const flash = useRef<Mesh>(null);
   const flashMaterial = useRef<ShaderMaterial>(null);
@@ -231,8 +233,15 @@ export function HyperspaceTunnel({ session }: { session: FlightSession }) {
   useFrame(({ camera }) => {
     const jump = session.exploration.jump;
     if (!group.current) return;
-    group.current.visible = jump.busy;
-    if (!jump.busy) return;
+    // Link the actual hull/cockpit and shadow variants behind the chart. The
+    // idle clock gives zero exposure and zero light, even after an aborted jump.
+    const chart = useExplorationStore.getState().overlay === 'galaxy';
+    const warm = chart && !warmed.current && !jump.busy;
+    warmed.current = chart;
+    group.current.visible = jump.busy || warm;
+    if (!group.current.visible) {
+      return;
+    }
     const time = reduced ? 0 : jump.flightElapsed + (jump.variation % 1000) * 0.1;
     sampleTunnelLights(time, reduced, lamps);
     sampleTunnelMotion(time, reduced, motion);

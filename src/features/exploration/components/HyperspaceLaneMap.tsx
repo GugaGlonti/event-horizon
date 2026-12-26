@@ -23,7 +23,9 @@ const frameIntervalMs = 1000 / 60;
 type ExplorationState = ReturnType<typeof useExplorationStore.getState>;
 
 function activeLane({ jump }: ExplorationState) {
-  return jump.phase === 'IDLE' || jump.phase === 'COOLDOWN' ? null : jump;
+  if (jump.phase === 'IDLE' || jump.phase === 'COOLDOWN') return null;
+  // Stagger chart layout until the flight instruments have begun to recede.
+  return jump.phase === 'ALIGNMENT' && jump.progress < 0.18 ? null : jump;
 }
 
 export function HyperspaceLaneMap({ exploration }: { exploration: ExplorationSession }) {

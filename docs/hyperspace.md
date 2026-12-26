@@ -12,11 +12,11 @@ another four seconds after keyboard flight returns. Solara → Vesper is 48.5 LY
 before control returns; Solara → Aether is 63.0 LY and about 20.6 seconds. Preparation/readiness holds
 can extend those estimates.
 
-The live lane map fades in on the right side of the HUD at alignment. On arrival the ETA
-clears the velocity gauge area, then the lane map fades as the instruments return over the last second.
+The flight instruments fade out over the first 1.15 seconds of alignment. The live lane map
+begins fading in on the right after about 0.6 seconds. On arrival the ETA clears the velocity
+gauge area, then the lane map fades as the instruments return over the last second.
 The gauges show the speed along the arrival path and remain inert until control returns.
-Reduced-motion mode skips the fades.
-It zooms in on the galaxy chart's plotted course. The Kestrel stays fixed and points up. The route
+Reduced-motion mode skips the fades. The map zooms in on the galaxy chart's plotted course. The Kestrel stays fixed and points up. The route
 and nearby systems rotate around it as the ship follows each bend.
 Chart routes use short detours with rounded turns to clear intervening systems, such as Vesper
 and Umbra on a Pelagia to Nivalis course. The tunnel uses those same curves. Jump timing and

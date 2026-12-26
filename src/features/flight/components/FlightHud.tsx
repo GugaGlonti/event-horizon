@@ -5,7 +5,7 @@ import { SegmentReadout } from '@/components/ui/SegmentReadout';
 import { PLAYER_SHIP } from '@/engine/combat/config';
 import { MANUFACTURERS } from '@/engine/fleet/definitions';
 import { activeShip } from '@/engine/fleet/shipFit';
-import { hyperspaceArrivalSpeed } from '@/engine/navigation/HyperspaceController';
+import { hyperspaceArrivalSpeed, smoothRamp } from '@/engine/navigation/HyperspaceController';
 import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { sublightBoostFraction } from '@/engine/simulation/config';
 import { stoppingDistance } from '@/engine/simulation/sublightBraking';
@@ -207,11 +207,16 @@ export function FlightHud({
   const departure = useExplorationStore((state) => Boolean(state.departure));
   const jumpPhase = useExplorationStore((state) => state.jump.phase);
   const reduced = useReducedMotion();
+  const aligning = jumpPhase === 'ALIGNMENT';
   const arriving = jumpPhase === 'EXITING';
   const transitionProgress = useExplorationStore((state) =>
-    state.jump.phase === 'EXITING' ? state.jump.progress : 0,
+    state.jump.phase === 'ALIGNMENT' || state.jump.phase === 'EXITING' ? state.jump.progress : 0,
   );
-  const instrumentOpacity = arriving ? arrivalInstrumentBlend(transitionProgress) : 1;
+  const instrumentOpacity = aligning
+    ? 1 - smoothRamp(0, 0.36, transitionProgress)
+    : arriving
+      ? arrivalInstrumentBlend(transitionProgress)
+      : 1;
   const planet = usePlanetaryStore((state) => state.readout);
   const station = useStationStore((state) => state.readout);
   const busy = jumpPhase !== 'IDLE' && jumpPhase !== 'COOLDOWN';
@@ -232,7 +237,11 @@ export function FlightHud({
   const boosting = !arriving && telemetry.boosting;
   const boostThrottle = travel ? sublightBoostFraction(throttle) : Number(boosting);
   const speedMode = !arriving && travelMode === 'surface' ? 'Surface coast' : modeLabel;
-  const speed = arriving ? hyperspaceArrivalSpeed(transitionProgress) : telemetry.speed;
+  const speed = aligning
+    ? session.journey.departureSpeed
+    : arriving
+      ? hyperspaceArrivalSpeed(transitionProgress)
+      : telemetry.speed;
   const displaySpeed = Math.round(speed).toString().padStart(3, '0');
 
   const active = phase === 'flying' && !busy;
@@ -259,13 +268,14 @@ export function FlightHud({
   const { x, y, z, w } = session.orientation;
   const heading =
     Math.round(
-      arriving
+      aligning || arriving
         ? (Math.atan2(-2 * (x * z + w * y), 1 - 2 * (x * x + y * y)) * 180) / Math.PI + 360
         : telemetry.heading,
     ) % 360;
-  const pitch = arriving
-    ? (Math.asin(Math.max(-1, Math.min(1, 2 * (w * x - y * z)))) * 180) / Math.PI
-    : telemetry.pitch;
+  const pitch =
+    aligning || arriving
+      ? (Math.asin(Math.max(-1, Math.min(1, 2 * (w * x - y * z)))) * 180) / Math.PI
+      : telemetry.pitch;
   const cameraLabel = cameraMode === 'rear' ? 'rear view' : cameraMode;
   const readoutColor = combatLighting ? 'text-combat' : 'text-instrument';
   const statusLamp = combatLighting
@@ -372,7 +382,7 @@ export function FlightHud({
           )}
         </div>
       </header>
-      {(!busy || (arriving && !reduced && instrumentOpacity > 0)) && (
+      {(!busy || ((aligning || arriving) && !reduced && instrumentOpacity > 0)) && (
         <div
           inert={busy}
           className="transition-opacity duration-100 motion-safe:starting:opacity-0 motion-reduce:transition-none"
