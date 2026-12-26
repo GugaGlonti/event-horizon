@@ -259,6 +259,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       departure.current,
       session.journey.departureSpeed,
       departure.current.time,
+      session.journey,
     );
     appearance.power = jump.busy ? exhaust.power : normalEnginePower;
     appearance.tint = jump.busy

@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { type RefObject, useMemo, useRef } from 'react';
-import { AdditiveBlending, type Group, type Mesh, type ShaderMaterial } from 'three';
+import { AdditiveBlending, type Group, type Mesh, type ShaderMaterial, Vector2 } from 'three';
 import {
   createShipEffectAttributes,
   type EngineAppearance,
@@ -55,6 +55,7 @@ export function ShipEffects({
       uJumpDrive: { value: 0 },
       uJumpWake: { value: 0 },
       uWakeLength: { value: 0 },
+      uWakeBend: { value: new Vector2() },
       uWakeTailTint: { value: 0 },
       uWakeTailWhite: { value: 0 },
       uSparkGain: { value: 1 },
@@ -87,6 +88,7 @@ export function ShipEffects({
       if (target.uJumpDrive) target.uJumpDrive.value = jump.drive;
       if (target.uJumpWake) target.uJumpWake.value = jump.wake;
       if (target.uWakeLength) target.uWakeLength.value = jump.wakeLength;
+      if (target.uWakeBend) target.uWakeBend.value.set(jump.wakeBendX, jump.wakeBendY);
       if (target.uWakeTailTint) target.uWakeTailTint.value = jump.wakeTailTint;
       if (target.uWakeTailWhite) target.uWakeTailWhite.value = jump.wakeTailWhite;
       if (target.uSparkGain) target.uSparkGain.value = jump.sparks;

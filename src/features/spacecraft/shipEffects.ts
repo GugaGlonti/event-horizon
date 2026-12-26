@@ -1,6 +1,7 @@
 import type { EngineMount, HullLighting } from './spacecraftLighting';
 
 export const SPARKS_PER_ENGINE = 144;
+const wakeSegments = 8;
 export const MAX_ENGINE_POWER = 5;
 
 export interface EngineAppearance {
@@ -18,6 +19,8 @@ export interface JumpExhaustAppearance {
   drive: number;
   wake: number;
   wakeLength: number;
+  wakeBendX: number;
+  wakeBendY: number;
   wakeTailTint: number;
   wakeTailWhite: number;
   sparks: number;
@@ -81,7 +84,8 @@ export function createShipEffectAttributes(
   withJumpWake = false,
 ) {
   const count =
-    engines.length * (3 + SPARKS_PER_ENGINE + Number(withJumpWake)) + lighting.markers.length;
+    engines.length * (3 + SPARKS_PER_ENGINE + (withJumpWake ? wakeSegments : 0)) +
+    lighting.markers.length;
   const origins = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
   const parameters = new Float32Array(count * 3);
@@ -100,7 +104,12 @@ export function createShipEffectAttributes(
     add(mount.x, mount.y, mount.z + 0.025, mount.radius * 0.94, 3);
     add(mount.x, mount.y, mount.z + 0.06, mount.radius * 2.6, 0);
     add(mount.x, mount.y, mount.z, mount.radius * 1.46, 2);
-    if (withJumpWake) add(mount.x, mount.y, mount.z + 0.46, mount.radius * 1.2, 5, engine);
+    if (withJumpWake) {
+      // Adjacent strips share their vertices and seed without subdividing every spark.
+      for (let segment = 0; segment < wakeSegments; segment++) {
+        add(mount.x, mount.y, mount.z + 0.46, mount.radius * 1.2, 5 + segment, engine);
+      }
+    }
     for (let spark = 0; spark < SPARKS_PER_ENGINE; spark++) {
       // Seed widths once per hull. The distribution favors embers, with a few thick sparks.
       sparkSeed = (Math.imul(sparkSeed, 1664525) + 1013904223) >>> 0;
@@ -129,6 +138,7 @@ export const shipEffectVertex = /* glsl */ `
   uniform float uTime, uMotion, uPlumeLength, uSpeedFactor;
   uniform float uJumpWhite, uJumpWake, uSparkGain, uBurstAge, uBurstSpread;
   uniform float uJumpDrive, uWakeLength;
+  uniform vec2 uWakeBend;
   attribute vec3 aOrigin, aColor;
   attribute vec3 aParameters;
   varying vec2 vUv;
@@ -166,10 +176,17 @@ export const shipEffectVertex = /* glsl */ `
     if (wake) {
       vGain = uJumpWake * uMotion * 0.60;
       streakLength = uWakeLength;
-      if (vGain < 0.002) {
+      // Preserve the single straight quad on both crossings.
+      bool curved = dot(uWakeBend, uWakeBend) > 0.000001;
+      if (vGain < 0.002 || (!curved && kind > 5.5)) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         #include <logdepthbuf_vertex>
         return;
+      }
+      if (curved) {
+        float along = (kind - 5.0 + position.y * 0.5 + 0.5) / ${wakeSegments}.0;
+        vUv.y = 2.0 * along - 1.0;
+        origin.xy += uWakeBend * along * along;
       }
     } else if (spark) {
       // Burst timing is shared by small clusters. Every spark gets its own delay and lifetime.
@@ -266,7 +283,7 @@ export const shipEffectVertex = /* glsl */ `
       vec3 aft = normalize((modelViewMatrix * vec4(exhaustAxis, 0.0)).xyz);
       vec3 side = cross(aft, normalize(-center.xyz));
       side = dot(side, side) > 0.0001 ? normalize(side) : vec3(1.0, 0.0, 0.0);
-      float along = position.y * 0.5 + 0.5;
+      float along = vUv.y * 0.5 + 0.5;
       if (spark) {
         radius = max(radius, min(0.14, unitsPerPixel * mix(0.61, 1.35, vSeed) * sparkSize));
         vGain *= 1.0 - smoothstep(90.0, 240.0, depth);

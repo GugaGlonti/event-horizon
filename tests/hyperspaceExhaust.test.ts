@@ -118,6 +118,26 @@ describe('hyperspace exhaust choreography', () => {
     expect(exhaust).toEqual(waiting);
   });
 
+  it('bends the wake toward the earlier path only during full-motion transit', () => {
+    const jump = new HyperspaceController();
+    const exhaust = createJumpExhaustAppearance();
+    const path = {
+      ride: { x: 1.5, y: -0.5, yaw: 0, pitch: 0 },
+      follow: { x: 0, y: 0, yaw: 0, pitch: 0 },
+    };
+    jump.phase = 'HYPERSPACE';
+    sampleJumpExhaust(jump, exhaust, false, undefined, 0, 0, path);
+    expect(exhaust.wakeBendX).toBeLessThan(0);
+    expect(exhaust.wakeBendY).toBeGreaterThan(0);
+    for (const phase of ['HYPERSPACE', 'EXITING', 'ACCELERATING', 'IDLE'] as const) {
+      jump.phase = phase;
+      exhaust.wakeBendX = exhaust.wakeBendY = 1;
+      sampleJumpExhaust(jump, exhaust, phase === 'HYPERSPACE', undefined, 0, 0, path);
+      expect(exhaust.wakeBendX).toBe(0);
+      expect(exhaust.wakeBendY).toBe(0);
+    }
+  });
+
   it('vents sparks after the reveal and settles into the normal handoff', () => {
     const jump = new HyperspaceController();
     const exhaust = createJumpExhaustAppearance();

@@ -9,6 +9,8 @@ import {
 import { jumpImpactAge } from '@/features/exploration/hyperspaceVisuals';
 import type { EngineAppearance, JumpExhaustAppearance } from '@/features/spacecraft/shipEffects';
 
+type WakePose = Readonly<{ x: number; y: number; yaw: number; pitch: number }>;
+
 const transit = { power: 3.85, drive: 0.76, wake: 0.74, wakeLength: 12, sparks: 0.89 };
 
 export function createJumpExhaustAppearance(): JumpExhaustAppearance {
@@ -21,6 +23,8 @@ export function createJumpExhaustAppearance(): JumpExhaustAppearance {
     drive: 0,
     wake: 0,
     wakeLength: 0,
+    wakeBendX: 0,
+    wakeBendY: 0,
     wakeTailTint: 0,
     wakeTailWhite: 0,
     sparks: 1,
@@ -43,11 +47,13 @@ export function sampleJumpExhaust(
   initial: Readonly<EngineAppearance> = idle,
   speed = initial.speed,
   startTime = 0,
+  path?: { ride: WakePose; follow: WakePose },
 ) {
   out.time = jump.busy ? startTime + jump.journeyElapsed : null;
   out.power = 0;
   out.speed = 0;
   out.tint = out.white = out.drive = out.wake = out.wakeLength = 0;
+  out.wakeBendX = out.wakeBendY = 0;
   out.wakeTailTint = out.wakeTailWhite = 0;
   out.sparks = 1;
   out.burstAge = -1;
@@ -89,6 +95,12 @@ export function sampleJumpExhaust(
     out.wakeLength = transit.wakeLength;
     out.wakeTailWhite = 1;
     out.sparks = transit.sparks;
+    if (jump.phase === 'HYPERSPACE' && !reducedMotion && path) {
+      // Keep the nozzle tangent intact and bend the tail toward the earlier flight path.
+      const { ride, follow } = path;
+      out.wakeBendX = (follow.x - ride.x) * 0.55 + (follow.yaw - ride.yaw) * 6;
+      out.wakeBendY = (follow.y - ride.y) * 0.55 - (follow.pitch - ride.pitch) * 6;
+    }
     if (jump.phase === 'EXITING' && jump.arrivalReady) {
       const reveal = smoothRamp(HYPERSPACE_EXIT.revealStart, HYPERSPACE_EXIT.revealEnd, progress);
       const cool = smoothRamp(HYPERSPACE_EXIT.brakingStart + 0.1, HYPERSPACE_EXIT.settle, progress);
