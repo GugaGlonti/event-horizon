@@ -101,6 +101,7 @@ export const actionSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('travel'),
     destination: systemIdSchema,
+    contactId: id.optional(),
   }),
   z.strictObject({ kind: z.literal('cancel-travel') }),
   z.strictObject({ kind: z.literal('ready') }),

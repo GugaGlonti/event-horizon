@@ -30,6 +30,7 @@ interface Ticket {
   name: string;
   source: StarSystemRoom;
   destination: JoinOptions['systemId'];
+  contactId: string | undefined;
   expires: number;
 }
 interface Peer {
@@ -183,6 +184,7 @@ export class StarSystemRoom extends Room {
         },
         ticket ? ticket.source.world.system.definition.id : undefined,
         profile,
+        ticket?.contactId,
       );
     } catch (error) {
       if (seat && !previous?.fleet) this.fleetRepository.release(seat);
@@ -456,7 +458,7 @@ export class StarSystemRoom extends Room {
           this.error(client, 'ARRIVAL', 'Arrival is occupied. Holding safely; retry when clear.');
         break;
       case 'travel': {
-        if (!this.world.canTravel(peer.id, action.data.destination)) {
+        if (!this.world.canTravel(peer.id, action.data.destination, action.data.contactId)) {
           this.error(client, 'TRAVEL', 'Hyperdrive unavailable or departure corridor blocked.');
           return;
         }
@@ -471,6 +473,7 @@ export class StarSystemRoom extends Room {
           name: pilot.name,
           source: this,
           destination: action.data.destination,
+          contactId: action.data.contactId,
           expires: Date.now() + 30000,
         });
         const permit: TravelPermit = {

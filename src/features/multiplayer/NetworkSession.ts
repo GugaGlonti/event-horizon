@@ -324,12 +324,12 @@ export class NetworkSession {
     if (this.active && action.kind !== 'ping') useMultiplayerStore.setState({ error: null });
     this.room?.send('action', action);
   }
-  travel(destination: JoinOptions['systemId']) {
+  travel(destination: JoinOptions['systemId'], contactId?: string) {
     if (!this.active || this.pendingTravel)
       return Promise.reject(new Error('Connection is not ready for travel.'));
     return new Promise<TravelPermit>((resolve, reject) => {
       this.pendingTravel = { resolve, reject };
-      this.action({ kind: 'travel', destination });
+      this.action({ kind: 'travel', destination, ...(contactId !== undefined && { contactId }) });
       const timer = setTimeout(() => {
         this.timers.delete(timer);
         if (this.pendingTravel?.resolve === resolve) {

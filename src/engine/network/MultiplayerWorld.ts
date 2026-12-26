@@ -19,6 +19,7 @@ import type { FleetProfile } from '@/engine/fleet/fleetTypes';
 import { activeShip } from '@/engine/fleet/shipFit';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { Autopilot, manualSteering } from '@/engine/navigation/Autopilot';
+import { arrivalTarget } from '@/engine/navigation/contacts';
 import {
   HYPERSPACE_MOTION,
   HYPERSPACE_TIMING,
@@ -114,7 +115,7 @@ export class MultiplayerWorld {
       )
     );
   }
-  safePose(sourceId?: string) {
+  safePose(sourceId?: string, contactId?: string) {
     const source = this.realm.systems.find((system) => system.id === sourceId);
     // Admission happens on tunnel entry, before the client's distance-scaled transit finishes.
     const horizon =
@@ -129,6 +130,7 @@ export class MultiplayerWorld {
         travelDirection(source, this.system.definition),
         HYPERSPACE_MOTION.exitDistanceM,
         horizon,
+        contactId,
       );
     const arrival = this.system.arrival();
     const position = route?.position ?? new Vector3().fromArray(arrival.position);
@@ -170,9 +172,10 @@ export class MultiplayerWorld {
     },
     sourceId?: string,
     fleet?: FleetProfile,
+    contactId?: string,
   ) {
     if (this.pilots.has(id)) throw new Error('Duplicate player.');
-    const pose = this.safePose(sourceId);
+    const pose = this.safePose(sourceId, contactId);
     if (this.simulation.ships.size >= COMBAT_ENTITY_LIMITS.ships) this.traffic.clear();
     if (this.simulation.ships.size >= COMBAT_ENTITY_LIMITS.ships)
       this.simulation.fleet.releaseWing(this.simulation);
@@ -284,7 +287,7 @@ export class MultiplayerWorld {
       );
   }
 
-  canTravel(id: string, destination: string) {
+  canTravel(id: string, destination: string, contactId?: string) {
     if (!this.realm.metadata.hyperspace) return false;
     const pilot = this.pilots.get(id),
       target = this.realm.systems.find((system) => system.id === destination);
@@ -292,6 +295,7 @@ export class MultiplayerWorld {
       !pilot ||
       !target ||
       destination === this.system.definition.id ||
+      (contactId !== undefined && !arrivalTarget(target, contactId)) ||
       pilot.ship.health.destroyed ||
       pilot.ship.transferring ||
       pilot.travelCooldown > 0 ||

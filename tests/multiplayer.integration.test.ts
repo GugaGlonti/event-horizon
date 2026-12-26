@@ -228,8 +228,11 @@ describe('real authoritative room protocol', () => {
         }),
       ).rejects.toThrow();
 
+      const refused = until<{ code: string }>(first, 'error');
+      first.send('action', { kind: 'travel', destination: 'vesper', contactId: 'pelagos' });
+      expect((await refused).code).toBe('TRAVEL');
       const request = until<TravelPermit>(first, 'travel');
-      first.send('action', { kind: 'travel', destination: 'vesper' });
+      first.send('action', { kind: 'travel', destination: 'vesper', contactId: 'rime-regional-0' });
       const { ticket } = await request;
       await expect(join('Foreign realm', 'vesper', ticket)).rejects.toThrow();
       await expect(
@@ -242,6 +245,13 @@ describe('real authoritative room protocol', () => {
         realmId: 'transition-range',
         poolId: 'alpha',
       });
+      const receiver = [...game.rooms].find((room) => room.roomId === destination.roomId);
+      const center = receiver?.world.system.positions.get('rime');
+      const own = arrived.ships.find((ship) => ship.id === arrived.playerId);
+      if (!center || !own) throw new Error('Missing Rime arrival');
+      const separation = new Vector3().fromArray(own.flight.position).sub(center);
+      expect(separation.length()).toBeLessThan(320_000);
+      expect(separation.dot(new Vector3().fromArray(own.flight.velocity))).toBeLessThan(0);
       await destination.leave();
       expect((await read(main)).playerId).toBe(mainState.playerId);
     } finally {
