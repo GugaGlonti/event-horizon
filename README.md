@@ -292,7 +292,7 @@ in its current system with replenished fuel. Camera and local flight-mode prefer
   control resumes in Sublight at 2,000 m/s and 100% throttle.
 - **Sublight** is the default for new offline and multiplayer pilots. With fuel, the selected
   throttle commands up to 2,000 m/s throughout the system. At full normal throttle, hold Shift to
-  raise the setting through the boost range up to 3,000 m/s. Release Shift to hold the setting
+  raise the setting through the boost range up to 5,000 m/s. Release Shift to hold the setting
   and use S to reduce it.
 - **Combat** gives you quicker pitch, yaw and roll, up to 120 m/s strafe, and
   active weapons and shields. Cruise tops out at 180 m/s. Shift boosts to 260 m/s and burns fuel faster.
