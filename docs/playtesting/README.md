@@ -9,6 +9,10 @@ enables React Fast Refresh, whose runtime retains unmounted Fiber canvas roots.
 
 ## Choose a realm
 
+Scroll horizontally over the cards, use the mouse wheel or drag the bar beneath them.
+Search matches all available realms, including Main. Click anywhere on a card to enter.
+With a card focused, use Left/Right or Home/End to move between realms and Enter to launch.
+
 | Realm                          | Use it to test                                                                                         | Starting scenarios                                                                                  |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | Event Horizon — Main Universe  | Compatibility, full-distance travel, normal flight, docking and multiplayer                            | Existing ten-system galaxy, restored from the last visited system or started in Solara              |

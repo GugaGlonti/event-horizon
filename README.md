@@ -30,7 +30,7 @@ npm ci
 npm run dev
 ```
 
-Open [127.0.0.1:43170](http://127.0.0.1:43170) and choose **Enter Main Universe**.
+Open [127.0.0.1:43170](http://127.0.0.1:43170) and click the **Main Universe** card.
 Single-player flight runs locally with bundled assets. No API keys or game server required.
 
 You start above Pelagos in the Solara system with 12,500 credits and a P-8 Peregrine named
