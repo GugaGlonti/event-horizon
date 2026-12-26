@@ -26,6 +26,7 @@ export interface RealmScenario {
   readonly benchmark?: boolean;
   readonly inspection?: boolean;
   readonly group?: string;
+  readonly parked?: true;
   readonly fleetModel?: ShipModelId;
   readonly fleetCondition?: 'worn' | 'destroyed';
   readonly configurableAsteroids?: boolean;
@@ -40,6 +41,7 @@ export interface RealmDefinition {
 }
 
 export interface RealmSelection {
+  readonly resumeVisit?: boolean;
   readonly realmId: RealmId;
   readonly scenarioId?: string;
   readonly systemId?: string;

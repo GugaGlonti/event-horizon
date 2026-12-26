@@ -9,6 +9,8 @@ The controls below use a desktop browser. Open **Esc → Operations**. Game time
 1. Choose Main. For shared flight, connect in Multiplayer with the persistent fleet option
    before editing your pilot. In Pilot, save a callsign, portrait and affiliation. The local
    offline save is separate. A guest without a fleet has no career or radio directory.
+   In solo Main, **Customize pilot** in the Pilot panel opens the standing and seated
+   fitting preview. See [walking at a port](flight-manual.md#walking-at-a-port).
 2. Open **M** and select Solara Orbital. Close the chart and use **Tab** to engage autopilot.
    In Exchange, inspect the export and import lines. Buying and selling at the same port costs
    money. An orbital port sells logic cores at 451 CR to a new pilot. Industry pays 787 CR.
@@ -95,6 +97,9 @@ one message per second. The last 40 lines are local to the live session.
   authority process here. Independent servers do not synchronize their live directories.
 - Offline Main is browser-local and editable by its owner. No offline credits or inventory
   upload to multiplayer. Test fleets are disposable and use a separate loopback store.
+  The offline fleet record also keeps the fitting and supported P-8 berth and walking
+  position. The local adapter removes those fields before validating the shared profile.
+  The workshop terminal uses the existing fleet transaction and ledger.
   Browser verification uses fresh contexts and a separate local database for Main.
 
 ## Models and character workflow
@@ -310,9 +315,9 @@ connected. This does not measure two human pilots independently maneuvering in c
 
 ### Boundaries and next work
 
-- Character content uses the supplied portrait library, original vector insignia and UI
-  animation. No new animal drawings, walkable crew, crowd simulation, uniforms, rigs,
-  recorded dialogue or bridge interiors. Crew counts are descriptive. The carrier provides
+- Operations uses the supplied portrait library, original vector insignia and UI animation.
+  [Milestone 13](milestones/milestone-13.md#stage-9-review) adds animated dogs and walking
+  at selected solo P-8 berths. Carrier crew counts remain descriptive. The carrier provides
   interactive engineering and medical services. Pilots cannot fly the capital ships.
 - Two hull classes and one bounded encounter. Firing uses the existing combat effect and
   audio paths. There is no independent cinematic camera, articulated gun tracking, separate

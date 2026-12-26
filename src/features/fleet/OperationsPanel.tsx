@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { lazy, useState, useSyncExternalStore } from 'react';
 import { InstrumentButton as Button } from '@/components/ui/InstrumentButton';
 import { carrier } from '@/engine/combat/capital';
 import {
@@ -24,6 +24,9 @@ import { type Mood, moods, Portrait } from './Portrait';
 import { RadioPanel } from './RadioPanel';
 import { ServiceDesk } from './ServiceDesk';
 
+const OfflineFitting = lazy(async () => ({
+  default: (await import('@/features/characters/OfflineFitting')).OfflineFitting,
+}));
 const panes = ['Pilot', 'Contracts', 'Exchange', 'Task force', 'Squadron'] as const;
 const field =
   'bg-space border border-line p-2 text-sm text-phosphor w-full focus-visible:outline-focus';
@@ -41,6 +44,16 @@ function Pilot({ session, profile }: Props) {
   const [pose, setPose] = useState<'idle' | 'talk' | 'still' | 'laugh'>('idle');
   const [mood, setMood] = useState<Mood>('neutral');
   const preview = session.developerTools;
+  const [editing, edit] = useState(false);
+  const look = session.fleet.offlineLook;
+  if (editing && look)
+    return (
+      <OfflineFitting
+        initial={look}
+        save={(value) => session.fleet.fitPilot(value)}
+        close={() => edit(false)}
+      />
+    );
 
   return (
     <div className={grid}>
@@ -87,6 +100,17 @@ function Pilot({ session, profile }: Props) {
         >
           Save pilot
         </Button>
+        {look && (
+          <div className="space-y-2 border-t border-line pt-3">
+            <Button onClick={() => edit(true)}>Customize pilot</Button>
+            <p className="text-xs normal-case text-phosphor-dim">
+              {look.coat} · {look.markings} · {look.harness} harness.{' '}
+              {session.fleet.storageAvailable
+                ? 'Walk from any ship on safe terrain or at a supported solo berth.'
+                : 'Storage unavailable. Changes last for this session.'}
+            </p>
+          </div>
+        )}
         {preview && (
           <div className={row}>
             <select
