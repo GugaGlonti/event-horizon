@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { FullscreenButton } from '@/components/ui/Fullscreen';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { MAIN_REALM_ID, REALMS, realmAvailable } from '@/engine/realms/realmDirectory';
 import type { RealmSelection } from '@/engine/realms/realmTypes';
@@ -73,6 +74,7 @@ export function RealmPicker({
             </h1>
           </div>
           <div className="flex max-w-full flex-wrap items-center gap-2">
+            <FullscreenButton />
             {testsEnabled && (
               <>
                 <label className="mx-1 flex h-10 items-center gap-2 border border-line bg-console px-3 text-phosphor-dim focus-within:border-phosphor">

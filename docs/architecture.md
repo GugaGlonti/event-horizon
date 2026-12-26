@@ -631,10 +631,14 @@ resize observer publishing the inset to the marker projector. The layout spaces 
 edge and gives selected and suggested contacts priority. The bounded DOM marker layer updates
 positions and arrow angles through refs and reads distances from the 10 Hz chart publication.
 
+`Fullscreen` wraps the desktop launcher. It requests fullscreen on the document from a button
+or Alt+Enter and follows `fullscreenchange` across browser exits and realm changes.
 `FlightInputManager` installs flight key listeners only while piloting and clears held state on
 pause. `FlightSession.attach` owns focus, visibility and discrete shortcuts for maps and the pause
-menu. T/X cycle or clear targets outside maps and jumps. Escape closes a map or toggles the pause
-menu. Active jumps block maps and normal flight controls.
+menu. During flight and jumps it cancels browser navigation on Tab, including Shift+Tab and
+repeats. Only a fresh unmodified Tab can confirm a flight action. `useFlightFocus` wraps focus
+at the edges of the active map, menu or focused HUD controls. Escape closes a map or toggles
+the pause menu. Active jumps block maps and normal flight controls.
 
 Flight begins when the renderer is ready and the window is visible and focused. Audio unlocks on
 user input. Maps contain keyboard focus and release held controls without changing the flight

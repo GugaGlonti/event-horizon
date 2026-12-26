@@ -68,20 +68,6 @@ export function MapDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="map-title"
-        onKeyDown={(event) => {
-          if (event.key !== 'Tab') return;
-          const elements =
-            panel.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
-          const first = elements?.[0],
-            last = elements?.[elements.length - 1];
-          if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last?.focus();
-          } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first?.focus();
-          }
-        }}
         className="flex h-full max-h-[920px] w-full max-w-[1560px] flex-col overflow-hidden border border-phosphor/60 bg-console shadow-[0_0_60px_#0009]"
       >
         <header className="flex shrink-0 flex-wrap items-center gap-4 border-b border-phosphor/60 bg-phosphor/5 px-4 py-2 xl:py-3">

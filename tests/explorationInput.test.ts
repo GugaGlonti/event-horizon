@@ -22,10 +22,14 @@ let session: FlightSession;
 let windowTarget: EventTarget;
 let doc: EventTarget & { hidden: boolean };
 let detach = () => {};
-function key(code: string, repeat = false) {
-  windowTarget.dispatchEvent(
-    Object.assign(new Event('keydown', { cancelable: true }), { code, repeat }),
+function key(code: string, repeat = false, modifiers: KeyboardEventInit = {}) {
+  const event = Object.assign(
+    new Event('keydown', { cancelable: true }),
+    { code, repeat },
+    modifiers,
   );
+  windowTarget.dispatchEvent(event);
+  return event;
 }
 function release(code: string) {
   windowTarget.dispatchEvent(Object.assign(new Event('keyup'), { code }));
@@ -336,6 +340,44 @@ describe('exploration input integration', () => {
     expect(useFlightStore.getState().cameraMode).toBe('rear');
     key('KeyC');
     expect(useFlightStore.getState().cameraMode).toBe('chase');
+  });
+
+  it('swallows reverse Tab and repeats without confirming a second action', () => {
+    const before = session.exploration.navigation.targetId;
+    key('ShiftLeft');
+    expect(key('Tab', false, { shiftKey: true }).defaultPrevented).toBe(true);
+    expect(key('Tab', true, { shiftKey: true }).defaultPrevented).toBe(true);
+    expect(session.exploration.navigation.targetId).toBe(before);
+    release('ShiftLeft');
+    expect(key('Tab').defaultPrevented).toBe(true);
+    expect(session.exploration.navigation.targetId).toBe(session.stationReadout.stationId);
+    expect(key('Tab', true).defaultPrevented).toBe(true);
+    expect(session.autopilotActive).toBe(false);
+    expect(key('Tab', false, { ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(key('Tab', false, { altKey: true }).defaultPrevented).toBe(false);
+  });
+
+  it('guards focus and scrolling only while the pilot owns the keyboard', () => {
+    const keys = ['Tab', 'F6', 'F10', 'ContextMenu', 'Home', 'PageDown', 'Slash', 'Backspace'];
+    function check(captured: boolean) {
+      for (const code of keys)
+        expect(key(code, false, { shiftKey: true }).defaultPrevented, code).toBe(captured);
+    }
+    check(true);
+    key('KeyM');
+    check(false);
+    key('Escape');
+    check(true);
+    key('Escape');
+    check(false);
+    key('Escape');
+    windowTarget.dispatchEvent(new Event('blur'));
+    check(false);
+    windowTarget.dispatchEvent(new Event('focus'));
+    check(true);
+    detach();
+    detach = () => {};
+    check(false);
   });
 
   it('uses Tab for station selection while leaving focused-control and map focus alone', () => {
@@ -1239,6 +1281,9 @@ describe('exploration input integration', () => {
     const { jump } = session.exploration;
     await vi.waitFor(() => expect(jump.prepared).toBe(true));
     const position = session.position.clone();
+    expect(key('Tab').defaultPrevented).toBe(true);
+    expect(key('Tab', false, { shiftKey: true }).defaultPrevented).toBe(true);
+    expect(key('Space', true).defaultPrevented).toBe(true);
     key('KeyW');
     key('ArrowDown');
     key('KeyM');

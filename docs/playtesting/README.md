@@ -80,6 +80,7 @@ bundled Chromium. Run against the dev URL unless the suite calls for a productio
 ```bash
 export PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs
 npm run verify:realms -- http://127.0.0.1:43170 smoke
+npm run verify:realms -- http://127.0.0.1:43170 focus
 npm run verify:realms -- http://127.0.0.1:43170 descent
 npm run verify:realms -- http://127.0.0.1:43170 terrain
 npm run verify:realms -- http://127.0.0.1:43170 landscapes
@@ -95,7 +96,9 @@ MAIN_ENDURANCE_SECONDS=1800 npm run verify:realms -- http://127.0.0.1:43170 endu
 The optional third argument selects the ignored output directory, which defaults to
 `test-results/realms`. The suites save JSON, screenshots and browser errors. `smoke` tests loading
 cancellation, repeat entry/exit, sandbox reconfiguration and Main profile isolation. Set
-`REALM_CYCLES` to 1–20 for a longer switching run. `descent` lands twice through keyboard flight.
+`REALM_CYCLES` to 1–20 for a longer switching run. `focus` checks fullscreen entry and exit,
+Shift+Tab and held Tab in flight, and keyboard navigation inside the map and pause menu.
+`descent` lands twice through keyboard flight.
 `terrain` climbs from Lyra toward Pelagos and reverses the handoff with manual descent. It
 captures both coverage restorations and checks for terrain worker failures.
 `landscapes` flies the showcase viewpoints, samples the two atmospheric descents and repeats a

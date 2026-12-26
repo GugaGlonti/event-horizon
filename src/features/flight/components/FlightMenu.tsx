@@ -8,6 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { FullscreenButton } from '@/components/ui/Fullscreen';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { activeShip } from '@/engine/fleet/shipFit';
 import { ShipSchematic } from '@/features/flight/components/ShipSchematic';
@@ -47,6 +48,7 @@ const controls = [
   ['M', 'Open or close the navigation map'],
   ['L', 'During a jump, cycle compact, cinematic and expanded lane displays'],
   ['X', 'Clear navigation and combat targets'],
+  ['ALT+ENTER', 'Enter or exit fullscreen'],
   ['ESC', 'Open / close flight menu'],
 ] as const;
 
@@ -174,6 +176,7 @@ export function FlightMenu({
             >
               <kbd className="text-instrument">M</kbd> Map
             </InstrumentButton>
+            <FullscreenButton />
           </div>
           <div className="flex w-full flex-wrap gap-2 border-t border-line pt-4">
             <InstrumentButton
@@ -287,6 +290,8 @@ export function FlightMenu({
   return (
     <div className="pointer-events-auto fixed inset-0 z-35 grid place-items-center bg-[#020603a6] p-4 sm:p-8">
       <section
+        role="dialog"
+        aria-modal="true"
         aria-labelledby="flight-menu-title"
         style={
           activeTab === 'operations'

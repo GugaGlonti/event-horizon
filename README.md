@@ -67,6 +67,11 @@ The ship exits hyperspace on the Solara side of Rime and flies the rest of the w
 | <kbd>R</kbd> / <kbd>V</kbd> | Rise / descend                      | <kbd>1</kbd>–<kbd>4</kbd> | Select a weapon              |
 | <kbd>C</kbd>                | Cycle chase, cockpit and rear views | <kbd>Space</kbd>          | Hold to fire in Combat       |
 
+Press <kbd>Alt</kbd>+<kbd>Enter</kbd> to toggle fullscreen, or use **Fullscreen** on the
+realm selector or under **Esc → Flight**. While piloting, Shift+Tab and held Tab keep focus
+on the ship. A fresh Tab press confirms the HUD action. In menus and maps, Tab and Shift+Tab
+move between controls.
+
 **Sublight** holds your throttle when you release the keys. In **Combat**, hold <kbd>W</kbd>
 to thrust or <kbd>S</kbd> to brake and reverse. Open **Esc → Controls** in flight or see the
 [full keyboard reference](docs/flight-manual.md#controls).

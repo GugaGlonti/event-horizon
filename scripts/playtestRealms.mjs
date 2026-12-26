@@ -11,6 +11,7 @@ const [base = 'http://127.0.0.1:43170', suite = 'smoke', output = 'test-results/
   process.argv.slice(2);
 const suites = [
   'smoke',
+  'focus',
   'descent',
   'terrain',
   'landscapes',
@@ -303,6 +304,73 @@ try {
       'Hull failed to respond to darkness',
     );
     await leave(page);
+  } else if (suite === 'focus') {
+    const fullscreen = (active) =>
+      page.waitForFunction((wanted) => Boolean(document.fullscreenElement) === wanted, active);
+    const toggle = page.getByRole('button', { name: /^Fullscreen/i });
+    const exit = page.getByRole('button', { name: /^Exit fullscreen/i });
+    const press = (key) => page.keyboard.press(key);
+    await page.setViewportSize({ width: 1024, height: 640 });
+    report.viewport = page.viewportSize();
+    await page.getByRole('searchbox').focus();
+    await press('Alt+Enter');
+    assert.equal(await page.evaluate(() => document.fullscreenElement), null);
+    await toggle.click();
+    await fullscreen(true);
+    await exit.waitFor();
+    await page.screenshot({ path: join(output, 'fullscreen-launcher.png') });
+    await enter(page, 'transition-range');
+    for (const active of [true, false]) {
+      await fullscreen(active);
+      const focused = () =>
+        page.evaluate(() => document.hasFocus() && document.activeElement.matches('main'));
+      assert(await focused());
+      await press('Shift+Tab');
+      assert(await focused());
+      await page.keyboard.down('Tab');
+      await page.keyboard.down('Tab');
+      await page.keyboard.up('Tab');
+      assert(await focused());
+      await press('m');
+      const close = button(page, 'Close map');
+      await close.focus();
+      await press('Alt+Enter');
+      await fullscreen(!active);
+      await press('Alt+Enter');
+      await fullscreen(active);
+      assert(await close.evaluate((node) => node === document.activeElement));
+      await press('Shift+Tab');
+      assert(await page.getByRole('dialog').locator(':focus').count());
+      await press('Tab');
+      assert(await close.evaluate((node) => node === document.activeElement));
+      await press('m');
+      assert(await focused());
+      await press('Escape');
+      const leaveButton = button(page, 'Return to realm selection');
+      await leaveButton.focus();
+      await press('Shift+Tab');
+      assert(
+        await button(page, 'Reset flight').evaluate((node) => node === document.activeElement),
+      );
+      await press('Tab');
+      assert(await leaveButton.evaluate((node) => node === document.activeElement));
+      await page.screenshot({ path: join(output, `focus-menu-${active}.png`) });
+      if (active && (await exit.isVisible())) await exit.click();
+      await fullscreen(false);
+      await press('Escape');
+      assert(await focused());
+      report.checks.push({ fullscreen: active, flightFocus: true, mapAndMenu: true });
+    }
+    await press('Alt+Enter');
+    await fullscreen(true);
+    await press('Alt+Enter');
+    await fullscreen(false);
+    await leave(page);
+    await toggle.click();
+    await fullscreen(true);
+    await page.evaluate(() => document.exitFullscreen());
+    await toggle.waitFor();
+    report.checks.push({ shortcut: true, browserExit: true });
   } else if (suite === 'smoke') {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Performance.enable');
@@ -1073,6 +1141,20 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 1024);
     await menu(page, 'Flight');
     assert.equal(await page.getByRole('tab', { name: 'Laboratory' }).count(), 0);
+    await page.route(page.url(), async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        headers: { ...response.headers(), 'permissions-policy': 'fullscreen=()' },
+      });
+    });
+    await page.reload();
+    const blocked = button(page, 'Fullscreen unavailable');
+    await blocked.waitFor();
+    assert(await blocked.isDisabled());
+    await page.keyboard.press('Alt+Enter');
+    await page.getByText('Fullscreen is unavailable in this browser window.').waitFor();
+    report.checks.push({ fullscreenDisabled: true });
     const phone = await openPage({
       viewport: { width: 390, height: 844 },
       isMobile: true,

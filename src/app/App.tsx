@@ -12,6 +12,7 @@ import type { NavigationMarkerView } from '@/features/exploration/components/Nav
 import type { CollisionGuidanceView } from '@/features/flight/components/CollisionGuidance';
 import { FlightHud } from '@/features/flight/components/FlightHud';
 import { FlightSession } from '@/features/flight/FlightSession';
+import { useFlightFocus } from '@/features/flight/useFlightFocus';
 import { MultiplayerHud } from '@/features/multiplayer/MultiplayerPanel';
 import { LaboratoryPanel } from '@/features/realms/LaboratoryPanel';
 import { exposeLaboratoryStatus } from '@/features/realms/laboratoryStatus';
@@ -92,6 +93,7 @@ export function App({ session, setup, onLeave, onReady, onFailure, onScenario }:
   const vignette = useSceneStore((state) => state.graphics.effects);
   const dead = useCombatStore((state) => state.readout.dead);
   const viewport = useRef<HTMLElement>(null);
+  useFlightFocus(viewport);
   const markersRef = useRef<NavigationMarkerView>(null);
   const guidanceRef = useRef<CollisionGuidanceView>(null);
   const ready = useFlightStore((state) => state.rendererReady);

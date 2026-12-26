@@ -35,7 +35,20 @@
 | M             | Open or close the navigation map                               |
 | Enter         | Start the displayed route in the map                           |
 | X             | Clear navigation and combat targets                            |
+| Alt + Enter   | Enter or exit fullscreen                                       |
 | Esc           | Open or close the flight menu, or close a map                  |
+
+### Fullscreen and keyboard focus
+
+Use **Fullscreen** on the realm selector or **Esc → Flight**. Fullscreen stays on when you
+change realms. Press **Alt + Enter** (Option + Return on Mac) to toggle it during flight.
+Some browsers reserve **Esc** to exit fullscreen. If that happens, press **Esc** again to
+open the flight menu.
+
+In both modes, flight ignores **Shift + Tab** and repeated **Tab** events so you can keep
+boosting without moving focus or confirming a second action. Release Shift and press Tab
+once to confirm. Tab and Shift + Tab cycle through focused HUD controls, maps and menus.
+Your browser and operating system can still handle shortcuts such as switching apps.
 
 ### Maps and targeting
 

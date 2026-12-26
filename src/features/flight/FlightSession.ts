@@ -78,6 +78,21 @@ const shipConfirmations: Partial<Record<GameplayAction['kind'], string>> = {
   undock: 'Undocking initiated',
 };
 const DESTRUCTION_PLAYBACK_SECONDS = 2.3;
+const BROWSER_KEYS = new Set([
+  'F1',
+  'F3',
+  'F6',
+  'F7',
+  'F10',
+  'ContextMenu',
+  'Slash',
+  'Quote',
+  'Backspace',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+]);
 
 function collisionIntervalRemainder(elapsed: number, interval: number) {
   // Skip missed samples on slow frames. One current sample is enough for each forecast.
@@ -899,11 +914,12 @@ export class FlightSession {
   private flushFleet = () => this.checkpointFleet();
 
   private onNavigationKey = (event: KeyboardEvent) => {
-    if (this.background) return;
+    if (this.background || event.defaultPrevented || event.isComposing) return;
     const tag = (event.target as HTMLElement | null)?.tagName;
-    if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
     const overlay = useExplorationStore.getState().overlay;
     if (event.code === 'Escape') {
+      if (event.repeat) return;
       if (overlay) {
         event.preventDefault();
         this.exploration.closeMap();
@@ -927,25 +943,37 @@ export class FlightSession {
       (event.target as HTMLElement | null)?.isContentEditable
     )
       return;
-    this.unlockFlightAudio();
-    if (['KeyB', 'KeyN', 'Tab'].includes(event.code)) {
-      if (
-        event.code === 'Tab' &&
-        (event.shiftKey || ['BUTTON', 'A', 'SUMMARY'].includes(tag ?? ''))
-      )
-        return;
-      if (
-        useFlightStore.getState().phase !== 'flying' ||
-        this.exploration.jump.busy ||
-        useExplorationStore.getState().overlay ||
-        this.combat.simulation.player.health.destroyed
-      )
-        return;
-      event.preventDefault();
+    const { phase, pauseMenuOpen, rendererReady } = useFlightStore.getState();
+    const jumping = this.exploration.jump.busy;
+    const inFlight =
+      rendererReady &&
+      !pauseMenuOpen &&
+      !overlay &&
+      (phase === 'flying' || jumping) &&
+      !this.combat.simulation.player.health.destroyed;
+    // Cancel browser focus traversal even on repeat and while jump physics owns the ship.
+    if (inFlight && !['BUTTON', 'A', 'SUMMARY'].includes(tag ?? '')) {
       if (event.code === 'Tab') {
-        this.contextAction();
+        event.preventDefault();
+        if (!event.repeat && !event.shiftKey && !jumping) {
+          this.unlockFlightAudio();
+          this.contextAction();
+        }
         return;
       }
+      if (
+        BROWSER_KEYS.has(event.code) ||
+        (jumping && (event.code === 'Space' || event.code.startsWith('Arrow')))
+      ) {
+        event.preventDefault();
+        return;
+      }
+    }
+    if (event.repeat) return;
+    this.unlockFlightAudio();
+    if (event.code === 'KeyB' || event.code === 'KeyN') {
+      if (!inFlight || jumping) return;
+      event.preventDefault();
       if (event.code === 'KeyB') this.startEncounter();
       else {
         if (this.controller.flightMode !== 'combat') return;
@@ -955,13 +983,7 @@ export class FlightSession {
       }
       return;
     }
-    if (
-      event.code === 'KeyL' &&
-      this.exploration.jump.busy &&
-      !useFlightStore.getState().pauseMenuOpen &&
-      !this.exploration.isSuspended &&
-      !overlay
-    ) {
+    if (event.code === 'KeyL' && inFlight && jumping && !this.exploration.isSuspended) {
       event.preventDefault();
       useSceneStore.getState().cycleJumpDisplay();
       return;
@@ -969,12 +991,7 @@ export class FlightSession {
     const keys = GAME_CONFIG.navigationKeys;
     if (event.code !== keys.map && event.code !== keys.clearTarget) return;
     event.preventDefault();
-    if (
-      !useFlightStore.getState().rendererReady ||
-      this.exploration.jump.busy ||
-      this.combat.simulation.player.health.destroyed
-    )
-      return;
+    if (!rendererReady || jumping || this.combat.simulation.player.health.destroyed) return;
     if (event.code === keys.map) {
       if (overlay) this.exploration.closeMap();
       else this.exploration.openMap();
