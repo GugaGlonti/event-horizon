@@ -688,6 +688,39 @@ describe('Sublight autopilot', () => {
     }
   }, 30000);
 
+  it('requires pilot boost to match a fast receding ship in multiplayer', () => {
+    const authority = new MultiplayerWorld('solara');
+    const pilot = authority.addPlayer('pilot', 'Pilot');
+    const leader = authority.addPlayer('leader', 'Leader');
+    const origin = new Vector3(0, 1_500_000, 0);
+    pilot.ship.controller.relocate(origin, new Quaternion(), 2000, 'travel');
+    pilot.ship.controller.setFuel(0.005);
+    leader.ship.controller.relocate(
+      origin.clone().add(new Vector3(0, 0, -800)),
+      new Quaternion(),
+      4000,
+      'travel',
+    );
+    pilot.ship.sync();
+    leader.ship.sync();
+    const autopilot = { kind: 'ship', id: leader.id, revision: 1 } as const;
+    const flight = { ...createFlightInput(), throttleAdjust: 0 };
+    for (let seq = 1; seq <= 3; seq++) {
+      pilot.inputs.accept({
+        ...neutralInput(seq),
+        flight: { ...flight, boost: seq > 1 },
+        paused: false,
+        autopilot,
+      });
+      leader.inputs.accept({ ...neutralInput(seq), flight, paused: false });
+      authority.step();
+      expect(pilot.autopilot.readout?.phase).toBe('flying');
+      if (seq === 1) expect(pilot.ship.controller.isBoosting).toBe(false);
+    }
+    // Guidance consumes the new throttle selection on the next authority tick.
+    expect(pilot.ship.controller.isBoosting).toBe(true);
+  });
+
   it('matches a ship within sensor range and stops following a lost contact', () => {
     const authority = new MultiplayerWorld('solara');
     const pilot = authority.addPlayer('pilot', 'Pilot');
@@ -730,27 +763,41 @@ describe('Sublight autopilot', () => {
     expect(pilot.autopilot.readout?.phase).toBe('blocked');
   });
 
-  it('limits boost to normal cruise when the remaining fuel cannot cover the trip on boost', () => {
+  it.each([
+    { distance: 80_000, fuel: 0.003 },
+    { distance: 4_000_000, fuel: 1 },
+  ])('leaves boost to the pilot over $distance m with $fuel tank', ({ distance, fuel }) => {
     const system = world();
     const ship = new FlightController(PLAYER_SHIP.flight);
     const origin = new Vector3().fromArray(system.arrival().position);
-    origin.z += 80000;
-    ship.relocate(origin, new Quaternion(), 3000, 'travel');
-    ship.setFuel(0.015);
+    origin.z += distance;
+    ship.relocate(origin, new Quaternion(), 0, 'travel');
+    ship.setFuel(fuel);
     const navigator = new Autopilot();
     const input = { ...createFlightInput(), throttleAdjust: 0 };
-    const controls = navigator.guide(
-      { kind: 'contact', id: 'solara-orbital', revision: 1 },
-      system,
-      SYSTEMS,
-      ship,
-      input,
-      5,
-    );
-    expect(navigator.readout?.phase).toBe('flying');
-    ship.step(controls ?? input, 1 / 120);
+    const plan = { kind: 'contact', id: 'solara-orbital', revision: 1 } as const;
+    function fly(ticks: number) {
+      for (let i = 0; i < ticks; i++) {
+        system.update(system.time + 1 / 120);
+        const controls = navigator.guide(plan, system, SYSTEMS, ship, input, 5);
+        ship.step(controls ?? input, 1 / 120);
+      }
+    }
+    fly(120);
     expect(ship.throttleSetting).toBe(1);
     expect(ship.isBoosting).toBe(false);
+    input.boost = true;
+    fly(240);
+    input.boost = false;
+    fly(120);
+    expect(navigator.readout?.phase).toBe('flying');
+    expect(ship.throttleSetting).toBe(5);
+    expect(ship.isBoosting).toBe(true);
+    expect(ship.fuelFraction).toBeLessThan(fuel);
+    input.throttleAdjust = -1;
+    fly(120);
+    expect(ship.throttleSetting).toBeLessThan(5);
+    expect(ship.throttleSetting).toBeGreaterThan(1);
   });
 
   it('launches after residual deck drift but respects a deliberate low approach speed', () => {

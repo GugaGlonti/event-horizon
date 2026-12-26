@@ -128,8 +128,8 @@ locked, so one press engages autopilot if no other contact is highlighted in the
 - Press **Tab** when Navigation offers **Engage autopilot**. Autopilot takes off or
   undocks if needed. With zero throttle it automatically selects normal cruise. If you've
   already set a speed, autopilot keeps that setting as your cruise limit.
-- **W** and **S** adjust cruise speed. **Shift** allows boost at full throttle. Autopilot
-  reduces speed for turns and arrival, and drops boost when the remaining route needs the fuel.
+- **W** and **S** adjust cruise speed. At full normal throttle, hold **Shift** to increase boost.
+  Only you select boost. Autopilot slows for turns and arrival and leaves fuel decisions to you.
   Double-tap **S** to brake and hold position. Press **Tab** or **W** to resume.
 - Green gates trace the route. Autopilot rounds bends where there's room and slows before
   tighter turns. Amber gates mark the last 1.2 km of the final leg to a contact.

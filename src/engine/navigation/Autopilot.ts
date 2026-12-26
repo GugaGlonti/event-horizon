@@ -6,7 +6,7 @@ import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import { PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { surfaceHeight } from '@/engine/planetary/terrain';
-import { FUEL_CONFIG, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
+import { SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput, type FlightInput } from '@/engine/simulation/flightTypes';
 import { performGameplayAction } from '@/engine/simulation/shipActions';
@@ -552,20 +552,6 @@ export class Autopilot {
       cruise = resume * SUBLIGHT_CONFIG.maxSpeed;
     }
 
-    // Keep enough fuel for normal cruise and the terminal manoeuvre.
-    if (cruise > SUBLIGHT_CONFIG.maxSpeed) {
-      let metres = 0;
-      let previous = this.position;
-      for (const point of this.detour) {
-        metres += previous.distanceTo(point);
-        previous = point;
-      }
-      metres += previous.distanceTo(goal);
-      if (ship.fuelFraction < FUEL_CONFIG.maxBoostBurn * (metres / cruise + 10)) {
-        cruise = SUBLIGHT_CONFIG.maxSpeed;
-        this.controls.throttlePreset = 'max';
-      }
-    }
     const via = this.detour[0];
     const final = !via && !departure;
     this.direction.subVectors(via ?? goal, this.position);
@@ -620,11 +606,9 @@ export class Autopilot {
     this.desired.copy(this.direction).multiplyScalar(closing);
     if (!this.brake && final && (holding || cruise > 0)) {
       this.desired.add(this.goalVelocity);
-      // Do not enter boost just because an orbiting destination is receding.
-      this.desired.clampLength(
-        0,
-        Math.max(cruise, this.goalVelocity.length() + closing * (approach ? 1 : 0)),
-      );
+      // Matching a receding contact must never select more boost than the pilot did.
+      const match = this.goalVelocity.length() + (approach ? closing : 0);
+      this.desired.clampLength(0, Math.max(cruise, Math.min(SUBLIGHT_CONFIG.maxSpeed, match)));
     }
     if (holding && this.request?.kind !== 'ship') this.controls.throttlePreset = 'min';
     // Leave the pilot a safe throttle if they take over during the final descent.

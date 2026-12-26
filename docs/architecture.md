@@ -124,8 +124,9 @@ integrates the normal and boost braking bands with the fitted brake scale and al
 response. The inverse curve sets a speed ceiling for bends and final approach. An explicitly
 engaged departure uses the first clear lane. Manual navigation still requires confirmation.
 
-The Sublight controller applies the resolved velocity through its existing acceleration, fuel
-and collision paths. Contact routes level against the local radial vector on every leg.
+Autopilot can select full normal cruise. Only the pilot can select boost, even when
+following a faster ship. The Sublight controller applies the resolved velocity through its
+existing acceleration, fuel and collision paths. Contact routes level against the local radial vector on every leg.
 The planner samples terrain and water beneath the ship and updates altitude against that
 surface radius each tick. Leveling increases from 16 km to 400 m above the surface.
 Berth alignment takes over on the final leg from 7.2 km to 400 m from the docking
