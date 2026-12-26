@@ -863,6 +863,17 @@ export class FlightSession {
       }
       return;
     }
+    if (
+      event.code === 'KeyL' &&
+      this.exploration.jump.busy &&
+      !useFlightStore.getState().pauseMenuOpen &&
+      !this.exploration.isSuspended &&
+      !overlay
+    ) {
+      event.preventDefault();
+      useSceneStore.getState().cycleJumpDisplay();
+      return;
+    }
     const keys = GAME_CONFIG.navigationKeys;
     if (event.code !== keys.map && event.code !== keys.clearTarget) return;
     event.preventDefault();

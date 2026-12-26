@@ -16,6 +16,7 @@ import { FLIGHT_CONFIG } from '@/features/flight/config';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
+import { useSceneStore } from '@/stores/sceneStore';
 
 let session: FlightSession;
 let windowTarget: EventTarget;
@@ -882,6 +883,27 @@ describe('exploration input integration', () => {
       expect(session.controller.enginePower).toBeCloseTo(throttle);
     },
   );
+
+  it('cycles the journey chart without restoring flight controls or opening the map', () => {
+    const display = () => useSceneStore.getState().jumpDisplay;
+    session.exploration.selectDestination('vesper');
+    expect(session.exploration.beginJump()).toBe(true);
+    advance(7);
+    expect(display()).toBe('compact');
+    key('KeyL');
+    key('KeyL', true);
+    expect(display()).toBe('cinematic');
+    key('Escape');
+    key('KeyL');
+    expect(display()).toBe('cinematic');
+    key('Escape');
+    key('KeyL');
+    expect(display()).toBe('expanded');
+    key('KeyL');
+    expect(display()).toBe('compact');
+    expect(useExplorationStore.getState().overlay).toBeNull();
+    expect(session.exploration.jump.phase).toBe('HYPERSPACE');
+  });
 
   it.each(['KeyL', 'KeyY'])('leaves %s unbound both in flight and inside the map', (code) => {
     key(code);

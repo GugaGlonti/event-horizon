@@ -290,6 +290,8 @@ export function FlightHud({
       <HyperspaceLaneMap exploration={session.exploration} />
       <header
         className="absolute inset-x-8 top-6 flex items-start justify-between gap-x-4"
+        inert={busy}
+        style={{ opacity: busy ? (aligning && !reduced ? instrumentOpacity : 0) : 1 }}
         data-scanlines={scanlines || undefined}
       >
         <div className="flex min-h-9 min-w-0 items-center gap-3">
@@ -556,8 +558,9 @@ export function FlightHud({
         including docking and landing at marked zones. In Sublight, hold Shift at full normal
         throttle to raise the boost setting, release to hold it, and press S to lower it. In Combat,
         hold Shift with W to boost. Boost burns extra fuel. C cycles views, F requests Sublight or
-        Combat, and Escape opens or closes the flight menu. M opens or closes the navigation map.
-        Choose Galaxy or Local system to explore systems and planets.
+        Combat, L cycles the lane display during a jump, and Escape opens or closes the flight menu.
+        M opens or closes the navigation map. Choose Galaxy or Local system to explore systems and
+        planets.
       </p>
       <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
     </div>

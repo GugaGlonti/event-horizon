@@ -41,6 +41,7 @@ const controls = [
   ['C', 'Cycle chase, cockpit and rear view'],
   ['F', 'Request Sublight or Combat'],
   ['M', 'Open or close the navigation map'],
+  ['L', 'During a jump, cycle compact, cinematic and expanded lane displays'],
   ['X', 'Clear navigation and combat targets'],
   ['ESC', 'Open / close flight menu'],
 ] as const;

@@ -17,6 +17,8 @@ interface SceneState {
   adaptiveLevel: QualityLevel;
   graphics: ReturnType<typeof resolveGraphics>;
   scanlines: boolean;
+  jumpDisplay: 'compact' | 'cinematic' | 'expanded';
+  cycleJumpDisplay: () => void;
   labDiagnostics: boolean;
   labDebugMode: string | null;
   labInspection: boolean;
@@ -37,6 +39,16 @@ export const useSceneStore = create<SceneState>()((set) => ({
   adaptiveLevel: 2,
   graphics: resolveGraphics(graphicsOptions(2)),
   scanlines: true,
+  jumpDisplay: 'compact',
+  cycleJumpDisplay: () =>
+    set(({ jumpDisplay }) => ({
+      jumpDisplay:
+        jumpDisplay === 'compact'
+          ? 'cinematic'
+          : jumpDisplay === 'cinematic'
+            ? 'expanded'
+            : 'compact',
+    })),
   labDiagnostics: false,
   labDebugMode: null,
   labInspection: false,

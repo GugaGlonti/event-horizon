@@ -401,10 +401,11 @@ HUD snapshots publish at 10 Hz. Shared motion constants and the exit integral li
 `GalaxyMap` and `HyperspaceLaneMap` draw the same route using the catalogue's chart coordinates.
 `chartRouting` finds the shortest plotted path around the padded system markers. `hyperspaceLane`
 rounds that path and samples its position and direction at the traveled light-year fraction.
-The live chart reads the journey clock at up to 60 FPS and writes the route prefix and heading-up
+The chart reads the journey clock at up to 24 FPS when compact and 60 FPS when expanded.
+It writes the route prefix and heading-up
 transforms directly to the DOM. The 10 Hz journey snapshot drives the text readouts and phase
 changes.
-The map remains visible while offline flight is paused. `HyperspaceStatus` owns journey notifications
+The cinematic display suppresses map animation. A hold still shows the waiting readout. `HyperspaceStatus` owns journey notifications
 and departure guidance. The curve belongs to the HUD presentation.
 
 The shared departure planner first checks the galactic bearing, then at most forty cone headings
