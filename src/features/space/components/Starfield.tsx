@@ -87,7 +87,11 @@ export function Starfield({
           (0.14 + 0.86 * smoothLod(-12, 9, session.planetaryReadout.solarElevation ?? 90));
     uniforms.uViewport.value.set(size.width, size.height);
     if (jump.busy) {
-      uniforms.uDirection.value.copy(session.journey.direction).multiplyScalar(rearView ? -1 : 1);
+      // During the overlap the ship can still be pointing across the launch lane.
+      const direction = uniforms.uDirection.value;
+      if (jump.alignmentProgress < 1) direction.set(0, 0, -1).applyQuaternion(session.orientation);
+      else direction.copy(session.journey.direction);
+      if (rearView) direction.negate();
     }
   });
   return (

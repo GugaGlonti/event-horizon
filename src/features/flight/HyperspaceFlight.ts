@@ -2,6 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import { Vector3 as LogicalVector } from '@/engine/math/linear';
 import { AlignmentPath } from '@/engine/navigation/alignmentPath';
 import {
+  HYPERSPACE_TIMING,
   type HyperspaceController,
   type HyperspaceMotion,
   hyperspaceArrivalRemainingDistance,
@@ -104,19 +105,21 @@ export class HyperspaceFlight {
     const p = jump.progress;
     this.sampleAttitude(jump, reduced);
     orientation.copy(this.alignedOrientation);
-    if (jump.phase === 'ALIGNMENT') {
-      alignment.sample(p, this.turnPosition, this.turnVelocity);
+    const turn = jump.alignmentProgress;
+    if (turn < 1) {
+      alignment.sample(turn, this.turnPosition, this.turnVelocity);
       position.copy(this.turnPosition);
       orientation.slerpQuaternions(
         this.initialOrientation,
         this.alignedOrientation,
-        smoothRamp(0, 1, p),
+        smoothRamp(0, 1, turn),
       );
       // Preserve the local angular velocity at engagement and ease it out under guidance.
-      const spinTime = jump.elapsed * Math.exp(-jump.elapsed / 0.34) * (1 - p) ** 2;
+      const seconds = turn * HYPERSPACE_TIMING.turnSeconds;
+      const spinTime = seconds * Math.exp(-seconds / 0.34) * (1 - turn) ** 2;
       orientation.multiply(this.bank.setFromAxisAngle(this.spinAxis, this.spinRate * spinTime));
       if (!reduced) {
-        this.bank.setFromAxisAngle(this.rollAxis, Math.sin(Math.PI * p) ** 2 * this.bankAngle);
+        this.bank.setFromAxisAngle(this.rollAxis, Math.sin(Math.PI * turn) ** 2 * this.bankAngle);
         orientation.multiply(this.bank);
       }
     } else if (jump.phase === 'EXITING') {
@@ -134,7 +137,11 @@ export class HyperspaceFlight {
         );
       const distance =
         jump.phase === 'ACCELERATING'
-          ? hyperspaceDepartureDistance(p, this.entryMotion, alignment.entrySpeed)
+          ? hyperspaceDepartureDistance(
+              jump.straightProgress,
+              this.entryMotion,
+              alignment.entrySpeed,
+            )
           : alignment.entryDistance;
       this.turnVelocity.copy(this.direction).multiplyScalar(alignment.entrySpeed);
       position.copy(alignment.end).addScaledVector(this.direction, distance);

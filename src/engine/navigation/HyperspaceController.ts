@@ -9,10 +9,17 @@ export type JumpPhase =
   | 'COOLDOWN';
 
 const BEAM_ANIMATION_SECONDS = 3;
+const TURN_SECONDS = 3.2;
+// Begin the beam buildup while turning and reach ignition exactly on the launch bearing.
+const OVERLAP_SECONDS = 1.4;
 const ENTRY_FLASH_RECOVERY_SECONDS = 0.42;
 
 export const HYPERSPACE_TIMING = Object.freeze({
-  ALIGNMENT: 3.2,
+  // Only the lead-in is exclusive. Guidance continues through the entry buildup.
+  ALIGNMENT: TURN_SECONDS - OVERLAP_SECONDS,
+  turnSeconds: TURN_SECONDS,
+  overlapSeconds: OVERLAP_SECONDS,
+  straightSeconds: BEAM_ANIMATION_SECONDS - OVERLAP_SECONDS,
   ACCELERATING: BEAM_ANIMATION_SECONDS,
   HYPERSPACE: 3.4,
   EXITING: BEAM_ANIMATION_SECONDS + ENTRY_FLASH_RECOVERY_SECONDS,
@@ -45,7 +52,7 @@ export function hyperspaceDuration(distance: number) {
 
 export const HYPERSPACE_ENTRY = Object.freeze({
   stretchStart: 0,
-  ignitionStart: 1.4 / BEAM_ANIMATION_SECONDS,
+  ignitionStart: OVERLAP_SECONDS / BEAM_ANIMATION_SECONDS,
   impactStart: 1.8 / BEAM_ANIMATION_SECONDS,
   surgeEnd: 2.1 / BEAM_ANIMATION_SECONDS,
   tunnelStart: 0.94,
@@ -83,9 +90,12 @@ export function hyperspaceDepartureDistance(
   entrySpeed = 0,
 ) {
   const p = Math.max(0, Math.min(1, progress));
-  const coast = entrySpeed * HYPERSPACE_TIMING.ACCELERATING;
+  const coast = entrySpeed * HYPERSPACE_TIMING.straightSeconds;
+  // Scale the burst exponent with the straight run to retain its terminal speed.
+  const exponent =
+    (motion.easeExponent * HYPERSPACE_TIMING.straightSeconds) / BEAM_ANIMATION_SECONDS;
   // The cubic builds thrust before the much steeper late burst becomes perceptible.
-  return coast * p * (1 + p * p) + (motion.entryDistanceM - 2 * coast) * p ** motion.easeExponent;
+  return coast * p * (1 + p * p) + (motion.entryDistanceM - 2 * coast) * p ** exponent;
 }
 
 /** Solve the integrated coast/braking curve so changing easing preserves the chosen distance. */
@@ -147,6 +157,16 @@ export class HyperspaceController {
   }
   get progress() {
     return this.phase === 'IDLE' ? 0 : Math.min(1, this.elapsed / this.duration(this.phase));
+  }
+  get alignmentProgress() {
+    if (this.phase === 'ALIGNMENT') return this.elapsed / TURN_SECONDS;
+    if (this.phase === 'ACCELERATING')
+      return Math.min(1, (HYPERSPACE_TIMING.ALIGNMENT + this.elapsed) / TURN_SECONDS);
+    return 1;
+  }
+  get straightProgress() {
+    if (this.phase !== 'ACCELERATING') return 0;
+    return Math.max(0, (this.elapsed - OVERLAP_SECONDS) / HYPERSPACE_TIMING.straightSeconds);
   }
   /** Canonical optical time: forward on entry, held in cruise, backward on exit. */
   get crossingTime() {

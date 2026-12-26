@@ -45,20 +45,20 @@ describe('continuous jump motion', () => {
       motion.sample(jump, position, orientation);
       expect(position.clone().sub(origin).divideScalar(dt).distanceTo(velocity)).toBeLessThan(0.02);
       expect((orientation.y * 2) / dt).toBeCloseTo(0.65, 3);
-      jump.elapsed = HYPERSPACE_TIMING.ALIGNMENT - dt;
+      jump.phase = 'ACCELERATING';
+      jump.elapsed = HYPERSPACE_TIMING.overlapSeconds - dt;
       motion.sample(jump, position, orientation);
       const before = position.clone();
       jump.elapsed += dt;
       motion.sample(jump, position, orientation);
       const join = position.clone();
       const left = join.clone().sub(before).divideScalar(dt);
-      jump.phase = 'ACCELERATING';
-      jump.elapsed = dt;
+      jump.elapsed += dt;
       motion.sample(jump, position, orientation);
       const right = position.clone().sub(join).divideScalar(dt);
       expect(left.distanceTo(right)).toBeLessThan(0.02);
       expect(right.x).toBeGreaterThan(speed);
-      jump.elapsed = 1;
+      jump.elapsed = HYPERSPACE_TIMING.overlapSeconds + 1;
       motion.sample(jump, position, orientation);
       expect(position.distanceTo(join)).toBeGreaterThan(right.x);
     },
@@ -67,7 +67,7 @@ describe('continuous jump motion', () => {
   it('keeps departure speed increasing through the stretch and crossing without a parked beat', () => {
     let previousSpeed = 0;
     let previousDistance = 0;
-    const dt = HYPERSPACE_TIMING.ACCELERATING / 240;
+    const dt = HYPERSPACE_TIMING.straightSeconds / 240;
     for (let frame = 1; frame <= 240; frame++) {
       const distance = hyperspaceDepartureDistance(frame / 240);
       const speed = (distance - previousDistance) / dt;
@@ -77,17 +77,24 @@ describe('continuous jump motion', () => {
     }
   });
 
-  it('accelerates before the ignition cue without a second motion onset', () => {
-    const cue = HYPERSPACE_ENTRY.ignitionStart;
-    const delta = 0.00001;
-    const before = hyperspaceDepartureDistance(cue - delta);
-    const atCue = hyperspaceDepartureDistance(cue);
-    const after = hyperspaceDepartureDistance(cue + delta);
-    expect(before).toBeGreaterThan(0);
-    expect(atCue).toBeGreaterThan(before);
-    expect(after).toBeGreaterThan(atCue);
-    expect((after - atCue) / (atCue - before)).toBeGreaterThan(1);
-    expect((after - atCue) / (atCue - before)).toBeLessThan(1.01);
+  it('carries turn momentum through ignition without a second motion onset', () => {
+    const { motion, jump, position, orientation } = setup();
+    jump.phase = 'ACCELERATING';
+    const cue = HYPERSPACE_ENTRY.ignitionStart * HYPERSPACE_TIMING.ACCELERATING;
+    const delta = 0.001;
+    jump.elapsed = cue - delta;
+    motion.sample(jump, position, orientation);
+    const before = position.clone();
+    expect(jump.alignmentProgress).toBeLessThan(1);
+    jump.elapsed = cue;
+    motion.sample(jump, position, orientation);
+    const atCue = position.clone();
+    expect(jump.alignmentProgress).toBeCloseTo(1);
+    jump.elapsed = cue + delta;
+    motion.sample(jump, position, orientation);
+    expect(jump.ignition).toBeGreaterThan(0);
+    expect(atCue.distanceTo(before) / delta).toBeCloseTo(480, 1);
+    expect(position.distanceTo(atCue) / delta).toBeCloseTo(480, 1);
   });
 
   it('travels along the aligned route with one late acceleration burst', () => {
@@ -147,20 +154,26 @@ describe('continuous jump motion', () => {
     expect(hyperspaceArrivalRemainingDistance(0, longer)).toBe(longer.exitDistanceM);
   });
 
-  it('aligns before ignition, stays continuous at entry, and bounds departure distance', () => {
+  it('aligns at ignition, stays continuous at entry, and bounds departure distance', () => {
     const { motion, jump, position, orientation } = setup();
     const start = position.clone();
     jump.elapsed = HYPERSPACE_TIMING.ALIGNMENT;
     motion.sample(jump, position, orientation);
-    expect(position.distanceTo(start)).toBeGreaterThan(100);
-    const entry = position.clone();
-    expect(new Vector3(0, 0, -1).applyQuaternion(orientation).dot(motion.direction)).toBeCloseTo(1);
-    const aligned = orientation.clone();
+    const beamStart = position.clone();
+    const banked = orientation.clone();
+    expect(new Vector3(0, 0, -1).applyQuaternion(orientation).dot(motion.direction)).toBeLessThan(
+      0.999,
+    );
     jump.phase = 'ACCELERATING';
     jump.elapsed = 0;
     motion.sample(jump, position, orientation);
-    expect(position.equals(entry)).toBe(true);
-    expect(orientation.angleTo(aligned)).toBeLessThan(1e-7);
+    expect(position.equals(beamStart)).toBe(true);
+    expect(orientation.angleTo(banked)).toBeLessThan(1e-7);
+    jump.elapsed = HYPERSPACE_TIMING.overlapSeconds;
+    motion.sample(jump, position, orientation);
+    expect(position.distanceTo(start)).toBeGreaterThan(100);
+    const entry = position.clone();
+    expect(new Vector3(0, 0, -1).applyQuaternion(orientation).dot(motion.direction)).toBeCloseTo(1);
     jump.elapsed = HYPERSPACE_TIMING.ACCELERATING;
     motion.sample(jump, position, orientation);
     expect(position.distanceTo(entry)).toBeCloseTo(JUMP_MOTION.entryDistanceM);

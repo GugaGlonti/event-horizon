@@ -311,7 +311,7 @@ describe('exploration transactions', () => {
     session.selectDestination('vesper');
     session.beginJump();
     await vi.waitFor(() => expect(session.jump.prepared).toBe(true));
-    tick(session, 1);
+    tick(session, HYPERSPACE_TIMING.ALIGNMENT / 2);
     const elapsed = session.jump.elapsed;
     session.suspend();
     tick(session, 100);

@@ -8,7 +8,7 @@ import { departureObstruction, routeOrientation } from '@/engine/navigation/hype
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 
 const segments = 32;
-const duration = HYPERSPACE_TIMING.ALIGNMENT;
+const duration = HYPERSPACE_TIMING.turnSeconds;
 
 interface Leg {
   start: Vector3;

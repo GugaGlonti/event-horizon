@@ -387,10 +387,12 @@ an operation generation and abort its signal; late success/failure cannot affect
 `HyperspaceController` owns explicit IDLE → ALIGNMENT → ACCELERATING → HYPERSPACE → EXITING → COOLDOWN
 → IDLE transitions. Exported timing is configurable. Its only inputs are a validated destination,
 preparation readiness and bounded dt. It never changes a world, ship, camera, audio node or store.
-The clock carries fractional frames across the alignment boundary. The flight engine bed
-continues under the converter, which fades in over the last 62% of alignment and reaches full
-charge 1.4 seconds into acceleration. Opening the Galaxy chart gives the tunnel one unlit, transparent
-frame to compile the active hull and cockpit shader variants before engagement.
+The exclusive ALIGNMENT lead-in lasts 1.8 seconds. The clock carries fractional frames into
+ACCELERATING while guidance continues the same 3.2-second turn. Star trails follow the ship
+through the overlap. The converter fades in over the last 62% of the lead-in and reaches full
+charge on the launch bearing, 1.4 seconds into the three-second entry. Opening the Galaxy chart
+gives the tunnel one unlit, transparent frame to compile the active hull and cockpit shader variants
+before engagement.
 
 `ExplorationSession.beginJump` derives heading and light-year distance from shared galactic
 coordinates. The controller scales transit by distance and keeps planned progress separate from
@@ -426,9 +428,10 @@ fallback keeps only forward momentum on the original approved ray and deducts th
 distance from the remaining sweep.
 
 `HyperspaceFlight` eases out the incoming local spin and banks toward the launch bearing.
-For normalized entry time `p` and `c = alignmentEndSpeed × entrySeconds`, the distance is
-`c × p × (1 + p²) + (entryDistanceM − 2c) × p^easeExponent`. This matches velocity at the
-turn boundary while preserving the endpoint. Reentry speed
+For normalized time `p` along the straight run and `c = alignmentEndSpeed × straightSeconds`,
+the distance is `c × p × (1 + p²) + (entryDistanceM − 2c) × p^k`. Scaling the exponent
+`k = easeExponent × straightSeconds / entrySeconds` retains the late burst while matching
+velocity at the turn boundary and preserving the endpoint. Reentry speed
 is solved from `exitDistanceM` and the integrated coast/braking curve, so tuning easing preserves
 both travel distances. It retains the derived reentry speed through the reveal; braking begins
 at 0.72 seconds of exit, after world coverage reaches zero while the optical fade continues.

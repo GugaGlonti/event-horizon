@@ -1036,7 +1036,7 @@ describe('exploration input integration', () => {
     key('KeyW');
     key('ArrowDown');
     key('KeyM');
-    advance(1);
+    advance(HYPERSPACE_TIMING.ALIGNMENT + 0.1);
     expect(useExplorationStore.getState().overlay).toBeNull();
     expect(session.controller.enginePower).toBe(0);
     expect(session.position.distanceTo(position)).toBeGreaterThan(1);
@@ -1051,7 +1051,7 @@ describe('exploration input integration', () => {
     advance(20);
     expect(jump.elapsed).toBe(elapsed);
     expect(session.position.equals(held)).toBe(true);
-    expect(jump.phase).toBe('ALIGNMENT');
+    expect(jump.phase).toBe('ACCELERATING');
 
     key('Escape');
     expect(useFlightStore.getState()).toMatchObject({ phase: 'paused', pauseMenuOpen: false });
@@ -1099,7 +1099,7 @@ describe('exploration input integration', () => {
       expect(session.exploration.beginJump()).toBe(true);
       const { jump } = session.exploration;
       await vi.waitFor(() => expect(jump.prepared).toBe(true));
-      advance(1);
+      advance(HYPERSPACE_TIMING.ALIGNMENT + 0.1);
       const elapsed = jump.elapsed;
 
       windowTarget.dispatchEvent(new Event('blur'));
@@ -1122,7 +1122,7 @@ describe('exploration input integration', () => {
       expect(jump.elapsed).toBe(elapsed);
       advance(0.5);
       expect(jump.elapsed).toBeCloseTo(elapsed + 0.5);
-      expect(jump.phase).toBe('ALIGNMENT');
+      expect(jump.phase).toBe('ACCELERATING');
 
       advance(jump.journeyDuration);
       expect(session.exploration.world.definition.id).toBe('vesper');
