@@ -52,6 +52,20 @@ function cultivatedCover(body: CelestialDefinition, local: Readonly<Vector3>, fe
   return cover * fertile;
 }
 
+/** Local climate baseline in kelvin, shared with the pilot's exposure model. */
+export function surfaceTemperature(
+  body: CelestialDefinition,
+  local: Readonly<Vector3>,
+  elevation: number,
+) {
+  const sea = body.ocean?.level ?? 0;
+  return (
+    (body.climate?.temperature ?? 180) -
+    Math.abs(local.y) ** 1.4 * 48 -
+    Math.max(0, elevation - Math.max(0, sea)) * 0.006
+  );
+}
+
 export function describeSurface(
   body: CelestialDefinition,
   local: Readonly<Vector3>,
@@ -66,10 +80,7 @@ export function describeSurface(
   const riparian = river ? 1 - range(river.halfWidth, river.halfWidth + 230, river.distance) : 0;
   const shoreline = Math.max(sea, level);
   const shore = shoreline + riparian * Math.max(0, (river?.level ?? shoreline) - shoreline);
-  const temperature =
-    (body.climate?.temperature ?? 180) -
-    Math.abs(local.y) ** 1.4 * 48 -
-    Math.max(0, elevation - Math.max(0, sea)) * 0.006;
+  const temperature = surfaceTemperature(body, local, elevation);
   const variation = surfaceNoise(
     local.x * 9,
     local.y * 9,
