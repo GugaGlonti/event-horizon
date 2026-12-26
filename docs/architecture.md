@@ -990,9 +990,12 @@ update advanced the protocol version while preserving its snapshot shape.
 
 ## Docking, engine effects and high-speed framing
 
-The authority checks the descent
+A city and its spaceport resolve to one facility through `stationForTarget`. A station-only request
+tries free compatible berths in approach-distance order. The authority checks the descent
 from 40 m above the berth and the path to that point before granting a lease. Ships below
-the platform must first clear its edge via the raised entry lane.
+the platform must first clear its edge via the raised entry lane. Explicit port requests stay pinned. Short terrain sweeps validate surface corridors in both directions. City
+foundations constrain outpost entry points. Keep orbital apron collision boxes aligned with
+the rendered decks and test changes with `tests/stations.test.ts`.
 
 The [Port Helios city plan](milestone-10.md) lives in `engine/planetary/cityPlan.ts`.
 `cityLayout.ts` assigns typed uses and stable plot IDs to modular structures. Each station
@@ -1001,6 +1004,11 @@ box keeps the same ID through the cached sweep. The shared engine resolves a ver
 frames and leases stay separate from the drawable buildings. The renderer filters the
 worker output against the same snapshot before batching and casting shadows. The recovery
 lab demonstrates a static handoff. Runtime combat and network messages do not advance it.
+
+City roads and lots use the streamed layout. A single instanced pass per active city projects
+building footprints onto the graded plane using the star direction in the city frame. Berth
+markings follow each port frame and only update signal colours on occupancy changes. See
+[port visuals and verification](ports.md).
 
 `FlightSession` resolves Tab into the current flight action, including takeoff and undocking,
 and publishes the action label at the normal 10 Hz HUD cadence. `FlightController` resolves manual terrain

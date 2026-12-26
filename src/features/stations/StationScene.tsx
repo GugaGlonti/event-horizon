@@ -1,9 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BoxGeometry,
-  BufferAttribute,
-  type BufferGeometry,
   CanvasTexture,
   Color,
   type Group,
@@ -11,15 +8,12 @@ import {
   type Material,
   Matrix4,
   type Mesh,
-  MeshStandardMaterial,
   PerspectiveCamera,
-  PlaneGeometry,
   type PointLight,
   Quaternion,
-  RingGeometry,
   Vector3,
 } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
 import {
   DetailTransition,
@@ -35,6 +29,8 @@ import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { DockingGuide } from '@/features/stations/DockingGuide';
 import { useSceneStore } from '@/stores/sceneStore';
+import { berthMarkings } from './berthMarkings';
+import { stationFinish } from './stationFinish';
 
 const stationLivery = {
   orbital: '#829aac',
@@ -43,60 +39,6 @@ const stationLivery = {
   trading: '#9e9290',
   surface: '#8992a2',
 };
-
-function dockingMarks(station: StationDefinition) {
-  const parts: BufferGeometry[] = [];
-  const orientation = new Quaternion();
-  const translation = new Vector3();
-  const add = (
-    source: BufferGeometry,
-    color: string,
-    portOrientation?: Quaternion,
-    portPosition?: Vector3,
-  ) => {
-    const geometry = source.index ? source.toNonIndexed() : source;
-    if (source !== geometry) source.dispose();
-    if (portOrientation) geometry.applyQuaternion(portOrientation);
-    if (portPosition) geometry.translate(portPosition.x, portPosition.y, portPosition.z);
-    const count = geometry.getAttribute('position').count;
-    const paint = new Color(color);
-    const colors = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) paint.toArray(colors, i * 3);
-    geometry.setAttribute('color', new BufferAttribute(colors, 3));
-    parts.push(geometry);
-  };
-  for (const port of station.ports) {
-    orientation.fromArray(port.orientation);
-    translation.fromArray(port.position);
-    const y = port.kind === 'hangar' ? -5.85 : -4.8;
-    add(
-      new RingGeometry(10, 11, 32).rotateX(-Math.PI / 2).translate(0, y, 0),
-      '#8de8ec',
-      orientation,
-      translation,
-    );
-    for (const x of [-14, 14])
-      add(
-        new PlaneGeometry(2, 25).rotateX(-Math.PI / 2).translate(x, y + 0.02, 0),
-        '#eac76b',
-        orientation,
-        translation,
-      );
-    for (let i = 0; i < 4; i++)
-      add(
-        new BoxGeometry(2, 2, 3).translate((i % 2 ? 1 : -1) * 20, 12, Math.floor(i / 2) * 60),
-        '#f2c567',
-        orientation,
-        translation,
-      );
-  }
-  if (station.id === 'solara-orbital') {
-    for (const x of [-79, 79]) add(new BoxGeometry(2, 2, 280).translate(x, 65, 90), '#93dcf2');
-  }
-  const merged = parts.length ? mergeGeometries(parts) : null;
-  for (const geometry of parts) geometry.dispose();
-  return merged;
-}
 
 const approachBeacon = productionAsset('meridian-beacon');
 
@@ -142,22 +84,17 @@ function Station({
     if (context) {
       context.fillStyle = '#061015';
       context.fillRect(0, 0, 512, 64);
-      context.font = '32px monospace';
+      context.font = 'bold 34px monospace';
       context.fillStyle = '#8de8ec';
       context.textAlign = 'center';
-      context.fillText(station.name.toUpperCase(), 256, 43);
+      context.fillText(station.name.toUpperCase(), 256, 43, 480);
     }
     const texture = new CanvasTexture(canvas);
     return {
-      geometry: new BoxGeometry(1, 1, 1),
-      material: new MeshStandardMaterial({
-        color: '#8e9ca7',
-        metalness: 0.65,
-        roughness: 0.62,
-        alphaHash: true,
-      }),
+      geometry: new RoundedBoxGeometry(1, 1, 1, 1, station.type === 'surface' ? 0.018 : 0.074),
+      material: stationFinish(),
       texture,
-      markings: dockingMarks(station),
+      markings: berthMarkings(station),
     };
   }, [station]);
   useEffect(() => {
@@ -207,7 +144,7 @@ function Station({
       resources.geometry.dispose();
       resources.material.dispose();
       resources.texture.dispose();
-      resources.markings?.dispose();
+      resources.markings.geometry.dispose();
     };
   }, [station, resources, detail]);
   useFrame(({ camera, size }, dt) => {
@@ -234,6 +171,8 @@ function Station({
     }
     const opacity = weight * smoothLod(0.54, 3.2, detailPixels) * coverage;
     if (details.current) details.current.visible = opacity > 0;
+    if (opacity > 0)
+      resources.markings.update(session.combat.simulation.stations?.occupancy, 'player');
     for (const material of detailsMaterials.current) material.opacity = opacity;
   });
   return (
@@ -250,7 +189,13 @@ function Station({
       {station.type === 'orbital' && station.id === 'solara-orbital' && (
         <mesh ref={ring} position={[0, 110, -230]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[260, 12, 8, 64]} />
-          <meshStandardMaterial alphaHash color="#7f95a0" metalness={0.7} roughness={0.5} />
+          <meshStandardMaterial
+            alphaHash
+            color="#7f95a0"
+            emissive="#314d69"
+            metalness={0.7}
+            roughness={0.5}
+          />
         </mesh>
       )}
       {showApproachLights && <ApproachLights />}
@@ -258,20 +203,21 @@ function Station({
         <mesh
           position={
             station.id === 'solara-orbital'
-              ? [0, 100, 242]
+              ? [0, 78, 241]
               : station.type === 'surface'
-                ? [0, 100, 5]
-                : [0, 45, 136]
+                ? [0, 2.25, (station.ports[0]?.position[2] ?? 0) - 41]
+                : station.id === 'vesper-outpost'
+                  ? [0, 43, 1]
+                  : [0, -26, 37]
           }
+          rotation-x={station.type === 'surface' ? -Math.PI / 2 : 0}
         >
-          <planeGeometry args={[150, 19]} />
+          <planeGeometry args={station.type === 'surface' ? [92, 11.5] : [98, 12.25]} />
           <meshBasicMaterial alphaHash map={resources.texture} />
         </mesh>
-        {resources.markings && (
-          <mesh geometry={resources.markings}>
-            <meshBasicMaterial alphaHash vertexColors />
-          </mesh>
-        )}
+        <mesh geometry={resources.markings.geometry}>
+          <meshBasicMaterial alphaHash vertexColors toneMapped={false} />
+        </mesh>
       </group>
     </group>
   );

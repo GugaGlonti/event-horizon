@@ -353,6 +353,11 @@ approach, ground clearance and vertical speed get larger readouts. The amber mar
 vertical-speed tape shows the current descent limit. After touchdown, press **Tab** to take off.
 With a destination selected, the same key starts the entire route.
 
+All eight orbital stations have three berths. City spaceports have three pads at capitals, two at
+regional centres and one at outposts. Target a city or its spaceport. Cyan deck lights indicate a
+free berth, green marks yours and orange marks another pilot's reservation. See the
+[approach screenshots and docking checks](docs/ports.md).
+
 Autopilot starts leveling with the local horizon at 16 km above terrain or water and applies
 full leveling guidance below 400 m. This works even on long routes to distant cities.
 Braking still follows the distance left to fly. On the final leg, the ship starts matching

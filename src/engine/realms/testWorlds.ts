@@ -745,6 +745,18 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
             benchmark: true,
           },
           {
+            id: 'orbital-gateway',
+            name: 'Solara Orbital · gateway at 2.4 km',
+            systemId: solara.id,
+            time: 30,
+            location: {
+              kind: 'berth',
+              station: 'solara-orbital',
+              approach: [0, 170, 1960],
+              pitch: -0.035,
+            },
+          },
+          {
             id: 'port-apron',
             name: 'Port Helios · spaceport apron',
             systemId: solara.id,

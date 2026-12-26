@@ -104,6 +104,50 @@ describe('authoritative station operations', () => {
       );
     },
   );
+  it('skips an unleased berth blocked on the final leg and respects explicit port requests', () => {
+    const f = fixture('vesper');
+    f.move('b', f.pose.overhead.clone().lerp(f.pose.approach, 0.4));
+    expect(f.operations.request('a', f.station.id, f.port.id)).toMatch(/obstructed/);
+    expect(f.operations.occupancy.size).toBe(0);
+    expect(f.operations.request('a', f.station.id)).toBeNull();
+    expect(f.operations.state('a').portId).not.toBe(f.port.id);
+    expect(f.operations.occupancy.size).toBe(1);
+  });
+
+  it('assigns distinct leases on simultaneous automatic requests and reuses released berths', () => {
+    const f = fixture('vesper');
+    expect(f.operations.request('a', f.station.id)).toBeNull();
+    expect(f.operations.request('b', f.station.id)).toBeNull();
+    expect(f.operations.state('b').portId).toBe('port-east');
+    expect(f.operations.occupancy.size).toBe(2);
+    f.operations.cancel('a');
+    expect(f.operations.request('a', f.station.id)).toBeNull();
+    expect(f.operations.state('a').portId).toBe(f.port.id);
+  });
+
+  it('resolves every city to an accessible pad and every orbital to three berths', () => {
+    for (const system of SYSTEMS) {
+      const world = new MultiplayerWorld(system.id);
+      const pilot = world.addPlayer('pilot', 'Pilot');
+      const operations = world.simulation.stations;
+      if (!operations) throw new Error('Station authority missing');
+      for (const station of system.stations ?? []) {
+        if (!station.surfaceAnchor) expect(station.ports).toHaveLength(3);
+        for (const port of station.ports) {
+          const pose = portPose(world.system, station, port);
+          pilot.ship.controller.relocate(pose.approach, pose.orientation);
+          pilot.ship.controller.resolveMotion(pose.approach, pose.velocity);
+          pilot.ship.sync();
+          const target = station.id.replace(/-spaceport$/, '');
+          expect(stationTelemetry(world.simulation, pilot.id, target).stationId).toBe(station.id);
+          expect(operations.request(pilot.id, station.id), `${station.id}/${port.id}`).toBeNull();
+          expect(operations.state(pilot.id).portId, station.id).toBe(port.id);
+          operations.cancel(pilot.id);
+        }
+      }
+    }
+  });
+
   it('rejects distant requests, exclusively assigns ports, and releases timed-out clearances', () => {
     const f = fixture();
     f.move('a', f.pose.approach.clone().add(new Vector3(3000, 0, 0)));

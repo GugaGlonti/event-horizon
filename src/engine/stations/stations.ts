@@ -1,5 +1,10 @@
 import type { Position3 } from '@/engine/world/worldTypes';
-import { STATION_SERVICES, type StationBox, type StationDefinition } from './stationTypes';
+import {
+  type DockingPortDefinition,
+  STATION_SERVICES,
+  type StationBox,
+  type StationDefinition,
+} from './stationTypes';
 
 type OrbitalType = Exclude<StationDefinition['type'], 'surface'>;
 const orbitalLayouts: Record<OrbitalType, readonly StationBox[]> = {
@@ -43,6 +48,31 @@ const orbitalLayouts: Record<OrbitalType, readonly StationBox[]> = {
   ],
 };
 
+// All external decks face local +Z, leaving a separate final corridor for each lease.
+function sideBerths(offset: number, z: number): DockingPortDefinition[] {
+  return [-offset, offset].map((x) => ({
+    id: x < 0 ? 'port-west' : 'port-east',
+    name: x < 0 ? 'West Berth' : 'East Berth',
+    kind: 'external',
+    position: [x, 0, z],
+    approach: [x, 0, z + 330],
+    orientation: [0, 0, 0, 1],
+  }));
+}
+
+function apron(offset: number, z: number): StationBox[] {
+  return [
+    { center: [0, -26, 22], size: [offset * 2, 14, 28], role: 'arm' },
+    ...[-offset, offset].map(
+      (x): StationBox => ({
+        center: [x, -18, z / 2 + 15],
+        size: [64, 18, z + 58],
+        role: 'hangar',
+      }),
+    ),
+  ];
+}
+
 export function createOrbitalFacility(
   id: string,
   site: { name: string; type: OrbitalType; parentId: string; position: Position3 },
@@ -66,8 +96,10 @@ export function createOrbitalFacility(
         approach: [0, 0, 440],
         orientation: [0, 0, 0, 1],
       },
+      ...sideBerths(140, 110),
     ],
     boxes: [
+      ...apron(140, 110),
       ...orbitalLayouts[site.type],
       { center: [0, -18, 54], size: [62, 18, 148], role: 'arm' },
     ],
@@ -128,6 +160,13 @@ export const SOLARA_STATION: StationDefinition = {
     { center: [225, 0, -40], size: [220, 30, 35], role: 'arm' },
     { center: [-290, 0, 25], size: [45, 45, 50], role: 'arm' },
     { center: [290, 0, 25], size: [45, 45, 50], role: 'arm' },
+    ...[-290, 290].map(
+      (x): StationBox => ({
+        center: [x, -18, 83],
+        size: [58, 18, 72],
+        role: 'hangar',
+      }),
+    ),
     { center: [0, 240, -230], size: [45, 220, 45], role: 'hull' },
   ],
   services: STATION_SERVICES,
@@ -148,8 +187,11 @@ export const VESPER_STATION: StationDefinition = {
       orientation: [0, 0, 0, 1],
       approach: [0, 0, 430],
     },
+    ...sideBerths(140, 100),
   ],
   boxes: [
+    ...apron(140, 100),
+    { center: [0, -18, 93], size: [64, 18, 90], role: 'hangar' },
     { center: [0, 0, -75], size: [150, 120, 150], role: 'hull' },
     { center: [0, -45, 45], size: [100, 20, 180], role: 'arm' },
     { center: [-140, 0, -70], size: [40, 200, 100], role: 'hull' },
