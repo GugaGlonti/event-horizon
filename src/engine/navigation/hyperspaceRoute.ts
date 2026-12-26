@@ -1,4 +1,5 @@
 import { Quaternion, quaternionFromBasis, Vector3 } from '@/engine/math/linear';
+import { arrivalTarget } from '@/engine/navigation/contacts';
 import { HYPERSPACE_TIMING, hyperspaceDuration } from '@/engine/navigation/HyperspaceController';
 import { maximumTerrainHeight } from '@/engine/planetary/terrain';
 import { stationExtent, stationPose, traceStation } from '@/engine/stations/stationGeometry';
@@ -188,10 +189,12 @@ export function routeArrival(
   direction: { readonly x: number; readonly y: number; readonly z: number },
   coastDistance: number,
   horizon = HYPERSPACE_TIMING.EXITING + HYPERSPACE_TIMING.preparationTimeout,
+  contactId?: string,
 ) {
-  const anchor = world.definition.bodies.find(
-    (body) => body.id === world.definition.defaultTargetId,
-  );
+  const anchor =
+    contactId === undefined
+      ? world.definition.bodies.find((body) => body.id === world.definition.defaultTargetId)
+      : arrivalTarget(world.definition, contactId)?.body;
   const center = anchor && world.positions.get(anchor.id);
   if (!anchor || !center) throw new Error('The destination has no arrival anchor.');
   const orientation = routeOrientation(direction);
@@ -199,12 +202,16 @@ export function routeArrival(
   const up = new Vector3(0, 1, 0).applyQuaternion(orientation);
   const position = new Vector3();
   const start = new Vector3();
-  const holdingDistance = Math.max(4800, anchor.radius * 0.55);
-  const lateralClearance = jumpBodyRadius(world, anchor, horizon) + 22000;
-  for (let attempt = 0; attempt < 24; attempt += 1) {
+  const envelope = jumpBodyRadius(world, anchor, horizon);
+  // A plotted approach ends on the source-facing side, leaving 100 km to brake or turn.
+  // System-only arrivals keep the scenic flyby past the default world.
+  const approach = contactId !== undefined;
+  const holdingDistance = approach ? envelope + 100_000 : Math.max(4800, anchor.radius * 0.55);
+  const lateralClearance = envelope + 22000;
+  for (let attempt = 0; attempt < (approach ? 1 : 24); attempt += 1) {
     const distance = holdingDistance + attempt * 2200;
     position.copy(center).addScaledVector(direction, -distance);
-    position.addScaledVector(right, lateralClearance);
+    if (!approach) position.addScaledVector(right, lateralClearance);
     position.addScaledVector(up, ARRIVAL_ALTITUDE_OFFSET + attempt * 500);
     // Both offline and multiplayer present the lead-in behind this final holding point.
     start.copy(position).addScaledVector(direction, -coastDistance);
@@ -221,14 +228,17 @@ export function routeArrival(
   }
   // A long lead-in can cross another planet or star far upstream. Try other sides of the
   // arrival anchor before moving farther out, preserving the galactic heading and full sweep.
-  for (let ring = 1; ring <= 3; ring += 1) {
+  // A moon's parent can cover an area much wider than the moon itself.
+  // Search parallel lanes from 25 to 1,600 km away, nearest first.
+  for (let ring = 1; ring <= (approach ? 7 : 3); ring += 1) {
+    const radius = approach ? 25_000 * 2 ** (ring - 1) : lateralClearance * ring;
     for (let spoke = 0; spoke < 8; spoke += 1) {
       const around = (spoke * Math.PI) / 4;
       position
         .copy(center)
         .addScaledVector(direction, -holdingDistance)
-        .addScaledVector(right, lateralClearance * ring * Math.cos(around))
-        .addScaledVector(up, ARRIVAL_ALTITUDE_OFFSET + lateralClearance * ring * Math.sin(around));
+        .addScaledVector(right, radius * Math.cos(around))
+        .addScaledVector(up, ARRIVAL_ALTITUDE_OFFSET + radius * Math.sin(around));
       start.copy(position).addScaledVector(direction, -coastDistance);
       if (
         !departureObstruction(

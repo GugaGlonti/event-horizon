@@ -60,3 +60,14 @@ export function navigationContacts(system: StarSystemDefinition): NavigationCont
     ]),
   ];
 }
+
+/** Only catalogue contacts with a planetary approach can extend a jump into local flight. */
+export function arrivalTarget(system: StarSystemDefinition, id: string) {
+  const contact = navigationContacts(system).find((candidate) => candidate.id === id);
+  if (!contact) return null;
+  const bodyId = contact.surface || contact.kind === 'station' ? contact.parentId : id;
+  const body = system.bodies.find(
+    (candidate) => candidate.id === bodyId && candidate.kind !== 'star',
+  );
+  return body ? { body, contact } : null;
+}

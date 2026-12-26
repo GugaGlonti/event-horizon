@@ -81,6 +81,35 @@ describe('galactic jump routes', () => {
     }
   }
 
+  it('checks the incoming bearing and full exit sweep for every selected world', () => {
+    const length = HYPERSPACE_MOTION.exitDistanceM;
+    for (const destination of SYSTEMS) {
+      const world = new SystemRuntime(destination, 130);
+      for (const source of SYSTEMS) {
+        if (source === destination) continue;
+        const direction = travelDirection(source, destination);
+        const horizon = 45;
+        for (const body of destination.bodies) {
+          if (body.kind === 'star') continue;
+          const center = world.positions.get(body.id);
+          if (!center) throw new Error('Missing world');
+          const label = `${source.name} → ${destination.name} / ${body.name}`;
+          const pose = routeArrival(world, direction, length, horizon, body.id);
+          const forward = new Vector3(0, 0, -1).applyQuaternion(pose.orientation);
+          expect(forward.dot(direction), label).toBeCloseTo(1, 12);
+          const offset = pose.position.clone().sub(center);
+          expect(offset.dot(direction), label).toBeLessThan(0);
+          expect(offset.length(), label).toBeGreaterThan(jumpBodyRadius(world, body, horizon));
+          const start = pose.position.clone().addScaledVector(direction, -length);
+          expect(
+            departureObstruction(world, start, direction, length + 1000, horizon),
+            label,
+          ).toBeNull();
+        }
+      }
+    }
+  });
+
   it('keeps the near-planet endpoint independent of the incoming coast length', () => {
     const source = SYSTEMS[0],
       destination = SYSTEMS[1];
