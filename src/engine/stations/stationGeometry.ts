@@ -1,7 +1,8 @@
-import { Quaternion, Vector3 } from '@/engine/math/linear';
+import { Quaternion, Vector3, type VectorLike } from '@/engine/math/linear';
 import { sweepSphere } from '@/engine/physics/spheres';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { orbitalOffset, type SystemRuntime } from '@/engine/world/SystemRuntime';
+import { DOCKING_CONFIG } from './config';
 import type { DockingPhase, DockingPortDefinition, StationDefinition } from './stationTypes';
 
 export function stationPose(world: SystemRuntime, station: StationDefinition) {
@@ -63,29 +64,58 @@ export function portPose(
   port: DockingPortDefinition,
 ) {
   const pose = stationPose(world, station);
+  const orientation = pose.orientation
+    .clone()
+    .multiply(new Quaternion().fromArray(port.orientation));
+  const up = new Vector3(0, 1, 0).applyQuaternion(orientation);
+  const offset = new Vector3().fromArray(port.position).applyQuaternion(pose.orientation);
+  const position = offset.clone().add(pose.position);
+  const overhead = position.clone().addScaledVector(up, DOCKING_CONFIG.overheadHeight);
+  // Preserve the authored departure axis. Only the inbound lane needs raising.
+  const exit = new Vector3()
+    .fromArray(port.approach)
+    .applyQuaternion(pose.orientation)
+    .add(pose.position);
+  const approach = exit
+    .clone()
+    .addScaledVector(up, Math.max(0, up.dot(overhead.clone().sub(exit))));
   return {
     angularVelocity: pose.angularVelocity,
-    velocity: pose.velocity.add(
-      new Vector3().crossVectors(
-        pose.angularVelocity,
-        new Vector3().fromArray(port.position).applyQuaternion(pose.orientation),
-      ),
-    ),
-    position: new Vector3()
-      .fromArray(port.position)
-      .applyQuaternion(pose.orientation)
-      .add(pose.position),
-    approach: new Vector3()
-      .fromArray(port.approach)
-      .applyQuaternion(pose.orientation)
-      .add(pose.position),
-    orientation: pose.orientation.clone().multiply(new Quaternion().fromArray(port.orientation)),
+    velocity: pose.velocity.add(new Vector3().crossVectors(pose.angularVelocity, offset)),
+    position,
+    orientation,
+    up,
+    overhead,
+    approach,
+    exit,
   };
 }
 
-export function dockingGuidancePoint(pose: ReturnType<typeof portPose>, phase: DockingPhase) {
-  return phase === 'requested' || phase === 'approaching' ? pose.approach : pose.position;
+/** Allow a rolling handoff up to one corridor length before the entry marker. */
+export function withinDockingApproach(pose: ReturnType<typeof portPose>, from: Vector3) {
+  return (
+    from.distanceToSquared(pose.position) <= 4 * pose.approach.distanceToSquared(pose.position)
+  );
 }
+
+export function dockingGuidancePoint(
+  pose: ReturnType<typeof portPose>,
+  phase: DockingPhase,
+  from: VectorLike,
+) {
+  if (phase === 'requested' || phase === 'approaching') return pose.approach;
+  if (phase !== 'aligning') return pose.position;
+  // Lower the aim point as the ship centres over the deck. This rounds the
+  // turn into a vertical descent without stopping at a second waypoint.
+  const offset = new Vector3().subVectors(from, pose.position);
+  const height = offset.dot(pose.up);
+  const lateral = offset.addScaledVector(pose.up, -height).length();
+  if (height <= 0) return pose.overhead;
+  return pose.position
+    .clone()
+    .addScaledVector(pose.up, Math.min(DOCKING_CONFIG.overheadHeight, lateral * 1.5));
+}
+
 const colliderCache = new WeakMap<
   StationDefinition,
   {

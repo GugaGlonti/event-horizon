@@ -971,12 +971,20 @@ update advanced the protocol version while preserving its snapshot shape.
 
 ## Docking, engine effects and high-speed framing
 
+The authority checks the descent
+from 40 m above the berth and the path to that point before granting a lease. Ships below
+the platform must first clear its edge via the raised entry lane.
+
 `FlightSession` resolves Tab into the current flight action, including takeoff and undocking,
 and publishes the action label at the normal 10 Hz HUD cadence. `FlightController` resolves manual terrain
-contact. `StationSimulation` owns
-the entire docking approach: a swept, acceleration-limited path to the moving approach marker,
-alignment to the berth and existing final capture. It uses the existing replicated docking phases
-and flight-locked pose/velocity snapshots. No client coordinates or new protocol fields are accepted.
+contact. `StationSimulation` carries relative velocity into docking. The HUD and authority
+share the same aim point, which lowers as lateral distance to the pad decreases. Capture
+requires a position above the berth within a quarter of the remaining height laterally,
+measured along the platform's local axes. The speed profile reserves distance for braking
+and lateral drift. Capture and release follow a cubic path in the moving berth frame, with
+zero speed at the clamps. Surface pads release vertically. Orbital berths use a sweep from the original exit
+to find the hull edge and leave turning clearance. The existing docking phases and locked
+pose/velocity snapshots carry this motion. No client coordinates or new protocol fields are accepted.
 Manual input, pause, timeout and disconnect cancel unfinished docking approaches. Opening a map
 keeps autopilot in charge of its approach and releases manual docking requests. Secured and
 undocking leases retain existing ownership. Terrain, station geometry and traffic clearance

@@ -40,7 +40,11 @@ export function stationTelemetry(
   }
   const port = station?.ports.find((p) => p.id === state.portId);
   const pose = operations && station && port ? portPose(operations.world, station, port) : null;
-  const waypoint = pose && dockingGuidancePoint(pose, state.phase);
+  const waypoint =
+    pose &&
+    (state.phase === 'undocking' && state.start
+      ? new Vector3().fromArray(state.start).applyQuaternion(pose.orientation).add(pose.position)
+      : dockingGuidancePoint(pose, state.phase, ship?.position ?? pose.position));
   let waypointVelocity = pose?.velocity;
   if (pose && waypoint && waypoint !== pose.position) {
     const offset = new Vector3().subVectors(waypoint, pose.position);

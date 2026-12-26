@@ -36,15 +36,12 @@ describe('authoritative station operations', () => {
     expect(fixture().station.ports.some((p) => p.kind === 'hangar')).toBe(true);
     expect(fixture('vesper').station.type).toBe('industrial');
   });
-  const addedBerths = SYSTEMS.flatMap((system) =>
-    (system.stations ?? [])
-      .filter(
-        (station) =>
-          station.ports.some((port) => port.id === 'berth-1') || station.parentId === 'lyra',
-      )
-      .flatMap((station) => station.ports.map((port) => [system.id, station.id, port.id] as const)),
+  const catalogueBerths = SYSTEMS.flatMap((system) =>
+    (system.stations ?? []).flatMap((station) =>
+      station.ports.map((port) => [system.id, station.id, port.id] as const),
+    ),
   );
-  it.each(addedBerths)(
+  it.each(catalogueBerths)(
     'flies the complete berth corridor in %s, %s/%s',
     (systemId, stationId, portId) => {
       const world = new MultiplayerWorld(systemId);
@@ -55,9 +52,9 @@ describe('authoritative station operations', () => {
       const operations = world.simulation.stations;
       if (!station || !port || !operations) throw new Error('Missing berth fixture.');
       const pose = portPose(world.system, station, port);
-      const approach = pose.approach
-        .clone()
-        .add(new Vector3(0, 0, 180).applyQuaternion(pose.orientation));
+      // Start above a surface entry point to avoid spawning inside surrounding mountains.
+      const offset = station.surfaceAnchor ? new Vector3(0, 50, 0) : new Vector3(0, 0, 180);
+      const approach = pose.approach.clone().add(offset.applyQuaternion(pose.orientation));
       a.ship.controller.relocate(approach, pose.orientation);
       a.ship.controller.resolveMotion(approach, pose.velocity);
       a.ship.sync();
@@ -70,10 +67,20 @@ describe('authoritative station operations', () => {
       expect(operations.request(a.id, station.id, port.id)).toBeNull();
       expect(operations.request(b.id, station.id, port.id)).toMatch(/occupied/);
       const command = { flight: createFlightInput(), fire: false };
+      let descending = false;
       for (let tick = 0; tick < 120 * 50 && operations.state(a.id).phase !== 'docked'; tick++) {
         world.system.update(tick / 120);
         world.simulation.step(command, 1 / 120);
+        if (!descending && operations.state(a.id).phase === 'docking') {
+          const current = portPose(world.system, station, port);
+          const offset = a.ship.position.clone().sub(current.position);
+          const up = new Vector3(0, 1, 0).applyQuaternion(current.orientation);
+          expect(offset.normalize().dot(up)).toBeGreaterThan(0.97);
+          expect(a.ship.velocity.clone().sub(current.velocity).dot(up)).toBeLessThan(0);
+          descending = true;
+        }
       }
+      expect(descending).toBe(true);
       expect(operations.state(a.id).phase).toBe('docked');
       expect(operations.undock(a.id)).toBeNull();
       for (let tick = 0; tick < 120 * 6 && operations.state(a.id).phase !== 'undocked'; tick++) {
@@ -83,9 +90,18 @@ describe('authoritative station operations', () => {
       expect(operations.state(a.id).phase).toBe('undocked');
       expect(operations.occupancy.size).toBe(0);
       expect(a.ship.health.hull).toBe(100);
-      expect(
-        a.ship.position.distanceTo(portPose(world.system, station, port).approach),
-      ).toBeLessThan(12);
+      const released = portPose(world.system, station, port);
+      const releaseOffset = a.ship.position.clone().sub(released.position);
+      expect(releaseOffset.length()).toBeGreaterThan(50);
+      expect(releaseOffset.length()).toBeLessThan(released.position.distanceTo(released.approach));
+      const outward = station.surfaceAnchor
+        ? new Vector3(0, 1, 0).applyQuaternion(released.orientation)
+        : released.exit.clone().sub(released.position).normalize();
+      expect(releaseOffset.normalize().dot(outward)).toBeGreaterThan(0.999);
+      expect(a.ship.velocity.clone().sub(released.velocity).dot(outward)).toBeCloseTo(
+        DOCKING_CONFIG.departureSpeed,
+        0,
+      );
     },
   );
   it('rejects distant requests, exclusively assigns ports, and releases timed-out clearances', () => {
@@ -104,16 +120,42 @@ describe('authoritative station operations', () => {
     const f = fixture();
     f.move('a', f.pose.approach.clone().add(new Vector3(0, 0, 400)));
     expect(f.operations.request('a', f.station.id, f.port.id)).toBeNull();
+    let gateSpeed = 0;
     const command = { flight: createFlightInput(), fire: true };
     for (let tick = 0; tick < 120 * 50 && f.operations.state('a').phase !== 'docked'; tick++) {
       const previous = f.a.ship.position.clone();
       f.world.simulation.step(command, 1 / 120, new Map([['a', command]]));
-      expect(f.a.ship.position.distanceTo(previous)).toBeLessThan(0.6);
+      expect(f.a.ship.position.distanceTo(previous)).toBeLessThanOrEqual(
+        DOCKING_CONFIG.requestMaxSpeed / 120 + 1e-6,
+      );
+      if (f.a.ship.position.distanceTo(f.pose.approach) < 1) gateSpeed = f.a.ship.velocity.length();
       expect(f.a.ship.command.fire).toBe(false);
     }
+    expect(gateSpeed).toBeGreaterThan(100);
     expect(f.operations.state('a').phase).toBe('docked');
     expect(f.a.ship.position.distanceTo(f.pose.position)).toBeLessThan(0.01);
     expect(f.operations.occupancy.get(`${f.station.id}/${f.port.id}`)).toBe('a');
+  });
+
+  it('turns around a hangar wall and cuts in once the berth is visible', () => {
+    const f = fixture();
+    const start = f.pose.approach.clone().add(new Vector3(-250, 0, -70));
+    const incoming = f.pose.approach.clone().sub(start).normalize().multiplyScalar(100);
+    f.move('a', start);
+    f.a.ship.controller.resolveMotion(start, incoming);
+    f.a.ship.sync();
+    expect(traceStation(f.world.system, start, f.pose.position, f.a.ship.radius)).not.toBeNull();
+    expect(f.operations.request('a', f.station.id, f.port.id)).toBeNull();
+    f.operations.step(1 / 120);
+    expect(f.operations.state('a').phase).toBe('approaching');
+    for (let i = 0; i < 120 * 10 && f.operations.state('a').phase === 'approaching'; i++)
+      f.operations.step(1 / 120);
+    expect(f.operations.state('a').phase).toBe('aligning');
+    expect(f.a.ship.position.distanceTo(f.pose.approach)).toBeGreaterThan(30);
+    expect(f.a.ship.velocity.length()).toBeGreaterThan(20);
+    for (let i = 0; i < 120 * 20 && f.operations.state('a').phase !== 'docked'; i++)
+      f.operations.step(1 / 120);
+    expect(f.operations.state('a').phase).toBe('docked');
   });
 
   it('reports signed closing speed toward the assigned approach point relative to the berth', () => {
@@ -166,12 +208,34 @@ describe('authoritative station operations', () => {
     expect(f.a.ship.position.distanceTo(before)).toBe(0);
   });
 
+  it('rejects capture under the deck, beside it or rising away from it', () => {
+    const f = fixture();
+    expect(f.operations.request('a', f.station.id, f.port.id)).toBeNull();
+    f.operations.step(1 / 120);
+    for (const offset of [new Vector3(0, -20, 0), new Vector3(0, 0, 20), new Vector3(0, 2, 20)]) {
+      f.move('a', f.pose.position.clone().add(offset));
+      expect(f.operations.assist('a')).toMatch(/above/);
+    }
+    const above = f.pose.position.clone().add(new Vector3(0, 20, 0));
+    f.a.ship.controller.resolveMotion(above, new Vector3(0, 1, 0));
+    f.a.ship.sync();
+    expect(f.operations.assist('a')).toMatch(/above/);
+    expect(f.operations.state('a').phase).toBe('aligning');
+  });
+
+  it('refuses a shortcut when another ship blocks the descent above a clear berth', () => {
+    const f = fixture();
+    f.move('b', f.pose.position.clone().add(new Vector3(0, 32, 0)));
+    expect(f.operations.request('a', f.station.id, f.port.id)).toMatch(/obstructed/);
+    expect(f.operations.occupancy.size).toBe(0);
+  });
+
   it('validates distance, relative speed and orientation before final capture', () => {
     const f = fixture();
     f.operations.request('a', f.station.id, f.port.id);
     f.operations.step(1 / 120);
     expect(f.operations.assist('a')).toMatch(/range/);
-    const near = f.pose.position.clone().add(new Vector3(0, 0, 20));
+    const near = f.pose.position.clone().add(new Vector3(0, 20, 0));
     f.move('a', near);
     f.a.ship.controller.resolveMotion(near, new Vector3(0, 0, -4));
     f.a.ship.sync();
@@ -194,7 +258,7 @@ describe('authoritative station operations', () => {
     expect(f.operations.service('a', 'fuel')).toMatch(/docked/);
     f.operations.request('a', f.station.id, f.port.id);
     f.operations.step(0.01);
-    f.move('a', f.pose.position.clone().add(new Vector3(0, 0, 10)));
+    f.move('a', f.pose.position.clone().add(new Vector3(0, 10, 0)));
     f.operations.assist('a');
     for (let i = 0; i < 241; i++) f.operations.step(1 / 120);
     expect(f.a.ship.health.hull).toBe(40);
@@ -203,7 +267,7 @@ describe('authoritative station operations', () => {
     expect(f.a.ship.health.hull).toBe(100);
     expect(f.a.ship.health.shields).toBe(100);
     expect(f.a.ship.controller.getTelemetry().fuel).toBe(1);
-    f.move('b', f.pose.position.clone().lerp(f.pose.approach, 0.2));
+    f.move('b', f.pose.position.clone().lerp(f.pose.exit, 0.2));
     expect(f.operations.undock('a')).toMatch(/obstructed/);
     f.move('b', f.pose.approach.clone().add(new Vector3(80, 0, 0)));
     expect(f.operations.undock('a')).toBeNull();
@@ -300,7 +364,7 @@ it('measures approach speed in the moving station frame', () => {
   expect(stationTelemetry(f.world.simulation, 'a', moving.id).ports[0]?.relativeSpeed).toBe(0);
   expect(operations.request('a', moving.id, f.port.id)).toBeNull();
   operations.step(0.01);
-  const point = pose.position.clone().add(new Vector3(0, 0, 20));
+  const point = pose.position.clone().add(new Vector3(0, 20, 0));
   f.move('a', point);
   f.a.ship.controller.resolveMotion(point, pose.velocity.clone().add(new Vector3(0, 0, 2)));
   f.a.ship.sync();
@@ -310,7 +374,7 @@ it('keeps a real clearance margin above the hangar floor during a slightly drift
   const f = fixture();
   f.operations.request('a', f.station.id, f.port.id);
   f.operations.step(1 / 120);
-  const point = f.pose.position.clone().add(new Vector3(0, 0.0002, 39));
+  const point = f.pose.position.clone().add(new Vector3(0, 39, 0.0002));
   f.move('a', point);
   expect(f.operations.assist('a')).toBeNull();
   for (let i = 0; i < 241; i++) f.operations.step(1 / 120);
@@ -326,7 +390,7 @@ it('reports successful capture, services and undocking as successful intentions'
       performGameplayAction(f.world.simulation, 'a', action);
   expect(act({ kind: 'dock', stationId: f.station.id, portId: f.port.id })).toBeNull();
   f.operations.step(1 / 120);
-  f.move('a', f.pose.position.clone().add(new Vector3(0, 0.0002, 20)));
+  f.move('a', f.pose.position.clone().add(new Vector3(0, 20, 0.0002)));
   expect(act({ kind: 'capture' })).toBeNull();
   for (let i = 0; i < 241; i++) f.operations.step(1 / 120);
   for (const service of ['repair', 'shields', 'fuel'] as const)
@@ -337,14 +401,14 @@ it('holds a blocked undocking path and releases controls only beyond the hangar 
   const f = fixture();
   f.operations.request('a', f.station.id, f.port.id);
   f.operations.step(0.01);
-  f.move('a', f.pose.position.clone().add(new Vector3(0, 0, 10)));
+  f.move('a', f.pose.position.clone().add(new Vector3(0, 10, 0)));
   f.operations.assist('a');
   f.operations.step(2.1);
   expect(f.operations.undock('a')).toBeNull();
   f.operations.step(1);
   const held = f.a.ship.position.clone();
   expect(f.a.ship.velocity.length()).toBeGreaterThan(0);
-  f.move('b', f.pose.position.clone().lerp(f.pose.approach, 0.4));
+  f.move('b', held.clone().add(new Vector3(0, 0, 30)));
   f.operations.step(1);
   f.operations.step(1);
   expect(f.a.ship.position.toArray()).toEqual(held.toArray());

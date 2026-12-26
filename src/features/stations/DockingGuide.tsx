@@ -99,7 +99,9 @@ export function DockingGuide({ session }: { session: FlightSession }) {
     if (!station || !port) return;
 
     const pose = portPose(world, station, port);
-    root.position.copy(dockingGuidancePoint(pose, readout.phase)).sub(session.origin.position);
+    root.position
+      .copy(dockingGuidancePoint(pose, readout.phase, session.position))
+      .sub(session.origin.position);
     camera.getWorldDirection(face.current);
     const depth = offset.current.subVectors(root.position, camera.position).dot(face.current);
     if (depth < 2) return;

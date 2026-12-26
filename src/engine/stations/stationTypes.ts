@@ -65,6 +65,7 @@ export interface DockingState {
   stationId: string | null;
   portId: string | null;
   timer: number;
+  /** Berth-local offset of the free end of the capture or release path. */
   start: Position3 | null;
   orientation: Rotation4 | null;
 }

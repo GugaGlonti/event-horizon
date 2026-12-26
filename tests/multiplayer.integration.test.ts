@@ -726,7 +726,7 @@ describe('real authoritative room protocol', () => {
       'snapshot',
       (s) => !s.ports.some((p) => p.occupant === pilotB.id),
     );
-    place(pilotA, berth.position.clone().add(new Vector3(0, 0, 20)), berth.orientation);
+    place(pilotA, berth.position.clone().add(new Vector3(0, 20, 0)), berth.orientation);
     a.send('action', { kind: 'capture' });
     await until<WorldSnapshot>(b, 'snapshot', (s) =>
       s.ships.some((ship) => ship.id === pilotA.id && ship.docking.phase === 'docked'),
@@ -1019,7 +1019,7 @@ it('replicates exclusive capital pads, capture, repair and departure to two real
   pose = portPose(room.world.system, station, port);
   place(
     pilot.ship,
-    pose.position.clone().add(new Vector3(0, 0, 20).applyQuaternion(pose.orientation)),
+    pose.position.clone().add(new Vector3(0, 20, 0).applyQuaternion(pose.orientation)),
     pose.orientation,
     pose.velocity,
   );
@@ -1048,7 +1048,7 @@ it('replicates exclusive capital pads, capture, repair and departure to two real
   pose = portPose(room.world.system, station, port);
   place(
     other.ship,
-    pose.position.clone().add(new Vector3(0, 0, 20).applyQuaternion(pose.orientation)),
+    pose.position.clone().add(new Vector3(0, 20, 0).applyQuaternion(pose.orientation)),
     pose.orientation,
     pose.velocity,
   );
@@ -1058,7 +1058,14 @@ it('replicates exclusive capital pads, capture, repair and departure to two real
       (p) => p.stationId === station.id && p.portId === port.id && p.occupant === other.id,
     ),
   );
-  b.send('action', { kind: 'capture' });
+  // The second pilot flies the final 20 m automatically. A manual capture after
+  // the lease snapshot can arrive while the ship is still accelerating.
+  await until<WorldSnapshot>(
+    b,
+    'snapshot',
+    (s) => s.ships.some((ship) => ship.id === other.id && ship.docking.phase === 'docking'),
+    5000,
+  );
   await until<WorldSnapshot>(b, 'snapshot', (s) =>
     s.ships.some((ship) => ship.id === other.id && ship.docking.phase === 'docked'),
   );

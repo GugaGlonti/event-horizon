@@ -354,7 +354,7 @@ it('shares rotating planetary port occupancy, services, building collision and c
   expect(ops.request('a', station.id, port.id)).toBeNull();
   expect(ops.request('b', station.id, port.id)).toMatch(/occupied/);
   ops.step(0.01);
-  const point = pose.position.clone().add(new Vector3(0, 0, 20).applyQuaternion(pose.orientation));
+  const point = pose.position.clone().add(new Vector3(0, 20, 0).applyQuaternion(pose.orientation));
   a.ship.controller.relocate(point, pose.orientation);
   a.ship.controller.resolveMotion(point, pose.velocity);
   a.ship.sync();
