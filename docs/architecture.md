@@ -486,8 +486,10 @@ and the exit coast. Cached facility extents bound orbital and rotational movemen
 covers the backwards client lead-in as well as forward travel, including authority spawn offsets.
 On entry to EXITING the runtime swaps atomically. `FlightSession` changes
 the logical frame while the camera compensates both origin and ship translation, preserving relative
-position, orientation and FOV. The launch-to-galactic turn settles during the first 20% of the fully
-masked transit, before commit. A reset still explicitly snaps the camera.
+position, orientation and FOV. The launch-to-galactic turn settles during the first 10% of the fully
+masked transit. The ship banks into the plotted course over the first 6% and eases out of
+the turn from 84% to 91%. These steering adjustments add no time to either crossing.
+A reset still explicitly snaps the camera.
 
 EXITING stays at zero progress with full coverage until the matching destination SystemScene reports
 its first frame after every terrain body has complete six-face base coverage. The renderer reports

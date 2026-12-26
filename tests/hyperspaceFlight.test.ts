@@ -209,8 +209,14 @@ describe('continuous jump motion', () => {
     jump.elapsed = 0;
     motion.sample(jump, position, orientation);
     const entry = position.clone();
-    jump.elapsed = HYPERSPACE_TIMING.HYPERSPACE;
+    const launch = orientation.clone();
+    jump.elapsed = jump.duration('HYPERSPACE') * 0.05;
     motion.sample(jump, position, orientation);
+    const halfway = orientation.clone();
+    jump.elapsed = jump.duration('HYPERSPACE') * 0.1;
+    motion.sample(jump, position, orientation);
+    expect(launch.angleTo(halfway)).toBeGreaterThan(0.1);
+    expect(launch.angleTo(halfway)).toBeCloseTo(halfway.angleTo(orientation), 7);
     expect(jump.coverage).toBe(1);
     expect(position.distanceTo(entry)).toBeLessThan(1e-8);
     expect(new Vector3(0, 0, -1).applyQuaternion(orientation).dot(route)).toBeCloseTo(1);

@@ -130,7 +130,7 @@ export class HyperspaceFlight {
         orientation.slerpQuaternions(
           this.alignedOrientation,
           this.arrivalOrientation,
-          smoothRamp(0, 0.2, p),
+          smoothRamp(0, 0.1, p),
         );
       const distance =
         jump.phase === 'ACCELERATING'
@@ -148,10 +148,11 @@ export class HyperspaceFlight {
     if (reduced || jump.phase !== 'HYPERSPACE') return;
 
     const p = jump.progress;
+    // Bank into the lane quickly and level off before the exit flash.
     const turn = this.course
       ? tunnelSteering(this.course, p, this.routeSample) *
-        smoothRamp(0, 0.12, p) *
-        (1 - smoothRamp(0.84, 0.98, p))
+        smoothRamp(0, 0.06, p) *
+        (1 - smoothRamp(0.84, 0.91, p))
       : 0;
     const { sway, heave, bank, rattle } = this.turbulence;
     this.shipRotation
