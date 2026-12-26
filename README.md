@@ -242,7 +242,7 @@ visual scenery; they do not add flight collisions. Buildings and terrain remain 
 | 1 / 2 / 3 / 4 | Select gun / homing missiles / railgun / flak scattergun       |
 | B             | Start a five-ship patrol encounter when the sector is clear    |
 | R / V         | Raise / lower the ship                                         |
-| H             | Hold position or resume an autopilot route                     |
+| Tab or W      | Resume a held autopilot route                                  |
 | N             | Cycle nearby hostile targets in Combat                         |
 | Tab           | Confirm HUD action, engage autopilot, take off or undock       |
 | C             | Cycle chase → cockpit → rear view → chase                      |
@@ -318,14 +318,14 @@ instrument offers it. A contact selected on a map is already locked.
   already set a speed, autopilot keeps that setting as your cruise limit.
 - **W** and **S** adjust cruise speed. **Shift** allows boost at full throttle. Autopilot
   reduces speed for turns and arrival, and drops boost when the remaining route needs the fuel.
-  **H** holds position or resumes the journey. Double-tap **S** to brake and hold.
+  Double-tap **S** to brake and hold position. Press **Tab** or **W** to resume.
 - Green gates show the route. Amber gates mark the last 1.2 km of the final leg to a contact.
   Navigation estimates travel time including turns and braking, and displays the range to the
   approach or holding point on a direct leg. Clear shortcuts replace unnecessary gates.
 - Stations, spaceports and settlements with ports end in docking. Autopilot waits and retries
   when compatible berths are occupied. A marked landing zone ends in touchdown. Planets,
   moons and landmarks end in a hold. Lock a ship in Sublight to follow it within sensor range.
-- Press **Tab** to disengage while guiding, even if a different marker crosses the reticle.
+- Press **Tab** to disengage during active guidance, even if a different marker crosses the reticle.
   Steering, strafing and manual lift immediately return control and keep the target. Changing
   targets or modes, opening the pause menu and losing focus release autopilot.
 - Autopilot brakes for crossing traffic and retries. If no safe route exists it reports the

@@ -178,8 +178,8 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
 - Use the shared reticle to offer a Travel or Combat contact for Tab to lock. N cycles combat
   targets and X clears navigation and combat targets. Tab confirms the displayed action, including
   takeoff, undocking, engaging autopilot or cancelling docking. Autopilot handles departure
-  and docking on a selected route. R/V command manual lift and descent. H holds or resumes
-  autopilot. T/K/U/P/I/J are unbound.
+  and docking on a selected route. R/V command manual lift and descent. Double-tap S to hold position
+  on autopilot. Tab or W resumes the route. T/K/U/P/I/J are unbound.
   Space fires only during active Combat. Escape works even with a
   button focused, and Tab retains normal focus navigation inside maps and from focused controls.
 - Navigation shortcuts are separate discrete listeners owned by FlightSession, including while maps

@@ -26,7 +26,7 @@ keeps coasting at the Sublight rate until it reaches Combat speed. Weapons and s
 once the ship reaches the Combat envelope. Switching back to Sublight makes the higher range
 available immediately. Hyperspace exits into Sublight regardless of departure mode. R/V control
 manual lift and descent. Tab engages autopilot for a selected destination or confirms the displayed
-takeoff or undocking action. H holds or resumes the route.
+takeoff or undocking action. On autopilot, double-tap S to hold position. Press Tab or W to resume.
 
 In clear space, full yaw turns the Kestrel's nose 180° in about 3 seconds in Sublight or
 1.67 seconds in Combat. Sublight's flight path turns more gradually, especially at boost speed.

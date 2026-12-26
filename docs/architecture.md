@@ -110,7 +110,8 @@ Braking caps stored throttle at the remaining forward cruise speed. A/D command 
 velocity and R/V command manual vertical movement. Translation jets use configurable speed and acceleration. Braking takes
 priority over every axis until the reverse command engages at zero throttle.
 Space fires in Combat, B begins a patrol, N cycles hostile contacts, and X clears combat/navigation targets. A shared HUD reticle projects visible contacts through the rendered camera and offers the nearest eligible screen-space marker for Tab to lock.
-Tab confirms takeoff or undocking when secured. H holds or resumes guidance. The shared navigation
+Tab confirms takeoff or undocking when secured. Double-tap S to hold the route and press Tab or W
+to resume. The shared navigation
 autopilot plans a bounded route to a catalogue contact or a departure waypoint, checks the projected
 flight path and accounts for the destination's motion. A direct, terrain-checked chord takes
 priority over intermediate gates. Two bounded arcs can span a planet and moon. The planner
