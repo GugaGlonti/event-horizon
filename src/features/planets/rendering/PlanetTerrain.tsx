@@ -46,6 +46,7 @@ import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { CloudNoise } from '@/features/planets/rendering/cloudNoise';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
+import { useFlightStore } from '@/stores/flightStore';
 import { useSceneStore } from '@/stores/sceneStore';
 import { atmosphereUniforms } from './atmosphereMaterial';
 import { BankSurface } from './BankSurface';
@@ -545,7 +546,16 @@ export function PlanetTerrain({
         scratch.previousEye.copy(scratch.pilot);
         const tangent = Math.tan((camera.getEffectiveFOV() * Math.PI) / 360);
         const diagonal = Math.atan(tangent * Math.hypot(1, camera.aspect));
-        target.current = selectTerrainPatches(body, scratch.point, quality.leaves, {
+        // Reserve draw headroom for the cockpit and its shadow pass at orbital
+        // distances. Keep normal surface detail, split ranking and sibling residency.
+        const cockpit =
+          useFlightStore.getState().cameraMode === 'cockpit' &&
+          !session.visit?.access.away &&
+          !session.inspection;
+        const reserve = cockpit ? smoothLod(8000, 16000, distance - body.radius) : 0;
+        const budget =
+          quality.leaves - 3 * Math.floor((Math.max(0, quality.leaves - 90) * reserve) / 3);
+        target.current = selectTerrainPatches(body, scratch.point, budget, {
           pixelsPerRadian: focalPixels(
             size.height * viewport.dpr,
             camera.projectionMatrix.elements[5],
