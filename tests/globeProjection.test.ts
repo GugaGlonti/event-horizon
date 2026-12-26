@@ -5,6 +5,16 @@ import { SYSTEMS } from '@/features/exploration/data/systems';
 import { GlobeProjection, placeGlobePin, surveyBody } from '@/features/exploration/globeProjection';
 
 describe('body-fixed survey globe', () => {
+  it('waits for a world selection when browsing a system without a ship position', () => {
+    const system = SYSTEMS.find((s) => s.id === 'vesper');
+    if (!system) throw new Error('Missing Vesper');
+    expect(surveyBody(system, null)).toBeUndefined();
+    expect(surveyBody(system, 'pelagos')).toBeUndefined();
+    expect(surveyBody(system, 'vesper-star')).toBeUndefined();
+    expect(surveyBody(system, 'nacre')?.kind).toBe('gas-giant');
+    expect(surveyBody(system, 'mote')?.kind).toBe('moon');
+  });
+
   it('follows planet and moon selections and keeps surface targets on their parent world', () => {
     const system = SYSTEMS.find((s) => s.id === 'solara');
     if (!system) throw new Error('Missing Solara');

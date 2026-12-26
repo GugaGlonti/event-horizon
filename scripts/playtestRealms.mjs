@@ -668,6 +668,20 @@ try {
   } else if (suite === 'travel') {
     await enter(page, 'transition-range');
     await scenario(page, 'transition-range', 'jump');
+    await page.keyboard.press('m');
+    await button(page, 'Target Pelagos').click();
+    await button(page, 'Select Vesper').click();
+    const emptySurvey = page.getByText('No planet selected', { exact: true });
+    await emptySurvey.waitFor();
+    await button(page, 'Preview Rime').click();
+    await page.getByRole('button', { name: /^Rotate Rime/ }).waitFor();
+    assert.equal(await page.getByRole('button', { name: /^Autopilot to spaceport/ }).count(), 0);
+    await button(page, 'Select Aether').click();
+    await emptySurvey.waitFor();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('m');
+    assert.equal(await button(page, 'Target Pelagos').getAttribute('aria-pressed'), 'true');
+    await page.keyboard.press('Escape');
     await menu(page);
     await button(page, 'Fail next destination load').click();
     await page.keyboard.press('Escape');
