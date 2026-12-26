@@ -123,8 +123,10 @@ engaged departure uses the first clear lane. Manual navigation still requires co
 The Sublight controller applies the resolved velocity through its existing acceleration, fuel
 and collision paths. Arrival holds follow local rotation and orbital velocity. Stations and their
 settlements share a berth approach. The offline simulation and room authority call
-`Autopilot.guideShip` to validate departure and request the selected berth after matching
-the approach marker. Station authority rechecks availability, fit and corridor clearance.
+`Autopilot.guideShip` to validate departure and request a berth once the ship is within
+two corridor lengths, below the relative speed limit and has room to brake. Surface arrivals
+aim for the nearest point along the pad entry strip. Station authority rechecks availability,
+fit and corridor clearance.
 For marked landing zones guidance levels the ship and controls sink rate.
 `FlightController` resolves touchdown with the same checks as a manual descent.
 Engaging autopilot at zero throttle selects normal cruise unless the pilot is braking or

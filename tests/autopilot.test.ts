@@ -367,6 +367,48 @@ describe('Sublight autopilot', () => {
     expect(stations?.state(pilot.id).phase).toBe('undocked');
   });
 
+  it.each(['solara', 'vesper'])(
+    'routes from underneath the %s deck to a descending final approach',
+    (id) => {
+      const authority = new MultiplayerWorld(id);
+      const pilot = authority.addPlayer('pilot', 'Pilot');
+      const station = authority.system.definition.stations?.[0];
+      const port = station?.ports[0];
+      const operations = authority.simulation.stations;
+      if (!station || !port || !operations) throw new Error('Station fixture missing');
+      const pose = portPose(authority.system, station, port);
+      pilot.ship.controller.relocate(
+        pose.position.clone().addScaledVector(pose.up, -60),
+        pose.orientation,
+        0,
+        'travel',
+      );
+      pilot.ship.sync();
+      let heightOverDeck = 0;
+      for (let seq = 1; seq <= authority.tickRate * 45; seq++) {
+        pilot.inputs.accept({
+          ...neutralInput(seq),
+          paused: false,
+          autopilot: { kind: 'contact', id: station.id, revision: 1 },
+        });
+        authority.step();
+        const state = operations.state(pilot.id);
+        if (state.phase === 'aligning') {
+          const current = portPose(authority.system, station, port);
+          const offset = pilot.ship.position.clone().sub(current.position);
+          const height = offset.dot(current.up);
+          expect(height).toBeGreaterThan(0);
+          if (offset.addScaledVector(current.up, -height).length() < 30)
+            heightOverDeck = Math.max(heightOverDeck, height);
+        }
+        if (state.phase === 'docked') break;
+      }
+      expect(heightOverDeck).toBeGreaterThan(25);
+      expect(operations.state(pilot.id)).toMatchObject({ phase: 'docked', portId: port.id });
+      expect(pilot.ship.health.hull).toBe(100);
+    },
+  );
+
   it('runs both legs of a surface round trip on the room authority without ship actions', () => {
     const authority = new MultiplayerWorld('solara');
     const pilot = authority.addPlayer('pilot', 'Pilot');

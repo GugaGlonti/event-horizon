@@ -396,6 +396,78 @@ describe('exploration input integration', () => {
     15000,
   );
 
+  it.each([0, 60, 120])(
+    'keeps a %i m/s inbound approach inside the hangar lane moving toward the berth',
+    (speed) => {
+      const world = session.exploration.world;
+      const station = world.definition.stations?.find((entry) => entry.id === 'solara-orbital');
+      const port = station?.ports.find((entry) => entry.kind === 'hangar');
+      if (!station || !port) throw new Error('Missing hangar');
+      const pose = portPose(world, station, port);
+      const start = pose.position.clone().lerp(pose.approach, 0.5);
+      const inbound = pose.position.clone().sub(start).normalize();
+      const velocity = pose.velocity.clone().addScaledVector(inbound, speed);
+      session.controller.relocate(start, pose.orientation, 0, 'travel');
+      session.controller.resolveMotion(start, velocity);
+      const player = session.combat.simulation.player;
+      player.sync();
+      session.exploration.selectTarget(station.id);
+      key('Tab');
+      advance(1 / 120);
+      expect(player.position.distanceTo(pose.position)).toBeLessThan(
+        start.distanceTo(pose.position),
+      );
+      expect(player.velocity.distanceTo(velocity)).toBeLessThanOrEqual(
+        DOCKING_CONFIG.approachAcceleration / 120 + 1e-6,
+      );
+      advance(0.25);
+      expect(session.stationReadout).toMatchObject({ phase: 'aligning', portId: port.id });
+      advance(14);
+      expect(session.stationReadout.phase).toBe('docked');
+    },
+  );
+
+  it('hands a clear autopilot arrival to the station at speed and brakes before capture', () => {
+    session.exploration.selectTarget('solara-orbital');
+    key('Tab');
+    for (let i = 0; i < 300 && session.stationReadout.phase === 'undocked'; i++) advance(0.1);
+    expect(session.stationReadout.speed).toBeGreaterThan(100);
+    expect(session.stationReadout.speed).toBeLessThanOrEqual(DOCKING_CONFIG.requestMaxSpeed);
+    for (let i = 0; i < 200 && session.stationReadout.phase !== 'docking'; i++) advance(0.1);
+    expect(session.stationReadout.phase).toBe('docking');
+    expect(session.stationReadout.speed).toBeLessThanOrEqual(DOCKING_CONFIG.captureMaxSpeed);
+    advance(2.1);
+    expect(session.stationReadout.phase).toBe('docked');
+  });
+
+  it('descends over a pad without flying out to its approach lights and back', () => {
+    const world = session.exploration.world;
+    const station = world.definition.stations?.find(
+      (entry) => entry.id === 'pelagos-capital-0-spaceport',
+    );
+    const port = station?.ports[0];
+    if (!station || !port) throw new Error('Missing pad');
+    const pose = portPose(world, station, port);
+    const up = pose.position.clone().set(0, 1, 0).applyQuaternion(pose.orientation);
+    const start = pose.position.clone().addScaledVector(up, 1500);
+    session.controller.relocate(start, pose.orientation, 0, 'travel');
+    session.controller.resolveMotion(start, pose.velocity);
+    const player = session.combat.simulation.player;
+    player.sync();
+    session.exploration.selectTarget(station.id);
+    key('Tab');
+    let drift = 0;
+    for (let i = 0; i < 350 && session.stationReadout.phase !== 'docked'; i++) {
+      advance(0.1);
+      const current = portPose(world, station, port);
+      up.set(0, 1, 0).applyQuaternion(current.orientation);
+      const offset = player.position.clone().sub(current.position);
+      drift = Math.max(drift, offset.addScaledVector(up, -offset.dot(up)).length());
+    }
+    expect(session.stationReadout.phase).toBe('docked');
+    expect(drift).toBeLessThan(30);
+  });
+
   it('changes berths when the selected hangar is claimed during the approach', () => {
     const stations = session.combat.simulation.stations;
     if (!stations) throw new Error('Station fixture missing');

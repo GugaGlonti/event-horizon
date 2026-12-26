@@ -350,9 +350,16 @@ vertical-speed tape shows the current descent limit. After touchdown, press **Ta
 With a destination selected, the same key starts the entire route.
 
 The station authority checks berth compatibility, relative speed and corridor clearance
-before reserving a berth. Autopilot aligns the ship and completes capture. The guidance brackets
-tighten during alignment and show closing speed relative to the berth. Terrain, station hulls
-and nearby ships are swept on every guided segment. Press **Tab** or steer to abort docking.
+before reserving a berth. Autopilot carries its incoming speed into a clear approach and slows
+for turns and the remaining braking distance. It can pass the entry lights above 100 m/s, then
+slows to 3 m/s or less for capture. Every arrival descends from above the platform.
+Ships arriving from underneath clear the deck edge first. A clear route over the pad
+skips the outer entry marker. Surface departures lift straight up. Orbital departures
+reverse until clear of the structure.
+
+The guidance brackets tighten during alignment and show closing speed relative to the berth.
+Terrain, station hulls and nearby ships are swept on every guided segment.
+Press **Tab** or steer to abort docking.
 
 Docked services repair hull, recharge shields and refuel for free where available. Firing and flight
 input are locked at the berth. Press **Tab** to undock or engage another route to depart automatically.

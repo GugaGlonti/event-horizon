@@ -10,7 +10,8 @@ import type { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput, type FlightInput } from '@/engine/simulation/flightTypes';
 import { performGameplayAction } from '@/engine/simulation/shipActions';
 import { safeSpeed, stoppingDistance } from '@/engine/simulation/sublightBraking';
-import { portPose, traceStation } from '@/engine/stations/stationGeometry';
+import { DOCKING_CONFIG } from '@/engine/stations/config';
+import { portPose, traceStation, withinDockingApproach } from '@/engine/stations/stationGeometry';
 import { stationForTarget } from '@/engine/stations/stationTypes';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
@@ -93,7 +94,7 @@ export class Autopilot {
   private detour: Vector3[] = [];
   private readonly goalVelocity = new Vector3();
   private readonly arrivalUp = new Vector3();
-  private berthAttitude: Quaternion | null = null;
+  private berth: ReturnType<typeof portPose> | null = null;
   private path: Position3[] = [];
   private readonly position = new Vector3();
   private readonly velocity = new Vector3();
@@ -232,7 +233,7 @@ export class Autopilot {
       this.portId = null;
       this.port = null;
       this.arrivalUp.set(0, 0, 0);
-      this.berthAttitude = null;
+      this.berth = null;
       this.anchor = lockedWaypoint ? new Vector3().copy(lockedWaypoint) : null;
       this.goal = null;
       this.detour = [];
@@ -380,6 +381,41 @@ export class Autopilot {
         this.plannedAt = world.time;
       } else {
         if (!this.goal) return this.block(this.reason ?? 'Destination unavailable');
+        // Request the berth while still moving. Once inside a clear corridor,
+        // station guidance can finish without routing back to the entry marker.
+        if (
+          this.portId &&
+          this.berth &&
+          simulation &&
+          pilot &&
+          !predict &&
+          world.time >= this.retryAt
+        ) {
+          const { position, velocity } = this.berth;
+          const range = this.position.distanceTo(position);
+          const relative = this.velocity.distanceTo(velocity);
+          const stopping = (relative * relative) / (2 * DOCKING_CONFIG.approachAcceleration);
+          const station = stationForTarget(world.definition.stations, request.id);
+          if (
+            station &&
+            withinDockingApproach(this.berth, this.position) &&
+            relative < DOCKING_CONFIG.requestMaxSpeed &&
+            stopping <= Math.max(range, DOCKING_CONFIG.autoCaptureRange)
+          ) {
+            this.reason = performGameplayAction(simulation, pilot.id, {
+              kind: 'dock',
+              stationId: station.id,
+              portId: this.portId,
+            });
+            this.retryAt = world.time + 1;
+            if (!this.reason) {
+              this.stage = 'Docking';
+              this.path = [];
+              this.seconds = null;
+              return this.released;
+            }
+          }
+        }
         const route = planRoute(
           world,
           this.position,
@@ -415,22 +451,8 @@ export class Autopilot {
       this.descent = new LandingApproach();
       this.stage = 'Landing';
     }
-    if (this.stage === 'Holding' && this.portId && simulation && pilot && !predict) {
-      const station = stationForTarget(world.definition.stations, request.id);
-      if (station && world.time >= this.retryAt) {
-        this.reason = performGameplayAction(simulation, pilot.id, {
-          kind: 'dock',
-          stationId: station.id,
-          portId: this.portId,
-        });
-        this.retryAt = world.time + 1;
-        if (!this.reason) {
-          this.stage = 'Docking';
-          return this.released;
-        }
-      }
+    if (this.stage === 'Holding' && this.portId && simulation && pilot && !predict)
       this.stage = 'Waiting for clearance';
-    }
     return controls;
   }
 
@@ -611,8 +633,8 @@ export class Autopilot {
     this.direction.normalize();
     this.local.copy(this.direction).applyQuaternion(this.inverse.copy(this.orientation).invert());
     const angle = distance > 3 ? Math.acos(MathUtils.clamp(-this.local.z, -1, 1)) : 0;
-    if (holding && this.berthAttitude) {
-      const error = this.inverse.multiply(this.berthAttitude);
+    if (holding && this.berth) {
+      const error = this.inverse.multiply(this.berth.orientation);
       const sign = error.w < 0 ? -1 : 1;
       this.controls.pitch = MathUtils.clamp(error.x * sign * 2, -1, 1);
       this.controls.yaw = MathUtils.clamp(-error.y * sign * 2, -1, 1);
@@ -668,24 +690,31 @@ export class Autopilot {
         )
         .map((port) => {
           const pose = portPose(world, station, port);
+          const entry = pose.approach.clone();
           if (station.surfaceAnchor) {
+            // A ship above a pad can descend over it. Project onto the clear
+            // strip between the overhead point and the outer approach.
+            const normal = pose.up;
+            const run = entry.clone().sub(pose.position);
+            run.addScaledVector(normal, -run.dot(normal));
+            const along = this.position.clone().sub(pose.position).dot(run);
+            if (run.lengthSq())
+              entry.addScaledVector(run, MathUtils.clamp(along / run.lengthSq(), 0, 1) - 1);
             const parent = world.definition.bodies.find((b) => b.id === station.parentId);
             const center = parent && world.positions.get(parent.id);
             if (parent && center) {
-              const up = pose.approach.clone().sub(center).normalize();
+              const up = entry.clone().sub(center).normalize();
               const local = up.clone().applyQuaternion(bodyRotation(parent, world.time).invert());
               const floor = parent.radius + surfaceHeight(parent, local) + 140;
-              pose.approach.addScaledVector(
-                up,
-                Math.max(0, floor - pose.approach.distanceTo(center)),
-              );
+              entry.addScaledVector(up, Math.max(0, floor - entry.distanceTo(center)));
             }
           }
-          const range = pose.approach.distanceTo(this.position);
-          const blocked = traceStation(world, this.position, pose.approach, radius + 12);
+          const range = entry.distanceTo(this.position);
+          const blocked = traceStation(world, this.position, entry, radius + 12);
           return {
             port,
             pose,
+            entry,
             cost: range + (blocked ? 2000 : 0) - (this.port === port.name ? 100 : 0),
           };
         })
@@ -702,12 +731,12 @@ export class Autopilot {
       }
       this.portId = berth.port.id;
       this.port = berth.port.name;
-      this.berthAttitude = berth.pose.orientation;
-      const { pose } = berth;
+      this.berth = berth.pose;
+      const { pose, entry } = berth;
       this.goalVelocity
-        .crossVectors(pose.angularVelocity, pose.approach.clone().sub(pose.position))
+        .crossVectors(pose.angularVelocity, entry.clone().sub(pose.position))
         .add(pose.velocity);
-      return pose.approach;
+      return entry;
     }
     const body = world.definition.bodies.find(
       (b) => b.id === (contact.surface ? contact.parentId : id),
