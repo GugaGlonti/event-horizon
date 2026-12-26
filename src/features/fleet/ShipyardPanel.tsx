@@ -16,15 +16,14 @@ import {
   canSellEquipment,
   canSellModel,
   hullResale,
-  installedWear,
-  offersService,
   sameSite,
-  servicePrice,
 } from '@/engine/fleet/fleetOperations';
 import type { OwnedShip, ShipAppearance, ShipFit } from '@/engine/fleet/fleetTypes';
 import { activeShip, deriveShip, factoryFit, fitFor, fitStats } from '@/engine/fleet/shipFit';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useStationStore } from '@/stores/stationStore';
+import { Portrait } from './Portrait';
+import { ServiceDesk } from './ServiceDesk';
 import { ShipPreview } from './ShipPreview';
 
 const panes = ['Hangar', 'Dealership', 'Equipment', 'Service'] as const;
@@ -267,7 +266,10 @@ export function ShipyardPanel({ session }: { session: FlightSession }) {
   return (
     <section aria-label="Shipyard" className="space-y-4">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-semibold">{station || 'Fleet operations'}</h3>
+        <div className="flex items-center gap-2">
+          <Portrait face={pane === 'Service' ? 'socket' : 'bramble'} size={42} mode="idle" />
+          <h3 className="font-semibold">{station || 'Fleet operations'}</h3>
+        </div>
         <p className="text-instrument">{credits(profile.credits)}</p>
       </header>
       <p className="text-xs normal-case text-phosphor-dim">
@@ -580,22 +582,7 @@ export function ShipyardPanel({ session }: { session: FlightSession }) {
             {active.missiles} missiles · {active.flak} flak bursts · Insurance{' '}
             {credits(shipModel(active.model).insurance)}
           </p>
-          <div className="flex flex-wrap gap-2">
-            {(['repair', 'fuel', 'shields', 'rearm'] as const).map((service) => {
-              const cost = servicePrice(active, service, installedWear(profile, active));
-              return (
-                <InstrumentButton
-                  key={service}
-                  disabled={
-                    !offersService(dock, service) || disabled || !cost || profile.credits < cost
-                  }
-                  onClick={() => session.fleetCommand({ kind: 'service', service })}
-                >
-                  {service} · {credits(cost)}
-                </InstrumentButton>
-              );
-            })}
-          </div>
+          <ServiceDesk session={session} profile={profile} disabled={disabled} />
         </div>
       )}
     </section>
