@@ -20,6 +20,18 @@ export function weatherPhase(body: CelestialDefinition, time: number) {
   return time / (body.climate?.period ?? 480) + (body.terrain?.seed ?? body.surface.seed) * 0.013;
 }
 
+function weatherKind(body: CelestialDefinition, index: number) {
+  const kinds = body.climate?.weather;
+  return kinds?.length
+    ? (kinds[((index % kinds.length) + kinds.length) % kinds.length] ?? 'clear')
+    : 'clear';
+}
+
+export function weatherRegime(body: CelestialDefinition, index: number) {
+  const kind = weatherKind(body, index);
+  return kind === 'clear' ? 0 : kind === 'dust' ? 0.65 : 1;
+}
+
 /** Smooth deterministic weather cells. No wall clock, random state or per-client state. */
 export function weatherAt(body: CelestialDefinition, time: number, local: Readonly<Vector3>) {
   const climate = body.climate;
@@ -42,10 +54,7 @@ export function weatherAt(body: CelestialDefinition, time: number, local: Readon
   const cell = broad + front * (1 - broad * broad) * frontWeight;
   const intensity = Math.max(0, (cell - threshold) / (1 - threshold));
   const index = Math.floor(phase / 3 + local.y + 10000);
-  const kind =
-    climate.weather[
-      ((index % climate.weather.length) + climate.weather.length) % climate.weather.length
-    ] ?? 'clear';
+  const kind = weatherKind(body, index);
   const severity = kind === 'clear' ? 0 : intensity;
   return {
     kind,

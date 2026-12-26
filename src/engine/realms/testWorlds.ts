@@ -7,6 +7,7 @@ import { SYSTEMS } from '@/engine/world/systems';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
 import { FLEET_LAB_ID, type RealmId } from './realmDirectory';
 import type { RealmScenario } from './realmTypes';
+import { weatherPasses } from './weatherPasses';
 
 const source = (id: string) => {
   const system = SYSTEMS.find((entry) => entry.id === id);
@@ -280,6 +281,7 @@ function planetaryLab() {
         trajectory: 'ascent',
         benchmark: true,
       },
+      ...weatherPasses,
       ...aerialPasses.map(
         ([
           id,
