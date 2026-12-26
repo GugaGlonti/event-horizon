@@ -11,6 +11,9 @@ import {
   fleetProfileSchema,
   fleetReplySchema,
 } from '@/engine/fleet/fleetTypes';
+import type { SocialAction } from '@/engine/network/social';
+import type { StarSystemDefinition } from '@/engine/world/worldTypes';
+import { SquadronService, socialMigration } from './SquadronService';
 
 const LEASE_MS = 30_000;
 const RECEIPTS = 128;
@@ -25,6 +28,7 @@ const fingerprint = (token: string) => createHash('sha256').update(token).digest
 
 /** SQLite is the durable write boundary. One active deployment is leased per profile. */
 export class FleetRepository {
+  readonly social: SquadronService;
   private readonly db: DatabaseSync;
   private readonly held = new Map<string, FleetSeat>();
   private readonly read: StatementSync;
@@ -69,8 +73,10 @@ export class FleetRepository {
         CREATE INDEX fleet_receipts_revision ON fleet_receipts(owner, revision);
         PRAGMA user_version=1;
       `);
-      else if (row?.user_version !== 1) throw new Error('Unsupported fleet database schema.');
+      if (row?.user_version === 0 || row?.user_version === 1) this.db.exec(socialMigration);
+      else if (row?.user_version !== 2) throw new Error('Unsupported fleet database schema.');
     });
+    this.social = new SquadronService(this.db);
     this.read = this.db.prepare('SELECT data FROM fleet_profiles WHERE owner = ?');
     this.save = this.db.prepare(
       'UPDATE fleet_profiles SET revision = ?, data = ? WHERE owner = ? AND revision = ?',
@@ -204,6 +210,21 @@ export class FleetRepository {
       this.writeLease.run(seat.owner, seat.session, this.clock() + LEASE_MS);
       return { reply: response, applied: response.ok, sampled: true };
     });
+  }
+
+  coordinate(
+    seat: FleetSeat,
+    id: string,
+    action: SocialAction,
+    systems: readonly StarSystemDefinition[],
+  ) {
+    this.atomic(() => {
+      const profile = this.active(seat);
+      if (this.db.prepare('SELECT id FROM directory WHERE owner=?').get(seat.owner)?.id !== id)
+        throw new Error('Pilot mismatch.');
+      this.social.handle(id, action, profile.career, systems);
+    });
+    if (action.request.op !== 'send') this.social.publish(id);
   }
 
   release(seat: FleetSeat) {

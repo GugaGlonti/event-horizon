@@ -21,8 +21,15 @@ import { activeShip, fitFor, fitStats } from '@/engine/fleet/shipFit';
 import { Vector3 } from '@/engine/math/linear';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { actionSchema } from '@/engine/network/protocol';
+import {
+  type Directory,
+  directorySchema,
+  type Radio,
+  type SocialOperation,
+} from '@/engine/network/social';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { portPose } from '@/engine/stations/stationGeometry';
+import { FleetRepository } from '../server/FleetRepository';
 
 const home: FleetContext = {
   dock: {
@@ -181,6 +188,56 @@ it('recovers two pilots on separate decks and releases only the departing pilotâ
   expect(station.occupancy.size).toBe(1);
   expect(station.state('b').phase).toBe('docked');
 });
+it('guards squad roles, invitation scope, private channels and stale revisions', () => {
+  const db = new FleetRepository(':memory:');
+  const join = (scope: string) => {
+    const { seat, profile } = db.open(randomUUID());
+    const messages: Radio[] = [];
+    let directory: Directory | undefined;
+    const id = db.social.connect(seat.owner, profile.career, {
+      ship: seat.session,
+      system: 'solara',
+      scope,
+      send: (m) => {
+        if ('me' in m) directory = directorySchema.parse(m);
+        else messages.push(m);
+      },
+    });
+    const state = () => {
+      if (!directory) throw new Error('No directory');
+      return directory;
+    };
+    const act = (request: SocialOperation, revision = state().revision) =>
+      db.coordinate(seat, id, { kind: 'social', request, revision }, []);
+    return { id, state, act, messages };
+  };
+  try {
+    const a = join('main'),
+      b = join('main'),
+      c = join('test'),
+      d = join('main');
+    a.act({ op: 'create', tag: 'SOL', name: 'Solar' });
+    expect(() => a.act({ op: 'invite', target: c.id })).toThrow();
+    expect(() => a.act({ op: 'invite', target: b.id }, 0)).toThrow();
+    a.act({ op: 'invite', target: b.id });
+    b.act({ op: 'respond', target: b.state().invites[0]?.id ?? '', accept: true });
+    expect(() => b.act({ op: 'rank', target: a.id, role: 'pilot' })).toThrow();
+    a.act({ op: 'rank', target: b.id, role: 'officer' });
+    expect(() => b.act({ op: 'rank', target: a.id, role: 'commander' })).toThrow();
+    b.act({ op: 'send', channel: 'squad', text: 'Form up' });
+    expect(a.messages[0]?.text).toBe('Form up');
+    expect(d.messages).toHaveLength(0);
+    b.act({ op: 'policy', policy: 'contacts' });
+    expect(() => a.act({ op: 'send', channel: 'direct', target: b.id, text: 'Hi' })).toThrow();
+    b.act({ op: 'contact', target: a.id, add: true });
+    a.act({ op: 'send', channel: 'direct', target: b.id, text: 'Hi' });
+    expect(b.messages.at(-1)?.text).toBe('Hi');
+    expect(c.state().pilots).toHaveLength(1);
+  } finally {
+    db.close();
+  }
+});
+
 it('reserves one medical evacuation per victory, with a deck pickup and a permanent handoff', () => {
   const p = createFleet(randomUUID);
   const deck: FleetContext = {
