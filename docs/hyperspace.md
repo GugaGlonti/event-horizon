@@ -130,9 +130,9 @@ and stretched beams stay at sky depth, so solid planets and moons occlude them. 
 the tunnel draw over the star field; the tunnel retains its independent logarithmic 80 m boundary.
 Hull, cockpit and exhaust retain foreground depth. The crossing flash still overexposes the scene.
 
-The source contrail fades during alignment. The nozzle exhaust starts building as soon as
-acceleration begins, from blue through amber and crimson to a white-hot cyan peak. The ship-local
-wake lengthens and carries the earlier emission colors aft as sparks intensify. Past the crossing
+The source contrail follows the ship through alignment and the first 1.08 seconds of acceleration.
+The nozzles keep their current power and boost tint at engagement, then build toward white-hot cyan.
+The ship-local wake lengthens and carries the earlier emission colors aft as sparks intensify. Past the crossing
 flash, the engines sustain
 white-hot thrust, a blue-white wake and active sparks through transit. Once the destination is revealed,
 the existing braking cue releases a single outward spark burst and a blue cockpit reflection.

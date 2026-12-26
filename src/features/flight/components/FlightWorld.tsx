@@ -58,6 +58,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   });
   const ship = useRef<Group>(null);
   const engineAppearance = useRef({ power: 0.25, tint: 0, speed: 0 });
+  const departure = useRef({ power: 0, tint: 0, speed: 0, time: 0 });
   const engineBoost = useRef(new EngineBoostAnimation());
   const effectTime = useRef(0);
   const jumpExhaust = useRef(createJumpExhaustAppearance());
@@ -239,17 +240,30 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       effectTime.current,
       reducedMotion,
     );
-    sampleJumpExhaust(jump, jumpExhaust.current, reducedMotion);
-    engineAppearance.current.power = jump.busy ? jumpExhaust.current.power : normalEnginePower;
-    engineAppearance.current.tint =
-      jump.busy && jump.phase !== 'ALIGNMENT'
-        ? jumpExhaust.current.tint
-        : engineBoost.current.exhaustTint(
-            controller.flightMode === 'travel'
-              ? sublightBoostFraction(controller.throttleSetting)
-              : 'combat',
-          );
-    engineAppearance.current.speed = jump.busy ? jumpExhaust.current.speed : controller.speed;
+    const appearance = engineAppearance.current;
+    const exhaust = jumpExhaust.current;
+    if (jump.busy && exhaust.time === null) {
+      // Capture the last visible boost blend, including a partially spooled boost.
+      Object.assign(departure.current, appearance);
+      departure.current.time = effectTime.current - jump.journeyElapsed;
+    }
+    sampleJumpExhaust(
+      jump,
+      exhaust,
+      reducedMotion,
+      departure.current,
+      session.journey.departureSpeed,
+      departure.current.time,
+    );
+    appearance.power = jump.busy ? exhaust.power : normalEnginePower;
+    appearance.tint = jump.busy
+      ? exhaust.tint
+      : engineBoost.current.exhaustTint(
+          controller.flightMode === 'travel'
+            ? sublightBoostFraction(controller.throttleSetting)
+            : 'combat',
+        );
+    appearance.speed = jump.busy ? exhaust.speed : controller.speed;
     trail.beginFrame(
       effectTime.current,
       session.origin.position,
@@ -262,9 +276,14 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       fitPublished.current = player.config.fit;
       setFit(player.config.fit);
     }
+    // Let existing segments dissipate as the shader wake takes over, before hyperspeed.
+    const emitTrail =
+      !jump.busy ||
+      jump.phase === 'ALIGNMENT' ||
+      (jump.phase === 'ACCELERATING' && jump.progress < 0.36);
     playerTrail.sample(
       trail,
-      jump.busy || player.health.destroyed ? null : player,
+      !emitTrail || player.health.destroyed ? null : player,
       playerModel.engines,
       session.position,
       session.orientation,

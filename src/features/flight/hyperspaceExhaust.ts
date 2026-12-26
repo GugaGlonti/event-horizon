@@ -8,7 +8,7 @@ import {
   smoothRamp,
 } from '@/engine/navigation/HyperspaceController';
 import { jumpImpactAge, jumpKick } from '@/features/exploration/hyperspaceVisuals';
-import type { JumpExhaustAppearance } from '@/features/spacecraft/shipEffects';
+import type { EngineAppearance, JumpExhaustAppearance } from '@/features/spacecraft/shipEffects';
 
 const transit = { power: 3.85, drive: 0.76, wake: 0.74, wakeLength: 12, sparks: 0.89 };
 
@@ -30,8 +30,10 @@ export function createJumpExhaustAppearance(): JumpExhaustAppearance {
   };
 }
 
-function departureTint(progress: number) {
-  return 2 * smoothRamp(0.06, 0.75, progress);
+const idle = { power: 0, speed: 0, tint: 0 };
+
+function departureTint(progress: number, tint: number) {
+  return tint + (2 - tint) * smoothRamp(0.06, 0.75, progress);
 }
 
 /** Samples only the existing cinematic clock and cues, including arrival readiness holds. */
@@ -39,8 +41,11 @@ export function sampleJumpExhaust(
   jump: HyperspaceController,
   out: JumpExhaustAppearance,
   reducedMotion: boolean,
+  initial: Readonly<EngineAppearance> = idle,
+  speed = initial.speed,
+  startTime = 0,
 ) {
-  out.time = jump.busy ? jump.journeyElapsed : null;
+  out.time = jump.busy ? startTime + jump.journeyElapsed : null;
   out.power = 0;
   out.speed = 0;
   out.tint = out.white = out.drive = out.wake = out.wakeLength = 0;
@@ -51,26 +56,30 @@ export function sampleJumpExhaust(
   if (!jump.busy) return;
 
   const progress = jump.progress;
+  const loaded = Math.max(1.18, initial.power + 0.24);
   if (jump.phase === 'ALIGNMENT') {
-    out.power = 0.12 + smoothRamp(0, 1, progress) * 0.08;
-    out.sparks = 0.18;
+    const load = jump.alignmentLoad;
+    out.power = initial.power + (loaded - initial.power) * load;
+    out.speed = speed;
+    out.tint = initial.tint;
   } else if (jump.phase === 'ACCELERATING') {
     const buildup = Math.min(1, progress / HYPERSPACE_ENTRY.tunnelStart);
     const cover = jump.coverage;
     const thrust = entrySurge(progress);
     const surge = (0.52 * buildup + 0.48 * thrust) * (1 - cover);
     out.drive = surge + cover * transit.drive;
-    out.power = 0.2 + surge * 4.5 + cover * (transit.power - 0.2);
-    out.speed = HYPERSPACE_MOTION.resumeSpeedMps * (surge + cover);
-    out.tint = departureTint(progress);
+    out.power = loaded + surge * (4.7 - loaded) + cover * (transit.power - loaded);
+    const cruise = HYPERSPACE_MOTION.resumeSpeedMps;
+    out.speed = speed + Math.max(0, cruise - speed) * surge + (cruise - speed) * cover;
+    out.tint = departureTint(progress, initial.tint);
     out.white = thrust;
     out.wake = surge * 0.94 + cover * transit.wake;
     out.wakeLength = 3.5 + surge * 16 + cover * (transit.wakeLength - 3.5);
     // Sample an earlier part of the ramp at the far end of the wake.
     const tailProgress = progress - surge * 0.16;
-    out.wakeTailTint = departureTint(tailProgress);
+    out.wakeTailTint = departureTint(tailProgress, initial.tint);
     out.wakeTailWhite = entrySurge(tailProgress);
-    out.sparks = 0.18 + surge * 1.4 + cover * (transit.sparks - 0.18);
+    out.sparks = 1 + surge * 0.58 + cover * (transit.sparks - 1);
     out.burstSpread = 0.48;
   } else {
     out.power = transit.power;

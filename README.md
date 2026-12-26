@@ -574,8 +574,8 @@ brighten as the camera settles. Planets and moons occlude the stretched stars un
 crossing flash overexposes the scene. The cloud mask closes over 2.82–3 seconds.
 On exit the brightness curve reverses and the trails shorten fastest as the ship brakes.
 
-Existing contrails fade in the departure system during alignment. At the start of acceleration,
-the nozzles build from blue through amber and crimson to white-hot cyan, with a stretching wake
+The exhaust builds from its current thrust and keeps its boost color. Contrails continue into
+early acceleration as the nozzles heat through amber and crimson to white-hot cyan, with a stretching wake
 and a surge of sparks before the crossing flash. The nozzles stay white-hot in the tunnel, with a bright
 blue-white wake and active sparks. After the destination is visible,
 braking sends one spray of sparks aft and outward and briefly lights the cockpit. The glow cools

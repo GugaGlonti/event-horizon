@@ -15,7 +15,33 @@ const departureBurst = HYPERSPACE_TIMING.ACCELERATING * HYPERSPACE_ENTRY.impactS
 const brakingTime = HYPERSPACE_TIMING.EXITING * HYPERSPACE_EXIT.brakingStart;
 
 describe('hyperspace exhaust choreography', () => {
-  it('keeps alignment quiet and builds the wake immediately after acceleration begins', () => {
+  it.each([0, 1, 2.4])(
+    'continues exhaust power %f, clock, sparks and tint into the surge',
+    (power) => {
+      const jump = new HyperspaceController();
+      const out = createJumpExhaustAppearance();
+      const initial = { power, speed: power * 1200, tint: power > 1 ? 1.8 : 0 };
+      jump.request('solara', 'vesper', ['vesper']);
+      sampleJumpExhaust(jump, out, false, initial, initial.speed, 57);
+      expect(out).toMatchObject({ ...initial, time: 57, sparks: 1 });
+      jump.elapsed = HYPERSPACE_TIMING.ALIGNMENT;
+      sampleJumpExhaust(jump, out, false, initial, 2400, 57);
+      expect(out.power).toBeGreaterThan(power);
+      const end = {
+        power: out.power,
+        speed: out.speed,
+        tint: out.tint,
+        time: out.time,
+        sparks: out.sparks,
+      };
+      jump.phase = 'ACCELERATING';
+      jump.elapsed = 0;
+      sampleJumpExhaust(jump, out, false, initial, 2400, 57);
+      expect(out).toMatchObject(end);
+    },
+  );
+
+  it('starts from idle and builds the wake immediately after acceleration begins', () => {
     const jump = new HyperspaceController();
     const exhaust = createJumpExhaustAppearance();
     jump.request('solara', 'vesper', ['vesper']);
@@ -26,7 +52,7 @@ describe('hyperspace exhaust choreography', () => {
     jump.phase = 'ACCELERATING';
     jump.elapsed = 0;
     sampleJumpExhaust(jump, exhaust, false);
-    expect(exhaust.power).toBe(0.2);
+    expect(exhaust.power).toBeGreaterThan(1);
     expect(exhaust.white).toBe(0);
     expect(exhaust.wake).toBe(0);
     const initialPower = exhaust.power;
