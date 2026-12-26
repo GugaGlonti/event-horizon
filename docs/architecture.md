@@ -1085,3 +1085,22 @@ Asset LOD uses `engine/rendering` projected-size helpers and complementary dithe
 Peregrine exterior shares the regular flight scene, render origin, shadow pass and exhaust effects.
 Flight poses and weapon origins remain authoritative simulation data. The asset laboratory
 reuses SceneCanvas and the production presentation component. See the [asset guide](asset-pipeline.md).
+
+## Career, squadron and battle boundaries
+
+The private fleet is the aggregate for money, condition, cargo, contracts, fitted mass and
+pilot progression. See [Operations](operations.md). Reuse the validated request, revision,
+checkpoint and receipt path for every purchase and reward. A jump counts on destination
+admission or offline commit. Combat credit comes from attributed simulation events. The
+client supplies intentions only. The offline pilot uses the same rules in a separate save.
+
+Public pilot IDs belong to the directory. Presence, ship IDs and chat are transient. Squadron
+membership is shared across systems in one realm and instance pool. Changes are serialized
+by the same SQLite authority as fleets but have their own revisions. Keep public profile
+fields explicitly selected. Never serialize the profile table into chat or world snapshots.
+
+CombatSimulation owns FleetBattle, which gives command inputs to fighters and allocates
+ordinary projectiles to batteries. Capital identities select fixed tuning, Blender assets
+and subsystem telemetry. StationSimulation resolves the surviving carrier as a temporary
+two-berth facility. It must remain outside static site storage, generation and route data.
+A single scenario per system keeps IDs, simulation costs and lease ownership bounded.

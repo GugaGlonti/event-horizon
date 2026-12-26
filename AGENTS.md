@@ -6,8 +6,8 @@ desktop-browser notice before any flight code loads. Do not add mobile layouts o
 Milestones 6–7 now include ten systems, shared archetype terrain/oceans/climates/weather, civilizations,
 deterministic cities, planetary charts, surface spaceports and bounded ambient traffic. Existing
 Pelagos landing, orbital hangars, offline flight and authoritative multiplayer remain supported.
-Missions, contracts and player progression are next. Do not add economy, inventory or characters
-without a task requirement. Current scope and verification limits live in docs/galaxy-expansion.md.
+Pilot careers, contracts, trade, squadrons and the Daybreak engagement use the shared fleet and
+combat layers. See docs/operations.md before extending these systems. Current scope and verification limits live in docs/galaxy-expansion.md.
 The desktop launcher scopes flight to Main or a development Test Realm. See docs/playtesting/README.md
 for authored starts, browser replay, benchmarks and isolated multiplayer checks.
 
@@ -309,7 +309,7 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   for liquid checks, scenario clearance and navigation. Cache the shared path and cross sections
   for the terrain cut, river surface and chart. Keep coastal depth maps, reflections and valley
   mist in presentation. Tie nearby scenery and outlet coverage to the active terrain blend.
-  Match protocol version 33 on both ends. Test changes to river cuts above the source, across
+  Match protocol version 34 on both ends. Test changes to river cuts above the source, across
   both banks and below the estuary. Protect surrounding lake rims and authored foundations.
   Keep biome moisture separate from the liquid contact test.
 - SystemScene starts PlanetGeneration's two workers only when a system has terrain and cancels
@@ -393,6 +393,22 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   separate loopback authority store. Verify real UI play, model swaps, remote paint/loadout,
   resource release and browser frame-time percentiles. Use `npm run verify:fleet` and the existing
   production asset benchmark. Record fixtures, hardware, sample windows and unverified cases.
+
+## Pilot operations
+
+- Protocol 34 requires matching clients and authority. Keep private fleet commands, squadron
+  directory revisions and fast combat snapshots separate. Never expose a fleet token or owner
+  fingerprint through social data. Route radio only to the same realm and instance pool.
+- Keep gameplay in engine/fleet and engine/combat. Credit progress only from admitted travel and
+  attributed simulation events. Persist freight, mass, active hull, parcel, career and credits
+  atomically. Preserve migration of older private fleets and test duplicate receipts and reconnects.
+- Daybreak and Halberd occupy the existing ship budget. Keep wing AI, fire and section damage in
+  the simulation. Only a stationary surviving carrier can lease decks. Never store a ship at a
+  transient carrier. Preserve normal patrol and free-flight behavior.
+- Rebuild the validated animal index with npm run assets:characters. Respect reduced motion, load
+  animations only where used, and keep source provenance in public/assets/characters.
+- Exercise scripts/playtestOperations.mjs against an isolated server and disposable database.
+  See docs/operations.md for modes, authority checks, benchmark commands and limits.
 
 ## Tests and verification
 

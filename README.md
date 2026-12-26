@@ -17,7 +17,20 @@ hyperspace remain supported.
 See the [expanded galaxy, architecture, examples and verification record](docs/galaxy-expansion.md),
 [planetary flight and docking guide](docs/planetary-exploration.md) and
 [original Milestones 6–7 acceptance record](docs/milestones-6-7.md). No dependencies were added.
-The next planned milestone is Missions, Contracts & Player Progression.
+
+## Pilot operations · Squadrons, fleet warfare and commerce
+
+Open **Esc → Operations** in flight. Choose a callsign, portrait and affiliation in **Pilot**.
+Dock at an orbital or city port to trade in **Exchange**, pick up sealed freight in **Contracts**
+or recruit a wing pilot in **Task force**. Loaded cargo affects handling. Main offline saves
+and the server's persistent multiplayer pilots are separate. **Squadron** requires a connected
+fleet pilot. Select another pilot to invite, save as a contact or send a direct message.
+
+For a short sortie select **Spacecraft & Shipyard Laboratory → Daybreak**, accept **Daybreak
+escort** under Contracts, then **Task force → Answer fleet call**. Resume, press **F**, aim at
+Halberd, press **N** and hold **Space**. Stay near Daybreak, contribute fire and survive.
+Use **Tab** to request a free recovery deck once the carrier stops. Claim the reward in
+Contracts. See [operations, persistence and verification](docs/operations.md).
 
 ## Realms and playtesting
 
@@ -388,8 +401,7 @@ grid bearing and target elevation. Choose **Autopilot** beside a city to fly to 
 Autopilot requests clearance and docks. The chart and flight warning use the same restricted airspace geometry and AGL ceiling.
 City pads use the same capture envelope, exclusive leases and services as orbital docking.
 Weather and winds derive from shared seeds and simulation time. Nearby non-firing couriers cross
-the local area and depart at its edge. Pelagos and the other inhabited worlds rotate through sunrise and sunset. There are no walking characters, ground population simulation,
-economy or inventory.
+the local area and depart at its edge. Pelagos and the other inhabited worlds rotate through sunrise and sunset. Character interactions use portraits. Walking and simulated ground crowds are out of scope.
 City architecture is stylized, roads are selective, and weather/scattering are approximate. See the
 [expansion guide and explicit verification limits](docs/galaxy-expansion.md). Guests remain in memory.
 
@@ -476,8 +488,7 @@ through a flight-start gesture.
 Ship mass/radius/handling, defenses, gun/missile/railgun/flak stats, AI thresholds and encounter size live in
 `src/engine/combat/config.ts` (re-exported by the feature configuration). The default is five enemies; configuration supports up to ten.
 The shared simulation exposes detached JSON snapshots and bounded, attributed spawn/fire/impact/
-damage/destruction events. The multiplayer room consumes these same authority rules. Progression, missions and persistent
-combat saves remain future work. See the [combat acceptance record](docs/milestone-4.md) and
+damage/destruction events. The multiplayer room consumes these same authority rules. Pilot careers track confirmed kills and contract progress. Live encounters are transient. See the [combat acceptance record](docs/milestone-4.md) and
 [weapon/enemy extension instructions](docs/architecture.md#adding-weapons-and-enemy-configurations).
 
 ## Spacecraft audio
@@ -619,22 +630,25 @@ Tailwind CSS 4, Biome 2, Vitest 5, Colyseus 0.18, Zod 4 and the tsx Node runner.
 r182 because Fiber 9 constructs `Clock`, deprecated in later Three releases; update the matching types
 and verify Fiber compatibility before changing that pin.
 
-| Command                    | Behavior                                          |
-| -------------------------- | ------------------------------------------------- |
-| `npm run server`           | Start the Node multiplayer authority              |
-| `npm run server:dev`       | Watch authority/shared source changes             |
-| `npm run test:integration` | Real server/client lifecycle and combat tests     |
-| `npm run test:load`        | Simulated 2/8/16-client measurements              |
-| `npm run verify:realms`    | Optional Playwright realm and benchmark suites    |
-| `npm run verify:fleet`     | Browser shipyard, flight and multiplayer checks   |
-| `npm run dev`              | Vite development server                           |
-| `npm run build`            | Strict type check and production build to `dist/` |
-| `npm run preview`          | Serve the built `dist/` locally                   |
-| `npm run lint`             | Biome formatting/import/lint checks               |
-| `npm run format`           | Apply formatting, import organization, safe fixes |
-| `npm run typecheck`        | Check client, authority, tests and scripts        |
-| `npm test`                 | Run unit and real-server integration tests        |
-| `npm run check`            | Lint, tests, type-checked production build        |
+| Command                     | Behavior                                                             |
+| --------------------------- | -------------------------------------------------------------------- |
+| `npm run server`            | Start the Node multiplayer authority                                 |
+| `npm run server:dev`        | Watch authority/shared source changes                                |
+| `npm run test:integration`  | Real server/client lifecycle and combat tests                        |
+| `npm run test:load`         | Simulated 2/8/16-client measurements                                 |
+| `npm run benchmark:fleet`   | Pilot, market and roster timings in a disposable SQLite database     |
+| `npm run verify:realms`     | Optional Playwright realm and benchmark suites                       |
+| `npm run assets:characters` | Validate portrait assets and rebuild the crew roster                 |
+| `npm run verify:operations` | Browser fleet battle, market, squadron and travel checks (see guide) |
+| `npm run verify:fleet`      | Browser shipyard, flight and multiplayer checks                      |
+| `npm run dev`               | Vite development server                                              |
+| `npm run build`             | Strict type check and production build to `dist/`                    |
+| `npm run preview`           | Serve the built `dist/` locally                                      |
+| `npm run lint`              | Biome formatting/import/lint checks                                  |
+| `npm run format`            | Apply formatting, import organization, safe fixes                    |
+| `npm run typecheck`         | Check client, authority, tests and scripts                           |
+| `npm test`                  | Run unit and real-server integration tests                           |
+| `npm run check`             | Lint, tests, type-checked production build                           |
 
 CI runs npm ci, lint, tests, and build. Hosting is not configured; `dist/` can be served as static
 files. Defaults work without an environment file. `.env.example` documents optional client/server settings;
@@ -704,7 +718,7 @@ In flight near Pelagos press **M**, select **Autopilot** beside Port Helios and 
 to undock. See [city architecture, screenshots and measurements](docs/milestone-10.md).
 
 Main uses the new city plan. Combat-driven destruction, live sieges and persistent city
-ownership remain future work. Use matching protocol 33 clients and servers for moving surface targets.
+ownership remain future work. Use matching protocol 34 clients and servers for moving surface targets.
 
 ## Night flight · Milestone 10.1
 
@@ -787,9 +801,10 @@ and exact regeneration timing are covered by headless tests. See the
 - Vite retains its large-chunk advisory for Three.js application and scene bundles. Unsupported WebGL
   browsers receive a fallback. If the graphics context is lost in flight, the game clears flight
   controls and returns to realm selection for a new flight.
-- Multiplayer is an in-memory guest prototype, tested locally up to 16 clients. Snapshot bandwidth
-  increases with close combat; there is no persistence, combat rewind, distributed hosting or verified
-  thousand-player capacity. Cross-platform bitwise determinism is not promised. See the measured
+- Multiplayer keeps rooms in memory. SQLite can persist fleet profiles and squadrons across
+  restarts. Local tests reached 16 clients. Snapshot bandwidth increases with close combat.
+  Combat rewind, distributed hosting and larger-scale verification remain open.
+  Cross-platform bitwise determinism is not promised. See the measured
   [network limitations](docs/multiplayer.md#extension-rules-and-remaining-limits).
 
 ## Roadmap
@@ -811,6 +826,8 @@ and exact regeneration timing are covered by headless tests. See the
 - [x] Milestone 10.0 — Port Helios, procedural districts and city state foundations
 - [x] Milestone 10.1 — Night flight, mountain sunrise and powered city lighting
 - [ ] Next — Planetary landscape improvements and expanded progression
-- [ ] Later — Larger battles, squadrons, persistent progression, wider hardware support
+- [x] Milestone 10.2 — Hyperspace tunnel
+- [x] Combined 10–12 playable slice — Pilot records, squadrons, Daybreak, contracts and trade
+- [ ] Later — Additional engagements, crew interiors, deeper markets and wider hardware support
 
 Licensed under [MIT](LICENSE).
