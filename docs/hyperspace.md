@@ -162,10 +162,11 @@ the white fade start together. Heavy braking, engine release and the camera/audi
 chase-camera spacing follows the braking beat. Braking follows mask clearance by 0.12 seconds
 independently of the departure impulse. Optical trails cannot release the world mask. The analytical coast still ends at
 the configured resume speed. In the masked transit, the hull and cockpit yaw and bank toward the
-same plotted bend as the tunnel. Each burst delivers three small jolts, followed by a damped return
-to the plotted heading. The motion settles within a second and leaves calm stretches between bursts.
-Camera shake, tunnel drift and the hyperdrive rumble use the same seeded pulses. The presentation
-offsets settle before arrival. Entry and exit retain their crossing recoil.
+same plotted bend as the tunnel. The hull sweeps sideways and rises through the turn.
+The engine wakes bend back toward the earlier path. As a bright cloud passes, the lit wing
+dips and the field rumble deepens. The ship drifts away from the cloud and gently corrects.
+The chase camera follows the path 0.34 seconds later. The ship and camera settle before
+arrival. Entry and exit retain their crossing recoil.
 The final camera matrices update before rendering. The shader projects the travel direction at
 infinity with the same matrices as the stars and exposed endpoints, avoiding finite-anchor parallax
 and a separate CPU projection. The bright core uses signed perpendicular pixel distance, with the

@@ -745,8 +745,9 @@ The shaders use logarithmic depth and render at exhaust order 30. Fiber disposes
 and materials. Shared hull resources retain their existing library ownership.
 
 During jumps, FlightWorld samples the cinematic phase and passes a bounded exhaust appearance to
-the player hull. The ship batch adds one wake quad per player nozzle and reuses the existing spark
-slots for the departure and arrival bursts. These local effects stay inside the tunnel's foreground
+the player hull. Each player nozzle uses eight instanced strips to curve the wake toward the
+earlier flight path. A single straight quad handles the crossings. Both bursts reuse existing
+spark slots. These local effects stay inside the tunnel's foreground
 depth boundary. The wake grows and heats through entry, stays white-hot in transit and recedes at the
 Sublight handoff. The destination commit clears source particles through the existing world key.
 
@@ -769,16 +770,16 @@ renders the incoming system behind the mask and retains the existing arrival gat
 camera's chase-only move uses journey progress and an alternating seeded side. It is
 subtracted before damping and is zero by commit. The lens direction offsets the projected
 eye during the move. Reduced motion keeps a static straight view and suppresses passing veils.
-The ship and tunnel use the same cached chart course. The visible hull and cockpit turn toward
-its upcoming bend. Each seeded burst sums three analytical damped impulse responses with a
-restoring motion and a faster airframe vibration. The sample drives camera shake, tunnel drift,
-and the gain and pitch of the existing hyperdrive bed. These offsets from the analytical pose fade before
-arrival. The independent world mask retains exact opacity and
-destination readiness independently of wall brightness.
-`hyperspaceLighting` samples bounded smooth light pools
-from the journey clock; both the wall shader and foreground lamps consume that same sample.
-One broad camera-relative spotlight drifts along an asymmetric path and casts soft shadows, with a
-dim opposite fill and restrained ambient.
+The ship and tunnel use the same cached chart course. `sampleRide` smooths the upcoming
+bend over a one-second window and adds a sweeping lateral path. The chase camera follows
+that path 0.34 seconds behind the hull. The cockpit shares the translation with a smaller bank.
+Only the rendered pose moves off the centerline. The flight controller and arrival pose stay
+on the planned route.
+
+The rotating light crest drives the wing dip and hyperdrive rumble. The hull drifts away
+from the crest after 0.22 seconds and counters the movement as the light passes. Both the
+current and delayed poses come from the journey clock and settle before the handoff.
+Wall brightness cannot affect mask opacity or destination readiness. The shadowed spotlight and dimmer fill follow the displaced hull.
 System sun/ambient/sky fill fade with world coverage so the tunnel light retains contrast.
 Only the visible player hull or cockpit casts and receives tunnel shadows in a 512×512 map
 with a 32 m light frustum. The light updates its map only during

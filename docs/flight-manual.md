@@ -385,8 +385,10 @@ to normal Sublight blue, and the world-space contrail starts fresh at the flight
 
 As the flash fades over the first 0.42 seconds of transit, blue clouds spiral around a bright
 core. The brightest bank sweeps light across the wings and cockpit as it turns.
-The chase camera pulls back to one side to show the hull banking under
-moving cyan light, then recenters before arrival. Cockpit and rear views keep their own framing.
+The ship banks into bends and drifts across the lane, trailing curved engine wakes.
+As a bright cloud passes, the lit wing dips, the drive rumble deepens and the ship corrects
+its course. The chase camera swings to one side, following slightly behind each turn,
+then recenters before arrival. The cockpit view keeps the banking gentle.
 The tunnel renders at a fraction of the canvas resolution while the ship and instruments stay
 sharp. See [Milestone 10.2 recordings and measurements](milestone-10.2.md).
 
@@ -396,9 +398,7 @@ three seconds (0.42–3.42 seconds). Beams return beneath near-white at 0.42–0
 world mask clears over 0.42–0.6 seconds. Physical braking, engine release and the camera/audio
 impulse begin at 0.72 seconds. Star heads stay fixed on the galactic sky. Both transitions reach
 white only at their shared peak, with no plateau or separate fully extended beam hold.
-The hull and cockpit bank into the plotted turns. Turbulence arrives in short groups of small jolts.
-The ship rocks and settles back onto its heading, with the camera, tunnel and hyperdrive rumble
-responding to each jolt. Hull, cockpit and exhaust keep their foreground depth through the flashes.
+The hull, cockpit and exhaust keep their foreground depth through the flashes.
 Reduced-motion preferences
 suppress trails, turbulence, recoil, animated clouds/light, exposure and dynamic FOV.
 
