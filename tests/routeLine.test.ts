@@ -77,6 +77,34 @@ describe('autopilot line interpolation', () => {
     for (let i = 1; i <= n; i++) expect(line.points[i]?.x).toBeGreaterThanOrEqual(ship.x);
   });
 
+  it('keeps the next span steady when passing a knot slightly off course during a replan', () => {
+    const line = new RouteLine();
+    const origin = new Vector3();
+    const ship = new Vector3();
+    const first = [
+      [200, 0, 0],
+      [1000, 0, 0],
+      [2000, 0, 0],
+    ] as const;
+    const next = [
+      [400, 0, 0],
+      [1000, 0, 0],
+      [2000, 0, 0],
+    ] as const;
+    line.sample(first, 1, ship, origin, true, 1000, 0);
+    ship.set(150, 1, 0);
+    line.sample(next, 1, ship, origin, true, 1000, 0.05);
+    for (const x of [190, 199, 200, 201, 210]) {
+      ship.x = x - origin.x;
+      const n = line.sample(next, 1, ship, origin, true, 1000, 0.01);
+      const points = line.points.slice(0, n + 1);
+      expect(points[0]).toEqual(ship);
+      expect(points.at(-1)?.x).toBeCloseTo(2000 - origin.x);
+      expect(points.every((p) => p.x >= ship.x && Math.abs(p.y) < 2)).toBe(true);
+      origin.x = 1024;
+    }
+  });
+
   it('discards stale geometry after a target change, hidden line, empty plan or long pause', () => {
     const line = new RouteLine();
     const zero = new Vector3();
