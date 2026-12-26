@@ -598,6 +598,12 @@ export class Autopilot {
     if (arc) {
       arc.steer(speed * elapsed, speed, this.direction);
       cruise = Math.min(cruise, arc.speedLimit);
+      // Boost ends at the pull-out. Reserve braking distance on the straight
+      // alone, not on the much longer path around the planet.
+      if (arc.radialDistance && cruise > SUBLIGHT_CONFIG.maxSpeed) {
+        brakingRange = Math.max(0, arc.radialDistance - speed * elapsed);
+        exit = SUBLIGHT_CONFIG.maxSpeed;
+      }
     } else if (via && this.turn) {
       const turn = this.turn;
       brakingRange = turn.progress(this.position) < 0 ? this.position.distanceTo(turn.entry) : 0;
@@ -686,7 +692,7 @@ export class Autopilot {
     if (holding || !cruise) this.seconds = null;
     else if (planning || this.seconds === null)
       this.seconds = arc
-        ? arcSeconds(distance, ship, cruise, angle)
+        ? arcSeconds(distance, ship, cruise, angle, arc.radialDistance)
         : routeSeconds(this.position, [...this.detour, goal], ship, cruise, departure, angle);
     return this.controls;
   }

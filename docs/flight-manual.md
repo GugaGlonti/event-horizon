@@ -175,8 +175,9 @@ locked, so one press engages autopilot if no other contact is highlighted in the
 - Autopilot looks up to 1.5 seconds ahead, eases into a bank and slows before tight
   bends. Emergency braking keeps full steering authority. Steer manually to take over.
 - A solid green line traces the visible route. Dashes show where the route passes behind
-  a planet or moon. On a long approach around a world, the ship banks into the curve,
-  descends gradually and levels out for arrival. If a ridge blocks a shallow approach,
+  a planet or moon. For a far-side port, the ship normally descends straight toward the
+  planet, starts turning at about 35 km altitude and levels out around 5–10 km for the
+  flight around the horizon. If a ridge blocks a shallow approach,
   the ship can come in from above. The visible line turns amber in the last 1.2 km.
   Navigation estimates travel time including turns and braking, and displays the range to the
   approach or holding point on a direct leg.

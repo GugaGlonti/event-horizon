@@ -92,12 +92,18 @@ export function arcSeconds(
   ship: FlightController,
   cruise: number,
   alignment: number,
+  radialDistance: number | null,
 ) {
-  return (
-    alignment / (ship.steeringRate * AUTOPILOT_HANDLING.steering) +
-    legTime(length, ship.speed, 0, cruise, ship) +
-    3
-  );
+  const turn = alignment / (ship.steeringRate * AUTOPILOT_HANDLING.steering);
+  const normal = SUBLIGHT_CONFIG.maxSpeed;
+  if (radialDistance && cruise > normal)
+    return (
+      turn +
+      legTime(radialDistance, ship.speed, normal, cruise, ship) +
+      legTime(length - radialDistance, normal, 0, normal, ship) +
+      3
+    );
+  return turn + legTime(length, ship.speed, 0, cruise, ship) + 3;
 }
 
 export function routeSeconds(

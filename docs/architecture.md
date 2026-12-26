@@ -115,7 +115,11 @@ to resume. The shared navigation
 autopilot plans a bounded route to a catalogue contact or a departure waypoint, checks the projected
 flight path and accounts for the destination's motion. For a planetary approach hidden
 by the horizon, `PlanetaryArc` fits a circle to the incoming course and both radial directions.
-It retains the circle offset and entry profile across 0.2-second replans. A descent tied to
+It retains the circle offset and entry profile across 0.2-second replans. When there is room
+for a high approach, a radial leg feeds a 27 km quarter turn into cruise up to 5.5 km above
+the padded terrain envelope. Remaining altitude determines progress through the turn.
+Guidance budgets boost braking on the straight leg and estimates the remaining arc at
+normal cruise or below. Both legs share the 18-point limit and clearance checks. A descent tied to
 remaining distance can round onto the local vertical when a shallow approach is obstructed.
 The controller follows the tangent, limits speed for upcoming curvature and rolls into the
 turn according to lateral acceleration. Bank fades before berth alignment.

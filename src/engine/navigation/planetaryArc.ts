@@ -1,5 +1,5 @@
 import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
-import { AUTOPILOT_HANDLING, FLIGHT_RESPONSE } from '@/engine/simulation/config';
+import { AUTOPILOT_HANDLING, FLIGHT_RESPONSE, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import { safeSpeed } from '@/engine/simulation/sublightBraking';
 import { APPROACH_MARGIN, turnSpeed } from './autopilotSpeed';
@@ -66,6 +66,9 @@ export class RouteSpan {
   }
 }
 
+const ENTRY_BEND = 27_000;
+const CRUISE_CLEARANCE = 5500;
+
 type Clear = (from: Vector3, to: Vector3, padding: number) => boolean;
 // Match height, grade and curvature at the join with level cruise.
 function taper(distance: number, extent: number) {
@@ -81,6 +84,8 @@ export class PlanetaryArc {
   length = 0;
   speedLimit = Infinity;
   private entry: { run: number; join: number; excess: number } | null = null;
+  // Null for a local approach, zero once the inbound straight has ended.
+  radialDistance: number | null = null;
   private offset = 0;
   private trackRadius = 0;
 
@@ -106,7 +111,7 @@ export class PlanetaryArc {
     up.normalize();
     target.normalize();
     const angle = up.angleTo(target);
-    const cruise = shell + Math.min(9500, shell * 0.055);
+    const cruise = shell + Math.min(CRUISE_CLEARANCE, shell * 0.055);
     // Never introduce an overhead arrival during the handoff to the final leg.
     const handoff = previousArc?.overhead ? 120 : 1800;
     if (!initial || !final || cruise * angle < handoff) return false;
@@ -156,11 +161,16 @@ export class PlanetaryArc {
         lift
       );
     };
+    // From space, descend on the near side and round onto the local horizon.
+    // Keep a shallow entry for local departures and short, obstructed final legs.
+    const radialEntry = previousArc
+      ? previousArc.radialDistance !== null
+      : initial >= cruise + ENTRY_BEND && run > descent + ENTRY_BEND;
     // Keep the entry fixed across replans. Blend only the tracking error
     // away from the ship, independently of the remaining descent.
     const entry = previousArc?.entry ?? {
       run,
-      excess: initial - arrival(run),
+      excess: radialEntry ? 0 : initial - arrival(run),
       join: Math.min(
         run,
         Math.max(
@@ -172,11 +182,9 @@ export class PlanetaryArc {
     this.entry = entry;
     const profile = (remaining: number) =>
       arrival(remaining) + entry.excess * taper(Math.max(0, entry.run - remaining), entry.join);
-    const error = initial - profile(run);
-    const add = (remaining: number) => {
+    const add = (remaining: number, radius: number) => {
       const distance = run - remaining;
       const theta = distance / this.trackRadius;
-      const radius = profile(remaining) + error * taper(distance, Math.min(run, 16000));
       this.points.push(
         this.center
           .clone()
@@ -185,20 +193,28 @@ export class PlanetaryArc {
           .addScaledVector(along, radius * Math.sin(theta)),
       );
     };
+    const levelRun = radialEntry
+      ? this.addRadialEntry(initial - cruise, cruise, run, lift, add)
+      : run;
+    // The bend already absorbs the height error. Otherwise blend back onto
+    // the profile over the next 16 km, including the last part of the pull-out.
+    const error = levelRun < run ? 0 : initial - profile(run);
+    const follow = (remaining: number) =>
+      add(remaining, profile(remaining) + error * taper(run - remaining, Math.min(run, 16000)));
     const count = Math.min(
-      AUTOPILOT_MAX_POINTS - (lift ? 3 : 0),
+      AUTOPILOT_MAX_POINTS - this.points.length - (lift ? 3 : 0),
       Math.max(6, Math.ceil(run / 12000)),
     );
     if (run > lift) {
       for (let i = 1; i < count; i++) {
         const fraction = (1 - Math.cos((Math.PI * i) / count)) / 2;
-        add(run - (run - lift) * fraction);
+        follow(levelRun - (levelRun - lift) * fraction);
       }
-      if (lift) add(lift);
+      if (lift) follow(lift);
     }
     if (lift) {
       const extent = Math.acos(1 - Math.min(1, run / lift));
-      for (let i = 2; i > 0; i--) add(lift * (1 - Math.cos((extent * i) / 3)));
+      for (let i = 2; i > 0; i--) follow(lift * (1 - Math.cos((extent * i) / 3)));
     }
     this.points.push(goal);
 
@@ -229,6 +245,32 @@ export class PlanetaryArc {
       this.spans.push(span);
     }
     return true;
+  }
+
+  private addRadialEntry(
+    height: number,
+    cruise: number,
+    run: number,
+    lift: number,
+    add: (remaining: number, radius: number) => void,
+  ) {
+    const straight = Math.max(0, height - ENTRY_BEND);
+    this.radialDistance = straight;
+    if (!straight) this.speedLimit = SUBLIGHT_CONFIG.maxSpeed;
+    if (height <= 500 || run <= ENTRY_BEND + lift) return run;
+    // Two collinear samples keep the long inbound Hermite span straight.
+    if (straight > 6000) add(run, cruise + ENTRY_BEND + 5000);
+    if (straight > 100) add(run, cruise + ENTRY_BEND);
+    // Parameterize the remaining quarter circle by measured altitude so
+    // replanning during the radial leg cannot advance the turn early.
+    const start = Math.asin(Math.max(0, 1 - height / ENTRY_BEND));
+    const steps = Math.ceil(4 * (1 - (2 * start) / Math.PI));
+    const levelRun = run - ENTRY_BEND * Math.cos(start);
+    for (let i = 1; i <= steps; i++) {
+      const t = start + (Math.PI / 2 - start) * (i / steps);
+      add(levelRun + ENTRY_BEND * Math.cos(t), cruise + ENTRY_BEND * (1 - Math.sin(t)));
+    }
+    return levelRun;
   }
 
   bank(speed: number) {
