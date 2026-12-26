@@ -13,6 +13,7 @@ import {
   type WorldSnapshot,
   welcomeSchema,
 } from '@/engine/network/protocol';
+import { directorySchema, radioSchema } from '@/engine/network/social';
 import { FLEET_LAB_ID, MAIN_REALM_ID, type RealmId } from '@/engine/realms/realmDirectory';
 import {
   fleetCredentialKey,
@@ -20,6 +21,7 @@ import {
   writeFleetStorage,
 } from '@/features/fleet/PilotFleet';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
+import { useRadio } from '@/stores/radioStore';
 
 export function guestStorageKey(endpoint: string, realmId: RealmId, poolId: string) {
   return `event-horizon-guest:${encodeURIComponent(endpoint)}:${realmId}:${poolId}`;
@@ -204,6 +206,22 @@ export class NetworkSession {
         this.onSnapshot(snapshot, first);
       }, true),
     );
+    room.onMessage('directory', (value: unknown) => {
+      if (this.room !== room || !this.persistent) return;
+      const parsed = directorySchema.safeParse(value);
+      if (parsed.success) useRadio.setState({ directory: parsed.data });
+    });
+    room.onMessage('radio', (value: unknown) => {
+      if (this.room !== room || !this.persistent) return;
+      const parsed = radioSchema.safeParse(value);
+      if (parsed.success)
+        useRadio.setState((state) => ({
+          messages: [
+            ...state.messages.slice(-39),
+            { ...parsed.data, receivedAt: performance.now() },
+          ],
+        }));
+    });
     room.onMessage('fleet', (value: unknown) => {
       if (!this.persistent || this.room !== room) return;
       const parsed = fleetReplySchema.safeParse(value);
@@ -216,6 +234,7 @@ export class NetworkSession {
       const parsed = errorSchema.safeParse(value);
       if (!parsed.success || this.room !== room) return;
       useMultiplayerStore.setState({ error: parsed.data.message });
+      if (parsed.data.code === 'RADIO') useRadio.setState({ error: parsed.data.message });
       if (parsed.data.code === 'FLEET') this.onFleetError?.(parsed.data.message);
       if (parsed.data.code === 'TRAVEL_EXPIRED') this.onTravelExpired?.();
       if (parsed.data.code === 'TRAVEL') {
@@ -272,7 +291,10 @@ export class NetworkSession {
       if (this.room === room) useMultiplayerStore.setState({ error: message ?? 'Network error.' });
     });
     this.ping();
-    if (this.persistent) this.action({ kind: 'fleet-view' });
+    if (this.persistent) {
+      this.action({ kind: 'fleet-view' });
+      this.action({ kind: 'directory' });
+    }
   }
   private checkScope(identity: { realmId: RealmId; poolId: string }) {
     if (identity.realmId === this.realmId && identity.poolId === this.poolId) return true;
@@ -386,6 +408,7 @@ export class NetworkSession {
     if (this.room) useMultiplayerStore.setState({ status: 'online' });
   }
   disconnect() {
+    useRadio.setState({ directory: null, messages: [], error: undefined });
     this.generation++;
     this.cancelArrivalWait?.();
     this.cancelArrivalWait = null;

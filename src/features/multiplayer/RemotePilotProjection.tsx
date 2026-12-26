@@ -43,7 +43,7 @@ export function RemotePilotProjection({ session }: { session: FlightSession }) {
       const scale = Math.max(1, Math.abs(x) / 0.85, Math.abs(y) / 0.65);
       markers.push({
         id: ship.id,
-        name: session.multiplayer.names.get(ship.id) ?? 'Pilot',
+        name: session.multiplayer.names.get(ship.id) ?? ship.config.name,
         x: 50 + (x / scale) * 50,
         y: 50 - (y / scale) * 50,
         distance,

@@ -225,7 +225,8 @@ configuration objects. Retain prediction state whenever adding flight-affecting 
 
 This milestone targets small guest sessions. Public deployment needs TLS/origin policy, operational
 monitoring, connection/admission limits and application identity appropriate to its use. Guests are
-not authenticated accounts. There is no persistence, distributed room migration, sticky routing,
+not authenticated accounts. SQLite stores persistent fleets and squadron membership on one
+authority. There is no durable live room state, distributed room migration, sticky routing,
 combat rewind, matchmaking party placement, delta-compressed state or long-duration WAN soak test.
 Full rooms can place friends in separate instances. Snapshot bandwidth grows with nearby combat;
 measure before increasing capacity. Remote labels are limited to ten nearby pilots and renderer
@@ -234,11 +235,11 @@ slots to 32 players plus ten AI. No cross-platform bitwise determinism is promis
 Milestones 6–7 extend this authority with planetary fields, landing, station docking/occupancy and
 services. See [planetary architecture](planetary-exploration.md) and the
 [dated acceptance record](milestones-6-7.md).
-Next: Missions, Contracts & Player Progression.
-Later: larger battles, squadrons, missions and persistent progression, backed by longer load tests
-and smaller/delta snapshots rather than speculative distributed infrastructure.
+Protocol 34 adds career intentions, private fleet replies, squadron presence, radio,
+sorties and capital section telemetry. Upgrade client and authority together.
+See [Operations](operations.md) for pilot storage and multiplayer verification.
 
-Protocol 33 requires matching Pelagos spin for ground velocity, prediction and moving berths.
+The protocol requires matching Pelagos spin for ground velocity, prediction and moving berths.
 No lighting messages are needed. The current protocol replicates body-local surface attachments, travel mode, flight lock,
 per-ship docking phase and the bounded port roster. The authority computes manual touchdown
 from ordinary flight inputs. Takeoff, docking, undocking and services use validated intentions.

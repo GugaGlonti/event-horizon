@@ -6,7 +6,14 @@ import { Client, type Room } from '@colyseus/sdk';
 import { expect, it } from 'vitest';
 import type { FleetCommand, FleetReply } from '@/engine/fleet/fleetTypes';
 import { activeShip } from '@/engine/fleet/shipFit';
-import { PROTOCOL_VERSION, ROOM_NAME, type WorldSnapshot } from '@/engine/network/protocol';
+import {
+  PROTOCOL_VERSION,
+  ROOM_NAME,
+  snapshotSchema,
+  type TravelPermit,
+  type WorldSnapshot,
+} from '@/engine/network/protocol';
+import type { Directory } from '@/engine/network/social';
 import { serverConfig } from '../server/config';
 import { createGameServer } from '../server/createServer';
 
@@ -166,3 +173,114 @@ it('replicates authoritative refits and restores purchases and the berth after r
     rmSync(temp, { recursive: true, force: true });
   }
 }, 18_000);
+
+it('carries signed-in pilots, squadron, survey and single settlement through travel and restart', async () => {
+  const folder = mkdtempSync(pathJoin(tmpdir(), 'eh-operations-'));
+  const config = serverConfig({ SERVER_FLEET_DB: pathJoin(folder, 'test.sqlite') });
+  let server = await createGameServer(config, 0);
+  const rooms = new Set<Room<unknown>>();
+  async function open(
+    systemId: string,
+    access: { fleet: true; fleetToken?: string } | { ticket: string },
+  ) {
+    const client = new Client(`ws://127.0.0.1:${server.port}`);
+    const room = await client.joinOrCreate<unknown>(ROOM_NAME, {
+      v: PROTOCOL_VERSION,
+      realmId: 'event-horizon',
+      instanceId: 'public',
+      systemId,
+      name: 'Traveller',
+      ...access,
+    });
+    rooms.add(room);
+    for (const type of ['welcome', 'snapshot', 'error', 'fleet', 'directory', 'radio', 'travel'])
+      room.onMessage(type, () => {});
+    return room;
+  }
+  async function stop() {
+    await Promise.all([...rooms].map((r) => r.leave()));
+    rooms.clear();
+    await server.close();
+  }
+  const view = async (room: Room<unknown>) => {
+    const packet = waitMessage<FleetReply>(room, 'fleet', (r) => !r.requestId);
+    room.send('action', { kind: 'fleet-view' });
+    return packet;
+  };
+  const directory = async (room: Room<unknown>) => {
+    const packet = waitMessage<Directory>(room, 'directory', () => true);
+    room.send('action', { kind: 'directory' });
+    return packet;
+  };
+  const cmd = async (
+    room: Room<unknown>,
+    revision: number,
+    command: FleetCommand,
+    requestId = randomUUID(),
+  ) => {
+    const packet = waitMessage<FleetReply>(room, 'fleet', (r) => r.requestId === requestId);
+    room.send('action', { kind: 'fleet', request: { command, revision, requestId } });
+    return packet;
+  };
+  try {
+    const owner = await open('solara', { fleet: true });
+    const witness = await open('solara', { fleet: true });
+    const start = await view(owner);
+    if (!start.token) throw new Error('No pilot token');
+    await cmd(owner, 0, {
+      kind: 'identity',
+      name: 'Skipper',
+      face: 'north',
+      affiliation: 'survey',
+    });
+    const roster = await directory(owner);
+    const created = waitMessage<Directory>(owner, 'directory', (v) => !!v.squad);
+    owner.send('action', {
+      kind: 'social',
+      revision: roster.revision,
+      request: { op: 'create', name: 'Test wing', tag: 'FOX' },
+    });
+    expect((await created).squad?.tag).toBe('FOX');
+    const survey = await cmd(owner, 1, { kind: 'contract', job: 'survey' });
+    expect(survey.ok).toBe(true);
+    const battle = waitMessage<WorldSnapshot>(witness, 'snapshot', (v) =>
+      v.ships.some((s) => s.id === 'dd-halberd'),
+    );
+    owner.send('action', { kind: 'sortie', count: 4 });
+    const snapshot = await battle;
+    expect(snapshotSchema.safeParse(snapshot).success).toBe(true);
+    expect(snapshot.ships.filter((s) => s.sections)).toHaveLength(2);
+    expect((await cmd(owner, 2, { kind: 'settle' })).ok).toBe(false);
+    const ticket = waitMessage<TravelPermit>(owner, 'travel', () => true);
+    owner.send('action', { kind: 'travel', destination: 'vesper' });
+    const dest = await open('vesper', { ticket: (await ticket).ticket });
+    dest.send('action', { kind: 'ready' });
+    const after = await view(dest);
+    expect(after.profile.career.contract?.progress).toBe(1);
+    const id = randomUUID();
+    const paid = await cmd(dest, 2, { kind: 'settle' }, id);
+    expect(paid.ok).toBe(true);
+    expect(paid.profile.credits).toBe(start.profile.credits + 900);
+    const replay = await cmd(dest, 2, { kind: 'settle' }, id);
+    expect(replay.profile.credits).toBe(paid.profile.credits);
+    await stop();
+    server = await createGameServer(config, 0);
+    const returning = await open('vesper', { fleet: true, fleetToken: start.token });
+    const saved = (await view(returning)).profile;
+    expect(saved.career).toMatchObject({
+      name: 'Skipper',
+      face: 'north',
+      completed: 1,
+      jumps: 1,
+      reputation: { survey: 1 },
+      discoveries: ['vesper'],
+    });
+    expect(saved.credits).toBe(paid.profile.credits);
+    const active = await directory(returning);
+    expect(active.squad?.tag).toBe('FOX');
+    expect(active.me).toBe(roster.me);
+  } finally {
+    await stop();
+    rmSync(folder, { recursive: true, force: true });
+  }
+}, 20000);

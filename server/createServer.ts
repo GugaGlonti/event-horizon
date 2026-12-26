@@ -3,11 +3,13 @@ import { createServer as createHttpServer } from 'node:http';
 import { performance } from 'node:perf_hooks';
 import { type Client, Room, Server, ServerError } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
+import { raid } from '@/engine/combat/capital';
+import { battleCredit, recordBalance, visit } from '@/engine/fleet/commerce';
 import { PATROL_REWARD } from '@/engine/fleet/definitions';
 import { applyOwnedShip, fleetContext } from '@/engine/fleet/fleetOperations';
 import type { FleetProfile, FleetRequest } from '@/engine/fleet/fleetTypes';
 import { MAX_CREDITS } from '@/engine/fleet/fleetTypes';
-import { activeShip } from '@/engine/fleet/shipFit';
+import { activeShip, fitFor } from '@/engine/fleet/shipFit';
 import { MultiplayerWorld, type Pilot } from '@/engine/network/MultiplayerWorld';
 import {
   actionSchema,
@@ -36,8 +38,11 @@ interface Peer {
   actions: number;
   tokens: number;
   fleet?: FleetSeat;
+  directory?: string;
+  radioNext?: number;
   pendingReward: number;
   destroyed: boolean;
+  docked: boolean;
 }
 export interface RoomMetrics {
   ticks: number;
@@ -155,6 +160,10 @@ export class StarSystemRoom extends Room {
         const opened = this.fleetRepository.open(id, join.fleetToken);
         seat = opened.seat;
         profile = opened.profile;
+        if (profile.career.freightSystem && profile.career.freightSystem !== join.systemId) {
+          this.fleetRepository.release(seat);
+          throw new Error(`Redeploy your cargo in ${profile.career.freightSystem} first.`);
+        }
       }
     } catch (error) {
       throw new ServerError(409, error instanceof Error ? error.message : 'Fleet unavailable.');
@@ -179,9 +188,24 @@ export class StarSystemRoom extends Room {
       if (seat && !previous?.fleet) this.fleetRepository.release(seat);
       throw error;
     }
+    if (seat) pilot.ship.squad = this.fleetRepository.social.membership(seat.owner);
     if (ticket && join.ticket) {
+      if (seat) {
+        try {
+          this.fleetRepository.checkpoint(seat, (state) => {
+            visit(state.career, join.systemId);
+          });
+        } catch {
+          this.world.removePlayer(id);
+          throw new ServerError(409, 'Could not save travel.');
+        }
+      }
       pilot.ship.transferring = true;
       if (source) pilot.ship.heat = source.ship.heat;
+      if (previous?.directory) {
+        this.fleetRepository.social.disconnect(previous.directory, id);
+        delete previous.directory;
+      }
       if (previous?.fleet) delete previous.fleet;
       ticket.source.world.removePlayer(id);
       this.tickets.delete(join.ticket);
@@ -194,6 +218,7 @@ export class StarSystemRoom extends Room {
       ...(seat ? { fleet: seat } : {}),
       pendingReward: previous?.pendingReward ?? 0,
       destroyed: pilot.ship.health.destroyed,
+      docked: this.world.simulation.stations?.states.get(id)?.phase === 'docked',
     });
     this.sendWelcome(client, id);
   }
@@ -211,6 +236,21 @@ export class StarSystemRoom extends Room {
   private error(client: Client, code: string, message: string) {
     client.send('error', { code, message });
   }
+  private directory(client: Client, peer: Peer) {
+    if (!peer.fleet) return;
+    const profile = this.fleetRepository.snapshot(peer.fleet);
+    const pilot = this.world.pilots.get(peer.id);
+    if (pilot && profile.career.name !== 'Rookie') pilot.name = profile.career.name;
+    peer.directory = this.fleetRepository.social.connect(peer.fleet.owner, profile.career, {
+      scope: `${this.world.realm.metadata.id}/${this.world.poolId}`,
+      system: this.world.system.definition.id,
+      ship: peer.id,
+      send: (packet) => {
+        if ('me' in packet && pilot) pilot.ship.squad = packet.squad?.id ?? null;
+        client.send('me' in packet ? 'directory' : 'radio', packet);
+      },
+    });
+  }
   private publishFleet(client: Client, peer: Peer) {
     if (!peer.fleet) return;
     try {
@@ -221,16 +261,28 @@ export class StarSystemRoom extends Room {
     }
   }
 
+  private award(profile: FleetProfile, reward: number, peer: Peer) {
+    const before = profile.credits;
+    profile.credits = Math.min(MAX_CREDITS, before + reward);
+    battleCredit(
+      profile,
+      reward / PATROL_REWARD,
+      this.world.pilots.get(peer.id)?.ship.battleResult,
+      this.world.system.definition.id,
+    );
+    recordBalance(profile, profile.credits - before, 'Combat award');
+  }
   private checkpoint(peer: Peer) {
     if (!peer.fleet) throw new Error('No fleet lease.');
     const reward = peer.pendingReward;
     const profile = this.fleetRepository.checkpoint(peer.fleet, (state) => {
       this.world.checkpoint(peer.id, state);
-      state.credits = Math.min(MAX_CREDITS, state.credits + reward);
+      this.award(state, reward, peer);
     });
     peer.pendingReward = 0;
     const ship = this.world.pilots.get(peer.id)?.ship;
     const equipment = ship?.config.fit?.condition;
+    if (ship) ship.battleResult = undefined;
     if (ship && equipment) {
       const current = activeShip(profile);
       const worn = (['engine', 'shield', 'weapon'] as const).some(
@@ -238,7 +290,8 @@ export class StarSystemRoom extends Room {
           profile.equipment.find((item) => item.id === current.slots[slot])?.condition !==
           equipment[index],
       );
-      if (worn) applyOwnedShip(ship, profile, false);
+      if (worn || ship.config.fit?.cargo !== fitFor(profile, current).cargo)
+        applyOwnedShip(ship, profile, false);
     }
     return profile;
   }
@@ -254,13 +307,20 @@ export class StarSystemRoom extends Room {
       const result = this.fleetRepository.transact(
         peer.fleet,
         request,
-        fleetContext(this.world.simulation.stations, pilot.ship),
+        fleetContext(
+          this.world.simulation.stations,
+          pilot.ship,
+          this.world.realm.metadata.hyperspace,
+        ),
         (profile) => {
           this.world.checkpoint(peer.id, profile);
-          profile.credits = Math.min(MAX_CREDITS, profile.credits + reward);
+          this.award(profile, reward, peer);
         },
       );
-      if (result.sampled) peer.pendingReward = 0;
+      if (result.sampled) {
+        peer.pendingReward = 0;
+        pilot.ship.battleResult = undefined;
+      }
       if (result.applied) {
         if (request.command.kind === 'recover') this.world.respawn(peer.id, result.reply.profile);
         else {
@@ -273,6 +333,8 @@ export class StarSystemRoom extends Room {
         }
       }
       client.send('fleet', result.reply);
+      if (result.applied && request.command.kind === 'identity' && peer.directory)
+        this.directory(client, peer);
     } catch {
       this.error(
         client,
@@ -313,6 +375,36 @@ export class StarSystemRoom extends Room {
         client.send('pong', { nonce: action.data.nonce });
         this.sendWelcome(client, peer.id);
         break;
+      case 'directory':
+      case 'social':
+        if (!peer.fleet || (pilot.ship.transferring && action.data.kind === 'social')) return;
+        try {
+          if (action.data.kind === 'directory') {
+            if (!peer.directory) this.directory(client, peer);
+            return;
+          }
+          if (!peer.directory) return;
+          if (action.data.request.op === 'send') {
+            if ((peer.radioNext ?? 0) > Date.now())
+              return this.error(client, 'RADIO', 'Wait one second between messages.');
+            peer.radioNext = Date.now() + 1000;
+          }
+          this.fleetRepository.coordinate(
+            peer.fleet,
+            peer.directory,
+            action.data,
+            this.world.realm.systems,
+          );
+        } catch (error) {
+          this.error(
+            client,
+            'RADIO',
+            error instanceof Error && error.constructor === Error
+              ? error.message.slice(0, 120)
+              : 'Radio unavailable.',
+          );
+        }
+        return;
       case 'fleet-view':
         this.publishFleet(client, peer);
         break;
@@ -327,6 +419,22 @@ export class StarSystemRoom extends Room {
         if (!this.world.respawn(peer.id))
           this.error(client, 'RESPAWN', 'Respawn requires a destroyed ship.');
         break;
+      case 'sortie': {
+        const sim = this.world.simulation;
+        if (
+          peer.fleet &&
+          this.world.realm.metadata.combat &&
+          sim.fleet.start(sim, pilot.ship, action.data.count)
+        )
+          this.world.encounter.clear();
+        else
+          this.error(
+            client,
+            'BATTLE',
+            'Finish hostiles and move into clear space before answering.',
+          );
+        break;
+      }
       case 'encounter':
         if (
           this.world.realm.metadata.combat &&
@@ -382,7 +490,11 @@ export class StarSystemRoom extends Room {
       for (const event of this.world.simulation.events) {
         if (event.id <= this.rewardEvent) continue;
         this.rewardEvent = event.id;
-        if (event.kind !== 'destroyed' || !event.shipId.includes(':patrol-')) continue;
+        if (
+          event.kind !== 'destroyed' ||
+          (!event.shipId.includes(':patrol-') && !raid(event.shipId))
+        )
+          continue;
         for (const peer of this.peers.values())
           if (peer.fleet && peer.id === event.sourceId) peer.pendingReward += PATROL_REWARD;
       }
@@ -394,7 +506,11 @@ export class StarSystemRoom extends Room {
       const pilot = this.world.pilots.get(peer.id);
       if (!pilot) continue;
       const destroyed = pilot.ship.health.destroyed;
-      const changed = destroyed !== peer.destroyed;
+      // A berth handoff can finish a job or change the service quote without a client request.
+      const docked = this.world.simulation.stations?.states.get(peer.id)?.phase === 'docked';
+      const changed =
+        docked !== peer.docked || destroyed !== peer.destroyed || !!pilot.ship.battleResult;
+      peer.docked = docked;
       peer.destroyed = destroyed;
       if (changed || peer.pendingReward || this.world.tick % (this.config.tickRate * 3) === 0) {
         const client = this.clients.find((item) => this.peers.get(item.sessionId) === peer);
@@ -460,6 +576,7 @@ export class StarSystemRoom extends Room {
   async onDrop(client: Client) {
     const peer = this.peers.get(client.sessionId),
       pilot = peer && this.world.pilots.get(peer.id);
+    if (peer?.directory) this.fleetRepository.social.disconnect(peer.directory, peer.id);
     if (pilot) {
       this.world.simulation.stations?.cancel(pilot.id);
       pilot.connected = false;
@@ -479,12 +596,19 @@ export class StarSystemRoom extends Room {
       pilot.connected = true;
       pilot.inputs.clear();
       this.sendWelcome(client, pilot.id);
+      if (peer.directory) this.directory(client, peer);
       this.publishFleet(client, peer);
     }
   }
   onLeave(client: Client) {
     const peer = this.peers.get(client.sessionId);
     if (peer) {
+      if (peer.directory)
+        this.fleetRepository.social.disconnect(
+          peer.directory,
+          peer.id,
+          this.world.realm.metadata.category === 'TEST',
+        );
       if (peer.fleet) {
         try {
           this.checkpoint(peer);

@@ -22,8 +22,10 @@ import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
 import { type DockingState, STATION_SERVICES } from '@/engine/stations/stationTypes';
 import { NETWORK_TICK_RATE } from './config';
 
-// Surface anchors and predicted contacts must agree on Pelagos spin.
-export const PROTOCOL_VERSION = 33;
+import { socialOperation } from './social';
+
+// Career, fleet action, radio and capital damage wire contracts.
+export const PROTOCOL_VERSION = 34;
 export const ROOM_NAME = 'star-system';
 const axis = z.number().finite().min(-1).max(1);
 const id = z.string().min(1).max(80);
@@ -103,7 +105,14 @@ export const actionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('cancel-travel') }),
   z.strictObject({ kind: z.literal('ready') }),
   z.strictObject({ kind: z.literal('respawn') }),
+  z.strictObject({ kind: z.literal('sortie'), count: z.int().min(2).max(7) }),
   z.strictObject({ kind: z.literal('encounter'), practice: z.boolean() }),
+  z.strictObject({ kind: z.literal('directory') }),
+  z.strictObject({
+    kind: z.literal('social'),
+    revision: z.int().nonnegative(),
+    request: socialOperation,
+  }),
   z.strictObject({ kind: z.literal('fleet-view') }),
   z.strictObject({ kind: z.literal('fleet'), request: fleetRequestSchema }),
   z.strictObject({ kind: z.literal('ping'), nonce: z.number().int().min(0).max(1e12) }),
@@ -119,6 +128,7 @@ export interface ShipState {
   player: boolean;
   stationary: boolean;
   fit?: ShipFit | undefined;
+  sections?: import('@/engine/combat/capital').Sections | undefined;
   systems?: ShipSystems | undefined;
   flight: FlightState;
   docking: DockingState;
@@ -267,6 +277,7 @@ const dockingStateSchema: z.ZodType<DockingState> = z.strictObject({
   start: vec.nullable(),
   orientation: quat.nullable(),
 });
+const integrity = z.number().min(0).max(100);
 export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
   v: z.literal(PROTOCOL_VERSION),
   tick: scalar,
@@ -298,7 +309,7 @@ export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
   roster: z.array(id).max(COMBAT_ENTITY_LIMITS.ships),
   ports: z
     .array(z.strictObject({ stationId: id, portId: id, occupant: id.nullable() }))
-    .max(MAX_SYSTEM_PORTS),
+    .max(MAX_SYSTEM_PORTS + 2),
   ships: z
     .array(
       z.strictObject({
@@ -308,6 +319,9 @@ export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
         stationary: z.boolean(),
         fit: fitSchema.optional(),
         systems: shipSystemsSchema.optional(),
+        sections: z
+          .strictObject({ battery: integrity, drive: integrity, generator: integrity })
+          .optional(),
         flight: flightStateSchema,
         docking: dockingStateSchema,
         shields: scalar,

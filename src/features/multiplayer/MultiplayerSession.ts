@@ -1,3 +1,4 @@
+import { capitalConfig, isCapital } from '@/engine/combat/capital';
 import { CombatShip } from '@/engine/combat/combatTypes';
 import {
   COMBAT_ENTITY_LIMITS,
@@ -6,6 +7,7 @@ import {
   PRACTICE_TARGET,
   TARGETING_CONFIG,
 } from '@/engine/combat/config';
+import { squadmates } from '@/engine/combat/targeting';
 import { deriveShip, sameFit } from '@/engine/fleet/shipFit';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import type { AutopilotRequest } from '@/engine/navigation/Autopilot';
@@ -19,6 +21,7 @@ import type { FlightInput, FlightMode } from '@/engine/simulation/flightTypes';
 import type { CombatSession } from '@/features/combat/CombatSession';
 import { GAME_CONFIG } from '@/features/flight/config';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
+import { squadLabel, useRadio } from '@/stores/radioStore';
 import { NetworkSession } from './NetworkSession';
 
 /** Client presentation and prediction only. CombatSimulation here is a read model, never stepped. */
@@ -129,24 +132,32 @@ export class MultiplayerSession {
         ship = new CombatShip(
           state.id,
           state.player ? 'player' : 'hostile',
-          state.fit
-            ? deriveShip(state.fit)
-            : state.player
-              ? PLAYER_SHIP
-              : state.stationary
-                ? PRACTICE_TARGET
-                : ENEMY_SHIP,
+          isCapital(state.id)
+            ? capitalConfig(state.id)
+            : state.fit
+              ? deriveShip(state.fit)
+              : state.player
+                ? PLAYER_SHIP
+                : state.stationary
+                  ? PRACTICE_TARGET
+                  : ENEMY_SHIP,
         );
         simulation.ships.set(state.id, ship);
       }
       if (!own && state.fit && !sameFit(ship.config.fit, state.fit))
         ship.configure(deriveShip(state.fit));
+      ship.sections = state.sections;
       if (state.systems) {
         ship.missiles = state.systems.missiles;
         ship.flak = state.systems.flak;
         ship.heat = state.systems.heat;
       }
-      this.names.set(ship.id, state.name);
+      const group = useRadio.getState().directory;
+      ship.squad =
+        group?.squad && (own || group.pilots.some((p) => p.ship === state.id && p.role))
+          ? group.squad.id
+          : null;
+      this.names.set(ship.id, squadLabel(ship.id, state.name));
       simulation.stations?.states.set(ship.id, structuredClone(state.docking));
       if (!own) ship.controller.restore(state.flight);
       ship.health.shields = state.shields;
@@ -175,6 +186,7 @@ export class MultiplayerSession {
     if (
       !selected ||
       selected.health.destroyed ||
+      squadmates(simulation.player, selected) ||
       selected.transferring ||
       selected.position.distanceTo(simulation.player.position) >
         (simulation.player.config.sensorRange ?? TARGETING_CONFIG.range)
