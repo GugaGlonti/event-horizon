@@ -72,6 +72,11 @@ export function createTerrainDetail() {
 export const terrainVertex = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
+#ifdef WALKING_BANK
+uniform vec3 uBankCenter,uBankX,uBankZ;
+uniform vec4 uBankBounds;
+uniform float uBank,uInlay;
+#endif
 attribute vec3 aCoarse,aDirection;
 attribute vec4 aCover;
 attribute vec4 aClimate;
@@ -113,6 +118,14 @@ void main(){
   vec4 world=modelMatrix*vec4(p,1.0);
   vPosition=world.xyz;vNormal=normalize(mat3(modelMatrix)*normal);
   vRadial=normalize(mat3(modelMatrix)*aDirection);vBody=aDirection*(uRadius+aElevation);
+  #ifdef WALKING_BANK
+  // Only yield the coarse surface where the resident foot grid covers it.
+  vec3 offset=vBody-uBankCenter;
+  float x=dot(offset,uBankX),z=dot(offset,uBankZ);
+  float inset=min(min(x-uBankBounds.x,uBankBounds.y-x),min(z-uBankBounds.z,uBankBounds.w-z));
+  world.xyz-=vRadial*.58*uBank*(1.-uInlay)*smoothstep(1.,5.,inset);
+  vPosition=world.xyz;
+  #endif
   vBodyNormal=normal;
   vUrban=urbanLight(aDirection,uRadius);
   vCover=aCover;vClimate=aClimate;vElevation=aElevation;vWetness=aWetness;

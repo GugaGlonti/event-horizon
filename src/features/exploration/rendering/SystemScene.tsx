@@ -82,7 +82,8 @@ export function SystemScene({ session }: { session: FlightSession }) {
       let id: string | null = null;
       for (const body of terrainBodies) {
         const distance =
-          (world.positions.get(body.id)?.distanceTo(session.position) ?? Infinity) / body.radius;
+          (world.positions.get(body.id)?.distanceTo(session.viewerPosition) ?? Infinity) /
+          body.radius;
         const retained = body.id === current && distance < 2.68;
         const score = retained ? distance * 0.9 : distance;
         if (score < ratio) {
@@ -150,7 +151,8 @@ export function SystemScene({ session }: { session: FlightSession }) {
         world.definition.environment.ambient * worldLight * (star ? 0.57 : 1);
     const readout = session.planetaryReadout;
     const localBody = readout.bodyId ? localBodies.get(readout.bodyId) : undefined;
-    if (star) sampleStarlight(world, star, session.position, null, lighting, localBody ?? null);
+    if (star)
+      sampleStarlight(world, star, session.viewerPosition, null, lighting, localBody ?? null);
     if (light.current)
       light.current.intensity = 2.1 * (star ? lighting.uLightData.value.x : 1) * worldLight;
     const jump = session.exploration.jump;
@@ -176,12 +178,12 @@ export function SystemScene({ session }: { session: FlightSession }) {
     const localAir = localBody?.atmosphere;
     const density = localAir ? Math.sqrt(readout.density) : 0;
     atmosphereBlend.current = advanceBlend(atmosphereBlend.current, density, dt, 0.65);
-    const elevation = readout.solarElevation ?? 90;
+    const elevation = session.viewerSky.solarElevation ?? 90;
     const proximity = 1 - smoothLod(28000, 95000, readout.altitude);
     const nightWeight = (1 - smoothLod(-13, 10, elevation)) * proximity;
     // Match the ship, vegetation and buildings to the same sky. During an eclipse
     // use actual disc coverage at the ship, including above the night horizon.
-    if (bodyCenter) up.copy(session.position).sub(bodyCenter).normalize();
+    if (bodyCenter) up.copy(session.viewerPosition).sub(bodyCenter).normalize();
     else up.set(0, 1, 0);
     const shadow = lighting.uLightData.value.z;
     const dark = Math.max(shadow, nightWeight * 0.65) * worldLight;
@@ -198,7 +200,7 @@ export function SystemScene({ session }: { session: FlightSession }) {
         if (position && source)
           cityLight = Math.max(
             cityLight,
-            citySpill(city.radius, source.w, position.distanceTo(session.position)),
+            citySpill(city.radius, source.w, position.distanceTo(session.viewerPosition)),
           );
       }
     }
@@ -234,7 +236,7 @@ export function SystemScene({ session }: { session: FlightSession }) {
         .copy(lighting.uStarlight.value)
         .lerp(sunset, (1 - smoothLod(0, 23, Math.abs(elevation))) * atmosphereBlend.current * 0.78);
     const targetFog =
-      atmosphereBlend.current * (1.7e-5 + (readout.weather?.intensity ?? 0) * 2.2e-5);
+      atmosphereBlend.current * (1.7e-5 + (session.viewerSky.weather?.intensity ?? 0) * 2.2e-5);
     fog.density += (targetFog - fog.density) * (1 - Math.exp(-dt * 4));
     if (skyFill.current) {
       if (bodyCenter && star) {
@@ -265,8 +267,8 @@ export function SystemScene({ session }: { session: FlightSession }) {
     if (!light.current) return;
     if (star) direction.copy(lighting.uLight.value);
     else direction.set(0.7, 0.9, 0.5).normalize();
-    light.current.position.copy(session.renderPosition).addScaledVector(direction, 1000);
-    light.current.target.position.copy(session.renderPosition);
+    light.current.position.copy(session.renderViewer).addScaledVector(direction, 1000);
+    light.current.target.position.copy(session.renderViewer);
     light.current.target.updateMatrixWorld();
   });
   return (
@@ -397,7 +399,8 @@ function SystemBody({
     }
     const retiring = requestedBodyId.current !== body.id;
     const distance =
-      session.exploration.world.positions.get(body.id)?.distanceTo(session.position) ?? Infinity;
+      session.exploration.world.positions.get(body.id)?.distanceTo(session.viewerPosition) ??
+      Infinity;
     // Water and ground must see the same clearance, including above high plateaux.
     const clearance =
       session.planetaryReadout.bodyId === body.id

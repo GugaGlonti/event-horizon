@@ -172,7 +172,8 @@ function BuildingBatch({
   useFrame(({ camera, size }) => {
     if (!mesh.current || !(camera instanceof PerspectiveCamera)) return;
     const distance =
-      session.exploration.world.positions.get(city.id)?.distanceTo(session.position) ?? Infinity;
+      session.exploration.world.positions.get(city.id)?.distanceTo(session.viewerPosition) ??
+      Infinity;
     appearance.scale.value = focalPixels(size.height, camera.projectionMatrix.elements[5]);
     {
       let changed = false;
@@ -476,7 +477,7 @@ function City({
     let cancel: (() => void) | undefined;
     const schedule = () => {
       const world = session.exploration.world;
-      const distance = world.positions.get(city.id)?.distanceTo(session.position) ?? Infinity;
+      const distance = world.positions.get(city.id)?.distanceTo(session.viewerPosition) ?? Infinity;
       if (cancel || distance > 170000) return;
       let failed = false;
       const requested = generation.request(
@@ -509,13 +510,13 @@ function City({
       previous = now;
       const world = session.exploration.world,
         center = world.positions.get(city.id),
-        distance = center?.distanceTo(session.position) ?? Infinity;
+        distance = center?.distanceTo(session.viewerPosition) ?? Infinity;
       setActive((previous) => distance < (previous ? 114000 : 106000));
       let next: string[] = [];
       if (distance < 18000 && allowDetail && center) {
         bodyRotation(body, world.time, scratch.rotation).multiply(scratch.frame);
         scratch.inverse.copy(scratch.rotation).invert();
-        scratch.pilot.copy(session.position).sub(center).applyQuaternion(scratch.inverse);
+        scratch.pilot.copy(session.viewerPosition).sub(center).applyQuaternion(scratch.inverse);
         next = selectCityBlocks(layout, scratch.pilot.x, scratch.pilot.z);
         scratch.lead.subVectors(scratch.pilot, scratch.lastPilot);
         scratch.lastPilot.copy(scratch.pilot);
@@ -612,7 +613,7 @@ function City({
       .multiplyScalar(body.radius + city.elevation)
       .applyQuaternion(scratch.rotation)
       .add(center);
-    object.visible = scratch.position.distanceTo(session.position) < body.radius * 8;
+    object.visible = scratch.position.distanceTo(session.viewerPosition) < body.radius * 8;
     if (!object.visible) {
       object.position.set(0, 0, 0);
       return;
@@ -811,7 +812,7 @@ function SurfaceTraffic({
     const station = session.exploration.world.definition.stations?.find((s) => s.id === stationId);
     if (!station) return;
     const pose = stationPose(session.exploration.world, station);
-    mesh.current.visible = pose.position.distanceTo(session.position) > 14000;
+    mesh.current.visible = pose.position.distanceTo(session.viewerPosition) > 14000;
     for (let i = 0; i < 3; i++) {
       const angle = session.exploration.world.time * 0.018 + seed + (i * Math.PI * 2) / 3;
       scratch.position.set(Math.cos(angle) * 1600, 850 + i * 110, Math.sin(angle) * 1600);
@@ -841,7 +842,7 @@ export function CityScene({
       distance = 18000;
     for (const body of world.definition.bodies)
       for (const city of body.settlements ?? []) {
-        const next = world.positions.get(city.id)?.distanceTo(session.position) ?? Infinity;
+        const next = world.positions.get(city.id)?.distanceTo(session.viewerPosition) ?? Infinity;
         if (next < distance) {
           distance = next;
           id = city.id;

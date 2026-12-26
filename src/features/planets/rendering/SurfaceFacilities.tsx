@@ -115,7 +115,7 @@ function SurfacePad({
     const root = group.current;
     const center = session.exploration.world.positions.get(zone.id);
     if (!root || !center || !(camera instanceof PerspectiveCamera)) return;
-    const distance = Math.max(1, center.distanceTo(session.position));
+    const distance = Math.max(1, center.distanceTo(session.viewerPosition));
     const pixels = (radius * size.height * camera.projectionMatrix.elements[5]) / distance;
     const opacity = range(0.95, 3.2, pixels);
     root.visible = opacity > 0;

@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import {
   BufferAttribute,
@@ -47,6 +48,7 @@ import { CloudNoise } from '@/features/planets/rendering/cloudNoise';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
 import { atmosphereUniforms } from './atmosphereMaterial';
+import { BankSurface } from './BankSurface';
 import { CityGlow, cityUniforms } from './cityGlow';
 import { weatherBands } from './cloudPolicy';
 import type { PlanetGeneration } from './PlanetGeneration';
@@ -89,6 +91,7 @@ function Patch({
       material={material}
       dispose={null}
       onBeforeRender={() => {
+        if (material.uniforms.uInlay) material.uniforms.uInlay.value = 0;
         if (material.uniforms.uMorph)
           material.uniforms.uMorph.value = coverage.morph(entry.patch, performance.now());
         if (material.uniforms.uPatchDepth) material.uniforms.uPatchDepth.value = entry.patch.level;
@@ -149,17 +152,33 @@ export function PlanetTerrain({
   const air = useMemo(() => atmosphereUniforms(body), [body]);
   const mist = useMemo(() => valleyMistUniforms(body), [body]);
   const lighting = useMemo(() => stellarUniforms(star), [star]);
+  const field = useSyncExternalStore(session.fleet.subscribe, () =>
+    session.visit?.outdoors?.body.id === body.id ? session.visit.outdoors : null,
+  );
   const material = useMemo(
     () =>
       new ShaderMaterial({
         ...planetSurfaceStencil,
         wireframe: debug === 'terrain',
         // One active terrain program. Remove other archetypes' material work at compile time.
-        defines: { TERRAIN_TYPE: surfacePatterns[body.surface.pattern].toFixed(1) },
+        defines: {
+          ...(field ? { WALKING_BANK: 1 } : {}),
+          TERRAIN_TYPE: surfacePatterns[body.surface.pattern].toFixed(1),
+        },
         vertexShader: terrainVertex,
         fragmentShader: terrainFragment,
         uniforms: {
           ...region.uniforms,
+          ...(field
+            ? {
+                uBank: { value: 0 },
+                uInlay: { value: 0 },
+                uBankCenter: { value: new Vector3() },
+                uBankX: { value: new LogicalVector() },
+                uBankZ: { value: new LogicalVector() },
+                uBankBounds: { value: new Vector4() },
+              }
+            : {}),
           uAerial: { value: 0 },
           uLandRelief: { value: body.terrain?.relief ?? 1 },
           uSeaLevel: { value: body.ocean?.level ?? -10000 },
@@ -203,7 +222,20 @@ export function PlanetTerrain({
           uFrozen: { value: new Vector3(...palette.frozen) },
         },
       }),
-    [body, region.uniforms, cloudNoise, detail, palette, art, air, mist, lighting, lights, debug],
+    [
+      body,
+      field,
+      region.uniforms,
+      cloudNoise,
+      detail,
+      palette,
+      art,
+      air,
+      mist,
+      lighting,
+      lights,
+      debug,
+    ],
   );
   const scratch = useMemo(
     () => ({
@@ -504,7 +536,7 @@ export function PlanetTerrain({
       scratch.point.copy(scratch.localEye);
       if (camera instanceof PerspectiveCamera) {
         camera.getWorldDirection(scratch.direction).applyQuaternion(scratch.rotation);
-        scratch.pilot.copy(session.position).sub(center).applyQuaternion(scratch.rotation);
+        scratch.pilot.copy(session.viewerPosition).sub(center).applyQuaternion(scratch.rotation);
         scratch.lead.subVectors(scratch.pilot, scratch.previousEye);
         const travel = scratch.lead.length();
         const approaching = travel > 14 && travel < interval * 6200;
@@ -586,6 +618,7 @@ export function PlanetTerrain({
   });
   return (
     <group ref={root}>
+      {field && <BankSurface field={field} body={body} material={material} weight={weight} />}
       {visible.map((entry) => (
         <Patch
           key={patchKey(entry.patch)}

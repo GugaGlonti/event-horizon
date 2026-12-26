@@ -9,6 +9,7 @@ import {
   Sphere,
   Vector3,
 } from 'three';
+import type { WalkingPatch } from '@/engine/characters/fieldWalk';
 import { Vector3 as LogicalVector } from '@/engine/math/linear';
 import { bodyRotation, tangentFrame } from '@/engine/planetary/coordinates';
 import { environmentArt } from '@/engine/planetary/environmentArt';
@@ -54,6 +55,7 @@ export function SurfaceScenery({
     mistSun: Vector3;
     woodland: Woodland;
   } | null>(null);
+  const lastPatch = useRef<WalkingPatch | null>(null);
   const debugRef = useRef<ReturnType<typeof createSceneryDebug>>(null);
   const animate = useRotationEnabled();
   const scratch = useMemo(
@@ -161,8 +163,11 @@ export function SurfaceScenery({
     const debug = debugRef.current;
     batches.root.visible = terrainWeight.current > 0;
     batches.terrainCoverage.value = terrainWeight.current;
+    const walking = session.visit?.access.away ? session.visit.outdoors : null;
+    const patch = walking?.body === body ? walking.current() : null;
+    batches.onFoot.value = Number(!!patch);
     batches.breeze.value = animate
-      ? world.time * (0.7 + (session.planetaryReadout.weather?.intensity ?? 0))
+      ? world.time * (0.7 + (session.viewerSky.weather?.intensity ?? 0))
       : 0;
 
     scratch.rotation.copy(root.quaternion).invert();
@@ -177,7 +182,7 @@ export function SurfaceScenery({
     if (dt < 100) return;
     scratch.previous = now;
     scratch.eye.copy(batches.cameraLocal.value);
-    scratch.planetCenter.copy(session.position).sub(center).applyQuaternion(scratch.rotation);
+    scratch.planetCenter.copy(session.viewerPosition).sub(center).applyQuaternion(scratch.rotation);
     const { x, y, z } = scratch.planetCenter;
     scratch.pilot.set(x, y, z);
     scratch.velocity.subVectors(scratch.pilot, scratch.lastPilot).multiplyScalar(1000 / dt);
@@ -212,6 +217,7 @@ export function SurfaceScenery({
     const publishing = batches.isPublishing(now);
     if (
       stream.revision === scratch.lastRevision &&
+      patch === lastPatch.current &&
       batches.assets.revision === scratch.lastAssetRevision &&
       scratch.hasAtlas === Boolean(canopy.current) &&
       !publishing &&
@@ -224,6 +230,7 @@ export function SurfaceScenery({
     )
       return;
 
+    lastPatch.current = patch;
     scratch.lastRevision = stream.revision;
     scratch.lastAssetRevision = batches.assets.revision;
     scratch.wasPublishing = publishing;
@@ -254,6 +261,7 @@ export function SurfaceScenery({
       now,
       scratch.view,
       runtime.woodland,
+      patch?.props,
     );
 
     camera.updateMatrixWorld();

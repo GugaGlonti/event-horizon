@@ -240,7 +240,7 @@ export function HangarLight({ session }: { session: FlightSession }) {
     const pose = stationPose(session.exploration.world, fixture);
     lampOffset.set(0, 45, 110).applyQuaternion(pose.orientation).add(pose.position);
     light.position.copy(lampOffset).sub(session.origin.position);
-    const distance = lampOffset.distanceTo(session.position);
+    const distance = lampOffset.distanceTo(session.viewerPosition);
     const target = 18000 * (1 - smoothLod(155, 640, distance));
     light.intensity += (target - light.intensity) * (1 - Math.exp(-dt * 4));
   });
@@ -256,13 +256,17 @@ export function StationScene({ session }: { session: FlightSession }) {
   useEffect(() => {
     const update = () => {
       const distance = fixture
-        ? stationPose(session.exploration.world, fixture).position.distanceTo(session.position)
+        ? stationPose(session.exploration.world, fixture).position.distanceTo(
+            session.viewerPosition,
+          )
         : Infinity;
       setShowApproachLights((present) => distance < (present ? 6500 : 5000));
       setNearby((old) => {
         const next = (session.exploration.world.definition.stations ?? []).filter(
           (station) =>
-            stationPose(session.exploration.world, station).position.distanceTo(session.position) <
+            stationPose(session.exploration.world, station).position.distanceTo(
+              session.viewerPosition,
+            ) <
             (station.type === 'surface' ? 210000 : 1_600_000) * (old.includes(station) ? 1.18 : 1),
         );
         return old.length === next.length && old.every((s, i) => s === next[i]) ? old : next;

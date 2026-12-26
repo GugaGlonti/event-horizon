@@ -40,7 +40,7 @@ export function WeatherEffects({ session }: { session: FlightSession }) {
   useFrame(({ camera }, dt) => {
     if (!root.current || !material.current) return;
     const readout = session.planetaryReadout,
-      weather = readout.weather;
+      weather = session.viewerSky.weather;
     const amount =
       weather && weather.kind !== 'clear'
         ? weather.intensity * Math.min(1, readout.density) * smoothLod(0.012, 0.12, readout.density)
@@ -56,7 +56,7 @@ export function WeatherEffects({ session }: { session: FlightSession }) {
     root.current.position.copy(camera.position);
     const center = session.exploration.world.positions.get(readout.bodyId ?? '');
     if (center) {
-      scratch.copy(session.position).sub(center).normalize();
+      scratch.copy(session.viewerPosition).sub(center).normalize();
       const frame = tangentFrame(scratch);
       root.current.quaternion.set(frame.x, frame.y, frame.z, frame.w);
     }
