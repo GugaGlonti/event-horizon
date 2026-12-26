@@ -461,8 +461,12 @@
       }
     }
 
+    function defaultCheck(item, key) {
+      return Boolean(item.shipped || item.completed?.includes(key));
+    }
+
     function checked(item, key) {
-      return changes.get(checkedKey(item, key)) ?? Boolean(item.shipped);
+      return changes.get(checkedKey(item, key)) ?? defaultCheck(item, key);
     }
 
     const percent = (done, total) => `${Math.round(100 * done / total)}%`;
@@ -497,7 +501,7 @@
         row.querySelector('.task-name').textContent = title;
         input.addEventListener('change', () => {
           const id = checkedKey(item, key);
-          if (input.checked === Boolean(item.shipped)) changes.delete(id);
+          if (input.checked === defaultCheck(item, key)) changes.delete(id);
           else changes.set(id, input.checked);
           saveChecks();
           refresh(true);
@@ -513,7 +517,7 @@
         const keys = Object.keys(item.phases);
         item.total = keys.length;
         item.done = keys.filter(key => checked(item, key)).length;
-        item.status = item.done === item.total ? 'complete' : item.done ? 'active' : 'planned';
+        item.status = item.done === item.total ? 'complete' : (item.done || item.started) ? 'active' : 'planned';
         counts[item.status]++;
         done += item.done;
         const button = item.button;
