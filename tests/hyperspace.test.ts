@@ -12,29 +12,32 @@ function advance(jump: HyperspaceController, seconds: number) {
 }
 
 describe('hyperspace state machine', () => {
-  it('starts entry at 1.8 seconds and finishes the 3.2-second turn at ignition', () => {
+  it('overlaps the last second of the 3.2-second turn with entry before ignition', () => {
     const jump = new HyperspaceController();
     jump.request('solara', 'vesper', ['vesper'], 48.5);
-    expect(jump.journeyDuration).toBeCloseTo(17.44);
-    advance(jump, 1.7);
+    expect(jump.journeyDuration).toBeCloseTo(17.84);
+    advance(jump, 2.1);
     expect(jump.phase).toBe('ALIGNMENT');
     advance(jump, 0.1);
     expect(jump.phase).toBe('ACCELERATING');
     expect(jump.elapsed).toBeCloseTo(0);
-    expect(jump.alignmentProgress).toBeCloseTo(1.8 / 3.2);
+    expect(jump.alignmentProgress).toBeCloseTo(2.2 / 3.2);
     advance(jump, 0.7);
-    expect(jump.alignmentProgress).toBeCloseTo(2.5 / 3.2);
+    expect(jump.alignmentProgress).toBeCloseTo(2.9 / 3.2);
     expect(jump.crossingTime).toBeCloseTo(0.7);
     expect(jump.charge).toBeCloseTo(0.5);
     expect(jump.straightProgress).toBe(0);
-    advance(jump, 0.7);
+    advance(jump, 0.3);
     expect(jump.alignmentProgress).toBeCloseTo(1);
+    expect(jump.crossingTime).toBeCloseTo(1);
+    expect(jump.straightProgress).toBeCloseTo(0);
+    advance(jump, 0.4);
     expect(jump.charge).toBeCloseTo(1);
     expect(jump.ignition).toBeCloseTo(0);
-    expect(jump.straightProgress).toBeCloseTo(0);
+    expect(jump.straightProgress).toBeCloseTo(0.2);
     advance(jump, 1.6);
     expect(jump.phase).toBe('HYPERSPACE');
-    expect(jump.journeyElapsed).toBeCloseTo(4.8);
+    expect(jump.journeyElapsed).toBeCloseTo(5.2);
     expect(jump.duration('ACCELERATING')).toBe(3);
     expect(jump.duration('EXITING')).toBeCloseTo(3.42);
   });

@@ -2,18 +2,18 @@
 
 Galactic coordinates are light years. Heading and distance come from the same catalogue positions;
 local flight and collision coordinates remain metres. Transit lasts `3.4 + distance × 0.12` seconds.
-The bank takes 3.2 seconds. Entry begins 1.8 seconds into the turn, so departure takes 4.8 seconds.
+The bank takes 3.2 seconds. Entry begins 2.2 seconds into the turn, so departure takes 5.2 seconds.
 The flight engines continue through the turn. Recorded and synthesized converter beds fade in
-after 38% of the lead-in and reach full spool as the ship aligns, 1.4 seconds into entry.
+after 38% of the lead-in and reach full spool 0.4 seconds after alignment, 1.4 seconds into entry.
 The departure lunge runs from 1.8 to 2.1 seconds into entry.
 Beam growth and whitening span three seconds,
 then exit reverses that same curve. The entry optical sequence also includes 0.42 seconds of flash
 recovery inside early transit, giving each complete boundary transition 3.42 seconds. Cooldown is
-another four seconds after keyboard flight returns. Solara → Vesper is 48.5 LY and about 17.4 seconds
-before control returns. Solara → Aether is 63.0 LY and about 19.2 seconds. Preparation/readiness holds
+another four seconds after keyboard flight returns. Solara → Vesper is 48.5 LY and about 17.8 seconds
+before control returns. Solara → Aether is 63.0 LY and about 19.6 seconds. Preparation/readiness holds
 can extend those estimates.
 
-The flight instruments fade over the first 0.65 seconds of alignment. A compact lane display
+The flight instruments fade over the first 0.79 seconds of alignment. A compact lane display
 appears in the upper right, fading away for the crossings. **L** cycles compact, cinematic
 and expanded views during travel. Cinematic hides the display except on holds. Expanded keeps
 the full chart and light-year counters on screen. Reduced motion skips the fades. The ship
@@ -78,7 +78,7 @@ guidance. Detailed guidance and a bounded screen bearing remain available on lar
 
 The ship carries its velocity and spin into a banked turn. On a clear course it reaches
 480 m/s from rest or adds 180 m/s to the incoming speed, whichever gives the higher speed.
-The 1.6-second straight run starts at that same velocity. Guidance checks the complete curve and
+The two-second straight run starts at that same velocity. Guidance checks the complete curve and
 shifted launch lane, tightening the turn or dropping unsafe drift near obstacles.
 Arrival retains its derived reentry speed through the world reveal, then brakes over
 the final 2.7 seconds. Both offline and online journeys use a near-planet endpoint with the entire

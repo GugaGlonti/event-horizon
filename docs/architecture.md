@@ -387,10 +387,10 @@ an operation generation and abort its signal; late success/failure cannot affect
 `HyperspaceController` owns explicit IDLE → ALIGNMENT → ACCELERATING → HYPERSPACE → EXITING → COOLDOWN
 → IDLE transitions. Exported timing is configurable. Its only inputs are a validated destination,
 preparation readiness and bounded dt. It never changes a world, ship, camera, audio node or store.
-The exclusive ALIGNMENT lead-in lasts 1.8 seconds. The clock carries fractional frames into
+The exclusive ALIGNMENT lead-in lasts 2.2 seconds. The clock carries fractional frames into
 ACCELERATING while guidance continues the same 3.2-second turn. Star trails follow the ship
 through the overlap. The converter fades in over the last 62% of the lead-in and reaches full
-charge on the launch bearing, 1.4 seconds into the three-second entry. Opening the Galaxy chart
+charge 0.4 seconds after alignment, 1.4 seconds into entry. Opening the Galaxy chart
 gives the tunnel one unlit, transparent frame to compile the active hull and cockpit shader variants
 before engagement.
 

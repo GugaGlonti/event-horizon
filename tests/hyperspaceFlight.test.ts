@@ -85,16 +85,19 @@ describe('continuous jump motion', () => {
     jump.elapsed = cue - delta;
     motion.sample(jump, position, orientation);
     const before = position.clone();
-    expect(jump.alignmentProgress).toBeLessThan(1);
+    expect(jump.alignmentProgress).toBe(1);
     jump.elapsed = cue;
     motion.sample(jump, position, orientation);
     const atCue = position.clone();
-    expect(jump.alignmentProgress).toBeCloseTo(1);
+    expect(jump.ignition).toBe(0);
     jump.elapsed = cue + delta;
     motion.sample(jump, position, orientation);
     expect(jump.ignition).toBeGreaterThan(0);
-    expect(atCue.distanceTo(before) / delta).toBeCloseTo(480, 1);
-    expect(position.distanceTo(atCue) / delta).toBeCloseTo(480, 1);
+    const incoming = atCue.distanceTo(before) / delta;
+    const outgoing = position.distanceTo(atCue) / delta;
+    expect(incoming).toBeGreaterThan(480);
+    expect(outgoing).toBeGreaterThan(incoming);
+    expect(outgoing / incoming).toBeLessThan(1.01);
   });
 
   it('travels along the aligned route with one late acceleration burst', () => {
@@ -154,7 +157,7 @@ describe('continuous jump motion', () => {
     expect(hyperspaceArrivalRemainingDistance(0, longer)).toBe(longer.exitDistanceM);
   });
 
-  it('aligns at ignition, stays continuous at entry, and bounds departure distance', () => {
+  it('aligns before ignition, stays continuous at entry, and bounds departure distance', () => {
     const { motion, jump, position, orientation } = setup();
     const start = position.clone();
     jump.elapsed = HYPERSPACE_TIMING.ALIGNMENT;

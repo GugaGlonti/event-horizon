@@ -299,8 +299,8 @@ jump time. Current-system, overlapping and cooldown requests remain unavailable.
 
 | State        | Duration                  | Behavior                                                           |
 | ------------ | ------------------------- | ------------------------------------------------------------------ |
-| ALIGNMENT    | 1.8 s                     | Begin the 3.2-second banked turn and spool up the hyperdrive        |
-| ACCELERATING | 3 s                       | Build charge during the last 1.4 s of the turn, then surge ahead   |
+| ALIGNMENT    | 2.2 s                     | Begin the 3.2-second banked turn and spool up the hyperdrive       |
+| ACCELERATING | 3 s                       | Build charge during the last 1.0 s of the turn, then surge ahead   |
 | HYPERSPACE   | 3.4 s + 0.12 s/light year | Distance-scaled transit under the opaque blue corridor             |
 | EXITING      | 3.42 s                    | Mirrored beam contraction and fading white; braking follows reveal |
 | COOLDOWN     | 4 s                       | Resume Sublight at 2,000 m/s while the hyperdrive recharges        |
@@ -345,7 +345,7 @@ The lens reaches its widest angle around 2.1 seconds, leaving the lunge visible 
 Braking and settling hardware mark the arrival beat after the world is revealed.
 
 The ship keeps moving as it banks onto the launch bearing. It picks up speed through the turn
-and carries that speed into the 1.6-second straight run. Near an obstruction, guidance tightens the
+and carries that speed into the two-second straight run. Near an obstruction, guidance tightens the
 turn or sheds unsafe drift to stay inside the cleared departure lane.
 Alignment selects a clear launch bearing beside obstructing bodies; the galactic arrival bearing
 settles under the opaque tunnel. Exit covers its configured distance, coasting through the reveal

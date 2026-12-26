@@ -10,12 +10,12 @@ export type JumpPhase =
 
 const BEAM_ANIMATION_SECONDS = 3;
 const TURN_SECONDS = 3.2;
-// Begin the beam buildup while turning and reach ignition exactly on the launch bearing.
-const OVERLAP_SECONDS = 1.4;
+// Start the beam buildup during the turn without retiming the ignition cue.
+const OVERLAP_SECONDS = 1;
 const ENTRY_FLASH_RECOVERY_SECONDS = 0.42;
 
 export const HYPERSPACE_TIMING = Object.freeze({
-  // Only the lead-in is exclusive. Guidance continues through the entry buildup.
+  // Only the lead-in is exclusive. Guidance continues into the entry buildup.
   ALIGNMENT: TURN_SECONDS - OVERLAP_SECONDS,
   turnSeconds: TURN_SECONDS,
   overlapSeconds: OVERLAP_SECONDS,
@@ -52,7 +52,7 @@ export function hyperspaceDuration(distance: number) {
 
 export const HYPERSPACE_ENTRY = Object.freeze({
   stretchStart: 0,
-  ignitionStart: OVERLAP_SECONDS / BEAM_ANIMATION_SECONDS,
+  ignitionStart: 1.4 / BEAM_ANIMATION_SECONDS,
   impactStart: 1.8 / BEAM_ANIMATION_SECONDS,
   surgeEnd: 2.1 / BEAM_ANIMATION_SECONDS,
   tunnelStart: 0.94,
