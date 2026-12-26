@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { engageDocking } from './engageDocking.mjs';
 import { playMainEndurance } from './mainRealmEndurance.mjs';
 import { driveBoostRoute, playPlanetaryRoutes } from './playtestPlanetaryRoutes.mjs';
 
@@ -281,9 +282,7 @@ try {
       .getByRole('region', { name: 'Planetary flight instruments' })
       .locator(':scope > p')
       .filter({ has: page.locator('kbd') });
-    const takeoff = page
-      .getByRole('region', { name: 'Planetary and docking guidance' })
-      .getByText('G / Take off', { exact: true });
+    const takeoff = page.getByRole('button', { name: /^Take off\b/i });
     const turnKeys = { left: 'ArrowLeft', right: 'ArrowRight', down: 'ArrowUp', up: 'ArrowDown' };
     const start = performance.now();
     await page.keyboard.down('v');
@@ -314,7 +313,7 @@ try {
     }
     report.checks.push({ touchdownMs: Math.round(performance.now() - start) });
     await page.screenshot({ path: join(output, 'pelagos-main-touchdown.png') });
-    await page.keyboard.press('g');
+    await page.keyboard.press('Tab');
     await page.getByText('Takeoff in progress', { exact: true }).waitFor();
     await page.getByText('R / V · Raise / lower the ship', { exact: true }).waitFor();
     report.checks.push({ takeoff: true });
@@ -507,7 +506,7 @@ try {
     await page.screenshot({ path: join(output, 'capital-flyover.png') });
     await leave(page);
     await enter(page, 'docking-lab');
-    await page.keyboard.press('g');
+    await engageDocking(page);
     await page.waitForFunction(
       () => window.eventHorizonLab?.status().dockingPhase === 'docked',
       null,
@@ -669,7 +668,17 @@ try {
       await page.keyboard.up('w');
     }
     if (route === 'boost') await driveBoostRoute(page);
-    if (route === 'dock') await page.keyboard.press('g');
+    if (route === 'dock') {
+      const start = (await from(page)).scenarioId;
+      await engageDocking(
+        page,
+        start === 'surface'
+          ? 'Port Helios'
+          : start === 'external'
+            ? 'Vesper Outpost'
+            : 'Solara Orbital',
+      );
+    }
     if (route === 'jump') await jump(page, 'Vesper');
     if (route === 'boundary') {
       for (let pass = 0; pass < 5; pass++) {

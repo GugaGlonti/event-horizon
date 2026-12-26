@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { engageDocking } from './engageDocking.mjs';
 
 const [base = 'http://127.0.0.1:43170', output = 'test-results/fleet', suite = 'local'] =
   process.argv.slice(2);
@@ -72,8 +73,7 @@ async function tab(page, name) {
 
 async function dock(page) {
   await page.bringToFront();
-  await page.getByText(/^G \/ Automatic docking /).waitFor();
-  await page.keyboard.press('g');
+  await engageDocking(page);
   try {
     await page.getByText(/^DOCKED /).waitFor({ timeout: 95_000 });
   } catch (error) {
@@ -337,7 +337,7 @@ try {
     assert.equal((await observe(page)).fleet.credits, 239950);
     report.checks.push({ retrievalCycles: await switchRepeatedly(page) });
     await page.keyboard.press('Escape');
-    await page.keyboard.press('g');
+    await page.keyboard.press('Tab');
     await expectLab(page, () => window.eventHorizonLab?.status().dockingPhase === 'undocked');
     await page.keyboard.press('c');
     await page.waitForTimeout(700);
@@ -380,7 +380,7 @@ try {
       assert(Math.abs(landing.surface.altitude - 1.45) < 0.2);
       await page.waitForTimeout(1400);
       await image(page, `landed-${model}`);
-      await page.keyboard.press('g');
+      await page.keyboard.press('Tab');
       await expectLab(page, () => {
         const { surface } = window.eventHorizonLab?.status() ?? {};
         return surface?.phase === 'flying' && surface.altitude > 25;

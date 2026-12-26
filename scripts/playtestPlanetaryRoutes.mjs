@@ -135,7 +135,7 @@ export async function playPlanetaryRoutes(
       assert.equal(state.rendering.scenery.modelFailures, 0);
       assert(state.rendering.terrainPatches >= 6);
       if (state.hull <= 0) break;
-      if (state.surface.phase === 'landed') await page.keyboard.press('g');
+      if (state.surface.phase === 'landed') await page.keyboard.press('Tab');
       if (state.surface.altitude !== null && state.surface.altitude < 45)
         await held(page, ['r'], 3850);
       else if (pass % 4 === 0) {

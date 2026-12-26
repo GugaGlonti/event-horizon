@@ -2,6 +2,7 @@
  * Optional browser QA. Set PLAYWRIGHT_MODULE to an installed Playwright module.
  * Run from the checkout being captured, with its Vite instance pointed at PORT.
  */
+
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -9,6 +10,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Quaternion, Vector3 } from 'three';
+import { engageDocking } from './engageDocking.mjs';
 
 const [url, port, output, label, suite = 'all'] = process.argv.slice(2);
 if (!url || !port || !output || !label || !process.env.PLAYWRIGHT_MODULE)
@@ -392,6 +394,12 @@ try {
     await dialog.getByRole('button', { name: 'Galaxy', exact: true }).click();
     await dialog.getByRole('button', { name: 'Select Vesper', exact: true }).click();
     await dialog.getByRole('button', { name: /Engage hyperdrive/ }).click();
+    // Release the automatically engaged route to exercise manual lock and re-engagement.
+    await navigation.getByRole('button', { name: 'Release autopilot', exact: true }).waitFor();
+    await page.keyboard.press('s');
+    await page.keyboard.press('s');
+    await navigation.getByText('Position hold', { exact: false }).waitFor();
+    await page.keyboard.press('Tab');
     await navigation.getByRole('button', { name: 'Lock launch waypoint', exact: true }).waitFor();
     const waypoint = page
       .getByRole('list', { name: 'Navigation markers' })
@@ -430,20 +438,20 @@ try {
       },
       'autopilot to steer toward the waypoint',
     );
-    assert.equal(planned.pilots[0].flight.selectedThrottle, 0);
-    await page.keyboard.down('KeyW');
+    assert.ok(planned.pilots[0].flight.selectedThrottle > 0);
+    await page.keyboard.down('KeyS');
     let throttle;
     try {
       const powered = await waitForTelemetry(
         () => readAuthority('solara'),
         (state) =>
           state.pilots[0].autopilot?.phase === 'flying' &&
-          state.pilots[0].flight.selectedThrottle > 0,
+          state.pilots[0].flight.selectedThrottle < planned.pilots[0].flight.selectedThrottle,
         'the authority to apply pilot throttle while autopilot steers',
       );
       throttle = powered.pilots[0].flight.selectedThrottle;
     } finally {
-      await page.keyboard.up('KeyW');
+      await page.keyboard.up('KeyS');
     }
     await screenshot('waypoint');
 
@@ -557,10 +565,10 @@ try {
       await page.bringToFront();
       await page.getByRole('main').focus();
       try {
-        await page.keyboard.press('g');
+        await engageDocking(page, fixture === 'city' ? 'Port Helios' : 'Solara Orbital');
         await phase('docked');
         await screenshot(`${name}-docked`);
-        await page.keyboard.press('g');
+        await page.keyboard.press('Tab');
         await phase('undocking');
         await screenshot(`${name}-undocking`);
         await phase('undocked');
@@ -905,12 +913,12 @@ try {
       assert.ok(state.verticalSpeed < -8, 'The pilot must be descending under normal controls.');
       await guidance
         .getByText('Ground clearance', { exact: true })
-        .or(guidance.getByText('G / Take off', { exact: true }))
+        .or(page.getByRole('button', { name: /^Take off\b/i }))
         .first()
         .waitFor({ timeout: 95000 });
       await screenshot('continuous-final-approach');
       await page.keyboard.press('c');
-      await guidance.getByText('G / Take off', { exact: true }).waitFor({ timeout: 65000 });
+      await page.getByRole('button', { name: /^Take off\b/i }).waitFor({ timeout: 65000 });
     } catch (error) {
       const state = await flightState();
       result.scenes.descent = { landed: false, state };
@@ -922,7 +930,7 @@ try {
       await page.keyboard.up('v');
     }
     await screenshot('continuous-landed-cockpit');
-    await page.keyboard.press('g');
+    await page.keyboard.press('Tab');
     await guidance.getByText('Takeoff in progress', { exact: false }).waitFor();
     await screenshot('continuous-takeoff');
     let returnAltitude;
@@ -1022,7 +1030,7 @@ try {
     await page.keyboard.press('c');
     await delay(2200);
     await screenshot('landed-chase');
-    await page.keyboard.press('g');
+    await page.keyboard.press('Tab');
     await delay(900);
     await screenshot('takeoff');
     for (const command of [

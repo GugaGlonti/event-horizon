@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { engageDocking } from './engageDocking.mjs';
 
 const mainProfile = 'event-horizon:realm:event-horizon:profile:v1';
 const destinations = [
@@ -126,21 +127,21 @@ export async function playMainEndurance(page, output, report) {
     await page.keyboard.press('c');
   }
   async function dockSolara() {
-    await page.keyboard.press('g');
+    await engageDocking(page);
     await page
       .getByText(/^Berth secured \/ (service fees apply|services free)$/)
       .waitFor({ timeout: 85000 });
     await page.screenshot({ path: join(output, 'endurance-solara-hangar.png') });
-    await page.keyboard.press('g');
+    await page.keyboard.press('Tab');
     const clearing = page.getByText('Clearing berth / controls return when clear', { exact: true });
     await clearing.waitFor();
     await clearing.waitFor({ state: 'hidden', timeout: 20000 });
   }
   async function jump(name) {
     await canPilot();
-    const undock = page.getByText('G / Automatic undock', { exact: true });
+    const undock = page.getByRole('button', { name: /^Undock\b/i });
     if (await undock.isVisible()) {
-      await page.keyboard.press('g');
+      await page.keyboard.press('Tab');
       const clearing = page.getByText('Clearing berth / controls return when clear', {
         exact: true,
       });
