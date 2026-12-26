@@ -18,7 +18,7 @@ The controls below use a desktop browser. Open **Esc → Operations**. Game time
    Regroup calls the wing back. A damaged companion retreats below 25% hull. The wing
    deploys in clear space, stands down near facilities and rejoins in the destination
    system. Loss puts the wing on a 45-second recovery timer.
-4. Take **Daybreak escort**. Undock with Tab, then use **M → Galaxy** to jump to Vesper.
+4. Take **Daybreak escort**. Take off with Tab, then use **M → Galaxy** to jump to Vesper.
    Wait for the exit, press **F** to brake into Combat. In clear space use
    **Task force → Answer fleet call**. Choose 2–7 enemy fighters before calling.
    A system supports one battle. Existing hostiles, nearby facilities, atmosphere,

@@ -6,7 +6,7 @@
 | Topic        | Reference                                                                                                                                                 |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | First flight | [Controls](#controls) · [Instruments and collision warnings](#instruments-and-collision-warnings) · [Audio](#spacecraft-audio)                            |
-| Navigation   | [System catalogue](#the-charted-reaches) · [Planetary flight and docking](#planetary-flight-and-docking) · [Hyperspace](#hyperspace)                      |
+| Navigation   | [System catalogue](#the-charted-reaches) · [Landing and takeoff](#landing-and-takeoff) · [Hyperspace](#hyperspace)                                        |
 | Missions     | [Spacecraft and shipyards](#spacecraft-and-shipyards) · [Pilot operations](#pilot-operations) · [Combat sandbox](#combat-sandbox)                         |
 | Test flights | [Realms](#realms-and-playtesting) · [Port Helios](#port-helios) · [Night flight](#night-flight)                                                           |
 | Development  | [Blender assets](#blender-asset-pipeline) · [Architecture](#architecture-and-coordinates) · [Verification and limitations](#verification-and-limitations) |
@@ -28,7 +28,7 @@
 | R / V         | Raise / lower the ship                                         |
 | Tab or W      | Resume a held autopilot route                                  |
 | N             | Cycle nearby hostile targets in Combat                         |
-| Tab           | Confirm HUD action, engage autopilot, take off or undock       |
+| Tab           | Confirm HUD action, engage autopilot or take off               |
 | L             | Cycle the lane display during a jump                           |
 | C             | Cycle Chase → Cockpit → Rear → Cinematic → Chase               |
 | F             | Request Sublight or Combat                                     |
@@ -81,8 +81,8 @@ galaxy travel show only **Local** and **Planet**.
 
 To fly to a specific place, pick **Vesper → Rime → Rime Survey** across the three panels,
 then press **Enter**. The ship exits near Rime from the direction
-of your previous system, then flies to the port and docks. The chart previews the final action.
-The **Land** plan takes you to the surface of an eligible planet or moon, or to a marked landing zone.
+of your previous system, then lands at the port. The chart previews the final action.
+The **Land** plan covers ports, eligible planets and moons, and marked landing zones.
 Landmarks and worlds closed to landing show **Hold position**.
 The jump ETA excludes the local flight.
 
@@ -101,7 +101,7 @@ Drag the globe or focus it and use the arrow keys to rotate. **Home**
 or **Center ship** brings the amber ship marker back to the center. In a preview, **Home** or
 **Reset view** restores the starting view. In your current system, click a marker to lock a
 destination. The list includes sites on the far side and turns the globe to the selected site.
-After selecting a city, click **GO** to dock at its spaceport. For manual flight to a local
+After selecting a city, click **GO** to land at its spaceport. For manual flight to a local
 destination, close the map with **M** or **Esc** to keep the target locked.
 Dashed amber rings mark restricted sites.
 
@@ -126,7 +126,7 @@ in its current system with replenished fuel. Camera and local flight-mode prefer
 ### Background flight
 
 Switching tabs or windows releases held keys and mutes audio. Sublight keeps your selected
-throttle and Combat slows the ship as usual when thrust is released. Autopilot, docking and
+throttle and Combat slows the ship as usual when thrust is released. Autopilot, landing and
 hyperspace continue. You can still take damage and burn fuel. A browser that freezes or discards
 the tab can interrupt the trip.
 
@@ -157,15 +157,14 @@ offline. The HUD turns red and shows **Combat Active** when those systems come o
 Engine power builds and tapers as speed changes. Weapons follow their cooldowns, and the railgun
 charges before firing. Shields regenerate after a delay following damage.
 Thrust and manual jets burn fuel. Boost fuel use rises with actual forward speed. An empty tank
-cuts thrust and the ship coasts gradually to a stop. Docked ships can refuel. Press Tab or click
+cuts thrust and the ship coasts gradually to a stop. Refuel at a port. Press Tab or click
 the action shown in the HUD. Ship procedures, combat targeting and a cleared manual jump use the
 top-center control. In Sublight, the Navigation instrument shows autopilot controls and status
 alongside the target. In manual Sublight flight, aim at a different contact and press **Tab** to
 replace the current lock. Press **Tab** again to engage autopilot. A map selection is already
 locked, so one press engages autopilot if no other contact is highlighted in the reticle.
 
-- Press **Tab** when Navigation offers **Engage autopilot**. Autopilot takes off or
-  undocks if needed. With zero throttle it automatically selects normal cruise. If you've
+- Press **Tab** when Navigation offers **Engage autopilot**. Autopilot takes off if needed. With zero throttle it automatically selects normal cruise. If you've
   already set a speed, autopilot keeps that setting as your cruise limit.
 - **W** and **S** adjust cruise speed. At full normal throttle, hold **Shift** to increase boost.
   Only you select boost. Autopilot slows for turns and arrival and leaves fuel decisions to you.
@@ -178,7 +177,7 @@ locked, so one press engages autopilot if no other contact is highlighted in the
   the ship can come in from above. The visible line turns amber in the last 1.2 km.
   Navigation estimates travel time including turns and braking, and displays the range to the
   approach or holding point on a direct leg.
-- Stations, spaceports and settlements with ports end in docking. Autopilot waits and retries
+- Port routes end with a pad landing. Autopilot waits and retries
   when compatible berths are occupied. Select a landable planet or moon to land beneath
   your starting position, or choose a marked landing zone for a specific site. Lock a ship
   in Sublight to follow it within sensor range.
@@ -256,7 +255,7 @@ to distinguish forests, deserts, glacial shelves, volcanic terrain and airless r
 surface depth follows the shared water datum. Terrain subdivides against the viewport and FOV,
 keeps parent coverage until all four children are resident, and morphs in both directions. Mixed
 levels stitch across cube faces. The globe, terrain and atlas refinements fade through the handoff.
-Settlements preserve their existing sites, docking pads and collision geometry.
+Settlements preserve their existing sites, landing pads and collision geometry.
 
 Atmospheres use radial optical depth, molecular and aerosol scattering, and terrain-distance haze.
 Independent cloud volumes share the rotating body frame. Giants have their own jet streams, storms
@@ -302,7 +301,14 @@ The protocol gates the shared flight state, catalogue and collision geometry.
 No terrain meshes or decorative scenery are sent over the network. Vegetation and small rocks are
 visual scenery; they do not add flight collisions. Buildings and terrain remain authoritative.
 
-## Planetary flight and docking
+<a id="planetary-flight-and-docking"></a>
+
+## Landing and takeoff
+
+The flight phases are **Flying → Landing → Landed → Taking off → Flying** on terrain,
+at city spaceports, in orbital hangars and on carrier decks. A port reserves one pad for
+your ship. Its services become available after you settle on that pad. Landing in the
+countryside or at a marked survey zone gives you no port services.
 
 Start in Solara and select **Pelagos Survey Base** or **Solara Orbital** with a map or the reticle.
 Reduce throttle with S when approaching the surface or a facility. Terrain, facility and ship
@@ -315,7 +321,7 @@ or steer to take over.
 
 Landing gear works automatically in manual flight and on autopilot. **Gear ↓** appears as the
 legs start extending at 40 m of ground clearance. They stay down through touchdown and
-liftoff and retract at 60 m. Docking also lowers the gear for capture.
+liftoff and retract at 60 m. An assigned pad also triggers gear extension on final approach.
 
 To land manually, reduce forward speed, level the ship over dry, gentle terrain and use **V** to
 descend or **R** to rise. Touchdown requires at most 3 m/s vertical speed and 5 m/s ground speed, a
@@ -328,37 +334,37 @@ With a destination selected, the same key starts the entire route.
 All eight orbital stations have three berths. City spaceports have three pads at capitals, two at
 regional centres and one at outposts. Target a city or its spaceport. Cyan deck lights indicate a
 free berth, green marks yours and orange marks another pilot's reservation. See the
-[approach screenshots and docking checks](ports.md).
+[approach screenshots and landing checks](ports.md).
 
 Autopilot starts leveling with the local horizon at 16 km above terrain or water and applies
 full leveling guidance below 400 m. This works even on long routes to distant cities.
 Braking still follows the distance left to fly. On the final leg, the ship starts matching
-the berth heading and tilt within 7.2 km of the docking approach target.
+the berth heading and tilt within 7.2 km of the pad approach target.
 Manual flight keeps full control of pitch, yaw and roll.
 
 The station authority checks berth compatibility, relative speed and corridor clearance
 before reserving a berth. Autopilot carries its incoming speed into a clear approach and slows
 for turns and the remaining braking distance. It can pass the entry lights above 100 m/s, then
-slows to 3 m/s or less for capture. Every arrival descends from above the platform.
+slows to 3 m/s or less for final descent. Every arrival descends from above the platform.
 Ships arriving from underneath clear the deck edge first. A clear route over the pad
 skips the outer entry marker. Surface departures lift straight up. Orbital departures
 reverse until clear of the structure.
 
 The guidance brackets tighten during alignment and show closing speed relative to the berth.
 Terrain, station hulls and nearby ships are swept on every guided segment.
-Press **Tab** or steer to abort docking.
+Press **Tab** or steer to abort the approach.
 
-Docked services repair the hull, recharge shields and refuel where available. Firing and flight
-input are locked at the berth. Press **Tab** to undock or engage another route to depart automatically.
-Landing/docking preserve damage; services update authoritative state. Other guests see shared port
-occupancy. Menus keep the server running. Planetary and docking instruments publish at 10 Hz.
+Port services repair the hull, recharge shields and refuel where available. Firing and flight
+input are locked at the berth. Press **Tab** to take off or engage another route to depart automatically.
+Landing preserves damage. Services update the authoritative ship state. Other guests see shared port
+occupancy. Menus keep the server running. Landing instruments publish at 10 Hz.
 
-Landings require an eligible solid world and suitable dry terrain. Scoria has solid terrain and
+Terrain landings require an eligible solid world and suitable dry terrain. Scoria has solid terrain and
 collision and is closed to landings. Press **M** and look under **Planet** to see capitals, regional
 cities, outposts, spaceports, landmarks and restricted areas. Select a destination for ground range,
 grid bearing and target elevation. Select a city and press **Enter** to fly to its spaceport.
-Autopilot requests clearance and docks. The chart and flight warning use the same restricted airspace geometry and AGL ceiling.
-City pads use the same capture envelope, exclusive leases and services as orbital docking.
+Autopilot requests clearance and lands. The chart and flight warning use the same restricted airspace geometry and AGL ceiling.
+City pads use the same landing limits, exclusive leases and services as orbital pads.
 Weather and winds derive from shared seeds and simulation time. Nearby non-firing couriers cross
 the local area and depart at its edge. Pelagos and the other inhabited worlds rotate through sunrise and sunset. Character interactions use portraits. Walking and simulated ground crowds are out of scope.
 City architecture is stylized, roads are selective, and weather/scattering are approximate. See the
@@ -392,8 +398,7 @@ Arrival waits show **HOLD**. In solo flight the flight menu pauses the jump, and
 pauses it only with **Pause when unfocused** enabled. Multiplayer travel continues with the
 flight menu open.
 
-For a remote destination, **GO** starts departure guidance, including takeoff or
-undocking. Autopilot seeks a clear launch lane and starts the jump once the lane is safe.
+For a remote destination, **GO** starts departure guidance, including takeoff. Autopilot seeks a clear launch lane and starts the jump once the lane is safe.
 If you take over during a blocked departure, the HUD marks the launch waypoint with its distance.
 The waypoint uses the shared Travel marker. In Sublight, press **Tab** to lock the mint cue while
 the course is blocked, then press **Tab** again to engage autopilot. Turquoise indicates the lock
@@ -488,7 +493,7 @@ See [hyperspace controls, safety details and verification](hyperspace.md).
 ## Spacecraft and shipyards
 
 Main Universe starts each fleet with a P-8 Peregrine named Kestrel and 12,500 credits.
-Dock with autopilot, then open **Esc → Shipyard**. Compare and purchase
+Land at a port on autopilot, then open **Esc → Shipyard**. Compare and purchase
 spacecraft at the dealership, retrieve stored ships, install owned parts, save a loadout,
 preview paint, and pay for repairs, fuel, shields and ammunition. Each stored ship stays at
 its facility. Patrol kills pay 620 credits. Practice targets and PvP do not award credits.
@@ -512,7 +517,7 @@ the bundled Quaternius Spitfire, Striker and Insurgent where applicable. See
 ## Pilot operations
 
 Open **Esc → Operations** in flight. Choose a callsign, portrait and affiliation in **Pilot**.
-Dock at an orbital or city port to trade in **Exchange**, pick up sealed freight in **Contracts**
+Land at an orbital or city port to trade in **Exchange**, pick up sealed freight in **Contracts**
 or recruit a wing pilot in **Task force**. Loaded cargo affects handling. Main offline saves
 and the server's persistent multiplayer pilots are separate. **Squadron** requires a connected
 fleet pilot. Select another pilot to invite, save as a contact or send a direct message.
@@ -686,7 +691,7 @@ See [multiplayer setup, protocol and architecture](multiplayer.md) and the
 
 The desktop launcher opens before the flight deck. **Event Horizon — Main Universe** contains the
 existing ten-system galaxy and resumes the last settled system on this browser. In a development
-build, **Test Realms** provides isolated flight, planetary, city/weather, docking, combat/debris,
+build, **Test Realms** provides isolated flight, planetary, city/weather, pad landing, combat/debris,
 hyperspace/multiplayer and sandbox scenarios. Start, reset or benchmark a test from **Esc →
 Laboratory**. Leave any realm with **Esc → Return to realm selection**.
 
@@ -702,9 +707,9 @@ Use `npm run dev -- --mode editing` for React Fast Refresh while editing UI.
 Fly the **Capital & Weather Laboratory** city plan, waterfront, skyline and district streaming
 starts. The **Vesper occupation** start shows the same waterfront after loss of the command
 tower and part of the civic district. Return to a normal start to compare the intact city.
-Use **Docking Laboratory → Port Helios · spaceport apron** to inspect the three pads.
+Use **Pad Landing Laboratory → Port Helios · spaceport apron** to inspect the three pads.
 In flight near Pelagos press **M**, choose **Port Helios → GO** and use **Tab**
-to undock. See [city architecture, screenshots and measurements](milestone-10.md).
+to take off. See [city architecture, screenshots and measurements](milestone-10.md).
 
 Main uses the new city plan. Combat-driven destruction, live sieges and persistent city
 ownership remain future work. Use matching protocol 34 clients and servers for moving surface targets.
@@ -716,7 +721,7 @@ choose **Start scenario**. These starts use the same lighting and flight control
 
 - **Port Helios · orbital descent** starts above the night cloud layer. Open **M** and
   choose **Port Helios → GO**. Follow the cyan approach lights down to a free
-  pad and press **Tab** to undock.
+  pad and press **Tab** to take off.
 - **Western Ridge · first light** starts facing the sunrise. Hold **W** for about one
   second, release, and steer over the ridge.
 - **Port Helios · grid failure at 9 seconds** shows a staged outage from 2.5 km up.
@@ -777,7 +782,7 @@ src/engine/
   simulation/             Fixed-step flight physics and scalar telemetry
   physics/                Continuous sphere sweeps and mass-weighted impact response
   planetary/              Shared terrain queries, reference frames, gravity and flight tuning
-  stations/               Definitions, oriented sweeps, exclusive docking and services
+  stations/               Definitions, oriented sweeps, exclusive pad leases and services
   fleet/                  Ownership, equipment, careers, contracts and trade
   combat/                 Shared ships/commands, health, lasers, targeting and deterministic AI
   world/                  Serializable definitions, validation, analytical orbits, render origin
@@ -795,7 +800,7 @@ src/features/
     rendering/            System scene composition and GPU hyperspace effect
   flight/                 Input/session lifetime, interpolation, camera, HUD, tuning
   planets/                Worker terrain LOD, atmospheres, landing presentation and telemetry
-  stations/               Modular facilities and docking guidance
+  stations/               Modular facilities and pad guidance
   spacecraft/             Authored hull presentation, fitted components and engine effects
   space/                  Seeded stars, nebula backdrop, periodic dust and approach beacons
 server/                   Colyseus system rooms, guest/travel lifecycle and fixed authority loop
@@ -825,7 +830,7 @@ See the [architecture and extension guide](architecture.md), including how to ad
 
 ## Verification and limitations
 
-See the [planetary flight guide](planetary-exploration.md) for landing and docking examples.
+See the [planetary flight guide](planetary-exploration.md) for terrain and pad landing examples.
 The [Milestones 6–7 completion record](galaxy-expansion.md#milestones-67-completion)
 describes the added orbital roles, planetary overrides, roads and finite courier routes with current
 test and profiling results.

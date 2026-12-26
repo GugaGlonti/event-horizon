@@ -1,11 +1,11 @@
 # Station and city approaches
 
 Select a station, a city or its spaceport. Press **Tab** to engage autopilot.
-The ship approaches a compatible berth, requests clearance and docks. **Tab** aborts the
-approach. Press **Tab** to undock or engage another route to depart automatically.
+The ship approaches a compatible berth, requests clearance and lands. **Tab** aborts the
+approach. Press **Tab** to take off or engage another route to depart automatically.
 Cyan rails mark free points, green marks your clearance and orange marks another pilot's.
 The short bars in the landing circle identify the pad. Hangar doors on nearby buildings are
-scenery. Use the marked apron for docking.
+scenery. Use the marked apron for landing.
 
 Eight orbital facilities provide three berths each. The 46 surface ports provide 71 pads.
 Capitals have three, regional cities have two and outposts have one. Five outposts had

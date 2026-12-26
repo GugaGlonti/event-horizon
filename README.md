@@ -40,7 +40,7 @@ You'll arrive at full Sublight throttle. Double-tap <kbd>S</kbd> to slow to a st
 
 For a trip all the way to a port, press <kbd>M</kbd>, pick **Vesper** in **Galaxy**,
 **Rime** in **Local**, then **Rime Survey** in **Planet**. Press <kbd>Enter</kbd> to go.
-The ship exits hyperspace on the Solara side of Rime and flies the rest of the way to the dock.
+The ship exits hyperspace on the Solara side of Rime and lands on a reserved pad at the port.
 
 ## Screenshots
 
@@ -80,18 +80,21 @@ Flight, autopilot and combat continue when you switch windows or tabs. The game 
 controls and mutes audio. To pause solo flight automatically, enable **Esc → Flight → Pause
 when unfocused**. Your browser saves this choice separately for each realm.
 
-## Planetary flight and docking
+<a id="planetary-flight-and-docking"></a>
+
+## Landing and takeoff
 
 In Solara, press <kbd>M</kbd> and select **Pelagos** on the local chart.
 Select **Port Helios** and click **GO** to fly down to the capital. Watch for the green
-lights marking your reserved pad. Press <kbd>Tab</kbd> to undock.
+lights marking your reserved pad. The HUD shows **Landed** on terrain, at spaceports and
+in orbital hangars. Press <kbd>Tab</kbd> to take off. Your pad stays reserved until you clear it.
 
 - **Land on autopilot.** Select **Pelagos** itself and press <kbd>Enter</kbd>. Autopilot aims
   for the ground directly below your ship when the approach starts. It holds if touchdown is
   unsafe. Landing gear lowers automatically at 40 m of clearance and retracts at 60 m on climb.
 - **Land by hand.** Find level, dry ground away from buildings. Slow down, level the ship and
-  hold <kbd>V</kbd> to descend. [Check the touchdown limits](docs/flight-manual.md#planetary-flight-and-docking).
-- **Earn credits.** While docked, open **Esc → Operations** to trade or take a freight contract.
+  hold <kbd>V</kbd> to descend. [Check the touchdown limits](docs/flight-manual.md#landing-and-takeoff).
+- **Earn credits.** After landing at a port, open **Esc → Operations** to trade or take a freight contract.
   Spend your earnings on a new hull or equipment in the [shipyard](docs/milestone-9.md).
 - **Defend Daybreak.** Recruit a wing pilot and take the escort contract. The
   [mission walkthrough](docs/operations.md#a-flight-to-try) covers the fleet call, the
@@ -148,7 +151,7 @@ to `ws://127.0.0.1:43172`. Keep client and server builds in sync.
 | 1–3                                        | Renderer, flight controls, cameras, orbital navigation and the first three systems         |
 | [4](docs/milestone-4.md)                   | Weapons, collisions, AI patrols and PvE combat                                             |
 | [5](docs/milestone-5.md)                   | Multiplayer PvP, cooperative encounters, reconnects and travel between rooms               |
-| [6–7](docs/galaxy-expansion.md)            | Ten systems, atmospheric flight, landing, settlements, docking and traffic                 |
+| [6–7](docs/galaxy-expansion.md)            | Ten systems, atmospheric flight, landing, settlements, spaceports and traffic              |
 | [8.9](docs/asset-pipeline.md)              | Blender production pipeline and asset laboratories                                         |
 | [9](docs/milestone-9.md)                   | Original spacecraft, persistent fleets, shipyards and equipment                            |
 | [9.5](docs/milestone-9.5.md)               | Landscapes, [aerial views](docs/milestone-9.5.1.md) and [weather](docs/milestone-9.5.2.md) |

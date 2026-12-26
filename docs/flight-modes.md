@@ -29,7 +29,7 @@ keeps coasting at the Sublight rate until it reaches Combat speed. Weapons and s
 once the ship reaches the Combat envelope. Switching back to Sublight makes the higher range
 available immediately. Hyperspace exits into Sublight regardless of departure mode. R/V control
 manual lift and descent. Tab engages autopilot for a selected destination or confirms the displayed
-takeoff or undocking action. On autopilot, double-tap S to hold position. Press Tab or W to resume.
+takeoff action. On autopilot, double-tap S to hold position. Press Tab or W to resume.
 
 In clear space, full yaw turns the Kestrel's nose 180° in about 3 seconds in Sublight or
 1.67 seconds in Combat. Sublight's flight path turns more gradually, especially at boost speed.
@@ -87,7 +87,7 @@ directly to the hull.
 - [Planetary flight](../src/engine/planetary/config.ts) owns the descent envelope, lift altitude,
   landing tolerances and takeoff profile shared by physics and telemetry.
 - [Station operations](../src/engine/stations/config.ts) owns berth request and capture limits.
-  Docking guidance reads the same request range and speed as the authority.
+  Pad guidance reads the same request range and speed as the authority.
 - [Combat](../src/engine/combat/config.ts) owns target range and entity budgets. The snapshot schema
   enforces those budgets, and [multiplayer configuration](../src/engine/network/config.ts) owns
   network tick-rate bounds and input queue limits.
