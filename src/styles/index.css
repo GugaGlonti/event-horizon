@@ -18,6 +18,11 @@
   --color-phosphor: #71ff87;
   --color-phosphor-dim: #8bbb94;
   --color-instrument: #ffbd66;
+  /* sRGB equivalents of the exhaust body and blue core in shipEffects.ts. */
+  --color-engine-blue: #2469ff;
+  --color-engine-core: #a4d4ff;
+  --color-engine-amber: #ff9e27;
+  --color-engine-crimson: #fa1d4a;
   --color-traffic: #b7edf0;
   --color-combat: #ff968a;
   --color-marker-travel-ready: #aceaca;

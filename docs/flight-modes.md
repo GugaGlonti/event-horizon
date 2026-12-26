@@ -50,8 +50,9 @@ and the red HUD indicate that both systems have come online.
 
 Sublight uses the same ceiling in clear space, in atmosphere and around ships or stations. The pilot
 controls approach speed. Collision sweeps still resolve impacts with terrain, facilities and ships.
-The HUD fills the Normal and Boost zones according to the selected Sublight throttle or live Combat
-thrust. Sublight also shows the available speed and estimated stopping distance.
+The upper Throttle bar fills from 0 to 5,000 m/s. It stays full as the lower Boost bar
+fills from 5,000 to 100,000 m/s. Each bar has its own percentage. At 50% boost, the selected
+speed is 52,500 m/s. Sublight also shows the available speed and estimated stopping distance.
 
 At 5,000 m/s, the 414 km Pelagos–Lyra center distance takes about 83 seconds and
 the 6,253 km Pelagos–Cairn center distance takes about 21 minutes. Actual flight times depend on

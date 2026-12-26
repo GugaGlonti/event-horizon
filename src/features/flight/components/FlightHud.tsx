@@ -42,9 +42,6 @@ import { RenderingDiagnostics } from './RenderingDiagnostics';
 
 const gaugeSegments = Array.from({ length: 24 }, (_, position) => position);
 const compassTicks = Array.from({ length: 25 }, (_, position) => position);
-const NORMAL_THROTTLE_GAUGE_WIDTH = 7;
-const BOOST_THROTTLE_GAUGE_WIDTH = 3;
-const THROTTLE_GAUGE_WIDTH = NORMAL_THROTTLE_GAUGE_WIDTH + BOOST_THROTTLE_GAUGE_WIDTH;
 
 function formatBurnRate(rate: number | null) {
   if (rate === null) return '—';
@@ -98,59 +95,32 @@ function FuelWarning() {
   );
 }
 
-function ThrottleGauge({
-  normal,
-  boost,
-  boosting,
-}: {
-  normal: number;
-  boost: number;
-  boosting: boolean;
-}) {
-  const percent = Math.floor((boost > 0 ? boost : normal) * 100);
-  const range = boost > 0 ? 'Boost' : 'Normal';
+function ThrottleBar({ label, value }: { label: 'Throttle' | 'Boost'; value: number }) {
+  const throttle = label === 'Throttle';
+  const color = throttle
+    ? 'border-engine-blue/60 text-sky-100'
+    : 'border-engine-amber/45 text-amber-100';
+  const fill = throttle
+    ? 'from-engine-blue via-engine-blue to-engine-core'
+    : 'from-engine-amber to-engine-crimson';
+  const percent = value > 0 && value < 0.01 ? '<1' : Math.floor(value * 100);
   return (
-    <div>
-      <div aria-hidden="true" className="mb-1.5 flex justify-between text-[11px] tracking-wider">
-        <span>Throttle</span>
-        <span>
-          {range} {percent}%
-        </span>
-      </div>
-      <meter
-        aria-label="Throttle"
-        aria-valuetext={`${range} throttle ${percent}%`}
-        min={0}
-        max={1}
-        value={
-          (normal * NORMAL_THROTTLE_GAUGE_WIDTH + boost * BOOST_THROTTLE_GAUGE_WIDTH) /
-          THROTTLE_GAUGE_WIDTH
-        }
-        className="sr-only"
-      />
+    <div className={`relative overflow-hidden border bg-space/85 ${color}`}>
+      <meter aria-label={label} min={0} max={1} value={value} className="sr-only" />
+      {/* Reveal the fixed gradient so low boost stays amber and only full boost reaches crimson. */}
       <div
         aria-hidden="true"
-        className="grid divide-x divide-line border border-line bg-space/75 text-center text-[10px] tracking-wider"
-        style={{
-          gridTemplateColumns: `${NORMAL_THROTTLE_GAUGE_WIDTH}fr ${BOOST_THROTTLE_GAUGE_WIDTH}fr`,
-        }}
+        className={`absolute inset-0 bg-linear-to-r motion-safe:transition-[clip-path] motion-safe:duration-150 ${fill}`}
+        style={{ clipPath: `inset(0 ${(1 - value) * 100}% 0 0)` }}
       >
-        <div className="relative overflow-hidden px-1 py-0.5">
-          <span
-            className="absolute inset-0 origin-left bg-phosphor/25 motion-safe:transition-transform motion-safe:duration-150"
-            style={{ transform: `scaleX(${normal})` }}
-          />
-          <span className="relative">Normal</span>
-        </div>
-        <div
-          className={`relative overflow-hidden px-1 py-0.5 ${boosting ? 'text-instrument' : 'text-phosphor-dim'}`}
-        >
-          <span
-            className="absolute inset-0 origin-left bg-current/30 motion-safe:transition-transform motion-safe:duration-150"
-            style={{ transform: `scaleX(${boost})` }}
-          />
-          <span className="relative">Boost</span>
-        </div>
+        <div className="absolute inset-x-0 top-0 bottom-0.5 bg-space/55" />
+      </div>
+      <div
+        aria-hidden="true"
+        className="relative flex justify-between px-2 py-0.5 text-[11px] leading-4 tracking-wider tabular-nums"
+      >
+        <span>{label}</span>
+        <span>{percent}%</span>
       </div>
     </div>
   );
@@ -501,13 +471,18 @@ export function FlightHud({
           >
             <section aria-label="Flight telemetry" className="min-w-0">
               <InstrumentHeading>Velocity</InstrumentHeading>
-              <div className="flex items-end gap-3 pb-3">
+              <div className="mb-3 flex h-16 items-end gap-3 [@media(max-height:650px)]:h-12">
                 <SegmentReadout
                   label="Speed"
                   value={displaySpeed}
-                  className={`h-16 [@media(max-height:650px)]:h-12 ${readoutColor}`}
+                  groupThousands
+                  className={`h-full ${readoutColor}`}
                 />
-                <span className="pb-1 text-[10px] text-phosphor-dim">m/s</span>
+                <SegmentReadout
+                  label="Metres per second"
+                  value="M/S"
+                  className={`h-1/2 shrink-0 origin-left scale-x-90 ${readoutColor}`}
+                />
               </div>
               {brakingToCombat ? (
                 <CombatEntryProgress speed={telemetry.speed} startSpeed={combatEntryStartSpeed} />
@@ -531,11 +506,10 @@ export function FlightHud({
             <section aria-label="Ship systems" className="min-w-0 max-w-72">
               <InstrumentHeading>Propulsion</InstrumentHeading>
               <div className="space-y-3">
-                <ThrottleGauge
-                  normal={Math.min(throttle, 1)}
-                  boost={boostThrottle}
-                  boosting={telemetry.boosting}
-                />
+                <div className="space-y-1">
+                  <ThrottleBar label="Throttle" value={Math.min(throttle, 1)} />
+                  <ThrottleBar label="Boost" value={boostThrottle} />
+                </div>
                 <div>
                   <Meter
                     label={telemetry.fuel <= 0 ? 'FUEL EMPTY' : 'FUEL'}

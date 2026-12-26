@@ -148,8 +148,9 @@ for each realm. Multiplayer keeps running either way.
   active weapons and shields. Cruise tops out at 180 m/s. Shift boosts to 260 m/s and burns fuel faster.
   Active Combat shifts the HUD and Kestrel lights to red.
 
-In Sublight, W and S adjust the selected throttle. The HUD shows Normal and Boost zones for both
-flight modes. The Combat gauge follows live thrust.
+In Sublight, W and S adjust the selected throttle. The upper **Throttle** bar reaches 100% at
+5,000 m/s and stays full as you increase **Boost** on the bar below. At 50% boost the selected
+speed is 52,500 m/s. In Combat the bars show live thrust and boost engagement.
 In Combat, hold W to accelerate. Releasing W and S slows the ship to a stop. Holding S brakes faster
 and then reverses at up to 60 m/s. F switches modes at the current speed. Entering Sublight matches
 the throttle to the current forward speed. Entering Combat at travel speed uses Sublight braking.
