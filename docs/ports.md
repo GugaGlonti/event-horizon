@@ -21,13 +21,13 @@ The baseline uses 18d3b8b with the same camera starts. The comparison build isol
 port and rendering work from concurrent game changes. These are live captures after a short
 settling period. Lighting, atmosphere and streaming can vary between frames.
 
-| Realm and start                 | Original                                                 | Updated                                                |
-| ------------------------------- | -------------------------------------------------------- | ------------------------------------------------------ |
-| Docking Lab · Solara at 2.4 km  | [Before](verification/ports/before-orbital-gateway.jpg)  | [After](verification/ports/after-orbital-gateway.jpg)  |
-| Docking Lab · Solara hangar     | [Before](verification/ports/before-hangar.jpg)           | [After](verification/ports/after-hangar.jpg)           |
-| Docking Lab · Vesper external   | [Before](verification/ports/before-external.jpg)         | [After](verification/ports/after-external.jpg)         |
-| Docking Lab · Port Helios apron | [Before](verification/ports/before-port-apron.jpg)       | [After](verification/ports/after-port-apron.jpg)       |
-| Capital Lab · aerial approach   | [Before](verification/ports/before-capital-approach.jpg) | [After](verification/ports/after-capital-approach.jpg) |
+| Realm and start                     | Original                                                 | Updated                                                |
+| ----------------------------------- | -------------------------------------------------------- | ------------------------------------------------------ |
+| Pad Landing Lab · Solara at 2.4 km  | [Before](verification/ports/before-orbital-gateway.jpg)  | [After](verification/ports/after-orbital-gateway.jpg)  |
+| Pad Landing Lab · Solara hangar     | [Before](verification/ports/before-hangar.jpg)           | [After](verification/ports/after-hangar.jpg)           |
+| Pad Landing Lab · Vesper external   | [Before](verification/ports/before-external.jpg)         | [After](verification/ports/after-external.jpg)         |
+| Pad Landing Lab · Port Helios apron | [Before](verification/ports/before-port-apron.jpg)       | [After](verification/ports/after-port-apron.jpg)       |
+| Capital Lab · aerial approach       | [Before](verification/ports/before-capital-approach.jpg) | [After](verification/ports/after-capital-approach.jpg) |
 
 Station shells use instanced bevels, panel shading and planet fill. The markings share a
 merged mesh per facility. Ship exterior materials add panel seams, service vents and reflected
@@ -64,3 +64,25 @@ An earlier four-second run on the isolated build recorded 30.24, 29.92 and 13.97
 with 0, 4 and 39 overruns respectively. At 16 clients the p95 acknowledgement reached
 1,001 ms. The workspace and base revision differ and local contention varied. The cause
 of the discrepancy remains unisolated. Neither sample establishes a production player limit.
+
+## Shared landing checks
+
+In the Pad Landing Laboratory, a Chromium run at 1152 × 720 cancelled alignment,
+reacquired Solara Orbital, landed in Survey Hangar 1 and took off with Tab. The ship
+kept 100 hull. The pad stayed reserved during takeoff and was released on return to
+flight. In the Fleet Laboratory at 1366 × 768, landing at Port Helios enabled a
+107 CR grain purchase. Two manual descents from the Pelagos low-orbit start ended at
+the survey base with 100 hull, a landed flight state and no pad reservation. All three
+browser checks used scenario starts and keyboard or map controls.
+
+A five-second loopback sample per population used
+`LOAD_SCENARIO=station LOAD_SECONDS=5 npm run test:load -- 2 8 16`.
+The server and bots shared one process. Bandwidth counts binary payloads, excluding
+socket headers. The bots flew near a station. These short runs measure local load
+and do not establish simultaneous landing capacity.
+
+| Clients |    Hz | Mean / max tick ms | Down / up KiB/s per client | p95 ack ms | CPU % of one core | RSS MiB | Overruns |
+| ------: | ----: | -----------------: | -------------------------: | ---------: | ----------------: | ------: | -------: |
+|       2 | 29.79 |        1.11 / 6.34 |                 98.3 / 5.5 |         26 |               9.8 |   182.3 |        0 |
+|       8 | 29.99 |       2.85 / 25.01 |                328.2 / 5.4 |         43 |              20.1 |   187.6 |        0 |
+|      16 | 29.80 |       5.98 / 11.04 |                702.0 / 5.5 |         34 |              39.3 |   217.3 |        0 |

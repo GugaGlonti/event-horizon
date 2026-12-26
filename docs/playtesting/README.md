@@ -15,11 +15,11 @@ With a card focused, use Left/Right or Home/End to move between realms and Enter
 
 | Realm                          | Use it to test                                                                                         | Starting scenarios                                                                                  |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Event Horizon — Main Universe  | Compatibility, full-distance travel, normal flight, docking and multiplayer                            | Existing ten-system galaxy, restored from the last visited system or started in Solara              |
+| Event Horizon — Main Universe  | Compatibility, full-distance travel, normal flight, landing and multiplayer                            | Existing ten-system galaxy, restored from the last visited system or started in Solara              |
 | Flight & Ship Laboratory       | Acceleration, throttle, brakes, cameras, ship detail and engine effects                                | Marked inertial course and Kestrel orbit-camera inspection                                          |
 | Planetary Laboratory           | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Eight Pelagos starts, a Lyra → Pelagos handoff, Concord, Cairn, Serein, Rime, Pyra and Nacre        |
 | Capital & Weather Laboratory   | City generation, district streaming, approach and weather                                              | Port Helios high approach, low flyover and active weather, plus Serein at day, dawn, dusk and night |
-| Docking Laboratory             | Assisted approach, docking claims, geometry clearance and undocking                                    | Solara Orbital hangar, Vesper external berth and a Pelagos surface pad                              |
+| Pad Landing Laboratory         | Assisted approach, pad reservations, geometry clearance and takeoff                                    | Solara Orbital hangar, Vesper external berth and a Pelagos surface pad                              |
 | Combat & Debris Arena          | Practice, production AI patrols, collidable asteroid traversal and combat rendering                    | Open space with selectable hostile count and a fixed debris field                                   |
 | Hyperspace & Multiplayer Range | Masked destination handoff, failure recovery, rings, reconnect, contention, PvP and cooperative combat | Solara, Vesper and Aether with shortened chart distances, plus a Nacre ring start                   |
 | Experimental Sandbox           | Bounded experiments with debris and existing planetary and station layouts                             | Up to eight collidable rocks, Pelagos with custom altitude and heading, or Solara Orbital           |
@@ -33,7 +33,7 @@ With a card focused, use Left/Right or Home/End to move between realms and Enter
    motion, use this placement once at the beginning, close the menu, then use normal controls.
    Hold **V** from _Low orbit · descent_ to reach Pelagos Survey Base. Press **Tab** to take off from
    the landed state. **R** provides manual lift. Use **W/S** to adjust the speed setting during
-   a flyover. Select a port and press **Enter** to fly through docking.
+   a flyover. Select a port and press **Enter** to land on a reserved pad.
 3. For combat, set a patrol count or stage a stationary practice target through **Laboratory**.
    Close the menu to fly. **Space** fires in Combat and **N** cycles targets. Patrols can respawn
    during normal simulation. Use the practice target for an encounter with a finite endpoint.
@@ -105,7 +105,7 @@ captures both coverage restorations and checks for terrain worker failures.
 boosted Pelagos traverse. It exports checkpoints and consecutive screenshots from normal flight.
 `context-loss` uses Chromium's WebGL test extension during flight, checks that the renderer and
 workers are released, then launches a new flight with neutral controls.
-`gameplay` exercises a city flyover, an assisted hangar docking and a practice engagement. `travel`
+`gameplay` exercises a city flyover, an assisted hangar landing and a practice engagement. `travel`
 checks the injected failure and completes the Solara → Vesper → Aether → Solara circuit.
 `main` travels to Vesper in the Main Universe, changes a test setup and verifies restoration.
 `main-landing` descends from the normal Solara arrival, follows the landing attitude cues at
@@ -116,7 +116,7 @@ courses. It defaults to 30 minutes and writes progress to `endurance-live.json` 
 
 Selectors include `[data-realm-id]`, `[data-active-realm]`, `[data-scenario]` and the accessible
 control names. `window.eventHorizonLab?.status()` has a TypeScript `LaboratoryStatus` return type.
-It reports the scenario, trajectory, system, world time, logical ship position, surface/docking/jump
+It reports the scenario, trajectory, system, world time, logical ship position, surface/pad/jump
 state, hostiles, room and render diagnostics. The interface appears after a development Test Realm
 renders and disappears on teardown. Actions go through the public keyboard and menu controls.
 
@@ -355,13 +355,13 @@ frames when the extension is available. Query overhead and tile flushes can dist
 these values. Keep them separate from the 60-second foreground measurements.
 See [Milestone 9.5.2](../milestone-9.5.2.md) for paired captures and limitations.
 
-### Automatic docking
+### Automatic pad landing
 
 From the Solara start, lock Solara Orbital with **Tab**. Check that the ship stays stopped.
 Press **Tab** again to engage autopilot. Verify that the ship accelerates without pressing **W**
-and shows the berth under **Arrival / Dock**. Wait for **Berth secured**. Repeat with a
+and shows the berth under **Arrival / Land**. Wait for **Berth secured**. Repeat with a
 multiplayer guest and hold **W** through the approach. A new movement command after clearance
-should cancel an unfinished docking procedure.
+should cancel an pad approach before touchdown.
 
 Both flights reached Survey Hangar 1 in desktop Chrome on loopback with no console errors,
 starting at 1366 × 768 and resizing to 1000 × 700 during flight. The Pelagos capital and
@@ -391,7 +391,7 @@ remain unmeasured by this check.
 
 See the [Port Helios flight record](../milestone-10.1.md) for before-and-after views and
 timing conditions. Run `npm run verify:realms -- "$url" lighting test-results/lighting`
-to fly the night approach, undock, cross Western Ridge at dawn, observe the grid drill
+to fly the night approach, take off, cross Western Ridge at dawn, observe the grid drill
 and land manually at the survey base. Inspect the screenshots for warm window groups,
 independent emergency lamps, district recovery, and a continuous horizon. Use
 `node scripts/playtestAerial.mjs "$url" test-results/night-perf 60 capital-orbit capital-grid`
