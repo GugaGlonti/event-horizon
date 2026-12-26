@@ -3,6 +3,7 @@ import type { StationDefinition } from '@/engine/stations/stationTypes';
 import type { CelestialDefinition, Position3 } from '@/engine/world/worldTypes';
 import { generateCityLayout } from './cityLayout';
 import { streetEnd } from './cityPlan';
+import { type CityState, readCityState, survivingStructures } from './cityState';
 import { surfaceArc, surfaceDirection, tangentFrame } from './coordinates';
 import type { Civilization, SettlementDefinition } from './environmentTypes';
 import { waterLevel } from './inlandWater';
@@ -133,13 +134,17 @@ export function generateSettlements(
 export function settlementSpaceport(
   body: CelestialDefinition,
   city: SettlementDefinition,
+  state?: CityState,
 ): StationDefinition {
   const layout = generateCityLayout(city);
+  const cityState = state ? readCityState(layout, state) : undefined;
+  const structures = cityState ? survivingStructures(layout, cityState) : layout;
   // Keep the entire descent above the graded foundation. At small outposts
   // a fixed 380 m run can put the entry point inside a surrounding mountain.
   const approachRun = city.kind === 'outpost' ? city.radius * 0.14 : 380;
   const pads = city.kind === 'capital' ? 3 : city.kind === 'regional' ? 2 : 1;
   return {
+    ...(cityState ? { cityState } : {}),
     id: `${city.id}-spaceport`,
     name: `${city.name} Spaceport`,
     type: 'surface',
@@ -160,7 +165,7 @@ export function settlementSpaceport(
       orientation: [0, 0, 0, 1],
     })),
     boxes: [
-      ...layout.collisionBoxes,
+      ...structures.collisionBoxes,
       { center: [0, 0, city.radius * 0.64], size: [pads * 110, 4, 100], role: 'hangar' },
     ],
     services: ['repair', 'shields'],

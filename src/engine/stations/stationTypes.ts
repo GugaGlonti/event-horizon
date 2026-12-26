@@ -1,3 +1,4 @@
+import type { CityState } from '@/engine/planetary/cityState';
 import type { Position3, Rotation4 } from '@/engine/world/worldTypes';
 export const STATION_SERVICES = ['repair', 'shields', 'fuel'] as const;
 export type StationService = (typeof STATION_SERVICES)[number];
@@ -19,6 +20,8 @@ export interface DockingPortDefinition {
   readonly approach: Position3;
 }
 export interface StationDefinition {
+  /** Immutable city revision used to build this surface facility's collision set. */
+  readonly cityState?: CityState;
   readonly id: string;
   readonly name: string;
   readonly type: 'orbital' | 'industrial' | 'research' | 'trading' | 'surface';
