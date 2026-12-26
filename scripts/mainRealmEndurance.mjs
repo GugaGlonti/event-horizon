@@ -153,9 +153,7 @@ export async function playMainEndurance(page, output, report) {
     const destination = page.getByRole('button', { name: `Select ${name}`, exact: true });
     await destination.waitFor({ timeout: 10000 });
     await destination.click();
-    await page
-      .getByRole('button', { name: 'Engage hyperdrive', exact: true })
-      .click({ timeout: 10000 });
+    await page.getByRole('button', { name: 'GO', exact: true }).click({ timeout: 10000 });
     await page.waitForFunction(
       ({ key, previous }) => {
         const current = JSON.parse(localStorage.getItem(key))?.systemId;

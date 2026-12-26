@@ -29,7 +29,7 @@ enables React Fast Refresh, whose runtime retains unmounted Fiber canvas roots.
    motion, use this placement once at the beginning, close the menu, then use normal controls.
    Hold **V** from _Low orbit · descent_ to reach Pelagos Survey Base. Press **Tab** to take off from
    the landed state. **R** provides manual lift. Use **W/S** to adjust the speed setting during
-   a flyover. Select a port and press **Tab** to engage autopilot through docking.
+   a flyover. Select a port and press **Enter** to fly through docking.
 3. For combat, set a patrol count or stage a stationary practice target through **Laboratory**.
    Close the menu to fly. **Space** fires in Combat and **N** cycles targets. Patrols can respawn
    during normal simulation. Use the practice target for an encounter with a finite endpoint.
@@ -200,6 +200,8 @@ Use another instance name to separate two test groups. The test panel offers bou
 jitter and packet loss, plus a connection-drop action. Exercise port contention and reconnect
 through normal controls. Use `npm run test:integration` for real-socket assertions or
 `npm run verify:realms -- http://127.0.0.1:43170 network` for the three-browser-client check.
+The test pilot selects **Vesper → Rime → Rime Survey** and presses **Enter**. The check waits
+for the ship to dock at the spaceport in the destination room.
 
 The autopilot browser check launches its own loopback QA authority. Start a development client
 for it.

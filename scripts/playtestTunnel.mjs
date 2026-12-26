@@ -165,7 +165,7 @@ try {
   await page.waitForTimeout(700);
   if (bench) await page.evaluate(measure, mode === 'gpu');
   console.log('Engage', await page.evaluate(() => performance.now()));
-  await button('Engage hyperdrive').click();
+  await button('GO').click();
   await phase('HYPERSPACE');
   console.log('Transit', await page.evaluate(() => performance.now()));
   if (mode === 'stills' || mode === 'reduced') {

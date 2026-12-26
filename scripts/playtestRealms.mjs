@@ -143,10 +143,19 @@ async function hold(page, key, condition, argument, timeout) {
   }
 }
 
+async function selectRimeSurvey(page) {
+  await page
+    .getByRole('complementary', { name: 'Planetary destinations' })
+    .getByRole('button', { name: /Rime Survey/i })
+    .click();
+  await page.getByText('Vesper → Rime → Rime Survey', { exact: true }).waitFor();
+  await page.getByText('Hyperspace → Dock', { exact: true }).waitFor();
+}
+
 async function jump(page, destination) {
   await page.keyboard.press('m');
   await button(page, `Select ${destination}`).click();
-  await button(page, 'Engage hyperdrive').click();
+  await button(page, 'GO').click();
 }
 
 try {
@@ -670,12 +679,25 @@ try {
     await scenario(page, 'transition-range', 'jump');
     await page.keyboard.press('m');
     await button(page, 'Target Pelagos').click();
-    await button(page, 'Select Vesper').click();
+    await button(page, 'Select Solara').click();
+    const go = button(page, 'GO');
+    assert.equal(await go.count(), 1);
+    assert(await go.isDisabled());
+    await page.keyboard.press('Enter');
+    await button(page, 'Select Vesper').focus();
+    await page.keyboard.press('Space');
+    assert(await go.isEnabled());
+    await page.getByText('Hyperspace → Manual flight', { exact: true }).waitFor();
     const emptySurvey = page.getByText('No planet selected', { exact: true });
     await emptySurvey.waitFor();
     await button(page, 'Preview Rime').click();
     await page.getByRole('button', { name: /^Rotate Rime/ }).waitFor();
-    assert.equal(await page.getByRole('button', { name: /^Autopilot to spaceport/ }).count(), 0);
+    await page.getByText('Hyperspace → Hold position', { exact: true }).waitFor();
+    await selectRimeSurvey(page);
+    assert.equal(
+      await page.getByRole('button', { name: /^(Target|Autopilot to) spaceport/ }).count(),
+      0,
+    );
     await button(page, 'Select Aether').click();
     await emptySurvey.waitFor();
     await page.keyboard.press('Escape');
@@ -974,7 +996,11 @@ try {
     await leave(wing);
     await alpha.bringToFront();
     await alpha.getByText(/1 pilots/).waitFor();
-    await jump(alpha, 'Vesper');
+    await alpha.keyboard.press('m');
+    await button(alpha, 'Select Vesper').click();
+    await button(alpha, 'Preview Rime').click();
+    await selectRimeSurvey(alpha);
+    await alpha.keyboard.press('Enter');
     await alpha.waitForFunction(
       () => {
         const state = window.eventHorizonLab?.status();
@@ -989,11 +1015,23 @@ try {
     );
     const destination = await from(alpha);
     assert(destination.network.room && destination.network.room !== states[0].network.room);
+    await alpha.waitForFunction(
+      () => window.eventHorizonLab?.status().dockingPhase === 'docked',
+      null,
+      { timeout: 240000 },
+    );
+    await alpha.getByText('Rime Survey Spaceport', { exact: true }).waitFor();
+    const docked = await from(alpha);
+    assert.equal(docked.network.room, destination.network.room);
+    assert.equal(docked.network.status, 'online');
+    await alpha.screenshot({ path: join(output, 'rime-survey-docked.png') });
     await page.bringToFront();
     await page.getByText(/1 pilots/).waitFor();
     report.checks.push({
       sharedTestRoom: states[0].network.room,
       transferredTo: destination.systemId,
+      arrival: docked.dockingPhase,
+      hull: docked.hull,
       mainPilots: 1,
     });
   } else {

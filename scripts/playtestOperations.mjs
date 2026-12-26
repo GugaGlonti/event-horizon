@@ -219,7 +219,7 @@ try {
     await key(p, 'Escape');
     await key(p, 'm');
     await click(p, 'Select Vesper');
-    await click(p, 'Engage hyperdrive');
+    await click(p, 'GO');
     await p.getByRole('region', { name: 'Hyperspace lane map' }).waitFor({ timeout: 38000 });
     await snap(p, 'survey-transit');
     await p.waitForFunction(
@@ -284,7 +284,7 @@ try {
       await p.waitForTimeout(6500);
       await key(p, 'm');
       await click(p, 'Select Vesper');
-      await click(p, 'Engage hyperdrive');
+      await click(p, 'GO');
       await p.getByRole('region', { name: 'Hyperspace lane map' }).waitFor({ timeout: 38000 });
       await snap(p, `${mode}-jump`);
       await p

@@ -349,7 +349,7 @@ try {
     await page.keyboard.press('m');
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: `Select ${system}`, exact: true }).click();
-    await dialog.getByRole('button', { name: /Engage hyperdrive/ }).click();
+    await dialog.getByRole('button', { name: 'GO', exact: true }).click();
     const destination = page.getByText(`Local space : ${system}`, { exact: true });
     const respawn = page.getByRole('button', { name: 'Respawn', exact: true });
     await destination.or(respawn).waitFor({ timeout: 90000 });
@@ -391,7 +391,7 @@ try {
     await page.keyboard.press('KeyM');
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Select Vesper', exact: true }).click();
-    await dialog.getByRole('button', { name: /Engage hyperdrive/ }).click();
+    await dialog.getByRole('button', { name: 'GO', exact: true }).click();
     // Release the automatically engaged route to exercise manual lock and re-engagement.
     await navigation.getByRole('button', { name: 'Release autopilot', exact: true }).waitFor();
     await page.keyboard.press('s');
