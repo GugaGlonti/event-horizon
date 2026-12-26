@@ -7,6 +7,7 @@ import {
   tangentFrame,
   toTangent,
 } from '@/engine/planetary/coordinates';
+import { planetaryTelemetry } from '@/engine/planetary/telemetry';
 import {
   atmosphericDensity,
   gravityAcceleration,
@@ -120,7 +121,8 @@ describe('shared planetary flight', () => {
   });
   it('lands at safe speed and attitude, then physically builds takeoff thrust', () => {
     const { controller, up, position } = nearSurface(5.01);
-    controller.resolveMotion(position, up.clone().multiplyScalar(-1));
+    const ground = required(controller.environment?.sample(position, new SurfaceSample())).velocity;
+    controller.resolveMotion(position, ground.addScaledVector(up, -1));
     const input = createFlightInput();
     for (let i = 0; i < 150; i++) controller.step(input, 1 / 120);
     expect(controller.surface.phase).toBe('landed');
@@ -139,13 +141,28 @@ describe('shared planetary flight', () => {
         .dot(up),
     ).toBeGreaterThan(25);
   });
+  it('rejects a slow inertial descent across a faster rotating landing zone', () => {
+    const { controller, position, up } = nearSurface(5.01);
+    controller.resolveMotion(position, up.clone().multiplyScalar(-3));
+    controller.step(createFlightInput(), 1 / 120);
+    expect(controller.surface.phase).toBe('flying');
+    expect(planetaryTelemetry(controller)).toMatchObject({
+      safe: false,
+      guidance: 'Reduce ground speed',
+    });
+  });
   it('rejects unsafe orientation as an impact, preserving flight state', () => {
     const { controller, up, position } = nearSurface(5.01);
     controller.relocate(
       position,
       new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), up.clone().negate()),
     );
-    controller.resolveMotion(position, up.clone().multiplyScalar(-4));
+    controller.resolveMotion(
+      position,
+      required(
+        controller.environment?.sample(position, new SurfaceSample()),
+      ).velocity.addScaledVector(up, -4),
+    );
     controller.step(createFlightInput(), 1 / 120);
     expect(controller.surface.phase).not.toBe('landing');
     expect(controller.impactSpeed).toBeGreaterThan(0);
@@ -153,7 +170,12 @@ describe('shared planetary flight', () => {
   it('restores landing state and reproduces terrain contacts after reconciliation', () => {
     const a = nearSurface(5.01),
       b = nearSurface(5.01);
-    a.controller.resolveMotion(a.position, a.up.clone().multiplyScalar(-1));
+    a.controller.resolveMotion(
+      a.position,
+      required(
+        a.controller.environment?.sample(a.position, new SurfaceSample()),
+      ).velocity.addScaledVector(a.up, -1),
+    );
     a.controller.step(createFlightInput(), 1 / 120);
     b.controller.restore(a.controller.snapshot());
     for (let i = 0; i < 120; i++) {

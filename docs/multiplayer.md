@@ -238,7 +238,8 @@ Next: Missions, Contracts & Player Progression.
 Later: larger battles, squadrons, missions and persistent progression, backed by longer load tests
 and smaller/delta snapshots rather than speculative distributed infrastructure.
 
-The current protocol replicates body-local surface attachments, travel mode, flight lock,
+Protocol 33 requires matching Pelagos spin for ground velocity, prediction and moving berths.
+No lighting messages are needed. The current protocol replicates body-local surface attachments, travel mode, flight lock,
 per-ship docking phase and the bounded port roster. The authority computes manual touchdown
 from ordinary flight inputs. Takeoff, docking, undocking and services use validated intentions.
 At a dockable destination the client waits for the room to confirm the approach for the active

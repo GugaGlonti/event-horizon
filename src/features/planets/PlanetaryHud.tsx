@@ -36,6 +36,17 @@ export function PlanetaryHud({
           <p className="text-instrument">
             {planet.bodyName} / {planet.density > 0.001 ? 'ATMOSPHERE' : 'ORBIT'}
           </p>
+          {planet.solarElevation !== null && (
+            <p className="text-phosphor-dim">
+              Sun {planet.solarElevation > 0 ? '+' : ''}
+              {planet.solarElevation.toFixed(1)}° ·{' '}
+              {planet.solarElevation < -6
+                ? 'Night'
+                : planet.solarElevation < 8
+                  ? 'Twilight'
+                  : 'Day'}
+            </p>
+          )}
           <PlanetaryInstruments planet={planet} combatPriority={combatPriority} />
           {planet.restricted && (
             <p role="alert" className="mt-2 text-instrument">

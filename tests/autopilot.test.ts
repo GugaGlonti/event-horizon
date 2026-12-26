@@ -7,7 +7,7 @@ import { navigationContacts } from '@/engine/navigation/contacts';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { inputSchema } from '@/engine/network/protocol';
-import { tangentFrame } from '@/engine/planetary/coordinates';
+import { bodyRotation, tangentFrame } from '@/engine/planetary/coordinates';
 import { PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
@@ -236,6 +236,10 @@ describe('Sublight autopilot', () => {
           orbital ? 7200 : 16_000,
         );
       // Start nose down over the planet or pad, or banked 135 degrees into the hangar.
+      const localTarget = target
+        .clone()
+        .sub(center)
+        .applyQuaternion(bodyRotation(planet, system.time).invert());
       const attitude = new Quaternion().setFromUnitVectors(
         new Vector3(0, 0, -1),
         target.clone().sub(origin).normalize(),
@@ -258,7 +262,10 @@ describe('Sublight autopilot', () => {
         peakTurn = Math.max(peakTurn, previous.angleTo(orientation) * room.tickRate);
         previous.copy(orientation);
         const current = station && port && portPose(system, station, port);
-        const range = position.distanceTo(current?.approach ?? target);
+        const range = position.distanceTo(
+          current?.approach ??
+            localTarget.clone().applyQuaternion(bodyRotation(planet, system.time)).add(center),
+        );
         if (range <= (ranges[samples.length] ?? -1)) {
           const error =
             current && (orbital || range < 7200)

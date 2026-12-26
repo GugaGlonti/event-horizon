@@ -287,6 +287,11 @@ export function FlightHud({
   return (
     <div
       className="phosphor-glow pointer-events-none absolute inset-0 font-mono uppercase text-phosphor"
+      style={{
+        opacity:
+          !busy && !combatLighting && planet && (planet.solarElevation ?? 90) < -6 ? 0.88 : 1,
+        transition: reduced ? 'none' : 'opacity 1.4s',
+      }}
       data-combat-lighting={combatLighting || undefined}
     >
       <div

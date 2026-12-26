@@ -3,7 +3,7 @@ import type { FlightController } from '@/engine/simulation/FlightController';
 import { descentEta, descentSpeedLimit } from './approach';
 import { SURFACE_FLIGHT_CONFIG } from './config';
 import { tangentFrame } from './coordinates';
-import { restrictedAirspace, weatherAt } from './environment';
+import { daylightAt, restrictedAirspace, weatherAt } from './environment';
 import { SurfaceSample } from './PlanetaryEnvironment';
 
 const SURFACE_APPROACH_ALTITUDE = 3_000;
@@ -58,6 +58,16 @@ export function planetaryTelemetry(controller: FlightController) {
       ? weatherAt(sample.body, controller.environment?.world.time ?? 0, sample.local)
       : null,
     restricted: restricted ?? null,
+    solarElevation:
+      sample.body && controller.environment
+        ? Math.asin(
+            MathUtils.clamp(
+              daylightAt(controller.environment.world, sample.body, sample.local),
+              -1,
+              1,
+            ),
+          ) * MathUtils.RAD2DEG
+        : null,
     bodyId: sample.body?.id ?? null,
     landingAvailable: sample.body?.landable ?? false,
     bodyName: sample.body?.name ?? '',

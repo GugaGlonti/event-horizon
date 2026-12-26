@@ -16,7 +16,7 @@
         "radius": 186000,
         "rotation": {
           "tilt": 0,
-          "speed": 0
+          "speed": 0.00006
         },
         "settlements": [
           {

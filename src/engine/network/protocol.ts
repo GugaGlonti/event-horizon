@@ -22,7 +22,8 @@ import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
 import { type DockingState, STATION_SERVICES } from '@/engine/stations/stationTypes';
 import { NETWORK_TICK_RATE } from './config';
 
-export const PROTOCOL_VERSION = 32;
+// Surface anchors and predicted contacts must agree on Pelagos spin.
+export const PROTOCOL_VERSION = 33;
 export const ROOM_NAME = 'star-system';
 const axis = z.number().finite().min(-1).max(1);
 const id = z.string().min(1).max(80);

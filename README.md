@@ -388,8 +388,7 @@ grid bearing and target elevation. Choose **Autopilot** beside a city to fly to 
 Autopilot requests clearance and docks. The chart and flight warning use the same restricted airspace geometry and AGL ceiling.
 City pads use the same capture envelope, exclusive leases and services as orbital docking.
 Weather and winds derive from shared seeds and simulation time. Nearby non-firing couriers cross
-the local area and depart at its edge. Pelagos keeps its fixed orientation. Other inhabited worlds
-rotate through sunrise and sunset. There are no walking characters, ground population simulation,
+the local area and depart at its edge. Pelagos and the other inhabited worlds rotate through sunrise and sunset. There are no walking characters, ground population simulation,
 economy or inventory.
 City architecture is stylized, roads are selective, and weather/scattering are approximate. See the
 [expansion guide and explicit verification limits](docs/galaxy-expansion.md). Guests remain in memory.
@@ -709,8 +708,7 @@ In flight near Pelagos press **M**, select **Autopilot** beside Port Helios and 
 to undock. See [city architecture, screenshots and measurements](docs/milestone-10.md).
 
 Main uses the new city plan. Combat-driven destruction, live sieges and persistent city
-ownership remain future work. Use matching protocol 32 clients and servers for the new
-terrain and building colliders.
+ownership remain future work. Use matching protocol 33 clients and servers for moving surface targets.
 
 ## Verification and limitations
 

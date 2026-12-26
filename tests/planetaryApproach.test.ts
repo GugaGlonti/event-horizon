@@ -5,7 +5,7 @@ import { Prediction, predict } from '@/engine/network/Prediction';
 import { descentEta, descentSpeedLimit } from '@/engine/planetary/approach';
 import { PLANETARY_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
-import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
+import { PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { planetaryTelemetry } from '@/engine/planetary/telemetry';
 import { FLIGHT_CONFIG, FUEL_CONFIG, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
@@ -18,10 +18,19 @@ import {
   landingAttitudeCue,
 } from '@/features/planets/descentTape';
 
-function fixture(altitude: number) {
+function fixture(altitude: number, calm = false) {
   const definition = SYSTEMS[0];
   if (!definition) throw new Error('Solara');
-  const world = new SystemRuntime(definition),
+  const world = new SystemRuntime(
+      calm
+        ? {
+            ...definition,
+            bodies: definition.bodies.map((b) =>
+              b.climate ? { ...b, climate: { ...b.climate, windSpeed: 0 } } : b,
+            ),
+          }
+        : definition,
+    ),
     body = definition.bodies.find((p) => p.landable),
     zone = body?.landingZones?.[0],
     center = body && world.positions.get(body.id);
@@ -179,14 +188,21 @@ describe('stabilization and speed modes', () => {
   it.each([true, false])(
     'keeps the altitude-based descent profile with stabilization %s',
     (stabilized) => {
-      const f = fixture(12000);
+      // Isolate the descent governor. An unassisted ship drifts in a crosswind.
+      const f = fixture(12000, true);
       f.controller.setAssistance(stabilized);
-      for (let i = 0; i < 1020; i++)
+      // Start over the pad with zero ground speed. Advance the rotating pad too.
+      const surface = new PlanetaryEnvironment(f.world).sample(f.point, new SurfaceSample());
+      f.controller.resolveMotion(f.point, surface.velocity);
+      for (let i = 0; i < 1020; i++) {
+        f.world.update((i + 1) / 120);
         f.controller.step({ ...createFlightInput(), lift: -1 }, 1 / 120);
+      }
       expect(f.controller.speed).toBeGreaterThan(700);
       let time = 0,
         impact = 0;
       while (time < 90 && f.controller.surface.phase !== 'landed') {
+        f.world.update(1020 / 120 + time + 1 / 120);
         f.controller.step(createFlightInput(), 1 / 120);
         impact = Math.max(impact, f.controller.impactSpeed);
         time += 1 / 120;
@@ -308,7 +324,7 @@ describe('planet-relative descent', () => {
       for (let i = 0; i < 600; i++) f.controller.step({ ...createFlightInput(), lift }, 1 / 120);
       const velocity = f.controller.copyVelocity(new Vector3());
       expect(velocity.dot(f.up) * lift).toBeGreaterThan(450);
-      expect(velocity.clone().addScaledVector(f.up, -velocity.dot(f.up)).length()).toBeLessThan(1);
+      expect(planetaryTelemetry(f.controller).groundSpeed).toBeLessThan(1);
     }
   });
 });

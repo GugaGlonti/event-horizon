@@ -70,8 +70,8 @@ function planet(
           },
         }
       : {}),
-    // The reference surface is tidally fixed; other worlds retain analytical axial spin.
-    rotation: { tilt: id === 'pelagos' ? 0 : 0.2, speed: id === 'pelagos' ? 0 : 0.00006 },
+    // Keep Pelagos equatorial. Shared spin advances surface anchors, air and lighting together.
+    rotation: { tilt: id === 'pelagos' ? 0 : 0.2, speed: 0.00006 },
   };
 }
 
