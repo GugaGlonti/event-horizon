@@ -315,6 +315,37 @@ and endpoint altitude as keyboard events can cross a simulation tick. The JSON i
 the drawing buffer, renderer, flight telemetry, measured intervals and sampled resources.
 See the [9.5.1 record](../milestone-9.5.1.md) for paired images.
 
+## Clouds and weather
+
+In **Planetary Laboratory → Clouds and weather**, select **Thalassa · descend through
+storm**. Hold V through the top of the deck, watch the instruments at zero visibility,
+release near 600 m and climb with R. Verify the coastline reappears below the deck, the
+ship stays sharp and thundercloud light fades smoothly. Try a turn in Elysium's sunset
+and repeat with reduced motion. Check the same bank at Low and Ultra.
+
+Use the same Playwright setup as Aerial landscapes. The following commands drive the
+actual chase camera and keyboard controls. Run each independently.
+
+```sh
+url=http://127.0.0.1:43170
+node scripts/playtestAerial.mjs "$url" test-results/weather/stills 0   sky-sun sky-above sky-dusk sky-night sky-snow sky-dust sky-ash sky-rain sky-valley sky-entry   coast-day ice-55000 river-mist coast-orbit aerial-bands alpine-spine coast-night coast-1000
+node scripts/playtestAerial.mjs "$url" test-results/weather/descent sweep sky-entry
+node scripts/playtestAerial.mjs "$url" test-results/weather/turns maneuver sky-sun
+node scripts/playtestAerial.mjs "$url" test-results/weather/flight 60 sky-above sky-rain coast-day
+node scripts/playtestAerial.mjs "$url" test-results/weather/gpu gpu sky-above sky-rain sky-dusk
+```
+
+For two clients, use the loopback Main Universe instructions above. Add
+`QA_RIVER_RAIN=1` to the `QA_SURFACE_SCENARIO=river` command for
+`seamless-multiplayer`. The QA server sets the Silver Run storm time. Both clients
+must report rain above 0.9 intensity and agree within 0.05.
+
+The maneuver checks all four presets and viewport resizing, then boosts through opposing
+turns and rolls. The GPU diagnostic wraps indexed draws in WebGL timer queries for 180
+frames when the extension is available. Query overhead and tile flushes can distort
+these values. Keep them separate from the 60-second foreground measurements.
+See [Milestone 9.5.2](../milestone-9.5.2.md) for paired captures and limitations.
+
 ### Automatic docking
 
 From the Solara start, enable **Esc → Flight → Auto cruise**, lock Solara Orbital with

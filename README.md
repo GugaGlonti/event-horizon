@@ -210,6 +210,12 @@ landscapes. Fly Elysium's coast at 2.5 km in daylight, sunset or darkness and in
 Boreal's ice at 25 and 55 km. [Flight comparisons and timings](docs/milestone-9.5.1.md)
 cover the regional terrain shading, canopy, water and lighting changes.
 
+**Volumetric clouds and dynamic weather (9.5.2)** adds ten starts in **Planetary
+Laboratory → Clouds and weather**. Fly between Elysium's sunlit cloud banks, turn toward
+the storm at sunset or hold V over Thalassa to descend through the rain. Cloud detail
+follows the graphics preset and adapts to sustained frame pressure. See the
+[flight comparisons, measurements and limits](docs/milestone-9.5.2.md).
+
 [Environmental streaming](docs/environment-streaming.md) extends canopy and geological coverage
 through atmospheric approach. Planet-local ownership is shared by regional and local scenery.
 Projected size, motion lookahead and dithered handovers govern how much geometry the pilot sees.

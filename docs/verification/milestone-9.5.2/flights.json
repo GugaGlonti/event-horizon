@@ -1,0 +1,591 @@
+{
+  "baseline": "18d3b8b",
+  "units": "altitude in m, speed in m/s, frame and GPU intervals in ms, estimated planetary allocations in MiB",
+  "before": [
+    {
+      "scenario": "sky-above",
+      "canvas": [
+        2880,
+        1620,
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+      ],
+      "seconds": 60,
+      "metrics": {
+        "frames": 3601,
+        "fps": 60,
+        "median": 16.7,
+        "p95": 23.7,
+        "p99": 25.8,
+        "slow": 0,
+        "triangles": 97520,
+        "draws": 101,
+        "memory": 11.188178380330402,
+        "peakSpeed": 58.509038466869015
+      },
+      "begin": 6394.3,
+      "end": 5402.0,
+      "endHull": 100,
+      "errors": [],
+      "workerFailures": 0
+    },
+    {
+      "scenario": "sky-rain",
+      "canvas": [
+        2880,
+        1620,
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+      ],
+      "seconds": 60,
+      "metrics": {
+        "frames": 3471,
+        "fps": 57.84,
+        "median": 16.7,
+        "p95": 23.9,
+        "p99": 35.2,
+        "slow": 42,
+        "triangles": 90392,
+        "draws": 88,
+        "memory": 11.508426030476887,
+        "peakSpeed": 69.97428402297628
+      },
+      "begin": 846.0,
+      "end": 1027.0,
+      "endHull": 100,
+      "errors": [],
+      "workerFailures": 0
+    },
+    {
+      "scenario": "coast-day",
+      "canvas": [
+        2880,
+        1620,
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)"
+      ],
+      "seconds": 60,
+      "metrics": {
+        "frames": 3576,
+        "fps": 59.59,
+        "median": 16.6,
+        "p95": 23.8,
+        "p99": 27.6,
+        "slow": 12,
+        "triangles": 173518,
+        "draws": 110,
+        "memory": 12.75392468770345,
+        "peakSpeed": 58.621533587765725
+      },
+      "begin": 2494.2,
+      "end": 694.6,
+      "endHull": 100,
+      "errors": [],
+      "workerFailures": 0
+    }
+  ],
+  "after": [
+    {
+      "scenario": "sky-above",
+      "canvas": [
+        2880,
+        1620,
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        true
+      ],
+      "seconds": 60,
+      "metrics": {
+        "frames": 3559,
+        "fps": 59.3,
+        "median": 16.7,
+        "p95": 24.2,
+        "p99": 28.9,
+        "slow": 13,
+        "triangles": 97522,
+        "draws": 102,
+        "memory": 14.628608067830402,
+        "peakSpeed": 58.50903883438714,
+        "minSteps": 14,
+        "maxSteps": 14,
+        "missing": 0
+      },
+      "begin": 6394.3,
+      "end": 5401.0,
+      "endHull": 100,
+      "errors": [],
+      "workerFailures": 0
+    },
+    {
+      "scenario": "sky-rain",
+      "canvas": [
+        2880,
+        1620,
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        true
+      ],
+      "seconds": 60,
+      "metrics": {
+        "frames": 3523,
+        "fps": 58.7,
+        "median": 16.7,
+        "p95": 23,
+        "p99": 30.3,
+        "slow": 25,
+        "triangles": 89110,
+        "draws": 87,
+        "memory": 14.421786626180012,
+        "peakSpeed": 52.47515416598271,
+        "minSteps": 14,
+        "maxSteps": 14,
+        "missing": 3
+      },
+      "begin": 846.0,
+      "end": 972.7,
+      "endHull": 100,
+      "errors": [],
+      "workerFailures": 0
+    },
+    {
+      "scenario": "coast-day",
+      "canvas": [
+        2880,
+        1620,
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        true
+      ],
+      "seconds": 60,
+      "metrics": {
+        "frames": 2895,
+        "fps": 48.24,
+        "median": 17.4,
+        "p95": 37.9,
+        "p99": 57.6,
+        "slow": 245,
+        "triangles": 169802,
+        "draws": 111,
+        "memory": 15.880164464314777,
+        "peakSpeed": 52.788397784513734,
+        "minSteps": 10,
+        "maxSteps": 14,
+        "missing": 2
+      },
+      "begin": 2494.2,
+      "end": 859.3,
+      "endHull": 100,
+      "errors": [],
+      "workerFailures": 0
+    }
+  ],
+  "repeat": {
+    "scenario": "coast-day",
+    "canvas": [
+      2880,
+      1620,
+      "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      true
+    ],
+    "seconds": 60,
+    "metrics": {
+      "frames": 3601,
+      "fps": 60,
+      "median": 16.7,
+      "p95": 26.2,
+      "p99": 28.5,
+      "slow": 0,
+      "triangles": 174026,
+      "draws": 111,
+      "memory": 16.19435437520345,
+      "peakSpeed": 58.62153338168258,
+      "minSteps": 14,
+      "maxSteps": 14,
+      "missing": 7
+    },
+    "begin": 2494.2,
+    "end": 695.3,
+    "endHull": 100,
+    "errors": [],
+    "workerFailures": 0
+  },
+  "gpu": {
+    "original-gpu": [
+      {
+        "scenario": "sky-above",
+        "canvas": [
+          2880,
+          1620,
+          "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          true
+        ],
+        "seconds": 0,
+        "metrics": {
+          "available": true,
+          "disjoint": 0,
+          "volume": null,
+          "composite": {
+            "n": 178,
+            "median": 19.609666,
+            "p95": 30.704999
+          }
+        },
+        "begin": 6394.3,
+        "end": 6391.4,
+        "endHull": 100,
+        "errors": [],
+        "workerFailures": 0
+      },
+      {
+        "scenario": "sky-rain",
+        "canvas": [
+          2880,
+          1620,
+          "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          true
+        ],
+        "seconds": 0,
+        "metrics": {
+          "available": true,
+          "disjoint": 0,
+          "volume": null,
+          "composite": {
+            "n": 179,
+            "median": 16.540999,
+            "p95": 27.534625
+          }
+        },
+        "begin": 846.0,
+        "end": 844.0,
+        "endHull": 100,
+        "errors": [],
+        "workerFailures": 0
+      },
+      {
+        "scenario": "sky-dusk",
+        "canvas": [
+          2880,
+          1620,
+          "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          true
+        ],
+        "seconds": 0,
+        "metrics": {
+          "available": true,
+          "disjoint": 0,
+          "volume": null,
+          "composite": {
+            "n": 178,
+            "median": 20.879208,
+            "p95": 36.763999
+          }
+        },
+        "begin": 4694.2,
+        "end": 4691.4,
+        "endHull": 100,
+        "errors": [],
+        "workerFailures": 0
+      }
+    ],
+    "after-gpu": [
+      {
+        "scenario": "sky-above",
+        "canvas": [
+          2880,
+          1620,
+          "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          true
+        ],
+        "seconds": 0,
+        "metrics": {
+          "available": true,
+          "disjoint": 0,
+          "volume": {
+            "n": 179,
+            "median": 1.121375,
+            "p95": 4.110125
+          },
+          "composite": {
+            "n": 179,
+            "median": 7.361999,
+            "p95": 10.463708
+          }
+        },
+        "begin": 6394.3,
+        "end": 6391.4,
+        "endHull": 100,
+        "errors": [],
+        "workerFailures": 0
+      },
+      {
+        "scenario": "sky-rain",
+        "canvas": [
+          2880,
+          1620,
+          "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          true
+        ],
+        "seconds": 0,
+        "metrics": {
+          "available": true,
+          "disjoint": 0,
+          "volume": {
+            "n": 179,
+            "median": 1.771999,
+            "p95": 12.369458
+          },
+          "composite": {
+            "n": 179,
+            "median": 9.654166,
+            "p95": 24.176624
+          }
+        },
+        "begin": 846.0,
+        "end": 844.0,
+        "endHull": 100,
+        "errors": [],
+        "workerFailures": 0
+      },
+      {
+        "scenario": "sky-dusk",
+        "canvas": [
+          2880,
+          1620,
+          "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+          true
+        ],
+        "seconds": 0,
+        "metrics": {
+          "available": true,
+          "disjoint": 0,
+          "volume": {
+            "n": 179,
+            "median": 1.953291,
+            "p95": 7.461291
+          },
+          "composite": {
+            "n": 178,
+            "median": 8.711791,
+            "p95": 13.747749
+          }
+        },
+        "begin": 4694.3,
+        "end": 4691.3,
+        "endHull": 100,
+        "errors": [],
+        "workerFailures": 0
+      }
+    ]
+  },
+  "descent": {
+    "scenario": "sky-entry",
+    "canvas": [
+      2049,
+      1152,
+      "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      true
+    ],
+    "seconds": 0,
+    "metrics": {
+      "samples": [
+        ["v", 11934.18792479654, 800.0131227675749, 135, 13.359591801961262],
+        ["v", 8498.732865614526, 797.7999539836047, 135, 13.886660893758137],
+        ["v", 5790.4859737366205, 794.9605167539862, 135, 14.281962712605793],
+        ["v", 3185.537996662082, 747.8223855227708, 135, 15.204333623250324],
+        ["v", 1598.361027456529, 522.6935123359181, 135, 15.66551907857259],
+        ["v", 574.1017924572225, 297.49595640669753, 135, 15.764344533284504],
+        ["r", 2409.6254684441956, 554.7606387391552, 135, 15.66551907857259],
+        ["r", 5562.164566850057, 793.7627448348505, 135, 15.66551907857259],
+        ["r", 9064.29893120582, 797.5524084013862, 135, 15.66551907857259]
+      ]
+    },
+    "begin": 15996.4,
+    "end": 9064.3,
+    "endHull": 100,
+    "errors": [],
+    "workerFailures": 0
+  },
+  "descentColumns": ["key", "altitude", "speed", "terrainPatches", "visualMiB"],
+  "turns": {
+    "scenario": "sky-sun",
+    "canvas": [
+      2049,
+      1152,
+      "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+      true
+    ],
+    "seconds": 0,
+    "metrics": {
+      "presets": [
+        {
+          "preset": "low",
+          "cloudPixels": 146944,
+          "cloudSteps": 6,
+          "visualMiB": 13.059531529744465
+        },
+        {
+          "preset": "medium",
+          "cloudPixels": 186048,
+          "cloudSteps": 9,
+          "visualMiB": 13.507041295369465
+        },
+        {
+          "preset": "ultra",
+          "cloudPixels": 517440,
+          "cloudSteps": 21,
+          "visualMiB": 17.95835812886556
+        },
+        {
+          "preset": "high",
+          "cloudPixels": 278080,
+          "cloudSteps": 14,
+          "visualMiB": 15.219100316365559
+        }
+      ],
+      "speeds": [
+        358.79770398164715, 762.4093875816646, 1136.9978221637557, 1602.4824516889298,
+        1978.4234653989165, 2304.2972528949044
+      ]
+    },
+    "begin": 1544.2,
+    "end": 3206.6,
+    "endHull": 100,
+    "errors": [],
+    "workerFailures": 0
+  },
+  "multiplayer": {
+    "start": "river",
+    "high": {
+      "preset": "high",
+      "body": "pelagos",
+      "weather": {
+        "kind": "rain",
+        "intensity": 0.9991980970816967,
+        "visibility": 3228.3117347754605,
+        "cloudCover": 0.719759429124509,
+        "windEast": 6.132477924338757,
+        "windNorth": -2.412332124363302
+      },
+      "altitude": 91.97089477081317,
+      "terrain": 111
+    },
+    "low": {
+      "preset": "low",
+      "body": "pelagos",
+      "weather": {
+        "kind": "rain",
+        "intensity": 0.9963823871773575,
+        "visibility": 3237.1394035629132,
+        "cloudCover": 0.7189147161532072,
+        "windEast": 6.15222451346672,
+        "windNorth": -2.4260423615780744
+      },
+      "altitude": 91.95170831895882,
+      "terrain": 90
+    },
+    "authority": {
+      "system": "solara",
+      "pilots": [
+        {
+          "name": "Planetary QA",
+          "health": {
+            "hull": 100,
+            "shields": 100,
+            "protection": 112.39999999999395
+          },
+          "docking": {
+            "phase": "undocked",
+            "stationId": null,
+            "portId": null,
+            "timer": 0,
+            "start": null,
+            "orientation": null
+          }
+        },
+        {
+          "name": "Surface Observer",
+          "health": {
+            "hull": 100,
+            "shields": 100,
+            "protection": 112.39999999999395
+          },
+          "docking": {
+            "phase": "undocked",
+            "stationId": null,
+            "portId": null,
+            "timer": 0,
+            "start": null,
+            "orientation": null
+          }
+        }
+      ]
+    }
+  },
+  "integrated": [
+    {
+      "scenario": "sky-above",
+      "canvas": [
+        2880,
+        1620,
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        true
+      ],
+      "seconds": 60,
+      "metrics": {
+        "frames": 3571,
+        "fps": 59.5,
+        "median": 16.7,
+        "p95": 23.7,
+        "p99": 25.7,
+        "slow": 9,
+        "triangles": 97752,
+        "draws": 103,
+        "memory": 14.636714299519856,
+        "peakSpeed": 52.67595422034848,
+        "minSteps": 10,
+        "maxSteps": 14,
+        "missing": 0
+      },
+      "begin": 6394.3,
+      "end": 5472.4,
+      "endHull": 100,
+      "errors": [],
+      "workerFailures": 0
+    },
+    {
+      "scenario": "sky-rain",
+      "canvas": [
+        2880,
+        1620,
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)",
+        true
+      ],
+      "seconds": 60,
+      "metrics": {
+        "frames": 3527,
+        "fps": 58.77,
+        "median": 16.7,
+        "p95": 22.6,
+        "p99": 29,
+        "slow": 29,
+        "triangles": 89110,
+        "draws": 87,
+        "memory": 14.556529362996418,
+        "peakSpeed": 58.30815324251373,
+        "minSteps": 10,
+        "maxSteps": 14,
+        "missing": 2
+      },
+      "begin": 846.0,
+      "end": 990.3,
+      "endHull": 100,
+      "errors": [],
+      "workerFailures": 0
+    }
+  ],
+  "concurrencyNotes": "Chrome GPU process counts sampled every two seconds, including the pilot, the desktop browser and any other Chrome workloads.",
+  "integratedGpuProcessSamples": {
+    "2": 2,
+    "3": 23,
+    "4": 37,
+    "5": 6
+  },
+  "repeatGpuProcessSamples": {
+    "1": 1,
+    "2": 34
+  }
+}

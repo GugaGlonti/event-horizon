@@ -317,6 +317,13 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   Pair these frames with moving river, forest boost and entry captures. Report p95 and p99,
   missed tiles and peak geometry even when average FPS is good. Keep cloud shading and shadows
   on the same planet-local lattice and explicit simulation clock.
+- Keep weather on the shared body-local climate and explicit simulation clock. Rotate cloud
+  height, wind and sun into the same frame. Keep the 64³ RG8 noise lattice shared with shadows.
+  Only the nearest detailed solid body can own cloud history. Budget both target pairs, reject
+  stale history on cuts, release on resize or retirement and retain the orbital fallback.
+  Preserve the 32 MiB planetary ceiling. Run the [weather flights](docs/milestone-9.5.2.md)
+  including the in-cloud reversal, sunset, boost and preset changes. Keep GPU timing queries
+  out of frame pacing runs. Never infer GPU time from FPS or feed visual density to authority.
 - Preserve the landing and orbital views when changing aerial shading. Keep relief and coastal
   depth on useRegionalMap with shared body-local heights, independent strip jobs, bounded
   overlap and a valid fallback during loading. Never feed shading normals back into gameplay.

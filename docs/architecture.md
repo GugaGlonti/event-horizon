@@ -887,10 +887,26 @@ its geometry, material and allocation estimate on replacement or eviction. A fil
 pattern in the fallback texture's BA channels carries distant canopy contrast without
 creating distant objects. That pattern represents density, not individual tree coordinates.
 
-SystemScene shares a deterministic 64³ R8 noise texture across cloud layers and terrain and
+SystemScene shares a deterministic 64³ RG8 noise texture across cloud layers and terrain and
 globe cloud shadows. The sky integrates scattering per ray. Terrain interpolates optical
 transmission, in-scattering, horizon visibility and cloud shade from its morphed vertices.
 The fragment stage still resolves material detail, ship shadows and specular response.
+
+The nearest detailed solid body with clouds owns a single low-resolution weather pass.
+The red channel retains the original surface noise sequence. Green holds periodic rounded
+lobes for cloud erosion. `stormField` reconstructs the seeded climate fronts from
+`WEATHER_CELL`, the shared phase and three neighbouring weather regimes. `weatherAt`
+continues to supply the pilot's local visibility, precipitation and wind. Rendering only
+softens the edges of climate bands. Rain drives the existing wet-ground material response.
+The sun, drifting bank and radial height use a common rotating coordinate frame.
+
+`cloudPass` draws a quad before the world pass, saves and restores the current target,
+and owns two pairs of colour and logarithmic distance textures. Reprojection uses the
+previous body-relative eye, inverse ray transform and opacity-weighted distance. The
+full-size shell resolves colour across depth breaks, biases front depth toward the mean
+near the ground to keep distant banks behind ridges and blends into the orbital model between 1.47 and 2.1 body
+radii. It never writes depth. The draw counter includes the offscreen quad. Sample count
+adapts independently of target size. See [weather budgets and caveats](milestone-9.5.2.md).
 
 At intermediate altitude, PlanetTerrain and CelestialBody each own a useRegionalMap
 instance. The former requests RGBA relief strips, the latter signed RG coastal depth.
