@@ -42,6 +42,17 @@ export class RouteTurn {
       .addScaledVector(this.bend, t * (1 - t));
   }
 
+  /** Look into the bend before entry without moving the velocity off the approved leg. */
+  preview(position: Vector3, distance: number, out: Vector3) {
+    const t = this.progress(position);
+    const remaining = distance - (t < 0 ? position.distanceTo(this.entry) : 0);
+    const future = MathUtils.clamp(Math.max(0, t) + remaining / this.chord.length(), 0, 1);
+    return out
+      .copy(this.chord)
+      .addScaledVector(this.bend, 1 - 2 * future)
+      .normalize();
+  }
+
   /** Lead the tangent by the steering response time and correct lateral drift. */
   steer(position: Vector3, speed: number, direction: Vector3, offset: Vector3) {
     const t = this.progress(position);

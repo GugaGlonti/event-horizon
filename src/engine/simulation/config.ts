@@ -40,6 +40,15 @@ export const FLIGHT_RESPONSE = Object.freeze({
   sublightCoastBraking: 75,
 });
 
+// Fractions of the fitted hull's available control authority during normal guidance.
+export const AUTOPILOT_HANDLING = Object.freeze({
+  steering: 0.42,
+  roll: 0.36,
+  bankLimit: Math.PI / 6,
+  responseSeconds: 0.24,
+  anticipationSeconds: 1.5,
+});
+
 export const SUBLIGHT_CONFIG = Object.freeze({
   maxSpeed: 2_000,
   boostMaxSpeed: 10_000,

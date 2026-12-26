@@ -1,5 +1,5 @@
 import { MathUtils, Vector3 } from '@/engine/math/linear';
-import { SUBLIGHT_CONFIG } from '@/engine/simulation/config';
+import { AUTOPILOT_HANDLING, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import { stoppingDistance } from '@/engine/simulation/sublightBraking';
 
@@ -18,8 +18,8 @@ export function cornerSpeed(cosine: number, length: number, ship: FlightControll
 
 export function turnSpeed(radius: number, ship: FlightController) {
   return Math.min(
-    Math.sqrt(radius * SUBLIGHT_CONFIG.turnAcceleration * ship.brakingScale * 0.6),
-    radius * ship.steeringRate * 0.7,
+    Math.sqrt(radius * SUBLIGHT_CONFIG.turnAcceleration * ship.brakingScale * 0.45),
+    radius * ship.steeringRate * AUTOPILOT_HANDLING.steering * 0.85,
   );
 }
 
@@ -54,6 +54,20 @@ function legTime(
   return (low - start) / acceleration + coast / low + (2 * brake) / (low + end);
 }
 
+// Curve samples share one speed profile. They are not independent braking points.
+export function arcSeconds(
+  length: number,
+  ship: FlightController,
+  cruise: number,
+  alignment: number,
+) {
+  return (
+    alignment / (ship.steeringRate * AUTOPILOT_HANDLING.steering) +
+    legTime(length, ship.speed, 0, cruise, ship) +
+    3
+  );
+}
+
 export function routeSeconds(
   position: Vector3,
   path: readonly Vector3[],
@@ -63,7 +77,7 @@ export function routeSeconds(
   alignment: number,
 ) {
   if (!path.length || limit <= 0 || !Number.isFinite(limit)) return null;
-  let time = alignment / ship.steeringRate;
+  let time = alignment / (ship.steeringRate * AUTOPILOT_HANDLING.steering);
   let from = position,
     speed = ship.speed;
   const heading = new Vector3(),

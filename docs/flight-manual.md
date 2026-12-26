@@ -131,8 +131,8 @@ locked, so one press engages autopilot if no other contact is highlighted in the
 - **W** and **S** adjust cruise speed. At full normal throttle, hold **Shift** to increase boost.
   Only you select boost. Autopilot slows for turns and arrival and leaves fuel decisions to you.
   Double-tap **S** to brake and hold position. Press **Tab** or **W** to resume.
-- Green gates trace the route. Autopilot rounds bends where there's room and slows before
-  tighter turns. Amber gates mark the last 1.2 km of the final leg to a contact.
+- Autopilot looks up to 1.5 seconds ahead, eases into a bank and slows before tight
+  bends. Emergency braking keeps full steering authority. Steer manually to take over.
   Navigation estimates travel time including turns and braking, and displays the range to the
   approach or holding point on a direct leg. Clear shortcuts replace unnecessary gates.
 - Stations, spaceports and settlements with ports end in docking. Autopilot waits and retries

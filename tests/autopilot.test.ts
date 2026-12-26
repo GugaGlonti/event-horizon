@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAYER_SHIP } from '@/engine/combat/config';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { Autopilot } from '@/engine/navigation/Autopilot';
-import { AUTOPILOT_MAX_POINTS, roundedRoute } from '@/engine/navigation/autopilotTurns';
+import { AUTOPILOT_MAX_POINTS, RouteTurn, roundedRoute } from '@/engine/navigation/autopilotTurns';
 import { navigationContacts } from '@/engine/navigation/contacts';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
@@ -23,6 +23,84 @@ function world() {
 }
 
 describe('Sublight autopilot', () => {
+  function rightTurn(hazard = false) {
+    const initial = world();
+    const station = initial.definition.stations?.find((item) => item.id === 'solara-orbital');
+    const port = station?.ports[0];
+    if (!station || !port) throw new Error('Station fixture missing');
+    const start = portPose(initial, station, port).approach.add(new Vector3(-30000, 0, 0));
+    const rock = start.clone().add(new Vector3(0, 0, -800));
+    const system = new SystemRuntime({
+      ...initial.definition,
+      fixedAsteroids: hazard ? [{ position: rock.toArray(), radius: 120 }] : [],
+    });
+    const ship = new FlightController(PLAYER_SHIP.flight);
+    ship.relocate(start, new Quaternion(), hazard ? 900 : 0, 'travel');
+    const request = { kind: 'contact', id: station.id, revision: 1 } as const;
+    const nav = new Autopilot();
+    const input = createFlightInput();
+    const guide = () => nav.guide(request, system, SYSTEMS, ship, input, 5);
+    return { nav, system, ship, input, guide };
+  }
+
+  it('gradually banks into a quarter turn, limits combined steering and unwinds on course', () => {
+    const { system, ship, guide } = rightTurn();
+    let peak = 0,
+      bank = 0;
+    const right = new Vector3();
+    const position = new Vector3(),
+      orientation = new Quaternion();
+    for (let tick = 0; tick < 6 * 120; tick++) {
+      system.update(tick / 120);
+      const controls = guide();
+      if (!controls) throw new Error('Missing turn guidance');
+      if (tick === 0) {
+        expect(controls.yaw).toBeGreaterThan(0);
+        expect(controls.yaw).toBeLessThan(0.05);
+        expect(Math.abs(controls.roll)).toBeLessThan(0.05);
+      }
+      peak = Math.max(peak, Math.hypot(controls.pitch, controls.yaw));
+      ship.step(controls, 1 / 120);
+      ship.copyTransform(position, orientation);
+      right.set(1, 0, 0).applyQuaternion(orientation);
+      bank = Math.max(bank, -right.y);
+    }
+    expect(peak).toBeGreaterThan(0.35);
+    expect(peak).toBeLessThan(0.45);
+    expect(bank).toBeGreaterThan(0.2);
+    expect(bank).toBeLessThan(0.5);
+    expect(Math.abs(right.y)).toBeLessThan(0.06);
+    expect(new Vector3(0, 0, -1).applyQuaternion(orientation).x).toBeGreaterThan(0.99);
+  });
+
+  it('keeps full emergency authority and immediately releases to manual steering', () => {
+    const { nav, guide, input } = rightTurn(true);
+    const controls = guide();
+    expect(nav.guidanceStage).toBe('Braking');
+    expect(controls?.yaw).toBe(1);
+    if (!controls?.guidedVelocity) throw new Error('Missing emergency guidance');
+    expect(new Vector3().copy(controls.guidedVelocity).length()).toBe(0);
+    input.yaw = -1;
+    expect(guide()).toBeNull();
+    expect(input.yaw).toBe(-1);
+    expect(nav.readout).toBeNull();
+  });
+
+  it('looks into a bend before the velocity leaves its safe approach leg', () => {
+    const turn = new RouteTurn(
+      new Vector3(0, 0, 1000),
+      new Vector3(),
+      new Vector3(1000, 0, 0),
+      200,
+    );
+    const position = new Vector3(0, 0, 250);
+    const velocity = new Vector3(0, 0, -1);
+    turn.steer(position, 100, velocity, new Vector3());
+    expect(velocity.x).toBe(0);
+    expect(turn.preview(position, 25, new Vector3()).x).toBeCloseTo(0);
+    expect(turn.preview(position, 150, new Vector3()).x).toBeGreaterThan(0.2);
+  });
+
   it('brakes and holds relative to a moving station', () => {
     const base = world().definition;
     const system = new SystemRuntime({
@@ -346,7 +424,7 @@ describe('Sublight autopilot', () => {
       expect(start.distanceTo(new Vector3().fromArray(goal))).toBeLessThan(16_000);
       return input;
     };
-    expect(guide(16_100).pitch).toBeCloseTo(0, 6);
+    expect(guide(16_050).pitch).toBeCloseTo(0, 6);
     expect(guide(15_900).pitch).toBeGreaterThan(0);
     expect(guide(8000).pitch).toBeGreaterThan(0.1);
   });

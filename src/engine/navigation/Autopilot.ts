@@ -6,7 +6,7 @@ import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import { PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { surfaceHeight } from '@/engine/planetary/terrain';
-import { SUBLIGHT_CONFIG } from '@/engine/simulation/config';
+import { AUTOPILOT_HANDLING, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput, type FlightInput } from '@/engine/simulation/flightTypes';
 import { performGameplayAction } from '@/engine/simulation/shipActions';
@@ -18,7 +18,14 @@ import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
 import { LandingApproach, PositionHold } from './autopilotArrival';
 import { PLAN_INTERVAL, planRoute, type TrafficContact } from './autopilotRoute';
-import { APPROACH_MARGIN, FINAL_APPROACH, routeSeconds, turnSpeed } from './autopilotSpeed';
+import {
+  APPROACH_MARGIN,
+  arcSeconds,
+  FINAL_APPROACH,
+  routeSeconds,
+  turnSpeed,
+} from './autopilotSpeed';
+import { CruiseSteering } from './autopilotSteering';
 import type { RouteTurn } from './autopilotTurns';
 import { navigationContacts } from './contacts';
 import { HYPERSPACE_MOTION } from './HyperspaceController';
@@ -29,6 +36,7 @@ import {
   planDepartureDirection,
   travelDirection,
 } from './hyperspaceRoute';
+import type { PlanetaryArc } from './planetaryArc';
 
 export { AUTOPILOT_MAX_POINTS } from './autopilotTurns';
 
@@ -101,6 +109,7 @@ export class Autopilot {
   private waiting: 'Waiting for berth' | 'Waiting for traffic' | null = null;
   private readonly released = createFlightInput();
   private portId: string | null = null;
+  private arc: PlanetaryArc | null = null;
   private turn: RouteTurn | null = null;
   private port: string | null = null;
   private detour: Vector3[] = [];
@@ -118,6 +127,8 @@ export class Autopilot {
   private readonly local = new Vector3();
   private readonly desired = new Vector3();
   private readonly outgoing = new Vector3();
+  private readonly preview = new Vector3();
+  private readonly steering = new CruiseSteering();
   private readonly controls = createFlightInput();
   private phase: AutopilotReadout['phase'] = 'flying';
   private stage: AutopilotReadout['stage'] = 'Aligning';
@@ -139,6 +150,10 @@ export class Autopilot {
 
   get capturing() {
     return !!this.request && this.stage === 'Docking';
+  }
+
+  get followingArc() {
+    return !!this.arc && this.path.length > 1;
   }
 
   get plannedPath(): readonly Position3[] {
@@ -168,6 +183,7 @@ export class Autopilot {
   clear() {
     this.request = null;
     this.world = null;
+    this.arc = null;
     this.path = [];
   }
 
@@ -238,6 +254,7 @@ export class Autopilot {
         this.request.kind === request.kind &&
         !request.hold;
       if (!resuming) this.resumeThrottle = 0;
+      this.steering.reset();
       this.request = request;
       this.world = world;
       this.phase = 'flying';
@@ -259,6 +276,7 @@ export class Autopilot {
       this.anchor = lockedWaypoint ? new Vector3().copy(lockedWaypoint) : null;
       this.goal = null;
       this.detour = [];
+      this.arc = null;
       this.turn = null;
       this.path = [];
       this.goalVelocity.set(0, 0, 0);
@@ -465,8 +483,9 @@ export class Autopilot {
           radius,
           traffic,
           this.detour,
-          ship.brakingScale,
+          ship,
           this.turn,
+          this.arc,
         );
         if ('reason' in route) {
           if (!simulation || !route.reason.startsWith('Traffic')) return this.block(route.reason);
@@ -480,6 +499,7 @@ export class Autopilot {
           this.detour = route.path;
           this.brake = route.brake;
           this.turn = route.turn;
+          this.arc = route.arc ?? null;
           this.plannedAt = world.time;
           this.path = route.points.map((p) => p.toArray());
         }
@@ -553,10 +573,12 @@ export class Autopilot {
     }
 
     const via = this.detour[0];
+    const arc = this.arc;
     const final = !via && !departure;
     this.direction.subVectors(via ?? goal, this.position);
-    if (final) this.direction.addScaledVector(this.goalVelocity, time - this.plannedAt);
-    const distance = this.direction.length();
+    const elapsed = time - this.plannedAt;
+    if (final && !arc) this.direction.addScaledVector(this.goalVelocity, elapsed);
+    const distance = arc ? Math.max(0, arc.length - ship.speed * elapsed) : this.direction.length();
     const relative = final ? this.velocity.distanceTo(this.goalVelocity) : ship.speed;
     const holding =
       final && (this.stage === 'Holding' ? distance < 18 : distance < 7 && relative < 4);
@@ -564,7 +586,10 @@ export class Autopilot {
     const speed = ship.speed;
     let exit = 0;
     let brakingRange = distance;
-    if (via && this.turn) {
+    if (arc) {
+      arc.steer(speed * elapsed, speed, this.direction);
+      cruise = Math.min(cruise, arc.speedLimit);
+    } else if (via && this.turn) {
       const turn = this.turn;
       brakingRange = turn.progress(this.position) < 0 ? this.position.distanceTo(turn.entry) : 0;
       exit = Math.min(
@@ -577,12 +602,20 @@ export class Autopilot {
       turn.steer(this.position, speed, this.direction, this.outgoing);
     }
 
+    // Anticipate curvature with the hull only. The drive still tracks the current
+    // tangent, including the lateral correction through a tight detour.
+    const lead = speed * AUTOPILOT_HANDLING.anticipationSeconds;
+    this.preview.copy(this.direction).normalize();
+    if (!this.brake && arc) arc.steer(speed * elapsed + lead, speed, this.preview);
+    else if (!this.brake && via && this.turn) this.turn.preview(this.position, lead, this.preview);
     const angle = this.steer(ship, distance, holding, final, this.horizon.altitude);
     const envelope =
       departure && !via
         ? cruise
         : safeSpeed(brakingRange * APPROACH_MARGIN, ship.brakingScale, exit);
-    const alignment = MathUtils.clamp(1 - angle / (Math.PI / 2), 0, 1);
+    const alignment = arc
+      ? Math.max(0, Math.cos(angle))
+      : MathUtils.clamp(1 - angle / (Math.PI / 2), 0, 1) ** 2;
     const turnLimit = Math.min(
       cruise,
       Math.sqrt(
@@ -596,7 +629,7 @@ export class Autopilot {
         ? distance * 0.6
         : Math.min(
             envelope,
-            turnLimit * alignment * alignment,
+            turnLimit * alignment,
             final && this.request?.kind === 'ship'
               ? distance * 0.2
               : approach
@@ -646,14 +679,9 @@ export class Autopilot {
           );
     if (holding || !cruise) this.seconds = null;
     else if (planning || this.seconds === null)
-      this.seconds = routeSeconds(
-        this.position,
-        [...this.detour, goal],
-        ship,
-        cruise,
-        departure,
-        angle,
-      );
+      this.seconds = arc
+        ? arcSeconds(distance, ship, cruise, angle)
+        : routeSeconds(this.position, [...this.detour, goal], ship, cruise, departure, angle);
     return this.controls;
   }
 
@@ -667,8 +695,9 @@ export class Autopilot {
     this.direction.normalize();
     this.local.copy(this.direction).applyQuaternion(this.inverse.copy(this.orientation).invert());
     const angle = distance > 3 ? Math.acos(MathUtils.clamp(-this.local.z, -1, 1)) : 0;
+    const gain = Math.min(2, 1.8 / ship.steeringRate);
     if (!holding && distance > 3) {
-      const gain = Math.min(2, 1.8 / ship.steeringRate);
+      this.local.lerp(this.preview.applyQuaternion(this.inverse), 0.5).normalize();
       this.controls.yaw = MathUtils.clamp(Math.atan2(this.local.x, -this.local.z) * gain, -1, 1);
       this.controls.pitch = MathUtils.clamp(
         Math.atan2(this.local.y, Math.hypot(this.local.x, this.local.z)) * gain,
@@ -682,7 +711,21 @@ export class Autopilot {
     const level = this.horizon.up.lengthSq()
       ? Math.max(0, alignmentWeight(altitude, LEVELING_START_ALTITUDE) - dock)
       : 0;
-    if (!dock && !level) return angle;
+    if (this.arc && !holding) {
+      // Bank toward the horizontal turn, then progressively level for descent.
+      const up = this.outgoing
+        .subVectors(this.position, this.arc.center)
+        .normalize()
+        .applyQuaternion(this.inverse);
+      const bank = this.arc.bank(ship.speed);
+      if (!this.brake) this.steering.planetTurn(this.controls, this.local, up, bank, gain);
+      else this.controls.roll = MathUtils.clamp(Math.atan2(up.x, up.y) * 1.2, -1, 1);
+      this.controls.roll *= 1 - level - dock;
+    } else if (!holding) {
+      this.controls.roll =
+        this.steering.spaceRoll(this.orientation, this.inverse, this.controls.yaw) *
+        (1 - level - dock);
+    }
 
     const course = 1 - dock - level;
     // Keep steering toward the route along the horizon. A vertical descent
@@ -690,6 +733,16 @@ export class Autopilot {
     const vertical = this.direction.dot(this.horizon.up);
     const horizontal = Math.sqrt(Math.max(0, 1 - vertical * vertical));
     const heading = course + level * horizontal;
+    if (this.arc && !holding && level && horizontal > 0.001) {
+      // A banked launch must steer along the horizon, not yaw toward the climb.
+      const up = this.outgoing;
+      const right = up.y * this.local.x - up.x * this.local.y;
+      const forward = -this.local.z + vertical * up.z;
+      const yaw = MathUtils.clamp((Math.atan2(right, forward) * 1.8) / ship.steeringRate, -1, 1);
+      this.controls.yaw += (yaw - this.controls.yaw) * level;
+    }
+    if (!holding) this.steering.apply(this.controls, this.world?.time ?? 0, this.brake);
+    else this.steering.reset();
     this.controls.pitch *= course;
     this.controls.yaw *= heading;
     if (level) {
@@ -718,6 +771,7 @@ export class Autopilot {
     this.stage = 'Blocked';
     this.reason = reason;
     this.goal = null;
+    this.arc = null;
     this.detour = [];
     this.path = [];
     this.seconds = null;
@@ -768,7 +822,7 @@ export class Autopilot {
           const range = entry.distanceTo(this.position);
           // A checked bend around the deck already accounts for the obstruction.
           // Don't change berths just because a neighbouring lane opens first.
-          const following = this.turn && port.id === this.portId;
+          const following = (this.turn || this.arc) && port.id === this.portId;
           const blocked = !following && traceStation(world, this.position, entry, radius + 12);
           return {
             port,
@@ -789,6 +843,7 @@ export class Autopilot {
         return null;
       }
       if (this.portId !== berth.port.id) {
+        this.arc = null;
         this.turn = null;
         this.detour = [];
       }

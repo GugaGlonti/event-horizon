@@ -113,13 +113,24 @@ Space fires in Combat, B begins a patrol, N cycles hostile contacts, and X clear
 Tab confirms takeoff or undocking when secured. Double-tap S to hold the route and press Tab or W
 to resume. The shared navigation
 autopilot plans a bounded route to a catalogue contact or a departure waypoint, checks the projected
-flight path and accounts for the destination's motion. A direct, terrain-checked chord takes
-priority over intermediate gates. Two bounded arcs can span a planet and moon. The planner
-replans every 0.2 simulation seconds. Quadratic curves join adjacent legs tangentially.
-The planner sweeps each chord with extra clearance for the curve's deviation, tightens
-blocked bends and retains the active turn across replans. The ship follows the tangent
-with a speed limit based on the minimum turn radius. The flight display uses up to 18
-samples of the route, reserving detail for the nearest bend. Stopping distance
+flight path and accounts for the destination's motion. For a planetary approach hidden
+by the horizon, `PlanetaryArc` fits a circle to the incoming course and both radial directions.
+It retains the circle offset and entry profile across 0.2-second replans. A descent tied to
+remaining distance can round onto the local vertical when a shallow approach is obstructed.
+The controller follows the tangent, limits speed for upcoming curvature and rolls into the
+turn according to lateral acceleration. Bank fades before berth alignment.
+
+`CruiseSteering` eases the combined pitch and yaw demand toward 42% of available
+steering at most, with roll capped at 36% and a 30° bank target limit. The nose
+anticipates up to 1.5 seconds of curvature while translation follows the checked tangent.
+Open-space rolls use a transported up vector. A planetary turn uses the planned heading
+and the radial up vector to resolve the target orientation even on steep entries.
+Emergency braking bypasses cruise smoothing. Leveling and berth alignment retain
+their own limits, and manual steering releases autopilot immediately.
+
+The planner sweeps subdivided chords with padding for the maximum curve deviation. If the
+arc is unsafe, the existing planner checks other detours, including two horizons between
+a planet and moon. Quadratic curves join local obstacle detours. Stopping distance
 integrates the normal and boost braking bands with the fitted brake scale and allows for drive
 response. The inverse curve sets a speed ceiling for bends and final approach. An explicitly
 engaged departure uses the first clear lane. Manual navigation still requires confirmation.

@@ -3,10 +3,12 @@ import { sweepSphere } from '@/engine/physics/spheres';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
 import { maximumTerrainHeight } from '@/engine/planetary/terrain';
+import type { FlightController } from '@/engine/simulation/FlightController';
 import { stoppingDistance } from '@/engine/simulation/sublightBraking';
 import { stationExtent, stationPose, traceStation } from '@/engine/stations/stationGeometry';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { AUTOPILOT_MAX_POINTS, RouteTurn, roundedRoute } from './autopilotTurns';
+import { PlanetaryArc } from './planetaryArc';
 
 type RingBand = {
   normal: Vector3;
@@ -144,8 +146,9 @@ export function planRoute(
   radius: number,
   traffic: readonly TrafficContact[],
   existing: Vector3[],
-  scale: number,
+  ship: FlightController,
   turn: RouteTurn | null,
+  previousArc: PlanetaryArc | null,
 ) {
   const terrain = new PlanetaryEnvironment(world);
   const padding = radius + 24;
@@ -223,7 +226,7 @@ export function planRoute(
   const stationBlocked = (from: Vector3, to: Vector3, seconds = 0, extra = 0) =>
     traceStation(world, from, to, radius + 12 + extra, seconds, 'start');
   const speed = velocity.length();
-  const stoppingRange = stoppingDistance(speed, scale);
+  const stoppingRange = stoppingDistance(speed, ship.brakingScale);
   // Only the distance the ship would actually cover under braking is relevant
   // for a solid beyond the planned stop. Keep the longer crossing-traffic horizon.
   const stopTime = stoppingRange / Math.max(speed, 1);
@@ -280,6 +283,19 @@ export function planRoute(
     !obstruction(from, to, 0, extra) &&
     !stationBlocked(from, to, 0, extra) &&
     !trafficBlock(from, to, extra);
+  // Once established on a planetary approach, keep the same descent profile
+  // even when a straight chord first clears the horizon.
+  const body = obstruction(position, next);
+  const planet = previousArc
+    ? volumes.find((volume) => volume.center === previousArc.center)
+    : body;
+  if (planet && planet.radius > 2000 && next.distanceTo(planet.center) < planet.radius + 30000) {
+    for (const overhead of previousArc?.overhead ? [true] : [false, true]) {
+      const curve = new PlanetaryArc(planet.center, overhead);
+      if (curve.build(position, next, planet.radius, direct, ship, previousArc))
+        return { path: [], points: curve.points, turn: null, arc: curve, brake };
+    }
+  }
   let path: Vector3[] | null = null;
   // Finish a turn already in progress if its remaining sweep is still clear.
   // Its control point is never a mandatory waypoint.
@@ -294,7 +310,7 @@ export function planRoute(
     existing = existing.slice(1);
     turn = null;
   }
-  if (direct(position, next)) {
+  if (!body && !stationBlocked(position, next) && !trafficBlock(position, next)) {
     // When a shortcut opens before the bend, join it from the current
     // velocity instead of snapping the commanded heading to the new bearing.
     if (turn && speed > 30 && !brake) {
@@ -319,7 +335,6 @@ export function planRoute(
     break;
   }
   if (!path) {
-    const body = obstruction(position, next);
     const hit = body ? null : stationBlocked(position, next);
     const station = hit && world.definition.stations?.find((item) => item.id === hit.stationId);
     const blocker =

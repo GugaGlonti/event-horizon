@@ -108,7 +108,9 @@ describe('exploration input integration', () => {
       // of the clearance boundary, even with automatic cruise on engagement.
       key('KeyS');
       key('Tab');
-      advance(4);
+      // Allow the slower 180-degree reversal to settle before applying forward thrust.
+      advance(9);
+      expect(new Vector3(0, 0, -1).applyQuaternion(session.orientation).z).toBeGreaterThan(0.999);
       release('KeyS');
       expect(session.controller.throttleSetting).toBe(0);
       key('KeyW');
