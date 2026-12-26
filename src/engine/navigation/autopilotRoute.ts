@@ -6,6 +6,7 @@ import { maximumTerrainHeight } from '@/engine/planetary/terrain';
 import { stoppingDistance } from '@/engine/simulation/sublightBraking';
 import { stationExtent, stationPose, traceStation } from '@/engine/stations/stationGeometry';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
+import { AUTOPILOT_MAX_POINTS, RouteTurn, roundedRoute } from './autopilotTurns';
 
 type RingBand = {
   normal: Vector3;
@@ -19,7 +20,6 @@ export type TrafficContact = {
   readonly radius: number;
 };
 
-export const AUTOPILOT_MAX_POINTS = 18;
 export const PLAN_INTERVAL = 0.2;
 const DETOUR_AXES = [
   new Vector3(1, 0, 0),
@@ -145,6 +145,7 @@ export function planRoute(
   traffic: readonly TrafficContact[],
   existing: Vector3[],
   scale: number,
+  turn: RouteTurn | null,
 ) {
   const terrain = new PlanetaryEnvironment(world);
   const padding = radius + 24;
@@ -189,16 +190,16 @@ export function planRoute(
       ring: null,
     });
 
-  const obstruction = (from: Vector3, to: Vector3, seconds = 0) => {
+  const obstruction = (from: Vector3, to: Vector3, seconds = 0, extra = 0) => {
     const segment = new Vector3().subVectors(to, from);
     return volumes.find((volume) => {
       const offset = new Vector3().subVectors(from, volume.center);
       const relative = segment.clone().addScaledVector(volume.velocity, -seconds);
 
-      if (volume.ring && crossesRing(offset, relative, volume.ring, padding)) return true;
+      if (volume.ring && crossesRing(offset, relative, volume.ring, padding + extra)) return true;
       if (volume.terrainId) {
         const low = offset.lengthSq() < volume.radius ** 2;
-        const clearance = low ? radius : padding;
+        const clearance = (low ? radius : padding) + extra;
         return !!terrain.forecastImpact(from, to, seconds, {
           bodyId: volume.terrainId,
           clearance,
@@ -214,13 +215,13 @@ export function planRoute(
           relative.x,
           relative.y,
           relative.z,
-          volume.radius,
+          volume.radius + extra,
         ) !== null
       );
     });
   };
-  const stationBlocked = (from: Vector3, to: Vector3, seconds = 0) =>
-    traceStation(world, from, to, radius + 12, seconds, 'start');
+  const stationBlocked = (from: Vector3, to: Vector3, seconds = 0, extra = 0) =>
+    traceStation(world, from, to, radius + 12 + extra, seconds, 'start');
   const speed = velocity.length();
   const stoppingRange = stoppingDistance(speed, scale);
   // Only the distance the ship would actually cover under braking is relevant
@@ -269,16 +270,47 @@ export function planRoute(
         name: 'Traffic',
       });
   }
-  const trafficBlock = (from: Vector3, to: Vector3) =>
+  const trafficBlock = (from: Vector3, to: Vector3, extra = 0) =>
     nearby.find(({ center, radius }) => {
       const p = from.clone().sub(center),
         d = to.clone().sub(from);
-      return p.dot(d) < 0 && sweepSphere(p.x, p.y, p.z, d.x, d.y, d.z, radius) !== null;
+      return p.dot(d) < 0 && sweepSphere(p.x, p.y, p.z, d.x, d.y, d.z, radius + extra) !== null;
     });
-  const direct = (from: Vector3, to: Vector3) =>
-    !obstruction(from, to) && !stationBlocked(from, to) && !trafficBlock(from, to);
-  if (direct(position, next)) return { path: [], preview: null, brake };
+  const direct = (from: Vector3, to: Vector3, extra = 0) =>
+    !obstruction(from, to, 0, extra) &&
+    !stationBlocked(from, to, 0, extra) &&
+    !trafficBlock(from, to, extra);
   let path: Vector3[] | null = null;
+  // Finish a turn already in progress if its remaining sweep is still clear.
+  // Its control point is never a mandatory waypoint.
+  if (turn && turn.progress(position) >= 0) {
+    if (
+      turn.progress(position) < 1 &&
+      existing.slice(1).every((p, i) => direct(p, existing[i + 2] ?? next))
+    ) {
+      const curve = roundedRoute(position, existing, next, direct, turn);
+      if (curve.turn === turn) return { path: existing, ...curve, brake };
+    }
+    existing = existing.slice(1);
+    turn = null;
+  }
+  if (direct(position, next)) {
+    // When a shortcut opens before the bend, join it from the current
+    // velocity instead of snapping the commanded heading to the new bearing.
+    if (turn && speed > 30 && !brake) {
+      const course = next.clone().sub(position);
+      const along = velocity.dot(course) / (speed * Math.max(1, course.length()));
+      const lead = Math.min(speed * 1.6, course.length() * 0.3);
+      if (along > 0 && along < 0.999 && lead > 10) {
+        const pivot = position.clone().addScaledVector(velocity, lead / speed);
+        const join = new RouteTurn(position, pivot, next, lead);
+        const points = join.sample(position, AUTOPILOT_MAX_POINTS - 2, direct);
+        if (points && direct(join.exit, next))
+          return { path: [pivot], points: [...points, next], turn: join, brake };
+      }
+    }
+    return { path: [], points: [next], turn: null, brake };
+  }
   for (let i = existing.length - 1; i >= 0; i--) {
     const pivot = existing[i];
     if (!pivot || !direct(position, pivot)) continue;
@@ -321,12 +353,5 @@ export function planRoute(
     path ??= detour(position, next, blocker, direct);
     if (!path?.length) return { reason: `${blocker.name} blocks route / braking` };
   }
-  // Look through a bend only along a checked chord. Do not cut an inside corner.
-  const gate = path[0],
-    after = path[1] ?? next;
-  if (!gate) return { path, preview: null, brake };
-  const length = gate.distanceTo(after);
-  const lead = Math.min(length * 0.45, Math.max(35, speed * 1.5));
-  const preview = gate.clone().lerp(after, lead / Math.max(1, length));
-  return { path, brake, preview: direct(position, preview) ? preview : null };
+  return { path, ...roundedRoute(position, path, next, direct, turn), brake };
 }

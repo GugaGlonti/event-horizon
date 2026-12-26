@@ -115,7 +115,11 @@ to resume. The shared navigation
 autopilot plans a bounded route to a catalogue contact or a departure waypoint, checks the projected
 flight path and accounts for the destination's motion. A direct, terrain-checked chord takes
 priority over intermediate gates. Two bounded arcs can span a planet and moon. The planner
-checks at most 18 route points and replans every 0.2 simulation seconds. Stopping distance
+replans every 0.2 simulation seconds. Quadratic curves join adjacent legs tangentially.
+The planner sweeps each chord with extra clearance for the curve's deviation, tightens
+blocked bends and retains the active turn across replans. The ship follows the tangent
+with a speed limit based on the minimum turn radius. The flight display uses up to 18
+samples of the route, reserving detail for the nearest bend. Stopping distance
 integrates the normal and boost braking bands with the fitted brake scale and allows for drive
 response. The inverse curve sets a speed ceiling for bends and final approach. An explicitly
 engaged departure uses the first clear lane. Manual navigation still requires confirmation.

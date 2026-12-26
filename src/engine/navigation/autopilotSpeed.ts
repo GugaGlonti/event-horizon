@@ -13,6 +13,10 @@ export function cornerSpeed(cosine: number, length: number, ship: FlightControll
   const angle = Math.acos(MathUtils.clamp(cosine, -1, 1));
   if (angle < 0.01) return SUBLIGHT_CONFIG.boostMaxSpeed;
   const radius = Math.min(8000, length * 0.35) / Math.tan(angle / 2);
+  return turnSpeed(radius, ship);
+}
+
+export function turnSpeed(radius: number, ship: FlightController) {
   return Math.min(
     Math.sqrt(radius * SUBLIGHT_CONFIG.turnAcceleration * ship.brakingScale * 0.6),
     radius * ship.steeringRate * 0.7,

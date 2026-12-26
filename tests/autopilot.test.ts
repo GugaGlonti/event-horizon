@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAYER_SHIP } from '@/engine/combat/config';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { Autopilot } from '@/engine/navigation/Autopilot';
+import { AUTOPILOT_MAX_POINTS, roundedRoute } from '@/engine/navigation/autopilotTurns';
 import { navigationContacts } from '@/engine/navigation/contacts';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
@@ -412,7 +413,56 @@ describe('Sublight autopilot', () => {
     }
   });
 
-  it('slows before a turn and skips the old gate when a direct leg opens', () => {
+  it('rounds a tight corner within the available clearance and keeps the exit tangent', () => {
+    const start = new Vector3(-1000, 0, 0);
+    const gate = new Vector3();
+    const goal = new Vector3(0, 0, 1000);
+    // Both straight legs are clear. A wide curve across the inside would
+    // enter the blocked quadrant, so the turn has to tighten.
+    const clear = (a: Vector3, b: Vector3, padding: number) =>
+      Math.max(Math.min(-a.x, a.z), Math.min(-b.x, b.z)) + padding < 75;
+    const { points, turn } = roundedRoute(start, [gate], goal, clear, null);
+    if (!turn) throw new Error('Expected a clear turn');
+    expect(points.at(-1)).toEqual(goal);
+    expect(points.length).toBeLessThanOrEqual(AUTOPILOT_MAX_POINTS);
+    const directions = points.map((p, i) =>
+      p
+        .clone()
+        .sub(points[i - 1] ?? start)
+        .normalize(),
+    );
+    expect(directions[0]?.x).toBeCloseTo(1);
+    expect(directions.at(-1)?.z).toBeCloseTo(1);
+    for (const [i, point] of points.entries()) {
+      expect(clear(points[i - 1] ?? start, point, 0)).toBe(true);
+      expect(point.distanceTo(gate)).toBeGreaterThan(20);
+      const before = directions[i - 1],
+        after = directions[i];
+      if (before && after) expect(before.angleTo(after)).toBeLessThan(0.15);
+    }
+    const halfway = points[Math.floor((points.length - 1) / 2)];
+    if (!halfway) throw new Error('Missing turn midpoint');
+    const remainder = roundedRoute(halfway, [gate], goal, clear, turn);
+    expect(remainder.turn?.exit).toEqual(turn.exit);
+    expect(remainder.points.every((p) => p.z > halfway.z)).toBe(true);
+  });
+
+  it('preserves the next bend and destination on routes with many obstructions', () => {
+    const start = new Vector3();
+    const gates = Array.from(
+      { length: 10 },
+      (_, i) => new Vector3((i + 1) * 1000, (i % 2) * 500, 0),
+    );
+    const goal = new Vector3(11_000, 0, 0);
+    const { turn, points } = roundedRoute(start, gates, goal, () => true, null);
+    expect(turn).not.toBeNull();
+    expect(points.length).toBeLessThanOrEqual(AUTOPILOT_MAX_POINTS);
+    expect(points.at(-1)).toEqual(goal);
+    expect(points.filter((p) => p.x < 1300).length).toBeGreaterThan(3);
+    expect(points.every((p, i) => p.x > (points[i - 1] ?? start).x)).toBe(true);
+  });
+
+  it('slows for a curved asteroid bypass and steers continuously through the shortcut', () => {
     const initial = world();
     const station = initial.definition.stations?.[0];
     const port = station?.ports[0];
@@ -432,26 +482,35 @@ describe('Sublight autopilot', () => {
     let closest = Infinity,
       peak = 0,
       gateSpeed = Infinity;
-    let initialGate: Vector3 | undefined;
-    let skip = 0;
+    const previous = new Vector3();
+    let largestChange = 0;
+    let turningTicks = 0;
     const position = new Vector3(),
       orientation = new Quaternion();
     for (let i = 0; i < 120 * 40; i++) {
       system.update(i / 120);
       const controls = nav.guide(request, system, SYSTEMS, ship, input, 5);
       const path = nav.plannedPath;
-      if (i === 0 && path.length > 1 && path[0]) initialGate = new Vector3().fromArray(path[0]);
+      if (i === 0) {
+        expect(path.length).toBeGreaterThan(5);
+        expect(path.at(-1)).toEqual(target.toArray());
+      }
+      const demand = controls?.guidedVelocity;
+      if (demand && Math.hypot(demand.x, demand.y, demand.z) > 100 && previous.length() > 100) {
+        const change = previous.angleTo(demand);
+        largestChange = Math.max(largestChange, change);
+        if (change > 0.0001) turningTicks++;
+      }
+      if (demand) previous.copy(demand);
       ship.step(controls ?? input, 1 / 120);
       ship.copyTransform(position, orientation);
       closest = Math.min(closest, position.distanceTo(rock));
       if (path.length > 1) peak = Math.max(peak, ship.speed);
-      else if (initialGate && !skip) {
-        skip = position.distanceTo(initialGate);
-        gateSpeed = ship.speed;
-      }
+      else if (peak > 0 && gateSpeed === Infinity) gateSpeed = ship.speed;
     }
     expect(closest).toBeGreaterThan(245);
-    expect(skip).toBeGreaterThan(20);
+    expect(turningTicks).toBeGreaterThan(120);
+    expect(largestChange).toBeLessThan(0.005);
     expect(gateSpeed).toBeLessThan(peak);
     expect(nav.readout?.stage).toBe('Holding');
   });

@@ -18,7 +18,8 @@ import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
 import { LandingApproach, PositionHold } from './autopilotArrival';
 import { PLAN_INTERVAL, planRoute, type TrafficContact } from './autopilotRoute';
-import { APPROACH_MARGIN, cornerSpeed, FINAL_APPROACH, routeSeconds } from './autopilotSpeed';
+import { APPROACH_MARGIN, FINAL_APPROACH, routeSeconds, turnSpeed } from './autopilotSpeed';
+import type { RouteTurn } from './autopilotTurns';
 import { navigationContacts } from './contacts';
 import { HYPERSPACE_MOTION } from './HyperspaceController';
 import { departureWaypoint } from './hyperspaceDeparture';
@@ -29,7 +30,7 @@ import {
   travelDirection,
 } from './hyperspaceRoute';
 
-export { AUTOPILOT_MAX_POINTS } from './autopilotRoute';
+export { AUTOPILOT_MAX_POINTS } from './autopilotTurns';
 
 const LOCAL_UP = new Vector3(0, 1, 0);
 const LEVELING_START_ALTITUDE = 16_000;
@@ -100,7 +101,7 @@ export class Autopilot {
   private waiting: 'Waiting for berth' | 'Waiting for traffic' | null = null;
   private readonly released = createFlightInput();
   private portId: string | null = null;
-  private preview: Vector3 | null = null;
+  private turn: RouteTurn | null = null;
   private port: string | null = null;
   private detour: Vector3[] = [];
   private readonly goalVelocity = new Vector3();
@@ -252,6 +253,7 @@ export class Autopilot {
       this.anchor = lockedWaypoint ? new Vector3().copy(lockedWaypoint) : null;
       this.goal = null;
       this.detour = [];
+      this.turn = null;
       this.path = [];
       this.goalVelocity.set(0, 0, 0);
       this.plannedAt = -Infinity;
@@ -458,6 +460,7 @@ export class Autopilot {
           traffic,
           this.detour,
           ship.brakingScale,
+          this.turn,
         );
         if ('reason' in route) {
           if (!simulation || !route.reason.startsWith('Traffic')) return this.block(route.reason);
@@ -470,9 +473,9 @@ export class Autopilot {
         } else {
           this.detour = route.path;
           this.brake = route.brake;
-          this.preview = route.preview;
+          this.turn = route.turn;
           this.plannedAt = world.time;
-          this.path = [...this.detour, this.goal].map((p) => p.toArray());
+          this.path = route.points.map((p) => p.toArray());
         }
       }
     }
@@ -566,25 +569,25 @@ export class Autopilot {
     const approach = final && distance <= FINAL_APPROACH;
     const speed = ship.speed;
     let exit = 0;
-    if (via) {
-      const after = this.detour[1] ?? goal;
-      this.outgoing.subVectors(after, via);
-      const length = this.outgoing.length();
-      const cosine = this.direction.dot(this.outgoing) / Math.max(1, distance * length);
-      exit = cornerSpeed(cosine, Math.min(length, Math.max(distance, 100)), ship);
-      if (this.preview) {
-        const lead = Math.max(40, speed * 1.6);
-        const t = MathUtils.clamp(1 - distance / lead, 0, 1);
-        this.direction.lerp(
-          this.local.subVectors(this.preview, this.position),
-          t * t * (3 - 2 * t),
-        );
-      }
+    let brakingRange = distance;
+    if (via && this.turn) {
+      const turn = this.turn;
+      brakingRange = turn.progress(this.position) < 0 ? this.position.distanceTo(turn.entry) : 0;
+      exit = Math.min(
+        turnSpeed(turn.radius, ship),
+        safeSpeed(
+          turn.exit.distanceTo(this.detour[1] ?? goal) * APPROACH_MARGIN,
+          ship.brakingScale,
+        ),
+      );
+      turn.steer(this.position, speed, this.direction, this.outgoing);
     }
 
     const angle = this.steer(ship, distance, holding, final, this.horizon.altitude);
     const envelope =
-      departure && !via ? cruise : safeSpeed(distance * APPROACH_MARGIN, ship.brakingScale, exit);
+      departure && !via
+        ? cruise
+        : safeSpeed(brakingRange * APPROACH_MARGIN, ship.brakingScale, exit);
     const alignment = MathUtils.clamp(1 - angle / (Math.PI / 2), 0, 1);
     const turnLimit = Math.min(
       cruise,
@@ -641,7 +644,7 @@ export class Autopilot {
         ? null
         : Math.max(
             0,
-            distance -
+            brakingRange -
               Math.max(
                 0,
                 stoppingDistance(cruise, ship.brakingScale) -
@@ -771,7 +774,10 @@ export class Autopilot {
             }
           }
           const range = entry.distanceTo(this.position);
-          const blocked = traceStation(world, this.position, entry, radius + 12);
+          // A checked bend around the deck already accounts for the obstruction.
+          // Don't change berths just because a neighbouring lane opens first.
+          const following = this.turn && port.id === this.portId;
+          const blocked = !following && traceStation(world, this.position, entry, radius + 12);
           return {
             port,
             pose,
@@ -789,6 +795,10 @@ export class Autopilot {
           : null;
         this.reason = this.waiting ? 'No compatible free berth' : 'No compatible berth';
         return null;
+      }
+      if (this.portId !== berth.port.id) {
+        this.turn = null;
+        this.detour = [];
       }
       this.portId = berth.port.id;
       this.port = berth.port.name;
