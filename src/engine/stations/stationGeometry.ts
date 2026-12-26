@@ -116,24 +116,30 @@ export function dockingGuidancePoint(
     .addScaledVector(pose.up, Math.min(DOCKING_CONFIG.overheadHeight, lateral * 1.5));
 }
 
-const colliderCache = new WeakMap<
-  StationDefinition,
-  {
-    extent: number;
-    boxes: {
-      center: Vector3;
-      half: Vector3;
-      rotation: Quaternion;
-      inverse: Quaternion;
-      bounds: Vector3;
-      padding: Vector3;
-    }[];
-  }
->();
-function colliders(station: StationDefinition) {
-  const existing = colliderCache.get(station);
-  if (existing) return existing;
-  const boxes = station.boxes.map((box) => {
+interface SweepPose extends ReturnType<typeof stationPose> {
+  time: number;
+  inverse: Quaternion;
+}
+interface ColliderCache {
+  extent: number;
+  poses: WeakMap<SystemRuntime, SweepPose>;
+  groups: { min: Vector3; max: Vector3; boxes: ReturnType<typeof stationBoxes> }[];
+}
+const colliderCache = new WeakMap<StationDefinition, ColliderCache>();
+
+// The analytical pose is the same for every projectile and hull at this world
+// time. Keep this cache private to sweeps. Public stationPose results are mutable.
+function sweepPose(world: SystemRuntime, station: StationDefinition, data: ColliderCache) {
+  const prior = data.poses.get(world);
+  if (prior?.time === world.time) return prior;
+  const pose = stationPose(world, station);
+  const next = { ...pose, time: world.time, inverse: pose.orientation.clone().invert() };
+  data.poses.set(world, next);
+  return next;
+}
+
+function stationBoxes(station: StationDefinition) {
+  return station.boxes.map((box) => {
     const rotation = new Quaternion().fromArray(box.orientation ?? [0, 0, 0, 1]);
     const half = new Vector3().fromArray(box.size).multiplyScalar(0.5);
     const east = new Vector3(1, 0, 0).applyQuaternion(rotation),
@@ -150,6 +156,7 @@ function colliders(station: StationDefinition) {
       Math.abs(east.z) + Math.abs(up.z) + Math.abs(south.z),
     );
     return {
+      buildingId: box.buildingId,
       center: new Vector3().fromArray(box.center),
       half,
       bounds,
@@ -158,9 +165,32 @@ function colliders(station: StationDefinition) {
       inverse: rotation.clone().invert(),
     };
   });
-  const data = {
+}
+function colliders(station: StationDefinition): ColliderCache {
+  const existing = colliderCache.get(station);
+  if (existing) return existing;
+  const boxes = stationBoxes(station);
+  const groups: ColliderCache['groups'] = [];
+  // The planner emits neighbouring parcels together. Preserve traversal order
+  // (including equal-time hits) and bound each short run once in station space.
+  for (let i = 0; i < boxes.length; i += 12) {
+    const members = boxes.slice(i, i + 12);
+    const min = new Vector3(Infinity, Infinity, Infinity);
+    const max = new Vector3(-Infinity, -Infinity, -Infinity);
+    for (const { center, bounds } of members) {
+      min.x = Math.min(min.x, center.x - bounds.x);
+      min.y = Math.min(min.y, center.y - bounds.y);
+      min.z = Math.min(min.z, center.z - bounds.z);
+      max.x = Math.max(max.x, center.x + bounds.x);
+      max.y = Math.max(max.y, center.y + bounds.y);
+      max.z = Math.max(max.z, center.z + bounds.z);
+    }
+    groups.push({ min, max, boxes: members });
+  }
+  const data: ColliderCache = {
     extent: Math.max(...boxes.map((box) => box.center.length() + box.half.length())),
-    boxes,
+    poses: new WeakMap(),
+    groups,
   };
   colliderCache.set(station, data);
   return data;
@@ -178,24 +208,27 @@ export function traceStation(
   poseTime: 'start' | 'end' = 'end',
   nearPass?: { readonly stationId?: string; readonly elapsed?: number },
 ) {
-  let hit: { fraction: number; normal: Vector3; stationId: string; velocity: Vector3 } | null =
-    null;
-  const from = new Vector3(),
+  let hit: {
+    fraction: number;
+    normal: Vector3;
+    stationId: string;
+    buildingId?: string;
+    velocity: Vector3;
+  } | null = null;
+  const local = new Vector3(),
+    delta = new Vector3(),
+    from = new Vector3(),
     boxDelta = new Vector3(),
     normal = new Vector3();
   for (const station of world.definition.stations ?? []) {
     if (nearPass?.stationId && station.id !== nearPass.stationId) continue;
-    const pose = stationPose(world, station),
-      inverse = pose.orientation.clone().invert(),
-      data = colliders(station);
-    const local = new Vector3()
+    const data = colliders(station),
+      pose = sweepPose(world, station, data);
+    local
       .subVectors(start, pose.position)
       .addScaledVector(pose.velocity, (poseTime === 'end' ? dt : 0) - (nearPass?.elapsed ?? 0))
-      .applyQuaternion(inverse);
-    const delta = new Vector3()
-      .subVectors(end, start)
-      .addScaledVector(pose.velocity, -dt)
-      .applyQuaternion(inverse);
+      .applyQuaternion(pose.inverse);
+    delta.subVectors(end, start).addScaledVector(pose.velocity, -dt).applyQuaternion(pose.inverse);
     if (
       sweepSphere(local.x, local.y, local.z, delta.x, delta.y, delta.z, data.extent + radius) ===
       null
@@ -207,81 +240,96 @@ export function traceStation(
       maxY = Math.max(local.y, local.y + delta.y);
     const minZ = Math.min(local.z, local.z + delta.z),
       maxZ = Math.max(local.z, local.z + delta.z);
-    for (const box of data.boxes) {
-      // Bounds include the existing expanded OBB's rotated corner padding, not just a sphere.
-      const hx = box.bounds.x + box.padding.x * radius + 1e-6,
-        hy = box.bounds.y + box.padding.y * radius + 1e-6,
-        hz = box.bounds.z + box.padding.z * radius + 1e-6;
+    // A unit rotation projects a radius-expanded cube by at most sqrt(3)
+    // on each axis. The exact expanded OBB test still decides every hit.
+    const pad = Math.sqrt(3) * radius + 2e-6;
+    for (const group of data.groups) {
       if (
-        minX > box.center.x + hx ||
-        maxX < box.center.x - hx ||
-        minY > box.center.y + hy ||
-        maxY < box.center.y - hy ||
-        minZ > box.center.z + hz ||
-        maxZ < box.center.z - hz
+        minY > group.max.y + pad ||
+        maxY < group.min.y - pad ||
+        minX > group.max.x + pad ||
+        maxX < group.min.x - pad ||
+        minZ > group.max.z + pad ||
+        maxZ < group.min.z - pad
       )
         continue;
-      from.copy(local).sub(box.center).applyQuaternion(box.inverse);
-      boxDelta.copy(delta).applyQuaternion(box.inverse);
-      let enter = 0,
-        exit = 1,
-        axis = -1,
-        sign = 1,
-        inside = true,
-        nearest = Infinity,
-        nearestAxis = 0,
-        nearestSign = 1,
-        valid = true;
-      for (let i = 0; i < 3; i++) {
-        const p = i === 0 ? from.x : i === 1 ? from.y : from.z;
-        const d = i === 0 ? boxDelta.x : i === 1 ? boxDelta.y : boxDelta.z;
-        const h = (i === 0 ? box.half.x : i === 1 ? box.half.y : box.half.z) + radius;
-        if (Math.abs(p) > h) inside = false;
-        if (h - Math.abs(p) < nearest) {
-          nearest = h - Math.abs(p);
-          nearestAxis = i;
-          nearestSign = Math.sign(p) || 1;
-        }
-        if (Math.abs(d) < 1e-12) {
-          if (Math.abs(p) > h) {
+      for (const box of group.boxes) {
+        // Bounds include the existing expanded OBB's rotated corner padding, not just a sphere.
+        const hx = box.bounds.x + box.padding.x * radius + 1e-6,
+          hy = box.bounds.y + box.padding.y * radius + 1e-6,
+          hz = box.bounds.z + box.padding.z * radius + 1e-6;
+        if (
+          minX > box.center.x + hx ||
+          maxX < box.center.x - hx ||
+          minY > box.center.y + hy ||
+          maxY < box.center.y - hy ||
+          minZ > box.center.z + hz ||
+          maxZ < box.center.z - hz
+        )
+          continue;
+        from.copy(local).sub(box.center).applyQuaternion(box.inverse);
+        boxDelta.copy(delta).applyQuaternion(box.inverse);
+        let enter = 0,
+          exit = 1,
+          axis = -1,
+          sign = 1,
+          inside = true,
+          nearest = Infinity,
+          nearestAxis = 0,
+          nearestSign = 1,
+          valid = true;
+        for (let i = 0; i < 3; i++) {
+          const p = i === 0 ? from.x : i === 1 ? from.y : from.z;
+          const d = i === 0 ? boxDelta.x : i === 1 ? boxDelta.y : boxDelta.z;
+          const h = (i === 0 ? box.half.x : i === 1 ? box.half.y : box.half.z) + radius;
+          if (Math.abs(p) > h) inside = false;
+          if (h - Math.abs(p) < nearest) {
+            nearest = h - Math.abs(p);
+            nearestAxis = i;
+            nearestSign = Math.sign(p) || 1;
+          }
+          if (Math.abs(d) < 1e-12) {
+            if (Math.abs(p) > h) {
+              valid = false;
+              break;
+            }
+            continue;
+          }
+          const a = (-h - p) / d,
+            b = (h - p) / d,
+            near = Math.min(a, b),
+            far = Math.max(a, b);
+          if (near > enter) {
+            enter = near;
+            axis = i;
+            sign = d > 0 ? -1 : 1;
+          }
+          exit = Math.min(exit, far);
+          if (enter > exit) {
             valid = false;
             break;
           }
-          continue;
         }
-        const a = (-h - p) / d,
-          b = (h - p) / d,
-          near = Math.min(a, b),
-          far = Math.max(a, b);
-        if (near > enter) {
-          enter = near;
-          axis = i;
-          sign = d > 0 ? -1 : 1;
+        if (!valid || enter > 1 || exit < 0 || enter < 0) continue;
+        if (inside) {
+          axis = nearestAxis;
+          sign = nearestSign;
+          const motion = axis === 0 ? boxDelta.x : axis === 1 ? boxDelta.y : boxDelta.z;
+          if (!nearPass && motion * sign >= -1e-10) continue;
         }
-        exit = Math.min(exit, far);
-        if (enter > exit) {
-          valid = false;
-          break;
-        }
+        if (axis < 0 || (hit && enter >= hit.fraction)) continue;
+        normal
+          .set(axis === 0 ? sign : 0, axis === 1 ? sign : 0, axis === 2 ? sign : 0)
+          .applyQuaternion(box.rotation)
+          .applyQuaternion(pose.orientation);
+        hit = {
+          fraction: enter,
+          normal: normal.clone(),
+          stationId: station.id,
+          ...(box.buildingId ? { buildingId: box.buildingId } : {}),
+          velocity: pose.velocity.clone(),
+        };
       }
-      if (!valid || enter > 1 || exit < 0 || enter < 0) continue;
-      if (inside) {
-        axis = nearestAxis;
-        sign = nearestSign;
-        const motion = axis === 0 ? boxDelta.x : axis === 1 ? boxDelta.y : boxDelta.z;
-        if (!nearPass && motion * sign >= -1e-10) continue;
-      }
-      if (axis < 0 || (hit && enter >= hit.fraction)) continue;
-      normal
-        .set(axis === 0 ? sign : 0, axis === 1 ? sign : 0, axis === 2 ? sign : 0)
-        .applyQuaternion(box.rotation)
-        .applyQuaternion(pose.orientation);
-      hit = {
-        fraction: enter,
-        normal: normal.clone(),
-        stationId: station.id,
-        velocity: pose.velocity,
-      };
     }
   }
   return hit;
