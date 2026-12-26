@@ -66,8 +66,8 @@ starts**. The old fixed Pelagos could never show Port Helios at night. The captu
 compare lighting at matching locations and times, with small differences in frame timing,
 weather and streaming. Use the images at full size to inspect the windows and approach.
 
-| View                   | Earlier lighting                                   | 10.1                                       |
-| ---------------------- | -------------------------------------------------- | ------------------------------------------ |
+| View                   | Earlier lighting                                      | 10.1                                          |
+| ---------------------- | ----------------------------------------------------- | --------------------------------------------- |
 | 30 km orbital approach | [Before](../verification/night/before-orbit.jpg)      | [After](../verification/night/orbit.jpg)      |
 | City at 2.5 km         | [Before](../verification/night/before-grid.jpg)       | [After](../verification/night/grid.jpg)       |
 | Waterfront at night    | [Before](../verification/night/before-night.jpg)      | [After](../verification/night/night.jpg)      |

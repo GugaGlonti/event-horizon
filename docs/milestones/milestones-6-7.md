@@ -30,7 +30,7 @@ or station authority.
 | Docking and services        | Exclusive leases, approach/alignment guidance, manual/final assisted capture, locked docked state, hull repair, shield recharge, blocked-exit holds and continuous departure beyond the hangar mouth.                          |
 | Multiplayer                 | Protocol v2 intentions and replicated surface/gear/docking/occupancy state; shared authority owns contacts, landing, capture, services and departures. Disconnect/destruction cleanup preserves exclusive leases.              |
 | Integration                 | Existing controller, combat, damage, navigation, maps, cameras and hyperspace retained. Weapons stop at terrain/stations and cannot fire while docked. Arrival reveal waits for complete base terrain coverage.                |
-| Documentation               | README, AGENTS, architecture and multiplayer contracts updated; configuration and extension recipes in [planetary exploration](../planetary-exploration.md). No dependencies added.                                               |
+| Documentation               | README, AGENTS, architecture and multiplayer contracts updated; configuration and extension recipes in [planetary exploration](../planetary-exploration.md). No dependencies added.                                            |
 
 Terrain is approximate rocky material shading, rather than photorealism. Six octave noise supplies
 plains, valleys and ridges; elevation/slope colors and distance-faded grain provide biome/roughness

@@ -10,8 +10,8 @@ The east side contains industry and power plants. The northern district supports
 These are paired screenshots of the game with the same starts, HUD, camera, time and viewport.
 Open an image for a full-size comparison. The panorama passes through real cloud cover.
 
-| View       | Before                                                                  | After                                                                               |
-| ---------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| View       | Before                                                                     | After                                                                                  |
+| ---------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | Waterfront | ![Former waterfront](../verification/helios/before-capital-waterfront.jpg) | ![Retained basin and observatory](../verification/helios/after-capital-waterfront.jpg) |
 | City plan  | ![Square blocks](../verification/helios/before-capital-panorama.jpg)       | ![District plan](../verification/helios/after-capital-panorama.jpg)                    |
 | Approach   | ![Old skyline](../verification/helios/before-capital-flyover.jpg)          | ![New skyline](../verification/helios/after-capital-flyover.jpg)                       |

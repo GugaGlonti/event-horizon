@@ -8,8 +8,8 @@ The laboratory uses fixed coordinates and times because the screenshots did not 
 a complete flight pose. Both sides of each pair use the same authored start. The
 rendering baseline predates the shader changes and includes the new test locations.
 
-| View                    | Before                                                                 | After                                                                |
-| ----------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| View                    | Before                                                                    | After                                                                   |
+| ----------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Elysium · 1 km          | ![Before woodland](../verification/milestone-9.5.1/coast-1000-before.jpg) | ![After woodland](../verification/milestone-9.5.1/coast-1000-after.jpg) |
 | Elysium · 2.5 km, day   | ![Before coast](../verification/milestone-9.5.1/coast-day-before.jpg)     | ![After coast](../verification/milestone-9.5.1/coast-day-after.jpg)     |
 | Elysium · 2.5 km, night | ![Before night](../verification/milestone-9.5.1/coast-night-before.jpg)   | ![After night](../verification/milestone-9.5.1/coast-night-after.jpg)   |

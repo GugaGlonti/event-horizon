@@ -45,14 +45,14 @@ What needs to happen in the story? Which mission delivers it? When can it start?
 it take place? Keep those decisions separate from the [mission cards](#mission-cards), which
 describe what the pilot actually does.
 
-| To change… | Edit here | Leave intact |
-| --- | --- | --- |
-| Suggested order | Move the schedule row up or down. | Availability and saved progress |
-| Playable chronology | Change the row’s **Requires** field. | Mission IDs, steps and locations |
-| Where a mission starts or ends | Change the relevant site in **Placement**. | Other missions using the old site |
-| Which mission tells part of the story | Point the row at a different mission card that supplies the same result. | Later rows, completed story events and earned rewards |
-| Who offers a mission | Change **Contact** and review the new speaker’s lines, portrait and scene. | Location and order |
-| The flight, choices or reward | Edit the mission card and its content revision. | Chapter order unless the story result changes |
+| To change…                            | Edit here                                                                  | Leave intact                                          |
+| ------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Suggested order                       | Move the schedule row up or down.                                          | Availability and saved progress                       |
+| Playable chronology                   | Change the row’s **Requires** field.                                       | Mission IDs, steps and locations                      |
+| Where a mission starts or ends        | Change the relevant site in **Placement**.                                 | Other missions using the old site                     |
+| Which mission tells part of the story | Point the row at a different mission card that supplies the same result.   | Later rows, completed story events and earned rewards |
+| Who offers a mission                  | Change **Contact** and review the new speaker’s lines, portrait and scene. | Location and order                                    |
+| The flight, choices or reward         | Edit the mission card and its content revision.                            | Chapter order unless the story result changes         |
 
 ### How the schedule works
 
@@ -86,11 +86,11 @@ below unchanged.
 as follows. To reverse it, swap which lead needs the other. To restore free choice, let both
 require only `clinic-supplied`.
 
-| Beat | Current requirements | Pip must go first |
-| --- | --- | --- |
-| `signal-copied` | `clinic-supplied` | `clinic-supplied` |
-| `drive-cleared` | `clinic-supplied` | `signal-copied` |
-| `grid-restored` | `drive-cleared`, `signal-copied` | Unchanged |
+| Beat            | Current requirements             | Pip must go first |
+| --------------- | -------------------------------- | ----------------- |
+| `signal-copied` | `clinic-supplied`                | `clinic-supplied` |
+| `drive-cleared` | `clinic-supplied`                | `signal-copied`   |
+| `grid-restored` | `drive-cleared`, `signal-copied` | Unchanged         |
 
 **Move a mission.** To relocate Socket's workshop, change `start=helios` to `start=haven`
 on the Warranty Void row. The return and recovery point move with it. Keep
@@ -102,9 +102,9 @@ the pickup in Blackout, edit `pickup` on that row instead. Never repoint the sha
 pulse. Add a card for `spare-parts`, then insert this row and change `source-located` to
 require `receiver-ready`. No other card needs a new ID.
 
-| Beat | Mission | Requires | Contact | Placement | Result |
-| --- | --- | --- | --- | --- | --- |
-| `receiver-ready` | `spare-parts` | `grid-restored` | Socket | start=helios, pickup=orbital | Juniper has a working receiver |
+| Beat             | Mission       | Requires        | Contact | Placement                    | Result                         |
+| ---------------- | ------------- | --------------- | ------- | ---------------------------- | ------------------------------ |
+| `receiver-ready` | `spare-parts` | `grid-restored` | Socket  | start=helios, pickup=orbital | Juniper has a working receiver |
 
 For an optional favor, add it to [activities](#147--open-world-activities) with the same
 entry requirement and leave `source-located` alone. To append a new finale, require the
@@ -161,12 +161,12 @@ Play the stakes straight. Let the humor come from how individuals handle pressur
 who jokes through a customs check can become very quiet when a clinic stops answering.
 Show the cost of a failed shipment through someone the player has met.
 
-| Lead | What the pilot sees first | What drives the character | How to write and animate them |
-| --- | --- | --- | --- |
-| Pip · Chihuahua courier | A late delivery and a ridiculous excuse | He keeps promising help to people the ports turn away | Fast corrections, expressive ears, a laugh that stops when someone asks for a name |
-| Socket · wire fox terrier mechanic | A workbench full of questionable prototypes | He wants pilots to come back alive, especially when his work is aboard | Listens to machinery mid-sentence, talks with his hands, gives short precise emergency instructions |
-| Miso · relief shuttle pilot | A cat who remembers the dispatcher’s tea order | She wants a clinic to stay open without signing away its independence | Knows crews by name, gives the player room to answer, deflects praise |
-| Juniper · barn owl relay keeper | A friendly voice on the night watch | She has been keeping a missing crew’s channel open for eighteen years | Patient pauses, small head turns, always reads a timestamp twice |
+| Lead                               | What the pilot sees first                      | What drives the character                                              | How to write and animate them                                                                       |
+| ---------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Pip · Chihuahua courier            | A late delivery and a ridiculous excuse        | He keeps promising help to people the ports turn away                  | Fast corrections, expressive ears, a laugh that stops when someone asks for a name                  |
+| Socket · wire fox terrier mechanic | A workbench full of questionable prototypes    | He wants pilots to come back alive, especially when his work is aboard | Listens to machinery mid-sentence, talks with his hands, gives short precise emergency instructions |
+| Miso · relief shuttle pilot        | A cat who remembers the dispatcher’s tea order | She wants a clinic to stay open without signing away its independence  | Knows crews by name, gives the player room to answer, deflects praise                               |
+| Juniper · barn owl relay keeper    | A friendly voice on the night watch            | She has been keeping a missing crew’s channel open for eighteen years  | Patient pauses, small head turns, always reads a timestamp twice                                    |
 
 Use the [character library](../../public/assets/characters/README.md) as the casting reference.
 Species, occupation and allegiance are independent. The player is a mostly silent physical
@@ -177,13 +177,13 @@ the ship name. Keep animated portraits for radio, remote calls and accessible fa
 
 ### Five-chapter arc
 
-| Chapter | Dramatic question and playable events | What carries forward |
-| --- | --- | --- |
-| **I · A Small Favor** | Why is a shipment marked delivered before it leaves the pad? Run medicine, trace a faulty signal, bring Port Helios through a blackout and recover a recorder near Mote. | Who received Pip's manifest, the clinic's account of the outage and a recording addressed to the pilot |
-| **II · The Price of Freedom** | Who profits when independent ports fail? Silt offers lucrative work. Regent offers relief in exchange for dock rights. Gaunt impounds aid ships. Follow convoy records and decide the fate of a shipment of power equipment in **Hostile Takeover**. | Ports that trust the player, evidence against the brokers, access to corporate or independent routes |
-| **III · Dead Air** | What explains the incidents that predate the scheme? Investigate silent ships and arrivals logged before departure. General Voss asks for help defending **Daybreak**. Follow the surviving crews through recovery with Patch. | Witnesses, rescued pilots and a set of inconsistent transit records. Preserve the existing standalone battle and rescue contracts. |
-| **IV · Beyond the Chart** | Who should see the route hidden in those records? Reconstruct a missing destination with Juniper and Kite, cross disputed space and decide which former rivals to bring along. | The expedition roster, competing claims to the discovery and who has a copy of the route |
-| **V · Event Horizon** | Who gets to use what lies beyond the network? Fly a final expedition whose support, rescue options and ending depend on prior alliances. | A playable aftermath with changed contacts and access. Leave the physical explanation open until the later chapters are written. |
+| Chapter                       | Dramatic question and playable events                                                                                                                                                                                                                | What carries forward                                                                                                               |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **I · A Small Favor**         | Why is a shipment marked delivered before it leaves the pad? Run medicine, trace a faulty signal, bring Port Helios through a blackout and recover a recorder near Mote.                                                                             | Who received Pip's manifest, the clinic's account of the outage and a recording addressed to the pilot                             |
+| **II · The Price of Freedom** | Who profits when independent ports fail? Silt offers lucrative work. Regent offers relief in exchange for dock rights. Gaunt impounds aid ships. Follow convoy records and decide the fate of a shipment of power equipment in **Hostile Takeover**. | Ports that trust the player, evidence against the brokers, access to corporate or independent routes                               |
+| **III · Dead Air**            | What explains the incidents that predate the scheme? Investigate silent ships and arrivals logged before departure. General Voss asks for help defending **Daybreak**. Follow the surviving crews through recovery with Patch.                       | Witnesses, rescued pilots and a set of inconsistent transit records. Preserve the existing standalone battle and rescue contracts. |
+| **IV · Beyond the Chart**     | Who should see the route hidden in those records? Reconstruct a missing destination with Juniper and Kite, cross disputed space and decide which former rivals to bring along.                                                                       | The expedition roster, competing claims to the discovery and who has a copy of the route                                           |
+| **V · Event Horizon**         | Who gets to use what lies beyond the network? Fly a final expedition whose support, rescue options and ending depend on prior alliances.                                                                                                             | A playable aftermath with changed contacts and access. Leave the physical explanation open until the later chapters are written.   |
 
 The corporate plot and the signal mystery have separate evidence trails. Chapter I establishes
 deliberate interference with local infrastructure. It never proves who caused the older anomaly.
@@ -195,15 +195,15 @@ Let the player solve a real problem before opening a larger one.
 
 **Chapter key** `small-favor` · **Complete when** `recording-recovered` settles.
 
-| Beat | Mission | Requires | Contact | Placement | Result |
-| --- | --- | --- | --- | --- | --- |
-| `manifest-resolved` | [Five Minutes Late](#five-minutes-late) | — | Pip | start=helios, desk=orbital | Medicine released and manifest choice recorded |
-| `clinic-supplied` | [The Night Shift](#the-night-shift) | `manifest-resolved` | Miso | start=orbital, clinic=helios | Clinic supplied and duplicate clearance confirmed |
-| `drive-cleared` | [Warranty Void](#warranty-void) | `clinic-supplied` | Socket | start=helios, course=silver-run | Engine ruled out and second frequency identified |
-| `signal-copied` | [Two Ships, One Clearance](#two-ships-one-clearance) | `clinic-supplied` | Pip | start=helios, intercept=pelagos-orbit | Command to cut city power recovered |
-| `grid-restored` | [Blackout](#blackout) | `drive-cleared`, `signal-copied` | Miso | start=helios, pickup=haven | Power restored and concession evidence logged |
-| `source-located` | [Keep the Channel Open](#keep-the-channel-open) | `grid-restored` | Juniper | start=helios, sample=vesper-signal, relay=rime, source=mote | Reference signals matched and source identified |
-| `recording-recovered` | [The Last Transmission](#the-last-transmission) | `source-located` | Juniper | start=rime, wreck=mote | Recording archived with the pilot's callsign |
+| Beat                  | Mission                                              | Requires                         | Contact | Placement                                                   | Result                                            |
+| --------------------- | ---------------------------------------------------- | -------------------------------- | ------- | ----------------------------------------------------------- | ------------------------------------------------- |
+| `manifest-resolved`   | [Five Minutes Late](#five-minutes-late)              | —                                | Pip     | start=helios, desk=orbital                                  | Medicine released and manifest choice recorded    |
+| `clinic-supplied`     | [The Night Shift](#the-night-shift)                  | `manifest-resolved`              | Miso    | start=orbital, clinic=helios                                | Clinic supplied and duplicate clearance confirmed |
+| `drive-cleared`       | [Warranty Void](#warranty-void)                      | `clinic-supplied`                | Socket  | start=helios, course=silver-run                             | Engine ruled out and second frequency identified  |
+| `signal-copied`       | [Two Ships, One Clearance](#two-ships-one-clearance) | `clinic-supplied`                | Pip     | start=helios, intercept=pelagos-orbit                       | Command to cut city power recovered               |
+| `grid-restored`       | [Blackout](#blackout)                                | `drive-cleared`, `signal-copied` | Miso    | start=helios, pickup=haven                                  | Power restored and concession evidence logged     |
+| `source-located`      | [Keep the Channel Open](#keep-the-channel-open)      | `grid-restored`                  | Juniper | start=helios, sample=vesper-signal, relay=rime, source=mote | Reference signals matched and source identified   |
+| `recording-recovered` | [The Last Transmission](#the-last-transmission)      | `source-located`                 | Juniper | start=rime, wreck=mote                                      | Recording archived with the pilot's callsign      |
 
 In this version, Pip waits indefinitely. Give a fresh pilot above Pelagos one dismissible
 invitation. Returning pilots can plot the same contact from anywhere. After the clinic delivery,
@@ -221,16 +221,16 @@ the exact station. At a walkable site, resolve a local interaction anchor for ea
 and contact. Bind it to a reachable room, work area or terminal from Milestone 13. A flight site also needs a validated volume or course in its local frame.
 The last two entries are proposed encounter areas to author during implementation.
 
-| Alias | Place | System | Chart target | Station or flight use |
-| --- | --- | --- | --- | --- |
-| `helios` | Port Helios | Solara | `pelagos-capital-0` | `pelagos-capital-0-spaceport` |
-| `orbital` | Solara Orbital | Solara | `solara-orbital` | `solara-orbital` |
-| `haven` | Pelagos Haven | Solara | `pelagos-regional-2` | `pelagos-regional-2-spaceport` |
-| `rime` | Rime Survey | Vesper | `rime-regional-0` | `rime-regional-0-spaceport` |
-| `silver-run` | Silver Run | Solara | `pelagos-silver-run` | Body-local gate course |
-| `mote` | Mote | Vesper | `mote` | Wreck and listening volumes |
-| `pelagos-orbit` | Above Pelagos | Solara | `pelagos` | Clear intercept and escape volumes |
-| `vesper-signal` | Near Nacre | Vesper | `nacre` | Sample volume outside the rings and arrival lane |
+| Alias           | Place          | System | Chart target         | Station or flight use                            |
+| --------------- | -------------- | ------ | -------------------- | ------------------------------------------------ |
+| `helios`        | Port Helios    | Solara | `pelagos-capital-0`  | `pelagos-capital-0-spaceport`                    |
+| `orbital`       | Solara Orbital | Solara | `solara-orbital`     | `solara-orbital`                                 |
+| `haven`         | Pelagos Haven  | Solara | `pelagos-regional-2` | `pelagos-regional-2-spaceport`                   |
+| `rime`          | Rime Survey    | Vesper | `rime-regional-0`    | `rime-regional-0-spaceport`                      |
+| `silver-run`    | Silver Run     | Solara | `pelagos-silver-run` | Body-local gate course                           |
+| `mote`          | Mote           | Vesper | `mote`               | Wreck and listening volumes                      |
+| `pelagos-orbit` | Above Pelagos  | Solara | `pelagos`            | Clear intercept and escape volumes               |
+| `vesper-signal` | Near Nacre     | Vesper | `nacre`              | Sample volume outside the rings and arrival lane |
 
 ### From a marker to a meeting
 
@@ -240,15 +240,15 @@ an explicit, validated on-foot interaction. Boarding and takeoff remain separate
 Keep the same route when the player walks away. A chart selection, a landing or walking into
 range alone cannot accept a job. Offer another compatible berth if there is no walkable path.
 
-| Current card | Physical interaction and staging |
-| --- | --- |
-| Five Minutes Late | Walk up to Pip beside the cargo crate. At the destination, approach Miso at the customs desk and inspect the receipt. |
-| The Night Shift | Accept the consignment at Miso's counter. Walk to the clinic receiving desk after landing. |
-| Warranty Void | Find Socket at the engine stand, examine the diagnostic and return to him for the result. |
-| Two Ships, One Clearance | Play the calls with Pip at a listening console. Bring the copy back to the same work area. |
-| Blackout | Speak to Miso, collect the unit at the supplier's terminal and deliver it to the emergency panel. Keep an accessible path under safety lighting. |
-| Keep the Channel Open | Walk to the relay terminal for a remote portrait call. At the destination walk into the communications room to meet Juniper in person. |
-| The Last Transmission | Join Juniper beside her paper log. Scan the wreck from the ship, then return to her receiver for playback. |
+| Current card             | Physical interaction and staging                                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Five Minutes Late        | Walk up to Pip beside the cargo crate. At the destination, approach Miso at the customs desk and inspect the receipt.                            |
+| The Night Shift          | Accept the consignment at Miso's counter. Walk to the clinic receiving desk after landing.                                                       |
+| Warranty Void            | Find Socket at the engine stand, examine the diagnostic and return to him for the result.                                                        |
+| Two Ships, One Clearance | Play the calls with Pip at a listening console. Bring the copy back to the same work area.                                                       |
+| Blackout                 | Speak to Miso, collect the unit at the supplier's terminal and deliver it to the emergency panel. Keep an accessible path under safety lighting. |
+| Keep the Channel Open    | Walk to the relay terminal for a remote portrait call. At the destination walk into the communications room to meet Juniper in person.           |
+| The Last Transmission    | Join Juniper beside her paper log. Scan the wreck from the ship, then return to her receiver for playback.                                       |
 
 Use the same anchor definitions for the last few metres of guidance, character schedules,
 interaction checks, scene staging and retry. A port change must resolve all required anchors
@@ -280,10 +280,10 @@ The label names the station bound to `desk`. Inspect the label, ask about paymen
 3. At `desk`, Miso shows the signed receipt for this very crate, timestamped five
    minutes before departure. Decide what to do with the shipping record at the desk.
 
-| Choice | Immediate result | Later payoff |
-| --- | --- | --- |
-| **File the original** | Customs gets Pip's name and releases the medicine to Miso on a medical waiver. Pip goes quiet. | An official tracking beacon gives a direct intercept. Dispatch can identify the blackout relay. |
-| **Protect the courier** | Miso signs for the medicine and retains a redacted copy. Pip shares a private frequency. | Follow Pip's hidden listening posts. His contacts identify the relay and call out the emergency approach. |
+| Choice                  | Immediate result                                                                               | Later payoff                                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **File the original**   | Customs gets Pip's name and releases the medicine to Miso on a medical waiver. Pip goes quiet. | An official tracking beacon gives a direct intercept. Dispatch can identify the blackout relay.           |
+| **Protect the courier** | Miso signs for the medicine and retains a redacted copy. Pip shares a private frequency.       | Follow Pip's hidden listening posts. His contacts identify the relay and call out the emergency approach. |
 
 Show both stakes before confirmation. The flight path changes the patrol's dialogue, while the
 desk choice alone determines the lasting branch. Both outcomes release the medicine.
@@ -446,17 +446,17 @@ start at this stage.
 
 #### Ownership
 
-| Proposed change | Responsibility |
-| --- | --- |
-| `src/engine/fleet/story/` | Typed definitions, chapter data, validation, eligibility, transitions, recovery, relationship facts and settlement. Keep rules independent of React, browser storage, rendering and audio. |
-| `src/engine/fleet/` | Extend existing fit, deployment, commerce and loss checks for local mission freight and earned rewards. Retain one calculation for cargo mass and prices. |
-| `src/engine/combat`, `planetary`, `stations`, `navigation` | Own their ordinary simulation rules. Supply attributed events, relative poses, safe sites, landing state and admitted travel. Keep scripts out of these systems. |
-| `src/features/flight/FlightSession.ts` | Compose the solo story session, pass validated observations after simulation, and coordinate input, journey, fleet checkpoint and teardown. |
-| `src/features/fleet/PilotFleet.ts` | Own local read, validation, persistence and publication of the combined career and story result. Continue to isolate online profiles. |
-| Milestone 13 character and interaction modules | Resolve actor IDs, walkable anchors, line of sight, range and interaction ownership. Deliver validated conversation and terminal actions to the story session. |
-| `src/features/story/` | Project the journal, conversations, radio queue and cinematic player. Keep transient media state here. Reuse `Portrait`, theme tokens and `InstrumentButton`. |
-| `src/features/exploration`, `src/features/flight` | Present contact annotations and guidance through existing chart routes, navigation markers and HUD. Pass data at a composition point. |
-| `src/engine/realms`, `src/features/realms` | Define scoped scenario data and guarded developer controls. Keep the preflight directory free of flight, story and asset imports. |
+| Proposed change                                            | Responsibility                                                                                                                                                                             |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/engine/fleet/story/`                                  | Typed definitions, chapter data, validation, eligibility, transitions, recovery, relationship facts and settlement. Keep rules independent of React, browser storage, rendering and audio. |
+| `src/engine/fleet/`                                        | Extend existing fit, deployment, commerce and loss checks for local mission freight and earned rewards. Retain one calculation for cargo mass and prices.                                  |
+| `src/engine/combat`, `planetary`, `stations`, `navigation` | Own their ordinary simulation rules. Supply attributed events, relative poses, safe sites, landing state and admitted travel. Keep scripts out of these systems.                           |
+| `src/features/flight/FlightSession.ts`                     | Compose the solo story session, pass validated observations after simulation, and coordinate input, journey, fleet checkpoint and teardown.                                                |
+| `src/features/fleet/PilotFleet.ts`                         | Own local read, validation, persistence and publication of the combined career and story result. Continue to isolate online profiles.                                                      |
+| Milestone 13 character and interaction modules             | Resolve actor IDs, walkable anchors, line of sight, range and interaction ownership. Deliver validated conversation and terminal actions to the story session.                             |
+| `src/features/story/`                                      | Project the journal, conversations, radio queue and cinematic player. Keep transient media state here. Reuse `Portrait`, theme tokens and `InstrumentButton`.                              |
+| `src/features/exploration`, `src/features/flight`          | Present contact annotations and guidance through existing chart routes, navigation markers and HUD. Pass data at a composition point.                                                      |
+| `src/engine/realms`, `src/features/realms`                 | Define scoped scenario data and guarded developer controls. Keep the preflight directory free of flight, story and asset imports.                                                          |
 
 Add a module when its first consumer lands. Keep authored content separate from the interpreter.
 Do not add a generic scripting language, global event bus or new persistence service.
@@ -469,12 +469,12 @@ paths. Keep them JSON-serializable and validate them with strict types and runti
 Generate a readable route and balance report from those files so the Markdown schedule can
 be refreshed without maintaining a second set of game rules.
 
-| Proposed content | Owns |
-| --- | --- |
-| `chapters/small-favor.ts` | Chapter key, revision, ordered schedule rows and completion requirement |
-| `sites.ts` | Aliases for existing catalogue IDs and authored spatial references, resolved in the selected realm |
+| Proposed content                      | Owns                                                                                                                                                           |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chapters/small-favor.ts`             | Chapter key, revision, ordered schedule rows and completion requirement                                                                                        |
+| `sites.ts`                            | Aliases for existing catalogue IDs and authored spatial references, resolved in the selected realm                                                             |
 | `missions/warranty-void.ts` and peers | One card per file with local steps, expected roles and outcomes. Discover available cards at build time by stable key. Only scheduled entries can offer a job. |
-| `activities.ts` | Optional offers, unlock conditions, placement and replay policy using the same card format |
+| `activities.ts`                       | Optional offers, unlock conditions, placement and replay policy using the same card format                                                                     |
 
 For example, the following schedule row places an existing card. Moving the workshop requires
 editing just the `start` value. No edits to navigation, saves, the step sequence or unrelated
@@ -494,14 +494,14 @@ cards should be needed for a compatible location change before release.
 **Copy this outline for a new mission card.** Use a unique key and a revision starting at 1.
 Keep chapter membership, prerequisites and world IDs in the schedule and site catalogue.
 
-| Card field | Author supplies |
-| --- | --- |
-| Identity | Permanent key, revision, title, spoiler-safe pitch, estimated minutes and base CR |
-| Roles | Named sites, required site types, spatial constraints, compatible scene sets and required actor capabilities |
-| Entry | Opening conversation, accept and decline paths, capacity, fitted ship and encounter preconditions |
-| Steps | Stable local step ID, objective, site role, HUD instruction, optional cues, evidence and next local step or outcome |
-| Recovery | Stable checkpoint ID, safe restart objective, required load, cleanup, retry and abandon policy |
-| Outcomes | Evidence and facts supplied by each ending, choices retained, debrief and unique entitlements. Grant the scheduled beat only when its required result is satisfied. |
+| Card field | Author supplies                                                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity   | Permanent key, revision, title, spoiler-safe pitch, estimated minutes and base CR                                                                                   |
+| Roles      | Named sites, required site types, spatial constraints, compatible scene sets and required actor capabilities                                                        |
+| Entry      | Opening conversation, accept and decline paths, capacity, fitted ship and encounter preconditions                                                                   |
+| Steps      | Stable local step ID, objective, site role, HUD instruction, optional cues, evidence and next local step or outcome                                                 |
+| Recovery   | Stable checkpoint ID, safe restart objective, required load, cleanup, retry and abandon policy                                                                      |
+| Outcomes   | Evidence and facts supplied by each ending, choices retained, debrief and unique entitlements. Grant the scheduled beat only when its required result is satisfied. |
 
 For Warranty Void, the local sequence is `brief(start) → gates(course) → boost-test →
 return(start) → settle`. A card can require evidence from prior events, such as the manifest
@@ -513,15 +513,15 @@ content edits. A genuinely new objective needs its own verified simulation behav
 Start with a small discriminated union of objectives. Add each kind alongside a mission that
 exercises it. Require the current attempt, step, system and target to match every observation.
 
-| Objective | Evidence that advances it |
-| --- | --- |
-| Meet, collect, hand over | Validated on-foot interaction at the bound actor or device, matching parked ship and occupied berth for freight, and the required load or recipient |
-| Clear port, enter gate | Departure from the required site or a swept crossing between fixed poses in the authored frame, in order |
-| Hold signal, escort, copy data | Target-relative range and speed held for authored active ticks, with reset or grace specified per step |
-| Test drive | Actual throttle, boost, speed and altitude samples in the correct flight envelope |
-| Intercept or escape | Tagged live encounter, attributed combat result or valid exit crossing after the required evidence |
-| Cross system | Matching successful journey commit and ready destination before local interaction. Selecting a course is insufficient. |
-| Choose, settle | A valid option on the pending dialogue node or a verified terminal objective, applied once to the current revision |
+| Objective                      | Evidence that advances it                                                                                                                           |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Meet, collect, hand over       | Validated on-foot interaction at the bound actor or device, matching parked ship and occupied berth for freight, and the required load or recipient |
+| Clear port, enter gate         | Departure from the required site or a swept crossing between fixed poses in the authored frame, in order                                            |
+| Hold signal, escort, copy data | Target-relative range and speed held for authored active ticks, with reset or grace specified per step                                              |
+| Test drive                     | Actual throttle, boost, speed and altitude samples in the correct flight envelope                                                                   |
+| Intercept or escape            | Tagged live encounter, attributed combat result or valid exit crossing after the required evidence                                                  |
+| Cross system                   | Matching successful journey commit and ready destination before local interaction. Selecting a course is insufficient.                              |
+| Choose, settle                 | A valid option on the pending dialogue node or a verified terminal objective, applied once to the current revision                                  |
 
 Validate all references against the prepared realm, including the distinction between navigation
 targets and occupied facilities. Reject duplicate IDs, missing actors, impossible prerequisites,
@@ -544,14 +544,14 @@ the beat, the original mission and revision, the outcome, facts and payment at s
 Keep enough journal text to display retired missions. Never reconstruct old choices or pay
 from the latest version of a card.
 
-| Player state when the schedule changes | Required behavior |
-| --- | --- |
-| Offer available or tracked | Recompute eligibility and marker from the new schedule. Clear a stale story pin and explain any move. Never redirect a flight already in progress. |
-| Accepted or checkpointed | Finish the pinned card and placement if still supported. Otherwise provide a tested mapping to a compatible checkpoint, preserving cargo and choices. |
-| Accepted mission removed without an equivalent | Retire the run safely, release only its temporary effects and mission freight, and offer the next valid lead. Explain the change. Never fake a completion or charge for the removal. |
-| Beat already settled | Preserve its receipt, facts, entitlements and pay even if a different mission now occupies the row. Suppress the replacement for that career. |
-| New prerequisite inserted behind a pilot | Preserve already accepted and completed downstream progress. Offer the inserted story as optional catch-up to affected careers. If later steps require new evidence, author a recovery conversation or alternate path. |
-| Ending moved or extended | Keep the prior chapter completion record. Offer new material as a continuation for returning pilots. Use the revised ending for fresh careers. |
+| Player state when the schedule changes         | Required behavior                                                                                                                                                                                                      |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Offer available or tracked                     | Recompute eligibility and marker from the new schedule. Clear a stale story pin and explain any move. Never redirect a flight already in progress.                                                                     |
+| Accepted or checkpointed                       | Finish the pinned card and placement if still supported. Otherwise provide a tested mapping to a compatible checkpoint, preserving cargo and choices.                                                                  |
+| Accepted mission removed without an equivalent | Retire the run safely, release only its temporary effects and mission freight, and offer the next valid lead. Explain the change. Never fake a completion or charge for the removal.                                   |
+| Beat already settled                           | Preserve its receipt, facts, entitlements and pay even if a different mission now occupies the row. Suppress the replacement for that career.                                                                          |
+| New prerequisite inserted behind a pilot       | Preserve already accepted and completed downstream progress. Offer the inserted story as optional catch-up to affected careers. If later steps require new evidence, author a recovery conversation or alternate path. |
+| Ending moved or extended                       | Keep the prior chapter completion record. Offer new material as a continuation for returning pilots. Use the revised ending for fresh careers.                                                                         |
 
 Migrate once per revision in the same validated save replacement as the fleet. Test a second
 load for identical results. Block publishing incompatible edits until a safe migration exists.
@@ -736,13 +736,13 @@ walking frame, then reboard and verify chase and cockpit views, focus and sound.
 **Deliverable.** Complete the chapter in one playthrough with the starter Peregrine.
 Produce the missions in groups so failures surface before later scenes depend on them.
 
-| Production group | Work | Acceptance before moving on |
-| --- | --- | --- |
-| First delivery | Finish both branches, terminal interaction, pickup, radio, orbit and debrief | New pilot reaches Miso, exits and resumes with exactly one receipt. Review the finished scene before scaling up. |
-| Clinic escort | Add signal hold and friendly escort using command-driven simulation | Recover from separation, land without blocking traffic and reveal both leads. |
-| Diagnosis and intercept | Add swept gates, diagnostic test, tagged encounter, recorder and escape | Complete the pair in either order. Require both results before Blackout in the current schedule. |
-| Grid outage | Add a mission-scoped circuit override using existing city power and emergency lighting | Observe outage and recovery from flight, with no change to physical structures, emergency guidance or other settlements. |
-| Signal and wreck | Add the cross-system evidence chain, Mote wreck, callsign reveal and chapter close | Fly the real Solara → Vesper route, replay the finale and resume free flight with a complete journal. |
+| Production group        | Work                                                                                   | Acceptance before moving on                                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| First delivery          | Finish both branches, terminal interaction, pickup, radio, orbit and debrief           | New pilot reaches Miso, exits and resumes with exactly one receipt. Review the finished scene before scaling up.         |
+| Clinic escort           | Add signal hold and friendly escort using command-driven simulation                    | Recover from separation, land without blocking traffic and reveal both leads.                                            |
+| Diagnosis and intercept | Add swept gates, diagnostic test, tagged encounter, recorder and escape                | Complete the pair in either order. Require both results before Blackout in the current schedule.                         |
+| Grid outage             | Add a mission-scoped circuit override using existing city power and emergency lighting | Observe outage and recovery from flight, with no change to physical structures, emergency guidance or other settlements. |
+| Signal and wreck        | Add the cross-system evidence chain, Mote wreck, callsign reveal and chapter close     | Fly the real Solara → Vesper route, replay the finale and resume free flight with a complete journal.                    |
 
 For every mission, deliver a definition, dialogue and subtitle sheet, shot list, audio cues,
 site validation, recovery table, automated success and failure cases, plus one continuous
@@ -786,11 +786,11 @@ pilot, change ships, reload and verify that choices persist without repeating a 
 
 **Deliverable.** Prove that contacts and objectives work outside the chapter sequence.
 
-| Activity | Availability and play | Completion and replay |
-| --- | --- | --- |
-| **Return Address** · Pip | After `grid-restored`, deliver a personal apology to the night dispatcher. The letter differs with the manifest choice. | Restore Pip's willingness to talk or deepen an existing friendship. One outcome receipt, retain the original manifest choice. |
-| **One More Voice** · Juniper | After `recording-recovered`, discover a white question mark near Rime. Identify a stranded survey pilot through two signal holds and guide recovery. | Add a named survivor to the log. Declining or leaving makes a later approach possible. |
-| **River Time** · Needle | After `drive-cleared`, offer a portrait-led time trial along Silver Run. Use safe ordered gates, a visible start and finish and an explicit restart. | Keep the best valid active-tick time by course revision and hull. Award a first-finish badge once. No repeat credit farming. |
+| Activity                     | Availability and play                                                                                                                                | Completion and replay                                                                                                         |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Return Address** · Pip     | After `grid-restored`, deliver a personal apology to the night dispatcher. The letter differs with the manifest choice.                              | Restore Pip's willingness to talk or deepen an existing friendship. One outcome receipt, retain the original manifest choice. |
+| **One More Voice** · Juniper | After `recording-recovered`, discover a white question mark near Rime. Identify a stranded survey pilot through two signal holds and guide recovery. | Add a named survivor to the log. Declining or leaving makes a later approach possible.                                        |
+| **River Time** · Needle      | After `drive-cleared`, offer a portrait-led time trial along Silver Run. Use safe ordered gates, a visible start and finish and an explicit restart. | Keep the best valid active-tick time by course revision and hull. Award a first-finish badge once. No repeat credit farming.  |
 
 Keep opportunities deterministic and sparse. Offer one nearby unsolicited encounter at a time,
 outside jumps, active combat, final approach and current jobs. Let players dismiss it. An active
@@ -810,17 +810,17 @@ distances. Use ordinary flight, walking, interaction and fleet rules. Start a fr
 session for each scenario or reset. Keep all scenario progress in disposable storage.
 Never write Main's last system, offline fleet, user choices or multiplayer credentials.
 
-| Scenario family | Authored starts and checks |
-| --- | --- |
-| Schedule edits | Alternate order, moved workshop, inserted receiver job, replacement and removal with old saves |
-| First contact | Fresh career above Pelagos, landed at Helios, wrong berth, blocked walkway, direct walk-up, full cargo, active board contract |
-| Decisions | Customs desk before confirmation, both settled saves, legacy portrait matching the speaker, interrupted dialogue |
-| Open leads | Clinic supplied, only the diagnostic done, only the signal copied, both done in either order, hired Miso |
-| Flight objectives | Before escort regroup, missed Silver Run gate, thermal cutoff, each intercept, dropped recorder, escape |
-| Grid failure | Loaded return by day, night and storm, missed relay, unavailable pad, restored grid |
-| Crossing and mystery | Blocked departure, failed preparation, committed Vesper arrival, first bearing, close scan and final recording |
-| Scene review | Every set, shot and line, reduced motion, no audio, missing model, interrupted load and rapid realm switching |
-| Postgame | Settled chapter, spent and unspent allowance, all three optional activities and expired encounter |
+| Scenario family      | Authored starts and checks                                                                                                    |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Schedule edits       | Alternate order, moved workshop, inserted receiver job, replacement and removal with old saves                                |
+| First contact        | Fresh career above Pelagos, landed at Helios, wrong berth, blocked walkway, direct walk-up, full cargo, active board contract |
+| Decisions            | Customs desk before confirmation, both settled saves, legacy portrait matching the speaker, interrupted dialogue              |
+| Open leads           | Clinic supplied, only the diagnostic done, only the signal copied, both done in either order, hired Miso                      |
+| Flight objectives    | Before escort regroup, missed Silver Run gate, thermal cutoff, each intercept, dropped recorder, escape                       |
+| Grid failure         | Loaded return by day, night and storm, missed relay, unavailable pad, restored grid                                           |
+| Crossing and mystery | Blocked departure, failed preparation, committed Vesper arrival, first bearing, close scan and final recording                |
+| Scene review         | Every set, shot and line, reduced motion, no audio, missing model, interrupted load and rapid realm switching                 |
+| Postgame             | Settled chapter, spent and unspent allowance, all three optional activities and expired encounter                             |
 
 Build the mission picker from the selected schedule. Preview dependency order, named facts,
 bound sites, likely follow-up offers and blocked reasons. Let authors compare a draft with the

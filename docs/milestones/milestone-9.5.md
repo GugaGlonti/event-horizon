@@ -275,8 +275,8 @@ fixed checkout.
 
 ### Visual evidence
 
-| View             | Paired baseline                                                      | Paired intermediate build                                              |
-| ---------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| View             | Paired baseline                                                         | Paired intermediate build                                                 |
+| ---------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | Western Ridge    | [Baseline](../verification/milestone-9.5/alpine-spine-baseline.jpg)     | [Iteration](../verification/milestone-9.5/alpine-spine-iteration.jpg)     |
 | Forest corridor  | [Baseline](../verification/milestone-9.5/forest-corridor-baseline.jpg)  | [Iteration](../verification/milestone-9.5/forest-corridor-iteration.jpg)  |
 | Silverglass Tarn | [Baseline](../verification/milestone-9.5/silverglass-lake-baseline.jpg) | [Iteration](../verification/milestone-9.5/silverglass-lake-iteration.jpg) |
@@ -398,8 +398,8 @@ viewport, DPR 1 and High. The harness waits for six terrain patches, then 1.1 se
 Settled frames allow four more seconds so cold streaming can be distinguished from material
 and shape choices. These screenshots use the production renderer with the flight HUD visible.
 
-| Chase view      | Before                                                                | Revision 7, early                                                | Revision 7, settled                                                  |
-| --------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Chase view      | Before                                                                   | Revision 7, early                                                   | Revision 7, settled                                                     |
+| --------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Silver Run      | [Inherited](../verification/milestone-9.5/river-mist-inherited.jpg)      | [Early](../verification/milestone-9.5/river-mist-r7-start.jpg)      | [Settled](../verification/milestone-9.5/river-mist-r7-settled.jpg)      |
 | Forest Corridor | [Inherited](../verification/milestone-9.5/forest-corridor-inherited.jpg) | [Early](../verification/milestone-9.5/forest-corridor-r7-start.jpg) | [Settled](../verification/milestone-9.5/forest-corridor-r7-settled.jpg) |
 

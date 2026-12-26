@@ -8,8 +8,8 @@ The images below come from the production chase camera with the HUD visible. Eac
 pair starts at the same authored pose in separate runs. Simulation ticks can differ
 slightly during loading and capture.
 
-| View                | Before                                                                          | After                                                                         |
-| ------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| View                | Before                                                                             | After                                                                            |
+| ------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | Elysium · sunset    | ![Elysium · sunset before](../verification/milestone-9.5.2/sky-dusk-before.jpg)    | ![Elysium · sunset after](../verification/milestone-9.5.2/sky-dusk-after.jpg)    |
 | Elysium · 6.4 km    | ![Elysium · 6.4 km before](../verification/milestone-9.5.2/sky-above-before.jpg)   | ![Elysium · 6.4 km after](../verification/milestone-9.5.2/sky-above-after.jpg)   |
 | Elysium · 1.55 km   | ![Elysium · 1.55 km before](../verification/milestone-9.5.2/sky-sun-before.jpg)    | ![Elysium · 1.55 km after](../verification/milestone-9.5.2/sky-sun-after.jpg)    |
@@ -33,8 +33,8 @@ horizon completely. The ship, radar and instruments should remain readable throu
 The sweep deliberately includes screenshots, so its frame intervals do not enter the
 performance comparison.
 
-| Above · 11.9 km                                                | Inside · 5.8 km                                              | Below · 574 m                                              | Climbing out · 9.1 km                                        |
-| -------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------ |
+| Above · 11.9 km                                                   | Inside · 5.8 km                                                 | Below · 574 m                                                 | Climbing out · 9.1 km                                           |
+| ----------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------- |
 | ![v-12000](../verification/milestone-9.5.2/sky-entry-v-12000.jpg) | ![v-5800](../verification/milestone-9.5.2/sky-entry-v-5800.jpg) | ![v-600](../verification/milestone-9.5.2/sky-entry-v-600.jpg) | ![r-9000](../verification/milestone-9.5.2/sky-entry-r-9000.jpg) |
 
 The sweep crossed all nine checkpoints at speeds up to 800 m/s with 135 terrain
