@@ -5,14 +5,14 @@ authority boundaries, streaming budgets, configuration recipes and verification 
 
 Milestones 6–7 retain the shared simulation and Node/Colyseus authority and add planetary fields,
 terrain LOD, landing and station operations. See [planetary architecture and configuration](planetary-exploration.md)
-for scale, deterministic terrain, coordinates, docking, ownership and extension recipes, and
+for scale, deterministic terrain, coordinates, pad clearance, ownership and extension recipes, and
 [multiplayer architecture](multiplayer.md) for transport lifecycle and authority boundaries.
 The [approach tuning record](planetary-approach.md) describes earlier pacing and verification.
 F selects stabilized Sublight or Combat. R/V provide manual vertical control, using the planetary
 frame near landable surfaces. Combat enables shields and weapons at lower speeds. Complete flight
 snapshots include mode and fuel for flight-only reconciliation. Internal `travelMode` distinguishes
-normal Combat flight, Sublight transit and surface coasting. Autopilot handles docking and powered takeoff.
-W/S leave coasting; reset, arrival, grounding and docking clear surface handling. Tab confirms a
+normal Combat flight, Sublight transit and surface coasting. Autopilot handles landing and powered takeoff.
+W/S leave coasting; reset, arrival, landing clear surface handling. Tab confirms a
 pure contextual suggestion, published with existing HUD telemetry. See [flight modes](flight-modes.md).
 
 ## Fleet ownership and fitting
@@ -54,7 +54,7 @@ objects. Feature orchestration composes engine services and supplies browser ada
 | `engine/simulation`             | Private flight state, quaternion integration, explicit fixed ticks                      |
 | `engine/physics`                | Continuous sphere contacts, logical doubles, bounded mass-weighted impulse solve        |
 | `engine/planetary`              | Deterministic heights/frames, gravity/density, terrain sweeps and landing configuration |
-| `engine/stations`               | Analytical facilities, cached box sweeps, exclusive docking leases and services         |
+| `engine/stations`               | Analytical facilities, cached box sweeps, exclusive pad leases and services             |
 | `engine/combat`                 | Entity lifetime, shared commands, health, weapons, target leading and AI                |
 | `CombatSession`                 | System collider adapter, encounter spawning, read models and optional combat audio      |
 | `engine/world`                  | Definition contracts/validation, analytical hierarchy, safe arrival, render conversion  |
@@ -110,7 +110,7 @@ Braking caps stored throttle at the remaining forward cruise speed. A/D command 
 velocity and R/V command manual vertical movement. Translation jets use configurable speed and acceleration. Braking takes
 priority over every axis until the reverse command engages at zero throttle.
 Space fires in Combat, B begins a patrol, N cycles hostile contacts, and X clears combat/navigation targets. A shared HUD reticle projects visible contacts through the rendered camera and offers the nearest eligible screen-space marker for Tab to lock.
-Tab confirms takeoff or undocking when secured. Double-tap S to hold the route and press Tab or W
+Tab confirms takeoff when landed. Double-tap S to hold the route and press Tab or W
 to resume. The shared navigation
 autopilot plans a bounded route to a catalogue contact or a departure waypoint, checks the projected
 flight path and accounts for the destination's motion. For a planetary approach hidden
@@ -145,7 +145,7 @@ following a faster ship. The Sublight controller applies the resolved velocity t
 existing acceleration, fuel and collision paths. Contact routes level against the local radial vector on every leg.
 The planner samples terrain and water beneath the ship and updates altitude against that
 surface radius each tick. Leveling increases from 16 km to 400 m above the surface.
-Berth alignment takes over on the final leg from 7.2 km to 400 m from the docking
+Berth alignment takes over on the final leg from 7.2 km to 400 m from the pad
 approach target. Braking uses remaining route distance. Steering retains horizontal heading
 control while leveling and fades yaw as the route becomes vertical.
 Arrival holds follow local rotation and orbital velocity. Stations and their
@@ -158,7 +158,7 @@ Landable bodies and marked landing zones share a 100 m final approach. A body lo
 the subship point in the rotating body frame. Guidance levels the ship and controls sink
 rate, switching to a body-relative hold when the landing surface is unsafe or obstructed.
 `FlightController` resolves touchdown with the same checks as a manual descent.
-At the planetary telemetry cadence, `LandingGear` uses hull clearance and docking state
+At the planetary telemetry cadence, `LandingGear` uses hull clearance and pad proximity
 to drive the existing animated legs for the player and nearby fitted ships. The 40 m
 extension and 60 m retraction thresholds affect presentation only.
 Engaging autopilot at zero throttle selects normal cruise unless the pilot is braking or
@@ -166,7 +166,7 @@ adjusting throttle. Multiplayer clients send the destination kind and ID, revisi
 hold intention alongside pilot controls. The strict input schema excludes resolved velocities.
 The room plans its own route and publishes its status, approach port, braking range and estimated
 seconds to its pilot. Browser prediction replays the resolved flight guidance without replaying
-docking or jump requests. Tab retains normal button/map focus traversal and Escape pauses
+pad or jump requests. Tab retains normal button/map focus traversal and Escape pauses
 regardless of focused HUD controls.
 
 `FlightController.step(input, dt)` owns logical position, velocity, orientation, throttle, boost and
@@ -215,7 +215,7 @@ lifetimes use fixed simulation time. Presentation interpolates ship and projecti
 Ship and asteroid shapes are conservative spheres. Non-landable celestial bodies use surface radii;
 atmospheres, rings and beacons are non-solid. Landable worlds use independent deterministic height sweeps,
 and stations use cached oriented boxes. These contacts retain their response velocity through the
-sphere solve. Grounded/docked ships have infinite collision mass. `sweepSphere` solves relative segment/sphere time of
+sphere solve. Landed ships have infinite collision mass. `sweepSphere` solves relative segment/sphere time of
 impact, including initial overlap, using a stable quadratic root. `SphereSolver` advances bodies
 together to the earliest impact, separates overlap, applies a mass-weighted impulse with 0.15
 restitution and retains tangential velocity. Environment bodies have infinite mass; moon velocity
@@ -1077,7 +1077,7 @@ commands, reference scenes, actual results and remaining limits. The Milestones 
 update advanced the protocol version while preserving its snapshot shape.
 
 
-## Docking, engine effects and high-speed framing
+## Landing, engine effects and high-speed framing
 
 A city and its spaceport resolve to one facility through `stationForTarget`. A station-only request
 tries free compatible berths in approach-distance order. The authority checks the descent
@@ -1123,20 +1123,27 @@ building footprints onto the graded plane using the star direction in the city f
 markings follow each port frame and only update signal colours on occupancy changes. See
 [port visuals and verification](ports.md).
 
-`FlightSession` resolves Tab into the current flight action, including takeoff and undocking,
-and publishes the action label at the normal 10 Hz HUD cadence. `FlightController` resolves manual terrain
-contact. `StationSimulation` carries relative velocity into docking. The HUD and authority
-share the same aim point, which lowers as lateral distance to the pad decreases. Capture
-requires a position above the berth within a quarter of the remaining height laterally,
-measured along the platform's local axes. The speed profile reserves distance for braking
-and lateral drift. Capture and release follow a cubic path in the moving berth frame, with
-zero speed at the clamps. Surface pads release vertically. Orbital berths use a sweep from the original exit
-to find the hull edge and leave turning clearance. The existing docking phases and locked
-pose/velocity snapshots carry this motion. No client coordinates or new protocol fields are accepted.
-Manual input, pause, timeout and disconnect cancel unfinished docking approaches. Opening a map
-keeps autopilot in charge of its approach and releases manual docking requests. Secured and
-undocking leases retain existing ownership. Terrain, station geometry and traffic clearance
-are checked before every guided step. Approach obstruction releases the lease rather than crossing it.
+`FlightController.surface.phase` is the sole flight state for terrain, spaceports, hangars
+and carrier decks. The sequence is `flying → landing → landed → taking-off → flying`.
+`landing` starts at contact and includes the settling interval. Autopilot shows **Landing**
+during the approach. Terrain and pad guidance use `planetary/landing.ts` to remove lateral
+drift and set sink speed relative to the moving surface. Terrain sweeps check slope and
+water. A port requires a compatible free pad, an unobstructed corridor and alignment from
+above. Both paths use `FlightController.touchDown` and `advanceLanding` for contact checks,
+settling, spool and powered departure.
+
+`StationSimulation` owns the pad lease, approach and exit corridor. A lease supplies a
+moving support frame in place of a terrain anchor. Services require a live ship in
+`landed` with matching occupancy. A surface pad launches vertically. An orbital pad
+uses its authored exit direction and a hull sweep for clearance. A blocked departure
+holds its last clear distance. The lease lasts through takeoff and reconnect grace.
+Manual input, pause or disconnect cancels an unfinished approach. Maps preserve active
+autopilot guidance. Removal and destruction release the lease.
+
+`FlightSession` offers **Take off** on Tab at every site. Protocol 34 retains its wire
+names for pad actions and the derived `docking` field. Clients read the flight phase
+from `flight.surface` and reconstruct only reservation metadata from that field.
+Coordinate changes, landing outcomes and service eligibility stay authoritative.
 
 `FlightCamera` follows interpolated ship translation before damping the framing offset, with origin
 compensation applied separately. Constant high speed cannot accumulate a velocity-dependent chase

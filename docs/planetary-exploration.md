@@ -86,7 +86,7 @@ altitude, vertical and ground speeds, local heading, zone range and an estimated
 continuing descent at 10 Hz. Press **Tab** when the HUD offers takeoff. The ship builds thrust
 for 0.7 seconds, rises continuously and returns control near 30 m above the touchdown point.
 
-## Stations and docking
+## Station landings
 
 `StationDefinition` supplies stable identity, type, parent-relative position/optional orbit,
 orientation, ports, approach points, collision boxes and services. The renderer instantiates the same
@@ -95,30 +95,31 @@ walls/floor/roof/back leave the forward entrance open. Modular hulls, arms, sign
 near-range interior light give the two facilities different silhouettes. Detail hides at distance;
 resources are disposed with the system scene.
 
-`StationSimulation` owns exclusive port leases and the requested, approaching, aligning,
-docking, docked and undocking phases. Select a station or settlement and engage autopilot with **Tab**.
-Guidance matches a compatible berth's approach marker before requesting clearance, then
-aligns and captures the berth. **Tab** or manual steering cancels an unfinished approach.
+`StationSimulation` reserves a compatible free pad and checks the corridor. Select a station
+or settlement and engage autopilot with **Tab**. Guidance aligns the ship above its assigned
+pad. Press **Tab** again or steer to cancel before touchdown. Terrain and pads share descent
+guidance, touchdown limits, settling and takeoff in the [flight controller](architecture.md).
+
 Select a landing zone for a specific touchdown site. Targeting a landable planet or moon
 starts a powered approach to the spot beneath the ship. Autopilot holds if touchdown is unsafe.
 Landmarks remain observation points. Gear lowers automatically at 40 m of ground clearance
 and retracts on climb at 60 m.
 
-A docked ship stays attached and can use free repair, shield recharge and refueling where offered.
-Press **Tab** to undock through a clear corridor. The berth becomes available when the ship clears it.
-Removal/destruction frees leases; a dropped approaching pilot releases clearance, while a docked
+A ship landed on a reserved pad can use repair, shield recharge and refuelling where offered.
+Press **Tab** to take off through a clear corridor. The berth becomes available when the ship clears it.
+Removal/destruction frees leases; a dropped approaching pilot releases clearance, while a landed
 pilot retains its berth through reconnection grace. Permanent disconnect removes it.
 
 ## Multiplayer and travel
 
 Client and server must run matching builds. Snapshots carry grounded surface attachments,
-docking state, port occupancy and the full flight state for prediction. Clients send bounded
-flight inputs and validated intentions for takeoff, docking and services. The authority owns
-surface contact outcomes, captures and undocking. Radial coasting remains physical motion while
+pad reservations, port occupancy and the full flight state for prediction. Clients send bounded
+flight inputs and validated intentions for takeoff, pad clearance and services. The authority owns
+touchdown and takeoff. Radial coasting remains physical motion while
 the server advances, including during menus. Offline pause freezes it.
 
-Menus neutralize intentions while the server keeps simulating. Grounded/docked state survives menus;
-there is no new menu immunity. Landing/docking preserve damage. Hyperspace requires ordinary flying
+Menus neutralize intentions while the server keeps simulating. Landed state survives menus;
+there is no new menu immunity. Landing preserves damage. Hyperspace requires ordinary flying
 state and a swept lane clear of atmospheres, rings and station structures. Arrival corridors now use
 revised planetary extents plus practical clearance instead of seven planetary radii. Existing masked
 commit, abort, reconnection, camera handoff, health and input cleanup remain in use.
@@ -136,7 +137,7 @@ For another facility, add a `StationDefinition` to its system. Match visible str
 box proxies; leave a radius-6 m corridor for ship/camera clearance. Set port -Z approach orientation,
 a clear waypoint, exclusive ID and optional services. `surface` station/port kinds reuse the same
 operations; the current planetary survey markings are landing zones, not service stations. Validate
-request/capture/undock clearances and test simultaneous occupancy and teardown. Keep total ports
+approach and takeoff clearances and test simultaneous occupancy and teardown. Keep total ports
 within the protocol's 32-port budget.
 
 ## Verification tools

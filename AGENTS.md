@@ -41,10 +41,10 @@ Universe.
 - `scripts/loadTest.ts`: real-client load harness; document actual measurements and their limits.
 - `src/engine/planetary`: shared deterministic height/density/gravity queries, body/tangent frames,
   landing state/telemetry and configurable flight tuning. No render patches, browser or stores.
-- `src/engine/stations`: serializable facilities, oriented-box sweeps, docking leases and services.
+- `src/engine/stations`: serializable facilities, oriented-box sweeps, pad leases and services.
   Surface facilities follow body rotation. AmbientTraffic owns up to three nearby friendly couriers;
   use shared flight commands/collisions and yield the 42-ship wire budget to guests.
-- `src/features/stations`: modular meshes/signage/lights and docking presentation only.
+- `src/features/stations`: modular meshes/signage/lights and pad guidance only.
 - `src/engine/physics`: pure continuous sphere sweeps and bounded mass-weighted collision response.
 - `src/engine/combat`: shared command-driven ships, damage, weapons, targeting, AI, pure encounter
   scheduling, detached serializable snapshots and bounded attributed gameplay events/entity lifetime;
@@ -190,8 +190,8 @@ Universe.
   keep the tunnel's logarithmic 80 m boundary independent of trail visibility and readiness.
 - Use the shared reticle to offer a Travel or Combat contact for Tab to lock. N cycles combat
   targets and X clears navigation and combat targets. Tab confirms the displayed action, including
-  takeoff, undocking, engaging autopilot or cancelling docking. Autopilot handles departure
-  and docking on a selected route. R/V command manual lift and descent. Double-tap S to hold position
+  takeoff, engaging autopilot or cancelling a landing. Autopilot handles departure
+  and landing on a selected route. R/V command manual lift and descent. Double-tap S to hold position
   on autopilot. Tab or W resumes the route. T/K/U/P/I/J are unbound.
   Space fires only during active Combat. Escape works even with a
   button focused, and Tab retains normal focus navigation inside maps and from focused controls.
@@ -203,16 +203,19 @@ Universe.
   Keyboard flight returns after arrival when the usual flight input conditions are met. Preserve
   the inverted pitch and arrow-roll/QE-yaw mapping unless requested otherwise.
 
-## Planetary and docking contracts
+## Planetary and landing contracts
 
 - Use shared `engine/planetary/config.ts` for gravity assistance, drag, atmospheric handling, transit
   and manual descent limits. Planetary forces run inside the existing FlightController, once per tick.
   Keep the terrain response velocity when feeding corrected motion through the sphere solver.
 - Surface state includes a rotating body-local anchor/orientation. Never teleport to simulate entry,
   landing or takeoff. Landing requires safe velocity/attitude/slope and nearby-ship clearance.
-- StationSimulation owns exclusive leases, capture, services and continuous undocking. Free leases on
-  removal/destruction. Keep docked leases through reconnect grace; release approaching disconnects.
-  Flight-locked ships cannot fire or steer. Repair only live docked ships through validated intentions.
+- Use FlightController.surface.phase for all terrain and pad landings. Share descent guidance,
+  touchdown checks, settling and takeoff. StationSimulation owns exclusive pad leases, approach
+  clearance and departure corridors. Retain leases through takeoff and reconnect grace. Release
+  on approach disconnect, removal or destruction. Flight-locked ships cannot fire or steer.
+  Services require a live landed ship and matching pad occupancy. Keep legacy protocol 34
+  labels at the network boundary.
 - Shared lift commands are planet-relative near landable worlds and retain persistent surface
   coasting with an altitude-based speed envelope. R/V control vertical motion. Landing occurs at
   safe terrain contact under pilot control. Autopilot selects a validated free berth on approach.
@@ -227,13 +230,13 @@ Universe.
   railgun charges before firing. Shields regenerate after the damage delay while Combat is active.
   Thrust and boost burn fuel. Empty tanks cut manual thrust in both modes. Tab suggests
   validated operations. Surface coasting retains radial momentum; damp tangent
-  drift without erasing coasting. W/S leave surface mode; reset, relocation, docking and grounding
+  drift without erasing coasting. W/S leave surface mode; reset, relocation and landing
   clear it. Preserve ordinary space controls.
-  Cancel unfinished docking on manual movement, pause or disconnect. Opening the map cancels
-  manual docking requests and preserves approaches under active autopilot.
+  Cancel unfinished pad approaches on manual movement, pause or disconnect. Opening the map cancels
+  manual pad requests and preserves approaches under active autopilot.
   ETA is a 10 Hz estimate of continuing the shared descent profile, not guaranteed arrival time.
 - The versioned protocol transports validated local flight-mode intentions, throttle adjustment
-  and selected throttle, fuel, surface state, docking state and
+  and selected throttle, fuel, surface state, pad reservations and
   bounded shared occupancy. Keep
   positions as doubles; clients never assign coordinates, landing outcomes or repairs. Share seeds.
 - Civilization/settlement generation and biome/weather queries remain pure engine/planetary code.
@@ -303,11 +306,11 @@ Universe.
   keys change meaning. Never accept damage, ownership or capture totals from a client.
   Exercise both intact and recovery starts in Capital & Weather Laboratory after city changes.
 - [Night flight](docs/milestone-10.1.md) uses shared world time and body rotation. Pelagos
-  rotates at 0.00006 rad/s. Use the actual moving ground velocity for touchdown and docking
+  rotates at 0.00006 rad/s. Use the actual moving ground velocity for terrain and pad landing
   tests. Keep time offsets in authored laboratory starts. Never move the sun independently.
   Compute city power against the intact plan. Keep emergency guidance independent, use one
   bounded point batch per active city and avoid per-window lights or shadow maps. Check orbit
-  through docking, Western Ridge and the grid drill with the `lighting` browser suite.
+  through landing, Western Ridge and the grid drill with the `lighting` browser suite.
   Keep hull reflectance separate from self-lit markers. Compare the same paint in daylight,
   night, blackout and moonlight. Share the flight lighting uniforms across ship LODs and
   preserve one unshadowed landing light with a matching terrain cone. In hyperspace,
@@ -394,7 +397,7 @@ Universe.
   Keep metres, local forward -Z and up +Y. Match the fitted landing-contact plane to the deployed
   gear and keep visual LOD independent of collision. Preserve asset-source and editable Blender files.
 - Keep fleet repositories private and authoritative. Persist credits, installed parts and ownership
-  together. Validate dock leases, accepted model sizes, revisions and idempotent request IDs.
+  together. Validate pad leases, accepted model sizes, revisions and idempotent request IDs.
   Serialize deployment ownership across reconnect and travel. Store bearer fingerprints on the
   server. Do not log credentials, transmit them to other pilots or put them in the web build.
 - Protect Main from Test Realm activity. Development fleets use disposable local state or the
