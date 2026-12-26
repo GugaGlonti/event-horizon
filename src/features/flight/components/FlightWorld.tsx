@@ -291,7 +291,10 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       session.orientation,
       engineAppearance.current,
     );
-    sky.current?.position.copy(session.renderPosition);
+    if (sky.current) {
+      sky.current.position.copy(session.renderPosition);
+      sky.current.visible = jump.coverage < 1;
+    }
     if (camera instanceof PerspectiveCamera) {
       const dt = Math.min(delta, GAME_CONFIG.maxFrameTime);
       const inspection = session.inspection;

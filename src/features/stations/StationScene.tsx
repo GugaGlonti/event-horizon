@@ -222,11 +222,17 @@ function Station({
     </group>
   );
 }
-export function StationScene({ session }: { session: FlightSession }) {
-  const hangarLight = useRef<PointLight>(null);
-  const fixture = session.exploration.world.definition.stations?.find(
+function hangarFixture(session: FlightSession) {
+  return session.exploration.world.definition.stations?.find(
     (station) => station.id === 'solara-orbital',
   );
+}
+
+// Keep the light list stable when the opaque tunnel hides station geometry.
+// Changing the point-light count synchronously links a new player hull shader.
+export function HangarLight({ session }: { session: FlightSession }) {
+  const fixture = hangarFixture(session);
+  const hangarLight = useRef<PointLight>(null);
   const lampOffset = useMemo(() => new Vector3(), []);
   useFrame((_, dt) => {
     const light = hangarLight.current;
@@ -238,6 +244,13 @@ export function StationScene({ session }: { session: FlightSession }) {
     const target = 18000 * (1 - smoothLod(155, 640, distance));
     light.intensity += (target - light.intensity) * (1 - Math.exp(-dt * 4));
   });
+  return fixture ? (
+    <pointLight ref={hangarLight} color="#b4dcef" intensity={0} distance={180} decay={2} />
+  ) : null;
+}
+
+export function StationScene({ session }: { session: FlightSession }) {
+  const fixture = hangarFixture(session);
   const [nearby, setNearby] = useState<StationDefinition[]>([]);
   const [showApproachLights, setShowApproachLights] = useState(false);
   useEffect(() => {
@@ -269,9 +282,6 @@ export function StationScene({ session }: { session: FlightSession }) {
           showApproachLights={showApproachLights && station === fixture}
         />
       ))}
-      {fixture && (
-        <pointLight ref={hangarLight} color="#b4dcef" intensity={0} distance={180} decay={2} />
-      )}
       <DockingGuide session={session} />
     </>
   );

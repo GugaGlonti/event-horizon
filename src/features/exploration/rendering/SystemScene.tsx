@@ -13,6 +13,7 @@ import {
   Color,
   type DirectionalLight,
   FogExp2,
+  type Group,
   type HemisphereLight,
   SphereGeometry,
   type SpotLight,
@@ -44,7 +45,7 @@ import { usePlanetSurface } from '@/features/planets/rendering/usePlanetSurface'
 import { WeatherEffects } from '@/features/planets/rendering/WeatherEffects';
 import { FlightEnvironment } from '@/features/space/components/FlightEnvironment';
 import { SpaceBackdrop } from '@/features/space/components/SpaceBackdrop';
-import { StationScene } from '@/features/stations/StationScene';
+import { HangarLight, StationScene } from '@/features/stations/StationScene';
 
 import { useSceneStore } from '@/stores/sceneStore';
 import { ArrivalVisualGate } from './arrivalVisualGate';
@@ -54,6 +55,7 @@ export function SystemScene({ session }: { session: FlightSession }) {
   const effects = useSceneStore((state) => state.graphics.effects);
   const world = session.exploration.world;
   const field = useContext(FlightLightingContext);
+  const scenery = useRef<Group>(null);
   const beam = useRef<SpotLight>(null);
   const moonTint = useMemo(() => new Color('#749ee1'), []);
   const pavement = useMemo(() => new Color('#ff923b'), []);
@@ -149,6 +151,9 @@ export function SystemScene({ session }: { session: FlightSession }) {
     if (light.current)
       light.current.intensity = 2.1 * (star ? lighting.uLightData.value.x : 1) * worldLight;
     const jump = session.exploration.jump;
+    // Keep lights, simulation, workers and the destination readiness render alive.
+    // Only the source geometry is redundant while the tunnel is completely opaque.
+    if (scenery.current) scenery.current.visible = jump.phase !== 'HYPERSPACE' || worldLight > 0;
     if (jump.phase !== 'EXITING') arrivalGate.reset();
     else if (
       !jump.arrivalReady &&
@@ -264,7 +269,6 @@ export function SystemScene({ session }: { session: FlightSession }) {
   return (
     <>
       <primitive object={fog} attach="fog" />
-      <SpaceBackdrop environment={world.definition.environment} />
       <ambientLight
         ref={ambient}
         color="#a9bbde"
@@ -281,45 +285,49 @@ export function SystemScene({ session }: { session: FlightSession }) {
         intensity={0}
       />
       <hemisphereLight ref={skyFill} color="#c7dbea" groundColor="#737660" intensity={0} />
-      <CityGlow.Provider value={lights}>
-        <CloudNoise.Provider value={cloudNoise}>
-          {world.definition.bodies.map((body) => (
-            <SystemBody
-              key={body.id}
-              body={body}
-              session={session}
-              geometry={geometry}
-              generation={generation}
-              star={star}
-              detailed={body.id === detailedBodyId}
-              terrainReady={body.id === detailedBodyId && readyBodyId === body.id}
-              requestedBodyId={requestedBodyId}
-              onHandoff={completeHandoff}
-              onReady={setReadyBodyId}
-            />
-          ))}
-        </CloudNoise.Provider>
-        {world.definition.bodies
-          .filter((body) => body.landingZones?.length)
-          .map((body) => (
-            <SurfaceFacilities key={body.id} body={body} session={session} />
-          ))}
-        {world.definition.bodies
-          .filter((body) => body.id === detailedBodyId && body.settlements?.length)
-          .map((body) => (
-            <SurfaceInfrastructure
-              key={body.id}
-              body={body}
-              session={session}
-              generation={generation}
-            />
-          ))}
-        <CityScene session={session} generation={generation} />
-      </CityGlow.Provider>
-      <StationScene session={session} />
-      {effects && <WeatherEffects session={session} />}
-      {effects && <SurfaceWash session={session} />}
-      <FlightEnvironment world={world} origin={session.origin} />
+      <HangarLight session={session} />
+      <group ref={scenery}>
+        <SpaceBackdrop environment={world.definition.environment} />
+        <CityGlow.Provider value={lights}>
+          <CloudNoise.Provider value={cloudNoise}>
+            {world.definition.bodies.map((body) => (
+              <SystemBody
+                key={body.id}
+                body={body}
+                session={session}
+                geometry={geometry}
+                generation={generation}
+                star={star}
+                detailed={body.id === detailedBodyId}
+                terrainReady={body.id === detailedBodyId && readyBodyId === body.id}
+                requestedBodyId={requestedBodyId}
+                onHandoff={completeHandoff}
+                onReady={setReadyBodyId}
+              />
+            ))}
+          </CloudNoise.Provider>
+          {world.definition.bodies
+            .filter((body) => body.landingZones?.length)
+            .map((body) => (
+              <SurfaceFacilities key={body.id} body={body} session={session} />
+            ))}
+          {world.definition.bodies
+            .filter((body) => body.id === detailedBodyId && body.settlements?.length)
+            .map((body) => (
+              <SurfaceInfrastructure
+                key={body.id}
+                body={body}
+                session={session}
+                generation={generation}
+              />
+            ))}
+          <CityScene session={session} generation={generation} />
+        </CityGlow.Provider>
+        <StationScene session={session} />
+        {effects && <WeatherEffects session={session} />}
+        {effects && <SurfaceWash session={session} />}
+        <FlightEnvironment world={world} origin={session.origin} />
+      </group>
     </>
   );
 }

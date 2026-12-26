@@ -44,6 +44,7 @@ export function HyperspaceTunnel({
   const hullLight = useContext(FlightLightingContext)?.uTunnelKey.value;
   const group = useRef<Group>(null);
   const warmed = useRef(false);
+  const arrivalWarmed = useRef(false);
   const material = useRef<ShaderMaterial>(null);
   const flash = useRef<Mesh>(null);
   const flashMaterial = useRef<ShaderMaterial>(null);
@@ -69,7 +70,7 @@ export function HyperspaceTunnel({
     }),
     [pass],
   );
-  useFrame(({ camera, gl }) => {
+  useFrame(({ camera, gl, scene }) => {
     draws.calls = draws.triangles = 0;
     const jump = session.exploration.jump;
     if (!group.current) return;
@@ -78,6 +79,20 @@ export function HyperspaceTunnel({
     const chart = useExplorationStore.getState().overlay === 'galaxy';
     const warm = chart && !warmed.current && !jump.busy;
     warmed.current = chart;
+    // Queue the destination's normal lighting variant while the crossing still
+    // covers the world. The arrival gate owns the actual readiness decision.
+    if (jump.phase !== 'EXITING') arrivalWarmed.current = false;
+    else if (!arrivalWarmed.current && jump.arrivalReady) {
+      arrivalWarmed.current = true;
+      if (gl.extensions.has('KHR_parallel_shader_compile')) {
+        group.current.visible = false;
+        try {
+          gl.compile(scene, camera);
+        } finally {
+          group.current.visible = true;
+        }
+      }
+    }
     group.current.visible = jump.busy || warm;
     if (!group.current.visible) {
       hullLight?.set(0, 0, 0, 0);
