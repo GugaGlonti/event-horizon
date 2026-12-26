@@ -13,7 +13,7 @@
   <a href="#development">Development</a>
 </p>
 
-![Kestrel banks through spiraling blue clouds in hyperspace on the way to Vesper](docs/verification/tunnel/rotating-clouds.jpg)
+![Kestrel banks through blue hyperspace currents on the way to Vesper, trailing twin arcs of light](docs/verification/tunnel/hyperspace-currents.jpg)
 
 <p align="center">
   <strong>10</strong> star systems &nbsp; · &nbsp; <strong>48</strong> landable worlds and moons
