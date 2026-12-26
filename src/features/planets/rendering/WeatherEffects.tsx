@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { BufferAttribute, type Group, type ShaderMaterial, Vector3 } from 'three';
+import { BufferAttribute, type Group, type ShaderMaterial, Vector2, Vector3 } from 'three';
 import { tangentFrame } from '@/engine/planetary/coordinates';
 import { advanceBlend, smoothLod } from '@/engine/rendering/renderLod';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -25,10 +25,12 @@ export function WeatherEffects({ session }: { session: FlightSession }) {
   const scratch = useMemo(() => new Vector3(), []);
   const intensity = useRef(0);
   const kind = useRef(0);
+  const drift = useMemo(() => new Vector2(), []);
   const travel = useRef(0);
+  const previous = useRef(0);
   const uniforms = useMemo(
     () => ({
-      uTime: { value: 0 },
+      uDrift: { value: new Vector2() },
       uTravel: { value: 0 },
       uIntensity: { value: 0 },
       uKind: { value: 0 },
@@ -60,9 +62,14 @@ export function WeatherEffects({ session }: { session: FlightSession }) {
     }
     const rain = 1 - smoothLod(0, 1, kind.current);
     const speed = rain * 27 + (1 - rain) * (4 + 4 * smoothLod(1, 2, kind.current));
-    if (!reducedMotion) travel.current = (travel.current + dt * speed) % 70;
+    const time = session.exploration.world.time;
+    const step = reducedMotion ? 0 : Math.min(0.1, Math.max(0, time - previous.current));
+    previous.current = time;
+    travel.current = (travel.current + step * speed) % 70;
+    drift.x = (drift.x + (weather?.windEast ?? 0) * step) % 100;
+    drift.y = (drift.y - (weather?.windNorth ?? 0) * step) % 100;
     const u = material.current.uniforms;
-    if (u.uTime) u.uTime.value = reducedMotion ? 0 : session.exploration.world.time;
+    u.uDrift?.value.copy(drift);
     if (u.uTravel) u.uTravel.value = reducedMotion ? 0 : travel.current;
     if (u.uIntensity) u.uIntensity.value = intensity.current;
     if (u.uKind) u.uKind.value = kind.current;
@@ -80,9 +87,9 @@ export function WeatherEffects({ session }: { session: FlightSession }) {
           depthWrite={false}
           vertexShader={`#include <common>
         #include <logdepthbuf_pars_vertex>
-        uniform float uTime,uKind,uTravel;varying float vDistance;void main(){
+        uniform vec2 uDrift;uniform float uKind,uTravel;varying float vDistance;void main(){
         vec3 p=position*vec3(100.,70.,100.);float rain=1.-smoothstep(0.,1.,uKind);
-        p.x=mod(p.x+uTime*3.,100.)-50.;p.z-=50.;p.y=mod(p.y-uTravel,70.)-35.;
+        p.xz=mod(p.xz+uDrift,100.)-50.;p.y=mod(p.y-uTravel,70.)-35.;
         vec4 view=modelViewMatrix*vec4(p,1.);vDistance=length(view.xyz);
         gl_PointSize=clamp(mix(75.,45.,rain)/max(1.,-view.z),1.,5.);
         gl_Position=projectionMatrix*view;

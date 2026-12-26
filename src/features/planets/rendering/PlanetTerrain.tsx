@@ -20,6 +20,7 @@ import {
   type Sphere,
   Vector2,
   Vector3,
+  Vector4,
 } from 'three';
 import { Vector3 as LogicalVector } from '@/engine/math/linear';
 import { bodyRotation } from '@/engine/planetary/coordinates';
@@ -45,6 +46,7 @@ import { CloudNoise } from '@/features/planets/rendering/cloudNoise';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
 import { atmosphereUniforms } from './atmosphereMaterial';
+import { weatherBands } from './cloudPolicy';
 import type { PlanetGeneration } from './PlanetGeneration';
 import { surfacePatterns } from './regionalSurface';
 import { sampleStarlight, stellarUniforms } from './stellarLighting';
@@ -166,6 +168,7 @@ export function PlanetTerrain({
           ...mist.uniforms,
           ...lighting,
           uAnimation: { value: new Vector2() },
+          uWeatherBands: { value: new Vector4() },
           uCloudNoise: { value: cloudNoise },
           uClouds: { value: body.climate?.cloudCover ?? 0 },
           uSeed: { value: (body.surface.seed % 1024) * 0.63 },
@@ -563,7 +566,8 @@ export function PlanetTerrain({
     uniforms.uShipRight?.value.set(1, 0, 0).applyQuaternion(session.orientation);
     uniforms.uShipForward?.value.set(0, 0, -1).applyQuaternion(session.orientation);
     const time = animate ? world.time : 0;
-    uniforms.uAnimation?.value.set(time, (weatherPhase(body, time) % 1) * Math.PI * 2);
+    if (uniforms.uWeatherBands) weatherBands(body, world.time, uniforms.uWeatherBands.value);
+    uniforms.uAnimation?.value.set(time, (weatherPhase(body, world.time) % 1) * Math.PI * 2);
   });
   return (
     <group ref={root}>

@@ -2,8 +2,8 @@ import { lodDither } from '@/engine/rendering/renderLod';
 import { atmosphereScattering } from './atmosphereMaterial';
 import { celestialNoise } from './celestialNoise';
 import { cloudField } from './cloudMaterial';
-import { cloudNoise } from './cloudNoise';
 import { stellarShadow } from './stellarLighting';
+import { stormField } from './stormField';
 import { waterOptics } from './waterOptics';
 
 const vertex = (solid: boolean) => /* glsl */ `
@@ -105,7 +105,9 @@ export const oceanFragment = /* glsl */ `
   uniform vec4 uLakeCross;
   uniform float uLakeDepth, uTerrainWeight,uAerial;
   ${waterOptics}
-  ${cloudNoise}
+  ${celestialNoise}
+  ${stormField}
+  uniform float uClouds,uSeed;
   varying vec3 vBody;
   varying float vViewDepth;
   ${atmosphereScattering}
@@ -220,6 +222,11 @@ export const oceanFragment = /* glsl */ `
       lagoon+=vec3(.011,.06,.085)*breaker*(1.-daylight);
       color=mix(color,lagoon,aerial*(1.-fresnel)*.76);
       color+=aerial*vec3(.009,.022,.038)*(1.-daylight)*(.35+current);
+    }
+    if(daylight>0. && uClouds>0. && height<95000.) {
+      vec3 caster=normalize(local+uBodyFromWorld*uLight*(2200./uRadius)/max(.26,dot(radial,uLight)));
+      float shade=bankShadow(caster,uRadius,uSeed,uAnimation,uClouds);
+      color*=1.-.41*daylight*shade*(1.-smoothstep(53000.,95000.,height));
     }
     color = aerialPerspective(color,t*ray,uLight);
     gl_FragColor = vec4(color,1.);

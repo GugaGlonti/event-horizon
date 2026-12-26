@@ -7,7 +7,7 @@ import { stellarShadow } from './stellarLighting';
 export const gasGiantFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform vec2 uAnimation;
-  uniform vec3 uA,uB,uC,uLight,uStarlight,uRingNormal;
+  uniform vec3 uA,uB,uC,uLight,uStarlight,uRingNormal,uLocalSun;
   uniform vec2 uRingRange;
   uniform float uSeed,uRadius;
   ${cloudNoise}
@@ -61,7 +61,14 @@ export const gasGiantFragment = /* glsl */ `
       float cap=cloudNoiseAt(jetPoint*3.9+plume*1.6);
       float curl=cloudNoiseAt(jetPoint*10.6+cap*1.28);
       float billow=smoothstep(.22,.80,plume*.42+cap*.36+curl*.22);
-      color*=mix(1.,.51+billow*.81,aerial);
+      // Grazing light separates the high, faster streamers from the belts.
+      vec3 shear=jetPoint*vec3(.72,1.28,.72)+vec3(uAnimation.x*.011,0.,0.);
+      float tuft=textureLod(uCloudNoise,(shear+cap)*.09375,0.).g;
+      vec3 offset=axialDrift(uLocalSun,uAnimation.x*(.00036*jet+.00015));
+      float shelter=textureLod(uCloudNoise,(shear+cap+offset*.47)*.09375,0.).g;
+      float crest=smoothstep(.40,.81,tuft*.64+cap*.36);
+      color*=mix(1.,.53+billow*.75+.42*(tuft-shelter),aerial);
+      color=mix(color,uC,aerial*crest*.32);
       color=mix(color,uC,aerial*billow*billow*(.21+oval*.28));
     }
     vec3 normal = normalize(vNormalWorld);

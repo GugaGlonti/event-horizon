@@ -11,8 +11,8 @@ import { lodDither } from '@/engine/rendering/renderLod';
 import { aerialMaterial } from './aerialMaterial';
 import { atmosphereScattering } from './atmosphereMaterial';
 import { celestialNoise } from './celestialNoise';
-import { cloudField } from './cloudMaterial';
 import { stellarShadow } from './stellarLighting';
+import { stormField } from './stormField';
 export function createTerrainDetail() {
   const size = 128,
     pixels = new Uint8Array(size * size * 4);
@@ -98,7 +98,7 @@ uniform vec3 uLight;
 uniform vec2 uAnimation;
 ${atmosphereScattering}
 ${celestialNoise}
-${cloudField}
+${stormField}
 varying vec3 vNormal,vPosition,vBody,vRadial,vBodyNormal;
 varying vec4 vCover;
 varying vec4 vClimate;
@@ -116,12 +116,16 @@ void main(){
   // morphing vertices as the ground, including mixed-resolution edges.
   airTransfer((vPosition-cameraPosition)/uRadius,uLight,vTransmission,vSky.rgb);
   // Offset cloud shadows toward the sun at the lower deck's representative height.
-  float drift=uAerial*max(0.,uAirHeight*.49-aElevation/uRadius)/max(.26,dot(aDirection,uLocalLight));
+  float storm=stormAt(aDirection,uAnimation.y);
+  float drift=max(0.,(2100.+storm*980.-aElevation)/uRadius)/max(.26,dot(aDirection,uLocalLight));
   vec3 cloudPoint=normalize(aDirection+uLocalLight*drift);
-  float cloud = uClouds>.05 ? cloudShadowAt(cloudPoint,uSeed,uAnimation,uClouds) : 0.;
+  float cloud = uClouds>.05 ? bankShadow(cloudPoint,uRadius,uSeed,uAnimation,uClouds) : 0.;
+  if(TERRAIN_TYPE<.5) {
+    vWetness=max(vWetness,storm*(.53+.47*cloud));
+  }
   float horizon=dot(vRadial,uLight);
   float occlusion = horizon<.68 && horizon>-.05 ? terrainShadow(vBody/uRadius) : 1.;
-  vSky.a = (1.-(.34+uAerial*.17)*cloud)*occlusion;
+  vSky.a = (1.-(.44+uAerial*.13)*cloud)*occlusion;
   gl_Position=projectionMatrix*viewMatrix*world;
   #include <logdepthbuf_vertex>
 }`;
