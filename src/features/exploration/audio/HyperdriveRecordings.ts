@@ -1,5 +1,4 @@
 import {
-  HYPERSPACE_ENTRY,
   HYPERSPACE_EXIT,
   type HyperspaceController,
   smoothRamp,
@@ -108,10 +107,8 @@ export class HyperdriveRecordings {
     if (!this.context || !this.spool || !this.transit) return;
     const time = this.context.currentTime;
     const accelerating = jump.phase === 'ACCELERATING';
-    const charge = accelerating ? Math.min(1, jump.progress / HYPERSPACE_ENTRY.ignitionStart) : 1;
-    const ignition = accelerating
-      ? smoothRamp(HYPERSPACE_ENTRY.ignitionStart, HYPERSPACE_ENTRY.tunnelStart, jump.progress)
-      : 1;
+    const charge = jump.charge;
+    const ignition = jump.ignition;
     const release =
       jump.phase === 'EXITING'
         ? 1 - smoothRamp(HYPERSPACE_EXIT.brakingStart, HYPERSPACE_EXIT.settle, jump.progress)

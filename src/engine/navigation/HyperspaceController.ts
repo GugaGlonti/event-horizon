@@ -45,8 +45,9 @@ export function hyperspaceDuration(distance: number) {
 
 export const HYPERSPACE_ENTRY = Object.freeze({
   stretchStart: 0,
-  ignitionStart: 0.42,
-  impactStart: 0.9,
+  ignitionStart: 1.4 / BEAM_ANIMATION_SECONDS,
+  impactStart: 1.8 / BEAM_ANIMATION_SECONDS,
+  surgeEnd: 2.1 / BEAM_ANIMATION_SECONDS,
   tunnelStart: 0.94,
   beamsFade: 0.98,
   flashPeak: 1,
@@ -66,7 +67,9 @@ export const HYPERSPACE_EXIT = Object.freeze({
   flashEnd: reverseEntryProgress(HYPERSPACE_ENTRY.stretchStart),
   revealStart: reverseEntryProgress(1),
   revealEnd: reverseEntryProgress(HYPERSPACE_ENTRY.tunnelStart),
-  brakingStart: reverseEntryProgress(HYPERSPACE_ENTRY.impactStart),
+  // Braking follows the reveal by 120 ms, independently of the departure lunge.
+  brakingStart:
+    reverseEntryProgress(HYPERSPACE_ENTRY.tunnelStart) + 0.12 / HYPERSPACE_TIMING.EXITING,
   settle: 1,
 });
 const EXIT_COAST_SECONDS = HYPERSPACE_TIMING.EXITING * HYPERSPACE_EXIT.brakingStart;
@@ -115,6 +118,11 @@ export function hyperspaceArrivalRemainingDistance(
 export function smoothRamp(start: number, end: number, value: number) {
   const t = Math.max(0, Math.min(1, (value - start) / (end - start)));
   return t * t * (3 - 2 * t);
+}
+
+/** The short thrust increase shared by the engine wake, star trails and drive mix. */
+export function entrySurge(progress: number) {
+  return smoothRamp(HYPERSPACE_ENTRY.impactStart, HYPERSPACE_ENTRY.surgeEnd, progress);
 }
 
 /** Gameplay timing only. No clocks, promises, UI, audio, renderer, or simulation mutation. */
@@ -181,13 +189,22 @@ export class HyperspaceController {
       (this.phase === 'EXITING' && !this.arrivalReady)
     );
   }
+  get charge() {
+    if (this.phase === 'ALIGNMENT' || !this.busy) return 0;
+    return this.phase === 'ACCELERATING'
+      ? Math.min(1, this.progress / HYPERSPACE_ENTRY.ignitionStart)
+      : 1;
+  }
+  get ignition() {
+    if (this.phase === 'ALIGNMENT' || !this.busy) return 0;
+    if (this.phase !== 'ACCELERATING') return 1;
+    const p = this.progress;
+    const buildup = smoothRamp(HYPERSPACE_ENTRY.ignitionStart, HYPERSPACE_ENTRY.surgeEnd, p);
+    return 0.6 * buildup + 0.4 * entrySurge(p);
+  }
   get intensity() {
     if (this.phase === 'ALIGNMENT') return this.progress * 0.08;
-    if (this.phase === 'ACCELERATING') {
-      const ignition =
-        (this.progress - HYPERSPACE_ENTRY.ignitionStart) / (1 - HYPERSPACE_ENTRY.ignitionStart);
-      return 0.08 + smoothRamp(0, 0.85, ignition) * 0.92;
-    }
+    if (this.phase === 'ACCELERATING') return 0.08 + this.ignition * 0.92;
     if (this.phase === 'HYPERSPACE') return 1;
     if (this.phase === 'EXITING')
       return 1 - smoothRamp(HYPERSPACE_EXIT.brakingStart, HYPERSPACE_EXIT.settle, this.progress);

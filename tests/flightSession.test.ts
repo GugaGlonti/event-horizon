@@ -461,6 +461,35 @@ describe('flight presentation boundaries', () => {
     expect(camera.fov).toBeGreaterThan(GAME_CONFIG.camera.cockpitFov);
   });
 
+  it.each(['chase', 'cockpit'] as const)(
+    'peaks the %s lens during the launch strike and settles before the cloud wipe',
+    (mode) => {
+      const session = new FlightSession();
+      const jump = session.exploration.jump;
+      jump.phase = 'ACCELERATING';
+      for (const fps of [30, 60, 120]) {
+        const camera = new PerspectiveCamera();
+        const rig = new FlightCamera();
+        let widest = 0;
+        let peakTime = 0;
+        const baseline =
+          mode === 'chase' ? GAME_CONFIG.camera.chaseFov : GAME_CONFIG.camera.cockpitFov;
+        for (let frame = 0; frame <= 3 * fps; frame++) {
+          jump.elapsed = frame / fps;
+          rig.update(camera, session, mode, 1 / fps, false);
+          if (camera.fov > widest) {
+            widest = camera.fov;
+            peakTime = jump.elapsed;
+          }
+          if (jump.coverage > 0) expect(camera.fov).toBeCloseTo(baseline + 3, 1);
+        }
+        expect(widest - baseline).toBeGreaterThan(8);
+        expect(peakTime).toBeGreaterThanOrEqual(1.95);
+        expect(peakTime).toBeLessThanOrEqual(2.2);
+      }
+    },
+  );
+
   it('gives the cockpit a bounded impulse without accumulation, then settles or suppresses it', () => {
     const session = new FlightSession();
     const camera = new PerspectiveCamera();

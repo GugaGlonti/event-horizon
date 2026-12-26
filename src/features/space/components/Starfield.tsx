@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { AdditiveBlending, type ShaderMaterial, Vector2, Vector3 } from 'three';
 import {
-  jumpExposure,
+  jumpBeamBloom,
   jumpStarVisibility,
   jumpStretch,
 } from '@/features/exploration/hyperspaceVisuals';
@@ -76,7 +76,7 @@ export function Starfield({
     if (!target) return;
     const jump = session.exploration.jump;
     if (target.uStretch) target.uStretch.value = reduced ? 0 : jumpStretch(jump);
-    if (target.uBeamBrightness) target.uBeamBrightness.value = jumpExposure(jump, reduced);
+    if (target.uBeamBrightness) target.uBeamBrightness.value = jumpBeamBloom(jump, reduced);
     if (target.uVisibility)
       target.uVisibility.value = reduced ? 1 - jump.coverage : jumpStarVisibility(jump);
     if (target.uAtmosphere)

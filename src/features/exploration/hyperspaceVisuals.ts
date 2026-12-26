@@ -1,4 +1,5 @@
 import {
+  entrySurge,
   HYPERSPACE_ENTRY,
   HYPERSPACE_EXIT,
   HYPERSPACE_TIMING,
@@ -6,7 +7,7 @@ import {
   smoothRamp,
 } from '@/engine/navigation/HyperspaceController';
 
-const BEAM_BRIGHTNESS_EXPONENT = 4;
+const EXPOSURE_EXPONENT = 4;
 
 function crossingGrowth(jump: HyperspaceController) {
   return smoothRamp(
@@ -16,20 +17,20 @@ function crossingGrowth(jump: HyperspaceController) {
   );
 }
 
-/** Immediate extension at acceleration onset, easing to full length with a mirrored exit. */
+/** Keep thin, short trails through charge. Reserve the fastest growth for the lunge. */
 export function jumpStretch(jump: HyperspaceController) {
-  const progress = Math.max(0, Math.min(1, jump.crossingTime / HYPERSPACE_TIMING.ACCELERATING));
-  return 1 - (1 - progress) ** 4;
+  const progress = jump.crossingTime / HYPERSPACE_TIMING.ACCELERATING;
+  const extension = smoothRamp(0.8 / HYPERSPACE_TIMING.ACCELERATING, 0.9, progress);
+  return 0.4 * crossingGrowth(jump) + 0.32 * extension + 0.28 * entrySurge(progress);
 }
 
 export function jumpKick(jump: HyperspaceController) {
   const age = jumpImpactAge(jump);
   if (age < 0) return 0;
-  return (
-    smoothRamp(0, 0.1, age) *
-    (1 - smoothRamp(0.12, 0.65, age)) *
-    (jump.phase === 'EXITING' ? 0.75 : 1)
-  );
+  if (jump.phase === 'EXITING')
+    return 0.75 * smoothRamp(0, 0.1, age) * (1 - smoothRamp(0.12, 0.65, age));
+  // Hold through the strongest part of the recorded strike, then settle before whiteout.
+  return smoothRamp(0, 0.14, age) * (1 - smoothRamp(0.24, 0.9, age));
 }
 
 /** Exchange beams and clouds only beneath the white peaks; no star beams remain in the tunnel. */
@@ -46,9 +47,14 @@ export function jumpExposure(jump: HyperspaceController, reduced = false) {
   const time = jump.crossingTime;
   const peak = HYPERSPACE_TIMING.ACCELERATING * HYPERSPACE_ENTRY.flashPeak;
   return (
-    crossingGrowth(jump) ** BEAM_BRIGHTNESS_EXPONENT *
+    crossingGrowth(jump) ** EXPOSURE_EXPONENT *
     (1 - smoothRamp(peak, HYPERSPACE_TIMING.EXITING, time))
   );
+}
+
+/** Additive trails overlap heavily at full extension. Keep their cores distinct through thrust. */
+export function jumpBeamBloom(jump: HyperspaceController, reduced = false) {
+  return jumpExposure(jump, reduced) ** 6;
 }
 
 /** Full-scene scatter closes only the remaining gaps near the thick beams' white peak. */
@@ -56,7 +62,7 @@ export function jumpFlash(jump: HyperspaceController, reduced = false) {
   return smoothRamp(0.9, 1, jumpExposure(jump, reduced));
 }
 
-/** One crossing impulse drives the lens, recoil and audio; entry decay carries into the tunnel. */
+/** One impulse drives the lens, recoil, exhaust sparks and audio. */
 export function jumpImpactAge(jump: HyperspaceController) {
   if (jump.phase === 'ACCELERATING')
     return jump.elapsed - HYPERSPACE_TIMING.ACCELERATING * HYPERSPACE_ENTRY.impactStart;
@@ -67,15 +73,22 @@ export function jumpImpactAge(jump: HyperspaceController) {
   return -1;
 }
 
-/** A short damped recoil carries continuously through ignition into the corridor. */
+/** Ease the camera back at ignition, then give it a short damped recoil on thrust. */
 export function jumpRecoil(jump: HyperspaceController) {
   const age = jumpImpactAge(jump);
-  if (age < 0) return 0;
+  const pullback =
+    jump.phase === 'ACCELERATING'
+      ? 0.3 *
+        smoothRamp(HYPERSPACE_ENTRY.ignitionStart, HYPERSPACE_ENTRY.impactStart, jump.progress) *
+        (1 - smoothRamp(0.24, 0.9, age))
+      : 0;
+  if (age < 0) return pullback;
   return (
+    pullback +
     Math.sin(age * 23) *
-    Math.exp(-age * 9) *
-    (1 - smoothRamp(0.3, 0.65, age)) *
-    (jump.phase === 'EXITING' ? -0.65 : 1)
+      Math.exp(-age * 9) *
+      (1 - smoothRamp(0.3, 0.65, age)) *
+      (jump.phase === 'EXITING' ? -0.65 : 1)
   );
 }
 

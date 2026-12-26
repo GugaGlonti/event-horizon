@@ -8,6 +8,7 @@ import {
 } from '@/engine/navigation/HyperspaceController';
 import {
   createJumpTurbulenceSample,
+  jumpBeamBloom,
   jumpExposure,
   jumpFlash,
   jumpKick,
@@ -49,45 +50,50 @@ describe('hyperspace visual timing', () => {
     expect(endChange).toBeLessThan(surgeChange * 0.1);
   });
 
-  it('stretches beams early while reserving aggressive brightening for the late surge', () => {
+  it('reserves the strongest star extension for the launch before whiteout', () => {
     const jump = new HyperspaceController();
     jump.phase = 'ACCELERATING';
-    const brightness = (progress: number) => {
-      jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * progress;
-      return jumpExposure(jump);
+    const stretch = (time: number) => {
+      jump.elapsed = time;
+      return jumpStretch(jump);
     };
-    const early = brightness(0.25);
-    expect(jumpStretch(jump)).toBeGreaterThan(0.68);
-    expect(jumpStretch(jump)).toBeLessThan(0.69);
-    const middle = brightness(0.5);
-    expect(jumpStretch(jump)).toBeCloseTo(0.9375);
-    const late = brightness(0.75);
-    expect(jumpStretch(jump)).toBeGreaterThan(0.995);
-    expect(jumpStretch(jump)).toBeLessThan(1);
-    expect(early).toBeGreaterThan(0);
-    expect(early).toBeLessThan(0.001);
-    expect(middle).toBeGreaterThan(0.05);
-    expect(middle).toBeLessThan(0.075);
-    expect(late).toBeGreaterThan(0.45);
-    expect(late).toBeLessThan(0.55);
-    expect(late - middle).toBeGreaterThan((middle - early) * 6);
-    expect(brightness(0.9)).toBeGreaterThan(0.88);
-    expect(brightness(1)).toBe(1);
+    expect(stretch(0)).toBe(0);
+    expect(stretch(0.8)).toBeGreaterThan(0);
+    expect(stretch(0.8)).toBeLessThan(0.1);
+    expect(stretch(1.4)).toBeLessThan(0.3);
+    const launch = stretch(1.8);
+    expect(launch).toBeLessThan(0.5);
+    expect(jumpFlash(jump)).toBe(0);
+    const after = stretch(2.1);
+    expect(after - launch).toBeGreaterThan(0.35);
+    expect(jumpKick(jump)).toBeGreaterThan(0.9);
+    expect(jump.ignition).toBeCloseTo(1);
+    expect(jumpBeamBloom(jump)).toBeLessThan(0.01);
+    expect(jump.coverage).toBe(0);
+    expect(stretch(2.7)).toBeGreaterThan(after);
+    expect(jumpBeamBloom(jump)).toBeGreaterThan(0.4);
+    expect(jumpKick(jump)).toBeCloseTo(0);
+    expect(jumpFlash(jump)).toBe(0);
+    expect(stretch(3)).toBe(1);
+    expect(jumpBeamBloom(jump)).toBe(1);
+    expect(jumpBeamBloom(jump, true)).toBe(0);
   });
 
-  it('extends from the first acceleration tick before the late brightening begins', () => {
+  it('builds camera tension at ignition and releases it on the launch cue', () => {
     const jump = new HyperspaceController();
-    jump.phase = 'ALIGNMENT';
-    jump.elapsed = HYPERSPACE_TIMING.ALIGNMENT;
-    expect(jumpStretch(jump)).toBe(0);
     jump.phase = 'ACCELERATING';
-    jump.elapsed = 0;
-    expect(jumpStretch(jump)).toBe(0);
-    jump.elapsed = 1 / 120;
-    expect(jumpStretch(jump)).toBeGreaterThan(0.01);
-    jump.elapsed = 0.1;
-    expect(jumpStretch(jump)).toBeGreaterThan(0.12);
-    expect(jumpExposure(jump)).toBeLessThan(0.000001);
+    jump.elapsed = 1.4;
+    expect(jump.charge).toBeCloseTo(1);
+    expect(jumpRecoil(jump)).toBeCloseTo(0);
+    jump.elapsed = 1.79;
+    const tension = jumpRecoil(jump);
+    expect(tension).toBeGreaterThan(0.2);
+    expect(jumpKick(jump)).toBe(0);
+    jump.elapsed = 1.85;
+    expect(jumpRecoil(jump)).toBeGreaterThan(tension + 0.5);
+    expect(jumpKick(jump)).toBeGreaterThan(0);
+    jump.elapsed = 2.7;
+    expect(jumpRecoil(jump)).toBeCloseTo(0);
   });
 
   it.each(['ACCELERATING', 'EXITING'] as const)(
@@ -125,6 +131,7 @@ describe('hyperspace visual timing', () => {
         time <= HYPERSPACE_TIMING.ACCELERATING ? time : time - HYPERSPACE_TIMING.ACCELERATING;
       exit.elapsed = duration - time;
       expect(jumpStretch(exit)).toBeCloseTo(jumpStretch(entry), 10);
+      expect(jumpBeamBloom(exit)).toBeCloseTo(jumpBeamBloom(entry), 10);
       expect(jumpExposure(exit)).toBeCloseTo(jumpExposure(entry), 10);
       expect(jumpFlash(exit)).toBeCloseTo(jumpFlash(entry), 10);
       expect(jumpStarVisibility(exit)).toBeCloseTo(jumpStarVisibility(entry), 10);
@@ -162,9 +169,9 @@ describe('hyperspace visual timing', () => {
     }
     entry.elapsed = 1.5;
     exit.elapsed = exitStart + 1.5;
-    expect(jumpStretch(entry)).toBeCloseTo(0.9375);
+    expect(jumpStretch(entry)).toBeLessThan(0.35);
     expect(jumpExposure(entry)).toBeCloseTo(0.0625);
-    expect(jumpStretch(exit)).toBeCloseTo(0.9375);
+    expect(jumpStretch(exit)).toBeCloseTo(jumpStretch(entry));
     expect(jumpExposure(exit)).toBeCloseTo(0.0625);
   });
 
@@ -184,7 +191,7 @@ describe('hyperspace visual timing', () => {
       expect(outgoing / incoming).toBeLessThan(1.1);
     }
     jump.elapsed = HYPERSPACE_TIMING.ACCELERATING / 2;
-    expect(jumpStretch(jump)).toBeCloseTo(0.9375);
+    expect(jumpStretch(jump)).toBeLessThan(0.35);
     expect(jumpStretch(jump)).toBeLessThan(1);
     expect(jump.coverage).toBe(0);
     expect(jumpKick(jump)).toBe(0);
@@ -253,7 +260,7 @@ describe('hyperspace visual timing', () => {
     const jump = new HyperspaceController();
     jump.phase = 'ACCELERATING';
     jump.elapsed = HYPERSPACE_TIMING.ACCELERATING / 2;
-    expect(jumpStretch(jump)).toBeCloseTo(0.9375);
+    expect(jumpStretch(jump)).toBeLessThan(0.35);
     expect(jumpExposure(jump)).toBeCloseTo(0.0625);
     expect(jumpFlash(jump)).toBe(0);
     jump.elapsed = HYPERSPACE_TIMING.ACCELERATING;
@@ -261,7 +268,7 @@ describe('hyperspace visual timing', () => {
     expect(jumpFlash(jump, true)).toBe(0);
     jump.phase = 'EXITING';
     jump.elapsed = 0.42 + HYPERSPACE_TIMING.ACCELERATING / 2;
-    expect(jumpStretch(jump)).toBeCloseTo(0.9375);
+    expect(jumpStretch(jump)).toBeLessThan(0.35);
     expect(jumpFlash(jump)).toBe(0);
   });
 
@@ -270,7 +277,7 @@ describe('hyperspace visual timing', () => {
     jump.phase = 'ACCELERATING';
     jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * HYPERSPACE_ENTRY.impactStart;
     expect(jumpStretch(jump)).toBeLessThan(1);
-    expect(jumpExposure(jump)).toBeGreaterThan(0.88);
+    expect(jumpExposure(jump)).toBeLessThan(0.2);
     expect(jumpExposure(jump)).toBeLessThan(jumpStretch(jump));
     for (let frame = 0; frame <= 120; frame++) {
       jump.elapsed = (HYPERSPACE_TIMING.ACCELERATING * frame) / 120;
@@ -308,7 +315,7 @@ describe('hyperspace visual timing', () => {
     expect(jumpStretch(jump)).toBe(1);
     jump.elapsed = 1.92;
     expect(jumpExposure(jump)).toBeCloseTo(0.0625);
-    expect(jumpStretch(jump)).toBeCloseTo(0.9375);
+    expect(jumpStretch(jump)).toBeLessThan(0.35);
     expect(jumpStarVisibility(jump)).toBe(1);
     expect(jump.coverage).toBe(0);
     jump.elapsed = 3.42;
@@ -416,6 +423,7 @@ describe('hyperspace visual timing', () => {
     const jump = new HyperspaceController();
     jump.phase = 'EXITING';
     jump.elapsed = HYPERSPACE_TIMING.EXITING * HYPERSPACE_EXIT.brakingStart;
+    expect(jump.elapsed).toBeCloseTo(0.72);
     expect(jump.coverage).toBe(0);
     expect(jumpStretch(jump)).toBeLessThan(1);
     expect(jumpExposure(jump)).toBeGreaterThan(0.88);
@@ -431,7 +439,7 @@ describe('hyperspace visual timing', () => {
       HYPERSPACE_TIMING.EXITING *
       (HYPERSPACE_EXIT.brakingStart +
         (HYPERSPACE_EXIT.settle - HYPERSPACE_EXIT.brakingStart) * 0.5);
-    expect(jumpStretch(jump)).toBeLessThan(0.9375);
+    expect(jumpStretch(jump)).toBeLessThan(0.3);
     jump.elapsed = HYPERSPACE_TIMING.EXITING;
     expect(jumpKick(jump)).toBe(0);
     expect(jumpRecoil(jump)).toBeCloseTo(0);

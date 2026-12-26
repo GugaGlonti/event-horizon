@@ -283,12 +283,12 @@ describe('hyperdrive audio lifecycle', () => {
     await vi.waitFor(() => expect(context.sources).toHaveLength(4));
     const jump = new HyperspaceController();
     jump.phase = 'ACCELERATING';
-    jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * 0.6;
+    jump.elapsed = 1.79;
     audio.update(jump, true);
     expect(context.sources).toHaveLength(4);
     audio.update(jump, false);
     expect(context.sources).toHaveLength(4);
-    jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * (HYPERSPACE_ENTRY.impactStart + 0.01);
+    jump.elapsed = 1.8;
     audio.update(jump, false);
     expect(context.sources).toHaveLength(5);
     audio.update(jump, false);
@@ -316,10 +316,10 @@ describe('hyperdrive audio lifecycle', () => {
     const continuousVoices = context.sources.length;
     const jump = new HyperspaceController();
     jump.phase = 'ACCELERATING';
-    jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * 0.6;
+    jump.elapsed = 1.79;
     audio.update(jump, false);
     expect(context.sources).toHaveLength(continuousVoices);
-    jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * (HYPERSPACE_ENTRY.impactStart + 0.01);
+    jump.elapsed = 1.8;
     audio.update(jump, false);
     const afterIgnition = context.sources.length;
     expect(afterIgnition).toBeGreaterThan(continuousVoices);

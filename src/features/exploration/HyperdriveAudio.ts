@@ -1,5 +1,4 @@
 import {
-  HYPERSPACE_ENTRY,
   HYPERSPACE_EXIT,
   type HyperspaceController,
   smoothRamp,
@@ -113,12 +112,9 @@ export class HyperdriveAudio {
     if (silent) return;
     this.recordings.update(jump);
     const reinforcement = this.recordings.ready ? 0.22 : 1;
-    const accelerating = jump.phase === 'ACCELERATING';
     const exiting = jump.phase === 'EXITING';
-    const charge = accelerating ? Math.min(1, jump.progress / HYPERSPACE_ENTRY.ignitionStart) : 1;
-    const ignition = accelerating
-      ? smoothRamp(HYPERSPACE_ENTRY.ignitionStart, HYPERSPACE_ENTRY.tunnelStart, jump.progress)
-      : 1;
+    const charge = jump.charge;
+    const ignition = jump.ignition;
     const release = exiting
       ? 1 - smoothRamp(HYPERSPACE_EXIT.brakingStart, HYPERSPACE_EXIT.settle, jump.progress)
       : 1;

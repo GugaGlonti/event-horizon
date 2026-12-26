@@ -1,4 +1,5 @@
 import {
+  entrySurge,
   HYPERSPACE_ENTRY,
   HYPERSPACE_EXIT,
   HYPERSPACE_MOTION,
@@ -32,10 +33,6 @@ function departureTint(progress: number) {
   return 2 * smoothRamp(0.06, 0.75, progress);
 }
 
-function departureWhite(progress: number) {
-  return smoothRamp(0.76, HYPERSPACE_ENTRY.tunnelStart, progress);
-}
-
 /** Samples only the existing cinematic clock and cues, including arrival readiness holds. */
 export function sampleJumpExhaust(
   jump: HyperspaceController,
@@ -59,18 +56,19 @@ export function sampleJumpExhaust(
   } else if (jump.phase === 'ACCELERATING') {
     const buildup = Math.min(1, progress / HYPERSPACE_ENTRY.tunnelStart);
     const cover = jump.coverage;
-    const surge = buildup * (0.65 + buildup * 0.35) * (1 - cover);
+    const thrust = entrySurge(progress);
+    const surge = (0.52 * buildup + 0.48 * thrust) * (1 - cover);
     out.drive = surge + cover * transit.drive;
     out.power = 0.2 + surge * 4.5 + cover * (transit.power - 0.2);
     out.speed = HYPERSPACE_MOTION.resumeSpeedMps * (surge + cover);
     out.tint = departureTint(progress);
-    out.white = departureWhite(progress);
+    out.white = thrust;
     out.wake = surge * 0.94 + cover * transit.wake;
     out.wakeLength = 3.5 + surge * 16 + cover * (transit.wakeLength - 3.5);
     // Sample an earlier part of the ramp at the far end of the wake.
     const tailProgress = progress - surge * 0.16;
     out.wakeTailTint = departureTint(tailProgress);
-    out.wakeTailWhite = departureWhite(tailProgress);
+    out.wakeTailWhite = entrySurge(tailProgress);
     out.sparks = 0.18 + surge * 1.4 + cover * (transit.sparks - 0.18);
     out.burstSpread = 0.48;
   } else {

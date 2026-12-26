@@ -149,13 +149,14 @@ export class FlightCamera {
     }
     const baseFov =
       session.labFlightFov ?? (mode === 'cockpit' ? config.cockpitFov : config.chaseFov);
+    // Narrow slightly under load. Retain the cruise widening after the kick so the
+    // world mask can close without producing a second acceleration cue.
+    const accelerating = jump.phase === 'ACCELERATING';
+    const driveFov = accelerating
+      ? 3 * jump.ignition - 0.8 * jump.charge * (1 - jump.ignition)
+      : 3 * (jump.phase === 'EXITING' ? Math.max(jump.coverage, jump.intensity) : jump.coverage);
     const targetFov =
-      baseFov +
-      (reducedMotion
-        ? 0
-        : speedFov +
-          config.hyperspaceFov * kick +
-          (jump.phase === 'EXITING' ? Math.max(jump.coverage, jump.intensity) : jump.coverage) * 3);
+      baseFov + (reducedMotion ? 0 : speedFov + config.hyperspaceFov * kick + driveFov);
     if (!reducedMotion && jump.busy) {
       const strength = jumpRattle(jump) * config.hyperspaceVibration;
       this.right.set(1, 0, 0).applyQuaternion(this.flightOrientation);
@@ -188,7 +189,8 @@ export class FlightCamera {
         .addScaledVector(this.up, Math.sin(time * 47) * strength * 0.7);
       camera.position.add(this.lastImpulse);
     }
-    const fov = snap ? targetFov : MathUtils.damp(camera.fov, targetFov, config.fovDamping, dt);
+    const damping = accelerating ? 16 : config.fovDamping;
+    const fov = snap ? targetFov : MathUtils.damp(camera.fov, targetFov, damping, dt);
     if (Math.abs(fov - camera.fov) > 0.001) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
