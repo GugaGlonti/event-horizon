@@ -87,12 +87,12 @@ describe('engine contrails', () => {
 
     appearance.speed = SUBLIGHT_CONFIG.boostMaxSpeed;
     expect(frame(0.17)).toBe(1);
-    position.x += appearance.speed * 0.05;
-    const count = frame(0.22);
+    position.x += appearance.speed * 0.04;
+    const count = frame(0.21);
     const slowEndIndex = (count - 1) * 4 + 2;
     expect(count).toBeGreaterThan(2);
     expect(trail.ends[2]).toBe(1.75);
-    const slowRate = ((trail.ends[slowEndIndex] ?? NaN) - slowEndZ) / 0.06;
+    const slowRate = ((trail.ends[slowEndIndex] ?? NaN) - slowEndZ) / 0.05;
 
     appearance.speed = 200;
     orientation.setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2);
@@ -234,33 +234,33 @@ describe('engine contrails', () => {
   });
 
   it('resolves a high-speed turn before the next timed emission', () => {
-    const { trail, position, frame, appearance } = fixture();
+    const { trail, origin, position, frame, appearance } = fixture();
     appearance.speed = SUBLIGHT_CONFIG.boostMaxSpeed;
     frame(0, 2.4);
     position.z -= appearance.speed * 0.02;
     const first = frame(0.02, 2.4);
     expect(first).toBeGreaterThan(1);
-    expect(trail.ends[2]).toBe(position.z + 1.75);
-    const cornerX = trail.ends[0];
+    expect((trail.ends[2] ?? NaN) + origin.position.z).toBe(position.z + 1.75);
+    const cornerX = (trail.ends[0] ?? NaN) + origin.position.x;
     position.x += appearance.speed * 0.02;
     const second = frame(0.04, 2.4);
     const corner = (second - first) * 4;
     expect(second - first).toBeGreaterThan(1);
-    expect(trail.ends[corner]).toBe(cornerX);
-    expect(trail.ends[corner + 2]).toBeLessThan(position.z + 15);
+    expect((trail.ends[corner] ?? NaN) + origin.position.x).toBe(cornerX);
+    expect((trail.ends[corner + 2] ?? NaN) + origin.position.z).toBeLessThan(position.z + 15);
     expect(trail.starts.slice(corner - 4, corner - 1)).toEqual(
       trail.ends.slice(corner, corner + 3),
     );
   });
 
   it('splits a long frame into connected short particles at maximum boost speed', () => {
-    const { trail, position, frame, appearance } = fixture();
+    const { trail, origin, position, frame, appearance } = fixture();
     appearance.speed = SUBLIGHT_CONFIG.boostMaxSpeed;
     frame(0, 2.4);
     position.z -= appearance.speed * 0.05;
     const count = frame(0.05, 2.4);
     expect(count).toBeGreaterThanOrEqual(4);
-    expect(trail.ends[2]).toBe(position.z + 1.75);
+    expect((trail.ends[2] ?? NaN) + origin.position.z).toBe(position.z + 1.75);
     for (let index = 0; index < count * 4; index += 4) {
       expect(
         Math.abs((trail.starts[index + 2] ?? NaN) - (trail.ends[index + 2] ?? NaN)),

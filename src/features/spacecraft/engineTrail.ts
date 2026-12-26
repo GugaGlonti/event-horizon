@@ -5,7 +5,8 @@ import type { EngineMount } from './spacecraftLighting';
 export const TRAIL_LIFETIME = 3;
 const sampleInterval = 1 / 24;
 const trailSampleSpacing = 36;
-const maxSegmentsPerSample = 24;
+const trailRange = 5_000;
+const maxSegmentsPerSample = Math.ceil(trailRange / trailSampleSpacing);
 const nozzleOffset = 0.35;
 const driftDuration = 0.1;
 const historyLimit = 12_288;
@@ -195,7 +196,7 @@ export class EngineTrail {
     const start = this.start;
     const end = this.end;
     this.projectPoint(endOffset, end, endElapsed);
-    if (end.distanceToSquared(this.origin) > 5_000 ** 2) return;
+    if (end.distanceToSquared(this.origin) > trailRange ** 2) return;
     this.projectPoint(offset, start, startElapsed);
     if (start.distanceToSquared(end) < 0.04) return;
     const radius = history[data] ?? 0;
@@ -265,12 +266,14 @@ export class EngineTrailEmitter {
     this.end.density = trail.density;
     const elapsed = trail.time - this.start.time;
     const distance = this.position.distanceToSquared(position);
+    // Slow hulls can still relocate by less than a single frame of full boost.
+    const speedLimit = Math.min(trail.maxSpeed, Math.max(trail.normalSpeed, speed));
     const continuous =
       this.source === source &&
       trail.generation === this.generation &&
       elapsed >= 0 &&
       elapsed <= 0.2 &&
-      distance <= (8 + trail.maxSpeed * 1.15 * elapsed) ** 2;
+      distance <= (8 + speedLimit * 1.15 * elapsed) ** 2;
     const keep = elapsed >= sampleInterval || distance >= trailSampleSpacing ** 2;
     if (continuous && distance >= 0.04) {
       const length = Math.sqrt(distance);
