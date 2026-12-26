@@ -145,8 +145,9 @@ Phase checklists and progress bars save locally in your browser.
 
 - **Playable today** — Planetary exploration, night flight, hyperspace, shipyards, trade,
   contracts, squadrons and the Daybreak engagement.
-- **Next** — Landscape improvements and expanded pilot progression.
-- **Later** — More fleet engagements, crew interiors, deeper markets and wider hardware support.
+- **Next** — [13 · Characters & On-Foot Exploration](docs/milestones/milestone-13.md), followed by
+  [14 · Story & Missions](docs/milestones/milestone-14.md). See the [editable campaign schedule](docs/milestones/milestone-14.md#chapter-i-schedule).
+- **Later** — [15 · Expanded Interiors, EVA & Boarding and 16 · Ground Combat & Advanced NPC Behavior](docs/milestones/milestone-13.md#proposed-roadmap).
 
 <details>
 <summary>Explore completed milestones</summary>

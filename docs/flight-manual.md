@@ -372,7 +372,9 @@ grid bearing and target elevation. Select a city and press **Enter** to fly to i
 Autopilot requests clearance and lands. The chart and flight warning use the same restricted airspace geometry and AGL ceiling.
 City pads use the same landing limits, exclusive leases and services as orbital pads.
 Weather and winds derive from shared seeds and simulation time. Nearby non-firing couriers cross
-the local area and depart at its edge. Pelagos and the other inhabited worlds rotate through sunrise and sunset. Character interactions use portraits. Walking and simulated ground crowds are out of scope.
+the local area and depart at its edge. Pelagos and the other inhabited worlds rotate through sunrise and sunset. The current build uses portraits for character interactions.
+[Characters & On-Foot Exploration](milestones/milestone-13.md) and [Story & Missions](milestones/milestone-14.md)
+describe planned walking, conversations and campaign content.
 City architecture is stylized, roads are selective, and weather/scattering are approximate. See the
 [expansion guide and explicit verification limits](galaxy-expansion.md). Guests remain in memory.
 
