@@ -29,7 +29,15 @@ export const useMultiplayerStore = create<{
   latency: number;
   jitter: number;
   loss: number;
-  markers: { id: string; name: string; x: number; y: number; distance: number; edge: boolean }[];
+  markers: {
+    id: string;
+    name: string;
+    x: number;
+    y: number;
+    distance: number;
+    edge: boolean;
+    walking: boolean;
+  }[];
 }>()(() => ({
   markers: [],
   status: 'offline',

@@ -148,10 +148,25 @@ export function MultiplayerHud({ session }: { session: FlightSession }) {
     return null;
   return (
     <div className="pointer-events-none absolute inset-0 z-30 font-mono text-[10px] uppercase text-phosphor">
-      <div className="absolute top-22 left-8 max-w-[calc(100%-4rem)]">
-        <div className="flex items-center gap-3">
+      <div
+        className={
+          session.visit?.access.away
+            ? 'absolute bottom-16 left-4 bg-space/85 px-2'
+            : 'absolute top-22 left-8 max-w-[calc(100%-4rem)]'
+        }
+      >
+        <div
+          className={
+            session.visit?.access.away ? 'flex flex-col items-start' : 'flex items-center gap-3'
+          }
+        >
           <p role="status" className="min-w-0 flex-1 truncate">
-            {name} / {status} / {players} pilots / K {kills} D {deaths}
+            {name} / {status} / {players} pilots{' '}
+            {!session.visit?.access.away && (
+              <>
+                / K {kills} D {deaths}
+              </>
+            )}
           </p>
           <InstrumentButton
             variant="hud"
@@ -172,15 +187,17 @@ export function MultiplayerHud({ session }: { session: FlightSession }) {
         )}
       </div>
       {markers.map((marker) => (
-        <div
+        <figure
           key={marker.id}
+          aria-label={marker.walking ? `Walking pilot ${marker.name}` : undefined}
           className="absolute max-w-36 -translate-x-1/2 -translate-y-1/2 text-center text-instrument"
           style={{ left: `${marker.x}%`, top: `${marker.y}%` }}
         >
+          {marker.walking && <span className="bg-space/80 text-phosphor">On foot · </span>}
           <span aria-hidden="true">{marker.edge ? '◇' : '⌖'}</span> {marker.name}
           <br />
           <span className="text-phosphor-dim">{Math.round(marker.distance)} m</span>
-        </div>
+        </figure>
       ))}
     </div>
   );

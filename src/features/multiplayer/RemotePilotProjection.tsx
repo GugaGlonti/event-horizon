@@ -1,12 +1,14 @@
 import { useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Vector3 } from 'three';
 import { validTarget } from '@/engine/combat/targeting';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useFlightStore } from '@/stores/flightStore';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
+import { RemoteFrame } from './remoteFrame';
 
 export function RemotePilotProjection({ session }: { session: FlightSession }) {
+  const [frame] = useState(() => new RemoteFrame());
   const elapsed = useRef(0),
     point = useRef(new Vector3());
   useFrame(({ camera }, delta) => {
@@ -19,7 +21,8 @@ export function RemotePilotProjection({ session }: { session: FlightSession }) {
       return;
     }
     const markers = [];
-    const combat = useFlightStore.getState().flightMode === 'combat';
+    const snapshot = session.multiplayer.network.latest;
+    const combat = !session.visit?.access.away && useFlightStore.getState().flightMode === 'combat';
     const simulation = session.combat.simulation;
     for (const ship of simulation.ships.values()) {
       if (
@@ -30,12 +33,14 @@ export function RemotePilotProjection({ session }: { session: FlightSession }) {
         (combat && validTarget(ship, simulation.player, simulation.targetRange))
       )
         continue;
-      const distance = ship.position.distanceTo(session.position);
+      const actor = snapshot?.ships.find((s) => s.id === ship.id)?.walk?.actor;
+      const walking = !!actor && frame.set(session.exploration.world, actor);
+      const location = walking ? frame.worldPoint : ship.position;
+      const distance = location.distanceTo(session.viewerPosition);
       if (distance > 6000) continue;
-      const p = point.current
-        .set(ship.position.x, ship.position.y, ship.position.z)
-        .sub(session.origin.position)
-        .project(camera);
+      const p = point.current.copy(location).sub(session.origin.position);
+      if (walking) p.addScaledVector(camera.up, 1.35);
+      p.project(camera);
       const behind = p.z > 1;
       const x = behind ? -p.x : p.x,
         y = behind ? -p.y : p.y;
@@ -48,6 +53,7 @@ export function RemotePilotProjection({ session }: { session: FlightSession }) {
         y: 50 - (y / scale) * 50,
         distance,
         edge,
+        walking,
       });
     }
     useMultiplayerStore.setState({

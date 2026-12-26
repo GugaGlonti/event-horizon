@@ -151,6 +151,7 @@ export class NetworkSession {
           : undefined;
       room ??= await client.joinOrCreate(ROOM_NAME, {
         v: PROTOCOL_VERSION,
+        ...(this.realmId === MAIN_REALM_ID ? { walking: true as const } : {}),
         name,
         systemId,
         realmId: this.realmId,
@@ -352,6 +353,7 @@ export class NetworkSession {
       const { Client } = await import('@colyseus/sdk');
       const room = await new Client(this.endpoint).joinOrCreate<unknown>(ROOM_NAME, {
         v: PROTOCOL_VERSION,
+        ...(this.realmId === MAIN_REALM_ID ? { walking: true as const } : {}),
         name: useMultiplayerStore.getState().name,
         systemId: permit.destination,
         realmId: this.realmId,

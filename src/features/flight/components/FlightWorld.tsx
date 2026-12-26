@@ -10,6 +10,7 @@ import { productionAsset } from '@/features/assets/assetCatalogue';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import { BoardingScene } from '@/features/characters/BoardingScene';
+import { RemoteWalkers } from '@/features/characters/RemoteWalkers';
 import { CombatScene } from '@/features/combat/components/CombatScene';
 import { HyperspaceTunnel } from '@/features/exploration/rendering/HyperspaceTunnel';
 import { SystemScene } from '@/features/exploration/rendering/SystemScene';
@@ -374,6 +375,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
           />
         </group>
       )}
+      <RemoteWalkers session={session} reduced={reducedMotion} />
       <Starfighter
         key={visit?.access.shipId ?? 'flight'}
         shadowDepth={shadowDepth}
