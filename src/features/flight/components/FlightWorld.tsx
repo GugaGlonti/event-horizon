@@ -125,6 +125,10 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       firstFrame.current = true;
       onReady();
     }
+    // WebGLRenderer resets info on the main render after the weather pass.
+    const cloudDraw = Number(visualMetrics.cloudPixels > 0);
+    const frameCalls = state.gl.info.render.calls + cloudDraw;
+    const frameTriangles = state.gl.info.render.triangles + cloudDraw * 2;
     const request = useRenderStatsStore.getState().captureRequest;
     if (request !== captureRequest.current) {
       captureRequest.current = request;
@@ -142,8 +146,8 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     }
     if (capture.current.active) {
       const peaks = capturePeaks.current;
-      peaks.calls = Math.max(peaks.calls, state.gl.info.render.calls);
-      peaks.triangles = Math.max(peaks.triangles, state.gl.info.render.triangles);
+      peaks.calls = Math.max(peaks.calls, frameCalls);
+      peaks.triangles = Math.max(peaks.triangles, frameTriangles);
       peaks.visualBytes = Math.max(peaks.visualBytes, visualMetrics.bytes);
       peaks.scenery = Math.max(peaks.scenery, visualMetrics.sceneryInstances);
       peaks.crowns = Math.max(peaks.crowns, visualMetrics.scenery.crowns);
@@ -158,8 +162,8 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         captureResult: JSON.stringify({
           ...capture.current.report(),
           peaks: capturePeaks.current,
-          calls: state.gl.info.render.calls,
-          triangles: state.gl.info.render.triangles,
+          calls: frameCalls,
+          triangles: frameTriangles,
           geometries: state.gl.info.memory.geometries,
           textures: state.gl.info.memory.textures,
           patches: terrainMetrics.patches,
@@ -192,8 +196,8 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       useRenderStatsStore.setState({
         fps: stats.frames / stats.elapsed,
         frameMs,
-        drawCalls: state.gl.info.render.calls,
-        triangles: state.gl.info.render.triangles,
+        drawCalls: frameCalls,
+        triangles: frameTriangles,
         geometries: state.gl.info.memory.geometries,
         textures: state.gl.info.memory.textures,
         patches: terrainMetrics.patches,

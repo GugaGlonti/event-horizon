@@ -2,13 +2,16 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { measureCloudDraws } from './measureCloudDraws.mjs';
 
 const [url, directory, seconds, ...passes] = process.argv.slice(2);
 const sweep = seconds === 'sweep';
-const duration = sweep ? 0 : Number(seconds);
+const maneuver = seconds === 'maneuver';
+const gpu = seconds === 'gpu';
+const duration = sweep || maneuver || gpu ? 0 : Number(seconds);
 assert(
   process.env.PLAYWRIGHT_MODULE && passes.length && duration >= 0 && duration <= 180,
-  'Set PLAYWRIGHT_MODULE and supply <url> <directory> <seconds, 0 for stills or sweep for a descent> <scenario IDs...>',
+  'Set PLAYWRIGHT_MODULE and supply <url> <directory> <seconds, 0 for stills or sweep for a descent or maneuver for a boost or gpu for GL queries> <scenario IDs...>',
 );
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
 await mkdir(directory, { recursive: true });
@@ -18,7 +21,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({
-    viewport: sweep ? { width: 1366, height: 768 } : { width: 1920, height: 1080 },
+    viewport: sweep || maneuver ? { width: 1366, height: 768 } : { width: 1920, height: 1080 },
     deviceScaleFactor: 1.5,
   });
   const errors = [];
@@ -58,18 +61,21 @@ try {
         gl.drawingBufferWidth,
         gl.drawingBufferHeight,
         gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER),
+        !!gl.getExtension('EXT_disjoint_timer_query_webgl2'),
       ];
     });
     const file = join(directory, id);
     await page.screenshot({ path: `${file}.jpg`, quality: 94, scale: 'css' });
     let metrics;
+    if (gpu) metrics = await page.evaluate(measureCloudDraws);
     if (sweep) {
-      assert.equal(id, 'coast-10000');
+      assert(['coast-10000', 'sky-entry'].includes(id));
+      const weather = id === 'sky-entry';
       const samples = [];
       // Sample actual V/R control flight. Captures here intentionally stay out of timed runs.
       for (const [key, levels] of [
-        ['v', [7400, 5000, 2500, 1100, 600, 350]],
-        ['r', [1300, 2600]],
+        ['v', weather ? [12000, 8500, 5800, 3200, 1650, 600] : [7400, 5000, 2500, 1100, 600, 350]],
+        ['r', weather ? [2400, 5500, 9000] : [1300, 2600]],
       ]) {
         await page.keyboard.down(key);
         try {
@@ -105,6 +111,43 @@ try {
       }
       metrics = { samples };
     }
+    if (maneuver) {
+      assert.equal(id, 'sky-sun');
+      const presets = [];
+      for (const preset of ['low', 'medium', 'ultra', 'high']) {
+        await page.keyboard.press('Escape');
+        await page.getByRole('tab', { name: 'Graphics', exact: true }).click();
+        await page.getByRole('combobox', { name: 'Planetary detail' }).selectOption(preset);
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(1400);
+        const sample = await status();
+        const { cloudPixels, cloudSteps, visualMiB } = sample.rendering;
+        assert.equal(sample.graphics, preset);
+        assert(cloudPixels > 0 && visualMiB <= 32);
+        presets.push({ preset, cloudPixels, cloudSteps, visualMiB });
+        await page.screenshot({ path: `${file}-${preset}.jpg`, quality: 94, scale: 'css' });
+      }
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.keyboard.press('w');
+      await page.waitForTimeout(105);
+      await page.keyboard.press('w');
+      await page.keyboard.down('Shift');
+      const speeds = [];
+      for (const key of ['q', 'e', 'ArrowLeft', 'ArrowRight', 'e', 'q']) {
+        await page.keyboard.down(key);
+        await page.waitForTimeout(1650);
+        await page.keyboard.up(key);
+        speeds.push((await status()).speed);
+        await page.screenshot({
+          path: `${file}-turn-${speeds.length}.jpg`,
+          quality: 94,
+          scale: 'css',
+        });
+      }
+      await page.keyboard.up('Shift');
+      metrics = { presets, speeds };
+      assert(Math.max(...speeds) > 1000);
+    }
     if (duration) {
       await page.keyboard.down('w');
       await page.waitForTimeout(id.startsWith('ice-') ? 530 : 80);
@@ -118,7 +161,10 @@ try {
               triangles = 0,
               draws = 0,
               memory = 0,
-              peakSpeed = 0;
+              peakSpeed = 0,
+              minSteps = Infinity,
+              maxSteps = 0,
+              missing = 0;
             function frame() {
               const now = performance.now();
               if (first === undefined) first = now;
@@ -130,6 +176,9 @@ try {
                 draws = Math.max(draws, r.draws);
                 memory = Math.max(memory, r.visualMiB);
                 peakSpeed = Math.max(peakSpeed, speed);
+                minSteps = Math.min(minSteps, r.cloudSteps ?? 0);
+                maxSteps = Math.max(maxSteps, r.cloudSteps ?? 0);
+                missing = Math.max(missing, r.scenery.missing);
               }
               if (now - first < seconds * 1000) {
                 requestAnimationFrame(frame);
@@ -148,6 +197,9 @@ try {
                 draws,
                 memory,
                 peakSpeed,
+                minSteps,
+                maxSteps,
+                missing,
               });
             }
             requestAnimationFrame(frame);

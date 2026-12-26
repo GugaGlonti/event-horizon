@@ -86,6 +86,10 @@ try {
     await page.keyboard.press('Escape');
     await delay(1200);
   }
+  const riverRain =
+    suite === 'seamless-multiplayer' &&
+    process.env.QA_SURFACE_SCENARIO === 'river' &&
+    process.env.QA_RIVER_RAIN === '1';
   const result = { renderer, quality, errors, scenes: {} };
   const save = () => writeFile(join(output, `${label}.json`), JSON.stringify(result, null, 2));
   const send = (command) => qa.stdin.write(`${command}\n`);
@@ -311,7 +315,7 @@ try {
     });
   }
   async function shot(command, name = command.replaceAll(' ', '-'), benchmark = false) {
-    if (suite !== 'seamless-memory') send('time 30');
+    if (suite !== 'seamless-memory') send(riverRain ? 'time 70630' : 'time 30');
     const placed = qaLine(
       (line) =>
         /^(Fixture |Survey view: |Celestial view: )/.test(line) || line.endsWith('fixture ready.'),
@@ -634,6 +638,7 @@ try {
           return {
             preset: useSceneStore.getState().celestialQuality,
             body: readout?.bodyId,
+            weather: readout?.weather,
             altitude: readout?.altitude,
             terrain: useRenderStatsStore.getState().patches,
           };
@@ -662,6 +667,12 @@ try {
       assert.equal(low.preset, 'low');
       assert.equal(high.body, 'pelagos');
       assert.equal(low.body, high.body);
+      if (riverRain) {
+        assert.equal(high.weather?.kind, 'rain');
+        assert.equal(low.weather?.kind, 'rain');
+        assert.ok(high.weather.intensity > 0.9 && low.weather.intensity > 0.9);
+        assert.ok(Math.abs(high.weather.intensity - low.weather.intensity) < 0.05);
+      }
       assert.ok(Math.abs(high.altitude - low.altitude) < 3);
       assert.ok(high.terrain > low.terrain);
     } finally {
