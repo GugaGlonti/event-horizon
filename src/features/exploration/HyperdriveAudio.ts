@@ -27,6 +27,7 @@ export class HyperdriveAudio {
   private readonly sources: AudioBufferSourceNode[] = [];
   private readonly nodes: AudioNode[] = [];
   private master: GainNode | null = null;
+  private mutedInBackground = false;
   private converter: Bed | null = null;
   private field: Bed | null = null;
   private buffers: {
@@ -37,6 +38,12 @@ export class HyperdriveAudio {
   } | null = null;
   private ignited = false;
   private exited = false;
+
+  set muted(muted: boolean) {
+    this.mutedInBackground = muted;
+    if (muted && this.master && this.context)
+      this.master.gain.setTargetAtTime(0, this.context.currentTime, 0.04);
+  }
 
   prepare() {
     this.recordings.prepare();
@@ -122,7 +129,12 @@ export class HyperdriveAudio {
     const time = this.context.currentTime;
     const aligning = jump.phase === 'ALIGNMENT';
     const fade = aligning ? smoothRamp(0.38, 1, jump.progress) : 1;
-    this.master.gain.setTargetAtTime(suspended ? 0 : 0.75 * fade, time, 0.04);
+    // Keep consuming crossing cues while muted so they never replay on focus.
+    this.master.gain.setTargetAtTime(
+      suspended || this.mutedInBackground ? 0 : 0.75 * fade,
+      time,
+      0.04,
+    );
     if (suspended) return;
     this.recordings.update(jump);
     const reinforcement = this.recordings.ready ? 0.22 : 1;

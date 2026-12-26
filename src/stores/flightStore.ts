@@ -36,6 +36,7 @@ const nextCameraMode: Record<CameraMode, CameraMode> = {
 interface FlightState {
   phase: FlightPhase;
   pauseMenuOpen: boolean;
+  pauseWhenUnfocused: boolean;
   cameraMode: CameraMode;
   flightMode: FlightMode;
   engineSound: boolean;
@@ -60,6 +61,7 @@ interface FlightState {
 export const useFlightStore = create<FlightState>()((set) => ({
   phase: 'ready',
   pauseMenuOpen: false,
+  pauseWhenUnfocused: false,
   cameraMode: 'chase',
   flightMode: DEFAULT_PLAYER_FLIGHT_MODE,
   engineSound: true,

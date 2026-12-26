@@ -142,7 +142,9 @@ Universe.
   departure/reset/disposal. Encounter delays consume active fixed ticks; preserve patrol slot IDs on
   respawn and revalidate spawn clearance against the current world. Practice remains finite. Preserve player
   damage across jumps, and clear held fire on every pause path.
-- Pause and clear held flight keys on Escape, focus loss, visibility loss, or renderer error.
+- Pause on Escape or renderer error. On focus or visibility loss clear held flight keys and
+  mute audio. Keep flight and autopilot running by default. The per-realm Pause when unfocused
+  option holds solo flight and preserves its route until visibility and focus return.
   Preserve the selected Sublight throttle and offline velocity when releasing controls. In
   multiplayer, a pause supersedes queued steering and fire while server physics keeps running.
   Remove active listeners when paused and all listeners on unmount. Open the pause menu only on
@@ -195,8 +197,8 @@ Universe.
   button focused, and Tab retains normal focus navigation inside maps and from focused controls.
 - Navigation shortcuts are separate discrete listeners owned by FlightSession, including while maps
   pause movement listeners. Maps contain focus. Block maps and steering during jumps. Offline jumps
-  pause while the flight menu is open or the game loses focus or visibility. They resume when the
-  menu is closed and the game is visible and focused. Multiplayer travel follows the normal
+  pause while the flight menu is open and respect Pause when unfocused. Keep background ticks
+  bounded and require a real destination readiness frame even when hidden. Multiplayer travel follows the normal
   multiplayer convention of releasing controls while the server keeps running.
   Keyboard flight returns after arrival when the usual flight input conditions are met. Preserve
   the inverted pitch and arrow-roll/QE-yaw mapping unless requested otherwise.

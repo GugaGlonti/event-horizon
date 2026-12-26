@@ -220,6 +220,11 @@ describe('multiplayer browser adapter without WebGL', () => {
       expect(tick()?.revision).toBe(route?.revision);
       session.exploration.closeMap();
       expect(tick()?.revision).toBe(route?.revision);
+      useFlightStore.setState({ pauseWhenUnfocused: true });
+      target.dispatchEvent(new Event('blur'));
+      expect(tick()?.revision).toBe(route?.revision);
+      target.dispatchEvent(new Event('focus'));
+      expect(tick()?.revision).toBe(route?.revision);
       target.dispatchEvent(Object.assign(new Event('keydown'), { code: 'Escape' }));
       expect(tick()).toBeUndefined();
     } finally {

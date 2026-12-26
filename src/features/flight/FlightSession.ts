@@ -340,6 +340,8 @@ export class FlightSession {
   private manager: FlightInputManager | null = null;
   private resumePending = false;
   private windowBlurred = false;
+  private background = false;
+
   private telemetryElapsed = 0;
   private collisionForecastElapsed = 0;
   private collisionManeuverElapsed = 0;
@@ -410,7 +412,7 @@ export class FlightSession {
           this.disengageAutopilot();
         },
         onMapChange: (open) => {
-          this.manager?.setKeyboardBlocked(open);
+          this.manager?.setKeyboardBlocked(open || this.background);
           if (!open) return this.resumeFlight();
           this.releaseManualControls();
           useFlightStore.setState({ contextFeedback: null });
@@ -799,7 +801,8 @@ export class FlightSession {
     store.publishTelemetry(this.controller.getTelemetry());
     const manager = new FlightInputManager(target, {
       onActiveChange: (active) => {
-        if (!active) this.clearFlightControls();
+        // A temporary focus pause preserves the route, including an automatic approach.
+        if (!active && !this.pauseForFocus) this.clearFlightControls();
         this.loop.reset();
         this.controller.copyTransform(this.currentPosition, this.currentOrientation);
         this.previousPosition.copy(this.currentPosition);
@@ -816,6 +819,7 @@ export class FlightSession {
     });
     this.manager = manager;
     this.windowBlurred = !document.hasFocus();
+    this.onVisibility();
     window.addEventListener('keydown', this.onNavigationKey);
     window.addEventListener('click', this.unlockFlightAudio);
     window.addEventListener('blur', this.onBlur);
@@ -837,6 +841,8 @@ export class FlightSession {
       this.flushFleet();
       this.resumePending = false;
       this.windowBlurred = false;
+      this.background = false;
+      this.exploration.audio.muted = false;
       this.clearDestruction();
       manager.dispose();
       this.multiplayer.disconnect();
@@ -854,6 +860,7 @@ export class FlightSession {
   private flushFleet = () => this.checkpointFleet();
 
   private onNavigationKey = (event: KeyboardEvent) => {
+    if (this.background) return;
     const tag = (event.target as HTMLElement | null)?.tagName;
     if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
     const overlay = useExplorationStore.getState().overlay;
@@ -942,26 +949,41 @@ export class FlightSession {
       this.publishPlanetary();
     }
   };
+  private get pauseForFocus() {
+    return (
+      this.background && !this.multiplayer.enabled && useFlightStore.getState().pauseWhenUnfocused
+    );
+  }
+
   private onBlur = () => {
     this.windowBlurred = true;
-    this.suspendFlight();
-    this.syncJourneyPause();
+    this.onVisibility();
   };
   private onFocus = () => {
     this.windowBlurred = false;
-    this.syncJourneyPause();
-    this.resumeFlight();
+    this.onVisibility();
   };
   private onVisibility = () => {
-    if (document.hidden) this.suspendFlight();
+    const background = this.windowBlurred || document.hidden;
+    if (background === this.background) return;
+    this.background = background;
+    this.manager?.setKeyboardBlocked(background || !!useExplorationStore.getState().overlay);
+    this.exploration.audio.muted = background;
+    if (background) {
+      if (useFlightStore.getState().phase === 'flying') this.releaseManualControls();
+      this.engineAudio.stop();
+      this.collisionAudio.stop();
+      this.combat.audio.stop();
+      if (this.pauseForFocus) this.suspendFlight();
+    }
     this.syncJourneyPause();
-    if (!document.hidden) this.resumeFlight();
+    if (!background) this.resumeFlight();
   };
 
   private syncJourneyPause() {
     if (
-      !this.multiplayer.enabled &&
-      (this.windowBlurred || document.hidden || useFlightStore.getState().pauseMenuOpen)
+      this.pauseForFocus ||
+      (!this.multiplayer.enabled && useFlightStore.getState().pauseMenuOpen)
     )
       this.exploration.suspend();
     else this.exploration.resumeJourney();
@@ -980,8 +1002,7 @@ export class FlightSession {
     if (
       this.manager &&
       rendererReady &&
-      !this.windowBlurred &&
-      !document.hidden &&
+      (!this.background || (phase !== 'ready' && !this.pauseForFocus)) &&
       !this.exploration.jump.busy &&
       !this.combat.simulation.player.health.destroyed
     ) {
@@ -997,7 +1018,7 @@ export class FlightSession {
   }
   private suspendFlight = () => {
     if (useFlightStore.getState().phase !== 'flying') {
-      if (globalThis.document?.hidden || this.windowBlurred) this.engineAudio.stop();
+      if (this.background) this.engineAudio.stop();
       if (this.wreck) this.combat.audio.stop();
       return;
     }
@@ -1089,7 +1110,7 @@ export class FlightSession {
   }
   private unlockFlightAudio = () => {
     const { collisionSound, engineSound, rendererReady } = useFlightStore.getState();
-    if (!rendererReady || this.audioMix.context?.state === 'running') return;
+    if (this.background || !rendererReady || this.audioMix.context?.state === 'running') return;
     if (engineSound) this.engineAudio.unlock();
     else if (useCombatStore.getState().sound) this.combat.audio.unlock();
     else if (collisionSound) this.audioMix.unlock();
@@ -1136,8 +1157,7 @@ export class FlightSession {
     const audible =
       state.engineSound &&
       !this.combat.simulation.player.health.destroyed &&
-      !this.windowBlurred &&
-      !globalThis.document?.hidden &&
+      !this.background &&
       !state.pauseMenuOpen &&
       !this.exploration.isSuspended;
     if (departing) {
@@ -1751,7 +1771,7 @@ export class FlightSession {
     this.updateCollisionForecast(delta);
     if (wreck && wreck === this.wreck) {
       if (!this.combat.simulation.player.health.destroyed) this.clearDestruction();
-      else if (!document.hidden && !this.windowBlurred && wreck.age < wreck.lifetime) {
+      else if (!this.background && wreck.age < wreck.lifetime) {
         const dt = Math.min(delta, GAME_CONFIG.maxFrameTime, wreck.lifetime - wreck.age);
         const sound = useCombatStore.getState().sound;
         if (sound && wreck.age === 0 && dt > 0) this.combat.audio.playDestructionCue('explosion');
@@ -1773,7 +1793,9 @@ export class FlightSession {
     );
     this.combat.audio.update(
       this.combat.simulation,
-      useCombatStore.getState().sound && useFlightStore.getState().phase === 'flying',
+      !this.background &&
+        useCombatStore.getState().sound &&
+        useFlightStore.getState().phase === 'flying',
       delta,
       state.cameraMode === 'cockpit',
       this.engineAudio.trafficBuffer,

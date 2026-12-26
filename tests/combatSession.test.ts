@@ -418,7 +418,7 @@ describe('integrated combat lifecycle', () => {
     key('Space');
     target.dispatchEvent(new Event('blur'));
     expect(stop).toHaveBeenCalled();
-    expect(useFlightStore.getState().phase).toBe('paused');
+    expect(useFlightStore.getState().phase).toBe('flying');
     expect(useFlightStore.getState().pauseMenuOpen).toBe(false);
     target.dispatchEvent(new Event('focus'));
     advance(0.2);

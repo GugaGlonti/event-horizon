@@ -88,7 +88,7 @@ describe('engine audio session boundaries', () => {
         documentTarget.dispatchEvent(new Event('visibilitychange'));
         documentTarget.hidden = false;
       }
-      expect(useFlightStore.getState().phase).toBe('paused');
+      expect(useFlightStore.getState().phase).toBe(path === 'Escape' ? 'paused' : 'flying');
       expect(session.stationReadout.phase).toBe('undocked');
       if (path === 'Escape') key('keydown', 'Escape');
       else if (path === 'blur') windowTarget.dispatchEvent(new Event('focus'));
@@ -144,7 +144,7 @@ describe('engine audio session boundaries', () => {
     windowTarget.dispatchEvent(new Event('focus'));
     documentTarget.hidden = true;
     documentTarget.dispatchEvent(new Event('visibilitychange'));
-    expect(useFlightStore.getState().phase).toBe('paused');
+    expect(useFlightStore.getState().phase).toBe('flying');
     documentTarget.hidden = false;
     documentTarget.dispatchEvent(new Event('visibilitychange'));
 
@@ -242,6 +242,12 @@ describe('engine audio session boundaries', () => {
     for (let frame = 0; frame < Math.round(midpoint * 10); frame++) session.advance(0.1);
     expect(update.mock.lastCall?.[3]).toBeGreaterThan(0);
     expect(update.mock.lastCall?.[3]).toBeLessThan(0.65);
+    windowTarget.dispatchEvent(new Event('blur'));
+    session.advance(0.1);
+    expect(update.mock.lastCall?.[2]).toBe(false);
+    windowTarget.dispatchEvent(new Event('focus'));
+    session.advance(0.1);
+    expect(update.mock.lastCall?.[2]).toBe(true);
     for (let frame = 0; frame < 30; frame++) session.advance(0.1);
     expect(update.mock.lastCall?.[2]).toBe(false);
     const frames = Math.ceil((session.exploration.jump.journeyDuration + 0.5) * 60);

@@ -21,6 +21,7 @@ import {
   createJumpExhaustAppearance,
   sampleJumpExhaust,
 } from '@/features/flight/hyperspaceExhaust';
+import { useBackgroundFlight } from '@/features/flight/useBackgroundFlight';
 import { useCombatLighting } from '@/features/flight/useCombatLighting';
 import { adaptiveGraphicsStep } from '@/features/planets/rendering/celestialQuality';
 import { terrainMetrics } from '@/features/planets/rendering/PlanetTerrain';
@@ -110,6 +111,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   useEffect(() => () => shadowDepth.dispose(), [shadowDepth]);
   const cameraMode = useFlightStore((state) => state.cameraMode);
   const reducedMotion = useReducedMotion();
+  useBackgroundFlight(session, cameraController, reducedMotion);
   const combatLighting = useCombatLighting();
   const systemId = useExplorationStore((state) => state.systemId);
   const inspecting = useSceneStore((state) => state.labInspection);
@@ -207,7 +209,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       });
       stats.elapsed = stats.frames = 0;
     }
-    session.advance(delta, reducedMotion);
+    if (!document.hidden) session.advance(delta, reducedMotion);
     if (import.meta.env.DEV) {
       const origin = session.origin.position;
       const previous = renderDiagnostics.origin;

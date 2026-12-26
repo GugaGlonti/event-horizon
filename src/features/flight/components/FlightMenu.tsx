@@ -13,6 +13,7 @@ import { activeShip } from '@/engine/fleet/shipFit';
 import { ShipSchematic } from '@/features/flight/components/ShipSchematic';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { MultiplayerPanel } from '@/features/multiplayer/MultiplayerPanel';
+import { rememberPauseWhenUnfocused } from '@/features/realms/realmStorage';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
@@ -89,6 +90,7 @@ export function FlightMenu({
   const dead = useCombatStore((state) => state.readout.dead);
   const sound = useCombatStore((state) => state.sound);
   const pauseMenuOpen = useFlightStore((state) => state.pauseMenuOpen);
+  const pauseWhenUnfocused = useFlightStore((state) => state.pauseWhenUnfocused);
   const ready = useFlightStore((state) => state.rendererReady);
   const notice = useFlightStore((state) => state.notice);
   const flightMode = useFlightStore((state) => state.flightMode);
@@ -188,6 +190,28 @@ export function FlightMenu({
             >
               Engage patrol / B
             </InstrumentButton>
+          </div>
+          <div className="w-full border-t border-line pt-3">
+            <label className="flex cursor-pointer items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={pauseWhenUnfocused}
+                onChange={(event) => {
+                  const enabled = event.currentTarget.checked;
+                  useFlightStore.setState({ pauseWhenUnfocused: enabled });
+                  rememberPauseWhenUnfocused(session.realm.metadata.id, enabled);
+                }}
+                className="size-4 accent-phosphor focus-visible:outline-2 focus-visible:outline-focus"
+              />
+              Pause when unfocused
+            </label>
+            <p className="mt-1 text-[11px] normal-case text-phosphor-dim">
+              {multiplayer
+                ? 'Applies to solo flight. Multiplayer keeps running.'
+                : pauseWhenUnfocused
+                  ? 'Switching tabs or windows pauses solo flight until you return.'
+                  : 'Flight, autopilot and combat continue while you’re away.'}
+            </p>
           </div>
           <InstrumentButton disabled={!ready} onClick={session.reset} className="text-phosphor-dim">
             Reset flight

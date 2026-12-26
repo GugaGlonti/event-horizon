@@ -332,7 +332,8 @@ retreat without firing. Disengagement returns home before reacquiring. FlightCon
 actual acceleration, speed, inertia and turning constraints. This is steering, not pathfinding or
 strategic planning.
 
-In offline mode, focus loss and pause stop the shared clock. Maps clear fire and flight input
+In offline mode, Escape pauses the shared clock. Focus loss only pauses it when the pilot opts in.
+Maps clear fire and flight input
 while the shared clock keeps running. Hyperdrive departure clears the encounter and suspends
 normal collision/combat simulation. Arrival or abort
 rebuilds celestial colliders at the matching runtime's current time; existing masked handoff rules
@@ -560,8 +561,8 @@ deterministic Node authoring recipe; there is no runtime audio dependency or thi
 
 Failure before commit keeps the source runtime and current cinematic pose. HYPERSPACE readiness has a 12-second deadline.
 Cancel before commit retains the source; cancel after commit holds at the destination. Both paths
-release restrictions. The flight menu, blur and visibility loss hold offline journeys.
-`FlightSession` resumes them when the menu is closed and the game is visible and focused.
+release restrictions. The flight menu holds offline journeys. The per-realm **Pause when unfocused**
+setting also holds them on blur or visibility loss until the window is visible and focused.
 Multiplayer travel follows the normal menu behavior and keeps running. Bounded dt prevents
 hidden-tab catch-up. Renderer failure
 cancels travel and disables launch/map actions. Reset cancels first, then respawns in the current
@@ -634,12 +635,19 @@ Flight begins when the renderer is ready and the window is visible and focused. 
 user input. Maps contain keyboard focus and release held controls without changing the flight
 phase. Autopilot keeps its route and revision while browsing the map. While guidance is active,
 the client samples neutral manual input and continues sending the same request to the room.
-A pause packet would revoke that revision. Returning focus resumes previously active flight,
+A pause packet would revoke that revision. Focus loss also releases manual input, mutes audio
+and retains the active route. Returning focus resumes previously active flight,
 with pilot keys disabled until the map closes. A map opened from the Escape menu returns there
 on close. Selected destinations and targets use pressed states. Current-system, missing-selection,
 unready and cooldown jumps show why the action is disabled. Target HUD
 distances are surface distances. The instrument scope shows ship-relative bearing and the scene
 marker follows the active camera.
+
+When the tab is hidden, `useBackgroundFlight` replaces animation frames with a 20 Hz worker
+wake-up. At most one message is pending. The same session advances on the main thread with
+its normal 0.1 s cap. Only arrival readiness requests hidden renders, preserving the destination
+frame requirement. Visibility return terminates the worker and discards stale renderer time.
+Suspended tabs accumulate no simulation debt.
 
 `MapCharts` keeps the preview system and contact in the open dialog. Picking a system clears
 the survey selection. The local chart uses live telemetry for the ship's system and catalogue

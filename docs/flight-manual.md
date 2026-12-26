@@ -89,12 +89,21 @@ Off-screen locks use edge cues, with **AFT** indicating a contact behind the cam
 follow the camera every frame and distance readouts update at 10 Hz. Maps, pauses and hyperspace
 hide the reticle.
 
-Press **Esc** during flight or hyperspace to open or close the flight menu. Menus, charts and focus
-loss release held controls and preserve the selected Sublight throttle. Offline flight resumes with
-its previous velocity. Multiplayer keeps moving under server physics, so a ship in Sublight keeps
-cruising and a ship in Combat slows as usual when thrust is released. Use Left and Right to switch
-tabs when a tab has focus. **Reset flight** on the **Flight** tab returns the craft to a safe arrival
+Press **Esc** during flight or hyperspace to open or close the flight menu. It pauses solo flight.
+Use Left and Right to switch tabs when a tab has focus. **Reset flight** on the **Flight** tab
+returns the craft to a safe arrival
 in its current system with replenished fuel. Camera and local flight-mode preferences survive reset.
+
+### Background flight
+
+Switching tabs or windows releases held keys and mutes audio. Sublight keeps your selected
+throttle and Combat slows the ship as usual when thrust is released. Autopilot, docking and
+hyperspace continue. You can still take damage and burn fuel. A browser that freezes or discards
+the tab can interrupt the trip.
+
+Enable **Esc → Flight → Pause when unfocused** to pause solo flight automatically. Your route
+resumes when the game is visible and focused again. The browser saves this setting separately
+for each realm. Multiplayer keeps running either way.
 
 ### Flight modes and autopilot
 
@@ -142,7 +151,7 @@ locked, so one press engages autopilot if no other contact is highlighted in the
   in Sublight to follow it within sensor range.
 - Press **Tab** to disengage during active guidance, even if a different marker crosses the reticle.
   Steering, strafing and manual lift immediately return control and keep the target. Changing
-  targets or modes, opening the pause menu and losing focus release autopilot.
+  targets or modes and opening the pause menu release autopilot.
 - Autopilot brakes for crossing traffic and retries. If no safe route exists it reports the
   obstruction and disengages. Braking needs room and existing collisions still apply.
 
@@ -339,9 +348,9 @@ for the crossings. During a jump press **L** to cycle between compact, cinematic
 and expanded (full chart with light-year distance and ETA). This choice lasts for the session.
 The chart follows the ship at up to 24 FPS in compact mode and 60 FPS when expanded. Readouts
 update at 10 Hz. Press **Esc** to open the flight menu.
-Arrival waits show **HOLD**. Offline, opening the flight menu, losing focus, or hiding the tab
-freezes the map and clocks. The jump continues automatically when the menu is closed and the
-game is visible and focused. Multiplayer travel continues with the flight menu open.
+Arrival waits show **HOLD**. In solo flight the flight menu pauses the jump, and switching tabs
+pauses it only with **Pause when unfocused** enabled. Multiplayer travel continues with the
+flight menu open.
 
 For a remote destination, **GO** starts departure guidance, including takeoff or
 undocking. Autopilot seeks a clear launch lane and starts the jump once the lane is safe.
@@ -544,7 +553,7 @@ controls and frames the wreck for 2.3 seconds of visible playback. The **DESTROY
 desaturates the wreck view and reveals **Respawn**. Reduced motion keeps the reveal static. Offline
 combat pauses on impact. Respawning at a safe arrival restores hull, shields and fuel with three
 seconds of protection. Opening a map clears held fire. The offline fight pauses when you open
-the Escape menu or the window loses focus or visibility. Jumping leaves the encounter behind
+the Escape menu and follows your [background flight](#background-flight) setting. Jumping leaves the encounter behind
 and preserves player damage.
 
 Combat effects use bounded instance buffers. Ship destruction and missile detonations roll from a

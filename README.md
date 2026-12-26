@@ -71,6 +71,10 @@ The ship exits hyperspace on the Solara side of Rime and flies the rest of the w
 to thrust or <kbd>S</kbd> to brake and reverse. Open **Esc → Controls** in flight or see the
 [full keyboard reference](docs/flight-manual.md#controls).
 
+Flight, autopilot and combat continue when you switch windows or tabs. The game releases held
+controls and mutes audio. To pause solo flight automatically, enable **Esc → Flight → Pause
+when unfocused**. Your browser saves this choice separately for each realm.
+
 ## Planetary flight and docking
 
 In Solara, press <kbd>M</kbd> and select **Pelagos** on the local chart.

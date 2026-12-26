@@ -644,7 +644,7 @@ describe('exploration input integration', () => {
     expect(session.autopilotRoute).toBeNull();
   });
 
-  it('releases autopilot when the pilot changes the chart target or loses focus', () => {
+  it('releases autopilot on a target change but keeps the new route across focus loss', () => {
     session.exploration.selectTarget('pelagos');
     key('Tab');
     key('KeyM');
@@ -656,9 +656,20 @@ describe('exploration input integration', () => {
     key('Tab');
     key('KeyM');
     expect(session.autopilotContactId).toBe('cairn');
+    advance(0.25);
+    const revision = session.autopilotRoute?.revision;
+    const start = session.position.clone();
     windowTarget.dispatchEvent(new Event('blur'));
+    advance(1);
+    expect(session.position.distanceTo(start)).toBeGreaterThan(1);
     windowTarget.dispatchEvent(new Event('focus'));
-    expect(session.autopilotContactId).toBeNull();
+    expect(session.autopilotContactId).toBe('cairn');
+    expect(session.autopilotRoute?.revision).toBe(revision);
+    key('KeyD');
+    expect(session.autopilotContactId).toBe('cairn');
+    key('Escape');
+    key('KeyD');
+    expect(session.autopilotActive).toBe(false);
   });
 
   it('keeps autopilot engaged while adjusting throttle and releases it on steering', () => {
@@ -816,10 +827,13 @@ describe('exploration input integration', () => {
     expect(session.position.distanceTo(center)).toBeLessThan(320_000);
   });
 
-  it('flies from Solara to the selected Rime Survey port without a second command', async () => {
+  it('flies from Solara to Rime Survey and docks while the tab is hidden', async () => {
     session.exploration.openMap();
     const source = session.exploration.world.definition;
     session.goToMapDestination('vesper', 'rime-regional-0');
+    windowTarget.dispatchEvent(new Event('blur'));
+    doc.hidden = true;
+    doc.dispatchEvent(new Event('visibilitychange'));
     expect(useExplorationStore.getState().departure?.contactName).toBe('Rime Survey');
     for (let second = 0; second < 90 && !session.exploration.jump.busy; second++) advance(1);
     expect(session.exploration.jump.destinationId).toBe('vesper');
@@ -830,6 +844,9 @@ describe('exploration input integration', () => {
     const world = session.exploration.world;
     expect(world.definition.id).toBe('vesper');
     expect(session.autopilotContactId).toBe('rime-regional-0');
+    expect(useFlightStore.getState().phase).toBe('flying');
+    key('KeyD');
+    expect(session.autopilotActive).toBe(true);
     const center = world.positions.get('rime');
     if (!center) throw new Error('Missing Rime');
     const offset = session.position.clone().sub(center);
@@ -1065,6 +1082,7 @@ describe('exploration input integration', () => {
   );
 
   it('resumes behind the map on focus and preserves an Escape-opened pause menu', () => {
+    useFlightStore.setState({ pauseWhenUnfocused: true });
     session.exploration.openMap('local');
     const world = session.exploration.world;
     const time = world.time;
@@ -1095,7 +1113,49 @@ describe('exploration input integration', () => {
     expect(useFlightStore.getState()).toMatchObject({ phase: 'flying', pauseMenuOpen: false });
   });
 
+  it('keeps cruising without held input until both focus and visibility return', () => {
+    key('KeyW');
+    advance(0.5);
+    const throttle = session.controller.throttleSetting;
+    const start = session.position.clone();
+    doc.hidden = true;
+    doc.dispatchEvent(new Event('visibilitychange'));
+    windowTarget.dispatchEvent(new Event('blur'));
+    key('KeyM');
+    advance(0.5);
+    expect(useExplorationStore.getState().overlay).toBeNull();
+    expect(session.position.distanceTo(start)).toBeGreaterThan(1);
+    expect(session.controller.throttleSetting).toBe(throttle);
+    doc.hidden = false;
+    doc.dispatchEvent(new Event('visibilitychange'));
+    key('KeyS');
+    advance(0.5);
+    expect(session.controller.throttleSetting).toBe(throttle);
+    windowTarget.dispatchEvent(new Event('focus'));
+    key('KeyS');
+    advance(0.25);
+    expect(session.controller.throttleSetting).toBeLessThan(throttle);
+  });
+
+  it('holds a guided route in place when focus pausing is enabled', () => {
+    useFlightStore.setState({ pauseWhenUnfocused: true });
+    session.exploration.selectTarget('pelagos');
+    key('Tab');
+    advance(0.25);
+    const revision = session.autopilotRoute?.revision;
+    expect(revision).toBeDefined();
+    windowTarget.dispatchEvent(new Event('blur'));
+    const time = session.exploration.world.time;
+    advance(1);
+    expect(session.exploration.world.time).toBe(time);
+    windowTarget.dispatchEvent(new Event('focus'));
+    advance(0.25);
+    expect(session.exploration.world.time).toBeGreaterThan(time);
+    expect(session.autopilotRoute?.revision).toBe(revision);
+  });
+
   it('resumes piloting only after focus and visibility return, without opening the menu', () => {
+    useFlightStore.setState({ pauseWhenUnfocused: true });
     key('KeyW');
     advance(1);
     const throttle = session.controller.throttleSetting;
@@ -1202,6 +1262,7 @@ describe('exploration input integration', () => {
   it.each(['focus', 'visibility'] as const)(
     'resumes a held jump automatically when %s returns last',
     async (last) => {
+      useFlightStore.setState({ pauseWhenUnfocused: true });
       session.exploration.selectDestination('vesper');
       expect(session.exploration.beginJump()).toBe(true);
       const { jump } = session.exploration;
@@ -1238,6 +1299,7 @@ describe('exploration input integration', () => {
   );
 
   it('resumes when focus returns while a jump is still awaiting network approval', async () => {
+    useFlightStore.setState({ pauseWhenUnfocused: true });
     let approve!: (allowed: boolean) => void;
     session.exploration.authorizeJump = () =>
       new Promise<boolean>((resolve) => {
@@ -1258,6 +1320,7 @@ describe('exploration input integration', () => {
   });
 
   it('suspends jumps on visibility loss and reset cancels the pending transaction', () => {
+    useFlightStore.setState({ pauseWhenUnfocused: true });
     session.exploration.selectDestination('vesper');
     session.exploration.beginJump();
     advance(1);

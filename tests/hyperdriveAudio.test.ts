@@ -230,6 +230,25 @@ describe('recorded hyperdrive layers', () => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('hyperdrive audio lifecycle', () => {
+  it('mutes a background crossing without replaying the impact on return', () => {
+    const audio = new HyperdriveAudio();
+    audio.start();
+    const context = AudioContextStub.instances[0];
+    if (!context) throw new Error('Audio context did not start.');
+    const jump = new HyperspaceController();
+    jump.phase = 'ACCELERATING';
+    jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * HYPERSPACE_ENTRY.impactStart + 0.01;
+    audio.muted = true;
+    audio.update(jump, false);
+    expect(context.gains[0]?.gain.setTargetAtTime.mock.lastCall?.[0]).toBe(0);
+    const voices = context.sources.length;
+    audio.muted = false;
+    audio.update(jump, false);
+    expect(context.gains[0]?.gain.setTargetAtTime.mock.lastCall?.[0]).toBeGreaterThan(0);
+    expect(context.sources).toHaveLength(voices);
+    audio.dispose();
+  });
+
   it.each([false, true])(
     'fades in the converter through alignment and keeps its pitch across engagement (recordings: %s)',
     async (recorded) => {

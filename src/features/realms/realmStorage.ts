@@ -34,6 +34,14 @@ export function rememberSystem(realmId: RealmId, systemId: string) {
   if (realmId === MAIN_REALM_ID) writeJson(mainKey, { systemId });
 }
 
+export function pauseWhenUnfocused(id: RealmId) {
+  return readJson(`event-horizon:realm:${id}:pause-unfocused:v1`) === true;
+}
+
+export function rememberPauseWhenUnfocused(id: RealmId, enabled: boolean) {
+  writeJson(`event-horizon:realm:${id}:pause-unfocused:v1`, enabled);
+}
+
 export function recentRealms(): RealmId[] {
   const value = readJson(recentKey);
   if (!Array.isArray(value)) return [];

@@ -23,7 +23,9 @@ import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
 import {
   lastMainSystem,
+  pauseWhenUnfocused,
   recentRealms,
+  rememberPauseWhenUnfocused,
   rememberRealm,
   rememberSystem,
 } from '@/features/realms/realmStorage';
@@ -120,6 +122,12 @@ it('keeps Main progress separate from disposable test activity and bounds recent
   }
   expect(lastMainSystem()).toBe('vesper');
   expect(contents.size).toBe(2);
+  expect(pauseWhenUnfocused(MAIN_REALM_ID)).toBe(false);
+  rememberPauseWhenUnfocused('docking-lab', true);
+  expect(pauseWhenUnfocused('docking-lab')).toBe(true);
+  expect(pauseWhenUnfocused(MAIN_REALM_ID)).toBe(false);
+  rememberPauseWhenUnfocused('docking-lab', false);
+  expect(pauseWhenUnfocused('docking-lab')).toBe(false);
   expect(recentRealms()).toEqual(['sandbox', 'transition-range', 'combat-arena', 'docking-lab']);
 });
 
