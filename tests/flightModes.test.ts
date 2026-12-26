@@ -52,6 +52,24 @@ describe('Travel and Combat flight', () => {
     expect(ship.speed).toBeCloseTo(0);
   });
 
+  it('selects full boost in two seconds while the ship accelerates normally', () => {
+    const ship = new FlightController(PLAYER_SHIP.flight);
+    ship.relocate(new Vector3(), new Quaternion(), SUBLIGHT_CONFIG.maxSpeed, 'travel');
+    const shift = { ...idle.flight, throttleAdjust: 0, boost: true };
+    const dt = FLIGHT_STEP_CONFIG.fixedStep;
+    for (let tick = 0; tick < 2 / dt - 1; tick++) ship.step(shift, dt);
+    expect(ship.throttleSetting).toBeLessThan(MAX_SUBLIGHT_THROTTLE);
+    ship.step(shift, dt);
+    expect(ship.throttleSetting).toBe(MAX_SUBLIGHT_THROTTLE);
+    expect(ship.speed).toBeCloseTo(2448.6, 2);
+
+    const release = { ...shift, boost: false };
+    const selectedAt = ship.speed;
+    for (let tick = 0; tick < 1 / dt; tick++) ship.step(release, dt);
+    expect(ship.speed - selectedAt).toBeCloseTo(280, 1);
+    expect(ship.throttleSetting).toBe(MAX_SUBLIGHT_THROTTLE);
+  });
+
   it('sets intermediate and full Sublight boost with Shift and lowers the setting with S', () => {
     const ship = new FlightController(PLAYER_SHIP.flight);
     const point = new Vector3();

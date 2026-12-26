@@ -9,6 +9,9 @@
 New offline and multiplayer pilots start in Sublight. W and S raise and lower its throttle setting.
 Releasing both keys holds that setting. At full normal throttle, Shift raises the setting through
 the boost range up to 10,000 m/s. Releasing Shift holds it, and S lowers it through both ranges.
+Shift makes fine adjustments until the setting leads actual speed by 400 m/s, then raises it
+faster. From steady 2,000 m/s cruise, the Kestrel selects full boost in 2 seconds and reaches
+10,000 m/s in about 30.6 seconds in clear space.
 Double-tap W to select full normal throttle (2,000 m/s) or double-tap S to select zero throttle.
 The ship accelerates or brakes toward the new setting at its usual rate.
 In Combat, hold W to accelerate and S to brake. Continued S

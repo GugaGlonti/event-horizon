@@ -676,6 +676,7 @@ export class FlightController {
 
   private stepSublight(input: Readonly<FlightInput>, dt: number) {
     const travel = SUBLIGHT_CONFIG;
+    const speed = this.speed;
     const adjustment = input.throttleAdjust;
     if (input.brake) this.clearThrottle();
     else if (input.throttlePreset !== null)
@@ -685,8 +686,13 @@ export class FlightController {
       const raisingBoost =
         input.boost && this.fuel > 0 && this.selectedThrottle >= 1 && adjustment >= 0;
       const upperLimit = raisingBoost ? MAX_SUBLIGHT_THROTTLE : Math.max(1, this.selectedThrottle);
+      // Keep fine adjustments and initial thrust buildup intact. Only fast-forward the
+      // selection once the requested speed is well ahead of the ship.
+      const lead = this.selectedThrottle * travel.maxSpeed - speed;
+      const boostRate = lead >= travel.boostSelectionLead ? travel.boostSelectionMultiplier : 1;
       this.selectedThrottle = MathUtils.clamp(
-        this.selectedThrottle + (raisingBoost ? 1 : adjustment) * this.config.throttleRate * dt,
+        this.selectedThrottle +
+          (raisingBoost ? boostRate : adjustment) * this.config.throttleRate * dt,
         0,
         upperLimit,
       );
@@ -705,7 +711,6 @@ export class FlightController {
       : this.selectedThrottle;
     const boost = sublightBoostFraction(demand);
     this.boosting = boost > 0;
-    const speed = this.speed;
     const limit = this.sublightSpeedLimit;
     const throttle = Math.min(1, demand);
     const setSpeed = Math.min(demand * travel.maxSpeed, limit);
