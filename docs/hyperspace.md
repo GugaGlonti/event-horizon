@@ -66,8 +66,11 @@ guidance. Detailed guidance and a bounded screen bearing remain available on lar
 - Arrival validates both sides of the holding point, including the backwards client lead-in and
   authoritative occupied-spawn offsets. Receiver clearance includes the remaining distance-scaled
   transit, readiness timeout and exit. Corridors are checked again at commit and confirmation.
-  If the preferred holding points have blocked long lead-ins, a bounded search tries eight sides
-  at each of three lateral clearances around the anchor, preserving the galactic arrival heading.
+  System-only jumps try the default world and three fallback rings. A plotted contact uses its
+  planet or moon, with a holding point 100 km beyond the swept safety boundary on the source
+  side. A blocked approach tries eight parallel lanes at each lateral distance, doubling from
+  25 to 1,600 km to clear obstacles such as a moon's parent planet. All preserve the galactic
+  arrival heading. The jump fails if the search finds no clear lane.
 - Preparation and destination-frame readiness retain independent twelve-second timeouts. The system
   switches under full tunnel coverage; a stale source frame cannot reveal the destination.
 - Offline cancellation before commit and multiplayer cancellation before admission keep the source.

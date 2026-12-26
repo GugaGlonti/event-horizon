@@ -443,7 +443,7 @@ shared boost limit with throttle bounded to one, then ordinary flight sheds exce
 smoothly. Normal physics never integrates hyperspeed. Offline abort adopts the
 currently displayed safe pose with zero speed; network cancellation follows authoritative recovery.
 
-Arrival preserves the existing twenty-four preferred holding-point candidates. If their extended
+System-only arrival preserves the existing twenty-four preferred holding-point candidates. If their extended
 lead-ins cross another body, a bounded fallback checks eight azimuths at each of three lateral
 clearances around the destination anchor. Every candidate retains the galactic heading and checks
 the entire incoming sweep with the same conservative motion bounds; failure still rejects the route.
@@ -621,7 +621,10 @@ marker follows the active camera.
 
 `MapCharts` keeps the preview system and contact in the open dialog. Picking a system clears
 the survey selection. The local chart uses live telemetry for the ship's system and catalogue
-positions at time zero for distant systems. Only **Engage hyperdrive** commits the jump destination.
+positions at time zero for distant systems. **Engage hyperdrive** commits a system-only jump.
+**Engage autopilot** commits the selected contact as well. The shared arrival planner resolves
+its planet or moon. At the Sublight handoff the session locks the original contact and starts
+local guidance only if the jump was automatic. Cancellation and failure discard the pending leg.
 `SystemScene` shares its terrain workers with one remote survey at a time. Changing the survey
 or closing the map releases its surface textures and cancels outstanding work.
 

@@ -164,7 +164,13 @@ neutral and remain vulnerable during grace. Duplicate/stale reconnect tokens can
 active guest. Expired tokens fall back to a fresh guest join. Explicit Disconnect removes the guest.
 Identity, statistics, rooms and tickets are in process memory and are lost on server restart.
 
-Travel tickets last 30 seconds, are destination-bound and consumed once. A source ship becomes
+Travel tickets last 30 seconds, are destination-bound and consumed once. For a plotted approach
+the source validates the optional travel `contactId` against the destination catalogue and binds it
+to the ticket. The receiving room resolves the planet or moon and computes the pose from the
+source bearing. The client requests normal local autopilot guidance after handoff. Deploy matching
+client and server builds for this optional protocol 34 field.
+
+A source ship becomes
 noncombatant while transferring, and a request starts a 13-second server cooldown, including aborted
 requests, to prevent invulnerability toggling. The destination computes a clear route/spawn, carries
 health, fuel, flight distance and statistics. It removes the source ship and its
@@ -202,6 +208,18 @@ measurements and verification limits. The load harness counts binary transport p
 WebSocket/TCP framing), input acknowledgement delay, tick time/overruns, process CPU and RSS. CPU/RSS
 include both bots and the server in one process. Short local measurements do not establish production
 capacity or thousand-player support.
+
+### Local guidance load check
+
+On macOS with Node 22.20, `LOAD_AUTOPILOT=true LOAD_SECONDS=4 npm run test:load -- 2 8 16`
+exercised Pelagos guidance with no added latency. Each four-second sample had zero overruns.
+This measured local guidance only. It did not stress intersystem transfers.
+
+| Clients | Tick Hz | Mean / max tick (ms) | Down / up per client (KiB/s) | p95 input ack (ms) | CPU (% of one core) | RSS (MiB) |
+| ------- | ------- | -------------------- | ---------------------------- | ------------------ | ------------------- | --------- |
+| 2       | 29.74   | 1.293 / 7.38         | 54.0 / 6.6                   | 21                 | 11.7                | 178.5     |
+| 8       | 29.74   | 1.809 / 7.78         | 130.8 / 6.6                  | 21                 | 14.6                | 175.1     |
+| 16      | 30.00   | 2.870 / 16.01        | 236.4 / 6.6                  | 24                 | 24.2                | 186.2     |
 
 ### Main arrival check
 

@@ -38,6 +38,10 @@ You start above Pelagos in the Solara system with 12,500 credits and a P-8 Pereg
 **Vesper → Engage hyperdrive** under **Galaxy** on the left. Press <kbd>L</kbd> during the jump to hide the chart.
 You'll arrive at full Sublight throttle. Double-tap <kbd>S</kbd> to slow to a stop.
 
+For a trip all the way to a port, press <kbd>M</kbd>, pick **Vesper** in **Galaxy**,
+**Rime** in **Local**, then **Rime Survey** in **Planet**. Choose **Engage autopilot**.
+The ship exits hyperspace on the Solara side of Rime and flies the rest of the way to the dock.
+
 ## Screenshots
 
 |                            [Arrival in Vesper](docs/flight-manual.md#hyperspace)                             |                                     [Sunset over Elysium](docs/milestone-9.5.2.md)                                      |

@@ -41,9 +41,16 @@
 **M** opens the navigation map at your current system. Pick a system in **Galaxy** on the left
 to display it in **Local** in the middle. **Planet** on the right clears until you pick a planet
 or moon. You can explore a distant system and rotate its globes without changing your flight
-target or autopilot route. Choose **Engage hyperdrive** to travel there. Ship markers, ranges
+target or autopilot route. Choose **Engage hyperdrive** with just the system selected to
+arrive near its default world and take control in Sublight. Ship markers, ranges
 and spaceport controls are available only in your current system. Realms without galaxy travel
 show only **Local** and **Planet**.
+
+To fly to a specific place, pick **Vesper → Rime → Rime Survey** across the three panels,
+then choose **Engage autopilot** in **Galaxy**. The ship exits near Rime from the direction
+of your previous system, then flies to the port and docks. The chart previews the final action.
+Autopilot lands at marked landing zones and holds near worlds or landmarks without a berth.
+The jump ETA excludes the local flight.
 
 **M** or **Esc** closes the map and returns to flight or the pause menu.
 Opening the map during flight clears held controls and keeps keyboard focus
@@ -318,7 +325,7 @@ Arrival waits show **HOLD**. Offline, opening the flight menu, losing focus, or 
 freezes the map and clocks. The jump continues automatically when the menu is closed and the
 game is visible and focused. Multiplayer travel continues with the flight menu open.
 
-**Engage hyperdrive** on the galaxy chart starts departure guidance, including takeoff or
+Both **Engage hyperdrive** and **Engage autopilot** start departure guidance, including takeoff or
 undocking. Autopilot seeks a clear launch lane and starts the jump once the lane is safe.
 If you take over during a blocked departure, the HUD marks the launch waypoint with its distance.
 The waypoint uses the shared Travel marker. In Sublight, press **Tab** to lock the mint cue while
@@ -328,6 +335,11 @@ and starts the jump as soon as it clears, even before reaching the marker. Takin
 keeps the destination selected. While the lane is blocked, the lock follows the nearest safe
 exit. Once the lane clears, the waypoint disappears. Press **Tab** or click **Engage hyperdrive**
 to jump. If the lane becomes blocked again, press **Tab** to lock the new waypoint.
+
+For a selected destination, the ship aims to finish braking 100 km outside the world's
+safety boundary. If a body or station blocks the approach, the ship uses a parallel lane
+and keeps the incoming heading. A manual jump after taking over keeps the plotted approach
+and leaves you in control on arrival.
 
 Clearance covers the entire bounded departure and arrival coast, including the lead-in behind the
 multiplayer holding point and occupied-spawn offsets. Terrain, engineered foundations, physical
