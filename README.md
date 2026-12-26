@@ -500,8 +500,8 @@ centered. Shield discharge, hull impact, missile detonation and ship destruction
 sounds. The mix follows up to three nearby missiles and three moving ships.
 
 Flight and combat share a gesture-unlocked mix. Player fire and close hits briefly lower the
-continuous beds. Pause, reset, destruction and departure silence normal-flight audio. The
-samples are bundled and optional. Loading and decoding are independent of flight.
+continuous beds. Maps lower engine volume. Pausing, resetting and destruction silence normal-flight
+audio. The samples are bundled and optional. Loading and decoding are independent of flight.
 See [CREDITS.md](CREDITS.md) for the mastering recipe and offline audition command.
 
 ## Hyperspace
@@ -511,7 +511,7 @@ jump time. Current-system, overlapping and cooldown requests remain unavailable.
 
 | State        | Duration                  | Behavior                                                      |
 | ------------ | ------------------------- | ------------------------------------------------------------- |
-| ALIGNMENT    | 3.2 s                     | Silently align, bank and level out                            |
+| ALIGNMENT    | 3.2 s                     | Carry momentum into a banked turn as the hyperdrive spools up |
 | ACCELERATING | 3 s                       | Audio buildup, star stretch, forward surge and cloud crossing |
 | HYPERSPACE   | 3.4 s + 0.12 s/light year | Distance-scaled transit under the opaque blue corridor        |
 | EXITING      | 3.42 s                    | Reveal the destination, brake and blend back into Sublight    |
@@ -547,9 +547,10 @@ atmospheres, rings, ancestor orbital motion and moving/rotating facilities contr
 bounds. Source checks cover transit/preparation waits; receiver checks also cover the remaining
 transit before the destination scene becomes visible. No hyperspeed enters normal flight physics.
 
-Hyperdrive audio stays silent during alignment. A loaded rotary converter winds up with acceleration
-and gives way to airframe vibration as the tunnel forms. Ignition begins 1.4 seconds into acceleration.
-At 1.8 seconds the contactor sounds, the camera recoils, the exhaust flares and the stars stretch rapidly.
+The engines carry their pitch and load into the turn. A rotary converter fades in under the
+engines during alignment and winds up through early acceleration. Airframe vibration takes over
+as the tunnel forms. Ignition begins 1.4 seconds into acceleration. At 1.8 seconds the
+contactor sounds, the camera recoils, the exhaust flares and the stars stretch rapidly.
 The lens reaches its widest angle around 2.1 seconds, leaving the lunge visible before whiteout.
 Braking and settling hardware mark the arrival beat after the world is revealed.
 

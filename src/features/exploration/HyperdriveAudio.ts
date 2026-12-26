@@ -1,4 +1,4 @@
-import type { HyperspaceController } from '@/engine/navigation/HyperspaceController';
+import { type HyperspaceController, smoothRamp } from '@/engine/navigation/HyperspaceController';
 import { HyperdriveRecordings } from '@/features/exploration/audio/HyperdriveRecordings';
 import {
   renderHyperdriveBed,
@@ -36,6 +36,14 @@ export class HyperdriveAudio {
 
   prepare() {
     this.recordings.prepare();
+    // Synthesize once before a jump gesture, without creating or unlocking a context.
+    if (!this.buffers && typeof AudioBuffer !== 'undefined') {
+      try {
+        this.buffers = this.synthesize(32000);
+      } catch {
+        // Older browsers can use the context-backed path on engagement.
+      }
+    }
   }
 
   start() {
@@ -61,12 +69,7 @@ export class HyperdriveAudio {
       this.nodes.push(master, highpass, limiter);
       master.connect(highpass).connect(limiter).connect(context.destination);
       const rate = Math.min(32000, context.sampleRate);
-      this.buffers ??= {
-        converter: this.buffer(context, rate, renderHyperdriveBed('converter', rate)),
-        field: this.buffer(context, rate, renderHyperdriveBed('field', rate)),
-        entry: this.buffer(context, rate, renderHyperdriveStrike(false, rate)),
-        exit: this.buffer(context, rate, renderHyperdriveStrike(true, rate)),
-      };
+      this.buffers ??= this.synthesize(rate, context);
       this.converter = this.voice(context, master, this.buffers.converter, 0, true);
       this.field = this.voice(context, master, this.buffers.field, 0, true);
       this.recordings.start(context, master);
@@ -75,10 +78,20 @@ export class HyperdriveAudio {
     }
   }
 
-  private buffer(context: AudioContext, rate: number, samples: Float32Array) {
-    const buffer = context.createBuffer(1, samples.length, rate);
-    buffer.getChannelData(0).set(samples);
-    return buffer;
+  private synthesize(rate: number, context?: AudioContext) {
+    const buffer = (samples: Float32Array) => {
+      const result = context
+        ? context.createBuffer(1, samples.length, rate)
+        : new AudioBuffer({ numberOfChannels: 1, length: samples.length, sampleRate: rate });
+      result.getChannelData(0).set(samples);
+      return result;
+    };
+    return {
+      converter: buffer(renderHyperdriveBed('converter', rate)),
+      field: buffer(renderHyperdriveBed('field', rate)),
+      entry: buffer(renderHyperdriveStrike(false, rate)),
+      exit: buffer(renderHyperdriveStrike(true, rate)),
+    };
   }
 
   private voice(
@@ -103,9 +116,10 @@ export class HyperdriveAudio {
   update(jump: HyperspaceController, suspended: boolean) {
     if (!this.context || !this.master || !this.converter || !this.field || !this.buffers) return;
     const time = this.context.currentTime;
-    const silent = suspended || jump.phase === 'ALIGNMENT';
-    this.master.gain.setTargetAtTime(silent ? 0 : 0.75, time, 0.04);
-    if (silent) return;
+    const aligning = jump.phase === 'ALIGNMENT';
+    const fade = aligning ? smoothRamp(0.38, 1, jump.progress) : 1;
+    this.master.gain.setTargetAtTime(suspended ? 0 : 0.75 * fade, time, 0.04);
+    if (suspended) return;
     this.recordings.update(jump);
     const reinforcement = this.recordings.ready ? 0.22 : 1;
     const exiting = jump.phase === 'EXITING';

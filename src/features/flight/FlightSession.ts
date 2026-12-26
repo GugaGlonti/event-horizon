@@ -16,7 +16,7 @@ import {
 } from '@/engine/navigation/Autopilot';
 import { planAlignment } from '@/engine/navigation/alignmentPath';
 import { navigationContacts } from '@/engine/navigation/contacts';
-import { hyperspaceArrivalSpeed } from '@/engine/navigation/HyperspaceController';
+import { hyperspaceArrivalSpeed, smoothRamp } from '@/engine/navigation/HyperspaceController';
 import type { JoinOptions, TravelPermit } from '@/engine/network/protocol';
 import { planetaryTelemetry } from '@/engine/planetary/telemetry';
 import { FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
@@ -258,6 +258,7 @@ export class FlightSession {
   private combatActivity = 0;
   readonly engineAudio = new EngineAudio(loadEngineAssets, this.audioMix);
   private readonly engineSoundInput = createEngineSoundInput();
+  private readonly departureEngine = createEngineSoundInput();
   readonly combat: CombatSession;
   readonly fleet: PilotFleet;
   private fleetClock = 0;
@@ -424,6 +425,16 @@ export class FlightSession {
             ? galaxyChartRoute(this.exploration.world.definition, destination, this.realm.systems)
             : null;
           const motion = this.controller.snapshot();
+          Object.assign(this.departureEngine, this.engineSoundInput, {
+            throttle: motion.throttle,
+            requestedThrottle:
+              motion.flightMode === 'travel' ? motion.selectedThrottle : motion.throttle,
+            boost: motion.boosting
+              ? motion.flightMode === 'travel'
+                ? sublightBoostFraction(motion.selectedThrottle)
+                : 1
+              : 0,
+          });
           const alignment = planAlignment(
             this.exploration.world,
             start,
@@ -949,7 +960,7 @@ export class FlightSession {
   private clearFlightControls() {
     this.disengageAutopilot();
     this.releaseManualControls();
-    this.engineAudio.stop();
+    if (this.exploration.jump.phase !== 'ALIGNMENT') this.engineAudio.stop();
     this.combat.audio.stop();
   }
   private releaseManualControls() {
@@ -1063,6 +1074,8 @@ export class FlightSession {
       this.planetaryReadout.groundSpeed,
     );
     const jump = this.exploration.jump;
+    const chart = Boolean(useExplorationStore.getState().overlay);
+    const departing = jump.phase === 'ALIGNMENT' || jump.phase === 'ACCELERATING';
     const returning = jump.engineReturn;
     const audible =
       state.engineSound &&
@@ -1071,14 +1084,30 @@ export class FlightSession {
       !globalThis.document?.hidden &&
       !state.pauseMenuOpen &&
       !this.exploration.isSuspended;
-    if (returning > 0) {
+    let level = chart ? 0.35 : 1;
+    if (departing) {
+      // Keep turbine inertia through the turn. The converter takes over during ignition.
+      const source = this.departureEngine;
+      const load = jump.alignmentLoad;
+      input.speed = this.journey.departureSpeed;
+      input.throttle = source.throttle + (1 - source.throttle) * load;
+      input.requestedThrottle = Math.max(source.requestedThrottle, load);
+      input.boost = source.boost;
+      input.translation = source.translation * (1 - load);
+      input.braking = source.braking * (1 - load);
+      level =
+        jump.phase === 'ALIGNMENT' ? 1 - 0.35 * load : 0.65 * (1 - smoothRamp(0, 1, jump.charge));
+    } else if (returning > 0) {
       // Prime the same turbine voices that will carry on after control returns.
       input.speed = hyperspaceArrivalSpeed(jump.progress);
       input.throttle = input.requestedThrottle = 1;
       input.boost = input.translation = input.braking = 0;
       input.density = input.atmosphericSpeed = 0;
-      this.engineAudio.update(input, delta, audible, returning, true);
-    } else this.engineAudio.update(input, delta, audible && flying);
+      level = returning;
+    }
+    if (chart || departing || returning > 0)
+      this.engineAudio.update(input, delta, audible && level > 0, level, true);
+    else this.engineAudio.update(input, delta, audible && flying);
     this.collisionAudio.update(state.collisionSound && flying ? state.collisionWarning : null);
     this.audioMix.update(Math.max(this.combatActivity, this.collisionAudio.activity), delta);
   }

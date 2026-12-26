@@ -185,7 +185,7 @@ describe('recorded hyperdrive layers', () => {
     }
   });
 
-  it('stays silent during alignment, spools during acceleration and releases after arrival reveal', async () => {
+  it('matches the late alignment spool to acceleration onset and releases after arrival reveal', async () => {
     const recordings = new HyperdriveRecordings(async () => assetBytes());
     const context = new AudioContext();
     const stub = AudioContextStub.instances[0];
@@ -196,8 +196,8 @@ describe('recorded hyperdrive layers', () => {
     jump.phase = 'ALIGNMENT';
     jump.elapsed = HYPERSPACE_TIMING.ALIGNMENT;
     recordings.update(jump);
-    expect(stub.gains[0]?.gain.setTargetAtTime).toHaveBeenLastCalledWith(0, 0, 0.045);
-    expect(stub.gains[1]?.gain.setTargetAtTime).toHaveBeenLastCalledWith(0, 0, 0.06);
+    const alignmentGain = stub.gains[0]?.gain.setTargetAtTime.mock.lastCall?.[0];
+    expect(alignmentGain).toBeGreaterThan(0);
     jump.phase = 'ACCELERATING';
     let previousRate = 0;
     let previousGain = 0;
@@ -206,6 +206,7 @@ describe('recorded hyperdrive layers', () => {
       recordings.update(jump);
       const rate = stub.sources[0]?.playbackRate.setTargetAtTime.mock.lastCall?.[0];
       const gain = stub.gains[0]?.gain.setTargetAtTime.mock.lastCall?.[0];
+      if (progress === 0) expect(gain).toBe(alignmentGain);
       expect(rate).toBeGreaterThan(previousRate);
       expect(gain).toBeGreaterThan(previousGain);
       previousRate = rate;
@@ -239,7 +240,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('hyperdrive audio lifecycle', () => {
   it.each([false, true])(
-    'mutes the entire alignment and begins buildup with acceleration (recordings: %s)',
+    'fades in the converter through alignment and keeps its pitch across engagement (recordings: %s)',
     async (recorded) => {
       vi.stubGlobal(
         'fetch',
@@ -258,17 +259,24 @@ describe('hyperdrive audio lifecycle', () => {
       expect(jump.request('solara', 'vesper', ['solara', 'vesper'])).toBe(true);
       expect(jump.phase).toBe('ALIGNMENT');
       expect(context.gains[0]?.gain.value).toBe(0);
+      let level = -1;
       for (const progress of [0, 0.5, 1]) {
         jump.elapsed = HYPERSPACE_TIMING.ALIGNMENT * progress;
         audio.update(jump, false);
-        expect(context.gains[0]?.gain.setTargetAtTime).toHaveBeenLastCalledWith(0, 0, 0.04);
+        const current = context.gains[0]?.gain.setTargetAtTime.mock.lastCall?.[0];
+        expect(current).toBeGreaterThan(level);
+        level = current;
+        if (!progress) expect(level).toBe(0);
         expect(context.sources).toHaveLength(voices);
       }
+      expect(level).toBe(0.75);
+      const alignmentPitch = context.sources[0]?.playbackRate.setTargetAtTime.mock.lastCall?.[0];
       jump.phase = 'ACCELERATING';
       jump.elapsed = 0;
       audio.update(jump, false);
       expect(context.gains[0]?.gain.setTargetAtTime).toHaveBeenLastCalledWith(0.75, 0, 0.04);
       const initialPitch = context.sources[0]?.playbackRate.setTargetAtTime.mock.lastCall?.[0];
+      expect(initialPitch).toBe(alignmentPitch);
       jump.elapsed = HYPERSPACE_TIMING.ACCELERATING * HYPERSPACE_ENTRY.ignitionStart * 0.9;
       audio.update(jump, false);
       expect(context.sources[0]?.playbackRate.setTargetAtTime.mock.lastCall?.[0]).toBeGreaterThan(

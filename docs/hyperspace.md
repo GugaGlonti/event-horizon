@@ -2,8 +2,8 @@
 
 Galactic coordinates are light years. Heading and distance come from the same catalogue positions;
 local flight and collision coordinates remain metres. Transit lasts `3.4 + distance × 0.12` seconds.
-Alignment, entry and exit add 3.2, 3 and 3.42 seconds respectively. Alignment is silent; recorded
-and synthesized hyperdrive buildup starts with acceleration and reaches full spool at the
+Alignment, entry and exit add 3.2, 3 and 3.42 seconds respectively. Flight engines continue through the turn.
+Recorded and synthesized converter beds fade in after 38% of alignment and reach full spool at the
 ignition point 1.4 seconds into acceleration. The departure lunge runs from 1.8 to 2.1 seconds.
 Beam growth and whitening span three seconds. Exit reverses the whitening curve and
 shortens the trails as the ship brakes. Entry also includes 0.42 seconds of flash

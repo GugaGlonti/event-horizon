@@ -191,7 +191,7 @@ describe('engine audio session boundaries', () => {
     expect(useFlightStore.getState().collisionSound).toBe(false);
   });
 
-  it('keeps engines running while browsing both charts in flight', () => {
+  it('ducks engines on the galaxy chart, preserving the voices through departure and muting on pause', () => {
     const { session, stop, update } = setup();
     session.advance(0.1);
     stop.mockClear();
@@ -202,16 +202,36 @@ describe('engine audio session boundaries', () => {
     session.exploration.openMap('galaxy');
     session.advance(0.1);
     expect(update.mock.lastCall?.[2]).toBe(true);
+    expect(update.mock.lastCall?.[3]).toBeGreaterThan(0);
+    expect(update.mock.lastCall?.[3]).toBeLessThan(1);
+    session.exploration.selectDestination('vesper');
+    expect(session.exploration.beginJump()).toBe(true);
+    session.advance(0.1);
     expect(stop).not.toHaveBeenCalled();
+    key('keydown', 'Escape');
+    session.advance(0.1);
+    expect(update.mock.lastCall?.[2]).toBe(false);
+    key('keydown', 'Escape');
+    session.advance(0.1);
+    expect(update.mock.lastCall?.[2]).toBe(true);
+    session.toggleEngineSound();
+    session.advance(0.1);
+    expect(update.mock.lastCall?.[2]).toBe(false);
   });
 
-  it('unlocks in the jump gesture, stays silent in transit and restores engines on arrival', async () => {
+  it('carries engines through alignment, fades during ignition and restores engines on arrival', async () => {
     const { session, update, unlock } = setup();
     session.exploration.selectDestination('vesper');
     expect(session.exploration.beginJump()).toBe(true);
     expect(unlock).toHaveBeenCalledOnce();
     await vi.waitFor(() => expect(session.exploration.jump.prepared).toBe(true));
-    session.advance(1 / 60);
+    session.advance(0);
+    expect(update.mock.lastCall?.[2]).toBe(true);
+    expect(update.mock.lastCall?.[3]).toBe(1);
+    for (let frame = 0; frame < 36; frame++) session.advance(0.1);
+    expect(update.mock.lastCall?.[3]).toBeGreaterThan(0);
+    expect(update.mock.lastCall?.[3]).toBeLessThan(0.65);
+    for (let frame = 0; frame < 30; frame++) session.advance(0.1);
     expect(update.mock.lastCall?.[2]).toBe(false);
     const jump = session.exploration.jump;
     const frames = Math.ceil((jump.journeyDuration + 0.5) * 60);

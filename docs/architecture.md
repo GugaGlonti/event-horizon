@@ -387,9 +387,9 @@ an operation generation and abort its signal; late success/failure cannot affect
 `HyperspaceController` owns explicit IDLE → ALIGNMENT → ACCELERATING → HYPERSPACE → EXITING → COOLDOWN
 → IDLE transitions. Exported timing is configurable. Its only inputs are a validated destination,
 preparation readiness and bounded dt. It never changes a world, ship, camera, audio node or store.
-Alignment remains silent. The converter bed starts with acceleration and reaches
-full charge 1.4 seconds into acceleration. Gesture-time audio setup and destination
-preparation still begin during alignment, without advancing or delaying the journey clock.
+The clock carries fractional frames across the alignment boundary. The flight engine bed
+continues under the converter, which fades in over the last 62% of alignment and reaches full
+charge 1.4 seconds into acceleration.
 
 `ExplorationSession.beginJump` derives heading and light-year distance from shared galactic
 coordinates. The controller scales transit by distance and keeps planned progress separate from
@@ -517,8 +517,9 @@ Screen readers announce each journey phase. A held journey shows HOLD on the lan
 menu provides the abort control. `HyperdriveAudio` owns the gesture-resumed context
 and master compressor.
 `audio/HyperdriveRecordings` fetches four bundled WAV stems on mount without opening a context,
-then decodes/caches them per context. Spool pitch rises during early acceleration; its loop
-crossfades into a low airframe bed across ignition. The departure contactor and arrival brake cues each fire once.
+then decodes/caches them per context. The spool fades in during alignment
+and rises in pitch during early acceleration. Its loop crossfades into a low airframe bed across
+ignition. The departure contactor and arrival brake cues each fire once.
 Exit audio waits for reveal progress, including while renderer readiness holds the scene opaque.
 The recorded and synthesized drive beds drop together on braking. In the last 0.8 seconds
 `FlightSession` brings up the regular turbine voices at the handoff throttle. Those same voices

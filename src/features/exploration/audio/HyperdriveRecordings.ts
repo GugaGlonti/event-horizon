@@ -106,7 +106,7 @@ export class HyperdriveRecordings {
     const charge = jump.charge;
     const ignition = jump.ignition;
     const release = exiting ? jump.intensity : 1;
-    const active = jump.busy && jump.phase !== 'ALIGNMENT';
+    const active = jump.busy;
     const spool = active ? (0.19 + charge * 0.67) * (1 - ignition) : 0;
     const transit = active ? (0.012 + charge * 0.034 + ignition * 0.67) * release : 0;
     this.spool.gain.gain.setTargetAtTime(spool, time, 0.045);
