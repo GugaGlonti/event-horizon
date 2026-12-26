@@ -688,8 +688,9 @@ Miso and Juniper with the same [asset pipeline](../asset-pipeline.md). Approve a
 close-up and an interaction with the crate before producing the remaining performances.
 
 - Match Miso's markings and Juniper's head turns, feather groups and articulated beak to
-  their portrait references. Add story-specific reactions, prop grips and conversation clips.
-  Verify simultaneous independent facial motion, eyelines, hand placement and seated poses for
+  their portrait references. Follow the [species anatomy rules](milestone-13.md#anatomy-and-silhouette-study)
+  for every animal. Stage natural paw, beak or talon contact with props and controls.
+  Verify independent facial motion, eyelines, body posture and seated or perched poses for
   the shortest and tallest supported player presets.
 - Dress three walkable spaces. Equip the Helios hangar with a crate and engine stand, the
   station counter with customs and clinic variants, and the communications room with Juniper's

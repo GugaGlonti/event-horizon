@@ -98,6 +98,12 @@ in orbital hangars. Press <kbd>Tab</kbd> to take off. Your pad stays reserved un
   unsafe. Landing gear lowers automatically at 40 m of clearance and retracts at 60 m on climb.
 - **Land by hand.** Find level, dry ground away from buildings. Slow down, level the ship and
   hold <kbd>V</kbd> to descend. [Check the touchdown limits](docs/flight-manual.md#landing-and-takeoff).
+- **Walk after landing.** In solo Main, settle any of the 12 ships on terrain with dry, level
+  ground beside the right-hand lift. Check gravity, air and temperature before pressing
+  **G**. Click a [suit](docs/flight-manual.md#surface-conditions) or press **H** to cycle
+  gear. Missing protection costs pilot health outside. Press **B** for directions back
+  and **E** at the amber ring to board and heal.
+  A pad is only needed for port services.
 - **Earn credits.** After landing at a port, open **Esc → Operations** to trade or take a freight contract.
   Spend your earnings on a new hull or equipment in the [shipyard](docs/milestones/milestone-9.md).
 - **Defend Daybreak.** Recruit a wing pilot and take the escort contract. The
@@ -117,6 +123,10 @@ npm run server
    fleet** in both tabs for a guest session.
 3. Choose **Connect multiplayer** and press <kbd>Esc</kbd> to fly. Press <kbd>B</kbd> in
    clear space to start a shared patrol encounter.
+4. To meet on foot, land near each other on dry ground or use separate pads at
+   [Port Helios](docs/flight-manual.md#walking-at-a-port). Press **G** to exit.
+   Follow the **On foot** marker to the other pilot. Use **B** to find your ship
+   and **E** to board at its amber ring.
 
 **PvP is enabled.** Menus release your controls while the server keeps running. For a saved
 online career and squadron access, leave the fleet option enabled. The server stores online
@@ -149,8 +159,31 @@ Phase checklists and progress bars save locally in your browser.
 
 - **Playable today** — Planetary exploration, night flight, hyperspace, shipyards, trade,
   contracts, squadrons and the Daybreak engagement.
-- **Next** — [13 · Characters & On-Foot Exploration](docs/milestones/milestone-13.md), followed by
-  [14 · Story & Missions](docs/milestones/milestone-14.md). See the [editable campaign schedule](docs/milestones/milestone-14.md#chapter-i-schedule).
+- **In progress** — [13 · Characters & On-Foot Exploration](docs/milestones/milestone-13.md).
+  [Planetary exploration, Phase 4](docs/milestones/milestone-13.md#phase-4-fleet-boarding)
+  supports all 12 ships in solo and multiplayer Main. Choose protective gear, jump in
+  local gravity and walk as far as the terrain allows after landing.
+  Walk around trees and rocks, follow a road into town and resume on foot even
+  kilometres from the ship. At the three [surface ports](docs/flight-manual.md#walking-at-a-port),
+  follow the green lane from the public apron to the streets.
+  Visit the [clinics and relay workshop](docs/milestones/milestone-13.md#stage-8-review).
+  [Watch the dogs in motion](docs/verification/milestone-13/canine-motion.mp4) or
+  [inspect the new canine models, expressions and gaits](docs/milestones/milestone-13.md#stage-10-review).
+  **G** exits. On foot, use **WASD** to walk, hold **Shift** to run and press **Space**
+  to jump. [Preview the gallop and jump](docs/verification/milestone-13/run-jump.mp4).
+  **E** interacts or boards and **B** guides you back. Visit the [port directory](docs/flight-manual.md#port-directory)
+  in each lounge for walking directions. The offline fleet resumes a parked visit and its route.
+  Compare [body profiles](docs/verification/milestone-13/crew-side.jpg),
+  [match the crew to their portraits](docs/verification/milestone-13/crew-comparison.jpg)
+  or [watch the lineups](docs/verification/milestone-13/crew-lineups.mp4). In **Characters & Interiors**,
+  use **Dogs → Dog lineup** to browse the 16 named dogs or **Bears → Play motion study**
+  to compare the four bears.
+  In development, open **Characters & Interiors → Sealed chamber** for the
+  [gravity and pressure test](docs/milestones/milestone-13.md#stage-6-review).
+  Try **Worn P-8** for the [maintenance visit](docs/milestones/milestone-13.md#stage-4-review)
+  or **Hangar approach** to fly in first. The [other lab starts](docs/milestones/milestone-13.md#stage-5-review)
+  include a crowded room, Silver Run and Port Helios by day or night.
+- **Next** — [14 · Story & Missions](docs/milestones/milestone-14.md). See the [editable campaign schedule](docs/milestones/milestone-14.md#chapter-i-schedule).
 - **Later** — [15 · Expanded Interiors, EVA & Boarding and 16 · Ground Combat & Advanced NPC Behavior](docs/milestones/milestone-13.md#proposed-roadmap).
 
 <details>
