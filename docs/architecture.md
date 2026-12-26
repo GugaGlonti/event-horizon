@@ -121,10 +121,12 @@ response. The inverse curve sets a speed ceiling for bends and final approach. A
 engaged departure uses the first clear lane. Manual navigation still requires confirmation.
 
 The Sublight controller applies the resolved velocity through its existing acceleration, fuel
-and collision paths. On the final leg, steering blends from the flight direction toward the
-arrival attitude between 4.8 km and 400 m from the approach target. Planet and moon arrivals
-level against the local radial vector. Berths specify both heading and up. The speed controller
-discounts the deliberate difference between heading and travel direction during this turn.
+and collision paths. Contact routes level against the local radial vector on every leg.
+The planner samples terrain and water beneath the ship and updates altitude against that
+surface radius each tick. Leveling increases from 16 km to 400 m above the surface.
+Berth alignment takes over on the final leg from 7.2 km to 400 m from the docking
+approach target. Braking uses remaining route distance. Steering retains horizontal heading
+control while leveling and fades yaw as the route becomes vertical.
 Arrival holds follow local rotation and orbital velocity. Stations and their
 settlements share a berth approach. The offline simulation and room authority call
 `Autopilot.guideShip` to validate departure and request a berth once the ship is within

@@ -352,9 +352,11 @@ approach, ground clearance and vertical speed get larger readouts. The amber mar
 vertical-speed tape shows the current descent limit. After touchdown, press **Tab** to take off.
 With a destination selected, the same key starts the entire route.
 
-On the last leg, autopilot gradually levels the ship with the local horizon as it approaches
-a planet or moon. At a docking platform it also matches the berth heading. Alignment starts
-about 4.8 km from the approach target. Manual flight keeps full control of pitch, yaw and roll.
+Autopilot starts leveling with the local horizon at 16 km above terrain or water and applies
+full leveling guidance below 400 m. This works even on long routes to distant cities.
+Braking still follows the distance left to fly. On the final leg, the ship starts matching
+the berth heading and tilt within 7.2 km of the docking approach target.
+Manual flight keeps full control of pitch, yaw and roll.
 
 The station authority checks berth compatibility, relative speed and corridor clearance
 before reserving a berth. Autopilot carries its incoming speed into a clear approach and slows

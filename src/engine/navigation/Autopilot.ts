@@ -4,6 +4,7 @@ import { TARGETING_CONFIG } from '@/engine/combat/config';
 import { portFits, type ShipModelId } from '@/engine/fleet/definitions';
 import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
 import { bodyRotation } from '@/engine/planetary/coordinates';
+import { PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { surfaceHeight } from '@/engine/planetary/terrain';
 import { FUEL_CONFIG, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
@@ -31,8 +32,14 @@ import {
 export { AUTOPILOT_MAX_POINTS } from './autopilotRoute';
 
 const LOCAL_UP = new Vector3(0, 1, 0);
-const ALIGNMENT_START = 4800;
+const LEVELING_START_ALTITUDE = 16_000;
+const DOCK_ALIGNMENT_START = 7200;
 const ALIGNMENT_END = 400;
+
+function alignmentWeight(metres: number, start: number) {
+  const t = MathUtils.clamp((start - metres) / (start - ALIGNMENT_END), 0, 1);
+  return t * t * (3 - 2 * t);
+}
 
 export interface AutopilotRequest {
   readonly kind: 'contact' | 'departure' | 'ship';
@@ -97,7 +104,9 @@ export class Autopilot {
   private port: string | null = null;
   private detour: Vector3[] = [];
   private readonly goalVelocity = new Vector3();
-  private readonly arrivalUp = new Vector3();
+  private readonly horizon = new SurfaceSample();
+  private surfaceRadius = 0;
+  private readonly levelError = new Quaternion();
   private berth: ReturnType<typeof portPose> | null = null;
   private path: Position3[] = [];
   private readonly position = new Vector3();
@@ -236,7 +245,9 @@ export class Autopilot {
       this.waiting = null;
       this.portId = null;
       this.port = null;
-      this.arrivalUp.set(0, 0, 0);
+      this.horizon.body = null;
+      this.horizon.up.set(0, 0, 0);
+      this.horizon.altitude = Infinity;
       this.berth = null;
       this.anchor = lockedWaypoint ? new Vector3().copy(lockedWaypoint) : null;
       this.goal = null;
@@ -299,6 +310,25 @@ export class Autopilot {
       this.plannedAt = world.time;
       return this.holdPosition('Position hold', world, ship);
     }
+    const planning = this.needsPlan(world);
+    if (request.kind === 'contact') {
+      // Sample terrain and water at the planning cadence. Update altitude and
+      // the local vertical every tick as the ship and the body move.
+      if (planning) {
+        const field = ship.environment ?? new PlanetaryEnvironment(world);
+        field.sample(this.position, this.horizon);
+        if (this.horizon.body)
+          this.surfaceRadius =
+            this.position.distanceTo(this.horizon.center) - this.horizon.altitude;
+      } else if (this.horizon.body) {
+        const center = world.positions.get(this.horizon.body.id);
+        if (center) {
+          const radial = this.horizon.up.subVectors(this.position, center);
+          this.horizon.altitude = radial.length() - this.surfaceRadius;
+          radial.normalize();
+        }
+      }
+    }
     if (this.descent && this.goal) {
       const problem = this.descent.descend(
         ship,
@@ -316,7 +346,7 @@ export class Autopilot {
       this.stage = 'Landing';
       this.controls.throttlePreset = 'min';
       this.steer(ship, 0, true);
-      if (world.time - this.plannedAt >= PLAN_INTERVAL) {
+      if (planning) {
         this.goal = this.destination(world, request.id, radius);
         this.plannedAt = world.time;
         if (this.goal) this.path = [this.goal.toArray()];
@@ -329,7 +359,6 @@ export class Autopilot {
       this.stage === 'Undocking' ||
       this.waiting !== null;
     const departure = request.kind === 'departure';
-    const planning = this.needsPlan(world);
     if (planning) {
       this.reason = null;
       this.waiting = null;
@@ -472,7 +501,7 @@ export class Autopilot {
     }
     this.stage = stage;
     this.controls.throttlePreset = 'min';
-    this.hold.guide(world, ship, this.position, this.velocity, this.desired, this.arrivalUp);
+    this.hold.guide(world, ship, this.position, this.velocity, this.desired, this.horizon.up);
     if (stage === 'Position hold') this.steer(ship, 0, true);
     return this.controls;
   }
@@ -553,7 +582,7 @@ export class Autopilot {
       }
     }
 
-    const angle = this.steer(ship, distance, holding, final);
+    const angle = this.steer(ship, distance, holding, final, this.horizon.altitude);
     const envelope =
       departure && !via ? cruise : safeSpeed(distance * APPROACH_MARGIN, ship.brakingScale, exit);
     const alignment = MathUtils.clamp(1 - angle / (Math.PI / 2), 0, 1);
@@ -633,7 +662,13 @@ export class Autopilot {
     return this.controls;
   }
 
-  private steer(ship: FlightController, distance: number, holding: boolean, final = true) {
+  private steer(
+    ship: FlightController,
+    distance: number,
+    holding: boolean,
+    final = true,
+    altitude = 0,
+  ) {
     this.direction.normalize();
     this.local.copy(this.direction).applyQuaternion(this.inverse.copy(this.orientation).invert());
     const angle = distance > 3 ? Math.acos(MathUtils.clamp(-this.local.z, -1, 1)) : 0;
@@ -646,36 +681,40 @@ export class Autopilot {
         1,
       );
     }
-    if (!final || (!this.berth && !this.arrivalUp.lengthSq())) return angle;
+    // A berth progressively takes over from the local horizon on the final leg.
+    // Never use altitude to advance a docking turn or to shorten the braking leg.
+    const dock = final && this.berth ? alignmentWeight(distance, DOCK_ALIGNMENT_START) : 0;
+    const level = this.horizon.up.lengthSq()
+      ? Math.max(0, alignmentWeight(altitude, LEVELING_START_ALTITUDE) - dock)
+      : 0;
+    if (!dock && !level) return angle;
 
-    // Blend steering gradually on the last leg. Normal flight still controls
-    // angular acceleration, and guidance can translate independently of the nose.
-    const t = MathUtils.clamp(
-      (ALIGNMENT_START - distance) / (ALIGNMENT_START - ALIGNMENT_END),
-      0,
-      1,
-    );
-    if (!t) return angle;
-    const blend = t * t * (3 - 2 * t);
-    // A berth specifies all three axes. For a planet, take the shortest rotation
-    // to the local vertical, leaving the compass heading unconstrained.
-    const error = this.berth
-      ? this.inverse.multiply(this.berth.orientation)
-      : this.inverse.setFromUnitVectors(
-          LOCAL_UP,
-          this.local.copy(this.arrivalUp).applyQuaternion(this.inverse),
-        );
+    const course = 1 - dock - level;
+    // Keep steering toward the route along the horizon. A vertical descent
+    // has no useful compass heading, so fade out its yaw demand.
+    const vertical = this.direction.dot(this.horizon.up);
+    const horizontal = Math.sqrt(Math.max(0, 1 - vertical * vertical));
+    const heading = course + level * horizontal;
+    this.controls.pitch *= course;
+    this.controls.yaw *= heading;
+    if (level) {
+      const up = this.local.copy(this.horizon.up).applyQuaternion(this.inverse);
+      this.align(ship, this.levelError.setFromUnitVectors(LOCAL_UP, up), level);
+    }
+    if (dock && this.berth) this.align(ship, this.inverse.multiply(this.berth.orientation), dock);
+    return angle * heading;
+  }
+
+  private align(ship: FlightController, error: Quaternion, weight: number) {
     const magnitude = Math.hypot(error.x, error.y, error.z);
     const strength = Math.min(
       2,
       DOCKING_CONFIG.maxTurnRate / (ship.steeringRate * Math.max(0.001, magnitude)),
     );
-    const scale = (error.w < 0 ? -1 : 1) * strength * blend;
-    this.controls.pitch = this.controls.pitch * (1 - blend) + error.x * scale;
-    this.controls.yaw = this.controls.yaw * (1 - blend) - error.y * scale;
-    this.controls.roll = -error.z * scale;
-    // An intentional sideways or vertical final must not trip the turn speed limit.
-    return angle * (1 - blend);
+    const scale = (error.w < 0 ? -1 : 1) * strength * weight;
+    this.controls.pitch += error.x * scale;
+    this.controls.yaw -= error.y * scale;
+    this.controls.roll -= error.z * scale;
   }
 
   private block(reason: string) {
@@ -804,7 +843,6 @@ export class Autopilot {
       const spin = new Vector3(0, body.rotation.speed, 0).applyQuaternion(rotation);
       this.goalVelocity.add(new Vector3().crossVectors(spin, offset));
     }
-    if (body.kind !== 'star') this.arrivalUp.subVectors(this.position, center).normalize();
     return offset.add(center);
   }
 }

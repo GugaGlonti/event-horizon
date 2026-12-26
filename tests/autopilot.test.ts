@@ -6,6 +6,7 @@ import { navigationContacts } from '@/engine/navigation/contacts';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { inputSchema } from '@/engine/network/protocol';
+import { tangentFrame } from '@/engine/planetary/coordinates';
 import { PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
@@ -226,22 +227,26 @@ describe('Sublight autopilot', () => {
       const pose = station && port && portPose(system, station, port);
       const outward = new Vector3(0, 0, 1);
       const target = pose?.approach ?? center.clone().addScaledVector(outward, planet.radius + 600);
+      const orbital = id === 'solara-orbital';
       const origin = target
         .clone()
-        .addScaledVector(station?.surfaceAnchor && pose ? pose.up : outward, 6000);
+        .addScaledVector(
+          station?.surfaceAnchor && pose ? pose.up : outward,
+          orbital ? 7200 : 16_000,
+        );
       // Start nose down over the planet or pad, or banked 135 degrees into the hangar.
       const attitude = new Quaternion().setFromUnitVectors(
         new Vector3(0, 0, -1),
         target.clone().sub(origin).normalize(),
       );
-      if (id === 'solara-orbital') attitude.setFromAxisAngle(outward, Math.PI * 0.75);
+      if (orbital) attitude.setFromAxisAngle(outward, Math.PI * 0.75);
       pilot.ship.controller.relocate(origin, attitude, 0, 'travel');
       pilot.ship.sync();
       const previous = attitude.clone();
       const samples: number[] = [];
-      const ranges = [5000, 1800, 500];
+      const ranges = orbital ? [6200, 2400, 500] : [14_500, 8000, 500];
       let peakTurn = 0;
-      for (let seq = 1; seq <= room.tickRate * 25; seq++) {
+      for (let seq = 1; seq <= room.tickRate * 45; seq++) {
         pilot.inputs.accept({
           ...neutralInput(seq),
           paused: false,
@@ -254,23 +259,89 @@ describe('Sublight autopilot', () => {
         const current = station && port && portPose(system, station, port);
         const range = position.distanceTo(current?.approach ?? target);
         if (range <= (ranges[samples.length] ?? -1)) {
-          const error = current
-            ? orientation.angleTo(current.orientation)
-            : new Vector3(0, 1, 0)
-                .applyQuaternion(orientation)
-                .angleTo(position.clone().sub(center));
+          const error =
+            current && (orbital || range < 7200)
+              ? orientation.angleTo(current.orientation)
+              : new Vector3(0, 1, 0)
+                  .applyQuaternion(orientation)
+                  .angleTo(position.clone().sub(center));
           samples.push(error);
           if (samples.length === ranges.length) break;
         }
       }
       expect(samples).toHaveLength(3);
       expect(samples[0]).toBeGreaterThan(1.5);
+      // The bank should already be easing out 6.2 km from the hangar.
+      if (orbital) expect(samples[0]).toBeLessThan(Math.PI * 0.75 - 0.01);
       expect(samples[1]).toBeLessThan((samples[0] ?? 0) - 0.1);
       expect(samples[1]).toBeGreaterThan(0.5);
       expect(samples[2]).toBeLessThan(0.55);
       expect(peakTurn).toBeLessThan(1);
     },
   );
+
+  it('levels during a low detour toward a distant city without braking for the surface', () => {
+    const room = new MultiplayerWorld('solara');
+    const pilot = room.addPlayer('pilot', 'Pilot');
+    const center = room.system.positions.get('pelagos');
+    const planet = room.system.definition.bodies.find((body) => body.id === 'pelagos');
+    const city = room.system.positions.get('pelagos-capital-0');
+    if (!center || !planet || !city) throw new Error('Missing Pelagos fixture');
+    const field = new PlanetaryEnvironment(room.system);
+    const up = new Vector3(0, 0, 1);
+    const start = center.clone().addScaledVector(up, planet.radius);
+    const sample = field.sample(start, new SurfaceSample());
+    start.addScaledVector(up, 2000 - sample.altitude);
+    const bank = new Quaternion().setFromAxisAngle(up, Math.PI * 0.45);
+    pilot.ship.controller.relocate(start, tangentFrame(up).multiply(bank), 0, 'travel');
+    pilot.ship.sync();
+    for (let seq = 1; seq <= room.tickRate * 2; seq++) {
+      pilot.inputs.accept({
+        ...neutralInput(seq),
+        paused: false,
+        autopilot: { kind: 'contact', id: 'pelagos-capital-0', revision: 1 },
+      });
+      room.step();
+    }
+    const { position, orientation, velocity } = pilot.ship;
+    field.sample(position, sample);
+    expect(position.distanceTo(city)).toBeGreaterThan(100000);
+    expect(pilot.autopilot.readout?.path.length).toBeGreaterThan(1);
+    expect(new Vector3(0, 1, 0).applyQuaternion(orientation).dot(sample.up)).toBeGreaterThan(0.8);
+    expect(velocity.length()).toBeGreaterThan(350);
+  });
+
+  it('starts leveling at 16 km above the surface even when the approach target is closer', () => {
+    const system = world();
+    const planet = system.definition.bodies.find((body) => body.id === 'pelagos');
+    const center = system.positions.get('pelagos');
+    if (!planet || !center) throw new Error('Missing Pelagos fixture');
+    const field = new PlanetaryEnvironment(system);
+    const ship = new FlightController(PLAYER_SHIP.flight);
+    ship.environment = field;
+    const origin = center.clone().add(new Vector3(0, 0, planet.radius));
+    origin.z -= field.sample(origin, new SurfaceSample()).altitude;
+    const guide = (altitude: number) => {
+      const start = origin.clone().add(new Vector3(0, 0, altitude));
+      ship.relocate(start, new Quaternion(), 0, 'travel');
+      const nav = new Autopilot();
+      const input = nav.guide(
+        { kind: 'contact', id: planet.id, revision: 1 },
+        system,
+        SYSTEMS,
+        ship,
+        createFlightInput(),
+        5,
+      );
+      const goal = nav.readout?.path.at(-1);
+      if (!input || !goal) throw new Error('Missing planetary approach');
+      expect(start.distanceTo(new Vector3().fromArray(goal))).toBeLessThan(16_000);
+      return input;
+    };
+    expect(guide(16_100).pitch).toBeCloseTo(0, 6);
+    expect(guide(15_900).pitch).toBeGreaterThan(0);
+    expect(guide(8000).pitch).toBeGreaterThan(0.1);
+  });
 
   it('skips an occupied port and waits when a facility is full', () => {
     const system = world();
