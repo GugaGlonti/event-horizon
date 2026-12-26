@@ -1115,29 +1115,35 @@ export class FlightSession {
     const candidate = this.reticleTarget?.mode === mode ? this.reticleTarget : null;
     const combat = this.combat.simulation;
     const selected = this.exploration.navigationLock;
-    if (mode === 'travel' && !departure && this.shipLock)
-      return {
-        kind: 'engage-autopilot',
-        label: 'Follow ship',
-        detail: this.shipLock.config.name,
-        target: { kind: 'ship', id: this.shipLock.id },
-      } satisfies ContextAction;
+    const lockedShip = this.shipLock;
+    const reticleContact =
+      mode === 'travel' &&
+      !departure &&
+      candidate &&
+      candidate.id !== selected &&
+      candidate.id !== lockedShip?.id &&
+      (this.exploration.world.positions.has(candidate.id) || combat.ships.has(candidate.id))
+        ? candidate
+        : null;
     const ship = mode === 'combat' && candidate ? combat.ships.get(candidate.id) : null;
     const suggestion = suggestContextAction({
       ...docking,
       mode,
-      contact:
-        mode === 'travel' &&
-        candidate &&
-        candidate.id !== this.exploration.navigationLock &&
-        (this.exploration.world.positions.has(candidate.id) || combat.ships.has(candidate.id))
-          ? candidate
-          : null,
+      contact: reticleContact,
       combatTarget:
         ship && ship.id !== combat.targetId && validTarget(ship, combat.player, combat.targetRange)
           ? candidate
           : null,
     });
+    // Only an aimed contact can replace a lock. Nearby stations are fallback suggestions.
+    if (reticleContact && suggestion?.kind === 'target') return suggestion;
+    if (mode === 'travel' && !departure && lockedShip)
+      return {
+        kind: 'engage-autopilot',
+        label: 'Follow ship',
+        detail: lockedShip.config.name,
+        target: { kind: 'ship', id: lockedShip.id },
+      } satisfies ContextAction;
     if (
       mode === 'travel' &&
       !departure &&

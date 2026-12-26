@@ -312,10 +312,11 @@ Thrust and manual jets burn fuel. Boost fuel use rises with actual forward speed
 cuts thrust and the ship coasts gradually to a stop. Docked ships can refuel. Press Tab or click
 the action shown in the HUD. Ship procedures, combat targeting and a cleared manual jump use the
 top-center control. In Sublight, the Navigation instrument shows autopilot controls and status
-alongside the target. Tab locks the contact in the reticle, then engages autopilot when the Navigation
-instrument offers it. A contact selected on a map is already locked.
+alongside the target. In manual Sublight flight, aim at a different contact and press **Tab** to
+replace the current lock. Press **Tab** again to engage autopilot. A map selection is already
+locked, so one press engages autopilot if no other contact is highlighted in the reticle.
 
-- Select a local destination, close the chart and press **Tab**. Autopilot takes off or
+- Press **Tab** when Navigation offers **Engage autopilot**. Autopilot takes off or
   undocks if needed. With zero throttle it automatically selects normal cruise. If you've
   already set a speed, autopilot keeps that setting as your cruise limit.
 - **W** and **S** adjust cruise speed. **Shift** allows boost at full throttle. Autopilot

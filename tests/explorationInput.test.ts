@@ -339,7 +339,50 @@ describe('exploration input integration', () => {
     expect(useFlightStore.getState().notice).toBeNull();
   });
 
-  it('locks the reticle contact before docking and engages autopilot on the second Tab', () => {
+  it('switches a manual lock to the new reticle contact and engages it on the next Tab', () => {
+    session.offerReticleTarget({ id: 'pelagos', name: 'Pelagos', mode: 'travel' });
+    key('Tab');
+    session.offerReticleTarget({ id: 'lyra', name: 'Lyra', mode: 'travel' });
+    expect(useFlightStore.getState().contextAction).toMatchObject({
+      kind: 'target',
+      targetId: 'lyra',
+    });
+    key('Tab');
+    expect(session.exploration.navigationLock).toBe('lyra');
+    expect(session.autopilotActive).toBe(false);
+    expect(useFlightStore.getState().contextAction).toMatchObject({
+      kind: 'engage-autopilot',
+      target: { kind: 'contact', id: 'lyra' },
+    });
+    // The reticle stops suggesting a contact once it becomes the current lock.
+    session.offerReticleTarget(null);
+    key('Tab');
+    expect(session.autopilotContactId).toBe('lyra');
+  });
+
+  it('switches between a chart destination and a ship without clearing the lock', () => {
+    session.combat.startEncounter(true);
+    const ship = [...session.combat.simulation.ships.values()].find((s) => s.team === 'hostile');
+    if (!ship) throw new Error('Missing practice ship');
+    session.exploration.selectTarget('pelagos-survey');
+    session.offerReticleTarget({ id: ship.id, name: ship.config.name, mode: 'travel' });
+    key('Tab');
+    expect(session.shipLock?.id).toBe(ship.id);
+    expect(session.autopilotActive).toBe(false);
+    expect(useFlightStore.getState().contextAction).toMatchObject({
+      kind: 'engage-autopilot',
+      target: { kind: 'ship', id: ship.id },
+    });
+    session.offerReticleTarget({ id: 'solara-orbital', name: 'Solara Orbital', mode: 'travel' });
+    key('Tab');
+    expect(session.shipLock).toBeUndefined();
+    expect(session.exploration.navigationLock).toBe('solara-orbital');
+    expect(session.autopilotActive).toBe(false);
+    key('Tab');
+    expect(session.autopilotContactId).toBe('solara-orbital');
+  });
+
+  it('keeps Tab available to disengage before switching to a new reticle contact', () => {
     session.offerReticleTarget({ id: 'pelagos', name: 'Pelagos', mode: 'travel' });
     expect(useFlightStore.getState().contextAction).toMatchObject({ kind: 'target' });
     key('Tab');
@@ -352,7 +395,6 @@ describe('exploration input integration', () => {
     key('Tab');
     expect(session.exploration.navigationLock).toBe('pelagos');
     expect(session.autopilotContactId).toBeNull();
-    key('KeyX');
     key('Tab');
     expect(session.exploration.navigationLock).toBe('lyra');
     expect(session.autopilotContactId).toBeNull();
@@ -727,6 +769,7 @@ describe('exploration input integration', () => {
     advance(7);
     expect(session.autopilotRoute?.stage).toBe('Position hold');
     expect(session.controller.throttleSetting).toBe(0);
+    session.offerReticleTarget({ id: 'lyra', name: 'Lyra', mode: 'travel' });
     expect(useFlightStore.getState().contextAction?.kind).toBe('resume-autopilot');
 
     key('KeyH');
