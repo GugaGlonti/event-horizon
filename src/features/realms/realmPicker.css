@@ -1,0 +1,19 @@
+/* A proportional thumb with a larger hit area than the visible phosphor strip. */
+.realm-scroll {
+  background: linear-gradient(var(--color-line) 0 0) center / 100% 3px no-repeat;
+}
+
+.realm-scroll::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb-width);
+  height: 5px;
+  background: var(--color-phosphor);
+}
+
+.realm-scroll::-moz-range-thumb {
+  width: var(--thumb-width);
+  height: 5px;
+  border: none;
+  border-radius: 0;
+  background: var(--color-phosphor);
+}

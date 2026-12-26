@@ -310,10 +310,40 @@ try {
       localStorage.setItem(key, JSON.stringify({ systemId: 'vesper' }));
       return true;
     }, mainProfile);
-    await page.getByRole('searchbox', { name: 'Search test realms' }).fill('capital');
-    assert.equal(await page.locator('[data-realm-id]').count(), 2);
-    await page.getByRole('searchbox', { name: 'Search test realms' }).fill('');
+    const search = page.getByRole('searchbox', { name: 'Search realms' });
+    const cards = page.locator('[data-realm-id]');
+    await search.fill('capital');
+    assert.equal(await cards.count(), 1);
+    assert.equal(await cards.first().getAttribute('data-realm-id'), 'capital-lab');
+    await search.fill('main universe');
+    await button(page, 'Resume Main Universe').waitFor();
+    await search.fill('missing realm');
+    assert.equal(await cards.count(), 0);
+    assert(await button(page, 'Next realm').isDisabled());
+    await search.fill('');
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all(Array.from(document.images, (image) => image.decode()));
+    });
+    const positions = await cards.evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().top),
+    );
+    assert.equal(new Set(positions).size, 1);
+    assert(await button(page, 'Previous realm').isDisabled());
+    await search.blur();
     await page.screenshot({ path: join(output, 'launcher.png'), fullPage: true });
+    await button(page, 'Next realm').click();
+    await page.waitForFunction(() => {
+      const second = document.querySelectorAll('[data-realm-id]')[1];
+      return Math.abs(second.offsetLeft - second.parentElement.scrollLeft) < 1;
+    });
+    assert(await button(page, 'Previous realm').isEnabled());
+    await cards.nth(1).press('End');
+    assert(await cards.last().evaluate((node) => node === document.activeElement));
+    await page.getByRole('button', { name: 'Next realm', disabled: true }).waitFor();
+    await page.keyboard.press('Home');
+    assert(await cards.first().evaluate((node) => node === document.activeElement));
+    await page.getByRole('button', { name: 'Previous realm', disabled: true }).waitFor();
     await page.route(
       '**/src/app/App.tsx*',
       async (route) => {
