@@ -103,6 +103,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     () =>
       Number(
         session.controller.surface.phase === 'landed' ||
+          session.automaticGear ||
           session.controller.surface.phase === 'landing' ||
           session.combat.simulation.stations?.states.get('player')?.phase === 'docked',
       ),

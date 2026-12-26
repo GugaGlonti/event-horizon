@@ -190,7 +190,8 @@ export class ExplorationSession {
   };
   selectTarget = (id: string | null, confirmed = true) => {
     if (!this.navigation.select(id, this.world)) return;
-    if (this.departureLock || id !== this.confirmedTargetId) this.callbacks.onTargetChange?.();
+    if (this.departureDestination) this.cancelDeparture();
+    if (id !== this.confirmedTargetId) this.callbacks.onTargetChange?.();
     this.confirmedTargetId = confirmed ? id : null;
     if (this.departureWaypoint) this.departureWaypoint.locked = false;
     this.publish();
@@ -211,11 +212,24 @@ export class ExplorationSession {
   prepareNetworkDestination: ((id: string, signal: AbortSignal) => Promise<void>) | null = null;
   private authorizing: 'manual' | 'autopilot' | null = null;
   cancelDeparture = () => {
-    if (this.departureLock) this.callbacks.onTargetChange?.();
+    if (
+      this.departureLock ||
+      (this.departureDestination &&
+        this.callbacks.isDepartureAutopiloted?.(this.departureDestination))
+    )
+      this.callbacks.onTargetChange?.();
     this.departureDestination = null;
     this.departureWaypoint = null;
     useExplorationStore.setState({ departure: null });
   };
+
+  prepareDeparture(id: string) {
+    this.departureDestination = id;
+    this.departureWaypoint = null;
+    this.closeMap();
+    this.publish();
+    this.callbacks.onGuide?.();
+  }
 
   private checkDeparture() {
     if (!this.realm.metadata.hyperspace) return false;

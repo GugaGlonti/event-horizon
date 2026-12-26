@@ -7,6 +7,7 @@ interface InputCallbacks {
   onFlightMode: () => void;
   onWeapon: (slot: WeaponSlot) => void;
   isSublight: () => boolean;
+  onStop?: () => void;
   onManualSteering?: () => void;
 }
 
@@ -119,6 +120,7 @@ export class FlightInputManager {
         timeStamp - this.lastThrottleTap.time <= THROTTLE_DOUBLE_TAP_MS
       ) {
         this.throttlePreset = code === 'KeyW' ? 'max' : 'min';
+        if (code === 'KeyS') this.callbacks.onStop?.();
         this.lastThrottleTap = null;
       } else this.lastThrottleTap = { code, time: timeStamp };
     }

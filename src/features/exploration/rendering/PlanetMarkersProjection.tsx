@@ -96,24 +96,26 @@ export function PlanetMarkersProjection({
         const distance = Math.max(0, session.position.distanceTo(position) - contact.radius);
         reticle.add(contact, position, world, camera, origin, size, inset, distance);
       }
-    } else {
-      for (const ship of simulation.ships.values()) {
-        if (!validTarget(ship, simulation.player, simulation.targetRange)) continue;
-        const name = session.combat.targetNames?.get(ship.id) ?? ship.config.name;
-        const distance = session.position.distanceTo(ship.position);
-        reticle.add(
-          { id: ship.id, name },
-          ship.position,
-          world,
-          camera,
-          origin,
-          size,
-          inset,
-          distance,
-        );
-      }
     }
-    const locked = mode === 'travel' ? session.exploration.navigationLock : simulation.targetId;
+    for (const ship of simulation.ships.values()) {
+      if (!validTarget(ship, simulation.player, simulation.targetRange)) continue;
+      const name = session.combat.targetNames?.get(ship.id) ?? ship.config.name;
+      const distance = session.position.distanceTo(ship.position);
+      reticle.add(
+        { id: ship.id, name },
+        ship.position,
+        world,
+        camera,
+        origin,
+        size,
+        inset,
+        distance,
+      );
+    }
+    const locked =
+      mode === 'travel'
+        ? (session.shipLock?.id ?? session.exploration.navigationLock)
+        : simulation.targetId;
     const projected = reticle.finish(size, locked);
     const canLock =
       !session.controller.flightLocked &&

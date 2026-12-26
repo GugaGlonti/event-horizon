@@ -38,7 +38,6 @@ interface FlightState {
   pauseMenuOpen: boolean;
   cameraMode: CameraMode;
   flightMode: FlightMode;
-  autoCruise: boolean;
   engineSound: boolean;
   collisionSound: boolean;
   rendererReady: boolean;
@@ -47,7 +46,6 @@ interface FlightState {
   collisionAdvisory: CollisionAdvisory | null;
   contextAction: ContextAction | null;
   contextFeedback: ContextFeedback | null;
-  dockingAction: string | null;
   telemetry: FlightTelemetry;
   combatEntryStartSpeed: number | null;
   speedTrend: SpeedTrend;
@@ -64,7 +62,6 @@ export const useFlightStore = create<FlightState>()((set) => ({
   pauseMenuOpen: false,
   cameraMode: 'chase',
   flightMode: DEFAULT_PLAYER_FLIGHT_MODE,
-  autoCruise: false,
   engineSound: true,
   collisionSound: true,
   rendererReady: false,
@@ -73,7 +70,6 @@ export const useFlightStore = create<FlightState>()((set) => ({
   collisionAdvisory: null,
   contextAction: null,
   contextFeedback: null,
-  dockingAction: null,
   speedTrend: 'steady',
   telemetry: {
     speed: 0,

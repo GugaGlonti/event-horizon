@@ -34,7 +34,6 @@ export interface AutopilotRequest {
   readonly hold?: boolean | undefined;
   readonly id: string;
   readonly revision: number;
-  readonly autoCruise?: boolean | undefined;
 }
 
 export const GUIDANCE_STAGES = [

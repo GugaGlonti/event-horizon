@@ -83,12 +83,7 @@ describe('exploration input integration', () => {
       advance(0.25);
       expect(session.autopilotRoute?.path).toHaveLength(1);
       expect(session.exploration.jump.phase).toBe('IDLE');
-      advance(4);
-      expect(session.controller.throttleSetting).toBe(0);
-      key('KeyW');
-      advance(0.1);
-      release('KeyW');
-      expect(session.controller.throttleSetting).toBeGreaterThan(0);
+      expect(session.controller.throttleSetting).toBe(1);
       for (let second = 0; second < 50 && !session.exploration.jump.busy; second++) advance(1);
       expect(session.exploration.jump.phase).toBe('ALIGNMENT');
       expect(useExplorationStore.getState().departure).toBeNull();
@@ -108,8 +103,13 @@ describe('exploration input integration', () => {
     (takeover) => {
       stageBlockedDeparture();
       key('Tab');
+      // Keep the ship stationary through the turn so takeover can be tested on either side
+      // of the clearance boundary, even with automatic cruise on engagement.
+      key('KeyS');
       key('Tab');
       advance(4);
+      release('KeyS');
+      expect(session.controller.throttleSetting).toBe(0);
       key('KeyW');
       advance(0.15);
       release('KeyW');
@@ -296,17 +296,14 @@ describe('exploration input integration', () => {
     expect(useFlightStore.getState().cameraMode).toBe('chase');
   });
 
-  it('uses Tab for contextual docking while leaving focused-control and map focus alone', () => {
+  it('uses Tab for station selection while leaving focused-control and map focus alone', () => {
     const before = session.exploration.navigation.targetId;
     key('Tab');
     const selected = session.exploration.navigation.targetId;
     expect(selected).not.toBe(before);
     expect(selected).toBe(session.stationReadout.stationId);
-    expect(session.stationReadout.phase).toBe('requested');
-    expect(useFlightStore.getState().contextFeedback).toEqual({
-      message: 'Docking requested',
-      status: 'confirmed',
-    });
+    expect(session.stationReadout.phase).toBe('undocked');
+    expect(useFlightStore.getState().contextAction?.kind).toBe('engage-autopilot');
     const focused = Object.assign(new Event('keydown', { cancelable: true }), { code: 'Tab' });
     Object.defineProperty(focused, 'target', { value: { tagName: 'BUTTON' } });
     windowTarget.dispatchEvent(focused);
@@ -318,8 +315,8 @@ describe('exploration input integration', () => {
     expect(useFlightStore.getState().contextFeedback).toBeNull();
   });
 
-  it('uses Tab to select a navigation target if the ship gains speed after the Dock prompt', () => {
-    expect(useFlightStore.getState().contextAction).toMatchObject({ action: { kind: 'dock' } });
+  it('uses Tab to select a navigation target if the ship gains speed near a berth', () => {
+    expect(useFlightStore.getState().contextAction?.kind).toBe('target');
     const pilot = session.combat.simulation.player;
     const speed = DOCKING_CONFIG.requestMaxSpeed + 100;
     session.controller.resolveMotion(pilot.position, new Vector3(0, 0, speed));
@@ -355,6 +352,7 @@ describe('exploration input integration', () => {
     key('Tab');
     expect(session.exploration.navigationLock).toBe('pelagos');
     expect(session.autopilotContactId).toBeNull();
+    key('KeyX');
     key('Tab');
     expect(session.exploration.navigationLock).toBe('lyra');
     expect(session.autopilotContactId).toBeNull();
@@ -382,16 +380,18 @@ describe('exploration input integration', () => {
         );
         session.combat.simulation.player.sync();
       }
-      useFlightStore.setState({ autoCruise: true });
       session.exploration.selectTarget(target);
       key('Tab');
       advance(0.25);
       expect(session.autopilotRoute?.port).toBeTruthy();
-      expect(useFlightStore.getState().dockingAction).toBeNull();
+      expect(useFlightStore.getState().contextAction?.kind).toBe('release-autopilot');
       for (let i = 0; i < 65 && session.stationReadout.phase !== 'docked'; i++) advance(1);
       expect(session.stationReadout).toMatchObject({ stationId, phase: 'docked' });
       expect(session.autopilotRoute).toBeNull();
-      expect(useFlightStore.getState().dockingAction).toBe('Undock');
+      expect(useFlightStore.getState().contextAction).toMatchObject({
+        kind: 'ship',
+        action: { kind: 'undock' },
+      });
     },
     15000,
   );
@@ -399,7 +399,6 @@ describe('exploration input integration', () => {
   it('changes berths when the selected hangar is claimed during the approach', () => {
     const stations = session.combat.simulation.stations;
     if (!stations) throw new Error('Station fixture missing');
-    useFlightStore.setState({ autoCruise: true });
     session.exploration.selectTarget('solara-orbital');
     key('Tab');
     advance(1);
@@ -425,28 +424,27 @@ describe('exploration input integration', () => {
     session.exploration.selectTarget('cairn-outpost-0');
     key('Tab');
     advance(0.25);
-    expect(session.autopilotRoute).toBeNull();
+    expect(session.autopilotRoute?.stage).toBe('Waiting for berth');
     expect(session.stationReadout.phase).toBe('undocked');
-    expect(useFlightStore.getState().contextFeedback).toMatchObject({
-      status: 'blocked',
-      message: 'No compatible free berth',
-    });
+    stations.occupancy.clear();
+    advance(0.5);
+    expect(session.autopilotRoute?.port).toBeTruthy();
   });
 
-  it('carries held cruise through the handoff and allows cancellation with G', () => {
+  it('carries held cruise through the handoff and allows cancellation with Tab', () => {
     session.exploration.selectTarget('solara-orbital');
     key('Tab');
     key('KeyW');
     for (let i = 0; i < 30 && session.stationReadout.phase === 'undocked'; i++) advance(1);
-    expect(useFlightStore.getState().dockingAction).toBe('Cancel docking');
-    key('KeyG');
+    expect(useFlightStore.getState().contextAction?.kind).toBe('release-autopilot');
+    expect(session.autopilotRoute?.stage).toBe('Docking');
+    key('Tab');
     advance(1);
     expect(session.stationReadout.phase).toBe('undocked');
     expect(session.autopilotRoute).toBeNull();
   });
 
   it('flies the selected route through capture while the map stays open', () => {
-    useFlightStore.setState({ autoCruise: true });
     session.exploration.selectTarget('solara-orbital');
     key('Tab');
     advance(0.25);
@@ -500,13 +498,12 @@ describe('exploration input integration', () => {
 
   it('keeps autopilot engaged while adjusting throttle and releases it on steering', () => {
     session.exploration.selectTarget('pelagos');
+    advance(0.25);
+    expect(session.controller.throttleSetting).toBe(0);
     key('Tab');
     advance(0.25);
     expect(session.autopilotRoute?.path).toHaveLength(1);
-    expect(session.controller.throttleSetting).toBe(0);
-    key('KeyW');
-    advance(0.5);
-    release('KeyW');
+    expect(session.controller.throttleSetting).toBe(1);
     const before = session.controller.throttleSetting;
     key('KeyS');
     advance(0.25);
@@ -515,6 +512,12 @@ describe('exploration input integration', () => {
     expect(selected).toBeGreaterThan(0);
     expect(selected).toBeLessThan(before);
     release('KeyS');
+    key('KeyW');
+    advance(0.1);
+    release('KeyW');
+    const adjusted = session.controller.throttleSetting;
+    expect(adjusted).toBeGreaterThan(selected);
+    expect(adjusted).toBeLessThan(before);
 
     key('KeyD');
     expect(session.autopilotRoute).toBeNull();
@@ -529,35 +532,97 @@ describe('exploration input integration', () => {
     expect(session.autopilotRoute).toBeNull();
     key('Escape');
     advance(0.25);
-    expect(session.controller.throttleSetting).toBe(selected);
+    expect(session.controller.throttleSetting).toBe(adjusted);
     expect(session.autopilotRoute).toBeNull();
   });
 
-  it('uses Tab to cancel a docking request and offers Dock again', () => {
-    key('Tab');
-    expect(useFlightStore.getState().contextAction).toMatchObject({ label: 'Cancel docking' });
-    key('Tab');
-    expect(session.stationReadout.phase).toBe('undocked');
-    expect(useFlightStore.getState().contextAction).toMatchObject({ action: { kind: 'dock' } });
-    expect(useFlightStore.getState().contextFeedback?.message).toBe('Docking cancelled');
-  });
-
-  it('uses Tab to undock a secured berth and reports the transition', () => {
-    key('Tab');
-    const docking = session.combat.simulation.stations?.states.get('player');
-    if (!docking) throw new Error('Docking fixture missing.');
-    docking.phase = 'docked';
+  it('only undocks on Tab when no route is selected', () => {
+    expect(session.combat.simulation.stations?.restoreDocked('player', 'solara-orbital')).toBe(
+      true,
+    );
+    advance(0.25);
+    expect(session.stationReadout.phase).toBe('docked');
+    key('KeyG');
+    advance(0.25);
+    expect(session.stationReadout.phase).toBe('docked');
     key('Tab');
     expect(session.stationReadout.phase).toBe('undocking');
-    expect(useFlightStore.getState().contextAction).toMatchObject({
-      kind: 'guidance',
-      label: 'Undocking',
-    });
-    expect(useFlightStore.getState().contextFeedback?.message).toBe('Undocking initiated');
+  });
+
+  it('flies from a berth to touchdown and returns from the surface on one engagement per leg', () => {
+    expect(session.combat.simulation.stations?.restoreDocked('player', 'solara-orbital')).toBe(
+      true,
+    );
+    for (const id of ['pelagos-survey', 'solara-orbital']) {
+      session.exploration.selectTarget(id);
+      key('Tab');
+      const phases = new Set<string>();
+      for (let i = 0; i < 110 && session.autopilotContactId; i++) {
+        advance(1);
+        phases.add(session.autopilotRoute?.stage ?? 'done');
+      }
+      const debug = JSON.stringify([
+        id,
+        [...phases],
+        session.autopilotRoute,
+        useFlightStore.getState().contextFeedback,
+        session.planetaryReadout?.altitude,
+      ]);
+      if (id === 'pelagos-survey') {
+        expect(session.controller.surface.phase, debug).toBe('landed');
+        expect(phases.has('Undocking')).toBe(true);
+        expect(phases.has('Landing')).toBe(true);
+      } else {
+        expect(session.stationReadout.phase, debug).toBe('docked');
+        expect(phases.has('Taking off')).toBe(true);
+      }
+      expect(session.autopilotRoute).toBeNull();
+    }
+  }, 30000);
+
+  it('clears the berth and launches a plotted jump without another confirmation', () => {
+    expect(session.combat.simulation.stations?.restoreDocked('player', 'solara-orbital')).toBe(
+      true,
+    );
+    session.exploration.openMap('galaxy');
+    session.exploration.selectDestination('vesper');
+    session.startAutomaticJump();
+    advance(0.5);
+    expect(session.stationReadout.phase).toBe('undocking');
+    for (let i = 0; i < 55 && !session.exploration.jump.busy; i++) advance(1);
+    expect(session.exploration.jump.destinationId).toBe('vesper');
+    expect(session.exploration.jump.busy).toBe(true);
+  }, 15000);
+
+  it('holds a journey on H or double S and resumes it on H', () => {
+    session.exploration.selectTarget('pelagos');
+    key('Tab');
+    for (const action of ['KeyH', 'KeyS']) {
+      advance(1);
+      expect(session.controller.speed).toBeGreaterThan(1);
+      key(action);
+      release(action);
+      if (action === 'KeyS') {
+        key(action);
+        release(action);
+      }
+      advance(7);
+      expect(session.autopilotRoute?.stage).toBe('Position hold');
+      expect(session.controller.throttleSetting).toBe(0);
+      expect(session.autopilotContactId).toBe('pelagos');
+      key('KeyH');
+    }
+    advance(1);
+    expect(session.autopilotRoute?.stage).not.toBe('Position hold');
+    key('KeyX');
+    expect(session.autopilotRoute).toBeNull();
+    expect(session.exploration.navigationLock).toBeNull();
   });
 
   it('uses Tab to take off from a landed surface state and reports the transition', () => {
     session.controller.surface.phase = 'landed';
+    key('KeyG');
+    expect(session.controller.surface.phase).toBe('landed');
     key('Tab');
     expect(session.controller.surface.phase).toBe('taking-off');
     expect(useFlightStore.getState().contextAction).toMatchObject({
@@ -567,35 +632,25 @@ describe('exploration input integration', () => {
     expect(useFlightStore.getState().contextFeedback?.message).toBe('Takeoff initiated');
   });
 
-  it('reports an obstructed docking request at the contextual control', () => {
+  it('retries obstructed clearance and captures the selected berth when it clears', () => {
     const operations = session.combat.simulation.stations;
     if (!operations) throw new Error('Station fixture missing.');
-    const station = session.stationReadout;
-    // The eligibility readout checks range and relative speed. Authority still checks clearance.
-    const request = vi.spyOn(operations, 'request').mockReturnValue('Docking berth obstructed.');
+    const request = vi
+      .spyOn(operations, 'request')
+      .mockReturnValueOnce('Docking berth obstructed.');
+    session.exploration.selectTarget('solara-orbital');
     key('Tab');
-    expect(request).toHaveBeenCalledWith('player', station.stationId, undefined);
-    expect(useFlightStore.getState().contextFeedback).toEqual({
-      message: 'Docking berth obstructed.',
-      status: 'blocked',
-    });
-    expect(useFlightStore.getState().notice).toBeNull();
-  });
+    for (let i = 0; i < 65 && session.stationReadout.phase !== 'docked'; i++) advance(1);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(session.stationReadout.phase).toBe('docked');
+  }, 15000);
 
-  it('uses G for automatic docking in Combat, cancels on a second press, and retires old procedure keys', () => {
+  it('does not request docking with G in either flight mode', () => {
+    key('KeyG');
+    expect(session.stationReadout.phase).toBe('undocked');
     key('KeyF');
-    for (const code of ['KeyK', 'KeyU', 'KeyP', 'KeyI', 'KeyJ', 'KeyH']) key(code);
+    for (const code of ['KeyK', 'KeyU', 'KeyP', 'KeyI', 'KeyJ', 'KeyH', 'KeyG']) key(code);
     expect(session.stationReadout.phase).toBe('undocked');
-    key('KeyG');
-    expect(session.stationReadout.phase).toBe('requested');
-    key('KeyG');
-    expect(session.stationReadout.phase).toBe('undocked');
-    key('KeyG');
-    advance(0.1);
-    expect(session.controller.flightLocked).toBe(true);
-    key('KeyM');
-    expect(session.combat.simulation.stations?.state('player').phase).toBe('undocked');
-    expect(session.controller.flightLocked).toBe(false);
   });
 
   it.each(['galaxy', 'local'] as const)(

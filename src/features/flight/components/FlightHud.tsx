@@ -196,7 +196,6 @@ export function FlightHud({
   const pauseMenuOpen = useFlightStore((state) => state.pauseMenuOpen);
   const cameraMode = useFlightStore((state) => state.cameraMode);
   const flightMode = useFlightStore((state) => state.flightMode);
-  const dockingAction = useFlightStore((state) => state.dockingAction);
   const toggleCamera = useFlightStore((state) => state.toggleCamera);
   const ready = useFlightStore((state) => state.rendererReady);
   const systemId = useExplorationStore((state) => state.systemId);
@@ -230,7 +229,11 @@ export function FlightHud({
   const fuelRange = getFuelRange(telemetry.speed, telemetry.fuel, fuelBurnRate);
   const showGuidance = active && !mapOpen;
   const nearbyStation =
-    showGuidance && station?.stationId && (station.distance < 5000 || station.phase !== 'undocked')
+    showGuidance &&
+    station?.stationId &&
+    (station.phase !== 'undocked' ||
+      (station.distance < 5000 &&
+        (!session.autopilotActive || session.autopilotStation?.id === station.stationId)))
       ? station
       : null;
   const surfaceGuidance =
@@ -345,16 +348,6 @@ export function FlightHud({
                 </button>
               </div>
             </div>
-          )}
-          {showGuidance && !departure && dockingAction && (
-            <InstrumentButton
-              variant="hud"
-              onClick={session.dockingAction}
-              className="pointer-events-auto max-w-full py-2 text-[10px]"
-            >
-              <kbd className="text-instrument">G</kbd> /{' '}
-              <span className="truncate">{dockingAction}</span>
-            </InstrumentButton>
           )}
         </div>
       </header>
@@ -529,12 +522,14 @@ export function FlightHud({
         roll left and right. Q and E yaw left and right. W and S adjust Sublight throttle.
         Double-tap W for full normal throttle or S for zero. In Combat, hold W to accelerate or S to
         brake and then reverse. Release both keys to slow to a stop. Space fires in Combat. A/D
-        strafe and R/V raise or lower the ship. G handles docking and takeoff. Aim at a contact and
-        press Tab to lock it. Press Tab again in Sublight to engage autopilot. In Sublight, hold
-        Shift at full normal throttle to raise the boost setting, release to hold it, and press S to
-        lower it. In Combat, hold Shift with W to boost. Boost burns extra fuel. C cycles views, F
-        requests Sublight or Combat, and Escape opens or closes the flight menu. M opens or closes
-        the navigation map. Choose Galaxy or Local system to explore systems and planets.
+        strafe and R/V raise or lower the ship. Tab confirms the displayed action, including takeoff
+        and undocking. H holds or resumes autopilot. Aim at a contact and press Tab to lock it.
+        Press Tab again in Sublight to engage autopilot, including docking and landing at marked
+        zones. In Sublight, hold Shift at full normal throttle to raise the boost setting, release
+        to hold it, and press S to lower it. In Combat, hold Shift with W to boost. Boost burns
+        extra fuel. C cycles views, F requests Sublight or Combat, and Escape opens or closes the
+        flight menu. M opens or closes the navigation map. Choose Galaxy or Local system to explore
+        systems and planets.
       </p>
       <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
     </div>

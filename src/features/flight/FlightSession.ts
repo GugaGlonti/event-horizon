@@ -52,11 +52,7 @@ import {
 } from '@/features/flight/audio/EngineSoundModel';
 import { loadEngineAssets } from '@/features/flight/audio/engineAssets';
 import { GAME_CONFIG } from '@/features/flight/config';
-import {
-  type ContextAction,
-  suggestContextAction,
-  suggestDockingAction,
-} from '@/features/flight/contextAction';
+import { type ContextAction, suggestContextAction } from '@/features/flight/contextAction';
 import { flightCollisionContacts } from '@/features/flight/flightCollisionContacts';
 import { HyperspaceFlight, JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
 import { MultiplayerSession } from '@/features/multiplayer/MultiplayerSession';
@@ -126,9 +122,7 @@ export class FlightSession {
       readout: planetaryTelemetry(this.controller),
     });
     const docking = this.dockingContext(readout);
-    const shortcut = suggestDockingAction(docking, { requireRequestSpeed: true });
     useFlightStore.setState({
-      dockingAction: !this.autopilotStation && shortcut.kind === 'ship' ? shortcut.label : null,
       contextAction: this.contextSuggestion(docking),
     });
   }
@@ -274,6 +268,13 @@ export class FlightSession {
   get fleetContext() {
     return fleetContext(this.combat.simulation.stations, this.combat.simulation.player);
   }
+  private trackedShip: string | null = null;
+  get shipLock() {
+    return this.trackedShip ? this.combat.simulation.ships.get(this.trackedShip) : undefined;
+  }
+  get holdingPosition() {
+    return !!this.autopilotRequest?.hold;
+  }
   private readonly autopilot = new Autopilot();
   private autopilotRequest: AutopilotRequest | undefined;
   private autopilotRevision = 0;
@@ -294,6 +295,13 @@ export class FlightSession {
 
   get autopilotDepartureId() {
     return this.autopilotRequest?.kind === 'departure' ? this.autopilotRequest.id : null;
+  }
+
+  get automaticGear() {
+    const stage = this.multiplayer.enabled
+      ? this.autopilotRoute?.stage
+      : this.autopilot.guidanceStage;
+    return stage === 'Landing' || stage === 'Docking';
   }
 
   get autopilotRoute(): AutopilotReadout | null {
@@ -395,6 +403,7 @@ export class FlightSession {
         },
         onPause: this.suspendFlight,
         onTargetChange: () => {
+          this.trackedShip = null;
           this.disengageAutopilot();
         },
         onMapChange: (open) => {
@@ -732,6 +741,7 @@ export class FlightSession {
       onFlightMode: this.toggleFlightMode,
       onWeapon: (slot) => this.combat.selectWeapon(slot),
       isSublight: () => useFlightStore.getState().flightMode === 'travel',
+      onStop: () => this.toggleHold(true),
       onManualSteering: () => this.manualAutopilotOverride(),
     });
     this.manager = manager;
@@ -802,7 +812,7 @@ export class FlightSession {
     )
       return;
     this.unlockFlightAudio();
-    if (['KeyB', 'KeyN', 'KeyG', 'Tab'].includes(event.code)) {
+    if (['KeyB', 'KeyN', 'KeyH', 'Tab'].includes(event.code)) {
       if (
         event.code === 'Tab' &&
         (event.shiftKey || ['BUTTON', 'A', 'SUMMARY'].includes(tag ?? ''))
@@ -820,7 +830,7 @@ export class FlightSession {
         this.contextAction();
         return;
       }
-      if (event.code === 'KeyG') this.dockingAction();
+      if (event.code === 'KeyH') this.toggleHold();
       else if (event.code === 'KeyB') this.startEncounter();
       else {
         if (this.controller.flightMode !== 'combat') return;
@@ -843,6 +853,9 @@ export class FlightSession {
       if (overlay) this.exploration.closeMap();
       else this.exploration.openMap();
     } else if (!overlay) {
+      this.manualAutopilotOverride();
+      this.trackedShip = null;
+      this.exploration.cancelDeparture();
       this.exploration.selectTarget(null);
       this.combat.simulation.clearTarget();
       this.combat.publish();
@@ -1076,16 +1089,16 @@ export class FlightSession {
   private contextSuggestion(docking = this.dockingContext()) {
     const mode = useFlightStore.getState().flightMode;
     const departure = useExplorationStore.getState().departure;
+    if (this.autopilotRequest)
+      return {
+        kind: 'release-autopilot',
+        label: this.autopilotRoute?.stage === 'Docking' ? 'Abort docking' : 'Disengage',
+      } satisfies ContextAction;
     const waypoint = this.exploration.departureLock;
     if (mode === 'travel' && departure && !this.exploration.awaitingJumpClearance) {
       const detail =
         this.exploration.systems.find((system) => system.id === departure.destinationId)?.name ??
         departure.destinationId;
-      if (this.autopilotRequest?.kind === 'departure')
-        return {
-          kind: 'release-autopilot',
-          label: 'Disengage',
-        } satisfies ContextAction;
       if (waypoint)
         return {
           kind: 'engage-autopilot',
@@ -1102,6 +1115,14 @@ export class FlightSession {
     }
     const candidate = this.reticleTarget?.mode === mode ? this.reticleTarget : null;
     const combat = this.combat.simulation;
+    const selected = this.exploration.navigationLock;
+    if (mode === 'travel' && !departure && this.shipLock)
+      return {
+        kind: 'engage-autopilot',
+        label: 'Follow ship',
+        detail: this.shipLock.config.name,
+        target: { kind: 'ship', id: this.shipLock.id },
+      } satisfies ContextAction;
     const ship = mode === 'combat' && candidate ? combat.ships.get(candidate.id) : null;
     const suggestion = suggestContextAction({
       ...docking,
@@ -1110,7 +1131,7 @@ export class FlightSession {
         mode === 'travel' &&
         candidate &&
         candidate.id !== this.exploration.navigationLock &&
-        this.exploration.world.positions.has(candidate.id)
+        (this.exploration.world.positions.has(candidate.id) || combat.ships.has(candidate.id))
           ? candidate
           : null,
       combatTarget:
@@ -1118,31 +1139,27 @@ export class FlightSession {
           ? candidate
           : null,
     });
-    if (suggestion?.kind === 'target' && !departure && !this.autopilotRequest) return suggestion;
     if (
       mode === 'travel' &&
-      docking.surfacePhase === 'flying' &&
-      docking.docking.phase === 'undocked' &&
-      !departure
+      !departure &&
+      selected &&
+      (docking.surfacePhase === 'flying' || docking.surfacePhase === 'landed') &&
+      (docking.docking.phase === 'undocked' || docking.docking.phase === 'docked')
     ) {
-      if (this.autopilotRequest)
+      const contact = navigationContacts(this.exploration.world.definition).find(
+        (entry) => entry.id === selected,
+      );
+      const station = stationForTarget(this.exploration.world.definition.stations, selected);
+      if (
+        contact &&
+        !(docking.docking.phase === 'docked' && station?.id === docking.docking.stationId)
+      )
         return {
-          kind: 'release-autopilot',
-          label: 'Disengage',
+          kind: 'engage-autopilot',
+          label: 'Engage autopilot',
+          detail: contact.name,
+          target: { kind: 'contact', id: selected },
         } satisfies ContextAction;
-      const selected = this.exploration.navigationLock;
-      if (selected && !this.autopilotRequest && !this.exploration.canDepart?.()) {
-        const contact = navigationContacts(this.exploration.world.definition).find(
-          (entry) => entry.id === selected,
-        );
-        if (contact)
-          return {
-            kind: 'engage-autopilot',
-            label: 'Engage autopilot',
-            detail: contact.name,
-            target: { kind: 'contact', id: selected },
-          } satisfies ContextAction;
-      }
     }
     if (suggestion?.kind === 'ship' && this.multiplayer.enabled && !this.multiplayer.network.active)
       return {
@@ -1152,32 +1169,6 @@ export class FlightSession {
       } as const;
     return suggestion;
   }
-  private confirmShipSuggestion(
-    suggestion: ContextAction,
-    reportFailure = useFlightStore.getState().setNotice,
-  ) {
-    if (suggestion.kind === 'ship') {
-      if (suggestion.action.kind === 'dock')
-        this.exploration.selectTarget(suggestion.action.stationId, false);
-      this.manager?.clearFire();
-      this.combat.cancelWeaponCharge();
-      return this.shipAction(suggestion.action, reportFailure);
-    }
-    if (suggestion.kind === 'guidance') reportFailure(suggestion.notice);
-    return false;
-  }
-  dockingAction = () => {
-    if (
-      this.autopilotStation ||
-      useFlightStore.getState().phase !== 'flying' ||
-      this.exploration.jump.busy ||
-      useExplorationStore.getState().overlay ||
-      this.combat.simulation.player.health.destroyed
-    )
-      return;
-    this.confirmShipSuggestion(suggestDockingAction(this.dockingContext()));
-    this.publishPlanetary();
-  };
   private showContextFeedback(
     message: string,
     status: ContextFeedback['status'],
@@ -1232,10 +1223,10 @@ export class FlightSession {
       return;
     }
     if (suggestion.kind === 'ship') {
+      this.manager?.clearFire();
+      this.combat.cancelWeaponCharge();
       if (
-        this.confirmShipSuggestion(suggestion, (error) =>
-          this.showContextFeedback(error, 'blocked'),
-        )
+        this.shipAction(suggestion.action, (error) => this.showContextFeedback(error, 'blocked'))
       ) {
         this.showContextFeedback(
           this.multiplayer.enabled
@@ -1245,8 +1236,14 @@ export class FlightSession {
         );
       }
     } else if (suggestion.kind === 'target') {
-      this.exploration.selectTarget(suggestion.targetId);
-      if (this.exploration.navigation.targetId === suggestion.targetId)
+      if (this.combat.simulation.ships.has(suggestion.targetId)) {
+        this.exploration.selectTarget(null);
+        this.trackedShip = suggestion.targetId;
+      } else {
+        this.trackedShip = null;
+        this.exploration.selectTarget(suggestion.targetId);
+      }
+      if (this.shipLock || this.exploration.navigation.targetId === suggestion.targetId)
         this.showContextFeedback('Navigation target selected', 'confirmed', true);
     } else {
       this.combat.simulation.targetId = suggestion.targetId;
@@ -1258,6 +1255,7 @@ export class FlightSession {
   toggleFlightMode = () => {
     if (this.exploration.jump.busy || this.combat.simulation.player.health.destroyed) return;
     this.disengageAutopilot();
+    this.trackedShip = null;
     this.reticleTarget = null;
     this.cancelDockingApproach();
     const store = useFlightStore.getState();
@@ -1352,20 +1350,60 @@ export class FlightSession {
     this.exploration.syncPose(this.autopilotJumpPosition, this.autopilotJumpOrientation);
   }
 
-  private engageAutopilot(target: Pick<AutopilotRequest, 'id' | 'kind'>) {
+  get canHold() {
+    return (
+      !!this.autopilotRequest &&
+      !this.controller.flightLocked &&
+      this.controller.surface.phase === 'flying' &&
+      this.autopilotRoute?.stage !== 'Docking'
+    );
+  }
+
+  toggleHold(stop = false) {
+    const current = this.autopilotRequest;
+    if (!current || (stop && current.hold) || !this.canHold) return;
+    this.autopilotRequest = {
+      ...current,
+      hold: !current.hold,
+      revision: ++this.autopilotRevision,
+    };
+    if (!stop) this.manager?.releaseThrottle();
+    this.publishPlanetary();
+  }
+
+  startAutomaticJump = () => {
+    const state = useExplorationStore.getState();
+    if (
+      !this.realm.metadata.hyperspace ||
+      !state.destinationId ||
+      this.exploration.jump.phase !== 'IDLE' ||
+      this.exploration.awaitingJumpClearance ||
+      state.destinationId === this.exploration.world.definition.id
+    )
+      return;
+    this.disengageAutopilot();
+    this.trackedShip = null;
+    if (useFlightStore.getState().flightMode !== 'travel') this.toggleFlightMode();
+    this.exploration.prepareDeparture(state.destinationId);
+    this.engageAutopilot({ kind: 'departure', id: state.destinationId }, true);
+  };
+
+  private engageAutopilot(target: Pick<AutopilotRequest, 'id' | 'kind'>, plotted = false) {
     if (this.manager?.steering) {
       this.showContextFeedback('Release steering to engage autopilot', 'blocked', true);
       return;
     }
     if (
-      this.exploration.canDepart?.() ||
+      (this.exploration.canDepart?.() &&
+        this.controller.surface.phase !== 'landed' &&
+        this.combat.simulation.stations?.states.get('player')?.phase !== 'docked') ||
       !this.controller.fuelFraction ||
       (this.multiplayer.enabled && !this.multiplayer.network.active)
     ) {
       this.showContextFeedback('Autopilot unavailable', 'blocked', true);
       return;
     }
-    if (target.kind === 'departure') {
+    if (target.kind === 'departure' && !plotted) {
       // The pilot may have cleared the lane since the last HUD sample.
       this.syncDeparturePose();
       if (this.exploration.departureLock?.id !== target.id) return;
@@ -1373,7 +1411,6 @@ export class FlightSession {
     this.autopilotRequest = {
       ...target,
       revision: ++this.autopilotRevision,
-      autoCruise: useFlightStore.getState().autoCruise,
     };
     this.showContextFeedback('Autopilot engaged', 'confirmed', true);
     this.publishPlanetary();
@@ -1386,8 +1423,10 @@ export class FlightSession {
       return true;
     }
     if (!this.autopilotRequest) return false;
+    const capturing = this.autopilotRoute?.stage === 'Docking';
     this.autopilotRequest = undefined;
     this.autopilot.clear();
+    if (capturing) this.cancelDockingApproach();
     return true;
   }
 
@@ -1403,22 +1442,15 @@ export class FlightSession {
     const request = this.autopilotRequest;
     if (!request) return null;
     const simulation = this.combat.simulation;
-    const traffic = this.autopilot.needsPlan(this.exploration.world)
-      ? [...simulation.ships.values()].filter(
-          (ship) => ship !== simulation.player && !ship.health.destroyed && !ship.transferring,
-        )
-      : undefined;
-    return this.autopilot.guide(
+    return this.autopilot.guideShip(
       request,
       this.exploration.world,
       this.exploration.systems,
-      this.controller,
+      simulation,
+      simulation.player,
       input,
-      simulation.player.radius,
-      traffic,
+      this.multiplayer.enabled,
       request.kind === 'departure' ? this.exploration.departureLock?.point : undefined,
-      simulation.stations?.occupancy,
-      simulation.player.config.fit?.model,
     );
   };
 
@@ -1444,16 +1476,13 @@ export class FlightSession {
       return;
     }
     if (route?.revision !== request.revision) return;
-    if (request.kind === 'contact') {
-      // Only a matched approach at the selected facility can initiate capture. In multiplayer
-      // this readout comes from the room, never from predicted motion or a nearby contact.
-      if (!route.port || route.stage !== 'Holding') return;
-      const station = this.autopilotStation;
-      if (station) {
-        this.manager?.releaseThrottle();
-        this.shipAction({ kind: 'dock', stationId: station.id }, (error) =>
-          this.showContextFeedback(error, 'blocked', true),
-        );
+    if (request.kind !== 'departure') {
+      if (route.stage === 'Docking' || route.stage === 'Landing') this.manager?.releaseThrottle();
+      if (route.phase === 'arrived') {
+        this.disengageAutopilot();
+        this.exploration.selectTarget(null);
+        this.showContextFeedback(route.stage, 'confirmed', true);
+        this.publishPlanetary();
       }
       return;
     }

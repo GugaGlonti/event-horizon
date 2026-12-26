@@ -1,6 +1,5 @@
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import type { PlanetaryReadout } from '@/engine/planetary/telemetry';
-import { DOCKING_CONFIG } from '@/engine/stations/config';
 import { freeBerthApproach, type StationReadout } from '@/engine/stations/telemetry';
 import { formatDistance } from '@/features/exploration/components/LocalSystemMap';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -26,7 +25,7 @@ export function PlanetaryHud({
     debug = useMultiplayerStore((s) => s.debug);
   if (!planet && !station && !(import.meta.env.DEV && debug)) return null;
   const freeBerths = station?.phase === 'undocked' ? freeBerthApproach(station.ports) : null;
-  const manualApproach = !session.autopilotStation && (!planet || planet.phase === 'flying');
+  const manualApproach = !session.autopilotActive && (!planet || planet.phase === 'flying');
   return (
     <section
       aria-label="Planetary and docking guidance"
@@ -56,20 +55,22 @@ export function PlanetaryHud({
           <p className="mt-2 text-phosphor-dim">
             {!planet.landingAvailable
               ? 'Surface landing unavailable'
-              : planet.phase === 'landed'
-                ? 'G / Take off'
-                : planet.phase === 'taking-off'
-                  ? 'Takeoff in progress'
-                  : planet.phase === 'flying'
-                    ? 'R / V · Raise / lower the ship'
-                    : null}
+              : planet.phase === 'taking-off'
+                ? 'Takeoff in progress'
+                : planet.phase === 'flying' && !session.autopilotActive
+                  ? 'R / V · Raise / lower the ship'
+                  : null}
           </p>
         </>
       )}
       {station && (
         <div className={planet ? 'mt-4 border-t border-line pt-3' : ''}>
           <p className="text-instrument">
-            {station.stationName} / {formatDistance(station.distance)}
+            {station.stationName}
+            {station.phase !== 'docked' &&
+              (freeBerths?.ready
+                ? ` / Approach ${formatDistance(freeBerths.distance)}`
+                : ` / ${formatDistance(station.distance)}`)}
           </p>
           <p className="mt-1">
             {station.phase.toUpperCase()} {station.portName}
@@ -82,11 +83,9 @@ export function PlanetaryHud({
                   ? 'No free berths'
                   : `${freeBerths.count} free ${freeBerths.count === 1 ? 'berth' : 'berths'}`}
               </p>
-              {manualApproach && freeBerths.count > 0 && !freeBerths.ready && (
+              {manualApproach && (
                 <p className="mt-1 text-instrument">
-                  {freeBerths.distance > DOCKING_CONFIG.requestRange
-                    ? `Nearest free approach ${formatDistance(freeBerths.distance)} / range ${formatDistance(DOCKING_CONFIG.requestRange)}`
-                    : `Slow below ${DOCKING_CONFIG.requestMaxSpeed} m/s relative to the berth`}
+                  Select this port and engage autopilot to dock
                 </p>
               )}
             </div>
@@ -113,7 +112,6 @@ export function PlanetaryHud({
                   </InstrumentButton>
                 ))}
               </div>
-              <p className="mt-2 text-phosphor-dim">G / Automatic undock</p>
             </>
           ) : (
             <>
@@ -133,7 +131,7 @@ export function PlanetaryHud({
               <p className="mt-2 text-phosphor-dim">
                 {station.phase === 'undocking'
                   ? 'Clearing berth / controls return when clear'
-                  : 'Automatic docking / G or manual movement cancels'}
+                  : 'Automatic docking / Tab or steering cancels'}
               </p>
             </>
           )}

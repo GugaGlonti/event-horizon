@@ -3,7 +3,7 @@ import type { LandingPhase } from '@/engine/planetary/planetTypes';
 import type { FlightMode } from '@/engine/simulation/flightTypes';
 import type { GameplayAction } from '@/engine/simulation/shipActions';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
-import { freeBerthApproach, type StationReadout } from '@/engine/stations/telemetry';
+import type { StationReadout } from '@/engine/stations/telemetry';
 
 export type NavigationContextAction =
   | { kind: 'target'; label: string; targetId: string; detail?: string }
@@ -43,11 +43,10 @@ interface DockingContext {
   docking: StationReadout;
 }
 
-/** G confirms one validated procedure; a second press cancels an unfinished approach. */
-export function suggestDockingAction(
-  { surfacePhase, docking }: DockingContext,
-  { requireRequestSpeed = false } = {},
-): Extract<FlightPromptAction, { kind: 'ship' | 'guidance' }> {
+export function suggestDockingAction({
+  surfacePhase,
+  docking,
+}: DockingContext): Extract<FlightPromptAction, { kind: 'ship' | 'guidance' }> | null {
   if (docking.phase === 'docked')
     return { kind: 'ship', label: 'Undock', action: { kind: 'undock' } };
   if (surfacePhase === 'landed')
@@ -62,22 +61,9 @@ export function suggestDockingAction(
     };
   if (docking.phase !== 'undocked')
     return { kind: 'ship', label: 'Cancel docking', action: { kind: 'cancel-docking' } };
-  const approach = freeBerthApproach(docking.ports);
-  const inRange = approach.distance <= DOCKING_CONFIG.requestRange;
-  if (docking.stationId && (requireRequestSpeed ? approach.ready : inRange))
-    return {
-      kind: 'ship',
-      label: `Dock / ${docking.stationName}`,
-      action: { kind: 'dock', stationId: docking.stationId },
-    };
-  return {
-    kind: 'guidance',
-    label: 'Dock',
-    notice: `Engage autopilot on a station to dock. For manual docking, approach within ${DOCKING_CONFIG.requestRange / 1000} km of a free berth below ${DOCKING_CONFIG.requestMaxSpeed} m/s.`,
-  };
+  return null;
 }
 
-/** Tab handles targets and can confirm docking or takeoff in Sublight. */
 export function suggestContextAction(
   context: DockingContext & {
     mode: FlightMode;
@@ -85,8 +71,8 @@ export function suggestContextAction(
     combatTarget: { id: string; name: string } | null;
   },
 ): FlightPromptAction | null {
-  const docking = suggestDockingAction(context, { requireRequestSpeed: true });
-  if (context.surfacePhase !== 'flying' || context.docking.phase !== 'undocked') return docking;
+  const procedure = suggestDockingAction(context);
+  if (procedure) return procedure;
   if (context.mode === 'combat') {
     const target = context.combatTarget;
     return target
@@ -97,18 +83,10 @@ export function suggestContextAction(
         }
       : null;
   }
-  const approach = freeBerthApproach(context.docking.ports);
-  const slowForBerth = approach.distance <= DOCKING_CONFIG.requestRange && !approach.ready;
-  const speedNotice = `Dock below ${DOCKING_CONFIG.requestMaxSpeed} m/s relative to the berth.`;
   if (context.contact)
-    return {
-      kind: 'target',
-      label: `Lock ${context.contact.name}`,
-      targetId: context.contact.id,
-      ...(slowForBerth ? { detail: speedNotice } : {}),
-    };
-  if (docking.kind === 'ship') return docking;
-  return slowForBerth
-    ? { kind: 'guidance', label: 'Docking speed high', notice: speedNotice }
-    : null;
+    return { kind: 'target', label: `Lock ${context.contact.name}`, targetId: context.contact.id };
+  const { stationId, stationName, ports } = context.docking;
+  if (stationId && ports.some((port) => port.approachDistance <= DOCKING_CONFIG.requestRange))
+    return { kind: 'target', label: `Lock ${stationName}`, targetId: stationId };
+  return null;
 }

@@ -36,8 +36,8 @@ const controls = [
   ['A / D', 'Strafe left / right'],
   ['B / N', 'Start patrol / cycle hostile'],
   ['R / V', 'Raise / lower the ship'],
-  ['G', 'Dock / take off / undock or cancel docking'],
-  ['TAB', 'Confirm the HUD action. Engage Sublight autopilot in Navigation.'],
+  ['H', 'Hold position or resume autopilot. Double S also holds.'],
+  ['TAB', 'Confirm the HUD action, including autopilot, takeoff or undocking.'],
   ['C', 'Cycle chase, cockpit and rear view'],
   ['F', 'Request Sublight or Combat'],
   ['M', 'Open or close the navigation map'],
@@ -87,7 +87,6 @@ export function FlightMenu({
   const ready = useFlightStore((state) => state.rendererReady);
   const notice = useFlightStore((state) => state.notice);
   const flightMode = useFlightStore((state) => state.flightMode);
-  const autoCruise = useFlightStore((state) => state.autoCruise);
   const engineSound = useFlightStore((state) => state.engineSound);
   const collisionSound = useFlightStore((state) => state.collisionSound);
   const overlay = useExplorationStore((state) => state.overlay);
@@ -185,20 +184,6 @@ export function FlightMenu({
               Engage patrol / B
             </InstrumentButton>
           </div>
-          <div className="border-t border-line pt-3">
-            <InstrumentButton
-              aria-pressed={autoCruise}
-              onClick={() => useFlightStore.setState({ autoCruise: !autoCruise })}
-            >
-              Auto cruise / {autoCruise ? 'On' : 'Off'}
-            </InstrumentButton>
-            <p className="mt-2 text-[11px] leading-4 normal-case text-phosphor-dim">
-              {autoCruise
-                ? 'Autopilot starts at normal cruise from rest.'
-                : 'Set cruise speed with W and S.'}{' '}
-              Both modes slow for turns, dock at stations and hold elsewhere.
-            </p>
-          </div>
           <InstrumentButton disabled={!ready} onClick={session.reset} className="text-phosphor-dim">
             Reset flight
           </InstrumentButton>
@@ -221,9 +206,9 @@ export function FlightMenu({
           ))}
         </dl>
         <p className="mt-4 border-l-2 border-instrument/70 pl-3 text-[11px] leading-5 normal-case text-phosphor-dim">
-          In Sublight, release W and S to hold the selected throttle. In Combat, hold W to
-          accelerate and S to brake, then reverse. Release both to slow to a stop. Thrust burns
-          fuel, and boost burns it faster. Refuel while docked.
+          Autopilot starts cruising from rest. In Sublight, release W and S to hold the selected
+          throttle. In Combat, hold W to accelerate and S to brake, then reverse. Release both to
+          slow to a stop. Thrust burns fuel, and boost burns it faster. Refuel while docked.
         </p>
       </>
     ),

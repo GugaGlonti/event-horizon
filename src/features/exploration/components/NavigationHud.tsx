@@ -35,8 +35,8 @@ export function NavigationHud({
   const feedback = controls && contextFeedback?.navigation ? contextFeedback : null;
   const waypoint = action && action.kind !== 'target' && departure?.waypoint ? departure : null;
   const destination =
-    waypoint &&
-    session.exploration.systems.find((candidate) => candidate.id === waypoint.destinationId);
+    departure &&
+    session.exploration.systems.find((candidate) => candidate.id === departure.destinationId);
   const system = session.exploration.systems.find((candidate) => candidate.id === systemId);
   const target = (system ? navigationContacts(system) : []).find(
     (body) => body.id === navigation.targetId,
@@ -44,36 +44,61 @@ export function NavigationHud({
   const nearest = (system ? navigationContacts(system) : []).find(
     (body) => body.id === navigation.nearestId,
   );
-  const ground = waypoint ? null : navigation.groundTrack;
+  const ground = departure ? null : navigation.groundTrack;
   const bearing = waypoint ?? navigation;
-  const name = waypoint ? 'Launch waypoint' : (target?.name ?? 'No target');
+  const followed = session.shipLock;
+  const name =
+    destination?.name ??
+    (followed
+      ? (session.combat.targetNames?.get(followed.id) ?? followed.config.name)
+      : (target?.name ?? 'No target'));
   const status = controls ? session.autopilotRoute : null;
   const end = status?.path.at(-1);
+  const arrival = session.autopilotDepartureId
+    ? 'Jump'
+    : session.autopilotStation
+      ? 'Dock'
+      : target?.kind === 'landing-zone'
+        ? 'Land'
+        : followed
+          ? 'Follow'
+          : 'Hold';
+  const berth = status?.stage === 'Docking' ? session.stationReadout : null;
   const directRange =
     end && !waypoint && status?.path.length === 1
       ? Math.hypot(end[0] - ship[0], end[1] - ship[1], end[2] - ship[2])
       : null;
   const range =
-    directRange !== null
-      ? `${formatDistance(directRange)} / ${status?.port ? 'APPROACH' : 'TO HOLD'}`
-      : waypoint
-        ? formatDistance(waypoint.distance)
-        : ground
-          ? `${formatDistance(ground.range)} GND / ${formatBearing(ground.bearing)}`
-          : target
-            ? `${formatDistance(navigation.surfaceDistance)} / ${target.kind === 'station' ? 'RANGE' : 'SURFACE'}`
-            : 'M / SELECT CONTACT';
-  const contactClass = waypoint
-    ? [destination?.name, waypoint.behind ? 'ASTERN' : null].filter(Boolean).join(' / ')
-    : target
-      ? `${bodyLabel(target)} / ${navigation.behind ? 'ASTERN' : navigation.aligned ? 'ALIGNED' : 'OFF AXIS'}`
-      : nearest
-        ? `NEAR ${nearest.name}`
-        : 'AIM / TAB TO LOCK';
-  const showEta = status?.phase === 'flying' || (!status && action?.kind === 'release-autopilot');
+    destination && !waypoint && !end
+      ? 'LAUNCH CLEARANCE'
+      : berth
+        ? `${formatDistance(berth.captureDistance)} / ${berth.speed.toFixed(1)} m/s REL`
+        : followed
+          ? `${formatDistance(followed.position.distanceTo(session.position))} / RANGE`
+          : status?.stage === 'Landing'
+            ? `${formatDistance(session.planetaryReadout?.clearance ?? 0)} / AGL`
+            : directRange !== null
+              ? `${formatDistance(directRange)} / ${arrival === 'Hold' ? 'TO HOLD' : 'APPROACH'}`
+              : waypoint
+                ? formatDistance(waypoint.distance)
+                : ground
+                  ? `${formatDistance(ground.range)} GND / ${formatBearing(ground.bearing)}`
+                  : target
+                    ? `${formatDistance(navigation.surfaceDistance)} / ${target.kind === 'station' ? 'RANGE' : 'SURFACE'}`
+                    : 'M / SELECT CONTACT';
+  const contactClass = followed
+    ? 'SHIP / FOLLOW'
+    : waypoint
+      ? [destination?.name, waypoint.behind ? 'ASTERN' : null].filter(Boolean).join(' / ')
+      : target
+        ? `${bodyLabel(target)} / ${navigation.behind ? 'ASTERN' : navigation.aligned ? 'ALIGNED' : 'OFF AXIS'}`
+        : nearest
+          ? `NEAR ${nearest.name}`
+          : 'AIM / TAB TO LOCK';
+  const showEta = status?.phase === 'flying' && status.seconds != null;
   const eta = status?.phase === 'flying' ? formatRouteTime(status.seconds) : null;
   const detail = status
-    ? null
+    ? status.reason
     : ((action?.kind === 'release-autopilot' ? action.detail : null) ??
       (feedback?.message === action?.label ? null : feedback?.message));
   return (
@@ -83,7 +108,7 @@ export function NavigationHud({
         <span className="ml-auto text-phosphor/60">
           {status || action?.kind === 'release-autopilot'
             ? 'AUTO'
-            : target || waypoint
+            : target || waypoint || followed
               ? 'TRACK'
               : 'FREE'}
         </span>
@@ -153,6 +178,19 @@ export function NavigationHud({
                 </kbd>
                 <span className="truncate">{action.label}</span>
               </button>
+              {status && session.canHold && (
+                <button
+                  type="button"
+                  aria-keyshortcuts="H"
+                  onClick={() => session.toggleHold()}
+                  className="pointer-events-auto shrink-0 cursor-pointer text-[10px] text-phosphor hover:text-focus focus-visible:outline-2 focus-visible:outline-focus"
+                >
+                  <kbd className="rounded-xs border border-current/50 px-1 text-[9px] text-instrument">
+                    H
+                  </kbd>{' '}
+                  {session.holdingPosition ? 'Resume' : 'Hold'}
+                </button>
+              )}
               {waypoint && (
                 <button
                   type="button"
@@ -169,9 +207,10 @@ export function NavigationHud({
           {status && (
             <p className="text-[10px] leading-4 text-instrument" role="status">
               {status.stage === 'Set throttle' ? 'W / Set throttle' : status.stage}
-              {status.port && (
-                <span className="block truncate text-phosphor-dim">Auto dock / {status.port}</span>
-              )}
+              <span className="block truncate text-phosphor-dim">
+                {status.stage === 'Docking' ? 'Berth' : `Arrival / ${arrival}`}
+                {status.port && ` / ${status.port}`}
+              </span>
             </p>
           )}
           {showEta && status?.stage !== 'Holding' && (

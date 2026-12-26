@@ -226,7 +226,7 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
           <InstrumentButton
             primary
             disabled={Boolean(unavailable)}
-            onClick={() => exploration.beginJump()}
+            onClick={session.startAutomaticJump}
             className="w-full py-3.5"
           >
             Engage hyperdrive{' '}
@@ -236,7 +236,7 @@ export function GalaxyMap({ session }: { session: FlightSession }) {
           </InstrumentButton>
           <p className="mt-2 min-h-8 text-[11px] leading-relaxed normal-case text-phosphor-dim">
             {unavailable ??
-              'Course available. Engage to align, accelerate, and jump. Keyboard flight returns on arrival.'}
+              'Autopilot departs, finds a clear lane and jumps. Keyboard flight returns on arrival.'}
           </p>
           {error && (
             <p role="alert" className="mt-3 text-xs text-instrument">

@@ -71,7 +71,7 @@ describe('contextual Tab suggestions', () => {
     ).toMatchObject({ kind: 'target', targetId: 'zone' });
   });
 
-  it('chooses the nearest free port in request range and never replaces an existing clearance', () => {
+  it('offers a nearby facility as a target and never replaces an existing clearance', () => {
     const base = context();
     const ports = [
       {
@@ -111,7 +111,8 @@ describe('contextual Tab suggestions', () => {
       ready: false,
     });
     expect(suggestContextAction({ ...base, docking })).toMatchObject({
-      action: { kind: 'dock', stationId: 'station' },
+      kind: 'target',
+      targetId: 'station',
     });
     const atSpeedLimit = {
       ...docking,
@@ -120,7 +121,8 @@ describe('contextual Tab suggestions', () => {
       ),
     };
     expect(suggestContextAction({ ...base, docking: atSpeedLimit })).toMatchObject({
-      kind: 'guidance',
+      kind: 'target',
+      targetId: 'station',
     });
     expect(
       suggestContextAction({
@@ -195,7 +197,7 @@ describe('Tab prompt display', () => {
       ],
     };
     const cases = [
-      { state: { ...base, docking }, label: 'Dock / Solara Orbital', available: true },
+      { state: { ...base, docking }, label: 'Lock Solara Orbital', available: true },
       {
         state: { ...base, docking: { ...docking, phase: 'requested' as const } },
         label: 'Cancel docking',
@@ -237,8 +239,8 @@ describe('Tab prompt display', () => {
             })),
           },
         },
-        label: 'Docking speed high',
-        available: false,
+        label: 'Lock Solara Orbital',
+        available: true,
       },
       {
         state: { ...base, surfacePhase: 'landing' as const },
