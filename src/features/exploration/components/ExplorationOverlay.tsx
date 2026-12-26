@@ -21,7 +21,7 @@ function MapCharts({ session, view }: { session: FlightSession; view: MapView })
   const galaxy = exploration.canOpenMap('galaxy');
   const current = exploration.world.definition;
   const activeTarget = useExplorationStore((state) => state.navigation.targetId);
-  // Browsing is scoped to this dialog. Only engaging a jump replaces an active departure.
+  // Browsing is scoped to this dialog. Only starting a route replaces an active departure.
   const [selection, setSelection] = useState<{
     systemId: string | null;
     contactId: string | null;
@@ -49,6 +49,7 @@ function MapCharts({ session, view }: { session: FlightSession; view: MapView })
         <GalaxyMap
           session={session}
           selected={selected}
+          contactId={preview ? chart.targetId : null}
           onSelect={(systemId) => setSelection({ systemId, contactId: null })}
         />
       )}

@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
-import { navigationContacts } from '@/engine/navigation/contacts';
+import { type NavigationContact, navigationContacts } from '@/engine/navigation/contacts';
 import { HyperspaceController } from '@/engine/navigation/HyperspaceController';
 import { departureBearing, departureWaypoint } from '@/engine/navigation/hyperspaceDeparture';
 import {
@@ -32,8 +32,8 @@ interface Callbacks {
     start: Readonly<Vector3>,
     horizon: number,
   ) => void;
-  onCommit: (system: SystemRuntime) => void;
-  onRestore: () => void;
+  onCommit: (system: SystemRuntime, pose: ReturnType<typeof routeArrival>) => void;
+  onRestore: (contactId?: string) => void;
   onError: (message: string) => void;
   onGuide?: () => void;
   onTargetChange?: () => void;
@@ -63,6 +63,8 @@ export class ExplorationSession {
   private suspended = false;
   private disposed = false;
   private sourceId: string | null = null;
+  private departureContact: NavigationContact | undefined;
+  private arrivalContact: { id: string; automatic: boolean } | undefined;
   private departureDestination: string | null = null;
   private departureWaypoint: { id: string; point: Vector3; locked: boolean } | null = null;
   private confirmedTargetId: string | null = null;
@@ -213,7 +215,7 @@ export class ExplorationSession {
   };
 
   canDepart: (() => string | null) | null = null;
-  authorizeJump: (() => Promise<boolean>) | null = null;
+  authorizeJump: ((contactId?: string) => Promise<boolean>) | null = null;
   prepareNetworkDestination: ((id: string, signal: AbortSignal) => Promise<void>) | null = null;
   private authorizing: 'manual' | 'autopilot' | null = null;
   cancelDeparture = () => {
@@ -224,11 +226,13 @@ export class ExplorationSession {
     )
       this.callbacks.onTargetChange?.();
     this.departureDestination = null;
+    this.departureContact = undefined;
     this.departureWaypoint = null;
     useExplorationStore.setState({ departure: null });
   };
 
-  prepareDeparture(id: string) {
+  prepareDeparture(id: string, contact?: NavigationContact) {
+    this.departureContact = contact;
     this.departureDestination = id;
     this.departureWaypoint = null;
     this.closeMap();
@@ -329,6 +333,7 @@ export class ExplorationSession {
     const reason = this.canDepart?.();
     return {
       destinationId: target.id,
+      contactName: this.departureContact?.name ?? null,
       blockedBy: reason ?? (obstruction ? obstruction.name : null),
       waypoint: waypoint ? [waypoint.x, waypoint.y, waypoint.z] : null,
       distance: waypoint ? this.lastPosition.distanceTo(waypoint) : 0,
@@ -349,16 +354,21 @@ export class ExplorationSession {
 
   beginJump = (source: 'manual' | 'autopilot' = 'manual') => {
     if (this.disposed || this.authorizing || this.jump.busy || !this.checkDeparture()) return false;
+    // A manually confirmed jump after disengaging guidance must not restart autopilot.
+    const contact = this.departureContact && {
+      id: this.departureContact.id,
+      automatic: source === 'autopilot',
+    };
     if (this.authorizeJump) {
       this.authorizing = source;
       const generation = this.generation;
-      void this.authorizeJump()
+      void this.authorizeJump(contact?.id)
         .then((allowed) => {
           if (this.disposed || generation !== this.generation) return;
           const suspended = this.suspended;
           this.authorizing = null;
           if (allowed) {
-            this.startJump();
+            this.startJump(contact);
             this.suspended = suspended;
             if (suspended) this.audio.update(this.jump, true);
             this.publish();
@@ -371,9 +381,9 @@ export class ExplorationSession {
         });
       return true;
     }
-    return this.startJump();
+    return this.startJump(contact);
   };
-  private startJump = () => {
+  private startJump = (contact?: { id: string; automatic: boolean }) => {
     if (this.disposed || !this.checkDeparture()) return false;
     const state = useExplorationStore.getState();
     const destinationDefinition = this.systems.find((system) => system.id === state.destinationId);
@@ -393,6 +403,7 @@ export class ExplorationSession {
     if (!target) return false;
     travelDirection(this.world.definition, target, this.direction);
     this.cancelDeparture();
+    this.arrivalContact = contact;
     this.sourceId = this.world.definition.id;
     this.callbacks.onDepart(
       this.direction,
@@ -423,7 +434,13 @@ export class ExplorationSession {
             throw new Error('Destination identity does not match the flight plan.');
           this.prepared = new SystemRuntime(definition, this.clock);
           this.prepared.arrival();
-          routeArrival(this.prepared, this.direction, JUMP_MOTION.exitDistanceM);
+          routeArrival(
+            this.prepared,
+            this.direction,
+            JUMP_MOTION.exitDistanceM,
+            undefined,
+            contact?.id,
+          );
           this.jump.prepared = true;
         })
         .catch((error: unknown) => {
@@ -439,6 +456,7 @@ export class ExplorationSession {
     this.preparation?.abort();
     this.generation += 1;
     this.prepared = null;
+    this.arrivalContact = undefined;
     this.jump.fail(message);
     this.audio.stop();
     this.callbacks.onPause();
@@ -454,6 +472,7 @@ export class ExplorationSession {
     this.preparation?.abort();
     this.generation += 1;
     this.prepared = null;
+    this.arrivalContact = undefined;
     this.jump.cancel();
     this.audio.stop();
     this.suspended = false;
@@ -522,8 +541,15 @@ export class ExplorationSession {
           return;
         }
         this.prepared.update(this.clock);
+        let arrival: ReturnType<typeof routeArrival>;
         try {
-          routeArrival(this.prepared, this.direction, JUMP_MOTION.exitDistanceM);
+          arrival = routeArrival(
+            this.prepared,
+            this.direction,
+            JUMP_MOTION.exitDistanceM,
+            undefined,
+            this.arrivalContact?.id,
+          );
         } catch (error) {
           this.fail(error instanceof Error ? error.message : 'Arrival corridor unavailable.');
           return;
@@ -532,9 +558,11 @@ export class ExplorationSession {
         this.prepared = null;
         this.world.update(this.clock);
         this.confirmedTargetId = null;
-        this.navigation.select(this.world.definition.defaultTargetId, this.world);
-        this.callbacks.onCommit(this.world);
-        const arrival = routeArrival(this.world, this.direction, JUMP_MOTION.exitDistanceM);
+        this.navigation.select(
+          this.arrivalContact?.id ?? this.world.definition.defaultTargetId,
+          this.world,
+        );
+        this.callbacks.onCommit(this.world, arrival);
         this.lastPosition.copy(arrival.position);
         this.lastOrientation.copy(arrival.orientation);
       }
@@ -544,7 +572,10 @@ export class ExplorationSession {
         useExplorationStore.setState({
           arrival: `Welcome to ${this.world.definition.name}.`,
         });
-        this.callbacks.onRestore();
+        const contact = this.arrivalContact;
+        this.arrivalContact = undefined;
+        this.confirmedTargetId = contact?.id ?? null;
+        this.callbacks.onRestore(contact?.automatic ? contact.id : undefined);
       }
       if (this.jump.phase === 'IDLE' && this.jump.error) {
         this.fail(this.jump.error);

@@ -735,6 +735,53 @@ describe('exploration input integration', () => {
     }
   }, 30000);
 
+  it('keeps the plotted world after manual takeover without re-engaging autopilot', async () => {
+    session.exploration.openMap();
+    session.exploration.selectDestination('vesper');
+    session.startAutomaticJump('rime');
+    key('ArrowRight');
+    release('ArrowRight');
+    expect(session.autopilotActive).toBe(false);
+    expect(session.exploration.beginJump()).toBe(true);
+    for (let second = 0; second < 30 && session.exploration.jump.busy; second++) {
+      await Promise.resolve();
+      advance(1);
+    }
+    expect(session.exploration.navigationLock).toBe('rime');
+    expect(session.autopilotActive).toBe(false);
+    const center = session.exploration.world.positions.get('rime');
+    if (!center) throw new Error('Missing Rime');
+    expect(session.position.distanceTo(center)).toBeLessThan(320_000);
+  });
+
+  it('flies from Solara to the selected Rime Survey port without a second command', async () => {
+    session.exploration.openMap();
+    session.exploration.selectDestination('vesper');
+    const source = session.exploration.world.definition;
+    session.startAutomaticJump('rime-regional-0');
+    expect(useExplorationStore.getState().departure?.contactName).toBe('Rime Survey');
+    for (let second = 0; second < 90 && !session.exploration.jump.busy; second++) advance(1);
+    expect(session.exploration.jump.destinationId).toBe('vesper');
+    for (let second = 0; second < 30 && session.exploration.jump.busy; second++) {
+      await Promise.resolve();
+      advance(1);
+    }
+    const world = session.exploration.world;
+    expect(world.definition.id).toBe('vesper');
+    expect(session.autopilotContactId).toBe('rime-regional-0');
+    const center = world.positions.get('rime');
+    if (!center) throw new Error('Missing Rime');
+    const offset = session.position.clone().sub(center);
+    expect(offset.length()).toBeLessThan(320_000);
+    expect(offset.normalize().dot(travelDirection(source, world.definition))).toBeLessThan(-0.95);
+    for (let second = 0; second < 540 && session.autopilotContactId; second++) advance(1);
+    expect(session.stationReadout).toMatchObject({
+      stationId: 'rime-regional-0-spaceport',
+      phase: 'docked',
+    });
+    expect(session.autopilotActive).toBe(false);
+  }, 60000);
+
   it('clears the berth and launches a plotted jump without another confirmation', () => {
     expect(session.combat.simulation.stations?.restoreDocked('player', 'solara-orbital')).toBe(
       true,

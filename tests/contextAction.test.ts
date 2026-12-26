@@ -272,6 +272,7 @@ describe('Tab prompt display', () => {
   it('advertises Tab only for a clear launch lane with no outstanding request', () => {
     const lane: DepartureGuidance = {
       destinationId: 'vesper',
+      contactName: null,
       blockedBy: 'Pelagos',
       waypoint: [0, 0, 800],
       distance: 800,

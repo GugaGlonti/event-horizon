@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { arrivalTarget } from '@/engine/navigation/contacts';
 import { HYPERSPACE_TIMING, hyperspaceDuration } from '@/engine/navigation/HyperspaceController';
 import { travelDistance } from '@/engine/navigation/hyperspaceRoute';
+import { stationForTarget } from '@/engine/stations/stationTypes';
 import type { StarSystemDefinition } from '@/engine/world/worldTypes';
 import { MapHeading } from '@/features/exploration/components/MapHeading';
 import { GALAXY_CHART_VIEW_BOX, galaxyChartRoute } from '@/features/exploration/hyperspaceLane';
@@ -18,15 +20,28 @@ const chartStars = Array.from({ length: 90 }, (_, index) => ({
 export function GalaxyMap({
   session,
   selected,
+  contactId,
   onSelect,
 }: {
   session: FlightSession;
   selected: StarSystemDefinition | undefined;
+  contactId: string | null;
   onSelect: (id: string) => void;
 }) {
   const systems = session.exploration.systems;
   const current = useExplorationStore((state) => state.systemId);
   const selectedId = selected?.id;
+  const target = useMemo(
+    () => (selected && contactId ? arrivalTarget(selected, contactId) : null),
+    [selected, contactId],
+  );
+  const anchor =
+    target?.body ?? selected?.bodies.find((body) => body.id === selected.defaultTargetId);
+  const approach = stationForTarget(selected?.stations, contactId)
+    ? 'Dock at'
+    : target?.contact.kind === 'landing-zone'
+      ? 'Land at'
+      : 'Hold near';
   const phase = useExplorationStore((state) => state.jump.phase);
   const error = useExplorationStore((state) => state.error);
   const sound = useExplorationStore((state) => state.soundEnabled);
@@ -46,11 +61,13 @@ export function GalaxyMap({
     ? 'Select a system on the galaxy chart to plot a jump.'
     : selected.id === current
       ? 'You are already in this system.'
-      : phase !== 'IDLE'
-        ? 'Hyperdrive cooling down. Flight remains available.'
-        : !ready
-          ? 'Preparing the flight deck…'
-          : null;
+      : contactId && !target
+        ? 'Select a planet, moon or station, or clear the preview for a system jump.'
+        : phase !== 'IDLE'
+          ? 'Hyperdrive cooling down. Flight remains available.'
+          : !ready
+            ? 'Preparing the flight deck…'
+            : null;
   const exploration = session.exploration;
   return (
     <section
@@ -163,7 +180,7 @@ export function GalaxyMap({
           </span>
         </h4>
         <div
-          key={selectedId}
+          key={contactId ?? selectedId}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-2 pr-1 text-xs"
         >
           {selected && (
@@ -217,22 +234,14 @@ export function GalaxyMap({
                     .join(' / ') || 'Uninhabited survey worlds'}
                 </dd>
               </div>
-              <div>
-                <dt className="text-[10px] text-phosphor-dim">ARRIVAL ANCHOR</dt>
-                <dd className="mt-1 text-phosphor">
-                  {
-                    selected.bodies.find(
-                      (body) =>
-                        body.id ===
-                        selected.spawns.find((spawn) => spawn.id === selected.arrivalId)?.bodyId,
-                    )?.name
-                  }{' '}
-                  approach
-                </dd>
-              </div>
             </dl>
           )}
         </div>
+        {selected && anchor && selectedId !== current && (
+          <p aria-live="polite" className="pt-1 text-xs text-instrument">
+            {target ? `${approach} ${target.contact.name}` : `${anchor.name} approach`}
+          </p>
+        )}
         {error ? (
           <p role="alert" className="py-1 text-xs text-instrument">
             {error}
@@ -240,7 +249,10 @@ export function GalaxyMap({
         ) : (
           selected && (
             <p className="py-1 text-[11px] normal-case text-phosphor-dim">
-              {unavailable ?? 'Autopilot finds a clear lane and jumps.'}
+              {unavailable ??
+                (target
+                  ? `Exit near ${target.body.name} and continue in Sublight.`
+                  : 'Select a local contact to continue on autopilot after the jump.')}
             </p>
           )
         )}
@@ -250,11 +262,11 @@ export function GalaxyMap({
           onClick={() => {
             if (!selected || exploration.awaitingJumpClearance) return;
             exploration.selectDestination(selected.id);
-            session.startAutomaticJump();
+            session.startAutomaticJump(target?.contact.id);
           }}
           className="mt-1 w-full"
         >
-          Engage hyperdrive <span aria-hidden="true">↗</span>
+          {target ? 'Engage autopilot' : 'Engage hyperdrive'} <span aria-hidden="true">↗</span>
         </InstrumentButton>
       </aside>
     </section>

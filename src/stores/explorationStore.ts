@@ -7,6 +7,7 @@ export type MapView = 'local' | 'galaxy';
 
 export interface DepartureGuidance {
   destinationId: string;
+  contactName: string | null;
   blockedBy: string | null;
   waypoint: Position3 | null;
   distance: number;

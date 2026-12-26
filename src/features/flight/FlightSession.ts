@@ -17,7 +17,7 @@ import {
   type AutopilotRequest,
 } from '@/engine/navigation/Autopilot';
 import { planAlignment } from '@/engine/navigation/alignmentPath';
-import { navigationContacts } from '@/engine/navigation/contacts';
+import { arrivalTarget, navigationContacts } from '@/engine/navigation/contacts';
 import { smoothRamp } from '@/engine/navigation/HyperspaceController';
 import type { JoinOptions, TravelPermit } from '@/engine/network/protocol';
 import { planetaryTelemetry } from '@/engine/planetary/telemetry';
@@ -454,21 +454,21 @@ export class FlightSession {
             motion.angularVelocity,
           );
         },
-        onCommit: (system) => {
+        onCommit: (system, pose) => {
           const snapshot = this.multiplayer?.network.latest;
           if (this.multiplayer?.enabled && snapshot)
             this.exploration.synchronizeTime(snapshot.time);
-          this.journey.arrive(system);
           this.fleet.checkpoint((state) => visit(state.career, system.definition.id));
           const arrival = snapshot?.ships.find((ship) => ship.id === snapshot.playerId);
           if (this.multiplayer?.enabled && arrival)
             this.journey.setArrival(arrival.flight.position, arrival.flight.orientation);
+          else this.journey.setArrival(pose.position.toArray(), pose.orientation.toArray());
           this.journey.sample(this.exploration.jump, this.position, this.orientation);
           this.controller.relocate(this.position, this.orientation);
           this.snapPose(false);
           useFlightStore.getState().publishTelemetry(this.controller.getTelemetry());
         },
-        onRestore: () => {
+        onRestore: (contactId) => {
           this.combat.setWorld(this.exploration.world);
           this.journey.finish(this.position, this.orientation);
           this.controller.relocate(
@@ -483,6 +483,8 @@ export class FlightSession {
           this.snapPose(false);
           useFlightStore.getState().publishTelemetry(this.controller.getTelemetry());
           this.resumeFlight();
+          if (contactId && this.exploration.navigationLock === contactId)
+            this.engageAutopilot({ kind: 'contact', id: contactId });
         },
         onError: (message) => {
           if (this.multiplayer?.enabled) {
@@ -1007,12 +1009,12 @@ export class FlightSession {
     this.pause();
     this.exploration.clearLabPreparationFailure();
     this.exploration.cancelJump();
-    this.exploration.authorizeJump = async () => {
+    this.exploration.authorizeJump = async (contactId) => {
       const destination = useExplorationStore.getState().destinationId as
         | JoinOptions['systemId']
         | null;
       if (!destination) return false;
-      this.travelPermit = await this.multiplayer.network.travel(destination);
+      this.travelPermit = await this.multiplayer.network.travel(destination, contactId);
       return true;
     };
     this.checkpointFleet();
@@ -1479,7 +1481,7 @@ export class FlightSession {
     else this.showContextFeedback('Autopilot unavailable', 'blocked', true);
   }
 
-  startAutomaticJump = () => {
+  startAutomaticJump = (contactId?: string) => {
     const state = useExplorationStore.getState();
     if (
       !this.realm.metadata.hyperspace ||
@@ -1489,10 +1491,17 @@ export class FlightSession {
       state.destinationId === this.exploration.world.definition.id
     )
       return;
+    const system = this.exploration.systems.find((s) => s.id === state.destinationId);
+    if (!system) return;
+    const target = contactId === undefined ? null : arrivalTarget(system, contactId);
+    if (contactId !== undefined && !target) {
+      useExplorationStore.setState({ error: 'Destination unavailable.' });
+      return;
+    }
     this.disengageAutopilot();
     this.trackedShip = null;
     if (useFlightStore.getState().flightMode !== 'travel') this.toggleFlightMode();
-    this.exploration.prepareDeparture(state.destinationId);
+    this.exploration.prepareDeparture(state.destinationId, target?.contact);
     this.engageAutopilot({ kind: 'departure', id: state.destinationId }, true);
   };
 

@@ -49,7 +49,9 @@ export function NavigationHud({
   const bearing = waypoint ?? navigation;
   const followed = session.shipLock;
   const name =
-    destination?.name ??
+    (departure?.contactName && destination
+      ? `${departure.contactName} / ${destination.name}`
+      : destination?.name) ??
     (followed
       ? (session.combat.targetNames?.get(followed.id) ?? followed.config.name)
       : (target?.name ?? 'No target'));
