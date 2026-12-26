@@ -8,7 +8,7 @@ import {
 } from '@/engine/navigation/HyperspaceController';
 import {
   createJumpTurbulenceSample,
-  jumpBeamBloom,
+  jumpBeamWidening,
   jumpExposure,
   jumpFlash,
   jumpKick,
@@ -26,7 +26,7 @@ function gust(jump: HyperspaceController, reduced = false) {
 }
 
 describe('hyperspace visual timing', () => {
-  it('eases beam brightness slowly at both ends while exit reverses the same curve', () => {
+  it('eases foreground exposure slowly at both ends while exit reverses the same curve', () => {
     const entry = new HyperspaceController();
     const exit = new HyperspaceController();
     entry.phase = 'ACCELERATING';
@@ -68,15 +68,32 @@ describe('hyperspace visual timing', () => {
     expect(after - launch).toBeGreaterThan(0.35);
     expect(jumpKick(jump)).toBeGreaterThan(0.9);
     expect(jump.ignition).toBeCloseTo(1);
-    expect(jumpBeamBloom(jump)).toBeLessThan(0.01);
+    expect(jumpBeamWidening(jump)).toBeLessThan(0.01);
     expect(jump.coverage).toBe(0);
     expect(stretch(2.7)).toBeGreaterThan(after);
-    expect(jumpBeamBloom(jump)).toBeGreaterThan(0.4);
+    expect(jumpBeamWidening(jump)).toBeGreaterThan(0.4);
     expect(jumpKick(jump)).toBeCloseTo(0);
     expect(jumpFlash(jump)).toBe(0);
     expect(stretch(3)).toBe(1);
-    expect(jumpBeamBloom(jump)).toBe(1);
-    expect(jumpBeamBloom(jump, true)).toBe(0);
+    expect(jumpBeamWidening(jump)).toBe(1);
+    expect(jumpBeamWidening(jump, true)).toBe(0);
+  });
+
+  it('keeps the glow on narrow rays during the lunge and the matching part of exit', () => {
+    const jump = new HyperspaceController();
+    for (const phase of ['ACCELERATING', 'EXITING'] as const) {
+      jump.phase = phase;
+      for (const [time, strength] of [
+        [1.5, 0.3],
+        [1.8, 0.43],
+        [2.1, 0.84],
+      ] as const) {
+        jump.elapsed = phase === 'EXITING' ? HYPERSPACE_TIMING.EXITING - time : time;
+        expect(jumpStretch(jump)).toBeCloseTo(strength, 2);
+        expect(jumpBeamWidening(jump)).toBeLessThan(0.01);
+        expect(jumpFlash(jump)).toBe(0);
+      }
+    }
   });
 
   it('builds camera tension at ignition and releases it on the launch cue', () => {
@@ -131,7 +148,7 @@ describe('hyperspace visual timing', () => {
         time <= HYPERSPACE_TIMING.ACCELERATING ? time : time - HYPERSPACE_TIMING.ACCELERATING;
       exit.elapsed = duration - time;
       expect(jumpStretch(exit)).toBeCloseTo(jumpStretch(entry), 10);
-      expect(jumpBeamBloom(exit)).toBeCloseTo(jumpBeamBloom(entry), 10);
+      expect(jumpBeamWidening(exit)).toBeCloseTo(jumpBeamWidening(entry), 10);
       expect(jumpExposure(exit)).toBeCloseTo(jumpExposure(entry), 10);
       expect(jumpFlash(exit)).toBeCloseTo(jumpFlash(entry), 10);
       expect(jumpStarVisibility(exit)).toBeCloseTo(jumpStarVisibility(entry), 10);
@@ -139,7 +156,7 @@ describe('hyperspace visual timing', () => {
     }
   });
 
-  it('stretches and brightens over the same three seconds, then reverses both curves', () => {
+  it('reverses the shared stretch and glow over three seconds independently of foreground exposure', () => {
     const entry = new HyperspaceController();
     const exit = new HyperspaceController();
     entry.phase = 'ACCELERATING';

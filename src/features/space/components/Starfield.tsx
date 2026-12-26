@@ -3,7 +3,7 @@ import { useMemo, useRef } from 'react';
 import { AdditiveBlending, type ShaderMaterial, Vector2, Vector3 } from 'three';
 import { smoothLod } from '@/engine/rendering/renderLod';
 import {
-  jumpBeamBloom,
+  jumpBeamWidening,
   jumpStarVisibility,
   jumpStretch,
 } from '@/features/exploration/hyperspaceVisuals';
@@ -64,7 +64,7 @@ export function Starfield({
   const uniforms = useMemo(
     () => ({
       uStretch: { value: 0 },
-      uBeamBrightness: { value: 0 },
+      uBeamWidening: { value: 0 },
       uVisibility: { value: 1 },
       uAtmosphere: { value: 0 },
       uDirection: { value: new Vector3(0, 0, -1) },
@@ -77,7 +77,7 @@ export function Starfield({
     if (!target) return;
     const jump = session.exploration.jump;
     if (target.uStretch) target.uStretch.value = reduced ? 0 : jumpStretch(jump);
-    if (target.uBeamBrightness) target.uBeamBrightness.value = jumpBeamBloom(jump, reduced);
+    if (target.uBeamWidening) target.uBeamWidening.value = jumpBeamWidening(jump, reduced);
     if (target.uVisibility)
       target.uVisibility.value = reduced ? 1 - jump.coverage : jumpStarVisibility(jump);
     if (target.uAtmosphere)
@@ -107,7 +107,7 @@ export function Starfield({
         depthWrite={false}
         toneMapped={false}
         vertexShader={`
-          uniform float uStretch, uBeamBrightness;
+          uniform float uStretch, uBeamWidening;
           uniform vec3 uDirection;
           uniform vec2 uViewport;
           attribute vec2 aCorner; attribute float aSeed, aSize;
@@ -138,7 +138,7 @@ export function Starfield({
             float trail = clamp(dot((exposedNdc - ndc) * uViewport * 0.5, direction),
               0.0, length(uViewport) * 1.5);
             float outward = (aCorner.x + 1.0) * 0.5;
-            float width = aSize * 2.35 + min(uViewport.x, uViewport.y) * 0.05 * uBeamBrightness
+            float width = aSize * 2.35 + min(uViewport.x, uViewport.y) * 0.05 * uBeamWidening
               * (0.45 + aSeed * 0.55);
             // A circular source halo has room to bloom around the star. The ray itself starts
             // at zero and has no negative-length segment.
@@ -160,7 +160,7 @@ export function Starfield({
           }
         `}
         fragmentShader={`
-          uniform float uStretch, uBeamBrightness, uVisibility, uAtmosphere;
+          uniform float uStretch, uVisibility, uAtmosphere;
           varying float vBrightness, vAlong, vTrailLength, vSize, vWidth, vAcross, vHeadRadius;
           void main() {
             if (uVisibility < 0.001) discard;
@@ -173,7 +173,7 @@ export function Starfield({
             float sourceRadius = mix(vSize * 0.85, vWidth * 0.35, uStretch);
             float sourceDistance = vAlong * vAlong + vAcross * vAcross;
             float source = exp(-sourceDistance / (sourceRadius * sourceRadius) * 0.9);
-            float sourceHalo = exp(-sourceDistance / (vWidth * vWidth * 2.25)) * uStretch
+            float sourceHalo = exp(-sourceDistance / (vWidth * vWidth * 2.25))
               * (1.0 - smoothstep(2.0, 2.5, -vAlong / vWidth)) * feather;
             float tail = 1.0 - smoothstep(0.5, 1.0, max(0.0, vAlong) / max(1.0, vTrailLength));
             float beam = step(0.001, vTrailLength) * smoothstep(0.0, max(1.0, vWidth * 0.5), vAlong)
@@ -184,12 +184,11 @@ export function Starfield({
             float halo = exp(-across * across * 1.4);
             vec3 beamColor = vec3(2.2) * core + vec3(0.42, 0.72, 1.0) * edge * 0.42
               + vec3(0.18, 0.45, 0.8) * halo * 0.18;
-            // A thin exposure of the star is readable from the first extension. Only the
-            // extra radiance, widening and blue glow wait for the late brightness surge.
-            float beamRadiance = mix(0.25, 1.0, uBeamBrightness);
+            // One stretch factor drives both the ray and its glow on entry and exit.
+            // Keep the original star visible even when the trail is fully retracted.
             vec3 color = max(vec3(0.9, 0.96, 1.0) * source,
-              beamColor * beam * beamRadiance)
-              + vec3(0.2, 0.48, 0.72) * sourceHalo * 0.35 * uBeamBrightness;
+              beamColor * beam * uStretch)
+              + vec3(0.2, 0.48, 0.72) * sourceHalo * 0.35 * uStretch;
             float fade = uVisibility * (1.0 - uAtmosphere);
             gl_FragColor = vec4(color, vBrightness * fade);
           }

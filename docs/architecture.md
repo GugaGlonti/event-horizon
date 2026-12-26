@@ -447,12 +447,12 @@ the entire incoming sweep with the same conservative motion bounds; failure stil
 The three-second entry uses one clock for the drive mix, camera, exhaust and star field.
 `jumpStretch` combines gradual extension with `entrySurge`, the 1.8–2.1 second ramp shared
 with drive ignition and the exhaust wake. The impact sound, recoil and sparks start at 1.8 seconds.
-`jumpExposure` raises the smooth ramp to the fourth power for hull lighting. `jumpBeamBloom`
-raises exposure to the sixth power to delay additive widening and brightening until after
-the lunge. Thin trails retain 25% core radiance. The optical curves reverse on exit.
-`Starfield` updates the mounted material's `uBeamBrightness` each frame; beam widening,
-the white beam cores and blue source glow use it while ordinary star radiance stays steady. Exit
-reverses the same envelope, and reduced motion disables the beam radiance contribution.
+`Starfield` uses `uStretch` for endpoint travel and as a linear multiplier for the white core,
+cyan edges and blue source glow. The original star remains visible at zero stretch.
+`jumpExposure` raises the smooth ramp to the fourth power for hull lighting.
+`jumpBeamWidening` raises exposure to the sixth power for `uBeamWidening` so overlapping
+trails stay narrow through the lunge. Exit reverses the curves, and reduced motion zeros
+both starfield uniforms.
 `jumpFlash` derives a narrow near-peak scatter envelope; it stays zero during
 mid-growth, keeping brightness in the widening beams. There is no separate brightening stage or
 full-length hold. Physical acceleration spans the entire phase. Tunnel coverage begins

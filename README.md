@@ -568,10 +568,10 @@ The persistent 12,000-star field produces soft white beams with pale cyan edges.
 at its original star and extends only toward the viewer, outward from the vanishing point. The
 source never slides along the ray, and no beam extends backward toward the center. Pixel-based
 profiles keep the bright cores straight as beams flare around a shared vanishing point.
-Thin trails grow slowly at first and lengthen fastest during the lunge. They broaden and
-brighten as the camera settles. Planets and moons occlude the stretched stars until the
-crossing flash overexposes the scene. The cloud mask closes over 2.82–3 seconds.
-The three-second stretch and brightening curves reverse on exit.
+The white cores and cyan glow brighten in proportion to star stretch, then dim as the
+trails retract on exit. The lines lengthen fastest during the lunge and broaden near the flash.
+Planets and moons occlude the stretched stars until the crossing flash overexposes the scene.
+The cloud mask closes over 2.82–3 seconds.
 
 The exhaust builds from its current thrust and keeps its boost color. Contrails continue into
 early acceleration as the nozzles heat through amber and crimson to white-hot cyan, with a stretching wake

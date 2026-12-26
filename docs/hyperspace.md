@@ -110,13 +110,13 @@ translation or inward scatter. The ray keeps a soft white core, pale cyan edges 
 Length combines three smooth ramps. The full three seconds contribute 40% of the extension,
 0.8–2.7 seconds contribute 32% and the 1.8–2.1 second thrust surge contributes 28%.
 Stretch reaches about 30% halfway through acceleration, 43% at impact and 84% by the end
-of the surge. Thin trails retain 25% core radiance. Raising foreground exposure to the sixth
-power for beam width and added radiance keeps overlapping trails distinct during recoil.
+of the surge. The same percentages drive the white core, cyan edges and blue glow on entry
+and in reverse on exit. Beam widening follows the sixth power of foreground exposure so
+overlapping trails stay distinct through recoil.
 Endpoint travel scales with each star's own camera-space depth, approaching 98–99.5% of that depth
 at full stretch. A 0.5% remaining-depth floor bounds projection. Distant stars' trails now leave
 the viewport earlier instead of remaining short under a fixed sky-radius displacement.
 Stretch keeps growing until the peak, without an early full-length hold.
-Exit reverses both curves. White cores and blue source glow share the brightness buildup.
 Ordinary source stars retain their normal radiance, and the white/blue ray color stays fixed.
 Full-screen scatter is reserved for the top 10% of foreground exposure.
 At 1.4 seconds the camera eases back as the drive ignites. Recoil, the contactor sound,

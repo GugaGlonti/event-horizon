@@ -41,7 +41,7 @@ export function jumpStarVisibility(jump: HyperspaceController) {
   );
 }
 
-/** Brightness surges later than stretch, with a soft white peak and exactly reversed exit. */
+/** Foreground exposure surges later than stretch, with a soft white peak and exactly reversed exit. */
 export function jumpExposure(jump: HyperspaceController, reduced = false) {
   if (reduced) return 0;
   const time = jump.crossingTime;
@@ -52,8 +52,8 @@ export function jumpExposure(jump: HyperspaceController, reduced = false) {
   );
 }
 
-/** Additive trails overlap heavily at full extension. Keep their cores distinct through thrust. */
-export function jumpBeamBloom(jump: HyperspaceController, reduced = false) {
+/** Delay only the broadening near whiteout so bright rays remain distinct through thrust. */
+export function jumpBeamWidening(jump: HyperspaceController, reduced = false) {
   return jumpExposure(jump, reduced) ** 6;
 }
 
