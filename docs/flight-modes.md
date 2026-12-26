@@ -3,17 +3,22 @@
 | Mode       | Purpose                                    | Speed and handling                                                                           |
 | ---------- | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
 | Hyperspace | Travel between star systems                | Confirm a clear lane on the galaxy chart. Resume in Sublight at 2,000 m/s and 100% throttle. |
-| Sublight   | Travel between planets, moons and stations | 0–2,000 m/s at normal throttle and 2,000–10,000 m/s on boost.                                |
+| Sublight   | Travel between planets, moons and stations | 0–5,000 m/s at normal throttle and 5,000–100,000 m/s on boost.                               |
 | Combat     | Maneuver and fight near other ships        | 0–180 m/s normal thrust, 260 m/s boost and up to 120 m/s of strafe.                          |
 
 New offline and multiplayer pilots start in Sublight. W and S raise and lower its throttle setting.
 Releasing both keys holds that setting. At full normal throttle, Shift raises the setting through
-the boost range up to 10,000 m/s. Releasing Shift holds it, and S lowers it through both ranges.
+the boost range up to 100,000 m/s. Releasing Shift holds it, and S lowers it through both ranges.
 Shift makes fine adjustments until the setting leads actual speed by 400 m/s, then raises it
-faster. From steady 2,000 m/s cruise, the Kestrel selects full boost in 2 seconds and reaches
-10,000 m/s in about 30.6 seconds in clear space.
-Double-tap W to select full normal throttle (2,000 m/s) or double-tap S to select zero throttle.
-The ship accelerates or brakes toward the new setting at its usual rate.
+faster. From steady 5,000 m/s cruise, the Kestrel selects full boost in 2 seconds and reaches
+100,000 m/s in about 37 seconds in clear space. Above 5,000 m/s the drive accelerates
+at up to 2,800 m/s² and brakes at up to 14,000 m/s². In normal Sublight it accelerates
+at up to 280 m/s² and brakes at up to 1,400 m/s². Holding S lowers the boost setting
+ten times as fast as the normal setting.
+Double-tap W to select full normal throttle (5,000 m/s) or double-tap S to select zero throttle.
+In clear space, double-tapping S stops the Kestrel in about 5.5 seconds from normal
+cruise or 11 seconds from full boost. Autopilot uses both braking rates to plan when
+to slow down for turns and arrival.
 In Combat, hold W to accelerate and S to brake. Continued S
 applies reverse thrust after braking, up to 60 m/s. Releasing both keys slows the ship to a stop.
 
@@ -23,16 +28,17 @@ through the boost range. Steering and translation jets also ease in and settle a
 
 F preserves the ship's velocity. On entry to Sublight, the throttle matches the current forward
 speed within the new mode's range. At travel speed, the ship brakes into Combat along its current
-course using the same thrust buildup and limits as reducing Sublight throttle. The drive requests
-up to 160 m/s² above 2,000 m/s and up to 280 m/s² at or below it. With an empty tank, the ship
-keeps coasting at the Sublight rate until it reaches Combat speed. Weapons and shields activate
+course using the same thrust buildup and limits as reducing Sublight throttle. With an empty
+tank, the ship coasts at the Sublight rate until it reaches Combat speed. Weapons and shields activate
 once the ship reaches the Combat envelope. Switching back to Sublight makes the higher range
 available immediately. Hyperspace exits into Sublight regardless of departure mode. R/V control
 manual lift and descent. Tab engages autopilot for a selected destination or confirms the displayed
 takeoff action. On autopilot, double-tap S to hold position. Press Tab or W to resume.
 
 In clear space, full yaw turns the Kestrel's nose 180° in about 3 seconds in Sublight or
-1.67 seconds in Combat. Sublight's flight path turns more gradually, especially at boost speed.
+1.67 seconds in Combat. The Kestrel's Sublight turning acceleration is 3,000 m/s² through
+5,000 m/s. It rises linearly with actual speed to 60,000 m/s² at 100,000 m/s. If you
+overshoot, turn back toward the target and let the flight path catch up with the nose.
 Atmospheric density still reduces turn rates. In Combat, full strafe reaches 120 m/s in half a
 second and reverses from full right to full left in one second.
 
@@ -47,17 +53,17 @@ controls approach speed. Collision sweeps still resolve impacts with terrain, fa
 The HUD fills the Normal and Boost zones according to the selected Sublight throttle or live Combat
 thrust. Sublight also shows the available speed and estimated stopping distance.
 
-At 2,000 m/s, the 414 km Pelagos–Lyra center distance takes about three and a half minutes and
-the 6,253 km Pelagos–Cairn center distance takes about 52 minutes. Actual flight times depend on
+At 5,000 m/s, the 414 km Pelagos–Lyra center distance takes about 83 seconds and
+the 6,253 km Pelagos–Cairn center distance takes about 21 minutes. Actual flight times depend on
 departure position, route and approach.
 
 ## Fuel
 
 At full command, normal thrust can burn 0.0015% of a tank per second in Combat or 0.0025% in Sublight.
 Boost adds up to 0.0975% per second, scaled by forward thrust, the boost setting, and actual forward
-speed as a share of 10,000 m/s in Sublight or 3,000 m/s in Combat. Combat at full boost and 260 m/s
-burns 0.00995% per second. Sublight burns about 0.0208% per second at a steady 5,000 m/s
-and 0.1% per second at 10,000 m/s. Fuel carries through hyperspace and reconnects.
+speed as a share of 100,000 m/s in Sublight or 3,000 m/s in Combat. Combat at full boost and 260 m/s
+burns 0.00995% per second. Sublight burns 0.0025% per second at a steady 5,000 m/s
+and 0.1% per second at 100,000 m/s. Fuel carries through hyperspace and reconnects.
 
 Braking and passive coasting are free. Powered reverse, strafe and lift use the normal fuel rate
 in proportion to their input, including manual surface jets.

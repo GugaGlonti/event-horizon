@@ -139,9 +139,11 @@ for each realm. Multiplayer keeps running either way.
 - **Hyperspace** takes you between systems. Plot and confirm a jump on the galaxy map. Keyboard
   control resumes in Sublight at 2,000 m/s and 100% throttle.
 - **Sublight** is the default for new offline and multiplayer pilots. With fuel, the selected
-  throttle commands up to 2,000 m/s throughout the system. At full normal throttle, hold Shift to
-  raise the setting through the boost range up to 10,000 m/s. Release Shift to hold the setting
-  and use S to reduce it.
+  throttle commands up to 5,000 m/s throughout the system. At full normal throttle, hold Shift to
+  raise the setting through the boost range up to 100,000 m/s. Release Shift to hold the setting
+  and use S to reduce it. The Kestrel brakes at up to 14,000 m/s² in boost and 1,400 m/s²
+  at or below 5,000 m/s. In clear space, double-tap S to stop in about 5.5 seconds from full
+  normal throttle or 11 seconds from full boost.
 - **Combat** gives you quicker pitch, yaw and roll, up to 120 m/s strafe, and
   active weapons and shields. Cruise tops out at 180 m/s. Shift boosts to 260 m/s and burns fuel faster.
   Active Combat shifts the HUD and Kestrel lights to red.
@@ -167,7 +169,7 @@ locked, so one press engages autopilot if no other contact is highlighted in the
 - Press **Tab** when Navigation offers **Engage autopilot**. Autopilot takes off if needed. With zero throttle it automatically selects normal cruise. If you've
   already set a speed, autopilot keeps that setting as your cruise limit.
 - **W** and **S** adjust cruise speed. At full normal throttle, hold **Shift** to increase boost.
-  Only you select boost. Autopilot slows for turns and arrival and leaves fuel decisions to you.
+  Autopilot keeps your selected speed as a limit and slows for turns and arrival.
   Double-tap **S** to brake and hold position. Press **Tab** or **W** to resume.
 - Autopilot looks up to 1.5 seconds ahead, eases into a bank and slows before tight
   bends. Emergency braking keeps full steering authority. Steer manually to take over.

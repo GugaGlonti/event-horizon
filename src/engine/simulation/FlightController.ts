@@ -18,6 +18,7 @@ import {
   MIN_FLIGHT_SPEED,
   SUBLIGHT_CONFIG,
   sublightBoostFraction,
+  sublightTurnAcceleration,
 } from './config';
 import type {
   FlightConfig,
@@ -113,6 +114,10 @@ export class FlightController {
     return SUBLIGHT_CONFIG.acceleration * (this.config.travelAccelerationScale ?? 1);
   }
 
+  get sublightBoostAcceleration() {
+    return SUBLIGHT_CONFIG.boostAcceleration * (this.config.travelAccelerationScale ?? 1);
+  }
+
   get steeringRate() {
     const [pitch, yaw] = this.config.maxAngularSpeed;
     return Math.min(pitch, yaw) * SUBLIGHT_CONFIG.steeringScale;
@@ -169,7 +174,7 @@ export class FlightController {
     if (speed === 0 || this.flightLocked || this.fuel <= 0) return 0;
     const limit =
       this.flightMode === 'travel' || this.brakingForCombat
-        ? SUBLIGHT_CONFIG.braking
+        ? sublightBrakingRate(speed) * this.brakingScale
         : this.config.brakeDeceleration;
     return MathUtils.clamp(-this.driveAcceleration.dot(this.velocity) / (speed * limit), 0, 1);
   }
@@ -644,7 +649,7 @@ export class FlightController {
       this.boosting = false;
       this.translation.copy(this.velocity).multiplyScalar(config.maxSpeed / previousSpeed);
       this.followVelocity(
-        sublightBrakingRate(previousSpeed),
+        sublightBrakingRate(previousSpeed) * this.brakingScale,
         FLIGHT_RESPONSE.sublightVelocity,
         FLIGHT_RESPONSE.sublightSpool,
         dt,
@@ -752,14 +757,24 @@ export class FlightController {
     else if (input.throttlePreset !== null)
       this.selectedThrottle = input.throttlePreset === 'max' ? 1 : 0;
     else if (adjustment === null) this.selectedThrottle = MathUtils.clamp(input.throttle, 0, 1);
-    else {
+    else if (adjustment < 0 && this.selectedThrottle > 1) {
+      // Let held S command full boost braking, then resume fine control at cruise.
+      this.selectedThrottle = Math.max(
+        1,
+        this.selectedThrottle +
+          adjustment * travel.boostReductionMultiplier * this.config.throttleRate * dt,
+      );
+    } else {
       const raisingBoost =
         input.boost && this.fuel > 0 && this.selectedThrottle >= 1 && adjustment >= 0;
       const upperLimit = raisingBoost ? MAX_SUBLIGHT_THROTTLE : Math.max(1, this.selectedThrottle);
       // Keep fine adjustments and initial thrust buildup intact. Only fast-forward the
       // selection once the requested speed is well ahead of the ship.
       const lead = this.selectedThrottle * travel.maxSpeed - speed;
-      const boostRate = lead >= travel.boostSelectionLead ? travel.boostSelectionMultiplier : 1;
+      const boostRate =
+        lead >= travel.boostSelectionLead
+          ? travel.boostSelectionMultiplier
+          : travel.boostFineMultiplier;
       this.selectedThrottle = MathUtils.clamp(
         this.selectedThrottle +
           (raisingBoost ? boostRate : adjustment) * this.config.throttleRate * dt,
@@ -801,12 +816,12 @@ export class FlightController {
         .clampLength(0, limit);
     else this.translation.clampLength(0, limit);
     const targetSpeed = this.translation.length();
-    const brakes = this.config.travelBrakingScale ?? 1;
-    const braking = (input.brake ? travel.braking : sublightBrakingRate(speed)) * brakes;
-    let rate =
-      speed > targetSpeed
-        ? braking
-        : travel.acceleration * (this.config.travelAccelerationScale ?? 1);
+    const brakes = this.brakingScale;
+    const acceleration =
+      speed >= travel.maxSpeed && this.boosting
+        ? this.sublightBoostAcceleration
+        : this.sublightAcceleration;
+    let rate = speed > targetSpeed ? sublightBrakingRate(speed) * brakes : acceleration;
     let spool = FLIGHT_RESPONSE.sublightSpool;
     this.translation.sub(this.velocity);
     this.requestedAcceleration
@@ -823,7 +838,7 @@ export class FlightController {
         this.lateral,
         1 / FLIGHT_RESPONSE.translation - 1 / FLIGHT_RESPONSE.sublightVelocity,
       );
-      rate += (travel.turnAcceleration * brakes - rate) * lateralShare;
+      rate += (sublightTurnAcceleration(speed) * brakes - rate) * lateralShare;
       spool += (FLIGHT_RESPONSE.steering - spool) * lateralShare;
     }
     this.requestedAcceleration.clampLength(0, rate);

@@ -54,20 +54,23 @@ describe('collision maneuver guidance', () => {
         },
       ]);
 
-    const blocked = approach(650);
+    const blocked = approach(380);
     expect(blocked?.critical).toBe(true);
     expect(blocked?.best.obstruction?.name).toBe(rock.name);
     expect(blocked?.brake).toBe(false);
 
-    // At 653 m, braking delays contact past the imminent window. At 658 m it clears,
-    // but by less than the margin required for a brake hint.
-    for (const gap of [653, 658]) {
+    const evasion = approach(420);
+    expect(evasion?.critical).toBe(false);
+    expect(evasion?.best.obstruction).toBeNull();
+
+    // Braking buys time before it has enough clearance for a brake hint.
+    for (const gap of [450, 455]) {
       const maneuver = approach(gap);
       expect(maneuver?.best.obstruction?.name).toBe(rock.name);
       expect(maneuver?.brake).toBe(false);
       expect(maneuver?.critical).toBe(false);
     }
-    expect(approach(675)?.brake).toBe(true);
+    expect(approach(460)?.brake).toBe(true);
   });
 
   it('finds room to turn or brake while predicting the motion from held controls', () => {

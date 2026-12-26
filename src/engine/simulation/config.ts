@@ -50,14 +50,18 @@ export const AUTOPILOT_HANDLING = Object.freeze({
 });
 
 export const SUBLIGHT_CONFIG = Object.freeze({
-  maxSpeed: 2_000,
-  boostMaxSpeed: 10_000,
+  maxSpeed: 5_000,
+  boostMaxSpeed: 100_000,
   boostSelectionLead: 400,
-  boostSelectionMultiplier: 8.3,
+  boostFineMultiplier: 0.4,
+  boostSelectionMultiplier: 43.6,
+  boostReductionMultiplier: 10,
   acceleration: 280,
-  braking: 280,
-  boostBraking: 160,
-  turnAcceleration: 360,
+  boostAcceleration: 2_800,
+  braking: 1_400,
+  boostBraking: 14_000,
+  turnAcceleration: 3_000,
+  boostTurnAcceleration: 60_000,
   steeringScale: 0.78,
   atmosphericHandlingScale: 1.25,
 });
@@ -66,6 +70,13 @@ export const MAX_SUBLIGHT_THROTTLE = SUBLIGHT_CONFIG.boostMaxSpeed / SUBLIGHT_CO
 
 export function sublightBoostFraction(throttle: number) {
   return Math.max(0, Math.min(1, (throttle - 1) / (MAX_SUBLIGHT_THROTTLE - 1)));
+}
+
+/** Steering follows actual speed, including while braking out of boost. */
+export function sublightTurnAcceleration(speed: number) {
+  const { maxSpeed, turnAcceleration, boostTurnAcceleration } = SUBLIGHT_CONFIG;
+  const fraction = sublightBoostFraction(speed / maxSpeed);
+  return turnAcceleration + (boostTurnAcceleration - turnAcceleration) * fraction;
 }
 
 /**

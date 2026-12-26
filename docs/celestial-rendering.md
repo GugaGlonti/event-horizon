@@ -52,7 +52,7 @@ handled globe materials, gas giants and stars, and the cloud layer was a thin tr
 
 Pelagos has a 186 km mean radius, a 14 km atmosphere and a 22 km survey-orbit fixture. Those
 dimensions preserve orbital curvature while leaving a useful interval for sky, cloud and terrain
-detail. The shared normal Sublight ceiling stays at 2,000 m/s, with the surface-flight controller
+detail. The shared normal Sublight ceiling stays at 5,000 m/s, with the surface-flight controller
 managing the descent envelope. Rendering precision comes from camera-relative transforms,
 patch-local geometry and logarithmic depth across the 20,000 km far plane.
 

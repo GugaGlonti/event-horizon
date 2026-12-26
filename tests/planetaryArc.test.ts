@@ -84,11 +84,12 @@ describe('planetary autopilot', () => {
         }
         expect(closest).toBeLessThan(100);
       }
-      if (t >= 20 && t < 250) {
+      // Check the high-speed arc up to the slower overhead turn into the vertical descent.
+      if (t >= 20 && ship.velocity.length() > 1000) {
         if (!autopilot.followingArc) throw new Error(`Lost curve at ${t}s`);
         peakTurn = Math.max(peakTurn, ship.velocity.angleTo(previous));
       }
-      if (t > 215 && ship.velocity.dot(radial) < -50) descent += 1 / room.tickRate;
+      if (t > 90 && ship.velocity.dot(radial) < -50) descent += 1 / room.tickRate;
       if (autopilot.guidanceStage === 'Final approach') level = Math.abs(right.dot(radial));
       previous.copy(ship.velocity);
     }

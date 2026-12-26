@@ -22,6 +22,7 @@ import {
   APPROACH_MARGIN,
   arcSeconds,
   FINAL_APPROACH,
+  lateralSpeedLimit,
   routeSeconds,
   turnSpeed,
 } from './autopilotSpeed';
@@ -626,10 +627,7 @@ export class Autopilot {
       : MathUtils.clamp(1 - angle / (Math.PI / 2), 0, 1) ** 2;
     const turnLimit = Math.min(
       cruise,
-      Math.sqrt(
-        (2 * SUBLIGHT_CONFIG.turnAcceleration * ship.brakingScale * distance) /
-          Math.max(0.01, angle),
-      ),
+      lateralSpeedLimit((2 * distance) / Math.max(0.01, angle), ship),
     );
     const closing = this.brake
       ? 0

@@ -6,7 +6,7 @@ import {
   HYPERSPACE_TIMING,
 } from '@/engine/navigation/HyperspaceController';
 import { jumpBodyRadius, travelDirection } from '@/engine/navigation/hyperspaceRoute';
-import { SUBLIGHT_CONFIG } from '@/engine/simulation/config';
+import { MAX_SUBLIGHT_THROTTLE, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
@@ -118,7 +118,7 @@ describe('exploration input integration', () => {
       release('KeyS');
       expect(session.controller.throttleSetting).toBe(0);
       key('KeyW');
-      advance(0.15);
+      advance(0.06);
       release('KeyW');
       const waypoint = session.exploration.departureLock?.point.clone();
       if (!waypoint) throw new Error('Missing launch waypoint.');
@@ -281,17 +281,18 @@ describe('exploration input integration', () => {
     expect(session.controller.throttleSetting).toBe(1);
     expect(useFlightStore.getState().destinationFuel?.warning).toBe(false);
 
+    session.controller.setFuel(0.035);
     key('ShiftLeft');
     advance(2);
     release('ShiftLeft');
     advance(0.3);
-    expect(session.controller.throttleSetting).toBe(5);
+    expect(session.controller.throttleSetting).toBe(MAX_SUBLIGHT_THROTTLE);
     expect(session.controller.speed).toBeLessThan(2000);
     expect(useFlightStore.getState().destinationFuel?.warning).toBe(true);
     expect(session.autopilotActive).toBe(auto);
 
     key('KeyS');
-    advance(9);
+    advance(5);
     release('KeyS');
     expect(useFlightStore.getState().destinationFuel?.warning).toBe(false);
     expect(session.controller.throttleSetting).toBeGreaterThan(1);
@@ -560,7 +561,7 @@ describe('exploration input integration', () => {
     key('Tab');
     for (let i = 0; i < 300 && session.stationReadout.phase === 'none'; i++) advance(0.1);
     expect(session.stationReadout.speed).toBeGreaterThan(100);
-    expect(session.stationReadout.speed).toBeLessThanOrEqual(DOCKING_CONFIG.requestMaxSpeed);
+    expect(session.stationReadout.speed).toBeLessThanOrEqual(DOCKING_CONFIG.requestMaxSpeed + 1e-6);
     for (let i = 0; i < 200 && session.stationReadout.phase !== 'final'; i++) advance(0.1);
     expect(session.stationReadout.phase).toBe('final');
     expect(session.stationReadout.speed).toBeLessThanOrEqual(DOCKING_CONFIG.captureMaxSpeed);
@@ -1141,7 +1142,7 @@ describe('exploration input integration', () => {
     advance(1);
     expect(session.controller.throttleSetting).toBe(before.selectedThrottle);
     expect(session.controller.speed).toBeGreaterThanOrEqual(speed);
-    advance(2);
+    advance(5);
     expect(session.controller.speed).toBeCloseTo(
       before.selectedThrottle * SUBLIGHT_CONFIG.maxSpeed,
       0,

@@ -12,6 +12,8 @@ import {
   FUEL_CONFIG,
   MAX_SUBLIGHT_THROTTLE,
   SUBLIGHT_CONFIG,
+  sublightBoostFraction,
+  sublightTurnAcceleration,
 } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
@@ -39,20 +41,35 @@ describe('Travel and Combat flight', () => {
     };
     step(1, 120);
     expect(ship.throttleSetting).toBeCloseTo(0.35);
-    step(0, 840);
+    step(0, 1080);
     expect(ship.speed).toBeCloseTo(SUBLIGHT_CONFIG.maxSpeed * 0.35);
     step(-1, 60);
     expect(ship.throttleSetting).toBeCloseTo(0.175);
-    step(0, 840);
+    step(0, 1080);
     expect(ship.speed).toBeCloseTo(SUBLIGHT_CONFIG.maxSpeed * 0.175);
-    step(1, 1440);
-    expect(ship.speed).toBeCloseTo(2_000);
-    expect(ship.getTelemetry()).toMatchObject({ boosting: false, sublightLimit: 2_000 });
-    step(-1, 1440);
+    step(1, 2400);
+    expect(ship.speed).toBeCloseTo(5_000);
+    expect(ship.getTelemetry()).toMatchObject({ boosting: false, sublightLimit: 5_000 });
+    step(-1, 2640);
     expect(ship.speed).toBeCloseTo(0);
   });
 
-  it('selects full boost in two seconds while the ship accelerates normally', () => {
+  it.each([
+    [2_500, 0.5, 0],
+    [5_000, 1, 0],
+    [52_500, 1, 0.5],
+    [100_000, 1, 1],
+  ])('divides the selected speed of %s m/s between throttle and boost', (speed, normal, boost) => {
+    const ship = new FlightController(PLAYER_SHIP.flight);
+    ship.relocate(new Vector3(), new Quaternion(), speed, 'travel');
+    ship.step({ ...idle.flight, throttleAdjust: 0 }, FLIGHT_STEP_CONFIG.fixedStep);
+    const { selectedThrottle, boosting } = ship.getTelemetry();
+    expect(Math.min(1, selectedThrottle)).toBe(normal);
+    expect(sublightBoostFraction(selectedThrottle)).toBe(boost);
+    expect(boosting).toBe(boost > 0);
+  });
+
+  it('selects full boost in two seconds and sustains boost acceleration after release', () => {
     const ship = new FlightController(PLAYER_SHIP.flight);
     ship.relocate(new Vector3(), new Quaternion(), SUBLIGHT_CONFIG.maxSpeed, 'travel');
     const shift = { ...idle.flight, throttleAdjust: 0, boost: true };
@@ -61,12 +78,11 @@ describe('Travel and Combat flight', () => {
     expect(ship.throttleSetting).toBeLessThan(MAX_SUBLIGHT_THROTTLE);
     ship.step(shift, dt);
     expect(ship.throttleSetting).toBe(MAX_SUBLIGHT_THROTTLE);
-    expect(ship.speed).toBeCloseTo(2448.6, 2);
-
     const release = { ...shift, boost: false };
-    const selectedAt = ship.speed;
+    for (let tick = 0; tick < 2 / dt; tick++) ship.step(release, dt);
+    const before = ship.speed;
     for (let tick = 0; tick < 1 / dt; tick++) ship.step(release, dt);
-    expect(ship.speed - selectedAt).toBeCloseTo(280, 1);
+    expect(ship.speed - before).toBeCloseTo(2_800, 1);
     expect(ship.throttleSetting).toBe(MAX_SUBLIGHT_THROTTLE);
   });
 
@@ -101,17 +117,43 @@ describe('Travel and Combat flight', () => {
     expect(ship.getTelemetry()).toMatchObject({
       boosting: true,
       selectedThrottle: MAX_SUBLIGHT_THROTTLE,
-      sublightLimit: 10_000,
+      sublightLimit: 100_000,
     });
 
-    for (let tick = 0; tick < 22 / dt; tick++) ship.step({ ...release, throttleAdjust: 1 }, dt);
-    expect(ship.speed).toBeCloseTo(10_000);
+    const hold = { ...release, throttleAdjust: 1 };
+    for (let tick = 0; tick < 27 / dt; tick++) ship.step(hold, dt);
+    expect(ship.speed).toBeCloseTo(100_000);
     expect(ship.throttleSetting).toBe(MAX_SUBLIGHT_THROTTLE);
-    for (let tick = 0; tick < 12 / dt; tick++) ship.step({ ...holdBoost, throttleAdjust: -1 }, dt);
+    const lower = { ...holdBoost, throttleAdjust: -1 };
+    for (let tick = 0; tick < 15 / dt; tick++) ship.step(lower, dt);
     expect(ship.isBoosting).toBe(false);
     expect(ship.throttleSetting).toBeLessThan(1);
     expect(ship.getTelemetry().sublightLimit).toBe(cruise);
   });
+
+  it.each([
+    { speed: 5_000, seconds: 6 },
+    { speed: 100_000, seconds: 12 },
+  ])(
+    'stops from $speed m/s within $seconds seconds on held S or a double tap',
+    ({ speed, seconds }) => {
+      for (const preset of [false, true]) {
+        const ship = new FlightController(PLAYER_SHIP.flight);
+        ship.relocate(new Vector3(), new Quaternion(), speed, 'travel');
+        const forecast = ship.getTelemetry().brakingDistance;
+        const input = createFlightInput();
+        input.throttleAdjust = preset ? 0 : -1;
+        input.throttlePreset = preset ? 'min' : null;
+        for (let tick = 0; tick < seconds * 120; tick++) {
+          ship.step(input, 1 / 120);
+          input.throttlePreset = null;
+        }
+        expect(ship.speed).toBe(0);
+        expect(ship.throttleSetting).toBe(0);
+        expect(ship.getTelemetry().distance).toBeLessThan(forecast);
+      }
+    },
+  );
 
   it('eases through a lower Sublight boost setting without dropping speed abruptly', () => {
     const ship = new FlightController(PLAYER_SHIP.flight);
@@ -122,25 +164,27 @@ describe('Travel and Combat flight', () => {
     for (let tick = 0; tick < 12; tick++) ship.step(lower, dt);
     const earlyLoss = boostSpeed - ship.speed;
     expect(earlyLoss).toBeGreaterThan(0);
-    expect(earlyLoss).toBeLessThan(4);
-    for (let tick = 0; tick < 108; tick++) ship.step(lower, dt);
-    expect(boostSpeed - ship.speed).toBeGreaterThan(50);
-    expect(boostSpeed - ship.speed).toBeLessThan(150);
+    expect(earlyLoss).toBeLessThan(20);
+    for (let tick = 12; tick < 3 / dt; tick++) ship.step(lower, dt);
+    const before = ship.speed;
+    for (let tick = 0; tick < 1 / dt; tick++) ship.step(lower, dt);
+    expect(before - ship.speed).toBeCloseTo(14_000, 0);
     expect(ship.getTelemetry().fuel).toBe(1);
     const hold = { ...idle.flight, throttleAdjust: 0 };
-    for (let tick = 0; tick < 720; tick++) ship.step(hold, dt);
+    for (let tick = 0; tick < 20 / dt; tick++) ship.step(hold, dt);
     expect(ship.speed).toBeCloseTo(ship.throttleSetting * SUBLIGHT_CONFIG.maxSpeed);
     expect(ship.isBoosting).toBe(true);
     expect(ship.getTelemetry().fuel).toBeLessThan(1);
   });
 
   it.each([
-    [2_000, 0.000025],
-    [2_250, 0.00003185546875],
-    [2_500, 0.000040234375],
-    [3_000, 0.0000615625],
-    [5_000, 0.0002078125],
-    [10_000, 0.001],
+    [2_000, 0.00001],
+    [2_500, 0.0000125],
+    [3_000, 0.000015],
+    [5_000, 0.000025],
+    [10_000, 0.000030131579],
+    [52_500, 0.0002809375],
+    [100_000, 0.001],
   ])('burns the expected fuel rate at %s m/s of steady Sublight speed', (speed, burn) => {
     const ship = new FlightController(PLAYER_SHIP.flight);
     ship.relocate(new Vector3(), new Quaternion(), speed, 'travel');
@@ -151,7 +195,7 @@ describe('Travel and Combat flight', () => {
   });
 
   it.each([
-    [new Vector3(0, 0, -1500), 0.00017125],
+    [new Vector3(0, 0, -1500), 0.000039625],
     [new Vector3(1500, 0, 0), 0.000025],
     [new Vector3(0, 0, 1500), 0.000025],
   ])('uses the forward component of %j while accelerating to full boost', (velocity, burn) => {
@@ -249,11 +293,22 @@ describe('Travel and Combat flight', () => {
     expect(travel.getTelemetry().heading).toBeLessThan(110);
   });
 
+  it('scales lateral acceleration across the boost range and caps it at full speed', () => {
+    expect(sublightTurnAcceleration(0)).toBe(3_000);
+    expect(sublightTurnAcceleration(5_000)).toBe(3_000);
+    expect(sublightTurnAcceleration(52_500)).toBe(31_500);
+    expect(sublightTurnAcceleration(100_000)).toBe(60_000);
+    expect(sublightTurnAcceleration(105_000)).toBe(60_000);
+  });
+
   it.each([
-    [SUBLIGHT_CONFIG.maxSpeed, 7.5],
-    [3_000, 5],
-    [5_000, 3],
-    [SUBLIGHT_CONFIG.boostMaxSpeed, 1.5],
+    [1_000, 33],
+    [2_000, 33],
+    [3_000, 30],
+    [SUBLIGHT_CONFIG.maxSpeed, 22],
+    [10_000, 22],
+    [50_000, 22],
+    [SUBLIGHT_CONFIG.boostMaxSpeed, 22],
   ])('steers the nose and course promptly in Sublight at %s m/s', (speed, minCourseChange) => {
     const ship = new FlightController(PLAYER_SHIP.flight);
     ship.relocate(new Vector3(), new Quaternion(), speed, 'travel');
@@ -265,6 +320,23 @@ describe('Travel and Combat flight', () => {
     expect(heading).toBeGreaterThan(52);
     expect(heading).toBeLessThan(60);
     expect(course).toBeGreaterThan(minCourseChange);
+  });
+
+  it.each([5_000, 50_000, 100_000])('recovers from a missed pass at %s m/s', (speed) => {
+    const ship = new FlightController(PLAYER_SHIP.flight);
+    ship.relocate(new Vector3(), new Quaternion(), speed, 'travel');
+    const input = { ...idle.flight, yaw: 1, throttleAdjust: 0 };
+    const dt = FLIGHT_STEP_CONFIG.fixedStep;
+    const velocity = new Vector3();
+    // Release just before 180° so the damped yaw settles on the return heading.
+    for (let tick = 0; tick < 4 / dt; tick++) {
+      if (ship.getTelemetry().heading >= 171) input.yaw = 0;
+      ship.step(input, dt);
+    }
+    expect(ship.copyVelocity(velocity).z).toBeGreaterThan(0);
+    for (let tick = 0; tick < 4 / dt; tick++) ship.step(input, dt);
+    expect(ship.copyVelocity(velocity).angleTo(new Vector3(0, 0, 1))).toBeLessThan(Math.PI / 36);
+    expect(ship.speed).toBeGreaterThan(speed * 0.9);
   });
 
   it('carries Sublight steering through the brake into Combat', () => {
@@ -320,7 +392,7 @@ describe('Travel and Combat flight', () => {
       throttle: PLAYER_SHIP.flight.maxSpeed / SUBLIGHT_CONFIG.maxSpeed,
     };
     const boost = { ...idle.flight, throttleAdjust: 1, boost: true };
-    for (let tick = 0; tick < 65 / dt && combat.brakingForCombat; tick++) {
+    for (let tick = 0; tick < 80 / dt && combat.brakingForCombat; tick++) {
       const previousSpeed = combat.speed;
       sublight.step(reduceThrottle, dt);
       combat.step(boost, dt);

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { cornerSpeed, routeSeconds } from '@/engine/navigation/autopilotSpeed';
-import { FLIGHT_CONFIG } from '@/engine/simulation/config';
+import { FLIGHT_CONFIG, MAX_SUBLIGHT_THROTTLE } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import {
@@ -39,10 +39,10 @@ describe('fuel instruments', () => {
     const range = (setting: number) =>
       fuelRangeAtSetting('travel', 0.3, setting, FLIGHT_CONFIG, false);
     expect(range(0)).toBeNull();
-    expect(range(0.5)).toBeCloseTo(24_000_000);
-    expect(range(1)).toBeCloseTo(24_000_000);
-    expect(range(2.5)).toBeCloseTo((0.3 * 5000) / 0.0002078125);
-    expect(range(5)).toBeCloseTo(3_000_000);
+    expect(range(0.5)).toBeCloseTo(60_000_000);
+    expect(range(1)).toBeCloseTo(60_000_000);
+    expect(range(10.5)).toBeCloseTo((0.3 * 52_500) / 0.0002809375);
+    expect(range(MAX_SUBLIGHT_THROTTLE)).toBeCloseTo(30_000_000);
     expect(fuelRangeAtSetting('combat', 1, 1, FLIGHT_CONFIG, true)).toBeCloseTo(260 / 0.0000995);
     expect(fuelRangeAtSetting('combat', 0, 0, FLIGHT_CONFIG, false)).toBe(0);
   });

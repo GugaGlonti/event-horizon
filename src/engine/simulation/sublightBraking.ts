@@ -1,7 +1,7 @@
 import { FLIGHT_RESPONSE, SUBLIGHT_CONFIG } from './config';
 
-/** Include drive reversal, velocity settling and one planning interval. Boost brakes
- * more slowly until the ship crosses back into the normal Sublight envelope. */
+/** Include drive reversal, velocity settling and one planning interval. Boost braking
+ * gives way to normal braking once the ship slows to the cruise limit. */
 const RESPONSE = FLIGHT_RESPONSE.sublightVelocity + 2 * FLIGHT_RESPONSE.sublightSpool + 0.2;
 
 export function stoppingDistance(speed: number, scale: number) {

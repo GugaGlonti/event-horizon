@@ -1,5 +1,9 @@
 import { MathUtils, Vector3 } from '@/engine/math/linear';
-import { AUTOPILOT_HANDLING, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
+import {
+  AUTOPILOT_HANDLING,
+  SUBLIGHT_CONFIG,
+  sublightTurnAcceleration,
+} from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import { stoppingDistance } from '@/engine/simulation/sublightBraking';
 
@@ -18,9 +22,22 @@ export function cornerSpeed(cosine: number, length: number, ship: FlightControll
 
 export function turnSpeed(radius: number, ship: FlightController) {
   return Math.min(
-    Math.sqrt(radius * SUBLIGHT_CONFIG.turnAcceleration * ship.brakingScale * 0.45),
+    lateralSpeedLimit(radius * 0.45, ship),
     radius * ship.steeringRate * AUTOPILOT_HANDLING.steering * 0.85,
   );
+}
+
+/** Solve v² = radius × a(v) at the planned turn, independent of the current speed. */
+export function lateralSpeedLimit(radius: number, ship: FlightController) {
+  const scaledRadius = radius * ship.brakingScale;
+  const { maxSpeed, boostMaxSpeed } = SUBLIGHT_CONFIG;
+  const normal = scaledRadius * sublightTurnAcceleration(maxSpeed);
+  if (normal <= maxSpeed ** 2) return Math.sqrt(normal);
+  const boost = scaledRadius * sublightTurnAcceleration(boostMaxSpeed);
+  if (boost >= boostMaxSpeed ** 2) return boostMaxSpeed;
+  // Between cruise and full boost the acceleration is linear in speed.
+  const slope = (boost - normal) / (boostMaxSpeed - maxSpeed);
+  return slope / 2 + Math.sqrt((slope / 2) ** 2 + normal - slope * maxSpeed);
 }
 
 // Solve the accelerate / coast / brake profile for the available leg length.

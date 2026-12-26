@@ -241,7 +241,7 @@ describe('arcade flight simulation', () => {
     expect(ship.speed).toBeGreaterThan(cruise * 0.9);
     expect(ship.speed).toBeLessThan(cruise);
     expect(ship.copyVelocity(new Vector3()).x).toBe(0);
-    fly(ship, 35, input);
+    fly(ship, mode === 'travel' ? 70 : 35, input);
     expect(ship.speed).toBe(0);
     expect(ship.enginePower).toBe(0);
     fly(ship, 1, { strafe: 1, reverse: true });

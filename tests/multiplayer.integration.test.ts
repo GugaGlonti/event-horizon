@@ -408,7 +408,8 @@ describe('real authoritative room protocol', () => {
     pilot.ship.controller.relocate(
       new Vector3(0, 1_500_000, 0),
       new Quaternion(),
-      SUBLIGHT_CONFIG.maxSpeed,
+      // Exercise the final acceleration over the socket without waiting for a full run from cruise.
+      boostSpeed - 1_000,
       'travel',
     );
     pilot.inputs.clear('travel', false);
@@ -436,8 +437,8 @@ describe('real authoritative room protocol', () => {
         flightMode: 'travel',
         selectedThrottle: MAX_SUBLIGHT_THROTTLE,
       });
-      expect(own(boosted)?.fuel).toBeGreaterThan(0.98);
-      expect(own(boosted)?.fuel).toBeLessThan(0.985);
+      expect(own(boosted)?.fuel).toBeGreaterThan(0.996);
+      expect(own(boosted)?.fuel).toBeLessThan(0.997);
       expect(own(boosted)?.velocity[2]).toBeCloseTo(-boostSpeed, 0);
       boost = false;
       const held = await until<WorldSnapshot>(client, 'snapshot', (s) => s.ack >= boosted.ack + 4);

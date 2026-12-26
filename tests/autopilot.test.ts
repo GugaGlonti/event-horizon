@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAYER_SHIP } from '@/engine/combat/config';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { Autopilot } from '@/engine/navigation/Autopilot';
+import { lateralSpeedLimit } from '@/engine/navigation/autopilotSpeed';
 import { AUTOPILOT_MAX_POINTS, RouteTurn, roundedRoute } from '@/engine/navigation/autopilotTurns';
 import { navigationContacts } from '@/engine/navigation/contacts';
 import { neutralInput } from '@/engine/network/InputQueue';
@@ -9,6 +10,11 @@ import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { inputSchema } from '@/engine/network/protocol';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
+import {
+  MAX_SUBLIGHT_THROTTLE,
+  SUBLIGHT_CONFIG,
+  sublightTurnAcceleration,
+} from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { safeSpeed, stoppingDistance } from '@/engine/simulation/sublightBraking';
@@ -189,29 +195,76 @@ describe('Sublight autopilot', () => {
     });
     expect(guidance?.throttlePreset).toBe('min');
   });
+  it.each([0.6, 1, 1.3])(
+    'plans turns at the speed the fitted jets can sustain (scale %s)',
+    (scale) => {
+      const ship = new FlightController({ ...PLAYER_SHIP.flight, travelBrakingScale: scale });
+      for (const speed of [500, 5_000, 5_001, 50_000, 100_000]) {
+        const radius = speed ** 2 / (sublightTurnAcceleration(speed) * scale);
+        expect(lateralSpeedLimit(radius, ship)).toBeCloseTo(speed, 6);
+      }
+      expect(lateralSpeedLimit(10_000_000, ship)).toBe(SUBLIGHT_CONFIG.boostMaxSpeed);
+    },
+  );
+
   it.each([0.6, 1, 1.3])('bounds real stopping travel with fitted brake scale %s', (scale) => {
-    for (const speed of [100, 1000, 2000, 2001, 3000, 5000, 10000]) {
+    for (const speed of [100, 1000, 2000, 3000, 5000, 5001, 10000, SUBLIGHT_CONFIG.boostMaxSpeed]) {
       const controller = new FlightController({ ...PLAYER_SHIP.flight, travelBrakingScale: scale });
       controller.relocate(new Vector3(), new Quaternion(), speed, 'travel');
       const limit = stoppingDistance(speed, scale);
       expect(safeSpeed(limit, scale)).toBeCloseTo(speed);
       const input = createFlightInput();
-      for (let tick = 0; controller.speed > 0.1 && tick < 110 * 120; tick++)
+      for (let tick = 0; controller.speed > 0.1 && tick < 135 * 120; tick++)
         controller.step(input, 1 / 120);
       expect(controller.speed).toBeLessThanOrEqual(0.1);
       expect(new Vector3().fromArray(controller.snapshot().position).length()).toBeLessThan(limit);
     }
   });
 
+  it.each([
+    { speed: 5_000, range: 100_000, coast: 70_000, seconds: 32 },
+    { speed: 100_000, range: 2_000_000, coast: 1_200_000, seconds: 44 },
+  ])(
+    'holds $speed m/s until the shorter braking approach and arrives safely',
+    ({ speed, range, coast, seconds }) => {
+      const system = world();
+      const station = system.definition.stations?.find((s) => s.id === 'solara-orbital');
+      if (!station?.ports[0]) throw new Error('Station fixture missing');
+      const target = portPose(system, station, station.ports[0]).approach;
+      const ship = new FlightController(PLAYER_SHIP.flight);
+      ship.relocate(
+        target.clone().add(new Vector3(0, 0, range)),
+        new Quaternion(),
+        speed,
+        'travel',
+      );
+      const nav = new Autopilot();
+      const plan = { kind: 'contact', id: station.id, revision: 1 } as const;
+      const input = { ...createFlightInput(), throttleAdjust: 0 };
+      for (let tick = 0; tick < seconds * 120; tick++) {
+        system.update(tick / 120);
+        const guidance = nav.guide(plan, system, SYSTEMS, ship, input, 5);
+        if (tick === 0) expect(nav.readout?.brakeIn).toBeGreaterThan(coast);
+        if (tick === (coast / speed) * 120) expect(ship.speed).toBeCloseTo(speed);
+        ship.step(guidance ?? input, 1 / 120);
+        if (nav.readout?.phase !== 'flying') break;
+      }
+      expect(nav.guidanceStage).toBe('Holding');
+      expect(ship.speed).toBeLessThan(4);
+      expect(new Vector3().fromArray(ship.snapshot().position).distanceTo(target)).toBeLessThan(5);
+    },
+  );
+
   it('detects a crossing hazard beyond the old three-second boost horizon and stops before it', () => {
     const system = world();
     const ship = new FlightController(PLAYER_SHIP.flight);
     const origin = new Vector3().fromArray(system.arrival().position);
-    origin.z += 80000;
-    ship.relocate(origin, new Quaternion(), 3000, 'travel');
+    origin.z += 300_000;
+    ship.relocate(origin, new Quaternion(), 60_000, 'travel');
+    const gap = 210_000;
     const traffic = [
       {
-        position: origin.clone().add(new Vector3(0, 0, -26000)),
+        position: origin.clone().add(new Vector3(0, 0, -gap)),
         velocity: new Vector3(),
         radius: 6,
       },
@@ -232,9 +285,7 @@ describe('Sublight autopilot', () => {
     ship.step(guidance, 1 / 120);
     for (let i = 0; i < 2400; i++) ship.step(input, 1 / 120);
     expect(ship.speed).toBeLessThan(1);
-    expect(new Vector3().fromArray(ship.snapshot().position).distanceTo(origin)).toBeLessThan(
-      26000,
-    );
+    expect(new Vector3().fromArray(ship.snapshot().position).distanceTo(origin)).toBeLessThan(gap);
   });
 
   it.each([
@@ -853,12 +904,12 @@ describe('Sublight autopilot', () => {
     const pilot = authority.addPlayer('pilot', 'Pilot');
     const leader = authority.addPlayer('leader', 'Leader');
     const origin = new Vector3(0, 1_500_000, 0);
-    pilot.ship.controller.relocate(origin, new Quaternion(), 2000, 'travel');
+    pilot.ship.controller.relocate(origin, new Quaternion(), SUBLIGHT_CONFIG.maxSpeed, 'travel');
     pilot.ship.controller.setFuel(0.005);
     leader.ship.controller.relocate(
       origin.clone().add(new Vector3(0, 0, -800)),
       new Quaternion(),
-      4000,
+      SUBLIGHT_CONFIG.maxSpeed + 2_000,
       'travel',
     );
     pilot.ship.sync();
@@ -924,7 +975,7 @@ describe('Sublight autopilot', () => {
   });
 
   it.each([
-    { distance: 80_000, fuel: 0.003 },
+    { distance: 160_000, fuel: 0.003 },
     { distance: 4_000_000, fuel: 1 },
   ])('leaves boost to the pilot over $distance m with $fuel tank', ({ distance, fuel }) => {
     const system = world();
@@ -951,12 +1002,12 @@ describe('Sublight autopilot', () => {
     input.boost = false;
     fly(120);
     expect(navigator.readout?.phase).toBe('flying');
-    expect(ship.throttleSetting).toBe(5);
+    expect(ship.throttleSetting).toBe(MAX_SUBLIGHT_THROTTLE);
     expect(ship.isBoosting).toBe(true);
     expect(ship.fuelFraction).toBeLessThan(fuel);
     input.throttleAdjust = -1;
     fly(120);
-    expect(ship.throttleSetting).toBeLessThan(5);
+    expect(ship.throttleSetting).toBeLessThan(MAX_SUBLIGHT_THROTTLE);
     expect(ship.throttleSetting).toBeGreaterThan(1);
   });
 

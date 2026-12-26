@@ -222,8 +222,8 @@ Universe.
   New pilots start in Sublight. F requests Sublight or Combat. Both retain stabilization and gravity
   compensation. W/S adjust a persistent throttle in Sublight. In Combat, W applies thrust,
   S brakes before reversing, and releasing both keys slows the ship to a stop.
-  Sublight holds the selected speed up to its shared normal ceiling, currently 2,000 m/s. At full
-  normal throttle, Shift raises the setting in the boost range up to 10,000 m/s and S lowers it.
+  Sublight holds the selected speed up to its shared normal ceiling, currently 5,000 m/s. At full
+  normal throttle, Shift raises the setting in the boost range up to 100,000 m/s and S lowers it.
   Keep contact collision sweeps active. Hyperspace hands off in Sublight at the normal ceiling
   with full throttle.
   Combat engages after braking to its speed envelope. Weapons follow their cooldowns, and the
