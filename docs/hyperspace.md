@@ -169,20 +169,22 @@ and a separate CPU projection. The bright core uses signed perpendicular pixel d
 local perspective flare reconstructed along the ray. This avoids the diagonal kink caused by
 interpolating normalized corner coordinates across a tapered billboard's two triangles.
 
-[Milestone 10.2](milestone-10.2.md) projects a curved wall and thirty streaks into one
-reduced-resolution target. A repeating four-channel texture supplies the moving folds, shafts
-and turbulent core. A native-resolution, depth-tested mask composites that image before glass
+[The rotating cloud tunnel](verification/tunnel/rotating-clouds.jpg) uses the curved wall and
+reduced-resolution target introduced in [Milestone 10.2](milestone-10.2.md). A repeating
+four-channel texture supplies irregular cloud fronts, backlit rims and faster wisps.
+A native-resolution, depth-tested mask composites that image before glass
 and engine effects. The handoff stays opaque even where the wall is dark.
-Blue light pools pulse and drift around the walls; the same explicit clock and
-sample drive a broad, asymmetrically drifting spotlight and dim opposite fill on the ship. System light fades with tunnel
-coverage, letting the hull, wings and canopy cast readable moving shadows. A single 512×512 soft
+The brightest bank, the hull spotlight and the canopy reflection share a direction and pulse.
+A dimmer light on the opposite side keeps the wings visible when the bank passes beneath the ship.
+System light fades with tunnel coverage. The hull, wings and canopy cast moving shadows.
+A single 512×512 soft
 shadow map covers only the visible player hull/cockpit, with a 32 m light frustum. Its depth material
 uses projected light depth to avoid logarithmic-depth shadow artifacts. The map is retained across
 jumps, freezes on journey holds and has no normal-flight shadow pass; Fiber disposes it on teardown.
 
-The plasma expands toward the viewer through an inverse-radius depth mapping. Angular
-coordinates run continuously around the wall. The shaft pattern turns about 16 degrees per
-second and the vortex about 39. Two faster projected layers travel independently along
+The clouds expand toward the viewer through an inverse-radius depth mapping. Angular
+coordinates run continuously around the wall. The banks turn 72 degrees per second and
+the core turns about 101. Fourteen faint streaks travel in two faster layers along
 the same bend. The chase camera arcs to one side during transit and returns to center before
 commit. Its movement is removed before the next follow update, just like the recoil impulse.
 Glass reflections share the journey clock with tunnel lighting across system commit.
@@ -190,6 +192,13 @@ Reduced motion keeps a static straight tunnel, steady blue illumination and a un
 opacity transition. It suppresses the tracking shot, trails, bank, turbulence, recoil,
 dynamic FOV, flash and moving highlights. The noise texture is generated locally.
 Normal-flight audio ownership and gestures are unchanged.
+
+In one uncaptured Solara → Vesper chase replay, Chrome on an Apple M2 Pro at 1920×1080 CSS
+and DPR 1.5 averaged 60.02 FPS over 309 transit intervals. The p95 was 18.3 ms and p99
+was 19.0 ms, with one interval over 25 ms. Two separate GPU timer runs summed the mean
+wall, streak and composite costs to 5.19 and 8.73 ms, above the 5 ms target. These short
+local samples exclude the ship and shadows from the GPU timings. See the
+[replay commands](milestone-10.2.md#reproducing-the-checks).
 
 The camera retains its pre-jump speed/FOV contribution through the masked world relocation, then
 blends toward the configured resume-speed contribution during braking. Both cameras preserve their lens at

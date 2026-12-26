@@ -749,8 +749,10 @@ Sublight handoff. The destination commit clears source particles through the exi
 
 The [10.2 tunnel](milestone-10.2.md) projects a polar grid along two chart samples in
 `tunnelPass`. Its angular UVs span a continuous turn with a duplicated seam. The wall shader
-advects four periodic noise channels through an inverse-radius field, with a second swirling
-field in the throat. Thirty instanced patches compose soft shafts over it. One depthless
+warps four periodic noise channels into rotating cloud banks. A second density sample toward
+the center picks out bright rims. The inner vortex turns faster than the walls, and fourteen
+instanced streaks pass the ship. The banks and hull light share the same rotation rate.
+The cockpit glass reads the shared light direction and pulse each frame. One depthless
 RGBA8 target uses half the buffer width and height on High, capped at 1800×1080 at every
 setting. The target holds display-referred color. The final depth-tested quad samples it
 directly, independently of stellar exposure. The existing flash stays above the foreground.

@@ -371,8 +371,9 @@ blue-white wake and active sparks. After the destination is visible,
 braking sends one spray of sparks aft and outward and briefly lights the cockpit. The glow cools
 to normal Sublight blue, and the world-space contrail starts fresh at the flight handoff.
 
-White recovers into a blue corridor over the first 0.42 seconds of transit. Broad shafts shear
-past a swirling core. The chase camera pulls back to one side to show the hull banking under
+As the flash fades over the first 0.42 seconds of transit, blue clouds spiral around a bright
+core. The brightest bank sweeps light across the wings and cockpit as it turns.
+The chase camera pulls back to one side to show the hull banking under
 moving cyan light, then recenters before arrival. Cockpit and rear views keep their own framing.
 The tunnel renders at a fraction of the canvas resolution while the ship and instruments stay
 sharp. See [Milestone 10.2 recordings and measurements](milestone-10.2.md).
