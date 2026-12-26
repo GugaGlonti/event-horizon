@@ -61,6 +61,9 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     crowns: 0,
     cells: 0,
     blocks: 0,
+    worstMs: 0,
+    missingScenery: 0,
+    workerFailures: 0,
   });
   const ship = useRef<Group>(null);
   const [maneuver] = useState(() => new ManeuverEffects());
@@ -158,10 +161,16 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         crowns: 0,
         cells: 0,
         blocks: 0,
+        worstMs: 0,
+        missingScenery: 0,
+        workerFailures: 0,
       };
     }
     if (capture.current.active) {
       const peaks = capturePeaks.current;
+      peaks.worstMs = Math.max(peaks.worstMs, delta * 1000);
+      peaks.missingScenery = Math.max(peaks.missingScenery, visualMetrics.scenery.missing);
+      peaks.workerFailures = Math.max(peaks.workerFailures, visualMetrics.workerFailures);
       peaks.calls = Math.max(peaks.calls, frameCalls);
       peaks.triangles = Math.max(peaks.triangles, frameTriangles);
       peaks.visualBytes = Math.max(peaks.visualBytes, visualMetrics.bytes);

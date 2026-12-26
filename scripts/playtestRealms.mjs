@@ -5,12 +5,22 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { engageDocking } from './engageDocking.mjs';
 import { playMainEndurance } from './mainRealmEndurance.mjs';
+import { playExcursions } from './playExcursions.mjs';
 import { driveBoostRoute, playPlanetaryRoutes } from './playtestPlanetaryRoutes.mjs';
 
 const [base = 'http://127.0.0.1:43170', suite = 'smoke', output = 'test-results/realms'] =
   process.argv.slice(2);
 const suites = [
   'smoke',
+  'characters',
+  'excursions',
+  'directory',
+  'wings',
+  'chamber',
+  'pilot-lifetime',
+  'crew-profile',
+  'solo-walk',
+  'hangar',
   'focus',
   'descent',
   'terrain',
@@ -22,6 +32,7 @@ const suites = [
   'travel',
   'main',
   'main-landing',
+  'field-walk',
   'endurance',
   'benchmark',
   'network',
@@ -35,7 +46,14 @@ const browser = await chromium.launch({
   ...(process.env.CHROME_EXECUTABLE ? { executablePath: process.env.CHROME_EXECUTABLE } : {}),
   args: ['--enable-webgl', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])],
 });
-const isBenchmark = suite === 'benchmark' || suite === 'lighting';
+const profileHangar = suite === 'hangar' && process.env.HANGAR_PROFILE === '1';
+const profileExcursions = suite === 'excursions' && process.env.EXCURSION_PROFILE === '1';
+const isBenchmark =
+  suite === 'crew-profile' ||
+  profileExcursions ||
+  suite === 'benchmark' ||
+  suite === 'lighting' ||
+  profileHangar;
 const options = {
   viewport: isBenchmark ? { width: 1920, height: 1080 } : { width: 1366, height: 768 },
   deviceScaleFactor: isBenchmark ? 1.5 : 1,
@@ -144,6 +162,47 @@ async function hold(page, key, condition, argument, timeout) {
   }
 }
 
+// Keep only constructor counts. Heap snapshots are expensive, so take them
+// outside the frame benchmark in a disposable browser context.
+async function retainedCrew(client) {
+  const chunks = [];
+  const append = ({ chunk }) => chunks.push(chunk);
+  client.on('HeapProfiler.addHeapSnapshotChunk', append);
+  try {
+    await client.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false });
+  } finally {
+    client.off('HeapProfiler.addHeapSnapshotChunk', append);
+  }
+  const { snapshot, nodes, strings } = JSON.parse(chunks.join(''));
+  const { node_fields: fields, node_types: types } = snapshot.meta;
+  const type = fields.indexOf('type');
+  const name = fields.indexOf('name');
+  const counts = { SkinnedMesh: 0, Skeleton: 0, AnimationMixer: 0, WebGLRenderer: 0 };
+  for (let i = 0; i < nodes.length; i += fields.length) {
+    if (types[type][nodes[i + type]] !== 'object') continue;
+    const label = strings[nodes[i + name]];
+    if (Object.hasOwn(counts, label)) counts[label]++;
+  }
+  return counts;
+}
+
+async function exportVisit(page, name) {
+  await page.waitForFunction(
+    () => window.eventHorizonLab.status().rendering.benchmarkComplete,
+    null,
+    { timeout: 75000 },
+  );
+  await menu(page);
+  const file = join(output, name);
+  const download = page.waitForEvent('download');
+  await button(page, 'Export benchmark JSON').click();
+  await (await download).saveAs(file);
+  const { metrics } = JSON.parse(await readFile(file, 'utf8'));
+  assert.equal(metrics.valid, true);
+  assert.equal(metrics.pixelRatio, 1.5);
+  report.checks.push({ metrics });
+}
+
 async function selectRimeSurvey(page) {
   await page
     .getByRole('complementary', { name: 'Planetary destinations' })
@@ -161,7 +220,906 @@ async function jump(page, destination) {
 
 try {
   const page = await openPage();
-  if (suite === 'lighting') {
+  if (suite === 'crew-profile') {
+    const sample = process.env.CREW_SAMPLE ?? 'pair';
+    const cases = {
+      flight: ['P-8 flight only', 'flight-baseline'],
+      seat: ['Quiet hangar', 'empty-hangar'],
+      solo: ['Quiet hangar', 'empty-hangar'],
+      pair: ['Workshop duo', 'workshop-pair'],
+    };
+    assert(Object.hasOwn(cases, sample), 'Unknown CREW_SAMPLE');
+    const [label, id] = cases[sample];
+    await page.locator('[data-realm-id="character-lab"]').click();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    await button(page, label).click();
+    await ready(page, 'character-lab', id);
+    const wait = (key, value, timeout = 20000) =>
+      page.waitForFunction(([k, v]) => window.eventHorizonLab.status()[k] === v, [key, value], {
+        timeout,
+      });
+    if (sample === 'flight') assert.equal((await from(page)).pilot, undefined);
+    else await wait('pilotAsset', 'ready');
+    await delay(5000);
+    const start = await from(page);
+    if (sample === 'pair') assert.deepEqual(start.crew, { pip: 'ready', socket: 'ready' });
+    if (sample !== 'flight') assert.deepEqual(start.residents, []);
+    await menu(page);
+    await button(page, 'Record 60 seconds').click();
+    await wait('flightPhase', 'flying');
+    const began = performance.now();
+    const marks = {};
+    const mark = async (phase) => {
+      const state = await from(page);
+      const { draws, triangles, geometries, textures } = state.rendering;
+      marks[phase] = {
+        seconds: (performance.now() - began) / 1000,
+        draws,
+        triangles,
+        geometries,
+        textures,
+      };
+    };
+    await engageDocking(page);
+    await wait('padStatus', 'landed', 45000);
+    await mark('landed');
+    if (sample === 'solo' || sample === 'pair') {
+      await wait('blocked', '');
+      await page.keyboard.press('g');
+      await wait('pilot', 'walking');
+      // Identical lane and lift. Leave the workers free to run their schedules.
+      await hold(page, 'a', () => window.eventHorizonLab.status().foot.x >= 5.05);
+      await delay(1400);
+      await mark('walking');
+      await hold(page, 'd', () => window.eventHorizonLab.status().foot.x <= 3.49);
+      await delay(400);
+      await page.keyboard.press('e');
+      await wait('pilot', 'seated');
+    } else await delay(22500);
+    await mark('aboard');
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(() => window.eventHorizonLab.status().surface.phase === 'flying');
+    await mark('departure');
+    report.checks.push({ sample, marks });
+    await exportVisit(page, `${sample}-profile.json`);
+    await leave(page);
+  } else if (suite === 'pilot-lifetime') {
+    const id = 'character-lab';
+    const stage = async (label) => {
+      await page.locator('[data-realm-id="character-lab"]').click();
+      await page.getByText('Ready', { exact: true }).waitFor();
+      await button(page, label).click();
+      await ready(page, id);
+      await page.waitForFunction(() => window.eventHorizonLab.status().pilotAsset === 'ready');
+    };
+    const client = await page.context().newCDPSession(page);
+    for (let i = 0; i < 5; i++) {
+      await stage('Crowded room');
+      await delay(1200);
+      const { geometries, textures } = (await from(page)).rendering;
+      const live =
+        process.env.CREW_HEAP === '1' && i === 0 ? await retainedCrew(client) : undefined;
+      await leave(page);
+      await enter(page, 'flight-range');
+      assert.equal((await from(page)).pilot, undefined);
+      await leave(page);
+      // Allow Fiber's deferred root and WebGL teardown to complete first.
+      await delay(1200);
+      await client.send('HeapProfiler.collectGarbage');
+      const heap = await client.send('Runtime.getHeapUsage');
+      const retained =
+        process.env.CREW_HEAP === '1' && (i === 0 || i === 4)
+          ? await retainedCrew(client)
+          : undefined;
+      report.checks.push({
+        live,
+        retained,
+        cycle: i + 1,
+        geometries,
+        textures,
+        workers: page.workers().length,
+        heap,
+      });
+    }
+    await client.detach();
+    await stage('Landed P-8');
+    await page.keyboard.press('g');
+    await page.waitForFunction(() => window.eventHorizonLab.status().pilot === 'walking');
+    assert(
+      await page.locator('canvas').evaluate((canvas) => {
+        const loss = canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context');
+        loss?.loseContext();
+        return !!loss;
+      }),
+    );
+    await page.getByText(/graphics context was lost/i).waitFor();
+    await verifyRealmExit(page);
+    await stage('Resume parked visit');
+    assert.equal((await from(page)).pilot, 'walking');
+    await leave(page);
+    report.checks.push({ contextLoss: true, resumed: true });
+  } else if (suite === 'solo-walk') {
+    const key = 'event-horizon:main:offline-fleet:v1';
+    const read = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+    const press = (k) => page.keyboard.press(k);
+    const shot = async (label) =>
+      page.screenshot({ path: join(output, `${label}.jpg`), quality: 94 });
+    const site = {
+      helios: 'Port Helios',
+      haven: 'Pelagos Haven',
+      rime: 'Rime Survey',
+      orbital: 'Solara Orbital',
+    }[process.env.MAIN_SITE ?? 'orbital'];
+    assert(site, 'Unsupported MAIN_SITE');
+    const regional = site === 'Pelagos Haven' || site === 'Rime Survey';
+    const destination =
+      site === 'Pelagos Haven' ? 'clinic' : site === 'Rime Survey' ? 'relay' : 'pip';
+    const walking = page.getByText(/WASD Walk/);
+    await enter(page, mainId);
+    await page.getByText('Flight active', { exact: true }).waitFor();
+    assert.equal(await button(page, 'G · Exit ship').count(), 0);
+    await menu(page, 'Operations');
+    await button(page, 'Customize pilot').click();
+    await page.getByText('P-8 · Drag to orbit').waitFor();
+    await page.getByRole('combobox', { name: /^coat$/i }).selectOption('Cinnamon');
+    await page.getByRole('combobox', { name: /^harness$/i }).selectOption('Cobalt');
+    await button(page, 'Seated').click();
+    await delay(800);
+    await shot('fit');
+    await button(page, 'Save fitting').click();
+    await press('Escape');
+    assert.equal((await read()).fitting.coat, 'Cinnamon');
+    if (regional) {
+      await press('m');
+      if (site === 'Rime Survey') {
+        await button(page, 'Select Vesper').click();
+        await button(page, 'Preview Rime').click();
+        await selectRimeSurvey(page);
+      } else {
+        await button(page, 'Target Pelagos').click();
+        await page
+          .getByRole('complementary', { name: 'Planetary destinations' })
+          .getByRole('button', { name: /Pelagos Haven/i })
+          .click();
+      }
+      await button(page, 'GO').click();
+    } else await engageDocking(page, site);
+    await page.getByText(/^LANDED /).waitFor({ timeout: 230000 });
+    await shot('landed');
+    await button(page, 'G · Exit ship').waitFor();
+    if (site === 'Rime Survey') await button(page, 'Equip Expedition suit').click();
+    const before = await read();
+    assert(before.parked);
+    await press('g');
+    await walking.waitFor();
+    await press('b');
+    await shot('on-foot');
+    // Main offers no automation bridge. Read the pilot's visible range to the lift.
+    async function walk(key, metres, sign = 1, run = false) {
+      if (run) await page.keyboard.down('Shift');
+      await hold(
+        page,
+        key,
+        ([target, dir]) => {
+          const text = document.body.textContent;
+          const range = text?.match(/Amber ring · ([0-9.]+) m/i);
+          return range && (Number(range[1]) - target) * dir >= 0;
+        },
+        [metres, sign],
+        run ? 55000 : 26000,
+      );
+      if (run) await page.keyboard.up('Shift');
+      await delay(350);
+    }
+    const door = async () => {
+      await button(page, 'E · Open pressure door').waitFor();
+      await press('e');
+      await button(page, 'Door open · Cross').waitFor();
+    };
+    if (site !== 'Solara Orbital') {
+      await walk('s', 3);
+      await walk('a', 6.1);
+      await door();
+      if (process.env.STREET_WALK === '1') {
+        // Follow the amber ramp to the east turn, then the green lane to the street.
+        await walk('a', 14.9);
+        await walk('w', 30.7, 1, true);
+        await walk('a', 37.85, 1, true);
+        await page.getByText('Street exit', { exact: true }).waitFor();
+        await shot('street-exit');
+        await walk('w', 103, 1, true);
+        await page.getByText(/Apron ramp ·/i).waitFor();
+        await shot('street');
+        await page.reload();
+        await enter(page, mainId);
+        await walking.waitFor();
+        await page.getByText(/Apron ramp ·/i).waitFor();
+        const away = (await read()).parked;
+        assert(away.walkingFrame);
+        assert.equal(away.station, before.parked.station);
+        assert.equal(away.port, before.parked.port);
+        await walk('s', 38.7, -1, true);
+        await walk('d', 31.4, -1, true);
+        await page.getByText('Public apron', { exact: true }).waitFor();
+        await shot('apron-return');
+        await page.keyboard.down('Shift');
+        await hold(
+          page,
+          's',
+          () => document.body.textContent.includes('Observation lounge'),
+          null,
+          35000,
+        );
+        await page.keyboard.up('Shift');
+        await delay(450);
+        await menu(page, 'Flight');
+        const apron = (await read()).parked;
+        assert(!apron.walkingFrame);
+        await press('Escape');
+        await walk('s', Math.round(10 * Math.hypot(apron.anchor.x - 3.35, 3.04)) / 10);
+        await walk('d', 12.7, -1);
+        report.checks.push({ site, street: true, port: away.port, reloaded: true });
+      } else {
+        // The centre desk faces the aisle between the two visitor lanes.
+        await walk('a', 12.6);
+      }
+      await walk('s', 13.4);
+      await press('c');
+      await button(page, 'E · Port directory').waitFor();
+      await press('e');
+      const desk = page.getByRole('dialog', { name: 'Port directory' });
+      await desk.waitFor();
+      await delay(350);
+      await shot('directory');
+      await desk.getByRole('button', { name: new RegExp(destination, 'i') }).click();
+      await page.getByText(/Guide · /).waitFor();
+      assert.equal((await read()).parked.destination, destination);
+      await walk('s', 12.7, -1);
+      await press('c');
+      await delay(350);
+      if (regional) {
+        await walk('a', 14.9);
+        await page.keyboard.down('Shift');
+        await walk('w', 42);
+        await page.keyboard.up('Shift');
+        await page.getByRole('button', { name: /E · (Clinic reception|Survey relay)/i }).waitFor();
+        await press('e');
+        await page.getByRole('dialog', { name: /Clinic reception|Survey relay/i }).waitFor();
+        await shot('desk');
+      } else {
+        // The distance from the lift varies with the line taken past the directory.
+        await hold(page, 'a', () => document.body.textContent.includes('E · Talk to Pip'));
+        await delay(350);
+        await button(page, 'E · Talk to Pip').waitFor();
+        await press('e');
+        await button(page, 'How do I get back?').click();
+        await delay(450);
+        await shot('pip');
+      }
+      await press('Escape');
+    }
+    await menu(page, 'Flight');
+    assert.equal(await page.getByRole('tab', { name: 'Multiplayer' }).count(), 0);
+    await press('Escape');
+    await page.reload();
+    await enter(page, mainId);
+    await walking.waitFor();
+    await shot('resumed');
+    const saved = await read();
+    assert.equal(saved.activeId, before.activeId);
+    assert.deepEqual(saved.fitting, before.fitting);
+    assert.equal(saved.credits, before.credits);
+    assert(saved.parked.anchor);
+    if (site !== 'Solara Orbital') {
+      assert(saved.parked.anchor.x > 17);
+      assert.equal(saved.parked.destination, destination);
+      await page.getByText(/Guide · /).waitFor();
+      await press('b');
+      if (regional) {
+        assert(saved.parked.anchor.z > 37);
+        await page.keyboard.down('Shift');
+        await hold(
+          page,
+          's',
+          () => document.body.textContent.includes('Observation lounge'),
+          null,
+          35000,
+        );
+        await page.keyboard.up('Shift');
+        await delay(450);
+        await walk('s', Math.round(10 * Math.hypot(saved.parked.anchor.x - 3.35, 3.04)) / 10);
+      }
+      await walk('d', 8.55, -1);
+      await door();
+      if (regional) {
+        // The last guide change is about one metre before the amber ring.
+        await page.keyboard.down('d');
+        await page.getByText(/P-8 lift · [0-9.]+ m/).waitFor();
+        await delay(910);
+        await page.keyboard.up('d');
+      } else await walk('d', Math.round(Math.abs(saved.parked.anchor.z + 1.434) * 10) / 10, -1);
+      await hold(page, 'w', () => document.body.textContent.includes('E · Board P-8'));
+      await delay(250);
+    }
+    await button(page, 'E · Board P-8').waitFor();
+    await press('e');
+    await button(page, 'G · Exit ship').waitFor();
+    await press('Tab');
+    await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).parked === null, key);
+    await page.getByText(/^LANDED /).waitFor({ state: 'hidden' });
+    report.checks.push({
+      site,
+      station: saved.parked.station,
+      port: saved.parked.port,
+      reloaded: true,
+    });
+    await leave(page);
+  } else if (suite === 'chamber') {
+    await page.locator('[data-realm-id="character-lab"]').click();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    await button(page, 'Sealed chamber').click();
+    const read = async () =>
+      JSON.parse(await page.locator('[data-walk]').getAttribute('data-walk'));
+    const phase = async (name) =>
+      page.waitForFunction((value) => {
+        const state = document.querySelector('[data-walk]')?.dataset.walk;
+        return state && JSON.parse(state).chamber.phase === value;
+      }, name);
+    await phase('Supported');
+    await page.keyboard.press('h');
+    await page.getByText(/vacuum outside/i).waitFor();
+    await page.keyboard.press('e');
+    await phase('Drift');
+    await page.keyboard.down('ArrowLeft');
+    await delay(644);
+    await page.keyboard.up('ArrowLeft');
+    await delay(460);
+    await page.screenshot({ path: join(output, 'coast.jpg'), quality: 94 });
+    await page.keyboard.press('Escape');
+    await delay(250);
+    const paused = await read();
+    assert(paused.y > 0.3 && !paused.grounded);
+    await delay(350);
+    assert.deepEqual(await read(), paused);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('e');
+    await phase('Recapture');
+    await phase('Supported');
+    assert.equal((await read()).y, 0);
+    await page.setViewportSize({ width: 980, height: 600 });
+    await page.keyboard.press('e');
+    await phase('Drift');
+    await button(page, 'Reset course').click();
+    await phase('Supported');
+    assert.equal((await read()).grounded, true);
+    await button(page, 'Back to stage').click();
+    await button(page, 'Return to realm selection').click();
+    await verifyRealmExit(page);
+    report.checks.push({ paused, restored: true });
+  } else if (suite === 'excursions' || suite === 'directory' || suite === 'wings') {
+    await playExcursions({
+      page,
+      button,
+      ready,
+      hold,
+      from,
+      leave,
+      output,
+      report,
+      menu,
+      exportVisit,
+      profile: profileExcursions,
+    });
+  } else if (suite === 'hangar') {
+    const id = 'character-lab';
+    const start = async (label, scenarioId) => {
+      await page.locator('[data-realm-id="character-lab"]').click();
+      await page.getByText('Ready', { exact: true }).waitFor();
+      await button(page, label).click();
+      await ready(page, id, scenarioId);
+      await page.waitForFunction(() => {
+        const s = window.eventHorizonLab.status();
+        return s.pilotAsset === 'ready' && s.crew.pip === 'ready' && s.crew.socket === 'ready';
+      });
+    };
+    const wait = (field, value, timeout = 20000) =>
+      page.waitForFunction(
+        ([field, value]) => window.eventHorizonLab.status()[field] === value,
+        [field, value],
+        { timeout },
+      );
+    const walk = async (key, axis, value) => {
+      const direction = key === 'w' || key === 'a' ? 1 : -1;
+      await hold(
+        page,
+        key,
+        ([axis, end, sign]) => {
+          const { foot } = window.eventHorizonLab.status();
+          return foot && (foot[axis] - end) * sign >= 0;
+        },
+        [axis, value, direction],
+        12000,
+      );
+      await delay(350);
+    };
+    const mainStorage = () =>
+      page.evaluate(() => [
+        localStorage.getItem('event-horizon:main:offline-fleet:v1'),
+        localStorage.getItem('event-horizon:realm:event-horizon:profile:v1'),
+      ]);
+    const initial = await mainStorage();
+    for (const outside of profileHangar ? [true] : [false, true]) {
+      const label = outside ? 'approach' : 'worn';
+      const capture = async (name) => {
+        await delay(500);
+        if (profileHangar) return;
+        await page.screenshot({ path: join(output, `${label}-${name}.jpg`), quality: 93 });
+      };
+      await start(
+        outside ? 'Hangar approach' : 'Worn P-8',
+        outside ? 'hangar-approach' : 'worn-p8',
+      );
+      if (outside) {
+        const node = await page.locator('[data-active-realm]').elementHandle();
+        assert.equal((await from(page)).leases, 0);
+        await engageDocking(page);
+        await wait('padStatus', 'landed', 45000);
+        await page.waitForFunction(() => window.eventHorizonLab.status().blocked === '');
+        assert(await node.evaluate((n) => n.isConnected));
+        await node.dispose();
+      }
+      const ship = await from(page);
+      assert.equal(ship.berth, 'hangar-1');
+      assert.equal(ship.leases, 1);
+      const canvas = await page.locator('canvas').first().elementHandle();
+      if (profileHangar) {
+        await menu(page);
+        await button(page, 'Record 60 seconds').click();
+        await wait('flightPhase', 'flying');
+      }
+      await page.keyboard.press('g');
+      await wait('pilot', 'walking');
+      await capture('deck');
+      if (outside) {
+        await walk('w', 'z', 1.45);
+        await capture('under-wing');
+        await walk('a', 'x', 5.09);
+        await walk('s', 'z', 0.42);
+      } else {
+        await walk('a', 'x', 5.09);
+        await walk('w', 'z', 0.32);
+      }
+      const talk = async (who, question) => {
+        await wait('target', who);
+        await page.keyboard.press('e');
+        await wait('interaction', who);
+        const dialog = page.getByRole('dialog', {
+          name: who === 'pip' ? 'Pip' : 'Socket',
+          exact: true,
+        });
+        await dialog.waitFor();
+        const pos = (await from(page)).foot;
+        await page.keyboard.down('w');
+        await page.keyboard.press('m');
+        await page.keyboard.press('e');
+        await capture(who);
+        await page.keyboard.up('w');
+        const still = await from(page);
+        assert.equal(still.foot.x, pos.x);
+        assert.equal(still.foot.z, pos.z);
+        assert.equal(still.interaction, who);
+        await page.keyboard.press('Tab');
+        assert(await dialog.evaluate((node) => node.contains(document.activeElement)));
+        await dialog.getByRole('button', { name: question }).click();
+        await dialog.getByText(who === 'pip' ? /station clocks/ : /amber ring/).waitFor();
+        await page.keyboard.press('Escape');
+        await wait('interaction', null);
+        await dialog.waitFor({ state: 'hidden' });
+      };
+      await talk('pip', /inside/i);
+      await walk('w', 'z', 2.93);
+      await talk('socket', /How do I use it/i);
+      if (!outside) await page.setViewportSize({ width: 980, height: 600 });
+      await walk('w', 'z', 5.38);
+      await wait('target', 'maintenance');
+      await page.keyboard.press('e');
+      await wait('interaction', 'maintenance');
+      const terminal = page.getByRole('dialog', { name: 'Maintenance', exact: true });
+      await terminal.waitFor();
+      await capture('terminal');
+      const before = await from(page);
+      assert.equal(before.credits, ship.credits);
+      assert.equal(before.ledgerSequence, ship.ledgerSequence);
+      assert.equal(before.ships, 1);
+      if (!outside) {
+        const pay = terminal.getByRole('button', { name: /Confirm repair/i });
+        const amount = Number((await pay.textContent()).match(/(\d+) CR/)[1]);
+        assert(amount > 0);
+        await pay.click();
+        await wait('ledgerSequence', ship.ledgerSequence + 1);
+        await capture('receipt');
+        const paid = await from(page);
+        assert.equal(paid.credits, ship.credits - amount);
+        assert.equal(paid.hull, 100);
+        assert.equal(paid.fuel, ship.fuel);
+        assert.equal(paid.lastInteraction.outcome, 'accepted');
+        await page.setViewportSize(options.viewport);
+        await page.reload();
+        await start('Resume parked visit', 'landed-p8');
+        await wait('pilot', 'walking');
+        const restored = await from(page);
+        for (const field of [
+          'shipId',
+          'berth',
+          'leases',
+          'credits',
+          'ledgerSequence',
+          'hull',
+          'fuel',
+        ])
+          assert.equal(restored[field], paid[field], field);
+        assert.equal(restored.interaction, null);
+        report.checks.push({ amount, credits: paid.credits, restored: true });
+      } else {
+        await page.keyboard.press('Escape');
+        await wait('interaction', null);
+      }
+      await walk('s', 'z', -1.34);
+      await walk('d', 'x', 3.44);
+      await page.keyboard.press('e');
+      await wait('pilot', 'seated');
+      const returned = await from(page);
+      assert.equal(returned.camera, ship.camera);
+      assert.equal(returned.shipId, ship.shipId);
+      assert.equal(returned.leases, 1);
+      assert.equal(returned.surface.phase, 'landed');
+      await page.keyboard.press('Tab');
+      await page.waitForFunction(
+        () => window.eventHorizonLab.status().surface.phase === 'taking-off',
+      );
+      assert.equal((await from(page)).leases, 1);
+      await wait('leases', 0, 30000);
+      assert.equal((await from(page)).surface.phase, 'flying');
+      if (outside) assert(await canvas.evaluate((node) => node.isConnected));
+      if (profileHangar) await exportVisit(page, 'visit-profile.json');
+      await canvas.dispose();
+      report.checks.push({
+        label,
+        leaseReleased: true,
+        continuous: outside,
+        draws: before.rendering.draws,
+        triangles: before.rendering.triangles,
+      });
+      await leave(page);
+      assert.deepEqual(await mainStorage(), initial);
+    }
+  } else if (suite === 'characters') {
+    const id = 'character-lab';
+    const enterStage = async () => {
+      await page.locator('[data-realm-id="character-lab"]').click();
+      await page.getByText('Ready', { exact: true }).waitFor();
+    };
+    const capture = async (label) => {
+      await delay(300);
+      await page.screenshot({ path: join(output, `${label}.jpg`), quality: 92 });
+    };
+    const storage = () =>
+      page.evaluate(() => [
+        localStorage.getItem('event-horizon:main:offline-fleet:v1'),
+        localStorage.getItem('event-horizon:realm:event-horizon:profile:v1'),
+      ]);
+    const initial = await storage();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await enterStage();
+    await button(page, 'Play').waitFor();
+    await capture('lineup');
+    const timeline = page.getByRole('slider', { name: 'Animation position' });
+    const animation = page.getByRole('combobox', { name: 'Animation' });
+    await button(page, 'Bears').click();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    assert.equal(await animation.inputValue(), 'Idle');
+    await capture('bears-seated');
+    await button(page, 'Play motion study').click();
+    await page.waitForFunction(
+      () => Number(document.querySelector('[aria-label="Animation position"]').value) > 0,
+    );
+    assert.equal(await animation.inputValue(), 'Study');
+    await timeline.fill('460');
+    await button(page, 'Play').waitFor();
+    await capture('bears-running');
+    await button(page, 'Profile').click();
+    await capture('bear-profile');
+    assert.equal(await timeline.inputValue(), '460');
+    await button(page, 'Portrait').click();
+    for (const bear of ['Hearth', 'North', 'Gravel', 'Guile']) {
+      await page.getByRole('button', { name: new RegExp(`^${bear} `, 'i') }).click();
+      await timeline.fill('720');
+      await capture(bear);
+    }
+    await button(page, 'Dogs').click();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    assert.equal(await animation.inputValue(), 'Idle');
+    const dogLineup = page.getByRole('combobox', { name: 'Dog lineup' });
+    const lineups = await dogLineup.locator('option').count();
+    assert.equal(lineups, 5);
+    for (let group = 1; group < lineups; group++) {
+      await dogLineup.selectOption(String(group));
+      await page.getByText('Ready', { exact: true }).waitFor();
+      await capture(`dogs-${group}`);
+      await animation.selectOption('Run');
+      await timeline.fill('250');
+      await capture(`dogs-${group}-running`);
+    }
+    await dogLineup.selectOption('0');
+    await page.getByText('Ready', { exact: true }).waitFor();
+    assert.equal(await animation.inputValue(), 'Idle');
+    report.checks.push({ bearStudy: true, backToDogs: true, dogLineups: lineups });
+    await button(page, 'Profile').click();
+    await animation.selectOption('Run');
+    await button(page, 'Play').click();
+    await page.waitForFunction(
+      () => Number(document.querySelector('[aria-label="Animation position"]').value) > 0,
+    );
+    await timeline.press('Home');
+    await button(page, 'Play').waitFor();
+    await timeline.fill('250');
+    await capture('planted');
+    assert.equal(await timeline.inputValue(), '250');
+    await timeline.fill('750');
+    await capture('opposite');
+    assert.equal(await timeline.inputValue(), '750');
+    await animation.selectOption('Jump');
+    await timeline.fill('385');
+    await capture('jump-profile');
+    await animation.selectOption('Idle');
+    await button(page, 'Lineup').click();
+    const walking = page.locator('[data-walk]');
+    const pose = async () => JSON.parse(await walking.getAttribute('data-walk'));
+    const until = async (field, comparison, value) =>
+      page.waitForFunction(
+        ([key, op, expected]) => {
+          const sample = document.querySelector('[data-walk]')?.dataset.walk;
+          if (!sample) return false;
+          const input = JSON.parse(sample)[key];
+          const actual = key === 'orbit' ? Math.abs(input) : input;
+          return op === '>'
+            ? actual > expected
+            : op === '<'
+              ? actual < expected
+              : actual === expected;
+        },
+        [field, comparison, value],
+      );
+    await button(page, 'Collision course').click();
+    await walking.waitFor();
+    await capture('course');
+    await page.keyboard.down('Space');
+    await until('gait', '=', 'Jump');
+    await until('y', '>', 0.4);
+    await capture('course-jump');
+    await until('grounded', '=', true);
+    await delay(260);
+    assert.equal((await pose()).y, 0);
+    await page.keyboard.up('Space');
+    await page.keyboard.down('w');
+    await until('gait', '=', 'Walk');
+    await page.keyboard.down('Shift');
+    await until('gait', '=', 'Run');
+    await until('speed', '>', 4);
+    await page.keyboard.press('Space');
+    await until('grounded', '=', false);
+    await until('grounded', '=', true);
+    await until('z', '<', 1.33);
+    await capture('course-stairs');
+    await until('z', '<', -4.1);
+    await until('blocked', '=', 'solid');
+    const corner = await pose();
+    assert.equal(corner.y, 0.45);
+    await page.keyboard.up('Shift');
+    await page.keyboard.up('w');
+    await page.keyboard.down('ArrowLeft');
+    await until('orbit', '>', 2.95);
+    await page.keyboard.up('ArrowLeft');
+    await capture('crate-camera');
+    assert((await pose()).distance > 1);
+    await page.keyboard.press('c');
+    await until('orbit', '<', 0.1);
+    await page.keyboard.down('s');
+    await until('z', '>', -4);
+    await page.keyboard.press('Escape');
+    await button(page, 'Resume').waitFor();
+    const paused = await pose();
+    await delay(350);
+    assert.deepEqual(await pose(), paused);
+    await page.keyboard.press('Escape');
+    await until('gait', '=', 'Idle');
+    await page.keyboard.up('s');
+    await button(page, 'Reset course').click();
+    await until('z', '=', 4.7);
+    await page.keyboard.down('ArrowUp');
+    await until('pitch', '>', 0.65);
+    await page.keyboard.up('ArrowUp');
+    await page.keyboard.down('d');
+    await until('x', '>', 0.4);
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await until('speed', '=', 0);
+    await page.keyboard.up('d');
+    assert((await pose()).x < 1.6);
+    await button(page, 'Back to stage').click();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    report.checks.push({ corner, pauseAndBlur: true });
+    await page.setViewportSize({ width: 980, height: 600 });
+    await page.getByRole('button', { name: /^Pip/i }).click();
+    await button(page, 'Moving station').click();
+    await until('origin', '=', 1024);
+    const rebase = await pose();
+    assert.equal(rebase.z, 4.7);
+    assert.equal(rebase.speed, 0);
+    await page.keyboard.down('w');
+    await until('gait', '=', 'Walk');
+    await page.keyboard.up('w');
+    await capture('moving-station');
+    await button(page, 'Back to stage').click();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    await page.setViewportSize(options.viewport);
+    await page.getByRole('button', { name: /^Flight pilot/i }).click();
+    report.checks.push({ rebase });
+    await button(page, 'Profile').click();
+    await capture('profile');
+    await button(page, 'Twins').click();
+    await page.getByRole('combobox', { name: 'Animation' }).selectOption('Talk');
+    await button(page, 'Play').click();
+    await capture('independent');
+    await button(page, 'Pause').click();
+    for (const name of ['Pip', 'Flight pilot', 'Socket']) {
+      await page.getByRole('button', { name: new RegExp(`^${name}`, 'i') }).click();
+      await button(page, 'Profile').click();
+      await capture(`profile-${name.split(' ')[0]}`);
+      await button(page, 'Portrait').click();
+      await capture(name.split(' ')[0]);
+      await button(page, 'Cockpit').click();
+      const gap = page.getByText(/^Headroom /);
+      await gap.waitFor();
+      const stock = await gap.textContent();
+      assert.match(stock, /Headroom 0\./);
+      await button(page, 'Paw controls · mockup').click();
+      const pads = await page.getByText(/^Pad height /).textContent();
+      await capture(`canopy-${name.split(' ')[0]}`);
+      report.checks.push({ name, stock, pads });
+    }
+    await button(page, 'Berth').click();
+    await page.getByText(/^Gear gap 4\.60/).waitFor();
+    await capture('deck');
+    await button(page, 'Service platform · mockup').click();
+    await capture('support');
+    await button(page, 'Lineup').click();
+    await page.getByRole('button', { name: /^Flight pilot/i }).click();
+    await button(page, 'Play').click();
+    await page.getByRole('combobox', { name: 'Animation' }).selectOption('Walk');
+    for (const light of ['Hangar', 'Daylight', 'Night']) {
+      await button(page, light).click();
+      for (const view of ['Lineup', 'Profile', 'Cockpit']) {
+        await button(page, view).click();
+        await capture(`${light}-${view}`);
+      }
+    }
+    await page.setViewportSize({ width: 980, height: 600 });
+    await button(page, 'Reset stage').click();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    await capture('small');
+    await leave(page);
+    await enterStage();
+    await button(page, 'Landed P-8').click();
+    await ready(page, id, 'landed-p8');
+    assert.equal((await from(page)).surface.phase, 'landed');
+    const landed = await from(page);
+    assert.equal(landed.berth, 'hangar-1');
+    assert.equal(landed.leases, 1);
+    const full = landed.hull;
+    const pilot = async (mode, camera = landed.camera) => {
+      await page.waitForFunction((wanted) => {
+        const state = window.eventHorizonLab.status();
+        return state.pilot === wanted && state.pilotAsset === 'ready';
+      }, mode);
+      const current = await from(page);
+      for (const field of ['shipId', 'leases', 'ships', 'fuel', 'berth', 'hull'])
+        assert.equal(current[field], landed[field], field);
+      assert.equal(current.surface.phase, 'landed');
+      assert.equal(current.camera, camera);
+      return current;
+    };
+    await pilot('seated');
+    await capture('seated-small');
+    await page.setViewportSize(options.viewport);
+    await page.keyboard.press('o');
+    await page.keyboard.press('g');
+    assert.match((await pilot('seated')).blocked, /obstructed/);
+    await page.keyboard.press('o');
+    await page.keyboard.press('g');
+    await pilot('exiting');
+    await page.waitForFunction(() => window.eventHorizonLab.status().accessTime > 0.6);
+    await page.keyboard.press('o');
+    await page.waitForFunction(() => !!window.eventHorizonLab.status().blocked);
+    await capture('blocked');
+    await page.keyboard.press('g');
+    await pilot('seated');
+    await page.keyboard.press('o');
+    await page.keyboard.press('g');
+    await page.waitForFunction(() => window.eventHorizonLab.status().accessTime > 1.3);
+    await page.keyboard.press('Escape');
+    const pausedAccess = (await from(page)).accessTime;
+    await delay(400);
+    assert.equal((await from(page)).accessTime, pausedAccess);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => window.eventHorizonLab.status().accessTime > 2.65);
+    await capture('bridge');
+    await page.waitForFunction(() => window.eventHorizonLab.status().accessTime > 4.35);
+    await capture('lift');
+    await pilot('walking');
+    await page.keyboard.press('Tab');
+    await hold(
+      page,
+      'ArrowLeft',
+      () => Math.abs(window.eventHorizonLab.status().foot.orbit - Math.PI) > 0.88,
+    );
+    await capture('deck-pilot');
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => window.eventHorizonLab.status().grounded === false);
+    await page.keyboard.press('e');
+    await page.waitForFunction(() => window.eventHorizonLab.status().grounded === true);
+    assert.equal((await from(page)).pilot, 'walking');
+    await page.keyboard.press('m');
+    await button(page, 'GO').waitFor();
+    assert(await button(page, 'GO').isDisabled());
+    await page.keyboard.press('Escape');
+    await hold(page, 'w', () => window.eventHorizonLab.status().foot.x > 3.47);
+    await delay(400);
+    const onFoot = await pilot('walking');
+    await page.reload();
+    await enterStage();
+    await button(page, 'Resume parked visit').click();
+    await ready(page, id, 'landed-p8');
+    assert.deepEqual((await pilot('walking')).foot, onFoot.foot);
+    await page.keyboard.press('e');
+    await pilot('entering');
+    await page.waitForFunction(() => window.eventHorizonLab.status().accessTime < 3.45);
+    await capture('boarding');
+    await pilot('seated');
+    await capture('returned');
+    report.checks.push({ roundTrip: true, restored: onFoot.foot, lease: landed.berth });
+    if (process.env.BOARDING_CYCLES === '10') {
+      await page.keyboard.press('c');
+      await page.waitForFunction(() => window.eventHorizonLab.status().camera === 'cockpit');
+      await capture('cockpit-before');
+      for (let cycle = 1; cycle <= 10; cycle++) {
+        await page.keyboard.press('g');
+        await pilot('walking', 'cockpit');
+        await delay(500);
+        const { draws, triangles, geometries, textures } = (await from(page)).rendering;
+        await page.keyboard.press('e');
+        await pilot('seated', 'cockpit');
+        report.checks.push({ cycle, draws, triangles, geometries, textures });
+        console.log('Boarding cycle', cycle, { draws, triangles, geometries, textures });
+      }
+      await capture('cockpit-after');
+    }
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(() => window.eventHorizonLab.status().surface.phase !== 'landed');
+    await scenario(page, id, 'worn-p8');
+    const worn = await from(page);
+    assert.equal(worn.surface.phase, 'landed');
+    assert(worn.hull < full);
+    assert.equal(worn.berth, 'hangar-1');
+    assert.notEqual(worn.shipId, landed.shipId);
+    await scenario(page, id, 'hangar-approach');
+    const approach = await from(page);
+    assert.equal(approach.surface.phase, 'flying');
+    assert.equal(approach.hull, full);
+    assert.equal(approach.leases, 0);
+    await leave(page);
+    assert.deepEqual(await storage(), initial);
+    report.checks.push({ full, worn: worn.hull, initialStoragePreserved: true });
+  } else if (suite === 'lighting') {
     const lab = 'capital-lab';
     await enter(page, lab);
     const brightness = new Map();
@@ -525,6 +1483,106 @@ try {
       report.checks.push({ initial, landed });
       await page.screenshot({ path: join(output, `pelagos-landed-${run + 1}.png`) });
     }
+    await leave(page);
+  } else if (suite === 'field-walk') {
+    const key = 'event-horizon:main:offline-fleet:v1';
+    const read = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+    const press = (code) => page.keyboard.press(code);
+    const exit = button(page, 'G · Exit ship');
+    const board = button(page, 'E · Board P-8');
+    await enter(page, mainId);
+    await page.getByText('Flight active', { exact: true }).waitFor();
+    const body = process.env.FIELD_BODY ?? 'Pelagos';
+    await press('m');
+    await button(page, `Target ${body}`).click();
+    await press('Enter');
+    const takeoff = page.getByRole('button', { name: /^Take off\b/i });
+    await takeoff.waitFor({ timeout: 230000 });
+    await page.screenshot({ path: join(output, 'field-landed.jpg') });
+    await exit.waitFor({ timeout: 40000 });
+    const conditions = page.getByLabel('Surface conditions');
+    const outside = await conditions.textContent();
+    let protectedHealth;
+    const health = () => conditions.getByLabel('Pilot health').evaluate((meter) => meter.value);
+    if (body === 'Lyra') {
+      assert.match(outside, /vacuum[\s\S]*12 HP\/s/i);
+      await button(page, 'Equip Pressure suit').click();
+      await conditions.getByText(/Outside.*cold.*2 HP/i).waitFor();
+    }
+    const before = await read();
+    assert.equal(before.parked.body, body.toLowerCase());
+    assert.equal(before.parked.station, null);
+    await press('g');
+    await board.waitFor({ timeout: 40000 });
+    if (body === 'Lyra') {
+      await page.waitForFunction(
+        () => document.querySelector('meter[aria-label="Pilot health"]')?.value < 99,
+      );
+      await page.screenshot({ path: join(output, 'field-exposure.jpg') });
+      await press('h');
+      await conditions.getByText('Safe for current conditions').waitFor();
+      protectedHealth = await health();
+      assert(protectedHealth > 0 && protectedHealth < 99);
+      assert.equal(
+        await button(page, 'Equip Expedition suit').getAttribute('aria-pressed'),
+        'true',
+      );
+      await press('Space');
+      await board.waitFor({ state: 'hidden' });
+      await delay(1900);
+      await page.screenshot({ path: join(output, 'field-jump.jpg') });
+      await board.waitFor();
+    }
+    await press('b');
+    const rangeReached = ([metres, sign]) => {
+      const match = document.body.textContent.match(/Amber ring · ([0-9.]+) m/);
+      return match && (Number(match[1]) - metres) * sign >= 0;
+    };
+    await page.keyboard.down('Shift');
+    await hold(page, 'a', rangeReached, [95, 1], 90000);
+    await page.keyboard.up('Shift');
+    await delay(500);
+    await page.screenshot({ path: join(output, 'field-walk.jpg') });
+    await page.reload();
+    await enter(page, mainId);
+    await page.getByText(/WASD Walk/).waitFor();
+    const saved = await read();
+    assert.deepEqual(saved.parked.direction, before.parked.direction);
+    assert.deepEqual(saved.parked.orientation, before.parked.orientation);
+    assert.equal(saved.activeId, before.activeId);
+    assert.equal(saved.parked.destination, 'ship');
+    assert(saved.parked.walkingFrame);
+    if (body === 'Lyra') {
+      assert.equal(saved.surfaceSuit, 'expedition');
+      assert.equal(Math.ceil(saved.parked.pilotHealth), protectedHealth);
+      assert.equal(await health(), protectedHealth);
+      assert.equal(
+        await button(page, 'Equip Expedition suit').getAttribute('aria-pressed'),
+        'true',
+      );
+    }
+    await page.waitForFunction(rangeReached, [94, 1]);
+    assert.equal(await board.count(), 0);
+    await page.setViewportSize({ width: 1100, height: 700 });
+    await delay(700);
+    await page.screenshot({ path: join(output, 'field-resumed.jpg') });
+    await page.keyboard.down('Shift');
+    await hold(page, 'd', rangeReached, [5, -1], 90000);
+    await page.keyboard.up('Shift');
+    await hold(page, 'd', () => document.body.textContent.includes('E · Board P-8'));
+    await delay(250);
+    await press('e');
+    await exit.waitFor({ timeout: 40000 });
+    await press('Tab');
+    await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).parked === null, key);
+    await takeoff.waitFor({ state: 'hidden' });
+    report.checks.push({
+      body: saved.parked.body,
+      outside,
+      walkedMetres: 95,
+      reloaded: true,
+      takeoff: true,
+    });
     await leave(page);
   } else if (suite === 'main-landing') {
     await enter(page, mainId);

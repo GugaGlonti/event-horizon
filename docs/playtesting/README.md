@@ -13,16 +13,17 @@ Scroll horizontally over the cards, use the mouse wheel or drag the bar beneath 
 Search matches all available realms, including Main. Click anywhere on a card to enter.
 With a card focused, use Left/Right or Home/End to move between realms and Enter to launch.
 
-| Realm                          | Use it to test                                                                                         | Starting scenarios                                                                                  |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Event Horizon — Main Universe  | Compatibility, full-distance travel, normal flight, landing and multiplayer                            | Existing ten-system galaxy, restored from the last visited system or started in Solara              |
-| Flight & Ship Laboratory       | Acceleration, throttle, brakes, cameras, ship detail and engine effects                                | Marked inertial course and Kestrel orbit-camera inspection                                          |
-| Planetary Laboratory           | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Eight Pelagos starts, a Lyra → Pelagos handoff, Concord, Cairn, Serein, Rime, Pyra and Nacre        |
-| Capital & Weather Laboratory   | City generation, district streaming, approach and weather                                              | Port Helios high approach, low flyover and active weather, plus Serein at day, dawn, dusk and night |
-| Pad Landing Laboratory         | Assisted approach, pad reservations, geometry clearance and takeoff                                    | Solara Orbital hangar, Vesper external berth and a Pelagos surface pad                              |
-| Combat & Debris Arena          | Practice, production AI patrols, collidable asteroid traversal and combat rendering                    | Open space with selectable hostile count and a fixed debris field                                   |
-| Hyperspace & Multiplayer Range | Masked destination handoff, failure recovery, rings, reconnect, contention, PvP and cooperative combat | Solara, Vesper and Aether with shortened chart distances, plus a Nacre ring start                   |
-| Experimental Sandbox           | Bounded experiments with debris and existing planetary and station layouts                             | Up to eight collidable rocks, Pelagos with custom altitude and heading, or Solara Orbital           |
+| Realm                           | Use it to test                                                                                         | Starting scenarios                                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Event Horizon — Main Universe   | Compatibility, full-distance travel, normal flight, landing and multiplayer                            | Existing ten-system galaxy, restored from the last visited system or started in Solara              |
+| Flight & Ship Laboratory        | Acceleration, throttle, brakes, cameras, ship detail and engine effects                                | Marked inertial course and Kestrel orbit-camera inspection                                          |
+| Character & Interior Laboratory | Fit a dog pilot, walk, service the P-8 and visit Pelagos and Rime                                      | Stage, courses, seven orbital starts, Silver Run, Helios, Haven and Rime                            |
+| Planetary Laboratory            | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Eight Pelagos starts, a Lyra → Pelagos handoff, Concord, Cairn, Serein, Rime, Pyra and Nacre        |
+| Capital & Weather Laboratory    | City generation, district streaming, approach and weather                                              | Port Helios high approach, low flyover and active weather, plus Serein at day, dawn, dusk and night |
+| Pad Landing Laboratory          | Assisted approach, pad reservations, geometry clearance and takeoff                                    | Solara Orbital hangar, Vesper external berth and a Pelagos surface pad                              |
+| Combat & Debris Arena           | Practice, production AI patrols, collidable asteroid traversal and combat rendering                    | Open space with selectable hostile count and a fixed debris field                                   |
+| Hyperspace & Multiplayer Range  | Masked destination handoff, failure recovery, rings, reconnect, contention, PvP and cooperative combat | Solara, Vesper and Aether with shortened chart distances, plus a Nacre ring start                   |
+| Experimental Sandbox            | Bounded experiments with debris and existing planetary and station layouts                             | Up to eight collidable rocks, Pelagos with custom altitude and heading, or Solara Orbital           |
 
 ## Set up and fly
 
@@ -56,6 +57,236 @@ The labs use the existing Kestrel, atmosphere/weather models, terrain/city seeds
 station recipes and production simulation. Scenario settings change start conditions. Weather follows
 its production clock and climate. Resource scheduling, frame timing and network arrivals can vary
 across runs. Compare those separately from deterministic starting conditions.
+
+## Character and interior testing
+
+Choose **Characters & Interiors** in the development launcher.
+Use **Dogs → Dog lineup** to switch between the flight crew and four reference groups.
+Choose **Run** and scrub the reference groups to 25% to inspect hind paw contact.
+**Portrait** shows the named actor's original illustration alongside the rig.
+The first lineup restores the pilot fitting and courses.
+
+For the [bear references](../milestones/milestone-13.md#bear-references), select **Bears → Play motion study**.
+Scrub the lineup to 46% to inspect the gallop. Switch to **Profile** to check the paws
+or **Portrait** to compare expressions. Select **Dogs** to return to the pilot and courses.
+
+Select a dog and animation.
+Use **Profile** and select **Run** or **Jump**. Drag **Inspect pose** to pause at a particular
+point in the clip. At a quarter of the run the hind paws push off. At three quarters the front
+paws take the weight. The jump reaches its apex near 38% of the clip.
+Select **Play** to resume. Use **Twins** to compare independent copies of one rig. Drag to orbit and scroll to zoom.
+Reduced motion starts the stage paused. **Reset stage** reloads the scene and recentres the view.
+**Cockpit** and **Berth** use the production P-8. Toggle the mockups to inspect paw controls and
+the support platform. See the [measurements and art review](../milestones/milestone-13.md#stage-1-review).
+
+Select a dog and choose **Collision course** or **Moving station**. Use **WASD** relative to the
+camera, hold **Shift** to run, use the arrows to orbit and pitch, and press **C** to recenter.
+**Esc** pauses and resumes. **Reset course** returns to the start. **Back to stage** releases
+the walking controls. Move straight up the stairs and across the green sill, turn by the
+cargo and return. Try the blue ramp on the right, the steep incline on the left and Pip's
+low hatch on the upper landing. Press **Space** once or hold it through touchdown and
+check there is a single jump. With the pilot, line up at X 5.55 on the far right of
+the course. Start running from Z 4.7 and jump near Z 3.9 to clear the blue tread.
+In Moving station, stand still and watch the grid change
+from 0 to 1024 while local XYZ stays fixed.
+
+In **Sealed chamber**, press **H** to check the pressure interlock. From inside the
+blue ring press **E** to release. Watch the floor move through the lift, drift and
+recapture phases. Orbit with the arrows. Press **E** during drift for early recovery.
+Try **Esc** to pause in midair and **Reset course** to return to the floor. The
+tether fixture is a preview. The exterior hatch stays shut.
+
+A flight button leaves the stage and starts a fresh solo session. **Landed P-8** has full hull,
+**Worn P-8** has 48% hull and 40% fuel, and **Hangar approach** starts outside with no lease.
+Switch between these starts through **Esc → Laboratory**. Return to the selector and re-enter
+the lab for the stage.
+
+At **Survey Hangar 1**, press **G** to exit once the P-8 settles. **G** during a transfer
+reverses it. **O** toggles the test gate when the bridge is clear. Try closing it as the
+canopy opens, wait for the pilot to stop, then raise it or reverse. Walk with the course
+controls and press **E** at the amber ring to board. **M** opens the local map. GO stays
+disabled while away. **Tab** takes off once the canopy has closed.
+
+From **Hangar approach**, open **M**, select **Solara Orbital** and choose **GO**. Wait
+for the berth to settle. After exiting, walk left with **A** to the green lane, then use
+**W** toward the workshop sign. Stop at each arrow or orbit to face a contact. Press **E**
+to talk to Pip by the crate or Socket by the tools. Use **Tab** and **Enter** to ask a
+question. **Esc** leaves the conversation. The green terminal at the end of the lane
+quotes repair and refuelling. Confirm one price to pay from the disposable fleet. Return
+along the lane with **S**, then **D** to the amber ring if the camera is unchanged.
+
+Reload in the same tab, reopen **Characters & Interiors** and choose **Resume parked visit**.
+A fresh Survey Hangar 1 landing replaces the previous orbital visit. Taking off there
+clears it. The field and all surface pad lab starts have no resume record. A blocked model load
+leaves the pilot seated. **G** retries the load. With tab storage disabled, boarding still
+works and resume is unavailable.
+
+For the [Stage 10 review](../milestones/milestone-13.md#stage-10-review), orbit each
+profile to check the collar, shoulders and haunch during the walk, run, jump and sit.
+Compare the eyes from the front and at an angle in **Portrait** using **Listen**,
+**Happy** and **Blink**. Check **Controls** in profile and **Cockpit** with both ear
+shapes and the cap. The gait preview plays at the controller's steady speeds.
+
+With Playwright configured as below, run
+`npm run verify:realms -- http://127.0.0.1:43170 characters test-results/character-review`.
+The replay checks keyboard movement, camera clearance, pause, simulated blur, reset and
+a moving deck rebase, then captures the stage and checks fit. It blocks and reverses the lift,
+pauses mid-exit, restores an on-foot visit after reload and boards before taking off. It also
+switches flight fixtures and checks Main storage. Set `BOARDING_CYCLES=10` for ten additional
+cockpit round trips with renderer samples at the amber marker. This starts from a landed
+fixture.
+
+For the [complete visit](../milestones/milestone-13.md#stage-4-review), run
+`npm run verify:realms -- http://127.0.0.1:43170 hangar test-results/hangar`.
+The first run starts with a worn ship and reloads after payment. The second uses normal
+map clearance from outside, walks under the wing and returns to flight on the same canvas.
+Both check speaker focus, the ledger and berth release. Set `HANGAR_PROFILE=1` for a separate
+1920 × 1080 CSS, DPR 1.5 run from Hangar approach. It records 60 foreground seconds starting
+at the parked seat after landing. It skips stills and writes `visit-profile.json` in the
+chosen output directory.
+
+### Crew performance
+
+Use the default Vite mode and run each sample separately. The three starts share the
+P-8 approach to Survey Hangar 1. **P-8 flight only** omits the visit. **Quiet hangar**
+keeps the working lift, terminal and directory without residents. **Workshop duo**
+adds Pip and Socket. The ordinary **Hangar approach** still includes the porter.
+
+```sh
+for sample in flight seat solo pair
+do
+  CREW_SAMPLE=$sample npm run verify:realms -- http://127.0.0.1:43170 crew-profile test-results/crew-$sample
+done
+```
+
+Each run settles for five seconds and records 60 foreground seconds at 1920 × 1080 CSS
+and DPR 1.5. The flight and seat cases stay aboard. The solo and pair cases walk the
+same lane before boarding. All four depart. The exported profile contains frame
+percentiles and peaks. The replay file adds elapsed time and sampled counts at each
+stop. These totals include the flight scene and station. See the [results and limits](../milestones/milestone-13.md#stage-9-review).
+
+### Pilot fitting and excursions
+
+Select **Customize pilot**. Try the flight cap with each ear shape in **Standing** and
+**Seated** views. **Save pilot** applies the fitting to this tab's lab flights. **Cancel**
+discards edits. Reload and check the same options. The radio portrait stays independent.
+
+In each start, press **G** to leave the P-8. Press **B** for directions back to the
+amber ring. The following directions assume the initial walking camera.
+
+- **Pelagos field** — Hold **A** to descend toward Silver Run. Hold **Shift** to run.
+  Keep moving at the water's edge to check the stop. Return uphill with **D**.
+- **Crowded room** — Walk about three metres with **S**, then **A** toward the signed
+  corridor. Press **E** at the pressure door and wait for it to clear. Stand in the
+  opening for four seconds. Check that the porter yields and the door stays open.
+  Continue with **A** to the lounge. Walk back with **D**, reopen the door with **E**
+  and use **W** to reach the ring.
+- **Port Helios · day** and **Port Helios · night** — Follow the same route to the
+  lounge. Align with the amber ramp and hold **W** to descend to the public apron.
+  Retrace the ramp with **S**, then return through the corridor.
+
+At the ring, **E** boards the original P-8. **Tab** takes off once seated. Run the
+[Stage 5 replay](../milestones/milestone-13.md#stage-5-review) with
+`npm run verify:realms -- http://127.0.0.1:43170 excursions test-results/excursions`.
+Set `EXCURSION` to `wardrobe`, `crowded-room`, `pelagos-field`, `helios-apron` or
+`helios-night` for one case. For a separate run, set `EXCURSION_PROFILE=1` with a
+flight case. This skips stills and the wardrobe, settles for five seconds and records
+60 foreground seconds from the parked seat at 1920 × 1080 CSS, DPR 1.5. The exported
+file is named for the scenario and ends in `-profile.json`.
+
+### Port directory
+
+Run `npm run verify:realms -- http://127.0.0.1:43170 directory test-results/directory`.
+Use `EXCURSION=crowded-room` or `EXCURSION=helios-apron` to isolate one route. Start
+from the P-8, open the pressure door, cross the lounge and face the centre screen.
+The replay dismisses and reopens the directory, moves keyboard focus through the
+destinations and checks the chosen route. The orbital run selects maintenance at
+980 × 600, reloads the parked visit and walks back to the terminal. The surface run
+finds Pip. Each returns to the parked ship and takes off. The directory replay uses
+the existing character lab starts and the read-only status bridge.
+
+### Clinics and relay workshop
+
+Choose **Pelagos Haven**, **Rime Survey** or **Helios · emergency**. Leave the P-8,
+cross the lounge and use the directory. Follow the amber ramp across the apron to
+the automatic door. Approach the central desk. The side counter or Socket is on
+your left. At Helios, restore normal lighting, return partway up the ramp and
+revisit the clinic. The worker should step aside before you enter.
+
+Run `npm run verify:realms -- http://127.0.0.1:43170 wings test-results/wings`.
+Set `EXCURSION=haven-wing`, `rime-wing` or `helios-emergency` to repeat one.
+The read-only `wing` status exposes demand, detail readiness, door progress,
+reserve lighting and yielding. Use the Main runs below to check persisted visits.
+
+### Shared walking in Main
+
+Use two separate desktop browser contexts pointed at a local server with a disposable
+fleet database. Connect both to the same Main system and pool. Use a persistent fleet
+in one and a guest in the other. Land nearby on Pelagos or use different pads at Port
+Helios. After both clients show **G · Exit ship**, exit and check each other's
+**On foot** marker. Walk one pilot toward the other and verify the distance changes.
+Board with **E** on the stationary client and check its marker returns to the ship.
+Run the [walking load test](../multiplayer.md#local-walking-load-check) separately.
+
+`npm test -- tests/multiplayerWalking.test.ts tests/multiplayer.integration.test.ts`
+checks all 12 lifts, terrain frame changes, suit protection, disconnect exposure,
+the four port sites and a real socket reconnect at Survey Hangar 1.
+
+### Offline Main and the sealed chamber
+
+For the 12 solo hulls, run `npm test -- tests/offlineWalking.test.ts tests/characterLab.test.ts`.
+The matrix covers Survey Hangar 1, Port Helios and an open Pelagos landing. Each
+pilot exits, reloads, walks out of boarding range, returns, boards and takes off.
+The rig checks load the production GLBs for canopy and gear measurements.
+To check the change of ship by hand, retrieve a different hull in Survey Hangar 1.
+Exit with **G**, press **B** and check the ship code at the ring. **E** should
+board even if Pip is in talking range. Confirm the new hull is still active
+after reloading. The lab scenarios below retain the P-8.
+
+Use a fresh Playwright browser context for each of the following. The Main runs
+use the ordinary map, the visible boarding prompts and a new local fleet. They read
+the resulting save to check identity and reload. The Helios run chooses Pip at the directory,
+speaks to him, reloads in the lounge and checks the guide before returning to the pad.
+The `field-walk` replay targets Pelagos itself and uses autopilot to land on terrain.
+It runs at least 95 m from the lift, crosses multiple terrain patches and reloads
+on foot. It checks the original ship anchor and heading, the separate walking frame
+and return guide, then runs back, boards and takes off at a smaller desktop size. Set `FIELD_BODY=Lyra` to repeat
+the approach on a moon. The Lyra run checks predicted vacuum and cold damage,
+clicks Pressure, exits, waits for HP loss and presses H to equip Expedition.
+It checks the low-gravity jump, then verifies that gear and remaining HP survive
+the run and reload. An unsafe landing holds above the surface and never offers exit.
+
+Set `STREET_WALK=1` to include the street route before visiting the directory.
+In solo Main, follow the amber ramp to the public apron, turn
+onto the green lane and follow **STREETS**. Continue until the amber ring is over
+100 m away. Press **B**, reload, reselect Main and follow the ramp guide back.
+Check the original pad number and board at its amber ring. The fixed-step tests
+in [offlineWalking](../../tests/offlineWalking.test.ts) cover all seven surface
+pads. [Settlement walks](../../tests/settlementWalk.test.ts) checks approaches
+from the countryside, obstacle contact and the recovery skyline.
+
+```sh
+npm run verify:realms -- http://127.0.0.1:43170 field-walk test-results/field-walk
+npm run verify:realms -- http://127.0.0.1:43170 chamber test-results/chamber
+npm run verify:realms -- http://127.0.0.1:43170 solo-walk test-results/orbital
+MAIN_SITE=helios npm run verify:realms -- http://127.0.0.1:43170 solo-walk test-results/helios
+MAIN_SITE=helios STREET_WALK=1 npm run verify:realms -- http://127.0.0.1:43170 solo-walk test-results/streets
+MAIN_SITE=haven npm run verify:realms -- http://127.0.0.1:43170 solo-walk test-results/haven
+MAIN_SITE=rime npm run verify:realms -- http://127.0.0.1:43170 solo-walk test-results/rime
+BOARDING_CYCLES=10 npm run verify:realms -- http://127.0.0.1:43170 characters test-results/cycles
+CREW_HEAP=1 npm run verify:realms -- http://127.0.0.1:43170 pilot-lifetime test-results/lifetime
+```
+
+Run `pilot-lifetime` in default Vite mode. It alternates Crowded room and Flight Range
+five times, checks canvas and worker cleanup, then forces a WebGL context loss on foot
+and resumes the parked visit. The browser must support `WEBGL_lose_context`.
+The optional `CREW_HEAP=1` flag counts live objects in the first crowded room and
+after the first and fifth returns to the launcher. Each return allows 1.2 seconds
+for deferred cleanup before garbage collection. Only the counts are saved from
+the snapshots. Leave this flag off for frame timing runs.
+
+The `solo-walk` suite also runs against the production preview. Only the development
+launcher exposes the sealed course, blocked lift test, Silver Run start and lab diagnostics.
 
 ## Spacecraft and shipyard testing
 

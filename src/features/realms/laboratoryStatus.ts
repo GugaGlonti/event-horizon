@@ -1,4 +1,4 @@
-import { FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
+import { CHARACTER_LAB_ID, FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
 import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { visualMetrics } from '@/features/planets/rendering/visualBudget';
@@ -42,6 +42,52 @@ function status(session: FlightSession) {
       guidance: surface?.guidance ?? null,
     },
     padStatus: session.stationReadout?.phase ?? 'none',
+    ...(session.realm.metadata.id === CHARACTER_LAB_ID
+      ? {
+          pilot: session.visit?.access.mode,
+          room: session.visit?.room,
+          wing: session.visit?.station?.wing
+            ? {
+                requested: session.visit.station.wing.requested(),
+                ready: session.visit.station.wing.ready,
+                door: session.visit.station.wing.fraction,
+                emergency: session.visit.station.wing.emergency(),
+                yielding: session.visit.station.wing.attendant.yielding,
+              }
+            : null,
+          door: session.visit?.station?.door.fraction,
+          guide: session.visit?.guide,
+          destination: session.visit?.destination ?? null,
+          footY: session.visit?.access.walker?.pose.position.y,
+          boundary: session.visit?.access.walker?.blocked,
+          residents: session.visit?.station?.residents.map((r) => ({
+            id: r.id,
+            z: r.center.z,
+            yielding: r.yielding,
+          })),
+          socketZ: session.visit?.station?.socket.center.z,
+          target: session.visit?.target?.id ?? null,
+          interaction: session.visit?.focus?.target.id ?? null,
+          lastInteraction: session.visit?.result ? { ...session.visit.result } : null,
+          crew: session.visit ? { ...session.visit.crew } : null,
+          credits: session.fleet.getSnapshot().profile?.credits,
+          ledgerSequence: session.fleet.getSnapshot().profile?.career.ledger[0]?.sequence ?? 0,
+          grounded: session.visit?.access.walker?.grounded,
+          contacts: session.visit?.access.walker?.contacts,
+          control: session.visit?.focus ? 'interaction' : session.visit?.access.mode,
+          support: session.visit?.access.walker?.deck.id,
+          pilotAsset: session.visit?.rig,
+          accessTime: session.visit?.access.progress,
+          foot: session.visit?.access.stableAnchor(),
+          blocked: session.visit?.access.blocked || session.boardingBlocker,
+          gate: session.visit?.obstructed,
+          fuel: controller.fuelFraction,
+          ships: ships.length,
+          berth: combat.simulation.stations?.state(combat.simulation.player.id).portId ?? null,
+          leases: combat.simulation.stations?.leases.size ?? 0,
+          shipId: session.fleet.getSnapshot().profile?.activeId ?? null,
+        }
+      : {}),
     hostiles: ships.filter((ship) => ship.team === 'hostile').length,
     traffic: ships.filter((ship) => ship.id.startsWith('traffic-')).length,
     ...(session.realm.metadata.id === FLEET_LAB_ID
