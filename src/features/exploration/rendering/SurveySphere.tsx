@@ -2,6 +2,9 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { type RefObject, useImperativeHandle, useMemo, useRef } from 'react';
 import { Matrix3, type ShaderMaterial } from 'three';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
+import { celestialNoise } from '@/features/planets/rendering/celestialNoise';
+import { celestialPalette, fallbackSurface } from '@/features/planets/rendering/celestialPalette';
+import { gasGiantBelts } from '@/features/planets/rendering/gasGiantMaterial';
 import type { GlobeProjection } from '../globeProjection';
 import { useSurveyAtlas } from './surveyAtlas';
 
@@ -22,11 +25,16 @@ const fragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform mat3 uFrame;
   uniform samplerCube uSurface;
+  uniform vec3 uA,uB,uC,uWater,uShallows;
   uniform float uSea;
   uniform bool uGiant;
   uniform float uSeed;
   uniform bool uReady;
   varying vec3 vSphere;
+
+  ${celestialNoise}
+  ${fallbackSurface}
+  ${gasGiantBelts}
 
   // Screen-space line weights on the curved surface.
   float lines(float units, float width) {
@@ -43,13 +51,13 @@ const fragment = /* glsl */ `
     float longitude = atan(p.z, p.x);
     vec3 light = normalize(vec3(-.6,.75,.65));
     float sun = max(0., dot(light,n));
-    vec3 mint = vec3(.43,1.,.79);
-    vec3 color = vec3(.02,.12,.14) + vec3(.01,.12,.1) * sun;
+    vec3 color;
+    float coast = 0.;
     if (uGiant) {
-      // Schematic cloud belts for worlds without a solid surface atlas.
-      float belt = latitude * 31. + sin(p.x * 6. + uSeed) * .55 + sin(p.z * 11.) * .25;
-      float bands = .5 + .32 * sin(belt) + .13 * sin(belt * 3.2) + .05 * sin(belt * 9.);
-      color = mix(vec3(.04,.24,.3), mint, bands) * (.44 + .65 * sun);
+      // Freeze the orbital cloud pattern in the chart's rotating body frame.
+      float jet, filaments, oval, wall;
+      vec3 warped;
+      color = gasGiantBelts(p, 0., jet, warped, filaments, oval, wall);
     } else if (uReady) {
       vec4 texel = textureCube(uSurface, p);
       float height = texel.a;
@@ -57,18 +65,20 @@ const fragment = /* glsl */ `
       float slope = max(.002, fwidth(height));
       float land = smoothstep(-slope * .55, slope * .55, shore);
       float shelf = exp(-abs(shore) * 25.);
-      float ice = smoothstep(.16, .6, texel.b);
-      float relief = clamp((dFdx(height) - dFdy(height)) * 4., -.24, .24);
-      vec3 sea = vec3(.014,.11,.155) + vec3(.0,.21,.23) * shelf;
-      vec3 ground = mix(vec3(.055,.46,.32),vec3(.38,.93,.62),height);
-      ground += .32 * sqrt(texel.rgb);
-      ground = mix(ground,vec3(.56,.94,.94),ice);
-      ground *= .86 + relief;
-      ground += lines(height * 10., .6) * mint * .13;
-      color = mix(sea, ground, land) * (.49 + .65 * sun);
-      color += mint * .62 * (1. - smoothstep(.0, slope * 1.2, abs(shore)));
+      float relief = clamp((dFdx(height) - dFdy(height)) * 4., -.32, .32);
+      vec3 sea = mix(uWater * .71, uShallows, shelf * .92);
+      vec3 ground = texel.rgb * (1. + relief + lines(height * 10., .6) * .22);
+      color = mix(sea, ground, land);
+      coast = 1. - smoothstep(.0, slope * 1.2, abs(shore));
+    } else {
+      color = fallbackSurface(p);
     }
 
+    // Light the linear surface colors before adding the display-space chart overlay.
+    gl_FragColor = vec4(color * (.29 + .94 * sun), 1.);
+    #include <colorspace_fragment>
+    vec3 mint = vec3(.43,1.,.79);
+    color = mix(gl_FragColor.rgb, mint, coast * .4);
     float meridian = lines(longitude * (12. / PI), 1.) * smoothstep(.01,.2,cos(latitude));
     float parallel = lines(latitude * (12. / PI), 1.);
     float equator = 1. - smoothstep(.0, fwidth(latitude)*1.5, abs(latitude));
@@ -99,7 +109,7 @@ export function SurveySphere({
       uSurface: { value: null },
       uSea: { value: body.ocean ? body.ocean.level / (body.terrain?.relief ?? 1) : -1 },
       uGiant: { value: body.kind === 'gas-giant' },
-      uSeed: { value: body.surface.seed },
+      ...celestialPalette(body),
       uReady: { value: false },
     }),
     [body],

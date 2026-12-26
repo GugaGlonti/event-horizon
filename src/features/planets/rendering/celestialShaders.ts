@@ -1,6 +1,7 @@
 import { lodDither } from '@/engine/rendering/renderLod';
 import { atmosphereScattering } from './atmosphereMaterial';
 import { celestialNoise } from './celestialNoise';
+import { fallbackSurface } from './celestialPalette';
 import { urbanIrradiance } from './cityGlow';
 import { cloudField } from './cloudMaterial';
 import { stellarShadow } from './stellarLighting';
@@ -40,6 +41,7 @@ export const surfaceFragment = /* glsl */ `
   varying vec3 vLocal,vWorld,vNormalWorld,vBody;
   ${lodDither}
   ${celestialNoise}
+  ${fallbackSurface}
   ${cloudField}
   ${atmosphereScattering}
   ${stellarShadow}
@@ -56,11 +58,7 @@ export const surfaceFragment = /* glsl */ `
     vec3 radial = normalize(vNormalWorld);
     vec3 normal = radial;
     vec3 color = vec3(0.);
-    if(uUseSurfaceMap<1.) {
-      float coarse = fbm(p*6.+uSeed);
-      color = mix(uA,uB,smoothstep(.22,.80,coarse));
-      color = mix(color,uC,smoothstep(.74,.97,abs(p.y))*.65);
-    }
+    if(uUseSurfaceMap<1.) color = fallbackSurface(p);
     float volcanic = 0.;
     if (uUseSurfaceMap > 0.) {
       vec4 texel = surfaceTexel(p);

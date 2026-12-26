@@ -34,6 +34,7 @@ import {
   atmosphereFragment,
   atmosphereUniforms,
 } from '@/features/planets/rendering/atmosphereMaterial';
+import { celestialPalette } from '@/features/planets/rendering/celestialPalette';
 import {
   celestialVertex,
   oceanFragment,
@@ -159,13 +160,9 @@ export function CelestialBody({
       uAirSamples: { value: 4 },
       uRadius: { value: body.radius },
       uReliefRatio: { value: (body.terrain?.relief ?? 0) / body.radius },
-      uA: { value: new Color(body.surface.palette[0]) },
-      uB: { value: new Color(body.surface.palette[1]) },
-      uC: { value: new Color(body.surface.palette[2]) },
+      ...celestialPalette(body),
       uAerial: { value: 0 },
       uWaterDetail: { value: quality.waterDetail },
-      uWater: { value: new Color(body.ocean?.color ?? art.water).lerp(new Color(art.water), 0.62) },
-      uShallows: { value: new Color(art.shallows) },
       uLakeShape: { value: new Vector4() },
       uLakeLong: { value: new Vector3() },
       uLakeCross: { value: new Vector4() },
@@ -193,7 +190,6 @@ export function CelestialBody({
               : 0,
       },
       uDust: { value: body.archetype === 'desert' || body.archetype === 'volcanic' ? 1 : 0 },
-      uSeed: { value: (body.surface.seed % 1024) * 0.63 },
       uPattern: { value: surfacePatterns[body.surface.pattern] },
       uBrightness: { value: body.surface.brightness },
       uRingColor: { value: new Color(body.rings?.color ?? '#ffffff') },
