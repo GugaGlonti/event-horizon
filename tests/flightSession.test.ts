@@ -404,6 +404,65 @@ describe('flight presentation boundaries', () => {
     expect(camera.getWorldDirection(new Vector3()).dot(aft)).toBeCloseTo(-1);
   });
 
+  it('cuts between four cinematic shots, keeps a rolling ship framed and loops', () => {
+    const session = new FlightSession();
+    const rig = new FlightCamera();
+    const camera = new PerspectiveCamera(62, 16 / 9);
+    rig.update(camera, session, 'cinematic', 0, false);
+    const opening = camera.position.clone().sub(session.renderPosition);
+    const lenses = new Set<number>();
+    for (let frame = 1; frame <= 1801; frame++) {
+      session.position.z -= 120;
+      session.orientation.setFromAxisAngle(new Vector3(0, 0, 1), frame * 0.02);
+      session.origin.update(session.position);
+      session.origin.toRender(session.position, session.renderPosition);
+      rig.update(camera, session, 'cinematic', 1 / 60, false);
+      const projected = session.renderPosition.clone().project(camera);
+      expect(Math.abs(projected.x)).toBeLessThan(0.35);
+      expect(Math.abs(projected.y)).toBeLessThan(0.45);
+      expect(projected.z).toBeLessThan(1);
+      lenses.add(camera.fov);
+    }
+    expect(lenses.size).toBe(4);
+    const offset = camera.position.clone().sub(session.renderPosition);
+    expect(offset.distanceTo(opening.applyQuaternion(session.orientation))).toBeLessThan(0.05);
+  });
+
+  it('holds reduced-motion shots between cuts and restarts the sequence on reset', () => {
+    const session = new FlightSession();
+    const rig = new FlightCamera();
+    const camera = new PerspectiveCamera();
+    rig.update(camera, session, 'cinematic', 0, true);
+    const opening = camera.position.clone();
+    for (let i = 0; i < 75; i++) rig.update(camera, session, 'cinematic', 0.1, true);
+    for (let i = 0; i < 60; i++) rig.update(camera, session, 'cinematic', 0, true);
+    expect(camera.position.distanceTo(opening)).toBeLessThan(1e-8);
+    for (let i = 0; i < 6; i++) rig.update(camera, session, 'cinematic', 0.1, true);
+    expect(camera.position.z).toBeLessThan(session.renderPosition.z);
+    session.reset();
+    rig.update(camera, session, 'cinematic', 0.1, true);
+    expect(camera.position.distanceTo(opening)).toBeLessThan(1e-8);
+  });
+
+  it('cuts to a clear reverse angle when an obstacle would crowd the hull', () => {
+    const session = new FlightSession();
+    const rig = new FlightCamera();
+    const camera = new PerspectiveCamera();
+    const readout = session.planetaryReadout;
+    vi.spyOn(session, 'planetaryReadout', 'get').mockReturnValue({ ...readout, altitude: 10 });
+    const environment = session.controller.environment;
+    if (!environment) throw new Error('Expected planetary terrain');
+    const trace = vi.spyOn(environment, 'trace').mockReturnValueOnce(0.18).mockReturnValue(null);
+    rig.update(camera, session, 'cinematic', 0, false);
+    expect(trace).toHaveBeenCalledTimes(2);
+    expect(camera.position.z).toBeLessThan(session.renderPosition.z - 10);
+    expect(Math.abs(session.renderPosition.clone().project(camera).x)).toBeLessThan(0.3);
+    rig.update(camera, session, 'cinematic', 1 / 60, false);
+    expect(camera.position.z).toBeLessThan(session.renderPosition.z - 10);
+    rig.update(camera, session, 'chase', 1 / 60, false);
+    expect(camera.position.z).toBeGreaterThan(session.renderPosition.z);
+  });
+
   it.each(['chase', 'rear'] as const)(
     'keeps the %s follow offset when a desktop window is resized',
     (mode) => {
@@ -566,6 +625,65 @@ describe('flight presentation boundaries', () => {
     session.exploration.dispose();
   });
 
+  it('times cinematic cuts to ignition, the tunnel and the exit flash, even across a hold', () => {
+    const session = new FlightSession();
+    const camera = new PerspectiveCamera(62, 16 / 9);
+    const rig = new FlightCamera();
+    const jump = session.exploration.jump;
+    const sample = (phase: Exclude<typeof jump.phase, 'IDLE'>, progress: number) => {
+      jump.phase = phase;
+      jump.elapsed = progress * jump.duration(phase);
+      rig.update(camera, session, 'cinematic', 1 / 60, false);
+      const hull = session.renderPosition.clone().add(session.journey.shipOffset);
+      const screen = hull.clone().project(camera);
+      expect(Math.abs(screen.x)).toBeLessThan(0.5);
+      expect(Math.abs(screen.y)).toBeLessThan(0.5);
+      expect(screen.z).toBeLessThan(1);
+      return camera.position.clone().sub(hull);
+    };
+    const start = sample('ALIGNMENT', 0);
+    const ignition = sample('ACCELERATING', HYPERSPACE_ENTRY.impactStart);
+    expect(ignition.z).toBeGreaterThan(0);
+    expect(ignition.length()).toBeLessThan(start.length() * 0.75);
+    const side = sample('ACCELERATING', HYPERSPACE_ENTRY.surgeEnd);
+    expect(Math.abs(side.x)).toBeGreaterThan(3 * Math.abs(side.z));
+    jump.distance = 100;
+    session.journey.shipOffset.set(3, -1, 0);
+    expect(sample('HYPERSPACE', 0.5).z).toBeLessThan(0);
+    session.journey.shipOffset.set(0, 0, 0);
+    const held = sample('HYPERSPACE', 1);
+    expect(sample('EXITING', 0).distanceTo(held)).toBeLessThan(1e-8);
+    expect(sample('EXITING', 0.1).distanceTo(held)).toBeLessThan(1e-8);
+    const reveal = sample('EXITING', 0.15);
+    expect(reveal.z).toBeGreaterThan(0);
+    const wide = sample('EXITING', 1);
+    expect(wide.length()).toBeGreaterThan(reveal.length());
+    expect(wide.length()).toBeLessThan(70);
+    expect(sample('COOLDOWN', 0.5).distanceTo(wide)).toBeLessThan(1e-8);
+    jump.cancel();
+    rig.update(camera, session, 'cinematic', 1 / 60, false);
+    expect(camera.position.distanceTo(session.renderPosition)).toBeLessThan(wide.length());
+  });
+
+  it('keeps reduced cinematic angles fixed and the ship inside the tunnel mask', () => {
+    const session = new FlightSession();
+    const camera = new PerspectiveCamera(62, 0.6);
+    const rig = new FlightCamera();
+    const jump = session.exploration.jump;
+    for (const phase of ['ALIGNMENT', 'ACCELERATING', 'HYPERSPACE', 'EXITING'] as const) {
+      jump.phase = phase;
+      jump.elapsed = jump.duration(phase) * 0.72;
+      rig.update(camera, session, 'cinematic', 0.1, true);
+      const pose = camera.position.clone();
+      const rotation = camera.quaternion.clone();
+      jump.elapsed = jump.duration(phase) * 0.92;
+      rig.update(camera, session, 'cinematic', 0.1, true);
+      expect(camera.position.distanceTo(pose)).toBeLessThan(1e-8);
+      expect(camera.position.distanceTo(session.renderPosition)).toBeLessThan(70);
+      expect(camera.quaternion.equals(rotation)).toBe(true);
+    }
+  });
+
   it('keeps cinematic camera lag bounded while the departure crosses render-origin cells', () => {
     const session = new FlightSession();
     const camera = new PerspectiveCamera();
@@ -581,7 +699,7 @@ describe('flight presentation boundaries', () => {
     }
   });
 
-  it.each(['chase', 'cockpit', 'rear'] as const)(
+  it.each(['chase', 'cockpit', 'rear', 'cinematic'] as const)(
     'keeps the %s star projection coherent before rendering across rapid origin shifts',
     (mode) => {
       const session = new FlightSession();
@@ -616,7 +734,7 @@ describe('flight presentation boundaries', () => {
     },
   );
 
-  it.each(['chase', 'cockpit', 'rear'] as const)(
+  it.each(['chase', 'cockpit', 'rear', 'cinematic'] as const)(
     'preserves the %s camera offset and FOV across the masked system handoff',
     async (mode) => {
       const session = new FlightSession();
@@ -646,6 +764,16 @@ describe('flight presentation boundaries', () => {
           session.exploration.markArrivalReady(session.exploration.world.definition.id);
         if (previous === 'EXITING' && session.exploration.jump.phase === 'COOLDOWN') {
           expect(Math.abs(camera.fov - fov)).toBeLessThan(0.2);
+          if (mode === 'cinematic') {
+            const { world } = session.exploration;
+            const center = world.positions.get(world.definition.defaultTargetId ?? '');
+            if (!center) throw new Error('Missing destination planet');
+            const planet = new Vector3().copy(center).sub(session.origin.position).project(camera);
+            const ship = session.renderPosition.clone().project(camera);
+            expect(Math.abs(planet.x)).toBeLessThan(1);
+            expect(Math.abs(planet.y)).toBeLessThan(0.7);
+            expect(planet.x * ship.x).toBeLessThan(0);
+          }
           resumed = true;
           break;
         }

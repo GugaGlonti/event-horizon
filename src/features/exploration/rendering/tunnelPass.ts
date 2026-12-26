@@ -95,6 +95,7 @@ export function createTunnelPass() {
       reduced: boolean,
       quality: number,
       flare: number,
+      cinematic: boolean,
     ) {
       const { width, height } = gl.domElement;
       const scale = tunnelScale(width, height, quality);
@@ -104,21 +105,26 @@ export function createTunnelPass() {
       );
       const jump = session.exploration.jump;
       const progress = hyperspaceLaneProgress(jump.distanceTraveled, jump.distance);
-      sampleTunnelCourse(session.journey.chartRoute, progress, reduced, course);
-      sampleTunnelMotion(time, reduced, motion);
-      projection.uBend.value.set(course.throat, course.wall);
-      const { x, y } = session.journey.ride;
-      projection.uDrift.value.set(reduced ? 0 : x * 0.014, reduced ? 0 : y * 0.022);
-      projection.uLens.value.set(
-        1 / view.projectionMatrix.elements[0],
-        1 / view.projectionMatrix.elements[5],
-      );
-      // Follow the actual lens across the tracking shot. Ignore the aft camera
-      // and the initial turn onto the arrival bearing behind the opaque wipe.
       forward
         .set(0, 0, -1)
         .applyQuaternion(session.orientation)
         .transformDirection(view.matrixWorldInverse);
+      // In the frontal shot the wake and the walls recede toward the lane behind us.
+      const aft = cinematic && forward.z > 0;
+      const travelTime = aft ? -time : time;
+      sampleTunnelCourse(session.journey.chartRoute, progress, reduced, course, aft);
+      sampleTunnelMotion(travelTime, reduced, motion);
+      projection.uBend.value.set(course.throat, course.wall);
+      const { x, y } = session.journey.ride;
+      projection.uDrift.value.set(
+        reduced ? 0 : x * (aft ? -0.014 : 0.014),
+        reduced ? 0 : y * 0.022,
+      );
+      projection.uLens.value.set(
+        1 / view.projectionMatrix.elements[0],
+        1 / view.projectionMatrix.elements[5],
+      );
+      if (aft) forward.negate();
       if (!reduced) {
         const follow = MathUtils.smoothstep(-forward.z, 0.72, 0.94);
         projection.uDrift.value.x -= (follow * forward.x) / projection.uLens.value.x;
@@ -130,7 +136,7 @@ export function createTunnelPass() {
       wall.uPulse.value.set(lamps.pulse, lamps.fill);
       wall.uFlare.value = flare;
       wall.uHue.value = (jump.variation % 257) / 256;
-      streaks.uStreakTime.value = time;
+      streaks.uStreakTime.value = travelTime;
       veils.visible = !reduced;
       const previous = gl.getRenderTarget();
       try {

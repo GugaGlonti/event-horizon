@@ -4,18 +4,24 @@ import { HYPERSPACE_EXIT, smoothRamp } from '@/engine/navigation/HyperspaceContr
 import { SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { traceStation } from '@/engine/stations/stationGeometry';
 import { jumpKick, jumpRattle, jumpRecoil } from '@/features/exploration/hyperspaceVisuals';
+import { CinematicCamera } from '@/features/flight/camera/CinematicCamera';
 import { FLIGHT_CONFIG, GAME_CONFIG } from '@/features/flight/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
 import type { CameraMode } from '@/stores/flightStore';
 
 // Face aft, then tilt down about the rear camera's local right axis.
-const rearRotation = new Quaternion(0, 1, 0, 0).multiply(
-  new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -GAME_CONFIG.camera.rearPitchDown),
-);
+const halfTurn = new Quaternion(0, 1, 0, 0);
+const rearRotation = halfTurn
+  .clone()
+  .multiply(
+    new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -GAME_CONFIG.camera.rearPitchDown),
+  );
 
 /** Presentation-only follow controller. It never writes to the flight controller. */
 export class FlightCamera {
+  private readonly cinematic = new CinematicCamera();
+  private reverseShot = false;
   private readonly logicalCamera = new Vector3();
   private readonly targetPosition = new Vector3();
   private readonly flightOrientation = new Quaternion();
@@ -99,7 +105,14 @@ export class FlightCamera {
       mode === 'cockpit'
         ? (model?.camera ?? config.cockpitOffset)
         : (model?.chase ?? config.chaseOffset);
-    this.targetPosition.fromArray(offset);
+    const reset = mode !== this.mode || session.resetVersion !== this.resetVersion;
+    const cinematic = mode === 'cinematic';
+    let cut =
+      cinematic &&
+      this.cinematic.sample(session, dt, reset, reducedMotion, offset[2], camera.aspect);
+    if (reset || cut) this.reverseShot = false;
+    if (cinematic) this.targetPosition.copy(this.cinematic.offset);
+    else this.targetPosition.fromArray(offset);
     if (mode === 'rear') {
       this.targetPosition.y = model
         ? Math.max(config.rearHeight, model.chase[1])
@@ -108,43 +121,47 @@ export class FlightCamera {
     }
     this.flightOrientation.copy(session.orientation);
     const surfing = jump.phase === 'HYPERSPACE' && !reducedMotion;
-    if (surfing) {
+    if (surfing && !cinematic) {
       this.flightOrientation.multiply(
         mode === 'cockpit' ? session.journey.cockpitRotation : session.journey.viewRotation,
       );
     }
-    this.targetPosition.applyQuaternion(this.flightOrientation).add(session.renderPosition);
+    this.targetPosition.applyQuaternion(this.flightOrientation);
+    // Track the rendered hull's displacement but let it bank independently in frame.
+    if (cinematic && surfing) this.targetPosition.add(session.journey.shipOffset);
+    if (this.reverseShot) this.targetPosition.negate();
     this.targetOrientation.copy(this.flightOrientation);
     if (mode === 'rear') this.targetOrientation.multiply(rearRotation);
+    if (cinematic) this.targetOrientation.multiply(this.cinematic.rotation);
     let fraction = 1;
     if (
       mode !== 'cockpit' &&
       !jump.busy &&
       (session.planetaryReadout.altitude < 250 || session.stationReadout.distance < 1000)
     ) {
-      this.logicalCamera.copy(this.targetPosition).add(session.origin.position);
-      const terrain = session.controller.environment?.trace(
-        session.position,
-        this.logicalCamera,
-        1,
-      );
-      const station = traceStation(
-        session.exploration.world,
-        session.position,
-        this.logicalCamera,
-        1,
-      );
-      fraction = Math.min(terrain ?? 1, station?.fraction ?? 1);
+      fraction = this.traceOffset(session, 1);
+      // When a wall would push the lens against the hull, try the reverse angle.
+      // Stick with it until the next cut unless it too becomes obstructed.
+      if (cinematic && fraction * this.targetPosition.length() < offset[2] * 0.75) {
+        const opposite = this.traceOffset(session, -1);
+        if (opposite > fraction + 0.15) {
+          this.reverseShot = !this.reverseShot;
+          this.targetPosition.negate();
+          fraction = opposite;
+          cut = true;
+        }
+      }
     }
-    const snap =
-      mode === 'cockpit' || mode !== this.mode || session.resetVersion !== this.resetVersion;
+    if (this.reverseShot) this.targetOrientation.multiply(halfTurn);
+    this.targetPosition.add(session.renderPosition);
+    const snap = mode === 'cockpit' || reset || cut;
     const safe = fraction < 1 ? Math.max(0, fraction - 0.02) : 1;
     const clampCamera = safe < this.clearance;
     this.clearance =
       snap || jump.busy || clampCamera ? safe : MathUtils.damp(this.clearance, safe, 9, dt);
     if (this.clearance < 0.999)
       this.targetPosition.lerpVectors(session.renderPosition, this.targetPosition, this.clearance);
-    if (snap) {
+    if (snap || cinematic) {
       camera.position.copy(this.targetPosition);
       camera.quaternion.copy(this.targetOrientation);
     } else {
@@ -153,7 +170,8 @@ export class FlightCamera {
       camera.quaternion.slerp(this.targetOrientation, 1 - Math.exp(-config.rotationDamping * dt));
     }
     const baseFov =
-      session.labFlightFov ?? (mode === 'cockpit' ? config.cockpitFov : config.chaseFov);
+      session.labFlightFov ??
+      (cinematic ? this.cinematic.fov : mode === 'cockpit' ? config.cockpitFov : config.chaseFov);
     // Narrow slightly under load. Retain the cruise widening after the kick so the
     // world mask can close without producing a second acceleration cue.
     const accelerating = jump.phase === 'ACCELERATING';
@@ -161,8 +179,9 @@ export class FlightCamera {
       ? 3 * jump.ignition - 0.8 * jump.charge * (1 - jump.ignition)
       : 3 * (jump.phase === 'EXITING' ? Math.max(jump.coverage, jump.intensity) : jump.coverage);
     const targetFov =
-      baseFov + (reducedMotion ? 0 : speedFov + config.hyperspaceFov * kick + driveFov);
-    if (!reducedMotion && jump.busy) {
+      baseFov +
+      (reducedMotion || cinematic ? 0 : speedFov + config.hyperspaceFov * kick + driveFov);
+    if (!reducedMotion && jump.busy && !cinematic) {
       const strength = jumpRattle(jump) * config.hyperspaceVibration;
       this.right.set(1, 0, 0).applyQuaternion(this.flightOrientation);
       this.up.set(0, 1, 0).applyQuaternion(this.flightOrientation);
@@ -222,6 +241,18 @@ export class FlightCamera {
     this.resetVersion = session.resetVersion;
     this.previousShip.copy(session.position);
     this.jumping = jump.busy;
+  }
+
+  private traceOffset(session: FlightSession, direction: number) {
+    this.logicalCamera.copy(session.position).addScaledVector(this.targetPosition, direction);
+    const terrain = session.controller.environment?.trace(session.position, this.logicalCamera, 1);
+    const station = traceStation(
+      session.exploration.world,
+      session.position,
+      this.logicalCamera,
+      1,
+    );
+    return Math.min(terrain ?? 1, station?.fraction ?? 1);
   }
 
   private frameWreck(session: FlightSession, point: Readonly<LogicalVector>) {

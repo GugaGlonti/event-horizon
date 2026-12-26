@@ -72,7 +72,7 @@ export async function playPlanetaryRoutes(
       undefined,
       { timeout: 35000 },
     );
-    for (let turn = 0; turn < 2 && (await from(page)).camera !== 'chase'; turn++)
+    for (let turn = 0; turn < 3 && (await from(page)).camera !== 'chase'; turn++)
       await page.keyboard.press('c');
     const photographer = [
       'western-overlook',

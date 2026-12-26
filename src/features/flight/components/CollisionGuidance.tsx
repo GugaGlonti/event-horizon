@@ -85,7 +85,7 @@ export const CollisionGuidance = memo(function CollisionGuidance({
       hide,
       present(session, camera, viewport, mode) {
         const forecast = session.collisionForecast;
-        if (!forecast || !layer.current || mode === 'rear') {
+        if (!forecast || !layer.current || mode === 'rear' || mode === 'cinematic') {
           hide();
           return;
         }

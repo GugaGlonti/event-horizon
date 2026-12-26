@@ -235,6 +235,43 @@ export function FlightHud({
   const deployed = fleet.profile ? activeShip(fleet.profile) : null;
   const deployedModel = session.currentModel;
   if (dead && !busy) return <CombatHud session={session} />;
+  if (cameraMode === 'cinematic') {
+    const controls = phase === 'flying' && !busy && !mapOpen;
+    // Aim for a 2.39:1 picture, keeping both bars visible on wide and narrow desktops.
+    const bar =
+      'grid place-items-center bg-black motion-safe:transition-transform motion-safe:duration-500';
+    return (
+      <div className="pointer-events-none absolute inset-0 grid grid-rows-[var(--bar)_1fr_var(--bar)] font-mono uppercase text-phosphor [--bar:clamp(8%,50%_-_20.92vw,15%)]">
+        <div className={`${bar} motion-safe:starting:-translate-y-full`}>
+          <CollisionReadout active={controls} />
+          {controls && fuelWarning && <FuelWarning />}
+        </div>
+        <div className="relative">
+          {busy && <HyperspaceLaneMap exploration={session.exploration} />}
+          <p id="scene-instructions" className="sr-only">
+            Cinematic camera. Press C in flight to restore Chase and the instruments. Escape opens
+            the flight menu.
+          </p>
+          {busy && <HyperspaceStatus exploration={session.exploration} />}
+        </div>
+        <div className={`${bar} motion-safe:starting:translate-y-full`}>
+          {controls && (
+            <button
+              type="button"
+              aria-label="Switch camera (cinematic)"
+              aria-keyshortcuts="C"
+              onClick={toggleCamera}
+              className={`pointer-events-auto mr-8 cursor-pointer justify-self-end px-4 py-2 text-xs uppercase tracking-widest opacity-0 transition-opacity delay-2000 duration-500 hover:opacity-100 hover:delay-0 focus-visible:opacity-100 focus-visible:delay-0 focus-visible:outline-2 focus-visible:outline-focus motion-reduce:duration-0 ${jumpPhase === 'IDLE' ? 'starting:opacity-100' : ''}`}
+            >
+              Cinematic <span className="mx-2 text-phosphor-dim">/</span>{' '}
+              <kbd className="text-instrument">C</kbd> Exit
+            </button>
+          )}
+        </div>
+        <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
+      </div>
+    );
+  }
 
   const travelMode = planet?.travelMode ?? 'normal';
   const modeLabel = flightMode === 'travel' ? 'Sublight' : 'Combat';

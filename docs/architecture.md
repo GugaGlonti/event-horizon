@@ -1120,6 +1120,16 @@ gap. Reset still snaps; turn damping, camera sweeps, hyperspace impulses and vie
 retain their existing ownership. Rear view places the camera ahead of and above the ship, facing aft
 with a slight downward tilt. The ship stays visible and the HUD hides forward aiming cues.
 
+`CinematicCamera` samples four timed arcs in ship space. `FlightCamera` applies the interpolated
+ship pose directly so cuts never interpolate through the hull. When a terrain or station sweep
+leaves too little room, the rig checks the opposite angle before shortening the offset. A reset
+restarts the sequence. During jumps the journey clock drives four separate shots. The frontal
+camera tracks the hull displacement while the ship banks independently. The tunnel samples
+the course behind the ship and reverses the flow and streaks for this view. The camera holds
+the same pose and lens through the masked handoff and any readiness delay. At the exit flash
+it frames the destination using the bearing from the final arrival position, then holds the
+wide shot through cooldown. All jump offsets stay within 60 m of the hull.
+
 Engine visuals consume actual throttle (0..1) and a distinct boost range. Axial flame ribbons
 face the view around the engine axis. Procedural tongues and narrow hot cores give the fire shape
 without animated textures. See the ship effects section above for the current contrail behavior.

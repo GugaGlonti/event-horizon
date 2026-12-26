@@ -38,9 +38,11 @@ const vertex = /* glsl */ `
 export function HyperspaceTunnel({
   session,
   draws,
+  cinematic,
 }: {
   session: FlightSession;
   draws: { calls: number; triangles: number };
+  cinematic: boolean;
 }) {
   const hullLight = useContext(FlightLightingContext)?.uTunnelKey.value;
   const group = useRef<Group>(null);
@@ -127,6 +129,7 @@ export function HyperspaceTunnel({
         reduced,
         useSceneStore.getState().graphics.dpr,
         exposure,
+        cinematic,
       );
       draws.calls = gl.info.render.calls;
       draws.triangles = gl.info.render.triangles;

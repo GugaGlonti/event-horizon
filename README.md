@@ -56,16 +56,16 @@ The ship exits hyperspace on the Solara side of Rime and flies the rest of the w
 
 ## Controls
 
-| Keys                        | Flying                              | Keys                      | Actions                      |
-| --------------------------- | ----------------------------------- | ------------------------- | ---------------------------- |
-| <kbd>W</kbd> / <kbd>S</kbd> | Throttle up / down                  | <kbd>M</kbd>              | Open or close the map        |
-| <kbd>Shift</kbd>            | Boost at full throttle              | <kbd>Tab</kbd>            | Confirm the displayed action |
-| <kbd>↑</kbd> / <kbd>↓</kbd> | Pitch nose down / up                | <kbd>X</kbd>              | Clear targets                |
-| <kbd>←</kbd> / <kbd>→</kbd> | Roll left / right                   | <kbd>F</kbd>              | Switch Sublight / Combat     |
-| <kbd>Q</kbd> / <kbd>E</kbd> | Yaw left / right                    | <kbd>B</kbd>              | Start a patrol               |
-| <kbd>A</kbd> / <kbd>D</kbd> | Strafe left / right                 | <kbd>N</kbd>              | Cycle hostile targets        |
-| <kbd>R</kbd> / <kbd>V</kbd> | Rise / descend                      | <kbd>1</kbd>–<kbd>4</kbd> | Select a weapon              |
-| <kbd>C</kbd>                | Cycle chase, cockpit and rear views | <kbd>Space</kbd>          | Hold to fire in Combat       |
+| Keys                        | Flying                             | Keys                      | Actions                      |
+| --------------------------- | ---------------------------------- | ------------------------- | ---------------------------- |
+| <kbd>W</kbd> / <kbd>S</kbd> | Throttle up / down                 | <kbd>M</kbd>              | Open or close the map        |
+| <kbd>Shift</kbd>            | Boost at full throttle             | <kbd>Tab</kbd>            | Confirm the displayed action |
+| <kbd>↑</kbd> / <kbd>↓</kbd> | Pitch nose down / up               | <kbd>X</kbd>              | Clear targets                |
+| <kbd>←</kbd> / <kbd>→</kbd> | Roll left / right                  | <kbd>F</kbd>              | Switch Sublight / Combat     |
+| <kbd>Q</kbd> / <kbd>E</kbd> | Yaw left / right                   | <kbd>B</kbd>              | Start a patrol               |
+| <kbd>A</kbd> / <kbd>D</kbd> | Strafe left / right                | <kbd>N</kbd>              | Cycle hostile targets        |
+| <kbd>R</kbd> / <kbd>V</kbd> | Rise / descend                     | <kbd>1</kbd>–<kbd>4</kbd> | Select a weapon              |
+| <kbd>C</kbd>                | Chase → Cockpit → Rear → Cinematic | <kbd>Space</kbd>          | Hold to fire in Combat       |
 
 Press <kbd>Alt</kbd>+<kbd>Enter</kbd> to toggle fullscreen, or use **Fullscreen** on the
 realm selector or under **Esc → Flight**. While piloting, Shift+Tab and held Tab keep focus

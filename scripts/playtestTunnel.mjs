@@ -157,7 +157,9 @@ try {
     const s = window.eventHorizonLab?.status();
     return s?.scenarioId === 'jump' && s.flightPhase === 'flying';
   });
-  if (camera === 'cockpit') await page.keyboard.press('c');
+  const views = ['chase', 'cockpit', 'rear', 'cinematic'];
+  assert(views.includes(camera));
+  for (let i = 0; i < views.indexOf(camera); i++) await page.keyboard.press('c');
   await page.waitForTimeout(1400);
   assert.equal(await page.evaluate(() => window.eventHorizonLab.status().camera), camera);
   await page.keyboard.press('m');
@@ -166,9 +168,17 @@ try {
   if (bench) await page.evaluate(measure, mode === 'gpu');
   console.log('Engage', await page.evaluate(() => performance.now()));
   await button('GO').click();
+  const stills = mode === 'stills' || mode === 'reduced';
+  if (camera === 'cinematic' && stills) {
+    await phase('ACCELERATING');
+    await page.waitForTimeout(1570);
+    await shot('ignition');
+    await page.waitForTimeout(500);
+    await shot('tracking');
+  }
   await phase('HYPERSPACE');
   console.log('Transit', await page.evaluate(() => performance.now()));
-  if (mode === 'stills' || mode === 'reduced') {
+  if (stills) {
     for (let i = 0; i < 7; i++) {
       await page.waitForTimeout(450);
       await shot(`jump${i}`);
@@ -205,6 +215,11 @@ try {
   } else {
     await phase('COOLDOWN');
     assert.equal(await page.evaluate(() => window.eventHorizonLab.status().systemId), 'vesper');
+    if (camera === 'cinematic' && stills) {
+      await shot('arrival');
+      await phase('IDLE');
+      await shot('orbit');
+    }
     console.log('Arrival', await page.evaluate(() => performance.now()));
   }
   if (bench) {

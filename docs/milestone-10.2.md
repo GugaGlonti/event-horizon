@@ -27,6 +27,13 @@ reflections pick out the hull edges while the engine wake stays bright. Reduced
 motion straightens and freezes the flow, drops the passing streaks and skips the
 tracking move.
 
+The separate **Cinematic camera** selected with **C** uses engine, side, frontal and wide
+arrival shots. The frontal view looks back along the completed portion of the charted course.
+Use **L** to hide the chart independently. To capture the sequence in the Transition Range,
+run `node scripts/playtestTunnel.mjs http://127.0.0.1:43170 test-results/tunnel stills cinematic`
+with the browser environment variables below. Use `reduced` in place of `stills` for static
+angles or `controls` to exercise the chart, pause, abort and reset.
+
 ## Rendering decisions
 
 - A polar grid follows two look-ahead samples of the same plotted course that

@@ -31,14 +31,14 @@ describe('hyperspace tunnel motion', () => {
     }
   });
 
-  it('keeps the projected wall nested around the eye for every course', () => {
+  it.each([false, true])('keeps the wall nested on every course (aft = %s)', (aft) => {
     const sample = createTunnelCourseSample();
     for (const source of SYSTEMS)
       for (const destination of SYSTEMS) {
         if (source === destination) continue;
         const route = galaxyChartRoute(source, destination, SYSTEMS);
-        for (let step = 0; step < 100; step++) {
-          sampleTunnelCourse(route, step / 100, false, sample);
+        for (let step = 0; step <= 100; step++) {
+          sampleTunnelCourse(route, step / 100, false, sample, aft);
           // Peak slope of a cubic smoothstep is 1.5 / interval. A slope of one folds the mesh.
           expect(Math.abs(sample.throat - sample.wall) * 1.5).toBeLessThan(0.86);
           expect(Math.abs(sample.wall) * 1.5).toBeLessThan(1.04);
@@ -67,6 +67,28 @@ describe('hyperspace tunnel motion', () => {
         });
       }
     }
+  });
+
+  it('looks back along the completed route and mirrors the bend for the frontal shot', () => {
+    const source = SYSTEMS.find((system) => system.id === 'aether');
+    const destination = SYSTEMS.find((system) => system.id === 'nivalis');
+    const route = source && destination && galaxyChartRoute(source, destination, SYSTEMS);
+    if (!route) throw new Error('Missing route.');
+    const tunnel = createTunnelCourseSample();
+    let bends = 0;
+    for (let step = 1; step <= 100; step++) {
+      const progress = step / 100;
+      const ship = traveledChartRoute(route, progress);
+      sampleTunnelCourse(route, progress, false, tunnel, true);
+      const behind = traveledChartRoute(route, progress - 90 / route.distance).point;
+      const side =
+        -(behind.x - ship.point.x) * Math.sin(ship.heading) +
+        (behind.y - ship.point.y) * Math.cos(ship.heading);
+      if (Math.abs(side) < 4) continue;
+      expect(Math.sign(tunnel.throat)).toBe(-Math.sign(side));
+      bends++;
+    }
+    expect(bends).toBeGreaterThan(0);
   });
 
   it('turns the core counterclockwise faster than the passing banks without a wrap jump', () => {

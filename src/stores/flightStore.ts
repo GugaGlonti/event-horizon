@@ -5,7 +5,7 @@ import type { FlightMode, FlightTelemetry } from '@/engine/simulation/flightType
 import type { ContextAction } from '@/features/flight/contextAction';
 import { getSpeedTrend, type SpeedTrend } from '@/features/flight/flightInstruments';
 
-export type CameraMode = 'chase' | 'cockpit' | 'rear';
+export type CameraMode = 'chase' | 'cockpit' | 'rear' | 'cinematic';
 export type FlightPhase = 'ready' | 'flying' | 'paused';
 export type ContextFeedback = {
   message: string;
@@ -30,7 +30,8 @@ interface CollisionAdvisory {
 const nextCameraMode: Record<CameraMode, CameraMode> = {
   chase: 'cockpit',
   cockpit: 'rear',
-  rear: 'chase',
+  rear: 'cinematic',
+  cinematic: 'chase',
 };
 
 interface FlightState {

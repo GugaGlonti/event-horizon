@@ -235,6 +235,8 @@ try {
         await page.keyboard.press('c');
         await page.waitForFunction(() => window.eventHorizonLab.status().camera === 'rear');
         await page.keyboard.press('c');
+        await page.waitForFunction(() => window.eventHorizonLab.status().camera === 'cinematic');
+        await page.keyboard.press('c');
         await page.waitForFunction(() => window.eventHorizonLab.status().camera === 'chase');
       } else if (id === 'capital-sunrise') {
         await page.keyboard.down('w');

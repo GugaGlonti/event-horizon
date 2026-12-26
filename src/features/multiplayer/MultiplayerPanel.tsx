@@ -129,6 +129,7 @@ export function MultiplayerPanel({ session }: { session: FlightSession }) {
   );
 }
 export function MultiplayerHud({ session }: { session: FlightSession }) {
+  const cinematic = useFlightStore((s) => s.cameraMode === 'cinematic');
   const phase = useFlightStore((s) => s.phase);
   const dead = useCombatStore((s) => s.readout.dead);
   const jump = useExplorationStore((s) => s.jump.phase);
@@ -141,6 +142,7 @@ export function MultiplayerHud({ session }: { session: FlightSession }) {
   const markers = useMultiplayerStore((s) => s.markers);
   if (
     status === 'offline' ||
+    (cinematic && !dead && !error) ||
     (phase !== 'flying' && !dead && (jump === 'IDLE' || jump === 'COOLDOWN'))
   )
     return null;

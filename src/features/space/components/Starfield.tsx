@@ -9,6 +9,7 @@ import {
 } from '@/features/exploration/hyperspaceVisuals';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import type { CameraMode } from '@/stores/flightStore';
 import { useSceneStore } from '@/stores/sceneStore';
 
 const STAR_COUNT = 12000;
@@ -51,16 +52,17 @@ function createStars(radius: number) {
 export function Starfield({
   radius,
   session,
-  rearView,
+  cameraMode,
 }: {
   radius: number;
   session: FlightSession;
-  rearView: boolean;
+  cameraMode: CameraMode;
 }) {
   const field = useMemo(() => createStars(radius), [radius]);
   const material = useRef<ShaderMaterial>(null);
   const visible = useSceneStore((state) => state.starsVisible);
   const reduced = useReducedMotion();
+  const viewAxis = useMemo(() => new Vector3(), []);
   const uniforms = useMemo(
     () => ({
       uStretch: { value: 0 },
@@ -72,7 +74,7 @@ export function Starfield({
     }),
     [],
   );
-  useFrame(({ size }) => {
+  useFrame(({ size, camera }) => {
     const target = material.current?.uniforms;
     if (!target) return;
     const jump = session.exploration.jump;
@@ -91,7 +93,15 @@ export function Starfield({
       const direction = uniforms.uDirection.value;
       if (jump.alignmentProgress < 1) direction.set(0, 0, -1).applyQuaternion(session.orientation);
       else direction.copy(session.journey.direction);
-      if (rearView) direction.negate();
+      if (cameraMode === 'rear') direction.negate();
+      if (cameraMode === 'cinematic' && jump.phase === 'ACCELERATING' && target.uStretch) {
+        // Broadside trails overlap across the whole sky. Shorten the exposure as
+        // the vanishing point leaves the picture, keeping the ignition visible.
+        const alignment = camera.getWorldDirection(viewAxis).dot(direction);
+        const exposure = 0.26 + 0.74 * smoothLod(0.52, 0.88, alignment);
+        target.uStretch.value *= exposure;
+        if (target.uBeamWidening) target.uBeamWidening.value *= exposure;
+      }
     }
   });
   return (

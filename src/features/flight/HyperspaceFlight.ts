@@ -45,6 +45,9 @@ export class HyperspaceFlight {
     return this.turnVelocity.length();
   }
   private readonly arrival = new Vector3();
+  get arrivalPosition(): Readonly<Vector3> {
+    return this.arrival;
+  }
   private readonly initialOrientation = new Quaternion();
   private readonly alignedOrientation = new Quaternion();
   private readonly arrivalOrientation = new Quaternion();

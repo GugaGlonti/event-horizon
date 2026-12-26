@@ -293,7 +293,9 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       sky.current.visible = jump.coverage < 1;
     }
     if (camera instanceof PerspectiveCamera) {
-      const dt = Math.min(delta, GAME_CONFIG.maxFrameTime);
+      const paused =
+        cameraMode === 'cinematic' && !jump.busy && useFlightStore.getState().phase !== 'flying';
+      const dt = paused ? 0 : Math.min(delta, GAME_CONFIG.maxFrameTime);
       const inspection = session.inspection;
       if (inspection && !jump.busy) {
         inspectionOffset.current.set(
@@ -331,7 +333,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
           <Starfield
             session={session}
             radius={GAME_CONFIG.environment.starRadius}
-            rearView={cameraMode === 'rear'}
+            cameraMode={cameraMode}
           />
         </group>
       )}
@@ -372,7 +374,11 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         trail={trail}
       />
       <EngineTrailBatch trail={trail} />
-      <HyperspaceTunnel session={session} draws={tunnelDraws.current} />
+      <HyperspaceTunnel
+        session={session}
+        draws={tunnelDraws.current}
+        cinematic={cameraMode === 'cinematic'}
+      />
     </>
   );
 }

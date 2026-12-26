@@ -40,14 +40,15 @@ export function tunnelSteering(route: ChartRoute, progress: number, point: Chart
   return side / Math.hypot(side, steeringLookAhead * 0.45);
 }
 
-/** Project the plotted course ahead of the ship into its local tunnel slices. */
+/** Project the plotted course along the viewing direction into local tunnel slices. */
 export function sampleTunnelCourse(
   route: ChartRoute | null,
   progress: number,
   reduced: boolean,
   out: ReturnType<typeof createTunnelCourseSample>,
+  aft = false,
 ) {
-  if (!route || reduced || progress >= 1) {
+  if (!route || reduced || (aft ? progress <= 0 : progress >= 1)) {
     out.wall = 0;
     out.throat = 0;
     return;
@@ -56,11 +57,12 @@ export function sampleTunnelCourse(
   const { point } = out;
   sampleChartCourse(route, distance, point);
   const { x, y, heading } = point;
-  const rightX = -Math.sin(heading);
-  const rightY = Math.cos(heading);
-  sampleChartCourse(route, distance + wallDepth * chartUnitsPerDepth, point);
+  const direction = aft ? -1 : 1;
+  const rightX = -Math.sin(heading) * direction;
+  const rightY = Math.cos(heading) * direction;
+  sampleChartCourse(route, distance + direction * wallDepth * chartUnitsPerDepth, point);
   out.wall = (((point.x - x) * rightX + (point.y - y) * rightY) * lateralScale) / wallDepth;
-  sampleChartCourse(route, distance + farDepth * chartUnitsPerDepth, point);
+  sampleChartCourse(route, distance + direction * farDepth * chartUnitsPerDepth, point);
   out.throat = (((point.x - x) * rightX + (point.y - y) * rightY) * lateralScale) / farDepth;
 }
 

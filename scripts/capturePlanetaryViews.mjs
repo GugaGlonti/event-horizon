@@ -1028,6 +1028,7 @@ try {
     await screenshot('landed-cockpit');
     await page.keyboard.press('c');
     await page.keyboard.press('c');
+    await page.keyboard.press('c');
     await delay(2200);
     await screenshot('landed-chase');
     await page.keyboard.press('Tab');

@@ -330,7 +330,7 @@ describe('exploration input integration', () => {
     expect(session.controller.throttleSetting).toBe(0);
   });
 
-  it('cycles chase, cockpit and rear view with C and ignores held-key repeats', () => {
+  it('cycles all four views with C and ignores held-key repeats', () => {
     expect(useFlightStore.getState().cameraMode).toBe('chase');
     key('KeyC');
     expect(useFlightStore.getState().cameraMode).toBe('cockpit');
@@ -338,6 +338,8 @@ describe('exploration input integration', () => {
     expect(useFlightStore.getState().cameraMode).toBe('cockpit');
     key('KeyC');
     expect(useFlightStore.getState().cameraMode).toBe('rear');
+    key('KeyC');
+    expect(useFlightStore.getState().cameraMode).toBe('cinematic');
     key('KeyC');
     expect(useFlightStore.getState().cameraMode).toBe('chase');
   });

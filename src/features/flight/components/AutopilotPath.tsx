@@ -6,6 +6,7 @@ import { behindPlanet } from '@/engine/rendering/planetDepth';
 import { dashFragment, dashVertex, RouteDashes } from '@/features/flight/camera/RouteDashes';
 import { MAX_ROUTE_SEGMENTS, RouteLine } from '@/features/flight/camera/RouteLine';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { useFlightStore } from '@/stores/flightStore';
 
 // Draw both halves of the guidance line above transparent weather.
 const ROUTE_ORDER = 4;
@@ -35,7 +36,11 @@ export function AutopilotPath({ session }: { session: FlightSession }) {
     if (!line || !dashed) return;
     dashed.visible = false;
     const route = session.autopilotPath;
-    line.visible = Boolean(route?.length && !session.exploration.jump.busy);
+    line.visible = Boolean(
+      route?.length &&
+        !session.exploration.jump.busy &&
+        useFlightStore.getState().cameraMode !== 'cinematic',
+    );
     if (!line.visible || !route) {
       scratch.line.reset();
       return;

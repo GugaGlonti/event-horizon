@@ -43,7 +43,7 @@ const controls = [
   ['B / N', 'Start patrol / cycle hostile'],
   ['R / V', 'Raise / lower the ship'],
   ['TAB', 'Confirm the HUD action, including autopilot, takeoff or undocking.'],
-  ['C', 'Cycle chase, cockpit and rear view'],
+  ['C', 'Cycle Chase, Cockpit, Rear and Cinematic. Press C again to exit Cinematic.'],
   ['F', 'Request Sublight or Combat'],
   ['M', 'Open or close the navigation map'],
   ['L', 'During a jump, cycle compact, cinematic and expanded lane displays'],

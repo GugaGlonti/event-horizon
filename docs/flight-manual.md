@@ -30,7 +30,7 @@
 | N             | Cycle nearby hostile targets in Combat                         |
 | Tab           | Confirm HUD action, engage autopilot, take off or undock       |
 | L             | Cycle the lane display during a jump                           |
-| C             | Cycle chase → cockpit → rear view → chase                      |
+| C             | Cycle Chase → Cockpit → Rear → Cinematic → Chase               |
 | F             | Request Sublight or Combat                                     |
 | M             | Open or close the navigation map                               |
 | Enter         | Start the displayed route in the map                           |
@@ -49,6 +49,22 @@ In both modes, flight ignores **Shift + Tab** and repeated **Tab** events so you
 boosting without moving focus or confirming a second action. Release Shift and press Tab
 once to confirm. Tab and Shift + Tab cycle through focused HUD controls, maps and menus.
 Your browser and operating system can still handle shortcuts such as switching apps.
+
+### Cinematic camera
+
+Press **C** three times from Chase to watch your ship from outside. Black bars frame the
+picture as the camera sweeps past the engines, tracks the nose, pulls up for a wide view
+and lets the ship overtake it. The sequence repeats every 30 seconds. With reduced motion
+enabled, each angle holds still between cuts.
+
+You can keep flying or let an active autopilot route run. The instruments, targeting cues
+and route line disappear. Collision warnings stay in the top bar.
+
+Select Cinematic before engaging hyperdrive. The camera moves in on the engines as they
+ignite, tracks the ship from the side during acceleration, then faces the nose as the
+tunnel recedes behind it. The exit flash cuts to a wide view of the destination world.
+The usual camera sequence restarts after cooldown. **L** still cycles the lane display
+during travel. Press **C** again in flight to return to Chase and restore the instruments.
 
 ### Maps and targeting
 

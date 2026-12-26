@@ -125,6 +125,7 @@ export async function playMainEndurance(page, output, report) {
       await hold('s', 2600);
     }
     await page.keyboard.press('c');
+    await page.keyboard.press('c');
   }
   async function dockSolara() {
     await engageDocking(page);
