@@ -82,6 +82,216 @@ travel and arrivals read the current realm's catalogue. Bodyless flight ranges u
 origin. The collision, combat and renderer paths consume the same fixed asteroid definitions.
 Scenario configuration produces a disposable catalogue copy for editable sandbox obstacles.
 
+In development, the Character & Interior Laboratory opens a separate inspection stage through
+`RealmLauncher`. The stage acquires renderer-local production assets. Each actor uses its own
+skeleton and animation mixer over shared mesh data. A one-time measurement poses isolated copies
+of the GLBs. These measurements and mockups stay in presentation. Choosing a flight start
+unmounts the stage, creates a disposable pilot and uses the ordinary station clearance and
+occupancy checks to restore the named berth for parked starts.
+
+The character stage can sample the selected clip directly. Its slider reads and writes
+the normalized playhead without publishing frame updates to React. The same three GLBs
+supply the walking rigs and speakers. The `Chest` joint carries breathing and harness
+motion independently of the shoulders. The tail chain descends from the pelvis.
+`CharacterController` advances the stride by measured travel. At unit scale each walk
+cycle covers 0.54 m and a run covers 1.44 m. Pedestrians, lift crossings and speakers
+use the same stride lengths. The lab converts these distances to seconds with the controller's
+walk and run speeds. A single projected-depth shadow map serves the inspection stage.
+
+The on-foot keyboard queues one Space press for the next fixed step. The controller
+integrates the leap relative to the deck and keeps four valid support probes below it.
+It sweeps headroom, forward motion and landing clearance. The character lab plays
+the full authored jump. In play the controller supplies the height, the mixer samples
+the tuck and extension, and the feet resume ground contact during landing.
+The following camera tracks part of the rise while the shadow stays on the deck.
+
+`walkingRig` mixes walk and run at the same stride phase. Changes in speed and turn
+direction move the weights over time, including hard stops against an obstacle.
+Pivot reversals pass through neutral. A low ceiling can cut the jump short, so the
+legs unfold toward the launch pose when the full tuck would outlast the flight.
+The rig reads the animated shoulder and hip offsets and solves the legs against
+individual treads in the deck frame. A planted diagonal counters yaw during pivot turns.
+The solver restores the authored transforms before sampling the next pose. The seated
+scan follows world time, with its first pose held under reduced motion. A speaker starts
+each line on the visit clock and settles back to listening after a single delivery.
+
+`poseTransition` bridges independent clocks on boarding, dialogue interruptions and
+lab clip changes. It saves the visible local bone transforms once, interpolates toward
+the incoming pose and restores the clean sample before the next mixer update.
+Interrupting a blend captures its current result. The lab freezes fades on pause
+and bypasses them when seeking to a specific pose.
+
+In multiplayer Main, [SharedWalk](../src/engine/network/SharedWalk.ts) advances each
+landed pilot on the room’s existing physics substeps. It rechecks the hull, lease
+and rotating anchor. A parked ship remains a combat entity and its owner alone
+can return to the seat. The local visit mirrors snapshots. Remote actors use the
+same analytical body frame and viewer origin, including after a terrain patch
+change. Only the server integrates walking inputs. The server samples terrain
+corners on demand while the visible inlay fills the same grid for rendering.
+See [multiplayer walking](multiplayer.md#walking-together).
+
+In the solo lab and at offline Main terrain or supported port landings, `FlightSession` owns a
+`HangarVisit` and passes the existing fixed tick to
+`ShipBoarding`. The deployed ship remains the combat player throughout the handoff.
+Each [boarding layout](../src/engine/characters/boardingLayout.ts) defines the cockpit,
+starboard lift, amber ring and pedestrian collision for one fleet model. The same
+coordinates drive the transfer sweep, deck, directory, terrain checks and return guide.
+Stations own pad leases. Terrain visits use the rotating surface anchor.
+The same body sweep also handles walking
+in the current deck or ground frame. Flight commands and the walking keyboard are mutually exclusive. The
+rendered seat, canopy, lift and actor consume interpolated poses. The deck follows the port
+in the Pelagos frame. Its central platform retracts on departure and the workshop stays
+at the berth. A private instance of the production hull gets the seat opening and hinged
+shell. Its shared asset stays unchanged.
+
+`engine/characters/surveyWorkshop.ts` defines the furniture, crew positions and contact
+volumes for both scene assembly and pedestrian collision. `WorkshopSelection` uses view
+direction, range and a clear sightline, with a bias toward the current subject. The lab
+reserves one interaction at a time. While a dialog owns focus the pilot can turn in place
+but cannot walk, fly or engage autopilot. The two residents own separate skeletons and
+mixers. Their poses use the explicit world clock. Conversations have no career effects.
+
+`Concourse` extends the deck with shared collision and drawing data for Survey Hangar 1
+and the surface pads at Helios, Haven and Rime Survey. Each visit owns its door, porter and visitor lanes. Socket's moving
+body is also his interaction anchor. The fixed tick reserves his position during dialogue.
+The lounge and supporting geometry stay resident for the visit.
+
+The workshop signs share one texture atlas. The two labels on the moving door
+share a separate atlas so they follow the door. Each `Signs` batch disposes its
+geometry and texture on replacement or unmount. `HangarPanels` uses a per-instance
+flag for self-lit strips so each assembly can draw them with the painted panels
+in one call. Fiber owns the panel geometry and material.
+
+`walkingPorts` binds each allowed pad to one station, system and parent body.
+The local profile decoder, lease check and test scenarios use the same IDs.
+`PublicWing` owns the static footprint, shutter blocker, aisle attendant and
+local reserve circuit. The renderer subscribes to discrete changes in demand and
+lighting with `useSyncExternalStore`. Crossing 18 m along the ramp requests the
+room. Mounting the detail batches acknowledges readiness. The shutter blocks the
+walk until fully open. Once the pilot returns past 12 m and the door has closed,
+the room releases its detailed panels, signs and private rigs. The shell, walkable
+floor and collision proxies remain. The worker keeps its schedule across visits.
+An on-foot restore reconstructs the room from the validated pad and local pose.
+Neither door position nor the lighting test is part of the save.
+
+`BankWalk` samples the settled ship frame on any landable body. The Silver Run lab
+keeps its measured riverbank. Solo Main retains the 49 × 49 vertex landing grid and
+uses one 29 × 29 vertex grid around a distant walker. Before reaching its edge,
+`BankWalk` projects the current heading onto the next tangent plane and checks all
+four paws. `CharacterController` transfers the previous and current poses, velocity
+and camera orbit together. The original grid and ship collision resume on approach.
+Only the lab start and offline restore place a ship from an authored or saved frame.
+
+`WalkingScenery` regenerates the nearby cells using the same seeds, exclusions and
+orientation as the terrain worker. It keeps only the cells around the current grid.
+Upright, rotated boxes approximate stems, exposed roots and individual rock lobes.
+The renderer reserves nearby instances before filling the usual scenery batches
+and skips duplicates from streamed tiles. Flight collision remains unchanged.
+
+`settlementWalk` transforms the pilot's grid into the city tangent frame. It samples
+the shared paving triangles, roads and apron, eases curb height over a stride and
+takes building boxes from the active station so destroyed structures stay clear.
+Park rows use the same positions as the rendered trunks. A supported surface berth
+connects the concourse to the grid via `streetLink`. Overlapping support on the ramp
+lets the controller transfer frames without a mode switch. The port's crew and
+interactions stay in the concourse frame.
+
+`BankWalk` samples `surfaceConditions` at 10 Hz of active simulation time, with an
+immediate check at exit or restore. The ship supplies the local direction before
+exit and the pilot supplies it while away. The model shares terrain elevation,
+gravity, density, biome temperature, local daylight and seeded weather with flight.
+The breathing category is a gameplay rule based on relative density, archetype and
+weather. A density below 0.6 requires a seal. Volcanic air, ash above 0.2 intensity
+and dust or sandstorm above 0.4 do too. Bare vacuum also requires a seal.
+
+`CharacterController` samples acceleration at push-off. The interpolated pose
+carries that gravity so the rig can time the tuck and landing to the same arc.
+The orbital decks and lab courses retain their reference gravity. The selected
+suit controls running speed and the private rig's clothing, helmet and pack.
+`SurfacePilot` combines uncovered air and thermal damage. `HangarVisit` applies
+it on fixed walking ticks outside sheltered rooms, including during jumps.
+Boarding restores health. At zero HP the session reuses parked-seat recovery.
+The offline fleet stores the choice beside the fitting and HP inside the
+validated parked endpoint. Earlier on-foot saves inherit protection for their
+restored location once. Neither field enters the shared profile or protocol.
+
+`FlightSession.viewerPosition` follows the pilot for the render origin, terrain,
+scenery, facilities and lighting. The 10 Hz sky sample follows the walker for
+local sunlight and weather effects. Flight telemetry, combat and the parked ship
+keep using the ship position. Paw support and `BankSurface` use the same metre grid and triangle
+split. Water, grade and structure checks stay in the engine. A discrete subscription
+updates the inlay mesh and terrain shader cut together on grid changes. The renderer
+charges the mesh to the planetary budget and releases it on replacement or teardown.
+
+The lab stores a versioned fitting separately from its disposable fleet. `dressPilot`
+edits only instance geometry. The cockpit camera switches to a headless triangle subset
+of that same actor. Exterior and walking views restore the complete skin. NPC liveries,
+career portraits and decoded production assets remain independent.
+
+The directory screen and its physical counter share a `surveyWorkshop` anchor. Like
+other targets it needs a visible, in-range pilot and a live berth. `guideTo` checks
+the current reservation by identity and resolves the chosen ID against the site's
+contacts before closing the panel. The latest result carries the berth, ship,
+actor, target, verb, outcome and a sequence scoped to that visit. The diagram and
+HUD both use `portDirectory.walkingRoute`. Guidance follows the working aisle,
+pressure door and ramp, reading the current position of a moving contact. It can
+never move the pilot, open a door or initiate a transaction. Restore resolves only
+the selected ID after accepting the saved walking pose. A new reservation requires
+fresh input.
+
+The maintenance terminal uses fleet service prices and the live dock context. Each
+confirmation consumes its displayed quote, rechecks reach and occupancy, checkpoints the
+live ship and validates its condition, ownership, balance and revision. Only a matching
+repair or fuel request can reach the existing fleet transaction from the workshop.
+The fleet handles payment, ledger and ship condition. Closing a panel or restoring a
+visit discards pending confirmations. The lab exposes the current target and latest
+interaction result through its read-only status.
+
+In solo Main any deployed fleet ship can start a terrain visit after settling without a lease.
+The version 2 local endpoint carries the system, body, ship ID, model, body-local unit
+direction and rotation, and the pilot’s last stable walking pose or seat. An optional
+`walkingFrame` quaternion stores the distant pilot’s surface direction and heading.
+Older saves use the ship frame. Recompute the ground from the catalogue and check
+the ship, lift and walking position before restore. An invalid walking position
+returns the pilot to the parked seat. Takeoff clears the endpoint.
+Version 1 port visits continue to require a settled, occupied lease in
+Survey Hangar 1, Port Helios, Pelagos Haven or Rime Survey. Retrieving a stored hull
+updates the seated pilot and berth in the fleet transaction. Both save versions check
+the ship ID and model when present. The optional `walkingFrame`
+also restores a pilot outside the concourse while the original lease stays occupied.
+Surface pads follow the rotating frame of Pelagos or Rime. Helios has a 330 × 100 m apron. Each regional
+site has a 220 × 100 m apron. All have 100 m between pad centres. Retiring a
+visit releases the actors and the private hull instance. Connecting to multiplayer,
+changing ships and starting a course all require the pilot back in the seat.
+
+`PilotFleet` stores the offline fitting and last stable endpoint in the same local
+write as the ship and ledger. It validates the extension separately from the shared
+fleet schema. The controller checks the actual berth, ground and body clearance
+again on restore. Old saves get the standard fitting. The online fleet receives
+none of the extension.
+
+At Survey Hangar 1 the lab checkpoints a versioned fleet and stable pilot endpoint in one tab-local
+`sessionStorage` record. Only **Resume parked visit** loads it. Restore requires a new
+reservation for the saved station and port, then valid paw support and clear body volumes.
+Interrupted travel across the lift restores the last stable endpoint. Loss uses the existing
+fleet insurance path. The lab test gate and field start stay behind the development
+realm boundary.
+
+The three walking fixtures have their own fixed loop and keyboard lifetime. The pure
+`CharacterController` advances relative to a deck. It sweeps overlapping upright capsules
+against deck-local boxes and samples four supports on the same treads the scene draws.
+`DeckFrame` composes motion once, including angular velocity at the animal's feet.
+`WalkingLaboratory` interpolates local poses, samples the analytical frame and rebases the
+deck, camera and lighting together. The camera sweeps a sphere against obstacles and floor
+slabs. The actor owns its skeleton, clip mixer and paw adjustments. Posing the skin cannot
+change a contact. Only the diagnostic readout goes back to React at 10 Hz.
+
+`GravityChamber` is exclusive to the sealed course. It converts the supported
+pose and point velocity into system coordinates once at release. The moving deck
+continues on its analytical path while the dog coasts. An artificial field slows
+the pilot relative to the deck. Contact requires a safe relative speed, four
+supported paws and clear body volumes. The sealed hatch has no exterior route.
+
 `App` binds one `FlightSession` to each launch key. Returning to the selector and resetting a
 scenario both unmount the previous deck. The existing session teardown disconnects authority,
 disposes flight input and audio, cancels journeys and drives Canvas and scene disposal. Each

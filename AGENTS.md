@@ -45,7 +45,41 @@ Universe.
   Surface facilities follow body rotation. AmbientTraffic owns up to three nearby friendly couriers;
   use shared flight commands/collisions and yield the 42-ship wire budget to guests.
 - `src/features/stations`: modular meshes/signage/lights and pad guidance only.
-- `src/engine/physics`: pure continuous sphere sweeps and bounded mass-weighted collision response.
+- `src/engine/physics`: pure continuous sphere and capsule sweeps and bounded collision response.
+- `src/engine/characters`: supported deck-local walking, body volumes, paw probes and frame motion.
+  Keep collision independent of animated skin and camera state. Sample surface conditions
+  from the active body-local pilot position and the analytical clock. Share jump gravity
+  with the rig. Store suit choice and parked pilot health with the offline fleet, separate
+  from fittings. Online visits live in the room. Keep seat, position and damage on
+  the server. Use the protocol 34 walking opt-in, preserve the ship and lease through
+  reconnect grace and check `LOAD_SCENARIO=walking` after shared walking changes.
+  Use the fixed loop in the development walking courses. Keep the walking keyboard
+  separate from flight.
+- `src/features/characters`: inspection stage, walking presentation, cloned rigs and paw placement.
+  Enable boarding for every fleet hull in solo and multiplayer Main at Survey Hangar 1 and all pads at Port Helios,
+  Pelagos Haven and Rime Survey. Use walkingPorts for system, body, station and pad scope.
+  Use boardingLayouts for each model’s seat, lift, collision and return marker.
+  All Main hulls can use dry terrain on landable bodies. Validate the rotating
+  anchor and lift footprint independently of port leases. Follow the walker with the terrain
+  and render origin. Keep the ship anchor independent of the walking frame and verify
+  long-distance resume and return with the Lyra test and the `field-walk` replay.
+  Keep public wing support and collision resident. Retire room detail only behind a closed
+  shutter. Check the clinics, workshop, light switch and room revisit with the `wings` suite.
+  Keep the Silver Run start, blocked lift test and sealed chamber in the solo character lab.
+  Keep the original combat ship, berth lease or body anchor and fixed clock. Save lab
+  orbital endpoints with the disposable fleet in tab storage. Save Main endpoints and
+  fittings with the offline fleet, outside the shared profile and protocol. Validate
+  the lease again before restoring the pilot. Keep fittings separate from portraits and
+  shared assets. Use `excursions` for wardrobe, room and surface changes. Exercise the
+  `characters` browser replay after locomotion, boarding or rig changes. Use `hangar` for the
+  continuous visit and paid repair. Keep the rig strides aligned with CharacterController and
+  the NLA strips at frame zero. Use the `crew-profile` suite for matched hangar comparisons.
+  Keep workshop geometry and contact anchors together in
+  `surveyWorkshop.ts`. Revalidate terminal quotes and use the existing fleet transaction.
+  Use the same interaction anchors for the port directory and walking directions.
+  Exercise both sites with the `directory` replay after changing the counter or routes.
+  Run `solo-walk` for offline Main and repeat with `MAIN_SITE=helios`, `haven` or `rime`. Use `chamber`
+  for inertial release, pause, recovery and pressure checks. Never open a vacuum exit in Main.
 - `src/engine/combat`: shared command-driven ships, damage, weapons, targeting, AI, pure encounter
   scheduling, detached serializable snapshots and bounded attributed gameplay events/entity lifetime;
   no React, browser, renderer, stores or feature imports.
@@ -340,7 +374,10 @@ Universe.
   Rebuild and validate the canopy atlas when the alder or fir recipe changes.
   Regional groups sample the same local candidates by stable ID. Keep selection independent
   of terrain LOD and graphics presets. Use the same canopy field for placement and distant shading.
-  Scenery stays decorative, excludes facilities, roads and liquids, and uses depth-tested dither.
+  Scenery excludes facilities, roads and liquids and uses depth-tested dither. Keep it
+  decorative in flight. On foot, use the seeded trees, garden rows and rock clusters
+  for collision independently of render residency and graphics settings. Reserve nearby
+  solid models before distant detail. Share street paving and apron ramps with paw support.
   Only the nearest city streams up to 16 full-detail blocks. Shared building recipes own both mesh
   parts and collision boxes; preserve pad frames and keep the 512-box facility ceiling.
 - Track incremental planetary GPU allocation estimates, including texture mipmaps, against 32 MiB.
@@ -368,6 +405,10 @@ Universe.
   `docs/milestones/milestone-9.5.md` for reproduction commands and the current art checkpoint.
 
 ## Production assets
+
+- Keep every animal character non-humanoid across the roster. Model species-specific anatomy,
+  posture, movement and contact points. Dogs use four paws, articulated tails and canine gaits.
+  Fit equipment, seats and interactions to the animal. See the [anatomy study](docs/milestones/milestone-13.md#anatomy-and-silhouette-study).
 
 - Use the common Blender workflow for authored spacecraft, interiors, equipment and modular
   architecture when it improves the result. Keep planetary geography, placement, effects and
