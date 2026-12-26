@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { type RefObject, useContext, useMemo, useRef } from 'react';
+import { type RefObject, useContext, useEffect, useMemo, useRef } from 'react';
 import {
   AdditiveBlending,
   BackSide,
@@ -42,6 +42,8 @@ import {
 } from '@/features/planets/rendering/celestialShaders';
 import { cloudFragment } from '@/features/planets/rendering/cloudMaterial';
 import { CloudNoise } from '@/features/planets/rendering/cloudNoise';
+import { cloudInputs, createCloudPass } from '@/features/planets/rendering/cloudPass';
+import { weatherBands } from '@/features/planets/rendering/cloudPolicy';
 import { gasGiantFragment } from '@/features/planets/rendering/gasGiantMaterial';
 import type { PlanetGeneration } from '@/features/planets/rendering/PlanetGeneration';
 import { RingDust } from '@/features/planets/rendering/RingDust';
@@ -61,6 +63,7 @@ import {
   waterfallRibbon,
   waterfallVertex,
 } from '@/features/planets/rendering/waterfallMaterial';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
 
@@ -92,6 +95,7 @@ export function CelestialBody({
   const group = useRef<Group>(null),
     rotatingFrame = useRef<Group>(null);
   const animate = useRotationEnabled();
+  const reducedMotion = useReducedMotion();
   const surface = useRef<Mesh>(null);
   const surfaceMaterial = useRef<ShaderMaterial>(null);
   const oceanMaterial = useRef<ShaderMaterial>(null);
@@ -139,6 +143,8 @@ export function CelestialBody({
   const uniforms = useMemo(
     () => ({
       ...air,
+      ...cloudInputs(),
+      uWeatherBands: { value: new Vector4() },
       ...mist.uniforms,
       ...lighting,
       ...coast.uniforms,
@@ -233,7 +239,21 @@ export function CelestialBody({
     [art, lakes, uniforms],
   );
 
-  useFrame(({ camera, size }, dt) => {
+  const sky = useRef<ReturnType<typeof createCloudPass> | null>(null);
+  useEffect(() => {
+    if (!preferFineAtlas || !clouds) return;
+    const pass = createCloudPass(body, uniforms);
+    sky.current = pass;
+    return () => {
+      sky.current = null;
+      pass.dispose();
+      const mounted = cloudMaterial.current?.uniforms;
+      if (mounted?.uSkyWeight) mounted.uSkyWeight.value = 0;
+      if (mounted?.uSkyColor) mounted.uSkyColor.value = null;
+      if (mounted?.uSkyDepth) mounted.uSkyDepth.value = null;
+    };
+  }, [body, clouds, preferFineAtlas, uniforms]);
+  useFrame(({ camera, size, gl }, dt) => {
     const position = world.positions.get(body.id);
     if (!group.current || !rotatingFrame.current || !position) return;
     if (surface.current) surface.current.visible = terrainWeight.current < 1;
@@ -271,9 +291,10 @@ export function CelestialBody({
     if (mist.count) mist.rotate(rotatingFrame.current.quaternion);
     if (star && !isStar) sampleStarlight(world, star, position, body, lighting);
     const time = animate ? world.time : 0;
-    uniforms.uAnimation.value.set(time, (weatherPhase(body, time) % 1) * Math.PI * 2);
+    uniforms.uAnimation.value.set(time, (weatherPhase(body, world.time) % 1) * Math.PI * 2);
+    weatherBands(body, world.time, uniforms.uWeatherBands.value);
     air.uAirEye.value.copy(camera.position).sub(group.current.position).divideScalar(body.radius);
-    if (clouds > 0 || body.ocean || lakes.length)
+    if (clouds > 0 || body.kind === 'gas-giant' || body.ocean || lakes.length)
       inverse.rotation.copy(rotatingFrame.current.quaternion).invert();
     if (body.ocean || lakes.length)
       uniforms.uBodyFromWorld.value.setFromMatrix4(
@@ -308,6 +329,8 @@ export function CelestialBody({
       const target = 4 + (quality.atmosphereSamples - 4) * smoothLod(62, 275, apparent);
       samples.value += (target - samples.value) * (1 - Math.exp(-dt * 4));
     }
+    if (body.kind === 'gas-giant' || clouds > 0)
+      uniforms.uLocalSun.value.copy(lighting.uLight.value).applyQuaternion(inverse.rotation);
     if (clouds > 0) {
       const refinement =
         quality.cloudSamples === 7
@@ -326,7 +349,18 @@ export function CelestialBody({
       const uniform = cloudMaterial.current?.uniforms.uCloudQuality;
       if (uniform) uniform.value = cloudQuality.current;
       uniforms.uCloudEye.value.copy(air.uAirEye.value).applyQuaternion(inverse.rotation);
-      uniforms.uLocalSun.value.copy(lighting.uLight.value).applyQuaternion(inverse.rotation);
+      if (cloudMaterial.current)
+        sky.current?.render(
+          gl,
+          camera,
+          inverse.rotation,
+          uniforms.uCloudEye.value,
+          world.time,
+          dt,
+          quality.cloudLevel,
+          cloudMaterial.current,
+          animate && !reducedMotion,
+        );
     }
   });
 

@@ -1,16 +1,9 @@
-import { WEATHER_CELL } from '@/engine/planetary/environment';
 import { raySphere } from './atmosphereMaterial';
 import { celestialNoise } from './celestialNoise';
-import { cloudNoise } from './cloudNoise';
+import { stormField } from './stormField';
 
 export const cloudField = /* glsl */ `
-  ${cloudNoise}
-  float cloudFront(vec3 p,float phase) {
-    float broad = sin(phase+dot(p,vec3(${WEATHER_CELL.prevailing.map((v) => v.toFixed(1))})));
-    float front = sin(phase*2.+dot(p,vec3(${WEATHER_CELL.fronts.map((v) => v.toFixed(1))})));
-    return clamp((broad+front*(1.-broad*broad)*${WEATHER_CELL.frontWeight}-${WEATHER_CELL.threshold})
-      /(1.-${WEATHER_CELL.threshold}),0.,1.);
-  }
+  ${stormField}
   float cloudMacro(vec3 p, float seed, float time) {
     p = axialDrift(p, time + .18 * p.y);
     float weather = cloudNoiseAt(p * 4.7 + seed);
@@ -35,14 +28,28 @@ export const cloudFragment = /* glsl */ `
   ${raySphere}
   ${celestialNoise}
   ${cloudField}
-  void main() {
-    vec3 delta = vLocal * (1. + uCloudTop) - uCloudEye;
+  uniform vec2 uSkyScreen;
+  uniform sampler2D uSkyColor,uSkyDepth;
+  uniform float uSkyWeight,uRadius;
+  // Filter premultiplied colour inside a bank. Keep the nearest low-resolution
+  // sample at depth breaks. Hardware depth tests remain at full scene resolution.
+  vec4 resolveSky(out float depth){
+    vec2 uv=gl_FragCoord.xy*uSkyScreen;
+    ivec2 pixel=ivec2(uv*vec2(textureSize(uSkyDepth,0)));
+    float center=texelFetch(uSkyDepth,pixel,0).r;
+    float z=texture(uSkyDepth,uv).r;
+    float edge=smoothstep(.058,.17,abs(z-center));
+    vec4 c=mix(texture(uSkyColor,uv),texelFetch(uSkyColor,pixel,0),edge);
+    depth=max(32.,exp2(21.*mix(z,center,edge))-1.)/uRadius;
+    return vec4(c.rgb*c.rgb*2.,c.a);
+  }
+  vec4 orbitClouds(vec3 delta, out float depth) {
     vec3 ray = normalize(delta);
     vec2 outer = sphereInterval(uCloudEye, ray, 1. + uCloudTop);
     if (outer.y <= max(0., outer.x)) discard;
     vec2 ground = sphereInterval(uCloudEye, ray, uGroundRadius);
     float limit = ground.x > 0. && ground.x < ground.y ? ground.x : outer.y;
-    float depth = outer.y;
+    depth = outer.y;
     float opacity = 0.;
     vec3 color = vec3(0.);
     vec2 upperBase = sphereInterval(uCloudEye, ray, 1. + uCloudTop * .88);
@@ -120,13 +127,26 @@ export const cloudFragment = /* glsl */ `
           if (opacity > .97) break;
       }
     }
-    if (opacity < .005) discard;
+    return vec4(color,opacity);
+  }
+  void main() {
+    vec3 delta = vLocal * (1. + uCloudTop) - uCloudEye;
+    float depth=0.;
+    vec4 result=vec4(0.);
+    if(uSkyWeight<1.) result=orbitClouds(delta,depth);
+    if(uSkyWeight>0.){
+      float z;
+      vec4 sky=resolveSky(z);
+      result=mix(result,sky,uSkyWeight);
+      depth=mix(depth,z,uSkyWeight);
+    }
+    if(result.a<.005) discard;
     #if defined(USE_LOGARITHMIC_DEPTH_BUFFER)
       // Depth-test condensate, rather than the volume proxy, against opaque scenery and ships.
       float w = vViewDepth * depth / length(delta);
       gl_FragDepth = log2(1. + w) * logDepthBufFC * .5;
     #endif
-    gl_FragColor = vec4(color / opacity, opacity);
+    gl_FragColor = vec4(result.rgb / result.a, result.a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }

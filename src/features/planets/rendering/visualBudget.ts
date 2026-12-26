@@ -28,6 +28,8 @@ export const visualMetrics = {
   sceneryInstances: 0,
   cityBlocks: 0,
   workerFailures: 0,
+  cloudSteps: 0,
+  cloudPixels: 0,
   coastalMaps: 0,
   terrainBrushBytes: 0,
   terrainBrushFormat: 0,

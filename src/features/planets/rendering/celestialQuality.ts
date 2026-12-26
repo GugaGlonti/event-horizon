@@ -68,6 +68,7 @@ export function resolveGraphics(options: GraphicsOptions) {
   return {
     dpr: graphicsRatios[options.resolution],
     ...geometry[options.geometry],
+    cloudLevel: options.clouds,
     ...clouds[options.clouds],
     atmosphereSamples: [4, 5, 6, 8][options.atmosphere] ?? 6,
     subdivision: [10, 11, 12, 14][options.subdivision] ?? 12,
