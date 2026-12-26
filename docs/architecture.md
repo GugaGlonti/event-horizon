@@ -289,13 +289,15 @@ private to gameplay and are not sent to stores. These are export contracts, not 
 schema migration or reconciliation.
 
 `Encounter` owns pure simulation-time scheduling; `CombatSession` adapts it to analytical world
-colliders. Arrivals/reset wait eight active seconds before a five-slot patrol. A destroyed slot waits
+colliders. Main arrivals leave the schedule dormant. Only an explicit offline encounter request
+adds local asteroids. The multiplayer transition range schedules a five-slot patrol after eight
+active seconds. A destroyed slot waits
 12 active seconds and reuses its stable system/generation/slot ID. Each respawn searches again around
 the current player, rejecting overlap with celestial bodies, asteroids and ships, and receives three
 seconds of protection. Failed spawns retry after two seconds. At most ten slots exist; B cannot stack
 patrols. Practice uses the shared ship/health/hit path with stationary AI and ends permanently when
 its single target dies. Reset/respawn clears pending work, restores the player at the current system's
-safe arrival and schedules a new patrol. Departure/disposal makes the schedule dormant.
+safe arrival in offline flight. Departure/disposal makes the schedule dormant.
 
 Target cycling follows stable insertion order and is range-limited. Tab locks the offered combat contact.
 X clears the target. Selection and lead math use logical

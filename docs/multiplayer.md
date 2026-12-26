@@ -20,8 +20,10 @@ npm run dev
 Open `http://127.0.0.1:43170` in two tabs or windows. The authority listens at
 `ws://127.0.0.1:43172`. Enter the Main Universe, press **Esc**, enter different callsigns, and choose
 **Connect multiplayer**. Press **Esc** again to fly. Pilots join the public Solara instance in
-Sublight. Main can use a persistent server fleet or a guest deployment. The room starts its arrival patrol after eight seconds of engaged controls. Practice
-target starts a stationary shared enemy. Press F for Combat, Space to fire, 1–4 to select weapons,
+Sublight. Main can use a persistent server fleet or a guest deployment. Main rooms wait for a pilot
+to press **B** for a shared patrol or choose **Practice target** for a stationary shared enemy.
+Only the Hyperspace & Multiplayer Range starts a patrol after eight seconds of engaged controls.
+Press F for Combat, Space to fire, 1–4 to select weapons,
 N or Tab to select hostile ships, and C for cameras. Remote pilot markers include names and distance.
 PvP is enabled between guests. Hostiles do not damage other hostiles. The server runs all four
 weapons, sphere collisions and shield/hull rules.
@@ -200,6 +202,18 @@ measurements and verification limits. The load harness counts binary transport p
 WebSocket/TCP framing), input acknowledgement delay, tick time/overruns, process CPU and RSS. CPU/RSS
 include both bots and the server in one process. Short local measurements do not establish production
 capacity or thousand-player support.
+
+### Main arrival check
+
+`LOAD_AUTOPILOT=true npm run test:load -- 2 8 16` flew toward Pelagos without requesting a patrol
+for ten seconds per population on an Apple M2 Pro, Node 22.20.0, macOS loopback. The server and
+bots shared one process. No run recorded an overrun.
+
+| Pilots | Mean / max tick (ms) | Binary down / up per pilot (KiB/s) | p95 input ack (ms) | CPU (% of one core) | RSS (MiB) |
+| -----: | -------------------: | ---------------------------------: | -----------------: | ------------------: | --------: |
+|      2 |          1.38 / 5.92 |                         54.2 / 7.0 |                 25 |                10.5 |     165.6 |
+|      8 |          1.88 / 5.48 |                        131.1 / 7.0 |                 41 |                13.1 |     177.3 |
+|     16 |          2.98 / 9.60 |                        235.0 / 7.0 |                 40 |                20.4 |     185.9 |
 
 ## Extension rules and remaining limits
 

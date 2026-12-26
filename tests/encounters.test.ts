@@ -11,7 +11,7 @@ describe('simulation-time encounter schedule', () => {
       ships.set(slot.id, true);
       return true;
     };
-    encounter.reset('solara');
+    encounter.reset('solara', 'waiting');
     encounter.advance(0.9, ships, spawn);
     expect(ships.size).toBe(0);
     encounter.advance(0.1, ships, spawn);
@@ -77,8 +77,9 @@ describe('simulation-time encounter schedule', () => {
     encounter.clear();
     encounter.advance(100, ships, spawn);
     expect(ships.size).toBe(0);
-    encounter.reset('vesper');
+    encounter.reset('vesper', 'waiting');
     encounter.advance(1, ships, spawn);
+    expect(ships.size).toBe(3);
     expect([...ships.keys()].every((id) => id.startsWith('vesper:') && !oldIds.includes(id))).toBe(
       true,
     );

@@ -27,15 +27,16 @@ export class Encounter {
     this.config = config;
   }
 
-  reset(systemId: string) {
+  reset(systemId: string, mode: 'dormant' | 'waiting' = 'dormant') {
     this.clear();
     this.systemId = systemId;
-    this.mode = 'waiting';
-    this.arrivalRemaining = this.config.arrivalDelay;
+    this.mode = mode;
+    if (mode === 'waiting') this.arrivalRemaining = this.config.arrivalDelay;
   }
 
   clear() {
     this.slots.length = 0;
+    this.arrivalRemaining = 0;
     this.mode = 'dormant';
   }
 

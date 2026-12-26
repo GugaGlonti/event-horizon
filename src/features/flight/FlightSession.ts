@@ -378,12 +378,7 @@ export class FlightSession {
     if (scenario) this.scenario = scenario;
     if (scenarioTime !== undefined) this.scenarioTime = scenarioTime;
     this.controller.setFlightMode(useFlightStore.getState().flightMode);
-    this.combat = new CombatSession(
-      this.controller,
-      this.input,
-      realm.metadata.combat,
-      realm.metadata.category === 'MAIN',
-    );
+    this.combat = new CombatSession(this.controller, this.input, realm.metadata.combat);
     this.combat.audio.connect(this.audioMix);
     this.exploration = new ExplorationSession(
       {

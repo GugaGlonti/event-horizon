@@ -34,23 +34,16 @@ export class CombatSession {
   private readonly direction = new Vector3();
   private readonly orientation = new Quaternion();
   private readonly combatEnabled: boolean;
-  private readonly autoPatrol: boolean;
   private readonly command: {
     flight: FlightInput;
     fire: boolean;
     weapon: WeaponSlot;
   };
   targetNames: ReadonlyMap<string, string> | null = null;
-  status = 'Patrol inbound / B to engage now';
+  status = 'Range ready';
 
-  constructor(
-    controller: FlightController,
-    input: FlightInput,
-    combatEnabled = true,
-    autoPatrol = true,
-  ) {
+  constructor(controller: FlightController, input: FlightInput, combatEnabled = true) {
     this.combatEnabled = combatEnabled;
-    this.autoPatrol = autoPatrol;
     this.simulation = new CombatSimulation(PLAYER_SHIP, AI_CONFIG, controller, TARGETING_CONFIG);
     this.command = { flight: input, fire: false, weapon: 1 };
   }
@@ -67,10 +60,9 @@ export class CombatSession {
     this.simulation.player.controller.environment = this.simulation.environment;
     this.simulation.clearEncounter();
     this.encounter.reset(world.definition.id);
-    if (!this.combatEnabled || !this.autoPatrol) this.encounter.clear();
     addSystemObstacles(world, this.simulation.obstacles);
     this.simulation.player.sync();
-    this.status = this.autoPatrol ? 'Patrol inbound / B to engage now' : 'Range ready';
+    this.status = this.combatEnabled ? 'Sector clear / B for patrol' : 'Range ready';
     this.publish();
   }
 
@@ -241,11 +233,8 @@ export class CombatSession {
       const center = world.positions.get(obstacle.id.slice(5));
       if (center) obstacle.position.copy(center);
     }
-    if (!this.simulation.player.health.destroyed) {
-      const waiting = this.encounter.mode === 'waiting';
+    if (!this.simulation.player.health.destroyed)
       this.encounter.advance(dt, this.simulation.ships, this.spawnSlot);
-      if (waiting && this.encounter.mode === 'patrol') this.seedAsteroids();
-    }
     this.updateStatus();
   }
 

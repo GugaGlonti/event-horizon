@@ -14,6 +14,8 @@ import {
   snapshotSchema,
 } from '@/engine/network/protocol';
 import { SnapshotBuffer } from '@/engine/network/SnapshotBuffer';
+import { MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
+import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { FLIGHT_CONFIG, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
@@ -261,16 +263,28 @@ describe('authority and delayed prediction regressions', () => {
     world.removePlayer('b');
     expect(world.snapshot('a', 6000).roster).not.toContain('b');
   });
-  it('starts the arrival patrol clock only after a player engages controls', () => {
-    const world = new MultiplayerWorld('solara'),
-      pilot = world.addPlayer('p', 'P');
+  it.each([
+    [MAIN_REALM_ID, false],
+    ['transition-range', true],
+  ] as const)('respects the arrival patrol policy in %s with active controls', (id, automatic) => {
+    const realm = resolveRealm(id, true);
+    if (!realm) throw new Error('Missing multiplayer realm');
+    const world = new MultiplayerWorld('solara', 'public', 30, realm);
+    const pilot = world.addPlayer('p', 'P');
     for (let i = 0; i < 300; i++) world.step();
     expect(world.simulation.ships.size).toBe(1);
     for (let i = 1; i <= 250; i++) {
       pilot.inputs.accept({ ...moving(i), flight: createFlightInput() });
       world.step();
     }
-    expect([...world.simulation.ships.values()].some((s) => s.team === 'hostile')).toBe(true);
+    if (!automatic) {
+      expect(world.simulation.ships.size).toBe(1);
+      expect(world.simulation.obstacles.some((body) => body.kind === 'asteroid')).toBe(false);
+      expect(world.startEncounter(false)).toBe(true);
+    }
+    const enemies = [...world.simulation.ships.values()].filter((s) => s.team === 'hostile');
+    expect(enemies).toHaveLength(5);
+    expect(enemies.every((enemy) => enemy.id.startsWith('solara:patrol-'))).toBe(true);
   });
 });
 

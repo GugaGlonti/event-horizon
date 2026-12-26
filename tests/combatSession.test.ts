@@ -2,6 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import { ShipAi } from '@/engine/combat/ShipAi';
+import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
@@ -48,6 +49,40 @@ afterEach(() => {
 });
 
 describe('integrated combat lifecycle', () => {
+  it('keeps Main clear on arrival and after resetting a manually started patrol', () => {
+    const simulation = session.combat.simulation;
+    const rocks = () => simulation.obstacles.filter((obstacle) => obstacle.kind === 'asteroid');
+    advance(10);
+    expect(simulation.ships.size).toBe(1);
+    expect(rocks()).toHaveLength(0);
+    key('KeyB');
+    expect(simulation.ships.size).toBe(6);
+    expect(rocks()).toHaveLength(8);
+    session.reset();
+    session.markReady();
+    expect(useFlightStore.getState().phase).toBe('flying');
+    advance(10);
+    expect(session.combat.encounter.mode).toBe('dormant');
+    expect(simulation.ships.size).toBe(1);
+    expect(rocks()).toHaveLength(0);
+  });
+
+  it('keeps the fixed debris field and configurable patrol in the Combat & Debris Arena', () => {
+    const arena = resolveRealm('combat-arena', true);
+    const debris = arena?.scenarios.find((scenario) => scenario.id === 'debris');
+    if (!arena || !debris) throw new Error('Missing debris range');
+    detach();
+    session = new FlightSession(arena, debris);
+    detach = session.attach({ focus: vi.fn() } as unknown as HTMLElement);
+    session.markReady();
+    const simulation = session.combat.simulation;
+    const rocks = () => simulation.obstacles.filter((obstacle) => obstacle.kind === 'asteroid');
+    expect(rocks()).toHaveLength(8);
+    expect(session.startLabEncounter(3)).toBe(true);
+    expect(simulation.ships.size).toBe(4);
+    expect(rocks()).toHaveLength(8);
+  });
+
   it('shows powered-down target shields as offline while preserving their stored charge', () => {
     session.startEncounter(true);
     const simulation = session.combat.simulation;
@@ -177,7 +212,7 @@ describe('integrated combat lifecycle', () => {
     expect(session.combat.encounter.mode).toBe('dormant');
     expect(session.combat.encounter.slots).toHaveLength(0);
     session.exploration.cancelJump();
-    expect(session.combat.encounter.mode).toBe('waiting');
+    expect(session.combat.encounter.mode).toBe('dormant');
     expect(session.combat.simulation.targetId).toBeNull();
     expect(session.combat.simulation.events).toHaveLength(0);
   });
@@ -409,7 +444,7 @@ describe('integrated combat lifecycle', () => {
 
 describe('system encounters and complete dogfights', () => {
   it.each(SYSTEMS.map((system) => [system.id, system] as const))(
-    'automatically starts and safely replenishes a patrol in %s',
+    'keeps %s clear until requested and safely replenishes a manual patrol',
     (_, definition) => {
       const world = new SystemRuntime(definition);
       const controller = new FlightController(PLAYER_SHIP.flight);
@@ -426,6 +461,9 @@ describe('system encounters and complete dogfights', () => {
         combat.step(createFlightInput(), false, dt);
       };
       for (let step = 0; step < 120 * 8; step++) tick();
+      expect(combat.simulation.ships.size).toBe(1);
+      expect(combat.simulation.obstacles.some((body) => body.kind === 'asteroid')).toBe(false);
+      expect(combat.startEncounter()).toBe(true);
       expect(combat.simulation.ships.size).toBe(6);
       const enemy = [...combat.simulation.ships.values()].find((ship) => ship.team === 'hostile');
       if (!enemy) throw new Error('Expected enemy');

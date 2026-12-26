@@ -391,16 +391,16 @@ City architecture is stylized, roads are selective, and weather/scattering are a
 
 ## Combat sandbox
 
-Choose **Practice target** in the briefing for a stationary shielded contact 260 m ahead. Hold Space
-to fire the selected weapon and destroy it; the HUD confirms the sector is clear. Choose **Engage patrol / B** or press B in flight
-for five AI ships and a small local asteroid field. Each arrival/reset also schedules a patrol
-after **eight seconds of active flight**; choosing practice replaces this with a finite exercise.
+Main Universe arrivals and resets leave the area clear of automatic patrols and asteroid fields.
+Choose **Practice target** for a single stationary shielded contact 260 m ahead, or press **B**
+to start a five-ship patrol. Both options add a small asteroid field in offline flight.
+In multiplayer, encounters are shared by everyone in the room.
 Destroyed patrol slots return after **12 seconds**, keeping their system-scoped IDs and gaining
 **three seconds of spawn protection**. The HUD reports the next reinforcement. Every spawn searches
 clear space around the current player, outside ships and solid celestial bodies; blocked slots retry
 after two seconds. These timers keep running in maps and freeze on pause. B can replace a cleared
 wave immediately.
-Reset, player respawn and departure cancel all pending reinforcements. Arrival starts a new schedule.
+Offline reset, player respawn and departure cancel all pending reinforcements.
 
 In Combat, Tab locks the ship marked inside the reticle within sensor range. N cycles nearby
 hostiles and X clears both targets.
@@ -731,7 +731,7 @@ restoration, audio cue timing/suspension/cleanup, async audio cancellation/cache
 PCM levels/loop boundaries. Combat tests cover shield absorption/regeneration, cooldowns/lifetimes,
 relative-motion projectile hits, fast ship sweeps, moving moon boundaries, mass-weighted impacts,
 AI transitions, 30/60/144 FPS command replay, complete moving dogfights, bounded ten-enemy runs,
-all-system practice and automatic patrol encounters, safe timed enemy respawn, sustained cannon fire,
+all-system practice and opt-in patrol encounters, safe timed enemy respawn, sustained cannon fire,
 synchronized/alternating hardpoints, acquire/cycle/clear targeting, detached JSON state and attributed
 events, keyboard fire, map/fire suppression, respawn, departure cleanup and audio lifetime.
 Weapon tests cover all four slots, reload preservation, bounded missile steering/lock loss,
@@ -782,7 +782,7 @@ and exact regeneration timing are covered by headless tests. See the
 - [x] Milestone 3 — Three systems, procedural celestial bodies, orbital moons, navigation/maps,
   floating origin, cinematic hyperspace, safe transitions
 - [x] Milestone 4 — **Space Combat & PvE**: shared ships, swept collisions, lasers, damage, AI,
-  combat targeting, automatic patrols and timed reinforcements, destruction/respawn,
+  combat targeting, patrols and timed reinforcements, destruction/respawn,
   HUD, audio, JSON snapshots and gameplay events
 - [x] Milestone 5 — Multiplayer PvP & Cooperative PvE: authoritative rooms, prediction, interpolation,
   shared AI/combat, guest reconnection and cinematic cross-system transfers

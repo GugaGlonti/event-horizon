@@ -32,7 +32,6 @@ import {
   travelDistance,
 } from '@/engine/navigation/hyperspaceRoute';
 import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
-import { FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
 import type { RealmDefinition } from '@/engine/realms/realmTypes';
 import { MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { DEFAULT_PLAYER_FLIGHT_MODE, flightSubsteps } from '@/engine/simulation/config';
@@ -96,8 +95,10 @@ export class MultiplayerWorld {
     this.simulation.ships.clear();
     this.traffic = new AmbientTraffic(this.system, this.simulation);
     this.simulation.pvp = this.realm.metadata.combat;
-    if (this.realm.metadata.combat && this.realm.metadata.id !== FLEET_LAB_ID)
-      this.encounter.reset(systemId);
+    this.encounter.reset(
+      systemId,
+      realm.metadata.id === 'transition-range' ? 'waiting' : 'dormant',
+    );
     addSystemObstacles(this.system, this.simulation.obstacles);
   }
   private safe(point: Vector3, ignoreId?: string) {
