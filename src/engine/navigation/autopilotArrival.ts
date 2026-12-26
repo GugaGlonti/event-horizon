@@ -1,5 +1,6 @@
-import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
+import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
+import { landingVelocity } from '@/engine/planetary/landing';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import { SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { FLIGHT_RESPONSE } from '@/engine/simulation/config';
@@ -68,14 +69,15 @@ export class PositionHold {
 
 /** The controller alone resolves terrain contact and accepts or rejects touchdown. */
 export class LandingApproach {
-  private readonly sample = new SurfaceSample();
   private readonly tangent = new Vector3();
   private readonly up = new Vector3();
   private readonly foot = new Vector3();
 
   descend(
+    world: SystemRuntime,
+    sample: SurfaceSample,
     ship: FlightController,
-    zone: string,
+    targetId: string,
     position: Vector3,
     orientation: Quaternion,
     goal: Vector3,
@@ -83,37 +85,30 @@ export class LandingApproach {
     traffic: readonly TrafficContact[],
     radius: number,
   ) {
-    const field = ship.environment;
-    const sample = field?.sample(position, this.sample);
     if (
-      !field ||
-      !sample?.body?.landable ||
+      !sample.body?.landable ||
       sample.liquid ||
-      sample.zoneId !== zone ||
+      (sample.body.id !== targetId && sample.zoneId !== targetId) ||
       sample.up.dot(sample.normal) < SURFACE_FLIGHT_CONFIG.minLandingSlopeAlignment
     )
       return 'Unsafe landing surface';
     const height = Math.max(0, sample.altitude - ship.landingClearanceMetres);
     this.foot.copy(position).addScaledVector(sample.up, -height);
     if (
-      traceStation(field.world, position, this.foot, radius) ||
+      traceStation(world, position, this.foot, radius) ||
       !ship.landingClearance ||
       traffic.some((other) => other.position.distanceTo(this.foot) < radius + other.radius + 12)
     )
       return 'Landing area obstructed';
     this.tangent.subVectors(goal, position);
     this.tangent.addScaledVector(sample.up, -this.tangent.dot(sample.up));
-    desired.copy(sample.velocity).addScaledVector(this.tangent, 0.5);
     this.up.set(0, 1, 0).applyQuaternion(orientation);
-    const level = this.up.dot(sample.normal) > 0.99;
-    const centered = this.tangent.lengthSq() < 9;
-    // Allow drive response and residual gravity to settle well before contact.
-    const sink =
-      level && centered
-        ? MathUtils.clamp(height * 0.28, ship.planetaryConfig.touchdownDescentSpeed * 0.6, 18)
-        : 0;
-    desired
-      .addScaledVector(sample.up, -sink)
+    // Guidance levels to the horizon. On sloped ground also check the contact normal.
+    const level =
+      this.up.dot(sample.up) > 0.99 &&
+      this.up.dot(sample.normal) >= SURFACE_FLIGHT_CONFIG.minLandingAlignment;
+    landingVelocity(desired, this.tangent, sample.up, height, level, ship.planetaryConfig)
+      .add(sample.velocity)
       .addScaledVector(
         sample.acceleration,
         -(1 - ship.planetaryConfig.gravityCompensation) * FLIGHT_RESPONSE.sublightVelocity,

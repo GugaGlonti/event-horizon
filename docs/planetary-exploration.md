@@ -99,8 +99,10 @@ resources are disposed with the system scene.
 docking, docked and undocking phases. Select a station or settlement and engage autopilot with **Tab**.
 Guidance matches a compatible berth's approach marker before requesting clearance, then
 aligns and captures the berth. **Tab** or manual steering cancels an unfinished approach.
-Select a landing zone for powered descent and touchdown. Selecting a planet or a landmark
-instead holds the ship above it.
+Select a landing zone for a specific touchdown site. Targeting a landable planet or moon
+starts a powered approach to the spot beneath the ship. Autopilot holds if touchdown is unsafe.
+Landmarks remain observation points. Gear lowers automatically at 40 m of ground clearance
+and retracts on climb at 60 m.
 
 A docked ship stays attached and can use free repair, shield recharge and refueling where offered.
 Press **Tab** to undock through a clear corridor. The berth becomes available when the ship clears it.

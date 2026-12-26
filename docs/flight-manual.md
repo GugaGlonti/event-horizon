@@ -53,7 +53,8 @@ galaxy travel show only **Local** and **Planet**.
 To fly to a specific place, pick **Vesper → Rime → Rime Survey** across the three panels,
 then press **Enter**. The ship exits near Rime from the direction
 of your previous system, then flies to the port and docks. The chart previews the final action.
-Autopilot lands at marked landing zones and holds near worlds or landmarks without a berth.
+The **Land** plan takes you to the surface of an eligible planet or moon, or to a marked landing zone.
+Landmarks and worlds closed to landing show **Hold position**.
 The jump ETA excludes the local flight.
 
 **M** or **Esc** closes the map and returns to flight or the pause menu.
@@ -136,8 +137,9 @@ locked, so one press engages autopilot if no other contact is highlighted in the
   Navigation estimates travel time including turns and braking, and displays the range to the
   approach or holding point on a direct leg. Clear shortcuts replace unnecessary gates.
 - Stations, spaceports and settlements with ports end in docking. Autopilot waits and retries
-  when compatible berths are occupied. A marked landing zone ends in touchdown. Planets,
-  moons and landmarks end in a hold. Lock a ship in Sublight to follow it within sensor range.
+  when compatible berths are occupied. Select a landable planet or moon to land beneath
+  your starting position, or choose a marked landing zone for a specific site. Lock a ship
+  in Sublight to follow it within sensor range.
 - Press **Tab** to disengage during active guidance, even if a different marker crosses the reticle.
   Steering, strafing and manual lift immediately return control and keep the target. Changing
   targets or modes, opening the pause menu and losing focus release autopilot.
@@ -256,6 +258,16 @@ visual scenery; they do not add flight collisions. Buildings and terrain remain 
 Start in Solara and select **Pelagos Survey Base** or **Solara Orbital** with a map or the reticle.
 Reduce throttle with S when approaching the surface or a facility. Terrain, facility and ship
 contacts still use continuous collision checks and can damage the ship.
+
+When you target a landable world, autopilot follows the spot beneath your ship as the world
+rotates. At about 100 m it checks the surface and begins the final descent. Over water,
+steep slopes or an obstructed site, it holds and shows the reason. Pick another destination
+or steer to take over.
+
+Landing gear works automatically in manual flight and on autopilot. **Gear ↓** appears as the
+legs start extending at 40 m of ground clearance. They stay down through touchdown and
+liftoff and retract at 60 m. Docking also lowers the gear for capture.
+
 To land manually, reduce forward speed, level the ship over dry, gentle terrain and use **V** to
 descend or **R** to rise. Touchdown requires at most 3 m/s vertical speed and 5 m/s ground speed, a
 level attitude and clearance from nearby ships. Survey zones remain navigation targets. The

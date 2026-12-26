@@ -714,6 +714,59 @@ describe('exploration input integration', () => {
     expect(session.stationReadout.phase).toBe('undocking');
   });
 
+  it('keeps the existing gear position between the two clearance thresholds in manual flight', () => {
+    const world = session.exploration.world;
+    const site = world.positions.get('pelagos-survey');
+    const center = world.positions.get('pelagos');
+    if (!site || !center) throw new Error('Missing survey site');
+    const up = site.clone().sub(center).normalize();
+    const attitude = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), up);
+    for (const [clearance, down] of [
+      [65, false],
+      [50, false],
+      [35, true],
+      [50, true],
+      [65, false],
+    ] as const) {
+      const point = site
+        .clone()
+        .addScaledVector(up, clearance + session.controller.landingClearanceMetres);
+      session.controller.relocate(point, attitude, 0, 'travel');
+      advance(0.15);
+      expect(session.autopilotActive).toBe(false);
+      expect(session.automaticGear).toBe(down);
+    }
+  });
+
+  it('lands on Pelagos from the local chart and cycles the gear without a pilot command', () => {
+    key('KeyM');
+    session.goToMapDestination('solara', 'pelagos');
+    expect(session.autopilotContactId).toBe('pelagos');
+    expect(session.automaticGear).toBe(false);
+    let extendedAt: number | null = null;
+    for (let i = 0; i < 800 && session.autopilotActive; i++) {
+      advance(0.1);
+      if (session.automaticGear && extendedAt === null) {
+        expect(session.controller.surface.phase).toBe('flying');
+        extendedAt = session.planetaryReadout.clearance;
+      }
+    }
+    expect(extendedAt).toBeGreaterThan(30);
+    expect(extendedAt).toBeLessThanOrEqual(40);
+    expect(session.controller.surface.phase).toBe('landed');
+    expect(session.autopilotActive).toBe(false);
+    expect(session.automaticGear).toBe(true);
+    key('Tab');
+    advance(2);
+    expect(session.controller.surface.phase).toBe('taking-off');
+    expect(session.automaticGear).toBe(true);
+    key('KeyR');
+    advance(4);
+    release('KeyR');
+    expect(session.planetaryReadout.clearance).toBeGreaterThan(60);
+    expect(session.automaticGear).toBe(false);
+  }, 15000);
+
   it('flies from a berth to touchdown and returns from the surface on one engagement per leg', () => {
     expect(session.combat.simulation.stations?.restoreDocked('player', 'solara-orbital')).toBe(
       true,

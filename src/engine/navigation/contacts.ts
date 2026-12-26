@@ -7,6 +7,7 @@ export interface NavigationContact {
   radius: number;
   parentId?: string;
   surface?: boolean;
+  landable?: boolean;
   stationType?: StationDefinition['type'];
 }
 export function navigationContacts(system: StarSystemDefinition): NavigationContact[] {
@@ -16,6 +17,7 @@ export function navigationContacts(system: StarSystemDefinition): NavigationCont
       name: body.name,
       kind: body.kind,
       radius: body.radius,
+      landable: !!body.landable,
       ...(body.parentId ? { parentId: body.parentId } : {}),
     })),
     ...(system.stations ?? []).map((station) => ({
@@ -45,6 +47,7 @@ export function navigationContacts(system: StarSystemDefinition): NavigationCont
         id: zone.id,
         name: zone.name,
         kind: 'landing-zone' as const,
+        landable: !!body.landable,
         radius: 0,
         surface: true,
         parentId: body.id,

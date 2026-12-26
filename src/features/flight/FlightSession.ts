@@ -60,6 +60,7 @@ import { GAME_CONFIG } from '@/features/flight/config';
 import { type ContextAction, suggestContextAction } from '@/features/flight/contextAction';
 import { flightCollisionContacts } from '@/features/flight/flightCollisionContacts';
 import { HyperspaceFlight, JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
+import { LandingGear } from '@/features/flight/landingGear';
 import { MultiplayerSession } from '@/features/multiplayer/MultiplayerSession';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
@@ -123,9 +124,9 @@ export class FlightSession {
       this.exploration.navigation.targetId,
     );
     useStationStore.setState({ readout });
-    usePlanetaryStore.setState({
-      readout: planetaryTelemetry(this.controller),
-    });
+    const planet = planetaryTelemetry(this.controller);
+    this.landingGear.update(this.combat.simulation, planet);
+    usePlanetaryStore.setState({ readout: planet });
     const docking = this.dockingContext(readout);
     useFlightStore.setState({
       contextAction: this.contextSuggestion(docking),
@@ -304,11 +305,10 @@ export class FlightSession {
     return this.autopilotRequest?.kind === 'departure' ? this.autopilotRequest.id : null;
   }
 
+  readonly landingGear = new LandingGear();
+
   get automaticGear() {
-    const stage = this.multiplayer.enabled
-      ? this.autopilotRoute?.stage
-      : this.autopilot.guidanceStage;
-    return stage === 'Landing' || stage === 'Docking';
+    return this.landingGear.down(this.combat.simulation.player);
   }
 
   get autopilotRoute(): AutopilotReadout | null {

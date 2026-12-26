@@ -34,7 +34,7 @@ export function MapCourse({
       ? system.bodies.find((body) => body.id === contact.parentId)
       : null;
   const path = [system.name, parent?.name, contact?.name].filter(Boolean).join(' → ');
-  const action = station ? 'Dock' : contact?.kind === 'landing-zone' ? 'Land' : 'Hold position';
+  const action = station ? 'Dock' : contact?.landable ? 'Land' : 'Hold position';
   const plan = preview
     ? contact
       ? `Hyperspace → ${action}`

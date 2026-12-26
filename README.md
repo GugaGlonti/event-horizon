@@ -77,6 +77,9 @@ In Solara, press <kbd>M</kbd> and select **Pelagos** on the local chart.
 Select **Port Helios** and click **GO** to fly down to the capital. Watch for the green
 lights marking your reserved pad. Press <kbd>Tab</kbd> to undock.
 
+- **Land on autopilot.** Select **Pelagos** itself and press <kbd>Enter</kbd>. Autopilot aims
+  for the ground directly below your ship when the approach starts. It holds if touchdown is
+  unsafe. Landing gear lowers automatically at 40 m of clearance and retracts at 60 m on climb.
 - **Land by hand.** Find level, dry ground away from buildings. Slow down, level the ship and
   hold <kbd>V</kbd> to descend. [Check the touchdown limits](docs/flight-manual.md#planetary-flight-and-docking).
 - **Earn credits.** While docked, open **Esc → Operations** to trade or take a freight contract.

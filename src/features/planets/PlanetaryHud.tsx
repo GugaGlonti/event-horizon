@@ -34,6 +34,15 @@ export function PlanetaryHud({
       {planet && (
         <>
           <p className="text-instrument">
+            {session.automaticGear && (
+              <span
+                role="img"
+                className="float-left text-phosphor"
+                aria-label="Automatic landing gear lowered"
+              >
+                Gear ↓
+              </span>
+            )}
             {planet.bodyName} / {planet.density > 0.001 ? 'ATMOSPHERE' : 'ORBIT'}
           </p>
           {planet.solarElevation !== null && (

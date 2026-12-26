@@ -42,6 +42,7 @@ export { AUTOPILOT_MAX_POINTS } from './autopilotTurns';
 
 const LOCAL_UP = new Vector3(0, 1, 0);
 const LEVELING_START_ALTITUDE = 16_000;
+const LANDING_APPROACH_HEIGHT = 100;
 const DOCK_ALIGNMENT_START = 7200;
 const ALIGNMENT_END = 400;
 
@@ -104,7 +105,7 @@ export class Autopilot {
   private hold: PositionHold | null = null;
   private resumeThrottle = 0;
   private descent: LandingApproach | null = null;
-  private landingZone = false;
+  private landOnArrival = false;
   private retryAt = 0;
   private waiting: 'Waiting for berth' | 'Waiting for traffic' | null = null;
   private readonly released = createFlightInput();
@@ -265,7 +266,7 @@ export class Autopilot {
       this.retryAt = 0;
       this.hold = null;
       this.descent = null;
-      this.landingZone = false;
+      this.landOnArrival = false;
       this.waiting = null;
       this.portId = null;
       this.port = null;
@@ -289,7 +290,11 @@ export class Autopilot {
     if (ship.fuelFraction <= 0) return this.block('Fuel depleted');
     const docking = pilot && simulation?.stations?.states.get(pilot.id);
     const landed = ship.surface.phase === 'landed';
-    if (ship.surface.phase === 'landing' || (landed && !starting && this.stage === 'Landing')) {
+    const onTarget = request.kind === 'contact' && ship.surface.bodyId === request.id;
+    if (
+      ship.surface.phase === 'landing' ||
+      (landed && (onTarget || (!starting && this.stage === 'Landing')))
+    ) {
       this.stage = landed ? 'Landed' : 'Landing';
       if (landed) this.phase = 'arrived';
       return this.released;
@@ -332,16 +337,18 @@ export class Autopilot {
       return this.released;
     }
     if (ship.flightLocked) return this.block('Ship unavailable');
-    if (request.hold) {
+    // If descent became unsafe, track the rotating ground until the pilot retargets.
+    if (request.hold || (this.descent && this.hold)) {
       this.plannedAt = world.time;
-      return this.holdPosition('Position hold', world, ship);
+      return this.holdPosition(request.hold ? 'Position hold' : 'Holding', world, ship);
     }
     const planning = this.needsPlan(world);
     if (request.kind === 'contact') {
-      // Sample terrain and water at the planning cadence. Update altitude and
-      // the local vertical every tick as the ship and the body move.
-      if (planning) {
-        const field = ship.environment ?? new PlanetaryEnvironment(world);
+      // Descent needs the current terrain normal and ground velocity every tick.
+      // During cruise, refresh the terrain radius only at the planning cadence.
+      if (planning || this.descent) {
+        const field =
+          ship.environment ?? simulation?.environment ?? new PlanetaryEnvironment(world);
         field.sample(this.position, this.horizon);
         if (this.horizon.body)
           this.surfaceRadius =
@@ -354,9 +361,26 @@ export class Autopilot {
           radial.normalize();
         }
       }
+      // A low hover can already be inside the cruise planner's terrain clearance.
+      if (
+        starting &&
+        this.horizon.body?.landable &&
+        this.horizon.body.id === request.id &&
+        this.horizon.altitude <= LANDING_APPROACH_HEIGHT &&
+        this.velocity.distanceTo(this.horizon.velocity) <= ship.planetaryConfig.landingGroundSpeed
+      )
+        this.descent = new LandingApproach();
     }
-    if (this.descent && this.goal) {
+    if (this.descent) {
+      if (planning) {
+        this.goal = this.destination(world, request.id, radius);
+        this.plannedAt = world.time;
+        if (this.goal) this.path = [this.goal.toArray()];
+      }
+      if (!this.goal) return this.block('Destination unavailable');
       const problem = this.descent.descend(
+        world,
+        this.horizon,
         ship,
         request.id,
         this.position,
@@ -368,15 +392,14 @@ export class Autopilot {
         traffic,
         radius,
       );
-      if (problem) return this.block(problem);
+      if (problem) {
+        this.reason = problem;
+        this.path = [];
+        return this.holdPosition('Holding', world, ship);
+      }
       this.stage = 'Landing';
       this.controls.throttlePreset = 'min';
       this.steer(ship, 0, true);
-      if (planning) {
-        this.goal = this.destination(world, request.id, radius);
-        this.plannedAt = world.time;
-        if (this.goal) this.path = [this.goal.toArray()];
-      }
       return this.controls;
     }
     const launch =
@@ -509,7 +532,7 @@ export class Autopilot {
     this.hold = null;
     if (!this.goal) return null;
     const controls = this.follow(ship, input, this.goal, departure, launch, planning, world.time);
-    if (this.stage === 'Holding' && this.landingZone) {
+    if (this.stage === 'Holding' && this.landOnArrival) {
       this.descent = new LandingApproach();
       this.stage = 'Landing';
     }
@@ -519,7 +542,7 @@ export class Autopilot {
   }
 
   private holdPosition(
-    stage: 'Position hold' | 'Waiting for berth' | 'Waiting for traffic',
+    stage: 'Position hold' | 'Holding' | 'Waiting for berth' | 'Waiting for traffic',
     world: SystemRuntime,
     ship: FlightController,
   ) {
@@ -531,7 +554,7 @@ export class Autopilot {
     this.stage = stage;
     this.controls.throttlePreset = 'min';
     this.hold.guide(world, ship, this.position, this.velocity, this.desired, this.horizon.up);
-    if (stage === 'Position hold') this.steer(ship, 0, true);
+    if (stage === 'Position hold' || stage === 'Holding') this.steer(ship, 0, true);
     return this.controls;
   }
 
@@ -861,7 +884,7 @@ export class Autopilot {
     );
     const center = body && world.positions.get(body.id);
     if (!body || !center) return null;
-    this.landingZone = contact.kind === 'landing-zone';
+    this.landOnArrival = !!contact.landable;
     const rotation = bodyRotation(body, world.time);
     if (!this.anchor) {
       const radial = (contact.surface ? position : this.position).clone().sub(center);
@@ -871,7 +894,7 @@ export class Autopilot {
       if (body.landable || contact.surface) {
         radial.applyQuaternion(rotation.clone().invert());
         const ground = body.radius + surfaceHeight(body, radial);
-        let height = contact.kind === 'landing-zone' ? 100 : contact.surface ? 350 : 600;
+        let height = this.landOnArrival ? LANDING_APPROACH_HEIGHT : 350;
         const up = radial.clone().applyQuaternion(rotation);
         if (contact.surface && this.position.distanceTo(position) < height)
           height = MathUtils.clamp(this.position.distanceTo(center) - ground, 60, height);

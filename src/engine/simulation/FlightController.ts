@@ -5,6 +5,7 @@ import {
   type PlanetaryFlightConfig,
   SURFACE_FLIGHT_CONFIG,
 } from '@/engine/planetary/config';
+import { safeTouchdown } from '@/engine/planetary/landing';
 import { tangentFrame } from '@/engine/planetary/coordinates';
 import { type PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { createSurfaceState } from '@/engine/planetary/planetTypes';
@@ -908,9 +909,7 @@ export class FlightController {
           sample.body?.landable &&
           !sample.liquid &&
           this.landingClearance &&
-          Math.abs(vertical) <= this.planetaryConfig.landingVerticalSpeed &&
-          horizontal <= this.planetaryConfig.landingGroundSpeed &&
-          up.dot(sample.normal) >= surface.minLandingAlignment &&
+          safeTouchdown(this.planetaryConfig, vertical, horizontal, up.dot(sample.normal)) &&
           sample.up.dot(sample.normal) >= surface.minLandingSlopeAlignment;
         if (safe) {
           this.surface.phase = 'landing';

@@ -101,16 +101,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   const colors = useMemo(() => (fit ? shipColors(fit.model, fit.appearance) : undefined), [fit]);
   const cockpitOffset = session.currentModel?.camera ?? GAME_CONFIG.camera.cockpitOffset;
   const interiorOffset = [-cockpitOffset[0], -cockpitOffset[1], -cockpitOffset[2]] as const;
-  const gear = useCallback(
-    () =>
-      Number(
-        session.controller.surface.phase === 'landed' ||
-          session.automaticGear ||
-          session.controller.surface.phase === 'landing' ||
-          session.combat.simulation.stations?.states.get('player')?.phase === 'docked',
-      ),
-    [session],
-  );
+  const gear = useCallback(() => Number(session.automaticGear), [session]);
   const cockpit = useRef<Group>(null);
   const sky = useRef<Group>(null);
   const camera = useThree((state) => state.camera);

@@ -4,6 +4,7 @@ import { descentEta, descentSpeedLimit } from './approach';
 import { SURFACE_FLIGHT_CONFIG } from './config';
 import { tangentFrame } from './coordinates';
 import { daylightAt, restrictedAirspace, weatherAt } from './environment';
+import { safeTouchdown } from './landing';
 import { SurfaceSample } from './PlanetaryEnvironment';
 
 const SURFACE_APPROACH_ALTITUDE = 3_000;
@@ -48,9 +49,7 @@ export function planetaryTelemetry(controller: FlightController) {
     sample.body?.landable &&
       !sample.liquid &&
       controller.landingClearance &&
-      contactVertical <= controller.planetaryConfig.landingVerticalSpeed &&
-      contactGround <= controller.planetaryConfig.landingGroundSpeed &&
-      alignment >= surface.minLandingAlignment &&
+      safeTouchdown(controller.planetaryConfig, contactVertical, contactGround, alignment) &&
       slopeAlignment >= surface.minLandingSlopeAlignment,
   );
   return {

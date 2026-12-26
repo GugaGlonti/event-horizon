@@ -61,7 +61,7 @@ export function NavigationHud({
     ? 'Jump'
     : session.autopilotStation
       ? 'Dock'
-      : target?.kind === 'landing-zone'
+      : target?.landable
         ? 'Land'
         : followed
           ? 'Follow'

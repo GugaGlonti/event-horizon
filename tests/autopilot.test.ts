@@ -7,7 +7,7 @@ import { navigationContacts } from '@/engine/navigation/contacts';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { inputSchema } from '@/engine/network/protocol';
-import { bodyRotation, tangentFrame } from '@/engine/planetary/coordinates';
+import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
@@ -737,6 +737,77 @@ describe('Sublight autopilot', () => {
       expect(pilot.ship.health.hull).toBe(100);
     },
   );
+
+  it.each([
+    ['lyra', 0, 'Landed'],
+    ['pelagos', 4, 'Landed'],
+    ['pelagos', 0, 'Holding'], // Open ocean
+    ['pelagos', 3, 'Holding'], // Steep hillside
+  ] as const)('guides a body lock on %s at longitude %s to %s', (id, longitude, stage) => {
+    const room = new MultiplayerWorld('solara');
+    const pilot = room.addPlayer('pilot', 'Pilot');
+    const body = room.system.definition.bodies.find((b) => b.id === id);
+    const center = room.system.positions.get(id);
+    const field = room.simulation.environment;
+    if (!center || !body || !field) throw new Error('Missing world');
+    const local = surfaceDirection(0, longitude);
+    const up = local.clone().applyQuaternion(bodyRotation(body, room.system.time));
+    const point = center.clone().addScaledVector(up, body.radius);
+    const sample = field.sample(point, new SurfaceSample());
+    expect(sample.zoneDistance).toBeGreaterThan(1000);
+    point.addScaledVector(up, 2500 - sample.altitude);
+    pilot.ship.controller.relocate(point, tangentFrame(up), 0, 'travel');
+    pilot.ship.sync();
+    for (let seq = 1; seq <= room.tickRate * 55; seq++) {
+      pilot.inputs.accept({
+        ...neutralInput(seq),
+        paused: false,
+        autopilot: { kind: 'contact', id, revision: 1 },
+      });
+      room.step();
+    }
+    const route = pilot.autopilot.readout;
+    expect(route?.stage, JSON.stringify(route)).toBe(stage);
+    field.sample(pilot.ship.position, sample);
+    expect(sample.body?.id).toBe(id);
+    expect(sample.local.distanceTo(local) * body.radius).toBeLessThan(10);
+    if (stage === 'Landed') {
+      expect(route?.phase).toBe('arrived');
+      expect(pilot.ship.controller.surface.phase).toBe('landed');
+      expect(sample.altitude).toBeCloseTo(pilot.ship.controller.landingClearanceMetres, 0);
+    } else {
+      expect(route?.reason).toBe('Unsafe landing surface');
+      expect(pilot.ship.controller.surface.phase).toBe('flying');
+      expect(sample.altitude).toBeGreaterThan(85);
+      expect(sample.altitude).toBeLessThan(115);
+    }
+  });
+
+  it('finishes a low hover without climbing or taking off again on a repeated body lock', () => {
+    const room = new MultiplayerWorld('solara');
+    const pilot = room.addPlayer('pilot', 'Pilot');
+    const ship = pilot.ship.controller;
+    const field = room.simulation.environment;
+    const point = room.system.positions.get('pelagos-survey')?.clone();
+    if (!field || !point) throw new Error('Missing survey site');
+    const sample = field.sample(point, new SurfaceSample());
+    point.addScaledVector(sample.up, 7 - sample.altitude);
+    ship.relocate(point, tangentFrame(sample.up), 0, 'travel');
+    ship.resolveMotion(point, sample.velocity);
+    pilot.ship.sync();
+    for (let seq = 1; seq <= room.tickRate * 10; seq++) {
+      pilot.inputs.accept({
+        ...neutralInput(seq),
+        paused: false,
+        autopilot: { kind: 'contact', id: 'pelagos', revision: seq > room.tickRate * 8 ? 2 : 1 },
+      });
+      room.step();
+      field.sample(pilot.ship.position, sample);
+      expect(sample.altitude).toBeLessThan(7.1);
+    }
+    expect(ship.surface.phase).toBe('landed');
+    expect(pilot.autopilot.readout?.stage).toBe('Landed');
+  });
 
   it('runs both legs of a surface round trip on the room authority without ship actions', () => {
     const authority = new MultiplayerWorld('solara');

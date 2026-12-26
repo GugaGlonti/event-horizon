@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { type RefObject, useMemo, useRef, useState } from 'react';
+import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
 import {
   AdditiveBlending,
   Color,
@@ -61,15 +61,11 @@ function EnemySlot({
     [production, entry, hull],
   );
   const colors = useMemo(() => fit && shipColors(fit.model, fit.appearance), [fit]);
-  const gear = () => {
+  const gear = useCallback(() => {
     const id = slots[slot];
     const ship = id && session.combat.simulation.ships.get(id);
-    return ship &&
-      (ship.controller.surface.phase === 'landed' ||
-        session.combat.simulation.stations?.states.get(id)?.phase === 'docked')
-      ? 1
-      : 0;
-  };
+    return Number(!!ship && session.landingGear.down(ship));
+  }, [session, slots, slot]);
   const engineAppearance = useRef({ power: 0.3, tint: 0, speed: 0 });
   const engineBoost = useRef(new EngineBoostAnimation());
   const [trailEmitter] = useState(() => new EngineTrailEmitter());
