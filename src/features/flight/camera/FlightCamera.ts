@@ -4,6 +4,7 @@ import { HYPERSPACE_EXIT, smoothRamp } from '@/engine/navigation/HyperspaceContr
 import { SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { traceStation } from '@/engine/stations/stationGeometry';
 import { jumpKick, jumpRattle, jumpRecoil } from '@/features/exploration/hyperspaceVisuals';
+import { ChaseOrbit } from '@/features/flight/camera/ChaseOrbit';
 import { CinematicCamera } from '@/features/flight/camera/CinematicCamera';
 import { FLIGHT_CONFIG, GAME_CONFIG } from '@/features/flight/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -20,6 +21,8 @@ const rearRotation = halfTurn
 
 /** Presentation-only follow controller. It never writes to the flight controller. */
 export class FlightCamera {
+  readonly orbit = new ChaseOrbit();
+  private wasOrbiting = false;
   private readonly cinematic = new CinematicCamera();
   private reverseShot = false;
   private readonly logicalCamera = new Vector3();
@@ -78,6 +81,8 @@ export class FlightCamera {
     this.previousOrigin.copy(session.origin.position);
     const wreck = session.destruction;
     if (wreck) {
+      this.orbit.reset();
+      this.wasOrbiting = false;
       if (wreck !== this.framedWreck) this.frameWreck(session, wreck.position);
       this.framedWreck = wreck;
       this.mode = null;
@@ -120,6 +125,9 @@ export class FlightCamera {
       this.targetPosition.z *= -1;
     }
     this.flightOrientation.copy(session.orientation);
+    if (reset || jump.busy || mode !== 'chase') this.orbit.reset();
+    const orbiting = this.orbit.active;
+    if (orbiting) this.orbit.apply(this.targetPosition, this.flightOrientation, dt, reducedMotion);
     const surfing = jump.phase === 'HYPERSPACE' && !reducedMotion;
     if (surfing && !cinematic) {
       this.flightOrientation.multiply(
@@ -161,7 +169,8 @@ export class FlightCamera {
       snap || jump.busy || clampCamera ? safe : MathUtils.damp(this.clearance, safe, 9, dt);
     if (this.clearance < 0.999)
       this.targetPosition.lerpVectors(session.renderPosition, this.targetPosition, this.clearance);
-    if (snap || cinematic) {
+    // Orbit already eases along an arc. A position lerp would cut through the hull.
+    if (snap || cinematic || orbiting || this.wasOrbiting) {
       camera.position.copy(this.targetPosition);
       camera.quaternion.copy(this.targetOrientation);
     } else {
@@ -238,6 +247,7 @@ export class FlightCamera {
     // final pose now, including this frame's origin rebase and impulses, to avoid trail jitter.
     camera.updateMatrixWorld();
     this.mode = mode;
+    this.wasOrbiting = orbiting;
     this.resetVersion = session.resetVersion;
     this.previousShip.copy(session.position);
     this.jumping = jump.busy;

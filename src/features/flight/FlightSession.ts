@@ -313,6 +313,9 @@ export class FlightSession {
   get destruction(): Readonly<CombatEffect> | null {
     return this.wreck;
   }
+  get canOrbitCamera() {
+    return !this.inspection && !this.destruction && !this.exploration.jump.busy;
+  }
   private awaitingRespawn = false;
   private travelPermit: TravelPermit | null = null;
   private networkArrival: { playerId: string; contactId?: string } | null = null;

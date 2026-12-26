@@ -16,6 +16,12 @@ export const GAME_CONFIG = {
   hyperspace: HYPERSPACE_MOTION,
   camera: {
     chaseOffset: [0, 3.8, 15] as const,
+    orbit: {
+      radiansPerPixel: 0.006,
+      maxElevation: (85 * Math.PI) / 180,
+      holdSeconds: 2,
+      returnSeconds: 0.8,
+    },
     rearHeight: 4.4,
     rearPitchDown: 0.14,
     cockpitOffset: [0, 0.8, -1.8] as const,

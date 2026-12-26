@@ -378,6 +378,78 @@ describe('flight presentation boundaries', () => {
     expect(session.orientation.equals(new Quaternion())).toBe(true);
   });
 
+  it('orbits a moving ship at constant radius and eases back only after release', () => {
+    const session = new FlightSession();
+    const camera = new PerspectiveCamera();
+    const rig = new FlightCamera();
+    const update = (dt: number) => rig.update(camera, session, 'chase', dt, false);
+    const offset = () => camera.position.clone().sub(session.renderPosition);
+    update(0);
+    const start = offset();
+    const pose = session.orientation.clone();
+    rig.orbit.begin();
+    rig.orbit.drag(300, 90, GAME_CONFIG.camera.chaseOffset);
+    update(3);
+    const held = offset();
+    expect(held.x).toBeLessThan(-5);
+    expect(held.y).toBeGreaterThan(start.y);
+    expect(held.length()).toBeCloseTo(start.length());
+    expect(session.orientation.equals(pose)).toBe(true);
+    expect(session.renderPosition.clone().project(camera).y).toBeCloseTo(0);
+
+    rig.orbit.release();
+    session.position.x += 2048;
+    session.origin.update(session.position);
+    session.origin.toRender(session.position, session.renderPosition);
+    session.orientation.setFromAxisAngle(new Vector3(0, 0, 1), 0.6);
+    const local = () => offset().applyQuaternion(session.orientation.clone().invert());
+    update(1.9);
+    expect(local().distanceTo(held)).toBeLessThan(1e-8);
+    update(0.5);
+    const halfway = local();
+    expect(halfway.length()).toBeCloseTo(start.length());
+    expect(halfway.distanceTo(start)).toBeLessThan(held.distanceTo(start));
+    expect(halfway.distanceTo(start)).toBeGreaterThan(1);
+    rig.orbit.begin();
+    update(3);
+    expect(local().distanceTo(halfway)).toBeLessThan(1e-8);
+    rig.orbit.release();
+    update(3);
+    expect(local().distanceTo(start)).toBeLessThan(1e-8);
+    expect(camera.quaternion.angleTo(session.orientation)).toBeCloseTo(0);
+  });
+
+  it('limits vertical orbit, respects reduced motion and clears drag on reset or jump', () => {
+    const session = new FlightSession();
+    const camera = new PerspectiveCamera();
+    const rig = new FlightCamera();
+    const update = (dt: number) => rig.update(camera, session, 'chase', dt, true);
+    update(0);
+    const start = camera.position.clone();
+    const drag = () => {
+      rig.orbit.begin();
+      rig.orbit.drag(0, 5000, GAME_CONFIG.camera.chaseOffset);
+      update(0);
+    };
+    drag();
+    const high = camera.position.clone();
+    expect(high.y).toBeGreaterThan(start.y);
+    expect(high.z).toBeGreaterThan(session.renderPosition.z);
+    rig.orbit.release();
+    update(1.9);
+    expect(camera.position.distanceTo(high)).toBeLessThan(1e-8);
+    update(0.2);
+    expect(camera.position.distanceTo(start)).toBeLessThan(1e-8);
+    drag();
+    session.reset();
+    update(0);
+    expect(camera.position.distanceTo(start)).toBeLessThan(1e-8);
+    drag();
+    session.exploration.jump.phase = 'ACCELERATING';
+    update(0);
+    expect(camera.position.distanceTo(start)).toBeLessThan(1e-8);
+  });
+
   it('frames the rear view above the rolled ship and tilts down toward it', () => {
     const session = new FlightSession();
     const camera = new PerspectiveCamera();

@@ -14,6 +14,7 @@ import { HyperspaceTunnel } from '@/features/exploration/rendering/HyperspaceTun
 import { SystemScene } from '@/features/exploration/rendering/SystemScene';
 import { shipColors } from '@/features/fleet/shipColors';
 import { FlightCamera } from '@/features/flight/camera/FlightCamera';
+import { useChaseOrbit } from '@/features/flight/camera/useChaseOrbit';
 import { CockpitFrame } from '@/features/flight/components/CockpitFrame';
 import { GAME_CONFIG } from '@/features/flight/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -113,6 +114,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   useEffect(() => () => shadowDepth.dispose(), [shadowDepth]);
   const cameraMode = useFlightStore((state) => state.cameraMode);
   const reducedMotion = useReducedMotion();
+  useChaseOrbit(session, cameraController.orbit);
   useBackgroundFlight(session, cameraController, reducedMotion);
   const combatLighting = useCombatLighting();
   const systemId = useExplorationStore((state) => state.systemId);
@@ -305,6 +307,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         cameraMode === 'cinematic' && !jump.busy && useFlightStore.getState().phase !== 'flying';
       const dt = paused ? 0 : Math.min(delta, GAME_CONFIG.maxFrameTime);
       const inspection = session.inspection;
+      if (!session.canOrbitCamera) cameraController.orbit.reset();
       if (inspection && !jump.busy) {
         inspectionOffset.current.set(
           Math.sin(inspection.angle) * inspection.distance,
