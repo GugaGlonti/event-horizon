@@ -187,6 +187,7 @@ export function PlanetTerrain({
           uShipRight: { value: new Vector3() },
           uShipForward: { value: new Vector3() },
           uShipContact: { value: 0 },
+          uFlightLamps: { value: new Vector2() },
           uGlowForest: { value: Number(body.id === 'elysium') },
           uDetail: { value: detail },
           uPackedBrush: { value: null },
@@ -566,6 +567,13 @@ export function PlanetTerrain({
       uniforms.uShipContact.value = shadow
         ? (1 - smoothLod(52, 240, altitude)) * (1 - session.exploration.jump.coverage)
         : 0;
+    const lamps =
+      session.planetaryReadout.bodyId === body.id &&
+      !session.combat.simulation.player.health.destroyed;
+    uniforms.uFlightLamps?.value.set(
+      lamps ? (1 - smoothLod(115, 270, altitude)) * (1 - session.exploration.jump.coverage) : 0,
+      session.controller.enginePower,
+    );
     uniforms.uShipCenter?.value.copy(session.renderPosition);
     uniforms.uShipRight?.value.set(1, 0, 0).applyQuaternion(session.orientation);
     uniforms.uShipForward?.value.set(0, 0, -1).applyQuaternion(session.orientation);

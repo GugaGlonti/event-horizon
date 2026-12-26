@@ -1,5 +1,13 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type RefObject,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   type AmbientLight,
   Color,
@@ -7,9 +15,11 @@ import {
   FogExp2,
   type HemisphereLight,
   SphereGeometry,
+  type SpotLight,
   Vector3,
 } from 'three';
 import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { traceRendering } from '@/engine/rendering/renderDiagnostics';
 import { advanceBlend, smoothLod } from '@/engine/rendering/renderLod';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
@@ -43,6 +53,8 @@ import { useSurvey } from './surveyAtlas';
 export function SystemScene({ session }: { session: FlightSession }) {
   const effects = useSceneStore((state) => state.graphics.effects);
   const world = session.exploration.world;
+  const field = useContext(FlightLightingContext);
+  const beam = useRef<SpotLight>(null);
   const moonTint = useMemo(() => new Color('#749ee1'), []);
   const pavement = useMemo(() => new Color('#ff923b'), []);
   const lights = useMemo(() => citySources(world.definition), [world]);
@@ -182,7 +194,32 @@ export function SystemScene({ session }: { session: FlightSession }) {
           );
       }
     }
+    const padLight =
+      dark > 0
+        ? 1 -
+          smoothLod(20, 240, Math.min(session.stationReadout.captureDistance, readout.zoneDistance))
+        : 0;
+    if (field) {
+      field.uFlightLight.value.set(dark, moon, cityLight, padLight);
+      field.uFlightUp.value.copy(up);
+    }
     if (ambient.current) ambient.current.intensity *= 1 - 0.56 * dark;
+    // Keep a single unshadowed source for standard materials (apron, rocks,
+    // canopy, nearby hulls). The terrain evaluates the matching cone analytically.
+    if (beam.current) {
+      const lamp = beam.current;
+      const axis = lamp.target.position
+        .set(0, 0, -1)
+        .applyQuaternion(session.orientation)
+        .addScaledVector(up, -0.31)
+        .normalize();
+      lamp.position.copy(session.renderPosition).addScaledVector(axis, 3);
+      lamp.target.position.add(lamp.position);
+      lamp.target.updateMatrixWorld();
+      lamp.intensity = session.combat.simulation.player.health.destroyed
+        ? 0
+        : 950 * dark * (1 - smoothLod(115, 270, readout.altitude));
+    }
     gl.toneMappingExposure = adaptExposure(gl.toneMappingExposure, nightWeight * worldLight, dt);
     if (light.current)
       light.current.color
@@ -234,6 +271,15 @@ export function SystemScene({ session }: { session: FlightSession }) {
         intensity={world.definition.environment.ambient}
       />
       <directionalLight ref={light} color={lighting.uStarlight.value} intensity={2.3} />
+      <spotLight
+        ref={beam}
+        color="#d4edff"
+        distance={260}
+        angle={0.49}
+        penumbra={0.74}
+        decay={1.5}
+        intensity={0}
+      />
       <hemisphereLight ref={skyFill} color="#c7dbea" groundColor="#737660" intensity={0} />
       <CityGlow.Provider value={lights}>
         <CloudNoise.Provider value={cloudNoise}>

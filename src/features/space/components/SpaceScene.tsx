@@ -1,4 +1,5 @@
-import type { RefObject } from 'react';
+import { type RefObject, useMemo } from 'react';
+import { createFlightLighting, FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
 import type { NavigationMarkerView } from '@/features/exploration/components/NavigationMarkers';
 import { PlanetMarkersProjection } from '@/features/exploration/rendering/PlanetMarkersProjection';
@@ -25,6 +26,7 @@ export default function SpaceScene({
   onReady: () => void;
   onContextLost: () => void;
 }) {
+  const lighting = useMemo(createFlightLighting, []);
   const pixelRatio = useSceneStore((state) => state.graphics.dpr);
   return (
     <SceneCanvas
@@ -39,7 +41,9 @@ export default function SpaceScene({
         far: GAME_CONFIG.camera.far,
       }}
     >
-      <FlightWorld session={session} onReady={onReady} />
+      <FlightLightingContext.Provider value={lighting}>
+        <FlightWorld session={session} onReady={onReady} />
+      </FlightLightingContext.Provider>
       <AutopilotPath session={session} />
       <CollisionGuidanceProjection session={session} guidanceRef={guidanceRef} />
       <PlanetMarkersProjection session={session} markersRef={markersRef} />

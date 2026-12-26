@@ -142,6 +142,7 @@ uniform vec3 uLight,uVegetation,uForestTone,uShade,uStone,uSediment,uFrozen,uSta
 uniform float uRadius,uSeed,uDetailQuality,uSeaLevel;
 uniform vec3 uShipCenter,uShipRight,uShipForward;
 uniform float uShipContact,uGlowForest;
+uniform vec2 uFlightLamps;
 uniform sampler2D uDetail,uPackedBrush;
 uniform float uBrushWeight;
 uniform vec3 uLocalLight;
@@ -409,6 +410,18 @@ void main(){
     color+=vec3(1.36,.127,.013)*(1.-smoothstep(.008,.045,split))*uAerial*vClimate.y;
   }
   color+=vec3(.16,.05,.009)*vUrban*dark*(.25+max(0.,dot(normal,up)));
+  if(dark>.01 && distance<285. && uFlightLamps.x>0.){
+    vec3 beam=vPosition-uShipCenter;
+    float range=max(.1,length(beam));
+    vec3 axis=normalize(uShipForward-up*.31);
+    float head=smoothstep(.88,.993,dot(beam/range,axis));
+    float flood=smoothstep(.42,.93,-dot(beam/range,up));
+    float exhaust=max(0.,-dot(beam/range,uShipForward));
+    vec3 illumination=vec3(.82,.93,1.)*(head*2.9+flood*1.35)
+       +vec3(.11,.52,1.)*exhaust*uFlightLamps.y*2.;
+    color+=illumination*(color+vec3(.085,.096,.11))*dark*uFlightLamps.x
+      *(1.-smoothstep(28.,260.,range))/(1.+range*range*.00032);
+  }
   if(uGlowForest>.0 && dark>.0){
     float fringe=smoothstep(.53,.69,regional.g)*forest;
     color+=vec3(.006,.158,.131)*dark*fringe*uGlowForest;

@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import {
   type AnimationAction,
   AnimationMixer,
@@ -15,6 +15,11 @@ import {
 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { assetLodCuts } from '@/engine/rendering/assetLod';
+import {
+  type FlightLighting,
+  FlightLightingContext,
+  shadeFlightHull,
+} from '@/engine/rendering/flightLighting';
 import {
   advanceBlend,
   focalPixels,
@@ -40,6 +45,7 @@ function surfaceMaterial(
   paint?: string,
   flight = false,
   hull = false,
+  field?: FlightLighting | null,
 ) {
   const material = base.clone();
   if (paint) material.color.set(paint);
@@ -76,9 +82,10 @@ function surfaceMaterial(
       #include <opaque_fragment>`,
       );
     if (hull) finishHull(shader);
+    if (field) shadeFlightHull(shader, field);
   };
   material.customProgramCacheKey = () =>
-    `production-asset/${Boolean(interval)}/${inspection}/${flight}/${hull}`;
+    `production-asset/${Boolean(interval)}/${inspection}/${flight}/${hull}/${Boolean(field)}`;
   return material;
 }
 
@@ -86,6 +93,7 @@ function assemble(
   asset: LoadedProductionAsset,
   {
     inspection,
+    field,
     paint,
     paintRegion,
     colors,
@@ -95,6 +103,7 @@ function assemble(
     interior,
   }: {
     inspection: InspectionMaterial;
+    field: FlightLighting | null;
     paint: string | undefined;
     paintRegion: string | undefined;
     colors: Readonly<Record<string, string>> | undefined;
@@ -131,6 +140,7 @@ function assemble(
             inspection === 'pbr' &&
             (asset.entry.paint.includes(base.name) ||
               ['Steel', 'Aluminum', 'Composite', 'Porcelain'].includes(base.name)),
+          field,
         );
         byOriginal.set(base, material);
         materials.push(material);
@@ -239,6 +249,12 @@ export function ProductionAsset({
   progress?: (() => number) | undefined;
   illumination?: (material: MeshStandardMaterial) => void;
 }) {
+  const environment = useContext(FlightLightingContext);
+  const field =
+    inspection === 'pbr' &&
+    (asset.entry.category === 'spacecraft' || asset.entry.category === 'equipment')
+      ? environment
+      : null;
   const root = useRef<Group>(null);
   const [view, setView] = useState<ReturnType<typeof assemble>>();
   const centre = useRef(new Vector3());
@@ -249,6 +265,7 @@ export function ProductionAsset({
   const cuts = useRef(new Float32Array(6));
   useEffect(() => {
     const instance = assemble(asset, {
+      field,
       inspection,
       paint,
       paintRegion,
@@ -263,7 +280,7 @@ export function ProductionAsset({
       for (const batch of instance.ownInstances) batch.dispose();
       for (const material of instance.materials) material.dispose();
     };
-  }, [asset, inspection, paint, paintRegion, colors, shadow, count, instanced, interior]);
+  }, [asset, field, inspection, paint, paintRegion, colors, shadow, count, instanced, interior]);
   useEffect(() => {
     const source = asset.gltf.animations.find((action) => action.name === clip);
     if (!view || !source || !view.mechanics || count > 1) return;

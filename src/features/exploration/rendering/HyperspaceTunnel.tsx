@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useContext, useMemo, useRef } from 'react';
 import {
   type AmbientLight,
   type Group,
@@ -11,6 +11,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { hyperspaceLaneProgress } from '@/features/exploration/hyperspaceLane';
 import {
   sampleTunnelLights,
@@ -196,6 +197,7 @@ const fragment = /* glsl */ `
 
 /** A depth-tested mask preserves the nearby ship/cockpit while occluding the distant world. */
 export function HyperspaceTunnel({ session }: { session: FlightSession }) {
+  const hullLight = useContext(FlightLightingContext)?.uTunnelKey.value;
   const group = useRef<Group>(null);
   const warmed = useRef(false);
   const material = useRef<ShaderMaterial>(null);
@@ -240,6 +242,7 @@ export function HyperspaceTunnel({ session }: { session: FlightSession }) {
     warmed.current = chart;
     group.current.visible = jump.busy || warm;
     if (!group.current.visible) {
+      hullLight?.set(0, 0, 0, 0);
       return;
     }
     const time = reduced ? 0 : jump.flightElapsed + (jump.variation % 1000) * 0.1;
@@ -269,6 +272,9 @@ export function HyperspaceTunnel({ session }: { session: FlightSession }) {
     if (target?.uOpacity) target.uOpacity.value = jump.coverage;
     if (target?.uMotion) target.uMotion.value = reduced ? 0 : 1;
     const exposure = jumpExposure(jump, reduced);
+    // Reuse the exact bank that drives the cloud shader and the shadowed spotlight.
+    // Leave the short white crossing flash to the existing exposure envelope.
+    hullLight?.set(lamps.x, lamps.y, lamps.pulse, jump.coverage * (1 - exposure));
     const crossingFlash = jumpFlash(jump, reduced);
     if (target?.uExposure) target.uExposure.value = crossingFlash;
     if (flash.current) flash.current.visible = crossingFlash > 0;

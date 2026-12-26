@@ -1,7 +1,8 @@
 import { useLoader } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
+import { useContext, useEffect, useMemo } from 'react';
 import { type BufferGeometry, Mesh, MeshStandardMaterial, type Object3D } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { type FlightLighting, FlightLightingContext } from '@/engine/rendering/flightLighting';
 import manifest from './assets/manifest.json';
 import { maskHull, simplifyHull } from './hullLod';
 import {
@@ -40,6 +41,7 @@ function hull(
   scene: Object3D,
   engines: SpacecraftModel['engines'],
   lampColor: string,
+  field: FlightLighting | null,
 ): SpacecraftModel {
   const cached = hulls.get(scene);
   if (cached) return cached;
@@ -48,7 +50,7 @@ function hull(
     throw new Error('The spacecraft asset must contain one textured standard-material hull.');
   }
   const lighting = createHullLighting(mesh.geometry, lampColor);
-  illuminateHull(mesh.material, lighting);
+  illuminateHull(mesh.material, lighting, field);
   mesh.geometry.computeBoundingSphere();
   const radius = mesh.geometry.boundingSphere?.radius ?? 10;
   const focal = { value: 1 };
@@ -56,7 +58,7 @@ function hull(
   const far = simplifyHull(mesh.geometry, 12) ?? medium;
   const lod = [mesh.geometry, medium, far].map((geometry, tier) => {
     const material = mesh.material.clone();
-    illuminateHull(material, lighting);
+    illuminateHull(material, lighting, field);
     maskHull(material, tier, radius, focal);
     return { geometry, material };
   });
@@ -76,16 +78,17 @@ function hull(
 /** One library belongs to FlightWorld, survives jumps and is shared by every enemy slot. */
 export function useSpacecraftModels(): SpacecraftModels {
   // The assets need no compression extensions or remotely hosted decoder scripts.
+  const field = useContext(FlightLightingContext);
   const assets = useLoader(GLTFLoader, urls);
   const models = useMemo(() => {
     const [player, striker, insurgent] = assets;
     if (!player || !striker || !insurgent) throw new Error('The spacecraft library is incomplete.');
     return {
-      player: hull(player.scene, manifest.spitfire.engines, '#73eaff'),
-      striker: hull(striker.scene, manifest.striker.engines, '#ff8c55'),
-      insurgent: hull(insurgent.scene, manifest.insurgent.engines, '#ff8c55'),
+      player: hull(player.scene, manifest.spitfire.engines, '#73eaff', field),
+      striker: hull(striker.scene, manifest.striker.engines, '#ff8c55', field),
+      insurgent: hull(insurgent.scene, manifest.insurgent.engines, '#ff8c55', field),
     };
-  }, [assets]);
+  }, [assets, field]);
   useEffect(() => {
     const release = assets.map((asset) =>
       retainSpacecraftResource(asset.scene, () => {

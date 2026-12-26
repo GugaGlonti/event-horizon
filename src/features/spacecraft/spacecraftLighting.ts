@@ -1,4 +1,5 @@
 import { type BufferGeometry, Color, type MeshStandardMaterial, Vector3, Vector4 } from 'three';
+import { type FlightLighting, shadeFlightHull } from '@/engine/rendering/flightLighting';
 
 export interface EngineMount {
   readonly x: number;
@@ -65,7 +66,11 @@ export function createHullLighting(geometry: BufferGeometry, color: string): Hul
 }
 
 /** Local light spill and a quiet rim keep ships readable without adding global scene lights. */
-export function illuminateHull(material: MeshStandardMaterial, lighting: HullLighting) {
+export function illuminateHull(
+  material: MeshStandardMaterial,
+  lighting: HullLighting,
+  field?: FlightLighting | null,
+) {
   const positions = lighting.markers.map(({ position, normal }) => {
     const source = position.clone().addScaledVector(normal, 0.12);
     return new Vector4(source.x, source.y, source.z, 0.65);
@@ -109,10 +114,15 @@ export function illuminateHull(material: MeshStandardMaterial, lighting: HullLig
             toLamp / max(length(toLamp), 0.001)));
           hullSpill += uHullTint * falloff * facing;
         }
-        totalEmissiveRadiance += diffuseColor.rgb * (0.28 + hullRim * 0.18)
-          + uHullTint * hullRim * 0.13 + hullSpill * 0.65;`,
+        totalEmissiveRadiance += uHullTint * hullRim * 0.13 + hullSpill * 0.65;`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `outgoingLight+=diffuseColor.rgb * (0.28 + hullRim * 0.18);
+      #include <opaque_fragment>`,
       );
+    if (field) shadeFlightHull(shader, field);
   };
-  material.customProgramCacheKey = () => `spacecraft-lighting-v1-${count}`;
+  material.customProgramCacheKey = () => `spacecraft-lighting-v2-${count}-${Boolean(field)}`;
   material.needsUpdate = true;
 }
