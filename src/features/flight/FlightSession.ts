@@ -16,7 +16,7 @@ import {
 } from '@/engine/navigation/Autopilot';
 import { planAlignment } from '@/engine/navigation/alignmentPath';
 import { navigationContacts } from '@/engine/navigation/contacts';
-import { hyperspaceArrivalSpeed, smoothRamp } from '@/engine/navigation/HyperspaceController';
+import { smoothRamp } from '@/engine/navigation/HyperspaceController';
 import type { JoinOptions, TravelPermit } from '@/engine/network/protocol';
 import { planetaryTelemetry } from '@/engine/planetary/telemetry';
 import { FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
@@ -1076,7 +1076,6 @@ export class FlightSession {
     const jump = this.exploration.jump;
     const chart = Boolean(useExplorationStore.getState().overlay);
     const departing = jump.phase === 'ALIGNMENT' || jump.phase === 'ACCELERATING';
-    const returning = jump.engineReturn;
     const audible =
       state.engineSound &&
       !this.combat.simulation.player.health.destroyed &&
@@ -1097,15 +1096,8 @@ export class FlightSession {
       input.braking = source.braking * (1 - load);
       level =
         jump.phase === 'ALIGNMENT' ? 1 - 0.35 * load : 0.65 * (1 - smoothRamp(0, 1, jump.charge));
-    } else if (returning > 0) {
-      // Prime the same turbine voices that will carry on after control returns.
-      input.speed = hyperspaceArrivalSpeed(jump.progress);
-      input.throttle = input.requestedThrottle = 1;
-      input.boost = input.translation = input.braking = 0;
-      input.density = input.atmosphericSpeed = 0;
-      level = returning;
     }
-    if (chart || departing || returning > 0)
+    if (chart || departing)
       this.engineAudio.update(input, delta, audible && level > 0, level, true);
     else this.engineAudio.update(input, delta, audible && flying);
     this.collisionAudio.update(state.collisionSound && flying ? state.collisionWarning : null);

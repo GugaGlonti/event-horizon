@@ -1,4 +1,8 @@
-import type { HyperspaceController } from '@/engine/navigation/HyperspaceController';
+import {
+  HYPERSPACE_EXIT,
+  type HyperspaceController,
+  smoothRamp,
+} from '@/engine/navigation/HyperspaceController';
 import {
   type EncodedHyperdrive,
   type HyperdriveAssetLoader,
@@ -102,10 +106,12 @@ export class HyperdriveRecordings {
   update(jump: HyperspaceController) {
     if (!this.context || !this.spool || !this.transit) return;
     const time = this.context.currentTime;
-    const exiting = jump.phase === 'EXITING';
     const charge = jump.charge;
     const ignition = jump.ignition;
-    const release = exiting ? jump.intensity : 1;
+    const release =
+      jump.phase === 'EXITING'
+        ? 1 - smoothRamp(HYPERSPACE_EXIT.brakingStart, HYPERSPACE_EXIT.settle, jump.progress)
+        : 1;
     const active = jump.busy;
     const spool = active ? (0.19 + charge * 0.67) * (1 - ignition) : 0;
     const transit = active ? (0.012 + charge * 0.034 + ignition * 0.67) * release : 0;

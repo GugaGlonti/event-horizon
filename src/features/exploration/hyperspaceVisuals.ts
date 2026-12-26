@@ -9,11 +9,6 @@ import {
 
 const EXPOSURE_EXPONENT = 4;
 
-/** Complementary opacities for the lane map and the returning flight instruments. */
-export function arrivalInstrumentBlend(progress: number) {
-  return smoothRamp(HYPERSPACE_EXIT.instrumentReturn, 1, progress);
-}
-
 function crossingGrowth(jump: HyperspaceController) {
   return smoothRamp(
     HYPERSPACE_ENTRY.stretchStart,
@@ -24,8 +19,6 @@ function crossingGrowth(jump: HyperspaceController) {
 
 /** Keep thin, short trails through charge. Reserve the fastest growth for the lunge. */
 export function jumpStretch(jump: HyperspaceController) {
-  // Keep the reveal identical, then collapse most of the trail on braking.
-  if (jump.phase === 'EXITING') return 0.4 * crossingGrowth(jump) + 0.6 * (1 - jump.brakeResponse);
   const progress = jump.crossingTime / HYPERSPACE_TIMING.ACCELERATING;
   const extension = smoothRamp(0.8 / HYPERSPACE_TIMING.ACCELERATING, 0.9, progress);
   return 0.4 * crossingGrowth(jump) + 0.32 * extension + 0.28 * entrySurge(progress);
@@ -34,10 +27,8 @@ export function jumpStretch(jump: HyperspaceController) {
 export function jumpKick(jump: HyperspaceController) {
   const age = jumpImpactAge(jump);
   if (age < 0) return 0;
-  if (jump.phase === 'EXITING') {
-    const peak = HYPERSPACE_EXIT.brakePeakSeconds;
-    return 0.75 * smoothRamp(0, peak, age) * (1 - smoothRamp(peak, 0.62, age));
-  }
+  if (jump.phase === 'EXITING')
+    return 0.75 * smoothRamp(0, 0.1, age) * (1 - smoothRamp(0.12, 0.65, age));
   // Hold through the strongest part of the recorded strike, then settle before whiteout.
   return smoothRamp(0, 0.14, age) * (1 - smoothRamp(0.24, 0.9, age));
 }
@@ -85,7 +76,6 @@ export function jumpImpactAge(jump: HyperspaceController) {
 /** Ease the camera back at ignition, then give it a short damped recoil on thrust. */
 export function jumpRecoil(jump: HyperspaceController) {
   const age = jumpImpactAge(jump);
-  if (jump.phase === 'EXITING') return -0.46 * jumpKick(jump);
   const pullback =
     jump.phase === 'ACCELERATING'
       ? 0.3 *
@@ -93,7 +83,13 @@ export function jumpRecoil(jump: HyperspaceController) {
         (1 - smoothRamp(0.24, 0.9, age))
       : 0;
   if (age < 0) return pullback;
-  return pullback + Math.sin(age * 23) * Math.exp(-age * 9) * (1 - smoothRamp(0.3, 0.65, age));
+  return (
+    pullback +
+    Math.sin(age * 23) *
+      Math.exp(-age * 9) *
+      (1 - smoothRamp(0.3, 0.65, age)) *
+      (jump.phase === 'EXITING' ? -0.65 : 1)
+  );
 }
 
 export function jumpRattle(jump: HyperspaceController) {

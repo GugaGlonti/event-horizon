@@ -132,22 +132,9 @@ describe('hyperspace exhaust choreography', () => {
     expect(exhaust.burstAge).toBeCloseTo(0.13 / 1.2);
     expect(exhaust.burstSpread).toBeGreaterThan(1);
     expect(exhaust.white).toBe(1);
-    const early = { ...exhaust };
-    jump.elapsed = brakingTime + 0.21;
-    sampleJumpExhaust(jump, exhaust, false);
-    expect(exhaust.power).toBeGreaterThan(early.power);
-    expect(exhaust.sparks).toBeGreaterThan(early.sparks);
-    expect(exhaust.wakeLength).toBeLessThan(early.wakeLength);
-    jump.elapsed = brakingTime + 0.42;
-    sampleJumpExhaust(jump, exhaust, false);
-    expect(exhaust.drive).toBeLessThan(0.3);
-    expect(exhaust.white).toBeLessThan(0.8);
-    expect(exhaust.wakeTailWhite).toBeGreaterThan(exhaust.white);
 
     jump.elapsed = brakingTime + 0.85;
     sampleJumpExhaust(jump, exhaust, false);
-    expect(exhaust.white).toBeLessThan(0.32);
-    expect(exhaust.power).toBeLessThan(2);
     expect(exhaust.burstAge).toBeGreaterThan(0.5);
     jump.elapsed = brakingTime + 1.21;
     sampleJumpExhaust(jump, exhaust, false);

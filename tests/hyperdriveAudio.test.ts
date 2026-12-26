@@ -221,15 +221,6 @@ describe('recorded hyperdrive layers', () => {
     jump.elapsed = 0;
     recordings.update(jump);
     expect(stub.gains[1]?.gain.setTargetAtTime.mock.lastCall?.[0]).toBe(transitGain);
-    jump.elapsed = 1.14;
-    recordings.update(jump);
-    const brakingGain = stub.gains[1]?.gain.setTargetAtTime.mock.lastCall?.[0];
-    expect(brakingGain).toBeLessThan(0.35);
-    jump.elapsed = 3.02;
-    recordings.update(jump);
-    const crossoverGain = stub.gains[1]?.gain.setTargetAtTime.mock.lastCall?.[0];
-    expect(crossoverGain).toBeLessThan(brakingGain);
-    expect(crossoverGain).toBeGreaterThan(0);
     jump.elapsed = HYPERSPACE_TIMING.EXITING * HYPERSPACE_EXIT.settle;
     recordings.update(jump);
     expect(stub.gains[1]?.gain.setTargetAtTime).toHaveBeenLastCalledWith(0, 0, 0.06);

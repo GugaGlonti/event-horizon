@@ -5,10 +5,9 @@ import { SegmentReadout } from '@/components/ui/SegmentReadout';
 import { PLAYER_SHIP } from '@/engine/combat/config';
 import { MANUFACTURERS } from '@/engine/fleet/definitions';
 import { activeShip } from '@/engine/fleet/shipFit';
-import { hyperspaceArrivalSpeed, smoothRamp } from '@/engine/navigation/HyperspaceController';
+import { smoothRamp } from '@/engine/navigation/HyperspaceController';
 import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { sublightBoostFraction } from '@/engine/simulation/config';
-import { stoppingDistance } from '@/engine/simulation/sublightBraking';
 import { CombatHud } from '@/features/combat/components/CombatHud';
 import { HyperspaceLaneMap } from '@/features/exploration/components/HyperspaceLaneMap';
 import { HyperspaceStatus } from '@/features/exploration/components/HyperspaceStatus';
@@ -18,7 +17,6 @@ import {
   NavigationMarkers,
   type NavigationMarkerView,
 } from '@/features/exploration/components/NavigationMarkers';
-import { arrivalInstrumentBlend } from '@/features/exploration/hyperspaceVisuals';
 import {
   CollisionGuidance,
   type CollisionGuidanceView,
@@ -208,15 +206,10 @@ export function FlightHud({
   const jumpPhase = useExplorationStore((state) => state.jump.phase);
   const reduced = useReducedMotion();
   const aligning = jumpPhase === 'ALIGNMENT';
-  const arriving = jumpPhase === 'EXITING';
-  const transitionProgress = useExplorationStore((state) =>
-    state.jump.phase === 'ALIGNMENT' || state.jump.phase === 'EXITING' ? state.jump.progress : 0,
+  const alignmentProgress = useExplorationStore((state) =>
+    state.jump.phase === 'ALIGNMENT' ? state.jump.progress : 0,
   );
-  const instrumentOpacity = aligning
-    ? 1 - smoothRamp(0, 0.36, transitionProgress)
-    : arriving
-      ? arrivalInstrumentBlend(transitionProgress)
-      : 1;
+  const instrumentOpacity = 1 - smoothRamp(0, 0.36, alignmentProgress);
   const planet = usePlanetaryStore((state) => state.readout);
   const station = useStationStore((state) => state.readout);
   const busy = jumpPhase !== 'IDLE' && jumpPhase !== 'COOLDOWN';
@@ -230,19 +223,15 @@ export function FlightHud({
   if (dead && !busy) return <CombatHud session={session} />;
 
   const travelMode = planet?.travelMode ?? 'normal';
-  const travel = arriving || flightMode === 'travel';
-  const modeLabel = travel ? 'Sublight' : 'Combat';
-  const sublight = travel && (arriving || travelMode !== 'surface');
-  const throttle = arriving ? 1 : travel ? telemetry.selectedThrottle : telemetry.throttle;
-  const boosting = !arriving && telemetry.boosting;
-  const boostThrottle = travel ? sublightBoostFraction(throttle) : Number(boosting);
-  const speedMode = !arriving && travelMode === 'surface' ? 'Surface coast' : modeLabel;
-  const speed = aligning
-    ? session.journey.departureSpeed
-    : arriving
-      ? hyperspaceArrivalSpeed(transitionProgress)
-      : telemetry.speed;
-  const displaySpeed = Math.round(speed).toString().padStart(3, '0');
+  const modeLabel = flightMode === 'travel' ? 'Sublight' : 'Combat';
+  const sublight = flightMode === 'travel' && travelMode !== 'surface';
+  const throttle = flightMode === 'travel' ? telemetry.selectedThrottle : telemetry.throttle;
+  const boostThrottle =
+    flightMode === 'travel' ? sublightBoostFraction(throttle) : Number(telemetry.boosting);
+  const speedMode = travelMode === 'surface' ? 'Surface coast' : modeLabel;
+  const displaySpeed = Math.round(aligning ? session.journey.departureSpeed : telemetry.speed)
+    .toString()
+    .padStart(3, '0');
 
   const active = phase === 'flying' && !busy;
   const brakingToCombat = active && combatEntryStartSpeed !== null;
@@ -268,14 +257,13 @@ export function FlightHud({
   const { x, y, z, w } = session.orientation;
   const heading =
     Math.round(
-      aligning || arriving
+      aligning
         ? (Math.atan2(-2 * (x * z + w * y), 1 - 2 * (x * x + y * y)) * 180) / Math.PI + 360
         : telemetry.heading,
     ) % 360;
-  const pitch =
-    aligning || arriving
-      ? (Math.asin(Math.max(-1, Math.min(1, 2 * (w * x - y * z)))) * 180) / Math.PI
-      : telemetry.pitch;
+  const pitch = aligning
+    ? (Math.asin(Math.max(-1, Math.min(1, 2 * (w * x - y * z)))) * 180) / Math.PI
+    : telemetry.pitch;
   const cameraLabel = cameraMode === 'rear' ? 'rear view' : cameraMode;
   const readoutColor = combatLighting ? 'text-combat' : 'text-instrument';
   const statusLamp = combatLighting
@@ -387,10 +375,10 @@ export function FlightHud({
           )}
         </div>
       </header>
-      {(!busy || ((aligning || arriving) && !reduced && instrumentOpacity > 0)) && (
+      {(!busy || (aligning && !reduced && instrumentOpacity > 0)) && (
         <div
           inert={busy}
-          className="transition-opacity duration-100 motion-safe:starting:opacity-0 motion-reduce:transition-none"
+          className="transition-opacity duration-100 motion-reduce:transition-none"
           style={{ opacity: instrumentOpacity }}
         >
           <div className="absolute inset-x-8 top-36 z-10 flex flex-col items-center gap-2 min-[1000px]:top-24 min-[1000px]:[@media(max-height:650px)]:top-20">
@@ -480,13 +468,7 @@ export function FlightHud({
                   </div>
                   <div className="flex gap-1">
                     <dt>Stop</dt>
-                    <dd>
-                      {formatDistance(
-                        arriving
-                          ? stoppingDistance(speed, session.controller.brakingScale)
-                          : telemetry.brakingDistance,
-                      )}
-                    </dd>
+                    <dd>{formatDistance(telemetry.brakingDistance)}</dd>
                   </div>
                 </dl>
               )}
@@ -498,13 +480,13 @@ export function FlightHud({
                 <ThrottleGauge
                   normal={Math.min(throttle, 1)}
                   boost={boostThrottle}
-                  boosting={boosting}
+                  boosting={telemetry.boosting}
                 />
                 <div>
                   <Meter
                     label={telemetry.fuel <= 0 ? 'FUEL EMPTY' : 'FUEL'}
                     value={telemetry.fuel}
-                    amber={boosting || telemetry.fuel < 0.15}
+                    amber={telemetry.boosting || telemetry.fuel < 0.15}
                   />
                   <dl className="mt-2 grid grid-cols-2 gap-x-2 text-[10px] tracking-wide tabular-nums">
                     <div>
@@ -541,7 +523,9 @@ export function FlightHud({
                   </div>
                   <div>
                     <dt className="text-phosphor-dim">FLIGHT MODE</dt>
-                    <dd className={boosting ? 'text-instrument' : 'text-phosphor'}>{modeLabel}</dd>
+                    <dd className={telemetry.boosting ? 'text-instrument' : 'text-phosphor'}>
+                      {modeLabel}
+                    </dd>
                   </div>
                 </dl>
               </div>

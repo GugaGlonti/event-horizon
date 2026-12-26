@@ -3,11 +3,10 @@ import {
   HYPERSPACE_ENTRY,
   HYPERSPACE_EXIT,
   HYPERSPACE_MOTION,
-  HYPERSPACE_TIMING,
   type HyperspaceController,
   smoothRamp,
 } from '@/engine/navigation/HyperspaceController';
-import { jumpImpactAge, jumpKick } from '@/features/exploration/hyperspaceVisuals';
+import { jumpImpactAge } from '@/features/exploration/hyperspaceVisuals';
 import type { EngineAppearance, JumpExhaustAppearance } from '@/features/spacecraft/shipEffects';
 
 const transit = { power: 3.85, drive: 0.76, wake: 0.74, wakeLength: 12, sparks: 0.89 };
@@ -92,23 +91,22 @@ export function sampleJumpExhaust(
     out.sparks = transit.sparks;
     if (jump.phase === 'EXITING' && jump.arrivalReady) {
       const reveal = smoothRamp(HYPERSPACE_EXIT.revealStart, HYPERSPACE_EXIT.revealEnd, progress);
+      const cool = smoothRamp(HYPERSPACE_EXIT.brakingStart + 0.1, HYPERSPACE_EXIT.settle, progress);
       const braking = jumpImpactAge(jump);
-      const flare = reducedMotion ? 0 : jumpKick(jump);
-      const settle = smoothRamp(HYPERSPACE_EXIT.brakingStart, 1, progress);
-      const wake = 0.65 * (1 - jump.brakeResponse) + 0.35 * (1 - settle);
-      // The wake collapses first. Heat leaves the nozzle after the flare and travels aft.
-      const peak = HYPERSPACE_EXIT.brakePeakSeconds;
-      const heat =
-        (1 - smoothRamp(peak, 0.72, braking) * 0.68) *
-        (1 -
-          smoothRamp(HYPERSPACE_EXIT.brakingStart + peak / HYPERSPACE_TIMING.EXITING, 1, progress));
-      out.power = 1 + (transit.power - 1) * heat + flare * 0.83;
-      out.drive = transit.drive * wake;
-      out.white = heat;
-      out.wake = (transit.wake + reveal * 0.13) * wake;
-      out.wakeLength = 3.5 + (transit.wakeLength - 3.5 + reveal * 2.7) * wake;
-      out.wakeTailWhite = heat + (1 - heat) * wake;
-      out.sparks = 1 + (transit.sparks - 1) * heat + flare * 0.31;
+      const flare = smoothRamp(0, 0.08, braking) * (1 - smoothRamp(0.13, 0.6, braking));
+      out.power = (transit.power + flare * 0.62) * (1 - cool) + cool;
+      out.drive = transit.drive * (1 - cool);
+      out.white = 1 - cool;
+      out.wake = (transit.wake + reveal * 0.13) * (1 - cool);
+      out.wakeLength = 3.5 + (transit.wakeLength - 3.5 + reveal * 2.7) * (1 - cool);
+      out.wakeTailWhite =
+        1 -
+        smoothRamp(
+          HYPERSPACE_EXIT.brakingStart + 0.1,
+          HYPERSPACE_EXIT.settle,
+          progress - 0.06 * (1 - cool),
+        );
+      out.sparks = (transit.sparks + flare * 0.23) * (1 - cool) + cool;
       out.burstSpread = 1.55;
     }
   }

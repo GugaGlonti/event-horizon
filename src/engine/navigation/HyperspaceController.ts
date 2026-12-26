@@ -70,9 +70,6 @@ export const HYPERSPACE_EXIT = Object.freeze({
   // Braking follows the reveal by 120 ms, independently of the departure lunge.
   brakingStart:
     reverseEntryProgress(HYPERSPACE_ENTRY.tunnelStart) + 0.12 / HYPERSPACE_TIMING.EXITING,
-  brakePeakSeconds: 0.21,
-  engineReturn: 1 - 0.8 / HYPERSPACE_TIMING.EXITING,
-  instrumentReturn: 1 - 1 / HYPERSPACE_TIMING.EXITING,
   settle: 1,
 });
 const EXIT_COAST_SECONDS = HYPERSPACE_TIMING.EXITING * HYPERSPACE_EXIT.brakingStart;
@@ -97,19 +94,6 @@ export function hyperspaceReentrySpeed(motion: HyperspaceMotion = HYPERSPACE_MOT
     (motion.exitDistanceM -
       motion.resumeSpeedMps * EXIT_BRAKING_SECONDS * (1 - 1 / motion.easeExponent)) /
     (EXIT_COAST_SECONDS + EXIT_BRAKING_SECONDS / motion.easeExponent)
-  );
-}
-
-/** Derivative of the arrival path. The physics controller stays parked until handoff. */
-export function hyperspaceArrivalSpeed(
-  progress: number,
-  motion: HyperspaceMotion = HYPERSPACE_MOTION,
-) {
-  const remaining = Math.min(1, Math.max(0, (1 - progress) / (1 - HYPERSPACE_EXIT.brakingStart)));
-  return (
-    motion.resumeSpeedMps +
-    (hyperspaceReentrySpeed(motion) - motion.resumeSpeedMps) *
-      remaining ** (motion.easeExponent - 1)
   );
 }
 
@@ -224,26 +208,12 @@ export class HyperspaceController {
     const buildup = smoothRamp(HYPERSPACE_ENTRY.ignitionStart, HYPERSPACE_ENTRY.surgeEnd, p);
     return 0.6 * buildup + 0.4 * entrySurge(p);
   }
-  /** Fastest change coincides with the strongest part of the brake strike. */
-  get brakeResponse() {
-    return this.phase === 'EXITING'
-      ? smoothRamp(0, 2 * HYPERSPACE_EXIT.brakePeakSeconds, this.elapsed - EXIT_COAST_SECONDS)
-      : 0;
-  }
-  get engineReturn() {
-    return this.phase === 'EXITING'
-      ? smoothRamp(HYPERSPACE_EXIT.engineReturn, 1, this.progress)
-      : 0;
-  }
   get intensity() {
     if (this.phase === 'ALIGNMENT') return this.progress * 0.08;
     if (this.phase === 'ACCELERATING') return 0.08 + this.ignition * 0.92;
     if (this.phase === 'HYPERSPACE') return 1;
-    if (this.phase === 'EXITING') {
-      const settle = smoothRamp(HYPERSPACE_EXIT.brakingStart, 1, this.progress);
-      // Leave a low drive bed for the Sublight engines to crossfade against.
-      return 0.58 * (1 - this.brakeResponse) + 0.2 * (1 - settle) + 0.22 * (1 - this.engineReturn);
-    }
+    if (this.phase === 'EXITING')
+      return 1 - smoothRamp(HYPERSPACE_EXIT.brakingStart, HYPERSPACE_EXIT.settle, this.progress);
     return 0;
   }
   get coverage() {

@@ -1,9 +1,4 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import {
-  HYPERSPACE_EXIT,
-  HYPERSPACE_TIMING,
-  smoothRamp,
-} from '@/engine/navigation/HyperspaceController';
 import type { ExplorationSession } from '@/features/exploration/ExplorationSession';
 import {
   frameChartCourse,
@@ -14,8 +9,6 @@ import {
   insideChartViewport,
   traveledChartRoute,
 } from '@/features/exploration/hyperspaceLane';
-import { arrivalInstrumentBlend } from '@/features/exploration/hyperspaceVisuals';
-import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useExplorationStore } from '@/stores/explorationStore';
 
 const fadeDurationMs = 1600;
@@ -40,10 +33,10 @@ export function HyperspaceLaneMap({ exploration }: { exploration: ExplorationSes
   const displayedProgress = useRef(0);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const activeJump = useExplorationStore(activeLane);
-  const reduced = useReducedMotion();
   const [leavingJump, setLeavingJump] = useState<ExplorationState['jump'] | null>(null);
   const jump = activeJump ?? leavingJump;
   const activePhase = activeJump?.phase;
+  const arrived = jump?.phase === 'COOLDOWN';
   const moving = activeJump?.phase === 'HYPERSPACE' && !activeJump.suspended && !activeJump.waiting;
   const catalogue = exploration.systems;
   const source = catalogue.find((system) => system.id === jump?.sourceId);
@@ -68,11 +61,11 @@ export function HyperspaceLaneMap({ exploration }: { exploration: ExplorationSes
         const departed = activeLane(previous);
         const active = activeLane(state);
         if (active && !departed) setLeavingJump(null);
-        if (departed && !active && state.jump.phase !== 'COOLDOWN' && !reduced) {
-          setLeavingJump(departed);
+        if (departed && !active && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          setLeavingJump(state.jump.phase === 'COOLDOWN' ? state.jump : departed);
         }
       }),
-    [reduced],
+    [],
   );
 
   useEffect(() => {
@@ -129,7 +122,7 @@ export function HyperspaceLaneMap({ exploration }: { exploration: ExplorationSes
     };
 
     // On abort, fade from the last drawn pose. Arrival uses the completed course.
-    draw(activePhase ? liveProgress() : displayedProgress.current);
+    draw(activePhase ? liveProgress() : arrived ? 1 : displayedProgress.current);
     if (!moving) return;
 
     let nextFrameAt: number | undefined;
@@ -147,23 +140,13 @@ export function HyperspaceLaneMap({ exploration }: { exploration: ExplorationSes
     };
     let request = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(request);
-  }, [activePhase, chart, exploration, moving, size]);
+  }, [activePhase, arrived, chart, exploration, moving, size]);
 
   if (!jump || !source || !destination || !chart) return null;
   const progress = hyperspaceLaneProgress(jump.distanceTraveled, jump.distance);
   const { route, systems } = chart;
   const anchor = { x: size.width * 0.64, y: size.height * 0.64 };
   const held = jump.suspended || jump.waiting;
-  const arriving = activePhase === 'EXITING' && !reduced;
-  // Clear the ETA from the velocity gauge's space just before the gauges return.
-  const etaOpacity = arriving
-    ? 1 -
-      smoothRamp(
-        HYPERSPACE_EXIT.instrumentReturn - 0.35 / HYPERSPACE_TIMING.EXITING,
-        HYPERSPACE_EXIT.instrumentReturn,
-        jump.progress,
-      )
-    : 1;
   const remaining = Math.max(0, Math.ceil(jump.remainingSeconds));
   const eta = `${Math.floor(remaining / 60)
     .toString()
@@ -174,10 +157,7 @@ export function HyperspaceLaneMap({ exploration }: { exploration: ExplorationSes
       aria-label="Hyperspace lane map"
       aria-hidden={activeJump ? undefined : true}
       className={`pointer-events-none absolute inset-0 font-mono transition-opacity ease-in-out motion-reduce:transition-none ${activeJump ? 'opacity-100 motion-safe:starting:opacity-0' : 'opacity-0'}`}
-      style={{
-        opacity: arriving ? 1 - arrivalInstrumentBlend(jump.progress) : undefined,
-        transitionDuration: arriving ? '100ms' : `${fadeDurationMs}ms`,
-      }}
+      style={{ transitionDuration: `${fadeDurationMs}ms` }}
     >
       <div className="absolute inset-y-0 right-5 w-[min(56%,64rem)] max-[1000px]:right-3">
         <div
@@ -301,11 +281,8 @@ export function HyperspaceLaneMap({ exploration }: { exploration: ExplorationSes
           )}
         </div>
       </div>
-      {activeJump && etaOpacity > 0 && (
-        <dl
-          className="absolute bottom-12 left-8 flex gap-x-8 tabular-nums transition-opacity duration-100 motion-reduce:transition-none"
-          style={{ opacity: etaOpacity }}
-        >
+      {activeJump && (
+        <dl className="absolute bottom-12 left-8 flex gap-x-8 tabular-nums">
           <div>
             <dt className="text-[11px] tracking-widest text-copy">Distance traveled</dt>
             <dd className="mt-1 whitespace-nowrap text-xl leading-none text-phosphor">
