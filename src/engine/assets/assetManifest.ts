@@ -39,6 +39,7 @@ const attachment = z.object({
 
 export const assetCategory = z.enum([
   'spacecraft',
+  'capital',
   'station',
   'building',
   'environment',

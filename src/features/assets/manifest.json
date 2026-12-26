@@ -1096,6 +1096,123 @@
       "rawBytes": 611608
     },
     {
+      "id": "cinder-halberd",
+      "name": "DD-19 Halberd",
+      "role": "Picket destroyer with a split bow and armored fire-control spine",
+      "category": "capital",
+      "source": "assets-source/capitals.py",
+      "sourceHash": "02a47fe887dadb1229d0f6ec1baaa1dc7f51bfa0e35b3be418d85f7b56d44b37",
+      "file": "cinder-halberd.0663a330b4f5.glb",
+      "hash": "0663a330b4f5be77561b5cc77d1a8c634f73cd14648d425b0105a03002aa8c7b",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [89.85274, 48.50036, 144.9],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 12476,
+          "vertices": 27066,
+          "draws": 6,
+          "minimum": [-44.92637, -12.00018, -74.75],
+          "maximum": [44.92637, 36.50018, 70.15]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 10548,
+          "vertices": 23692,
+          "draws": 6,
+          "minimum": [-44.92637, -12.00018, -74.75],
+          "maximum": [44.92637, 36.50018, 70.15]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 6084,
+          "vertices": 14984,
+          "draws": 6,
+          "minimum": [-44.92297, -12.00018, -74.75],
+          "maximum": [44.92297, 36.50018, 70.15]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0, 10],
+          "halfExtents": [23.5, 11.5, 51.5]
+        },
+        {
+          "shape": "box",
+          "center": [-12, 0, -43],
+          "halfExtents": [6, 4.5, 27.5]
+        },
+        {
+          "shape": "box",
+          "center": [12, 0, -43],
+          "halfExtents": [6, 4.5, 27.5]
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_dock_service",
+          "kind": "dock",
+          "translation": [0, 27, 45],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_engine_port",
+          "kind": "engine",
+          "translation": [-5, 0, 70],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_engine_starboard",
+          "kind": "engine",
+          "translation": [5, 0, 70],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_turret_port",
+          "kind": "turret",
+          "translation": [-19, 16, -18],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_turret_starboard",
+          "kind": "turret",
+          "translation": [19, 16, -18],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["SafetyAmber"],
+      "animations": [],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": ["Aluminum", "Composite", "Indicator", "Ion", "SafetyAmber", "Steel"],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "bytes": 799184,
+      "rawBytes": 3475188
+    },
+    {
       "id": "cinder-harrow",
       "name": "Cinder H-28 Harrow",
       "role": "Forked armored nose and anhedral control surfaces",
@@ -3050,6 +3167,147 @@
       ],
       "bytes": 202024,
       "rawBytes": 687092
+    },
+    {
+      "id": "meridian-daybreak",
+      "name": "CV-72 Daybreak",
+      "role": "Fleet carrier with twin launch corridors and dorsal command island",
+      "category": "capital",
+      "source": "assets-source/capitals.py",
+      "sourceHash": "3a84534fbba62c44369673958f72dc5d3622765f76431257d905a8af4677f4b3",
+      "file": "meridian-daybreak.81c20f7aaa61.glb",
+      "hash": "81c20f7aaa616ecbeb137e17fda741b586495a29d33d7894f29c75e476dece28",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [134.00186, 56.49763, 203.14999],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 15868,
+          "vertices": 35445,
+          "draws": 6,
+          "minimum": [-67.00093, -17.99715, -104],
+          "maximum": [67.00093, 38.50048, 99.14999]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 13244,
+          "vertices": 30544,
+          "draws": 6,
+          "minimum": [-67.00093, -17.99715, -104],
+          "maximum": [67.00093, 38.50048, 99.14999]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 6236,
+          "vertices": 15138,
+          "draws": 5,
+          "minimum": [-67.00093, -17.99715, -104],
+          "maximum": [67.00093, 38.50048, 99.14999]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0, 0],
+          "halfExtents": [35, 15, 90]
+        },
+        {
+          "shape": "box",
+          "center": [-47, 0, 9],
+          "halfExtents": [15.5, 11, 77]
+        },
+        {
+          "shape": "box",
+          "center": [47, 0, 9],
+          "halfExtents": [15.5, 11, 77]
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_dock_recovery-port",
+          "kind": "dock",
+          "translation": [-40, 21, 77],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_dock_recovery-starboard",
+          "kind": "dock",
+          "translation": [40, 21, 77],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_dock_service",
+          "kind": "dock",
+          "translation": [0, 29, 45],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_engine_port",
+          "kind": "engine",
+          "translation": [-8, 0, 99],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_engine_starboard",
+          "kind": "engine",
+          "translation": [8, 0, 99],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_hangar_port",
+          "kind": "hangar",
+          "translation": [-42, 0, -63],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_hangar_starboard",
+          "kind": "hangar",
+          "translation": [42, 0, -63],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_turret_port",
+          "kind": "turret",
+          "translation": [-11, 21, -18],
+          "rotation": [0, 0, 0, 1]
+        },
+        {
+          "name": "AP_turret_starboard",
+          "kind": "turret",
+          "translation": [11, 21, -18],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["MarinePaint", "Porcelain"],
+      "animations": [],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": ["Aluminum", "Composite", "Ion", "MarinePaint", "Porcelain", "Steel"],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "bytes": 1100116,
+      "rawBytes": 4266672
     },
     {
       "id": "meridian-habitat",

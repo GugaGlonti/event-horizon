@@ -82,7 +82,12 @@ try {
     const info = gl?.getExtension('WEBGL_debug_renderer_info');
     return info && gl?.getParameter(info.UNMASKED_RENDERER_WEBGL);
   });
-  for (const asset of manifest.assets) {
+  const capitals = profile === 'capital';
+  const subjects = capitals
+    ? manifest.assets.filter((a) => a.category === 'capital')
+    : manifest.assets;
+  if (capitals) assert(subjects.length >= 2, 'Expected recovery carrier and destroyer');
+  for (const asset of subjects) {
     await select('Category', asset.category);
     await select('Asset', asset.id);
     await waitAsset(asset.name);
@@ -95,6 +100,14 @@ try {
     await delay(650);
     const low = await stats();
     assert(low.triangles < high.triangles, `${asset.id} LOD has no geometry savings`);
+    if (capitals) {
+      await page.screenshot({ path: join(output, `${asset.id}-distant.jpg`), quality: 90 });
+      await select('Level of detail', '1');
+      await select('Lighting', 'Ember');
+      await delay(700);
+      await page.screenshot({ path: join(output, `${asset.id}-ember.jpg`), quality: 90 });
+      await select('Lighting', 'Studio');
+    }
     report.assets.push({ id: asset.id, high, low });
   }
   await select('Category', 'spacecraft');

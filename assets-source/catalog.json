@@ -337,5 +337,23 @@
     "source": "assets-source/ecosystems.py",
     "generator": "blue_seracs",
     "lods": 3
+  },
+  {
+    "id": "meridian-daybreak",
+    "name": "CV-72 Daybreak",
+    "category": "capital",
+    "role": "Fleet carrier with twin launch corridors and dorsal command island",
+    "source": "assets-source/capitals.py",
+    "generator": "carrier",
+    "lods": 3
+  },
+  {
+    "id": "cinder-halberd",
+    "name": "DD-19 Halberd",
+    "category": "capital",
+    "role": "Picket destroyer with a split bow and armored fire-control spine",
+    "source": "assets-source/capitals.py",
+    "generator": "destroyer",
+    "lods": 3
   }
 ]

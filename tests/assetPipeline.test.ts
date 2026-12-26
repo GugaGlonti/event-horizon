@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assetManifest } from '@/engine/assets/assetManifest';
+import { capitalTypes } from '@/engine/combat/capital';
 import { PLAYER_SHIP } from '@/engine/combat/config';
 import { assetLodCuts } from '@/engine/rendering/assetLod';
 import manifest from '@/features/assets/manifest.json';
@@ -23,7 +24,22 @@ describe('production asset contracts', () => {
       expect(ship?.animations.map(({ name }) => name)).toContain('LandingGear');
       expect(ship?.lods).toHaveLength(3);
     }
-    expect(new Set(assets.map(({ category }) => category)).size).toBe(5);
+    expect(new Set(assets.map(({ category }) => category)).size).toBe(6);
+    const capitals = assets.filter((a) => a.category === 'capital');
+    expect(capitals).toHaveLength(2);
+    for (const a of capitals) {
+      expect(a.lods).toHaveLength(3);
+      expect(a.dimensions[2]).toBeGreaterThan(130);
+      const type = Object.values(capitalTypes).find((type) => type.asset === a.id);
+      if (!type) throw new Error('Unregistered capital');
+      expect(a.attachments.filter((s) => s.kind === 'turret').map((s) => s.translation)).toEqual([
+        [-type.span, type.height, -18],
+        [type.span, type.height, -18],
+      ]);
+      expect(a.attachments.filter((s) => s.name.startsWith('AP_dock_recovery'))).toHaveLength(
+        type.bays,
+      );
+    }
   });
 
   it('rejects duplicate IDs, mis-scaled attachments and unsafe runtime file names', () => {

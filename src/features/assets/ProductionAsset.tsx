@@ -135,7 +135,7 @@ function assemble(
               ? paint
               : undefined),
           Boolean(shadow),
-          asset.entry.category === 'spacecraft' &&
+          (asset.entry.category === 'capital' || asset.entry.category === 'spacecraft') &&
             !interior &&
             inspection === 'pbr' &&
             (asset.entry.paint.includes(base.name) ||
@@ -252,7 +252,9 @@ export function ProductionAsset({
   const environment = useContext(FlightLightingContext);
   const field =
     inspection === 'pbr' &&
-    (asset.entry.category === 'spacecraft' || asset.entry.category === 'equipment')
+    (asset.entry.category === 'spacecraft' ||
+      asset.entry.category === 'equipment' ||
+      asset.entry.category === 'capital')
       ? environment
       : null;
   const root = useRef<Group>(null);
