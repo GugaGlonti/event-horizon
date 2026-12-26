@@ -5,6 +5,8 @@ import { buildSceneryTile, CANOPY_STRIDE, createCanopyTile } from '@/engine/plan
 import { SURFACE_GENERATION_REVISION } from '@/engine/planetary/surfaceNoise';
 import { buildTerrainPatch } from '@/engine/planetary/terrainLod';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
+import { gardenRows } from './cityGardens';
+import { cityPaving } from './cityPaving';
 import { buildInfrastructure } from './infrastructureWorker';
 import type { PlanetResult, PlanetWorkerRequest } from './planetGenerationJobs';
 import { bakeRegionalSurface } from './regionalSurface';
@@ -99,7 +101,10 @@ self.onmessage = (event: MessageEvent<PlanetWorkerRequest>) => {
     }
     case 'city': {
       const { buildings, blocks, roads } = generateCityLayout(job.city);
-      result = { kind: 'city', layout: { buildings, blocks, roads } };
+      const paving = cityPaving(job.city, blocks);
+      const rows = gardenRows(job.city, { buildings, blocks });
+      transfer.push(rows.buffer, paving.vertices.buffer, paving.indices.buffer);
+      result = { kind: 'city', layout: { buildings, blocks, roads, paving, rows } };
       break;
     }
     case 'roads': {

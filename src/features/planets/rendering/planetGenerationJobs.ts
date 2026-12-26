@@ -26,7 +26,10 @@ export type PlanetJob =
     }
   | { kind: 'roads'; body: CelestialDefinition }
   | { kind: 'city'; city: SettlementDefinition };
-export type CityRenderLayout = Pick<CityLayout, 'buildings' | 'blocks' | 'roads'>;
+export type CityRenderLayout = Pick<CityLayout, 'buildings' | 'blocks' | 'roads'> & {
+  rows: Float32Array;
+  paving: { vertices: Float32Array; indices: Uint16Array };
+};
 export type PlanetResult =
   | { kind: 'terrain'; data: PatchMesh }
   | { kind: 'surface'; pixels: Uint8Array }
