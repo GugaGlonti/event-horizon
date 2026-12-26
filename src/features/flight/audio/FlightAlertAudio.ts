@@ -3,6 +3,14 @@ import { ring } from '@/engine/audio/soundSynthesis';
 import { type CollisionWarning, collisionSeverity } from '@/engine/simulation/collisionForecast';
 
 const cues = {
+  fuel: {
+    pitch: 520,
+    gain: 0.26,
+    decay: 0.13,
+    pulseLength: 0.21,
+    offsets: [0, 0.26],
+    duration: 0.48,
+  },
   caution: {
     pitch: 720,
     gain: 0.22,
@@ -49,9 +57,10 @@ function synthesizeCue(context: AudioContext, cue: Cue) {
   return buffer;
 }
 
-export class CollisionAudio {
+export class FlightAlertAudio {
   private readonly mix: FlightAudioMix;
   private readonly buffers = new Map<Cue, AudioBuffer>();
+  private fuelWarning = false;
   private cue: Cue | null = null;
   private source: AudioBufferSourceNode | null = null;
 
@@ -60,19 +69,24 @@ export class CollisionAudio {
   }
 
   get activity() {
-    return this.source ? (this.cue === 'caution' ? 0.5 : 1) : 0;
+    if (!this.source) return 0;
+    return this.cue === 'imminent' || this.cue === 'critical' ? 1 : 0.5;
   }
 
-  update(warning: CollisionWarning | null) {
+  update(warning: CollisionWarning | null, fuelWarning = false, audible = true) {
+    // Consume the edge even when muted or preempted by a collision alert.
+    const fuelOnset = fuelWarning && !this.fuelWarning;
+    this.fuelWarning = fuelWarning;
     const { context, alerts } = this.mix;
-    if (!warning || context?.state !== 'running' || !alerts) {
+    if (!audible || context?.state !== 'running' || !alerts) {
       this.stop();
       return;
     }
-    const cue = collisionSeverity(warning);
+    const cue = warning ? collisionSeverity(warning) : fuelWarning ? 'fuel' : null;
     if (cue === this.cue) return;
-    const enteringDanger = this.cue === null;
+    const enteringDanger = this.cue === null || this.cue === 'fuel';
     this.stop();
+    if (!cue || (cue === 'fuel' && !fuelOnset)) return;
     this.cue = cue;
     if (cue === 'caution' && !enteringDanger) return;
 
@@ -85,7 +99,7 @@ export class CollisionAudio {
       const source = context.createBufferSource();
       this.source = source;
       source.buffer = buffer;
-      source.loop = cue !== 'caution';
+      source.loop = cue === 'imminent' || cue === 'critical';
       source.onended = () => {
         source.disconnect();
         this.source = null;
@@ -117,6 +131,7 @@ export class CollisionAudio {
 
   dispose() {
     this.stop();
+    this.fuelWarning = false;
     this.buffers.clear();
   }
 }

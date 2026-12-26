@@ -49,16 +49,17 @@ import { CombatSession } from '@/features/combat/CombatSession';
 import { ExplorationSession } from '@/features/exploration/ExplorationSession';
 import { galaxyChartRoute } from '@/features/exploration/hyperspaceLane';
 import { PilotFleet } from '@/features/fleet/PilotFleet';
-import { CollisionAudio } from '@/features/flight/audio/CollisionAudio';
 import { EngineAudio } from '@/features/flight/audio/EngineAudio';
 import {
   createEngineSoundInput,
   engineTranslationEffort,
 } from '@/features/flight/audio/EngineSoundModel';
 import { loadEngineAssets } from '@/features/flight/audio/engineAssets';
+import { FlightAlertAudio } from '@/features/flight/audio/FlightAlertAudio';
 import { GAME_CONFIG } from '@/features/flight/config';
 import { type ContextAction, suggestContextAction } from '@/features/flight/contextAction';
 import { flightCollisionContacts } from '@/features/flight/flightCollisionContacts';
+import { fuelRangeAtSetting, remainingRouteDistance } from '@/features/flight/flightInstruments';
 import { HyperspaceFlight, JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
 import { LandingGear } from '@/features/flight/landingGear';
 import { MultiplayerSession } from '@/features/multiplayer/MultiplayerSession';
@@ -117,6 +118,43 @@ export class FlightSession {
       useFlightStore.setState({ contextAction: this.contextSuggestion() });
   }
 
+  private destinationFuel() {
+    const ship = this.controller;
+    const player = this.combat.simulation.player;
+    if (
+      useFlightStore.getState().phase !== 'flying' ||
+      this.exploration.jump.busy ||
+      player.health.destroyed ||
+      player.transferring ||
+      ship.flightLocked ||
+      ship.surface.phase !== 'flying' ||
+      ship.brakingForCombat
+    )
+      return null;
+
+    const { chart, navigation, departure } = useExplorationStore.getState();
+    const path = this.autopilotPath;
+    const target = this.shipLock;
+    let distance = 0;
+    if (path?.length) distance = remainingRouteDistance(chart.ship, path);
+    else if (departure) distance = departure.waypoint ? departure.distance : 0;
+    else if (target) distance = target.position.distanceTo(this.position);
+    else if (navigation.targetId)
+      distance = Math.max(navigation.surfaceDistance, navigation.groundTrack?.range ?? 0);
+    if (!distance) return null;
+
+    const range = fuelRangeAtSetting(
+      ship.flightMode,
+      ship.fuelFraction,
+      ship.flightMode === 'travel'
+        ? ship.throttleSetting
+        : Math.max(0, this.input.throttleAdjust ?? 0),
+      player.config.flight,
+      ship.isBoosting,
+    );
+    return range === null ? null : { range, warning: distance > range };
+  }
+
   private publishPlanetary() {
     const readout = stationTelemetry(
       this.combat.simulation,
@@ -130,6 +168,7 @@ export class FlightSession {
     const docking = this.dockingContext(readout);
     useFlightStore.setState({
       contextAction: this.contextSuggestion(docking),
+      destinationFuel: this.destinationFuel(),
     });
   }
   private updateCollisionForecast(delta: number) {
@@ -257,7 +296,7 @@ export class FlightSession {
   readonly exploration: ExplorationSession;
   readonly journey = new HyperspaceFlight();
   private readonly audioMix = new FlightAudioMix();
-  private readonly collisionAudio = new CollisionAudio(this.audioMix);
+  private readonly alertAudio = new FlightAlertAudio(this.audioMix);
   private combatActivity = 0;
   readonly engineAudio = new EngineAudio(loadEngineAssets, this.audioMix);
   private readonly engineSoundInput = createEngineSoundInput();
@@ -783,7 +822,7 @@ export class FlightSession {
     this.loop.reset();
     this.input = createFlightInput();
     this.telemetryElapsed = 0;
-    this.collisionAudio.stop();
+    this.alertAudio.stop();
     this.clearCollisionForecast();
     useFlightStore.setState({ collisionWarning: null, collisionAdvisory: null });
     if (resetCamera) this.resetVersion += 1;
@@ -850,7 +889,7 @@ export class FlightSession {
       this.exploration.dispose();
       this.engineAudio.dispose();
       this.combat.dispose();
-      this.collisionAudio.dispose();
+      this.alertAudio.dispose();
       this.audioMix.dispose();
       useFlightStore.getState().setRendererReady(false);
       if (this.manager === manager) this.manager = null;
@@ -972,7 +1011,7 @@ export class FlightSession {
     if (background) {
       if (useFlightStore.getState().phase === 'flying') this.releaseManualControls();
       this.engineAudio.stop();
-      this.collisionAudio.stop();
+      this.alertAudio.stop();
       this.combat.audio.stop();
       if (this.pauseForFocus) this.suspendFlight();
     }
@@ -1038,7 +1077,7 @@ export class FlightSession {
   private clearFlightControls() {
     this.disengageAutopilot();
     this.releaseManualControls();
-    this.collisionAudio.stop();
+    this.alertAudio.stop();
     this.clearCollisionForecast();
     if (this.exploration.jump.phase !== 'ALIGNMENT') this.engineAudio.stop();
     this.combat.audio.stop();
@@ -1125,7 +1164,7 @@ export class FlightSession {
     const enabled = !useFlightStore.getState().collisionSound;
     useFlightStore.setState({ collisionSound: enabled });
     if (enabled) this.audioMix.unlock();
-    else this.collisionAudio.stop();
+    else this.alertAudio.stop();
   };
 
   private updateFlightAudio(delta: number) {
@@ -1174,8 +1213,12 @@ export class FlightSession {
         jump.phase === 'ALIGNMENT' ? 1 - 0.35 * load : 0.65 * (1 - smoothRamp(0, 1, jump.charge));
       this.engineAudio.update(input, delta, audible && level > 0, level, true);
     } else this.engineAudio.update(input, delta, audible && flying);
-    this.collisionAudio.update(state.collisionSound && flying ? state.collisionWarning : null);
-    this.audioMix.update(Math.max(this.combatActivity, this.collisionAudio.activity), delta);
+    this.alertAudio.update(
+      state.collisionWarning,
+      state.destinationFuel?.warning,
+      state.collisionSound && flying && !this.background && !this.wreck,
+    );
+    this.audioMix.update(Math.max(this.combatActivity, this.alertAudio.activity), delta);
   }
   shipAction = (action: GameplayAction, reportFailure = useFlightStore.getState().setNotice) => {
     if (this.exploration.jump.busy || this.combat.simulation.player.health.destroyed) return false;

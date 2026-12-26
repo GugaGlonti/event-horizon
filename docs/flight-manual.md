@@ -176,6 +176,13 @@ CRT texture adds scanlines to selected flight instruments without covering the w
 Share Tech Mono font is distributed under the SIL Open Font License; see
 [`public/assets/fonts/OFL-ShareTechMono.txt`](../public/assets/fonts/OFL-ShareTechMono.txt).
 
+With a destination selected and forward thrust set, **Set range** estimates how far the tank
+will take you at that setting. **Insufficient fuel** and a low double chime warn when the route
+exceeds that range. Reduce boost with **S** to extend your range. The warning works in manual
+flight and on autopilot. It clears when the target is back in range or you clear it with **X**.
+The estimate covers the current local leg and assumes steady flight. Turns and maneuvers can
+change actual consumption.
+
 In offline and multiplayer flight, narrowing gates mark your projected path up to eight seconds
 ahead in chase and cockpit views. A bracket marks the first predicted impact. The top-center flight
 instruments show the hazard and countdown in the contextual action slot. The forecast and countdown
@@ -192,8 +199,8 @@ The amber warning sounds a single chime. The red warning repeats three higher ch
 immediate danger clears. **Brace for impact** replaces the maneuver readout when the current
 course, all tested turns, and braking still predict contact within three seconds. A reinforced
 impact bracket and a faster, higher version of the red warning mark this level. **Collision
-audio on/off** in the pause menu's **Audio** tab controls these sounds independently of engine and
-combat audio.
+& fuel audio** in the pause menu's **Audio** tab controls both warnings independently of engine
+and combat audio. Collision warnings take priority over the fuel chime.
 
 ## The charted reaches
 

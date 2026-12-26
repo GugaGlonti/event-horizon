@@ -259,6 +259,45 @@ describe('exploration input integration', () => {
     expect(session.combat.simulation.events.some((event) => event.kind === 'fired')).toBe(true);
   });
 
+  it.each([false, true])('warns without overriding pilot boost (autopilot %s)', (auto) => {
+    // Start clear of the orbital station on the manual heading.
+    session.controller.relocate(new Vector3(0, 1_500_000, 0), new Quaternion());
+    session.combat.simulation.player.sync();
+    session.controller.setFuel(0.3);
+    session.exploration.selectTarget('cairn');
+    if (auto) key('Tab');
+    else {
+      key('KeyW');
+      release('KeyW');
+      key('KeyW');
+      release('KeyW');
+    }
+    advance(0.3);
+    expect(session.autopilotActive).toBe(auto);
+    expect(session.controller.throttleSetting).toBe(1);
+    expect(useFlightStore.getState().destinationFuel?.warning).toBe(false);
+
+    key('ShiftLeft');
+    advance(2);
+    release('ShiftLeft');
+    advance(0.3);
+    expect(session.controller.throttleSetting).toBe(5);
+    expect(session.controller.speed).toBeLessThan(2000);
+    expect(useFlightStore.getState().destinationFuel?.warning).toBe(true);
+    expect(session.autopilotActive).toBe(auto);
+
+    key('KeyS');
+    advance(9);
+    release('KeyS');
+    expect(useFlightStore.getState().destinationFuel?.warning).toBe(false);
+    expect(session.controller.throttleSetting).toBeGreaterThan(1);
+    session.controller.setFuel(0.01);
+    advance(0.2);
+    expect(useFlightStore.getState().destinationFuel?.warning).toBe(true);
+    key('KeyX');
+    expect(useFlightStore.getState().destinationFuel).toBeNull();
+  });
+
   it('applies Sublight double-taps on the next flight tick and holds the selected settings', () => {
     session.controller.relocate(new Vector3(0, 1_500_000, 0), new Quaternion());
     session.combat.simulation.player.sync();

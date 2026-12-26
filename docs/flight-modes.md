@@ -62,9 +62,11 @@ and 0.1% per second at 10,000 m/s. Fuel carries through hyperspace and reconnect
 Braking and passive coasting are free. Powered reverse, strafe and lift use the normal fuel rate
 in proportion to their input, including manual surface jets.
 
-The Propulsion HUD shows burn in percent of a tank per second and estimates remaining distance at
-the current speed and burn rate. The range shows a dash when burn is zero and reads zero when the
-tank is empty.
+The Propulsion HUD shows burn in percent of a tank per second. With a destination and forward
+throttle, **Set range** estimates remaining distance at the selected speed. A shortfall triggers
+an amber warning and a double chime. You keep control of boost even with autopilot engaged.
+Otherwise **Est. range** uses current speed and measured burn. It shows a dash with zero burn
+and reads zero for an empty tank.
 
 Select **Refuel** at a secured berth. An empty tank cuts manual thrust in both modes. The ship
 retains its momentum and coasts gradually toward zero. A jump with an empty tank still hands off

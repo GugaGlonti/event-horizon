@@ -86,6 +86,18 @@ function Meter({ label, value, amber = false }: { label: string; value: number; 
   );
 }
 
+function FuelWarning() {
+  return (
+    <p
+      role="alert"
+      className="border-l-2 border-instrument bg-instrument/10 px-2 py-1 text-[11px] leading-4 text-instrument"
+    >
+      Insufficient fuel
+      <span className="block text-[10px] normal-case">Target beyond range at this throttle</span>
+    </p>
+  );
+}
+
 function ThrottleGauge({
   normal,
   boost,
@@ -191,6 +203,8 @@ export function FlightHud({
   );
   const dead = useCombatStore((state) => state.readout.dead);
   const telemetry = useFlightStore((state) => state.telemetry);
+  const destinationFuel = useFlightStore((state) => state.destinationFuel);
+  const fuelWarning = destinationFuel?.warning;
   const combatEntryStartSpeed = useFlightStore((state) => state.combatEntryStartSpeed);
   const speedTrend = useFlightStore((state) => state.speedTrend);
   const phase = useFlightStore((state) => state.phase);
@@ -236,7 +250,8 @@ export function FlightHud({
   const active = phase === 'flying' && !busy;
   const brakingToCombat = active && combatEntryStartSpeed !== null;
   const fuelBurnRate = active ? telemetry.fuelBurnRate : null;
-  const fuelRange = getFuelRange(telemetry.speed, telemetry.fuel, fuelBurnRate);
+  const fuelRange =
+    destinationFuel?.range ?? getFuelRange(telemetry.speed, telemetry.fuel, fuelBurnRate);
   const showGuidance = active && !mapOpen;
   const nearbyStation =
     showGuidance &&
@@ -315,7 +330,7 @@ export function FlightHud({
           <p className="text-[10px] text-phosphor-dim">Sector 07 / charted reaches</p>
           <p className="mt-1 text-instrument">Local space : {system?.name}</p>
         </div>
-        <div className="flex max-w-1/2 flex-col items-end gap-1">
+        <div className="flex shrink-0 items-center gap-x-4 whitespace-nowrap">
           <nav aria-label="Flight panels" className="pointer-events-auto flex gap-2">
             <InstrumentButton
               variant="hud"
@@ -352,7 +367,7 @@ export function FlightHud({
                         : 'Standby'}
                 </span>
               </p>
-              <div className="pointer-events-auto flex gap-2 whitespace-nowrap">
+              <div className="pointer-events-auto flex gap-2">
                 <button
                   type="button"
                   aria-label={`Switch camera (${cameraLabel})`}
@@ -488,21 +503,30 @@ export function FlightHud({
                   <Meter
                     label={telemetry.fuel <= 0 ? 'FUEL EMPTY' : 'FUEL'}
                     value={telemetry.fuel}
-                    amber={telemetry.boosting || telemetry.fuel < 0.15}
+                    amber={fuelWarning || telemetry.boosting || telemetry.fuel < 0.15}
                   />
                   <dl className="mt-2 grid grid-cols-2 gap-x-2 text-[10px] tracking-wide tabular-nums">
                     <div>
                       <dt className="text-phosphor-dim">Burn rate</dt>
                       <dd className="text-instrument">{formatBurnRate(fuelBurnRate)}</dd>
                     </div>
-                    <div title="Remaining distance at the current speed and burn rate">
-                      <dt className="text-phosphor-dim">Est. range</dt>
+                    <div
+                      title={
+                        destinationFuel
+                          ? 'Estimated range at the selected throttle and boost'
+                          : 'Remaining distance at the current speed and burn rate'
+                      }
+                    >
+                      <dt className="text-phosphor-dim">
+                        {destinationFuel ? 'Set range' : 'Est. range'}
+                      </dt>
                       <dd className="text-instrument">
                         {fuelRange === null ? '—' : formatDistance(fuelRange)}
                       </dd>
                     </div>
                   </dl>
                 </div>
+                {active && fuelWarning && <FuelWarning />}
               </div>
             </section>
             <NavigationHud session={session} compact={!sublight} controls={showGuidance} />

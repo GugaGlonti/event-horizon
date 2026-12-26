@@ -1,3 +1,7 @@
+import { fuelBurnRate, SUBLIGHT_CONFIG, sublightBoostFraction } from '@/engine/simulation/config';
+import type { FlightConfig, FlightMode } from '@/engine/simulation/flightTypes';
+import type { Position3 } from '@/engine/world/worldTypes';
+
 export type SpeedTrend = 'accelerating' | 'decelerating' | 'steady';
 
 export function getCombatEntryProgress(startSpeed: number, speed: number, targetSpeed: number) {
@@ -9,6 +13,34 @@ export function getFuelRange(speed: number, fuel: number, burnRate: number | nul
   if (fuel <= 0) return 0;
   if (burnRate === null || burnRate <= 0) return null;
   return (fuel / burnRate) * speed;
+}
+
+// Use the selected speed even during acceleration, turns and braking. Instantaneous
+// burn can be zero or far below the cost of sustaining the requested boost.
+export function fuelRangeAtSetting(
+  mode: FlightMode,
+  fuel: number,
+  throttle: number,
+  flight: FlightConfig,
+  combatBoost: boolean,
+) {
+  const sublight = mode === 'travel';
+  const power = Math.min(1, throttle);
+  const combatSpeed = combatBoost ? flight.boostMaxSpeed : flight.maxSpeed;
+  const speed = sublight ? throttle * SUBLIGHT_CONFIG.maxSpeed : power * combatSpeed;
+  const boost = sublight ? sublightBoostFraction(throttle) : Number(combatBoost);
+  return getFuelRange(speed, fuel, fuelBurnRate(mode, power, 0, boost, speed));
+}
+
+/** The bounded guidance path includes bends and the final approach or hold point. */
+export function remainingRouteDistance(ship: Position3, path: readonly Position3[]) {
+  let metres = 0;
+  let previous = ship;
+  for (const point of path) {
+    metres += Math.hypot(point[0] - previous[0], point[1] - previous[1], point[2] - previous[2]);
+    previous = point;
+  }
+  return metres;
 }
 
 export function formatRouteTime(estimate: number | null) {

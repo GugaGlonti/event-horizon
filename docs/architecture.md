@@ -571,15 +571,20 @@ system. No queued callback may revive a disposed session.
 ## Flight audio
 
 `FlightSession` composes a single `engine/audio/FlightAudioMix` with player engine, combat and
-collision alert adapters. The mix owns the gesture-resumed context, engine, weapons, traffic and
+flight alert adapters. The mix owns the gesture-resumed context, engine, weapons, traffic and
 alert channels, low-frequency filter and common compressor. Important weapon, hit and alert cues
 duck the two continuous beds with an 18 ms attack and 240 ms release. The session closes the shared
 context after the adapters dispose their nodes. Hyperdrive audio owns a separate context.
 
-`CollisionAudio` synthesizes the three warning levels with the same chime timbre on the shared
+At the HUD cadence, `FlightSession` compares the remaining guidance path or manual target
+distance with steady range from the selected speed and the shared `fuelBurnRate` model.
+This advisory uses existing local and network navigation snapshots and never changes inputs.
+
+`FlightAlertAudio` synthesizes the three collision warning levels with the same chime timbre on the shared
 context. Caution sounds once. Imminent repeats three higher pulses, and Brace increases their
 pitch and pace. A level change replaces the current voice. Repeating cues run on the audio clock.
-Leaving active flight or muting collision audio releases the voice.
+A fuel shortfall sounds two lower pulses once. Collision cues take priority and suppress missed
+fuel chimes. Leaving active flight or muting alert audio releases the voice.
 
 `EngineSoundModel` consumes a reused scalar input. Engine power sets the turbine spool, active
 boost sets the pressure bed, and drive acceleration opposing motion sets braking jet intensity.

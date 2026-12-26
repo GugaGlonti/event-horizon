@@ -6,9 +6,11 @@ import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import {
   formatRouteTime,
+  fuelRangeAtSetting,
   getCombatEntryProgress,
   getFuelRange,
   getSpeedTrend,
+  remainingRouteDistance,
 } from '@/features/flight/flightInstruments';
 import { useFlightStore } from '@/stores/flightStore';
 
@@ -33,6 +35,30 @@ describe('autopilot arrival estimate', () => {
 });
 
 describe('fuel instruments', () => {
+  it('projects steady consumption at the selected power, including intermediate boost', () => {
+    const range = (setting: number) =>
+      fuelRangeAtSetting('travel', 0.3, setting, FLIGHT_CONFIG, false);
+    expect(range(0)).toBeNull();
+    expect(range(0.5)).toBeCloseTo(24_000_000);
+    expect(range(1)).toBeCloseTo(24_000_000);
+    expect(range(2.5)).toBeCloseTo((0.3 * 5000) / 0.0002078125);
+    expect(range(5)).toBeCloseTo(3_000_000);
+    expect(fuelRangeAtSetting('combat', 1, 1, FLIGHT_CONFIG, true)).toBeCloseTo(260 / 0.0000995);
+    expect(fuelRangeAtSetting('combat', 0, 0, FLIGHT_CONFIG, false)).toBe(0);
+  });
+
+  it('counts each leg from the ship to the approach point, including detours', () => {
+    expect(
+      remainingRouteDistance(
+        [1, 2, 3],
+        [
+          [4, 6, 3],
+          [4, 6, -7],
+        ],
+      ),
+    ).toBe(15);
+  });
+
   it('estimates metres remaining from the tank fraction, speed and measured burn', () => {
     expect(getFuelRange(3000, 0.54, 0.001)).toBeCloseTo(1620000);
     expect(getFuelRange(3000, 0.27, 0.001)).toBeCloseTo(810000);

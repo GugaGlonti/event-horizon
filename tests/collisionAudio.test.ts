@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
-import { CollisionAudio } from '@/features/flight/audio/CollisionAudio';
+import { FlightAlertAudio } from '@/features/flight/audio/FlightAlertAudio';
 import { ContextStub } from './helpers/audioStubs';
 
 function fixture() {
   const mix = new FlightAudioMix();
-  const audio = new CollisionAudio(mix);
+  const audio = new FlightAlertAudio(mix);
   return { audio, mix, update: (seconds: number) => audio.update({ name: 'Station', seconds }) };
 }
 
@@ -35,6 +35,53 @@ beforeEach(() => {
   vi.stubGlobal('AudioContext', ContextStub);
 });
 afterEach(() => vi.unstubAllGlobals());
+
+describe('fuel audio', () => {
+  it('plays two pulses once per shortfall and yields to collision cues', () => {
+    const { audio, mix, update } = fixture();
+    mix.unlock();
+    const context = ContextStub.instances[0];
+    if (!context) throw new Error('Missing context');
+    const buffers = vi.spyOn(context, 'createBuffer');
+    audio.update(null, true);
+    audio.update(null, true);
+    expect(context.sources).toHaveLength(1);
+    const fuel = context.sources[0];
+    expect(fuel?.loop).toBe(false);
+    expect(fuel?.connect).toHaveBeenCalledWith(mix.alerts);
+    const samples = buffers.mock.results[0]?.value.getChannelData(0);
+    expect(pulseStarts(samples, context.sampleRate)).toHaveLength(2);
+    audio.update({ name: 'Station', seconds: 6 }, true);
+    expect(fuel?.stop).toHaveBeenCalledOnce();
+    expect(context.sources).toHaveLength(2);
+    audio.update(null, true);
+    expect(context.sources).toHaveLength(2);
+    audio.update(null, false);
+    audio.update(null, true);
+    expect(context.sources[2]?.buffer).toBe(fuel?.buffer);
+    update(2);
+    expect(context.sources[2]?.stop).toHaveBeenCalledOnce();
+    expect(context.sources[3]?.loop).toBe(true);
+    audio.dispose();
+    mix.dispose();
+  });
+
+  it('does not replay a missed fuel warning on unmute or after a collision alert', () => {
+    const { audio, mix } = fixture();
+    mix.unlock();
+    const context = ContextStub.instances[0];
+    audio.update(null, true, false);
+    audio.update(null, true);
+    expect(context?.sources).toHaveLength(0);
+    audio.update(null, false);
+    audio.update({ name: 'Station', seconds: 2 }, true);
+    audio.update(null, true);
+    expect(context?.sources).toHaveLength(1);
+    expect(context?.sources[0]?.stop).toHaveBeenCalledOnce();
+    audio.dispose();
+    mix.dispose();
+  });
+});
 
 describe('collision audio', () => {
   it('uses the gesture-unlocked mix and plays one centered caution chime per encounter', () => {

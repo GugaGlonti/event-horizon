@@ -43,6 +43,7 @@ interface FlightState {
   collisionSound: boolean;
   rendererReady: boolean;
   notice: string | null;
+  destinationFuel: { range: number; warning: boolean } | null;
   collisionWarning: CollisionWarning | null;
   collisionAdvisory: CollisionAdvisory | null;
   contextAction: ContextAction | null;
@@ -68,6 +69,7 @@ export const useFlightStore = create<FlightState>()((set) => ({
   collisionSound: true,
   rendererReady: false,
   notice: null,
+  destinationFuel: null,
   collisionWarning: null,
   collisionAdvisory: null,
   contextAction: null,
@@ -95,6 +97,7 @@ export const useFlightStore = create<FlightState>()((set) => ({
     set((state) => ({
       speedTrend: 'steady',
       contextFeedback: null,
+      destinationFuel: null,
       collisionWarning: null,
       collisionAdvisory: null,
       phase: active ? 'flying' : state.phase === 'ready' ? 'ready' : 'paused',

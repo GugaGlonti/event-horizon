@@ -257,7 +257,7 @@ export function FlightMenu({
           Engine audio {engineSound ? 'on' : 'off'}
         </InstrumentButton>
         <InstrumentButton aria-pressed={collisionSound} onClick={session.toggleCollisionSound}>
-          Collision audio {collisionSound ? 'on' : 'off'}
+          Collision &amp; fuel audio {collisionSound ? 'on' : 'off'}
         </InstrumentButton>
       </div>
     ),
