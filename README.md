@@ -35,11 +35,11 @@ Single-player flight runs locally with bundled assets. No API keys or game serve
 
 You start above Pelagos in the Solara system with 12,500 credits and a P-8 Peregrine named
 **Kestrel**. To fly the jump pictured above, press <kbd>M</kbd> and choose
-**Vesper → Engage hyperdrive** under **Galaxy** on the left. Press <kbd>L</kbd> during the jump to hide the chart.
+**Vesper** in **Galaxy**. Click **GO** or press <kbd>Enter</kbd>. Press <kbd>L</kbd> during the jump to hide the chart.
 You'll arrive at full Sublight throttle. Double-tap <kbd>S</kbd> to slow to a stop.
 
 For a trip all the way to a port, press <kbd>M</kbd>, pick **Vesper** in **Galaxy**,
-**Rime** in **Local**, then **Rime Survey** in **Planet**. Choose **Engage autopilot**.
+**Rime** in **Local**, then **Rime Survey** in **Planet**. Press <kbd>Enter</kbd> to go.
 The ship exits hyperspace on the Solara side of Rime and flies the rest of the way to the dock.
 
 ## Screenshots
@@ -74,7 +74,7 @@ to thrust or <kbd>S</kbd> to brake and reverse. Open **Esc → Controls** in fli
 ## Planetary flight and docking
 
 In Solara, press <kbd>M</kbd> and select **Pelagos** on the local chart.
-Choose **Autopilot** beside **Port Helios** to fly down to the capital. Watch for the green
+Select **Port Helios** and click **GO** to fly down to the capital. Watch for the green
 lights marking your reserved pad. Press <kbd>Tab</kbd> to undock.
 
 - **Land by hand.** Find level, dry ground away from buildings. Slow down, level the ship and

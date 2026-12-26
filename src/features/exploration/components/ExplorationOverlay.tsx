@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { GalaxyMap } from '@/features/exploration/components/GalaxyMap';
 import { LocalSystemMap } from '@/features/exploration/components/LocalSystemMap';
+import { MapCourse } from '@/features/exploration/components/MapCourse';
 import { MapDialog } from '@/features/exploration/components/MapDialog';
 import { PlanetaryMap } from '@/features/exploration/components/PlanetaryMap';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -42,19 +43,23 @@ function MapCharts({ session, view }: { session: FlightSession; view: MapView })
     },
   };
   return (
-    <div
-      className={`grid h-full min-h-[550px] grid-rows-[auto_minmax(250px,1fr)_auto_clamp(184px,29svh,268px)] py-3 ${galaxy ? 'min-w-[900px] grid-cols-[1fr_1fr_1.12fr]' : 'grid-cols-2'}`}
-    >
-      {galaxy && (
-        <GalaxyMap
-          session={session}
-          selected={selected}
-          contactId={preview ? chart.targetId : null}
-          onSelect={(systemId) => setSelection({ systemId, contactId: null })}
-        />
-      )}
-      <LocalSystemMap key={system.id} {...chart} />
-      <PlanetaryMap session={session} {...chart} followShip={!selection} />
-    </div>
+    <>
+      <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
+        <div
+          className={`grid h-full min-h-[490px] grid-rows-[auto_minmax(200px,1fr)_auto_clamp(156px,25svh,248px)] py-3 ${galaxy ? 'min-w-[900px] grid-cols-[1fr_1fr_1.12fr]' : 'grid-cols-2'}`}
+        >
+          {galaxy && (
+            <GalaxyMap
+              session={session}
+              selected={selected}
+              onSelect={(systemId) => setSelection({ systemId, contactId: null })}
+            />
+          )}
+          <LocalSystemMap key={system.id} {...chart} />
+          <PlanetaryMap session={session} {...chart} followShip={!selection} />
+        </div>
+      </div>
+      <MapCourse session={session} system={system} preview={preview} targetId={chart.targetId} />
+    </>
   );
 }

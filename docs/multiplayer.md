@@ -36,7 +36,7 @@ permitted only for a destroyed ship. It restores
 keyboard flight at a clear arrival with three seconds of protection. Reset flight remains an offline
 action; it cannot reset a live authoritative ship.
 
-Choose Vesper/Aether in the galaxy chart and engage hyperdrive. The server checks the ship, route,
+Select Vesper or Aether in **Galaxy** and press **Enter**. The server checks the ship, route,
 cooldown and swept departure corridor. The existing cinematic prepares the destination under its
 opaque tunnel, obtains destination authority, waits for the destination scene's first frame, then
 restores keyboard control. Other pilots stay in their current room. Guests arriving in the same

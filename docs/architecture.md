@@ -621,8 +621,9 @@ marker follows the active camera.
 
 `MapCharts` keeps the preview system and contact in the open dialog. Picking a system clears
 the survey selection. The local chart uses live telemetry for the ship's system and catalogue
-positions at time zero for distant systems. **Engage hyperdrive** commits a system-only jump.
-**Engage autopilot** commits the selected contact as well. The shared arrival planner resolves
+positions at time zero for distant systems. The map footer shows the route and arrival action.
+**GO** and **Enter** both call `FlightSession.goToMapDestination`. Local contacts use Sublight.
+A remote system starts a jump with an optional contact. The shared arrival planner resolves
 its planet or moon. At the Sublight handoff the session locks the original contact and starts
 local guidance only if the jump was automatic. Cancellation and failure discard the pending leg.
 `SystemScene` shares its terrain workers with one remote survey at a time. Changing the survey

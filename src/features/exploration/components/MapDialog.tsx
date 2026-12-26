@@ -100,7 +100,7 @@ export function MapDialog({
             Close <kbd className="text-phosphor-dim">M / ESC</kbd>
           </InstrumentButton>
         </header>
-        <div className="min-h-0 flex-1 overflow-auto overscroll-contain">{children}</div>
+        {children}
       </section>
     </div>
   );

@@ -1,5 +1,4 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { Vector3 } from '@/engine/math/linear';
 import { surfaceNavigation } from '@/engine/navigation/surfaceNavigation';
 import { bodyRotation, surfaceCoordinates } from '@/engine/planetary/coordinates';
@@ -53,7 +52,7 @@ export function PlanetaryMap({
     if (!targetId || !body) return;
     destinations.current
       ?.querySelector('[aria-pressed="true"]')
-      ?.parentElement?.scrollIntoView({ block: 'nearest' });
+      ?.scrollIntoView({ block: 'nearest' });
   }, [body, targetId]);
   if (!body)
     return (
@@ -142,52 +141,30 @@ export function PlanetaryMap({
             </ul>
           )}
           {locations.map((location) => (
-            <div
+            <button
               key={location.id}
-              className="flex flex-wrap items-center justify-between gap-x-1 border border-line px-2 py-1 focus-within:border-phosphor/80 has-aria-pressed:border-instrument"
+              type="button"
+              onClick={() => select(location)}
+              aria-pressed={
+                targetId === location.id || (!!targetId && targetId === location.spaceport)
+              }
+              className="min-w-0 cursor-pointer border border-line px-2 py-2 text-left text-xs hover:border-phosphor/60 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-instrument aria-pressed:bg-instrument/5 aria-pressed:text-instrument"
             >
-              <button
-                type="button"
-                onClick={() => select(location)}
-                aria-pressed={targetId === location.id}
-                className="min-w-0 grow basis-48 cursor-pointer py-1 text-left text-xs focus-visible:outline-2 focus-visible:outline-focus aria-pressed:text-instrument"
-              >
-                <span className="flex flex-wrap items-baseline gap-x-3 uppercase">
-                  {location.symbol} {location.name}
-                  <span className="text-[11px] text-phosphor-dim">{location.label}</span>
-                </span>
-                <span className="block text-[11px] uppercase text-phosphor-dim">
-                  {describeTrack(
-                    location.spaceport === targetId && targetId ? targetId : location.id,
-                  )}
-                </span>
-                {'description' in location && location.description && (
-                  <span className="mt-1 block text-[11px] text-phosphor-dim">
-                    {location.description}
-                  </span>
+              <span className="flex flex-wrap items-baseline gap-x-3 uppercase">
+                {location.symbol} {location.name}
+                <span className="text-[11px] text-phosphor-dim">{location.label}</span>
+              </span>
+              <span className="block text-[11px] uppercase text-phosphor-dim">
+                {describeTrack(
+                  location.spaceport === targetId && targetId ? targetId : location.id,
                 )}
-              </button>
-              {!preview && location.spaceport && (
-                <div className="ml-auto flex">
-                  <InstrumentButton
-                    variant="hud"
-                    aria-label={`Target spaceport at ${location.name}`}
-                    title={describeTrack(location.spaceport)}
-                    aria-pressed={targetId === location.spaceport}
-                    onClick={() => session.selectSpaceport(location.spaceport, 'target')}
-                  >
-                    Target
-                  </InstrumentButton>
-                  <InstrumentButton
-                    variant="hud"
-                    aria-label={`Autopilot to spaceport at ${location.name}`}
-                    onClick={() => session.selectSpaceport(location.spaceport, 'autopilot')}
-                  >
-                    Autopilot
-                  </InstrumentButton>
-                </div>
+              </span>
+              {'description' in location && location.description && (
+                <span className="mt-1 block text-[11px] text-phosphor-dim">
+                  {location.description}
+                </span>
               )}
-            </div>
+            </button>
           ))}
           {!locations.length && (
             <p className="text-xs leading-relaxed normal-case text-phosphor-dim">

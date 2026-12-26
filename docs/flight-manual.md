@@ -33,6 +33,7 @@
 | C             | Cycle chase → cockpit → rear view → chase                      |
 | F             | Request Sublight or Combat                                     |
 | M             | Open or close the navigation map                               |
+| Enter         | Start the displayed route in the map                           |
 | X             | Clear navigation and combat targets                            |
 | Esc           | Open or close the flight menu, or close a map                  |
 
@@ -41,13 +42,16 @@
 **M** opens the navigation map at your current system. Pick a system in **Galaxy** on the left
 to display it in **Local** in the middle. **Planet** on the right clears until you pick a planet
 or moon. You can explore a distant system and rotate its globes without changing your flight
-target or autopilot route. Choose **Engage hyperdrive** with just the system selected to
-arrive near its default world and take control in Sublight. Ship markers, ranges
-and spaceport controls are available only in your current system. Realms without galaxy travel
-show only **Local** and **Planet**.
+target or autopilot route. The bottom of the map shows your destination and flight plan.
+Click **GO** or press **Enter** anywhere in the map to start the route. With the keyboard,
+use **Tab** to move between controls and **Space** to select the focused item.
+
+With only a distant system selected, you arrive near its default world and take control in
+Sublight. Ship markers and ranges are available in your current system. Realms without
+galaxy travel show only **Local** and **Planet**.
 
 To fly to a specific place, pick **Vesper → Rime → Rime Survey** across the three panels,
-then choose **Engage autopilot** in **Galaxy**. The ship exits near Rime from the direction
+then press **Enter**. The ship exits near Rime from the direction
 of your previous system, then flies to the port and docks. The chart previews the final action.
 Autopilot lands at marked landing zones and holds near worlds or landmarks without a berth.
 The jump ETA excludes the local flight.
@@ -67,8 +71,8 @@ Drag the globe or focus it and use the arrow keys to rotate. **Home**
 or **Center ship** brings the amber ship marker back to the center. In a preview, **Home** or
 **Reset view** restores the starting view. In your current system, click a marker to lock a
 destination. The list includes sites on the far side and turns the globe to the selected site.
-Beside a city, **Target** locks its spaceport for manual flight. **Autopilot** locks the port
-and starts the docking route in Sublight. Both buttons return you to flight.
+After selecting a city, click **GO** to dock at its spaceport. For manual flight to a local
+destination, close the map with **M** or **Esc** to keep the target locked.
 Dashed amber rings mark restricted sites.
 
 The local chart displays every celestial body, approximate player position, and surface distances.
@@ -291,7 +295,7 @@ occupancy. Menus keep the server running. Planetary and docking instruments publ
 Landings require an eligible solid world and suitable dry terrain. Scoria has solid terrain and
 collision and is closed to landings. Press **M** and look under **Planet** to see capitals, regional
 cities, outposts, spaceports, landmarks and restricted areas. Select a destination for ground range,
-grid bearing and target elevation. Choose **Autopilot** beside a city to fly to its spaceport.
+grid bearing and target elevation. Select a city and press **Enter** to fly to its spaceport.
 Autopilot requests clearance and docks. The chart and flight warning use the same restricted airspace geometry and AGL ceiling.
 City pads use the same capture envelope, exclusive leases and services as orbital docking.
 Weather and winds derive from shared seeds and simulation time. Nearby non-firing couriers cross
@@ -325,7 +329,7 @@ Arrival waits show **HOLD**. Offline, opening the flight menu, losing focus, or 
 freezes the map and clocks. The jump continues automatically when the menu is closed and the
 game is visible and focused. Multiplayer travel continues with the flight menu open.
 
-Both **Engage hyperdrive** and **Engage autopilot** start departure guidance, including takeoff or
+For a remote destination, **GO** starts departure guidance, including takeoff or
 undocking. Autopilot seeks a clear launch lane and starts the jump once the lane is safe.
 If you take over during a blocked departure, the HUD marks the launch waypoint with its distance.
 The waypoint uses the shared Travel marker. In Sublight, press **Tab** to lock the mint cue while
@@ -630,7 +634,7 @@ Fly the **Capital & Weather Laboratory** city plan, waterfront, skyline and dist
 starts. The **Vesper occupation** start shows the same waterfront after loss of the command
 tower and part of the civic district. Return to a normal start to compare the intact city.
 Use **Docking Laboratory → Port Helios · spaceport apron** to inspect the three pads.
-In flight near Pelagos press **M**, select **Autopilot** beside Port Helios and use **Tab**
+In flight near Pelagos press **M**, choose **Port Helios → GO** and use **Tab**
 to undock. See [city architecture, screenshots and measurements](milestone-10.md).
 
 Main uses the new city plan. Combat-driven destruction, live sieges and persistent city
@@ -642,7 +646,7 @@ In **Capital & Weather Laboratory**, press **Escape → Laboratory**, select a s
 choose **Start scenario**. These starts use the same lighting and flight controls as Main.
 
 - **Port Helios · orbital descent** starts above the night cloud layer. Open **M** and
-  choose **Autopilot** beside Port Helios. Follow the cyan approach lights down to a free
+  choose **Port Helios → GO**. Follow the cyan approach lights down to a free
   pad and press **Tab** to undock.
 - **Western Ridge · first light** starts facing the sunrise. Hold **W** for about one
   second, release, and steer over the ridge.

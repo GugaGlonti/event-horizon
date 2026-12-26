@@ -1483,54 +1483,53 @@ export class FlightSession {
     return true;
   }
 
-  selectSpaceport(id: string, action: 'target' | 'autopilot') {
-    this.exploration.selectTarget(id);
-    if (this.exploration.navigationLock !== id) return;
-    this.exploration.closeMap();
-    if (useFlightStore.getState().pauseMenuOpen) {
+  goToMapDestination(systemId: string, contactId: string | null) {
+    const { exploration } = this;
+    const flight = useFlightStore.getState();
+    if (
+      !useExplorationStore.getState().overlay ||
+      !flight.rendererReady ||
+      exploration.jump.busy ||
+      exploration.awaitingJumpClearance ||
+      !this.controller.fuelFraction ||
+      this.combat.simulation.player.health.destroyed ||
+      (this.multiplayer.enabled && !this.multiplayer.network.active)
+    )
+      return;
+
+    if (systemId !== exploration.world.definition.id) {
+      if (!this.realm.metadata.hyperspace || exploration.jump.phase !== 'IDLE') return;
+      const system = exploration.systems.find((candidate) => candidate.id === systemId);
+      if (!system) return;
+      const target = contactId === null ? null : arrivalTarget(system, contactId);
+      if (contactId !== null && !target) return;
+      exploration.selectDestination(systemId);
+      this.disengageAutopilot();
+      this.trackedShip = null;
+      if (flight.flightMode !== 'travel') this.toggleFlightMode();
+      exploration.prepareDeparture(systemId, target?.contact);
+      this.engageAutopilot({ kind: 'departure', id: systemId }, true);
+      return;
+    }
+
+    if (!contactId || !exploration.world.positions.has(contactId)) return;
+    exploration.selectTarget(contactId);
+    exploration.closeMap();
+    if (flight.pauseMenuOpen) {
       useFlightStore.setState({ pauseMenuOpen: false });
       this.resumePending = true;
       this.resumeFlight();
     }
-    if (action === 'target') {
-      this.disengageAutopilot();
-      this.publishPlanetary();
-      return;
-    }
-    if (this.autopilotContactId === id) {
+    if (this.autopilotContactId === contactId) {
       this.setAutopilotHold(false);
       return;
     }
-    if (useFlightStore.getState().flightMode !== 'travel') this.toggleFlightMode();
+    if (flight.flightMode !== 'travel') this.toggleFlightMode();
     const suggestion = this.contextSuggestion();
-    if (suggestion?.kind === 'engage-autopilot' && suggestion.target.id === id)
+    if (suggestion?.kind === 'engage-autopilot' && suggestion.target.id === contactId)
       this.engageAutopilot(suggestion.target);
     else this.showContextFeedback('Autopilot unavailable', 'blocked', true);
   }
-
-  startAutomaticJump = (contactId?: string) => {
-    const state = useExplorationStore.getState();
-    if (
-      !this.realm.metadata.hyperspace ||
-      !state.destinationId ||
-      this.exploration.jump.phase !== 'IDLE' ||
-      this.exploration.awaitingJumpClearance ||
-      state.destinationId === this.exploration.world.definition.id
-    )
-      return;
-    const system = this.exploration.systems.find((s) => s.id === state.destinationId);
-    if (!system) return;
-    const target = contactId === undefined ? null : arrivalTarget(system, contactId);
-    if (contactId !== undefined && !target) {
-      useExplorationStore.setState({ error: 'Destination unavailable.' });
-      return;
-    }
-    this.disengageAutopilot();
-    this.trackedShip = null;
-    if (useFlightStore.getState().flightMode !== 'travel') this.toggleFlightMode();
-    this.exploration.prepareDeparture(state.destinationId, target?.contact);
-    this.engageAutopilot({ kind: 'departure', id: state.destinationId }, true);
-  };
 
   private engageAutopilot(target: Pick<AutopilotRequest, 'id' | 'kind'>, plotted = false) {
     if (this.manager?.steering) {

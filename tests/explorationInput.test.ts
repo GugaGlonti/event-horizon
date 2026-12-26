@@ -570,19 +570,27 @@ describe('exploration input integration', () => {
     expect(useExplorationStore.getState().overlay).toBe('local');
   }, 15000);
 
-  it('returns to manual flight with the spaceport locked when Target is chosen', () => {
-    const port = 'pelagos-capital-0-spaceport';
+  it('keeps the selection for manual flight when the pilot closes the map without GO', () => {
     key('KeyM');
-    session.selectSpaceport(port, 'target');
-    expect(useExplorationStore.getState().overlay).toBeNull();
-    expect(session.exploration.navigationLock).toBe(port);
+    session.exploration.selectTarget('pelagos-capital-0');
+    key('Escape');
+    expect(session.exploration.navigationLock).toBe('pelagos-capital-0');
     expect(session.autopilotActive).toBe(false);
     key('Tab');
-    expect(session.autopilotContactId).toBe(port);
+    expect(session.autopilotStation?.id).toBe('pelagos-capital-0-spaceport');
+  });
+
+  it('ignores an empty local selection and invalid remote contacts without losing the map', () => {
     key('KeyM');
-    session.selectSpaceport(port, 'target');
-    expect(session.autopilotActive).toBe(false);
-    expect(session.exploration.navigationLock).toBe(port);
+    for (const [system, contact] of [
+      ['solara', null],
+      ['vesper', 'pelagos'],
+      ['invalid', null],
+    ] as const) {
+      session.goToMapDestination(system, contact);
+      expect(useExplorationStore.getState().overlay).toBe('local');
+      expect(session.autopilotActive).toBe(false);
+    }
   });
 
   it('starts a spaceport route from the paused chart and preserves it on repeat selection', () => {
@@ -590,7 +598,7 @@ describe('exploration input integration', () => {
     key('KeyF');
     key('Escape');
     key('KeyM');
-    session.selectSpaceport(port, 'autopilot');
+    session.goToMapDestination('solara', port);
     expect(useExplorationStore.getState().overlay).toBeNull();
     expect(useFlightStore.getState()).toMatchObject({
       phase: 'flying',
@@ -603,7 +611,7 @@ describe('exploration input integration', () => {
     const revision = session.autopilotRoute?.revision;
     expect(revision).toBeDefined();
     key('KeyM');
-    session.selectSpaceport(port, 'autopilot');
+    session.goToMapDestination('solara', port);
     advance(0.25);
     expect(session.autopilotRoute?.revision).toBe(revision);
     key('KeyD');
@@ -737,8 +745,7 @@ describe('exploration input integration', () => {
 
   it('keeps the plotted world after manual takeover without re-engaging autopilot', async () => {
     session.exploration.openMap();
-    session.exploration.selectDestination('vesper');
-    session.startAutomaticJump('rime');
+    session.goToMapDestination('vesper', 'rime');
     key('ArrowRight');
     release('ArrowRight');
     expect(session.autopilotActive).toBe(false);
@@ -756,9 +763,8 @@ describe('exploration input integration', () => {
 
   it('flies from Solara to the selected Rime Survey port without a second command', async () => {
     session.exploration.openMap();
-    session.exploration.selectDestination('vesper');
     const source = session.exploration.world.definition;
-    session.startAutomaticJump('rime-regional-0');
+    session.goToMapDestination('vesper', 'rime-regional-0');
     expect(useExplorationStore.getState().departure?.contactName).toBe('Rime Survey');
     for (let second = 0; second < 90 && !session.exploration.jump.busy; second++) advance(1);
     expect(session.exploration.jump.destinationId).toBe('vesper');
@@ -787,8 +793,7 @@ describe('exploration input integration', () => {
       true,
     );
     session.exploration.openMap('galaxy');
-    session.exploration.selectDestination('vesper');
-    session.startAutomaticJump();
+    session.goToMapDestination('vesper', null);
     advance(0.5);
     expect(session.stationReadout.phase).toBe('undocking');
     for (let i = 0; i < 55 && !session.exploration.jump.busy; i++) advance(1);
