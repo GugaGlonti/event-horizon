@@ -213,11 +213,30 @@ describe('engine audio session boundaries', () => {
     await vi.waitFor(() => expect(session.exploration.jump.prepared).toBe(true));
     session.advance(1 / 60);
     expect(update.mock.lastCall?.[2]).toBe(false);
-    const frames = Math.ceil((session.exploration.jump.journeyDuration + 0.5) * 60);
+    const jump = session.exploration.jump;
+    const frames = Math.ceil((jump.journeyDuration + 0.5) * 60);
+    let previous = 0;
+    let overlap = 0;
     for (let frame = 0; frame < frames; frame++) {
       session.exploration.markArrivalReady(session.exploration.world.definition.id);
       session.advance(1 / 60);
+      if (jump.phase !== 'EXITING') continue;
+      const call = update.mock.lastCall;
+      if (jump.elapsed <= 2.62) {
+        expect(call?.[2]).toBe(false);
+        continue;
+      }
+      const level = call?.[3] ?? 0;
+      expect(call?.[2]).toBe(true);
+      expect(call?.[4]).toBe(true);
+      expect(call?.[0]).toMatchObject({ throttle: 1, requestedThrottle: 1, boost: 0, braking: 0 });
+      expect(call?.[0].speed).toBeCloseTo(2000, 1);
+      expect(level).toBeGreaterThanOrEqual(previous);
+      previous = level;
+      if (level > 0 && jump.intensity > 0) overlap++;
     }
+    expect(overlap).toBeGreaterThanOrEqual(47);
+    expect(previous).toBeGreaterThan(0.99);
     expect(session.exploration.world.definition.id).toBe('vesper');
     expect(useFlightStore.getState().phase).toBe('flying');
     expect(update.mock.lastCall?.[2]).toBe(true);

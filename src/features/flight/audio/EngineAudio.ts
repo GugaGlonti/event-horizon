@@ -181,7 +181,13 @@ export class EngineAudio {
       });
   }
 
-  update(input: Readonly<EngineSoundInput>, delta: number, enabled: boolean) {
+  update(
+    input: Readonly<EngineSoundInput>,
+    delta: number,
+    enabled: boolean,
+    level = 1,
+    maneuver = false,
+  ) {
     if (!enabled) {
       if (this.active) this.stop();
       return;
@@ -192,7 +198,11 @@ export class EngineAudio {
       this.model.step(input, delta);
       const { power, boost, jets, brake, cabin, strain, air } = this.model;
       const time = this.context.currentTime;
-      this.master.gain.setTargetAtTime(0.55 * (1 - cabin * 0.15), time, 0.06);
+      this.master.gain.setTargetAtTime(
+        level * 0.55 * (1 - cabin * 0.15),
+        time,
+        maneuver ? 0.12 : 0.06,
+      );
       this.filter.frequency.setTargetAtTime(4700 - cabin * 3130, time, 0.12);
       if (air > 0.005 && this.buffers) this.wind ??= this.loop(this.buffers.airflow);
       this.wind?.gain.gain.setTargetAtTime(air * 0.38 * (1 - cabin * 0.65), time, 0.1);
@@ -235,6 +245,7 @@ export class EngineAudio {
         machinery.jets.gain.gain.setTargetAtTime(jets * 0.4, time, 0.06);
         machinery.jets.source.playbackRate.setTargetAtTime(0.84 + brake * 0.17, time, 0.08);
       }
+      if (maneuver) return; // A continuous handoff must not retrigger boost or release cues.
       if (this.model.engage) this.impact('engage', 0.22);
       if (this.model.release) this.impact('release', 0.21);
     } catch {

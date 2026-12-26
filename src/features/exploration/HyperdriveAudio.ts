@@ -1,8 +1,4 @@
-import {
-  HYPERSPACE_EXIT,
-  type HyperspaceController,
-  smoothRamp,
-} from '@/engine/navigation/HyperspaceController';
+import type { HyperspaceController } from '@/engine/navigation/HyperspaceController';
 import { HyperdriveRecordings } from '@/features/exploration/audio/HyperdriveRecordings';
 import {
   renderHyperdriveBed,
@@ -115,9 +111,7 @@ export class HyperdriveAudio {
     const exiting = jump.phase === 'EXITING';
     const charge = jump.charge;
     const ignition = jump.ignition;
-    const release = exiting
-      ? 1 - smoothRamp(HYPERSPACE_EXIT.brakingStart, HYPERSPACE_EXIT.settle, jump.progress)
-      : 1;
+    const release = exiting ? jump.intensity : 1;
     sampleJumpTurbulence(jump, this.turbulence);
     const rumble = this.turbulence.impact;
     this.converter.source.playbackRate.setTargetAtTime(0.54 + charge ** 2 * 0.91, time, 0.07);

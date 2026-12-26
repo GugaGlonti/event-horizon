@@ -14,6 +14,7 @@ import {
   type AutopilotRequest,
 } from '@/engine/navigation/Autopilot';
 import { navigationContacts } from '@/engine/navigation/contacts';
+import { hyperspaceArrivalSpeed } from '@/engine/navigation/HyperspaceController';
 import type { JoinOptions, TravelPermit } from '@/engine/network/protocol';
 import { planetaryTelemetry } from '@/engine/planetary/telemetry';
 import { FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
@@ -914,6 +915,7 @@ export class FlightSession {
   }
   private suspendFlight = () => {
     if (useFlightStore.getState().phase !== 'flying') {
+      if (globalThis.document?.hidden || this.windowBlurred) this.engineAudio.stop();
       if (this.wreck) this.combat.audio.stop();
       return;
     }
@@ -1046,7 +1048,23 @@ export class FlightSession {
       this.planetaryReadout.verticalSpeed,
       this.planetaryReadout.groundSpeed,
     );
-    this.engineAudio.update(input, delta, state.engineSound && flying);
+    const jump = this.exploration.jump;
+    const returning = jump.engineReturn;
+    const audible =
+      state.engineSound &&
+      !this.combat.simulation.player.health.destroyed &&
+      !this.windowBlurred &&
+      !globalThis.document?.hidden &&
+      !state.pauseMenuOpen &&
+      !this.exploration.isSuspended;
+    if (returning > 0) {
+      // Prime the same turbine voices that will carry on after control returns.
+      input.speed = hyperspaceArrivalSpeed(jump.progress);
+      input.throttle = input.requestedThrottle = 1;
+      input.boost = input.translation = input.braking = 0;
+      input.density = input.atmosphericSpeed = 0;
+      this.engineAudio.update(input, delta, audible, returning, true);
+    } else this.engineAudio.update(input, delta, audible && flying);
     this.collisionAudio.update(state.collisionSound && flying ? state.collisionWarning : null);
     this.audioMix.update(Math.max(this.combatActivity, this.collisionAudio.activity), delta);
   }
@@ -1314,6 +1332,7 @@ export class FlightSession {
   };
   rendererFailed = () => {
     this.pause();
+    this.engineAudio.stop();
     this.exploration.cancelJump('The renderer stopped. Journey cancelled safely.');
     useFlightStore.getState().setRendererReady(false);
   };
