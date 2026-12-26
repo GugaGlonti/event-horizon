@@ -4,7 +4,7 @@ import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
 import { seededRandom } from '@/engine/planetary/seededRandom';
 
 export const GARDEN_STRIDE = 5;
-// Decorative avenue trees. Keep these out of the surveyed landing spine.
+// Avenue trees shared by street rendering and walking collision. Keep these out of the surveyed landing spine.
 // Grouped crowns read as continuous landscaping before scenery cells stream.
 export function gardenRows(
   city: SettlementDefinition,

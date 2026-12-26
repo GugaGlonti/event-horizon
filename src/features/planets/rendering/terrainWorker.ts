@@ -1,12 +1,12 @@
 import { generateTransportRoutes, type TransportRoute } from '@/engine/planetary/cities';
+import { gardenRows } from '@/engine/planetary/cityGardens';
 import { generateCityLayout } from '@/engine/planetary/cityLayout';
+import { cityPaving } from '@/engine/planetary/cityPaving';
 import { bakeCoastalDepth } from '@/engine/planetary/coastalDepth';
 import { buildSceneryTile, CANOPY_STRIDE, createCanopyTile } from '@/engine/planetary/scenery';
 import { SURFACE_GENERATION_REVISION } from '@/engine/planetary/surfaceNoise';
 import { buildTerrainPatch } from '@/engine/planetary/terrainLod';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
-import { gardenRows } from './cityGardens';
-import { cityPaving } from './cityPaving';
 import { buildInfrastructure } from './infrastructureWorker';
 import type { PlanetResult, PlanetWorkerRequest } from './planetGenerationJobs';
 import { bakeRegionalSurface } from './regionalSurface';

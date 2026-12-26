@@ -1,6 +1,13 @@
 import { type CityBlock, planRadius } from '@/engine/planetary/cityPlan';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
 
+export const PAVING_STRIDE = 10;
+export function approachPaving(city: SettlementDefinition) {
+  return city.kind === 'capital'
+    ? { halfWidth: 183, halfLength: city.radius * 0.18, height: 0.34, centerZ: city.radius * 0.64 }
+    : null;
+}
+
 const paving: Record<string, number[]> = {
   civic: [0.32, 0.39, 0.43],
   industry: [0.28, 0.19, 0.12],
@@ -13,8 +20,8 @@ const paving: Record<string, number[]> = {
 // plot in metres, so painted footpaths follow bends without a texture atlas.
 export function cityPaving(city: SettlementDefinition, blocks: readonly CityBlock[]) {
   const segments = 6;
-  const stride = 10;
-  const apron = city.kind === 'capital';
+  const stride = PAVING_STRIDE;
+  const apron = approachPaving(city);
   const vertices = new Float32Array(
     (blocks.length * (segments + 1) * 2 + (apron ? 4 : 0)) * stride,
   );
@@ -59,11 +66,11 @@ export function cityPaving(city: SettlementDefinition, blocks: readonly CityBloc
   // selects runway paint within the same draw. Keep the deck below the berths.
   if (apron) {
     const base = cursor / stride;
-    const halfLength = city.radius * 0.18;
+    const { halfLength, halfWidth, height, centerZ } = apron;
     for (const z of [-halfLength, halfLength]) {
-      for (const x of [-183, 183]) {
+      for (const x of [-halfWidth, halfWidth]) {
         vertices.set(
-          [x, 0.34, city.radius * 0.64 + z, x, z, -366, 2 * halfLength, 1, 1, 1],
+          [x, height, centerZ + z, x, z, -2 * halfWidth, 2 * halfLength, 1, 1, 1],
           cursor,
         );
         cursor += stride;

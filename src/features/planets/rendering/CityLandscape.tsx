@@ -15,11 +15,11 @@ import {
   RingGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GARDEN_STRIDE } from '@/engine/planetary/cityGardens';
 import type { CityBuilding } from '@/engine/planetary/cityLayout';
 import { MARINA } from '@/engine/planetary/cityPlan';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
 import type { GridLighting } from './CityLights';
-import { GARDEN_STRIDE } from './cityGardens';
 import type { CityRenderLayout } from './planetGenerationJobs';
 import { reserveVisualBytes } from './visualBudget';
 
