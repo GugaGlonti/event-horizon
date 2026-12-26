@@ -553,8 +553,9 @@ At 1.8 seconds the contactor sounds, the camera recoils, the exhaust flares and 
 The lens reaches its widest angle around 2.1 seconds, leaving the lunge visible before whiteout.
 Braking and settling hardware mark the arrival beat after the world is revealed.
 
-The motion sequence is alignment/rotation → continuous acceleration → hyperspace → deceleration →
-normal flight. Entry covers its configured distance with one continuous ease-in across three seconds.
+The ship keeps moving as it banks onto the launch bearing. It picks up speed through the turn
+and carries that speed into the three-second surge. Near an obstruction, guidance tightens the
+turn or sheds unsafe drift to stay inside the cleared departure lane.
 Alignment selects a clear launch bearing beside obstructing bodies; the galactic arrival bearing
 settles under the opaque tunnel. Exit covers its configured distance, coasting through the reveal
 before heavy braking and a return to the configured normal-flight speed. Initial reentry speed is

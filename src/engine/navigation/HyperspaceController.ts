@@ -21,7 +21,7 @@ export const HYPERSPACE_TIMING = Object.freeze({
   maxFrameTime: 0.1,
 });
 
-interface HyperspaceMotion {
+export interface HyperspaceMotion {
   readonly entryDistanceM: number;
   readonly exitDistanceM: number;
   readonly easeExponent: number;
@@ -79,13 +79,16 @@ const EXIT_COAST_SECONDS = HYPERSPACE_TIMING.EXITING * HYPERSPACE_EXIT.brakingSt
 const EXIT_BRAKING_SECONDS = HYPERSPACE_TIMING.EXITING - EXIT_COAST_SECONDS;
 const JOURNEY_PHASES = ['ALIGNMENT', 'ACCELERATING', 'HYPERSPACE', 'EXITING'] as const;
 
-/** One continuous ease-in across the full acceleration phase, with no separate creep or delay. */
+/** Carry alignment speed into the surge while keeping the configured crossing distance. */
 export function hyperspaceDepartureDistance(
   progress: number,
   motion: HyperspaceMotion = HYPERSPACE_MOTION,
+  entrySpeed = 0,
 ) {
   const p = Math.max(0, Math.min(1, progress));
-  return motion.entryDistanceM * p ** motion.easeExponent;
+  const coast = entrySpeed * HYPERSPACE_TIMING.ACCELERATING;
+  // The cubic builds thrust before the much steeper late burst becomes perceptible.
+  return coast * p * (1 + p * p) + (motion.entryDistanceM - 2 * coast) * p ** motion.easeExponent;
 }
 
 /** Solve the integrated coast/braking curve so changing easing preserves the chosen distance. */
@@ -204,6 +207,9 @@ export class HyperspaceController {
       (this.phase === 'HYPERSPACE' && this.progress === 1 && !this.prepared) ||
       (this.phase === 'EXITING' && !this.arrivalReady)
     );
+  }
+  get alignmentLoad() {
+    return this.phase === 'ALIGNMENT' ? smoothRamp(0, 1, this.progress) : 1;
   }
   get charge() {
     if (this.phase === 'ALIGNMENT' || !this.busy) return 0;
@@ -324,8 +330,11 @@ export class HyperspaceController {
       EXITING: 'COOLDOWN',
       COOLDOWN: 'IDLE',
     };
+    // Carry fractional frames through the moving turn. Holds never contribute to the next phase.
+    const carry =
+      this.phase === 'ALIGNMENT' ? Math.max(0, this.elapsed - this.duration(this.phase)) : 0;
     this.phase = next[this.phase];
-    this.elapsed = 0;
+    this.elapsed = carry;
     if (this.phase === 'IDLE') this.destinationId = null;
   }
 }

@@ -108,13 +108,14 @@ export function departureObstruction(
   direction: { readonly x: number; readonly y: number; readonly z: number },
   distance: number,
   seconds = HYPERSPACE_TIMING.ALIGNMENT + HYPERSPACE_TIMING.ACCELERATING,
+  padding = 0,
 ) {
   const offset = new Vector3();
   const closest = new Vector3();
   for (const body of world.definition.bodies) {
     const center = world.positions.get(body.id);
     if (!center) continue;
-    const radius = jumpBodyRadius(world, body, seconds);
+    const radius = jumpBodyRadius(world, body, seconds) + padding;
     offset.copy(center).sub(start);
     const along = Math.max(0, Math.min(distance, offset.dot(direction)));
     closest.copy(start).addScaledVector(direction, along);
@@ -124,7 +125,7 @@ export function departureObstruction(
     world,
     start,
     new Vector3().copy(start).addScaledVector(direction, distance),
-    80,
+    STATION_CORRIDOR_PADDING + padding,
   );
   if (stationHit) {
     const station = world.definition.stations?.find(
@@ -141,7 +142,7 @@ export function departureObstruction(
     );
     if (
       closest.copy(start).addScaledVector(direction, along).distanceToSquared(bounds.center) <
-      bounds.radius ** 2
+      (bounds.radius + padding) ** 2
     )
       return { ...station, kind: 'station' as const };
   }

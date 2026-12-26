@@ -8,11 +8,13 @@ import { applyOwnedShip, checkpointShip, fleetContext } from '@/engine/fleet/fle
 import type { FleetCommand } from '@/engine/fleet/fleetTypes';
 import { activeShip } from '@/engine/fleet/shipFit';
 import { FlightInputManager } from '@/engine/input/FlightInputManager';
+import { Vector3 as LogicalVector } from '@/engine/math/linear';
 import {
   Autopilot,
   type AutopilotReadout,
   type AutopilotRequest,
 } from '@/engine/navigation/Autopilot';
+import { planAlignment } from '@/engine/navigation/alignmentPath';
 import { navigationContacts } from '@/engine/navigation/contacts';
 import { hyperspaceArrivalSpeed } from '@/engine/navigation/HyperspaceController';
 import type { JoinOptions, TravelPermit } from '@/engine/network/protocol';
@@ -409,7 +411,7 @@ export class FlightSession {
             collisionAdvisory: null,
           });
         },
-        onDepart: (direction, launchDirection) => {
+        onDepart: (direction, launchDirection, start, horizon) => {
           this.resumePending = true;
           if (useExplorationStore.getState().overlay)
             useFlightStore.setState({ pauseMenuOpen: false });
@@ -421,7 +423,24 @@ export class FlightSession {
           const course = destination
             ? galaxyChartRoute(this.exploration.world.definition, destination, this.realm.systems)
             : null;
-          this.journey.begin(this.position, this.orientation, direction, launchDirection, course);
+          const motion = this.controller.snapshot();
+          const alignment = planAlignment(
+            this.exploration.world,
+            start,
+            this.orientation,
+            new LogicalVector().fromArray(motion.velocity),
+            launchDirection,
+            horizon,
+          );
+          this.journey.begin(
+            start,
+            this.orientation,
+            direction,
+            launchDirection,
+            course,
+            alignment,
+            motion.angularVelocity,
+          );
         },
         onCommit: (system) => {
           const snapshot = this.multiplayer?.network.latest;
@@ -470,7 +489,7 @@ export class FlightSession {
           }
           this.combat.setWorld(this.exploration.world);
           if (this.journey.active) {
-            this.journey.active = false;
+            this.journey.cancel();
             this.controller.relocate(this.position, this.orientation);
             this.snapPose(false);
             useFlightStore.getState().publishTelemetry(this.controller.getTelemetry());

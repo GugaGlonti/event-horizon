@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
+import { AlignmentPath, planAlignment } from '@/engine/navigation/alignmentPath';
+import { HYPERSPACE_MOTION } from '@/engine/navigation/HyperspaceController';
 import { departureBearing, findDepartureWaypoint } from '@/engine/navigation/hyperspaceDeparture';
 import { departureObstruction } from '@/engine/navigation/hyperspaceRoute';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
@@ -28,6 +30,54 @@ function fixture() {
 }
 
 describe('hyperdrive departure guidance', () => {
+  it('rejects a safe turn whose shifted entry ray would cross the star', () => {
+    const { world, radius } = fixture();
+    const start = new Vector3(radius + 1200, 0, 180000);
+    const direction = new Vector3(0, 0, -1);
+    const velocity = new Vector3(-3000, 0, 0);
+    const orientation = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2);
+    const turn = new AlignmentPath(start, orientation, velocity, direction);
+    expect(turn.end.length()).toBeGreaterThan(radius + 200);
+    expect(departureObstruction(world, turn.end, direction, turn.entryDistance, 20)).not.toBeNull();
+    const path = planAlignment(world, start, orientation, velocity, direction, 20);
+    expect(path.clear(world, 20)).toBe(true);
+  });
+
+  it('stays on the approved ray at the clearance limit even under inward boost', () => {
+    const { world, radius } = fixture();
+    const start = new Vector3(0, 0, radius + 201);
+    const direction = new Vector3(1, 0, 0);
+    const velocity = new Vector3(800, 0, -2800);
+    const path = planAlignment(world, start, new Quaternion(), velocity, direction, 20);
+    const point = new Vector3();
+    const tangent = new Vector3();
+    path.sample(0, point, tangent);
+    expect(tangent.toArray()).toEqual([800, 0, 0]);
+    expect(path.end.z).toBeCloseTo(start.z);
+    expect(path.end.x + path.entryDistance).toBe(HYPERSPACE_MOTION.entryDistanceM);
+    expect(path.clear(world, 20)).toBe(true);
+  });
+
+  it('tightens an inward boost turn when a clear tangent lane would clip the star during alignment', () => {
+    const { world, radius } = fixture();
+    const start = new Vector3(0, 0, radius + 1100);
+    const direction = new Vector3(1, 0, 0);
+    const velocity = new Vector3(0, 0, -3000);
+    const orientation = new Quaternion();
+    expect(departureObstruction(world, start, direction, 5e12, 20)).toBeNull();
+    expect(new AlignmentPath(start, orientation, velocity, direction).clear(world, 20)).toBe(false);
+    const path = planAlignment(world, start, orientation, velocity, direction, 20);
+    const point = new Vector3(),
+      tangent = new Vector3();
+    path.sample(0, point, tangent);
+    expect(tangent.equals(velocity)).toBe(true);
+    for (let i = 0; i <= 320; i++) {
+      path.sample(i / 320, point, tangent);
+      expect(point.length()).toBeGreaterThan(radius + 200);
+    }
+    expect(departureObstruction(world, path.end, direction, path.entryDistance, 20)).toBeNull();
+  });
+
   it('finds a short outward escape instead of sending a pilot around an entire planet', () => {
     const { world, radius } = fixture();
     const start = new Vector3(0, 0, radius + 2000);

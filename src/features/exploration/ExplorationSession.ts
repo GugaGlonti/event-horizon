@@ -26,7 +26,12 @@ import {
 interface Callbacks {
   onPause: () => void;
   onMapChange: (open: boolean) => void;
-  onDepart: (direction: Readonly<Vector3>, launchDirection: Readonly<Vector3>) => void;
+  onDepart: (
+    direction: Readonly<Vector3>,
+    launchDirection: Readonly<Vector3>,
+    start: Readonly<Vector3>,
+    horizon: number,
+  ) => void;
   onCommit: (system: SystemRuntime) => void;
   onRestore: () => void;
   onError: (message: string) => void;
@@ -389,7 +394,12 @@ export class ExplorationSession {
     travelDirection(this.world.definition, target, this.direction);
     this.cancelDeparture();
     this.sourceId = this.world.definition.id;
-    this.callbacks.onDepart(this.direction, this.launchDirection);
+    this.callbacks.onDepart(
+      this.direction,
+      this.launchDirection,
+      this.lastPosition,
+      departureWindow(this.world.definition, target),
+    );
     this.closeMap();
     this.suspended = false;
     useExplorationStore.setState({ error: null, arrival: null });

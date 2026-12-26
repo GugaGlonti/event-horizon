@@ -1017,7 +1017,8 @@ describe('exploration input integration', () => {
     advance(1);
     expect(useExplorationStore.getState().overlay).toBeNull();
     expect(session.controller.enginePower).toBe(0);
-    expect(session.position.equals(position)).toBe(true);
+    expect(session.position.distanceTo(position)).toBeGreaterThan(1);
+    const held = session.position.clone();
     const elapsed = jump.elapsed;
 
     key('Escape');
@@ -1027,6 +1028,7 @@ describe('exploration input integration', () => {
     windowTarget.dispatchEvent(new Event('focus'));
     advance(20);
     expect(jump.elapsed).toBe(elapsed);
+    expect(session.position.equals(held)).toBe(true);
     expect(jump.phase).toBe('ALIGNMENT');
 
     key('Escape');

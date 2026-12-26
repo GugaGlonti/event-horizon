@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { AlignmentPath } from '@/engine/navigation/alignmentPath';
 import {
   HYPERSPACE_ENTRY,
   HYPERSPACE_EXIT,
@@ -31,6 +32,39 @@ function setup() {
 }
 
 describe('continuous jump motion', () => {
+  it.each([0, 2000, 3000])(
+    'preserves momentum from %i m/s through a bank and into acceleration',
+    (speed) => {
+      const { motion, jump, position, orientation } = setup();
+      const origin = position.clone();
+      const velocity = new Vector3(0, 0, -speed);
+      const heading = new Vector3(1, 0, 0);
+      const path = new AlignmentPath(origin, orientation, velocity, heading);
+      motion.begin(position, orientation, heading, heading, null, path, [0, 0.65, 0]);
+      const dt = 0.0001;
+      jump.elapsed = dt;
+      motion.sample(jump, position, orientation);
+      expect(position.clone().sub(origin).divideScalar(dt).distanceTo(velocity)).toBeLessThan(0.02);
+      expect((orientation.y * 2) / dt).toBeCloseTo(0.65, 3);
+      jump.elapsed = HYPERSPACE_TIMING.ALIGNMENT - dt;
+      motion.sample(jump, position, orientation);
+      const before = position.clone();
+      jump.elapsed += dt;
+      motion.sample(jump, position, orientation);
+      const join = position.clone();
+      const left = join.clone().sub(before).divideScalar(dt);
+      jump.phase = 'ACCELERATING';
+      jump.elapsed = dt;
+      motion.sample(jump, position, orientation);
+      const right = position.clone().sub(join).divideScalar(dt);
+      expect(left.distanceTo(right)).toBeLessThan(0.02);
+      expect(right.x).toBeGreaterThan(speed);
+      jump.elapsed = 1;
+      motion.sample(jump, position, orientation);
+      expect(position.distanceTo(join)).toBeGreaterThan(right.x);
+    },
+  );
+
   it('keeps departure speed increasing through the stretch and crossing without a parked beat', () => {
     let previousSpeed = 0;
     let previousDistance = 0;
@@ -129,17 +163,18 @@ describe('continuous jump motion', () => {
     const start = position.clone();
     jump.elapsed = HYPERSPACE_TIMING.ALIGNMENT;
     motion.sample(jump, position, orientation);
-    expect(position.equals(start)).toBe(true);
+    expect(position.distanceTo(start)).toBeGreaterThan(100);
+    const entry = position.clone();
     expect(new Vector3(0, 0, -1).applyQuaternion(orientation).dot(motion.direction)).toBeCloseTo(1);
     const aligned = orientation.clone();
     jump.phase = 'ACCELERATING';
     jump.elapsed = 0;
     motion.sample(jump, position, orientation);
-    expect(position.equals(start)).toBe(true);
+    expect(position.equals(entry)).toBe(true);
     expect(orientation.angleTo(aligned)).toBeLessThan(1e-7);
     jump.elapsed = HYPERSPACE_TIMING.ACCELERATING;
     motion.sample(jump, position, orientation);
-    expect(position.distanceTo(start)).toBeCloseTo(JUMP_MOTION.entryDistanceM);
+    expect(position.distanceTo(entry)).toBeCloseTo(JUMP_MOTION.entryDistanceM);
     const threshold = position.clone();
     jump.phase = 'HYPERSPACE';
     jump.elapsed = 1000;

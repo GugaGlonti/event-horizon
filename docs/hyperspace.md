@@ -76,10 +76,11 @@ guidance. Detailed guidance and a bounded screen bearing remain available on lar
 
 ## Cinematic presentation
 
-Real-space motion uses the game's compressed world scale: rotate/align → accelerate → hyperspace →
-decelerate → normal flight. Departure covers its configured distance with one continuous power ease-in
-across the full three-second acceleration phase. There is no separate creep setting or delayed
-physical surge. Arrival retains its derived reentry speed through the world reveal, then brakes over
+The ship carries its velocity and spin into a banked turn. On a clear course it reaches
+480 m/s from rest or adds 180 m/s to the incoming speed, whichever gives the higher speed.
+The three-second surge starts at that same velocity. Guidance checks the complete curve and
+shifted launch lane, tightening the turn or dropping unsafe drift near obstacles.
+Arrival retains its derived reentry speed through the world reveal, then brakes over
 the final 2.7 seconds. Both offline and online journeys use a near-planet endpoint with the entire
 configured exit distance behind it; normal flight resumes at the selected speed. Exit samples
 remaining distance backward from that endpoint to avoid precision loss near the end of a very long

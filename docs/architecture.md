@@ -417,10 +417,16 @@ Guidance refreshes after 0.5 seconds or 500 m of movement; launch availability p
 flight, then accepts Tab or the HUD button when the lane is clear. Cancellation/destination changes
 clear the suggestion. Compact layouts reserve room for the guidance banner and flight instruments.
 
-`HyperspaceFlight` samples analytical alignment/bank, one continuous entry ease-in, and a heavy
-arrival ease-out. Shared `HYPERSPACE_MOTION` defines entry/exit distances in metres, one easing
-exponent and the normal-flight resume speed in m/s. Entry uses `entryDistanceM * progress^exponent`
-across the full acceleration phase, with no separate creep or delayed physical surge. Reentry speed
+`planAlignment` integrates the incoming velocity into 32 quadratic arcs with matching tangents.
+It checks each chord with a bound on arc deviation, then checks the remaining coast and displaced
+entry ray over the full departure window. If necessary it shortens the velocity turn. A final
+fallback keeps only forward momentum on the original approved ray and deducts the alignment
+distance from the remaining sweep.
+
+`HyperspaceFlight` eases out the incoming local spin and banks toward the launch bearing.
+For normalized entry time `p` and `c = alignmentEndSpeed × entrySeconds`, the distance is
+`c × p × (1 + p²) + (entryDistanceM − 2c) × p^easeExponent`. This matches velocity at the
+turn boundary while preserving the endpoint. Reentry speed
 is solved from `exitDistanceM` and the integrated coast/braking curve, so tuning easing preserves
 both travel distances. It retains the derived reentry speed through the reveal; braking begins
 at 0.72 seconds of exit, after world coverage reaches zero while the optical fade continues.

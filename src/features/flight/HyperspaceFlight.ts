@@ -1,6 +1,9 @@
 import { Quaternion, Vector3 } from 'three';
+import { Vector3 as LogicalVector } from '@/engine/math/linear';
+import { AlignmentPath } from '@/engine/navigation/alignmentPath';
 import {
   type HyperspaceController,
+  type HyperspaceMotion,
   hyperspaceArrivalRemainingDistance,
   hyperspaceDepartureDistance,
   smoothRamp,
@@ -33,7 +36,15 @@ export class HyperspaceFlight {
     parameter: 0,
   };
   private readonly routeDirection = new Vector3();
-  private readonly departure = new Vector3();
+  private alignment: AlignmentPath | null = null;
+  private readonly turnPosition = new LogicalVector();
+  private readonly turnVelocity = new LogicalVector();
+  private readonly spinAxis = new Vector3();
+  private spinRate = 0;
+  private entryMotion: HyperspaceMotion = JUMP_MOTION;
+  get departureSpeed() {
+    return this.turnVelocity.length();
+  }
   private readonly arrival = new Vector3();
   private readonly initialOrientation = new Quaternion();
   private readonly alignedOrientation = new Quaternion();
@@ -54,10 +65,17 @@ export class HyperspaceFlight {
     direction: { readonly x: number; readonly y: number; readonly z: number },
     launchDirection = direction,
     course: ChartRoute | null = null,
+    alignment = new AlignmentPath(position, orientation, new LogicalVector(), launchDirection),
+    angularVelocity: readonly number[] = [0, 0, 0],
   ) {
     this.active = true;
     this.course = course;
-    this.departure.copy(position);
+    this.alignment = alignment;
+    this.entryMotion = { ...JUMP_MOTION, entryDistanceM: alignment.entryDistance };
+    alignment.sample(0, this.turnPosition, this.turnVelocity);
+    this.spinAxis.fromArray(angularVelocity);
+    this.spinRate = this.spinAxis.length();
+    this.spinAxis.normalize();
     this.initialOrientation.copy(orientation);
     this.routeDirection.copy(direction);
     this.direction.copy(launchDirection);
@@ -81,18 +99,24 @@ export class HyperspaceFlight {
   }
 
   sample(jump: HyperspaceController, position: Vector3, orientation: Quaternion, reduced = false) {
+    const alignment = this.alignment;
+    if (!alignment) return;
     const p = jump.progress;
     this.sampleAttitude(jump, reduced);
     orientation.copy(this.alignedOrientation);
     if (jump.phase === 'ALIGNMENT') {
-      position.copy(this.departure);
+      alignment.sample(p, this.turnPosition, this.turnVelocity);
+      position.copy(this.turnPosition);
       orientation.slerpQuaternions(
         this.initialOrientation,
         this.alignedOrientation,
-        smoothRamp(0, 0.88, p),
+        smoothRamp(0, 1, p),
       );
+      // Preserve the local angular velocity at engagement and ease it out under guidance.
+      const spinTime = jump.elapsed * Math.exp(-jump.elapsed / 0.34) * (1 - p) ** 2;
+      orientation.multiply(this.bank.setFromAxisAngle(this.spinAxis, this.spinRate * spinTime));
       if (!reduced) {
-        this.bank.setFromAxisAngle(this.rollAxis, Math.sin(Math.PI * p) * this.bankAngle);
+        this.bank.setFromAxisAngle(this.rollAxis, Math.sin(Math.PI * p) ** 2 * this.bankAngle);
         orientation.multiply(this.bank);
       }
     } else if (jump.phase === 'EXITING') {
@@ -109,8 +133,11 @@ export class HyperspaceFlight {
           smoothRamp(0, 0.2, p),
         );
       const distance =
-        jump.phase === 'ACCELERATING' ? hyperspaceDepartureDistance(p) : JUMP_MOTION.entryDistanceM;
-      position.copy(this.departure).addScaledVector(this.direction, distance);
+        jump.phase === 'ACCELERATING'
+          ? hyperspaceDepartureDistance(p, this.entryMotion, alignment.entrySpeed)
+          : alignment.entryDistance;
+      this.turnVelocity.copy(this.direction).multiplyScalar(alignment.entrySpeed);
+      position.copy(alignment.end).addScaledVector(this.direction, distance);
     }
   }
 
@@ -138,7 +165,12 @@ export class HyperspaceFlight {
   finish(position: Vector3, orientation: Quaternion) {
     position.copy(this.arrival);
     orientation.copy(this.arrivalOrientation);
+    this.cancel();
+  }
+
+  cancel() {
     this.active = false;
     this.course = null;
+    this.alignment = null;
   }
 }

@@ -12,6 +12,17 @@ function advance(jump: HyperspaceController, seconds: number) {
 }
 
 describe('hyperspace state machine', () => {
+  it('carries the remainder of an alignment frame into acceleration', () => {
+    const jump = new HyperspaceController();
+    jump.request('solara', 'vesper', ['vesper']);
+    jump.elapsed = HYPERSPACE_TIMING.ALIGNMENT - 0.004;
+    const before = jump.journeyElapsed;
+    jump.advance(0.016);
+    expect(jump.phase).toBe('ACCELERATING');
+    expect(jump.elapsed).toBeCloseTo(0.012, 8);
+    expect(jump.journeyElapsed - before).toBeCloseTo(0.016, 8);
+  });
+
   it('scales transit monotonically with distance and publishes honest progress and remaining time', () => {
     const short = new HyperspaceController();
     const long = new HyperspaceController();
