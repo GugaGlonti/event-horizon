@@ -212,6 +212,66 @@ describe('Sublight autopilot', () => {
     }
   });
 
+  it.each(['pelagos', 'pelagos-capital-0-spaceport', 'solara-orbital'])(
+    'gradually levels or matches the berth during the approach to %s',
+    (id) => {
+      const room = new MultiplayerWorld('solara');
+      const pilot = room.addPlayer('pilot', 'Pilot');
+      const system = room.system;
+      const station = system.definition.stations?.find((s) => s.id === id);
+      const port = station?.ports[0];
+      const planet = system.definition.bodies.find((body) => body.id === 'pelagos');
+      const center = system.positions.get('pelagos');
+      if (!planet || !center) throw new Error('Missing planet');
+      const pose = station && port && portPose(system, station, port);
+      const outward = new Vector3(0, 0, 1);
+      const target = pose?.approach ?? center.clone().addScaledVector(outward, planet.radius + 600);
+      const origin = target
+        .clone()
+        .addScaledVector(station?.surfaceAnchor && pose ? pose.up : outward, 6000);
+      // Start nose down over the planet or pad, or banked 135 degrees into the hangar.
+      const attitude = new Quaternion().setFromUnitVectors(
+        new Vector3(0, 0, -1),
+        target.clone().sub(origin).normalize(),
+      );
+      if (id === 'solara-orbital') attitude.setFromAxisAngle(outward, Math.PI * 0.75);
+      pilot.ship.controller.relocate(origin, attitude, 0, 'travel');
+      pilot.ship.sync();
+      const previous = attitude.clone();
+      const samples: number[] = [];
+      const ranges = [5000, 1800, 500];
+      let peakTurn = 0;
+      for (let seq = 1; seq <= room.tickRate * 25; seq++) {
+        pilot.inputs.accept({
+          ...neutralInput(seq),
+          paused: false,
+          autopilot: { kind: 'contact', id, revision: 1 },
+        });
+        room.step();
+        const { position, orientation } = pilot.ship;
+        peakTurn = Math.max(peakTurn, previous.angleTo(orientation) * room.tickRate);
+        previous.copy(orientation);
+        const current = station && port && portPose(system, station, port);
+        const range = position.distanceTo(current?.approach ?? target);
+        if (range <= (ranges[samples.length] ?? -1)) {
+          const error = current
+            ? orientation.angleTo(current.orientation)
+            : new Vector3(0, 1, 0)
+                .applyQuaternion(orientation)
+                .angleTo(position.clone().sub(center));
+          samples.push(error);
+          if (samples.length === ranges.length) break;
+        }
+      }
+      expect(samples).toHaveLength(3);
+      expect(samples[0]).toBeGreaterThan(1.5);
+      expect(samples[1]).toBeLessThan((samples[0] ?? 0) - 0.1);
+      expect(samples[1]).toBeGreaterThan(0.5);
+      expect(samples[2]).toBeLessThan(0.55);
+      expect(peakTurn).toBeLessThan(1);
+    },
+  );
+
   it('skips an occupied port and waits when a facility is full', () => {
     const system = world();
     const ship = new FlightController(PLAYER_SHIP.flight);

@@ -30,6 +30,10 @@ import {
 
 export { AUTOPILOT_MAX_POINTS } from './autopilotRoute';
 
+const LOCAL_UP = new Vector3(0, 1, 0);
+const ALIGNMENT_START = 4800;
+const ALIGNMENT_END = 400;
+
 export interface AutopilotRequest {
   readonly kind: 'contact' | 'departure' | 'ship';
   readonly hold?: boolean | undefined;
@@ -549,7 +553,7 @@ export class Autopilot {
       }
     }
 
-    const angle = this.steer(ship, distance, holding);
+    const angle = this.steer(ship, distance, holding, final);
     const envelope =
       departure && !via ? cruise : safeSpeed(distance * APPROACH_MARGIN, ship.brakingScale, exit);
     const alignment = MathUtils.clamp(1 - angle / (Math.PI / 2), 0, 1);
@@ -629,22 +633,11 @@ export class Autopilot {
     return this.controls;
   }
 
-  private steer(ship: FlightController, distance: number, holding: boolean) {
+  private steer(ship: FlightController, distance: number, holding: boolean, final = true) {
     this.direction.normalize();
     this.local.copy(this.direction).applyQuaternion(this.inverse.copy(this.orientation).invert());
     const angle = distance > 3 ? Math.acos(MathUtils.clamp(-this.local.z, -1, 1)) : 0;
-    if (holding && this.berth) {
-      const error = this.inverse.multiply(this.berth.orientation);
-      const sign = error.w < 0 ? -1 : 1;
-      this.controls.pitch = MathUtils.clamp(error.x * sign * 2, -1, 1);
-      this.controls.yaw = MathUtils.clamp(-error.y * sign * 2, -1, 1);
-      this.controls.roll = MathUtils.clamp(-error.z * sign * 2, -1, 1);
-    } else if (holding && this.arrivalUp.lengthSq() > 0) {
-      // Level over a surface without imposing a compass heading.
-      const up = this.local.copy(this.arrivalUp).applyQuaternion(this.inverse);
-      this.controls.pitch = MathUtils.clamp(up.z, -1, 1);
-      this.controls.roll = MathUtils.clamp(Math.atan2(up.x, up.y), -1, 1);
-    } else if (!holding && distance > 3) {
+    if (!holding && distance > 3) {
       const gain = Math.min(2, 1.8 / ship.steeringRate);
       this.controls.yaw = MathUtils.clamp(Math.atan2(this.local.x, -this.local.z) * gain, -1, 1);
       this.controls.pitch = MathUtils.clamp(
@@ -653,7 +646,36 @@ export class Autopilot {
         1,
       );
     }
-    return angle;
+    if (!final || (!this.berth && !this.arrivalUp.lengthSq())) return angle;
+
+    // Blend steering gradually on the last leg. Normal flight still controls
+    // angular acceleration, and guidance can translate independently of the nose.
+    const t = MathUtils.clamp(
+      (ALIGNMENT_START - distance) / (ALIGNMENT_START - ALIGNMENT_END),
+      0,
+      1,
+    );
+    if (!t) return angle;
+    const blend = t * t * (3 - 2 * t);
+    // A berth specifies all three axes. For a planet, take the shortest rotation
+    // to the local vertical, leaving the compass heading unconstrained.
+    const error = this.berth
+      ? this.inverse.multiply(this.berth.orientation)
+      : this.inverse.setFromUnitVectors(
+          LOCAL_UP,
+          this.local.copy(this.arrivalUp).applyQuaternion(this.inverse),
+        );
+    const magnitude = Math.hypot(error.x, error.y, error.z);
+    const strength = Math.min(
+      2,
+      DOCKING_CONFIG.maxTurnRate / (ship.steeringRate * Math.max(0.001, magnitude)),
+    );
+    const scale = (error.w < 0 ? -1 : 1) * strength * blend;
+    this.controls.pitch = this.controls.pitch * (1 - blend) + error.x * scale;
+    this.controls.yaw = this.controls.yaw * (1 - blend) - error.y * scale;
+    this.controls.roll = -error.z * scale;
+    // An intentional sideways or vertical final must not trip the turn speed limit.
+    return angle * (1 - blend);
   }
 
   private block(reason: string) {
@@ -779,10 +801,10 @@ export class Autopilot {
       .divideScalar(0.05);
     if (body.landable || contact.surface) {
       offset.applyQuaternion(rotation);
-      this.arrivalUp.copy(offset).normalize();
       const spin = new Vector3(0, body.rotation.speed, 0).applyQuaternion(rotation);
       this.goalVelocity.add(new Vector3().crossVectors(spin, offset));
     }
+    if (body.kind !== 'star') this.arrivalUp.subVectors(this.position, center).normalize();
     return offset.add(center);
   }
 }
