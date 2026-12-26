@@ -148,6 +148,15 @@
     "lods": 3
   },
   {
+    "id": "helios-observatory",
+    "name": "Helios Solar Observatory",
+    "category": "building",
+    "role": "Civic command centre and solar observation deck",
+    "source": "assets-source/helios.py",
+    "generator": "observatory",
+    "lods": 3
+  },
+  {
     "id": "foundry-workshop",
     "name": "Foundry Heat Exchange Shop",
     "category": "building",

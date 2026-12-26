@@ -2805,6 +2805,117 @@
       "rawBytes": 934824
     },
     {
+      "id": "helios-observatory",
+      "name": "Helios Solar Observatory",
+      "role": "Civic command centre and solar observation deck",
+      "category": "building",
+      "source": "assets-source/helios.py",
+      "sourceHash": "1856cee95dfac26c9ff1990945808dd0faac7f45869fa97261aa28c31f69c8f9",
+      "file": "helios-observatory.ceb057742b35.glb",
+      "hash": "ceb057742b3516579879208df712d00610d2e70b3bf8309d43cc460d6900a400",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [240.00982, 640.00018, 240.00982],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 17328,
+          "vertices": 34412,
+          "draws": 7,
+          "minimum": [-120.00491, 0, -120.00491],
+          "maximum": [120.00491, 640.00018, 120.00491]
+        },
+        {
+          "node": "LOD1",
+          "triangles": 9640,
+          "vertices": 20139,
+          "draws": 7,
+          "minimum": [-120.00491, 0, -120.00491],
+          "maximum": [120.00491, 640.00018, 120.00491]
+        },
+        {
+          "node": "LOD2",
+          "triangles": 5024,
+          "vertices": 11126,
+          "draws": 7,
+          "minimum": [-120.00491, 0, -120.00491],
+          "maximum": [120.00491, 640.00018, 120.00491]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 50, 0],
+          "halfExtents": [120, 50, 120]
+        },
+        {
+          "shape": "box",
+          "center": [0, 195, 0],
+          "halfExtents": [80, 95, 80]
+        },
+        {
+          "shape": "box",
+          "center": [0, 359, 0],
+          "halfExtents": [101, 69, 101]
+        },
+        {
+          "shape": "box",
+          "center": [0, 474, 0],
+          "halfExtents": [60, 46, 60]
+        },
+        {
+          "shape": "box",
+          "center": [0, 580, 0],
+          "halfExtents": [13, 60, 13]
+        }
+      ],
+      "attachments": [
+        {
+          "name": "AP_light_summit",
+          "kind": "light",
+          "translation": [0, 640, 0],
+          "rotation": [0, 0, 0, 1]
+        }
+      ],
+      "paint": ["MarinePaint", "Porcelain", "SafetyAmber"],
+      "animations": [],
+      "textures": [
+        {
+          "name": "finish-normal",
+          "width": 256,
+          "height": 256,
+          "bytes": 35808,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        },
+        {
+          "name": "finish-orm",
+          "width": 256,
+          "height": 256,
+          "bytes": 27085,
+          "mipLevels": 9,
+          "mime": "image/ktx2"
+        }
+      ],
+      "materials": [
+        "Canopy",
+        "Glass",
+        "Indicator",
+        "Ion",
+        "MarinePaint",
+        "Porcelain",
+        "SafetyAmber"
+      ],
+      "extensions": [
+        "EXT_meshopt_compression",
+        "KHR_materials_emissive_strength",
+        "KHR_mesh_quantization",
+        "KHR_texture_basisu"
+      ],
+      "bytes": 930936,
+      "rawBytes": 3523224
+    },
+    {
       "id": "lantern-bloom",
       "name": "Lantern Bloom",
       "role": "A three-mantle coastal organism with glowing gills and filaments",
