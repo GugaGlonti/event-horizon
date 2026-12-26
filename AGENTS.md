@@ -166,6 +166,11 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   and exit distance sweeps including rings and moon motion. Heavy braking follows world reveal. Match
   exit velocity and throttle at the physics handoff. Keep foreground ship/cockpit/exhaust visible;
   order star trails before celestial transparency, then the tunnel mask before exhaust.
+- Keep the 10.2 tunnel pass camera-relative and bounded. Restore the prior target and count
+  offscreen draws. Hide source scenery only in fully covered HYPERSPACE. Render the destination
+  behind the mask in EXITING. Keep the tracking shot chase-only and centered by commit.
+  L cycles the lane display only during active travel. Profile without capture and verify
+  the two crossings and cockpit separately. See docs/milestone-10.2.md.
 - Scale transit from shared galactic light-year distance. Publish journey progress/ETA at 10 Hz;
   count active holds separately from planned progress. Validate source and receiver corridors over
   their complete transit/preparation/readiness windows, including the backwards client lead-in and

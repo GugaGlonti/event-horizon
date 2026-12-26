@@ -168,12 +168,10 @@ and a separate CPU projection. The bright core uses signed perpendicular pixel d
 local perspective flare reconstructed along the ray. This avoids the diagonal kink caused by
 interpolating normalized corner coordinates across a tapered billboard's two triangles.
 
-The tunnel integrates a 3D density field with sixteen bounded front-to-back steps. Thick, shadowed
-cloud banks spiral around a luminous opening, with dark lanes between broad ribbons. Rounded
-density folds catch light along their edges, and forward-stretched wisps rush by close to the ship.
-Projected footprint fades unresolved distant detail. The volume uses up to two noise samples per
-step and stops when transmission falls below 2.5%. The independent world mask remains fully opaque
-during destination preparation.
+[Milestone 10.2](milestone-10.2.md) projects a curved wall and thirty streaks into one
+reduced-resolution target. A repeating four-channel texture supplies the moving folds, shafts
+and turbulent core. A native-resolution, depth-tested mask composites that image before glass
+and engine effects. The handoff stays opaque even where the wall is dark.
 Blue light pools pulse and drift around the walls; the same explicit clock and
 sample drive a broad, asymmetrically drifting spotlight and dim opposite fill on the ship. System light fades with tunnel
 coverage, letting the hull, wings and canopy cast readable moving shadows. A single 512×512 soft

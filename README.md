@@ -580,11 +580,11 @@ blue-white wake and active sparks. After the destination is visible,
 braking sends one spray of sparks aft and outward and briefly lights the cockpit. The glow cools
 to normal Sublight blue, and the world-space contrail starts fresh at the flight handoff.
 
-White recovers into the storm over the first 0.42 seconds of transit. Blue cloud bands spiral
-around a bright opening. Closer veils and sharp cyan streaks accelerate outward across the view
-as they race past the ship.
-The walls roll counterclockwise at about 39 degrees per second. The bright core follows the next turn,
-and pulsing blue light casts soft shadows across the hull and cockpit.
+White recovers into a blue corridor over the first 0.42 seconds of transit. Broad shafts shear
+past a swirling core. The chase camera pulls back to one side to show the hull banking under
+moving cyan light, then recenters before arrival. Cockpit and rear views keep their own framing.
+The tunnel renders at a fraction of the canvas resolution while the ship and instruments stay
+sharp. See [Milestone 10.2 recordings and measurements](docs/milestone-10.2.md).
 
 Entry and exit share one 3.42-second optical sequence. Exit runs it backward: the tunnel brightens
 for 0.42 seconds, then beam contraction and recovery from white happen together over exactly

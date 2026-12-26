@@ -1,0 +1,673 @@
+{
+  "units": "ms, except FPS and counts",
+  "route": "transition-range / jump / Solara to Vesper",
+  "browser": "Google Chrome / Playwright / ANGLE Metal / M2 Pro",
+  "viewport": "1920x1080 CSS, DPR 1.5, 2880x1620 drawing buffer, High",
+  "baselineCommit": "8cfed5b",
+  "before": {
+    "chase1": {
+      "summary": {
+        "IDLE": {
+          "n": 2,
+          "meanMs": 16.25,
+          "median": 16.7,
+          "p95": 16.7,
+          "p99": 16.7,
+          "maxMs": 16.7,
+          "over25": 0
+        },
+        "ALIGNMENT": {
+          "n": 190,
+          "meanMs": 16.854,
+          "median": 16.7,
+          "p95": 25,
+          "p99": 33.1,
+          "maxMs": 57.8,
+          "over25": 9
+        },
+        "ACCELERATING": {
+          "n": 179,
+          "meanMs": 16.657,
+          "median": 16.7,
+          "p95": 19.5,
+          "p99": 22.5,
+          "maxMs": 40.5,
+          "over25": 1
+        },
+        "HYPERSPACE": {
+          "n": 143,
+          "meanMs": 36.02,
+          "median": 37.5,
+          "p95": 63.4,
+          "p99": 67.2,
+          "maxMs": 68.6,
+          "over25": 107
+        },
+        "EXITING": {
+          "n": 209,
+          "meanMs": 16.982,
+          "median": 16.6,
+          "p95": 18.6,
+          "p99": 21,
+          "maxMs": 64.2,
+          "over25": 2
+        },
+        "COOLDOWN": {
+          "n": 1,
+          "meanMs": 119.6,
+          "median": 119.6,
+          "p95": 119.6,
+          "p99": 119.6,
+          "maxMs": 119.6,
+          "over25": 1
+        }
+      },
+      "fps": 27.76,
+      "cruiseDrawsAndTriangles": [23, 35662]
+    },
+    "chase2": {
+      "summary": {
+        "IDLE": {
+          "n": 2,
+          "meanMs": 16.35,
+          "median": 16.7,
+          "p95": 16.7,
+          "p99": 16.7,
+          "maxMs": 16.7,
+          "over25": 0
+        },
+        "ALIGNMENT": {
+          "n": 190,
+          "meanMs": 16.846,
+          "median": 16.6,
+          "p95": 27.7,
+          "p99": 37.2,
+          "maxMs": 54.3,
+          "over25": 16
+        },
+        "ACCELERATING": {
+          "n": 179,
+          "meanMs": 16.75,
+          "median": 16.6,
+          "p95": 19.6,
+          "p99": 34.8,
+          "maxMs": 54.4,
+          "over25": 2
+        },
+        "HYPERSPACE": {
+          "n": 308,
+          "meanMs": 16.729,
+          "median": 16.7,
+          "p95": 19.3,
+          "p99": 19.8,
+          "maxMs": 56.9,
+          "over25": 1
+        },
+        "EXITING": {
+          "n": 209,
+          "meanMs": 16.985,
+          "median": 16.7,
+          "p95": 19.9,
+          "p99": 23.9,
+          "maxMs": 70.2,
+          "over25": 2
+        },
+        "COOLDOWN": {
+          "n": 1,
+          "meanMs": 140.2,
+          "median": 140.2,
+          "p95": 140.2,
+          "p99": 140.2,
+          "maxMs": 140.2,
+          "over25": 1
+        }
+      },
+      "fps": 59.78,
+      "cruiseDrawsAndTriangles": [23, 35662]
+    },
+    "chase3": {
+      "summary": {
+        "IDLE": {
+          "n": 2,
+          "meanMs": 16.9,
+          "median": 17.7,
+          "p95": 17.7,
+          "p99": 17.7,
+          "maxMs": 17.7,
+          "over25": 0
+        },
+        "ALIGNMENT": {
+          "n": 188,
+          "meanMs": 16.931,
+          "median": 16.6,
+          "p95": 29.1,
+          "p99": 37.8,
+          "maxMs": 58.6,
+          "over25": 18
+        },
+        "ACCELERATING": {
+          "n": 180,
+          "meanMs": 16.766,
+          "median": 16.7,
+          "p95": 20.2,
+          "p99": 30.8,
+          "maxMs": 61.1,
+          "over25": 2
+        },
+        "HYPERSPACE": {
+          "n": 308,
+          "meanMs": 16.724,
+          "median": 16.7,
+          "p95": 19.4,
+          "p99": 20.4,
+          "maxMs": 54,
+          "over25": 1
+        },
+        "EXITING": {
+          "n": 209,
+          "meanMs": 16.974,
+          "median": 16.6,
+          "p95": 20.8,
+          "p99": 24.6,
+          "maxMs": 66.2,
+          "over25": 2
+        },
+        "COOLDOWN": {
+          "n": 1,
+          "meanMs": 140.7,
+          "median": 140.7,
+          "p95": 140.7,
+          "p99": 140.7,
+          "maxMs": 140.7,
+          "over25": 1
+        }
+      },
+      "fps": 59.79,
+      "cruiseDrawsAndTriangles": [23, 35662]
+    },
+    "chasePooled": {
+      "n": 759,
+      "fps": 49.11,
+      "median": 16.8,
+      "p95": 46,
+      "p99": 63.4,
+      "maxMs": 68.6,
+      "over25": 109
+    },
+    "cockpit-frames": {
+      "summary": {
+        "IDLE": {
+          "n": 1,
+          "meanMs": 16.5,
+          "median": 16.5,
+          "p95": 16.5,
+          "p99": 16.5,
+          "maxMs": 16.5,
+          "over25": 0
+        },
+        "ALIGNMENT": {
+          "n": 191,
+          "meanMs": 16.753,
+          "median": 16.6,
+          "p95": 25.7,
+          "p99": 34.2,
+          "maxMs": 51.7,
+          "over25": 10
+        },
+        "ACCELERATING": {
+          "n": 178,
+          "meanMs": 16.767,
+          "median": 16.7,
+          "p95": 19.4,
+          "p99": 21.4,
+          "maxMs": 48.9,
+          "over25": 1
+        },
+        "HYPERSPACE": {
+          "n": 309,
+          "meanMs": 16.662,
+          "median": 16.7,
+          "p95": 19.1,
+          "p99": 20.2,
+          "maxMs": 44.5,
+          "over25": 1
+        },
+        "EXITING": {
+          "n": 204,
+          "meanMs": 17.65,
+          "median": 16.7,
+          "p95": 20.3,
+          "p99": 57.2,
+          "maxMs": 169.7,
+          "over25": 3
+        },
+        "COOLDOWN": {
+          "n": 1,
+          "meanMs": 98.9,
+          "median": 98.9,
+          "p95": 98.9,
+          "p99": 98.9,
+          "maxMs": 98.9,
+          "over25": 1
+        }
+      },
+      "fps": 60.02
+    },
+    "chase-frames-unlocked": {
+      "summary": {
+        "IDLE": {
+          "n": 13,
+          "meanMs": 0.854,
+          "median": 0.5,
+          "p95": 1.9,
+          "p99": 1.9,
+          "maxMs": 1.9,
+          "over25": 0
+        },
+        "ALIGNMENT": {
+          "n": 1317,
+          "meanMs": 2.585,
+          "median": 2.4,
+          "p95": 5,
+          "p99": 8.4,
+          "maxMs": 236.1,
+          "over25": 5
+        },
+        "ACCELERATING": {
+          "n": 717,
+          "meanMs": 4.497,
+          "median": 3.7,
+          "p95": 7.1,
+          "p99": 11.1,
+          "maxMs": 321.5,
+          "over25": 2
+        },
+        "HYPERSPACE": {
+          "n": 328,
+          "meanMs": 15.751,
+          "median": 14.8,
+          "p95": 40.6,
+          "p99": 42.6,
+          "maxMs": 44.2,
+          "over25": 83
+        },
+        "EXITING": {
+          "n": 909,
+          "meanMs": 7.024,
+          "median": 2.6,
+          "p95": 19.9,
+          "p99": 23.3,
+          "maxMs": 1096.1,
+          "over25": 7
+        },
+        "COOLDOWN": {
+          "n": 1,
+          "meanMs": 272.9,
+          "median": 272.9,
+          "p95": 272.9,
+          "p99": 272.9,
+          "maxMs": 272.9,
+          "over25": 1
+        }
+      },
+      "fps": 63.49
+    },
+    "gpuTimer": {
+      "disjoint": 0,
+      "draws": {
+        "uFlowTime": {
+          "n": 308,
+          "meanMs": 12.389,
+          "median": 11.928,
+          "p95": 12.96,
+          "p99": 24.828,
+          "maxMs": 27.574,
+          "over25": 3
+        }
+      },
+      "sumOfMeansMs": 12.389
+    }
+  },
+  "after": {
+    "chase1": {
+      "summary": {
+        "IDLE": {
+          "n": 1,
+          "meanMs": 16.9,
+          "median": 16.9,
+          "p95": 16.9,
+          "p99": 16.9,
+          "maxMs": 16.9,
+          "over25": 0
+        },
+        "ALIGNMENT": {
+          "n": 190,
+          "meanMs": 16.84,
+          "median": 16.6,
+          "p95": 28.1,
+          "p99": 40.5,
+          "maxMs": 54.2,
+          "over25": 16
+        },
+        "ACCELERATING": {
+          "n": 179,
+          "meanMs": 16.765,
+          "median": 16.7,
+          "p95": 20,
+          "p99": 26.8,
+          "maxMs": 51.5,
+          "over25": 2
+        },
+        "HYPERSPACE": {
+          "n": 308,
+          "meanMs": 16.727,
+          "median": 16.7,
+          "p95": 19.7,
+          "p99": 23.5,
+          "maxMs": 56.4,
+          "over25": 1
+        },
+        "EXITING": {
+          "n": 208,
+          "meanMs": 17.132,
+          "median": 16.7,
+          "p95": 20.6,
+          "p99": 57.9,
+          "maxMs": 68.9,
+          "over25": 3
+        },
+        "COOLDOWN": {
+          "n": 1,
+          "meanMs": 72.2,
+          "median": 72.2,
+          "p95": 72.2,
+          "p99": 72.2,
+          "maxMs": 72.2,
+          "over25": 1
+        }
+      },
+      "fps": 59.78,
+      "cruiseDrawsAndTriangles": [22, 31902]
+    },
+    "chase2": {
+      "summary": {
+        "IDLE": {
+          "n": 2,
+          "meanMs": 16.45,
+          "median": 17.4,
+          "p95": 17.4,
+          "p99": 17.4,
+          "maxMs": 17.4,
+          "over25": 0
+        },
+        "ALIGNMENT": {
+          "n": 190,
+          "meanMs": 16.842,
+          "median": 16.6,
+          "p95": 25.8,
+          "p99": 36.7,
+          "maxMs": 54.1,
+          "over25": 12
+        },
+        "ACCELERATING": {
+          "n": 180,
+          "meanMs": 16.664,
+          "median": 16.7,
+          "p95": 19.7,
+          "p99": 32.7,
+          "maxMs": 40.6,
+          "over25": 2
+        },
+        "HYPERSPACE": {
+          "n": 308,
+          "meanMs": 16.724,
+          "median": 16.6,
+          "p95": 19.7,
+          "p99": 20.8,
+          "maxMs": 49.4,
+          "over25": 1
+        },
+        "EXITING": {
+          "n": 208,
+          "meanMs": 17.148,
+          "median": 16.6,
+          "p95": 20,
+          "p99": 57.9,
+          "maxMs": 82.3,
+          "over25": 4
+        },
+        "COOLDOWN": {
+          "n": 1,
+          "meanMs": 54.6,
+          "median": 54.6,
+          "p95": 54.6,
+          "p99": 54.6,
+          "maxMs": 54.6,
+          "over25": 1
+        }
+      },
+      "fps": 59.79,
+      "cruiseDrawsAndTriangles": [22, 31902]
+    },
+    "chase3": {
+      "summary": {
+        "IDLE": {
+          "n": 1,
+          "meanMs": 18.5,
+          "median": 18.5,
+          "p95": 18.5,
+          "p99": 18.5,
+          "maxMs": 18.5,
+          "over25": 0
+        },
+        "ALIGNMENT": {
+          "n": 189,
+          "meanMs": 16.931,
+          "median": 16.6,
+          "p95": 28,
+          "p99": 42.7,
+          "maxMs": 55.6,
+          "over25": 16
+        },
+        "ACCELERATING": {
+          "n": 179,
+          "meanMs": 16.759,
+          "median": 16.7,
+          "p95": 20.2,
+          "p99": 37.7,
+          "maxMs": 47.4,
+          "over25": 2
+        },
+        "HYPERSPACE": {
+          "n": 308,
+          "meanMs": 16.733,
+          "median": 16.6,
+          "p95": 20.4,
+          "p99": 21.2,
+          "maxMs": 52.8,
+          "over25": 1
+        },
+        "EXITING": {
+          "n": 208,
+          "meanMs": 17.125,
+          "median": 16.8,
+          "p95": 21.3,
+          "p99": 57.7,
+          "maxMs": 76,
+          "over25": 3
+        },
+        "COOLDOWN": {
+          "n": 1,
+          "meanMs": 74.6,
+          "median": 74.6,
+          "p95": 74.6,
+          "p99": 74.6,
+          "maxMs": 74.6,
+          "over25": 1
+        }
+      },
+      "fps": 59.76,
+      "cruiseDrawsAndTriangles": [22, 31902]
+    },
+    "chasePooled": {
+      "n": 924,
+      "fps": 59.78,
+      "median": 16.6,
+      "p95": 20.1,
+      "p99": 22.8,
+      "maxMs": 56.4,
+      "over25": 3
+    },
+    "cockpit-frames": {
+      "summary": {
+        "IDLE": {
+          "n": 1,
+          "meanMs": 26.2,
+          "median": 26.2,
+          "p95": 26.2,
+          "p99": 26.2,
+          "maxMs": 26.2,
+          "over25": 1
+        },
+        "ALIGNMENT": {
+          "n": 188,
+          "meanMs": 16.879,
+          "median": 16.6,
+          "p95": 27.8,
+          "p99": 43.4,
+          "maxMs": 47.3,
+          "over25": 15
+        },
+        "ACCELERATING": {
+          "n": 179,
+          "meanMs": 16.761,
+          "median": 16.6,
+          "p95": 19.7,
+          "p99": 21.2,
+          "maxMs": 54,
+          "over25": 1
+        },
+        "HYPERSPACE": {
+          "n": 308,
+          "meanMs": 16.72,
+          "median": 16.6,
+          "p95": 20.1,
+          "p99": 22.1,
+          "maxMs": 53.1,
+          "over25": 1
+        },
+        "EXITING": {
+          "n": 208,
+          "meanMs": 17.077,
+          "median": 16.7,
+          "p95": 22.3,
+          "p99": 55.3,
+          "maxMs": 66.5,
+          "over25": 5
+        },
+        "COOLDOWN": {
+          "n": 1,
+          "meanMs": 67.4,
+          "median": 67.4,
+          "p95": 67.4,
+          "p99": 67.4,
+          "maxMs": 67.4,
+          "over25": 1
+        }
+      },
+      "fps": 59.81
+    },
+    "chase-frames-unlocked": {
+      "summary": {
+        "IDLE": {
+          "n": 17,
+          "meanMs": 1.453,
+          "median": 0.5,
+          "p95": 13.5,
+          "p99": 13.5,
+          "maxMs": 13.5,
+          "over25": 0
+        },
+        "ALIGNMENT": {
+          "n": 1230,
+          "meanMs": 2.805,
+          "median": 2.6,
+          "p95": 5.4,
+          "p99": 8.8,
+          "maxMs": 256.6,
+          "over25": 5
+        },
+        "ACCELERATING": {
+          "n": 691,
+          "meanMs": 4.34,
+          "median": 4.9,
+          "p95": 6.7,
+          "p99": 10.8,
+          "maxMs": 28.9,
+          "over25": 1
+        },
+        "HYPERSPACE": {
+          "n": 2101,
+          "meanMs": 2.45,
+          "median": 2.7,
+          "p95": 3.8,
+          "p99": 9.1,
+          "maxMs": 23.7,
+          "over25": 0
+        },
+        "EXITING": {
+          "n": 1122,
+          "meanMs": 3.416,
+          "median": 2.7,
+          "p95": 9.2,
+          "p99": 10.9,
+          "maxMs": 197.4,
+          "over25": 5
+        },
+        "COOLDOWN": {
+          "n": 1,
+          "meanMs": 193.4,
+          "median": 193.4,
+          "p95": 193.4,
+          "p99": 193.4,
+          "maxMs": 193.4,
+          "over25": 1
+        }
+      },
+      "fps": 408.16
+    },
+    "gpuTimer": {
+      "disjoint": 0,
+      "draws": {
+        "uFlowTime": {
+          "n": 308,
+          "meanMs": 1.219,
+          "median": 1.183,
+          "p95": 1.788,
+          "p99": 2.436,
+          "maxMs": 2.601,
+          "over25": 0
+        },
+        "uStreakTime": {
+          "n": 308,
+          "meanMs": 0.819,
+          "median": 0.803,
+          "p95": 1.387,
+          "p99": 1.942,
+          "maxMs": 2.476,
+          "over25": 0
+        },
+        "uTunnelImage": {
+          "n": 308,
+          "meanMs": 2.566,
+          "median": 2.43,
+          "p95": 3.794,
+          "p99": 4.375,
+          "maxMs": 5.21,
+          "over25": 0
+        }
+      },
+      "sumOfMeansMs": 4.604
+    }
+  }
+}

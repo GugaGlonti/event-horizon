@@ -736,28 +736,29 @@ slots for the departure and arrival bursts. These local effects stay inside the 
 depth boundary. The wake grows and heats through entry, stays white-hot in transit and recedes at the
 Sublight handoff. The destination commit clears source particles through the existing world key.
 
-The tunnel integrates a procedural 3D density field front-to-back with at most sixteen increasing
-raymarch steps. A helical density envelope organizes tetrahedral gradient noise into broad
-spiral bands. A faster, stretched detail field adds lit wisps near the walls. Exponential
-absorption layers nearby and distant clouds around a bright core.
-This is a bounded visual volume, not full light transport or cloud shadow raytracing. Up to two noise
-samples per step replace the former ten per pixel; opaque rays terminate early, empty corridor
-samples skip detail, and zero-coverage pixels discard before marching. Projected footprint fades
-unresolved detail. There are no new draws, textures, render targets or temporal accumulation.
-`hyperspaceTunnelMotion` supplies a negative texture clock so fixed cloud features approach the
-camera and expand outward. The same shader adds two faster projected layers. Their longitudinal
-profiles stretch with perspective as they pass the camera and fade during the crossing.
-The tunnel samples the map's distance lookup ahead of the ship to
-set the lateral center of each depth slice and move the distant glow through upcoming bends.
-One reused CPU sine/cosine pair rolls the walls counterclockwise around this centerline at
-0.68 rad/s (about 39°/s). The held journey clock freezes the view, and reduced motion uses a
-static, straight tunnel.
+The [10.2 tunnel](milestone-10.2.md) projects a polar grid along two chart samples in
+`tunnelPass`. Its angular UVs span a continuous turn with a duplicated seam. The wall shader
+advects four periodic noise channels through an inverse-radius field, with a second swirling
+field in the throat. Thirty instanced patches compose soft shafts over it. One depthless
+RGBA8 target uses half the buffer width and height on High, capped at 1800×1080 at every
+setting. The target holds display-referred color. The final depth-tested quad samples it
+directly, independently of stellar exposure. The existing flash stays above the foreground.
+`HyperspaceTunnel` owns the pass across journeys and releases the geometries, materials,
+instance data, texture and target on teardown. Only the immutable 256² channel bytes persist.
+The pass restores the previous render target and records its draws before Three resets counters.
+
+Only full coverage in HYPERSPACE suppresses source scenery draws. Lights stay mounted
+to keep shader variants stable. The star group returns as soon as the mask opens. EXITING
+renders the incoming system behind the mask and retains the existing arrival gate. The
+camera's chase-only move uses journey progress and an alternating seeded side. It is
+subtracted before damping and is zero by commit. The lens direction offsets the projected
+eye during the move. Reduced motion keeps a static straight view and suppresses passing veils.
 The ship and tunnel use the same cached chart course. The visible hull and cockpit turn toward
 its upcoming bend. Each seeded burst sums three analytical damped impulse responses with a
 restoring motion and a faster airframe vibration. The sample drives camera shake, tunnel drift,
 and the gain and pitch of the existing hyperdrive bed. These offsets from the analytical pose fade before
 arrival. The independent world mask retains exact opacity and
-destination readiness regardless of the volume's accumulated transmission.
+destination readiness independently of wall brightness.
 `hyperspaceLighting` samples bounded smooth light pools
 from the journey clock; both the wall shader and foreground lamps consume that same sample.
 One broad camera-relative spotlight drifts along an asymmetric path and casts soft shadows, with a
@@ -781,8 +782,7 @@ opaque geometry. Atmospheric sky (-5) and celestial transparency (0) composite o
 their stretched rays. The depth-tested tunnel mask follows (10), preserving nearby opaque
 ship/cockpit depth at a logarithmic 80 m boundary. Glass highlights follow (25), exhaust (30),
 then the depth-independent crossing flash (40). Fiber owns every declarative geometry,
-material and light. These are ordered scene draws plus the single local shadow map, without
-post-processing.
+material and light. The reduced-resolution tunnel pass and local shadow map precede these ordered scene draws.
 
 Fiber 9 copies shader uniform wrappers when applying props. Update per-frame scalar uniforms through
 the mounted ShaderMaterial ref; mutating the original props object's number does not update the GPU.
