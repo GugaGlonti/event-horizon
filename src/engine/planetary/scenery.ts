@@ -45,6 +45,17 @@ export interface SceneryInstance {
   canopySlot?: number;
 }
 
+export function solidScenery(kind: SceneryKind) {
+  return kind === 'broadleaf' || kind === 'conifer' || kind === 'rock';
+}
+
+export function sceneryFrame(item: SceneryInstance) {
+  const up = new Vector3().fromArray(item.position).normalize();
+  if (item.kind === 'rock' || item.kind === 'crystal' || item.kind === 'deadwood')
+    up.multiplyScalar(0.45).addScaledVector(new Vector3().fromArray(item.normal), 0.55).normalize();
+  return tangentFrame(up, item.heading);
+}
+
 const GRID = 11;
 const SLOTS_PER_CELL = GRID ** 2;
 

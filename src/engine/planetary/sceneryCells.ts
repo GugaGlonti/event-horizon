@@ -136,3 +136,38 @@ export function selectSceneryTiles(
       : []),
   ];
 }
+
+// Conservative projection of a small body-local neighbourhood onto every
+// intersected cube face. Include both owners at edges and all three at a pole
+// of the cube. This query is independent of camera direction and graphics LOD.
+export function walkingCells(radius: number, up: Vector3, reach: number) {
+  const count = regionsPerFace(radius) * SCENERY_REGION_FACTOR;
+  const cells: SceneryCell[] = [];
+  const pad = reach / radius;
+  const index = (uv: number) =>
+    Math.max(0, Math.min(count - 1, Math.floor(((uv + 1) * count) / 2)));
+  const dominant = Math.max(Math.abs(up.x), Math.abs(up.y), Math.abs(up.z));
+  const corner = new Vector3();
+  for (let face = 0; face < 6; face++) {
+    if (cubeDirection(face, 0, 0).dot(up) < dominant - 2 * pad) continue;
+    let left = count,
+      right = 0,
+      top = count,
+      bottom = 0;
+    for (let i = 0; i < 8; i++) {
+      corner.set(
+        up.x + (i & 1 ? pad : -pad),
+        up.y + (i & 2 ? pad : -pad),
+        up.z + (i & 4 ? pad : -pad),
+      );
+      const { u, v } = cubeFaceUV(face, corner);
+      left = Math.min(left, index(u));
+      right = Math.max(right, index(u));
+      top = Math.min(top, index(v));
+      bottom = Math.max(bottom, index(v));
+    }
+    for (let x = left; x <= right; x++)
+      for (let y = top; y <= bottom; y++) cells.push({ face, x, y });
+  }
+  return cells;
+}

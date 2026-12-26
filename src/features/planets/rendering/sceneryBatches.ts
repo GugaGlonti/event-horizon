@@ -14,10 +14,10 @@ import {
   Sphere,
   Vector3,
 } from 'three';
+import type { WalkingProp } from '@/engine/characters/walkingScenery';
 import { Vector3 as LogicalVector } from '@/engine/math/linear';
-import { tangentFrame } from '@/engine/planetary/coordinates';
 import { ENVIRONMENT_ART, type EnvironmentArt } from '@/engine/planetary/environmentArt';
-import type { SceneryInstance, SceneryKind } from '@/engine/planetary/scenery';
+import { type SceneryInstance, type SceneryKind, sceneryFrame } from '@/engine/planetary/scenery';
 import { range } from '@/engine/planetary/surfaceNoise';
 import { canopyImpostor } from './canopyImpostor';
 import type { resolveGraphics } from './celestialQuality';
@@ -62,6 +62,7 @@ function createBatch(
   geometry: BufferGeometry,
   impostor: boolean,
   mist: SceneryMist | undefined,
+  onFoot: { value: number },
 ) {
   const authored = geometry.hasAttribute('scenerySurface');
   const coverage = new InstancedBufferAttribute(new Float32Array(capacity * 2), 2).setUsage(
@@ -71,7 +72,7 @@ function createBatch(
   geometry.computeBoundingSphere();
   // Shader-driven deflection is in normalized mesh units.
   const wind = regional ? 0 : SCENERY_FAMILIES[kind].wind;
-  const cameraClearance = kind === 'broadleaf' || kind === 'conifer';
+  const tree = kind === 'broadleaf' || kind === 'conifer';
   if (geometry.boundingSphere) geometry.boundingSphere.radius += wind * 1.25;
 
   const material = new MeshStandardMaterial({
@@ -91,7 +92,8 @@ function createBatch(
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uBreeze = breeze;
     shader.uniforms.uTerrainCoverage = terrainCoverage;
-    if (cameraClearance || mist) shader.uniforms.uSceneryEye = cameraLocal;
+    shader.uniforms.uSceneryEye = cameraLocal;
+    shader.uniforms.uOnFoot = onFoot;
     if (mist)
       Object.assign(shader.uniforms, mist.field.uniforms, {
         uSceneryRadius: mist.radius,
@@ -101,7 +103,7 @@ function createBatch(
       .replace(
         '#include <common>',
         `#include <common>
-        attribute vec2 sceneryCoverage; varying vec2 vCoverage; uniform float uBreeze; uniform vec3 uSceneryEye;
+        attribute vec2 sceneryCoverage; varying vec2 vCoverage; uniform float uBreeze; uniform vec3 uSceneryEye; uniform float uOnFoot;
         ${authored ? 'attribute vec2 scenerySurface; varying vec2 vScenerySurface;' : ''}
         ${mist ? `uniform float uSceneryRadius; uniform vec3 uScenerySun; varying vec4 vSceneryMist; varying float vLeafFill; ${valleyMist}` : ''}`,
       )
@@ -121,19 +123,14 @@ function createBatch(
       `
           : ''
       }
-      ${
-        cameraClearance
-          ? `
       // Use the live eye rather than the asynchronous batch-refresh position.
       vec3 treeOrigin = instanceMatrix[3].xyz - uSceneryEye;
-      if (dot(treeOrigin, treeOrigin) < 2304.) {
+      if (${tree ? 'uOnFoot < .5' : kind === 'rock' ? 'false' : 'uOnFoot > .5'} && dot(treeOrigin, treeOrigin) < 2304.) {
         vec3 canopyCenter = treeOrigin + .52 * instanceMatrix[1].xyz;
         vec3 width = instanceMatrix[0].xyz;
         vec3 height = instanceMatrix[1].xyz;
         float radius = sqrt(.3721 * dot(width, width) + .2116 * dot(height, height));
         vCoverage *= smoothstep(radius + 2.5, radius + 7., length(canopyCenter));
-      }`
-          : ''
       }
       if (vCoverage.y < .001) { gl_Position=vec4(2.,2.,2.,1.); return; }
       ${
@@ -180,8 +177,7 @@ function createBatch(
         #include <opaque_fragment>`,
       );
   };
-  material.customProgramCacheKey = () =>
-    `scenery/${wind}/${Number(cameraClearance)}/${Number(authored)}/${Boolean(mist)}`;
+  material.customProgramCacheKey = () => `scenery/${wind}/${Number(authored)}/${Boolean(mist)}`;
   const mesh = new InstancedMesh(geometry, material, capacity);
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.count = 0;
@@ -219,6 +215,7 @@ function distributeAcrossTiles(
 }
 
 export function createSceneryBatches(style: EnvironmentArt, mist?: SceneryMist) {
+  const onFoot = { value: 0 };
   const root = new Group();
   const breeze = { value: 0 };
   const cameraLocal = { value: new Vector3() };
@@ -255,6 +252,7 @@ export function createSceneryBatches(style: EnvironmentArt, mist?: SceneryMist) 
       geometry,
       impostor,
       mist,
+      onFoot,
     );
     const release = reserveVisualBytes(batch.bytes);
     if (!release) {
@@ -345,11 +343,7 @@ export function createSceneryBatches(style: EnvironmentArt, mist?: SceneryMist) 
     let cached = placement.get(item);
     if (cached) return cached;
     position.fromArray(item.position);
-    radial.set(position.x, position.y, position.z).normalize();
-    normal.fromArray(item.normal);
-    if (SCENERY_FAMILIES[item.kind].followsSlope)
-      radial.multiplyScalar(0.45).addScaledVector(normal, 0.55).normalize();
-    const frame = tangentFrame(radial, item.heading);
+    const frame = sceneryFrame(item);
     rotation.set(frame.x, frame.y, frame.z, frame.w);
     matrix.compose(position, rotation, scale.set(item.width, item.height, item.width));
     const warmth = item.warmth - 0.5;
@@ -422,6 +416,8 @@ export function createSceneryBatches(style: EnvironmentArt, mist?: SceneryMist) 
     }
   }
 
+  const reserved = new Set<string>();
+  const neighbours: WalkingProp[] = [];
   function update(
     tiles: readonly ReadySceneryTile[],
     eye: Vector3,
@@ -432,6 +428,7 @@ export function createSceneryBatches(style: EnvironmentArt, mist?: SceneryMist) 
     now: number,
     view?: { direction: Vector3; cornerCosine: number },
     woodland?: Woodland,
+    nearby?: readonly WalkingProp[],
   ) {
     const start = performance.now();
     const modelCoverage = (kind: SceneryKind) => range(0, 550, now - (published.get(kind) ?? now));
@@ -517,10 +514,37 @@ export function createSceneryBatches(style: EnvironmentArt, mist?: SceneryMist) 
       counts.dropped++;
       return false;
     };
+    // Reserve the first slots for collision-bearing neighbours, even before
+    // worker packets arrive. Never render a second copy from another tier.
+    reserved.clear();
+    neighbours.length = 0;
+    if (nearby) {
+      neighbours.push(...nearby);
+      const distance = (prop: WalkingProp) =>
+        position.fromArray(prop.item.position).distanceToSquared(eye);
+      neighbours.sort((a, b) => distance(a) - distance(b));
+    }
+    for (const { tile, item } of neighbours) {
+      const batch = batches.get(item.kind);
+      if (!batch) continue;
+      const close = batches.get(`${item.kind}/close`);
+      const target = close && close.mesh.count < close.capacity ? close : batch;
+      if (!write(target, item, 0, 1)) continue;
+      reserved.add(item.id);
+      counts.local++;
+      const stand = woodland?.stand(tile);
+      const index = item.canopySlot === undefined ? 0 : stand?.packet.slots[item.canopySlot];
+      if (stand && index) {
+        stand.detail.setX(index - 1, 1);
+        stand.detail.needsUpdate = true;
+        stand.touched = true;
+      }
+    }
     distributeAcrossTiles(
       tiles,
       'local',
       (item, tileFade, stand) => {
+        if (reserved.has(item.id)) return;
         const batch = batches.get(item.kind);
         if (!batch) return;
         if (SCENERY_FAMILIES[item.kind].decorative && item.detailRank > quality.sceneryDensity)
@@ -590,6 +614,7 @@ export function createSceneryBatches(style: EnvironmentArt, mist?: SceneryMist) 
       tiles,
       'regional',
       (item, tileFade, stand) => {
+        if (reserved.has(item.id)) return;
         if (stand && item.canopySlot !== undefined) return;
         const lod = coverageOf(item);
         const detail = detailWeights.get(item.id) ?? 0;
@@ -609,6 +634,7 @@ export function createSceneryBatches(style: EnvironmentArt, mist?: SceneryMist) 
 
   return {
     root,
+    onFoot,
     breeze,
     cameraLocal,
     terrainCoverage,

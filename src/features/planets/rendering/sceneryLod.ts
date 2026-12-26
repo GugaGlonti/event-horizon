@@ -9,7 +9,6 @@ interface SceneryFamily {
   pixels: number;
   wind: number;
   decorative?: boolean;
-  followsSlope?: boolean;
 }
 
 // Two regional batches share each capacity. Total allocation, including shade
@@ -17,11 +16,11 @@ interface SceneryFamily {
 export const SCENERY_FAMILIES: Record<SceneryKind, SceneryFamily> = {
   broadleaf: { local: 210, regional: 245, impostor: 360, close: 8, pixels: 0.93, wind: 0.023 },
   conifer: { local: 170, regional: 205, impostor: 330, close: 8, pixels: 0.95, wind: 0.018 },
-  rock: { local: 144, regional: 190, close: 28, pixels: 1.8, wind: 0, followsSlope: true },
-  crystal: { local: 124, regional: 78, close: 22, pixels: 1.5, wind: 0, followsSlope: true },
+  rock: { local: 144, regional: 190, close: 28, pixels: 1.8, wind: 0 },
+  crystal: { local: 124, regional: 78, close: 22, pixels: 1.5, wind: 0 },
   succulent: { local: 80, regional: 32, pixels: 2, wind: 0 },
   shrub: { local: 180, regional: 0, close: 16, pixels: 3.8, wind: 0.035 },
-  deadwood: { local: 68, regional: 0, close: 12, pixels: 3.6, wind: 0, followsSlope: true },
+  deadwood: { local: 68, regional: 0, close: 12, pixels: 3.6, wind: 0 },
   fungi: { local: 128, regional: 0, pixels: 4, wind: 0.022, decorative: true },
   tuft: { local: 460, regional: 0, close: 27, pixels: 8, wind: 0.09, decorative: true },
   flowers: { local: 236, regional: 0, close: 17, pixels: 7, wind: 0.057, decorative: true },

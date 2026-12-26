@@ -117,6 +117,44 @@ describe('planetary environment ownership', () => {
     }
   });
 
+  it('keeps solid neighbours visible at low detail before and after their worker tile arrives', () => {
+    const tile = { ...sceneryCellAt(body.radius, lowlands), lod: 'local' } as const;
+    const cell = buildSceneryCell(body, tile);
+    const batches = createSceneryBatches('meadow');
+    try {
+      const nearby = (['broadleaf', 'rock', 'conifer'] as const).map((kind) => {
+        batches.addModel(kind, undefined, 0);
+        const item = cell.find((entry) => entry.kind === kind);
+        if (!item) throw new Error('Missing solid neighbour');
+        return { tile, item };
+      });
+      const instances = nearby.map(({ item }) => item);
+      for (const loaded of [false, true]) {
+        const eye = new ThreeVector().fromArray(nearby[0]?.item.position ?? []);
+        batches.update(
+          loaded ? [{ tile, instances, fade: 1 }] : [],
+          eye,
+          eye.clone().setLength(body.radius),
+          new Vector3(1, 0, 0),
+          720,
+          resolveGraphics(graphicsOptions(graphicsPresets.low)),
+          loaded ? 1000 : 0,
+          undefined,
+          undefined,
+          nearby,
+        );
+        expect(batches.counts.local).toBe(nearby.length);
+        for (const { item } of nearby) {
+          const batch = batches.batches.get(item.kind);
+          expect(batch?.mesh.count).toBe(1);
+          expect(batch?.coverage.getY(0)).toBe(1);
+        }
+      }
+    } finally {
+      batches.dispose();
+    }
+  });
+
   it('hands a packed crown to a resident mesh, restores it on departure and releases the stand', () => {
     const local = { ...sceneryCellAt(body.radius, lowlands), lod: 'local' } as const;
     const region = { ...sceneryCellAt(body.radius, lowlands, true), lod: 'regional' } as const;
