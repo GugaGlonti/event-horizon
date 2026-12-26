@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HYPERSPACE_ENTRY, HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
@@ -234,7 +235,11 @@ describe('engine audio session boundaries', () => {
     session.advance(0);
     expect(update.mock.lastCall?.[2]).toBe(true);
     expect(update.mock.lastCall?.[3]).toBe(1);
-    for (let frame = 0; frame < 36; frame++) session.advance(0.1);
+    // Sample mid-charge. At ignition the converter has already taken over.
+    const midpoint =
+      session.exploration.jump.duration('ALIGNMENT') +
+      (HYPERSPACE_TIMING.ACCELERATING * HYPERSPACE_ENTRY.ignitionStart) / 2;
+    for (let frame = 0; frame < Math.round(midpoint * 10); frame++) session.advance(0.1);
     expect(update.mock.lastCall?.[3]).toBeGreaterThan(0);
     expect(update.mock.lastCall?.[3]).toBeLessThan(0.65);
     for (let frame = 0; frame < 30; frame++) session.advance(0.1);

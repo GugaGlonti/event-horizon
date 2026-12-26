@@ -9,7 +9,9 @@ export type JumpPhase =
   | 'COOLDOWN';
 
 const BEAM_ANIMATION_SECONDS = 3;
+// Reference timing for callers without a departure pose. Flight supplies its own turn.
 const TURN_SECONDS = 3.2;
+const MAX_TURN_SECONDS = 12;
 // Start the beam buildup during the turn without retiming the ignition cue.
 const OVERLAP_SECONDS = 1;
 const ENTRY_FLASH_RECOVERY_SECONDS = 0.42;
@@ -18,6 +20,10 @@ export const HYPERSPACE_TIMING = Object.freeze({
   // Only the lead-in is exclusive. Guidance continues into the entry buildup.
   ALIGNMENT: TURN_SECONDS - OVERLAP_SECONDS,
   turnSeconds: TURN_SECONDS,
+  minTurnSeconds: 1.5,
+  maxTurnSeconds: MAX_TURN_SECONDS,
+  // Authority can check clearance before the client commits its final attitude.
+  maxDepartureSeconds: MAX_TURN_SECONDS - OVERLAP_SECONDS + BEAM_ANIMATION_SECONDS,
   overlapSeconds: OVERLAP_SECONDS,
   straightSeconds: BEAM_ANIMATION_SECONDS - OVERLAP_SECONDS,
   ACCELERATING: BEAM_ANIMATION_SECONDS,
@@ -148,6 +154,10 @@ export class HyperspaceController {
   arrivalReady = false;
   private arrivalWait = 0;
   distance = 0;
+  private turnDuration: number = TURN_SECONDS;
+  get turnSeconds() {
+    return this.turnDuration;
+  }
   private sequence = 0;
   variation = 0;
   error: string | null = null;
@@ -159,9 +169,9 @@ export class HyperspaceController {
     return this.phase === 'IDLE' ? 0 : Math.min(1, this.elapsed / this.duration(this.phase));
   }
   get alignmentProgress() {
-    if (this.phase === 'ALIGNMENT') return this.elapsed / TURN_SECONDS;
+    if (this.phase === 'ALIGNMENT') return this.elapsed / this.turnDuration;
     if (this.phase === 'ACCELERATING')
-      return Math.min(1, (HYPERSPACE_TIMING.ALIGNMENT + this.elapsed) / TURN_SECONDS);
+      return Math.min(1, (this.duration('ALIGNMENT') + this.elapsed) / this.turnDuration);
     return 1;
   }
   get straightProgress() {
@@ -177,11 +187,12 @@ export class HyperspaceController {
     return 0;
   }
   duration(phase: Exclude<JumpPhase, 'IDLE'>) {
+    if (phase === 'ALIGNMENT') return this.turnDuration - OVERLAP_SECONDS;
     return phase === 'HYPERSPACE' ? hyperspaceDuration(this.distance) : HYPERSPACE_TIMING[phase];
   }
   get journeyDuration() {
     return (
-      HYPERSPACE_TIMING.ALIGNMENT +
+      this.duration('ALIGNMENT') +
       HYPERSPACE_TIMING.ACCELERATING +
       this.duration('HYPERSPACE') +
       HYPERSPACE_TIMING.EXITING
@@ -244,9 +255,21 @@ export class HyperspaceController {
     );
   }
 
-  request(current: string, destination: string | null, validIds: readonly string[], distance = 0) {
+  request(
+    current: string,
+    destination: string | null,
+    validIds: readonly string[],
+    distance = 0,
+    turnSeconds: number = TURN_SECONDS,
+  ) {
     if (this.phase !== 'IDLE') return false;
     hyperspaceDuration(distance);
+    if (
+      !Number.isFinite(turnSeconds) ||
+      turnSeconds < HYPERSPACE_TIMING.minTurnSeconds ||
+      turnSeconds > HYPERSPACE_TIMING.maxTurnSeconds
+    )
+      throw new RangeError('Turn duration outside the departure window.');
     if (!destination || destination === current || !validIds.includes(destination)) {
       this.error = !destination
         ? 'Select a destination first.'
@@ -255,6 +278,7 @@ export class HyperspaceController {
           : 'Unknown destination.';
       return false;
     }
+    this.turnDuration = turnSeconds;
     this.phase = 'ALIGNMENT';
     this.destinationId = destination;
     this.elapsed = 0;
@@ -285,6 +309,7 @@ export class HyperspaceController {
     this.arrivalWait = 0;
     this.error = null;
     this.distance = 0;
+    this.turnDuration = TURN_SECONDS;
   }
 
   advance(delta: number) {

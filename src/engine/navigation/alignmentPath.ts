@@ -5,10 +5,25 @@ import {
   smoothRamp,
 } from '@/engine/navigation/HyperspaceController';
 import { departureObstruction, routeOrientation } from '@/engine/navigation/hyperspaceRoute';
+import { AUTOPILOT_HANDLING, FLIGHT_CONFIG, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 
 const segments = 32;
-const duration = HYPERSPACE_TIMING.turnSeconds;
+/** The same shortest quaternion turn drives the hull and the departure path.
+ * Smoothstep peaks at 1.5 times the mean rate. Allow a short spool even in line. */
+export function alignmentSeconds(
+  orientation: QuaternionLike,
+  direction: VectorLike,
+  steeringRate = Math.min(FLIGHT_CONFIG.maxAngularSpeed[0], FLIGHT_CONFIG.maxAngularSpeed[1]) *
+    SUBLIGHT_CONFIG.steeringScale,
+) {
+  const angle = routeOrientation(direction).angleTo(orientation);
+  const seconds = (1.5 * angle) / (AUTOPILOT_HANDLING.steering * steeringRate);
+  return Math.min(
+    HYPERSPACE_TIMING.maxTurnSeconds,
+    Math.hypot(HYPERSPACE_TIMING.minTurnSeconds, seconds),
+  );
+}
 
 interface Leg {
   start: Vector3;
@@ -23,6 +38,7 @@ export class AlignmentPath {
   readonly entrySpeed: number;
   readonly entryDistance: number;
   private readonly step: number;
+  private readonly duration: number;
   private readonly heading: Vector3;
   private readonly coast = new Vector3();
 
@@ -31,9 +47,12 @@ export class AlignmentPath {
     orientation: QuaternionLike,
     velocity: VectorLike,
     direction: VectorLike,
-    turnSeconds: number = duration,
+    duration: number = HYPERSPACE_TIMING.turnSeconds,
+    turnFraction = 1,
     straight = false,
   ) {
+    this.duration = duration;
+    const turnSeconds = duration * turnFraction;
     this.step = turnSeconds / segments;
     this.heading = new Vector3().copy(direction);
     const initial = new Vector3().copy(velocity);
@@ -73,12 +92,12 @@ export class AlignmentPath {
   }
 
   sample(progress: number, out: Vector3, velocity: Vector3) {
-    const time = progress * duration;
+    const time = progress * this.duration;
     const index = Math.floor(time / this.step);
     const leg = this.legs[index];
     if (!leg) {
       velocity.copy(this.heading).multiplyScalar(this.entrySpeed);
-      return out.copy(this.end).addScaledVector(velocity, time - duration);
+      return out.copy(this.end).addScaledVector(velocity, time - this.duration);
     }
     const t = time - index * this.step;
     velocity.copy(leg.velocity).addScaledVector(leg.change, t / this.step);
@@ -121,13 +140,22 @@ export function planAlignment(
   velocity: VectorLike,
   direction: VectorLike,
   seconds: number,
+  duration: number = HYPERSPACE_TIMING.turnSeconds,
 ) {
-  for (const scale of [1, 0.5, 0.125]) {
-    const path = new AlignmentPath(start, orientation, velocity, direction, duration * scale);
+  for (const scale of [1, 0.5, 0.125, 0.03125]) {
+    const path = new AlignmentPath(start, orientation, velocity, direction, duration, scale);
     if (path.clear(world, seconds)) return path;
   }
   // At a boundary, shed unsafe transverse/inward velocity and stay on the approved ray.
   const forward = new Vector3().copy(direction);
   forward.multiplyScalar(Math.max(0, forward.dot(velocity)));
-  return new AlignmentPath(start, routeOrientation(direction), forward, direction, duration, true);
+  return new AlignmentPath(
+    start,
+    routeOrientation(direction),
+    forward,
+    direction,
+    duration,
+    1,
+    true,
+  );
 }

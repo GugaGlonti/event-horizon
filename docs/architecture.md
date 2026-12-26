@@ -402,10 +402,15 @@ an operation generation and abort its signal; late success/failure cannot affect
 ## Hyperdrive transaction
 
 `HyperspaceController` owns explicit IDLE → ALIGNMENT → ACCELERATING → HYPERSPACE → EXITING → COOLDOWN
-→ IDLE transitions. Exported timing is configurable. Its only inputs are a validated destination,
+→ IDLE transitions. The clock takes a validated destination, distance, turn duration,
 preparation readiness and bounded dt. It never changes a world, ship, camera, audio node or store.
-The exclusive ALIGNMENT lead-in lasts 2.2 seconds. The clock carries fractional frames into
-ACCELERATING while guidance continues the same 3.2-second turn. Star trails follow the ship
+At engagement, `alignmentSeconds` measures the shortest quaternion rotation from the
+current hull attitude to the verified launch orientation. The turn takes 1.5–12 seconds
+depending on that rotation and the fitted hull’s steering rate. The chart estimates it
+from the current pose. The path, clock and cinematic camera share the committed time.
+Departure sweeps allow the longest turn plus the entry and preparation window.
+The clock carries fractional frames into ACCELERATING, which overlaps the last
+second of the turn. Star trails follow the ship
 through the overlap. The converter fades in over the last 62% of the lead-in and reaches full
 charge 0.4 seconds after alignment, 1.4 seconds into entry. Opening the Galaxy chart
 gives the tunnel one unlit, transparent frame to compile the active hull and cockpit shader variants

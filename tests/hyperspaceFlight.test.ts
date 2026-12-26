@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { AlignmentPath } from '@/engine/navigation/alignmentPath';
+import { AlignmentPath, alignmentSeconds } from '@/engine/navigation/alignmentPath';
 import {
   HYPERSPACE_ENTRY,
   HYPERSPACE_EXIT,
@@ -31,6 +31,58 @@ function setup() {
 }
 
 describe('continuous jump motion', () => {
+  it('scales the turn with starting attitude and the fitted hull rate, including roll', () => {
+    const initial = new Quaternion();
+    const forward = new Vector3(0, 0, -1);
+    const right = new Vector3(1, 0, 0);
+    const aligned = alignmentSeconds(initial, forward, 1);
+    const quarter = alignmentSeconds(initial, right, 1);
+    const reverse = alignmentSeconds(initial, forward.clone().negate(), 1);
+    expect(aligned).toBe(HYPERSPACE_TIMING.minTurnSeconds);
+    expect(quarter).toBeGreaterThan(aligned);
+    expect(reverse).toBeGreaterThan(quarter);
+    expect(alignmentSeconds(initial, right, 0.8)).toBeGreaterThan(quarter);
+    expect(alignmentSeconds(initial, right, 0.1)).toBe(HYPERSPACE_TIMING.maxTurnSeconds);
+    expect(
+      alignmentSeconds(initial.setFromAxisAngle(forward, Math.PI / 2), forward, 1),
+    ).toBeCloseTo(quarter);
+  });
+
+  it.each([1.5, 5.37, 12])(
+    'keeps the path, ETA and ignition synchronized on a %i s turn',
+    (seconds) => {
+      const jump = new HyperspaceController();
+      const direction = new Vector3(1, 0, 0);
+      const velocity = new Vector3(0, 0, -600);
+      const position = new Vector3(),
+        orientation = new Quaternion();
+      const motion = new HyperspaceFlight();
+      const path = new AlignmentPath(position, orientation, velocity, direction, seconds);
+      motion.begin(position, orientation, direction, direction, null, path);
+      jump.request('solara', 'vesper', ['vesper'], 0, seconds);
+      expect(jump.duration('ALIGNMENT')).toBeCloseTo(seconds - 1);
+      expect(jump.journeyDuration).toBeCloseTo(
+        seconds + 2 + HYPERSPACE_TIMING.HYPERSPACE + HYPERSPACE_TIMING.EXITING,
+      );
+      jump.elapsed = seconds - 1 - 0.01;
+      jump.advance(0.02);
+      expect(jump.phase).toBe('ACCELERATING');
+      expect(jump.alignmentProgress).toBeCloseTo((seconds - 0.99) / seconds);
+      jump.elapsed = 1 - 0.0001;
+      motion.sample(jump, position, orientation);
+      const before = position.clone();
+      jump.elapsed = 1;
+      motion.sample(jump, position, orientation);
+      expect(jump.alignmentProgress).toBeCloseTo(1);
+      expect(jump.ignition).toBe(0);
+      expect(position.distanceTo(path.end)).toBeLessThan(0.00001);
+      expect(position.clone().sub(before).divideScalar(0.0001).x).toBeCloseTo(path.entrySpeed, 1);
+      expect(new Vector3(0, 0, -1).applyQuaternion(orientation).distanceTo(direction)).toBeLessThan(
+        1e-8,
+      );
+    },
+  );
+
   it.each([0, 2000, 3000])(
     'preserves momentum from %i m/s through a bank and into acceleration',
     (speed) => {

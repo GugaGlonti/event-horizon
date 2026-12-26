@@ -1,4 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
+import { alignmentSeconds } from '@/engine/navigation/alignmentPath';
 import { type NavigationContact, navigationContacts } from '@/engine/navigation/contacts';
 import { HyperspaceController } from '@/engine/navigation/HyperspaceController';
 import { departureBearing, departureWaypoint } from '@/engine/navigation/hyperspaceDeparture';
@@ -24,6 +25,7 @@ import {
 } from '@/stores/explorationStore';
 
 interface Callbacks {
+  steeringRate?: () => number;
   onPause: () => void;
   onMapChange: (open: boolean) => void;
   onDepart: (
@@ -240,6 +242,22 @@ export class ExplorationSession {
     this.callbacks.onGuide?.();
   }
 
+  estimatedTurnSeconds(target: StarSystemDefinition) {
+    const direction = travelDirection(this.world.definition, target);
+    const launch = planDepartureDirection(
+      this.world,
+      this.lastPosition,
+      direction,
+      JUMP_MOTION.entryDistanceM,
+      departureWindow(this.world.definition, target),
+    );
+    return alignmentSeconds(
+      this.lastOrientation,
+      launch ?? direction,
+      this.callbacks.steeringRate?.(),
+    );
+  }
+
   private checkDeparture() {
     if (!this.realm.metadata.hyperspace) return false;
     const destination = useExplorationStore.getState().destinationId;
@@ -393,6 +411,11 @@ export class ExplorationSession {
         state.destinationId,
         this.systems.map((system) => system.id),
         destinationDefinition ? travelDistance(this.world.definition, destinationDefinition) : 0,
+        alignmentSeconds(
+          this.lastOrientation,
+          this.launchDirection,
+          this.callbacks.steeringRate?.(),
+        ),
       )
     ) {
       useExplorationStore.setState({ error: this.jump.error ?? 'Hyperdrive is cooling down.' });

@@ -322,15 +322,17 @@ jump time. Current-system, overlapping and cooldown requests remain unavailable.
 
 | State        | Duration                  | Behavior                                                           |
 | ------------ | ------------------------- | ------------------------------------------------------------------ |
-| ALIGNMENT    | 2.2 s                     | Begin the 3.2-second banked turn and spool up the hyperdrive       |
+| ALIGNMENT    | 0.5–11 s                  | Turn toward the clear departure lane and spool up the hyperdrive   |
 | ACCELERATING | 3 s                       | Build charge during the last 1.0 s of the turn, then surge ahead   |
 | HYPERSPACE   | 3.4 s + 0.12 s/light year | Distance-scaled transit under the opaque blue corridor             |
 | EXITING      | 3.42 s                    | Mirrored beam contraction and fading white; braking follows reveal |
 | COOLDOWN     | 4 s                       | Resume Sublight at 2,000 m/s while the hyperdrive recharges        |
 | IDLE         | —                         | Ready for another course                                           |
 
-Galactic coordinates supply both headings and light-year distances. Longer routes take longer; ETA
-includes alignment, entry, transit and exit, excluding cooldown. Destination preparation or readiness
+Facing the departure lane shortens alignment. A larger turn or a ship with slower steering
+takes longer. The turn lasts 1.5–12 seconds in total, with its last second overlapping acceleration.
+Galactic coordinates supply both headings and light-year distances. The ETA includes
+alignment, entry, transit and exit, excluding cooldown. Destination preparation or readiness
 can extend it. The galaxy chart plots a course around other system markers. The tunnel bends
 along that course. The compact lane display shows the route, destination and countdown and fades
 for the crossings. During a jump press **L** to cycle between compact, cinematic (clear view)

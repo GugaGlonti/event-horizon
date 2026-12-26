@@ -995,7 +995,7 @@ describe('exploration input integration', () => {
     const display = () => useSceneStore.getState().jumpDisplay;
     session.exploration.selectDestination('vesper');
     expect(session.exploration.beginJump()).toBe(true);
-    advance(7);
+    advance(session.exploration.jump.duration('ALIGNMENT') + HYPERSPACE_TIMING.ACCELERATING + 1);
     expect(display()).toBe('compact');
     key('KeyL');
     key('KeyL', true);
@@ -1143,7 +1143,7 @@ describe('exploration input integration', () => {
     key('KeyW');
     key('ArrowDown');
     key('KeyM');
-    advance(HYPERSPACE_TIMING.ALIGNMENT + 0.1);
+    advance(session.exploration.jump.duration('ALIGNMENT') + 0.1);
     expect(useExplorationStore.getState().overlay).toBeNull();
     expect(session.controller.enginePower).toBe(0);
     expect(session.position.distanceTo(position)).toBeGreaterThan(1);
@@ -1206,7 +1206,7 @@ describe('exploration input integration', () => {
       expect(session.exploration.beginJump()).toBe(true);
       const { jump } = session.exploration;
       await vi.waitFor(() => expect(jump.prepared).toBe(true));
-      advance(HYPERSPACE_TIMING.ALIGNMENT + 0.1);
+      advance(session.exploration.jump.duration('ALIGNMENT') + 0.1);
       const elapsed = jump.elapsed;
 
       windowTarget.dispatchEvent(new Event('blur'));
@@ -1283,7 +1283,10 @@ describe('exploration input integration', () => {
     const launch = session.position.clone();
     const movingProgress =
       HYPERSPACE_ENTRY.ignitionStart + (1 - HYPERSPACE_ENTRY.ignitionStart) * 0.6;
-    advance(HYPERSPACE_TIMING.ALIGNMENT + HYPERSPACE_TIMING.ACCELERATING * movingProgress);
+    advance(
+      session.exploration.jump.duration('ALIGNMENT') +
+        HYPERSPACE_TIMING.ACCELERATING * movingProgress,
+    );
     const abortPosition = session.position.clone();
     expect(abortPosition.distanceTo(launch)).toBeGreaterThan(100);
     session.exploration.cancelJump();

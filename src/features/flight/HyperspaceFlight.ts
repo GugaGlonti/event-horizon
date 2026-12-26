@@ -2,7 +2,6 @@ import { Quaternion, Vector3 } from 'three';
 import { Vector3 as LogicalVector } from '@/engine/math/linear';
 import { AlignmentPath } from '@/engine/navigation/alignmentPath';
 import {
-  HYPERSPACE_TIMING,
   type HyperspaceController,
   type HyperspaceMotion,
   hyperspaceArrivalRemainingDistance,
@@ -113,7 +112,7 @@ export class HyperspaceFlight {
         smoothRamp(0, 1, turn),
       );
       // Preserve the local angular velocity at engagement and ease it out under guidance.
-      const seconds = turn * HYPERSPACE_TIMING.turnSeconds;
+      const seconds = turn * jump.turnSeconds;
       const spinTime = seconds * Math.exp(-seconds / 0.34) * (1 - turn) ** 2;
       orientation.multiply(this.bank.setFromAxisAngle(this.spinAxis, this.spinRate * spinTime));
       if (!reduced) {

@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
+import { routeOrientation } from '@/engine/navigation/hyperspaceRoute';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
 import type { StarSystemDefinition } from '@/engine/world/worldTypes';
 import { SYSTEMS } from '@/features/exploration/data/systems';
@@ -46,6 +47,32 @@ afterEach(() => {
 });
 
 describe('exploration transactions', () => {
+  it('uses the verified launch bearing for the chart estimate and the active turn clock', () => {
+    const { session, events } = create();
+    const target = definition('vesper');
+    session.selectDestination(target.id);
+    const estimate = session.estimatedTurnSeconds(target);
+    expect(session.beginJump()).toBe(true);
+    expect(session.jump.turnSeconds).toBeCloseTo(estimate);
+    const launch = events.onDepart.mock.calls[0]?.[1] as Vector3;
+    const pose = new Vector3().fromArray(session.world.arrival().position);
+    const { x, y, z, w } = routeOrientation(launch);
+    const aligned = new Quaternion(x, y, z, w);
+    session.cancelJump();
+    session.syncPose(pose, aligned);
+    expect(session.beginJump()).toBe(true);
+    const short = session.jump.journeyDuration;
+    expect(session.jump.turnSeconds).toBeCloseTo(HYPERSPACE_TIMING.minTurnSeconds);
+    session.cancelJump();
+    session.syncPose(
+      pose,
+      aligned.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI)),
+    );
+    expect(session.beginJump()).toBe(true);
+    expect(session.jump.journeyDuration).toBeGreaterThan(short + 5);
+    expect(session.jump.turnSeconds).toBeCloseTo(session.estimatedTurnSeconds(target));
+  });
+
   it('keeps map focus and the selected destination across charts without pausing', () => {
     const { session, events } = create();
     session.openMap('galaxy');
@@ -295,7 +322,13 @@ describe('exploration transactions', () => {
     session.selectDestination('vesper');
     session.beginJump();
     await vi.waitFor(() => expect(loader).toHaveBeenCalledOnce());
-    tick(session, 20);
+    tick(
+      session,
+      session.jump.duration('ALIGNMENT') +
+        HYPERSPACE_TIMING.ACCELERATING +
+        HYPERSPACE_TIMING.preparationTimeout +
+        1,
+    );
     expect(session.jump.phase).toBe('IDLE');
     expect(useExplorationStore.getState().error).toMatch(/timed out/);
     finish(definition('vesper'));
@@ -311,7 +344,7 @@ describe('exploration transactions', () => {
     session.selectDestination('vesper');
     session.beginJump();
     await vi.waitFor(() => expect(session.jump.prepared).toBe(true));
-    tick(session, HYPERSPACE_TIMING.ALIGNMENT / 2);
+    tick(session, session.jump.duration('ALIGNMENT') / 2);
     const elapsed = session.jump.elapsed;
     session.suspend();
     tick(session, 100);
@@ -334,7 +367,7 @@ describe('exploration transactions', () => {
     await vi.waitFor(() => expect(session.jump.prepared).toBe(true));
     tick(
       session,
-      HYPERSPACE_TIMING.ALIGNMENT +
+      session.jump.duration('ALIGNMENT') +
         HYPERSPACE_TIMING.ACCELERATING +
         session.jump.duration('HYPERSPACE') +
         0.1,

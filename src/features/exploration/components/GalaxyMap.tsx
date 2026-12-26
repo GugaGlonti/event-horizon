@@ -35,7 +35,8 @@ export function GalaxyMap({
   );
   const distance = selected && currentSystem ? travelDistance(currentSystem, selected) : 0;
   const seconds =
-    HYPERSPACE_TIMING.ALIGNMENT +
+    (selected && distance > 0 ? session.exploration.estimatedTurnSeconds(selected) : 0) -
+    HYPERSPACE_TIMING.overlapSeconds +
     HYPERSPACE_TIMING.ACCELERATING +
     hyperspaceDuration(distance) +
     HYPERSPACE_TIMING.EXITING;

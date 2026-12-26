@@ -403,6 +403,7 @@ export class FlightSession {
           if (!this.exploration.isSuspended) this.resumeFlight();
           this.publishPlanetary();
         },
+        steeringRate: () => this.controller.steeringRate,
         onPause: this.suspendFlight,
         onTargetChange: () => {
           this.trackedShip = null;
@@ -444,6 +445,7 @@ export class FlightSession {
             new LogicalVector().fromArray(motion.velocity),
             launchDirection,
             horizon,
+            this.exploration.jump.turnSeconds,
           );
           this.journey.begin(
             start,
