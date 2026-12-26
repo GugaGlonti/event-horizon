@@ -1,0 +1,799 @@
+# Event Horizon flight manual
+
+[Quick start](../README.md#quick-start) · [Multiplayer setup](#start-multiplayer) ·
+[Development commands](#stack-and-commands)
+
+| Topic | Reference |
+| --- | --- |
+| First flight | [Controls](#controls) · [Instruments and collision warnings](#instruments-and-collision-warnings) · [Audio](#spacecraft-audio) |
+| Navigation | [System catalogue](#the-charted-reaches) · [Planetary flight and docking](#planetary-flight-and-docking) · [Hyperspace](#hyperspace) |
+| Missions | [Spacecraft and shipyards](#spacecraft-and-shipyards) · [Pilot operations](#pilot-operations) · [Combat sandbox](#combat-sandbox) |
+| Test flights | [Realms](#realms-and-playtesting) · [Port Helios](#port-helios) · [Night flight](#night-flight) |
+| Development | [Blender assets](#blender-asset-pipeline) · [Architecture](#architecture-and-coordinates) · [Verification and limitations](#verification-and-limitations) |
+
+## Controls
+
+| Input         | Action                                                         |
+| ------------- | -------------------------------------------------------------- |
+| ↑ / ↓         | Nose down/up (inverted pitch)                                  |
+| ← / →         | Roll left/right                                                |
+| Q / E         | Yaw left/right                                                 |
+| W / S         | Sublight throttle up/down or Combat thrust / brake and reverse |
+| W W / S S     | Double-tap for full normal / zero throttle in Sublight         |
+| Shift         | Raise the Sublight boost setting or boost with W in Combat     |
+| A / D         | Strafe left/right in the ship’s local frame                    |
+| Space         | Hold to fire the selected weapon in Combat                     |
+| 1 / 2 / 3 / 4 | Select gun / homing missiles / railgun / flak scattergun       |
+| B             | Start a five-ship patrol encounter when the sector is clear    |
+| R / V         | Raise / lower the ship                                         |
+| Tab or W      | Resume a held autopilot route                                  |
+| N             | Cycle nearby hostile targets in Combat                         |
+| Tab           | Confirm HUD action, engage autopilot, take off or undock       |
+| L             | Cycle the lane display during a jump                           |
+| C             | Cycle chase → cockpit → rear view → chase                      |
+| F             | Request Sublight or Combat                                     |
+| M             | Open or close the navigation map                               |
+| X             | Clear navigation and combat targets                            |
+| Esc           | Open or close the flight menu, or close a map                  |
+
+### Maps and targeting
+
+**M** opens **Local system** every time. Choose **Galaxy** to plot a jump in realms that support
+galaxy travel. **M** or **Esc** closes the map from either view and returns to flight or
+the pause menu. Opening the map during flight clears held controls and keeps keyboard focus
+inside the map. Your ship keeps its selected Sublight throttle and any active autopilot route.
+The header shows flight mode or autopilot, speed and distance flown since opening the map.
+In Combat, released thrust slows your ship. Orbits and combat continue, so you can still take
+damage. Opening the map from the pause menu keeps offline play paused.
+
+In **Local system**, select a planet or moon on the left chart or in the contact list to show
+its globe on the right. Gas giants show cloud bands and have no landing sites.
+Drag the globe or focus it and use the arrow keys to rotate. **Home**
+or **Center ship** brings the amber ship marker back to the center. Click a marker to lock a
+destination. The list includes sites on the far side and turns the globe to the selected site.
+Beside a city, **Target** locks its spaceport for manual flight. **Autopilot** locks the port
+and starts the docking route in Sublight. Both buttons return you to flight.
+Dashed amber rings mark restricted sites.
+
+The local chart displays every celestial body, approximate player position, and surface distances.
+Moon orbits are enlarged for legibility. The flight HUD shows the target's name/type, surface distance, course alignment, and
+camera-relative markers. Put a contact inside the shared reticle in Travel or Combat and press
+**Tab** when its marker displays the **TAB** cue. The reticle picks the closest eligible marker to
+its centre. Mint side chevrons identify a Travel candidate, turquoise chevrons with a centre square
+identify a lock, and lime chevrons with an upward route cue mark **AUTO**. Combat uses amber
+candidate chevrons and a coral lock with a centre square. **X** clears the selected target.
+
+Visible contacts have small dots. The HUD labels the reticle candidate and the current lock.
+Off-screen locks use edge cues, with **AFT** indicating a contact behind the camera. Markers
+follow the camera every frame and distance readouts update at 10 Hz. Maps, pauses and hyperspace
+hide the reticle.
+
+Press **Esc** during flight or hyperspace to open or close the flight menu. Menus, charts and focus
+loss release held controls and preserve the selected Sublight throttle. Offline flight resumes with
+its previous velocity. Multiplayer keeps moving under server physics, so a ship in Sublight keeps
+cruising and a ship in Combat slows as usual when thrust is released. Use Left and Right to switch
+tabs when a tab has focus. **Reset flight** on the **Flight** tab returns the craft to a safe arrival
+in its current system with replenished fuel. Camera and local flight-mode preferences survive reset.
+
+### Flight modes and autopilot
+
+- **Hyperspace** takes you between systems. Plot and confirm a jump on the galaxy map. Keyboard
+  control resumes in Sublight at 2,000 m/s and 100% throttle.
+- **Sublight** is the default for new offline and multiplayer pilots. With fuel, the selected
+  throttle commands up to 2,000 m/s throughout the system. At full normal throttle, hold Shift to
+  raise the setting through the boost range up to 10,000 m/s. Release Shift to hold the setting
+  and use S to reduce it.
+- **Combat** gives you quicker pitch, yaw and roll, up to 120 m/s strafe, and
+  active weapons and shields. Cruise tops out at 180 m/s. Shift boosts to 260 m/s and burns fuel faster.
+  Active Combat shifts the HUD and Kestrel lights to red.
+
+In Sublight, W and S adjust the selected throttle. The HUD shows Normal and Boost zones for both
+flight modes. The Combat gauge follows live thrust.
+In Combat, hold W to accelerate. Releasing W and S slows the ship to a stop. Holding S brakes faster
+and then reverses at up to 60 m/s. F switches modes at the current speed. Entering Sublight matches
+the throttle to the current forward speed. Entering Combat at travel speed uses Sublight braking.
+The HUD shows **Braking to Combat**, with live progress toward 260 m/s and weapons and shields
+offline. The HUD turns red and shows **Combat Active** when those systems come online.
+
+Engine power builds and tapers as speed changes. Weapons follow their cooldowns, and the railgun
+charges before firing. Shields regenerate after a delay following damage.
+Thrust and manual jets burn fuel. Boost fuel use rises with actual forward speed. An empty tank
+cuts thrust and the ship coasts gradually to a stop. Docked ships can refuel. Press Tab or click
+the action shown in the HUD. Ship procedures, combat targeting and a cleared manual jump use the
+top-center control. In Sublight, the Navigation instrument shows autopilot controls and status
+alongside the target. In manual Sublight flight, aim at a different contact and press **Tab** to
+replace the current lock. Press **Tab** again to engage autopilot. A map selection is already
+locked, so one press engages autopilot if no other contact is highlighted in the reticle.
+
+- Press **Tab** when Navigation offers **Engage autopilot**. Autopilot takes off or
+  undocks if needed. With zero throttle it automatically selects normal cruise. If you've
+  already set a speed, autopilot keeps that setting as your cruise limit.
+- **W** and **S** adjust cruise speed. **Shift** allows boost at full throttle. Autopilot
+  reduces speed for turns and arrival, and drops boost when the remaining route needs the fuel.
+  Double-tap **S** to brake and hold position. Press **Tab** or **W** to resume.
+- Green gates trace the route. Autopilot rounds bends where there's room and slows before
+  tighter turns. Amber gates mark the last 1.2 km of the final leg to a contact.
+  Navigation estimates travel time including turns and braking, and displays the range to the
+  approach or holding point on a direct leg. Clear shortcuts replace unnecessary gates.
+- Stations, spaceports and settlements with ports end in docking. Autopilot waits and retries
+  when compatible berths are occupied. A marked landing zone ends in touchdown. Planets,
+  moons and landmarks end in a hold. Lock a ship in Sublight to follow it within sensor range.
+- Press **Tab** to disengage during active guidance, even if a different marker crosses the reticle.
+  Steering, strafing and manual lift immediately return control and keep the target. Changing
+  targets or modes, opening the pause menu and losing focus release autopilot.
+- Autopilot brakes for crossing traffic and retries. If no safe route exists it reports the
+  obstruction and disengages. Braking needs room and existing collisions still apply.
+
+In Combat, Tab requires a ship contact inside the reticle and within sensor range.
+Confirmations and flight-side rejections appear beneath the current action.
+Multiplayer ship actions show when the request was sent. Tab keeps ordinary focus navigation
+inside maps and from focused controls. See [flight modes, fuel and verification](flight-modes.md).
+
+## Instruments and collision warnings
+
+The interface is a 1980s flight terminal: green phosphor displays, amber seven-segment speed
+and heading readouts, segmented engine gauges, a bearing scope, and an airframe readout.
+Flight instruments float over the scene with short reference rules, slim gauges, and a quiet header;
+the briefing, survey charts, and warnings retain framed terminal panels. Controls share visible
+keyboard focus. The header FPS counter shows rendered frames per second, averaged and refreshed
+every half second, in both offline and multiplayer flight. Green ACCEL and amber DECEL lamps blink
+with actual speed changes, including in reverse; directional chevrons, a speed tape, engine gauge
+cursors and a flight-status pulse animate
+the live instruments. Speed trends use the existing 10 Hz telemetry cadence, settle at steady speed,
+and clear on pause. Reduced motion keeps lamps steady and removes animation/transitions. A static
+CRT texture adds scanlines to selected flight instruments without covering the world. The bundled
+Share Tech Mono font is distributed under the SIL Open Font License; see
+[`public/assets/fonts/OFL-ShareTechMono.txt`](../public/assets/fonts/OFL-ShareTechMono.txt).
+
+In offline and multiplayer flight, narrowing gates mark your projected path up to eight seconds
+ahead in chase and cockpit views. A bracket marks the first predicted impact. The top-center flight
+instruments show the hazard and countdown in the contextual action slot. The forecast and countdown
+refresh at 20 Hz and the escape-path search runs at 10 Hz. The warning turns red at three seconds.
+During an evasive maneuver, the countdown changes to **Close pass** while the projected path is
+still within a 12 m clearance margin of the same hazard.
+Faint gates show the path if you hold your current inputs. A bracket marks where the best tested
+turn could put you at the encounter. The warning readout compares your measured turn rate with
+the available rate and the held course's clearance with the best estimate. The **S Brake** cue
+appears when holding S opens a clear path with more room. Nearby traffic is checked along each path.
+In cockpit view, the gates and traffic marks stay inside the windshield. Off-screen impacts keep
+their countdown in the flight instruments. Small diamonds mark up to two close, approaching ships.
+The amber warning sounds a single chime. The red warning repeats three higher chimes until the
+immediate danger clears. **Brace for impact** replaces the maneuver readout when the current
+course, all tested turns, and braking still predict contact within three seconds. A reinforced
+impact bracket and a faster, higher version of the red warning mark this level. **Collision
+audio on/off** in the pause menu's **Audio** tab controls these sounds independently of engine and
+combat audio.
+
+## The charted reaches
+
+| System       | Central star   | Worlds                                                          | Moons              | Arrival           |
+| ------------ | -------------- | --------------------------------------------------------------- | ------------------ | ----------------- |
+| **Solara**   | Warm yellow    | Pelagos (blue terrestrial), Cairn (desert), Aureole (gas giant) | Lyra, Tala         | Pelagos approach  |
+| **Vesper**   | Dim red-orange | Umbra (dark rock), Rime (ice), Nacre (ringed gas giant)         | Mote, Sable, Veil  | Nacre approach    |
+| **Aether**   | Blue-white     | Pyra (volcanic), Serein (ocean), Prism (unusual ringed giant)   | Cinder, Lilt, Opal | Serein approach   |
+| **Meridian** | Warm white     | Concord (urban temperate), Brass (desert), Regent (giant)       | Three survey moons | Concord approach  |
+| **Kharon**   | Orange         | Sirocco (desert colony), Slag (mining), Ochre (giant)           | Three survey moons | Sirocco approach  |
+| **Nivalis**  | White-blue     | Boreal, Hoarfrost (frozen), Pallor (giant)                      | Three survey moons | Boreal approach   |
+| **Pelagia**  | Warm yellow    | Thalassa (ocean), Verdant (agriculture), Gyre (giant)           | Three survey moons | Thalassa approach |
+| **Ignis**    | Orange-red     | Forge, Scoria (volcanic), Furnace (giant)                       | Three survey moons | Forge approach    |
+| **Elysion**  | Pale yellow    | Elysium (developed temperate), Haven (ocean), Pastel (giant)    | Three survey moons | Elysium approach  |
+| **Umbra**    | Violet-white   | Noctis (barren), Hush (frozen), Penumbra (giant)                | Three survey moons | Noctis approach   |
+
+Solid worlds share one deterministic elevation and biome field across flight collision, charts,
+orbital color and terrain meshes. Planetary materials use altitude, slope, latitude and ground cover
+to distinguish forests, deserts, glacial shelves, volcanic terrain and airless regolith. Ocean
+surface depth follows the shared water datum. Terrain subdivides against the viewport and FOV,
+keeps parent coverage until all four children are resident, and morphs in both directions. Mixed
+levels stitch across cube faces. The globe, terrain and atlas refinements fade through the handoff.
+Settlements preserve their existing sites, docking pads and collision geometry.
+
+Atmospheres use radial optical depth, molecular and aerosol scattering, and terrain-distance haze.
+Independent cloud volumes share the rotating body frame. Giants have their own jet streams, storms
+and polar shading. Stellar disks use granulation, spots and limb darkening. Rings use translucent
+density bands, reciprocal planet shadows and bounded nearby particles.
+
+In the pause menu, **Graphics** offers Low, Medium, High, Ultra, Custom and Adaptive.
+High renders at a 1:1 internal pixel ratio. Custom exposes resolution and separate planetary
+detail, city, spacecraft, station and terrain upload controls. Adaptive adjusts its tier during
+active flight. HUD scanlines are independent.
+
+**Stylized Worlds** gives Pelagos sculpted ridge spurs, painterly grass, rounded forest crowns,
+flower patches, coastal water and color-trimmed survey facilities. Serein's bloomcap islands,
+Cairn's terracotta, Rime's ice and Pyra's charcoal terrain have distinct palettes and ecosystems.
+Surface generation revision 8 retains the links between the Western Ridge, Silverglass Tarn, Silver Run and
+Southreach Estuary. Blender foliage, detailed coastal depth and bounded valley mist render
+through the production planetary scene. In the **Planetary Laboratory**, try **Silver Run in
+the mist** and **Alder Bend at water level** for the same stretch from two altitudes. The
+distant canopy uses a compressed Blender bake and a filtered terrain pattern. Nearby trees
+upgrade to instanced meshes. The [Milestone 9.5 handover](milestone-9.5.md)
+records the architecture, laboratory routes, measurements and remaining art work. The
+[landscape overhaul](planetary-landscapes.md) records the earlier surface revision.
+
+**Aerial landscapes (9.5.1)** adds fifteen starts under Planetary Laboratory → Aerial
+landscapes. Fly Elysium's coast at 2.5 km in daylight, sunset or darkness and inspect
+Boreal's ice at 25 and 55 km. [Flight comparisons and timings](milestone-9.5.1.md)
+cover the regional terrain shading, canopy, water and lighting changes.
+
+**Volumetric clouds and dynamic weather (9.5.2)** adds ten starts in **Planetary
+Laboratory → Clouds and weather**. Fly between Elysium's sunlit cloud banks, turn toward
+the storm at sunset or hold V over Thalassa to descend through the rain. Cloud detail
+follows the graphics preset and adapts to sustained frame pressure. See the
+[flight comparisons, measurements and limits](milestone-9.5.2.md).
+
+[Environmental streaming](environment-streaming.md) extends canopy and geological coverage
+through atmospheric approach. Planet-local ownership is shared by regional and local scenery.
+Projected size, motion lookahead and dithered handovers govern how much geometry the pilot sees.
+The [seamless rendering guide](seamless-rendering.md) covers terrain, atmospheres, city blocks,
+orbital assets, hyperspace readiness, diagnostics, and the measured before-and-after results.
+
+**Multiplayer requires matching client and authority builds. Restart both after updating.**
+The protocol gates the shared flight state, catalogue and collision geometry.
+No terrain meshes or decorative scenery are sent over the network. Vegetation and small rocks are
+visual scenery; they do not add flight collisions. Buildings and terrain remain authoritative.
+
+## Planetary flight and docking
+
+Start in Solara and select **Pelagos Survey Base** or **Solara Orbital** with a map or the reticle.
+Reduce throttle with S when approaching the surface or a facility. Terrain, facility and ship
+contacts still use continuous collision checks and can damage the ship.
+To land manually, reduce forward speed, level the ship over dry, gentle terrain and use **V** to
+descend or **R** to rise. Touchdown requires at most 3 m/s vertical speed and 5 m/s ground speed, a
+level attitude and clearance from nearby ships. Survey zones remain navigation targets. The
+planetary HUD shows approach limits and an estimated time for a continuing descent. On final
+approach, ground clearance and vertical speed get larger readouts. The amber mark on the
+vertical-speed tape shows the current descent limit. After touchdown, press **Tab** to take off.
+With a destination selected, the same key starts the entire route.
+
+All eight orbital stations have three berths. City spaceports have three pads at capitals, two at
+regional centres and one at outposts. Target a city or its spaceport. Cyan deck lights indicate a
+free berth, green marks yours and orange marks another pilot's reservation. See the
+[approach screenshots and docking checks](ports.md).
+
+Autopilot starts leveling with the local horizon at 16 km above terrain or water and applies
+full leveling guidance below 400 m. This works even on long routes to distant cities.
+Braking still follows the distance left to fly. On the final leg, the ship starts matching
+the berth heading and tilt within 7.2 km of the docking approach target.
+Manual flight keeps full control of pitch, yaw and roll.
+
+The station authority checks berth compatibility, relative speed and corridor clearance
+before reserving a berth. Autopilot carries its incoming speed into a clear approach and slows
+for turns and the remaining braking distance. It can pass the entry lights above 100 m/s, then
+slows to 3 m/s or less for capture. Every arrival descends from above the platform.
+Ships arriving from underneath clear the deck edge first. A clear route over the pad
+skips the outer entry marker. Surface departures lift straight up. Orbital departures
+reverse until clear of the structure.
+
+The guidance brackets tighten during alignment and show closing speed relative to the berth.
+Terrain, station hulls and nearby ships are swept on every guided segment.
+Press **Tab** or steer to abort docking.
+
+Docked services repair the hull, recharge shields and refuel where available. Firing and flight
+input are locked at the berth. Press **Tab** to undock or engage another route to depart automatically.
+Landing/docking preserve damage; services update authoritative state. Other guests see shared port
+occupancy. Menus keep the server running. Planetary and docking instruments publish at 10 Hz.
+
+Landings require an eligible solid world and suitable dry terrain. Scoria has solid terrain and
+collision and is closed to landings. Press **M** and choose **Local system** to see capitals, regional
+cities, outposts, spaceports, landmarks and restricted areas. Select a destination for ground range,
+grid bearing and target elevation. Choose **Autopilot** beside a city to fly to its spaceport.
+Autopilot requests clearance and docks. The chart and flight warning use the same restricted airspace geometry and AGL ceiling.
+City pads use the same capture envelope, exclusive leases and services as orbital docking.
+Weather and winds derive from shared seeds and simulation time. Nearby non-firing couriers cross
+the local area and depart at its edge. Pelagos and the other inhabited worlds rotate through sunrise and sunset. Character interactions use portraits. Walking and simulated ground crowds are out of scope.
+City architecture is stylized, roads are selective, and weather/scattering are approximate. See the
+[expansion guide and explicit verification limits](galaxy-expansion.md). Guests remain in memory.
+
+## Hyperspace
+
+Select another system in the galaxy map. The chart shows route distance in light years and estimated
+jump time. Current-system, overlapping and cooldown requests remain unavailable.
+
+| State        | Duration                  | Behavior                                                           |
+| ------------ | ------------------------- | ------------------------------------------------------------------ |
+| ALIGNMENT    | 3.2 s                     | Carry momentum into a banked turn as the hyperdrive spools up      |
+| ACCELERATING | 3 s                       | Audio buildup, star stretch, forward surge and cloud crossing      |
+| HYPERSPACE   | 3.4 s + 0.12 s/light year | Distance-scaled transit under the opaque blue corridor             |
+| EXITING      | 3.42 s                    | Mirrored beam contraction and fading white; braking follows reveal |
+| COOLDOWN     | 4 s                       | Resume Sublight at 2,000 m/s while the hyperdrive recharges        |
+| IDLE         | —                         | Ready for another course                                           |
+
+Galactic coordinates supply both headings and light-year distances. Longer routes take longer; ETA
+includes alignment, entry, transit and exit, excluding cooldown. Destination preparation or readiness
+can extend it. The galaxy chart plots a course around other system markers. The tunnel bends
+along that course. The compact lane display shows the route, destination and countdown and fades
+for the crossings. During a jump press **L** to cycle between compact, cinematic (clear view)
+and expanded (full chart with light-year distance and ETA). This choice lasts for the session.
+The chart follows the ship at up to 24 FPS in compact mode and 60 FPS when expanded. Readouts
+update at 10 Hz. Press **Esc** to open the flight menu.
+Arrival waits show **HOLD**. Offline, opening the flight menu, losing focus, or hiding the tab
+freezes the map and clocks. The jump continues automatically when the menu is closed and the
+game is visible and focused. Multiplayer travel continues with the flight menu open.
+
+**Engage hyperdrive** on the galaxy chart starts departure guidance, including takeoff or
+undocking. Autopilot seeks a clear launch lane and starts the jump once the lane is safe.
+If you take over during a blocked departure, the HUD marks the launch waypoint with its distance.
+The waypoint uses the shared Travel marker. In Sublight, press **Tab** to lock the mint cue while
+the course is blocked, then press **Tab** again to engage autopilot. Turquoise indicates the lock
+and lime indicates autopilot. Engaged departure guidance rechecks the full launch lane
+and starts the jump as soon as it clears, even before reaching the marker. Taking manual control cancels the automatic jump and
+keeps the destination selected. While the lane is blocked, the lock follows the nearest safe
+exit. Once the lane clears, the waypoint disappears. Press **Tab** or click **Engage hyperdrive**
+to jump. If the lane becomes blocked again, press **Tab** to lock the new waypoint.
+
+Clearance covers the entire bounded departure and arrival coast, including the lead-in behind the
+multiplayer holding point and occupied-spawn offsets. Terrain, engineered foundations, physical
+atmospheres, rings, ancestor orbital motion and moving/rotating facilities contribute conservative
+bounds. Source checks cover transit/preparation waits; receiver checks also cover the remaining
+transit before the destination scene becomes visible. No hyperspeed enters normal flight physics.
+
+### Crossing effects
+
+The engines carry their pitch and load into the turn. A rotary converter fades in under the
+engines during alignment and winds up through early acceleration. Airframe vibration takes over
+as the tunnel forms. Ignition begins 1.4 seconds into acceleration. At 1.8 seconds the
+contactor sounds, the camera recoils, the exhaust flares and the stars stretch rapidly.
+The lens reaches its widest angle around 2.1 seconds, leaving the lunge visible before whiteout.
+Braking and settling hardware mark the arrival beat after the world is revealed.
+
+The ship keeps moving as it banks onto the launch bearing. It picks up speed through the turn
+and carries that speed into the three-second surge. Near an obstruction, guidance tightens the
+turn or sheds unsafe drift to stay inside the cleared departure lane.
+Alignment selects a clear launch bearing beside obstructing bodies; the galactic arrival bearing
+settles under the opaque tunnel. Exit covers its configured distance, coasting through the reveal
+before heavy braking and a return to the configured normal-flight speed. Initial reentry speed is
+derived from distance, timing and easing. The incoming path ends near the destination planet, so bodies grow and
+sweep past as the ship slows. `HYPERSPACE_MOTION` exposes `entryDistanceM`, `exitDistanceM`, a shared
+`easeExponent`, and `resumeSpeedMps`; changing the easing preserves both chosen distances. The
+handoff speed comes from the shared 2,000 m/s Sublight ceiling.
+
+The persistent 12,000-star field produces soft white beams with pale cyan edges. Each beam starts
+at its original star and extends only toward the viewer, outward from the vanishing point. The
+source never slides along the ray, and no beam extends backward toward the center. Pixel-based
+profiles keep the bright cores straight as beams flare around a shared vanishing point.
+The white cores and cyan glow brighten in proportion to star stretch, then dim as the
+trails retract on exit. The lines lengthen fastest during the lunge and broaden near the flash.
+Planets and moons occlude the stretched stars until the crossing flash overexposes the scene.
+The tunnel mask closes over 2.82–3 seconds.
+
+The exhaust builds from its current thrust and keeps its boost color. Contrails continue into
+early acceleration as the nozzles heat through amber and crimson to white-hot cyan, with a stretching wake
+and a surge of sparks before the crossing flash. The nozzles stay white-hot in the tunnel, with a bright
+blue-white wake and active sparks. After the destination is visible,
+braking sends one spray of sparks aft and outward and briefly lights the cockpit. The glow cools
+to normal Sublight blue, and the world-space contrail starts fresh at the flight handoff.
+
+White recovers into a blue corridor over the first 0.42 seconds of transit. Broad shafts shear
+past a swirling core. The chase camera pulls back to one side to show the hull banking under
+moving cyan light, then recenters before arrival. Cockpit and rear views keep their own framing.
+The tunnel renders at a fraction of the canvas resolution while the ship and instruments stay
+sharp. See [Milestone 10.2 recordings and measurements](milestone-10.2.md).
+
+Entry and exit share one 3.42-second optical sequence. Exit runs it backward: the tunnel brightens
+for 0.42 seconds, then beam contraction and recovery from white happen together over exactly
+three seconds (0.42–3.42 seconds). Beams return beneath near-white at 0.42–0.48 seconds, and the
+world mask clears over 0.42–0.6 seconds. Physical braking, engine release and the camera/audio
+impulse begin at 0.72 seconds. Star heads stay fixed on the galactic sky. Both transitions reach
+white only at their shared peak, with no plateau or separate fully extended beam hold.
+The hull and cockpit bank into the plotted turns. Turbulence arrives in short groups of small jolts.
+The ship rocks and settles back onto its heading, with the camera, tunnel and hyperdrive rumble
+responding to each jolt. Hull, cockpit and exhaust keep their foreground depth through the flashes.
+Reduced-motion preferences
+suppress trails, turbulence, recoil, animated clouds/light, exposure and dynamic FOV.
+
+### Arrival and cancellation
+
+Arrival preserves damage, fuel, trip distance and camera preference, then restores
+keyboard flight in Sublight at 2,000 m/s and full throttle. W and S adjust that setting.
+The flight menu's **Abort jump** action cancels safely. Before destination admission or activation,
+the source remains active. After multiplayer admission or offline commit, the destination remains
+active. Reset and unmount invalidate asynchronous work so late results cannot revive a cancelled
+journey. The matching
+arrival scene must report its first frame before the tunnel can reveal it.
+
+The optional original hyperdrive samples and synthesized fallback run from gameplay phase cues.
+Crossing cues follow the departure lunge and the arrival braking beat. Sound controls and source credits remain in the
+galaxy map and [CREDITS.md](../CREDITS.md).
+
+See [hyperspace controls, safety details and verification](hyperspace.md).
+
+## Spacecraft and shipyards
+
+Main Universe starts each fleet with a P-8 Peregrine named Kestrel and 12,500 credits.
+Dock with autopilot, then open **Esc → Shipyard**. Compare and purchase
+spacecraft at the dealership, retrieve stored ships, install owned parts, save a loadout,
+preview paint, and pay for repairs, fuel, shields and ammunition. Each stored ship stays at
+its facility. Patrol kills pay 620 credits. Practice targets and PvP do not award credits.
+
+The catalogue spans 12 original spacecraft from four manufacturers. Flight, weapons,
+equipment, power and ballast all use shared simulation rules. Offline Main stores its fleet
+in this browser. Multiplayer uses separate authoritative fleets. **Use persistent multiplayer
+fleet** is selected by default in Main. Clear it to connect as a guest. The standalone
+authority stores fleets at `data/fleet.sqlite`. Set `SERVER_FLEET_DB` to use another location.
+
+The development **Spacecraft & Shipyard Laboratory** supplies disposable test fleets,
+standardized flight and Pelagos scenarios for each hull, and optional loopback multiplayer.
+Use the **Production Asset Laboratory** to inspect hulls, paint, LODs, weapons and landing gear.
+See the [spacecraft guide and milestone verification](milestone-9.md).
+
+The starter Kestrel uses the original Blender P-8 Peregrine. Owned ships use their model's
+cockpit, physical sockets and fitting rules. Unfitted remote guests and hostile patrols still use
+the bundled Quaternius Spitfire, Striker and Insurgent where applicable. See
+[CREDITS.md](../CREDITS.md) for the original asset policy, the legacy CC0 release and its source recipe.
+
+## Pilot operations
+
+Open **Esc → Operations** in flight. Choose a callsign, portrait and affiliation in **Pilot**.
+Dock at an orbital or city port to trade in **Exchange**, pick up sealed freight in **Contracts**
+or recruit a wing pilot in **Task force**. Loaded cargo affects handling. Main offline saves
+and the server's persistent multiplayer pilots are separate. **Squadron** requires a connected
+fleet pilot. Select another pilot to invite, save as a contact or send a direct message.
+
+For a short sortie select **Spacecraft & Shipyard Laboratory → Daybreak**, accept **Daybreak
+escort** under Contracts, then **Task force → Answer fleet call**. Resume, press **F**, aim at
+Halberd, press **N** and hold **Space**. Stay near Daybreak, contribute fire and survive.
+Use **Tab** to request a free recovery deck once the carrier stops. Claim the reward in
+Contracts. See [operations, persistence and verification](operations.md).
+
+## Combat sandbox
+
+Main Universe arrivals and resets leave the area clear of automatic patrols and asteroid fields.
+Choose **Practice target** for a single stationary shielded contact 260 m ahead, or press **B**
+to start a five-ship patrol. Both options add a small asteroid field in offline flight.
+In multiplayer, encounters are shared by everyone in the room.
+Destroyed patrol slots return after **12 seconds**, keeping their system-scoped IDs and gaining
+**three seconds of spawn protection**. The HUD reports the next reinforcement. Every spawn searches
+clear space around the current player, outside ships and solid celestial bodies; blocked slots retry
+after two seconds. These timers keep running in maps and freeze on pause. B can replace a cleared
+wave immediately.
+Offline reset, player respawn and departure cancel all pending reinforcements.
+
+In Combat, Tab locks the ship marked inside the reticle within sensor range. N cycles nearby
+hostiles and X clears both targets.
+The combat HUD groups the target, weapon readiness and missile lock above the defense gauges.
+Secondary planetary readouts dim in combat with active contacts, and descent and terrain warnings
+stay visible. Tab still moves keyboard focus through buttons and map controls when those controls
+have focus. Coral chevrons follow the selected ship. Edge markers and **AFT / TURN** identify
+off-screen or rear contacts. The gun's diamond is a constant-velocity lead cue:
+bring it toward the center gunsight. A small **2.3°** aim-assist cone helps shots toward the selected
+contact; it does not turn the ship or bypass obstacles. Gun bolts inherit ship velocity. Map
+selections can still set celestial navigation contacts independently of the combat target.
+
+The player has **100 shield / 100 hull** and
+regenerates **10 shield/s after four seconds without damage**. Shields absorb hits before hull.
+Patrol craft have 45 shield / 55 hull and slower, weaker guns. The default gun has a cooldown, a
+2-second lifetime and a separate 2 km relative-travel limit; fitted ships also track ammunition. Its
+two configured hardpoints alternate by default, with synchronized firing available in configuration.
+Hold Space to keep firing the cannon at its configured cadence. The HUD displays incoming damage.
+Friendly fire is disabled offline, and multiplayer enables PvP. Ships, asteroids and non-landable
+celestial bodies use solid spheres. Landable worlds use terrain sweeps and stations use oriented
+box sweeps. Lasers stop at the first solid contact. Impact damage scales with mass and closing
+speed, and low-speed contacts are harmless. Rings, atmospheres and reference beacons remain visual
+effects.
+
+### Weapons
+
+Select weapons with the number row, numpad, or the HUD's **1 / 2 / 3 / 4** buttons:
+
+| Key   | Weapon          | Behavior                                                                                                                                                     |
+| ----- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **1** | Default gun     | Rapid alternating bolts: 16 damage, 1,000 m/s, 0.14 s cooldown. Selected-target aim assist and lead cue.                                                     |
+| **2** | Homing missiles | 85 damage, 320 m/s, 1.4 s cooldown, seven-second lifetime. Bright amber exhaust flare.                                                                       |
+| **3** | Railgun         | Hold Space to charge for 0.8 s, then fire a precise 120-damage shot out to 3.5 km. Central emitter, straight blue-white tracer lasting 0.25 s, 1.6 s reload. |
+| **4** | Flak scattergun | 12 pellets × 10 damage in an 8° cone, 650 m/s, 0.75 s cooldown. Amber scatter burst; pellets expire after 0.5 s (325 m relative travel).                     |
+
+Missiles acquire the N-selected hostile within **2.2 km** and **60° of the nose**; the HUD shows
+**TARGET LOCKED**. They turn gradually toward that launch target and keep it when selection changes.
+Without a lock, or after losing the target, they fly unguided until impact or expiry. The railgun
+hits the first solid contact immediately on completing its charge. Its charge meter and central coil
+show progress; releasing Space, switching weapons or pausing discards a partial charge. Holding Space
+repeats the reload/charge cycle. The brief tracer is cosmetic and applies damage once. Flak spreads
+without aim assist, inherits ship velocity, and is strongest on close passes.
+
+All weapons obey environment collisions and share a reload timer, so switching does not bypass
+cooldowns. Selection survives pause and hyperspace; reset/respawn selects the default gun. AI patrols
+use the default gun. Reduced motion keeps the railgun coil stationary while retaining charge feedback
+and the tracer's fade.
+
+AI patrols, detects the player, pursues, leads its shots, attacks while aligned, breaks away at close
+range or when hit, retreats below 25% hull, avoids nearby obstacles, and returns home after
+disengaging. Decisions run every 0.15 s; ID-seeded aim error, aggression, preferred distance and
+steering response are configurable. The flight controller still bounds acceleration, speed and turns.
+Enemies use the same flight controller, collision solver, weapon and damage rules as the player. Strafe, brake and boost
+to spoil their aim. Destroyed enemies are removed immediately. Player destruction releases flight
+controls and frames the wreck for 2.3 seconds of visible playback. The **DESTROYED** screen then
+desaturates the wreck view and reveals **Respawn**. Reduced motion keeps the reveal static. Offline
+combat pauses on impact. Respawning at a safe arrival restores hull, shields and fuel with three
+seconds of protection. Opening a map clears held fire. The offline fight pauses when you open
+the Escape menu or the window loses focus or visibility. Jumping leaves the encounter behind
+and preserves player damage.
+
+Combat effects use bounded instance buffers. Ship destruction and missile detonations roll from a
+hot flash into billowing smoke with a soft shock front and fading embers. Hull impacts kick out
+short spark bursts, shields show blue ripples, and weapons have distinct muzzle flashes. Reduced
+motion holds the wreck camera still and suppresses impact shake, blast shockwaves and moving sparks.
+**Combat audio on/off** in the briefing controls fire, hit and blast sounds, including the player's
+explosion at the start of wreck playback. The **DESTROYED** reveal follows with a low impact,
+falling tone and fading echoes. Hyperdrive audio retains its separate map setting. Sound unlocks
+through a flight-start gesture.
+
+Ship mass/radius/handling, defenses, gun/missile/railgun/flak stats, AI thresholds and encounter size live in
+`src/engine/combat/config.ts` (re-exported by the feature configuration). The default is five enemies; configuration supports up to ten.
+The shared simulation exposes detached JSON snapshots and bounded, attributed spawn/fire/impact/
+damage/destruction events. The multiplayer room consumes these same authority rules. Pilot careers track confirmed kills and contract progress. Live encounters are transient. See the [combat acceptance record](milestone-4.md) and
+[weapon/enemy extension instructions](architecture.md#adding-weapons-and-enemy-configurations).
+
+### Engine effects
+
+Idle engines show a faint nozzle core. Under thrust, a short 3D plume tapers into the contrail.
+Irregular bursts range from tiny embers to bright streaks just off each nozzle lip. The sparks
+vary in size, lifetime and direction. Slow flight produces a tight sputter. At speed, streaks
+lengthen and some sparks peel away from the plume.
+Sublight boost shifts the flame, nozzle glow and newly emitted exhaust from amber at minimum
+boost to crimson at maximum. Combat boost tops out at amber. Fresh trail particles get a stronger
+rearward kick at high speed, then settle in space and keep their emission color as they fade.
+They can linger for up to three seconds. Faster ships leave more closely spaced trail samples to
+smooth sharp turns. Nose, wing and dorsal running lights, colored light spill and a restrained
+hull rim keep ships visible against dark space. Player lamps are cyan and enemy lamps are amber.
+Effects use the world clock. Reduced motion keeps steady lights and flame shapes and suppresses flame
+animation, sparks and contrails.
+Solid objects occlude the effects, and the small running-light glow stays readable at combat ranges.
+
+## Spacecraft audio
+
+**Engine audio on/off** in the flight menu controls machinery and airflow. The Foundry engine
+has a heavy mechanical throb that rises in pitch and level with engine power. The boost layer
+follows the ship’s active boost setting, and the braking jets track how hard the drive is slowing
+the ship. Canopy airflow responds to atmospheric density and air-relative speed. Cockpit view lowers
+the wind level and softens high frequencies.
+
+**Combat audio on/off** controls weapon cues and nearby ships. The Rivet gun has a short metallic
+report, and Fuse flak fires a rolling cluster of cracks. The Gravity railgun swells through the
+pilot's live 0.8-second charge before its low, concussive discharge. The buildup cuts off if the
+charge is interrupted. Whistler missiles ignite at launch. Their ion whistle follows the moving
+missile with directional panning, distance attenuation and
+bounded pitch shift until the projectile hits, expires or leaves audible range. Confirmed shots
+play even if their muzzle flash expires between multiplayer snapshots. Your weapon attacks play
+centered. Shield discharge, hull impact, missile detonation and ship destruction have separate
+sounds. The mix follows up to three nearby missiles and three moving ships.
+
+Flight and combat share a gesture-unlocked mix. Player fire and close hits briefly lower the
+continuous beds. Maps lower engine volume. Pausing, resetting and destruction silence normal-flight
+audio. The samples are bundled and optional. Loading and decoding are independent of flight.
+See [CREDITS.md](../CREDITS.md) for the mastering recipe and offline audition command.
+
+## Start multiplayer
+
+```bash
+npm ci
+npm run server  # terminal one, default ws://127.0.0.1:43172
+npm run dev     # terminal two, http://127.0.0.1:43170
+```
+
+Open the Vite URL in two tabs or windows. Select **Main Universe** in each, then open
+**Esc → Multiplayer**. Enter different callsigns and clear **Use persistent multiplayer fleet**
+to fly as guests. Choose **Connect multiplayer** and press **Esc** again to fly.
+Guests in the same public system instance share PvP and AI encounters.
+Menus release controls while the server keeps simulating; other ships can still damage you.
+Use the galaxy map for authoritative cinematic transfers between rooms. Reconnection restores a
+guest within the default 15-second grace; expired guests cleanly rejoin with a new identity.
+
+Optional settings are listed in `.env.example`. `VITE_MULTIPLAYER_URL` is the public endpoint;
+Node settings control host/port, tick/snapshot rates, capacity, relevance and reconnection grace.
+When overriding `SERVER_PORT` in `.env`, update `VITE_MULTIPLAYER_URL` to the matching address and
+restart the server and Vite. Existing `.env` files may still contain the previous port `2567`.
+With `SERVER_TEST_REALMS=true` on a loopback server, the Hyperspace & Multiplayer Range and
+Spacecraft & Shipyard Laboratory support named test instances and simulated network conditions.
+See [multiplayer setup, protocol and architecture](multiplayer.md) and the
+[Milestone 5 verification record](milestone-5.md) for measured limits and remaining caveats.
+
+## Realms and playtesting
+
+The desktop launcher opens before the flight deck. **Event Horizon — Main Universe** contains the
+existing ten-system galaxy and resumes the last settled system on this browser. In a development
+build, **Test Realms** provides isolated flight, planetary, city/weather, docking, combat/debris,
+hyperspace/multiplayer and sandbox scenarios. Start, reset or benchmark a test from **Esc →
+Laboratory**. Leave any realm with **Esc → Return to realm selection**.
+
+See the [playtesting guide](playtesting/README.md) for scenario selection, scripted flight,
+rendering diagnostics, artifact exports and isolated multiplayer.
+The [extended playtest report](playtesting/extended-playtest.md) records the long Main flight,
+controlled reproductions and performance measurements.
+`npm run dev` uses a playtesting-friendly configuration that releases WebGL roots between realms.
+Use `npm run dev -- --mode editing` for React Fast Refresh while editing UI.
+
+## Port Helios
+
+Fly the **Capital & Weather Laboratory** city plan, waterfront, skyline and district streaming
+starts. The **Vesper occupation** start shows the same waterfront after loss of the command
+tower and part of the civic district. Return to a normal start to compare the intact city.
+Use **Docking Laboratory → Port Helios · spaceport apron** to inspect the three pads.
+In flight near Pelagos press **M**, select **Autopilot** beside Port Helios and use **Tab**
+to undock. See [city architecture, screenshots and measurements](milestone-10.md).
+
+Main uses the new city plan. Combat-driven destruction, live sieges and persistent city
+ownership remain future work. Use matching protocol 34 clients and servers for moving surface targets.
+
+## Night flight
+
+In **Capital & Weather Laboratory**, press **Escape → Laboratory**, select a scenario and
+choose **Start scenario**. These starts use the same lighting and flight controls as Main.
+
+- **Port Helios · orbital descent** starts above the night cloud layer. Open **M** and
+  choose **Autopilot** beside Port Helios. Follow the cyan approach lights down to a free
+  pad and press **Tab** to undock.
+- **Western Ridge · first light** starts facing the sunrise. Hold **W** for about one
+  second, release, and steer over the ridge.
+- **Port Helios · grid failure at 9 seconds** shows a staged outage from 2.5 km up.
+  Watch the districts go dark, then recover by 29 seconds. This drill is local to the lab.
+
+The flight HUD reports local solar elevation. Pelagos takes about 29 hours of simulation
+time per rotation. See [night flight comparisons, timing and limitations](milestone-10.1.md).
+
+## Blender asset pipeline
+
+Milestone 8.9 adds an original Blender reference collection, compressed GLBs, typed manifests,
+automated validation, and the development-only Production Asset Laboratory. Playing and building
+the game use the checked-in assets. Use `npm run assets:doctor` and the
+[asset authoring guide](asset-pipeline.md) to create and inspect new models.
+
+## Stack and commands
+
+React 19, strict TypeScript 7, Vite 8, Three.js r182, React Three Fiber 9, Drei 10, Zustand 5,
+Tailwind CSS 4, Biome 2, Vitest 5, Colyseus 0.18, Zod 4 and the tsx Node runner. Resolved versions are in `package-lock.json`. Three is pinned to
+r182 because Fiber 9 constructs `Clock`, deprecated in later Three releases; update the matching types
+and verify Fiber compatibility before changing that pin.
+
+Local ports are `43170` for development, `43171` for `npm run preview` after a build, and `43172`
+for the multiplayer authority. Vite exits if its selected port is occupied. To choose another web
+port, use `npm run dev -- --port 43270` or `npm run preview -- --port 43271`.
+
+| Command                     | Behavior                                                             |
+| --------------------------- | -------------------------------------------------------------------- |
+| `npm run server`            | Start the Node multiplayer authority                                 |
+| `npm run server:dev`        | Watch authority/shared source changes                                |
+| `npm run test:integration`  | Real server/client lifecycle and combat tests                        |
+| `npm run test:load`         | Simulated 2/8/16-client measurements                                 |
+| `npm run benchmark:fleet`   | Pilot, market and roster timings in a disposable SQLite database     |
+| `npm run verify:realms`     | Optional Playwright realm and benchmark suites                       |
+| `npm run assets:characters` | Validate portrait assets and rebuild the crew roster                 |
+| `npm run verify:operations` | Browser fleet battle, market, squadron and travel checks (see guide) |
+| `npm run verify:fleet`      | Browser shipyard, flight and multiplayer checks                      |
+| `npm run dev`               | Vite development server                                              |
+| `npm run build`             | Strict type check and production build to `dist/`                    |
+| `npm run preview`           | Serve the built `dist/` locally                                      |
+| `npm run lint`              | Biome formatting/import/lint checks                                  |
+| `npm run format`            | Apply formatting, import organization, safe fixes                    |
+| `npm run typecheck`         | Check client, authority, tests and scripts                           |
+| `npm test`                  | Run unit and real-server integration tests                           |
+| `npm run check`             | Lint, tests, type-checked production build                           |
+
+CI runs npm ci, asset validation, lint, tests and build. Hosting is not configured; `dist/` can be served as static
+files. Defaults work without an environment file. `.env.example` documents optional client/server settings;
+`VITE_` values are public client configuration, never secrets.
+
+## Architecture and coordinates
+
+```text
+src/engine/
+  math/                   Renderer-independent vector/quaternion operations
+  network/                Validated protocol, authoritative world, prediction and interpolation
+  input/                  Active-flight keyboard adapter
+  simulation/             Fixed-step flight physics and scalar telemetry
+  physics/                Continuous sphere sweeps and mass-weighted impact response
+  planetary/              Shared terrain queries, reference frames, gravity and flight tuning
+  stations/               Definitions, oriented sweeps, exclusive docking and services
+  fleet/                  Ownership, equipment, careers, contracts and trade
+  combat/                 Shared ships/commands, health, lasers, targeting and deterministic AI
+  world/                  Serializable definitions, validation, analytical orbits, render origin
+  navigation/             Pure target/bearing calculations and hyperspace state machine
+src/features/
+  fleet/                  Shipyard, operations and pilot interface
+  multiplayer/            Guest transport, prediction adapter, remote presentation and UI
+  combat/                 Encounter/world adapter, bounded effects, HUD and optional audio
+  exploration/
+    data/systems.ts       Compatibility export of the shared engine/world catalogue
+    ExplorationSession.ts Preparation, jump lifecycle, system commit, navigation publication
+    HyperdriveAudio.ts    Gesture-started layered jump audio and cleanup
+    audio/                Local stems, cached decoding and synthesized fallback
+    components/           Galaxy and local maps, planetary globe, target HUD, journey status
+    rendering/            System scene composition and GPU hyperspace effect
+  flight/                 Input/session lifetime, interpolation, camera, HUD, tuning
+  planets/                Worker terrain LOD, atmospheres, landing presentation and telemetry
+  stations/               Modular facilities and docking guidance
+  spacecraft/             Authored hull presentation, fitted components and engine effects
+  space/                  Seeded stars, nebula backdrop, periodic dust and approach beacons
+server/                   Colyseus system rooms, guest/travel lifecycle and fixed authority loop
+scripts/loadTest.ts       Real-client load and bandwidth measurements
+src/stores/               Discrete choices and detached HUD read models
+```
+
+Logical positions use JavaScript double-precision metres within a system; time is in seconds and
+angles in radians. Astronomy uses gameplay scaling: 138–405 km planets and 25.5–54 km moons. Local forward is **-Z**, up
+**+Y**, right **+X**. A body's position is relative to its parent; moon orbits are evaluated from an
+explicit shared simulation time, independently of the order of definitions or frame history.
+
+`FlightController` retains the normal-flight logical pose; a bounded analytical journey supplies the
+presented pose during jumps. A 1024-metre grid origin near the player converts that pose into
+render space without moving simulation coordinates. The camera follows ship translation immediately at any speed and translates by each origin change
+before applying follow damping. Celestial transforms subtract the same origin; distant bodies are
+culled before large transforms reach the GPU. The sky and hyperdrive are camera-relative, and local
+dust wraps through a bounded periodic field. HUD distances always use logical coordinates.
+
+Offline flight remains fixed at **120 Hz**, bounded to **0.1 seconds / 12 catch-up ticks**.
+The server defaults to **30 Hz inputs / 20 Hz snapshots**, with four shared physics substeps per
+authority tick. Local prediction restores acknowledged state and replays newer inputs; remote poses
+use quaternion interpolation and bounded extrapolation. Flight/combat HUD telemetry publishes at
+**10 Hz**. Authoritative rules use shared math without React, Three.js, DOM, features or stores.
+
+See the [architecture and extension guide](architecture.md), including how to add a system or moon.
+
+## Verification and limitations
+
+See the [planetary flight guide](planetary-exploration.md) for landing and docking examples.
+The [Milestones 6–7 completion record](galaxy-expansion.md#milestones-67-completion)
+describes the added orbital roles, planetary overrides, roads and finite courier routes with current
+test and profiling results.
+
+The [hyperspace iteration](hyperspace.md) records a 583-test run, browser journey,
+launch-guidance and tunnel-lighting checks, a 60-second renderer sample, and earlier short
+2/8/16-client measurements with explicit verification limits.
+
+The [2 November expansion record](galaxy-expansion.md#verification-and-measurements) documents
+499 tests, two-browser capital services/occupancy, expanded real-socket transfers, load measurements
+and the limits of those checks. The earlier evidence below refers to its original build.
+
+The [planetary approach record](planetary-approach.md) covers current pacing, controls and checks.
+[Milestones 6–7 acceptance](milestones-6-7.md) retains the original implementation evidence.
+Historical evidence below remains dated to its run.
+
+Automated tests cover flight/input behavior plus definitions, invalid parents/cycles/duplicates,
+orbits, coordinate round-trips/rebases, target selection/bearings/distances, safe arrival selection,
+all jump phases, invalid destinations, cancellation, async failure/late completion, timeout,
+focus/visibility, reset/disposal, camera independence and bounded recoil, arrival state, keyboard
+restoration, audio cue timing/suspension/cleanup, async audio cancellation/cache reuse and bundled
+PCM levels/loop boundaries. Combat tests cover shield absorption/regeneration, cooldowns/lifetimes,
+relative-motion projectile hits, fast ship sweeps, moving moon boundaries, mass-weighted impacts,
+AI transitions, 30/60/144 FPS command replay, complete moving dogfights, bounded ten-enemy runs,
+all-system practice and opt-in patrol encounters, safe timed enemy respawn, sustained cannon fire,
+synchronized/alternating hardpoints, acquire/cycle/clear targeting, detached JSON state and attributed
+events, keyboard fire, map/fire suppression, respawn, departure cleanup and audio lifetime.
+Weapon tests cover all four slots, reload preservation, bounded missile steering/lock loss,
+railgun charge/cancellation, central emission under rotation, nearest-hit/range rules, tracer expiry,
+flak spread/inherited velocity, short-range damage, complete-salvo capacity and frame-rate replay.
+
+The historical Milestone 4 consolidation run passed **295 tests across 28 files**, TypeScript checking, Biome linting
+and the production build. Earlier browser playtesting covered practice kills in the original three systems, keyboard
+and left-mouse fire, live patrol kills, incoming damage, player destruction/respawn,
+chase/cockpit cameras, maps, the complete Solara → Vesper → Aether → Solara journey and the opaque
+tunnel mask. Compact 390 × 844 and 390 × 600 layouts were inspected and instrument overlap corrected.
+Console inspection returned no warnings/errors. The embedded browser rejected pointer capture;
+keyboard flight resumed successfully. Native mouse capture, audio perception, reduced-motion hardware
+coverage and formal GPU frame-time profiling remain manual verification limits. Enemy replacement
+and exact regeneration timing are covered by headless tests. See the
+[dated acceptance record](milestone-4.md) for ownership, evidence and remaining verification limits.
+
+- Arcade flight with gravity, atmospheric handling and multiple landable worlds. Spherical colliders are
+  conservative around ship wings and asteroid edges. There is no contact torque, friction, mesh
+  damage or rigid-body debris. Dense pileups use a conservative bounded solver that may drop the
+  rest of a tick's travel. Moving projectiles/ships/moons use linear sweeps within a 120 Hz tick.
+- Rapier was evaluated for CCD and deterministic rigid-body support. This milestone extends the
+  existing double-precision movement model with an analytical sphere solver instead of adding a
+  second integrator and WASM dependency. See the architecture notes for the tradeoff.
+- Main Universe encounters start on request and reset on departure. Practice is a finite exercise. AI uses simple steering and obstacle avoidance;
+  it has no tactical planning or pathfinding. Aim leading assumes constant target velocity.
+- Bundled procedural systems are prepared in memory. The Main Universe remembers the last settled
+  system in this browser and starts in Solara on a fresh profile. Multiplayer can recover a guest
+  in its current room. Gamepad piloting is unavailable.
+- Hyperdrive uses bundled samples and synthesized fallback. Broader environmental sound and
+  post-processing remain future work.
+- Rendering continues while paused. Pixel ratio is bounded; geometry, buffers, and scratch vectors
+  are reused. Approximately 60 FPS remains the reference target. Adaptive quality is available,
+  and wider hardware profiling is pending.
+- Vite retains its large-chunk advisory for Three.js application and scene bundles. Unsupported WebGL
+  browsers receive a fallback. If the graphics context is lost in flight, the game clears flight
+  controls and returns to realm selection for a new flight.
+- Multiplayer keeps rooms in memory. SQLite can persist fleet profiles and squadrons across
+  restarts. Local tests reached 16 clients. Snapshot bandwidth increases with close combat.
+  Combat rewind, distributed hosting and larger-scale verification remain open.
+  Cross-platform bitwise determinism is not promised. See the measured
+  [network limitations](multiplayer.md#extension-rules-and-remaining-limits).
