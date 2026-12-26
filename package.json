@@ -23,6 +23,7 @@
     "server:dev": "tsx watch --env-file-if-exists=.env server/main.ts",
     "test:integration": "vitest run tests/multiplayer.integration.test.ts tests/fleetMultiplayer.integration.test.ts",
     "test:load": "tsx scripts/loadTest.ts",
+    "benchmark:fleet": "tsx scripts/benchmarkFleet.ts",
     "verify:planetary": "tsx scripts/planetaryVerification.ts",
     "assets:characters": "node scripts/characterRoster.mjs",
     "verify:operations": "node scripts/playtestOperations.mjs",

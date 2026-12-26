@@ -7,7 +7,8 @@ import { createGameServer } from '../server/createServer';
 import { placeVerificationPilots, verificationScenarios } from './planetaryFixtures';
 
 const scenario = verificationScenarios.find((s) => s === process.env.LOAD_SCENARIO);
-const fleets = process.env.LOAD_FLEETS === 'true';
+const battle = process.env.LOAD_DAYBREAK === 'true';
+const fleets = battle || process.env.LOAD_FLEETS === 'true';
 const autopilot = process.env.LOAD_AUTOPILOT === 'true';
 const flightMode = autopilot || process.env.LOAD_FLIGHT_MODE === 'travel' ? 'travel' : 'combat';
 const seconds = Math.max(3, Math.min(120, Number(process.env.LOAD_SECONDS) || 10));
@@ -26,6 +27,7 @@ try {
       ackDelays: number[] = [];
     const seqs = Array<number>(count).fill(0),
       sent = Array.from({ length: count }, () => new Map<number, number>());
+    let battleFrames = 0;
     let guidedSnapshots = 0;
     let snapshots = 0,
       bytes = 0;
@@ -71,6 +73,7 @@ try {
           sizes.push(size);
           bytes += size;
           snapshots++;
+          if (battle && snapshot.ships.some((ship) => ship.sections)) battleFrames++;
           if (snapshot.autopilot?.phase === 'flying') guidedSnapshots++;
           const start = sent[i]?.get(snapshot.ack);
           if (start !== undefined) {
@@ -90,7 +93,11 @@ try {
         throw new Error('Load clients did not join one shared room.');
       rooms.push(room);
     }
-    if (!autopilot) rooms[0]?.send('action', { kind: 'encounter', practice: false });
+    if (!autopilot)
+      rooms[0]?.send(
+        'action',
+        battle ? { kind: 'sortie', count: 7 } : { kind: 'encounter', practice: false },
+      );
     const authority = [...game.rooms].find((room) => room.roomId === rooms[0]?.roomId);
     if (authority && scenario) placeVerificationPilots(authority.world, scenario);
     const before = authority ? { ...authority.metrics } : null;
@@ -146,7 +153,8 @@ try {
     sizes.sort((a, b) => a - b);
     ackDelays.sort((a, b) => a - b);
     results.push({
-      scenario: scenario ?? (autopilot ? 'autopilot' : 'space-combat'),
+      ...(battle && { battleFrames }),
+      scenario: battle ? 'daybreak' : (scenario ?? (autopilot ? 'autopilot' : 'space-combat')),
       ...(autopilot && { guidedSnapshots, snapshots }),
       fleets,
       flightMode,
