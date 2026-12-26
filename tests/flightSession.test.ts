@@ -490,6 +490,44 @@ describe('flight presentation boundaries', () => {
     },
   );
 
+  it.each(['chase', 'cockpit'] as const)(
+    'compresses the %s lens on the brake strike and returns to cruise without a second surge',
+    (mode) => {
+      const session = new FlightSession();
+      const jump = session.exploration.jump;
+      const base = mode === 'chase' ? GAME_CONFIG.camera.chaseFov : GAME_CONFIG.camera.cockpitFov;
+      const cruise = base + GAME_CONFIG.camera.speedFov;
+      for (const fps of [30, 60, 120]) {
+        const camera = new PerspectiveCamera();
+        const rig = new FlightCamera();
+        jump.phase = 'HYPERSPACE';
+        jump.elapsed = 0;
+        rig.update(camera, session, mode, 1 / fps, false);
+        for (let frame = 1; frame < jump.duration('HYPERSPACE') * fps; frame++) {
+          jump.elapsed = frame / fps;
+          rig.update(camera, session, mode, 1 / fps, false);
+        }
+        jump.phase = 'EXITING';
+        jump.arrivalReady = true;
+        let minimum = Infinity;
+        let peakTime = 0;
+        for (let frame = 0; frame <= HYPERSPACE_TIMING.EXITING * fps; frame++) {
+          jump.elapsed = frame / fps;
+          rig.update(camera, session, mode, 1 / fps, false);
+          if (jump.elapsed < 0.72) expect(camera.fov).toBeCloseTo(cruise + 3, 1);
+          if (camera.fov < minimum) {
+            minimum = camera.fov;
+            peakTime = jump.elapsed;
+          }
+        }
+        expect(peakTime).toBeGreaterThanOrEqual(0.9);
+        expect(peakTime).toBeLessThan(1.02);
+        expect(minimum).toBeLessThan(cruise - 2);
+        expect(camera.fov).toBeCloseTo(cruise, 1);
+      }
+    },
+  );
+
   it('gives the cockpit a bounded impulse without accumulation, then settles or suppresses it', () => {
     const session = new FlightSession();
     const camera = new PerspectiveCamera();

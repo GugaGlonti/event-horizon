@@ -7,6 +7,7 @@ import {
   HYPERSPACE_TIMING,
   HyperspaceController,
   hyperspaceArrivalRemainingDistance,
+  hyperspaceArrivalSpeed,
   hyperspaceDepartureDistance,
   hyperspaceReentrySpeed,
 } from '@/engine/navigation/HyperspaceController';
@@ -85,6 +86,16 @@ describe('continuous jump motion', () => {
       const endSpeed =
         hyperspaceArrivalRemainingDistance(1 - dt / HYPERSPACE_TIMING.EXITING, tuning) / dt;
       expect(startSpeed / hyperspaceReentrySpeed(tuning)).toBeCloseTo(1, 10);
+      expect(hyperspaceArrivalSpeed(0, tuning)).toBeCloseTo(startSpeed, 2);
+      for (const p of [0.35, 0.72, 0.83, 0.98]) {
+        const step = 0.00001;
+        const speed =
+          (hyperspaceArrivalRemainingDistance(p - step, tuning) -
+            hyperspaceArrivalRemainingDistance(p + step, tuning)) /
+          (2 * step * HYPERSPACE_TIMING.EXITING);
+        expect(hyperspaceArrivalSpeed(p, tuning) / speed).toBeCloseTo(1, 5);
+      }
+      expect(hyperspaceArrivalSpeed(1, tuning)).toBe(tuning.resumeSpeedMps);
       expect(endSpeed).toBeCloseTo(tuning.resumeSpeedMps, 3);
       expect(startSpeed).toBeGreaterThan(endSpeed);
       const atBraking = HYPERSPACE_TIMING.EXITING * HYPERSPACE_EXIT.brakingStart;

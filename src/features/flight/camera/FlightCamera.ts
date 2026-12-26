@@ -1,6 +1,6 @@
 import { MathUtils, Matrix4, type PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import type { Vector3 as LogicalVector } from '@/engine/math/linear';
-import { HYPERSPACE_EXIT, smoothRamp } from '@/engine/navigation/HyperspaceController';
+import { smoothRamp } from '@/engine/navigation/HyperspaceController';
 import { SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { traceStation } from '@/engine/stations/stationGeometry';
 import { jumpKick, jumpRattle, jumpRecoil } from '@/features/exploration/hyperspaceVisuals';
@@ -51,16 +51,18 @@ export class FlightCamera {
     const ordinarySpeedFov =
       config.speedFov * Math.min(1, session.controller.speed / FLIGHT_CONFIG.boostMaxSpeed);
     if (jump.busy && !this.jumping) this.jumpSpeedFov = ordinarySpeedFov;
-    // The controller is relocated beneath the mask. Preserve the lens through that handoff,
-    // then approach normal cruise widening during the same visible braking beat.
+    // Match cruise framing inside the tunnel. A launch from rest must not cause
+    // another lens widening while the destination is already slowing down.
+    const cruiseBlend =
+      jump.phase === 'HYPERSPACE'
+        ? smoothRamp(0.15, 0.85, jump.progress)
+        : Number(jump.phase === 'EXITING');
     const speedFov = jump.busy
-      ? jump.phase === 'EXITING'
-        ? MathUtils.lerp(
-            this.jumpSpeedFov,
-            config.speedFov * Math.min(1, JUMP_MOTION.resumeSpeedMps / FLIGHT_CONFIG.boostMaxSpeed),
-            smoothRamp(HYPERSPACE_EXIT.brakingStart, 1, jump.progress),
-          )
-        : this.jumpSpeedFov
+      ? MathUtils.lerp(
+          this.jumpSpeedFov,
+          config.speedFov * Math.min(1, JUMP_MOTION.resumeSpeedMps / FLIGHT_CONFIG.boostMaxSpeed),
+          cruiseBlend,
+        )
       : ordinarySpeedFov;
     if (jump.busy && session.exploration.isSuspended) dt = 0;
     const kick = reducedMotion ? 0 : jumpKick(jump);
@@ -155,8 +157,9 @@ export class FlightCamera {
     const driveFov = accelerating
       ? 3 * jump.ignition - 0.8 * jump.charge * (1 - jump.ignition)
       : 3 * (jump.phase === 'EXITING' ? Math.max(jump.coverage, jump.intensity) : jump.coverage);
-    const targetFov =
-      baseFov + (reducedMotion ? 0 : speedFov + config.hyperspaceFov * kick + driveFov);
+    const exiting = jump.phase === 'EXITING';
+    const lensKick = config.hyperspaceFov * kick * (exiting ? -1 : 1);
+    const targetFov = baseFov + (reducedMotion ? 0 : speedFov + lensKick + driveFov);
     if (!reducedMotion && jump.busy) {
       const strength = jumpRattle(jump) * config.hyperspaceVibration;
       this.right.set(1, 0, 0).applyQuaternion(this.flightOrientation);
@@ -189,8 +192,10 @@ export class FlightCamera {
         .addScaledVector(this.up, Math.sin(time * 47) * strength * 0.7);
       camera.position.add(this.lastImpulse);
     }
-    const damping = accelerating ? 16 : config.fovDamping;
-    const fov = snap ? targetFov : MathUtils.damp(camera.fov, targetFov, damping, dt);
+    // Both views sample the eased brake impulse directly so chase damping cannot
+    // delay its peak relative to the sound and cockpit reflection.
+    const damping = accelerating || jump.phase === 'HYPERSPACE' ? 16 : config.fovDamping;
+    const fov = snap || exiting ? targetFov : MathUtils.damp(camera.fov, targetFov, damping, dt);
     if (Math.abs(fov - camera.fov) > 0.001) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
