@@ -36,7 +36,7 @@ Single-player flight runs locally with bundled assets. No API keys or game serve
 You start above Pelagos in the Solara system with 12,500 credits and a P-8 Peregrine named
 **Kestrel**. To fly the jump pictured above, press <kbd>M</kbd> and choose
 **Vesper** in **Galaxy**. Click **GO** or press <kbd>Enter</kbd>. Press <kbd>L</kbd> during the jump to hide the chart.
-You'll arrive at full Sublight throttle. Double-tap <kbd>S</kbd> to slow to a stop.
+You'll arrive at maximum Sublight boost (100,000 m/s). Double-tap <kbd>S</kbd> to slow to a stop.
 
 For a trip all the way to a port, press <kbd>M</kbd>, pick **Vesper** in **Galaxy**,
 **Rime** in **Local**, then **Rime Survey** in **Planet**. Press <kbd>Enter</kbd> to go.

@@ -251,7 +251,9 @@ describe('real authoritative room protocol', () => {
       const own = arrived.ships.find((ship) => ship.id === arrived.playerId);
       if (!center || !own) throw new Error('Missing Rime arrival');
       const separation = new Vector3().fromArray(own.flight.position).sub(center);
-      expect(separation.length()).toBeLessThan(320_000);
+      expect(separation.length()).toBeGreaterThan(900_000);
+      expect(separation.length()).toBeLessThan(1_100_000);
+      expect(Math.hypot(...own.flight.velocity)).toBeCloseTo(SUBLIGHT_CONFIG.boostMaxSpeed);
       expect(separation.dot(new Vector3().fromArray(own.flight.velocity))).toBeLessThan(0);
       await destination.leave();
       expect((await read(main)).playerId).toBe(mainState.playerId);
@@ -614,7 +616,8 @@ describe('real authoritative room protocol', () => {
     expect(arrival?.transferring).toBe(true);
     expect(arrival?.flight).toMatchObject({
       flightMode: 'travel',
-      selectedThrottle: 1,
+      selectedThrottle: MAX_SUBLIGHT_THROTTLE,
+      boosting: true,
       fuel: pilotA.ship.controller.snapshot().fuel,
     });
     expect(Math.hypot(...(arrival?.flight.velocity ?? []))).toBeCloseTo(
@@ -625,8 +628,14 @@ describe('real authoritative room protocol', () => {
     );
     destination.send('action', { kind: 'ready' });
     const resumedFlight = (await resumed).ships.find((ship) => ship.id === pilotA.id)?.flight;
-    expect(resumedFlight).toMatchObject({ flightMode: 'travel', selectedThrottle: 1 });
-    expect(Math.hypot(...(resumedFlight?.velocity ?? []))).toBeCloseTo(SUBLIGHT_CONFIG.maxSpeed, 0);
+    expect(resumedFlight).toMatchObject({
+      flightMode: 'travel',
+      selectedThrottle: MAX_SUBLIGHT_THROTTLE,
+    });
+    expect(Math.hypot(...(resumedFlight?.velocity ?? []))).toBeCloseTo(
+      SUBLIGHT_CONFIG.boostMaxSpeed,
+      0,
+    );
     expect(room.world.pilots.has(pilotA.id)).toBe(false);
     const source = await until<WorldSnapshot>(b, 'snapshot', (s) => s.players === 1);
     expect(source.systemId).toBe('solara');
@@ -634,13 +643,15 @@ describe('real authoritative room protocol', () => {
     const partnerPermit = until<TravelPermit>(b, 'travel');
     b.send('action', { kind: 'travel', destination: 'vesper' });
     const partnerDestination = await join('Bravo', 'vesper', (await partnerPermit).ticket);
+    // At full boost Alpha can already be outside the 6 km relevance radius.
+    // Wait for the next snapshot that includes distant ships.
     const together = await until<WorldSnapshot>(
       partnerDestination,
       'snapshot',
-      (s) => s.players === 2,
+      (s) => s.players === 2 && s.ships.some((ship) => ship.id === pilotA.id),
     );
     expect(together.playerId).toBe(pilotB.id);
-    expect(together.ships.some((ship) => ship.id === pilotA.id)).toBe(true);
+    expect(together.instanceId).toBe(destination.roomId);
     partnerDestination.send('action', { kind: 'ready' });
     await a.leave();
     await b.leave();

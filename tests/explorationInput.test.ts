@@ -908,7 +908,9 @@ describe('exploration input integration', () => {
     expect(session.autopilotActive).toBe(false);
     const center = session.exploration.world.positions.get('rime');
     if (!center) throw new Error('Missing Rime');
-    expect(session.position.distanceTo(center)).toBeLessThan(320_000);
+    expect(session.position.distanceTo(center)).toBeGreaterThan(800_000);
+    expect(session.position.distanceTo(center)).toBeLessThan(1_100_000);
+    expect(session.controller.speed).toBeCloseTo(SUBLIGHT_CONFIG.boostMaxSpeed, 0);
   });
 
   it('flies from Solara to Rime Survey and lands while the tab is hidden', async () => {
@@ -934,7 +936,8 @@ describe('exploration input integration', () => {
     const center = world.positions.get('rime');
     if (!center) throw new Error('Missing Rime');
     const offset = session.position.clone().sub(center);
-    expect(offset.length()).toBeLessThan(320_000);
+    expect(offset.length()).toBeGreaterThan(800_000);
+    expect(offset.length()).toBeLessThan(1_100_000);
     expect(offset.normalize().dot(travelDirection(source, world.definition))).toBeLessThan(-0.95);
     for (let second = 0; second < 540 && session.autopilotContactId; second++) advance(1);
     expect(session.stationReadout).toMatchObject({
@@ -1448,7 +1451,7 @@ describe('exploration input integration', () => {
     expect(session.controller.speed).toBe(0);
   });
 
-  it('exits from Combat into full Sublight cruise, preserving camera and keyboard control', async () => {
+  it('exits from Combat into maximum Sublight boost, preserving camera and keyboard control', async () => {
     useFlightStore.getState().toggleCamera();
     key('KeyF');
     expect(useFlightStore.getState().flightMode).toBe('combat');
@@ -1464,8 +1467,9 @@ describe('exploration input integration', () => {
     expect(new Vector3(0, 0, -1).applyQuaternion(session.orientation).dot(direction)).toBeCloseTo(
       1,
     );
-    expect(session.controller.speed).toBeCloseTo(SUBLIGHT_CONFIG.maxSpeed);
-    expect(session.controller.throttleSetting).toBe(1);
+    expect(session.controller.speed).toBeCloseTo(SUBLIGHT_CONFIG.boostMaxSpeed);
+    expect(session.controller.throttleSetting).toBe(MAX_SUBLIGHT_THROTTLE);
+    expect(session.controller.isBoosting).toBe(true);
     expect(useFlightStore.getState().cameraMode).toBe('cockpit');
     expect(useFlightStore.getState().phase).toBe('flying');
     expect(useExplorationStore.getState().arrival).toMatch(/Welcome to Vesper/);

@@ -16,7 +16,7 @@ import {
 import { SnapshotBuffer } from '@/engine/network/SnapshotBuffer';
 import { MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
-import { FLIGHT_CONFIG, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
+import { FLIGHT_CONFIG, MAX_SUBLIGHT_THROTTLE, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { SYSTEMS } from '@/engine/world/systems';
@@ -321,11 +321,12 @@ describe('authoritative arrival handoff', () => {
     );
     expect(arrived.ship.controller.snapshot()).toMatchObject({
       flightMode: 'travel',
-      selectedThrottle: 1,
+      selectedThrottle: MAX_SUBLIGHT_THROTTLE,
+      boosting: true,
       fuel: flight.fuel,
     });
     expect(arrived.ship.controller.snapshot().distance).toBe(flight.distance);
-    expect(arrived.ship.controller.speed).toBeCloseTo(SUBLIGHT_CONFIG.maxSpeed);
+    expect(arrived.ship.controller.speed).toBeCloseTo(SUBLIGHT_CONFIG.boostMaxSpeed);
     expect(arrived.ship.health.hull).toBe(84);
     expect(arrived.ship.health.shields).toBe(72);
     arrived.ship.transferring = true;

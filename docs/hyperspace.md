@@ -67,9 +67,10 @@ guidance. Detailed guidance and a bounded screen bearing remain available on lar
   authoritative occupied-spawn offsets. Receiver clearance includes the remaining distance-scaled
   transit, readiness timeout and exit. Corridors are checked again at commit and confirmation.
   System-only jumps try the default world and three fallback rings. A plotted contact uses its
-  planet or moon, with a holding point 100 km beyond the swept safety boundary on the source
-  side. A blocked approach tries eight parallel lanes at each lateral distance, doubling from
-  25 to 1,600 km to clear obstacles such as a moon's parent planet. All preserve the galactic
+  planet or moon, with 300 km of approach room outside the swept safety boundary on the
+  source side. Both kinds of jump end one additional stopping distance upstream, based on the
+  fitted ship's brakes at maximum boost. The sweep includes that braking run. A blocked approach
+  tries eight parallel lanes at each lateral distance, doubling from 25 to 1,600 km to clear obstacles such as a moon's parent planet. All preserve the galactic
   arrival heading. The jump fails if the search finds no clear lane.
 - Preparation and destination-frame readiness retain independent twelve-second timeouts. The system
   switches under full tunnel coverage; a stale source frame cannot reveal the destination.
@@ -99,13 +100,13 @@ Tune the four fields of `HYPERSPACE_MOTION` in `src/engine/navigation/Hyperspace
 | `entryDistanceM` | Total real-space acceleration distance in metres.                                 |
 | `exitDistanceM`  | Total real-space exit distance in metres.                                         |
 | `easeExponent`   | Shared power-curve sharpness; higher delays entry motion and front-loads braking. |
-| `resumeSpeedMps` | Local-flight handoff speed, set by the shared 2,000 m/s Sublight ceiling.         |
+| `resumeSpeedMps` | Local-flight handoff speed, set by the 100,000 m/s Sublight boost limit.          |
 
 Initial reentry speed is derived from exit distance, coast/braking timing and easing. Changing
 `easeExponent` preserves both selected distances and the resume speed. Timing remains in
 `HYPERSPACE_TIMING`: entry is three seconds and exit 3.42 seconds. The initial exit coast preserves
 planetary motion through reveal before visible braking; the optical/audio cue timings are independent
-of the simplified physical entry curve. Offline and multiplayer hand off in Sublight at 100% throttle.
+of the simplified physical entry curve. Offline and multiplayer hand off in Sublight at maximum boost.
 W and S adjust the selection, and F switches local modes.
 
 The persistent 12,000-star field supplies every beam. Its original projected star point stays
@@ -237,6 +238,30 @@ blue cloud depth and illuminated foreground surfaces. Inspected primary referenc
 The effect is an original procedural interpretation; film images/footage are not bundled.
 The [requested Andor clip at 0:07](https://www.youtube.com/watch?v=_y92SdOjJ2M&t=7s) was also inspected
 in the browser for cloud detail, blue pulses and directional hull illumination.
+
+## Maximum boost arrival checks
+
+The Chrome travel replay at 1366×768 and DPR 1 recorded 100,000 m/s at all three
+handoffs on Solara → Vesper → Aether → Solara. The console reported no errors or warnings.
+The regression in `tests/planetaryArc.test.ts` follows a Vesper arrival through landing at
+Port Helios. It checks the first 5° deviation from inward flight, sustained low cruise,
+vertical speed, route size and hull health.
+
+Local authority runs with a factory Peregrine, Rampart and Finch landed at Port Helios,
+Rime Haven and Elysium Heights without hull damage. Each began from a plotted jump
+arrival at world time zero. All nine turned at 31–33 km and cruised at 6.9–7.9 km
+above the reference radius. Ground clearance varies with terrain.
+
+`LOAD_AUTOPILOT=true LOAD_SECONDS=5 npm run test:load -- 2 8 16` sampled local guided
+flight in Solara with Node 22.20 on macOS. CPU as a percentage of one core and RSS include
+the server and clients. Bandwidth counts binary payloads. These short runs cover routine
+guidance and exclude simultaneous transfers and internet latency.
+
+| Clients | Mean / max tick ms | Down / up KiB/s per client | p95 ack ms | CPU % | RSS MiB | Overruns |
+| ------- | ------------------ | -------------------------- | ---------- | ----- | ------- | -------- |
+| 2       | 2.520 / 6.881      | 55.2 / 6.6                 | 35         | 18.4  | 179.7   | 0        |
+| 8       | 3.805 / 8.005      | 136.9 / 6.6                | 36         | 27.0  | 176.1   | 0        |
+| 16      | 4.699 / 11.565     | 245.4 / 6.6                | 36         | 33.9  | 183.1   | 0        |
 
 ## Straight beam profile and faster reach verification — 3 November 2026
 

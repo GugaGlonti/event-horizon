@@ -476,6 +476,7 @@ export class FlightSession {
           this.publishPlanetary();
         },
         steeringRate: () => this.controller.steeringRate,
+        brakingScale: () => this.controller.brakingScale,
         onPause: this.suspendFlight,
         onTargetChange: () => {
           this.trackedShip = null;

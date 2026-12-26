@@ -182,7 +182,7 @@ regardless of focused HUD controls.
 assistance. It does not read clocks, stores or input devices. `copyTransform` copies into scratch
 objects; scalar telemetry is detached. `relocate` validates a finite pose and optional bounded forward
 speed, setting matching throttle while preserving fuel, assistance and trip distance. Its default
-stops momentum. Jump completion enters Sublight at the normal cruise ceiling. Full reset restores
+stops momentum. Jump completion enters Sublight at maximum boost. Full reset restores
 fuel separately.
 
 `FlightSession` runs physics at 120 Hz, caps catch-up to 0.1 seconds/12 ticks, and discards suspension
@@ -475,9 +475,9 @@ at 0.72 seconds of exit, after world coverage reaches zero while the optical fad
 The velocity falloff matches the configured resume speed. Exit sampling stores the final anchor and
 adds analytically integrated remaining distance backward, preserving endpoint precision even for
 very long paths. Offline and multiplayer both check the complete configured exit lead-in behind a
-near-planet final pose and consume the shared resume speed. Relocation accepts momentum up to the
-shared boost limit with throttle bounded to one, then ordinary flight sheds excess cruise speed
-smoothly. Normal physics never integrates hyperspeed. Offline abort adopts the
+final pose and reserve the fitted ship's stopping distance ahead of it. Plotted contacts get
+another 300 km before the destination's swept boundary. Relocation matches velocity and
+selected throttle to the shared boost limit. Normal physics never integrates hyperspeed. Offline abort adopts the
 currently displayed safe pose with zero speed; network cancellation follows authoritative recovery.
 
 System-only arrival preserves the existing twenty-four preferred holding-point candidates. If their extended
@@ -553,7 +553,7 @@ across handoffs. The old keyed SystemScene releases its owned resources.
 
 On cooldown entry, normal keyboard flight can resume when the flight menu is closed.
 Camera mode and fuel survive. Both authority and offline arrivals resume in
-Sublight at its normal cruise ceiling and full throttle. The arrival notice lasts three seconds.
+Sublight at full boost. The arrival notice lasts three seconds.
 Screen readers announce each journey phase. A held journey shows HOLD on the lane map. The flight
 menu provides the abort control. `HyperdriveAudio` owns the gesture-resumed context
 and master compressor.

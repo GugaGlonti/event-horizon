@@ -843,7 +843,15 @@ try {
         id,
         { timeout: 45000 },
       );
-      report.checks.push({ arrival: id, milliseconds: Math.round(performance.now() - start) });
+      const { speed } = await from(page);
+      assert(Math.abs(speed - 100_000) < 1, 'Expected maximum Sublight boost after arrival');
+      await page.locator('meter[aria-label="Throttle"][value="1"]').waitFor({ state: 'attached' });
+      await page.locator('meter[aria-label="Boost"][value="1"]').waitFor({ state: 'attached' });
+      report.checks.push({
+        arrival: id,
+        speed,
+        milliseconds: Math.round(performance.now() - start),
+      });
       await page.waitForFunction(
         () => window.eventHorizonLab?.status().jumpPhase === 'IDLE',
         null,

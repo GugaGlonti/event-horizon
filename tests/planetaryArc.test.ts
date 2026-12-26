@@ -6,10 +6,66 @@ import { PlanetaryArc, RouteSpan } from '@/engine/navigation/planetaryArc';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { snapshotSchema } from '@/engine/network/protocol';
+import { SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { RouteLine } from '@/features/flight/camera/RouteLine';
 
 describe('planetary autopilot', () => {
+  it('brakes straight down from maximum boost before rounding onto the far side of Pelagos', () => {
+    const room = new MultiplayerWorld('solara');
+    const id = 'pelagos-capital-0';
+    const { ship, inputs, autopilot } = room.addPlayer(
+      'pilot',
+      'Pilot',
+      undefined,
+      'vesper',
+      undefined,
+      id,
+    );
+    const center = room.system.positions.get('pelagos');
+    const planet = room.system.definition.bodies.find((body) => body.id === 'pelagos');
+    if (!center || !planet) throw new Error('Missing Pelagos');
+    expect(ship.velocity.length()).toBeCloseTo(SUBLIGHT_CONFIG.boostMaxSpeed);
+    const hull = ship.health.hull;
+    const radial = new Vector3();
+    const start = ship.position.clone().sub(center);
+    let turnHeight = 0,
+      levelSeconds = 0,
+      peakClimb = 0,
+      maxPoints = 0;
+    for (let seq = 1; seq <= 220 * room.tickRate; seq++) {
+      inputs.accept({
+        ...neutralInput(seq),
+        paused: false,
+        autopilot: { kind: 'contact', id, revision: 1 },
+      });
+      room.step();
+      if (seq === 1) {
+        // Braking starts on the straight, well before the long normal-speed cruise.
+        expect(autopilot.readout?.brakeIn).toBeLessThan(100_000);
+        expect(autopilot.readout?.seconds).toBeGreaterThan(100);
+      }
+      if (autopilot.guidanceStage === 'Landed') break;
+      radial.subVectors(ship.position, center);
+      const altitude = radial.length() - planet.radius;
+      const vertical = ship.velocity.dot(radial.normalize());
+      if (!turnHeight && -vertical < ship.velocity.length() * Math.cos(Math.PI / 36))
+        turnHeight = altitude;
+      if (altitude > 5000) peakClimb = Math.max(peakClimb, vertical);
+      if (altitude > 5000 && altitude < 10000 && Math.abs(vertical) < 10)
+        levelSeconds += 1 / room.tickRate;
+      maxPoints = Math.max(maxPoints, autopilot.plannedPath.length);
+    }
+    expect(turnHeight).toBeGreaterThan(30_000);
+    expect(turnHeight).toBeLessThan(40_000);
+    expect(levelSeconds).toBeGreaterThan(45);
+    expect(peakClimb).toBeLessThan(10);
+    expect(maxPoints).toBeLessThanOrEqual(AUTOPILOT_MAX_POINTS);
+    expect(radial.angleTo(start)).toBeGreaterThan(Math.PI * 0.9);
+    expect(autopilot.guidanceStage).toBe('Landed');
+    expect(ship.health.hull).toBe(hull);
+  }, 30000);
+
   it('banks along the published Serein Haven route, descends and lands with a level hull', () => {
     const room = new MultiplayerWorld('aether');
     const pilot = room.addPlayer('pilot', 'Pilot');

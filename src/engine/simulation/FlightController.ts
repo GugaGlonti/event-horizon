@@ -370,7 +370,7 @@ export class FlightController {
     this.angularVelocity.set(0, 0, 0);
     this.flightMode = flightMode;
     this.matchThrottle(forwardSpeed);
-    this.boosting = false;
+    this.boosting = this.fuel > 0 && this.selectedThrottle > 1;
     this.lastFuelBurnRate = 0;
     Object.assign(this.surface, createSurfaceState());
     this.travelMode = flightMode === 'travel' ? 'transit' : 'normal';

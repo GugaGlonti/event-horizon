@@ -224,8 +224,8 @@ Universe.
   S brakes before reversing, and releasing both keys slows the ship to a stop.
   Sublight holds the selected speed up to its shared normal ceiling, currently 5,000 m/s. At full
   normal throttle, Shift raises the setting in the boost range up to 100,000 m/s and S lowers it.
-  Keep contact collision sweeps active. Hyperspace hands off in Sublight at the normal ceiling
-  with full throttle.
+  Keep contact collision sweeps active. Hyperspace hands off at maximum Sublight boost with
+  matching throttle. Clear the fitted ship's braking distance ahead of the exit.
   Combat engages after braking to its speed envelope. Weapons follow their cooldowns, and the
   railgun charges before firing. Shields regenerate after the damage delay while Combat is active.
   Thrust and boost burn fuel. Empty tanks cut manual thrust in both modes. Tab suggests

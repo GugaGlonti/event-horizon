@@ -26,7 +26,6 @@ import {
   hyperspaceDuration,
 } from '@/engine/navigation/HyperspaceController';
 import {
-  ARRIVAL_CORRIDOR_EXIT_MARGIN,
   departureObstruction,
   departureWindow,
   planDepartureDirection,
@@ -116,7 +115,7 @@ export class MultiplayerWorld {
       )
     );
   }
-  safePose(sourceId?: string, contactId?: string) {
+  safePose(sourceId?: string, contactId?: string, brakingScale = 1) {
     const source = this.realm.systems.find((system) => system.id === sourceId);
     // Admission happens on tunnel entry, before the client's distance-scaled transit finishes.
     const horizon =
@@ -124,14 +123,16 @@ export class MultiplayerWorld {
       HYPERSPACE_TIMING.EXITING +
       1 +
       (source ? hyperspaceDuration(travelDistance(source, this.system.definition)) : 0);
+    const direction = source && travelDirection(source, this.system.definition);
     const route =
-      source &&
+      direction &&
       routeArrival(
         this.system,
-        travelDirection(source, this.system.definition),
+        direction,
         HYPERSPACE_MOTION.exitDistanceM,
         horizon,
         contactId,
+        brakingScale,
       );
     const arrival = this.system.arrival();
     const position = route?.position ?? new Vector3().fromArray(arrival.position);
@@ -141,22 +142,13 @@ export class MultiplayerWorld {
       position
         .copy(base)
         .add(new Vector3((i % 8) * 90, Math.floor(i / 64) * 140, (Math.floor(i / 8) % 8) * 90));
-      const direction = route && source && travelDirection(source, this.system.definition);
-      const start =
-        direction && position.clone().addScaledVector(direction, -HYPERSPACE_MOTION.exitDistanceM);
-      if (
-        this.safe(position) &&
-        (!direction ||
-          !start ||
-          !departureObstruction(
-            this.system,
-            start,
-            direction,
-            HYPERSPACE_MOTION.exitDistanceM + ARRIVAL_CORRIDOR_EXIT_MARGIN,
-            horizon,
-          ))
-      )
-        return { position, orientation };
+      if (!this.safe(position)) continue;
+      if (route && direction) {
+        const start = position.clone().addScaledVector(direction, -HYPERSPACE_MOTION.exitDistanceM);
+        if (departureObstruction(this.system, start, direction, route.sweepDistance, horizon))
+          continue;
+      }
+      return { position, orientation };
     }
     throw new Error('No safe spawn is available.');
   }
@@ -176,13 +168,13 @@ export class MultiplayerWorld {
     contactId?: string,
   ) {
     if (this.pilots.has(id)) throw new Error('Duplicate player.');
-    const pose = this.safePose(sourceId, contactId);
+    const ship = new CombatShip(id, 'player', PLAYER_SHIP);
+    if (fleet) applyOwnedShip(ship, fleet);
+    const pose = this.safePose(sourceId, contactId, ship.controller.brakingScale);
     if (this.simulation.ships.size >= COMBAT_ENTITY_LIMITS.ships) this.traffic.clear();
     if (this.simulation.ships.size >= COMBAT_ENTITY_LIMITS.ships)
       this.simulation.fleet.releaseWing(this.simulation);
     if (this.simulation.ships.size >= COMBAT_ENTITY_LIMITS.ships) throw new Error('Airspace full.');
-    const ship = new CombatShip(id, 'player', PLAYER_SHIP);
-    if (fleet) applyOwnedShip(ship, fleet);
     if (health?.flight) ship.controller.restore(health.flight);
     else ship.controller.setFlightMode(DEFAULT_PLAYER_FLIGHT_MODE);
     if (sourceId) {

@@ -1,10 +1,10 @@
 # Hyperspace, Sublight and Combat
 
-| Mode       | Purpose                                    | Speed and handling                                                                           |
-| ---------- | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| Hyperspace | Travel between star systems                | Confirm a clear lane on the galaxy chart. Resume in Sublight at 2,000 m/s and 100% throttle. |
-| Sublight   | Travel between planets, moons and stations | 0–5,000 m/s at normal throttle and 5,000–100,000 m/s on boost.                               |
-| Combat     | Maneuver and fight near other ships        | 0–180 m/s normal thrust, 260 m/s boost and up to 120 m/s of strafe.                          |
+| Mode       | Purpose                                    | Speed and handling                                                                        |
+| ---------- | ------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Hyperspace | Travel between star systems                | Confirm a clear lane on the galaxy chart. Resume at maximum Sublight boost (100,000 m/s). |
+| Sublight   | Travel between planets, moons and stations | 0–5,000 m/s at normal throttle and 5,000–100,000 m/s on boost.                            |
+| Combat     | Maneuver and fight near other ships        | 0–180 m/s normal thrust, 260 m/s boost and up to 120 m/s of strafe.                       |
 
 New offline and multiplayer pilots start in Sublight. W and S raise and lower its throttle setting.
 Releasing both keys holds that setting. At full normal throttle, Shift raises the setting through
@@ -77,7 +77,7 @@ and reads zero for an empty tank.
 
 Select **Refuel** at a secured berth. An empty tank cuts manual thrust in both modes. The ship
 retains its momentum and coasts gradually toward zero. A jump with an empty tank still hands off
-at 2,000 m/s before coasting down.
+at 100,000 m/s before coasting down. Allow extra room because powered braking requires fuel.
 
 ## Weapons and shields
 
@@ -90,7 +90,7 @@ directly to the hull.
 
 - [Flight simulation](../src/engine/simulation/config.ts) owns the speed floor, Combat and Sublight
   speed envelopes, fuel burn, control response and physics tick rate. The hyperspace handoff uses
-  the normal Sublight ceiling as its exit speed.
+  the maximum Sublight boost speed.
 - [Planetary flight](../src/engine/planetary/config.ts) owns the descent envelope, lift altitude,
   landing tolerances and takeoff profile shared by physics and telemetry.
 - [Station operations](../src/engine/stations/config.ts) owns berth request and capture limits.

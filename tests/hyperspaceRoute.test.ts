@@ -11,6 +11,7 @@ import {
   travelDirection,
   travelDistance,
 } from '@/engine/navigation/hyperspaceRoute';
+import { stoppingDistance } from '@/engine/simulation/sublightBraking';
 import { stationPose } from '@/engine/stations/stationGeometry';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { validateCatalog, validateSystem } from '@/engine/world/validateSystem';
@@ -83,6 +84,7 @@ describe('galactic jump routes', () => {
 
   it('checks the incoming bearing and full exit sweep for every selected world', () => {
     const length = HYPERSPACE_MOTION.exitDistanceM;
+    const braking = stoppingDistance(HYPERSPACE_MOTION.resumeSpeedMps, 1);
     for (const destination of SYSTEMS) {
       const world = new SystemRuntime(destination, 130);
       for (const source of SYSTEMS) {
@@ -99,15 +101,35 @@ describe('galactic jump routes', () => {
           expect(forward.dot(direction), label).toBeCloseTo(1, 12);
           const offset = pose.position.clone().sub(center);
           expect(offset.dot(direction), label).toBeLessThan(0);
-          expect(offset.length(), label).toBeGreaterThan(jumpBodyRadius(world, body, horizon));
+          expect(
+            -offset.dot(direction) - jumpBodyRadius(world, body, horizon) - braking,
+            label,
+          ).toBeCloseTo(300_000, 3);
           const start = pose.position.clone().addScaledVector(direction, -length);
           expect(
-            departureObstruction(world, start, direction, length + 1000, horizon),
+            departureObstruction(world, start, direction, length + braking + 1000, horizon),
             label,
           ).toBeNull();
         }
       }
     }
+  });
+
+  it('moves a slower-braking ship upstream on the same clear approach', () => {
+    const source = SYSTEMS.find((system) => system.id === 'vesper');
+    const destination = SYSTEMS.find((system) => system.id === 'solara');
+    if (!source || !destination) throw new Error('Missing fixtures.');
+    const world = new SystemRuntime(destination);
+    const direction = travelDirection(source, destination);
+    const { exitDistanceM, resumeSpeedMps } = HYPERSPACE_MOTION;
+    const standard = routeArrival(world, direction, exitDistanceM, 30, 'pelagos-capital-0');
+    const heavy = routeArrival(world, direction, exitDistanceM, 30, 'pelagos-capital-0', 0.6);
+    const extra = stoppingDistance(resumeSpeedMps, 0.6) - stoppingDistance(resumeSpeedMps, 1);
+    expect(extra).toBeGreaterThan(0);
+    expect(
+      heavy.position.clone().addScaledVector(direction, extra).distanceTo(standard.position),
+    ).toBeLessThan(0.001);
+    expect(heavy.sweepDistance - standard.sweepDistance).toBeCloseTo(extra, 2);
   });
 
   it('keeps the near-planet endpoint independent of the incoming coast length', () => {
@@ -158,7 +180,10 @@ describe('galactic jump routes', () => {
     const anchor = destination.bodies.find((body) => body.id === destination.defaultTargetId);
     const center = anchor && world.positions.get(anchor.id);
     if (!anchor || !center) throw new Error('Missing anchor.');
-    expect(long.position.distanceTo(center)).toBeLessThan(anchor.radius * 3);
+    const flyby = long.position
+      .clone()
+      .addScaledVector(direction, stoppingDistance(HYPERSPACE_MOTION.resumeSpeedMps, 1));
+    expect(flyby.distanceTo(center)).toBeLessThan(anchor.radius * 3);
   });
 
   it('aligns a long departure beside a blocking planet without crossing its bounds', () => {

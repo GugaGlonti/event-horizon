@@ -137,7 +137,7 @@ for each realm. Multiplayer keeps running either way.
 ### Flight modes and autopilot
 
 - **Hyperspace** takes you between systems. Plot and confirm a jump on the galaxy map. Keyboard
-  control resumes in Sublight at 2,000 m/s and 100% throttle.
+  control resumes at maximum Sublight boost (100,000 m/s).
 - **Sublight** is the default for new offline and multiplayer pilots. With fuel, the selected
   throttle commands up to 5,000 m/s throughout the system. At full normal throttle, hold Shift to
   raise the setting through the boost range up to 100,000 m/s. Release Shift to hold the setting
@@ -387,7 +387,7 @@ jump time. Current-system, overlapping and cooldown requests remain unavailable.
 | ACCELERATING | 3 s                       | Build charge during the last 1.0 s of the turn, then surge ahead   |
 | HYPERSPACE   | 3.4 s + 0.12 s/light year | Distance-scaled transit under the opaque blue corridor             |
 | EXITING      | 3.42 s                    | Mirrored beam contraction and fading white; braking follows reveal |
-| COOLDOWN     | 4 s                       | Resume Sublight at 2,000 m/s while the hyperdrive recharges        |
+| COOLDOWN     | 4 s                       | Resume at maximum Sublight boost while the hyperdrive recharges    |
 | IDLE         | —                         | Ready for another course                                           |
 
 Facing the departure lane shortens alignment. A larger turn or a ship with slower steering
@@ -414,8 +414,9 @@ keeps the destination selected. While the lane is blocked, the lock follows the 
 exit. Once the lane clears, the waypoint disappears. Press **Tab** or click **Engage hyperdrive**
 to jump. If the lane becomes blocked again, press **Tab** to lock the new waypoint.
 
-For a selected destination, the ship aims to finish braking 100 km outside the world's
-safety boundary. If a body or station blocks the approach, the ship uses a parallel lane
+For a selected destination, the ship exits on the near side with room for its estimated
+stopping distance plus 300 km outside the world's safety boundary. Heavier ships with
+weaker braking exit farther out. If a body or station blocks the approach, the ship uses a parallel lane
 and keeps the incoming heading. A manual jump after taking over keeps the plotted approach
 and leaves you in control on arrival.
 
@@ -443,7 +444,7 @@ before heavy braking and a return to the configured normal-flight speed. Initial
 derived from distance, timing and easing. The incoming path ends near the destination planet, so bodies grow and
 sweep past as the ship slows. `HYPERSPACE_MOTION` exposes `entryDistanceM`, `exitDistanceM`, a shared
 `easeExponent`, and `resumeSpeedMps`; changing the easing preserves both chosen distances. The
-handoff speed comes from the shared 2,000 m/s Sublight ceiling.
+handoff speed comes from the shared 100,000 m/s boost limit.
 
 The persistent 12,000-star field produces soft white beams with pale cyan edges. Each beam starts
 at its original star and extends only toward the viewer, outward from the vanishing point. The
@@ -483,7 +484,8 @@ suppress trails, turbulence, recoil, animated clouds/light, exposure and dynamic
 ### Arrival and cancellation
 
 Arrival preserves damage, fuel, trip distance and camera preference, then restores
-keyboard flight in Sublight at 2,000 m/s and full throttle. W and S adjust that setting.
+keyboard flight at 100,000 m/s with full boost selected. Autopilot brakes for a plotted
+approach. In manual flight, double-tap W for normal cruise or double-tap S to stop.
 The flight menu's **Abort jump** action cancels safely. Before destination admission or activation,
 the source remains active. After multiplayer admission or offline commit, the destination remains
 active. Reset and unmount invalidate asynchronous work so late results cannot revive a cancelled

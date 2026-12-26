@@ -26,6 +26,7 @@ import {
 
 interface Callbacks {
   steeringRate?: () => number;
+  brakingScale?: () => number;
   onPause: () => void;
   onMapChange: (open: boolean) => void;
   onDepart: (
@@ -463,6 +464,7 @@ export class ExplorationSession {
             JUMP_MOTION.exitDistanceM,
             undefined,
             contact?.id,
+            this.callbacks.brakingScale?.(),
           );
           this.jump.prepared = true;
         })
@@ -572,6 +574,7 @@ export class ExplorationSession {
             JUMP_MOTION.exitDistanceM,
             undefined,
             this.arrivalContact?.id,
+            this.callbacks.brakingScale?.(),
           );
         } catch (error) {
           this.fail(error instanceof Error ? error.message : 'Arrival corridor unavailable.');

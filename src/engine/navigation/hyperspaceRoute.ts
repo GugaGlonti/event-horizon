@@ -1,13 +1,19 @@
 import { Quaternion, quaternionFromBasis, Vector3 } from '@/engine/math/linear';
 import { arrivalTarget } from '@/engine/navigation/contacts';
-import { HYPERSPACE_TIMING, hyperspaceDuration } from '@/engine/navigation/HyperspaceController';
+import {
+  HYPERSPACE_MOTION,
+  HYPERSPACE_TIMING,
+  hyperspaceDuration,
+} from '@/engine/navigation/HyperspaceController';
 import { maximumTerrainHeight } from '@/engine/planetary/terrain';
+import { stoppingDistance } from '@/engine/simulation/sublightBraking';
 import { stationExtent, stationPose, traceStation } from '@/engine/stations/stationGeometry';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { CelestialDefinition, StarSystemDefinition } from '@/engine/world/worldTypes';
 
-export const ARRIVAL_CORRIDOR_EXIT_MARGIN = 1_000;
+const ARRIVAL_CORRIDOR_EXIT_MARGIN = 1_000;
+const APPROACH_DISTANCE = 300_000;
 const ARRIVAL_ALTITUDE_OFFSET = 2_500;
 const BODY_CORRIDOR_PADDING = 200;
 const STATION_CORRIDOR_PADDING = 80;
@@ -189,6 +195,7 @@ export function routeArrival(
   coastDistance: number,
   horizon = HYPERSPACE_TIMING.EXITING + HYPERSPACE_TIMING.preparationTimeout,
   contactId?: string,
+  brakingScale = 1,
 ) {
   const anchor =
     contactId === undefined
@@ -202,10 +209,13 @@ export function routeArrival(
   const position = new Vector3();
   const start = new Vector3();
   const envelope = jumpBodyRadius(world, anchor, horizon);
-  // A plotted approach ends on the source-facing side, leaving 100 km to brake or turn.
-  // System-only arrivals keep the scenic flyby past the default world.
+  // End the cinematic upstream of the braking run. Keep the entire run clear even
+  // on a manual flyby, including when a slower-braking fitted ship needs more room.
+  const braking = stoppingDistance(HYPERSPACE_MOTION.resumeSpeedMps, brakingScale);
+  const sweepDistance = coastDistance + braking + ARRIVAL_CORRIDOR_EXIT_MARGIN;
   const approach = contactId !== undefined;
-  const holdingDistance = approach ? envelope + 100_000 : Math.max(4800, anchor.radius * 0.55);
+  const holdingDistance =
+    braking + (approach ? envelope + APPROACH_DISTANCE : Math.max(4800, anchor.radius * 0.55));
   const lateralClearance = envelope + 22000;
   for (let attempt = 0; attempt < (approach ? 1 : 24); attempt += 1) {
     const distance = holdingDistance + attempt * 2200;
@@ -214,16 +224,8 @@ export function routeArrival(
     position.addScaledVector(up, ARRIVAL_ALTITUDE_OFFSET + attempt * 500);
     // Both offline and multiplayer present the lead-in behind this final holding point.
     start.copy(position).addScaledVector(direction, -coastDistance);
-    if (
-      !departureObstruction(
-        world,
-        start,
-        direction,
-        coastDistance + ARRIVAL_CORRIDOR_EXIT_MARGIN,
-        horizon,
-      )
-    )
-      return { position, orientation };
+    if (!departureObstruction(world, start, direction, sweepDistance, horizon))
+      return { position, orientation, sweepDistance };
   }
   // A long lead-in can cross another planet or star far upstream. Try other sides of the
   // arrival anchor before moving farther out, preserving the galactic heading and full sweep.
@@ -239,16 +241,8 @@ export function routeArrival(
         .addScaledVector(right, radius * Math.cos(around))
         .addScaledVector(up, ARRIVAL_ALTITUDE_OFFSET + radius * Math.sin(around));
       start.copy(position).addScaledVector(direction, -coastDistance);
-      if (
-        !departureObstruction(
-          world,
-          start,
-          direction,
-          coastDistance + ARRIVAL_CORRIDOR_EXIT_MARGIN,
-          horizon,
-        )
-      )
-        return { position, orientation };
+      if (!departureObstruction(world, start, direction, sweepDistance, horizon))
+        return { position, orientation, sweepDistance };
     }
   }
   throw new Error('No clear arrival corridor was found.');

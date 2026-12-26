@@ -182,7 +182,7 @@ A source ship becomes
 noncombatant while transferring, and a request starts a 13-second server cooldown, including aborted
 requests, to prevent invulnerability toggling. The destination computes a clear route/spawn, carries
 health, fuel, flight distance and statistics. It removes the source ship and its
-projectiles and holds the arriving ship in Sublight at 2,000 m/s and full throttle until ready.
+projectiles and holds the arriving ship at maximum Sublight boost (100,000 m/s) until ready.
 Safe arrival checks include other ships and revalidate occupancy at release. Swept
 clearance includes the backwards cinematic lead-in, spawn offsets, terrain, atmosphere, rings and
 moving bodies/facilities. The receiver's time window includes the client's remaining distance-scaled
