@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CombatEvent } from '@/engine/combat/combatTypes';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
+import { arrivalTarget } from '@/engine/navigation/contacts';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import type { NetworkInput, WorldSnapshot } from '@/engine/network/protocol';
 import { FLIGHT_CONFIG, FUEL_CONFIG, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
@@ -33,6 +34,13 @@ vi.mock('@/features/multiplayer/NetworkSession', () => ({
     }
     ping() {}
     ready() {}
+    cancelTravel() {}
+    travel() {
+      return Promise.resolve({ destination: 'vesper', ticket: 'ticket', expiresIn: 30 });
+    }
+    transfer() {
+      return Promise.resolve();
+    }
     disconnect() {}
   },
 }));
@@ -219,6 +227,80 @@ describe('multiplayer browser adapter without WebGL', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it.each(['resume', 'steer', 'manual jump', 'new guest'])(
+    'handles a drop spanning hyperspace exit and Sublight handoff (%s)',
+    async (scenario) => {
+      vi.useFakeTimers();
+      useFlightStore.setState(useFlightStore.getInitialState(), true);
+      useExplorationStore.setState(useExplorationStore.getInitialState(), true);
+      useExplorationStore.setState({ soundEnabled: false });
+      const target = new EventTarget();
+      vi.stubGlobal('window', target);
+      vi.stubGlobal(
+        'document',
+        Object.assign(new EventTarget(), { hidden: false, hasFocus: () => true }),
+      );
+      const session = new FlightSession();
+      const detach = session.attach({ focus: vi.fn() } as unknown as HTMLElement);
+      try {
+        const network = session.multiplayer.network;
+        const ready = vi.spyOn(network, 'ready');
+        const receive = (world: MultiplayerWorld, id = 'own') => {
+          const snapshot = world.snapshot(id, 6000);
+          network.latest = snapshot;
+          transport.receivers[0]?.(snapshot, true);
+        };
+        const source = new MultiplayerWorld('solara');
+        source.addPlayer('own', 'Pilot');
+        const destination = new MultiplayerWorld('vesper');
+        const id = 'rime-regional-0';
+        const pilot = destination.addPlayer('own', 'Pilot', undefined, 'solara', undefined, id);
+        pilot.ship.transferring = true;
+        vi.spyOn(network, 'transfer').mockImplementation(async () => receive(destination));
+        session.connectMultiplayer('Pilot');
+        receive(source);
+        session.markReady();
+        const { exploration } = session;
+        exploration.selectDestination('vesper');
+        exploration.prepareDeparture(
+          'vesper',
+          arrivalTarget(destination.system.definition, id)?.contact,
+        );
+        expect(exploration.beginJump(scenario === 'manual jump' ? 'manual' : 'autopilot')).toBe(
+          true,
+        );
+        for (let frame = 0; frame < 400 && exploration.jump.phase !== 'EXITING'; frame++) {
+          await vi.advanceTimersByTimeAsync(100);
+          session.advance(0.1);
+        }
+        expect(exploration.jump.phase).toBe('EXITING');
+        network.latest = null;
+        exploration.markArrivalReady('vesper');
+        for (let frame = 0; frame < 100 && exploration.jump.busy; frame++) session.advance(0.1);
+        expect(exploration.jump.phase).toBe('COOLDOWN');
+        expect(ready).not.toHaveBeenCalled();
+        expect(session.autopilotActive).toBe(false);
+        if (scenario === 'steer')
+          target.dispatchEvent(Object.assign(new Event('keydown'), { code: 'ArrowUp' }));
+        if (scenario === 'new guest') {
+          destination.addPlayer('other', 'Replacement');
+          receive(destination, 'other');
+          expect(exploration.navigationLock).toBeNull();
+          expect(ready).not.toHaveBeenCalled();
+        } else {
+          receive(destination);
+          expect(exploration.navigationLock).toBe(id);
+          expect(ready).toHaveBeenCalledTimes(1);
+        }
+        expect(session.autopilotContactId).toBe(scenario === 'resume' ? id : null);
+      } finally {
+        detach();
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+      }
+    },
+  );
 
   it('warns about inbound remote pilots only while they are present in the latest snapshot', () => {
     useFlightStore.setState(useFlightStore.getInitialState(), true);

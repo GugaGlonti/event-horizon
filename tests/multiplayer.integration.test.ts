@@ -21,6 +21,7 @@ import {
 } from '@/engine/simulation/config';
 import type { FlightMode } from '@/engine/simulation/flightTypes';
 import { portPose } from '@/engine/stations/stationGeometry';
+import { NetworkSession } from '@/features/multiplayer/NetworkSession';
 import { serverConfig } from '../server/config';
 import { createGameServer } from '../server/createServer';
 
@@ -879,6 +880,42 @@ describe('real authoritative room protocol', () => {
       await b.leave();
     }
   }, 10000);
+
+  it('waits for a fresh destination snapshot before releasing an interrupted arrival', async () => {
+    const network = new NetworkSession(() => {}, `ws://127.0.0.1:${game.port}`, 'transition-range');
+    try {
+      await network.connect('Arrival', 'solara', 'arrival-recovery');
+      if (!network.room) throw new Error('Missing source room');
+      await until<WorldSnapshot>(network.room, 'snapshot');
+      await network.transfer(await network.travel('vesper', 'rime-regional-0'));
+      const destination = network.room;
+      const player = network.latest?.playerId;
+      expect(network.latest?.ships.find((ship) => ship.id === player)?.transferring).toBe(true);
+      destination.reconnection.minUptime = 0;
+      destination.reconnection.minDelay = 50;
+      destination.reconnection.maxDelay = 100;
+      const dropped = new Promise<void>((resolve) => destination.onDrop(() => resolve()));
+      const reconnected = new Promise<boolean>((resolve) =>
+        destination.onReconnect(() => resolve(network.active)),
+      );
+      destination.connection.close();
+      await dropped;
+      network.ready();
+      expect(network.active).toBe(false);
+      expect(network.latest).toBeNull();
+      expect(await reconnected).toBe(false);
+      const restored = await until<WorldSnapshot>(destination, 'snapshot');
+      expect(restored.playerId).toBe(player);
+      expect(restored.ships.find((ship) => ship.id === player)?.transferring).toBe(true);
+      expect(network.active).toBe(true);
+      network.ready();
+      await until<WorldSnapshot>(destination, 'snapshot', (snapshot) =>
+        snapshot.ships.some((ship) => ship.id === player && !ship.transferring),
+      );
+    } finally {
+      network.disconnect();
+    }
+  });
 
   it('reconnects within grace without creating a duplicate and recovers cancelled transfers', async () => {
     const a = await join('Reconnect');

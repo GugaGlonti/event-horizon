@@ -57,6 +57,7 @@ export class NetworkSession {
   onFleetError: ((message: string) => void) | null = null;
   private persistent = false;
   private generation = 0;
+  private connectionEpoch = 0;
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private pendingTravel: {
     resolve: (permit: TravelPermit) => void;
@@ -104,10 +105,11 @@ export class NetworkSession {
     }
     if (lossy && Math.random() * 100 < debug.loss) return;
     if (this.timers.size >= 256) return;
+    const epoch = this.connectionEpoch;
     const timer = setTimeout(
       () => {
         this.timers.delete(timer);
-        callback();
+        if (epoch === this.connectionEpoch) callback();
       },
       Math.max(0, debug.latency + (Math.random() * 2 - 1) * debug.jitter),
     );
@@ -195,7 +197,9 @@ export class NetworkSession {
         if (this.latest && snapshot.tick <= this.latest.tick) return;
         const first = !this.latest;
         this.latest = snapshot;
+        const reconnecting = first && useMultiplayerStore.getState().status === 'reconnecting';
         useMultiplayerStore.setState({
+          ...(reconnecting && { status: 'online', error: null }),
           players: snapshot.players,
           kills: snapshot.kills,
           deaths: snapshot.deaths,
@@ -258,15 +262,14 @@ export class NetworkSession {
     });
     room.onDrop(() => {
       if (this.room === room) {
+        // Delayed packets from the old socket must not satisfy the reconnect.
+        this.connectionEpoch++;
         this.latest = null;
         useMultiplayerStore.setState({ status: 'reconnecting' });
       }
     });
     room.onReconnect(() => {
-      if (this.room === room) {
-        guestStorage.set(this.storageKey, room.reconnectionToken);
-        useMultiplayerStore.setState({ status: 'online', error: null });
-      }
+      if (this.room === room) guestStorage.set(this.storageKey, room.reconnectionToken);
     });
     room.onLeave((code) => {
       if (this.room !== room) return;
@@ -389,7 +392,7 @@ export class NetworkSession {
         this.cancelArrivalWait = null;
       });
     } catch (error) {
-      if (this.room === source) {
+      if (this.room === source && this.latest) {
         useMultiplayerStore.setState({ status: 'online' });
         this.action({ kind: 'cancel-travel' });
       }
@@ -397,7 +400,7 @@ export class NetworkSession {
     }
   }
   ready() {
-    if (!this.room) return;
+    if (!this.room || !this.latest) return;
     this.action({ kind: 'ready' });
     useMultiplayerStore.setState({ status: 'online' });
   }
@@ -405,7 +408,7 @@ export class NetworkSession {
     this.pendingTravel?.reject(new Error('Travel cancelled.'));
     this.pendingTravel = null;
     this.action({ kind: 'cancel-travel' });
-    if (this.room) useMultiplayerStore.setState({ status: 'online' });
+    if (this.room && this.latest) useMultiplayerStore.setState({ status: 'online' });
   }
   disconnect() {
     useRadio.setState({ directory: null, messages: [], error: undefined });

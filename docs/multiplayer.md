@@ -173,6 +173,11 @@ to the ticket. The receiving room resolves the planet or moon and computes the p
 source bearing. The client requests normal local autopilot guidance after handoff. Deploy matching
 client and server builds for this optional protocol 34 field.
 
+If the connection drops during hyperspace exit, the client waits for a new snapshot before
+signalling readiness. Only the same guest still in transfer in the destination system can
+resume the pending approach. A manually confirmed jump preserves the plotted contact without
+starting autopilot. Steering or clearing the target while waiting cancels automatic guidance.
+
 A source ship becomes
 noncombatant while transferring, and a request starts a 13-second server cooldown, including aborted
 requests, to prevent invulnerability toggling. The destination computes a clear route/spawn, carries

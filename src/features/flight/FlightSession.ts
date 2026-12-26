@@ -19,7 +19,7 @@ import {
 import { planAlignment } from '@/engine/navigation/alignmentPath';
 import { arrivalTarget, navigationContacts } from '@/engine/navigation/contacts';
 import { smoothRamp } from '@/engine/navigation/HyperspaceController';
-import type { JoinOptions, TravelPermit } from '@/engine/network/protocol';
+import type { JoinOptions, TravelPermit, WorldSnapshot } from '@/engine/network/protocol';
 import { planetaryTelemetry } from '@/engine/planetary/telemetry';
 import { FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
 import type { RealmDefinition, RealmScenario } from '@/engine/realms/realmTypes';
@@ -252,6 +252,7 @@ export class FlightSession {
   }
   private awaitingRespawn = false;
   private travelPermit: TravelPermit | null = null;
+  private networkArrival: { playerId: string; contactId?: string } | null = null;
   readonly exploration: ExplorationSession;
   readonly journey = new HyperspaceFlight();
   private readonly audioMix = new FlightAudioMix();
@@ -477,16 +478,26 @@ export class FlightSession {
             JUMP_MOTION.resumeSpeedMps,
             'travel',
           );
-          if (this.multiplayer?.enabled) this.multiplayer.restoreArrival();
-          useFlightStore.getState().setFlightMode(this.controller.flightMode);
           this.travelPermit = null;
-          this.snapPose(false);
+          // If the socket dropped during EXITING, the first fresh snapshot completes the handoff.
+          const snapshot = this.multiplayer.enabled && this.multiplayer.network.latest;
+          if (this.networkArrival && contactId) this.networkArrival.contactId = contactId;
+          if (snapshot) this.restoreNetworkPilot(snapshot, false);
+          else {
+            useFlightStore.getState().setFlightMode(this.controller.flightMode);
+            this.snapPose(false);
+            if (
+              !this.multiplayer.enabled &&
+              contactId &&
+              this.exploration.navigationLock === contactId
+            )
+              this.engageAutopilot({ kind: 'contact', id: contactId });
+          }
           useFlightStore.getState().publishTelemetry(this.controller.getTelemetry());
           this.resumeFlight();
-          if (contactId && this.exploration.navigationLock === contactId)
-            this.engageAutopilot({ kind: 'contact', id: contactId });
         },
         onError: (message) => {
+          this.networkArrival = null;
           if (this.multiplayer?.enabled) {
             this.multiplayer.network.cancelTravel();
             const snapshot = this.multiplayer.network.latest;
@@ -526,20 +537,7 @@ export class FlightSession {
       this.controller,
       this.combat,
       () => this.exploration.jump.busy,
-      (snapshot) => {
-        const definition = this.realm.systems.find((system) => system.id === snapshot.systemId);
-        if (definition) {
-          this.exploration.adoptWorld(new SystemRuntime(definition, snapshot.time), snapshot.time);
-          this.combat.setWorld(this.exploration.world);
-        }
-        const own = snapshot.ships.find((ship) => ship.id === snapshot.playerId);
-        if (own) {
-          this.controller.restore(own.flight);
-          useFlightStore.getState().setFlightMode(own.flight.flightMode);
-        }
-        if (own?.transferring) this.multiplayer.restoreArrival();
-        this.snapPose();
-      },
+      (snapshot) => this.restoreNetworkPilot(snapshot, true),
       realm.metadata.id,
       realm.startSystemId,
     );
@@ -580,6 +578,8 @@ export class FlightSession {
       });
       signal.throwIfAborted();
       await this.multiplayer.network.transfer(this.travelPermit);
+      if (!signal.aborted && this.multiplayer.network.latest)
+        this.networkArrival = { playerId: this.multiplayer.network.latest.playerId };
       if (signal.aborted && this.multiplayer.enabled) {
         const snapshot = this.multiplayer.network.latest;
         const definition = this.realm.systems.find((system) => system.id === snapshot?.systemId);
@@ -594,6 +594,32 @@ export class FlightSession {
     this.restoreOfflineFleet();
     this.publishPlanetary();
     this.exploration.syncPose(this.position, this.orientation);
+  }
+
+  private restoreNetworkPilot(snapshot: WorldSnapshot, resetCamera: boolean) {
+    const pending = this.networkArrival;
+    this.networkArrival = null;
+    const own = snapshot.ships.find((ship) => ship.id === snapshot.playerId);
+    const resuming =
+      own?.transferring &&
+      pending?.playerId === snapshot.playerId &&
+      snapshot.systemId === this.exploration.world.definition.id;
+    if (resuming) this.exploration.synchronizeTime(snapshot.time);
+    else {
+      const definition = this.realm.systems.find((system) => system.id === snapshot.systemId);
+      if (definition) {
+        this.exploration.adoptWorld(new SystemRuntime(definition, snapshot.time), snapshot.time);
+        this.combat.setWorld(this.exploration.world);
+      }
+    }
+    if (own) {
+      if (own.transferring) this.multiplayer.restoreArrival();
+      else this.controller.restore(own.flight);
+      useFlightStore.getState().setFlightMode(own.flight.flightMode);
+    }
+    this.snapPose(resetCamera);
+    if (resuming && pending.contactId && this.exploration.navigationLock === pending.contactId)
+      this.engageAutopilot({ kind: 'contact', id: pending.contactId });
   }
 
   private restoreOfflineFleet() {
@@ -1024,6 +1050,7 @@ export class FlightSession {
   disconnectMultiplayer = () => {
     const resume = useFlightStore.getState().phase === 'flying';
     this.pause();
+    this.networkArrival = null;
     this.multiplayer.disconnect();
     this.fleet.disconnect();
     const local = this.fleet.getSnapshot().profile;
@@ -1534,6 +1561,10 @@ export class FlightSession {
   }
 
   private disengageAutopilot() {
+    if (this.networkArrival?.contactId) {
+      delete this.networkArrival.contactId;
+      return true;
+    }
     if (this.exploration.cancelAutomaticJump()) {
       this.multiplayer.network.cancelTravel();
       this.travelPermit = null;
