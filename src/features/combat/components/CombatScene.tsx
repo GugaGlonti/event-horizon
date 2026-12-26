@@ -110,8 +110,7 @@ function EnemySlot({
         scratch.orientation,
         effectTimeRef.current,
         session.resetVersion,
-        ship.transferring ||
-          ship.controller.surface.phase === 'landed',
+        ship.transferring || ship.controller.surface.phase === 'landed',
       );
       trailEmitter.sample(
         trail,

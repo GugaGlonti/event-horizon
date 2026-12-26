@@ -83,7 +83,7 @@ describe('authoritative station operations', () => {
       expect(descending).toBe(true);
       expect(a.ship.controller.surface.phase).toBe('landed');
       expect(operations.state(a.id).phase).toBe('landed');
-      expect(performGameplayAction(world.simulation, a.id, {kind: 'takeoff'})).toBeNull();
+      expect(performGameplayAction(world.simulation, a.id, { kind: 'takeoff' })).toBeNull();
       expect(a.ship.controller.surface.phase).toBe('taking-off');
       expect(operations.occupancy.get(`${station.id}/${port.id}`)).toBe(a.id);
       expect(operations.service(a.id, 'repair')).toMatch(/landed/);
@@ -293,7 +293,8 @@ describe('authoritative station operations', () => {
     expect(f.operations.assist('a')).toMatch(/Align/);
     f.move('a', near);
     expect(f.operations.assist('a')).toBeNull();
-    for (let i = 0; i < 120 * 14 && f.a.ship.controller.surface.phase !== 'landed'; i++) f.operations.step(1 / 120);
+    for (let i = 0; i < 120 * 14 && f.a.ship.controller.surface.phase !== 'landed'; i++)
+      f.operations.step(1 / 120);
     expect(f.operations.state('a').phase).toBe('landed');
     expect(f.a.ship.position.distanceTo(f.pose.position)).toBeLessThan(0.001);
     expect(f.a.ship.controller.flightLocked).toBe(true);
@@ -309,7 +310,8 @@ describe('authoritative station operations', () => {
     f.operations.step(0.01);
     f.move('a', f.pose.position.clone().add(new Vector3(0, 10, 0)));
     f.operations.assist('a');
-    for (let i = 0; i < 120 * 14 && f.a.ship.controller.surface.phase !== 'landed'; i++) f.operations.step(1 / 120);
+    for (let i = 0; i < 120 * 14 && f.a.ship.controller.surface.phase !== 'landed'; i++)
+      f.operations.step(1 / 120);
     expect(f.a.ship.health.hull).toBe(40);
     for (const service of ['repair', 'shields', 'fuel'] as const)
       expect(f.operations.service('a', service)).toBeNull();
@@ -426,7 +428,8 @@ it('keeps a real clearance margin above the hangar floor during a slightly drift
   const point = f.pose.position.clone().add(new Vector3(0, 39, 0.0002));
   f.move('a', point);
   expect(f.operations.assist('a')).toBeNull();
-  for (let i = 0; i < 120 * 14 && f.a.ship.controller.surface.phase !== 'landed'; i++) f.operations.step(1 / 120);
+  for (let i = 0; i < 120 * 14 && f.a.ship.controller.surface.phase !== 'landed'; i++)
+    f.operations.step(1 / 120);
   expect(f.operations.state('a').phase).toBe('landed');
   expect(traceStation(f.world.system, f.pose.position, f.pose.position, 5.25)).toBeNull();
 });
@@ -441,7 +444,8 @@ it('reports successful landing, services and takeoff as successful intentions', 
   f.operations.step(1 / 120);
   f.move('a', f.pose.position.clone().add(new Vector3(0, 20, 0.0002)));
   expect(act({ kind: 'capture' })).toBeNull();
-  for (let i = 0; i < 120 * 14 && f.a.ship.controller.surface.phase !== 'landed'; i++) f.operations.step(1 / 120);
+  for (let i = 0; i < 120 * 14 && f.a.ship.controller.surface.phase !== 'landed'; i++)
+    f.operations.step(1 / 120);
   for (const service of ['repair', 'shields', 'fuel'] as const)
     expect(act({ kind: 'service', service })).toBeNull();
   expect(act({ kind: 'takeoff' })).toBeNull();
@@ -452,7 +456,7 @@ it('holds a blocked takeoff path and releases controls only beyond the hangar mo
   f.operations.step(0.01);
   f.move('a', f.pose.position.clone().add(new Vector3(0, 10, 0)));
   f.operations.assist('a');
-  for (let i=0;i<120*8;i++) f.operations.step(1/120);
+  for (let i = 0; i < 120 * 8; i++) f.operations.step(1 / 120);
   expect(f.operations.takeoff('a')).toBeNull();
   f.operations.step(1);
   const held = f.a.ship.position.clone();
@@ -468,4 +472,32 @@ it('holds a blocked takeoff path and releases controls only beyond the hangar mo
   expect(f.a.ship.position.z - stationPose(f.world.system, f.station).position.z).toBeGreaterThan(
     250,
   );
+});
+
+it('requires both touchdown and ownership for pad services and releases a lost lease safely', () => {
+  const { operations, world, a, b, station, port, pose, move } = fixture();
+  const controller = a.ship.controller;
+  const key = `${station.id}/${port.id}`;
+  a.ship.health.hull = 40;
+  expect(operations.request(a.id, station.id, port.id)).toBeNull();
+  operations.step(1 / 120);
+  move(a.id, pose.position.clone().addScaledVector(pose.up, 2));
+  expect(operations.assist(a.id)).toBeNull();
+  expect(controller.surface.phase).toBe('flying');
+  expect(operations.service(a.id, 'repair')).toMatch(/landed/);
+  for (let i = 0; i < 240 && controller.surface.phase === 'flying'; i++) operations.step(1 / 120);
+  expect(controller.surface.phase).toBe('landing');
+  expect(operations.cancel(a.id)).toBe(false);
+  expect(operations.service(a.id, 'repair')).toMatch(/landed/);
+  operations.step(1);
+  expect(controller.surface.phase).toBe('landed');
+  expect(controller.weaponsEnabled).toBe(false);
+  expect(world.simulation.stations?.state(a.id).portId).toBe(port.id);
+  operations.occupancy.set(key, b.id);
+  expect(operations.service(a.id, 'repair')).toMatch(/landed/);
+  expect(a.ship.health.hull).toBe(40);
+  operations.step(1 / 120);
+  expect(controller.surface.phase).toBe('flying');
+  expect(controller.flightLocked).toBe(false);
+  expect(operations.occupancy.get(key)).toBe(b.id);
 });

@@ -180,7 +180,9 @@ export class CombatShip {
     return this.config.radius;
   }
   get inverseMass() {
-    return this.controller.flightLocked ? 0 : 1 / this.config.mass;
+    return this.controller.flightLocked || this.controller.surface.phase !== 'flying'
+      ? 0
+      : 1 / this.config.mass;
   }
 
   sync() {

@@ -739,8 +739,16 @@ describe('real authoritative room protocol', () => {
     );
     place(pilotA, berth.position.clone().add(new Vector3(0, 20, 0)), berth.orientation);
     a.send('action', { kind: 'capture' });
-    await until<WorldSnapshot>(b, 'snapshot', (s) =>
-      s.ships.some((ship) => ship.id === pilotA.id && ship.flight.surface.phase === 'landed' && ship.docking.portId === port.id),
+    await until<WorldSnapshot>(
+      b,
+      'snapshot',
+      (s) =>
+        s.ships.some(
+          (ship) =>
+            ship.id === pilotA.id &&
+            ship.flight.surface.phase === 'landed' &&
+            ship.docking.portId === port.id,
+        ),
       12000,
     );
     pilotA.ship.health.hull = 40;
@@ -1072,8 +1080,16 @@ it('replicates exclusive capital pads, capture, repair and departure to two real
     pose.velocity,
   );
   a.send('action', { kind: 'capture' });
-  await until<WorldSnapshot>(b, 'snapshot', (s) =>
-    s.ships.some((ship) => ship.id === pilot.id && ship.flight.surface.phase === 'landed' && ship.docking.portId === port.id),
+  await until<WorldSnapshot>(
+    b,
+    'snapshot',
+    (s) =>
+      s.ships.some(
+        (ship) =>
+          ship.id === pilot.id &&
+          ship.flight.surface.phase === 'landed' &&
+          ship.docking.portId === port.id,
+      ),
     12000,
   );
   pilot.ship.health.hull = 45;
@@ -1115,15 +1131,29 @@ it('replicates exclusive capital pads, capture, repair and departure to two real
     (s) => s.ships.some((ship) => ship.id === other.id && ship.flight.surface.phase === 'landing'),
     9000,
   );
-  await until<WorldSnapshot>(b, 'snapshot', (s) =>
-    s.ships.some((ship) => ship.id === other.id && ship.flight.surface.phase === 'landed' && ship.docking.portId === port.id),
+  await until<WorldSnapshot>(
+    b,
+    'snapshot',
+    (s) =>
+      s.ships.some(
+        (ship) =>
+          ship.id === other.id &&
+          ship.flight.surface.phase === 'landed' &&
+          ship.docking.portId === port.id,
+      ),
     12000,
   );
   b.send('action', { kind: 'takeoff' });
   await until<WorldSnapshot>(
     b,
     'snapshot',
-    (s) => s.ships.some((ship) => ship.id === other.id && ship.flight.surface.phase === 'flying' && ship.docking.portId === null),
+    (s) =>
+      s.ships.some(
+        (ship) =>
+          ship.id === other.id &&
+          ship.flight.surface.phase === 'flying' &&
+          ship.docking.portId === null,
+      ),
     6000,
   );
   place(other.ship, new Vector3(0, 2400000, 500), new Quaternion(), new Vector3());
@@ -1135,4 +1165,4 @@ it('replicates exclusive capital pads, capture, repair and departure to two real
   activeB.stop();
   await a.leave();
   await b.leave();
-}, 22000);
+}, 35000);

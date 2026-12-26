@@ -833,7 +833,13 @@ describe('Sublight autopilot', () => {
         phase: 'arrived',
       });
       expect(pilot.ship.controller.surface.phase).toBe('landed');
-      if (revision === 2) expect(stations?.state(pilot.id)).toMatchObject({ phase: 'landed', stationId: id });
+      if (revision === 1) {
+        expect(stations?.leases.has(pilot.id)).toBe(false);
+        expect(stations?.service(pilot.id, 'repair')).toMatch(/reserved pad/);
+      } else {
+        expect(stations?.state(pilot.id)).toMatchObject({ phase: 'landed', stationId: id });
+        expect(stations?.service(pilot.id, 'repair')).toBeNull();
+      }
     }
   }, 30000);
 

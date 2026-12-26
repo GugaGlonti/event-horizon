@@ -23,7 +23,12 @@ export function stationTelemetry(
 ) {
   const ship = simulation.ships.get(id),
     operations = simulation.stations;
-  const state = operations?.state(id) ?? { phase: 'none' as const, stationId: null, portId: null, offset: null };
+  const state = operations?.state(id) ?? {
+    phase: 'none' as const,
+    stationId: null,
+    portId: null,
+    offset: null,
+  };
   const model = ship?.config.fit?.model;
   let station =
     operations?.facility(state.stationId ?? targetId) ??

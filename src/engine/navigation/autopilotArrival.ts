@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
-import { landingVelocity } from '@/engine/planetary/landing';
 import { bodyRotation } from '@/engine/planetary/coordinates';
+import { landingVelocity } from '@/engine/planetary/landing';
 import { SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { FLIGHT_RESPONSE } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';

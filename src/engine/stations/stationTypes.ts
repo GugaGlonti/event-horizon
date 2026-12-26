@@ -1,4 +1,5 @@
 import type { CityState } from '@/engine/planetary/cityState';
+import type { LandingPhase } from '@/engine/planetary/planetTypes';
 import type { Position3, Rotation4 } from '@/engine/world/worldTypes';
 export const STATION_SERVICES = ['repair', 'shields', 'fuel'] as const;
 export type StationService = (typeof STATION_SERVICES)[number];
@@ -28,7 +29,7 @@ export interface StationDefinition {
   readonly parentId?: string;
   readonly position: Position3;
   readonly orientation: Rotation4;
-  /** Body-local anchor; follows axial rotation and shares the normal docking authority. */
+  /** Body-local anchor; follows axial rotation and shares the shared pad authority. */
   readonly surfaceAnchor?: {
     readonly latitude: number;
     readonly longitude: number;
@@ -69,4 +70,4 @@ export interface PadLease {
   offset: Position3 | null;
 }
 
-export type PadStatus = 'none' | PadApproach | Exclude<import('@/engine/planetary/planetTypes').LandingPhase, 'flying'>;
+export type PadStatus = 'none' | PadApproach | Exclude<LandingPhase, 'flying'>;

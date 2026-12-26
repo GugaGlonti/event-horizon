@@ -92,9 +92,18 @@ export function PlanetaryHud({
                 ? ` / Approach ${formatDistance(freeBerths.distance)}`
                 : ` / ${formatDistance(station.distance)}`)}
           </p>
-          {!planet && session.automaticGear && <p className="text-phosphor" aria-label="Automatic landing gear lowered">Gear ↓</p>}
+          {!planet && session.automaticGear && (
+            <span role="img" className="text-phosphor" aria-label="Automatic landing gear lowered">
+              Gear ↓
+            </span>
+          )}
           <p className="mt-1">
-            {station.phase === 'none' ? null : station.phase === 'final' ? 'LANDING' : station.phase.replace('-', ' ').toUpperCase()} {station.portName}
+            {station.phase === 'none'
+              ? null
+              : station.phase === 'final'
+                ? 'LANDING'
+                : station.phase.replace('-', ' ').toUpperCase()}{' '}
+            {station.portName}
           </p>
           {freeBerths ? (
             <div className="mt-2 text-phosphor-dim">
@@ -152,7 +161,9 @@ export function PlanetaryHud({
               <p className="mt-2 text-phosphor-dim">
                 {station.phase === 'taking-off'
                   ? 'Clearing berth / controls return when clear'
-                  : station.phase === 'landing' ? 'Touchdown' : 'Automatic landing / Tab or steering cancels'}
+                  : station.phase === 'landing'
+                    ? 'Touchdown'
+                    : 'Automatic landing / Tab or steering cancels'}
               </p>
             </>
           )}

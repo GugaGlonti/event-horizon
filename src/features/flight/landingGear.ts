@@ -2,6 +2,7 @@ import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import type { CombatShip } from '@/engine/combat/combatTypes';
 import { SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import type { PlanetaryReadout } from '@/engine/planetary/telemetry';
+import { portPose } from '@/engine/stations/stationGeometry';
 
 // Leave time for the 1.1 s leg animation on a manual descent. The gap prevents
 // repeated cycling while skimming uneven ground or hovering near the threshold.
@@ -33,7 +34,16 @@ export class LandingGear {
         if (surface?.body?.landable)
           clearance = surface.altitude - ship.controller.landingClearanceMetres;
       }
-      const lease = simulation.stations?.leases.get(ship.id);
+      const stations = simulation.stations;
+      const lease = stations?.leases.get(ship.id);
+      if (stations && lease?.approach === 'aligning') {
+        const station = stations.facility(lease.stationId);
+        const port = station?.ports.find((item) => item.id === lease.portId);
+        if (station && port) {
+          const pose = portPose(stations.world, station, port);
+          clearance = Math.min(clearance, ship.position.distanceTo(pose.position));
+        }
+      }
       if (
         ship.controller.surface.phase !== 'flying' ||
         lease?.approach === 'final' ||

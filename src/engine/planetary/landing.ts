@@ -10,10 +10,17 @@ export function landingVelocity(
   level: boolean,
   config: PlanetaryFlightConfig,
 ) {
-  const sink = level && tangentError.lengthSq() < 9
-    ? MathUtils.clamp(height * 0.28, config.touchdownDescentSpeed * 0.6, 18)
-    : 0;
-  return out.copy(tangentError).multiplyScalar(0.5).addScaledVector(up, -sink);
+  const sink =
+    level && tangentError.lengthSq() < 9
+      ? MathUtils.clamp(height * 0.28, config.touchdownDescentSpeed * 0.6, 18)
+      : 0;
+  // Remove lateral error by contact, even when starting a little off centre.
+  const correction = sink && height > 0 ? Math.max(0.5, sink / height) : 0.5;
+  return out
+    .copy(tangentError)
+    .multiplyScalar(correction)
+    .clampLength(0, config.landingGroundSpeed)
+    .addScaledVector(up, -sink);
 }
 
 export function safeTouchdown(
@@ -22,7 +29,9 @@ export function safeTouchdown(
   horizontal: number,
   alignment: number,
 ) {
-  return Math.abs(vertical) <= config.landingVerticalSpeed &&
+  return (
+    Math.abs(vertical) <= config.landingVerticalSpeed &&
     horizontal <= config.landingGroundSpeed &&
-    alignment >= SURFACE_FLIGHT_CONFIG.minLandingAlignment;
+    alignment >= SURFACE_FLIGHT_CONFIG.minLandingAlignment
+  );
 }

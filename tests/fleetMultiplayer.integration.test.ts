@@ -135,7 +135,8 @@ it('replicates authoritative refits and restores purchases and the berth after r
     );
     expect(remote.ships.find((ship) => ship.id === shipId)).toMatchObject({
       fit: { name: 'Ridge Observer', model: 'mule', registration: 'RG-42', appearance: [4, 2, 1] },
-      docking: { phase: 'docked' },
+      flight: { surface: { phase: 'landed' } },
+      docking: { phase: 'docked', stationId: 'solara-orbital' },
     });
     await stop();
 
@@ -153,7 +154,8 @@ it('replicates authoritative refits and restores purchases and the berth after r
     const deployed = landed.ships.find(({ id }) => id === landed.playerId);
     expect(deployed).toMatchObject({
       fit: { model: 'mule' },
-      docking: { phase: 'docked' },
+      flight: { surface: { phase: 'landed' } },
+      docking: { phase: 'docked', stationId: 'solara-orbital' },
       hull: 162,
     });
 

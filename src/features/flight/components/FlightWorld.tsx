@@ -279,8 +279,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       session.orientation,
       effectTime.current,
       session.resetVersion,
-      player.health.destroyed ||
-        player.controller.surface.phase === 'landed',
+      player.health.destroyed || player.controller.surface.phase === 'landed',
       jump,
     );
     if (player.config.fit !== fitPublished.current) {
