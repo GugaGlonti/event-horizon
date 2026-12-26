@@ -305,7 +305,7 @@ connected. This does not measure two human pilots independently maneuvering in c
 - Matching checks passed for TypeScript, Biome, Vite build, all 15 real-server integration
   tests and 42 focused operations, autopilot and asset cases. Vite still warns about large chunks.
   The full suite recorded 1,081 passes and five failures. The same turbine, boost, jets,
-  engage and release WAV DC-offset failures were recorded [before this work](milestone-10.2.md).
+  engage and release WAV DC-offset failures were recorded [before this work](milestones/milestone-10.2.md).
   The audio files and test thresholds are unchanged.
 
 ### Boundaries and next work

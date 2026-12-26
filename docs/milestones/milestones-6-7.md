@@ -1,13 +1,13 @@
 # Milestones 6–7 acceptance record
 
 This is the historical acceptance record for the initial implementation. The subsequent
-[galaxy expansion record](galaxy-expansion.md) supersedes its catalogue/scope descriptions and adds
+[galaxy expansion record](../galaxy-expansion.md) supersedes its catalogue/scope descriptions and adds
 current tests, two-browser city checks, performance figures and explicit remaining limits.
 
 Implementation and local verification: 2026-11-01 UTC / 2026-11-02 Asia/Tbilisi. This record separates
 implemented behavior, automated coverage and manual observations. It does not claim a continuous
 two-player end-to-end flight without fixtures or resets.
-Later [planetary approach tuning](planetary-approach.md) supersedes this record's descent timings and
+Later [planetary approach tuning](../planetary-approach.md) supersedes this record's descent timings and
 protocol version; the original measurements below remain historical.
 
 ## Audit and resulting state
@@ -30,7 +30,7 @@ or station authority.
 | Docking and services        | Exclusive leases, approach/alignment guidance, manual/final assisted capture, locked docked state, hull repair, shield recharge, blocked-exit holds and continuous departure beyond the hangar mouth.                          |
 | Multiplayer                 | Protocol v2 intentions and replicated surface/gear/docking/occupancy state; shared authority owns contacts, landing, capture, services and departures. Disconnect/destruction cleanup preserves exclusive leases.              |
 | Integration                 | Existing controller, combat, damage, navigation, maps, cameras and hyperspace retained. Weapons stop at terrain/stations and cannot fire while docked. Arrival reveal waits for complete base terrain coverage.                |
-| Documentation               | README, AGENTS, architecture and multiplayer contracts updated; configuration and extension recipes in [planetary exploration](planetary-exploration.md). No dependencies added.                                               |
+| Documentation               | README, AGENTS, architecture and multiplayer contracts updated; configuration and extension recipes in [planetary exploration](../planetary-exploration.md). No dependencies added.                                               |
 
 Terrain is approximate rocky material shading, rather than photorealism. Six octave noise supplies
 plains, valleys and ridges; elevation/slope colors and distance-faded grain provide biome/roughness
@@ -116,7 +116,7 @@ patch. This is one patch timing, not a worst-case generation guarantee.
 Local 10-second, zero-added-latency authority runs used Node 22.20 on Darwin, with server and bots
 sharing a process. Physics is substepped at 120 Hz within the nominal 30 Hz authority loop. Transport
 sizes exclude WebSocket/TCP headers. Complete original results and the station rerun are retained in
-[benchmark JSON](benchmarks/planetary-stations-2026-11-01.json).
+[benchmark JSON](../benchmarks/planetary-stations-2026-11-01.json).
 
 | Scenario                | Clients | Actual Hz | Mean / max tick ms | Overruns | Down KiB/s/client |
 | ----------------------- | ------- | --------- | ------------------ | -------- | ----------------- |
@@ -143,9 +143,9 @@ K deploys gear; F toggles gravity compensation/leveling. Brake with S, descend w
 Safe landing requires gear, ≤3 m/s vertical and ≤5 m/s horizontal speed, upright orientation and
 gentle terrain. U starts takeoff or undocking. P requests/captures docking, I cancels; use HUD service
 buttons while docked. O enables bounded transit away from atmospheres/stations. Existing flight,
-combat, C camera and the M navigation map remain available. See [controls and instructions](../README.md#planetary-flight-and-docking).
+combat, C camera and the M navigation map remain available. See [controls and instructions](../../README.md#planetary-flight-and-docking).
 
-Configuration/extension recipes are in [planetary architecture](planetary-exploration.md).
+Configuration/extension recipes are in [planetary architecture](../planetary-exploration.md).
 Only Pelagos is landable. There are no walking characters, weather, vegetation, ground NPC enemies,
 economy, inventory or persistent accounts. Surface service stations are supported by reusable
 definitions, but the survey base currently provides markings/landing, not services. Terrain reaches

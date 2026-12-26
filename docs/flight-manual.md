@@ -279,20 +279,20 @@ Southreach Estuary. Blender foliage, detailed coastal depth and bounded valley m
 through the production planetary scene. In the **Planetary Laboratory**, try **Silver Run in
 the mist** and **Alder Bend at water level** for the same stretch from two altitudes. The
 distant canopy uses a compressed Blender bake and a filtered terrain pattern. Nearby trees
-upgrade to instanced meshes. The [Milestone 9.5 handover](milestone-9.5.md)
+upgrade to instanced meshes. The [Milestone 9.5 handover](milestones/milestone-9.5.md)
 records the architecture, laboratory routes, measurements and remaining art work. The
 [landscape overhaul](planetary-landscapes.md) records the earlier surface revision.
 
 **Aerial landscapes (9.5.1)** adds fifteen starts under Planetary Laboratory → Aerial
 landscapes. Fly Elysium's coast at 2.5 km in daylight, sunset or darkness and inspect
-Boreal's ice at 25 and 55 km. [Flight comparisons and timings](milestone-9.5.1.md)
+Boreal's ice at 25 and 55 km. [Flight comparisons and timings](milestones/milestone-9.5.1.md)
 cover the regional terrain shading, canopy, water and lighting changes.
 
 **Volumetric clouds and dynamic weather (9.5.2)** adds ten starts in **Planetary
 Laboratory → Clouds and weather**. Fly between Elysium's sunlit cloud banks, turn toward
 the storm at sunset or hold V over Thalassa to descend through the rain. Cloud detail
 follows the graphics preset and adapts to sustained frame pressure. See the
-[flight comparisons, measurements and limits](milestone-9.5.2.md).
+[flight comparisons, measurements and limits](milestones/milestone-9.5.2.md).
 
 [Environmental streaming](environment-streaming.md) extends canopy and geological coverage
 through atmospheric approach. Planet-local ownership is shared by regional and local scenery.
@@ -471,7 +471,7 @@ As a bright cloud passes, the lit wing dips, the drive rumble deepens and the sh
 its course. The chase camera swings to one side, following slightly behind each turn,
 then recenters before arrival. The cockpit view keeps the banking gentle.
 The tunnel renders at a fraction of the canvas resolution while the ship and instruments stay
-sharp. See [Milestone 10.2 recordings and measurements](milestone-10.2.md).
+sharp. See [Milestone 10.2 recordings and measurements](milestones/milestone-10.2.md).
 
 Entry and exit share one 3.42-second optical sequence. Exit runs it backward: the tunnel brightens
 for 0.42 seconds, then beam contraction and recovery from white happen together over exactly
@@ -517,7 +517,7 @@ authority stores fleets at `data/fleet.sqlite`. Set `SERVER_FLEET_DB` to use ano
 The development **Spacecraft & Shipyard Laboratory** supplies disposable test fleets,
 standardized flight and Pelagos scenarios for each hull, and optional loopback multiplayer.
 Use the **Production Asset Laboratory** to inspect hulls, paint, LODs, weapons and landing gear.
-See the [spacecraft guide and milestone verification](milestone-9.md).
+See the [spacecraft guide and milestone verification](milestones/milestone-9.md).
 
 The starter Kestrel uses the original Blender P-8 Peregrine. Owned ships use their model's
 cockpit, physical sockets and fitting rules. Unfitted remote guests and hostile patrols still use
@@ -623,7 +623,7 @@ through a flight-start gesture.
 Ship mass/radius/handling, defenses, gun/missile/railgun/flak stats, AI thresholds and encounter size live in
 `src/engine/combat/config.ts` (re-exported by the feature configuration). The default is five enemies; configuration supports up to ten.
 The shared simulation exposes detached JSON snapshots and bounded, attributed spawn/fire/impact/
-damage/destruction events. The multiplayer room consumes these same authority rules. Pilot careers track confirmed kills and contract progress. Live encounters are transient. See the [combat acceptance record](milestone-4.md) and
+damage/destruction events. The multiplayer room consumes these same authority rules. Pilot careers track confirmed kills and contract progress. Live encounters are transient. See the [combat acceptance record](milestones/milestone-4.md) and
 [weapon/enemy extension instructions](architecture.md#adding-weapons-and-enemy-configurations).
 
 ### Engine effects
@@ -695,7 +695,7 @@ restart the server and Vite. Existing `.env` files may still contain the previou
 With `SERVER_TEST_REALMS=true` on a loopback server, the Hyperspace & Multiplayer Range and
 Spacecraft & Shipyard Laboratory support named test instances and simulated network conditions.
 See [multiplayer setup, protocol and architecture](multiplayer.md) and the
-[Milestone 5 verification record](milestone-5.md) for measured limits and remaining caveats.
+[Milestone 5 verification record](milestones/milestone-5.md) for measured limits and remaining caveats.
 
 ## Realms and playtesting
 
@@ -719,7 +719,7 @@ starts. The **Vesper occupation** start shows the same waterfront after loss of 
 tower and part of the civic district. Return to a normal start to compare the intact city.
 Use **Pad Landing Laboratory → Port Helios · spaceport apron** to inspect the three pads.
 In flight near Pelagos press **M**, choose **Port Helios → GO** and use **Tab**
-to take off. See [city architecture, screenshots and measurements](milestone-10.md).
+to take off. See [city architecture, screenshots and measurements](milestones/milestone-10.md).
 
 Main uses the new city plan. Combat-driven destruction, live sieges and persistent city
 ownership remain future work. Use matching protocol 34 clients and servers for moving surface targets.
@@ -738,7 +738,7 @@ choose **Start scenario**. These starts use the same lighting and flight control
   Watch the districts go dark, then recover by 29 seconds. This drill is local to the lab.
 
 The flight HUD reports local solar elevation. Pelagos takes about 29 hours of simulation
-time per rotation. See [night flight comparisons, timing and limitations](milestone-10.1.md).
+time per rotation. See [night flight comparisons, timing and limitations](milestones/milestone-10.1.md).
 
 ## Blender asset pipeline
 
@@ -854,7 +854,7 @@ The [2 November expansion record](galaxy-expansion.md#verification-and-measureme
 and the limits of those checks. The earlier evidence below refers to its original build.
 
 The [planetary approach record](planetary-approach.md) covers current pacing, controls and checks.
-[Milestones 6–7 acceptance](milestones-6-7.md) retains the original implementation evidence.
+[Milestones 6–7 acceptance](milestones/milestones-6-7.md) retains the original implementation evidence.
 Historical evidence below remains dated to its run.
 
 Automated tests cover flight/input behavior plus definitions, invalid parents/cycles/duplicates,
@@ -881,7 +881,7 @@ Console inspection returned no warnings/errors. The embedded browser rejected po
 keyboard flight resumed successfully. Native mouse capture, audio perception, reduced-motion hardware
 coverage and formal GPU frame-time profiling remain manual verification limits. Enemy replacement
 and exact regeneration timing are covered by headless tests. See the
-[dated acceptance record](milestone-4.md) for ownership, evidence and remaining verification limits.
+[dated acceptance record](milestones/milestone-4.md) for ownership, evidence and remaining verification limits.
 
 - Arcade flight with gravity, atmospheric handling and multiple landable worlds. Spherical colliders are
   conservative around ship wings and asteroid edges. There is no contact torque, friction, mesh

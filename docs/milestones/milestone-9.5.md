@@ -200,7 +200,7 @@ existing clearance and hyperspace handoff when the ship reaches the clear depart
   through arrival in Vesper without another confirmation. The fixture-assisted multiplayer
   browser check uses two Tab presses, samples the authority's waypoint route, and applies
   pilot throttle before verifying that the same pilot resumes flight in Vesper. Run the check with the
-  [browser QA instructions](playtesting/README.md#multiplayer-isolation).
+  [browser QA instructions](../playtesting/README.md#multiplayer-isolation).
 - The later landscape handover records the resolution of the planetary fixture, hysteresis,
   low-altitude flight, lint and superseded asset issues found at this navigation checkpoint.
 - The table records the five-second local station Combat smoke runs with the v29 build on Apple
@@ -277,15 +277,15 @@ fixed checkout.
 
 | View             | Paired baseline                                                      | Paired intermediate build                                              |
 | ---------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Western Ridge    | [Baseline](verification/milestone-9.5/alpine-spine-baseline.jpg)     | [Iteration](verification/milestone-9.5/alpine-spine-iteration.jpg)     |
-| Forest corridor  | [Baseline](verification/milestone-9.5/forest-corridor-baseline.jpg)  | [Iteration](verification/milestone-9.5/forest-corridor-iteration.jpg)  |
-| Silverglass Tarn | [Baseline](verification/milestone-9.5/silverglass-lake-baseline.jpg) | [Iteration](verification/milestone-9.5/silverglass-lake-iteration.jpg) |
+| Western Ridge    | [Baseline](../verification/milestone-9.5/alpine-spine-baseline.jpg)     | [Iteration](../verification/milestone-9.5/alpine-spine-iteration.jpg)     |
+| Forest corridor  | [Baseline](../verification/milestone-9.5/forest-corridor-baseline.jpg)  | [Iteration](../verification/milestone-9.5/forest-corridor-iteration.jpg)  |
+| Silverglass Tarn | [Baseline](../verification/milestone-9.5/silverglass-lake-baseline.jpg) | [Iteration](../verification/milestone-9.5/silverglass-lake-iteration.jpg) |
 
 The paired frames use the same scenario, chase camera, 1,366 × 768 viewport, DPR 1 and
 default graphics. Height changes shift starts measured above ground. The
-[Silver Run](verification/milestone-9.5/river-mist-checkpoint.jpg),
-[Thalassa](verification/milestone-9.5/barrier-islands-checkpoint.jpg) and
-[Port Helios](verification/milestone-9.5/planetary-stress-checkpoint.jpg) frames record the
+[Silver Run](../verification/milestone-9.5/river-mist-checkpoint.jpg),
+[Thalassa](../verification/milestone-9.5/barrier-islands-checkpoint.jpg) and
+[Port Helios](../verification/milestone-9.5/planetary-stress-checkpoint.jpg) frames record the
 later checkpoint. Raw run logs and route samples are under `test-results/milestone-9.5`.
 The landscape implementation and verification stage took about 66 minutes.
 
@@ -346,7 +346,7 @@ images below come from Event Horizon. No external models or textures were taken 
   data together. The local mesh consumes the matching card's dither interval only after
   admission. Each stand uses one draw, releases its estimate on eviction, and shares the
   decoded atlas. The system owns and disposes its cloud texture. See the
-  [implementation notes](architecture.md) and [bake commands](asset-pipeline.md#woodland-canopy).
+  [implementation notes](../architecture.md) and [bake commands](../asset-pipeline.md#woodland-canopy).
 
 ### Measurement method
 
@@ -375,7 +375,7 @@ frame pacing, so these results use browser frame intervals, without GPU time att
 | Forest, final                | 59.97 |   16.7 |   17.7 |   22.1 |      43.39 |        0 |   148 |   301,602 |   14.34 |    141.6 |       4 |
 | Silverglass                  | 59.84 |   16.7 |   17.5 |   19.6 |      38.63 |        9 |   124 |   292,082 |   14.15 |    140.3 |       2 |
 
-[Recorded route metrics and settings](verification/milestone-9.5/revision-7-flights.json)
+[Recorded route metrics and settings](../verification/milestone-9.5/revision-7-flights.json)
 include both tuning and closing runs. Draws, triangles and tracked incremental planetary GPU
 allocations are peaks. Heap is a single browser reading at the end of each run. Missing
 counts requested scenery tiles without positive coverage at the busiest sampled instant,
@@ -400,12 +400,12 @@ and shape choices. These screenshots use the production renderer with the flight
 
 | Chase view      | Before                                                                | Revision 7, early                                                | Revision 7, settled                                                  |
 | --------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Silver Run      | [Inherited](verification/milestone-9.5/river-mist-inherited.jpg)      | [Early](verification/milestone-9.5/river-mist-r7-start.jpg)      | [Settled](verification/milestone-9.5/river-mist-r7-settled.jpg)      |
-| Forest Corridor | [Inherited](verification/milestone-9.5/forest-corridor-inherited.jpg) | [Early](verification/milestone-9.5/forest-corridor-r7-start.jpg) | [Settled](verification/milestone-9.5/forest-corridor-r7-settled.jpg) |
+| Silver Run      | [Inherited](../verification/milestone-9.5/river-mist-inherited.jpg)      | [Early](../verification/milestone-9.5/river-mist-r7-start.jpg)      | [Settled](../verification/milestone-9.5/river-mist-r7-settled.jpg)      |
+| Forest Corridor | [Inherited](../verification/milestone-9.5/forest-corridor-inherited.jpg) | [Early](../verification/milestone-9.5/forest-corridor-r7-start.jpg) | [Settled](../verification/milestone-9.5/forest-corridor-r7-settled.jpg) |
 
-[Alder Bend](verification/milestone-9.5/alder-bend-r7-settled.jpg) shows bank vegetation,
+[Alder Bend](../verification/milestone-9.5/alder-bend-r7-settled.jpg) shows bank vegetation,
 ripples and reflected foliage from 23 m above the water.
-[Western Ridge Overlook](verification/milestone-9.5/western-overlook-r7-settled.jpg) uses
+[Western Ridge Overlook](../verification/milestone-9.5/western-overlook-r7-settled.jpg) uses
 the course's narrower 47° field of view to inspect filtered woodland at altitude.
 
 ### Local authority and transport
@@ -413,7 +413,7 @@ the course's narrower 47° field of view to inspect filtered woodland at altitud
 The QA-only river fixture places pilots at 92 m above the local surface. It invokes the
 shared `surfaceHeight` function and sends no developer coordinates through the player
 protocol. Run `LOAD_SCENARIO=river LOAD_SECONDS=10 npm run test:load -- 2 8 16`.
-The [load report](verification/milestone-9.5/revision-7-network.json) includes the complete
+The [load report](../verification/milestone-9.5/revision-7-network.json) includes the complete
 binary message, JSON diagnostic and memory measurements.
 
 | Clients |    Hz | Mean / max tick, ms | Overruns | Down / up KiB/s per client | p95 input ack, ms | CPU % of one core | RSS MiB |
@@ -486,6 +486,6 @@ traffic before making capacity decisions.
    city run. Review its camera separately. The broader geography, ecosystem, city and
    atmospheric combat objectives in [Limits](#limits) remain open.
 
-Reproduction commands are in the [playtesting guide](playtesting/README.md#silver-run-verification).
+Reproduction commands are in the [playtesting guide](../playtesting/README.md#silver-run-verification).
 Raw local captures and logs are under `test-results/milestone-9.5/astra/`. The comparison
 frames and compact reports linked here are the portable evidence.

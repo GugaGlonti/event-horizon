@@ -4,8 +4,8 @@ Authoritative single-player target established on 2026-11-01. The next milestone
 PvP & Cooperative PvE**. Networking, progression, complex missions, detailed terrain and landings
 are outside this milestone.
 
-Later iterations are recorded separately: [Travel/Combat controls](flight-modes.md) and
-[hyperspace safety, pacing and guidance](hyperspace.md). The acceptance figures below describe the
+Later iterations are recorded separately: [Travel/Combat controls](../flight-modes.md) and
+[hyperspace safety, pacing and guidance](../hyperspace.md). The acceptance figures below describe the
 historical Milestone 4 run. Cannon heat and its HUD gauge have since been removed. The current
 `weapons.test.ts` checks sustained fire at the configured cooldown, range and hardpoint emission.
 Main Universe patrols now require a pilot request. The timed arrival patrol remains in the
@@ -27,7 +27,7 @@ and combat/planet-label overlap in compact viewports. Existing four-weapon behav
 
 ## Acceptance record
 
-The controls below describe the Milestone 4 build. See the [current controls](../README.md#controls)
+The controls below describe the Milestone 4 build. See the [current controls](../../README.md#controls)
 for keyboard piloting and the Sublight startup default.
 
 | Specification area              | Implemented ownership and evidence                                                                                                                                                                                                            |

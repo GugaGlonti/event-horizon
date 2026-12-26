@@ -178,7 +178,7 @@ Universe.
   offscreen draws. Hide source scenery only in fully covered HYPERSPACE. Render the destination
   behind the mask in EXITING. Keep the tracking shot chase-only and centered by commit.
   L cycles the lane display only during active travel. Profile without capture and verify
-  the two crossings and cockpit separately. See docs/milestone-10.2.md.
+  the two crossings and cockpit separately. See docs/milestones/milestone-10.2.md.
 - Scale transit from shared galactic light-year distance. Publish journey progress/ETA at 10 Hz;
   count active holds separately from planned progress. Validate source and receiver corridors over
   their complete transit/preparation/readiness windows, including the backwards client lead-in and
@@ -298,14 +298,14 @@ Universe.
   queries. Preserve the
   authored anchor distinction: generated sites require suitable natural terrain; authored sites
   require dry, safe engineered foundations. Never derive authority height from a GPU map.
-- City rules and checks live in [Milestone 10.0](docs/milestone-10.md). Keep street exits, lot
+- City rules and checks live in [Milestone 10.0](docs/milestones/milestone-10.md). Keep street exits, lot
   paving, parks and the retained Helios basin in the same city tangent frame. The apron and
   three capital approach lanes stay clear. Use stable city/block/lot keys for damage and
   every collision part. Rebuild a facility from the intact plan and validated CityState at a
   scene boundary. Preserve immutable collider cache keys. Bump the city snapshot version if
   keys change meaning. Never accept damage, ownership or capture totals from a client.
   Exercise both intact and recovery starts in Capital & Weather Laboratory after city changes.
-- [Night flight](docs/milestone-10.1.md) uses shared world time and body rotation. Pelagos
+- [Night flight](docs/milestones/milestone-10.1.md) uses shared world time and body rotation. Pelagos
   rotates at 0.00006 rad/s. Use the actual moving ground velocity for terrain and pad landing
   tests. Keep time offsets in authored laboratory starts. Never move the sun independently.
   Compute city power against the intact plan. Keep emergency guidance independent, use one
@@ -355,17 +355,17 @@ Universe.
   height, wind and sun into the same frame. Keep the 64³ RG8 noise lattice shared with shadows.
   Only the nearest detailed solid body can own cloud history. Budget both target pairs, reject
   stale history on cuts, release on resize or retirement and retain the orbital fallback.
-  Preserve the 32 MiB planetary ceiling. Run the [weather flights](docs/milestone-9.5.2.md)
+  Preserve the 32 MiB planetary ceiling. Run the [weather flights](docs/milestones/milestone-9.5.2.md)
   including the in-cloud reversal, sunset, boost and preset changes. Keep GPU timing queries
   out of frame pacing runs. Never infer GPU time from FPS or feed visual density to authority.
 - Preserve the landing and orbital views when changing aerial shading. Keep relief and coastal
   depth on useRegionalMap with shared body-local heights, independent strip jobs, bounded
   overlap and a valid fallback during loading. Never feed shading normals back into gameplay.
   Compare Elysium at 1 and 2.5 km in motion and Boreal at 55 km. Repeat the night coast,
-  Silver Run and deep orbit controls. See docs/milestone-9.5.1.md for capture commands.
+  Silver Run and deep orbit controls. See docs/milestones/milestone-9.5.1.md for capture commands.
 - Use the production asset decoder and deterministic planet-local identities for authored scenery.
   Keep the orbital forest cover, regional canopy and instanced silhouettes in agreement. See
-  `docs/milestone-9.5.md` for reproduction commands and the current art checkpoint.
+  `docs/milestones/milestone-9.5.md` for reproduction commands and the current art checkpoint.
 
 ## Production assets
 
@@ -387,7 +387,7 @@ Universe.
 - The Blender production pipeline established in Milestone 8.9 is the primary workflow for
   authored spacecraft, cockpits, visibly fitted modules and mechanical parts. Runtime effects and
   procedural environments still use the existing rendering systems. Refer to
-  `docs/asset-pipeline.md` and `docs/milestone-9.md` before adding a hull or a part.
+  `docs/asset-pipeline.md` and `docs/milestones/milestone-9.md` before adding a hull or a part.
 - Put serializable manufacturer, model, equipment and loadout contracts in `engine/fleet`. Offline
   and server use the same Fleet actions and derived tuning, including condition, ballast and
   power. Browser prediction consumes the same fitted configuration. Keep transactions independent
@@ -425,7 +425,7 @@ Universe.
 
 - Add meaningful behavior tests for changed math, simulation, state transitions, and bug regressions.
   Include sustained cannon cadence/range, AI reaction/retreat constraints, serializable state/events and
-  safe all-system reinforcement scheduling when those contracts change. See docs/milestone-4.md for
+  safe all-system reinforcement scheduling when those contracts change. See docs/milestones/milestone-4.md for
   the consolidated acceptance record; keep it and README current.
 - Prefer pure unit tests. Do not add tests that merely mirror JSX or implementation details.
 - Run relevant checks after changes. For a foundation/configuration change, run:
@@ -451,8 +451,11 @@ Universe.
 - Never force peer resolution or disable audits to hide an incompatibility.
 - Commit `package-lock.json` with dependency changes. Do not introduce another package manager.
 - Keep README accurate, including commands, prerequisites, roadmap progress, and known limitations.
+- Keep numbered milestone plans and acceptance records in `docs/milestones/`. Shared guides,
+  verification assets and benchmarks stay in their existing locations under `docs/`.
 - When adding, changing, reordering or retiring a milestone or phase, or completing work on one,
-  update the roadmap data in `docs/roadmap.html` alongside the milestone docs and README summary.
+  update `docs/milestones/README.md`, the roadmap data in `docs/roadmap.html`, the relevant
+  milestone docs and the project README summary together.
   Preserve stable checklist keys across renames and reordering. Keep document links current.
 - Mark phases complete only when their acceptance criteria are verified. Record partial progress
   in the tracker source and reserve `shipped: true` for the full documented scope. Browser-local

@@ -90,7 +90,7 @@ a regional tile. Each record links to the same local tree by a one-based slot in
 missing atlas or a refused allocation leaves the sparse representation available. Packed
 crowns have their own bounded buffer in addition to the 4,096 full mesh instances. The
 `crowns` diagnostic counts resident records, including culled stands. See the
-[revision 7 flight record](milestone-9.5.md#revision-7-flight-record) for measurements.
+[revision 7 flight record](milestones/milestone-9.5.md#revision-7-flight-record) for measurements.
 Local riverbank plants use an independent seed stream with at most 80 additional candidates
 admitted per local cell, drawing from the same existing grass, flower and shrub capacities.
 

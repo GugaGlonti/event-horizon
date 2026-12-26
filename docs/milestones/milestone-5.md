@@ -7,7 +7,7 @@ encounter scheduling, analytical celestial state, shared spacecraft resources, f
 charts/cameras and the masked hyperspace transaction. Renderer-independent math replaced Three.js
 inside the authoritative import graph; feature config/catalogue exports preserve existing callers.
 
-See [architecture, setup, protocol and limits](multiplayer.md). No accounts, persistence, economy,
+See [architecture, setup, protocol and limits](../multiplayer.md). No accounts, persistence, economy,
 terrain, landings or distributed infrastructure were added.
 
 ## Executed automated verification
@@ -82,7 +82,7 @@ latency includes the simulated delays. Each row is a short ten-second run, not a
 | 75 ms each way | 8       | 29.9    | 1.514 / 12.34      | 16.4% | 153.7   | 12923             | 252.4 / 4.4                | 186              | 0        |
 | 75 ms each way | 16      | 29.99   | 3.441 / 63.65      | 25.7% | 222     | 21784             | 427.4 / 4.3                | 218              | 1        |
 
-[Raw results](benchmarks/multiplayer-2026-11-01.json) also record JSON snapshot mean/p95 sizes and RSS
+[Raw results](../benchmarks/multiplayer-2026-11-01.json) also record JSON snapshot mean/p95 sizes and RSS
 deltas. The measured tick budget stayed below 33.3 ms without overruns for all populations. Nearby
 combat snapshot bandwidth is the main measured scaling concern; 16 players can exceed 400 KiB/s
 per client. No support for 1,000 concurrent players is claimed. Delta/archetype packing, stronger

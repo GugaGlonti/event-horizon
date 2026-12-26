@@ -175,7 +175,7 @@ local perspective flare reconstructed along the ray. This avoids the diagonal ki
 interpolating normalized corner coordinates across a tapered billboard's two triangles.
 
 [The rotating cloud tunnel](verification/tunnel/rotating-clouds.jpg) uses the curved wall and
-reduced-resolution target introduced in [Milestone 10.2](milestone-10.2.md). A repeating
+reduced-resolution target introduced in [Milestone 10.2](milestones/milestone-10.2.md). A repeating
 four-channel texture supplies irregular cloud fronts, backlit rims and faster wisps.
 A native-resolution, depth-tested mask composites that image before glass
 and engine effects. The handoff stays opaque even where the wall is dark.
@@ -203,7 +203,7 @@ and DPR 1.5 averaged 60.02 FPS over 309 transit intervals. The p95 was 18.3 ms a
 was 19.0 ms, with one interval over 25 ms. Two separate GPU timer runs summed the mean
 wall, streak and composite costs to 5.19 and 8.73 ms, above the 5 ms target. These short
 local samples exclude the ship and shadows from the GPU timings. See the
-[replay commands](milestone-10.2.md#reproducing-the-checks).
+[replay commands](milestones/milestone-10.2.md#reproducing-the-checks).
 
 The camera retains its pre-jump speed/FOV contribution through the masked world relocation, then
 blends toward the configured resume-speed contribution during braking. Both cameras preserve their lens at

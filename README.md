@@ -45,10 +45,10 @@ The ship exits hyperspace on the Solara side of Rime and lands on a reserved pad
 
 ## Screenshots
 
-|                            [Arrival in Vesper](docs/flight-manual.md#hyperspace)                             |                                     [Sunset over Elysium](docs/milestone-9.5.2.md)                                      |
+|                            [Arrival in Vesper](docs/flight-manual.md#hyperspace)                             |                                [Sunset over Elysium](docs/milestones/milestone-9.5.2.md)                                |
 | :----------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------: |
 |    ![The rings of Nacre and nearby moons seen from the chase camera](docs/verification/night/arrival.jpg)    | ![Kestrel flying between pink cloud banks toward the setting sun](docs/verification/milestone-9.5.2/sky-dusk-after.jpg) |
-|                               **[Silver Run, Pelagos](docs/milestone-9.5.md)**                               |                                   **[Port Helios at night](docs/milestone-10.1.md)**                                    |
+|                         **[Silver Run, Pelagos](docs/milestones/milestone-9.5.md)**                          |                              **[Port Helios at night](docs/milestones/milestone-10.1.md)**                              |
 | ![Low flight above the river between forested hills](docs/verification/milestone-9.5.2/river-mist-after.jpg) |       ![Cockpit view of illuminated towers along the Port Helios waterfront](docs/verification/night/cockpit.jpg)       |
 
 [Watch the hyperspace comparison](docs/verification/tunnel/comparison.mp4) ·
@@ -96,7 +96,7 @@ in orbital hangars. Press <kbd>Tab</kbd> to take off. Your pad stays reserved un
 - **Land by hand.** Find level, dry ground away from buildings. Slow down, level the ship and
   hold <kbd>V</kbd> to descend. [Check the touchdown limits](docs/flight-manual.md#landing-and-takeoff).
 - **Earn credits.** After landing at a port, open **Esc → Operations** to trade or take a freight contract.
-  Spend your earnings on a new hull or equipment in the [shipyard](docs/milestone-9.md).
+  Spend your earnings on a new hull or equipment in the [shipyard](docs/milestones/milestone-9.md).
 - **Defend Daybreak.** Recruit a wing pilot and take the escort contract. The
   [mission walkthrough](docs/operations.md#a-flight-to-try) covers the fleet call, the
   fight against Halberd and the recovery deck.
@@ -139,6 +139,7 @@ to `ws://127.0.0.1:43172`. Keep client and server builds in sync.
 
 ## Roadmap and limits
 
+Browse the [milestone index](docs/milestones/README.md) for plans, status and acceptance records.
 Open the [interactive milestone tracker](docs/roadmap.html) in a browser from your checkout
 or [view it on the dev server](http://127.0.0.1:43170/docs/roadmap.html) with `npm run dev`.
 Phase checklists and progress bars save locally in your browser.
@@ -152,19 +153,19 @@ Phase checklists and progress bars save locally in your browser.
 <details>
 <summary>Explore completed milestones</summary>
 
-| Milestone                                  | What changed                                                                               |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| 1–3                                        | Renderer, flight controls, cameras, orbital navigation and the first three systems         |
-| [4](docs/milestone-4.md)                   | Weapons, collisions, AI patrols and PvE combat                                             |
-| [5](docs/milestone-5.md)                   | Multiplayer PvP, cooperative encounters, reconnects and travel between rooms               |
-| [6–7](docs/galaxy-expansion.md)            | Ten systems, atmospheric flight, landing, settlements, spaceports and traffic              |
-| [8.9](docs/asset-pipeline.md)              | Blender production pipeline and asset laboratories                                         |
-| [9](docs/milestone-9.md)                   | Original spacecraft, persistent fleets, shipyards and equipment                            |
-| [9.5](docs/milestone-9.5.md)               | Landscapes, [aerial views](docs/milestone-9.5.1.md) and [weather](docs/milestone-9.5.2.md) |
-| [10.0](docs/milestone-10.md)               | Port Helios and procedural city districts                                                  |
-| [10.1](docs/milestone-10.1.md)             | Night flight, mountain sunrise and city lighting                                           |
-| [10.2](docs/milestone-10.2.md)             | Hyperspace tunnel and cinematic camera                                                     |
-| [10–12 playable slice](docs/operations.md) | Pilot records, squadrons, Daybreak, contracts and trade                                    |
+| Milestone                                  | What changed                                                                                                     |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| 1–3                                        | Renderer, flight controls, cameras, orbital navigation and the first three systems                               |
+| [4](docs/milestones/milestone-4.md)        | Weapons, collisions, AI patrols and PvE combat                                                                   |
+| [5](docs/milestones/milestone-5.md)        | Multiplayer PvP, cooperative encounters, reconnects and travel between rooms                                     |
+| [6–7](docs/galaxy-expansion.md)            | Ten systems, atmospheric flight, landing, settlements, spaceports and traffic                                    |
+| [8.9](docs/asset-pipeline.md)              | Blender production pipeline and asset laboratories                                                               |
+| [9](docs/milestones/milestone-9.md)        | Original spacecraft, persistent fleets, shipyards and equipment                                                  |
+| [9.5](docs/milestones/milestone-9.5.md)    | Landscapes, [aerial views](docs/milestones/milestone-9.5.1.md) and [weather](docs/milestones/milestone-9.5.2.md) |
+| [10.0](docs/milestones/milestone-10.md)    | Port Helios and procedural city districts                                                                        |
+| [10.1](docs/milestones/milestone-10.1.md)  | Night flight, mountain sunrise and city lighting                                                                 |
+| [10.2](docs/milestones/milestone-10.2.md)  | Hyperspace tunnel and cinematic camera                                                                           |
+| [10–12 playable slice](docs/operations.md) | Pilot records, squadrons, Daybreak, contracts and trade                                                          |
 
 </details>
 

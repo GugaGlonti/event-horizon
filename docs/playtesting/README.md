@@ -69,7 +69,7 @@ use temporary server storage. The Main fleet retains separate credits and config
 Set `FLEET_TEST_MODELS` to a comma-separated model list for targeted flight comparisons.
 `FLEET_SAMPLE_SECONDS` selects window length and `FLEET_QUALITY` selects a production graphics
 preset. Use `npm run assets:benchmark -- <url> <output> fleet` for the asset catalogue and extended
-mixed-fleet stress scenes. See the [milestone verification](../milestone-9.md).
+mixed-fleet stress scenes. See the [milestone verification](../milestones/milestone-9.md).
 
 ## Run browser playtests
 
@@ -322,7 +322,7 @@ wait 6.5 seconds before the initial capture, tap W and measure browser callback 
 with performance.now(). The end capture follows the timed window. Compare recorded speed
 and endpoint altitude as keyboard events can cross a simulation tick. The JSON includes
 the drawing buffer, renderer, flight telemetry, measured intervals and sampled resources.
-See the [9.5.1 record](../milestone-9.5.1.md) for paired images.
+See the [9.5.1 record](../milestones/milestone-9.5.1.md) for paired images.
 
 ## Clouds and weather
 
@@ -353,7 +353,7 @@ The maneuver checks all four presets and viewport resizing, then boosts through 
 turns and rolls. The GPU diagnostic wraps indexed draws in WebGL timer queries for 180
 frames when the extension is available. Query overhead and tile flushes can distort
 these values. Keep them separate from the 60-second foreground measurements.
-See [Milestone 9.5.2](../milestone-9.5.2.md) for paired captures and limitations.
+See [Milestone 9.5.2](../milestones/milestone-9.5.2.md) for paired captures and limitations.
 
 ### Automatic pad landing
 
@@ -389,7 +389,7 @@ remain unmeasured by this check.
 
 ### Night flight
 
-See the [Port Helios flight record](../milestone-10.1.md) for before-and-after views and
+See the [Port Helios flight record](../milestones/milestone-10.1.md) for before-and-after views and
 timing conditions. Run `npm run verify:realms -- "$url" lighting test-results/lighting`
 to fly the night approach, take off, cross Western Ridge at dawn, observe the grid drill
 and land manually at the survey base. Inspect the screenshots for warm window groups,

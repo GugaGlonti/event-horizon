@@ -1,6 +1,6 @@
 # Milestone 10.2 — Hyperspace
 
-[Watch both jumps side by side](verification/tunnel/comparison.mp4) · [Before](verification/tunnel/before.jpg) · [Chase](verification/tunnel/chase.jpg) · [Cockpit](verification/tunnel/cockpit.jpg) · [Clear view](verification/tunnel/cinematic.jpg) · [Reduced motion](verification/tunnel/reduced.jpg) · [Measurements](verification/tunnel/performance.json)
+[Watch both jumps side by side](../verification/tunnel/comparison.mp4) · [Before](../verification/tunnel/before.jpg) · [Chase](../verification/tunnel/chase.jpg) · [Cockpit](../verification/tunnel/cockpit.jpg) · [Clear view](../verification/tunnel/cinematic.jpg) · [Reduced motion](../verification/tunnel/reduced.jpg) · [Measurements](../verification/tunnel/performance.json)
 
 The comparison starts in chase view and switches to the cockpit at 12.4 seconds.
 Each half follows Solara → Vesper from the Transition Range jump start. The left side
@@ -129,7 +129,7 @@ is met on average on this machine. A mean cannot guarantee a 5 ms upper bound.
 
 ## Reproducing the checks
 
-Use the default Vite mode and the [browser setup](playtesting/README.md).
+Use the default Vite mode and the [browser setup](../playtesting/README.md).
 The project uses an external Playwright installation for these scripts.
 The recording comparison used an isolated FFmpeg binary because the host
 installation had a missing library. The game has no new runtime dependencies.

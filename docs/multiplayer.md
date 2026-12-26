@@ -84,7 +84,7 @@ include model, equipment identifiers, paint, registration, relevant component co
 ammunition/heat where applicable. Prediction resolves the same fitting rules as authority.
 Ownership, stock, credits, refits and insurance are server transactions. Test fleet profiles live
 in a separate transient repository on the loopback authority. See
-[spacecraft and fleet persistence](milestone-9.md).
+[spacecraft and fleet persistence](milestones/milestone-9.md).
 
 ```mermaid
 flowchart LR
@@ -211,7 +211,7 @@ LOAD_LATENCY_MS=75 npm run test:load
 LOAD_SECONDS=30 npm run test:load -- 8
 ```
 
-See [Milestone 5 verification](milestone-5.md) for executed checks, browser evidence, actual load
+See [Milestone 5 verification](milestones/milestone-5.md) for executed checks, browser evidence, actual load
 measurements and verification limits. The load harness counts binary transport payload bytes (without
 WebSocket/TCP framing), input acknowledgement delay, tick time/overruns, process CPU and RSS. CPU/RSS
 include both bots and the server in one process. Short local measurements do not establish production
@@ -260,7 +260,7 @@ slots to 32 players plus ten AI. No cross-platform bitwise determinism is promis
 
 Milestones 6–7 extend this authority with planetary fields, landing, station docking/occupancy and
 services. See [planetary architecture](planetary-exploration.md) and the
-[dated acceptance record](milestones-6-7.md).
+[dated acceptance record](milestones/milestones-6-7.md).
 Protocol 34 adds career intentions, private fleet replies, squadron presence, radio,
 sorties and capital section telemetry. Upgrade client and authority together.
 See [Operations](operations.md) for pilot storage and multiplayer verification.

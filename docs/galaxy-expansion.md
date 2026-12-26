@@ -1,7 +1,7 @@
 # Galaxy expansion and inhabited worlds
 
-This extends the [original Milestones 6–7 record](milestones-6-7.md). The 2 November
-implementation and measurements below describe the earlier build. [Milestone 10.1](milestone-10.1.md)
+This extends the [original Milestones 6–7 record](milestones/milestones-6-7.md). The 2 November
+implementation and measurements below describe the earlier build. [Milestone 10.1](milestones/milestone-10.1.md)
 supersedes the fixed Pelagos orientation described here.
 
 ## Milestones 6–7 completion

@@ -5,8 +5,8 @@ starting Missions, Contracts & Player Progression. Use the current repository as
 baseline and this prompt as the remaining scope.
 
 Read `AGENTS.md`, `README.md`, `package.json`, the relevant source and tests, and the existing
-[expansion](galaxy-expansion.md), [planetary generation](planetary-visual-generation.md),
-[planetary approach](planetary-approach.md), and [hyperspace](hyperspace.md) records. Check the
+[expansion](../galaxy-expansion.md), [planetary generation](../planetary-visual-generation.md),
+[planetary approach](../planetary-approach.md), and [hyperspace](../hyperspace.md) records. Check the
 working tree and preserve changes already in progress. Confirm each gap in the current code before
 editing. Give credit for completed work and keep implementation changes focused on the gaps that
 still exist.

@@ -24,7 +24,7 @@ adapter stores Main profiles locally. Colyseus checkpoints multiplayer condition
 changes to a SQLite repository using optimistic revisions and durable idempotency receipts. Clients
 receive private profiles and observers receive the bounded fitted spacecraft data needed by rendering
 and prediction. The authoritative simulation has no browser storage or rendering dependency.
-See the [fleet architecture and test guide](milestone-9.md).
+See the [fleet architecture and test guide](milestones/milestone-9.md).
 
 ## Dependencies and ownership
 
@@ -829,7 +829,7 @@ spark slots. These local effects stay inside the tunnel's foreground
 depth boundary. The wake grows and heats through entry, stays white-hot in transit and recedes at the
 Sublight handoff. The destination commit clears source particles through the existing world key.
 
-The [10.2 tunnel](milestone-10.2.md) projects a polar grid along two chart samples in
+The [10.2 tunnel](milestones/milestone-10.2.md) projects a polar grid along two chart samples in
 `tunnelPass`. Its angular UVs span a continuous turn with a duplicated seam. The wall shader
 warps four periodic noise channels into rotating cloud banks. A second density sample toward
 the center picks out bright rims. The inner vortex turns faster than the walls, and fourteen
@@ -953,9 +953,9 @@ momentum/energy, AI state transitions, complete five-ship combat, all-system pra
 30/60/144 FPS replay, ten-enemy lifetime bounds, map/departure/respawn cleanup and audio teardown.
 
 Authoritative multiplayer PvP/cooperative PvE is implemented in Milestone 5. See the
-[dated verification record](milestone-5.md) for real-client tests, two-browser checks and 2/8/16-client
+[dated verification record](milestones/milestone-5.md) for real-client tests, two-browser checks and 2/8/16-client
 load measurements. Milestones 6–7 add planetary/station systems; see the
-[acceptance record](milestones-6-7.md) for their current evidence and limits.
+[acceptance record](milestones/milestones-6-7.md) for their current evidence and limits.
 
 ## Seeded planetary visual generation
 
@@ -989,7 +989,7 @@ liquid-contact, chart and route queries as the ocean. A bounded outlet cuts the 
 feeds a small visual flow ribbon. Registered river reaches add a cached body-local grade and
 channel profile shared by collision, navigation and water geometry. Terrain vertices carry
 forest, lava, pigment, cultivation and wetness. Regional canopy shading uses the same forest
-field as the instanced stands. The [Milestone 9.5 handover](milestone-9.5.md) records authoring
+field as the instanced stands. The [Milestone 9.5 handover](milestones/milestone-9.5.md) records authoring
 and verification.
 
 Revision 7 groups consecutive spline spans into bounded reaches. The closest point sets
@@ -1027,7 +1027,7 @@ previous body-relative eye, inverse ray transform and opacity-weighted distance.
 full-size shell resolves colour across depth breaks, biases front depth toward the mean
 near the ground to keep distant banks behind ridges and blends into the orbital model between 1.47 and 2.1 body
 radii. It never writes depth. The draw counter includes the offscreen quad. Sample count
-adapts independently of target size. See [weather budgets and caveats](milestone-9.5.2.md).
+adapts independently of target size. See [weather budgets and caveats](milestones/milestone-9.5.2.md).
 
 At intermediate altitude, PlanetTerrain and CelestialBody each own a useRegionalMap
 instance. The former requests RGBA relief strips, the latter signed RG coastal depth.
@@ -1038,7 +1038,7 @@ convexity and forest density from the shared geographic queries. One extra borde
 sample makes slopes independent of strip cuts. Shading resolves each gradient against
 the local sun before blending across different tangent frames. An edge mask returns to
 the mesh field outside the map. The same 64³ noise texture supplies body-fixed surface
-variation, independently of animated cloud coordinates. See [the aerial flight record](milestone-9.5.1.md).
+variation, independently of animated cloud coordinates. See [the aerial flight record](milestones/milestone-9.5.1.md).
 
 SystemScene owns a two-worker PlanetGeneration queue for terrain, short surface-map strips,
 scenery cells, city layouts and transport ribbons. Visible root/refinement work has priority. Requests
@@ -1095,7 +1095,7 @@ the platform must first clear its edge via the raised entry lane. Explicit port 
 foundations constrain outpost entry points. Keep orbital apron collision boxes aligned with
 the rendered decks and test changes with `tests/stations.test.ts`.
 
-The [Port Helios city plan](milestone-10.md) lives in `engine/planetary/cityPlan.ts`.
+The [Port Helios city plan](milestones/milestone-10.md) lives in `engine/planetary/cityPlan.ts`.
 `cityLayout.ts` assigns typed uses and stable plot IDs to modular structures. Each station
 box keeps the same ID through the cached sweep. The shared engine resolves a versioned
 `CityState` against the original plan when creating a replacement facility. Its ID, pad
@@ -1103,7 +1103,7 @@ frames and leases stay separate from the drawable buildings. The renderer filter
 worker output against the same snapshot before batching and casting shadows. The recovery
 lab demonstrates a static handoff. Runtime combat and network messages do not advance it.
 
-[Night flight](milestone-10.1.md) uses the same analytical body rotation for surface contact,
+[Night flight](milestones/milestone-10.1.md) uses the same analytical body rotation for surface contact,
 berth motion, the chart and the star direction. The 10 Hz readout calls `daylightAt` with
 the local radial normal. `SystemScene` owns the bounded exposure response and restores
 the renderer on teardown. `stellarLighting.ts` selects a dominant occluder and reflector.

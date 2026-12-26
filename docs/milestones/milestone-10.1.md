@@ -68,35 +68,35 @@ weather and streaming. Use the images at full size to inspect the windows and ap
 
 | View                   | Earlier lighting                                   | 10.1                                       |
 | ---------------------- | -------------------------------------------------- | ------------------------------------------ |
-| 30 km orbital approach | [Before](verification/night/before-orbit.jpg)      | [After](verification/night/orbit.jpg)      |
-| City at 2.5 km         | [Before](verification/night/before-grid.jpg)       | [After](verification/night/grid.jpg)       |
-| Waterfront at night    | [Before](verification/night/before-night.jpg)      | [After](verification/night/night.jpg)      |
-| Waterfront by day      | [Before](verification/night/before-waterfront.jpg) | [After](verification/night/waterfront.jpg) |
-| Western Ridge          | [Before](verification/night/before-sunrise.jpg)    | [After](verification/night/sunrise.jpg)    |
-| Hull in space          | [Before](verification/night/before-space.jpg)      | [After](verification/night/space.jpg)      |
-| Solara to Vesper       | [Before](verification/night/before-tunnel.jpg)     | [After](verification/night/tunnel.jpg)     |
+| 30 km orbital approach | [Before](../verification/night/before-orbit.jpg)      | [After](../verification/night/orbit.jpg)      |
+| City at 2.5 km         | [Before](../verification/night/before-grid.jpg)       | [After](../verification/night/grid.jpg)       |
+| Waterfront at night    | [Before](../verification/night/before-night.jpg)      | [After](../verification/night/night.jpg)      |
+| Waterfront by day      | [Before](../verification/night/before-waterfront.jpg) | [After](../verification/night/waterfront.jpg) |
+| Western Ridge          | [Before](../verification/night/before-sunrise.jpg)    | [After](../verification/night/sunrise.jpg)    |
+| Hull in space          | [Before](../verification/night/before-space.jpg)      | [After](../verification/night/space.jpg)      |
+| Solara to Vesper       | [Before](../verification/night/before-tunnel.jpg)     | [After](../verification/night/tunnel.jpg)     |
 
 The last two pairs compare the earlier ship lighting with the revised paint and blue
 reflections. In the 1600 × 900 chase view, a 32 × 23 patch of the dorsal panel at
 (784, 639) dropped from 186.3 to 119.2 in mean display luma in open space. At 6.4 and
 6.6 light-years into the jump the same patch measured 126.4 and 8.9 respectively.
 That dark interval is one point in a moving light pattern. Compare the
-[entry](verification/night/tunnel-entry.jpg), [blue light across the hull](verification/night/tunnel-blue.jpg),
-[shadow](verification/night/tunnel.jpg) and [arrival](verification/night/arrival.jpg).
+[entry](../verification/night/tunnel-entry.jpg), [blue light across the hull](../verification/night/tunnel-blue.jpg),
+[shadow](../verification/night/tunnel.jpg) and [arrival](../verification/night/arrival.jpg).
 
-- Follow the same autopilot flight through [the cloud layer](verification/night/orbit-3800.jpg),
-  [final approach](verification/night/orbit-290.jpg) and [docking](verification/night/orbit-docked.jpg).
-- Compare [partial loss](verification/night/blackout-10.5.jpg),
-  [emergency lighting](verification/night/blackout-13.jpg) and
-  [restored power](verification/night/blackout-30.jpg).
-- Inspect [the moving ridge flight](verification/night/sunrise-8.jpg),
-  [last light](verification/night/twilight.jpg), [Elysium](verification/night/aurora.jpg),
-  [the night cockpit](verification/night/cockpit.jpg) and [the manual landing](verification/night/moon-landed.jpg).
+- Follow the same autopilot flight through [the cloud layer](../verification/night/orbit-3800.jpg),
+  [final approach](../verification/night/orbit-290.jpg) and [docking](../verification/night/orbit-docked.jpg).
+- Compare [partial loss](../verification/night/blackout-10.5.jpg),
+  [emergency lighting](../verification/night/blackout-13.jpg) and
+  [restored power](../verification/night/blackout-30.jpg).
+- Inspect [the moving ridge flight](../verification/night/sunrise-8.jpg),
+  [last light](../verification/night/twilight.jpg), [Elysium](../verification/night/aurora.jpg),
+  [the night cockpit](../verification/night/cockpit.jpg) and [the manual landing](../verification/night/moon-landed.jpg).
 
 ## Reproduction
 
 Run the development server and set PLAYWRIGHT_MODULE and CHROME_EXECUTABLE as in
-[the playtesting guide](playtesting/README.md). Keep a single browser test in the
+[the playtesting guide](../playtesting/README.md). Keep a single browser test in the
 foreground during frame timing. The lighting suite takes screenshots during flight.
 The separate benchmark takes its screenshots outside the timed interval.
 
@@ -129,7 +129,7 @@ used 10–12 cloud steps earlier and 10 with the new lighting. Both runs saw up 
 missing scenery requests during streaming. Another active Chrome renderer was present
 during the updated run. The contribution of system load is unknown. An intermediate
 build before tuning the ship lighting measured 55.04 FPS on descent and 54.17 FPS
-during the survey. See the [run data](verification/night/timing.json).
+during the survey. See the [run data](../verification/night/timing.json).
 
 For the repeat, both renderers ran back to back with the same test order and
 no other test suite running. The two descent runs both used 14 cloud steps.
@@ -156,7 +156,7 @@ and landed manually at the survey base. The smaller 1120 × 768 window covered t
 and landing starts. At the same waterfront camera position, a central patch of hull
 measured 135.5 by day, 63.4 in twilight and 54.7 at night.
 
-The [Main Realm daytime approach](verification/night/main-docked.jpg) used the normal
+The [Main Realm daytime approach](../verification/night/main-docked.jpg) used the normal
 1366 × 768 launch, map and autopilot without the laboratory API. Docking took 39.4
 seconds, followed by a successful undock. The travel suite recovered from a simulated
 preparation failure and completed Solara → Vesper → Aether → Solara. Neither run
@@ -164,7 +164,7 @@ produced a browser warning or error.
 
 The recorded outage stayed in the same flight. In a 768 × 324 rectangle over the city
 (top left 576, 324 on the 1920 × 1080 screenshots), mean display luma fell from 92.0
-[before the drill](verification/night/blackout.jpg) to 53.9 at 10.5 seconds and 38.7
+[before the drill](../verification/night/blackout.jpg) to 53.9 at 10.5 seconds and 38.7
 at 13 seconds. It returned to 84.6 by 30 seconds. These are weighted RGB code values
 (0.2126 R + 0.7152 G + 0.0722 B on a 0–255 scale). Weather and the camera continue
 moving, so this only measures the change on screen.

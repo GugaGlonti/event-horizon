@@ -12,22 +12,22 @@ Open an image for a full-size comparison. The panorama passes through real cloud
 
 | View       | Before                                                                  | After                                                                               |
 | ---------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Waterfront | ![Former waterfront](verification/helios/before-capital-waterfront.jpg) | ![Retained basin and observatory](verification/helios/after-capital-waterfront.jpg) |
-| City plan  | ![Square blocks](verification/helios/before-capital-panorama.jpg)       | ![District plan](verification/helios/after-capital-panorama.jpg)                    |
-| Approach   | ![Old skyline](verification/helios/before-capital-flyover.jpg)          | ![New skyline](verification/helios/after-capital-flyover.jpg)                       |
-| Spaceport  | ![Old pads](verification/helios/before-port-apron.jpg)                  | ![Marked approach](verification/helios/after-port-apron.jpg)                        |
+| Waterfront | ![Former waterfront](../verification/helios/before-capital-waterfront.jpg) | ![Retained basin and observatory](../verification/helios/after-capital-waterfront.jpg) |
+| City plan  | ![Square blocks](../verification/helios/before-capital-panorama.jpg)       | ![District plan](../verification/helios/after-capital-panorama.jpg)                    |
+| Approach   | ![Old skyline](../verification/helios/before-capital-flyover.jpg)          | ![New skyline](../verification/helios/after-capital-flyover.jpg)                       |
+| Spaceport  | ![Old pads](../verification/helios/before-port-apron.jpg)                  | ![Marked approach](../verification/helios/after-port-apron.jpg)                        |
 
 In **Capital & Weather Laboratory**, compare the waterfront start with
-[Vesper occupation](verification/helios/after-capital-recovery.jpg). The latter builds a
+[Vesper occupation](../verification/helios/after-capital-recovery.jpg). The latter builds a
 disposable copy with the observatory and western civic buildings destroyed, ownership
 transferred and the port still usable. The burnt plots have no raised collision. Try
-[skyline over the basin](verification/helios/after-capital-skyline.jpg) for the wider view.
+[skyline over the basin](../verification/helios/after-capital-skyline.jpg) for the wider view.
 
 A separate 1120 × 768 browser run used the normal keyboard and map in the working game.
 From **District streaming**, hold W for roughly one second and release. The
-[flight over the civic district](verification/helios/flight.jpg) reached 735 m/s at about
+[flight over the civic district](../verification/helios/flight.jpg) reached 735 m/s at about
 719 m altitude with 100 hull. From **Docking Laboratory → Pelagos · surface berth**, open
-M and click **Autopilot** beside Port Helios. The test recorded alignment, [Pad 1 capture](verification/helios/docked.jpg),
+M and click **Autopilot** beside Port Helios. The test recorded alignment, [Pad 1 capture](../verification/helios/docked.jpg),
 then Tab undocking with 100 hull. There were no browser warnings, exceptions or reported worker
 failures on the successful run. These are scenario-assisted flights with real controls.
 They do not cover a continuous orbital descent or a multiplayer siege.
@@ -55,8 +55,8 @@ They do not cover a continuous orbital descent or a multiplayer siege.
   Preserve the editable copy under `assets-source/editable/`. The generator and manifest
   are shared with other production assets. Its five physical sections match the glTF
   manifest. A proxy covers loading. Asset Laboratory showed seven calls at each level,
-  with [17,328](verification/helios/lab-0.jpg), [9,640](verification/helios/lab-1.jpg)
-  and [5,024](verification/helios/lab-2.jpg) triangles. The GLB shrank from 3,523,224 to
+  with [17,328](../verification/helios/lab-0.jpg), [9,640](../verification/helios/lab-1.jpg)
+  and [5,024](../verification/helios/lab-2.jpg) triangles. The GLB shrank from 3,523,224 to
   930,936 bytes. The local lab reported 70.3 ms decode and 0.167 MiB of textures.
 
 ## Authority and ownership
@@ -109,8 +109,8 @@ These short samples are specific to this machine and graphics configuration.
 `LOAD_SCENARIO=city LOAD_SECONDS=6 npm run test:load -- 2 8 16` stages real loopback clients
 over the city with no artificial latency. The server and bots share a Node 22.20 process.
 Rates are binary message payloads per client, excluding socket headers. CPU is a percentage
-of one core. [Before the sweep optimization](verification/helios/load-initial.json) and
-[after it](verification/helios/load-optimized.json) are separate local runs with the new city.
+of one core. [Before the sweep optimization](../verification/helios/load-initial.json) and
+[after it](../verification/helios/load-optimized.json) are separate local runs with the new city.
 
 | Players |    Hz | Mean / max tick ms | Overruns | Down / up KiB/s | p95 input ack ms | CPU % | RSS MiB |
 | ------: | ----: | -----------------: | -------: | --------------: | ---------------: | ----: | ------: |

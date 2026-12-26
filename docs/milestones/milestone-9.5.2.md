@@ -10,18 +10,18 @@ slightly during loading and capture.
 
 | View                | Before                                                                          | After                                                                         |
 | ------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Elysium · sunset    | ![Elysium · sunset before](verification/milestone-9.5.2/sky-dusk-before.jpg)    | ![Elysium · sunset after](verification/milestone-9.5.2/sky-dusk-after.jpg)    |
-| Elysium · 6.4 km    | ![Elysium · 6.4 km before](verification/milestone-9.5.2/sky-above-before.jpg)   | ![Elysium · 6.4 km after](verification/milestone-9.5.2/sky-above-after.jpg)   |
-| Elysium · 1.55 km   | ![Elysium · 1.55 km before](verification/milestone-9.5.2/sky-sun-before.jpg)    | ![Elysium · 1.55 km after](verification/milestone-9.5.2/sky-sun-after.jpg)    |
-| Thalassa · 16 km    | ![Thalassa · 16 km before](verification/milestone-9.5.2/sky-entry-before.jpg)   | ![Thalassa · 16 km after](verification/milestone-9.5.2/sky-entry-after.jpg)   |
-| Thalassa · 850 m    | ![Thalassa · 850 m before](verification/milestone-9.5.2/sky-rain-before.jpg)    | ![Thalassa · 850 m after](verification/milestone-9.5.2/sky-rain-after.jpg)    |
-| Cairn · sandstorm   | ![Cairn · sandstorm before](verification/milestone-9.5.2/sky-dust-before.jpg)   | ![Cairn · sandstorm after](verification/milestone-9.5.2/sky-dust-after.jpg)   |
-| Boreal · snow front | ![Boreal · snow front before](verification/milestone-9.5.2/sky-snow-before.jpg) | ![Boreal · snow front after](verification/milestone-9.5.2/sky-snow-after.jpg) |
-| Silver Run · 92 m   | ![Silver Run · 92 m before](verification/milestone-9.5.2/river-mist-before.jpg) | ![Silver Run · 92 m after](verification/milestone-9.5.2/river-mist-after.jpg) |
+| Elysium · sunset    | ![Elysium · sunset before](../verification/milestone-9.5.2/sky-dusk-before.jpg)    | ![Elysium · sunset after](../verification/milestone-9.5.2/sky-dusk-after.jpg)    |
+| Elysium · 6.4 km    | ![Elysium · 6.4 km before](../verification/milestone-9.5.2/sky-above-before.jpg)   | ![Elysium · 6.4 km after](../verification/milestone-9.5.2/sky-above-after.jpg)   |
+| Elysium · 1.55 km   | ![Elysium · 1.55 km before](../verification/milestone-9.5.2/sky-sun-before.jpg)    | ![Elysium · 1.55 km after](../verification/milestone-9.5.2/sky-sun-after.jpg)    |
+| Thalassa · 16 km    | ![Thalassa · 16 km before](../verification/milestone-9.5.2/sky-entry-before.jpg)   | ![Thalassa · 16 km after](../verification/milestone-9.5.2/sky-entry-after.jpg)   |
+| Thalassa · 850 m    | ![Thalassa · 850 m before](../verification/milestone-9.5.2/sky-rain-before.jpg)    | ![Thalassa · 850 m after](../verification/milestone-9.5.2/sky-rain-after.jpg)    |
+| Cairn · sandstorm   | ![Cairn · sandstorm before](../verification/milestone-9.5.2/sky-dust-before.jpg)   | ![Cairn · sandstorm after](../verification/milestone-9.5.2/sky-dust-after.jpg)   |
+| Boreal · snow front | ![Boreal · snow front before](../verification/milestone-9.5.2/sky-snow-before.jpg) | ![Boreal · snow front after](../verification/milestone-9.5.2/sky-snow-after.jpg) |
+| Silver Run · 92 m   | ![Silver Run · 92 m before](../verification/milestone-9.5.2/river-mist-before.jpg) | ![Silver Run · 92 m after](../verification/milestone-9.5.2/river-mist-after.jpg) |
 
 The sunset shows the strongest change in backlighting. From above, gaps in
 the deck expose water. In a squall the ground can disappear completely. The
-[clear night coast](verification/milestone-9.5.2/night-coast.jpg) remains visible
+[clear night coast](../verification/milestone-9.5.2/night-coast.jpg) remains visible
 because convection weakens after dark outside storm cores. At Silver Run the
 depth test favours the optically dominant part of the cloud near the ground.
 This corrected a visible slice of fog across a wooded ridge in an earlier build.
@@ -35,7 +35,7 @@ performance comparison.
 
 | Above · 11.9 km                                                | Inside · 5.8 km                                              | Below · 574 m                                              | Climbing out · 9.1 km                                        |
 | -------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------ |
-| ![v-12000](verification/milestone-9.5.2/sky-entry-v-12000.jpg) | ![v-5800](verification/milestone-9.5.2/sky-entry-v-5800.jpg) | ![v-600](verification/milestone-9.5.2/sky-entry-v-600.jpg) | ![r-9000](verification/milestone-9.5.2/sky-entry-r-9000.jpg) |
+| ![v-12000](../verification/milestone-9.5.2/sky-entry-v-12000.jpg) | ![v-5800](../verification/milestone-9.5.2/sky-entry-v-5800.jpg) | ![v-600](../verification/milestone-9.5.2/sky-entry-v-600.jpg) | ![r-9000](../verification/milestone-9.5.2/sky-entry-r-9000.jpg) |
 
 The sweep crossed all nine checkpoints at speeds up to 800 m/s with 135 terrain
 patches and no worker failures. A separate 1366 × 768 flight switched through Low,
@@ -98,8 +98,8 @@ Resize, quality change, body retirement and unmount release the old pairs.
 
 ## Measurements
 
-See [reproduction commands](playtesting/README.md#clouds-and-weather) and
-[recorded observations](verification/milestone-9.5.2/flights.json). The baseline is
+See [reproduction commands](../playtesting/README.md#clouds-and-weather) and
+[recorded observations](../verification/milestone-9.5.2/flights.json). The baseline is
 `18d3b8b` with the same test starts added. Separate Vite checkouts isolated the
 weather change from concurrent navigation and station work. Both used Chrome 159,
 ANGLE Metal on an Apple M2 Pro, High, 1920 × 1080 CSS, DPR 1.5 and a 2880 × 1620

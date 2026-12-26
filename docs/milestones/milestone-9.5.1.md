@@ -10,11 +10,11 @@ rendering baseline predates the shader changes and includes the new test locatio
 
 | View                    | Before                                                                 | After                                                                |
 | ----------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Elysium · 1 km          | ![Before woodland](verification/milestone-9.5.1/coast-1000-before.jpg) | ![After woodland](verification/milestone-9.5.1/coast-1000-after.jpg) |
-| Elysium · 2.5 km, day   | ![Before coast](verification/milestone-9.5.1/coast-day-before.jpg)     | ![After coast](verification/milestone-9.5.1/coast-day-after.jpg)     |
-| Elysium · 2.5 km, night | ![Before night](verification/milestone-9.5.1/coast-night-before.jpg)   | ![After night](verification/milestone-9.5.1/coast-night-after.jpg)   |
-| Boreal · 55 km          | ![Before ice](verification/milestone-9.5.1/ice-55000-before.jpg)       | ![After ice](verification/milestone-9.5.1/ice-55000-after.jpg)       |
-| Thalassa · 5 km         | ![Before islands](verification/milestone-9.5.1/aerial-reef-before.jpg) | ![After islands](verification/milestone-9.5.1/aerial-reef-after.jpg) |
+| Elysium · 1 km          | ![Before woodland](../verification/milestone-9.5.1/coast-1000-before.jpg) | ![After woodland](../verification/milestone-9.5.1/coast-1000-after.jpg) |
+| Elysium · 2.5 km, day   | ![Before coast](../verification/milestone-9.5.1/coast-day-before.jpg)     | ![After coast](../verification/milestone-9.5.1/coast-day-after.jpg)     |
+| Elysium · 2.5 km, night | ![Before night](../verification/milestone-9.5.1/coast-night-before.jpg)   | ![After night](../verification/milestone-9.5.1/coast-night-after.jpg)   |
+| Boreal · 55 km          | ![Before ice](../verification/milestone-9.5.1/ice-55000-before.jpg)       | ![After ice](../verification/milestone-9.5.1/ice-55000-after.jpg)       |
+| Thalassa · 5 km         | ![Before islands](../verification/milestone-9.5.1/aerial-reef-before.jpg) | ![After islands](../verification/milestone-9.5.1/aerial-reef-after.jpg) |
 
 The day pass exposes the old repeating canopy marks. In darkness the coast now separates
 from the sea, and Boreal's blue ice follows irregular depressions. The Thalassa pass
@@ -24,11 +24,11 @@ readings over visible water shade as shallows until better depth data arrives.
 
 ### Controls
 
-- Pelagos at 92 m · [before](verification/milestone-9.5.1/river-mist-before.jpg) and
-  [after](verification/milestone-9.5.1/river-mist-after.jpg). Silver Run retains its
+- Pelagos at 92 m · [before](../verification/milestone-9.5.1/river-mist-before.jpg) and
+  [after](../verification/milestone-9.5.1/river-mist-after.jpg). Silver Run retains its
   original foliage, mist and water treatment.
-- Elysium at 440 km · [before](verification/milestone-9.5.1/coast-orbit-before.jpg) and
-  [after](verification/milestone-9.5.1/coast-orbit-after.jpg). This camera faces the globe
+- Elysium at 440 km · [before](../verification/milestone-9.5.1/coast-orbit-before.jpg) and
+  [after](../verification/milestone-9.5.1/coast-orbit-after.jpg). This camera faces the globe
   directly. Both show a regular pattern of dark polygons over the distant ocean. That
   separate globe and water depth issue remains open. The aerial layer is off here.
 
@@ -45,7 +45,7 @@ readings over visible water shade as shallows until better depth data arrives.
   span 20.48, 65.536 or 196.608 km. The 7.8 and 31.2 km bathymetry windows use independent
   signed depth samples. Scale hysteresis, motion lookahead and a 650 ms overlap keep an
   incoming map from replacing the last complete one prematurely. Two simultaneous relief
-  textures cost 128 KiB. See [architecture](architecture.md) for ownership and projection.
+  textures cost 128 KiB. See [architecture](../architecture.md) for ownership and projection.
 - The material samples the same continuous woodland cover as the scenery system.
   Domain-warped, body-fixed noise supplies clumps, sheltered gaps and a canopy height
   for lighting beyond individual tree cards. Terrain gradients relight with the local
@@ -58,8 +58,8 @@ readings over visible water shade as shallows until better depth data arrives.
 
 ## Measured flights
 
-[Reproduction commands](playtesting/README.md#aerial-landscapes) ·
-[Flight measurements](verification/milestone-9.5.1/flights.json)
+[Reproduction commands](../playtesting/README.md#aerial-landscapes) ·
+[Flight measurements](../verification/milestone-9.5.1/flights.json)
 
 Chrome 159, ANGLE Metal on Apple M2 Pro, High graphics, 1920 × 1080 CSS, DPR 1.5
 (2880 × 1620 buffer). The 60-second flights use ordinary keyboard input after 6.5 seconds
