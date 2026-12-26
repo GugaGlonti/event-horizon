@@ -1,5 +1,7 @@
 import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
 import { SHIP_MODELS, type ShipModelId } from '@/engine/fleet/definitions';
+import { generateCityLayout, settlementSpaceport } from '@/engine/planetary/cities';
+import { applyCityChange, initialCityState } from '@/engine/planetary/cityState';
 import { bodyRotation, surfaceCoordinates, surfaceDirection } from '@/engine/planetary/coordinates';
 import { daylightAt, weatherAt } from '@/engine/planetary/environment';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
@@ -385,6 +387,36 @@ function planetaryLab() {
   };
 }
 
+// Exercise the real snapshot and facility paths without mutating Main or
+// teaching clients to send damage. The normal docking leases remain available.
+function recoverySystem(pelagos: StarSystemDefinition): StarSystemDefinition {
+  const body = pelagos.bodies.find((b) => b.id === 'pelagos');
+  const city = body?.settlements?.find((c) => c.kind === 'capital');
+  if (!body || !city) throw new Error('Missing Port Helios');
+  const layout = generateCityLayout(city);
+  let state = initialCityState(layout, 'Solara');
+  for (const building of layout.buildings) {
+    if (building.use === 'command' || (building.districtId === 'civic' && building.center[0] < 0))
+      state = applyCityChange(layout, state, {
+        type: 'damage',
+        buildingId: building.id,
+        points: 100,
+      });
+  }
+  state = applyCityChange(layout, state, { type: 'capture', claimant: 'Vesper', points: 100 });
+  const port = settlementSpaceport(body, city, state);
+  return {
+    ...pelagos,
+    id: 'helios-recovery',
+    name: 'Port Helios · recovery',
+    galacticPosition: [4, 0, 0],
+    chartPosition: [32, 50],
+    stations: (pelagos.stations ?? []).map((station) =>
+      station.id === port.id ? { ...port, name: `${port.name} · ${state.owner}` } : station,
+    ),
+  };
+}
+
 function capitalLab() {
   const pelagos = bodySystem('solara', 'pelagos', 0);
   const serein = bodySystem('aether', 'serein', 1);
@@ -436,8 +468,9 @@ function capitalLab() {
     return result;
   };
   const bodyPort = station(pelagos);
+  const recovery = recoverySystem(pelagos);
   return {
-    systems: [pelagos, serein],
+    systems: [pelagos, serein, recovery],
     startSystemId: pelagos.id,
     scenarios: [
       {
@@ -447,6 +480,40 @@ function capitalLab() {
         time: 30,
         location: { kind: 'berth', station: bodyPort, approach: [0, 13500, 11500], pitch: -0.75 },
         trajectory: 'forward',
+        benchmark: true,
+      },
+      {
+        id: 'capital-panorama',
+        name: 'Port Helios · city plan',
+        systemId: pelagos.id,
+        time: 30,
+        location: { kind: 'berth', station: bodyPort, approach: [100, 2350, 850], pitch: -0.75 },
+        benchmark: true,
+      },
+      {
+        id: 'capital-waterfront',
+        name: 'Port Helios · waterfront and civic district',
+        systemId: pelagos.id,
+        time: 30,
+        location: { kind: 'berth', station: bodyPort, approach: [-550, 385, -330], pitch: -0.24 },
+        trajectory: 'forward',
+        benchmark: true,
+      },
+      {
+        id: 'capital-recovery',
+        name: 'Port Helios · Vesper occupation after civic damage',
+        systemId: recovery.id,
+        time: 30,
+        location: { kind: 'berth', station: bodyPort, approach: [-550, 385, -330], pitch: -0.24 },
+        trajectory: 'forward',
+        benchmark: true,
+      },
+      {
+        id: 'capital-skyline',
+        name: 'Port Helios · skyline over the basin',
+        systemId: pelagos.id,
+        time: 30,
+        location: { kind: 'berth', station: bodyPort, approach: [-650, 975, 280], pitch: -0.51 },
         benchmark: true,
       },
       {
@@ -676,6 +743,18 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
             location: { kind: 'berth', station: 'solara-orbital' },
             trajectory: 'dock',
             benchmark: true,
+          },
+          {
+            id: 'port-apron',
+            name: 'Port Helios · spaceport apron',
+            systemId: solara.id,
+            time: 30,
+            location: {
+              kind: 'berth',
+              station: spaceport.id,
+              approach: [100, 160, 290],
+              pitch: -0.39,
+            },
           },
           {
             id: 'external',

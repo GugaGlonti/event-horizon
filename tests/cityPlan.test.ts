@@ -12,6 +12,7 @@ import {
 import { surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { waterLevel } from '@/engine/planetary/inlandWater';
 import { terrainHeight } from '@/engine/planetary/terrain';
+import { testWorld } from '@/engine/realms/testWorlds';
 import { stationPose, traceStation } from '@/engine/stations/stationGeometry';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
@@ -95,6 +96,20 @@ describe('Port Helios', () => {
         }
       }
     }
+  });
+  it('flies through the destroyed observatory in the recovery realm and keeps Main intact', () => {
+    const lab = testWorld('capital-lab');
+    const recovered = required(lab.systems.find((s) => s.id === 'helios-recovery'));
+    const rebuiltPort = required(recovered.stations?.find((p) => p.id === port.id));
+    const world = new SystemRuntime(recovered);
+    const pose = stationPose(world, rebuiltPort);
+    const above = (y: number) =>
+      new Vector3(0, y, 0).applyQuaternion(pose.orientation).add(pose.position);
+    expect(traceStation(world, above(900), above(1), 1)).toBeNull();
+    expect(rebuiltPort.cityState?.owner).toBe('Vesper');
+    expect(rebuiltPort.ports).toEqual(port.ports);
+    expect(port.cityState).toBeUndefined();
+    expect(port.boxes.filter((box) => box.buildingId === command.id)).toHaveLength(5);
   });
   it('keeps unique plot identities, powered shipyards and bounded collision in the full catalogue', () => {
     for (const system of SYSTEMS)
