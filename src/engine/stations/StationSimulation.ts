@@ -1,3 +1,4 @@
+import { carrier } from '@/engine/combat/capital';
 import type { CombatShip } from '@/engine/combat/combatTypes';
 import { portFits } from '@/engine/fleet/definitions';
 import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
@@ -57,12 +58,36 @@ export class StationSimulation {
     this.ships = ships;
     this.environment = new PlanetaryEnvironment(world);
   }
+  /** Only a surviving, anchored carrier offers recovery. Never mutate the system catalogue. */
+  facility(id: string | null | undefined): StationDefinition | undefined {
+    if (id !== carrier) return this.world.definition.stations?.find((s) => s.id === id);
+    const cv = this.ships.get(carrier);
+    if (!cv?.stationary || cv.health.destroyed) return;
+    return {
+      id: carrier,
+      name: 'Daybreak',
+      type: 'orbital',
+      position: cv.position.toArray(),
+      orientation: cv.orientation.toArray(),
+      services: ['repair', 'shields', 'fuel'],
+      boxes: [],
+      ports: [-1, 1].map((side) => ({
+        id: side < 0 ? 'port' : 'starboard',
+        name: side < 0 ? 'Port deck' : 'Starboard deck',
+        kind: 'external',
+        clearance: [24, 12, 32],
+        position: [side * 40, 21, 77],
+        orientation: [0, 0, 0, 1],
+        approach: [side * 40, 52, 191],
+      })),
+    };
+  }
   state(id: string) {
     return this.states.get(id) ?? createDockingState();
   }
   request(id: string, stationId: string, portId?: string): string | null {
     const ship = this.ships.get(id),
-      station = this.world.definition.stations?.find((s) => s.id === stationId);
+      station = this.facility(stationId);
     if (
       !ship ||
       ship.health.destroyed ||
@@ -135,7 +160,7 @@ export class StationSimulation {
   /** Restore a locally available berth from authoritative storage metadata. */
   restoreDocked(id: string, stationId: string) {
     const ship = this.ships.get(id);
-    const station = this.world.definition.stations?.find((entry) => entry.id === stationId);
+    const station = this.facility(stationId);
     if (!ship || !station || ship.health.destroyed || this.state(id).phase !== 'undocked')
       return false;
     const model = ship.config.fit?.model;
@@ -233,7 +258,7 @@ export class StationSimulation {
   assist(id: string): string | null {
     const state = this.states.get(id),
       ship = this.ships.get(id);
-    const station = this.world.definition.stations?.find((s) => s.id === state?.stationId),
+    const station = this.facility(state?.stationId),
       port = station?.ports.find((p) => p.id === state?.portId);
     if (!state || !ship || !station || !port || !['approaching', 'aligning'].includes(state.phase))
       return 'Request docking clearance first.';
@@ -267,7 +292,7 @@ export class StationSimulation {
   undock(id: string): string | null {
     const state = this.states.get(id),
       ship = this.ships.get(id);
-    const station = this.world.definition.stations?.find((s) => s.id === state?.stationId),
+    const station = this.facility(state?.stationId),
       port = station?.ports.find((p) => p.id === state?.portId);
     if (!state || !ship || !station || !port || state.phase !== 'docked')
       return 'Ship must be docked.';
@@ -309,7 +334,7 @@ export class StationSimulation {
   service(id: string, service: StationService): string | null {
     const state = this.state(id),
       ship = this.ships.get(id),
-      station = this.world.definition.stations?.find((s) => s.id === state.stationId);
+      station = this.facility(state.stationId);
     if (
       !ship ||
       ship.health.destroyed ||
@@ -326,7 +351,7 @@ export class StationSimulation {
     const config = DOCKING_CONFIG;
     for (const [id, state] of this.states) {
       const ship = this.ships.get(id),
-        station = this.world.definition.stations?.find((s) => s.id === state.stationId),
+        station = this.facility(state.stationId),
         port = station?.ports.find((p) => p.id === state.portId);
       if (!ship || ship.health.destroyed || ship.transferring || !station || !port) {
         this.remove(id);

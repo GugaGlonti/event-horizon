@@ -1,3 +1,4 @@
+import type { Career } from '@/engine/fleet/career';
 import type { ShipFit } from '@/engine/fleet/fleetTypes';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { COLLISION_LAYERS } from '@/engine/physics/spheres';
@@ -8,6 +9,7 @@ import {
   type FlightConfig,
   type FlightInput,
 } from '@/engine/simulation/flightTypes';
+import { isCapital, type Sections, sections } from './capital';
 import { type DefenseConfig, ShipHealth } from './damage';
 
 export interface ProjectileConfig {
@@ -124,6 +126,13 @@ export class CombatShip {
   hitFlash = 0;
   shieldHit = false;
   stationary = false;
+  squad: string | null = null;
+  sections: Sections | undefined;
+  wing: Career['wing'] = null;
+  order: Career['order'] = 'escort';
+  wingReady = 0;
+  readonly formationVelocity = new Vector3();
+  battleResult: 'strike' | 'lost' | 'won' | undefined;
 
   constructor(
     id: string,
@@ -132,6 +141,7 @@ export class CombatShip {
     controller = new FlightController(config.flight, config.planetary),
   ) {
     this.id = id;
+    this.sections = isCapital(id) ? sections() : undefined;
     let seed = 2166136261;
     for (const char of id) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
     this.aiPhase = ((seed >>> 0) / 0xffffffff) * Math.PI * 2;

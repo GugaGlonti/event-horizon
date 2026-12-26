@@ -1,0 +1,81 @@
+import { expect, it } from 'vitest';
+import { CombatSimulation } from '@/engine/combat/CombatSimulation';
+import { capitalConfig, carrier, destroyer } from '@/engine/combat/capital';
+import { CombatShip } from '@/engine/combat/combatTypes';
+import { AI_CONFIG, PLAYER_SHIP } from '@/engine/combat/config';
+import { Vector3 } from '@/engine/math/linear';
+import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
+import { createFlightInput } from '@/engine/simulation/flightTypes';
+import { portPose } from '@/engine/stations/stationGeometry';
+
+it('hits the dorsal guns through depleted shields, then fails the defense on loss of the carrier', () => {
+  const sim = new CombatSimulation(PLAYER_SHIP, AI_CONFIG);
+  sim.player.controller.setFlightMode('combat');
+  sim.fleet.start(sim, sim.player, 3);
+  const command = { flight: createFlightInput(), fire: false };
+  sim.step(command, 1 / 120);
+  const target = sim.ships.get(destroyer),
+    ally = sim.ships.get(carrier);
+  if (!target || !ally) throw new Error('Missing fleet');
+  const dorsal = target.position.clone().add(new Vector3(0, 49, 0));
+  sim.damage(target, 800, 'player', dorsal);
+  expect(target.sections).toEqual({ battery: 0, drive: 100, generator: 100 });
+  sim.damage(ally, 5000, destroyer);
+  sim.step(command, 1 / 120);
+  expect(sim.player.battleResult).toBe('lost');
+  expect(sim.ships.size).toBe(1);
+});
+it('recovers two pilots on separate decks and releases only the departing pilot’s berth', () => {
+  const world = new MultiplayerWorld('solara');
+  const pilots = [world.addPlayer('a', 'Alpha'), world.addPlayer('b', 'Bravo')];
+  const waiting = world.addPlayer('c', 'Charlie');
+  const sim = world.simulation;
+  const station = sim.stations;
+  const cv = new CombatShip(carrier, 'player', capitalConfig(carrier));
+  const position = waiting.ship.position.clone().add(new Vector3(700, 120, 0));
+  cv.controller.lockPose(position, waiting.ship.orientation);
+  cv.sync();
+  sim.ships.set(cv.id, cv);
+  expect(station?.facility(carrier)).toBeUndefined();
+  cv.stationary = true;
+  const facility = station?.facility(carrier);
+  if (!station || !facility) throw new Error('Missing recovery carrier');
+  for (const [index, pilot] of pilots.entries()) {
+    const port = facility.ports[index];
+    if (!port) throw new Error('Missing recovery deck');
+    const pose = portPose(world.system, facility, port);
+    pilot.ship.controller.relocate(pose.approach, pose.orientation);
+    pilot.ship.sync();
+    expect(station.request(pilot.id, carrier)).toBeNull();
+    expect(station.state(pilot.id).portId).toBe(port.id);
+  }
+  expect(station.request(waiting.id, carrier)).toMatch(/occupied/);
+  const command = { flight: createFlightInput(), fire: false };
+  for (let i = 0; i < 120 * 20; i++) sim.step(command, 1 / 120);
+  for (const pilot of pilots) expect(station.state(pilot.id).phase).toBe('docked');
+  world.removePlayer('a');
+  expect(station.occupancy.size).toBe(1);
+  expect(station.state('b').phase).toBe('docked');
+});
+it('skips squadmates during a PvP lock and prevents direct friendly gun damage', () => {
+  const sim = new CombatSimulation(PLAYER_SHIP, AI_CONFIG);
+  sim.pvp = true;
+  sim.player.squad = 'shared';
+  sim.player.controller.setFlightMode('combat');
+  const other = new CombatShip('other', 'player', PLAYER_SHIP);
+  other.controller.relocate(new Vector3(0, 0, -80), sim.player.orientation);
+  other.controller.setFlightMode('combat');
+  other.sync();
+  other.squad = sim.player.squad;
+  sim.ships.set(other.id, other);
+  sim.targetAhead();
+  expect(sim.targetId).toBeNull();
+  const cmd = { flight: createFlightInput(), fire: true };
+  for (let i = 0; i < 60; i++) sim.step(cmd, 1 / 120);
+  expect(other.health.shields).toBe(other.config.defense.shields);
+  other.squad = null;
+  sim.targetAhead();
+  expect(sim.targetId).toBe(other.id);
+  for (let i = 0; i < 60; i++) sim.step(cmd, 1 / 120);
+  expect(other.health.shields).toBeLessThan(other.config.defense.shields);
+});

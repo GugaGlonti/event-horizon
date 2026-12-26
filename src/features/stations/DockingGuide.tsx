@@ -94,7 +94,7 @@ export function DockingGuide({ session }: { session: FlightSession }) {
     )
       return;
     const world = session.exploration.world;
-    const station = world.definition.stations?.find((item) => item.id === readout.stationId);
+    const station = session.combat.simulation.stations?.facility(readout.stationId);
     const port = station?.ports.find((item) => item.id === readout.portId);
     if (!station || !port) return;
 

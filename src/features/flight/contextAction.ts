@@ -1,3 +1,4 @@
+import { carrier } from '@/engine/combat/capital';
 import type { AutopilotRequest } from '@/engine/navigation/Autopilot';
 import type { LandingPhase } from '@/engine/planetary/planetTypes';
 import type { FlightMode } from '@/engine/simulation/flightTypes';
@@ -75,6 +76,13 @@ export function suggestContextAction(
 ): FlightPromptAction | null {
   const procedure = suggestDockingAction(context);
   if (procedure) return procedure;
+  if (
+    context.docking.stationId === carrier &&
+    context.docking.ports.some(
+      (p) => !p.occupant && p.approachDistance < DOCKING_CONFIG.requestRange,
+    )
+  )
+    return { kind: 'ship', label: 'Dock Daybreak', action: { kind: 'dock', stationId: carrier } };
   if (context.mode === 'combat') {
     const target = context.combatTarget;
     return target

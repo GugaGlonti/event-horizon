@@ -10,6 +10,7 @@ import type { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironme
 import type { FlightController } from '@/engine/simulation/FlightController';
 import type { StationSimulation } from '@/engine/stations/StationSimulation';
 import { traceStation } from '@/engine/stations/stationGeometry';
+import { breach, escort, raid } from './capital';
 import {
   type AiConfig,
   type CombatEffect,
@@ -24,14 +25,16 @@ import {
 } from './combatTypes';
 import { COMBAT_ENTITY_LIMITS, ENCOUNTER_CONFIG, TARGETING_CONFIG } from './config';
 import { impactDamage } from './damage';
+import { FleetBattle } from './FleetBattle';
 import { ShipAi } from './ShipAi';
-import { leadTime, nearestAhead, type TargetingConfig, validTarget } from './targeting';
+import { leadTime, nearestAhead, squadmates, type TargetingConfig, validTarget } from './targeting';
 import { flakDirection, missileCanLock } from './weapons';
 
 /** Authoritative gameplay state. No renderer, browser, stores, clocks or async work. */
 export class CombatSimulation {
   environment: PlanetaryEnvironment | null = null;
   stations: StationSimulation | null = null;
+  readonly fleet = new FleetBattle();
   readonly ships = new Map<string, CombatShip>();
   readonly projectiles: Projectile[] = [];
   readonly effects: CombatEffect[] = [];
@@ -108,6 +111,8 @@ export class CombatSimulation {
   }
 
   clearEncounter() {
+    this.fleet.reset();
+    this.player.wingReady = 0;
     for (const [id, ship] of this.ships) if (ship !== this.player) this.ships.delete(id);
     this.bodies.length = 0;
     this.projectiles.length = 0;
@@ -203,24 +208,41 @@ export class CombatSimulation {
     });
   }
 
-  damage(ship: CombatShip, amount: number, sourceId: string | null = null) {
+  damage(
+    ship: CombatShip,
+    amount: number,
+    sourceId: string | null = null,
+    point?: Readonly<Vector3>,
+  ) {
     // Slot IDs survive respawn; an old object must never damage or destroy its replacement.
     if (this.ships.get(ship.id) !== ship) return;
     const shield = ship.controller.shieldsEnabled && ship.health.shields > 0;
     const beforeShield = ship.health.shields,
       beforeHull = ship.health.hull;
     if (ship.transferring || !ship.health.damage(amount, ship.controller.shieldsEnabled)) return;
+    if (sourceId && raid(ship.id)) {
+      const source = this.ships.get(sourceId);
+      if (source?.team === 'player') this.fleet.contribute(source);
+    }
     this.event(ship.id, ship.position, {
       kind: 'damage',
       sourceId,
       shields: beforeShield - ship.health.shields,
       hull: beforeHull - ship.health.hull,
     });
+    if (ship.sections && point) breach(ship, point, beforeHull - ship.health.hull);
     ship.hitFlash = 0.3;
     ship.shieldHit = shield;
     if (ship.health.destroyed) {
       ship.railgunCharge = 0;
       ship.aiState = 'destroyed';
+      if (ship.sections)
+        for (const z of [-1, -0.5, 0.5, 1]) {
+          const blast = new Vector3(z * 12, 0, z * ship.radius)
+            .applyQuaternion(ship.orientation)
+            .add(ship.position);
+          this.effect('explosion', blast, ship.team);
+        }
       ship.command.fire = false;
       this.event(ship.id, ship.position, { kind: 'destroyed', sourceId });
     }
@@ -244,6 +266,31 @@ export class CombatSimulation {
     }
   };
 
+  turret(ship: CombatShip, point: Vector3, target: CombatShip, damage: number) {
+    if (this.projectiles.length >= COMBAT_ENTITY_LIMITS.projectiles) return;
+    const speed = 850;
+    const velocity = new Vector3()
+      .subVectors(target.position, point)
+      .addScaledVector(target.velocity, point.distanceTo(target.position) / speed)
+      .normalize()
+      .multiplyScalar(speed);
+    this.projectiles.push({
+      kind: 'gun',
+      id: ++this.sequence,
+      owner: ship.id,
+      team: ship.team,
+      position: point.clone(),
+      previous: point.clone(),
+      velocity,
+      damage,
+      radius: 1.6,
+      life: 2,
+      range: 1700,
+      speed,
+    });
+    this.event(ship.id, point, { kind: 'fired', weapon: 1 });
+    this.effect('shot', point, ship.team);
+  }
   private fire(ship: CombatShip) {
     if (ship.cooldown > 1e-9 || ship.health.destroyed || !ship.controller.weaponsEnabled) return;
     const laser = ship.config.laser;
@@ -299,7 +346,7 @@ export class CombatSimulation {
           sourceId: ship.id,
           targetId: this.hitShip?.id ?? null,
         });
-      if (this.hitShip) this.damage(this.hitShip, railgun.damage, ship.id);
+      if (this.hitShip) this.damage(this.hitShip, railgun.damage, ship.id, this.end);
       if (this.hitDetected) this.effect('impact', this.end, ship.team);
       this.effect('railgun-shot', this.point, ship.team);
       return;
@@ -402,10 +449,13 @@ export class CombatSimulation {
     this.hitFraction = 1;
     this.hitShip = null;
     this.hitDetected = false;
+    const source = this.ships.get(owner);
     for (const ship of this.ships.values()) {
       if (
         ship.id === owner ||
-        (ship.team === team && !(this.pvp && team === 'player')) ||
+        squadmates(source, ship) ||
+        (ship.team === team &&
+          !(this.pvp && team === 'player' && !escort(owner) && !escort(ship.id))) ||
         ship.health.destroyed ||
         ship.transferring
       )
@@ -491,6 +541,7 @@ export class CombatSimulation {
         if (
           !target ||
           target.health.destroyed ||
+          squadmates(this.ships.get(shot.owner), target) ||
           (target.team === shot.team && !(this.pvp && shot.team === 'player'))
         )
           shot.targetId = null;
@@ -522,7 +573,7 @@ export class CombatSimulation {
           sourceId: shot.owner,
           targetId: this.hitShip?.id ?? null,
         });
-        if (this.hitShip) this.damage(this.hitShip, shot.damage, shot.owner);
+        if (this.hitShip) this.damage(this.hitShip, shot.damage, shot.owner, shot.position);
         this.effect(shot.kind === 'missile' ? 'detonation' : 'impact', shot.position, shot.team);
       }
       if (this.hitDetected || shot.life <= 1e-9 || shot.range <= 1e-9)
@@ -568,6 +619,7 @@ export class CombatSimulation {
       this.stations?.cancelOnInput(ship.id, input);
     }
     this.stations?.step(dt);
+    this.fleet.step(this, dt);
     for (const ship of this.ships.values()) {
       ship.sync();
       ship.previous.copy(ship.position);
@@ -577,7 +629,8 @@ export class CombatSimulation {
       ship.cooldown = Math.max(0, ship.cooldown - dt);
       ship.heat = Math.max(0, ship.heat - (ship.config.cooling ?? 0) * dt);
       if (ship.health.destroyed || ship.transferring) continue;
-      if (ship.team === 'hostile') {
+      const controlled = this.fleet.control(this, ship, dt);
+      if (!controlled && ship.team === 'hostile') {
         let target = this.player;
         let distance = Infinity;
         for (const candidate of this.ships.values()) {
@@ -592,7 +645,7 @@ export class CombatSimulation {
         ship.targetId = distance < Infinity ? target.id : null;
         this.ai.step(ship, target, this.obstacles, this.aiConfig, dt);
         if (distance === Infinity) ship.command.fire = false;
-      } else if (commands) {
+      } else if (!controlled && commands) {
         const next = commands.get(ship.id);
         if (next) {
           Object.assign(ship.command.flight, next.flight);

@@ -1,4 +1,5 @@
 import type { Vector3 } from '@/engine/math/linear';
+import { escort } from './capital';
 import type { CombatShip } from './combatTypes';
 
 export interface TargetingConfig {
@@ -6,9 +7,14 @@ export interface TargetingConfig {
   readonly aheadAngle: number;
 }
 
+export function squadmates(a: CombatShip | undefined, b: CombatShip) {
+  return !!a?.squad && a.squad === b.squad;
+}
 export function validTarget(ship: CombatShip, player: CombatShip, range: number) {
   return (
     ship.id !== player.id &&
+    !squadmates(player, ship) &&
+    !(player.team === ship.team && escort(ship.id)) &&
     (ship.team !== player.team || ship.team === 'player') &&
     !ship.transferring &&
     !ship.health.destroyed &&
