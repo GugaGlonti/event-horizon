@@ -20,6 +20,9 @@ import { useMultiplayerStore } from '@/stores/multiplayerStore';
 
 import { PlanetaryGraphicsSettings } from './PlanetaryGraphicsSettings';
 
+const OperationsPanel = lazy(async () => ({
+  default: (await import('@/features/fleet/OperationsPanel')).OperationsPanel,
+}));
 const ShipyardPanel = lazy(async () => ({
   default: (await import('@/features/fleet/ShipyardPanel')).ShipyardPanel,
 }));
@@ -52,6 +55,7 @@ const menuTabs = [
   ['audio', 'Audio'],
   ['graphics', 'Graphics'],
   ['multiplayer', 'Multiplayer'],
+  ['operations', 'Operations'],
   ['shipyard', 'Shipyard'],
   ['lab', 'Laboratory'],
 ] as const;
@@ -74,7 +78,7 @@ export function FlightMenu({
   const tabs = menuTabs.filter(([id]) =>
     id === 'multiplayer'
       ? session.realm.metadata.multiplayer
-      : id === 'shipyard'
+      : id === 'shipyard' || id === 'operations'
         ? Boolean(fleet.profile)
         : id !== 'lab' || !!laboratory,
   );
@@ -235,6 +239,12 @@ export function FlightMenu({
     ),
     graphics: <PlanetaryGraphicsSettings />,
     multiplayer: <MultiplayerPanel session={session} />,
+    operations:
+      activeTab === 'operations' ? (
+        <Suspense fallback="Opening operations…">
+          <OperationsPanel session={session} />
+        </Suspense>
+      ) : null,
     shipyard:
       activeTab === 'shipyard' ? (
         <Suspense
@@ -254,6 +264,11 @@ export function FlightMenu({
     <div className="pointer-events-auto fixed inset-0 z-35 grid place-items-center bg-[#020603a6] p-4 sm:p-8">
       <section
         aria-labelledby="flight-menu-title"
+        style={
+          activeTab === 'operations'
+            ? { maxWidth: '65rem', height: 'min(44rem, calc(100svh - 3rem))' }
+            : undefined
+        }
         className="flex h-[min(32rem,calc(100svh-2rem))] w-full max-w-3xl flex-col overflow-hidden border border-phosphor/65 bg-console shadow-[0_0_40px_#0009] sm:h-[min(32rem,calc(100svh-4rem))]"
       >
         <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 bg-phosphor/5 px-4 py-4 sm:px-6">
@@ -298,7 +313,7 @@ export function FlightMenu({
             </InstrumentButton>
           ))}
         </div>
-        {notice && (
+        {notice && activeTab !== 'operations' && (
           <p
             role="status"
             className="mx-4 mt-4 shrink-0 border border-instrument/50 bg-instrument/5 p-3 text-xs leading-5 normal-case text-instrument sm:mx-6"
