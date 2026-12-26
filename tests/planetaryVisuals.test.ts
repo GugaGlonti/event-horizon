@@ -86,7 +86,23 @@ describe('surface revision and preserved chart', () => {
       for (const previous of old.ports) {
         const station = required(system.stations?.find((station) => station.id === previous.id));
         expect(station.surfaceAnchor).toEqual(previous.surfaceAnchor);
-        expect(station.ports).toEqual(previous.ports);
+        // The small outpost's historic entry waypoint could be underground.
+        // Keep the entire pad frame fixed and constrain only the new entry run.
+        const city = required(
+          system.bodies
+            .flatMap((body) => body.settlements ?? [])
+            .find((c) => `${c.id}-spaceport` === station.id),
+        );
+        if (city.kind !== 'outpost') {
+          expect(station.ports).toEqual(previous.ports);
+          continue;
+        }
+        const pad = required(station.ports[0]);
+        const original = required(previous.ports[0]);
+        expect(station.ports).toEqual([{ ...original, approach: pad.approach }]);
+        expect(pad.approach.slice(0, 2)).toEqual(original.approach.slice(0, 2));
+        expect(pad.approach[2]).toBeGreaterThan(pad.position[2]);
+        expect(pad.approach[2]).toBeLessThan(city.radius);
       }
     }
     expect(PROTOCOL_VERSION).toBeGreaterThan(24);

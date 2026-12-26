@@ -1,7 +1,16 @@
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import type { StationBox } from '@/engine/stations/stationTypes';
 import type { Position3 } from '@/engine/world/worldTypes';
-export type BuildingTemplate = 'slab' | 'setback' | 'lowrise' | 'hangar' | 'industrial' | 'habitat';
+export type BuildingTemplate =
+  | 'slab'
+  | 'setback'
+  | 'lowrise'
+  | 'hangar'
+  | 'industrial'
+  | 'habitat'
+  | 'observatory'
+  | 'arcade'
+  | 'reactor';
 export interface BuildingInstance extends StationBox {
   readonly id: string;
   readonly template: BuildingTemplate;
@@ -16,6 +25,29 @@ export interface BuildingPart {
   shape: 'box' | 'roof' | 'round';
 }
 const parts: Record<BuildingTemplate, readonly BuildingPart[]> = {
+  // Same five metre-space sections as the Helios Blender collision recipe.
+  observatory: [
+    [0, 100, 240],
+    [100, 290, 160],
+    [290, 428, 202],
+    [428, 520, 120],
+    [520, 640, 26],
+  ].map(
+    ([bottom = 0, top = 0, width = 0]): BuildingPart => ({
+      center: [0, (bottom + top) / 1280 - 0.5, 0],
+      size: [width / 240, (top - bottom) / 640, width / 240],
+      shape: 'round',
+    }),
+  ),
+  arcade: [
+    { center: [0, -0.34, 0], size: [1, 0.32, 1], shape: 'box' },
+    { center: [-0.19, 0.16, 0], size: [0.43, 0.68, 0.78], shape: 'box' },
+    { center: [0.25, 0.06, 0.12], size: [0.32, 0.48, 0.56], shape: 'box' },
+  ],
+  reactor: [
+    { center: [0, -0.39, 0], size: [1, 0.22, 1], shape: 'box' },
+    { center: [0, 0.11, 0], size: [0.76, 0.78, 0.76], shape: 'round' },
+  ],
   slab: [{ center: [0, 0, 0], size: [1, 1, 1], shape: 'box' }],
   setback: [
     { center: [0, -0.225, 0], size: [1, 0.55, 1], shape: 'box' },
@@ -59,6 +91,7 @@ export function buildingCollisionBoxes(building: BuildingInstance): StationBox[]
       ],
       orientation: building.orientation ?? [0, 0, 0, 1],
       role: building.role,
+      buildingId: building.id,
     };
   });
 }

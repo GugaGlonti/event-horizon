@@ -1,6 +1,7 @@
 import { Vector3 } from '@/engine/math/linear';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
-import { surfaceDirection } from './coordinates';
+import { hasMarina, inMarina } from './cityPlan';
+import { surfaceDirection, tangentFrame } from './coordinates';
 import type { SurfacePointDefinition } from './planetTypes';
 import { type RiverSample, riverAt } from './rivers';
 import { range } from './surfaceNoise';
@@ -66,12 +67,42 @@ export function inlandLakes(body: CelestialDefinition) {
   return lakes;
 }
 
+// A retained basin at the city datum. Compute the same tangent-plane coordinates
+// as the planner, independent of body spin, GPU resolution and city residency.
+function marinaFrame(body: CelestialDefinition) {
+  const city = body.settlements?.find(hasMarina);
+  if (!city) return null;
+  const up = surfaceDirection(city.latitude, city.longitude);
+  const frame = tangentFrame(up);
+  return {
+    city,
+    up,
+    x: new Vector3(1, 0, 0).applyQuaternion(frame),
+    z: new Vector3(0, 0, 1).applyQuaternion(frame),
+  };
+}
+const marinas = new WeakMap<CelestialDefinition, ReturnType<typeof marinaFrame>>();
+function marinaLevel(body: CelestialDefinition, direction: Readonly<Vector3>) {
+  let frame = marinas.get(body);
+  if (frame === undefined) {
+    frame = marinaFrame(body);
+    marinas.set(body, frame);
+  }
+  if (!frame) return -Infinity;
+  const cosine = frame.up.dot(direction);
+  if (cosine < 1 - (frame.city.radius / body.radius) ** 2) return -Infinity;
+  const scale = (body.radius + frame.city.elevation) / cosine;
+  if (!inMarina(frame.city, frame.x.dot(direction) * scale, frame.z.dot(direction) * scale))
+    return -Infinity;
+  return scale - body.radius + 0.15;
+}
+
 export function waterLevel(
   body: CelestialDefinition,
   direction: Readonly<Vector3>,
   river: RiverSample | null | undefined = riverAt(body, direction),
 ) {
-  let level = body.ocean?.level ?? -Infinity;
+  let level = Math.max(body.ocean?.level ?? -Infinity, marinaLevel(body, direction));
   for (const lake of inlandLakes(body))
     if (lake.direction.dot(direction) >= lake.waterDot)
       level = Math.max(level, lake.point.lake.level);

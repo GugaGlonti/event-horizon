@@ -25,7 +25,7 @@ export function cityParks(city: SettlementDefinition) {
     center: [x, , z],
     districtId,
     size,
-  } of blocks) {
+  } of blocks.filter((block) => block.garden)) {
     if (districtId === 'industry' || districtId === 'spaceport') continue;
     const radius = Math.max(12, Math.min(32, size * 0.08));
     const forbidden = radius + 14;
@@ -39,11 +39,16 @@ export function cityParks(city: SettlementDefinition) {
     )
       continue;
     if (
-      roads.some(
-        ({ center, size }) =>
-          Math.abs(x - center[0]) < forbidden + size[0] * 0.5 &&
-          Math.abs(z - center[2]) < forbidden + size[2] * 0.5,
-      )
+      roads.some(({ center, size, orientation }) => {
+        const dx = x - center[0],
+          dz = z - center[2],
+          c = 1 - 2 * orientation[1] ** 2,
+          s = 2 * orientation[1] * orientation[3];
+        return (
+          Math.abs(c * dx - s * dz) < forbidden + size[0] * 0.5 &&
+          Math.abs(s * dx + c * dz) < forbidden + size[2] * 0.5
+        );
+      })
     )
       continue;
     parks.push({ x, z, radius });

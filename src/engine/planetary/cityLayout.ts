@@ -1,225 +1,205 @@
 import type { StationBox } from '@/engine/stations/stationTypes';
-import type { Position3, Rotation4 } from '@/engine/world/worldTypes';
+import type { Position3 } from '@/engine/world/worldTypes';
 import {
   type BuildingInstance,
   type BuildingTemplate,
   buildingCollisionBoxes,
 } from './buildingTemplates';
+import { type CityBlock, cityPlan, hasMarina, planRadius, yawRotation } from './cityPlan';
 import type { SettlementDefinition } from './environmentTypes';
-import { foundationRadius } from './foundations';
 import { seededRandom } from './seededRandom';
-export interface CityLayout {
-  buildings: BuildingInstance[];
+
+export type BuildingUse =
+  | 'command'
+  | 'shipyard'
+  | 'power'
+  | 'research'
+  | 'housing'
+  | 'industry'
+  | 'commerce'
+  | 'hangar';
+export interface CityBuilding extends BuildingInstance {
+  use: BuildingUse;
+}
+export interface CityLayout extends ReturnType<typeof cityPlan> {
+  seed: number;
+  cityId: string;
+  buildings: CityBuilding[];
   collisionBoxes: StationBox[];
-  roads: { center: Position3; size: Position3; orientation: Rotation4 }[];
-  districts: { id: string; name: string; center: Position3 }[];
-  blocks: { id: string; districtId: string; center: Position3; size: number }[];
   landmark: Position3;
 }
-/** Static district-first layout; authored pad frames and the southern approach stay untouched. */
+function archetype(
+  city: SettlementDefinition,
+  block: CityBlock,
+  variant: number,
+): [BuildingTemplate, BuildingUse] {
+  const { style } = city;
+  if (block.districtId === 'industry')
+    return variant % 3 === 0 ? ['reactor', 'power'] : ['industrial', 'industry'];
+  if (block.districtId === 'spaceport')
+    return variant % 2 === 0 ? ['hangar', 'hangar'] : ['lowrise', 'commerce'];
+  if (block.districtId === 'research')
+    return [variant % 3 === 0 ? 'reactor' : 'habitat', 'research'];
+  if (style === 'domes' || style === 'habitats') return ['habitat', 'housing'];
+  if (style === 'industrial') return ['industrial', 'industry'];
+  if (style === 'modules') return ['lowrise', 'housing'];
+  if (block.districtId === 'civic')
+    return [variant % 3 === 0 ? 'setback' : variant % 3 === 1 ? 'arcade' : 'slab', 'commerce'];
+  return [variant % 4 === 0 ? 'arcade' : variant % 4 === 1 ? 'slab' : 'lowrise', 'housing'];
+}
+
+/** Plot keys are independent of traversal, detail residency and which neighbours survive. */
 export function generateCityLayout(city: SettlementDefinition): CityLayout {
-  const random = seededRandom(city.seed),
-    buildings: BuildingInstance[] = [],
-    collisionBoxes: StationBox[] = [],
-    roads: CityLayout['roads'] = [],
-    blocks: CityLayout['blocks'] = [];
-  const districts = [
-    { id: 'civic', name: 'Civic', center: [0, 0, 0] as Position3 },
-    {
-      id: 'habitat',
-      name: 'Habitat',
-      center: [-city.radius * 0.45, 0, -city.radius * 0.1] as Position3,
-    },
-    {
-      id: 'industry',
-      name: 'Industry',
-      center: [city.radius * 0.5, 0, city.radius * 0.12] as Position3,
-    },
-    {
-      id: 'research',
-      name: 'Research',
-      center: [city.radius * 0.1, 0, -city.radius * 0.55] as Position3,
-    },
-    { id: 'spaceport', name: 'Spaceport', center: [0, 0, city.radius * 0.64] as Position3 },
-  ];
-  const blockSize = Math.min(400, city.radius * 0.5),
-    half = Math.ceil(city.radius / blockSize);
-  const add = (
+  const plan = cityPlan(city);
+  const buildings: CityBuilding[] = [],
+    collisionBoxes: StationBox[] = [];
+  const r = city.radius,
+    small = city.kind === 'outpost',
+    capital = city.kind === 'capital';
+  function add(
+    blockId: string,
+    lot: number,
+    districtId: string,
     template: BuildingTemplate,
+    use: BuildingUse,
     x: number,
     z: number,
     width: number,
-    height: number,
     depth: number,
-    blockId: string,
-    districtId: string,
-    landmark = false,
-  ) => {
-    const yaw = template === 'hangar' || landmark ? 0 : (random() - 0.5) * 0.08;
-    const instance: BuildingInstance = {
-      id: `${city.id}-building-${buildings.length}`,
-      template,
-      center: [x, height / 2, z],
-      size: [width, height, depth],
-      orientation: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)],
-      role: template === 'hangar' ? 'hangar' : 'hull',
+    height: number,
+    yaw: number,
+    variant: number,
+  ) {
+    const instance: CityBuilding = {
+      id: `${city.id}/${blockId}/${lot}`,
       blockId,
       districtId,
-      variant: Math.floor(random() * 8),
-      ...(landmark ? { landmark: true } : {}),
+      template,
+      use,
+      variant,
+      center: [x, height / 2, z],
+      size: [width, height, depth],
+      orientation: yawRotation(yaw),
+      role: template === 'hangar' ? 'hangar' : 'hull',
+      landmark: use === 'command',
     };
     const boxes = buildingCollisionBoxes(instance);
-    if (collisionBoxes.length + boxes.length > 500) return;
+    if (collisionBoxes.length + boxes.length > 511) return;
     buildings.push(instance);
     collisionBoxes.push(...boxes);
-  };
-  let coordinates: (readonly [number, number])[] = [];
-  for (let x = -half; x < half; x++) for (let z = -half; z < half; z++) coordinates.push([x, z]);
-  // Large capitals distribute their finite collision budget across every district.
-  if (city.radius > 2400) {
-    const ordering = seededRandom(city.seed ^ 7919);
-    coordinates = coordinates
-      .map((point) => ({ point, order: ordering() }))
-      .sort((a, b) => a.order - b.order)
-      .map((item) => item.point);
   }
-  for (const [x, z] of coordinates) {
-    const px = (x + 0.5) * blockSize,
-      pz = (z + 0.5) * blockSize;
-    const radius = foundationRadius(city, Math.atan2(pz, px));
-    if (
-      Math.hypot(px, pz) + blockSize * 0.48 > radius * 0.97 ||
-      random() < (city.kind === 'outpost' ? 0 : 0.12)
-    )
-      continue;
-    const district = [...districts].sort(
-      (a, b) =>
-        Math.hypot(px - a.center[0], pz - a.center[2]) -
-        Math.hypot(px - b.center[0], pz - b.center[2]),
-    )[0];
-    if (!district) continue;
-    const blockId = `${x}/${z}`;
-    blocks.push({ id: blockId, districtId: district.id, center: [px, 0, pz], size: blockSize });
-    for (const [ox, oz] of [
-      [-0.22, -0.22],
-      [0.22, -0.22],
-      [-0.22, 0.22],
-      [0.22, 0.22],
-    ] as const) {
-      const bx = px + ox * blockSize,
-        bz = pz + oz * blockSize;
-      if (
-        (Math.abs(bx) < 300 && bz > city.radius * 0.3) ||
-        Math.hypot(bx, bz) < Math.min(220, city.radius * 0.23) ||
-        random() < (city.kind === 'outpost' ? 0 : 0.12)
-      )
-        continue;
-      if (
-        city.kind !== 'outpost' &&
-        Math.abs(Math.abs(bx) - city.radius * 0.22) < 200 &&
-        Math.abs(bz - city.radius * 0.62) < 220
-      )
-        continue;
-      const central = Math.max(0, 1 - Math.hypot(bx, bz) / city.radius);
-      let template: BuildingTemplate =
-        district.id === 'industry'
-          ? 'industrial'
-          : district.id === 'spaceport'
-            ? 'hangar'
-            : district.id === 'civic'
-              ? random() < 0.55
-                ? 'setback'
-                : 'slab'
-              : district.id === 'research'
-                ? 'habitat'
-                : random() < 0.25
-                  ? 'slab'
-                  : 'lowrise';
-      if (city.style === 'domes' || city.style === 'habitats')
-        template =
-          district.id === 'industry'
-            ? 'industrial'
-            : district.id === 'spaceport'
-              ? 'hangar'
-              : 'habitat';
-      if (city.style === 'modules') template = district.id === 'spaceport' ? 'hangar' : 'lowrise';
-      if (city.style === 'industrial')
-        template =
-          district.id === 'spaceport' ? 'hangar' : random() < 0.6 ? 'industrial' : 'lowrise';
-      const width = blockSize * (0.2 + random() * 0.1);
-      const height =
-        template === 'slab' || template === 'setback'
-          ? 40 + central ** 2 * (city.kind === 'capital' ? 380 : 140) * (0.45 + random() * 0.55)
-          : template === 'industrial'
-            ? 30 + random() * 60
-            : 16 + random() * 38;
-      add(template, bx, bz, width, height, width * (0.8 + random() * 0.35), blockId, district.id);
-    }
-  }
-  const landmarkHeight = city.kind === 'capital' ? 560 : city.kind === 'regional' ? 140 : 42;
-  // Reserve the civic landmark before any decorative hangars consume the remaining box allowance.
-  if (collisionBoxes.length > 490) {
-    while (collisionBoxes.length > 480) {
-      const removed = buildings.pop();
-      if (!removed) break;
-      collisionBoxes.splice(collisionBoxes.length - buildingCollisionBoxes(removed).length);
-    }
-  }
+  const observatory = hasMarina(city);
+  const landmarkHeight = observatory ? 640 : capital ? 500 : small ? 43 : 164;
+  const span = observatory ? 240 : r * 0.105;
   add(
-    city.style === 'towers' ? 'setback' : 'habitat',
-    0,
-    0,
-    city.radius * 0.05,
-    landmarkHeight,
-    city.radius * 0.05,
     'civic-landmark',
+    0,
     'civic',
-    true,
+    observatory ? 'observatory' : city.style === 'towers' ? 'setback' : 'habitat',
+    'command',
+    0,
+    0,
+    span,
+    span,
+    landmarkHeight,
+    0,
+    0,
   );
-  if (city.kind !== 'outpost') {
-    add(
-      'hangar',
-      -city.radius * 0.22,
-      city.radius * 0.62,
-      Math.min(180, city.radius * 0.1),
-      55,
-      200,
-      'spaceport-west',
-      'spaceport',
-    );
-    add(
-      'hangar',
-      city.radius * 0.22,
-      city.radius * 0.62,
-      Math.min(180, city.radius * 0.1),
-      55,
-      200,
-      'spaceport-east',
-      'spaceport',
-    );
-  }
-  // Connected street grid: lots stay inside blocks and the approach spine reaches the pad apron.
-  for (let offset = -half + 1; offset < half; offset++) {
-    const value = offset * blockSize;
-    for (let segment = -half; segment < half; segment++) {
-      const mid = (segment + 0.5) * blockSize;
-      for (const [x, z, horizontal] of [
-        [value, mid, false],
-        [mid, value, true],
-      ] as const) {
-        if (Math.hypot(x, z) + blockSize * 0.4 > foundationRadius(city, Math.atan2(z, x)) * 0.98)
-          continue;
-        roads.push({
-          center: [x, 0.18, z],
-          size: horizontal
-            ? [blockSize + 1, 0.25, offset === 0 ? 28 : 16]
-            : [offset === 0 ? 28 : 16, 0.25, blockSize + 1],
-          orientation: [0, 0, 0, 1],
-        });
-      }
+  if (!small) {
+    for (const side of [-1, 1]) {
+      add(
+        side < 0 ? 'spaceport-west' : 'spaceport-east',
+        0,
+        'spaceport',
+        'hangar',
+        side < 0 ? 'shipyard' : 'hangar',
+        side * r * 0.22,
+        r * 0.62,
+        Math.min(218, r * 0.117),
+        Math.min(232, r * 0.108),
+        capital ? 76 : 49,
+        0,
+        0,
+      );
     }
   }
-  return { buildings, collisionBoxes, roads, districts, blocks, landmark: [0, landmarkHeight, 0] };
+
+  // Seed the primary lots across the whole footprint before adding secondary lots.
+  // Partition wide frontages tangentially and deep ones along the local radius.
+  for (let lot = 0; lot < (small ? 1 : 3); lot++) {
+    for (const block of plan.blocks) {
+      if (block.garden) continue;
+      const random = seededRandom(Math.imul(block.seed, 15823) ^ Math.imul(lot + 1, 7949));
+      const { inner, outer, start, end } = block;
+      const mid = (start + end) * 0.5;
+      const min = planRadius(city, inner, mid),
+        max = planRadius(city, outer, mid);
+      const arc = (end - start) * (max + min) * 0.5,
+        depth = max - min;
+      const across = arc > depth;
+      const count = small
+        ? 1
+        : Math.max(1, Math.min(3, Math.floor(Math.max(arc, depth) / (capital ? 135 : 96))));
+      if (lot >= count || (lot > 0 && random() < (outer > 0.8 ? 0.32 : 0.08))) continue;
+      const slot = (lot + 0.42 + 0.16 * random()) / count;
+      const angle = across
+        ? start + slot * (end - start)
+        : mid + (random() - 0.5) * (end - start) * 0.11;
+      const lo = planRadius(city, inner, angle),
+        hi = planRadius(city, outer, angle);
+      const radius = lo + (hi - lo) * (across ? 0.42 + 0.16 * random() : slot);
+      const x = Math.cos(angle) * radius,
+        z = Math.sin(angle) * radius;
+      const wide = Math.min(
+        172,
+        (((end - start) * radius) / (across ? count : 1)) * (0.49 + 0.26 * random()),
+      );
+      const deep = Math.min(182, (depth / (across ? 1 : count)) * (0.48 + 0.25 * random()));
+      const bound = Math.hypot(wide, deep) * 0.5;
+      if (z + bound > 0.3 * r && Math.abs(x) < (small ? 72 : capital ? 198 : 132) + bound) continue;
+      if (
+        !small &&
+        Math.abs(z - r * 0.62) < bound + Math.min(116, r * 0.054) + 10 &&
+        Math.abs(Math.abs(x) - r * 0.22) < bound + Math.min(109, r * 0.059) + 10
+      )
+        continue;
+      const variant = Math.floor(random() * 8);
+      const [template, use] = archetype(city, block, variant);
+      const core = Math.max(0, 1 - radius / (r * 0.71));
+      const peak = capital ? 441 : small ? 38 : 152;
+      const height = small
+        ? 11 + random() * 17
+        : template === 'slab' || template === 'setback' || template === 'arcade'
+          ? 41 + peak * core ** 1.25 * (0.43 + 0.64 * random()) + random() * 52
+          : template === 'reactor' || template === 'industrial'
+            ? 46 + random() * 58
+            : template === 'habitat'
+              ? 32 + random() * Math.min(83, wide * 0.72)
+              : 22 + random() * 46;
+      add(
+        block.id,
+        lot,
+        block.districtId,
+        template,
+        use,
+        x,
+        z,
+        wide,
+        deep,
+        height,
+        Math.PI / 2 - angle,
+        variant,
+      );
+    }
+  }
+  return {
+    ...plan,
+    seed: city.seed,
+    cityId: city.id,
+    buildings,
+    collisionBoxes,
+    landmark: [0, landmarkHeight, 0],
+  };
 }
 export function selectCityBlocks(layout: Pick<CityLayout, 'blocks'>, x: number, z: number) {
   return layout.blocks

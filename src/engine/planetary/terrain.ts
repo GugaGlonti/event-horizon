@@ -1,7 +1,7 @@
 import { Vector3 } from '@/engine/math/linear';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
+import { inMarina } from './cityPlan';
 import { surfaceDirection } from './coordinates';
-
 import { foundationRadius } from './foundations';
 import { impactRelief, ridgeRange, surveyRegionHeight } from './geology';
 import { shapeInlandBasins, waterLevel } from './inlandWater';
@@ -235,10 +235,12 @@ export function terrainHeight(body: CelestialDefinition, direction: Readonly<Vec
     const south =
       sineLatitude * (cosineLongitude * direction.x + sineLongitude * direction.z) -
       cosineLatitude * direction.y;
-    const radius = foundationRadius(city, Math.atan2(south, east));
+    const radius = foundationRadius(city, Math.atan2(south, -east));
     const blend = smooth(clamp01((distance - radius) / (radius * 0.28)));
     const foundation = (body.radius + city.elevation) / cosine - body.radius;
     height = foundation + (height - foundation) * blend;
+    const planeRadius = body.radius + foundation;
+    if (inMarina(city, -east * planeRadius, south * planeRadius)) height -= 4;
   }
   for (const { zone, direction: center } of landingZones) {
     const distance = center.distanceTo(direction) * body.radius;

@@ -2,9 +2,9 @@ import { Vector3 } from '@/engine/math/linear';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
 import type { CelestialDefinition, Position3 } from '@/engine/world/worldTypes';
 import { generateCityLayout } from './cityLayout';
+import { streetEnd } from './cityPlan';
 import { surfaceArc, surfaceDirection, tangentFrame } from './coordinates';
 import type { Civilization, SettlementDefinition } from './environmentTypes';
-import { foundationRadius } from './foundations';
 import { waterLevel } from './inlandWater';
 
 import { seededRandom } from './seededRandom';
@@ -179,9 +179,7 @@ function streetExit(body: CelestialDefinition, city: SettlementDefinition, towar
   const local = toward.clone().applyQuaternion(frame.clone().invert());
   const x = Math.abs(local.x) >= Math.abs(local.z) ? Math.sign(local.x) : 0;
   const z = x ? 0 : Math.sign(local.z);
-  const block = Math.min(400, city.radius * 0.5);
-  const edge = foundationRadius(city, Math.atan2(z, x)) * 0.98;
-  const extent = Math.max(0, Math.floor(edge / block - 0.9) + 1) * block;
+  const extent = streetEnd(city, Math.atan2(z, x));
   return up
     .multiplyScalar(body.radius + city.elevation)
     .add(new Vector3(x * extent, 0, z * extent).applyQuaternion(frame))
