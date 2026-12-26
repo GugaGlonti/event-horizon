@@ -76,10 +76,8 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
       ? `${formatDistance(data.range)} GND / ${formatBearing(data.bearing)} / ${formatDistance(data.elevation)} ELEV`
       : '';
   };
-  const select = (location: GlobeLocation, spaceport = false) => {
-    session.exploration.selectTarget(
-      spaceport && location.spaceport ? location.spaceport : location.id,
-    );
+  const select = (location: GlobeLocation) => {
+    session.exploration.selectTarget(location.id);
     face.current?.(location);
   };
   const giant = body.kind === 'gas-giant';
@@ -158,16 +156,24 @@ export function PlanetaryMap({ session }: { session: FlightSession }) {
                 )}
               </button>
               {location.spaceport && (
-                <InstrumentButton
-                  variant="hud"
-                  aria-label={`Target spaceport at ${location.name}`}
-                  title={describeTrack(location.spaceport)}
-                  className="shrink-0"
-                  aria-pressed={targetId === location.spaceport}
-                  onClick={() => select(location, true)}
-                >
-                  Target spaceport
-                </InstrumentButton>
+                <>
+                  <InstrumentButton
+                    variant="hud"
+                    aria-label={`Target spaceport at ${location.name}`}
+                    title={describeTrack(location.spaceport)}
+                    aria-pressed={targetId === location.spaceport}
+                    onClick={() => session.selectSpaceport(location.spaceport, 'target')}
+                  >
+                    Target
+                  </InstrumentButton>
+                  <InstrumentButton
+                    variant="hud"
+                    aria-label={`Autopilot to spaceport at ${location.name}`}
+                    onClick={() => session.selectSpaceport(location.spaceport, 'autopilot')}
+                  >
+                    Autopilot
+                  </InstrumentButton>
+                </>
               )}
             </div>
           ))}

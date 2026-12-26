@@ -527,6 +527,46 @@ describe('exploration input integration', () => {
     expect(useExplorationStore.getState().overlay).toBe('local');
   }, 15000);
 
+  it('returns to manual flight with the spaceport locked when Target is chosen', () => {
+    const port = 'pelagos-capital-0-spaceport';
+    key('KeyM');
+    session.selectSpaceport(port, 'target');
+    expect(useExplorationStore.getState().overlay).toBeNull();
+    expect(session.exploration.navigationLock).toBe(port);
+    expect(session.autopilotActive).toBe(false);
+    key('Tab');
+    expect(session.autopilotContactId).toBe(port);
+    key('KeyM');
+    session.selectSpaceport(port, 'target');
+    expect(session.autopilotActive).toBe(false);
+    expect(session.exploration.navigationLock).toBe(port);
+  });
+
+  it('starts a spaceport route from the paused chart and preserves it on repeat selection', () => {
+    const port = 'pelagos-capital-0-spaceport';
+    key('KeyF');
+    key('Escape');
+    key('KeyM');
+    session.selectSpaceport(port, 'autopilot');
+    expect(useExplorationStore.getState().overlay).toBeNull();
+    expect(useFlightStore.getState()).toMatchObject({
+      phase: 'flying',
+      pauseMenuOpen: false,
+      flightMode: 'travel',
+    });
+    expect(session.exploration.navigationLock).toBe(port);
+    expect(session.autopilotContactId).toBe(port);
+    advance(0.25);
+    const revision = session.autopilotRoute?.revision;
+    expect(revision).toBeDefined();
+    key('KeyM');
+    session.selectSpaceport(port, 'autopilot');
+    advance(0.25);
+    expect(session.autopilotRoute?.revision).toBe(revision);
+    key('KeyD');
+    expect(session.autopilotActive).toBe(false);
+  });
+
   it('continues the same route through both charts and yields to steering after closing', () => {
     session.exploration.selectTarget('pelagos');
     key('Tab');

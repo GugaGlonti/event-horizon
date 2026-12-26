@@ -264,7 +264,9 @@ its globe on the right. Gas giants show cloud bands and have no landing sites.
 Drag the globe or focus it and use the arrow keys to rotate. **Home**
 or **Center ship** brings the amber ship marker back to the center. Click a marker to lock a
 destination. The list includes sites on the far side and turns the globe to the selected site.
-Choose **Target spaceport** to lock a city's port. Dashed amber rings mark restricted sites.
+Beside a city, **Target** locks its spaceport for manual flight. **Autopilot** locks the port
+and starts the docking route in Sublight. Both buttons return you to flight.
+Dashed amber rings mark restricted sites.
 
 The local chart displays every celestial body, approximate player position, and surface distances.
 Moon orbits are enlarged for legibility. The flight HUD shows the target's name/type, surface distance, course alignment, and
@@ -373,7 +375,7 @@ occupancy. Menus keep the server running. Planetary and docking instruments publ
 Landings require an eligible solid world and suitable dry terrain. Scoria has solid terrain and
 collision and is closed to landings. Press **M** and choose **Local system** to see capitals, regional
 cities, outposts, spaceports, landmarks and restricted areas. Select a destination for ground range,
-grid bearing and target elevation. Choose **Target spaceport**, close the map and press **Tab**.
+grid bearing and target elevation. Choose **Autopilot** beside a city to fly to its spaceport.
 Autopilot requests clearance and docks. The chart and flight warning use the same restricted airspace geometry and AGL ceiling.
 City pads use the same capture envelope, exclusive leases and services as orbital docking.
 Weather and winds derive from shared seeds and simulation time. Nearby non-firing couriers cross

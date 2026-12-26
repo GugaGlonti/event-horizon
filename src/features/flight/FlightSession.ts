@@ -1371,6 +1371,31 @@ export class FlightSession {
     return true;
   }
 
+  selectSpaceport(id: string, action: 'target' | 'autopilot') {
+    this.exploration.selectTarget(id);
+    if (this.exploration.navigationLock !== id) return;
+    this.exploration.closeMap();
+    if (useFlightStore.getState().pauseMenuOpen) {
+      useFlightStore.setState({ pauseMenuOpen: false });
+      this.resumePending = true;
+      this.resumeFlight();
+    }
+    if (action === 'target') {
+      this.disengageAutopilot();
+      this.publishPlanetary();
+      return;
+    }
+    if (this.autopilotContactId === id) {
+      this.setAutopilotHold(false);
+      return;
+    }
+    if (useFlightStore.getState().flightMode !== 'travel') this.toggleFlightMode();
+    const suggestion = this.contextSuggestion();
+    if (suggestion?.kind === 'engage-autopilot' && suggestion.target.id === id)
+      this.engageAutopilot(suggestion.target);
+    else this.showContextFeedback('Autopilot unavailable', 'blocked', true);
+  }
+
   startAutomaticJump = () => {
     const state = useExplorationStore.getState();
     if (
