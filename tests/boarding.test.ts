@@ -1,0 +1,499 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { neutralWalk } from '@/engine/characters/CharacterController';
+import {
+  AccessPose,
+  entryX,
+  PeregrineBoarding,
+  seatZ,
+  serviceDeck,
+  surveyDeckY,
+} from '@/engine/characters/peregrineBoarding';
+import { contacts, type WorkshopTarget } from '@/engine/characters/surveyWorkshop';
+import { activeShip } from '@/engine/fleet/shipFit';
+import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
+import { resolveRealm } from '@/engine/realms/realmWorlds';
+import { gate, readVisit } from '@/features/characters/hangarVisit';
+import { FlightSession } from '@/features/flight/FlightSession';
+import { useCombatStore } from '@/stores/combatStore';
+import { useExplorationStore } from '@/stores/explorationStore';
+import { useFlightStore } from '@/stores/flightStore';
+
+const mark = { x: entryX, z: seatZ, orbit: Math.PI, pitch: 0.23, yaw: -Math.PI / 2 };
+const ticks = (path: PeregrineBoarding, seconds: number, input = neutralWalk) => {
+  for (let i = 0; i < seconds * 120; i++) path.tick(1 / 120, input);
+};
+
+describe('P-8 lift', () => {
+  it('only accepts boarding after landing even at the lift marker', () => {
+    const path = new PeregrineBoarding('p8');
+    expect(path.restore(mark)).toBe(true);
+    path.tick(1 / 120, { ...neutralWalk, jump: true });
+    expect(path.walker?.grounded).toBe(false);
+    expect(path.request()).toBe(false);
+    expect(path.mode).toBe('walking');
+    ticks(path, 1);
+    expect(path.request()).toBe(true);
+  });
+
+  it('walks forward in both directions for ten continuous round trips', () => {
+    const path = new PeregrineBoarding('p8');
+    const pose = new AccessPose();
+    const previous = path.sample(pose, 1).position.clone();
+    let longest = 0;
+    for (let i = 0; i < 20; i++) {
+      const boarding = i % 2 === 1;
+      expect(path.request()).toBe(true);
+      for (let j = 0; j < 960; j++) {
+        path.tick(1 / 120, neutralWalk);
+        path.sample(pose, 1);
+        longest = Math.max(longest, previous.distanceTo(pose.position));
+        previous.copy(pose.position);
+        if (Math.abs(pose.time - 3) < 0.001 && Math.sign(pose.yaw) !== (boarding ? 1 : -1))
+          throw new Error('Facing away from the destination');
+      }
+      expect(path.mode).toBe(boarding ? 'seated' : 'walking');
+      expect(pose.canopy).toBe(boarding ? 0 : 1);
+      expect(pose.position.y).toBeCloseTo(boarding ? 0.251 : surveyDeckY, 5);
+    }
+    expect(longest).toBeLessThan(0.02);
+  });
+  it('holds before a new obstacle and reverses to the same stable mark in both directions', () => {
+    const blocks = [gate];
+    const path = new PeregrineBoarding('p8', blocks);
+    for (const mode of ['seated', 'walking']) {
+      expect(path.request()).toBe(false);
+      blocks.pop();
+      expect(path.request()).toBe(true);
+      ticks(path, 1);
+      blocks.push(gate);
+      ticks(path, 6);
+      expect(path.blocked).toMatch(/obstructed/);
+      const t = path.progress;
+      ticks(path, 1);
+      expect(path.progress).toBe(t);
+      expect(path.request()).toBe(true);
+      ticks(path, 8);
+      expect(path.mode).toBe(mode);
+      if (mode === 'seated') {
+        blocks.pop();
+        path.request();
+        ticks(path, 8);
+        blocks.push(gate);
+      }
+    }
+    expect(path.stableAnchor()).toEqual(mark);
+  });
+  describe.each([1, -1])('P-8 clearance on side %i', (side) => {
+    // Mirror the lift exit across the fuselage, keeping the camera facing aft.
+    const start = { ...mark, x: side * entryX, yaw: side * mark.yaw };
+
+    it.each([false, true])(
+      'can back away from the engine after diagonal contact (run=%s)',
+      (run) => {
+        const path = new PeregrineBoarding('p8');
+        expect(path.restore(start)).toBe(true);
+        const dog = path.walker;
+        if (!dog) throw new Error('Missing walker');
+        ticks(path, 3, { ...neutralWalk, forward: 1, right: side, run });
+        expect(dog.blocked).toBe('solid');
+        expect(dog.pose.position.z).toBeCloseTo(0, 1);
+        expect(dog.canStand()).toBe(true);
+
+        const retreat = { ...neutralWalk, forward: -1, right: -side };
+        for (let i = 0; i < 240; i++) {
+          path.tick(1 / 120, retreat);
+          expect(dog.canStand()).toBe(true);
+        }
+        const { x, z } = dog.pose.position;
+        expect(Math.hypot(x - start.x, z - start.z)).toBeLessThan(0.85);
+      },
+    );
+
+    it('walks under the outer wing in both directions', () => {
+      const path = new PeregrineBoarding('p8');
+      expect(path.restore(start)).toBe(true);
+      ticks(path, 5.5, { ...neutralWalk, forward: 1 });
+      expect(path.walker?.pose.position.z).toBeGreaterThan(3.4);
+      expect(path.walker?.pose.position.x).toBeCloseTo(start.x);
+      ticks(path, 5.5, { ...neutralWalk, forward: -1 });
+      expect(path.walker?.pose.position.z).toBeLessThan(-1);
+      expect(path.walker?.pose.position.x).toBeCloseTo(start.x);
+    });
+  });
+
+  it('validates support, under-wing space, gear and reach independently of the flight sphere', () => {
+    const path = new PeregrineBoarding('p8');
+    for (const [x, z] of [
+      [0, -2.225],
+      [1.88, 0.695],
+      [8.29, 1],
+      [9, 0],
+      [NaN, 0],
+    ] as const)
+      expect(path.restore({ ...mark, x, z })).toBe(false);
+    expect(path.restore({ ...mark, x: 3.2, z: 1.75 })).toBe(true);
+    expect(path.request()).toBe(false);
+    expect(path.blocked).toMatch(/marker/);
+  });
+});
+
+describe('Survey Hangar 1', () => {
+  let session: FlightSession;
+  let detach = () => {};
+  let record: string | null;
+  const launch = (resume = false, id = resume ? 'landed-p8' : 'worn-p8') => {
+    detach();
+    useFlightStore.setState(useFlightStore.getInitialState(), true);
+    useExplorationStore.setState(useExplorationStore.getInitialState(), true);
+    useCombatStore.setState(useCombatStore.getInitialState(), true);
+    const lab = resolveRealm(CHARACTER_LAB_ID, true);
+    const start = lab?.scenarios.find((item) => item.id === id);
+    if (!lab || !start) throw new Error('Missing lab start');
+    session = new FlightSession(lab, start, 'solara', start.time, true, resume);
+    detach = session.attach({ focus: vi.fn() } as unknown as HTMLElement);
+    session.markReady();
+    if (!session.visit) throw new Error('No hangar visit');
+    session.visit.rig = 'ready';
+    return session.visit;
+  };
+  function press(code: string) {
+    window.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code }));
+  }
+  function advance(seconds: number) {
+    for (let frame = 0; frame < seconds * 10; frame++) session.advance(0.1);
+  }
+  beforeEach(() => {
+    record = null;
+    vi.stubGlobal('window', new EventTarget());
+    vi.stubGlobal(
+      'document',
+      Object.assign(new EventTarget(), { hidden: false, hasFocus: () => true }),
+    );
+    vi.stubGlobal('HTMLElement', class {});
+    vi.stubGlobal('sessionStorage', {
+      getItem: () => record,
+      setItem: (_: string, value: string) => {
+        record = value;
+      },
+      removeItem: () => {
+        record = null;
+      },
+    });
+  });
+  afterEach(() => {
+    detach();
+    vi.unstubAllGlobals();
+  });
+  function approach(target: WorkshopTarget) {
+    const visit = launch();
+    visit.crew.pip = visit.crew.socket = 'ready';
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    const walk = (code: string, axis: 'x' | 'z', until: number) => {
+      press(code);
+      for (let i = 0; i < 100 && (visit.access.walker?.pose.position[axis] ?? 0) < until; i++)
+        advance(0.1);
+      window.dispatchEvent(Object.assign(new Event('keyup'), { code }));
+      advance(0.2);
+    };
+    walk('KeyA', 'x', 5.09);
+    walk('KeyW', 'z', target.body.center.z - 0.11);
+    expect(visit.target?.id).toBe(target.id);
+    return visit;
+  }
+
+  function terminal() {
+    const visit = approach(contacts[2]);
+    expect(session.interact(contacts[2])).toBe(true);
+    const quote = visit.focus?.quote;
+    if (!quote) throw new Error('Missing maintenance quote');
+    return { visit, quote };
+  }
+
+  it.each([contacts[0], contacts[1]])(
+    'reserves $id until dismissal, blur or loss of contact',
+    (anchor) => {
+      const visit = approach(anchor);
+      const target = visit.target;
+      if (target?.verb !== 'talk') throw new Error('Named contact missing');
+      const before = session.fleet.getSnapshot().profile;
+      const player = visit.access.walker;
+      if (!player) throw new Error('Pilot missing');
+      const start = player.pose.position.clone();
+      expect(session.interact(contacts[2])).toBe(false);
+      visit.crew[target.id] = 'failed';
+      expect(session.interact(target)).toBe(false);
+      visit.crew[target.id] = 'ready';
+      press('KeyE');
+      const reservation = visit.focus;
+      expect(reservation?.target).toBe(target);
+      press('KeyE');
+      press('KeyM');
+      press('KeyW');
+      advance(1);
+      expect(visit.focus).toBe(reservation);
+      expect(player.pose.position).toEqual(start);
+      expect(useExplorationStore.getState().overlay).toBeNull();
+      expect(session.requestAccess()).toBe(false);
+      press('Escape');
+      expect(useFlightStore.getState().pauseMenuOpen).toBe(false);
+      expect(visit.focus).toBeNull();
+      advance(0.3);
+      expect(player.pose.position).toEqual(start);
+      expect(session.interact(target)).toBe(true);
+      window.dispatchEvent(new Event('blur'));
+      expect(visit.focus).toBeNull();
+      window.dispatchEvent(new Event('focus'));
+      expect(session.interact(target)).toBe(true);
+      player.pose.position.x = 4;
+      advance(0.1);
+      expect(visit.focus).toBeNull();
+      expect(visit.result?.outcome).toBe('cancelled');
+      expect(session.interact(target)).toBe(false);
+      expect(session.fleet.getSnapshot().profile).toEqual(before);
+    },
+  );
+
+  it('commits each confirmed price once to the live ship and ledger and restores without an open panel', () => {
+    const { visit, quote } = terminal();
+    expect(quote.hull).toBeCloseTo(0.48);
+    expect(quote.fuel).toBeCloseTo(0.4);
+    expect(session.fleetCommand({ kind: 'service', service: 'fuel' })).toBe(false);
+    expect(session.confirmMaintenance({ ...quote }, 'repair')).toBe(false);
+    expect(session.confirmMaintenance(quote, 'repair')).toBe(true);
+    expect(session.confirmMaintenance(quote, 'repair')).toBe(false);
+    expect(session.confirmMaintenance(quote, 'fuel')).toBe(false);
+    const next = visit.focus?.quote;
+    if (!next) throw new Error('Missing refreshed quote');
+    expect(next.repair).toBe(0);
+    expect(session.confirmMaintenance(next, 'fuel')).toBe(true);
+    const save = readVisit();
+    if (!save) throw new Error('Missing workshop checkpoint');
+    expect(save.profile.credits).toBe(
+      quote.credits - Number(quote.repair) - Number(quote.fuelPrice),
+    );
+    expect(save.profile.career.ledger.map((row) => row.delta)).toEqual([
+      -Number(quote.fuelPrice),
+      -Number(quote.repair),
+    ]);
+    expect(activeShip(save.profile)).toMatchObject({ hull: 1, fuel: 1, id: quote.shipId });
+    const restored = launch(true);
+    expect(restored.focus).toBeNull();
+    expect(restored.access.stableAnchor()).toEqual(save.anchor);
+    expect(session.fleet.getSnapshot().profile?.credits).toBe(save.profile.credits);
+    expect(session.confirmMaintenance(next, 'fuel')).toBe(false);
+    expect(session.combat.simulation.player.health.hull).toBe(100);
+    expect(session.controller.fuelFraction).toBe(1);
+  });
+
+  it('rejects changed condition, insufficient funds, a cancelled quote and loss of berth', () => {
+    const { visit, quote } = terminal();
+    session.combat.simulation.player.health.hull -= 2;
+    expect(session.confirmMaintenance(quote, 'repair')).toBe(false);
+    expect(visit.focus?.feedback).toMatch(/changed/);
+    expect(session.fleet.getSnapshot().profile?.credits).toBe(quote.credits);
+    session.dismissInteraction();
+    session.fleet.checkpoint((profile) => {
+      profile.credits = 0;
+    });
+    const lowBalanceLedger = session.fleet.getSnapshot().profile?.career.ledger;
+    session.interact(contacts[2]);
+    const low = visit.focus?.quote;
+    if (!low) throw new Error('Missing low balance');
+    expect(session.confirmMaintenance(low, 'fuel')).toBe(false);
+    expect(visit.focus?.feedback).toMatch(/Insufficient/);
+    const cancelled = visit.focus?.quote;
+    if (!cancelled) throw new Error('No price');
+    press('Escape');
+    expect(session.confirmMaintenance(cancelled, 'fuel')).toBe(false);
+    session.interact(contacts[2]);
+    const lost = visit.focus?.quote;
+    if (!lost) throw new Error('No price');
+    session.combat.simulation.stations?.occupancy.delete(serviceDeck.id);
+    expect(session.confirmMaintenance(lost, 'fuel')).toBe(false);
+    expect(visit.focus).toBeNull();
+    expect(session.fleet.getSnapshot().profile?.career.ledger).toEqual(lowBalanceLedger);
+  });
+  it('cancels the reserved terminal on destruction and requires insurance', () => {
+    const { visit, quote } = terminal();
+    session.combat.simulation.player.health.hull = 0;
+    advance(0.1);
+    expect(visit.focus).toBeNull();
+    expect(session.confirmMaintenance(quote, 'repair')).toBe(false);
+    expect(session.combat.simulation.stations?.leases.size).toBe(0);
+    expect(readVisit()?.profile.ships[0]?.status).toBe('destroyed');
+  });
+
+  it('checks the live lease, transfer, ownership, model and landing', () => {
+    const visit = launch();
+    const { player, stations } = session.combat.simulation;
+    const profile = session.fleet.getSnapshot().profile;
+    if (!profile || !stations) throw new Error('Missing profile');
+    player.transferring = true;
+    expect(session.requestAccess()).toBe(false);
+    player.transferring = false;
+    const copy = structuredClone(profile);
+    activeShip(copy).id = copy.activeId = 'other';
+    expect(visit.unavailable(session.combat.simulation, copy)).toMatch(/unavailable/);
+    activeShip(copy).model = 'mule';
+    expect(visit.unavailable(session.combat.simulation, copy)).toMatch(/fitted hull/);
+    stations.occupancy.set(serviceDeck.id, 'other');
+    expect(session.requestAccess()).toBe(false);
+    expect(visit.message).toMatch(/Hangar 1/);
+    launch(false, 'hangar-approach');
+    expect(session.requestAccess()).toBe(false);
+    expect(session.boardingBlocker).toMatch(/settle/);
+  });
+  it('retains the live worn ship, fuel, berth and fleet until seated and ready to take off', () => {
+    const visit = launch();
+    advance(0.1);
+    const sim = session.combat.simulation;
+    const before = readVisit();
+    const player = sim.player;
+    const position = player.position.clone();
+    const check = () => {
+      expect(session.shipAction({ kind: 'takeoff' })).toBe(false);
+      expect(session.launchFleet(1)).toBe(false);
+      expect(session.fleetCommand({ kind: 'buy-ship', model: 'peregrine' })).toBe(false);
+      session.contextAction();
+      session.reset();
+      expect(sim.player).toBe(player);
+      expect(sim.ships.size).toBe(1);
+      expect(sim.stations?.leases.size).toBe(1);
+      expect(sim.stations?.occupancy.get(serviceDeck.id)).toBe(player.id);
+      expect(player.position.distanceTo(position)).toBeLessThan(0.001);
+      expect(session.controller.surface.phase).toBe('landed');
+    };
+    expect(session.requestAccess()).toBe(true);
+    advance(2);
+    check();
+    press('Escape');
+    const t = visit.access.progress;
+    advance(2);
+    expect(visit.access.progress).toBe(t);
+    press('Escape');
+    advance(6);
+    expect(visit.access.mode).toBe('walking');
+    check();
+    press('KeyM');
+    expect(useExplorationStore.getState().overlay).toBe('local');
+    session.goToMapDestination('solara', 'solara-orbital');
+    expect(session.requestAccess()).toBe(false);
+    session.exploration.closeMap();
+    expect(session.requestAccess()).toBe(true);
+    advance(7.7);
+    check();
+    advance(0.2);
+    expect(visit.access.mode).toBe('seated');
+    expect(readVisit()?.profile.ships).toEqual(before?.profile.ships);
+    expect(session.shipAction({ kind: 'takeoff' })).toBe(true);
+    advance(0.3);
+    expect(readVisit()).toBeNull();
+  });
+  it('restores a stable seat on exit and the exact supported anchor on entry, rebuilding occupancy', () => {
+    launch();
+    session.requestAccess();
+    advance(3);
+    const before = readVisit();
+    expect(before?.anchor).toBeNull();
+    expect(launch(true).access.mode).toBe('seated');
+    session.requestAccess();
+    advance(8);
+    const visit = session.visit;
+    if (!visit) throw new Error('Missing visit');
+    visit.access.tick(0.01, { ...neutralWalk, orbit: 1 });
+    const foot = visit.access.stableAnchor();
+    expect(foot?.orbit).not.toBe(mark.orbit);
+    expect(session.requestAccess()).toBe(true);
+    advance(2);
+    const old = session.combat.simulation.stations;
+    const restored = launch(true);
+    expect(restored.access.stableAnchor()).toEqual(foot);
+    expect(restored.access.mode).toBe('walking');
+    expect(session.combat.simulation.stations).not.toBe(old);
+    expect(session.combat.simulation.stations?.leases.size).toBe(1);
+    expect(readVisit()?.profile.ships).toEqual(before?.profile.ships);
+  });
+  it('rejects forged sites and returns an unsupported position to the same paid hull', () => {
+    launch();
+    const before = session.fleet.getSnapshot().profile?.credits;
+    expect(session.fleetCommand({ kind: 'service', service: 'fuel' })).toBe(true);
+    session.requestAccess();
+    advance(8);
+    detach();
+    detach = () => {};
+    const save = readVisit();
+    if (!save) throw new Error('Expected visit');
+    expect(save.profile.credits).toBeLessThan(before ?? 0);
+    expect(activeShip(save.profile).fuel).toBe(1);
+    record = JSON.stringify({ ...save, port: 'hangar-2' });
+    expect(readVisit()).toBeNull();
+    record = JSON.stringify({ ...save, anchor: { ...mark, x: 12 } });
+    const visit = launch(true);
+    expect(visit.access.mode).toBe('seated');
+    expect(visit.message).toMatch(/position unavailable/);
+    expect(session.fleet.getSnapshot().profile?.activeId).toBe(save.shipId);
+    expect(session.fleet.getSnapshot().profile?.credits).toBe(save.profile.credits);
+  });
+  it('keeps walking and reboarding available with browser storage disabled', () => {
+    vi.stubGlobal('sessionStorage', undefined);
+    const visit = launch();
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(visit.saving).toBe(false);
+    expect(visit.access.mode).toBe('walking');
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(visit.access.mode).toBe('seated');
+    expect(readVisit()).toBeNull();
+  });
+  it('retains the loss across reload until the existing insurance action is confirmed', () => {
+    launch();
+    session.requestAccess();
+    advance(2);
+    session.combat.simulation.player.health.hull = 0;
+    advance(0.1);
+    const saved = readVisit();
+    if (!saved) throw new Error('Missing loss');
+    launch(true);
+    advance(6);
+    expect(session.combat.simulation.stations?.leases.size).toBe(0);
+    expect(session.combat.simulation.player.health.destroyed).toBe(true);
+    session.respawn();
+    expect(session.combat.simulation.player.health.destroyed).toBe(false);
+    expect(session.fleet.getSnapshot().profile?.credits).toBeLessThan(saved.profile.credits);
+    expect(readVisit()).toBeNull();
+  });
+  it.each(['exiting', 'walking', 'entering'])(
+    'recovers model failure and insured ship loss while %s',
+    (mode) => {
+      const stage = () => {
+        const visit = launch();
+        expect(session.requestAccess()).toBe(true);
+        advance(mode === 'exiting' ? 2 : 8);
+        if (mode === 'entering') {
+          session.requestAccess();
+          advance(3);
+        }
+        expect(visit.access.mode).toBe(mode);
+        return visit;
+      };
+      const failed = stage();
+      failed.rig = 'failed';
+      advance(0.1);
+      expect(failed.access.mode).toBe('seated');
+      expect(session.requestAccess()).toBe(false);
+      const visit = stage();
+      const sim = session.combat.simulation;
+      sim.player.health.hull = 0;
+      advance(0.1);
+      expect(visit.access.mode).toBe('seated');
+      expect(sim.stations?.leases.size).toBe(0);
+      expect(readVisit()?.profile.ships[0]?.status).toBe('destroyed');
+      advance(6);
+      session.respawn();
+      expect(sim.player.health.destroyed).toBe(false);
+      expect(sim.ships.size).toBe(1);
+    },
+  );
+});

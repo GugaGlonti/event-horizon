@@ -41,6 +41,7 @@ export function MapCourse({
       : 'Hyperspace → Manual flight'
     : `Sublight → ${action}`;
   function unavailable() {
+    if (session.visit?.access.away) return 'Return to the pilot seat to engage autopilot';
     if (!ready) return 'Preparing the flight deck…';
     if (session.multiplayer.enabled && connection !== 'online') return 'Waiting for connection';
     if (empty) return 'Fuel depleted';

@@ -29,6 +29,8 @@ import {
 import { supportAt, treadHeight } from '@/engine/characters/deck';
 import { AccessPose, PeregrineBoarding, surveyDeckY } from '@/engine/characters/peregrineBoarding';
 import { SHIP_MODELS } from '@/engine/fleet/definitions';
+import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
+import { resolveRealm, validateRealm } from '@/engine/realms/realmWorlds';
 import { walkingCourse } from '@/engine/realms/walkingCourse';
 import { bearIds, dogLineupIds, productionAsset } from '@/features/assets/assetCatalogue';
 import { characterPlayback } from '@/features/assets/characterPlayback';
@@ -38,6 +40,7 @@ import { cockpitMask, dressPilot, standard } from '@/features/characters/pilotAp
 import { surfaceSuit } from '@/features/characters/surfaceSuit';
 import { workshopRig } from '@/features/characters/WorkshopCrew';
 import { walkingRig } from '@/features/characters/walkingRig';
+import { FlightSession } from '@/features/flight/FlightSession';
 
 async function load(id: string) {
   const entry = productionAsset(id);
@@ -342,6 +345,53 @@ it.each(['Short', 'Folded'] as const)(
     skin.skeleton.dispose();
   },
 );
+
+describe('character flight fixtures', () => {
+  it('uses the starter fit, a fresh local profile and the exact hangar lease only when parked', () => {
+    const storage = { getItem: vi.fn(), setItem: vi.fn() };
+    vi.stubGlobal('localStorage', storage);
+    const lab = resolveRealm(CHARACTER_LAB_ID, true);
+    if (!lab) throw new Error('No lab');
+    expect(lab.metadata.multiplayer).toBe(false);
+    expect(lab.systems.map((s) => s.id)).toEqual(['solara', 'vesper']);
+    const ids = new Set();
+    for (const scenario of lab.scenarios) {
+      const session = new FlightSession(lab, scenario, scenario.systemId, scenario.time, true);
+      const { stations, player } = session.combat.simulation;
+      if (scenario.id === 'flight-baseline') expect(session.visit).toBeUndefined();
+      if (scenario.id === 'empty-hangar' || scenario.id === 'workshop-pair') {
+        const site = session.visit?.station;
+        if (!site) throw new Error('Missing measurement deck');
+        expect(site.residents).toHaveLength(0);
+        const populated = scenario.id === 'workshop-pair';
+        for (const target of [site.pip, site.movingSocket]) {
+          expect(site.contacts.includes(target)).toBe(populated);
+          expect(site.obstacles.includes(target.body)).toBe(populated);
+        }
+        expect(site.contacts.some((t) => t.id === 'maintenance')).toBe(true);
+      }
+      ids.add(session.fleet.getSnapshot().profile?.activeId);
+      expect(player.config.fit?.model).toBe('peregrine');
+      expect(session.controller.surface.phase).toBe(
+        scenario.parked || scenario.id === 'pelagos-field' ? 'landed' : 'flying',
+      );
+      expect(stations?.occupancy.size).toBe(scenario.parked ? 1 : 0);
+      if (scenario.parked && scenario.location.kind === 'berth')
+        expect(
+          stations?.occupancy.get(`${scenario.location.station}/${scenario.location.port}`),
+        ).toBe(player.id);
+      else expect(stations?.restorePadLanding(player.id, 'solara-orbital', 'missing')).toBe(false);
+      expect(session.fleet.getSnapshot().profile?.ships[0]?.hull).toBe(
+        scenario.fleetCondition === 'worn' ? 0.48 : 1,
+      );
+    }
+    expect(ids.size).toBe(lab.scenarios.length);
+    expect(storage.setItem).not.toHaveBeenCalled();
+    const other = resolveRealm('fleet-lab', true);
+    if (!other) throw new Error('No fleet lab');
+    expect(() => validateRealm({ ...other, scenarios: lab.scenarios })).toThrow(/parked/);
+  });
+});
 
 describe('walking poses with the production skin', () => {
   it.each(Object.keys(dogs) as (keyof typeof dogs)[])(

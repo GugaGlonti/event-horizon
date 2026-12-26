@@ -81,9 +81,10 @@ export function FlightMenu({
   const playerName = fleet.profile ? activeShip(fleet.profile).name : 'Kestrel';
   const tabs = menuTabs.filter(([id]) =>
     id === 'multiplayer'
-      ? session.realm.metadata.multiplayer
+      ? session.realm.metadata.multiplayer &&
+        (!session.visit?.access.away || !!session.visit?.shared)
       : id === 'shipyard' || id === 'operations'
-        ? Boolean(fleet.profile)
+        ? Boolean(fleet.profile) && !session.visit?.access.away
         : id !== 'lab' || !!laboratory,
   );
   const [chosenTab, setActiveTab] = useState<(typeof menuTabs)[number][0]>('flight');
@@ -113,7 +114,11 @@ export function FlightMenu({
 
   if (!visible) return null;
   const canStartEncounter =
-    session.realm.metadata.combat && ready && !jumping && (multiplayer || hostiles === 0);
+    !session.visit?.access.away &&
+    session.realm.metadata.combat &&
+    ready &&
+    !jumping &&
+    (multiplayer || hostiles === 0);
 
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let nextIndex: number;
@@ -217,7 +222,11 @@ export function FlightMenu({
                   : 'Flight, autopilot and combat continue while you’re away.'}
             </p>
           </div>
-          <InstrumentButton disabled={!ready} onClick={session.reset} className="text-phosphor-dim">
+          <InstrumentButton
+            disabled={!ready || session.visit?.access.away}
+            onClick={session.reset}
+            className="text-phosphor-dim"
+          >
             Reset flight
           </InstrumentButton>
         </div>
@@ -239,9 +248,12 @@ export function FlightMenu({
           ))}
         </dl>
         <p className="mt-4 border-l-2 border-instrument/70 pl-3 text-[11px] leading-5 normal-case text-phosphor-dim">
-          Autopilot starts cruising from rest. In Sublight, release W and S to hold the selected
-          throttle. In Combat, hold W to accelerate and S to brake, then reverse. Release both to
-          slow to a stop. Thrust burns fuel, and boost burns it faster. Refuel at a port.
+          In solo Main, G exits any landed ship on safe ground or at a supported berth. H cycles
+          suits. Use WASD to walk, hold Shift to run and press Space to jump. Arrows look around, B
+          guides you back and E interacts or boards. Autopilot starts cruising from rest. In
+          Sublight, release W and S to hold the selected throttle. In Combat, hold W to accelerate
+          and S to brake, then reverse. Release both to slow to a stop. Thrust burns fuel, and boost
+          burns it faster. Refuel at a port.
         </p>
       </>
     ),

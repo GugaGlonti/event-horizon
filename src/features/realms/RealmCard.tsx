@@ -14,6 +14,10 @@ export const cardCopy: Record<RealmId, { title: string; description: string }> =
     title: 'Production Assets',
     description: 'Inspect models, materials and moving parts at different distances.',
   },
+  'character-lab': {
+    title: 'Characters & Interiors',
+    description: 'Customize a dog pilot, meet the hangar crew and walk on Pelagos.',
+  },
   'fleet-lab': {
     title: 'Shipyard & Fleet',
     description: 'Test shipyards, trade and squadron orders with other pilots.',

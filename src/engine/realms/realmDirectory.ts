@@ -1,3 +1,4 @@
+export const CHARACTER_LAB_ID = 'character-lab';
 export const FLEET_LAB_ID = 'fleet-lab';
 export const MAIN_REALM_ID = 'event-horizon';
 
@@ -33,6 +34,18 @@ export const REALMS = [
     category: 'TEST',
     purpose: 'Inspect Blender assets, materials, mechanisms, LOD handoffs and instancing.',
     type: 'Asset showroom and benchmark',
+    multiplayer: false,
+    hyperspace: false,
+    combat: false,
+    persistence: 'DISPOSABLE',
+  },
+  {
+    id: CHARACTER_LAB_ID,
+    name: 'Character & Interior Laboratory',
+    category: 'TEST',
+    purpose:
+      'Customize a pilot, meet the crew at Solara, or walk the Silver Run bank and Port Helios apron.',
+    type: 'Pilot fitting, stations and surface walks',
     multiplayer: false,
     hyperspace: false,
     combat: false,

@@ -8,6 +8,7 @@ import { activeShip } from '@/engine/fleet/shipFit';
 import { smoothRamp } from '@/engine/navigation/HyperspaceController';
 import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { sublightBoostFraction } from '@/engine/simulation/config';
+import { BoardingHud } from '@/features/characters/BoardingHud';
 import { CombatHud } from '@/features/combat/components/CombatHud';
 import { HyperspaceLaneMap } from '@/features/exploration/components/HyperspaceLaneMap';
 import { HyperspaceStatus } from '@/features/exploration/components/HyperspaceStatus';
@@ -205,6 +206,15 @@ export function FlightHud({
   const deployed = fleet.profile ? activeShip(fleet.profile) : null;
   const deployedModel = session.currentModel;
   if (dead && !busy) return <CombatHud session={session} />;
+  const access =
+    session.visit && !pauseMenuOpen && !mapOpen && ready ? <BoardingHud session={session} /> : null;
+  if (session.visit?.access.away)
+    return (
+      <>
+        {access}
+        <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
+      </>
+    );
   if (cameraMode === 'cinematic') {
     const controls = phase === 'flying' && !busy && !mapOpen;
     // Aim for a 2.39:1 picture, keeping both bars visible on wide and narrow desktops.
@@ -238,6 +248,7 @@ export function FlightHud({
             </button>
           )}
         </div>
+        <div className="absolute inset-x-0 top-[22%] grid justify-center">{access}</div>
         <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
       </div>
     );
@@ -409,6 +420,7 @@ export function FlightHud({
             <CollisionReadout active={showGuidance && !departure}>
               {showGuidance && <ContextActionControl session={session} />}
             </CollisionReadout>
+            {access}
             <section
               aria-label="Orientation"
               className="w-64 max-w-full text-center min-[1000px]:-order-1 [@media(max-height:650px)]:hidden"

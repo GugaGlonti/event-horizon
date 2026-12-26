@@ -7,7 +7,8 @@ import { daylightAt, weatherAt } from '@/engine/planetary/environment';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
-import { FLEET_LAB_ID, type RealmId } from './realmDirectory';
+import { characterStarts } from './characterLab';
+import { CHARACTER_LAB_ID, FLEET_LAB_ID, type RealmId } from './realmDirectory';
 import type { RealmScenario } from './realmTypes';
 import { weatherPasses } from './weatherPasses';
 
@@ -655,6 +656,12 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
       return planetaryLab();
     case 'capital-lab':
       return capitalLab();
+    case CHARACTER_LAB_ID:
+      return {
+        systems: [source('solara'), source('vesper')],
+        startSystemId: 'solara',
+        scenarios: characterStarts,
+      };
     case FLEET_LAB_ID: {
       const solara = source('solara');
       const course = {

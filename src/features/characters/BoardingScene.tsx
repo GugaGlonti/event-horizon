@@ -1,0 +1,329 @@
+import { useFrame } from '@react-three/fiber';
+import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { type Group, PerspectiveCamera, Vector3 } from 'three';
+import { standard } from '@/engine/characters/appearance';
+import { WalkingPose } from '@/engine/characters/CharacterController';
+import { DeckCamera } from '@/engine/characters/deck';
+import { AccessPose } from '@/engine/characters/peregrineBoarding';
+import { STARTER_MODEL } from '@/engine/fleet/definitions';
+import { Vector3 as Logical, Quaternion as LogicalRotation } from '@/engine/math/linear';
+import { bodyRotation } from '@/engine/planetary/coordinates';
+import { portPose } from '@/engine/stations/stationGeometry';
+import { productionAsset } from '@/features/assets/assetCatalogue';
+import { useProductionAsset } from '@/features/assets/useProductionAsset';
+import type { FlightSession } from '@/features/flight/FlightSession';
+import { useFlightStore } from '@/stores/flightStore';
+import { canopyPanel, prepareCanopy } from './boardingCanopy';
+import { ConcourseScene } from './ConcourseScene';
+import type { HangarVisit } from './hangarVisit';
+import { Pedestrians } from './Pedestrians';
+import { PublicWingScene } from './PublicWingScene';
+import { cockpitMask } from './pilotAppearance';
+import { SeatCradle, SurveyDeck } from './SurveyDeck';
+import { surfaceSuit } from './surfaceSuit';
+import { Workshop } from './Workshop';
+import { WorkshopCrew } from './WorkshopCrew';
+import { walkingRig } from './walkingRig';
+
+type Props = {
+  session: FlightSession;
+  visit: HangarVisit;
+  ship: RefObject<Group | null>;
+  failed: boolean;
+  reduced: boolean;
+  attempt: number;
+};
+
+export function BoardingScene({ session, visit, ship, failed, reduced, attempt }: Props) {
+  const state = useProductionAsset(productionAsset('crew-pilot'), false, attempt);
+  const look = visit.shared ? standard : session.fleet.offlineLook;
+  const pilot = useMemo(() => {
+    if (state.status !== 'ready') return null;
+    try {
+      return walkingRig(state.asset, visit.deck, 1, true, look);
+    } catch {
+      return null;
+    }
+  }, [state, visit, look]);
+  const suit = useRef<ReturnType<typeof surfaceSuit> | null>(null);
+  useLayoutEffect(() => {
+    if (!pilot || !look || !visit.outdoors?.conditions) return;
+    const kit = surfaceSuit(pilot.scene);
+    suit.current = kit;
+    return () => {
+      kit.dispose();
+      suit.current = null;
+    };
+  }, [pilot, look, visit]);
+  const mask = useMemo(() => (pilot ? cockpitMask(pilot.scene) : null), [pilot]);
+  useEffect(
+    () => () => {
+      mask?.dispose();
+      pilot?.dispose();
+    },
+    [pilot, mask],
+  );
+  const layout = visit.access.layout;
+  const root = useRef<Group>(null),
+    rig = useRef<Group>(null),
+    platformRef = useRef<Group>(null),
+    deck = useRef<Group>(null);
+  const seat = useRef<Group>(null),
+    lift = useRef<Group>(null),
+    bridge = useRef<Group>(null),
+    barrier = useRef<Group>(null);
+  const shade = useRef<Group>(null);
+  // The workshop stays on its station after departure. Keep rotating sites
+  // in the parent body frame without inheriting the ship's takeoff transform.
+  const berth = useMemo(() => {
+    const world = session.exploration.world;
+    const bodyId = visit.station?.port.body ?? visit.field?.body.id;
+    const body = world.definition.bodies.find((b) => b.id === bodyId);
+    const parent = bodyId && world.positions.get(bodyId);
+    if (!body || !parent) throw new Error('Missing lab body');
+    const local = !!(visit.field || visit.station?.surface);
+    const rotation = new LogicalRotation();
+    const offset = new Logical();
+    if (visit.field) {
+      offset.copy(visit.field.frame.center);
+      rotation.copy(visit.field.frame.rotation);
+    } else {
+      const [id, portId] = visit.deck.id.split('/');
+      const station = world.definition.stations?.find((s) => s.id === id);
+      const port = station?.ports.find((p) => p.id === portId);
+      if (!station || !port) throw new Error('Missing laboratory berth');
+      const pose = portPose(world, station, port);
+      const inverse = local ? bodyRotation(body, world.time).invert() : new LogicalRotation();
+      offset.copy(pose.position).sub(parent).applyQuaternion(inverse);
+      rotation.copy(inverse).multiply(pose.orientation);
+    }
+    return {
+      body,
+      parent,
+      local,
+      rotation,
+      offset,
+      spin: new LogicalRotation(),
+      height: session.boardingBlocker ? 0 : 1,
+    };
+  }, [session, visit]);
+  const view = useMemo(
+    () => ({
+      access: new AccessPose(),
+      rotation: new LogicalRotation(),
+      walk: new WalkingPose(),
+      follow: new DeckCamera(visit.deck),
+      target: new Logical(),
+      eye: new Logical(),
+      point: new Vector3(),
+      canopy: null as ReturnType<typeof prepareCanopy>,
+    }),
+    [visit],
+  );
+  useFrame(({ camera }, dt) => {
+    if (
+      !root.current ||
+      !deck.current ||
+      !platformRef.current ||
+      !rig.current ||
+      !seat.current ||
+      !lift.current ||
+      !bridge.current ||
+      !barrier.current ||
+      !shade.current ||
+      !(camera instanceof PerspectiveCamera)
+    )
+      return;
+    const owner = ship.current;
+    const { access } = visit;
+    const show =
+      (session.combat.simulation.player.config.fit?.model ?? STARTER_MODEL) === layout.model &&
+      !session.combat.simulation.player.health.destroyed;
+    const parked = show && !session.boardingBlocker;
+    root.current.visible = show;
+    const lease = session.combat.simulation.stations?.leases.get(
+      session.combat.simulation.player.id,
+    );
+    const deployed =
+      parked ||
+      (show &&
+        lease &&
+        `${lease.stationId}/${lease.portId}` === visit.deck.id &&
+        (lease.approach === 'final' || session.controller.surface.phase === 'landing'));
+    const platform = platformRef.current;
+    berth.height = Math.max(
+      0,
+      Math.min(1, berth.height + (deployed ? 1 : -1) * Math.min(dt, 0.1) * 1.5),
+    );
+    deck.current.visible = berth.height > 0;
+    const spin = berth.spin;
+    if (berth.local) bodyRotation(berth.body, session.exploration.world.time, spin);
+    platform.quaternion.set(spin.x, spin.y, spin.z, spin.w);
+    platform.position
+      .copy(berth.offset)
+      .applyQuaternion(platform.quaternion)
+      .add(berth.parent)
+      .sub(session.origin.position);
+    const q = view.rotation.copy(spin).multiply(berth.rotation);
+    platform.quaternion.set(q.x, q.y, q.z, q.w);
+    platform.visible =
+      platform.position.distanceToSquared(session.renderPosition) < (visit.field ? 90 : 750) ** 2;
+    if (parked) {
+      platform.position.copy(session.renderPosition);
+      platform.quaternion.copy(session.orientation);
+    }
+    deck.current.position.y = -6 * (1 - berth.height);
+    root.current.position.copy(session.renderPosition);
+    root.current.quaternion.copy(session.orientation);
+    if (!show) return;
+    const panel = owner && canopyPanel(owner);
+    if (view.canopy?.panel !== panel) {
+      view.canopy = owner && panel ? prepareCanopy(owner, layout) : null;
+    }
+    visit.rig =
+      failed ||
+      state.status === 'error' ||
+      (state.status === 'ready' && !pilot) ||
+      (!view.canopy && owner?.getObjectByName('LOD0'))
+        ? 'failed'
+        : pilot && view.canopy
+          ? 'ready'
+          : 'loading';
+    const alpha = visit.shared ? visit.blend : session.combat.simulation.alpha;
+    const pose = access.sample(view.access, alpha);
+    const actor = rig.current;
+    if (visit.outdoors?.roaming) {
+      const { frame } = visit.outdoors.current();
+      const group = root.current;
+      group.quaternion.set(spin.x, spin.y, spin.z, spin.w);
+      group.position
+        .copy(frame.center)
+        .applyQuaternion(group.quaternion)
+        .add(berth.parent)
+        .sub(session.origin.position);
+      q.copy(spin).multiply(frame.rotation);
+      group.quaternion.set(q.x, q.y, q.z, q.w);
+      platform.visible = session.renderViewer.distanceToSquared(session.renderPosition) < 500 ** 2;
+    }
+    const walker = access.mode === 'walking' ? access.walker : null;
+    const p = walker ? view.walk.interpolate(walker.previous, walker.pose, alpha) : pose;
+    view.canopy?.open(pose.canopy);
+    const inside =
+      !access.away && !session.inspection && useFlightStore.getState().cameraMode === 'cockpit';
+    mask?.set(inside);
+    suit.current?.update(access.away ? visit.outdoors?.pilot.suit : undefined);
+    actor.visible = access.away || inside || !!owner?.visible;
+    if (seat.current.parent) seat.current.parent.visible = inside || !!owner?.visible;
+    actor.position.copy(p.position);
+    actor.rotation.set(p.incline, p.yaw, p.bank, 'YXZ');
+    lift.current.position.y = pose.lift + (visit.field ? 0.032 * (1 - pose.seat) : 0);
+    seat.current.position.y = layout.seatY + (layout.sillY - layout.seatY) * pose.seat;
+    const span = (layout.liftX - layout.seatX - 1.2) * pose.seat;
+    bridge.current.scale.x = Math.max(0.001, span / 0.8);
+    bridge.current.position.x = layout.seatX + 0.4 + span / 2;
+    bridge.current.visible = pose.seat > 0;
+    barrier.current.visible = visit.obstructed;
+    shade.current.visible = access.away;
+    shade.current.position.copy(actor.position);
+    shade.current.position.y += 0.012 - (walker ? view.walk.airborneHeight : 0);
+    shade.current.rotation.copy(actor.rotation);
+    if (walker) pilot?.update(view.walk, actor.quaternion, reduced);
+    else pilot?.ride(pose, reduced ? 0 : session.exploration.world.time);
+    if (!access.away) return;
+    const { eye, target, point } = view;
+    target.copy(p.position);
+    target.y += 0.43 - (walker ? Math.min(0.38, view.walk.airborneHeight * 0.55) : 0);
+    const subject = visit.focus?.target;
+    if (subject) {
+      const { x, z } = subject.body.center;
+      if (subject.verb === 'read') {
+        const side = visit.station?.wing?.side === subject;
+        target.set(x - (side ? 0 : 1.55), p.position.y + 0.9, z + (side ? 1.58 : 0));
+        eye.set(x - (side ? 4.7 : 1.24), p.position.y + 1.6, z + (side ? 1.24 : -4.68));
+      } else if (subject.id === 'directory') {
+        // Frame the pilot and sign to the left of the directory, even at 980 × 600.
+        target.set(x + 1.83, p.position.y + 0.87, z);
+        eye.set(x + 1.56, p.position.y + 1.65, z + 4.92);
+      } else if (subject.id === 'maintenance') {
+        target.set(x, p.position.y + 0.84, z + 0.94);
+        eye.set(x - 2.45, p.position.y + 1.23, z - 0.68);
+      } else {
+        const pip = subject.id === 'pip';
+        target.set(x - 0.1, p.position.y + subject.height - 0.23, z);
+        const side = p.position.z <= z ? 1 : -1;
+        eye.set(
+          x - (pip ? 1.39 : 1.78),
+          p.position.y + (pip ? 0.61 : 0.78),
+          z + side * (pip ? 0.76 : 0.96),
+        );
+      }
+    } else if (walker) {
+      eye
+        .set(
+          Math.sin(p.orbit) * Math.cos(p.pitch),
+          Math.sin(p.pitch),
+          Math.cos(p.orbit) * Math.cos(p.pitch),
+        )
+        .multiplyScalar(2.5);
+      view.follow.follow(target, eye, Math.min(dt, 0.1));
+    } else {
+      const k = Math.min(1, Math.max(0, (pose.time - 3.15) / 3.65));
+      const blend = k * k * (3 - 2 * k);
+      eye.set(2.64 * (1 - blend), 1.08 - 0.51 * blend, -1.86 - 0.57 * blend).add(target);
+    }
+    const group = root.current;
+    camera.position.copy(eye).applyQuaternion(group.quaternion).add(group.position);
+    camera.up.set(0, 1, 0).applyQuaternion(group.quaternion);
+    camera.lookAt(point.copy(target).applyQuaternion(group.quaternion).add(group.position));
+    camera.updateMatrixWorld();
+  }, -1.95);
+  return (
+    <>
+      <group ref={root}>
+        {!visit.outdoors && <SeatCradle seat={seat} layout={layout} />}
+        <group ref={rig} dispose={null}>
+          {pilot && <primitive object={pilot.scene} />}
+        </group>
+        <group ref={shade}>
+          <mesh rotation-x={-Math.PI / 2} scale={[0.22, 0.4, 1]}>
+            <circleGeometry args={[1, 32]} />
+            <meshBasicMaterial transparent opacity={0.45} color="#071117" depthWrite={false} />
+          </mesh>
+        </group>
+      </group>
+      <group ref={platformRef}>
+        {visit.outdoors && <SeatCradle seat={seat} layout={layout} />}
+        {visit.station && (
+          <>
+            {!visit.station.surface && <Workshop />}
+            <WorkshopCrew session={session} visit={visit} reduced={reduced} attempt={attempt} />
+            <ConcourseScene site={visit.station} />
+            {visit.station.wing && (
+              <PublicWingScene wing={visit.station.wing}>
+                <WorkshopCrew
+                  session={session}
+                  visit={visit}
+                  reduced={reduced}
+                  attempt={attempt}
+                  inside
+                />
+                <Pedestrians site={visit.station} session={session} reduced={reduced} inside />
+              </PublicWingScene>
+            )}
+            <Pedestrians site={visit.station} session={session} reduced={reduced} />
+          </>
+        )}
+        <group ref={deck}>
+          <SurveyDeck
+            layout={layout}
+            landingY={visit.access.landingY}
+            field={!!visit.field}
+            lift={lift}
+            barrier={barrier}
+            bridge={bridge}
+          />
+        </group>
+      </group>
+    </>
+  );
+}

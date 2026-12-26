@@ -1,6 +1,7 @@
 import { type ComponentType, useCallback, useEffect, useRef, useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { SceneMessage } from '@/components/ui/SceneMessage';
+import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
 import type { RealmSelection, ScenarioSetup } from '@/engine/realms/realmTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { RealmPicker } from '@/features/realms/RealmPicker';
@@ -18,6 +19,13 @@ export interface RealmGameProps {
 type LaunchState =
   | { phase: 'selecting'; error?: string }
   | { phase: 'preparing'; selection: RealmSelection; token: number }
+  | {
+      phase: 'characters';
+      Laboratory: ComponentType<{
+        onLeave: () => void;
+        onStart: (scenarioId: string, resumeVisit?: boolean) => void;
+      }>;
+    }
   | { phase: 'inspection'; Laboratory: ComponentType<{ onLeave: () => void }> }
   | {
       phase: 'loading' | 'active';
@@ -42,6 +50,19 @@ export function RealmLauncher() {
     const { selection, token } = state;
     const signal = new AbortController();
     const current = () => !signal.signal.aborted && generation.current === token;
+    if (import.meta.env.DEV && selection.realmId === CHARACTER_LAB_ID && !selection.scenarioId) {
+      void import('@/features/characters/CharacterLaboratory').then(
+        ({ CharacterLaboratory }) => {
+          if (!current()) return;
+          rememberRealm(CHARACTER_LAB_ID);
+          setState({ phase: 'characters', Laboratory: CharacterLaboratory });
+        },
+        (error: unknown) => {
+          if (current()) setState({ phase: 'selecting', error: String(error) });
+        },
+      );
+      return () => signal.abort();
+    }
     if (import.meta.env.DEV && selection.realmId === 'asset-lab') {
       void import('@/features/assets/AssetLaboratory').then(
         ({ AssetLaboratory }) => {
@@ -74,6 +95,8 @@ export function RealmLauncher() {
           const preset =
             realm.scenarios.find((entry) => entry.id === selection.scenarioId) ??
             realm.scenarios[0];
+          if (selection.scenarioId && selection.scenarioId !== preset?.id)
+            throw new Error('The selected scenario is unavailable.');
           const setup = selection.setup;
           const configuredRealm = withScenarioAsteroids(realm, preset, setup);
           const scenario =
@@ -103,7 +126,13 @@ export function RealmLauncher() {
             );
           }
           const props: RealmGameProps = {
-            session: prepareFlightSession(configuredRealm, scenario, startSystemId, setup?.time),
+            session: prepareFlightSession(
+              configuredRealm,
+              scenario,
+              startSystemId,
+              setup?.time,
+              selection.resumeVisit,
+            ),
             setup,
             onLeave: leave,
             onReady: () => {
@@ -174,6 +203,15 @@ export function RealmLauncher() {
   if (state.phase === 'selecting')
     return <RealmPicker testsEnabled={import.meta.env.DEV} onSelect={select} error={state.error} />;
   if (state.phase === 'preparing') return <LoadingRealm cancel={leave} />;
+  if (state.phase === 'characters')
+    return (
+      <state.Laboratory
+        onLeave={leave}
+        onStart={(scenarioId, resumeVisit = false) =>
+          select({ realmId: CHARACTER_LAB_ID, scenarioId, resumeVisit })
+        }
+      />
+    );
   if (state.phase === 'inspection') return <state.Laboratory onLeave={leave} />;
   const { Game, props, token } = state;
   return (

@@ -2,6 +2,7 @@ import { SHIP_MODELS } from '@/engine/fleet/definitions';
 import { SYSTEMS } from '@/engine/world/systems';
 import { validateCatalog, validateSystem } from '@/engine/world/validateSystem';
 import {
+  CHARACTER_LAB_ID,
   FLEET_LAB_ID,
   MAIN_REALM_ID,
   REALMS,
@@ -47,13 +48,23 @@ export function validateRealm(realm: RealmDefinition) {
   const ids = new Set<string>();
   for (const scenario of realm.scenarios) {
     const system = realm.systems.find((entry) => entry.id === scenario.systemId);
+    const characterLab = realm.metadata.id === CHARACTER_LAB_ID;
+    const fleetLab = realm.metadata.id === FLEET_LAB_ID;
+    if (
+      scenario.parked &&
+      (!characterLab || scenario.location.kind !== 'berth' || !scenario.location.port)
+    )
+      throw new Error('A parked start requires a named character laboratory berth.');
     if (
       !/^[a-z][a-z0-9-]*$/.test(scenario.id) ||
       ids.has(scenario.id) ||
       !scenario.name.trim() ||
-      (scenario.fleetCondition && (realm.metadata.id !== FLEET_LAB_ID || !scenario.fleetModel)) ||
+      (characterLab &&
+        (scenario.fleetModel !== 'peregrine' ||
+          (scenario.fleetCondition && (scenario.fleetCondition !== 'worn' || !scenario.parked)))) ||
+      (scenario.fleetCondition && !scenario.fleetModel) ||
       (scenario.fleetModel !== undefined &&
-        (realm.metadata.id !== FLEET_LAB_ID || !Object.hasOwn(SHIP_MODELS, scenario.fleetModel))) ||
+        ((!fleetLab && !characterLab) || !Object.hasOwn(SHIP_MODELS, scenario.fleetModel))) ||
       !system ||
       (scenario.time !== undefined &&
         (!Number.isFinite(scenario.time) || scenario.time < 0 || scenario.time > 1000000))

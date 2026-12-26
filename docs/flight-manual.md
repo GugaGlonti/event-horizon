@@ -381,11 +381,148 @@ grid bearing and target elevation. Select a city and press **Enter** to fly to i
 Autopilot requests clearance and lands. The chart and flight warning use the same restricted airspace geometry and AGL ceiling.
 City pads use the same landing limits, exclusive leases and services as orbital pads.
 Weather and winds derive from shared seeds and simulation time. Nearby non-firing couriers cross
-the local area and depart at its edge. Pelagos and the other inhabited worlds rotate through sunrise and sunset. The current build uses portraits for character interactions.
-[Characters & On-Foot Exploration](milestones/milestone-13.md) and [Story & Missions](milestones/milestone-14.md)
-describe planned walking, conversations and campaign content.
+the local area and depart at its edge. Pelagos and the other inhabited worlds rotate through sunrise and sunset. Radio contacts use portraits. At selected ports you can also [meet crew on foot](#walking-at-a-port).
+[Story & Missions](milestones/milestone-14.md) describes the planned campaign.
 City architecture is stylized, roads are selective, and weather/scattering are approximate. See the
 [expansion guide and explicit verification limits](galaxy-expansion.md). Guests remain in memory.
+
+## Walking on open ground
+
+In **solo or multiplayer Main**, land **any of the 12 fleet ships** on dry terrain on a landable planet
+or moon. For an easy first walk, target **Pelagos** itself in the chart and press
+**Enter**. Once the ship settles, wait for **G · Exit ship**. If the right-hand lift
+is over water, uneven ground or an obstacle, move the ship to a clearer spot.
+The lift sits farther out on ships with wide wings or cargo pods. Follow the
+amber ring for your current hull. Boarding takes priority over nearby crew
+when you stand in the ring.
+
+Press **G**, wait for the lift, then use **WASD** to walk and hold **Shift** to run.
+There is no distance limit from the ship. You can keep going across dry ground.
+You can walk straight into a settlement and follow its roads and paved lots.
+Steer around trunks, exposed roots, boulders and buildings. Water and steep slopes
+still block the way. Only marked public rooms have interiors.
+
+Press **B** for the direction and distance back to the lift. The arrow points along
+the shortest arc around the planet, so you may need to detour around obstacles.
+Stand in the amber ring and press **E** to board. Once seated, **Tab** takes off.
+Your ship stays where you landed as the planet rotates. In solo Main, reopening
+the same system with browser storage available resumes the walk.
+
+In [multiplayer](multiplayer.md#walking-together), look for **On foot** beside
+another pilot’s callsign. You can only board your own ship. It remains vulnerable
+while parked. Return to your seat for ship services, travel or takeoff. The
+server keeps running when you open a menu or lose focus. A brief reconnect
+can restore a walk in progress. Disconnecting ends the walk.
+Repairs, refuelling and trade still require an occupied service berth.
+
+### Surface conditions
+
+Before pressing **G**, check the gravity, temperature, air and predicted damage
+above **Exit ship**. Click a suit or press **H** to cycle through all four. You
+can change gear aboard the landed ship or while standing on the ground. All four
+are free. Your choice stays equipped until you change it.
+
+| Gear       | Air supply | Heating and cooling | Running speed |
+| ---------- | ---------- | ------------------- | ------------- |
+| Flight     | Open       | No                  | 100%          |
+| Thermal    | Open       | Yes                 | 95%           |
+| Pressure   | Sealed     | No                  | 90%           |
+| Expedition | Sealed     | Yes                 | 85%           |
+
+You can exit in any gear. You have **100 HP** and each uncovered hazard costs
+health every second outdoors. The HUD recommends the lightest safe option.
+
+- Without a seal, vacuum costs 10 HP/s, toxic air 6, thin air 4 and heavy dust 2.
+- Without insulation, temperatures below −10 °C cost 2 HP/s and above 38 °C cost 3.
+- On a cold, airless moon, flight gear costs 12 HP/s. A pressure suit cuts that
+  to 2 HP/s. The expedition suit stops both sources of damage.
+
+Check again as you climb or the weather changes. Equipping the right gear or
+entering a sheltered port room stops damage. Lost HP stays lost across gear
+changes and solo reloads. Boarding restores full health. At zero HP you recover
+aboard your parked ship at full health. The ship stays where you landed.
+Normal walking speed and range are unchanged. Suits have no air timer.
+
+**Space** uses the same push-off everywhere. On Lyra, a jump can last over four
+seconds and carry you several metres high. Leave more space to land, especially
+when running. Press **E** to board once your paws are back on the ground.
+
+## Walking at a port
+
+In **solo or multiplayer Main**, fly any fleet ship to **Solara Orbital → Survey
+Hangar 1**, **Port Helios** or **Pelagos Haven** on Pelagos, or **Rime Survey**
+on Rime in the Vesper system. All seven surface pads at these three ports support
+walking. For Rime, open the chart, select **Vesper**, preview **Rime**, choose
+**Rime Survey** and press **GO**. The berth is assigned
+on approach. Wait for **G · Exit ship**. At other berths the pilot stays seated.
+
+In solo Main, choose **Esc → Operations → Pilot → Customize pilot** to preview your dog standing
+or seated. **Save fitting** keeps the coat, ears, markings, harness, insignia and
+optional flight cap with your offline fleet. The radio portrait stays independent.
+
+| Key         | On foot                                                                       |
+| ----------- | ----------------------------------------------------------------------------- |
+| G           | Leave a parked ship or reverse a transfer in progress                         |
+| H           | Cycle protective gear on a planet or moon                                     |
+| WASD, Shift | Walk relative to the camera, hold Shift to run                                |
+| Space       | Jump once from the ground, carrying your current momentum                     |
+| Arrows, C   | Look around, recenter behind the pilot                                        |
+| E           | Use the displayed door, talk, inspect the terminal or board at the amber ring |
+| B           | Guide back to the ship, press again to hide                                   |
+| M, Esc      | Open the map, close a conversation or pause                                   |
+
+Release Space and press it again after landing for another jump. You can steer a little
+in the air. Land before boarding, opening a door or talking to crew. Space still activates
+a focused button. Move or turn the camera to return keyboard control to the pilot.
+
+With the initial camera, walk left with **A** to the green lane in Survey Hangar 1.
+Follow it with **W** to meet Pip and Socket. The terminal charges your offline
+fleet for the service you confirm. At any supported port, walk about three metres with
+**S**, then use **A** to reach the pressure door. Open it with **E** and wait for it
+to rise. At Helios, Pip waits by the lounge windows. Follow the amber ramp to the
+public apron.
+
+At **Port Helios**, **Pelagos Haven** and **Rime Survey**, turn onto the green
+lane marked **STREETS** and follow it down to the road. You can leave the city
+and keep walking. Your berth stays reserved. Press **B** to find the return ramp,
+then follow the guide through the lounge to the ship. If you landed on open
+ground, **B** points straight to your own lift.
+
+### Port directory
+
+In the observation lounge, follow the amber arrow to the middle of the three screens
+under **DIRECTORY**. Facing away from the screens? Walk toward the counter and tap
+**C** to bring it into view. Press **E** when **Port directory** appears. Use **Tab**
+to preview a route and **Enter** to follow it, or click a destination. **Esc** leaves
+your existing directions in place.
+
+- **Survey Hangar 1** offers Pip, Socket, maintenance and the ship lift.
+- **Port Helios** offers Pip, clinic reception and the emergency lighting panel.
+- **Pelagos Haven** offers clinic reception and a supply counter.
+- **Rime Survey** offers a survey relay and a conversation with Socket in the workshop.
+
+Each surface directory also lists the apron and lift. Walk down the amber ramp and
+continue straight across the apron. The outer door opens automatically. Walk straight
+to reception or the relay. The other contact is on the left as you enter. Face it
+and press **E**. These desks provide information. Deliveries and story rewards are
+planned for the campaign.
+
+At Helios, open the power panel and select **Test reserve lights**. Follow the
+amber exit strips. Reopen the panel and select **Restore normal lights** when done.
+The test applies to the apron and clinic for this visit. A reload resets the circuit.
+The city grid and landing guidance keep running independently.
+
+The arrow and distance at upper right point to the next turn. Press **E** at the pressure
+door and again when facing the person or terminal. The directory cannot authorize a
+purchase. A parked visit saves the destination. Press **B** to switch back to the ship,
+then **B** again to hide directions.
+
+Your ship stays parked. Return to the amber ring, board with **E** and wait for the
+canopy to close. **Tab** can then take off or start the selected route. Board before
+switching ships or connecting to multiplayer. With browser storage available, opening
+Main again resumes a supported visit. A reload during a transfer returns you to the
+last stable end of the lift. If a saved walking position is blocked, you return to
+the parked seat.
 
 ## Hyperspace
 

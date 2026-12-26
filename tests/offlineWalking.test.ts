@@ -1,0 +1,745 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { standard } from '@/engine/characters/appearance';
+import { boardingLayouts } from '@/engine/characters/boardingLayout';
+import { neutralWalk } from '@/engine/characters/CharacterController';
+import { BankWalk, bank, bankFrame, landingFrame } from '@/engine/characters/fieldWalk';
+import { walkingRoute } from '@/engine/characters/portDirectory';
+import { walkingPorts } from '@/engine/characters/walkingPorts';
+import { createFleet } from '@/engine/fleet/fleetOperations';
+import { activeShip } from '@/engine/fleet/shipFit';
+import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
+import { terrainNormal } from '@/engine/planetary/terrain';
+import { offlineFleetKey, PilotFleet } from '@/features/fleet/PilotFleet';
+import { FlightSession } from '@/features/flight/FlightSession';
+import { useCombatStore } from '@/stores/combatStore';
+import { useExplorationStore } from '@/stores/explorationStore';
+import { useFlightStore } from '@/stores/flightStore';
+
+describe('Solo Main pilot', () => {
+  let session: FlightSession;
+  let detach = () => {};
+  let record: string | null;
+  const launch = (system = 'solara') => {
+    detach();
+    useFlightStore.setState(useFlightStore.getInitialState(), true);
+    useExplorationStore.setState(useExplorationStore.getInitialState(), true);
+    useCombatStore.setState(useCombatStore.getInitialState(), true);
+    session = new FlightSession(undefined, undefined, system, 0, true);
+    detach = session.attach({ focus: vi.fn() } as unknown as HTMLElement);
+    session.markReady();
+    if (session.visit) session.visit.rig = 'ready';
+    return session.visit;
+  };
+  const advance = (seconds: number) => {
+    for (let i = 0; i < seconds * 10; i++) session.advance(0.1);
+  };
+  beforeEach(() => {
+    record = null;
+    vi.stubGlobal('window', new EventTarget());
+    vi.stubGlobal(
+      'document',
+      Object.assign(new EventTarget(), { hidden: false, hasFocus: () => true }),
+    );
+    vi.stubGlobal('HTMLElement', class {});
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => (key === offlineFleetKey ? record : null),
+      setItem: (key: string, value: string) => {
+        if (key === offlineFleetKey) record = value;
+      },
+    });
+  });
+  afterEach(() => {
+    detach();
+    detach = () => {};
+    vi.unstubAllGlobals();
+  });
+  function landInField() {
+    launch();
+    const world = session.exploration.world;
+    const body = world.definition.bodies.find((b) => b.id === 'pelagos');
+    if (!body) throw new Error('Missing planet');
+    const frame = bankFrame(body);
+    frame.rotation = tangentFrame(terrainNormal(body, frame.up), 0.81);
+    const start = new BankWalk(body, frame, world);
+    expect(start.place(world, session.combat.simulation)).toBe(true);
+    advance(0.2);
+    const visit = session.visit;
+    if (!visit?.field) throw new Error('Missing field visit');
+    visit.rig = 'ready';
+    return { visit, frame, body };
+  }
+
+  describe.each(Object.values(boardingLayouts))('$name boarding', (layout) => {
+    function start(berth?: string) {
+      const fleet = createFleet(() => crypto.randomUUID(), layout.model);
+      if (berth) activeShip(fleet).site = { systemId: 'solara', stationId: berth };
+      record = JSON.stringify(fleet);
+      launch();
+      if (!berth) {
+        const world = session.exploration.world;
+        const body = world.definition.bodies.find((b) => b.id === 'pelagos');
+        if (!body) throw new Error('Missing terrain');
+        const field = new BankWalk(body, bankFrame(body), world, undefined, layout);
+        expect(field.place(world, session.combat.simulation)).toBe(true);
+      }
+      advance(0.2);
+      const visit = session.visit;
+      if (!visit) throw new Error('No walkable visit');
+      visit.rig = 'ready';
+      expect(visit.access.layout).toBe(layout);
+      expect(visit.access.shipId).toBe(fleet.activeId);
+      return visit;
+    }
+    it.each(['solara-orbital', 'pelagos-capital-0-spaceport', undefined])(
+      'exits, restores, boards and takes off at %s',
+      (station) => {
+        const visit = start(station);
+        const origin = session.controller.surface.anchor;
+        expect(session.requestAccess(), session.boardingBlocker || visit.access.blocked).toBe(true);
+        advance(8);
+        expect(visit.access.mode).toBe('walking');
+        expect(visit.access.walker?.pose.position).toMatchObject({
+          x: layout.entryX,
+          z: layout.seatZ,
+        });
+        expect(visit.access.inReach).toBe(true);
+        expect(visit.select()).toBeNull();
+        expect(
+          walkingRoute(visit.station, 'ship', { x: 18, z: -4.6 }, layout).at(-1),
+        ).toMatchObject({ x: layout.entryX, z: layout.seatZ });
+        const saved = launch();
+        if (!saved) throw new Error('Missing walk restore');
+        expect(saved.access.layout).toBe(layout);
+        expect(saved.access.shipId).toBe(visit.access.shipId);
+        expect(saved.access.mode).toBe('walking');
+        // Walk down the clear lane, then approach the lift facing the other way.
+        const walk = (forward: number) => {
+          for (let tick = 0; tick < 240; tick++)
+            saved.access.tick(1 / 120, { ...neutralWalk, forward });
+          advance(0.3);
+        };
+        walk(-1);
+        expect(saved.access.distance).toBeGreaterThan(1.7);
+        expect(session.requestAccess()).toBe(false);
+        walk(1);
+        expect(saved.access.inReach).toBe(true);
+        expect(saved.select()).toBeNull();
+        expect(session.controller.surface.anchor).toEqual(origin);
+        expect(session.requestAccess(), saved.access.blocked).toBe(true);
+        advance(8);
+        expect(saved.access.mode).toBe('seated');
+        expect(session.combat.simulation.player.config.fit?.model).toBe(layout.model);
+        session.contextAction();
+        advance(0.2);
+        expect(session.controller.surface.phase).toBe('taking-off');
+      },
+    );
+  });
+  it('switches lifts on retrieval and locks the active hull during an excursion', () => {
+    const fleet = createFleet(() => crypto.randomUUID(), 'peregrine', 250000);
+    activeShip(fleet).site = { systemId: 'solara', stationId: 'solara-orbital' };
+    record = JSON.stringify(fleet);
+    const starter = launch();
+    expect(starter?.access.layout.model).toBe('peregrine');
+    expect(session.fleetCommand({ kind: 'buy-ship', model: 'nomad' })).toBe(true);
+    const ship = session.fleet.getSnapshot().profile?.ships.find((s) => s.model === 'nomad');
+    if (!ship) throw new Error('Missing Nomad');
+    expect(session.fleetCommand({ kind: 'retrieve', ship: ship.id })).toBe(true);
+    const visit = session.visit;
+    if (!visit) throw new Error('Lost berth after retrieval');
+    expect(visit.access.layout).toBe(boardingLayouts.nomad);
+    expect(session.fleet.parked?.shipId).toBe(ship.id);
+    expect(new PilotFleet(true, true).parked).toMatchObject({
+      model: 'nomad',
+      shipId: ship.id,
+      anchor: null,
+    });
+    visit.rig = 'ready';
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(session.fleetCommand({ kind: 'retrieve', ship: fleet.activeId })).toBe(false);
+    expect(visit.access.mode).toBe('walking');
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(session.fleetCommand({ kind: 'retrieve', ship: fleet.activeId })).toBe(true);
+    expect(session.visit?.access.layout).toBe(boardingLayouts.peregrine);
+    expect(session.visit?.access.mode).toBe('seated');
+  });
+  function landOnLyra() {
+    launch();
+    session.exploration.openMap('local');
+    session.goToMapDestination('solara', 'lyra');
+    for (let i = 0; i < 2000 && session.autopilotActive; i++) advance(0.1);
+    advance(0.2);
+    expect(session.controller.surface.phase, JSON.stringify(session.autopilotRoute)).toBe('landed');
+    const visit = session.visit;
+    if (!visit?.field) throw new Error('No field on Lyra');
+    expect(visit.field.body.id).toBe('lyra');
+    visit.rig = 'ready';
+    return { visit, field: visit.field };
+  }
+
+  it('exposes a pilot on foot, saves partial health and restores health only on boarding', () => {
+    const { visit, field } = landOnLyra();
+    expect(field.pilot.suit).toBe('flight');
+    advance(1);
+    expect(field.pilot.health).toBe(100);
+    expect(session.requestAccess()).toBe(true);
+    expect(session.equipSuit('thermal')).toBe(false);
+    advance(8);
+    expect(visit.access.mode).toBe('walking');
+    const before = field.pilot.health;
+    advance(1);
+    expect(field.pilot.health).toBeCloseTo(before - 12);
+    expect(session.equipSuit('pressure')).toBe(true);
+    advance(1);
+    expect(field.pilot.health).toBeCloseTo(before - 14);
+    expect(session.equipSuit('thermal')).toBe(true);
+    advance(1);
+    expect(field.pilot.health).toBeCloseTo(before - 24);
+    expect(session.equipSuit('expedition')).toBe(true);
+    const resumed = launch();
+    if (!resumed?.field) throw new Error('Missing resumed visit');
+    advance(1);
+    expect(resumed.field.pilot.suit).toBe('expedition');
+    expect(resumed.field.pilot.health).toBeCloseTo(before - 24);
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(resumed.access.mode).toBe('seated');
+    expect(resumed.field.pilot.health).toBe(100);
+  });
+
+  it('preserves automatic protection for legacy walks and recovers at the original landing', () => {
+    const { visit } = landOnLyra();
+    const anchor = session.controller.surface.anchor;
+    expect(session.equipSuit('expedition')).toBe(true);
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    for (let i = 0; i < 1200; i++)
+      visit.access.tick(1 / 120, { ...neutralWalk, right: -1, run: true });
+    expect(visit.field?.roaming).toBe(true);
+    detach();
+    detach = () => {};
+    const legacy = JSON.parse(record ?? '{}');
+    delete legacy.surfaceSuit;
+    delete legacy.parked.pilotHealth;
+    record = JSON.stringify(legacy);
+    const restored = launch();
+    if (!restored?.field) throw new Error('Missing legacy walk');
+    advance(1);
+    expect(restored.field.pilot.suit).toBe('expedition');
+    expect(restored.field.pilot.health).toBe(100);
+    restored.access.tick(1 / 120, { ...neutralWalk, jump: true });
+    expect(session.equipSuit('flight')).toBe(false);
+    advance(6);
+    expect(session.equipSuit('flight')).toBe(true);
+    advance(9);
+    expect(restored.access.mode).toBe('seated');
+    expect(restored.field.roaming).toBe(false);
+    expect(restored.field.pilot.health).toBe(100);
+    expect(restored.message).toMatch(/incapacitated/);
+    expect(session.controller.surface.anchor).toEqual(anchor);
+    expect(session.fleet.parked?.anchor).toBeNull();
+    expect(session.equipSuit('expedition')).toBe(true);
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(restored.access.mode).toBe('walking');
+  });
+
+  it('keeps the Rime concourse sheltered while the open pad is cold', () => {
+    const site = walkingPorts.rime;
+    launch(site.system);
+    const sim = session.combat.simulation;
+    expect(sim.stations?.restorePadLanding(sim.player.id, site.station, site.ports[0])).toBe(true);
+    advance(0.2);
+    const visit = session.visit;
+    if (!visit?.outdoors) throw new Error('Missing port');
+    visit.rig = 'ready';
+    expect(visit.outdoors.conditions?.thermal).toBe('cold');
+    expect(session.requestAccess()).toBe(true);
+    advance(9);
+    expect(visit.sheltered).toBe(false);
+    expect(visit.outdoors.pilot.health).toBeLessThan(100);
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(
+      visit.access.restore({ x: 18, z: -4.6, yaw: -Math.PI / 2, orbit: Math.PI, pitch: 0.23 }),
+    ).toBe(true);
+    expect(visit.sheltered).toBe(true);
+    advance(2);
+    expect(visit.outdoors.pilot.health).toBe(100);
+  });
+
+  it('walks kilometres on Lyra after autopilot landing, reloads and returns to the parked ship', () => {
+    const { visit, field } = landOnLyra();
+    expect(session.equipSuit('expedition')).toBe(true);
+    expect(field.conditions).toMatchObject({ air: 'vacuum', thermal: 'cold' });
+    expect(session.fleetContext.dock).toBeNull();
+    visit.rig = 'ready';
+    expect(session.requestAccess(), session.boardingBlocker).toBe(true);
+    advance(8);
+    expect(visit.access.mode).toBe('walking');
+    const anchor = session.controller.surface.anchor;
+    // Angle the camera slightly to pass between the two moraine fields.
+    for (let i = 0; i < 7; i++)
+      visit.access.tick(1 / 120, { ...neutralWalk, orbit: (0.057 * 120) / (2.35 * 7) });
+    const run = { ...neutralWalk, right: -1, forward: -1, run: true };
+    const travel = (access: typeof visit.access, reached: () => boolean) => {
+      for (let i = 0; i < 600 * 120; i++) {
+        access.tick(1 / 120, run);
+        if (i % 12 === 0 && reached()) break;
+      }
+      advance(0.5);
+    };
+    travel(visit.access, () => visit.access.distance > 2100);
+    const distance = visit.access.distance;
+    expect(distance).toBeGreaterThan(2100);
+    expect(session.viewerPosition.distanceTo(session.position)).toBeGreaterThan(2000);
+    expect(session.renderViewer.length()).toBeLessThan(900);
+    expect(session.requestAccess()).toBe(false);
+    detach();
+    detach = () => {};
+    const saved = session.fleet.parked;
+    if (saved?.version !== 2) throw new Error('Missing terrain endpoint');
+    expect(saved.walkingFrame).toBeDefined();
+    const resumed = launch();
+    if (!resumed?.field) throw new Error('Missing restored field');
+    advance(0.2);
+    expect(resumed.field.body.id).toBe('lyra');
+    expect(resumed.field.pilot.suit).toBe('expedition');
+    expect(resumed.field.conditions).toMatchObject({
+      air: 'vacuum',
+      thermal: 'cold',
+    });
+    expect(resumed.access.mode).toBe('walking');
+    expect(resumed.access.distance).toBeCloseTo(distance, 5);
+    expect(session.viewerSky.solarElevation).not.toBe(session.planetaryReadout.solarElevation);
+    expect(session.controller.surface.anchor).toEqual(anchor);
+    expect(session.viewerPosition.distanceTo(session.position)).toBeGreaterThan(2000);
+    run.right = 1;
+    run.forward = 1;
+    travel(resumed.access, () => resumed.access.distance < 1);
+    expect(resumed.access.inReach).toBe(true);
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(resumed.access.mode).toBe('seated');
+    expect(session.controller.surface.anchor).toEqual(anchor);
+    session.contextAction();
+    advance(0.2);
+    expect(session.controller.surface.phase).toBe('taking-off');
+  }, 15000);
+
+  it('exits on open ground, follows rotation, resumes on foot and boards without a pad', () => {
+    const { visit, frame, body } = landInField();
+    const initial = visit.field?.conditions;
+    advance(0.2);
+    expect(visit.field?.conditions).toBeDefined();
+    expect(visit.field?.conditions).not.toBe(initial);
+    const id = visit.access.shipId;
+    expect(session.fleetContext.dock).toBeNull();
+    expect(session.combat.simulation.stations?.leases.size).toBe(0);
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(visit.access.mode).toBe('walking');
+    expect(session.shipAction({ kind: 'takeoff' })).toBe(false);
+    const world = session.exploration.world;
+    const center = world.positions.get(body.id);
+    if (!center) throw new Error('Missing center');
+    const local = session.combat.simulation.player.position
+      .clone()
+      .sub(center)
+      .applyQuaternion(bodyRotation(body, world.time).invert());
+    expect(local.distanceTo(frame.center)).toBeLessThan(1e-5);
+    visit.destination = 'ship';
+    const resumed = launch();
+    expect(resumed?.access.mode).toBe('walking');
+    expect(resumed?.access.shipId).toBe(id);
+    expect(resumed?.field?.orientation).toEqual(frame.rotation.toArray());
+    expect(resumed?.destination).toBe('ship');
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(session.visit?.access.mode).toBe('seated');
+    session.contextAction();
+    advance(0.2);
+    expect(session.controller.surface.phase).toBe('taking-off');
+    expect(session.visit).toBeUndefined();
+    expect(session.fleet.parked).toBeNull();
+  });
+
+  it('rejects invalid terrain restores and falls back to the parked seat for an unsupported pilot', () => {
+    landInField();
+    const profile = session.fleet.getSnapshot().profile;
+    const parked = session.fleet.parked;
+    if (parked?.version !== 2) throw new Error('Missing local terrain save');
+    for (const change of [
+      { body: 'missing' },
+      { system: 'vesper' },
+      { direction: [0, 0, 0] },
+      { orientation: [0, 0, 0, 1] },
+      { shipId: 'other' },
+      { model: 'mule' },
+    ]) {
+      detach();
+      detach = () => {};
+      record = JSON.stringify({ ...profile, parked: { ...parked, ...change } });
+      expect(launch()).toBeUndefined();
+      expect(session.controller.surface.phase).toBe('flying');
+    }
+    const anchor = { x: 0, z: 0, pitch: 0, yaw: 0, orbit: 0 };
+    for (const change of [
+      { anchor: { ...anchor, x: 999 } },
+      { anchor, walkingFrame: [0, 0, 0, 0] },
+      {
+        anchor,
+        walkingFrame: tangentFrame(surfaceDirection(bank.latitude, bank.longitude)).toArray(),
+      },
+    ]) {
+      detach();
+      detach = () => {};
+      record = JSON.stringify({ ...profile, parked: { ...parked, ...change } });
+      const visit = launch();
+      expect(visit?.access.mode).toBe('seated');
+      expect(visit?.field?.roaming).toBe(false);
+      expect(session.controller.surface.phase).toBe('landed');
+      expect(session.fleetContext.dock).toBeNull();
+    }
+  });
+
+  it('keeps the pilot seated when the hull is on the bank but the lift would open over water', () => {
+    launch();
+    const world = session.exploration.world;
+    const body = world.definition.bodies.find((b) => b.id === bank.body);
+    if (!body) throw new Error('Missing planet');
+    const up = surfaceDirection(bank.latitude, bank.longitude - 29 / body.radius);
+    const frame = landingFrame(body, up.toArray(), tangentFrame(terrainNormal(body, up)).toArray());
+    if (!frame) throw new Error('Missing dry riverbank');
+    const start = new BankWalk(body, frame, world);
+    expect(start.place(world, session.combat.simulation)).toBe(true);
+    advance(0.2);
+    expect(session.controller.surface.phase).toBe('landed');
+    expect(session.boardingBlocker).toMatch(/dry/);
+    expect(session.requestAccess()).toBe(false);
+    expect(session.visit?.access.mode).toBe('seated');
+    expect(launch()?.exitBlocked).toBe(true);
+    session.contextAction();
+    advance(0.2);
+    expect(session.controller.surface.phase).toBe('taking-off');
+  });
+
+  it('cancels a terrain visit if the original landing anchor is lost', () => {
+    const { visit } = landInField();
+    expect(session.requestAccess()).toBe(true);
+    advance(0.4);
+    session.controller.surface.anchor = null;
+    advance(0.2);
+    expect(visit.access.away).toBe(false);
+    expect(session.requestAccess()).toBe(false);
+    expect(session.fleet.parked).toBeNull();
+  });
+  it('migrates a legacy fleet and keeps a stable endpoint in the same record as the fitting', () => {
+    const old = createFleet(() => crypto.randomUUID());
+    activeShip(old).site = { systemId: 'solara', stationId: 'solara-orbital' };
+    record = JSON.stringify(old);
+    const visit = launch();
+    expect(visit?.offline).toBe(true);
+    expect(session.fleet.offlineLook).toEqual(standard);
+    expect(session.fleet.fitPilot({ ...standard, coat: 'Cinnamon' })).toBe(true);
+    visit?.toggleGate();
+    expect(visit?.obstructed).toBe(false);
+    expect(session.requestAccess()).toBe(true);
+    advance(2);
+    expect(launch()?.access.mode).toBe('seated');
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    session.connectMultiplayer('Pilot');
+    expect(session.multiplayer.enabled).toBe(false);
+    expect(session.shipAction({ kind: 'takeoff' })).toBe(false);
+    expect(session.requestAccess()).toBe(true);
+    advance(2);
+    expect(launch()?.access.mode).toBe('walking');
+    expect(session.fleet.offlineLook?.coat).toBe('Cinnamon');
+    expect(session.fleet.getSnapshot().profile?.activeId).toBe(old.activeId);
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    session.contextAction();
+    advance(1);
+    expect(session.visit).toBeUndefined();
+    expect(session.fleet.parked).toBeNull();
+  });
+  const surfacePads = [walkingPorts.helios, walkingPorts.haven, walkingPorts.rime].flatMap((site) =>
+    site.ports.map((pad) => ({ site, pad })),
+  );
+  it.each(surfacePads)(
+    'walks out of $site.name $pad, reloads in town and returns up the same ramp',
+    ({ site, pad }) => {
+      launch(site.system);
+      const sim = session.combat.simulation;
+      expect(sim.stations?.restorePadLanding(sim.player.id, site.station, pad)).toBe(true);
+      advance(0.2);
+      const visit = session.visit;
+      if (!visit?.outdoors) throw new Error('Missing street exit');
+      visit.rig = 'ready';
+      expect(
+        visit.access.restore({ x: 18, z: 26, yaw: -Math.PI / 2, orbit: Math.PI, pitch: 0.23 }),
+      ).toBe(true);
+      const access = visit.access;
+      for (let i = 0; i < 600 && (access.walker?.pose.position.x ?? 0) < 30; i++)
+        access.tick(1 / 120, { ...neutralWalk, run: true, right: -1 });
+      for (let i = 0; i < 3000 && access.distance < 105; i++)
+        access.tick(1 / 120, { ...neutralWalk, run: true, forward: 1 });
+      advance(0.5);
+      expect(access.distance).toBeGreaterThan(104);
+      expect(visit.outdoors.roaming).toBe(true);
+      expect(visit.outdoors.current().city).toBeDefined();
+      const restored = launch(site.system);
+      if (!restored?.outdoors) throw new Error('Missing street restore');
+      expect(restored.station?.pad).toBe(pad);
+      expect(restored.outdoors.roaming).toBe(true);
+      expect(restored.access.distance).toBeCloseTo(access.distance, 1);
+      expect(restored.target).toBeNull();
+      expect(session.requestAccess()).toBe(false);
+      const back = restored.access;
+      for (
+        let i = 0;
+        i < 3000 && (restored.outdoors.roaming || (back.walker?.pose.position.z ?? 0) > 26);
+        i++
+      )
+        back.tick(1 / 120, { ...neutralWalk, run: true, forward: -1 });
+      expect(restored.outdoors.roaming).toBe(false);
+      for (let i = 0; i < 600 && (back.walker?.pose.position.x ?? 0) > 18; i++)
+        back.tick(1 / 120, { ...neutralWalk, run: true, right: 1 });
+      expect(back.walker?.pose.position.x).toBeCloseTo(18, 1);
+      expect(back.walker?.pose.position.z).toBeCloseTo(26, 1);
+      advance(0.5);
+      expect(launch(site.system)?.outdoors?.roaming).toBe(false);
+    },
+  );
+
+  it.each(['pad-1', 'pad-2', 'pad-3'])(
+    'restores %s against its own rotating lease, including an approachable courier',
+    (pad) => {
+      expect(launch()).toBeUndefined();
+      const sim = session.combat.simulation;
+      expect(
+        sim.stations?.restorePadLanding(sim.player.id, 'pelagos-capital-0-spaceport', pad),
+      ).toBe(true);
+      advance(0.2);
+      const visit = session.visit;
+      if (!visit?.station) throw new Error('Missing port');
+      expect(
+        visit.access.restore({ x: 18, z: -4.6, pitch: 0.23, orbit: Math.PI, yaw: Math.PI }),
+      ).toBe(true);
+      const restored = launch();
+      if (!restored) throw new Error('Missing restore');
+      expect(restored.room).toBe('Observation lounge');
+      expect(session.fleet.parked?.port).toBe(pad);
+      restored.crew.pip = 'ready';
+      advance(0.2);
+      expect(restored.target?.id).toBe('pip');
+      if (!restored.target) throw new Error('Missing courier');
+      expect(session.interact(restored.target)).toBe(true);
+      session.dismissInteraction();
+      session.combat.simulation.stations?.remove('player');
+      advance(0.2);
+      expect(restored.access.away).toBe(false);
+      expect(session.requestAccess()).toBe(false);
+    },
+  );
+  it('binds a guide selection to one live directory reservation and restores only the route', () => {
+    const profile = createFleet(() => crypto.randomUUID());
+    activeShip(profile).site = { systemId: 'solara', stationId: 'solara-orbital' };
+    record = JSON.stringify(profile);
+    const visit = launch();
+    if (!visit?.station) throw new Error('Missing hangar');
+    expect(visit.access.restore({ x: 15.7, z: -7, orbit: 0, yaw: 0, pitch: 0.23 })).toBe(true);
+    advance(0.1);
+    const desk = visit.target;
+    if (desk?.id !== 'directory') throw new Error('Missing directory');
+    expect(session.interact(desk)).toBe(true);
+    const first = visit.focus;
+    if (!first) throw new Error('Missing focus');
+    expect(session.guideTo(first, 'apron')).toBe(false);
+    session.dismissInteraction();
+    const press = () =>
+      window.dispatchEvent(
+        Object.assign(new Event('keydown', { cancelable: true }), { code: 'KeyE' }),
+      );
+    press();
+    const next = visit.focus;
+    if (!next) throw new Error('Missing new focus');
+    expect(first).not.toBe(next);
+    expect(session.guideTo(first, 'ship')).toBe(false);
+    expect(session.guideTo(next, 'socket')).toBe(true);
+    expect(session.guideTo(next, 'pip')).toBe(false);
+    expect(visit.result).toMatchObject({
+      sequence: 2,
+      berth: visit.deck.id,
+      shipId: profile.activeId,
+      actor: 'crew-pilot',
+      target: 'directory',
+      verb: 'browse',
+      destination: 'socket',
+      outcome: 'accepted',
+    });
+    expect(visit.focus).toBeNull();
+    const restored = launch();
+    if (!restored) throw new Error('Missing restore');
+    expect(restored.destination).toBe('socket');
+    expect(restored.focus).toBeNull();
+    expect(restored.result).toBeNull();
+    expect(session.fleet.getSnapshot().profile?.credits).toBe(profile.credits);
+    expect(session.guideTo(next, 'ship')).toBe(false);
+    press();
+    const reopened = restored.focus;
+    const walker = restored.access.walker;
+    if (!reopened || !walker) throw new Error('No directory after reload');
+    walker.pose.position.z = -4;
+    expect(session.guideTo(reopened, 'pip')).toBe(false);
+    advance(0.1);
+    expect(restored.focus).toBeNull();
+    expect(restored.result?.outcome).toBe('cancelled');
+    expect(restored.destination).toBe('socket');
+    press();
+    expect(restored.result?.target).toBe('directory');
+    expect(restored.access.blocked).toBe('');
+  });
+
+  it('drops a mismatched directory entry without discarding the saved ship or the foot position', () => {
+    const profile = createFleet(() => crypto.randomUUID());
+    activeShip(profile).site = { systemId: 'solara', stationId: 'pelagos-capital-0-spaceport' };
+    record = JSON.stringify({
+      ...profile,
+      parked: {
+        version: 1,
+        shipId: profile.activeId,
+        station: 'pelagos-capital-0-spaceport',
+        port: 'pad-1',
+        anchor: { x: 15.7, z: -7, orbit: 0, yaw: 0, pitch: 0.23 },
+        destination: 'maintenance',
+      },
+    });
+    const visit = launch();
+    expect(visit?.access.mode).toBe('walking');
+    expect(visit?.access.shipId).toBe(profile.activeId);
+    expect(visit?.destination).toBeUndefined();
+    expect(visit?.entries).toEqual(['pip', 'clinic', 'power', 'apron', 'ship']);
+  });
+
+  it.each([
+    ['solara', 'pelagos-regional-2-spaceport', 'clinic'],
+    ['vesper', 'rime-regional-0-spaceport', 'relay'],
+  ] as const)('resumes inside the appropriate public room in %s', (system, station, target) => {
+    for (const pad of ['pad-1', 'pad-2']) {
+      launch(system);
+      const sim = session.combat.simulation;
+      expect(sim.stations?.restorePadLanding(sim.player.id, station, pad)).toBe(true);
+      advance(0.1);
+      const visit = session.visit;
+      if (!visit?.station?.wing) throw new Error('No public room');
+      expect(visit.deck.id).toBe(`${station}/${pad}`);
+      expect(
+        visit.access.restore({ x: 18, z: 38.2, yaw: Math.PI, orbit: Math.PI, pitch: 0.23 }),
+      ).toBe(true);
+      const resumed = launch(system);
+      if (!resumed?.station?.wing) throw new Error('No resume');
+      expect(resumed.access.shipId).toBe(visit.access.shipId);
+      expect(resumed.deck.id).toBe(visit.deck.id);
+      expect(resumed.room).toBe(resumed.station.wing.name);
+      advance(0.2);
+      expect(resumed.station.wing.requested()).toBe(true);
+      expect(session.interact(resumed.station.wing.front)).toBe(false);
+      resumed.station.wing.ready = true;
+      advance(0.2);
+      expect(resumed.target?.id).toBe(target);
+      expect(session.interact(resumed.station.wing.front)).toBe(true);
+      expect(session.fleet.parked?.port).toBe(pad);
+      session.dismissInteraction();
+      session.combat.simulation.stations?.remove('player');
+      advance(0.2);
+      expect(resumed.access.away).toBe(false);
+    }
+  });
+  it('runs the local lighting test once per reservation without changing the fleet', () => {
+    launch();
+    const sim = session.combat.simulation;
+    expect(
+      sim.stations?.restorePadLanding(sim.player.id, 'pelagos-capital-0-spaceport', 'pad-3'),
+    ).toBe(true);
+    advance(0.2);
+    const visit = session.visit;
+    if (!visit?.station?.wing) throw new Error('No clinic');
+    visit.rig = 'ready';
+    const wing = visit.station.wing;
+    const before = session.fleet.getSnapshot().profile?.credits;
+    expect(
+      visit.access.restore({
+        x: 20.33,
+        z: 36.8,
+        orbit: -Math.PI / 2,
+        yaw: -Math.PI / 2,
+        pitch: 0.23,
+      }),
+    ).toBe(true);
+    advance(0.1);
+    wing.ready = true;
+    advance(0.1);
+    expect(session.interact(wing.side)).toBe(true);
+    const focus = visit.focus;
+    if (!focus) throw new Error('Panel missing');
+    expect(session.switchApronLights(focus)).toBe(true);
+    expect(wing.emergency()).toBe(true);
+    expect(session.switchApronLights(focus)).toBe(false);
+    session.dismissInteraction();
+    expect(session.switchApronLights(focus)).toBe(false);
+    expect(session.interact(wing.side)).toBe(true);
+    if (!visit.focus) throw new Error('Focus missing');
+    expect(session.switchApronLights(visit.focus)).toBe(true);
+    expect(wing.emergency()).toBe(false);
+    expect(session.fleet.getSnapshot().profile?.credits).toBe(before);
+  });
+
+  it('rejects a Vesper berth in a saved Solara ship', () => {
+    const profile = createFleet(() => crypto.randomUUID());
+    const station = 'rime-regional-0-spaceport';
+    activeShip(profile).site = { systemId: 'solara', stationId: station };
+    record = JSON.stringify({
+      ...profile,
+      parked: { version: 1, shipId: profile.activeId, station, port: 'pad-1', anchor: null },
+    });
+    expect(new PilotFleet(true, true).parked).toBeNull();
+  });
+  it('keeps unsupported berths and open space closed and rejects cross-hull anchors', () => {
+    expect(launch()).toBeUndefined();
+    expect(session.requestAccess()).toBe(false);
+    const sim = session.combat.simulation;
+    expect(sim.stations?.restorePadLanding(sim.player.id, 'solara-orbital', 'port-east')).toBe(
+      true,
+    );
+    advance(0.2);
+    expect(session.requestAccess()).toBe(false);
+    const profile = session.fleet.getSnapshot().profile;
+    record = JSON.stringify({
+      ...profile,
+      parked: {
+        version: 1,
+        shipId: 'other',
+        station: 'solara-orbital',
+        port: 'hangar-1',
+        anchor: null,
+      },
+    });
+    expect(new PilotFleet(true, true).parked).toBeNull();
+  });
+  it('does not expose local fittings to the server fleet or require browser storage', () => {
+    vi.stubGlobal('localStorage', undefined);
+    const fleet = new PilotFleet(true, true);
+    expect(fleet.fitPilot({ ...standard, coat: 'Silver' })).toBe(true);
+    expect(fleet.storageAvailable).toBe(false);
+    fleet.connect(true);
+    expect(fleet.offlineLook).toBeUndefined();
+    expect(fleet.fitPilot(standard)).toBe(false);
+    fleet.disconnect();
+    expect(fleet.offlineLook?.coat).toBe('Silver');
+    expect(fleet.getSnapshot().profile).not.toHaveProperty('parked');
+  });
+});

@@ -52,7 +52,11 @@ export function useBackgroundFlight(
         if (jump.phase === 'EXITING' && !jump.arrivalReady) {
           // The destination still needs a real frame behind the tunnel mask.
           advance(now, false);
-        } else if (camera instanceof PerspectiveCamera && !session.inspection) {
+        } else if (
+          camera instanceof PerspectiveCamera &&
+          !session.inspection &&
+          !session.visit?.access.away
+        ) {
           // Keep the follow pose and cinematic shot clock current without drawing.
           rig.update(camera, session, flight.cameraMode, dt, reducedMotion);
         }

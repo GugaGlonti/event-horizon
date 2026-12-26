@@ -9,6 +9,7 @@ import { SUBLIGHT_CONFIG, sublightBoostFraction } from '@/engine/simulation/conf
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
+import { BoardingScene } from '@/features/characters/BoardingScene';
 import { CombatScene } from '@/features/combat/components/CombatScene';
 import { HyperspaceTunnel } from '@/features/exploration/rendering/HyperspaceTunnel';
 import { SystemScene } from '@/features/exploration/rendering/SystemScene';
@@ -85,7 +86,19 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   const preview = useProductionAsset(
     previewModel ? productionAsset(shipModel(previewModel).asset) : undefined,
   );
-  const exterior = useProductionAsset(entry);
+  const [attempt, retry] = useState(0);
+  const [visit, setVisit] = useState(session.visit);
+  useEffect(() => {
+    if (!visit) return;
+    visit.retry = () => {
+      visit.rig = 'loading';
+      retry((n) => n + 1);
+    };
+    return () => {
+      visit.retry = undefined;
+    };
+  }, [visit]);
+  const exterior = useProductionAsset(entry, false, attempt);
   const production =
     exterior.status === 'ready'
       ? exterior.asset
@@ -121,6 +134,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   const inspecting = useSceneStore((state) => state.labInspection);
 
   useFrame((state, delta) => {
+    if (session.visit !== visit) setVisit(session.visit);
     if (!firstFrame.current && state.gl.info.render.frame > 0 && exterior.status !== 'loading') {
       firstFrame.current = true;
       onReady();
@@ -226,8 +240,9 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     const jump = session.exploration.jump;
     if (ship.current) {
       ship.current.visible =
-        (cameraMode !== 'cockpit' || !!session.inspection) &&
-        !session.combat.simulation.player.health.destroyed;
+        (cameraMode !== 'cockpit' || !!session.inspection || !!session.visit?.access.away) &&
+        !session.combat.simulation.player.health.destroyed &&
+        session.renderPosition.distanceToSquared(session.renderViewer) < 3000 ** 2;
       ship.current.position.copy(session.renderPosition);
       ship.current.quaternion.copy(session.orientation);
       if (jump.busy) {
@@ -299,7 +314,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       exhaust.trailStrength,
     );
     if (sky.current) {
-      sky.current.position.copy(session.renderPosition);
+      sky.current.position.copy(session.renderViewer);
       sky.current.visible = jump.coverage < 1;
     }
     if (camera instanceof PerspectiveCamera) {
@@ -308,7 +323,18 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       const dt = paused ? 0 : Math.min(delta, GAME_CONFIG.maxFrameTime);
       const inspection = session.inspection;
       if (!session.canOrbitCamera) cameraController.orbit.reset();
-      if (inspection && !jump.busy) {
+      const walking = !!session.visit?.access.away;
+      const near = walking ? 0.03 : GAME_CONFIG.camera.near;
+      if (camera.near !== near) {
+        camera.near = near;
+        camera.updateProjectionMatrix();
+      }
+      if (walking) {
+        if (camera.fov !== 51) {
+          camera.fov = 51;
+          camera.updateProjectionMatrix();
+        }
+      } else if (inspection && !jump.busy) {
         inspectionOffset.current.set(
           Math.sin(inspection.angle) * inspection.distance,
           inspection.distance * 0.22,
@@ -323,7 +349,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       } else cameraController.update(camera, session, cameraMode, dt, reducedMotion);
       if (cockpit.current) {
         cockpit.current.visible =
-          cameraMode === 'cockpit' && !session.inspection && !player.health.destroyed;
+          cameraMode === 'cockpit' && !walking && !session.inspection && !player.health.destroyed;
         cockpit.current.quaternion.copy(session.orientation);
         if (jump.busy) cockpit.current.quaternion.multiply(session.journey.cockpitRotation);
         cockpit.current.position
@@ -349,6 +375,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         </group>
       )}
       <Starfighter
+        key={visit?.access.shipId ?? 'flight'}
         shadowDepth={shadowDepth}
         distanceLod={inspecting}
         modelRef={ship}
@@ -365,6 +392,16 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         reducedMotion={reducedMotion}
         combatLighting={combatLighting}
       />
+      {visit && (fit?.model ?? STARTER_MODEL) === visit.access.layout.model && (
+        <BoardingScene
+          attempt={attempt}
+          session={session}
+          ship={ship}
+          visit={visit}
+          failed={exterior.status === 'error'}
+          reduced={reducedMotion}
+        />
+      )}
       <CockpitFrame
         frameRef={cockpit}
         visible={cameraMode === 'cockpit'}

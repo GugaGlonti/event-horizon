@@ -1,5 +1,7 @@
 import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
 import type { FlightController } from '@/engine/simulation/FlightController';
+import type { SystemRuntime } from '@/engine/world/SystemRuntime';
+import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { descentEta, descentSpeedLimit } from './approach';
 import { SURFACE_FLIGHT_CONFIG } from './config';
 import { tangentFrame } from './coordinates';
@@ -10,6 +12,14 @@ import { SurfaceSample } from './PlanetaryEnvironment';
 const SURFACE_APPROACH_ALTITUDE = 3_000;
 const BRAKE_WARNING_SPEED_MARGIN = 8;
 const BRAKE_WARNING_DISTANCE_MARGIN = 5;
+
+export function skyAt(world: SystemRuntime, body: CelestialDefinition, local: Readonly<Vector3>) {
+  return {
+    weather: weatherAt(body, world.time, local),
+    solarElevation:
+      Math.asin(MathUtils.clamp(daylightAt(world, body, local), -1, 1)) * MathUtils.RAD2DEG,
+  };
+}
 
 export function planetaryTelemetry(controller: FlightController) {
   const surface = SURFACE_FLIGHT_CONFIG;
@@ -53,20 +63,10 @@ export function planetaryTelemetry(controller: FlightController) {
       slopeAlignment >= surface.minLandingSlopeAlignment,
   );
   return {
-    weather: sample.body
-      ? weatherAt(sample.body, controller.environment?.world.time ?? 0, sample.local)
-      : null,
+    ...(sample.body && controller.environment
+      ? skyAt(controller.environment.world, sample.body, sample.local)
+      : { weather: null, solarElevation: null }),
     restricted: restricted ?? null,
-    solarElevation:
-      sample.body && controller.environment
-        ? Math.asin(
-            MathUtils.clamp(
-              daylightAt(controller.environment.world, sample.body, sample.local),
-              -1,
-              1,
-            ),
-          ) * MathUtils.RAD2DEG
-        : null,
     bodyId: sample.body?.id ?? null,
     landingAvailable: sample.body?.landable ?? false,
     bodyName: sample.body?.name ?? '',

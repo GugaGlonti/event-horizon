@@ -1,0 +1,458 @@
+import { useEffect, useRef, useState } from 'react';
+import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
+import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { characterStarts } from '@/engine/realms/characterLab';
+import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
+import { movingCourse, sealedChamber, walkingCourse } from '@/engine/realms/walkingCourse';
+import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import {
+  bears,
+  CharacterStage,
+  crewIds,
+  dogLineups,
+  crew as dogs,
+  lights,
+  type View,
+  views,
+} from './CharacterStage';
+import type { inspectFit } from './fitReview';
+import { readVisit } from './hangarVisit';
+import { readAppearance, standard } from './pilotAppearance';
+import { WalkingLaboratory } from './WalkingLaboratory';
+import { Wardrobe } from './Wardrobe';
+
+const caption = 'text-[11px] uppercase tracking-[.19em] text-phosphor-dim';
+const hints = {
+  Lineup: 'Canine scale · 0.5 m grid',
+  Profile: 'Side silhouette · selected dog',
+  Portrait: 'Expression study · selected actor',
+  Twins: 'Same rig · selected clip on left, Walk on right',
+  Cockpit: 'P-8 cutaway · canopy in cyan, paw pads in amber',
+  Berth: 'Survey Hangar 1 · measured gear gap in amber',
+};
+const metres = (value: number) => `${value.toFixed(3)} m`;
+
+export function CharacterLaboratory({
+  onLeave,
+  onStart,
+}: {
+  onLeave: () => void;
+  onStart: (id: string, resumeVisit?: boolean) => void;
+}) {
+  const [confirmed, setConfirmed] = useState(readAppearance);
+  const [look, setLook] = useState(confirmed ?? standard);
+  const [editing, setEditing] = useState(false);
+  const [hint, setHint] = useState(!confirmed);
+  const [saved] = useState(readVisit);
+  const reduced = useReducedMotion();
+  const [course, setCourse] = useState<typeof walkingCourse>();
+  const [ursine, setUrsine] = useState(false);
+  const [dogPage, setDogPage] = useState(0);
+  const crew = ursine ? bears : (dogLineups[dogPage] ?? dogs);
+  const reference = ursine || dogPage !== 0;
+  const [view, setView] = useState<View>('Lineup');
+  const [selected, setSelected] = useState(1);
+  const actor = crew[selected];
+  const [clips, setClips] = useState(['Idle', 'Idle', 'Listen']);
+  const timeline = useRef<HTMLInputElement>(null);
+  const seek = useRef<number | null>(null);
+  const [motion, setMotion] = useState<boolean>();
+  const playing = motion ?? !reduced;
+  const [lighting, setLighting] = useState<keyof typeof lights>('Hangar');
+  const [proposal, setProposal] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [fit, setFit] = useState<ReturnType<typeof inspectFit>>();
+  const [status, setStatus] = useState('Loading…');
+  useEffect(() => {
+    if (course) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (editing) {
+        setLook(confirmed ?? standard);
+        setEditing(false);
+      } else onLeave();
+    };
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, [onLeave, course, editing, confirmed]);
+  const showLineup = (showBears: boolean, page = 0) => {
+    if (showBears === ursine && page === dogPage) return;
+    setUrsine(showBears);
+    setDogPage(page);
+    setSelected(1);
+    setView('Lineup');
+    setProposal(false);
+    setFit(undefined);
+    seek.current = null;
+    setStatus('Decoding models…');
+    const lineup = showBears ? bears : (dogLineups[page] ?? dogs);
+    setClips(lineup.map((actor) => (actor.id === 'crew-socket' ? 'Listen' : 'Idle')));
+  };
+  const keepReferencePose = () => {
+    if (reference && timeline.current) seek.current = timeline.current.valueAsNumber / 1000;
+  };
+  if (course)
+    return (
+      <WalkingLaboratory
+        deck={course}
+        dog={crewIds[selected] ?? crewIds[1]}
+        onReturn={() => {
+          setStatus('Loading…');
+          setFit(undefined);
+          setCourse(undefined);
+        }}
+      />
+    );
+  return (
+    <main
+      data-active-realm={CHARACTER_LAB_ID}
+      className="grid h-svh grid-rows-[auto_minmax(0,1fr)] bg-space font-mono text-phosphor"
+    >
+      <header className="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
+        <div>
+          <p className={caption}>Solara Orbital / Survey Hangar 1</p>
+          <h1 className="text-xl">Character &amp; Interior Laboratory</h1>
+        </div>
+        <InstrumentButton onClick={onLeave}>Return to realm selection</InstrumentButton>
+      </header>
+      <div className="grid min-h-0 grid-rows-[minmax(0,1fr)] grid-cols-[minmax(0,1fr)_clamp(15.5rem,25vw,19rem)]">
+        <section className="relative min-h-0" aria-label="Wardrobe and stage">
+          <SceneErrorBoundary key={revision} onError={() => setStatus('Renderer unavailable')}>
+            <SceneCanvas
+              shadows="percentage"
+              label="Crew and cockpit scale review"
+              cameraSettings={{ position: [0, 1, -4], fov: 39, near: 0.025, far: 65 }}
+              onContextLost={() => setStatus('Renderer lost')}
+            >
+              <CharacterStage
+                roster={crew}
+                view={view}
+                look={look}
+                selected={selected}
+                lighting={lighting}
+                playing={playing}
+                samplePhase={(phase) => {
+                  // Keep the thumb in sync even after an actor or clip change.
+                  const value = seek.current ?? phase;
+                  seek.current = null;
+                  if (timeline.current) timeline.current.value = String(Math.round(value * 1000));
+                  return value;
+                }}
+                proposal={proposal}
+                clips={clips}
+                onFit={setFit}
+                onStatus={setStatus}
+              />
+            </SceneCanvas>
+          </SceneErrorBoundary>
+          <div className="pointer-events-none absolute inset-x-4 top-4 flex flex-wrap justify-between gap-2 text-xs">
+            <span className="bg-space/85 px-3 py-2 uppercase tracking-wider text-instrument">
+              {reference && view === 'Lineup'
+                ? `${ursine ? 'Bear' : 'Dog'} lineup · shared timeline · 0.5 m grid`
+                : ursine && view === 'Profile'
+                  ? 'Side silhouette · selected bear'
+                  : hints[view]}
+            </span>
+            <span className="bg-space/85 px-3 py-2" role="status">
+              {status}
+            </span>
+          </div>
+          {view === 'Portrait' && actor && actor.id !== 'crew-pilot' && (
+            <figure className="pointer-events-none absolute top-16 left-4 w-[clamp(6rem,13%,11rem)] border border-line bg-space">
+              <img
+                className="aspect-square w-full"
+                alt={`${actor.name} reference portrait`}
+                src={`${import.meta.env.BASE_URL}assets/characters/${ursine ? 'bears' : 'dogs'}/${actor.id.replace(/^crew-/, '')}/portrait.webp`}
+              />
+              <figcaption className="px-2 py-1 text-center text-xs text-instrument">
+                {actor.name}
+              </figcaption>
+            </figure>
+          )}
+          <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="scene-instructions" className="bg-space/85 px-3 py-2">
+              Drag to orbit · Scroll to zoom
+            </span>
+            <InstrumentButton
+              onClick={() => {
+                setFit(undefined);
+                setStatus('Reloading…');
+                setRevision((v) => v + 1);
+              }}
+            >
+              Reset stage
+            </InstrumentButton>
+          </div>
+        </section>
+        <aside className="space-y-4 overflow-auto border-l border-line bg-console p-4 text-sm">
+          {editing ? (
+            <Wardrobe
+              look={look}
+              change={setLook}
+              preview={(seated) => setView(seated ? 'Cockpit' : 'Profile')}
+              done={(save) => {
+                if (save) {
+                  setConfirmed(look);
+                  setHint(false);
+                } else setLook(confirmed ?? standard);
+                setEditing(false);
+              }}
+            />
+          ) : (
+            <>
+              <fieldset className="grid grid-cols-2 gap-1" aria-label="Reference animals">
+                {['Dogs', 'Bears'].map((label, index) => (
+                  <InstrumentButton
+                    key={label}
+                    aria-pressed={ursine === (index === 1)}
+                    onClick={() => {
+                      if (ursine === (index === 1)) return;
+                      showLineup(index === 1);
+                    }}
+                  >
+                    {label}
+                  </InstrumentButton>
+                ))}
+              </fieldset>
+              {!ursine && (
+                <label className="block text-xs text-instrument">
+                  Dog lineup
+                  <select
+                    className="mt-1 block h-9 w-full border border-line bg-space px-1 text-xs"
+                    value={dogPage}
+                    onChange={(event) => showLineup(false, Number(event.target.value))}
+                  >
+                    {dogLineups.map((lineup, index) => (
+                      <option key={lineup[0]?.id} value={index}>
+                        {lineup.map((actor) => actor.name).join(' · ')}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {ursine ? (
+                <section className="space-y-2">
+                  <InstrumentButton
+                    primary
+                    className="w-full"
+                    onClick={() => {
+                      setClips(bears.map(() => 'Study'));
+                      seek.current = clips[selected] === 'Study' ? 0 : null;
+                      setMotion(true);
+                    }}
+                  >
+                    Play motion study
+                  </InstrumentButton>
+                  <p className="text-xs text-instrument">
+                    12 s · Sit, stand, walk, run on all fours and return to rest.
+                  </p>
+                </section>
+              ) : reference ? (
+                <p className="text-xs text-instrument">
+                  Choose a motion for the group or select an actor for a closer look.
+                </p>
+              ) : (
+                <>
+                  <section>
+                    <InstrumentButton
+                      className="w-full"
+                      onClick={() => {
+                        setSelected(1);
+                        setView('Profile');
+                        setProposal(false);
+                        setClips(['Idle', 'Idle', 'Listen']);
+                        setEditing(true);
+                      }}
+                    >
+                      Customize pilot
+                    </InstrumentButton>
+                    {hint && (
+                      <p className="mt-1 text-xs text-phosphor-dim">
+                        Standard fitting ·{' '}
+                        <button type="button" className="underline" onClick={() => setHint(false)}>
+                          Keep for now
+                        </button>
+                      </p>
+                    )}
+                  </section>
+                  <section>
+                    <h2 className={caption}>Survey Hangar 1 · P-8</h2>
+                    <div className="mt-2 grid gap-1">
+                      {saved && (
+                        <InstrumentButton primary onClick={() => onStart('landed-p8', true)}>
+                          Resume parked visit
+                        </InstrumentButton>
+                      )}
+                      <InstrumentButton onClick={() => onStart('landed-p8')}>
+                        Landed P-8
+                      </InstrumentButton>
+                      <p className="text-xs text-phosphor-dim">
+                        G to exit · E to interact or board. Follow the green lane to Pip, Socket and
+                        the terminal. S then A leads to the lounge. A Solara landing replaces this
+                        tab’s saved visit.
+                      </p>
+                    </div>
+                  </section>
+                  <section className="border-t border-line pt-3">
+                    <h2 className={caption}>Other solo starts</h2>
+                    <p className="my-2 text-xs text-phosphor-dim">
+                      Worn P-8 · paid repair. Crowded room · full crew. Compare the same approach in
+                      P-8 flight only, Quiet hangar and Workshop duo.
+                    </p>
+                    <div className="grid gap-1">
+                      {characterStarts
+                        .filter((start) => start.id !== 'landed-p8')
+                        .map((start) => (
+                          <InstrumentButton key={start.id} onClick={() => onStart(start.id)}>
+                            {start.name}
+                          </InstrumentButton>
+                        ))}
+                    </div>
+                  </section>
+                  <section>
+                    <h2 className={caption}>On foot · {actor?.name}</h2>
+                    <div className="mt-2 grid gap-1">
+                      <InstrumentButton primary onClick={() => setCourse(walkingCourse)}>
+                        Collision course
+                      </InstrumentButton>
+                      <InstrumentButton onClick={() => setCourse(movingCourse)}>
+                        Moving station
+                      </InstrumentButton>
+                      <InstrumentButton onClick={() => setCourse(sealedChamber)}>
+                        Sealed chamber
+                      </InstrumentButton>
+                    </div>
+                  </section>
+                </>
+              )}
+              <section>
+                <h2 className={caption}>01 / Inspection</h2>
+                <div className="mt-2 grid grid-cols-2 gap-1">
+                  {views
+                    .filter((v) => !reference || (v !== 'Cockpit' && v !== 'Berth'))
+                    .map((v) => (
+                      <InstrumentButton
+                        key={v}
+                        aria-pressed={view === v}
+                        onClick={() => {
+                          if (view !== v) setProposal(false);
+                          keepReferencePose();
+                          setView(v);
+                        }}
+                      >
+                        {v}
+                      </InstrumentButton>
+                    ))}
+                </div>
+              </section>
+              <section>
+                <h2 className={caption}>02 / Actor</h2>
+                <div className="my-2 grid gap-1">
+                  {crew.map((actor, i) => (
+                    <InstrumentButton
+                      key={actor.id}
+                      className="justify-between"
+                      aria-pressed={selected === i}
+                      onClick={() => {
+                        keepReferencePose();
+                        setSelected(i);
+                      }}
+                    >
+                      <span>{actor.name}</span>
+                      <span>{metres(actor.dimensions[1])}</span>
+                    </InstrumentButton>
+                  ))}
+                </div>
+                <p className="text-xs text-instrument">{actor?.role}</p>
+                {view !== 'Cockpit' && (
+                  <div className="mt-3 flex items-end gap-2">
+                    <label className="grow text-xs">
+                      Animation
+                      <select
+                        className="mt-1 block h-9 w-full border border-line bg-space px-2 text-sm"
+                        value={clips[selected]}
+                        onChange={(event) =>
+                          setClips(
+                            clips.map((clip, i) =>
+                              reference || i === selected ? event.target.value : clip,
+                            ),
+                          )
+                        }
+                      >
+                        {actor?.animations.map(({ name }) => (
+                          <option key={name}>{name}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <InstrumentButton onClick={() => setMotion(!playing)}>
+                      {playing ? 'Pause' : 'Play'}
+                    </InstrumentButton>
+                  </div>
+                )}
+                {view !== 'Cockpit' && (
+                  <label className="mt-3 block text-xs text-instrument">
+                    Inspect pose · drag to pause
+                    <input
+                      type="range"
+                      ref={timeline}
+                      aria-label="Animation position"
+                      min={0}
+                      max={1000}
+                      defaultValue={0}
+                      className="mt-1 block w-full cursor-pointer accent-phosphor focus-visible:outline-2 focus-visible:outline-amber"
+                      onChange={(event) => {
+                        seek.current = event.currentTarget.valueAsNumber / 1000;
+                        setMotion(false);
+                      }}
+                    />
+                  </label>
+                )}
+              </section>
+              {fit && (
+                <section className="space-y-1 border-y border-line py-3 text-xs">
+                  <h2 className={caption}>P-8 / Fit review</h2>
+                  {view === 'Cockpit' ? (
+                    <>
+                      <p>Seat Y {metres(fit.seat.y)} · Harness pose</p>
+                      <p>Stock canopy peak {metres(fit.height)}</p>
+                      <p>Seated crown {metres(fit.crown)}</p>
+                      <p className="text-instrument">Headroom {metres(fit.clearance)}</p>
+                      <p>Pad height {metres(fit.paws[0]?.y ?? 0)}</p>
+                    </>
+                  ) : (
+                    <>
+                      <p>Deck Y {metres(fit.deck)}</p>
+                      <p>Ship origin {metres(fit.originHeight)} above deck</p>
+                      <p>Gear Y {fit.feet.map((y) => y.toFixed(3)).join(' / ')} m</p>
+                      <p className="text-instrument">Gear gap {metres(fit.gap)}</p>
+                      <p>Bench 0.38 m · Switch 0.33 m · Rail 1.04 m</p>
+                    </>
+                  )}
+                  <InstrumentButton aria-pressed={proposal} onClick={() => setProposal((v) => !v)}>
+                    {view === 'Cockpit' ? 'Paw controls' : 'Service platform'} · mockup
+                  </InstrumentButton>
+                </section>
+              )}
+              <section>
+                <h2 className={caption}>03 / Lighting</h2>
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {(Object.keys(lights) as (keyof typeof lights)[]).map((l) => (
+                    <InstrumentButton
+                      className="grow px-2"
+                      key={l}
+                      aria-pressed={lighting === l}
+                      onClick={() => setLighting(l)}
+                    >
+                      {l}
+                    </InstrumentButton>
+                  ))}
+                </div>
+              </section>
+            </>
+          )}
+        </aside>
+      </div>
+    </main>
+  );
+}
