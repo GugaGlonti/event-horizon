@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { engageDocking } from './engageDocking.mjs';
 import { measureCloudDraws } from './measureCloudDraws.mjs';
 
 const [url, directory, seconds, ...passes] = process.argv.slice(2);
@@ -38,7 +39,9 @@ try {
   const address = new URL(url);
   address.searchParams.set('verifyDpr', '1.5');
   await page.goto(address.href);
-  await page.locator('[data-realm-id="planetary-lab"]').click();
+  const capital = passes.every((id) => id.startsWith('capital-'));
+  const realm = capital ? 'capital-lab' : 'planetary-lab';
+  await page.locator(`[data-realm-id="${realm}"]`).click();
   const ready = (id) =>
     page.waitForFunction((id) => {
       const s = window.eventHorizonLab?.status();
@@ -149,9 +152,12 @@ try {
       assert(Math.max(...speeds) > 1000);
     }
     if (duration) {
-      await page.keyboard.down('w');
-      await page.waitForTimeout(id.startsWith('ice-') ? 530 : 80);
-      await page.keyboard.up('w');
+      if (id === 'capital-orbit') await engageDocking(page, 'Port Helios');
+      else if (!capital) {
+        await page.keyboard.down('w');
+        await page.waitForTimeout(id.startsWith('ice-') ? 530 : 80);
+        await page.keyboard.up('w');
+      }
       metrics = await page.evaluate(
         (seconds) =>
           new Promise((resolve) => {
@@ -227,7 +233,8 @@ try {
     assert.equal(end.scenarioId, id);
     assert.equal(end.graphics, 'high');
     assert.equal(end.hull, start.hull);
-    if (duration) assert(metrics.peakSpeed > 15);
+    if (duration && (!capital || id === 'capital-orbit')) assert(metrics.peakSpeed > 15);
+    if (id === 'capital-orbit' && duration >= 60) assert.equal(end.dockingPhase, 'docked');
     assert.equal(errors.length, 0);
   }
 } finally {

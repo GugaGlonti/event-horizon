@@ -469,8 +469,10 @@ function capitalLab() {
   };
   const bodyPort = station(pelagos);
   const recovery = recoverySystem(pelagos);
+  const lyra = bodySystem('solara', 'lyra', 3);
+  const elysium = bodySystem('elysion', 'elysium', 4);
   return {
-    systems: [pelagos, serein, recovery],
+    systems: [pelagos, serein, recovery, lyra, elysium],
     startSystemId: pelagos.id,
     scenarios: [
       {
@@ -482,6 +484,73 @@ function capitalLab() {
         trajectory: 'forward',
         benchmark: true,
       },
+      {
+        id: 'capital-moon',
+        name: 'Pelagos Survey Base · moonlit landing',
+        systemId: lyra.id,
+        time: 23000,
+        location: {
+          kind: 'surface',
+          body: 'pelagos',
+          latitude: 0,
+          longitude: Math.atan2(0.8, -0.6),
+          altitude: 80,
+          pitch: -0.19,
+        },
+        trajectory: 'descent',
+        benchmark: true,
+      },
+      {
+        id: 'capital-aurora',
+        name: 'Elysium · northern lights',
+        systemId: elysium.id,
+        time: 63000,
+        location: {
+          kind: 'surface',
+          body: 'elysium',
+          latitude: 0.79,
+          longitude: 2.46,
+          altitude: 4300,
+          pitch: 0.16,
+        },
+        benchmark: true,
+      },
+      {
+        id: 'capital-sunrise',
+        name: 'Western Ridge · first light',
+        systemId: pelagos.id,
+        time: 62700,
+        location: {
+          kind: 'surface',
+          body: 'pelagos',
+          latitude: 0.037,
+          longitude: 2.26,
+          altitude: 1470,
+          yaw: -1.42,
+          pitch: -0.12,
+        },
+        trajectory: 'forward',
+        benchmark: true,
+      },
+      ...(
+        [
+          ['orbit', 'orbital descent', [0, 28800, 20500], -0.88, 38000],
+          ['night', 'night skyline', [-550, 385, -330], -0.24, 38000],
+          ['twilight', 'last light', [-550, 385, -330], -0.24, 11700],
+          ['grid', 'night district survey', [100, 2350, 850], -0.75, 38000],
+          ['blackout', 'grid failure at 9 seconds', [100, 2350, 850], -0.75, 38000],
+          ['landing', 'night docking', [0, 110, 320], -0.18, 38000],
+        ] as const
+      ).map(
+        ([id, title, offset, pitch, time]): RealmScenario => ({
+          id: `capital-${id}`,
+          name: `Port Helios · ${title}`,
+          systemId: pelagos.id,
+          time,
+          location: { kind: 'berth', station: bodyPort, approach: [...offset], pitch },
+          benchmark: true,
+        }),
+      ),
       {
         id: 'capital-panorama',
         name: 'Port Helios · city plan',

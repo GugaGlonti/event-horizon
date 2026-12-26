@@ -14,6 +14,7 @@ const suites = [
   'descent',
   'terrain',
   'landscapes',
+  'lighting',
   'planetary-course',
   'context-loss',
   'gameplay',
@@ -33,7 +34,7 @@ const browser = await chromium.launch({
   ...(process.env.CHROME_EXECUTABLE ? { executablePath: process.env.CHROME_EXECUTABLE } : {}),
   args: ['--enable-webgl', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])],
 });
-const isBenchmark = suite === 'benchmark';
+const isBenchmark = suite === 'benchmark' || suite === 'lighting';
 const options = {
   viewport: isBenchmark ? { width: 1920, height: 1080 } : { width: 1366, height: 768 },
   deviceScaleFactor: isBenchmark ? 1.5 : 1,
@@ -151,7 +152,150 @@ async function jump(page, destination) {
 
 try {
   const page = await openPage();
-  if (suite === 'smoke') {
+  if (suite === 'lighting') {
+    const lab = 'capital-lab';
+    await enter(page, lab);
+    const brightness = new Map();
+    const shot = async (label) => {
+      const s = await from(page);
+      assert.equal(s.rendering.workerFailures, 0);
+      assert.equal(s.hull, 100);
+      const jpeg = await page.screenshot({
+        path: join(output, `${label}.jpg`),
+        quality: 94,
+        scale: 'css',
+      });
+      // Compare broad changes in the rendered image, independently of uniforms.
+      // Sample a central patch of paint and the unobstructed skyline above it.
+      const display = await page.evaluate(async (encoded) => {
+        const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+        const image = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }));
+        const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d', {
+          willReadFrequently: true,
+        });
+        ctx.drawImage(image, 0, 0);
+        const sample = (x, y, w, h) => {
+          const { data } = ctx.getImageData(
+            Math.round(image.width * x),
+            Math.round(image.height * y),
+            Math.round(image.width * w),
+            Math.round(image.height * h),
+          );
+          let luma = 0;
+          for (let i = 0; i < data.length; i += 4)
+            luma += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+          return Math.round((40 * luma) / data.length) / 10;
+        };
+        const values = {
+          bodywork: sample(0.49, 0.71, 0.02, 0.025),
+          skyline: sample(0.3, 0.3, 0.4, 0.3),
+        };
+        image.close();
+        return values;
+      }, jpeg.toString('base64'));
+      brightness.set(label, display);
+      report.checks.push({
+        label,
+        display,
+        seconds: s.worldSeconds,
+        altitude: s.surface.altitude,
+        speed: s.speed,
+        phase: s.dockingPhase,
+        rendering: s.rendering,
+      });
+    };
+    for (const id of [
+      'capital-night',
+      'capital-grid',
+      'capital-blackout',
+      'capital-twilight',
+      'capital-waterfront',
+      'capital-sunrise',
+      'capital-orbit',
+      'capital-aurora',
+      'capital-moon',
+    ]) {
+      await scenario(page, lab, id);
+      await page.waitForTimeout(4250);
+      await shot(id);
+      if (id === 'capital-night') {
+        await page.keyboard.press('c');
+        await page.waitForTimeout(950);
+        assert.equal((await from(page)).camera, 'cockpit');
+        await shot('capital-cockpit');
+        await page.keyboard.press('c');
+        await page.waitForFunction(() => window.eventHorizonLab.status().camera === 'rear');
+        await page.keyboard.press('c');
+        await page.waitForFunction(() => window.eventHorizonLab.status().camera === 'chase');
+      } else if (id === 'capital-sunrise') {
+        await page.keyboard.down('w');
+        await page.waitForTimeout(1040);
+        await page.keyboard.up('w');
+        for (const seconds of [8, 11]) {
+          await page.waitForFunction(
+            (t) => window.eventHorizonLab.status().worldSeconds > t,
+            62700 + seconds,
+          );
+          assert((await from(page)).speed > 200);
+          await shot(`${id}-${seconds}`);
+        }
+      } else if (id === 'capital-blackout') {
+        for (const seconds of [10.5, 13, 30]) {
+          await page.waitForFunction(
+            (t) => window.eventHorizonLab.status().worldSeconds > t,
+            38000 + seconds,
+            { timeout: 35000 },
+          );
+          await shot(`${id}-${seconds}`);
+        }
+      } else if (id === 'capital-orbit') {
+        await engageDocking(page, 'Port Helios');
+        for (const level of [13000, 3800, 290, 38]) {
+          await page.waitForFunction(
+            (agl) => {
+              const alt = window.eventHorizonLab?.status().surface.altitude;
+              return alt !== null && alt < agl;
+            },
+            level,
+            { timeout: 60000 },
+          );
+          await shot(`${id}-${level}`);
+        }
+        await page.waitForFunction(
+          () => window.eventHorizonLab.status().dockingPhase === 'docked',
+          null,
+          { timeout: 45000 },
+        );
+        await shot(`${id}-docked`);
+        await page.keyboard.press('Tab');
+        await page.waitForFunction(
+          () => window.eventHorizonLab.status().dockingPhase === 'undocked',
+          null,
+          { timeout: 25000 },
+        );
+        await shot(`${id}-undocked`);
+        await page.setViewportSize({ width: 1120, height: 768 });
+      } else if (id === 'capital-moon') {
+        await hold(
+          page,
+          'v',
+          () => window.eventHorizonLab.status().surface.phase === 'landed',
+          null,
+          30000,
+        );
+        await shot(`${id}-landed`);
+      }
+    }
+    const outage = brightness.get('capital-blackout-13').skyline;
+    assert(brightness.get('capital-blackout').skyline > outage * 1.25, 'City failed to darken');
+    assert(brightness.get('capital-blackout-30').skyline > outage * 1.25, 'City failed to relight');
+    assert(
+      brightness.get('capital-waterfront').bodywork >
+        brightness.get('capital-night').bodywork * 1.25,
+      'Hull failed to respond to darkness',
+    );
+    await leave(page);
+  } else if (suite === 'smoke') {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Performance.enable');
     await page.waitForFunction((key) => {
@@ -543,6 +687,15 @@ try {
     ]) {
       const start = performance.now();
       await jump(page, name);
+      if (id === 'vesper') {
+        await page.waitForFunction(
+          () => window.eventHorizonLab?.status().jumpPhase === 'HYPERSPACE',
+          null,
+          { timeout: 35000 },
+        );
+        await page.waitForTimeout(1500);
+        await page.screenshot({ path: join(output, 'tunnel.jpg'), quality: 94, scale: 'css' });
+      }
       await page.waitForFunction(
         (wanted) => {
           const state = window.eventHorizonLab?.status();
