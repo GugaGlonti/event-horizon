@@ -3,6 +3,7 @@ import { ContactMarkerSymbol } from '@/components/ui/ContactMarkerSymbol';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { shipModel } from '@/engine/fleet/definitions';
 import { activeShip } from '@/engine/fleet/shipFit';
+import { OperationsHud } from '@/features/fleet/OperationsHud';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
@@ -64,6 +65,7 @@ export function CombatHud({ session }: { session: FlightSession }) {
         aria-label="Combat systems"
         className="pointer-events-auto absolute top-36 left-8 w-56 max-h-[calc(100svh-390px)] overflow-y-auto overscroll-contain text-xs tracking-wider [@media(max-height:650px)]:top-28"
       >
+        {fleet.profile && <OperationsHud session={session} career={fleet.profile.career} />}
         {flightMode === 'combat' && (
           <section
             aria-label="Combat target and weapon status"

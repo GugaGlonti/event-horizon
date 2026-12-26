@@ -1,12 +1,14 @@
 import { Quaternion, Vector3 } from 'three';
 import { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
+import { raid } from '@/engine/combat/capital';
 import type { CombatEffect } from '@/engine/combat/combatTypes';
 import { PLAYER_SHIP } from '@/engine/combat/config';
 import { validTarget } from '@/engine/combat/targeting';
+import { battleCredit, visit } from '@/engine/fleet/commerce';
 import { shipModel } from '@/engine/fleet/definitions';
 import { applyOwnedShip, checkpointShip, fleetContext } from '@/engine/fleet/fleetOperations';
 import type { FleetCommand } from '@/engine/fleet/fleetTypes';
-import { activeShip } from '@/engine/fleet/shipFit';
+import { activeShip, fitFor } from '@/engine/fleet/shipFit';
 import { FlightInputManager } from '@/engine/input/FlightInputManager';
 import { Vector3 as LogicalVector } from '@/engine/math/linear';
 import {
@@ -270,7 +272,11 @@ export class FlightSession {
   }
 
   get fleetContext() {
-    return fleetContext(this.combat.simulation.stations, this.combat.simulation.player);
+    return fleetContext(
+      this.combat.simulation.stations,
+      this.combat.simulation.player,
+      this.realm.metadata.hyperspace,
+    );
   }
   private trackedShip: string | null = null;
   get shipLock() {
@@ -458,6 +464,7 @@ export class FlightSession {
           if (this.multiplayer?.enabled && snapshot)
             this.exploration.synchronizeTime(snapshot.time);
           this.journey.arrive(system);
+          this.fleet.checkpoint((state) => visit(state.career, system.definition.id));
           const arrival = snapshot?.ships.find((ship) => ship.id === snapshot.playerId);
           if (this.multiplayer?.enabled && arrival)
             this.journey.setArrival(arrival.flight.position, arrival.flight.orientation);
@@ -610,10 +617,11 @@ export class FlightSession {
     const { profile, online } = this.fleet.getSnapshot();
     if (!profile || online) return;
     const player = this.combat.simulation.player;
-    this.fleet.checkpoint(
-      (state) => checkpointShip(state, player, this.fleetContext.dock?.site ?? null),
-      reward,
-    );
+    this.fleet.checkpoint((state) => {
+      checkpointShip(state, player, this.fleetContext.dock?.site ?? null);
+      battleCredit(state, reward, player.battleResult, this.fleetContext.systemId);
+    }, reward);
+    player.battleResult = undefined;
     const updated = this.fleet.getSnapshot().profile;
     const prior = player.config.fit?.condition;
     if (updated && prior) {
@@ -623,7 +631,7 @@ export class FlightSession {
           updated.equipment.find((item) => item.id === fitted.slots[slot])?.condition !==
           prior[index],
       );
-      if (worn) {
+      if (worn || player.config.fit?.cargo !== fitFor(updated, fitted).cargo) {
         applyOwnedShip(player, updated, false);
         this.maneuverForecast = new ManeuverForecast(this.controller);
       }
@@ -653,6 +661,19 @@ export class FlightSession {
     return true;
   };
 
+  launchFleet = (count: number) => {
+    if (
+      this.exploration.jump.busy ||
+      !this.realm.metadata.combat ||
+      !this.fleet.getSnapshot().profile
+    )
+      return false;
+    if (this.multiplayer.enabled) return this.multiplayer.network.action({ kind: 'sortie', count });
+    const sim = this.combat.simulation;
+    if (!sim.fleet.start(sim, sim.player, count)) return false;
+    this.combat.encounter.clear();
+    return true;
+  };
   refreshFleet = () =>
     this.multiplayer.enabled && this.multiplayer.network.action({ kind: 'fleet-view' });
 
@@ -1630,13 +1651,19 @@ export class FlightSession {
         if (
           event.kind === 'destroyed' &&
           event.sourceId === 'player' &&
-          event.shipId.includes(':patrol-')
+          (event.shipId.includes(':patrol-') || raid(event.shipId))
         )
           reward++;
       }
       this.fleetClock += Math.min(delta, 0.1);
       const docked = this.combat.simulation.stations?.state('player').phase === 'docked';
-      if (this.fleetClock >= 2 || reward || docked !== this.fleetDocked || (this.wreck && !wreck)) {
+      if (
+        this.combat.simulation.player.battleResult ||
+        this.fleetClock >= 2 ||
+        reward ||
+        docked !== this.fleetDocked ||
+        (this.wreck && !wreck)
+      ) {
         this.fleetClock = 0;
         this.fleetDocked = docked;
         this.checkpointFleet(reward);
