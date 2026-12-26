@@ -108,7 +108,7 @@ try {
             flightMode,
             fire: !autopilot && scenario !== 'descent',
             ...(autopilot && {
-              autopilot: { kind: 'contact', id: 'pelagos', revision: 1, autoCruise: true },
+              autopilot: { kind: 'contact', id: 'pelagos', revision: 1 },
             }),
             flight: {
               ...neutralInput().flight,

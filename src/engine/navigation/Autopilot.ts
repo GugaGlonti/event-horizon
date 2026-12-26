@@ -1,15 +1,20 @@
+import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
+import type { CombatShip } from '@/engine/combat/combatTypes';
+import { TARGETING_CONFIG } from '@/engine/combat/config';
 import { portFits, type ShipModelId } from '@/engine/fleet/definitions';
 import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import { surfaceHeight } from '@/engine/planetary/terrain';
-import { SUBLIGHT_CONFIG } from '@/engine/simulation/config';
+import { FUEL_CONFIG, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput, type FlightInput } from '@/engine/simulation/flightTypes';
+import { performGameplayAction } from '@/engine/simulation/shipActions';
 import { safeSpeed, stoppingDistance } from '@/engine/simulation/sublightBraking';
 import { portPose, traceStation } from '@/engine/stations/stationGeometry';
 import { stationForTarget } from '@/engine/stations/stationTypes';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
+import { LandingApproach, PositionHold } from './autopilotArrival';
 import { PLAN_INTERVAL, planRoute, type TrafficContact } from './autopilotRoute';
 import { APPROACH_MARGIN, cornerSpeed, FINAL_APPROACH, routeSeconds } from './autopilotSpeed';
 import { navigationContacts } from './contacts';
@@ -25,13 +30,24 @@ import {
 export { AUTOPILOT_MAX_POINTS } from './autopilotRoute';
 
 export interface AutopilotRequest {
-  readonly kind: 'contact' | 'departure';
+  readonly kind: 'contact' | 'departure' | 'ship';
+  readonly hold?: boolean | undefined;
   readonly id: string;
   readonly revision: number;
   readonly autoCruise?: boolean | undefined;
 }
 
 export const GUIDANCE_STAGES = [
+  'Taking off',
+  'Undocking',
+  'Waiting for clearance',
+  'Waiting for berth',
+  'Waiting for traffic',
+  'Position hold',
+  'Landing',
+  'Docking',
+  'Docked',
+  'Landed',
   'Aligning',
   'Set throttle',
   'Accelerating',
@@ -65,6 +81,14 @@ export class Autopilot {
   private anchor: Vector3 | null = null;
   private goal: Vector3 | null = null;
   private brake = false;
+  private hold: PositionHold | null = null;
+  private resumeThrottle = 0;
+  private descent: LandingApproach | null = null;
+  private landingZone = false;
+  private retryAt = 0;
+  private waiting: 'Waiting for berth' | 'Waiting for traffic' | null = null;
+  private readonly released = createFlightInput();
+  private portId: string | null = null;
   private preview: Vector3 | null = null;
   private port: string | null = null;
   private detour: Vector3[] = [];
@@ -95,6 +119,14 @@ export class Autopilot {
     );
   }
 
+  get guidanceStage() {
+    return this.request ? this.stage : null;
+  }
+
+  get capturing() {
+    return !!this.request && this.stage === 'Docking';
+  }
+
   get plannedPath(): readonly Position3[] {
     return this.path;
   }
@@ -119,6 +151,41 @@ export class Autopilot {
     this.path = [];
   }
 
+  /** Offline and room authority share the procedure checks. Prediction only flies. */
+  guideShip(
+    request: AutopilotRequest,
+    world: SystemRuntime,
+    systems: readonly StarSystemDefinition[],
+    simulation: CombatSimulation,
+    pilot: CombatShip,
+    input: Readonly<FlightInput>,
+    predict = false,
+    waypoint?: Readonly<{ x: number; y: number; z: number }>,
+  ) {
+    const traffic =
+      !pilot.controller.flightLocked &&
+      pilot.controller.surface.phase === 'flying' &&
+      !request.hold &&
+      (this.needsPlan(world) || this.request?.revision !== request.revision)
+        ? [...simulation.ships.values()].filter(
+            (other) => other !== pilot && !other.health.destroyed && !other.transferring,
+          )
+        : undefined;
+    return this.guide(
+      request,
+      world,
+      systems,
+      pilot.controller,
+      input,
+      pilot.radius,
+      traffic,
+      waypoint,
+      simulation.stations?.occupancy,
+      pilot.config.fit?.model,
+      { simulation, pilot, predict },
+    );
+  }
+
   guide(
     request: AutopilotRequest | null,
     world: SystemRuntime,
@@ -130,7 +197,9 @@ export class Autopilot {
     lockedWaypoint?: Readonly<{ x: number; y: number; z: number }>,
     occupancy?: ReadonlyMap<string, string>,
     model?: ShipModelId,
+    context?: { simulation: CombatSimulation; pilot: CombatShip; predict: boolean },
   ) {
+    const { simulation, pilot, predict } = context ?? {};
     if (!request || manualSteering(input) || ship.flightMode !== 'travel') {
       this.clear();
       return null;
@@ -143,11 +212,25 @@ export class Autopilot {
       this.request.id !== request.id ||
       this.request.kind !== request.kind;
     if (starting) {
+      const resuming =
+        this.request?.hold &&
+        this.request.id === request.id &&
+        this.request.kind === request.kind &&
+        !request.hold;
+      if (!resuming) this.resumeThrottle = 0;
       this.request = request;
       this.world = world;
       this.phase = 'flying';
       this.stage = 'Aligning';
       this.reason = null;
+      this.seconds = null;
+      this.brakeIn = null;
+      this.retryAt = 0;
+      this.hold = null;
+      this.descent = null;
+      this.landingZone = false;
+      this.waiting = null;
+      this.portId = null;
       this.port = null;
       this.arrivalUp.set(0, 0, 0);
       this.berthAttitude = null;
@@ -160,14 +243,92 @@ export class Autopilot {
     }
     Object.assign(this.controls, input);
     this.controls.guidedVelocity = this.desired.set(0, 0, 0);
-    if (ship.flightLocked || ship.surface.phase !== 'flying' || ship.fuelFraction <= 0)
-      return this.block(ship.fuelFraction <= 0 ? 'Fuel depleted' : 'Ship unavailable');
     if (this.phase === 'blocked') return this.block(this.reason ?? 'Route blocked');
-    if (this.phase === 'arrived') return null;
-
+    if (this.phase === 'arrived') return this.released;
+    if (ship.fuelFraction <= 0) return this.block('Fuel depleted');
+    const docking = pilot && simulation?.stations?.states.get(pilot.id);
+    const landed = ship.surface.phase === 'landed';
+    if (ship.surface.phase === 'landing' || (landed && !starting && this.stage === 'Landing')) {
+      this.stage = landed ? 'Landed' : 'Landing';
+      if (landed) this.phase = 'arrived';
+      return this.released;
+    }
+    if (docking?.phase === 'docked' && !starting && this.stage === 'Docking') {
+      this.phase = 'arrived';
+      this.stage = 'Docked';
+      return this.released;
+    }
+    if (landed || docking?.phase === 'docked') {
+      if (!simulation || !pilot || request.hold) return this.block('Ship unavailable');
+      const valid =
+        request.kind === 'contact'
+          ? world.positions.has(request.id)
+          : request.kind === 'departure' &&
+            systems.some((s) => s.id === request.id && s.id !== world.definition.id);
+      if (!valid) return this.block('Destination unavailable');
+      if (
+        docking &&
+        stationForTarget(world.definition.stations, request.id)?.id === docking.stationId
+      )
+        return this.block('Already docked here');
+      if (!predict && world.time >= this.retryAt) {
+        this.reason = performGameplayAction(simulation, pilot.id, {
+          kind: landed ? 'takeoff' : 'undock',
+        });
+        this.retryAt = world.time + 1;
+      }
+      this.stage = this.reason ? 'Waiting for clearance' : landed ? 'Taking off' : 'Undocking';
+      return this.released;
+    }
+    if (docking?.phase === 'undocking' || ship.surface.phase === 'taking-off') {
+      this.stage = docking?.phase === 'undocking' ? 'Undocking' : 'Taking off';
+      return this.released;
+    }
+    if (docking && docking.phase !== 'undocked') {
+      this.stage = 'Docking';
+      this.path = [];
+      this.seconds = null;
+      return this.released;
+    }
+    if (ship.flightLocked) return this.block('Ship unavailable');
+    if (request.hold) {
+      this.plannedAt = world.time;
+      return this.holdPosition('Position hold', world, ship);
+    }
+    if (this.descent && this.goal) {
+      const problem = this.descent.descend(
+        ship,
+        request.id,
+        this.position,
+        this.orientation,
+        this.direction
+          .copy(this.goal)
+          .addScaledVector(this.goalVelocity, world.time - this.plannedAt),
+        this.desired,
+        traffic,
+        radius,
+      );
+      if (problem) return this.block(problem);
+      this.stage = 'Landing';
+      this.controls.throttlePreset = 'min';
+      this.steer(ship, 0, true);
+      if (world.time - this.plannedAt >= PLAN_INTERVAL) {
+        this.goal = this.destination(world, request.id, radius);
+        this.plannedAt = world.time;
+        if (this.goal) this.path = [this.goal.toArray()];
+      }
+      return this.controls;
+    }
+    const launch =
+      starting ||
+      this.stage === 'Taking off' ||
+      this.stage === 'Undocking' ||
+      this.waiting !== null;
     const departure = request.kind === 'departure';
     const planning = this.needsPlan(world);
     if (planning) {
+      this.reason = null;
+      this.waiting = null;
       if (departure) {
         const system = systems.find((s) => s.id === request.id);
         if (!system || system.id === world.definition.id)
@@ -192,29 +353,103 @@ export class Autopilot {
         if (!this.anchor || !clear(this.anchor))
           this.anchor = departureWaypoint(world, this.position, system);
         this.goal = this.anchor;
+      } else if (request.kind === 'ship') {
+        const target = simulation?.ships.get(request.id);
+        const range = pilot?.config.sensorRange ?? TARGETING_CONFIG.range;
+        if (
+          !target ||
+          target === pilot ||
+          target.transferring ||
+          target.health.destroyed ||
+          target.position.distanceToSquared(this.position) > range ** 2
+        )
+          return this.block('Ship outside sensor range');
+        this.goalVelocity.copy(target.velocity);
+        const offset = this.local.subVectors(this.position, target.position);
+        if (!offset.lengthSq()) offset.set(0, 0, 1);
+        this.goal = target.position
+          .clone()
+          .addScaledVector(offset.normalize(), Math.max(150, radius + target.radius + 75));
       } else {
         this.goal = this.destination(world, request.id, radius, occupancy, model);
       }
-      if (!this.goal) return this.block(this.reason ?? 'Destination unavailable');
-      const route = planRoute(
-        world,
-        this.position,
-        this.velocity,
-        this.goal,
-        radius,
-        traffic,
-        this.detour,
-        ship.brakingScale,
-      );
-      if ('reason' in route) return this.block(route.reason);
-      this.detour = route.path;
-      this.brake = route.brake;
-      this.preview = route.preview;
-      this.plannedAt = world.time;
-      this.path = [...this.detour, this.goal].map((p) => p.toArray());
+      if (this.waiting) {
+        this.path = [];
+        this.port = null;
+        this.seconds = null;
+        this.brakeIn = null;
+        this.plannedAt = world.time;
+      } else {
+        if (!this.goal) return this.block(this.reason ?? 'Destination unavailable');
+        const route = planRoute(
+          world,
+          this.position,
+          this.velocity,
+          this.goal,
+          radius,
+          traffic,
+          this.detour,
+          ship.brakingScale,
+        );
+        if ('reason' in route) {
+          if (!simulation || !route.reason.startsWith('Traffic')) return this.block(route.reason);
+          this.waiting = 'Waiting for traffic';
+          this.reason = route.reason;
+          this.path = [];
+          this.seconds = null;
+          this.brakeIn = null;
+          this.plannedAt = world.time;
+        } else {
+          this.detour = route.path;
+          this.brake = route.brake;
+          this.preview = route.preview;
+          this.plannedAt = world.time;
+          this.path = [...this.detour, this.goal].map((p) => p.toArray());
+        }
+      }
     }
+    if (this.waiting) return this.holdPosition(this.waiting, world, ship);
+    this.hold = null;
     if (!this.goal) return null;
-    return this.follow(ship, input, this.goal, departure, starting, planning, world.time);
+    const controls = this.follow(ship, input, this.goal, departure, launch, planning, world.time);
+    if (this.stage === 'Holding' && this.landingZone) {
+      this.descent = new LandingApproach();
+      this.stage = 'Landing';
+    }
+    if (this.stage === 'Holding' && this.portId && simulation && pilot && !predict) {
+      const station = stationForTarget(world.definition.stations, request.id);
+      if (station && world.time >= this.retryAt) {
+        this.reason = performGameplayAction(simulation, pilot.id, {
+          kind: 'dock',
+          stationId: station.id,
+          portId: this.portId,
+        });
+        this.retryAt = world.time + 1;
+        if (!this.reason) {
+          this.stage = 'Docking';
+          return this.released;
+        }
+      }
+      this.stage = 'Waiting for clearance';
+    }
+    return controls;
+  }
+
+  private holdPosition(
+    stage: 'Position hold' | 'Waiting for berth' | 'Waiting for traffic',
+    world: SystemRuntime,
+    ship: FlightController,
+  ) {
+    if (!this.hold) {
+      this.hold = new PositionHold();
+      // A release from hold should leave the ship stopped. Resume at most at normal cruise.
+      if (!this.resumeThrottle) this.resumeThrottle = Math.min(1, ship.throttleSetting);
+    }
+    this.stage = stage;
+    this.controls.throttlePreset = 'min';
+    this.hold.guide(world, ship, this.position, this.velocity, this.desired, this.arrivalUp);
+    if (stage === 'Position hold') this.steer(ship, 0, true);
+    return this.controls;
   }
 
   private follow(
@@ -226,25 +461,46 @@ export class Autopilot {
     planning: boolean,
     time: number,
   ) {
-    const autoCruise = this.request?.autoCruise;
+    const resume = this.resumeThrottle;
+    this.resumeThrottle = 0;
     if (
       starting &&
-      autoCruise &&
       !ship.throttleSetting &&
       !input.throttleAdjust &&
       !input.brake &&
       input.throttlePreset === null
     )
       this.controls.throttlePreset = 'max';
-    const cruise =
+    let cruise =
       this.controls.throttlePreset === 'max'
         ? SUBLIGHT_CONFIG.maxSpeed
         : this.controls.throttlePreset === 'min' || input.brake
           ? 0
-          : (input.throttleAdjust === null && !autoCruise ? input.throttle : ship.throttleSetting) *
-            SUBLIGHT_CONFIG.maxSpeed;
-    if (autoCruise && input.throttleAdjust === null) this.controls.throttleAdjust = 0;
+          : ship.throttleSetting * SUBLIGHT_CONFIG.maxSpeed;
+    // Neutral input must retain the cruise setting on subsequent ticks.
+    this.controls.throttleAdjust ??= 0;
 
+    if (resume && !input.throttleAdjust && !input.brake && input.throttlePreset === null) {
+      this.controls.throttlePreset = null;
+      this.controls.throttleAdjust = null;
+      this.controls.throttle = resume;
+      cruise = resume * SUBLIGHT_CONFIG.maxSpeed;
+    }
+
+    // Keep enough fuel for normal cruise and the terminal manoeuvre.
+    if (cruise > SUBLIGHT_CONFIG.maxSpeed) {
+      let metres = 0;
+      let previous = this.position;
+      for (const point of this.detour) {
+        metres += previous.distanceTo(point);
+        previous = point;
+      }
+      metres += previous.distanceTo(goal);
+      if (ship.fuelFraction < FUEL_CONFIG.maxBoostBurn * (metres / cruise + 10)) {
+        cruise = SUBLIGHT_CONFIG.maxSpeed;
+        this.controls.throttlePreset = 'max';
+      }
+    }
     const via = this.detour[0];
     const final = !via && !departure;
     this.direction.subVectors(via ?? goal, this.position);
@@ -290,7 +546,11 @@ export class Autopilot {
         : Math.min(
             envelope,
             turnLimit * alignment * alignment,
-            approach ? distance * 0.42 : Infinity,
+            final && this.request?.kind === 'ship'
+              ? distance * 0.2
+              : approach
+                ? distance * 0.42
+                : Infinity,
           );
     this.desired.copy(this.direction).multiplyScalar(closing);
     if (!this.brake && final && (holding || cruise > 0)) {
@@ -301,10 +561,11 @@ export class Autopilot {
         Math.max(cruise, this.goalVelocity.length() + closing * (approach ? 1 : 0)),
       );
     }
-    if (holding) this.controls.throttlePreset = 'min';
+    if (holding && this.request?.kind !== 'ship') this.controls.throttlePreset = 'min';
     // Leave the pilot a safe throttle if they take over during the final descent.
     else if (
       approach &&
+      this.request?.kind !== 'ship' &&
       (input.throttleAdjust ?? 0) >= 0 &&
       cruise > envelope &&
       envelope < SUBLIGHT_CONFIG.maxSpeed
@@ -375,6 +636,7 @@ export class Autopilot {
   }
 
   private block(reason: string) {
+    this.desired.set(0, 0, 0);
     this.phase = 'blocked';
     this.stage = 'Blocked';
     this.reason = reason;
@@ -431,9 +693,15 @@ export class Autopilot {
         .sort((a, b) => a.cost - b.cost);
       const berth = options[0];
       if (!berth) {
-        this.reason = 'No compatible free berth';
+        this.waiting = station.ports.some(
+          (port) => !model || portFits(model, port.kind, port.clearance),
+        )
+          ? 'Waiting for berth'
+          : null;
+        this.reason = this.waiting ? 'No compatible free berth' : 'No compatible berth';
         return null;
       }
+      this.portId = berth.port.id;
       this.port = berth.port.name;
       this.berthAttitude = berth.pose.orientation;
       const { pose } = berth;
@@ -447,6 +715,7 @@ export class Autopilot {
     );
     const center = body && world.positions.get(body.id);
     if (!body || !center) return null;
+    this.landingZone = contact.kind === 'landing-zone';
     const rotation = bodyRotation(body, world.time);
     if (!this.anchor) {
       const radial = (contact.surface ? position : this.position).clone().sub(center);

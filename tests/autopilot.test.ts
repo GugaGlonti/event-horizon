@@ -159,7 +159,6 @@ describe('Sublight autopilot', () => {
 
   it.each([
     'solara-orbital',
-    'pelagos-survey',
     'pelagos-capital-0',
     'pelagos-silver-run',
     'cairn-outpost-0-spaceport',
@@ -183,7 +182,7 @@ describe('Sublight autopilot', () => {
       orbital ? 3000 : 0,
       'travel',
     );
-    const plan = { kind: 'contact', id, revision: 1, autoCruise: true } as const;
+    const plan = { kind: 'contact', id, revision: 1 } as const;
     const input = { ...createFlightInput(), throttleAdjust: 0 };
     const stages = new Set<string>();
     let impact = 0;
@@ -213,7 +212,7 @@ describe('Sublight autopilot', () => {
     }
   });
 
-  it('skips an occupied port and refuses to route to a full facility', () => {
+  it('skips an occupied port and waits when a facility is full', () => {
     const system = world();
     const ship = new FlightController(PLAYER_SHIP.flight);
     ship.relocate(
@@ -296,7 +295,7 @@ describe('Sublight autopilot', () => {
     const ship = new FlightController(PLAYER_SHIP.flight);
     const origin = target.clone().add(new Vector3(0, 0, 10000));
     ship.relocate(origin, new Quaternion(), 0, 'travel');
-    const request = { kind: 'contact', id: station.id, revision: 1, autoCruise: true } as const;
+    const request = { kind: 'contact', id: station.id, revision: 1 } as const;
     const input = { ...createFlightInput(), throttleAdjust: 0 };
     const nav = new Autopilot();
     let closest = Infinity,
@@ -336,7 +335,7 @@ describe('Sublight autopilot', () => {
         pilot.inputs.accept({
           ...neutralInput(tick),
           paused: false,
-          autopilot: { kind: 'contact', id: 'pelagos', revision: 1, autoCruise: true },
+          autopilot: { kind: 'contact', id: 'pelagos', revision: 1 },
         });
       authority.step();
     }
@@ -366,6 +365,114 @@ describe('Sublight autopilot', () => {
     pilot.inputs.accept({ ...input, seq: 3 });
     authority.step();
     expect(stations?.state(pilot.id).phase).toBe('undocked');
+  });
+
+  it('runs both legs of a surface round trip on the room authority without ship actions', () => {
+    const authority = new MultiplayerWorld('solara');
+    const pilot = authority.addPlayer('pilot', 'Pilot');
+    const stations = authority.simulation.stations;
+    expect(stations?.restoreDocked(pilot.id, 'solara-orbital')).toBe(true);
+    let seq = 0;
+    for (const [revision, id] of [
+      [1, 'pelagos-survey'],
+      [2, 'solara-orbital'],
+    ] as const) {
+      for (let tick = 0; tick < authority.tickRate * 100; tick++) {
+        pilot.inputs.accept({
+          ...neutralInput(++seq),
+          paused: false,
+          autopilot: { kind: 'contact', id, revision },
+        });
+        authority.step();
+        if (pilot.autopilot.readout?.phase !== 'flying') break;
+      }
+      expect(pilot.autopilot.readout).toMatchObject({
+        stage: revision === 1 ? 'Landed' : 'Docked',
+        phase: 'arrived',
+      });
+      if (revision === 1) expect(pilot.ship.controller.surface.phase).toBe('landed');
+      else expect(stations?.state(pilot.id)).toMatchObject({ phase: 'docked', stationId: id });
+    }
+  }, 30000);
+
+  it('matches a ship within sensor range and stops following a lost contact', () => {
+    const authority = new MultiplayerWorld('solara');
+    const pilot = authority.addPlayer('pilot', 'Pilot');
+    const leader = authority.addPlayer('leader', 'Leader');
+    const origin = new Vector3(0, 1500000, 0);
+    pilot.ship.controller.relocate(origin, new Quaternion(), 0, 'travel');
+    leader.ship.controller.relocate(
+      origin.clone().add(new Vector3(0, 0, -800)),
+      new Quaternion(),
+      60,
+      'travel',
+    );
+    pilot.ship.sync();
+    leader.ship.sync();
+    const follow = { kind: 'ship', id: leader.id, revision: 1 };
+    const input = { ...createFlightInput(), throttleAdjust: 0 };
+    let seq = 0;
+    for (; seq < authority.tickRate * 25; seq++) {
+      pilot.inputs.accept({
+        ...neutralInput(seq + 1),
+        flight: input,
+        paused: false,
+        autopilot: follow,
+      });
+      leader.inputs.accept({ ...neutralInput(seq + 1), flight: input, paused: false });
+      authority.step();
+    }
+    expect(pilot.ship.position.distanceTo(leader.ship.position)).toBeCloseTo(150, -1);
+    expect(pilot.ship.velocity.distanceTo(leader.ship.velocity)).toBeLessThan(3);
+    authority.removePlayer(leader.id);
+    for (let i = 0; i < 10; i++) {
+      pilot.inputs.accept({
+        ...neutralInput(++seq),
+        flight: input,
+        paused: false,
+        autopilot: follow,
+      });
+      authority.step();
+    }
+    expect(pilot.autopilot.readout?.phase).toBe('blocked');
+  });
+
+  it('limits boost to normal cruise when the remaining fuel cannot cover the trip on boost', () => {
+    const system = world();
+    const ship = new FlightController(PLAYER_SHIP.flight);
+    const origin = new Vector3().fromArray(system.arrival().position);
+    origin.z += 80000;
+    ship.relocate(origin, new Quaternion(), 3000, 'travel');
+    ship.setFuel(0.015);
+    const navigator = new Autopilot();
+    const input = { ...createFlightInput(), throttleAdjust: 0 };
+    const controls = navigator.guide(
+      { kind: 'contact', id: 'solara-orbital', revision: 1 },
+      system,
+      SYSTEMS,
+      ship,
+      input,
+      5,
+    );
+    expect(navigator.readout?.phase).toBe('flying');
+    ship.step(controls ?? input, 1 / 120);
+    expect(ship.throttleSetting).toBe(1);
+    expect(ship.isBoosting).toBe(false);
+  });
+
+  it('starts cruise even when an older client sends the retired opt-out', () => {
+    const authority = new MultiplayerWorld('solara');
+    const pilot = authority.addPlayer('pilot', 'Guest');
+    expect(pilot.ship.controller.throttleSetting).toBe(0);
+    expect(
+      pilot.inputs.accept({
+        ...neutralInput(1),
+        paused: false,
+        autopilot: { kind: 'contact', id: 'pelagos', revision: 1, autoCruise: false },
+      }),
+    ).toBe(true);
+    authority.step();
+    expect(pilot.ship.controller.throttleSetting).toBe(1);
   });
 
   it('never accepts a resolved velocity from a network pilot', () => {

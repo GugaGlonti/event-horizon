@@ -122,11 +122,11 @@ describe('real authoritative room protocol', () => {
       expect(planned.autopilot?.path.length).toBeGreaterThan(0);
       expect(
         planned.ships.find((ship) => ship.id === initial.playerId)?.flight.selectedThrottle,
-      ).toBe(0);
-      const moving = pilot.send({ flight: { ...flight, throttleAdjust: 0.5 }, autopilot });
+      ).toBe(1);
+      const moving = pilot.send({ flight: { ...flight, throttleAdjust: -0.5 }, autopilot });
       const underway = await until<WorldSnapshot>(client, 'snapshot', (snapshot) => {
         const own = snapshot.ships.find((ship) => ship.id === initial.playerId);
-        return snapshot.ack >= moving && !!own && own.flight.selectedThrottle > 0;
+        return snapshot.ack >= moving && !!own && own.flight.selectedThrottle < 1;
       });
       expect(underway.autopilot?.phase).toBe('flying');
 

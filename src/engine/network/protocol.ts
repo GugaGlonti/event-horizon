@@ -76,7 +76,9 @@ export const inputSchema = z.strictObject({
   flightMode: z.enum(['travel', 'combat']),
   autopilot: z
     .strictObject({
-      kind: z.enum(['contact', 'departure']),
+      kind: z.enum(['contact', 'departure', 'ship']),
+      hold: z.boolean().optional(),
+      // Earlier version 31 clients sent this preference. Accept it but always start cruise.
       autoCruise: z.boolean().optional(),
       id,
       revision: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
