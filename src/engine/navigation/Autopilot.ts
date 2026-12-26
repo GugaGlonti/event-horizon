@@ -522,7 +522,9 @@ export class Autopilot {
     this.resumeThrottle = 0;
     if (
       starting &&
-      !ship.throttleSetting &&
+      // A combat-to-Sublight handoff can preserve sub-metre orbital drift.
+      // Treat that as stopped only on explicit engagement with neutral throttle.
+      ship.throttleSetting * SUBLIGHT_CONFIG.maxSpeed < 1 &&
       !input.throttleAdjust &&
       !input.brake &&
       input.throttlePreset === null

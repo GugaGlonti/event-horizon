@@ -699,6 +699,28 @@ describe('Sublight autopilot', () => {
     expect(ship.isBoosting).toBe(false);
   });
 
+  it('launches after residual deck drift but respects a deliberate low approach speed', () => {
+    for (const speed of [0.14, 8]) {
+      const authority = new MultiplayerWorld('solara');
+      const pilot = authority.addPlayer('pilot', 'Guest');
+      const ship = pilot.ship;
+      const controller = ship.controller;
+      const velocity = new Vector3(0, 0, -speed).applyQuaternion(ship.orientation);
+      controller.setFlightMode('combat');
+      controller.resolveMotion(ship.position, velocity);
+      controller.setFlightMode('travel');
+      const setting = controller.throttleSetting;
+      expect(setting).toBeGreaterThan(0);
+      pilot.inputs.accept({
+        ...neutralInput(1),
+        paused: false,
+        autopilot: { kind: 'contact', id: 'solara-orbital', revision: 1 },
+      });
+      authority.step();
+      expect(controller.throttleSetting).toBeCloseTo(speed === 8 ? setting : 1, 5);
+    }
+  });
+
   it('starts cruise even when an older client sends the retired opt-out', () => {
     const authority = new MultiplayerWorld('solara');
     const pilot = authority.addPlayer('pilot', 'Guest');
