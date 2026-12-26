@@ -1160,6 +1160,10 @@ gap. Reset still snaps; turn damping, camera sweeps, hyperspace impulses and vie
 retain their existing ownership. Rear view places the camera ahead of and above the ship, facing aft
 with a slight downward tilt. The ship stays visible and the HUD hides forward aiming cues.
 
+`useChaseOrbit` captures left-button drags on the flight canvas in Chase view. `ChaseOrbit`
+rotates the offset and view together in ship space before camera clearance checks. The return
+interpolates angles so the camera follows an arc around the hull. Flight inputs stay independent.
+
 `CinematicCamera` samples four timed arcs in ship space. `FlightCamera` applies the interpolated
 ship pose directly so cuts never interpolate through the hull. When a terrain or station sweep
 leaves too little room, the rig checks the opposite angle before shortening the offset. A reset

@@ -68,6 +68,9 @@ The ship exits hyperspace on the Solara side of Rime and lands on a reserved pad
 | <kbd>R</kbd> / <kbd>V</kbd> | Rise / descend                     | <kbd>1</kbd>–<kbd>4</kbd> | Select a weapon              |
 | <kbd>C</kbd>                | Chase → Cockpit → Rear → Cinematic | <kbd>Space</kbd>          | Hold to fire in Combat       |
 
+In **Chase**, hold the left mouse button and drag to orbit your ship. The camera returns
+behind the ship two seconds after you release the button.
+
 Press <kbd>Alt</kbd>+<kbd>Enter</kbd> to toggle fullscreen, or use **Fullscreen** on the
 realm selector or under **Esc → Flight**. While piloting, Shift+Tab and held Tab keep focus
 on the ship. A fresh Tab press confirms the HUD action. In menus and maps, Tab and Shift+Tab

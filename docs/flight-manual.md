@@ -31,6 +31,7 @@
 | Tab           | Confirm HUD action, engage autopilot or take off               |
 | L             | Cycle the lane display during a jump                           |
 | C             | Cycle Chase → Cockpit → Rear → Cinematic → Chase               |
+| Left drag     | Orbit the ship in Chase view                                   |
 | F             | Request Sublight or Combat                                     |
 | M             | Open or close the navigation map                               |
 | Enter         | Start the displayed route in the map                           |
@@ -49,6 +50,14 @@ In both modes, flight ignores **Shift + Tab** and repeated **Tab** events so you
 boosting without moving focus or confirming a second action. Release Shift and press Tab
 once to confirm. Tab and Shift + Tab cycle through focused HUD controls, maps and menus.
 Your browser and operating system can still handle shortcuts such as switching apps.
+
+### Chase camera
+
+Hold the left mouse button and drag across the flight view to look around your ship.
+Drag vertically to look from above or below. You can keep flying with the keyboard.
+After you release the button, the view holds for two seconds and then glides back behind
+the ship. Drag again to interrupt the return. With reduced motion enabled, the camera
+cuts back after the same delay.
 
 ### Cinematic camera
 

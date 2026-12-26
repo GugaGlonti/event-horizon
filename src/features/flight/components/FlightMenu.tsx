@@ -44,6 +44,7 @@ const controls = [
   ['R / V', 'Raise / lower the ship'],
   ['TAB', 'Confirm the HUD action, including autopilot or takeoff.'],
   ['C', 'Cycle Chase, Cockpit, Rear and Cinematic. Press C again to exit Cinematic.'],
+  ['Left drag', 'Orbit the ship in Chase. Release to return after 2 seconds.'],
   ['F', 'Request Sublight or Combat'],
   ['M', 'Open or close the navigation map'],
   ['L', 'During a jump, cycle compact, cinematic and expanded lane displays'],
