@@ -451,6 +451,12 @@ Universe.
 - Never force peer resolution or disable audits to hide an incompatibility.
 - Commit `package-lock.json` with dependency changes. Do not introduce another package manager.
 - Keep README accurate, including commands, prerequisites, roadmap progress, and known limitations.
+- When adding, changing, reordering or retiring a milestone or phase, or completing work on one,
+  update the roadmap data in `docs/roadmap.html` alongside the milestone docs and README summary.
+  Preserve stable checklist keys across renames and reordering. Keep document links current.
+- Mark phases complete only when their acceptance criteria are verified. Record partial progress
+  in the tracker source and reserve `shipped: true` for the full documented scope. Browser-local
+  checks are personal. Verify default progress, phase counts and links in a fresh browser context.
 - Update architecture notes when responsibilities, resource ownership, or simulation boundaries change.
 - Update these instructions when repository conventions change. Do not describe unimplemented systems
   as existing functionality.
