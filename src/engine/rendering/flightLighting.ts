@@ -50,7 +50,11 @@ export function shadeFlightHull(shader: Shader, field: FlightLighting) {
       float grazing=edge*(.16+.84*key)*(.32+.68*uTunnelKey.z);
       vec3 tunnel=totalDiffuse*vec3(.043,.112,.29)+totalSpecular*vec3(.13,.41,.76);
       tunnel+=vec3(.018,.083,.32)*diffuseColor.rgb*.14;
-      tunnel+=vec3(.027,.27,.87)*grazing;
+      // Curved edges catch the cyan bank while large flat plates stay navy.
+      float sweep=dot(reflect(-normalize(vViewPosition),normal),normalize(vec3(uTunnelKey.xy,-2.)));
+      float gleam=smoothstep(.72,.99,sweep)*(.32+.68*uTunnelKey.z);
+      tunnel+=vec3(.06,.48,.96)*(grazing+.32*gleam*(1.-roughnessFactor));
+      tunnel=tunnel/(1.+tunnel*vec3(3.,1.7,.76));
       coating=mix(coating,tunnel,uTunnelKey.w);
     }
     outgoingLight=totalEmissiveRadiance+coating;

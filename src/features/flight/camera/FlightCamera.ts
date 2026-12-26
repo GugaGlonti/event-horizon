@@ -27,6 +27,7 @@ export class FlightCamera {
   private readonly up = new Vector3();
   private readonly back = new Vector3();
   private readonly lastImpulse = new Vector3();
+  private readonly sweepRotation = new Quaternion();
   private readonly lastRotation = new Quaternion();
   private readonly wreckOffset = new Vector3();
   private readonly wreckUp = new Vector3();
@@ -176,6 +177,21 @@ export class FlightCamera {
       this.lastRotation
         .set((heave + rattle * 0.38) * angle, -sway * angle, -bank * angle * 0.75, 1)
         .normalize();
+      // Add the tracking shot after damping, then remove it exactly on the next
+      // update like recoil. Flight and cockpit poses never inherit the camera move.
+      if (mode === 'chase' && jump.phase === 'HYPERSPACE') {
+        const p = jump.progress;
+        const arc = smoothRamp(0, 0.39, p) * (1 - smoothRamp(0.53, 0.99, p));
+        const side = arc * ((jump.variation & 1) === 0 ? 1 : -1);
+        const scale = offset[2];
+        this.lastImpulse
+          .addScaledVector(this.right, scale * 0.53 * side)
+          .addScaledVector(this.back, scale * 0.15 * arc)
+          .addScaledVector(this.up, scale * 0.058 * arc);
+        this.lastRotation.multiply(
+          this.sweepRotation.set(-0.035 * arc, 0.11 * side, -0.032 * side, 1).normalize(),
+        );
+      }
       camera.quaternion.multiply(this.lastRotation);
       camera.position.add(this.lastImpulse);
     }

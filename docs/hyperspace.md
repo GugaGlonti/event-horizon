@@ -181,21 +181,16 @@ shadow map covers only the visible player hull/cockpit, with a 32 m light frustu
 uses projected light depth to avoid logarithmic-depth shadow artifacts. The map is retained across
 jumps, freezes on journey holds and has no normal-flight shadow pass; Fiber disposes it on teardown.
 
-Cloud features expand outward as they travel toward the camera. The negative texture clock moves
-broad banks at 42 volume units per second and the wisps at 75. Two projected layers move faster:
-diffuse light veils average 192 and narrow grazing streaks average 430. Individual streaks vary in
-speed, length, angle, spacing and brightness. Their lengths expand with perspective and their
-brightness fades into the crossing flash. The plotted course sets the center of each
-depth slice. The distant glow follows the turn ahead, and far slices continue along the final
-tangent near arrival. A 0.68 rad/s counterclockwise roll and a depth-dependent spiral wind the
-cloud bands around that centerline.
+The plasma expands toward the viewer through an inverse-radius depth mapping. Angular
+coordinates run continuously around the wall. The shaft pattern turns about 16 degrees per
+second and the vortex about 39. Two faster projected layers travel independently along
+the same bend. The chase camera arcs to one side during transit and returns to center before
+commit. Its movement is removed before the next follow update, just like the recoil impulse.
 Glass reflections share the journey clock with tunnel lighting across system commit.
-Reduced motion freezes cloud travel and spin, keeps the tunnel straight and suppresses the
-ship's visual bank and turbulence. These effects use the journey clock.
-
-Reduced motion suppresses trails, turbulence, recoil, dynamic FOV, exposure, animated clouds and
-moving highlights, retaining steady blue illumination and a uniform opacity transition. No particle stream, asset textures,
-dependencies or audio assets were added. Normal-flight audio ownership and gestures are unchanged.
+Reduced motion keeps a static straight tunnel, steady blue illumination and a uniform
+opacity transition. It suppresses the tracking shot, trails, bank, turbulence, recoil,
+dynamic FOV, flash and moving highlights. The noise texture is generated locally.
+Normal-flight audio ownership and gestures are unchanged.
 
 The camera retains its pre-jump speed/FOV contribution through the masked world relocation, then
 blends toward the configured resume-speed contribution during braking. Both cameras preserve their lens at

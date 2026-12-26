@@ -534,6 +534,31 @@ describe('flight presentation boundaries', () => {
     expect(peak).toBeGreaterThan(0.1);
   });
 
+  it('tracks across the ship in cruise, holds on pause and releases before arrival', () => {
+    const session = new FlightSession();
+    const jump = session.exploration.jump;
+    jump.phase = 'HYPERSPACE';
+    const camera = new PerspectiveCamera(62, 16 / 9);
+    const rig = new FlightCamera();
+    const sample = (p: number, reduced = false) => {
+      jump.elapsed = p * jump.duration('HYPERSPACE');
+      rig.update(camera, session, 'chase', 1 / 60, reduced);
+      return camera.position.clone().sub(session.renderPosition);
+    };
+    const normal = sample(0);
+    const arc = sample(0.45);
+    expect(Math.abs(arc.x)).toBeGreaterThan(5);
+    expect(arc.length()).toBeGreaterThan(normal.length());
+    expect(arc.length()).toBeLessThan(80);
+    expect(Math.abs(session.renderPosition.clone().project(camera).x)).toBeLessThan(0.45);
+    session.exploration.suspend();
+    expect(sample(0.45).distanceTo(arc)).toBeLessThan(1e-8);
+    session.exploration.resumeJourney();
+    expect(sample(0.45, true).distanceTo(normal)).toBeLessThan(1e-8);
+    expect(sample(1).distanceTo(normal)).toBeLessThan(1e-8);
+    session.exploration.dispose();
+  });
+
   it('keeps cinematic camera lag bounded while the departure crosses render-origin cells', () => {
     const session = new FlightSession();
     const camera = new PerspectiveCamera();
