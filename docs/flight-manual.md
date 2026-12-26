@@ -3,13 +3,13 @@
 [Quick start](../README.md#quick-start) · [Multiplayer setup](#start-multiplayer) ·
 [Development commands](#stack-and-commands)
 
-| Topic | Reference |
-| --- | --- |
-| First flight | [Controls](#controls) · [Instruments and collision warnings](#instruments-and-collision-warnings) · [Audio](#spacecraft-audio) |
-| Navigation | [System catalogue](#the-charted-reaches) · [Planetary flight and docking](#planetary-flight-and-docking) · [Hyperspace](#hyperspace) |
-| Missions | [Spacecraft and shipyards](#spacecraft-and-shipyards) · [Pilot operations](#pilot-operations) · [Combat sandbox](#combat-sandbox) |
-| Test flights | [Realms](#realms-and-playtesting) · [Port Helios](#port-helios) · [Night flight](#night-flight) |
-| Development | [Blender assets](#blender-asset-pipeline) · [Architecture](#architecture-and-coordinates) · [Verification and limitations](#verification-and-limitations) |
+| Topic        | Reference                                                                                                                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| First flight | [Controls](#controls) · [Instruments and collision warnings](#instruments-and-collision-warnings) · [Audio](#spacecraft-audio)                            |
+| Navigation   | [System catalogue](#the-charted-reaches) · [Planetary flight and docking](#planetary-flight-and-docking) · [Hyperspace](#hyperspace)                      |
+| Missions     | [Spacecraft and shipyards](#spacecraft-and-shipyards) · [Pilot operations](#pilot-operations) · [Combat sandbox](#combat-sandbox)                         |
+| Test flights | [Realms](#realms-and-playtesting) · [Port Helios](#port-helios) · [Night flight](#night-flight)                                                           |
+| Development  | [Blender assets](#blender-asset-pipeline) · [Architecture](#architecture-and-coordinates) · [Verification and limitations](#verification-and-limitations) |
 
 ## Controls
 

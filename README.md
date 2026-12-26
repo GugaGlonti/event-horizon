@@ -40,11 +40,11 @@ You'll arrive at full Sublight throttle. Double-tap <kbd>S</kbd> to slow to a st
 
 ## Screenshots
 
-| [Arrival in Vesper](docs/flight-manual.md#hyperspace) | [Sunset over Elysium](docs/milestone-9.5.2.md) |
-| :---: | :---: |
-| ![The rings of Nacre and nearby moons seen from the chase camera](docs/verification/night/arrival.jpg) | ![Kestrel flying between pink cloud banks toward the setting sun](docs/verification/milestone-9.5.2/sky-dusk-after.jpg) |
-| **[Silver Run, Pelagos](docs/milestone-9.5.md)** | **[Port Helios at night](docs/milestone-10.1.md)** |
-| ![Low flight above the river between forested hills](docs/verification/milestone-9.5.2/river-mist-after.jpg) | ![Cockpit view of illuminated towers along the Port Helios waterfront](docs/verification/night/cockpit.jpg) |
+|                            [Arrival in Vesper](docs/flight-manual.md#hyperspace)                             |                                     [Sunset over Elysium](docs/milestone-9.5.2.md)                                      |
+| :----------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------: |
+|    ![The rings of Nacre and nearby moons seen from the chase camera](docs/verification/night/arrival.jpg)    | ![Kestrel flying between pink cloud banks toward the setting sun](docs/verification/milestone-9.5.2/sky-dusk-after.jpg) |
+|                               **[Silver Run, Pelagos](docs/milestone-9.5.md)**                               |                                   **[Port Helios at night](docs/milestone-10.1.md)**                                    |
+| ![Low flight above the river between forested hills](docs/verification/milestone-9.5.2/river-mist-after.jpg) |       ![Cockpit view of illuminated towers along the Port Helios waterfront](docs/verification/night/cockpit.jpg)       |
 
 [Watch the hyperspace comparison](docs/verification/tunnel/comparison.mp4) ·
 [Browse the ten systems](docs/flight-manual.md#the-charted-reaches) ·
@@ -52,16 +52,16 @@ You'll arrive at full Sublight throttle. Double-tap <kbd>S</kbd> to slow to a st
 
 ## Controls
 
-| Keys | Flying | Keys | Actions |
-| --- | --- | --- | --- |
-| <kbd>W</kbd> / <kbd>S</kbd> | Throttle up / down | <kbd>M</kbd> | Open or close the map |
-| <kbd>Shift</kbd> | Boost at full throttle | <kbd>Tab</kbd> | Confirm the displayed action |
-| <kbd>↑</kbd> / <kbd>↓</kbd> | Pitch nose down / up | <kbd>X</kbd> | Clear targets |
-| <kbd>←</kbd> / <kbd>→</kbd> | Roll left / right | <kbd>F</kbd> | Switch Sublight / Combat |
-| <kbd>Q</kbd> / <kbd>E</kbd> | Yaw left / right | <kbd>B</kbd> | Start a patrol |
-| <kbd>A</kbd> / <kbd>D</kbd> | Strafe left / right | <kbd>N</kbd> | Cycle hostile targets |
-| <kbd>R</kbd> / <kbd>V</kbd> | Rise / descend | <kbd>1</kbd>–<kbd>4</kbd> | Select a weapon |
-| <kbd>C</kbd> | Cycle chase, cockpit and rear views | <kbd>Space</kbd> | Hold to fire in Combat |
+| Keys                        | Flying                              | Keys                      | Actions                      |
+| --------------------------- | ----------------------------------- | ------------------------- | ---------------------------- |
+| <kbd>W</kbd> / <kbd>S</kbd> | Throttle up / down                  | <kbd>M</kbd>              | Open or close the map        |
+| <kbd>Shift</kbd>            | Boost at full throttle              | <kbd>Tab</kbd>            | Confirm the displayed action |
+| <kbd>↑</kbd> / <kbd>↓</kbd> | Pitch nose down / up                | <kbd>X</kbd>              | Clear targets                |
+| <kbd>←</kbd> / <kbd>→</kbd> | Roll left / right                   | <kbd>F</kbd>              | Switch Sublight / Combat     |
+| <kbd>Q</kbd> / <kbd>E</kbd> | Yaw left / right                    | <kbd>B</kbd>              | Start a patrol               |
+| <kbd>A</kbd> / <kbd>D</kbd> | Strafe left / right                 | <kbd>N</kbd>              | Cycle hostile targets        |
+| <kbd>R</kbd> / <kbd>V</kbd> | Rise / descend                      | <kbd>1</kbd>–<kbd>4</kbd> | Select a weapon              |
+| <kbd>C</kbd>                | Cycle chase, cockpit and rear views | <kbd>Space</kbd>          | Hold to fire in Combat       |
 
 **Sublight** holds your throttle when you release the keys. In **Combat**, hold <kbd>W</kbd>
 to thrust or <kbd>S</kbd> to brake and reverse. Open **Esc → Controls** in flight or see the
@@ -104,12 +104,12 @@ fleets separately from your offline save. See the [multiplayer guide](docs/multi
 The client uses TypeScript, React, Three.js r182 and React Three Fiber. The browser and the
 Colyseus server share flight physics, collision detection and combat rules.
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev -- --mode editing` | Enable React Fast Refresh for UI work. |
-| `npm run check` | Run lint, tests and a type-checked production build. |
-| `npm run build` · `npm run preview` | Build to `dist/`, then preview on port `43171`. |
-| `npm run assets:validate` | Check the bundled production assets. |
+| Command                             | Purpose                                              |
+| ----------------------------------- | ---------------------------------------------------- |
+| `npm run dev -- --mode editing`     | Enable React Fast Refresh for UI work.               |
+| `npm run check`                     | Run lint, tests and a type-checked production build. |
+| `npm run build` · `npm run preview` | Build to `dist/`, then preview on port `43171`.      |
+| `npm run assets:validate`           | Check the bundled production assets.                 |
 
 Use [`.env.example`](.env.example) for optional settings. The multiplayer endpoint defaults
 to `ws://127.0.0.1:43172`. Keep client and server builds in sync.
@@ -127,19 +127,19 @@ to `ws://127.0.0.1:43172`. Keep client and server builds in sync.
 <details>
 <summary>Explore completed milestones</summary>
 
-| Milestone | What changed |
-| --- | --- |
-| 1–3 | Renderer, flight controls, cameras, orbital navigation and the first three systems |
-| [4](docs/milestone-4.md) | Weapons, collisions, AI patrols and PvE combat |
-| [5](docs/milestone-5.md) | Multiplayer PvP, cooperative encounters, reconnects and travel between rooms |
-| [6–7](docs/galaxy-expansion.md) | Ten systems, atmospheric flight, landing, settlements, docking and traffic |
-| [8.9](docs/asset-pipeline.md) | Blender production pipeline and asset laboratories |
-| [9](docs/milestone-9.md) | Original spacecraft, persistent fleets, shipyards and equipment |
-| [9.5](docs/milestone-9.5.md) | Landscapes, [aerial views](docs/milestone-9.5.1.md) and [weather](docs/milestone-9.5.2.md) |
-| [10.0](docs/milestone-10.md) | Port Helios and procedural city districts |
-| [10.1](docs/milestone-10.1.md) | Night flight, mountain sunrise and city lighting |
-| [10.2](docs/milestone-10.2.md) | Hyperspace tunnel and cinematic camera |
-| [10–12 playable slice](docs/operations.md) | Pilot records, squadrons, Daybreak, contracts and trade |
+| Milestone                                  | What changed                                                                               |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| 1–3                                        | Renderer, flight controls, cameras, orbital navigation and the first three systems         |
+| [4](docs/milestone-4.md)                   | Weapons, collisions, AI patrols and PvE combat                                             |
+| [5](docs/milestone-5.md)                   | Multiplayer PvP, cooperative encounters, reconnects and travel between rooms               |
+| [6–7](docs/galaxy-expansion.md)            | Ten systems, atmospheric flight, landing, settlements, docking and traffic                 |
+| [8.9](docs/asset-pipeline.md)              | Blender production pipeline and asset laboratories                                         |
+| [9](docs/milestone-9.md)                   | Original spacecraft, persistent fleets, shipyards and equipment                            |
+| [9.5](docs/milestone-9.5.md)               | Landscapes, [aerial views](docs/milestone-9.5.1.md) and [weather](docs/milestone-9.5.2.md) |
+| [10.0](docs/milestone-10.md)               | Port Helios and procedural city districts                                                  |
+| [10.1](docs/milestone-10.1.md)             | Night flight, mountain sunrise and city lighting                                           |
+| [10.2](docs/milestone-10.2.md)             | Hyperspace tunnel and cinematic camera                                                     |
+| [10–12 playable slice](docs/operations.md) | Pilot records, squadrons, Daybreak, contracts and trade                                    |
 
 </details>
 
