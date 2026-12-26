@@ -175,6 +175,62 @@ renderer batches decoded GLB primitives by family and keeps stable planet-local 
 across LOD. The terrain brush command produces a linear UASTC KTX2 with relief, pigment,
 roughness and fine height. Its manifest records the source, hash, resolution and mip count.
 
+### Character prototypes
+
+Run `npm run assets:generate -- character --blend` and `npm run assets:validate -- character`.
+Copy the reviewed `.asset-work/crew-*/crew-*.blend` files to `assets-source/editable/`.
+The original MIT recipe in `assets-source/crew.py` uses the common reset and exporter. It
+binds vertex-painted mesh islands to one armature before export, bypassing static batching.
+Meshopt compresses the buffers with positions kept in metres so the bind matrices and static
+extents agree. The current rigs have one close representation. The asset benchmark checks the
+walking skin instead of a distant tier. The [current models and motion study](milestones/milestone-13.md#stage-10-review)
+use a continuous remeshed body and a separately posed head and jaw. Smooth the coat and
+blend its weights before export. The collar piping shares the band geometry. Bake local
+occlusion in the vertex colors. The untextured skin reserves the first UV channel for
+fittings. After glTF conversion, U × 8 selects the paint region (0 fixed, 1 fur, 2 harness,
+3 metal, 4 cream) and V multiplies the linear replacement color. Keep NLA strips at frame zero.
+A single leading frame introduces visible slip at speed. Run
+`npx vitest run tests/characterLab.test.ts` against the generated assets before replacing the
+editable scenes. The tests sample the decoded clips, cockpit and moving paws.
+
+The [named dogs](milestones/milestone-13.md#dog-lineups) use `assets-source/star_dogs.py`
+for the 14 additional breeds and characters. Fit the skeleton and coat together.
+Set the chest, waist, croup, neck and limb proportions in `builds`. The vest follows
+the rib sections. Keep the elbow cut clear of the legs in both strides.
+For the [short coats](verification/milestone-13/short-coats.jpg), set the front
+and rear half spans, forearm bow and chest landmarks in `short_coats`. Match
+`short_tail` to the height of the rump. Pip keeps the flight harness and has
+a separate trunk and stance in `crew.py`. Check the front view as well as
+the side view. Patch gets extra vertices along the edges of the spots after
+decimation, before skin weights and paint are sampled.
+For long coats, set the shoulder width, bib length and leg feathering in `coats`.
+Sculpt these locks and the underside of the tail into the skin before remeshing.
+Paint the fused surface in `pigment`. The ear fringe and outer cheek locks keep
+their own vertex colors. Match the spine of each plume to its seated fold in
+`animate`, then check **Sit** and **Stand** between the endpoints.
+The limb weights keep the paw pads independent of torso length. Check the seated
+depth against the folded thigh, including in Controls. The rig tests measure the
+exported skin at deck level and compare Needle's abdominal tuck with Snooze's.
+Sculpt the crown and cheeks into the head before remeshing. Keep the eyelids
+and ear pieces on their animated joints. For the bears and the dogs with frowns
+or heavy jowls, `articulate_muzzle` cuts the mouth into the fused face along the
+character's lip curve. The dark lining shares its edges with both lips and folds
+inside as the jaw closes. Check **Idle**, **Talk** and **Laugh** in **Portrait**
+after changing the curve. Changing `crew.py` requires rebuilding the entire
+character category, including the bears.
+
+The [bear references](milestones/milestone-13.md#bear-references) use
+`assets-source/bears.py` and the shared skin builder from `crew.py`. Regenerate
+`crew-hearth`, `crew-north`, `crew-gravel` and `crew-guile` after changing either source.
+In `barrels`, each section sets height, half-width, back and chest in the upright
+bind pose. Check the back line in **Run** and the fit of each collar in **Idle**.
+The shoulder and leg fur are part of the remeshed skin. The outer cheek locks follow
+the sculpted surface and move with the head. Check the extended wrists and folded
+ankles against the deck in the [bear rig tests](../tests/characterLab.test.ts).
+Their 12-second study blends paw targets before solving each limb. The individual
+Run clip stores 72 samples per cycle for ground contact. Both labs play it in
+0.6 seconds. The editable sources retain the slower timing for inspection.
+
 ### Woodland canopy
 
 `assets-source/woodland.py` adds sprays and branch detail to the shared ecosystem recipes.

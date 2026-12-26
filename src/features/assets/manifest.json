@@ -1852,6 +1852,2289 @@
       "rawBytes": 159288
     },
     {
+      "id": "crew-ballast",
+      "name": "Ballast",
+      "role": "Salvage tug pilot · Newfoundland",
+      "category": "character",
+      "source": "assets-source/star_dogs.py",
+      "sourceHash": "25569a7829c3c0c2b6e1554a50f1f975d7e6b1f774da178c3aecf56f4c8fa448",
+      "file": "crew-ballast.a4b93397c4aa.glb",
+      "hash": "a4b93397c4aa688634c226e76124c33cb1c801ed37dcb91d751bd3149de87abc",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.73439, 1.07545, 1.79157],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 30626,
+          "vertices": 15482,
+          "draws": 1,
+          "minimum": [-0.36791, 0, -0.84483],
+          "maximum": [0.36648, 1.07545, 0.94674]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [-0.0007168203592300415, 0.5377273559570312, 0.05095282196998596],
+          "halfExtents": [0.3671930283308029, 0.5377273559570312, 0.8957874476909637]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1038292,
+      "rawBytes": 1891056
+    },
+    {
+      "id": "crew-bulkhead",
+      "name": "Bulkhead",
+      "role": "Dockmaster · English bulldog",
+      "category": "character",
+      "source": "assets-source/star_dogs.py",
+      "sourceHash": "c29c1a34280b11abd46de18a69165ebd1b32d9a9164e89430bd95a55c4e16959",
+      "file": "crew-bulkhead.4e7a38f67b73.glb",
+      "hash": "4e7a38f67b738132a068ee873dfea6c1f860447621cc08c965ac04303c1763dc",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.52664, 0.65165, 0.85438],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 31500,
+          "vertices": 15887,
+          "draws": 1,
+          "minimum": [-0.26332, 0, -0.50506],
+          "maximum": [0.26332, 0.65165, 0.34932]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.3258247971534729, -0.07787159085273743],
+          "halfExtents": [0.2633233368396759, 0.3258247971534729, 0.42719128727912903]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1058392,
+      "rawBytes": 1927344
+    },
+    {
+      "id": "crew-corkscrew",
+      "name": "Corkscrew",
+      "role": "Test pilot · Standard poodle",
+      "category": "character",
+      "source": "assets-source/star_dogs.py",
+      "sourceHash": "0859a03d31096c612938d4976762294819d1cd78dfd4b1ec4e71e9511956974f",
+      "file": "crew-corkscrew.52f4d3c726f3.glb",
+      "hash": "52f4d3c726f3799add540312495610c1827bffd96a9f66ccf78d152b4bc2608e",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.52216, 1.04641, 1.08943],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 33062,
+          "vertices": 16683,
+          "draws": 1,
+          "minimum": [-0.26108, 0, -0.56363],
+          "maximum": [0.26108, 1.04641, 0.5258]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.5232053399085999, -0.018915176391601562],
+          "halfExtents": [0.26107609272003174, 0.5232053399085999, 0.5447123050689697]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1064320,
+      "rawBytes": 2002628
+    },
+    {
+      "id": "crew-fetch",
+      "name": "Fetch",
+      "role": "Rookie pilot · Golden retriever",
+      "category": "character",
+      "source": "assets-source/star_dogs.py",
+      "sourceHash": "cde713235e4631187270fd41dc7309b158b13e910182f8c1a17570059605283a",
+      "file": "crew-fetch.8801b4c78252.glb",
+      "hash": "8801b4c782529262d8bd5c39af18cf4876d7c197947cef24d117357df414180d",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.45606, 0.88393, 1.5087],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 33576,
+          "vertices": 16998,
+          "draws": 1,
+          "minimum": [-0.22767, 0, -0.64598],
+          "maximum": [0.22839, 0.88393, 0.86272]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0.00035815685987472534, 0.4419673979282379, 0.10837021470069885],
+          "halfExtents": [0.22802888602018356, 0.4419673979282379, 0.7543540298938751]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1087152,
+      "rawBytes": 2029324
+    },
+    {
+      "id": "crew-gravel",
+      "name": "Gravel",
+      "role": "Junkyard tow pilot · grizzly bear",
+      "category": "character",
+      "source": "assets-source/bears.py",
+      "sourceHash": "fc9888a3885ed7d9fa2eb3053f4aa2d2e33983fbdc6f876590777e033c0fb327",
+      "file": "crew-gravel.e6715717db75.glb",
+      "hash": "e6715717db7568733f0e4c1078249492dad6927a168f13de42cd4ef06c8010ce",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [1.23044, 2.07756, 1.03541],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 38946,
+          "vertices": 19690,
+          "draws": 1,
+          "minimum": [-0.61521, 0, -0.53449],
+          "maximum": [0.61523, 2.07756, 0.50092]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0.000009179115295410156, 1.0387775897979736, -0.016787052154541016],
+          "halfExtents": [0.6152186393737793, 1.0387775897979736, 0.5177060961723328]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1197392,
+      "rawBytes": 2399900
+    },
+    {
+      "id": "crew-guile",
+      "name": "Guile",
+      "role": "Concession racketeer · Sun bear",
+      "category": "character",
+      "source": "assets-source/bears.py",
+      "sourceHash": "2774f08e1cbd4526374932d3356691b3d843bb93636276950ac53ee45e53252f",
+      "file": "crew-guile.5877471e47ea.glb",
+      "hash": "5877471e47ea222b4cb4c084f5618f131be80ade6cac510f4a97b7f478647b82",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.695, 1.42464, 0.60123],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 38948,
+          "vertices": 19687,
+          "draws": 1,
+          "minimum": [-0.3475, 0, -0.35817],
+          "maximum": [0.3475, 1.42464, 0.24306]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.7123193740844727, -0.0575595498085022],
+          "halfExtents": [0.3474999964237213, 0.7123193740844727, 0.30061495304107666]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1187632,
+      "rawBytes": 2399936
+    },
+    {
+      "id": "crew-hearth",
+      "name": "Hearth",
+      "role": "Rescue coordinator · American black bear",
+      "category": "character",
+      "source": "assets-source/bears.py",
+      "sourceHash": "9d837c14692caf0f5bec726afec46f60f3fdc050dde0778fe3ddc36887ca5bd8",
+      "file": "crew-hearth.a77671b9cf53.glb",
+      "hash": "a77671b9cf53111431effa7274a4e12c30e03a22125f204815b39cfc64359f0e",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.88583, 1.74453, 0.78499],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 39216,
+          "vertices": 19827,
+          "draws": 1,
+          "minimum": [-0.44278, 0, -0.4244],
+          "maximum": [0.44305, 1.74453, 0.36059]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0.00013679265975952148, 0.8722636103630066, -0.03190597891807556],
+          "halfExtents": [0.44291210174560547, 0.8722636103630066, 0.39249157905578613]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1200428,
+      "rawBytes": 2413080
+    },
+    {
+      "id": "crew-kite",
+      "name": "Kite",
+      "role": "Cartographer · Shiba Inu",
+      "category": "character",
+      "source": "assets-source/star_dogs.py",
+      "sourceHash": "8046cbc25249accb1ab1fd9fc148d9f948663d6774482e95f0d8e76477a6175c",
+      "file": "crew-kite.92c6d7c87d19.glb",
+      "hash": "92c6d7c87d19c5b02a8830ec0bd8259d3f7190ed87b640d2c747c6967c6494c6",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.34709, 0.74407, 0.81832],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 27996,
+          "vertices": 14176,
+          "draws": 1,
+          "minimum": [-0.17354, 0, -0.44528],
+          "maximum": [0.17355, 0.74407, 0.37304]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0.000003129243850708008, 0.3720344305038452, -0.036121055483818054],
+          "halfExtents": [0.1735430657863617, 0.3720344305038452, 0.4091615527868271]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 983224,
+      "rawBytes": 1772008
+    },
+    {
+      "id": "crew-latch",
+      "name": "Latch",
+      "role": "Patrol captain · German shepherd",
+      "category": "character",
+      "source": "assets-source/star_dogs.py",
+      "sourceHash": "ae4d5c7c73e48e65a2b56443929c67c3306281a7fc48ecb98283c196130f686a",
+      "file": "crew-latch.e27862f3a48c.glb",
+      "hash": "e27862f3a48c481fb22f64cc07f33fa3ad9077003f29c6fd75586a577ae1d71d",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.46088, 1.05459, 1.54847],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 28808,
+          "vertices": 14572,
+          "draws": 1,
+          "minimum": [-0.23044, 0, -0.70386],
+          "maximum": [0.23044, 1.05459, 0.84461]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.5272955894470215, 0.07037505507469177],
+          "halfExtents": [0.23044006526470184, 0.5272955894470215, 0.7742343246936798]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 996820,
+      "rawBytes": 1809292
+    },
+    {
+      "id": "crew-morrow",
+      "name": "Morrow",
+      "role": "Protection broker · Australian cattle dog",
+      "category": "character",
+      "source": "assets-source/star_dogs.py",
+      "sourceHash": "e953cd0c18c7e438a87bc11844196cc8fa3806cc72186bd7bf40b7ef066c9c6a",
+      "file": "crew-morrow.3cc2cb020ea1.glb",
+      "hash": "3cc2cb020ea1cbbf06cd5b7c358c55563e7debbd4506feb0a09ad57b31d990ce",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.36989, 0.76408, 1.23206],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 28892,
+          "vertices": 14563,
+          "draws": 1,
+          "minimum": [-0.18492, 0, -0.58144],
+          "maximum": [0.18497, 0.76408, 0.65062]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0.000021241605281829834, 0.3820391893386841, 0.03459274768829346],
+          "halfExtents": [0.1849445477128029, 0.3820391893386841, 0.6160309910774231]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1004668,
+      "rawBytes": 1806092
+    },
+    {
+      "id": "crew-needle",
+      "name": "Needle",
+      "role": "Racing pilot · Greyhound",
+      "category": "character",
+      "source": "assets-source/star_dogs.py",
+      "sourceHash": "4ba44fca635e5e7fa23448e742957b190e6ece2a813409f77413c32829922231",
+      "file": "crew-needle.40eda43833c6.glb",
+      "hash": "40eda43833c69844e04602f1691196ce142a0ff29bd647fd64f627a8fd8f5793",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.45604, 1.22762, 1.94547],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 26216,
+          "vertices": 13250,
+          "draws": 1,
+          "minimum": [-0.22802, 0, -0.88814],
+          "maximum": [0.22802, 1.22762, 1.05733]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.6138087511062622, 0.08459615707397461],
+          "halfExtents": [0.2280218005180359, 0.6138087511062622, 0.9727339744567871]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 944620,
+      "rawBytes": 1685348
+    },
+    {
+      "id": "crew-north",
+      "name": "North",
+      "role": "Ice-route pilot · polar bear",
+      "category": "character",
+      "source": "assets-source/bears.py",
+      "sourceHash": "4e5223341b2bdaf1b8e528f66277849dea95daee549544c1e9b925c8d761eb6c",
+      "file": "crew-north.6514eeeec008.glb",
+      "hash": "6514eeeec0082db39bb717770123627633aea7167aedf0ee4cbf7cc62c99c8d4",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [1.13673, 2.28874, 1.10902],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 38850,
+          "vertices": 19642,
+          "draws": 1,
+          "minimum": [-0.56838, 0, -0.70542],
+          "maximum": [0.56835, 2.28874, 0.4036]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [-0.000010460615158081055, 1.1443692445755005, -0.1509089469909668],
+          "halfExtents": [0.5683650076389313, 1.1443692445755005, 0.5545129179954529]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1190336,
+      "rawBytes": 2396644
+    },
+    {
+      "id": "crew-patch",
+      "name": "Patch",
+      "role": "Flight medic · Dalmatian",
+      "category": "character",
+      "source": "assets-source/star_dogs.py",
+      "sourceHash": "c9a7aeeb2f225f64dae04d325bf21f6aa768c7ce3ae46f16547389255e8f7a7d",
+      "file": "crew-patch.125c003b8655.glb",
+      "hash": "125c003b86555e2781ff2ccf67ce72c5283e0b708d2f07e27bdfc4f4fd7b46e2",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.38412, 0.91378, 1.60093],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 37812,
+          "vertices": 19076,
+          "draws": 1,
+          "minimum": [-0.19206, 0, -0.67205],
+          "maximum": [0.19206, 0.91378, 0.92888]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.4568883180618286, 0.12841540575027466],
+          "halfExtents": [0.19206054508686066, 0.4568883180618286, 0.8004612326622009]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1220284,
+      "rawBytes": 2223684
+    },
+    {
+      "id": "crew-pilot",
+      "name": "Flight pilot",
+      "role": "Prototype player · border collie",
+      "category": "character",
+      "source": "assets-source/crew.py",
+      "sourceHash": "02bc978ef53972b9f9050ad3e14424f235566f2c5e7626bf52e116dc2a0846ba",
+      "file": "crew-pilot.d248283e03e8.glb",
+      "hash": "d248283e03e8ccd64bf5ebc674547c1da1de47d31effcf6809bb7f1d1a29ec23",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.378, 0.8194, 1.32556],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 18572,
+          "vertices": 10106,
+          "draws": 1,
+          "minimum": [-0.189, 0, -0.56736],
+          "maximum": [0.189, 0.8194, 0.7582]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.4096997082233429, 0.0954216718673706],
+          "halfExtents": [0.1889999955892563, 0.4096997082233429, 0.6627796292304993]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 826600,
+      "rawBytes": 1389056
+    },
+    {
+      "id": "crew-pip",
+      "name": "Pip",
+      "role": "Courier · Chihuahua",
+      "category": "character",
+      "source": "assets-source/crew.py",
+      "sourceHash": "26a22642e9dbf5dfbe58ba0066041714e358b45a92493cb0b8635a8d9ef30191",
+      "file": "crew-pip.524ad54975f8.glb",
+      "hash": "524ad54975f8b07d0633bfd6afb8770744fe7d5de54776bf2de7dfff4a824f4b",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.3058, 0.5838, 0.62718],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 20768,
+          "vertices": 10670,
+          "draws": 1,
+          "minimum": [-0.1529, 0, -0.35577],
+          "maximum": [0.1529, 0.5838, 0.27141]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.29190000891685486, -0.0421794056892395],
+          "halfExtents": [0.15289999544620514, 0.29190000891685486, 0.31359419226646423]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 815780,
+      "rawBytes": 1449092
+    },
+    {
+      "id": "crew-shortstack",
+      "name": "Shortstack",
+      "role": "Orbital traffic controller · Pembroke Welsh corgi",
+      "category": "character",
+      "source": "assets-source/star_dogs.py",
+      "sourceHash": "72a15e92f2b2f3d622ef290ea7614de70f0dbe089858259b49996c050c8c9d37",
+      "file": "crew-shortstack.67683940c19b.glb",
+      "hash": "67683940c19b2cb5a8a43d70d905d8b015b8d694c90b00eec9f5a43dbb853073",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.3638, 0.59915, 0.94164],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 33992,
+          "vertices": 17180,
+          "draws": 1,
+          "minimum": [-0.1819, 0, -0.52778],
+          "maximum": [0.1819, 0.59915, 0.41386]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.29957398772239685, -0.056960076093673706],
+          "halfExtents": [0.18189869821071625, 0.29957398772239685, 0.4708235561847687]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1084892,
+      "rawBytes": 2047180
+    },
+    {
+      "id": "crew-snooze",
+      "name": "Snooze",
+      "role": "Search-and-rescue pilot · Basset hound",
+      "category": "character",
+      "source": "assets-source/star_dogs.py",
+      "sourceHash": "0d920f1cfceeef56a837787a2788ee13fdba24175acfa6ba825f0bd3c54739ee",
+      "file": "crew-snooze.13b77ada1cbd.glb",
+      "hash": "13b77ada1cbdeaef7c8d27a1599f73e47be9a6d5d23ca2953cce0f14b41f60d4",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.3969, 0.59773, 1.43234],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 27142,
+          "vertices": 13680,
+          "draws": 1,
+          "minimum": [-0.19845, 0, -0.74185],
+          "maximum": [0.19845, 0.59773, 0.69049]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.29886505007743835, -0.025678247213363647],
+          "halfExtents": [0.19844608008861542, 0.29886505007743835, 0.7161711752414703]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 977660,
+      "rawBytes": 1727596
+    },
+    {
+      "id": "crew-socket",
+      "name": "Socket",
+      "role": "Flight mechanic · wire fox terrier",
+      "category": "character",
+      "source": "assets-source/crew.py",
+      "sourceHash": "48da762bd17e44ee732b83cf9cd28515e8e35f8c727a7c04f61e354ef63f1184",
+      "file": "crew-socket.5160e1b1a10e.glb",
+      "hash": "5160e1b1a10e5415af15dc93b31f2acd7c7ce47f71c9ae3221cca47bdb90e481",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.3257, 0.66755, 0.89504],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 20508,
+          "vertices": 10498,
+          "draws": 1,
+          "minimum": [-0.16285, 0, -0.48824],
+          "maximum": [0.16285, 0.66755, 0.4068]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.33377406001091003, -0.04071901738643646],
+          "halfExtents": [0.1628473401069641, 0.33377406001091003, 0.4475221186876297]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 808916,
+      "rawBytes": 1430036
+    },
+    {
+      "id": "crew-vector",
+      "name": "Vector",
+      "role": "Sensor officer · Border collie",
+      "category": "character",
+      "source": "assets-source/star_dogs.py",
+      "sourceHash": "9cf37785267b69361329be37ee9448c86894683614d3ca6b7aea29455d9912f8",
+      "file": "crew-vector.a3e08da75f83.glb",
+      "hash": "a3e08da75f83587b418cce2f320e8f2a28ec5b01573c3ecc889d6ff497ebfedc",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.46982, 0.90469, 1.34852],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 28028,
+          "vertices": 14183,
+          "draws": 1,
+          "minimum": [-0.23519, 0, -0.60157],
+          "maximum": [0.23463, 0.90469, 0.74695]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [-0.0002761334180831909, 0.4523455798625946, 0.07268846035003662],
+          "halfExtents": [0.2349095493555069, 0.4523455798625946, 0.6742609143257141]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 982064,
+      "rawBytes": 1768384
+    },
+    {
+      "id": "crew-voss",
+      "name": "General Voss",
+      "role": "Fleet commander · Doberman",
+      "category": "character",
+      "source": "assets-source/star_dogs.py",
+      "sourceHash": "71a75d4fcc144ffa6b71af732376507674a852cd730b39ad64f42cdb07cde435",
+      "file": "crew-voss.596f25f5281e.glb",
+      "hash": "596f25f5281ee35a6ef2460470aba7c785a0a65dd85f0fcd4617758a9107e23d",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.3905, 1.27956, 1.20183],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 30504,
+          "vertices": 15403,
+          "draws": 1,
+          "minimum": [-0.19525, 0, -0.70756],
+          "maximum": [0.19525, 1.27956, 0.49427]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.6397798657417297, -0.10664442181587219],
+          "halfExtents": [0.19525431096553802, 0.6397798657417297, 0.6009133160114288]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1019252,
+      "rawBytes": 1886324
+    },
+    {
+      "id": "crew-whiteout",
+      "name": "Whiteout",
+      "role": "Atmospheric scout · Siberian husky",
+      "category": "character",
+      "source": "assets-source/star_dogs.py",
+      "sourceHash": "24cac37dc500106c7b31fbe804215c41f79394cfa8a6bd9c1a09ddaca24fa170",
+      "file": "crew-whiteout.2b2861aaa930.glb",
+      "hash": "2b2861aaa930a72e08c47fde473349bb9d23173294a838643e3500da8632283a",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.50061, 0.99917, 1.20543],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 28340,
+          "vertices": 14314,
+          "draws": 1,
+          "minimum": [-0.24865, 0, -0.63146],
+          "maximum": [0.25196, 0.99917, 0.57397]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0.0016557425260543823, 0.4995863735675812, -0.028748005628585815],
+          "halfExtents": [0.2503013461828232, 0.4995863735675812, 0.6027141511440277]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Controls",
+          "seconds": 3.2
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stop",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Blink",
+          "seconds": 0.3
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 987620,
+      "rawBytes": 1785584
+    },
+    {
       "id": "fallen-alder",
       "name": "Fallen Alder",
       "role": "A downed trunk with fractured boughs and exposed end grain",

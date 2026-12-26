@@ -35,7 +35,21 @@ URL, and media paths against the profile URL. For example, the `voss` profile's
 An ordinary image element can display both the stills and the loops. Load clips as needed when a
 conversation opens.
 
+## Dog and bear models
+
+The Character & Interior Laboratory includes all 16 named dogs and all four bears.
+The customizable pilot is a separate border collie. Choose **Portrait** to compare
+a named actor with the artwork in this directory. The MIT-licensed Blender recipes
+are `assets-source/crew.py`, `assets-source/star_dogs.py` and `assets-source/bears.py`,
+with editable scenes in `assets-source/editable/`. The lab loads GLBs by lineup.
+The portrait profiles and radio loops remain available independently.
+
 ## Extending the roster
+
+Keep all animal characters non-humanoid. Preserve the natural silhouette, limb structure, gait
+and resting posture of each species. Dogs and cats walk on four paws. Birds use wings, talons
+and beaks. Design each animal's gear and controls around its own anatomy. Use these portraits
+for facial markings, color, expression and identifying accessories.
 
 The expressions were drawn with the built-in image generator using the original Star Dogs artwork
 as the style reference. The generation brief used a four-column, three-row atlas with square tiles,

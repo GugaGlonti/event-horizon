@@ -355,5 +355,212 @@
     "source": "assets-source/capitals.py",
     "generator": "destroyer",
     "lods": 3
+  },
+  {
+    "id": "crew-pilot",
+    "name": "Flight pilot",
+    "category": "character",
+    "role": "Prototype player · border collie",
+    "source": "assets-source/crew.py",
+    "generator": "crew",
+    "lods": 1
+  },
+  {
+    "id": "crew-pip",
+    "name": "Pip",
+    "category": "character",
+    "role": "Courier · Chihuahua",
+    "source": "assets-source/crew.py",
+    "generator": "crew",
+    "lods": 1
+  },
+  {
+    "id": "crew-socket",
+    "name": "Socket",
+    "category": "character",
+    "role": "Flight mechanic · wire fox terrier",
+    "source": "assets-source/crew.py",
+    "generator": "crew",
+    "lods": 1
+  },
+  {
+    "id": "crew-hearth",
+    "name": "Hearth",
+    "category": "character",
+    "role": "Rescue coordinator · American black bear",
+    "source": "assets-source/bears.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "bears",
+    "lods": 1
+  },
+  {
+    "id": "crew-north",
+    "name": "North",
+    "category": "character",
+    "role": "Ice-route pilot · polar bear",
+    "source": "assets-source/bears.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "bears",
+    "lods": 1
+  },
+  {
+    "id": "crew-gravel",
+    "name": "Gravel",
+    "category": "character",
+    "role": "Junkyard tow pilot · grizzly bear",
+    "source": "assets-source/bears.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "bears",
+    "lods": 1
+  },
+  {
+    "id": "crew-guile",
+    "name": "Guile",
+    "category": "character",
+    "role": "Concession racketeer · Sun bear",
+    "source": "assets-source/bears.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "bears",
+    "lods": 1
+  },
+  {
+    "id": "crew-voss",
+    "name": "General Voss",
+    "category": "character",
+    "role": "Fleet commander · Doberman",
+    "source": "assets-source/star_dogs.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "star_dogs",
+    "lods": 1
+  },
+  {
+    "id": "crew-corkscrew",
+    "name": "Corkscrew",
+    "category": "character",
+    "role": "Test pilot · Standard poodle",
+    "source": "assets-source/star_dogs.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "star_dogs",
+    "lods": 1
+  },
+  {
+    "id": "crew-fetch",
+    "name": "Fetch",
+    "category": "character",
+    "role": "Rookie pilot · Golden retriever",
+    "source": "assets-source/star_dogs.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "star_dogs",
+    "lods": 1
+  },
+  {
+    "id": "crew-latch",
+    "name": "Latch",
+    "category": "character",
+    "role": "Patrol captain · German shepherd",
+    "source": "assets-source/star_dogs.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "star_dogs",
+    "lods": 1
+  },
+  {
+    "id": "crew-shortstack",
+    "name": "Shortstack",
+    "category": "character",
+    "role": "Orbital traffic controller · Pembroke Welsh corgi",
+    "source": "assets-source/star_dogs.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "star_dogs",
+    "lods": 1
+  },
+  {
+    "id": "crew-snooze",
+    "name": "Snooze",
+    "category": "character",
+    "role": "Search-and-rescue pilot · Basset hound",
+    "source": "assets-source/star_dogs.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "star_dogs",
+    "lods": 1
+  },
+  {
+    "id": "crew-patch",
+    "name": "Patch",
+    "category": "character",
+    "role": "Flight medic · Dalmatian",
+    "source": "assets-source/star_dogs.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "star_dogs",
+    "lods": 1
+  },
+  {
+    "id": "crew-kite",
+    "name": "Kite",
+    "category": "character",
+    "role": "Cartographer · Shiba Inu",
+    "source": "assets-source/star_dogs.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "star_dogs",
+    "lods": 1
+  },
+  {
+    "id": "crew-needle",
+    "name": "Needle",
+    "category": "character",
+    "role": "Racing pilot · Greyhound",
+    "source": "assets-source/star_dogs.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "star_dogs",
+    "lods": 1
+  },
+  {
+    "id": "crew-ballast",
+    "name": "Ballast",
+    "category": "character",
+    "role": "Salvage tug pilot · Newfoundland",
+    "source": "assets-source/star_dogs.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "star_dogs",
+    "lods": 1
+  },
+  {
+    "id": "crew-whiteout",
+    "name": "Whiteout",
+    "category": "character",
+    "role": "Atmospheric scout · Siberian husky",
+    "source": "assets-source/star_dogs.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "star_dogs",
+    "lods": 1
+  },
+  {
+    "id": "crew-vector",
+    "name": "Vector",
+    "category": "character",
+    "role": "Sensor officer · Border collie",
+    "source": "assets-source/star_dogs.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "star_dogs",
+    "lods": 1
+  },
+  {
+    "id": "crew-bulkhead",
+    "name": "Bulkhead",
+    "category": "character",
+    "role": "Dockmaster · English bulldog",
+    "source": "assets-source/star_dogs.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "star_dogs",
+    "lods": 1
+  },
+  {
+    "id": "crew-morrow",
+    "name": "Morrow",
+    "category": "character",
+    "role": "Protection broker · Australian cattle dog",
+    "source": "assets-source/star_dogs.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "star_dogs",
+    "lods": 1
   }
 ]

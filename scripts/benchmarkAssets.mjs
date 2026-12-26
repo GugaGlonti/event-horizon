@@ -96,6 +96,14 @@ try {
     const high = await stats();
     assert(high.triangles >= asset.lods[0].triangles, `${asset.id} close geometry incomplete`);
     await page.screenshot({ path: join(output, `${asset.id}.jpg`), quality: 90 });
+    if (asset.category === 'character') {
+      await select('Animation', 'Walk');
+      await delay(700);
+      const walking = await stats();
+      assert.equal(walking.triangles, high.triangles, `${asset.id} lost its skin during playback`);
+      report.assets.push({ id: asset.id, high, walking });
+      continue;
+    }
     await select('Level of detail', '2');
     await delay(650);
     const low = await stats();

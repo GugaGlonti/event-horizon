@@ -11,6 +11,7 @@ import {
   MeshStandardMaterial,
   Object3D,
   PerspectiveCamera,
+  SkinnedMesh,
   Vector3,
 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -26,6 +27,8 @@ import {
   lodDither,
   projectedRadius,
 } from '@/engine/rendering/renderLod';
+import { bearIds } from './assetCatalogue';
+import { characterPlayback } from './characterPlayback';
 import { finishHull } from './hullFinish';
 import type { LoadedProductionAsset } from './useProductionAsset';
 
@@ -40,6 +43,7 @@ type Window = { value: Vector3 };
 
 export interface AssetSurfaceEffect {
   readonly key: string;
+  readonly outline?: Material;
   apply(shader: Parameters<MeshStandardMaterial['onBeforeCompile']>[0], material: string): void;
 }
 
@@ -143,7 +147,7 @@ function assemble(
             (asset.entry.paint.includes(base.name) && (!paintRegion || paintRegion === base.name)
               ? paint
               : undefined),
-          Boolean(shadow),
+          Boolean(shadow) && asset.entry.category !== 'character',
           (asset.entry.category === 'capital' || asset.entry.category === 'spacecraft') &&
             !interior &&
             inspection === 'pbr' &&
@@ -240,6 +244,8 @@ export function ProductionAsset({
   interior = false,
   clip,
   playing = false,
+  cycleSeconds,
+  samplePhase,
   progress,
   illumination,
   surfaceEffect,
@@ -257,9 +263,13 @@ export function ProductionAsset({
   interior?: boolean;
   clip?: string | undefined;
   playing?: boolean;
+  /** Override the preview duration for motion driven by distance in flight. */
+  cycleSeconds?: number | undefined;
+  /** Optional inspection transport. Keep sampling outside React's render loop. */
+  samplePhase?: ((phase: number) => number) | undefined;
   progress?: (() => number) | undefined;
   illumination?: (material: MeshStandardMaterial) => void;
-  surfaceEffect?: AssetSurfaceEffect;
+  surfaceEffect?: AssetSurfaceEffect | undefined;
 }) {
   const environment = useContext(FlightLightingContext);
   const field =
@@ -275,6 +285,7 @@ export function ProductionAsset({
   const animation = useRef<
     { mixer: AnimationMixer; action: AnimationAction; duration: number } | undefined
   >(undefined);
+  const preview = useRef<ReturnType<typeof characterPlayback> | undefined>(undefined);
   const phase = useRef(0);
   const cuts = useRef(new Float32Array(6));
   useEffect(() => {
@@ -290,8 +301,26 @@ export function ProductionAsset({
       interior,
       surfaceEffect,
     });
+    const ink = surfaceEffect?.outline;
+    const skin = ink && instance.object.getObjectByName('Crew');
+    // Keep the outline outside the skeleton hierarchy. The shallow copy
+    // shares its sibling's animated skeleton, geometry and bind matrices.
+    const contour = skin instanceof SkinnedMesh ? skin.clone(false) : undefined;
+    if (ink && contour && skin) {
+      contour.name = 'Coat contour';
+      contour.material = ink;
+      contour.castShadow = false;
+      contour.receiveShadow = false;
+      skin.parent?.add(contour);
+    }
     setView(instance);
     return () => {
+      // Only the original skin owns the cloned skeleton.
+      contour?.removeFromParent();
+      if (asset.entry.category === 'character')
+        instance.object.traverse((child) => {
+          if (child instanceof SkinnedMesh) child.skeleton.dispose();
+        });
       for (const batch of instance.ownInstances) batch.dispose();
       for (const material of instance.materials) material.dispose();
     };
@@ -308,9 +337,22 @@ export function ProductionAsset({
     interior,
     surfaceEffect,
   ]);
+  const source = asset.gltf.animations.find((action) => action.name === clip);
+  const character = asset.entry.category === 'character' && !!source && count === 1;
   useEffect(() => {
-    const source = asset.gltf.animations.find((action) => action.name === clip);
-    if (!view || !source || !view.mechanics || count > 1) return;
+    if (!view || !character) return;
+    const player = characterPlayback(
+      view.object,
+      bearIds.some((id) => id === asset.entry.id),
+    );
+    preview.current = player;
+    return () => {
+      player.dispose();
+      preview.current = undefined;
+    };
+  }, [view, character, asset.entry.id]);
+  useEffect(() => {
+    if (!view?.mechanics || !source || character || count > 1) return;
     const mixer = new AnimationMixer(view.object);
     const action = mixer.clipAction(source);
     action.play().paused = true;
@@ -321,7 +363,7 @@ export function ProductionAsset({
       mixer.uncacheRoot(view.object);
       animation.current = undefined;
     };
-  }, [view, asset, clip, count, progress]);
+  }, [view, source, character, count, progress]);
 
   useFrame(({ camera, size }, dt) => {
     if (!view) return;
@@ -333,11 +375,14 @@ export function ProductionAsset({
       for (const finish of view.materials) {
         if (finish instanceof MeshStandardMaterial) illumination(finish);
       }
-    if (animation.current) {
+    if (preview.current && source) {
+      preview.current.sample(source, dt, playing, cycleSeconds, samplePhase);
+    } else if (animation.current) {
       const { mixer, action, duration } = animation.current;
-      if (!progress && playing) phase.current = (phase.current + dt / duration) % 2;
-      const time = Math.min(duration, duration * (1 - Math.abs(phase.current - 1)));
-      action.time = time;
+      if (!progress && playing)
+        phase.current = (phase.current + dt / (cycleSeconds ?? duration)) % 2;
+      if (samplePhase) phase.current = samplePhase(phase.current);
+      action.time = duration * (1 - Math.abs(phase.current - 1));
       mixer.update(0);
     }
     if (!view.levels.length || !(camera instanceof PerspectiveCamera)) return;

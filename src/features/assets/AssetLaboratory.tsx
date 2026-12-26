@@ -383,6 +383,7 @@ export function AssetLaboratory({ onLeave }: { onLeave: () => void }) {
           {modes.map((item) => (
             <InstrumentButton
               key={item}
+              disabled={item === 'Stress' && entry.category === 'character'}
               aria-pressed={mode === item}
               onClick={() => {
                 setMode(item);
@@ -403,6 +404,7 @@ export function AssetLaboratory({ onLeave }: { onLeave: () => void }) {
                 const first = productionAssets.find(
                   (asset) => asset.category === event.target.value,
                 );
+                if (first?.category === 'character' && mode === 'Stress') setMode('Showroom');
                 if (first) choose(first.id);
               }}
             >

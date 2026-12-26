@@ -24,7 +24,7 @@ describe('production asset contracts', () => {
       expect(ship?.animations.map(({ name }) => name)).toContain('LandingGear');
       expect(ship?.lods).toHaveLength(3);
     }
-    expect(new Set(assets.map(({ category }) => category)).size).toBe(6);
+    expect(new Set(assets.map(({ category }) => category)).size).toBe(7);
     const capitals = assets.filter((a) => a.category === 'capital');
     expect(capitals).toHaveLength(2);
     for (const a of capitals) {

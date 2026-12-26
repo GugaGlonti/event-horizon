@@ -7,7 +7,11 @@ import os from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS, KHRTextureBasisu } from '@gltf-transform/extensions';
+import {
+  ALL_EXTENSIONS,
+  EXTMeshoptCompression,
+  KHRTextureBasisu,
+} from '@gltf-transform/extensions';
 import {
   dedup,
   getTextureColorSpace,
@@ -312,7 +316,11 @@ async function generate(entry, executable, authored) {
     '--python-exit-code',
     '1',
     '--python',
-    resolve('tools/asset-pipeline/blender/generate.py'),
+    resolve(
+      entry.category === 'character' && !authored
+        ? entry.source
+        : 'tools/asset-pipeline/blender/generate.py',
+    ),
     '--',
     '--id',
     entry.id,
@@ -350,7 +358,14 @@ async function optimize(entry) {
     prune({ keepLeaves: true, keepAttributes: true, keepSolidTextures: true }),
   );
   if (!flags.includes('--png')) await compressTextures(document, folder);
-  if (!flags.includes('--raw'))
+  if (entry.category === 'character' && !flags.includes('--raw')) {
+    // Preserve metre-space positions. Quantizing them moves the scale into the
+    // inverse bind matrices and breaks static extents and socket comparisons.
+    document
+      .createExtension(EXTMeshoptCompression)
+      .setRequired(true)
+      .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+  } else if (!flags.includes('--raw'))
     await document.transform(
       meshopt({
         encoder: MeshoptEncoder,
