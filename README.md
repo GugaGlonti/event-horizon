@@ -196,7 +196,7 @@ active flight. HUD scanlines are independent.
 **Stylized Worlds** gives Pelagos sculpted ridge spurs, painterly grass, rounded forest crowns,
 flower patches, coastal water and color-trimmed survey facilities. Serein's bloomcap islands,
 Cairn's terracotta, Rime's ice and Pyra's charcoal terrain have distinct palettes and ecosystems.
-Surface generation revision 7 links the Western Ridge, Silverglass Tarn, Silver Run and
+Surface generation revision 8 retains the links between the Western Ridge, Silverglass Tarn, Silver Run and
 Southreach Estuary. Blender foliage, detailed coastal depth and bounded valley mist render
 through the production planetary scene. In the **Planetary Laboratory**, try **Silver Run in
 the mist** and **Alder Bend at water level** for the same stretch from two altitudes. The
@@ -691,6 +691,19 @@ use quaternion interpolation and bounded extrapolation. Flight/combat HUD teleme
 
 See [architecture and extension guide](docs/architecture.md), including how to add a system or moon.
 
+## Port Helios · Milestone 10.0
+
+Fly the **Capital & Weather Laboratory** city plan, waterfront, skyline and district streaming
+starts. The **Vesper occupation** start shows the same waterfront after loss of the command
+tower and part of the civic district. Return to a normal start to compare the intact city.
+Use **Docking Laboratory → Port Helios · spaceport apron** to inspect the three pads.
+In flight near Pelagos press **M**, select **Autopilot** beside Port Helios and use **Tab**
+to undock. See [city architecture, screenshots and measurements](docs/milestone-10.md).
+
+Main uses the new city plan. Combat-driven destruction, live sieges and persistent city
+ownership remain future work. Use matching protocol 32 clients and servers for the new
+terrain and building colliders.
+
 ## Verification and limitations
 
 The [Milestones 6–7 completion record](docs/galaxy-expansion.md#milestones-67-completion)
@@ -777,6 +790,7 @@ and exact regeneration timing are covered by headless tests. See the
   ten-system expansion, settlements/capitals, city LOD, surface and lunar ports, charts and traffic
 - [x] Milestone 8.9 — Professional Blender asset pipeline and production asset laboratories
 - [x] Milestone 9 — Original spacecraft catalogue, persistent fleets, shipyards and equipment
+- [x] Milestone 10.0 — Port Helios, procedural districts and city state foundations
 - [ ] Next — Planetary landscape improvements and expanded progression
 - [ ] Later — Larger battles, squadrons, persistent progression, wider hardware support
 

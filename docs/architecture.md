@@ -981,6 +981,14 @@ The authority checks the descent
 from 40 m above the berth and the path to that point before granting a lease. Ships below
 the platform must first clear its edge via the raised entry lane.
 
+The [Port Helios city plan](milestone-10.md) lives in `engine/planetary/cityPlan.ts`.
+`cityLayout.ts` assigns typed uses and stable plot IDs to modular structures. Each station
+box keeps the same ID through the cached sweep. The shared engine resolves a versioned
+`CityState` against the original plan when creating a replacement facility. Its ID, pad
+frames and leases stay separate from the drawable buildings. The renderer filters the
+worker output against the same snapshot before batching and casting shadows. The recovery
+lab demonstrates a static handoff. Runtime combat and network messages do not advance it.
+
 `FlightSession` resolves Tab into the current flight action, including takeoff and undocking,
 and publishes the action label at the normal 10 Hz HUD cadence. `FlightController` resolves manual terrain
 contact. `StationSimulation` carries relative velocity into docking. The HUD and authority

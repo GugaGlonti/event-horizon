@@ -277,16 +277,23 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   Facilities are capped at 16/system, 32 ports/system and 512 boxes/facility. DPR is capped at 1.5. Terminate workers and dispose
   cached resources on teardown.
 
-- Surface revision 7 shares seeded height, liquid datums and biome rules between authority, terrain
+- Surface revision 8 shares seeded height, liquid datums and biome rules between authority, terrain
   workers and orbital map baking. Keep the height-only physics path independent of cover/scenery
   queries. Preserve the
   authored anchor distinction: generated sites require suitable natural terrain; authored sites
   require dry, safe engineered foundations. Never derive authority height from a GPU map.
+- City rules and checks live in [Milestone 10.0](docs/milestone-10.md). Keep street exits, lot
+  paving, parks and the retained Helios basin in the same city tangent frame. The apron and
+  three capital approach lanes stay clear. Use stable city/block/lot keys for damage and
+  every collision part. Rebuild a facility from the intact plan and validated CityState at a
+  scene boundary. Preserve immutable collider cache keys. Bump the city snapshot version if
+  keys change meaning. Never accept damage, ownership or capture totals from a client.
+  Exercise both intact and recovery starts in Capital & Weather Laboratory after city changes.
 - Inland lakes and rivers use bounded catalogue recipes. Use `waterLevel` and `surfaceHeight`
   for liquid checks, scenario clearance and navigation. Cache the shared path and cross sections
   for the terrain cut, river surface and chart. Keep coastal depth maps, reflections and valley
   mist in presentation. Tie nearby scenery and outlet coverage to the active terrain blend.
-  Match protocol version 31 on both ends. Test changes to river cuts above the source, across
+  Match protocol version 32 on both ends. Test changes to river cuts above the source, across
   both banks and below the estuary. Protect surrounding lake rims and authored foundations.
   Keep biome moisture separate from the liquid contact test.
 - SystemScene starts PlanetGeneration's two workers only when a system has terrain and cancels
