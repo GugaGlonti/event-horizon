@@ -9,11 +9,19 @@ describe('occluded autopilot route', () => {
     const bend = new Vector3(1, 0, -10);
     route.append(new Vector3(0, 0, -100000), bend, camera, 1200, 600);
     route.append(bend, new Vector3(2, 2, -20), camera, 1200, 600);
-    expect(Array.from(route.distances.array.slice(0, route.count))).toEqual([0, 30, 30, 60]);
+    expect(Array.from(route.distances.array.slice(0, route.count))).toEqual([
+      0,
+      expect.closeTo(30, 10),
+      expect.closeTo(30, 10),
+      expect.closeTo(60, 10),
+    ]);
 
     route.reset();
     route.append(new Vector3(0, 0, -100000), bend, camera, 600, 300);
-    expect(Array.from(route.distances.array.slice(0, route.count))).toEqual([0, 15]);
+    expect(Array.from(route.distances.array.slice(0, route.count))).toEqual([
+      0,
+      expect.closeTo(15, 10),
+    ]);
   });
 
   it('clips crossings in both directions and omits legs behind the camera', () => {
