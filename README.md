@@ -249,6 +249,7 @@ visual scenery; they do not add flight collisions. Buildings and terrain remain 
 galaxy travel. **M** or **Esc** closes the map from either view and returns to flight or
 the pause menu. Opening the map during flight clears held controls and keeps keyboard focus
 inside the map. Your ship keeps its selected Sublight throttle and any active autopilot route.
+The header shows flight mode or autopilot, speed and distance flown since opening the map.
 In Combat, released thrust slows your ship. Orbits and combat continue, so you can still take
 damage. Opening the map from the pause menu keeps offline play paused.
 
