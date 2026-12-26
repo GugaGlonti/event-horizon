@@ -1,13 +1,137 @@
+import { randomUUID } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import { capitalConfig, carrier, destroyer } from '@/engine/combat/capital';
 import { CombatShip } from '@/engine/combat/combatTypes';
 import { AI_CONFIG, PLAYER_SHIP } from '@/engine/combat/config';
+import { battleCredit, quote, visit } from '@/engine/fleet/commerce';
+import {
+  applyFleetRequest,
+  applyOwnedShip,
+  checkpointShip,
+  createFleet,
+  type FleetContext,
+} from '@/engine/fleet/fleetOperations';
+import {
+  type FleetCommand,
+  type FleetProfile,
+  fleetProfileSchema,
+} from '@/engine/fleet/fleetTypes';
+import { activeShip, fitFor, fitStats } from '@/engine/fleet/shipFit';
 import { Vector3 } from '@/engine/math/linear';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
+import { actionSchema } from '@/engine/network/protocol';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { portPose } from '@/engine/stations/stationGeometry';
 
+const home: FleetContext = {
+  dock: {
+    port: 'hangar',
+    site: { systemId: 'solara', stationId: 'solara-orbital' },
+    trade: 'orbital',
+  },
+};
+const flight = { dock: null, systemId: 'solara' };
+const execute = (profile: FleetProfile, command: FleetCommand, context = home) =>
+  applyFleetRequest(
+    profile,
+    { command, revision: profile.revision, requestId: randomUUID() },
+    context,
+    randomUUID,
+  );
+
+it('loads pre-career pilots, enforces cargo constraints and prevents forged trade prices', () => {
+  const old = { ...createFleet(randomUUID), career: undefined };
+  const p = fleetProfileSchema.parse(old);
+  const buy = { kind: 'trade', good: 'circuits', side: 'buy', units: 1 } as const;
+  expect(execute(p, buy, flight).ok).toBe(false);
+  expect(execute(p, { ...buy, units: 32 }).profile).toEqual(p);
+  const paid = execute(p, buy);
+  expect(paid.ok).toBe(true);
+  const cargo = activeShip(paid.profile);
+  expect(fitStats(fitFor(paid.profile, cargo)).mass).toBeCloseTo(
+    fitStats(fitFor(p, activeShip(p))).mass + 1,
+  );
+  expect(execute(paid.profile, { kind: 'cargo', ship: cargo.id, tonnes: 2 }).ok).toBe(false);
+  expect(execute(paid.profile, { ...buy, side: 'sell' }).profile.credits).toBeLessThan(p.credits);
+  expect(quote('industrial', 'circuits', p.career).sell).toBeGreaterThan(
+    quote('orbital', 'circuits', p.career).buy,
+  );
+  expect(
+    actionSchema.safeParse({
+      kind: 'fleet',
+      request: { requestId: randomUUID(), revision: 0, command: { ...buy, cost: 0 } },
+    }).success,
+  ).toBe(false);
+});
+
+it('requires a real trip and destination berth, and burns the sealed load once', () => {
+  const p = createFleet(randomUUID);
+  const loaded = execute(p, { kind: 'contract', job: 'courier' }).profile;
+  const claim = { kind: 'settle' } as const;
+  expect(execute(loaded, claim).ok).toBe(false);
+  visit(loaded.career, 'vesper');
+  expect(execute(loaded, claim).ok).toBe(false);
+  expect(
+    execute(loaded, claim, {
+      dock: {
+        port: 'external',
+        site: { systemId: 'vesper', stationId: carrier },
+        trade: 'orbital',
+      },
+    }).ok,
+  ).toBe(false);
+  const there: FleetContext = {
+    dock: { port: 'hangar', trade: 'industrial', site: { systemId: 'vesper', stationId: 'depot' } },
+  };
+  const paid = execute(loaded, claim, there);
+  expect(paid.profile.credits).toBe(p.credits + 1800);
+  expect(activeShip(paid.profile).parcel).toBeUndefined();
+  expect(paid.profile.career.reputation.accord).toBe(1);
+  expect(execute(paid.profile, claim, there).ok).toBe(false);
+});
+
+it('respects ore capacity and destroys contracts and inventory just once per loss', () => {
+  let p = execute(createFleet(randomUUID), { kind: 'contract', job: 'salvage' }).profile;
+  p = execute(p, { kind: 'trade', side: 'buy', good: 'grain', units: 2 }).profile;
+  battleCredit(p, 2, undefined, 'solara');
+  expect(p.career.contract?.progress).toBe(0);
+  p = execute(p, { kind: 'trade', side: 'sell', good: 'grain', units: 1 }).profile;
+  battleCredit(p, 2, undefined, 'solara');
+  expect(activeShip(p).goods?.ore).toBe(1);
+  const sim = new CombatSimulation(PLAYER_SHIP, AI_CONFIG);
+  applyOwnedShip(sim.player, p);
+  sim.damage(sim.player, 5000);
+  for (let i = 0; i < 2; i++) checkpointShip(p, sim.player, null);
+  expect(activeShip(p).goods).toBeUndefined();
+  expect(p.career).toMatchObject({ losses: 1, contract: null, history: [{ result: 'lost' }] });
+});
+
+it('uses actual guns, command-driven wing pilots and a single victory before anchoring', () => {
+  const sim = new CombatSimulation(PLAYER_SHIP, AI_CONFIG);
+  const p = execute(createFleet(randomUUID), { kind: 'wing', pilot: 'miso' }).profile;
+  applyOwnedShip(sim.player, p);
+  sim.player.controller.setFlightMode('combat');
+  expect(sim.fleet.start(sim, sim.player, 8)).toBe(false);
+  expect(sim.fleet.start(sim, sim.player, 5)).toBe(true);
+  expect(sim.fleet.start(sim, sim.player, 2)).toBe(false);
+  sim.cycleTarget();
+  expect(sim.targetId).toBe(destroyer);
+  const command = { flight: createFlightInput(), fire: true };
+  sim.step(command, 1 / 120);
+  expect(sim.ships.get('wing-player')?.config.name).toBe('Miso');
+  expect(sim.projectiles.some((s) => s.owner === carrier)).toBe(true);
+  sim.player.order = 'regroup';
+  sim.step(command, 1 / 120);
+  expect(sim.ships.get('wing-player')?.targetId).toBeNull();
+  for (let i = 0; i < 120 * 50 && sim.fleet.active; i++) sim.step(command, 1 / 120);
+  expect(sim.player.battleResult).toMatch(/strike|won/);
+  expect(sim.ships.has(destroyer)).toBe(false);
+  sim.player.battleResult = undefined;
+  for (let i = 0; i < 120 * 5; i++) sim.step(command, 1 / 120);
+  expect(sim.player.battleResult).toBeUndefined();
+  expect(sim.ships.get(carrier)?.stationary).toBe(true);
+});
 it('hits the dorsal guns through depleted shields, then fails the defense on loss of the carrier', () => {
   const sim = new CombatSimulation(PLAYER_SHIP, AI_CONFIG);
   sim.player.controller.setFlightMode('combat');
@@ -57,6 +181,33 @@ it('recovers two pilots on separate decks and releases only the departing pilotâ
   expect(station.occupancy.size).toBe(1);
   expect(station.state('b').phase).toBe('docked');
 });
+it('reserves one medical evacuation per victory, with a deck pickup and a permanent handoff', () => {
+  const p = createFleet(randomUUID);
+  const deck: FleetContext = {
+    dock: { port: 'external', site: { systemId: 'solara', stationId: carrier }, trade: 'orbital' },
+  };
+  const offer = { kind: 'contract', job: 'rescue' } as const;
+  expect(execute(p, offer, deck).ok).toBe(false);
+  battleCredit(p, 0, 'won', 'solara');
+  expect(execute(p, offer, home).ok).toBe(false);
+  const loaded = execute(p, offer, deck);
+  expect(loaded.ok).toBe(true);
+  const aboard = loaded.profile;
+  expect(fleetProfileSchema.safeParse(aboard).success).toBe(true);
+  const sim = new CombatSimulation(PLAYER_SHIP, AI_CONFIG);
+  applyOwnedShip(sim.player, aboard);
+  checkpointShip(aboard, sim.player, deck.dock?.site ?? null);
+  expect(activeShip(aboard).site).toBeNull();
+  expect(aboard.career.contract?.progress).toBe(0);
+  checkpointShip(aboard, sim.player, home.dock?.site ?? null);
+  expect(aboard.career.contract?.progress).toBe(1);
+  expect(execute(aboard, { kind: 'settle' }, deck).ok).toBe(false);
+  const paid = execute(aboard, { kind: 'settle' });
+  expect(paid.ok).toBe(true);
+  expect(activeShip(paid.profile).parcel).toBeUndefined();
+  expect(execute(paid.profile, offer, deck).ok).toBe(false);
+});
+
 it('skips squadmates during a PvP lock and prevents direct friendly gun damage', () => {
   const sim = new CombatSimulation(PLAYER_SHIP, AI_CONFIG);
   sim.pvp = true;

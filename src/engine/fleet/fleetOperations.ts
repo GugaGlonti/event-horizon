@@ -1,3 +1,4 @@
+import { carrier } from '@/engine/combat/capital';
 import type { CombatShip } from '@/engine/combat/combatTypes';
 import type { StationSimulation } from '@/engine/stations/StationSimulation';
 import type {
@@ -5,6 +6,8 @@ import type {
   StationDefinition,
   StationService,
 } from '@/engine/stations/stationTypes';
+import { newCareer, weight } from './career';
+import { finishContract, operation, recordBalance } from './commerce';
 import {
   EQUIPMENT,
   type EquipmentId,
@@ -37,17 +40,22 @@ interface Dock {
 }
 export interface FleetContext {
   dock: Dock | null;
+  systemId?: string;
+  interstellar?: boolean;
   recovering?: boolean;
   canAllocate?: boolean;
 }
-export function fleetContext(stations: StationSimulation | null, ship: CombatShip): FleetContext {
+export function fleetContext(
+  stations: StationSimulation | null,
+  ship: CombatShip,
+  interstellar = true,
+): FleetContext {
   const state = stations?.state(ship.id);
-  const station =
-    state?.phase === 'docked'
-      ? stations?.world.definition.stations?.find((candidate) => candidate.id === state.stationId)
-      : undefined;
+  const station = state?.phase === 'docked' ? stations?.facility(state.stationId) : undefined;
   const port = station?.ports.find((candidate) => candidate.id === state?.portId);
   return {
+    interstellar,
+    ...(stations ? { systemId: stations.world.definition.id } : {}),
     dock:
       stations &&
       station &&
@@ -111,6 +119,7 @@ export function createFleet(
 ): FleetProfile {
   const profile: FleetProfile = {
     version: 1,
+    career: newCareer(),
     revision: 0,
     credits,
     activeId: '',
@@ -211,9 +220,21 @@ export function applyFleetRequest(
     profile.credits = Math.min(MAX_CREDITS, profile.credits + amount);
   };
   const done = (message: string) => {
+    recordBalance(profile, profile.credits - before.credits, message);
     profile.revision++;
     return { ok: true as const, profile, message };
   };
+  if (
+    dock?.site.stationId === carrier &&
+    !['identity', 'order', 'settle', 'contract', 'abandon', 'power', 'service', 'wing'].includes(
+      command.kind,
+    )
+  )
+    return fail('Carrier recovery provides service and crew only.');
+  if (dock?.site.stationId === carrier && command.kind === 'contract' && command.job === 'courier')
+    return fail('Collect freight at a permanent port.');
+  const result = operation(profile, command, context);
+  if (result) return result.ok ? done(result.message) : fail(result.message);
   if (command.kind === 'recover') {
     if (current.status !== 'destroyed' || !context.recovering)
       return fail('No loss is available for recovery.');
@@ -273,6 +294,8 @@ export function applyFleetRequest(
       return done(`Spacecraft sold for ${value} CR. Installed equipment returned to inventory.`);
     }
     case 'retrieve': {
+      if (current.parcel || weight(current.goods))
+        return fail('Unload your cargo before changing ships.');
       if (!target || target === current) return fail('This spacecraft is already deployed.');
       if (!portFits(target.model, dock.port, dock.clearance))
         return fail('The incoming spacecraft does not fit this berth.');
@@ -368,6 +391,8 @@ export function applyFleetRequest(
       }
       return done(cost ? `Service completed for ${cost} CR.` : 'No service needed.');
     }
+    default:
+      return fail('Unknown fleet operation.');
   }
 }
 
@@ -381,8 +406,18 @@ export function checkpointShip(profile: FleetProfile, craft: CombatShip, site: F
   current.fuel = craft.controller.fuelFraction;
   current.missiles = craft.missiles;
   current.flak = craft.flak;
-  current.site = site;
-  if (craft.health.destroyed) current.status = 'destroyed';
+  current.site = site?.stationId === carrier ? null : site;
+  const task = profile.career.contract;
+  if (task?.job === 'rescue' && current.site?.systemId === task.destination && current.parcel)
+    task.progress = 1;
+  if (craft.health.destroyed && current.status !== 'destroyed') {
+    current.status = 'destroyed';
+    profile.career.losses++;
+    delete profile.career.evacuation;
+    delete current.goods;
+    delete profile.career.freightSystem;
+    finishContract(profile, 'lost');
+  }
   const damageBand = (hull: number) => (hull > 0.6 ? 100 : hull > 0.25 ? 81 : hull > 0 ? 59 : 45);
   if (damageBand(current.hull) < damageBand(oldHull)) {
     for (const slot of ['engine', 'shield', 'weapon'] as const) {
@@ -394,6 +429,8 @@ export function checkpointShip(profile: FleetProfile, craft: CombatShip, site: F
 
 export function applyOwnedShip(craft: CombatShip, profile: FleetProfile, restore = true) {
   const ship = activeShip(profile);
+  craft.wing = profile.career.wing;
+  craft.order = profile.career.order;
   craft.configure(deriveShip(fitFor(profile, ship)));
   if (!restore) return;
   craft.health.hull = ship.hull * craft.config.defense.hull;

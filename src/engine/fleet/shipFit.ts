@@ -2,6 +2,7 @@ import type { ShipConfig } from '@/engine/combat/combatTypes';
 import { PLAYER_SHIP } from '@/engine/combat/config';
 import { PLANETARY_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import type { FlightManeuvering } from '@/engine/simulation/flightTypes';
+import { weight } from './career';
 import {
   EQUIPMENT,
   type EquipmentId,
@@ -18,6 +19,7 @@ function part(fit: ShipFit, slot: SlotId) {
 }
 
 export function fitFor(profile: FleetProfile, ship: OwnedShip): ShipFit {
+  const cargo = (ship.cargo ?? 0) + weight(ship.goods) + Number(!!ship.parcel);
   const installed = SLOT_IDS.map((slot) =>
     profile.equipment.find((item) => item.id === ship.slots[slot]),
   );
@@ -26,7 +28,7 @@ export function fitFor(profile: FleetProfile, ship: OwnedShip): ShipFit {
     model: ship.model,
     name: ship.name,
     ...(ship.registration ? { registration: ship.registration } : {}),
-    ...(ship.cargo ? { cargo: ship.cargo } : {}),
+    ...(cargo ? { cargo } : {}),
     appearance: [...ship.appearance],
     power: ship.power,
     equipment: installed.map((item) => item?.definition ?? null),

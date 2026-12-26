@@ -1,3 +1,4 @@
+import { recordBalance } from '@/engine/fleet/commerce';
 import { PATROL_REWARD, type ShipModelId } from '@/engine/fleet/definitions';
 import { applyFleetRequest, createFleet, type FleetContext } from '@/engine/fleet/fleetOperations';
 import {
@@ -175,6 +176,7 @@ export class PilotFleet {
     const updated = structuredClone(this.local);
     write(updated);
     updated.credits = Math.min(MAX_CREDITS, updated.credits + reward * PATROL_REWARD);
+    recordBalance(updated, updated.credits - this.local.credits, 'Combat award');
     this.local = updated;
     this.save();
     this.update({ profile: updated });

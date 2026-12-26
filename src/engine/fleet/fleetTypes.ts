@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { careerCommands, careerSchema, inventory, newCareer, weight } from './career';
 import {
   EQUIPMENT,
   type EquipmentId,
@@ -49,6 +50,8 @@ const ownedShip = z.strictObject({
   slots,
   preset: slots.optional(),
   registration: registration.optional(),
+  goods: inventory.optional(),
+  parcel: z.literal(true).optional(),
   cargo: cargo.optional(),
   hull: fraction,
   shields: fraction,
@@ -60,6 +63,7 @@ const ownedShip = z.strictObject({
 export const fleetProfileSchema = z
   .strictObject({
     version: z.literal(1),
+    career: careerSchema.default(newCareer),
     revision: z.number().int().nonnegative(),
     credits: z.number().int().min(0).max(MAX_CREDITS),
     activeId: identifier,
@@ -79,7 +83,16 @@ export const fleetProfileSchema = z
       ships.size !== profile.ships.length
     )
       issue('Invalid fleet ownership.');
+    if (
+      Boolean(active?.parcel) !==
+      (profile.career.contract?.job === 'courier' || profile.career.contract?.job === 'rescue')
+    )
+      issue('Missing or orphaned parcel.');
+    if (Boolean(profile.career.freightSystem) !== Boolean(active?.parcel || weight(active?.goods)))
+      issue('Invalid cargo deployment.');
     for (const ship of profile.ships) {
+      if ((weight(ship.goods) || ship.parcel) && ship.status !== 'deployed')
+        issue('Cargo requires a deployed ship.');
       if (
         (ship !== active && ship.status === 'deployed') ||
         (ship.status === 'stored' && !ship.site) ||
@@ -109,6 +122,7 @@ export const fleetProfileSchema = z
   });
 
 export const fleetCommandSchema = z.discriminatedUnion('kind', [
+  ...careerCommands,
   z.strictObject({ kind: z.literal('buy-ship'), model: modelSchema }),
   z.strictObject({ kind: z.literal('sell-ship'), ship: identifier }),
   z.strictObject({ kind: z.literal('retrieve'), ship: identifier }),
