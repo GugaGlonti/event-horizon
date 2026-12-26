@@ -15,8 +15,16 @@ function formatClearance(metres: number | null) {
   return `${metres === MAX_MANEUVER_CLEARANCE ? '≥' : '+'}${metres}`;
 }
 
-/** Warnings share the flight instrument slot used for contextual actions. */
-export function CollisionReadout({ active, children }: { active: boolean; children: ReactNode }) {
+/** The map shares the flight warning, but the pilot must close it before braking. */
+export function CollisionReadout({
+  active,
+  inMap = false,
+  children,
+}: {
+  active: boolean;
+  inMap?: boolean;
+  children?: ReactNode;
+}) {
   const warning = useFlightStore((state) => (active ? state.collisionWarning : null));
   const advisory = useFlightStore((state) => (active ? state.collisionAdvisory : null));
   const forward = useFlightStore((state) => state.cameraMode !== 'rear');
@@ -35,7 +43,7 @@ export function CollisionReadout({ active, children }: { active: boolean; childr
   const status = [
     advisory?.closePass && `Close pass. ${advisory.closePass}.`,
     details?.crossing && `Held path crosses ${details.crossing}.`,
-    details?.brake && 'Hold S to brake.',
+    details?.brake && (inMap ? 'Close the map with M, then hold S to brake.' : 'Hold S to brake.'),
   ]
     .filter(Boolean)
     .join(' ');
@@ -98,6 +106,11 @@ export function CollisionReadout({ active, children }: { active: boolean; childr
               {details.brake && (
                 <div className="flex items-baseline gap-1 text-instrument">
                   <dt>
+                    {inMap && (
+                      <>
+                        <kbd>M</kbd> →{' '}
+                      </>
+                    )}
                     <kbd>S</kbd>
                   </dt>
                   <dd>Brake</dd>
@@ -107,9 +120,11 @@ export function CollisionReadout({ active, children }: { active: boolean; childr
           )}
         </section>
       )}
-      <div hidden={Boolean(hazard)} className="contents">
-        {children}
-      </div>
+      {children && (
+        <div hidden={Boolean(hazard)} className="contents">
+          {children}
+        </div>
+      )}
     </>
   );
 }

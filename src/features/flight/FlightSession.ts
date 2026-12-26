@@ -140,7 +140,6 @@ export class FlightSession {
     const canForecast =
       state.phase === 'flying' &&
       !this.exploration.jump.busy &&
-      !useExplorationStore.getState().overlay &&
       !player.health.destroyed &&
       !player.transferring &&
       !this.controller.flightLocked &&
@@ -412,11 +411,7 @@ export class FlightSession {
           this.manager?.setKeyboardBlocked(open);
           if (!open) return this.resumeFlight();
           this.releaseManualControls();
-          useFlightStore.setState({
-            contextFeedback: null,
-            collisionWarning: null,
-            collisionAdvisory: null,
-          });
+          useFlightStore.setState({ contextFeedback: null });
         },
         onDepart: (direction, launchDirection, start, horizon) => {
           this.resumePending = true;
@@ -992,6 +987,8 @@ export class FlightSession {
   private clearFlightControls() {
     this.disengageAutopilot();
     this.releaseManualControls();
+    this.collisionAudio.stop();
+    this.clearCollisionForecast();
     if (this.exploration.jump.phase !== 'ALIGNMENT') this.engineAudio.stop();
     this.combat.audio.stop();
   }
@@ -1003,8 +1000,6 @@ export class FlightSession {
       this.cancelDockingApproach();
       this.multiplayer.pause(useFlightStore.getState().flightMode);
     }
-    this.collisionAudio.stop();
-    this.clearCollisionForecast();
     this.combat.cancelWeaponCharge();
   }
   connectMultiplayer = (name: string, pool = 'public', persistent = false) => {

@@ -179,6 +179,14 @@ describe('engine audio session boundaries', () => {
     if (!context) throw new Error('Missing context');
     expect(context.sources).toHaveLength(1);
     expect(context.sources[0]?.loop).toBe(true);
+    key('keydown', 'KeyM');
+    session.advance(1 / 120);
+    expect(useExplorationStore.getState().overlay).toBe('local');
+    expect(context.sources[0]?.stop).not.toHaveBeenCalled();
+    key('keydown', 'KeyM');
+    session.advance(1 / 120);
+    expect(context.sources).toHaveLength(1);
+    expect(context.sources[0]?.stop).not.toHaveBeenCalled();
     key('keydown', 'Escape');
     expect(context.sources[0]?.stop).toHaveBeenCalledOnce();
 

@@ -119,7 +119,7 @@ describe('flight presentation boundaries', () => {
     }
   });
 
-  it('keeps close-pass guidance during evasion and clears it after a safe course change or pause', () => {
+  it('tracks impact and close-pass guidance through map use until the course is clear', () => {
     const session = new FlightSession();
     const position = new FlightVector(12_000_000, 10_000_000, 12_000_000);
     const rock = position.clone().add(new FlightVector(0, 0, -500));
@@ -148,6 +148,12 @@ describe('flight presentation boundaries', () => {
     expect(useFlightStore.getState().collisionAdvisory).toMatchObject({ closePass: null });
     expect(session.collisionForecast?.end.z).toBeCloseTo(rock.z + 25);
     expect(session.collisionManeuver?.held.points.length).toBeGreaterThan(2);
+    const warning = useFlightStore.getState().collisionWarning;
+    session.exploration.openMap();
+    expect(useFlightStore.getState().collisionWarning).toBe(warning);
+    session.advance(0.1);
+    expect(useFlightStore.getState().collisionWarning?.name).toBe('Asteroid');
+    expect(useFlightStore.getState().collisionWarning?.seconds).not.toBe(warning?.seconds);
     const length = Math.hypot(5.3, 100);
     cruise([5.3 / length, 0, -100 / length], 0.05);
     expect(useFlightStore.getState().collisionWarning).toBeNull();
@@ -160,11 +166,9 @@ describe('flight presentation boundaries', () => {
     expect(session.collisionForecast).toBeNull();
     expect(session.collisionManeuver).toBeNull();
     cruise([0, 0, -1]);
-    session.exploration.openMap('galaxy');
-    expect(useFlightStore.getState().collisionWarning).toBeNull();
-    expect(useFlightStore.getState().collisionAdvisory).toBeNull();
-    expect(session.collisionForecast).toBeNull();
-    expect(session.collisionManeuver).toBeNull();
+    expect(useFlightStore.getState().collisionWarning?.name).toBe('Asteroid');
+    session.exploration.closeMap();
+    expect(session.collisionForecast?.hazard?.id).toBe('test-asteroid');
   });
 
   it('projects one logical trajectory through both flight cameras across an origin rebase', () => {
@@ -254,7 +258,9 @@ describe('flight presentation boundaries', () => {
     expect(useFlightStore.getState().collisionAdvisory?.maneuver).toBeDefined();
     expect(useFlightStore.getState().collisionAdvisory?.maneuver).not.toBeNull();
     session.exploration.openMap('galaxy');
-    expect(useFlightStore.getState().collisionWarning).toBeNull();
+    setObstacle('new-threat', 160);
+    approach(0.1);
+    expect(useFlightStore.getState().collisionWarning?.critical).toBe(true);
   });
 
   it('keeps sideways trajectory gates in view when the projected endpoint is off-screen', () => {

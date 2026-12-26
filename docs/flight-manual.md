@@ -49,6 +49,8 @@ show only **Local** and **Planet**.
 Opening the map during flight clears held controls and keeps keyboard focus
 inside the map. Your ship keeps its selected Sublight throttle and any active autopilot route.
 The header shows flight mode or autopilot, speed and distance flown since opening the map.
+Collision warnings and chimes continue while you browse. The header shows the hazard and
+countdown. Press **M** or **Esc** to close the map before steering or braking.
 In Combat, released thrust slows your ship. Orbits and combat continue, so you can still take
 damage. Opening the map from the pause menu keeps offline play paused.
 

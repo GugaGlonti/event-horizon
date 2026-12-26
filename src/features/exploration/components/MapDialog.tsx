@@ -1,5 +1,6 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { CollisionReadout } from '@/features/flight/components/CollisionReadout';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import type { MapView } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
@@ -84,9 +85,12 @@ export function MapDialog({
         className="flex h-full max-h-[920px] w-full max-w-[1560px] flex-col overflow-hidden border border-phosphor/60 bg-console shadow-[0_0_60px_#0009]"
       >
         <header className="flex shrink-0 flex-wrap items-center gap-4 border-b border-phosphor/60 bg-phosphor/5 px-4 py-2 xl:py-3">
-          <h2 id="map-title" className="mr-3 text-xl font-bold tracking-widest max-[800px]:sr-only">
+          <h2 id="map-title" className="mr-3 text-xl font-bold tracking-widest max-[980px]:sr-only">
             Navigation map
           </h2>
+          <div className="flex min-w-0 flex-1 justify-center">
+            <CollisionReadout active inMap />
+          </div>
           <MapFlightStatus session={session} />
           <InstrumentButton
             aria-label="Close map"
