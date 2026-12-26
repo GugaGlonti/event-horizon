@@ -69,7 +69,7 @@ describe('hyperspace tunnel motion', () => {
     }
   });
 
-  it('turns the wall sampling backward smoothly so the displayed spiral turns counterclockwise', () => {
+  it('turns the core counterclockwise faster than the passing banks without a wrap jump', () => {
     const motion = sample();
     sampleTunnelMotion(0, false, motion);
     for (let frame = 1; frame < 6000; frame++) {
@@ -79,9 +79,9 @@ describe('hyperspace tunnel motion', () => {
         before.spinCos * motion.spinSin - before.spinSin * motion.spinCos,
         before.spinCos * motion.spinCos + before.spinSin * motion.spinSin,
       );
-      const degreesPerSecond = (turn * 120 * 180) / Math.PI;
-      expect(degreesPerSecond).toBeGreaterThan(-40);
-      expect(degreesPerSecond).toBeLessThan(-38);
+      const visibleTurnsPerSecond = (-turn * 120) / (2 * Math.PI);
+      expect(visibleTurnsPerSecond).toBeGreaterThan(TUNNEL_STORM.bankTurnsPerSecond);
+      expect(visibleTurnsPerSecond).toBeLessThan(0.32);
       expect(Math.hypot(motion.spinCos, motion.spinSin)).toBeCloseTo(1, 10);
     }
   });

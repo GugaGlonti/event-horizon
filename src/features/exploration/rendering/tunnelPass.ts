@@ -80,7 +80,7 @@ export function createTunnelPass() {
       transparent: true,
       blending: AdditiveBlending,
     }),
-    30,
+    14,
   );
   tube.frustumCulled = veils.frustumCulled = false;
   scene.add(tube, veils);

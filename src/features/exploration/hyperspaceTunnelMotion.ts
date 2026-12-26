@@ -15,7 +15,8 @@ export const TUNNEL_STORM = Object.freeze({
   wispSpeed: 75,
   streamSpeed: 192,
   streakSpeed: 430,
-  spinRate: -0.68,
+  bankTurnsPerSecond: 0.2,
+  spinRate: -1.76,
 });
 // Two projected chart samples describe the curve from the near wall to the eye.
 const wallDepth = 28;
