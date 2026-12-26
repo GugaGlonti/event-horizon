@@ -79,17 +79,17 @@ describe('Travel and Combat flight', () => {
     expect(ship.throttleSetting).toBe(intermediate);
     expect(ship.isBoosting).toBe(true);
 
-    for (let tick = 0; tick < 5 / dt; tick++) ship.step(holdBoost, dt);
+    for (let tick = 0; tick < 12 / dt; tick++) ship.step(holdBoost, dt);
     expect(ship.getTelemetry()).toMatchObject({
       boosting: true,
       selectedThrottle: MAX_SUBLIGHT_THROTTLE,
-      sublightLimit: 5_000,
+      sublightLimit: 10_000,
     });
 
-    for (let tick = 0; tick < 10 / dt; tick++) ship.step({ ...release, throttleAdjust: 1 }, dt);
-    expect(ship.speed).toBeCloseTo(5_000);
+    for (let tick = 0; tick < 22 / dt; tick++) ship.step({ ...release, throttleAdjust: 1 }, dt);
+    expect(ship.speed).toBeCloseTo(10_000);
     expect(ship.throttleSetting).toBe(MAX_SUBLIGHT_THROTTLE);
-    for (let tick = 0; tick < 5 / dt; tick++) ship.step({ ...holdBoost, throttleAdjust: -1 }, dt);
+    for (let tick = 0; tick < 12 / dt; tick++) ship.step({ ...holdBoost, throttleAdjust: -1 }, dt);
     expect(ship.isBoosting).toBe(false);
     expect(ship.throttleSetting).toBeLessThan(1);
     expect(ship.getTelemetry().sublightLimit).toBe(cruise);
@@ -118,10 +118,11 @@ describe('Travel and Combat flight', () => {
 
   it.each([
     [2_000, 0.000025],
-    [2_250, 0.0000615625],
-    [2_500, 0.00010625],
-    [3_000, 0.00022],
-    [5_000, 0.001],
+    [2_250, 0.00003185546875],
+    [2_500, 0.000040234375],
+    [3_000, 0.0000615625],
+    [5_000, 0.0002078125],
+    [10_000, 0.001],
   ])('burns the expected fuel rate at %s m/s of steady Sublight speed', (speed, burn) => {
     const ship = new FlightController(PLAYER_SHIP.flight);
     ship.relocate(new Vector3(), new Quaternion(), speed, 'travel');
@@ -132,7 +133,7 @@ describe('Travel and Combat flight', () => {
   });
 
   it.each([
-    [new Vector3(0, 0, -1500), 0.0003175],
+    [new Vector3(0, 0, -1500), 0.00017125],
     [new Vector3(1500, 0, 0), 0.000025],
     [new Vector3(0, 0, 1500), 0.000025],
   ])('uses the forward component of %j while accelerating to full boost', (velocity, burn) => {
@@ -233,7 +234,8 @@ describe('Travel and Combat flight', () => {
   it.each([
     [SUBLIGHT_CONFIG.maxSpeed, 7.5],
     [3_000, 5],
-    [SUBLIGHT_CONFIG.boostMaxSpeed, 3],
+    [5_000, 3],
+    [SUBLIGHT_CONFIG.boostMaxSpeed, 1.5],
   ])('steers the nose and course promptly in Sublight at %s m/s', (speed, minCourseChange) => {
     const ship = new FlightController(PLAYER_SHIP.flight);
     ship.relocate(new Vector3(), new Quaternion(), speed, 'travel');
@@ -300,7 +302,7 @@ describe('Travel and Combat flight', () => {
       throttle: PLAYER_SHIP.flight.maxSpeed / SUBLIGHT_CONFIG.maxSpeed,
     };
     const boost = { ...idle.flight, throttleAdjust: 1, boost: true };
-    for (let tick = 0; tick < 30 / dt && combat.brakingForCombat; tick++) {
+    for (let tick = 0; tick < 65 / dt && combat.brakingForCombat; tick++) {
       const previousSpeed = combat.speed;
       sublight.step(reduceThrottle, dt);
       combat.step(boost, dt);

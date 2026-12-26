@@ -42,7 +42,7 @@ export const FLIGHT_RESPONSE = Object.freeze({
 
 export const SUBLIGHT_CONFIG = Object.freeze({
   maxSpeed: 2_000,
-  boostMaxSpeed: 5_000,
+  boostMaxSpeed: 10_000,
   acceleration: 280,
   braking: 280,
   boostBraking: 160,
