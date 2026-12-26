@@ -46,6 +46,7 @@ import { CloudNoise } from '@/features/planets/rendering/cloudNoise';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
 import { atmosphereUniforms } from './atmosphereMaterial';
+import { CityGlow, cityUniforms } from './cityGlow';
 import { weatherBands } from './cloudPolicy';
 import type { PlanetGeneration } from './PlanetGeneration';
 import { surfacePatterns } from './regionalSurface';
@@ -142,6 +143,7 @@ export function PlanetTerrain({
   const quality = useSceneStore((state) => state.graphics);
   const animate = useRotationEnabled();
   const cloudNoise = useContext(CloudNoise);
+  const lights = useContext(CityGlow);
   const air = useMemo(() => atmosphereUniforms(body), [body]);
   const mist = useMemo(() => valleyMistUniforms(body), [body]);
   const lighting = useMemo(() => stellarUniforms(star), [star]);
@@ -167,6 +169,7 @@ export function PlanetTerrain({
           ...air,
           ...mist.uniforms,
           ...lighting,
+          ...cityUniforms(body, lights),
           uAnimation: { value: new Vector2() },
           uWeatherBands: { value: new Vector4() },
           uCloudNoise: { value: cloudNoise },
@@ -196,7 +199,7 @@ export function PlanetTerrain({
           uFrozen: { value: new Vector3(...palette.frozen) },
         },
       }),
-    [body, region.uniforms, cloudNoise, detail, palette, art, air, mist, lighting, debug],
+    [body, region.uniforms, cloudNoise, detail, palette, art, air, mist, lighting, lights, debug],
   );
   const scratch = useMemo(
     () => ({

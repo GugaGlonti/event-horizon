@@ -1,6 +1,7 @@
 import { lodDither } from '@/engine/rendering/renderLod';
 import { atmosphereScattering } from './atmosphereMaterial';
 import { celestialNoise } from './celestialNoise';
+import { urbanIrradiance } from './cityGlow';
 import { cloudField } from './cloudMaterial';
 import { stellarShadow } from './stellarLighting';
 import { stormField } from './stormField';
@@ -102,6 +103,7 @@ export const oceanFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform vec2 uAnimation;
   uniform vec3 uWater, uShallows, uLight, uStarlight;
+  ${urbanIrradiance}
   uniform float uRadius, uWaterRadius, uSeaRadius, uUseSurfaceMap, uFineSurface, uReliefRatio, uWaterDetail;
   uniform vec4 uLakeShape;
   uniform vec3 uLakeLong;
@@ -208,6 +210,7 @@ export const oceanFragment = /* glsl */ `
       * (.073 + day*.88) * (.96 + swell*.065*detail);
     vec3 glint = mix(vec3(1.,.51,.23),vec3(1.,.95,.85),daylight);
     vec3 color = mix(water,reflected,fresnel) + sun * day * uStarlight * glint * .93;
+    if(daylight<.98 && uCityCount>0)color+=vec3(.22,.072,.012)*urbanLight(local,uRadius)*(1.-daylight)*(.62+.31*swell);
     float lunar=pow(max(0.,dot(reflect(normalize(point-uAirEye),normal),uBounce.xyz)),85.);
     color+=reflectedLight(radial,normal)*(.08+lunar*2.1)*(1.-daylight);
     color = mix(color,vec3(.71,.85,.82)*(.26+.58*day),foam*.62);

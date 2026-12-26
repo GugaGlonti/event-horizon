@@ -18,6 +18,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { CityBuilding } from '@/engine/planetary/cityLayout';
 import { MARINA } from '@/engine/planetary/cityPlan';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
+import type { GridLighting } from './CityLights';
 import { GARDEN_STRIDE } from './cityGardens';
 import type { CityRenderLayout } from './planetGenerationJobs';
 import { reserveVisualBytes } from './visualBudget';
@@ -43,13 +44,7 @@ export function PavingGeometry({ paving }: { paving: CityRenderLayout['paving'] 
   return <primitive object={geometry} attach="geometry" />;
 }
 
-export function Marina({
-  city,
-  daylight,
-}: {
-  city: SettlementDefinition;
-  daylight: { value: number };
-}) {
+export function Marina({ city, grid }: { city: SettlementDefinition; grid: GridLighting }) {
   const geometry = useMemo(() => {
     const { inner, outer, start, end } = MARINA;
     // Rotate from XY to XZ. A negative angle puts the basin on the port side.
@@ -59,11 +54,17 @@ export function Marina({
     return g.rotateX(-Math.PI / 2);
   }, [city]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  const uniforms = useMemo(() => ({ uDay: daylight }), [daylight]);
+  const uniforms = useMemo(
+    () => ({ uNight: grid.night, uSupply: grid.supply, uClock: grid.time }),
+    [grid],
+  );
   const material = useRef<ShaderMaterial>(null);
   useFrame(() => {
-    const day = material.current?.uniforms.uDay;
-    if (day) day.value = daylight.value;
+    const u = material.current?.uniforms;
+    if (!u?.uNight || !u.uSupply || !u.uClock) return;
+    u.uNight.value = grid.night.value;
+    u.uSupply.value = grid.supply.value;
+    u.uClock.value = grid.time.value;
   });
   return (
     <mesh position-y={0.15}>
@@ -82,7 +83,7 @@ export function Marina({
       }`}
         fragmentShader={`
       #include <logdepthbuf_pars_fragment>
-      uniform float uDay;
+      uniform float uNight,uSupply,uClock;
       varying vec2 vUV,vPos;
       void main(){
         #include <logdepthbuf_fragment>
@@ -96,8 +97,14 @@ export function Marina({
         float wall=1.-smoothstep(8.-px,8.+px,d);
         float path=step(2.,mod(vUV.x*1140.,6.));
         water=mix(water,vec3(.33,.31,.25)*(.72+.28*path),wall);
-        float sun=smoothstep(-.1,.65,uDay);
-        gl_FragColor=vec4(water*(.2+.8*sun)+vec3(.17,.61,.8)*(1.-smoothstep(0.,6.,d)),1.);
+        float sun=1.-uNight;
+        float ripples=glint*.44+sin(vPos.y*.31+uClock*1.8);
+        float arc=vUV.x*1140.+ripples*4.;
+        float strip=pow(max(0.,cos(arc*.108)),7.)+.64*pow(max(0.,cos(arc*.027)),6.);
+        vec3 hue=mix(vec3(.035,.55,1.),vec3(1.,.46,.096),smoothstep(-.3,.24,sin(arc*.034)));
+        vec3 mirror=hue*strip*(.26+.2*ripples)*exp(-d*.014)*uNight*uSupply;
+        mirror=max(vec3(0.),mirror)*(1.-smoothstep(3.,16.,px));
+        gl_FragColor=vec4(water*(.061+.939*sun)+mirror+vec3(.17,.61,.8)*(1.-smoothstep(0.,6.,d))*uSupply,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`}

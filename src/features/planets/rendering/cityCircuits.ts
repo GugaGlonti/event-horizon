@@ -1,0 +1,104 @@
+import type { CityLayout } from '@/engine/planetary/cityLayout';
+import { type CityState, destroyed } from '@/engine/planetary/cityState';
+import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
+import { smoothLod } from '@/engine/rendering/renderLod';
+
+export function districtCircuit(district: string) {
+  switch (district) {
+    case 'industry':
+      return 1;
+    case 'habitat':
+      return 2;
+    case 'research':
+      return 3;
+    case 'civic':
+      return 4;
+    case 'spaceport':
+      return 5;
+    default:
+      return 0;
+  }
+}
+
+// A settlement with no modelled generators has a local supply. Always examine
+// the intact plan so removing the last generator cannot restore power.
+export function gridSupply({ buildings }: Pick<CityLayout, 'buildings'>, state?: CityState) {
+  if (!state) return 1;
+  let generation = 0,
+    live = 0;
+  for (const building of buildings) {
+    if (building.use !== 'power') continue;
+    generation++;
+    if (!destroyed(state, building.id)) live++;
+  }
+  return generation ? live / generation : 1;
+}
+
+export function gridDrill(elapsed: number) {
+  return 1 - smoothLod(9, 12, elapsed) + smoothLod(23, 29, elapsed);
+}
+
+export const cityCircuits = /* glsl */ `
+uniform float uSupply;
+float circuitPower(float district){
+  float threshold=.94-.16*district;
+  return smoothstep(threshold-.095,threshold,uSupply);
+}
+vec3 districtLight(float district){
+  if(district<1.5)return vec3(1.,.235,.043);
+  if(district<2.5)return vec3(1.,.57,.21);
+  if(district<3.5)return vec3(.16,.76,1.);
+  if(district<4.5)return vec3(1.,.78,.44);
+  return vec3(.11,.48,1.);
+}
+`;
+
+// Interleaved records in the same tangent frame as the pavement. A negative
+// circuit denotes independent safety power. Keep the lamp budget per city.
+export const LIGHT_STRIDE = 5;
+export const MAX_CITY_LIGHTS = 4096;
+export function cityLights(
+  city: SettlementDefinition,
+  { roads, buildings }: Pick<CityLayout, 'roads' | 'buildings'>,
+) {
+  const data: number[] = [];
+  function lamp(x: number, y: number, z: number, circuit: number, span: number) {
+    if (data.length < MAX_CITY_LIGHTS * LIGHT_STRIDE) data.push(x, y, z, circuit, span);
+  }
+  for (const b of buildings) {
+    const [x, , z] = b.center,
+      h = b.size[1];
+    if (b.template === 'observatory') {
+      for (const [y, r, n] of [
+        [56, 110, 40],
+        [366, 101, 44],
+        [394, 100, 36],
+        [514, 25, 10],
+      ] as const) {
+        for (let i = 0; i < n; i++) {
+          const angle = (i * Math.PI * 2) / n;
+          lamp(r * Math.cos(angle), y, r * Math.sin(angle), y === 366 || y === 514 ? 3 : 4, 24);
+        }
+      }
+      lamp(x, h + 1, z, -1, 62);
+    } else if (h > 145 || b.use === 'power') lamp(x, h + 1, z, -1, 23);
+    else lamp(x, h + 1, z, districtCircuit(b.districtId), 15);
+  }
+  if (city.kind === 'capital') {
+    for (const x of [-136, -64, -36, 36, 64, 136]) {
+      for (let i = 0; i <= 17; i++) lamp(x, 2.7, city.radius * 0.64 + i * 21 + 54, -5, 20);
+    }
+  }
+  for (const {
+    center: [x, , z],
+    size: [length, , width],
+    orientation: [, s, , c],
+  } of roads) {
+    const count = Math.ceil(length / 41);
+    for (let i = 0; i < count; i++) {
+      const along = length * ((i + 0.5) / count - 0.5);
+      lamp(x + along * (1 - 2 * s * s), 5, z - along * 2 * s * c, 2, width > 20 ? 23 : 14);
+    }
+  }
+  return new Float32Array(data);
+}

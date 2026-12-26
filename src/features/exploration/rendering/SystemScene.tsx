@@ -16,6 +16,7 @@ import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { CelestialBody } from '@/features/planets/components/CelestialBody';
 import { CityScene } from '@/features/planets/rendering/CityScene';
+import { CityGlow, citySources, citySpill } from '@/features/planets/rendering/cityGlow';
 import { CloudNoise, useSystemCloudNoise } from '@/features/planets/rendering/cloudNoise';
 import { PlanetGeneration } from '@/features/planets/rendering/PlanetGeneration';
 import { PlanetTerrain } from '@/features/planets/rendering/PlanetTerrain';
@@ -43,6 +44,8 @@ export function SystemScene({ session }: { session: FlightSession }) {
   const effects = useSceneStore((state) => state.graphics.effects);
   const world = session.exploration.world;
   const moonTint = useMemo(() => new Color('#749ee1'), []);
+  const pavement = useMemo(() => new Color('#ff923b'), []);
+  const lights = useMemo(() => citySources(world.definition), [world]);
   const [generation] = useState(() => new PlanetGeneration());
   const [arrivalGate] = useState(() => new ArrivalVisualGate());
   const terrainBodies = useMemo(
@@ -167,6 +170,18 @@ export function SystemScene({ session }: { session: FlightSession }) {
       1,
       10 * bounce.w * Math.max(0, up.x * bounce.x + up.y * bounce.y + up.z * bounce.z),
     );
+    let cityLight = 0;
+    if (localBody?.settlements && nightWeight > 0) {
+      for (const city of localBody.settlements) {
+        const position = world.positions.get(city.id);
+        const source = lights.get(city);
+        if (position && source)
+          cityLight = Math.max(
+            cityLight,
+            citySpill(city.radius, source.w, position.distanceTo(session.position)),
+          );
+      }
+    }
     if (ambient.current) ambient.current.intensity *= 1 - 0.56 * dark;
     gl.toneMappingExposure = adaptExposure(gl.toneMappingExposure, nightWeight * worldLight, dt);
     if (light.current)
@@ -190,12 +205,15 @@ export function SystemScene({ session }: { session: FlightSession }) {
             .set(palette.shade)
             .lerp(sunFill, sunlight * 0.33)
             .lerp(moonTint, dark * (0.34 + 0.5 * moon));
-          skyFill.current.groundColor.set(palette.construction).multiplyScalar(0.44);
+          skyFill.current.groundColor
+            .set(palette.construction)
+            .multiplyScalar(0.44)
+            .lerp(pavement, cityLight * 0.63);
           fog.color.set(localAir.color).lerp(night, 1 - Math.max(0.13, sunlight * 0.77));
         }
         skyFill.current.intensity =
           atmosphereBlend.current *
-          (0.095 + sunlight * 0.76 + nightWeight * (0.13 + 0.44 * moon)) *
+          (0.095 + sunlight * 0.76 + nightWeight * (0.13 + 0.44 * moon + 0.22 * cityLight)) *
           worldLight;
       } else skyFill.current.intensity *= Math.exp(-dt * 4);
     }
@@ -217,39 +235,41 @@ export function SystemScene({ session }: { session: FlightSession }) {
       />
       <directionalLight ref={light} color={lighting.uStarlight.value} intensity={2.3} />
       <hemisphereLight ref={skyFill} color="#c7dbea" groundColor="#737660" intensity={0} />
-      <CloudNoise.Provider value={cloudNoise}>
-        {world.definition.bodies.map((body) => (
-          <SystemBody
-            key={body.id}
-            body={body}
-            session={session}
-            geometry={geometry}
-            generation={generation}
-            star={star}
-            detailed={body.id === detailedBodyId}
-            terrainReady={body.id === detailedBodyId && readyBodyId === body.id}
-            requestedBodyId={requestedBodyId}
-            onHandoff={completeHandoff}
-            onReady={setReadyBodyId}
-          />
-        ))}
-      </CloudNoise.Provider>
-      {world.definition.bodies
-        .filter((body) => body.landingZones?.length)
-        .map((body) => (
-          <SurfaceFacilities key={body.id} body={body} session={session} />
-        ))}
-      {world.definition.bodies
-        .filter((body) => body.id === detailedBodyId && body.settlements?.length)
-        .map((body) => (
-          <SurfaceInfrastructure
-            key={body.id}
-            body={body}
-            session={session}
-            generation={generation}
-          />
-        ))}
-      <CityScene session={session} generation={generation} />
+      <CityGlow.Provider value={lights}>
+        <CloudNoise.Provider value={cloudNoise}>
+          {world.definition.bodies.map((body) => (
+            <SystemBody
+              key={body.id}
+              body={body}
+              session={session}
+              geometry={geometry}
+              generation={generation}
+              star={star}
+              detailed={body.id === detailedBodyId}
+              terrainReady={body.id === detailedBodyId && readyBodyId === body.id}
+              requestedBodyId={requestedBodyId}
+              onHandoff={completeHandoff}
+              onReady={setReadyBodyId}
+            />
+          ))}
+        </CloudNoise.Provider>
+        {world.definition.bodies
+          .filter((body) => body.landingZones?.length)
+          .map((body) => (
+            <SurfaceFacilities key={body.id} body={body} session={session} />
+          ))}
+        {world.definition.bodies
+          .filter((body) => body.id === detailedBodyId && body.settlements?.length)
+          .map((body) => (
+            <SurfaceInfrastructure
+              key={body.id}
+              body={body}
+              session={session}
+              generation={generation}
+            />
+          ))}
+        <CityScene session={session} generation={generation} />
+      </CityGlow.Provider>
       <StationScene session={session} />
       {effects && <WeatherEffects session={session} />}
       {effects && <SurfaceWash session={session} />}

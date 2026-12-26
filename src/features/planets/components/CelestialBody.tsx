@@ -40,6 +40,7 @@ import {
   solidSurfaceVertex,
   surfaceFragment,
 } from '@/features/planets/rendering/celestialShaders';
+import { CityGlow, cityUniforms } from '@/features/planets/rendering/cityGlow';
 import { cloudFragment } from '@/features/planets/rendering/cloudMaterial';
 import { CloudNoise } from '@/features/planets/rendering/cloudNoise';
 import { cloudInputs, createCloudPass } from '@/features/planets/rendering/cloudPass';
@@ -119,6 +120,7 @@ export function CelestialBody({
   const coast = useRegionalMap(body, preferFineAtlas, generation, 'coastal-depth');
   const lighting = useMemo(() => stellarUniforms(star), [star]);
   const art = ENVIRONMENT_ART[environmentArt(body)];
+  const lights = useContext(CityGlow);
   const cloudTop = air.uAirHeight.value * 0.8;
   const clouds = body.kind !== 'gas-giant' && cloudTop > 0 ? (body.climate?.cloudCover ?? 0) : 0;
   const lakes = useMemo(
@@ -168,6 +170,7 @@ export function CelestialBody({
       uLakeLong: { value: new Vector3() },
       uLakeCross: { value: new Vector4() },
       uLakeDepth: { value: 0 },
+      ...cityUniforms(body, lights),
       uCloudPaint: { value: new Color(art.cloud) },
       uWaterRadius: { value: 1 + (body.ocean?.level ?? 0) / body.radius },
       uSeaRadius: { value: 1 + (body.ocean?.level ?? 0) / body.radius },
@@ -206,6 +209,7 @@ export function CelestialBody({
     [
       body,
       cloudNoise,
+      lights,
       art,
       atlas,
       air,

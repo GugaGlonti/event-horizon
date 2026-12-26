@@ -221,6 +221,7 @@ export function ProductionAsset({
   clip,
   playing = false,
   progress,
+  illumination,
 }: {
   asset: LoadedProductionAsset;
   lod?: number | 'auto';
@@ -236,6 +237,7 @@ export function ProductionAsset({
   clip?: string | undefined;
   playing?: boolean;
   progress?: (() => number) | undefined;
+  illumination?: (material: MeshStandardMaterial) => void;
 }) {
   const root = useRef<Group>(null);
   const [view, setView] = useState<ReturnType<typeof assemble>>();
@@ -279,6 +281,10 @@ export function ProductionAsset({
 
   useFrame(({ camera, size }, dt) => {
     if (!view || !root.current?.parent?.visible) return;
+    if (illumination)
+      for (const finish of view.materials) {
+        if (finish instanceof MeshStandardMaterial) illumination(finish);
+      }
     if (animation.current) {
       const { mixer, action, duration } = animation.current;
       if (progress) phase.current = advanceBlend(phase.current, progress(), dt, duration);

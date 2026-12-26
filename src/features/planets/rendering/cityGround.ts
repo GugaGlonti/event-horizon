@@ -1,13 +1,16 @@
 import type { MeshStandardMaterial } from 'three';
 
+import type { GridLighting } from './CityLights';
 // Districts share the existing instanced pavement and road batches. Distances
 // are in metres, so the road markings hold their scale across settlements.
 export function finishCityGround(
   road: boolean,
-  daylight: { value: number },
+  grid: GridLighting,
 ): MeshStandardMaterial['onBeforeCompile'] {
   return (shader) => {
-    shader.uniforms.uCityDay = daylight;
+    shader.uniforms.uNight = grid.night;
+    shader.uniforms.uSupply = grid.supply;
+    shader.uniforms.uClock = grid.time;
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -39,7 +42,7 @@ export function finishCityGround(
         '#include <common>',
         `#include <common>
       varying vec2 vLot,vExtent;
-      uniform float uCityDay;
+      uniform float uNight,uSupply,uClock;
       float paintLine(float d, float width, float footprint){
         return 1.-smoothstep(width-footprint,width+footprint,abs(d));
       }`,
@@ -49,7 +52,7 @@ export function finishCityGround(
         `#include <color_fragment>
       vec2 p=abs(vLot),edge=.5*vExtent-p;
       float px=clamp(.5*length(fwidth(vLot)),.03,45.);
-      float stripe=0.,lights=0.;
+      float stripe=0.,lights=0.,runway=0.;
       ${
         road
           ? `
@@ -86,7 +89,8 @@ export function finishCityGround(
         float mark=clamp(side*bars+arrow+lead,0.,1.);
         diffuseColor.rgb=mix(vec3(.067,.098,.132)*(1.-.33*joints),vec3(.95,.56,.11),mark);
         diffuseColor.rgb+=vec3(.09,.69,.74)*lane;
-        lights=lead+lane;
+        lights=0.;
+        runway=lead*.7+lane+arrow*(.35+.65*max(0.,cos(range*.045+uClock*4.)));
       }
       `
       }`,
@@ -94,8 +98,9 @@ export function finishCityGround(
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-      float dark=1.-smoothstep(-.2,.24,uCityDay);
-      totalEmissiveRadiance+=diffuseColor.rgb*.14+vec3(1.,.63,.22)*lights*(.08+dark*1.6);`,
+      float dark=uNight*uSupply;
+      totalEmissiveRadiance+=diffuseColor.rgb*(.14-.125*uNight)+vec3(1.,.47,.128)*lights*(.08*uSupply+dark*1.1)
+        +vec3(.07,.55,1.)*runway*(.2+uNight);`,
       );
   };
 }

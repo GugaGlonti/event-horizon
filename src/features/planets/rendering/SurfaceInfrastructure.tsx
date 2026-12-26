@@ -7,6 +7,7 @@ import {
   type Mesh,
   type MeshBasicMaterial,
   PerspectiveCamera,
+  Vector3,
 } from 'three';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import {
@@ -31,6 +32,7 @@ export function SurfaceInfrastructure({
   const mesh = useRef<Mesh>(null),
     geometry = useMemo(() => new BufferGeometry(), []);
   const paint = useRef<MeshBasicMaterial>(null);
+  const sun = useMemo(() => ({ value: new Vector3() }), []);
   const ready = useRef(false);
   const weight = useRef(0);
   useEffect(() => {
@@ -58,6 +60,10 @@ export function SurfaceInfrastructure({
   useFrame(({ camera, size }, dt) => {
     const center = session.exploration.world.positions.get(body.id);
     if (!mesh.current || !center) return;
+    const world = session.exploration.world;
+    const star = world.definition.bodies.find((b) => b.kind === 'star');
+    const light = star && world.positions.get(star.id);
+    if (light) sun.value.copy(light).sub(center).normalize();
     mesh.current.position.copy(center).sub(session.origin.position);
     bodyRotation(body, session.exploration.world.time, mesh.current.quaternion);
     if (!(camera instanceof PerspectiveCamera)) return;
@@ -69,7 +75,7 @@ export function SurfaceInfrastructure({
     );
     weight.current = advanceBlend(
       weight.current,
-      ready.current ? smoothLod(0.2, 1.1, pixels) : 0,
+      ready.current ? smoothLod(0.085, 0.65, pixels) : 0,
       dt,
       0.55,
     );
@@ -79,7 +85,41 @@ export function SurfaceInfrastructure({
   return (
     <mesh ref={mesh} visible={false}>
       <primitive object={geometry} attach="geometry" />
-      <meshBasicMaterial ref={paint} alphaHash color="#484d45" side={DoubleSide} />
+      <meshBasicMaterial
+        ref={paint}
+        alphaHash
+        color="#484d45"
+        side={DoubleSide}
+        onBeforeCompile={(shader) => {
+          shader.uniforms.uSun = sun;
+          shader.vertexShader = shader.vertexShader
+            .replace(
+              '#include <common>',
+              `#include <common>
+        uniform vec3 uSun;
+        varying float vNight,vEdge;`,
+            )
+            .replace(
+              '#include <begin_vertex>',
+              `#include <begin_vertex>
+        vNight=1.-smoothstep(-.12,.16,dot(normalize(mat3(modelMatrix)*position),uSun));
+        vEdge=float(gl_VertexID%2);`,
+            );
+          shader.fragmentShader = shader.fragmentShader
+            .replace(
+              '#include <common>',
+              `#include <common>
+        varying float vNight,vEdge;`,
+            )
+            .replace(
+              '#include <color_fragment>',
+              `#include <color_fragment>
+        float shoulder=smoothstep(.35,.47,abs(vEdge-.5));
+        float spill=mix(shoulder,.36,smoothstep(.04,.3,fwidth(vEdge)));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.014,.019,.027)+vec3(1.,.51,.13)*spill,vNight);`,
+            );
+        }}
+      />
     </mesh>
   );
 }

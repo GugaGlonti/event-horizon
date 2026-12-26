@@ -1,5 +1,13 @@
 import { useFrame } from '@react-three/fiber';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   type BufferGeometry,
   CircleGeometry,
@@ -12,7 +20,7 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   Quaternion,
-  RedFormat,
+  RGBAFormat,
   type ShaderMaterial,
   Vector3,
 } from 'three';
@@ -40,9 +48,13 @@ import { productionAsset } from '@/features/assets/assetCatalogue';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
 import { BUILDING_TEMPLATES, createBuildingGeometry } from './buildingGeometry';
 import { Marina, ParkRows, PavingGeometry, ScorchedLots } from './CityLandscape';
+import { CityLights, type GridLighting } from './CityLights';
+import { cityCircuits, districtCircuit, gridDrill, gridSupply } from './cityCircuits';
+import { CityGlow } from './cityGlow';
 import { cityShadowFragment, cityShadowVertex, finishCityGround } from './cityGround';
 import { DistrictResidency } from './districtResidency';
 import type { PlanetGeneration } from './PlanetGeneration';
@@ -72,7 +84,7 @@ function BuildingBatch({
   art,
   representation,
   districtWeights,
-  daylight,
+  grid,
 }: {
   capacity: number;
   buildings: readonly BuildingInstance[];
@@ -82,7 +94,7 @@ function BuildingBatch({
   art: EnvironmentArt;
   representation: 'upgrade' | 'underlay';
   districtWeights: ReadonlyMap<string, number>;
-  daylight: { value: number };
+  grid: GridLighting;
 }) {
   const mesh = useRef<InstancedMesh>(null),
     material = useRef<MeshStandardMaterial>(null);
@@ -94,7 +106,6 @@ function BuildingBatch({
     (selectedMode ?? new URLSearchParams(location.search).get('environmentDebug')) === 'city-lod';
   const appearance = useMemo(
     () => ({
-      night: { value: 0 },
       scale: { value: 1 },
       range: { value: 0 },
       detail: { value: 0 },
@@ -102,8 +113,8 @@ function BuildingBatch({
     [],
   );
   const district = useMemo(() => {
-    const bytes = new Uint8Array(capacity);
-    const texture = new DataTexture(bytes, bytes.length, 1, RedFormat);
+    const bytes = new Uint8Array(capacity * 4);
+    const texture = new DataTexture(bytes, capacity, 1, RGBAFormat);
     return { bytes, texture };
   }, [capacity]);
   const accent = useMemo(() => ({ value: new Color(palette.trim) }), [palette]);
@@ -150,7 +161,7 @@ function BuildingBatch({
   useEffect(() => {
     const object = mesh.current,
       ownedMaterial = material.current;
-    const release = reserveVisualBytes(capacity * (19 * 4 + 1));
+    const release = reserveVisualBytes(capacity * (19 * 4 + 4));
     return () => {
       object?.dispose();
       ownedMaterial?.dispose();
@@ -173,8 +184,11 @@ function BuildingBatch({
             ? 1
             : (districtWeights.get(building.blockId) ?? 0);
         const byte = Math.round(weight * 255);
-        if (district.bytes[i] !== byte) {
-          district.bytes[i] = byte;
+        const index = i * 4;
+        const circuit = districtCircuit(building.districtId);
+        if (district.bytes[index] !== byte || district.bytes[index + 1] !== circuit) {
+          district.bytes[index] = byte;
+          district.bytes[index + 1] = circuit;
           changed = true;
         }
       }
@@ -185,7 +199,6 @@ function BuildingBatch({
     appearance.detail.value = 1 - smoothRange(10500, 16700, distance / quality);
     mesh.current.visible =
       appearance.range.value > 0 && (representation !== 'upgrade' || appearance.detail.value > 0);
-    appearance.night.value = 1 - smoothRange(-0.15, 0.2, daylight.value);
   });
   return (
     <instancedMesh ref={mesh} args={[geometry, undefined, capacity]} dispose={null}>
@@ -196,7 +209,9 @@ function BuildingBatch({
         roughness={0.85}
         metalness={0.08}
         onBeforeCompile={(shader) => {
-          shader.uniforms.uCityNight = appearance.night;
+          shader.uniforms.uCityNight = grid.night;
+          shader.uniforms.uSupply = grid.supply;
+          shader.uniforms.uFaction = grid.faction;
           shader.uniforms.uCityScale = appearance.scale;
           shader.uniforms.uCityRange = appearance.range;
           shader.uniforms.uCityDetail = appearance.detail;
@@ -206,7 +221,7 @@ function BuildingBatch({
           shader.vertexShader = shader.vertexShader
             .replace(
               '#include <common>',
-              '#include <common>\nuniform float uCityScale; uniform sampler2D uDistrict; varying float vCityPixels,vDistrict; varying vec3 vFacade,vFacadeNormal,vDimensions;',
+              '#include <common>\nuniform float uCityScale; uniform sampler2D uDistrict; varying float vCityPixels,vDistrict,vCircuit; varying vec3 vFacade,vFacadeNormal,vDimensions;',
             )
             .replace(
               '#include <begin_vertex>',
@@ -217,14 +232,17 @@ vec3 citySize=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),l
 vDimensions=citySize;
 vFacade=transformed*citySize;
 vCityPixels=uCityScale*max(citySize.y,max(citySize.x,citySize.z)*.55)/max(1.,length(cityCenter-cameraPosition));
-vDistrict=texelFetch(uDistrict,ivec2(gl_InstanceID,0),0).r;`,
+vec2 record=texelFetch(uDistrict,ivec2(gl_InstanceID,0),0).rg;
+vDistrict=record.r;
+vCircuit=round(record.g*255.);`,
             );
           shader.fragmentShader = shader.fragmentShader
             .replace(
               '#include <common>',
               `#include <common>
-uniform float uCityNight,uCityRange,uCityDetail;
-varying float vCityPixels,vDistrict;
+${cityCircuits}
+uniform float uCityNight,uCityRange,uCityDetail,uFaction;
+varying float vCityPixels,vDistrict,vCircuit;
 uniform vec3 uCityPaint,uPlanting;
 varying vec3 vFacade,vFacadeNormal,vDimensions;
 float panelLine(float coordinate,float interval,float width){
@@ -304,18 +322,35 @@ float rim=max(step(.363,opening.x),step(.573,opening.y));
 float hazard=step(.48,fract((across+vFacade.y)/8.));
 vec3 shutter=vec3(.064,.12,.17)*(1.-panelLine(vFacade.y,3.,.12)*.65);
 diffuseColor.rgb=mix(diffuseColor.rgb,mix(shutter,mix(vec3(.04),vec3(.9,.48,.08),hazard),rim),entrance);
-windowArea*=1.-entrance;`
+`
     : ''
 }`,
             )
             .replace(
               '#include <emissivemap_fragment>',
               `#include <emissivemap_fragment>
-float occupied=step(.24,fract(sin(floor(vFacade.y/6.)*12.+floor(across/5.)*31.)*437.));
-totalEmissiveRadiance+=vec3(.78,.68,.43)*windowArea*occupied*(.012+uCityNight*.44);
-float crown=wall*smoothstep(.88,.9,storey)*(1.-smoothstep(.94,.97,storey));
-totalEmissiveRadiance+=vec3(.17,.61,.90)*crown*(.15+.64*tower);
-totalEmissiveRadiance+=diffuseColor.rgb*vec3(.19,.26,.34)+glass*pane*.4;`,
+float power=circuitPower(vCircuit);
+float floorIndex=floor(vFacade.y/6.);
+float seed=tone*367.;
+float occupied=step(.38,fract(sin(floorIndex*12.+floor(across/5.)*31.+seed)*437.));
+float office=step(.26,fract(sin(floorIndex+seed)*431.));
+float farPane=wall*mix(.015,.033,tower);
+float skyline=step(.49,fract(sin(floor(across/13.)*41.+floor(vFacade.y/10.)*7.+seed)*213.));
+float groups=wall*skyline*(.08+.07*office)*smoothstep(.55,1.52,pixel);
+farPane=mix(groups,farPane,smoothstep(3.,7.,pixel));
+float nearPane=wall*row*column*occupied*office;
+${hangar ? 'nearPane*=1.-entrance;farPane*=1.-entrance;' : ''}
+float windows=mix(nearPane,farPane,smoothstep(1.05,2.4,pixel));
+vec3 lamp=districtLight(vCircuit);
+vec3 trim=mix(lamp,vec3(.09,.84,1.),tower*.84);
+if(vCircuit>3.5 && vCircuit<4.5)trim=mix(trim,vec3(1.,.12,.26),uFaction);
+float crown=wall*smoothstep(.885,.9,storey)*(1.-smoothstep(.918,.935,storey));
+float lit=uCityNight*power;
+totalEmissiveRadiance+=lamp*windows*(.012+lit*1.65);
+totalEmissiveRadiance+=mix(vec3(.17,.61,.90),trim,uCityNight)*crown*(.15+.64*tower)*power;
+totalEmissiveRadiance+=(diffuseColor.rgb*vec3(.19,.26,.34)+glass*pane*.4)*(1.-uCityNight*.94);
+totalEmissiveRadiance+=lit*trim*(gallery*.09+spine*.09+helipad*.7);
+totalEmissiveRadiance+=uCityNight*(1.-power)*vec3(.4,.032,.006)*crown*.22;`,
             );
         }}
         customProgramCacheKey={() => `city-facade/${representation}/${Number(debug)}/${hangar}`}
@@ -366,14 +401,39 @@ function City({
       inverse: new Quaternion(),
     };
   }, [city]);
+  const animate = useRotationEnabled();
+  const source = useContext(CityGlow).get(city);
   const daylight = useMemo(() => ({ value: 1 }), []);
+  const grid = useMemo<GridLighting>(
+    () => ({
+      supply: { value: 1 },
+      night: { value: 0 },
+      time: { value: 0 },
+      faction: { value: 0 },
+    }),
+    [],
+  );
+  const lightObservatory = useCallback(
+    (finish: MeshStandardMaterial) => {
+      if (finish.name === 'Indicator') return;
+      finish.emissiveIntensity = grid.supply.value;
+      if (finish.name === 'Glass' || finish.name === 'Canopy') {
+        finish.emissive.setRGB(0.026, 0.24, 0.39).multiplyScalar(grid.night.value);
+      } else if (finish.name === 'SafetyAmber' || finish.name === 'Porcelain') {
+        finish.emissive
+          .setRGB(0.48, 0.22, 0.043)
+          .multiplyScalar(grid.night.value * (finish.name === 'Porcelain' ? 0.31 : 1));
+      }
+    },
+    [grid],
+  );
   const ground = useMemo(
     () => ({
-      road: finishCityGround(true, daylight),
-      lot: finishCityGround(false, daylight),
+      road: finishCityGround(true, grid),
+      lot: finishCityGround(false, grid),
       localSun: new Vector3(),
     }),
-    [daylight],
+    [grid],
   );
   const roadway = useMemo(() => new PlaneGeometry().rotateX(-Math.PI / 2).translate(0, 0.5, 0), []);
   useEffect(() => () => roadway.dispose(), [roadway]);
@@ -394,6 +454,9 @@ function City({
     (s) => s.id === `${city.id}-spaceport`,
   );
   const state = station?.cityState;
+  const available = useMemo(() => (intact ? gridSupply(intact, state) : 1), [intact, state]);
+  const drill =
+    session.developerTools && session.scenario?.id === 'capital-blackout' && hasMarina(city);
   const layout = useMemo(
     () =>
       !state || !intact
@@ -558,8 +621,15 @@ function City({
     object.quaternion.copy(scratch.rotation).multiply(scratch.frame);
     const star = world.definition.bodies.find((b) => b.kind === 'star'),
       sun = star && world.positions.get(star.id);
-    if (sun)
-      daylight.value = scratch.sun.copy(sun).sub(scratch.position).normalize().dot(scratch.up);
+    if (sun) daylight.value = scratch.sun.copy(sun).sub(center).normalize().dot(scratch.up);
+    grid.supply.value =
+      available * (drill ? gridDrill(world.time - (session.scenarioTime ?? 0)) : 1);
+    grid.faction.value = Number(state?.owner === 'Vesper');
+    grid.time.value = animate ? world.time : 0;
+    grid.night.value = 1 - smoothRange(-0.095, 0.185, daylight.value);
+    if (source) source.w = city.radius * grid.night.value * grid.supply.value;
+    if (footprint.current?.uniforms.uSupply)
+      footprint.current.uniforms.uSupply.value = grid.supply.value;
     ground.localSun
       .copy(scratch.sun)
       .applyQuaternion(scratch.inverse.copy(object.quaternion).invert());
@@ -600,6 +670,7 @@ function City({
             uDay: { value: 1 },
             uOrbit: { value: 0 },
             uGrid: { value: city.radius / 200 },
+            uSupply: { value: 1 },
           }}
           vertexShader={`#include <common>
           #include <logdepthbuf_pars_vertex>
@@ -607,7 +678,7 @@ function City({
           #include <logdepthbuf_vertex>
           }`}
           fragmentShader={`#include <logdepthbuf_pars_fragment>
-          uniform float uDay,uGrid,uOrbit;varying vec2 vUv;void main(){
+          uniform float uDay,uGrid,uOrbit,uSupply;varying vec2 vUv;void main(){
           #include <logdepthbuf_fragment>
           vec2 p=(vUv-.5)*uGrid;
           vec2 lanes=vec2(length(vUv-.5)*12.,atan(p.y,p.x)*2.54648);
@@ -615,14 +686,17 @@ function City({
           float blocks=step(.3,fract(sin(dot(floor(lanes),vec2(12.4,71.9)))*43217.));
           float night=1.-smoothstep(-.15,.2,uDay),edge=1.-smoothstep(.4,.5,length(vUv-.5));
           vec3 paint=mix(vec3(.29,.34,.29),vec3(1.,.63,.25),night);
-          float mass=mix(.29 + streets*.13 + blocks*.13,streets*.47+blocks*.13,night);
+          float mass=mix(.29 + streets*.13 + blocks*.13,(streets*.47+blocks*.13)*uSupply,night);
           gl_FragColor=vec4(paint,uOrbit*edge*mass);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           }`}
         />
       </mesh>
-      {active && loaded && <ProductionAsset asset={landmark.asset} lod="auto" />}
+      {active && layout && <CityLights grid={grid} city={city} layout={layout} />}
+      {active && loaded && (
+        <ProductionAsset asset={landmark.asset} lod="auto" illumination={lightObservatory} />
+      )}
       {active &&
         allowDetail &&
         layout &&
@@ -631,7 +705,7 @@ function City({
           <ParkRows rows={layout.rows} />
         )}
       {active && ruins && ruins.length > 0 && <ScorchedLots lots={ruins} />}
-      {active && hasMarina(city) && <Marina city={city} daylight={daylight} />}
+      {active && hasMarina(city) && <Marina city={city} grid={grid} />}
       {active &&
         batches.map(
           ({ template, buildings, detailed }) =>
@@ -646,7 +720,7 @@ function City({
                   art={art}
                   districtWeights={districts.weights}
                   representation="underlay"
-                  daylight={daylight}
+                  grid={grid}
                 />
                 {detailed.length > 0 && (
                   <BuildingBatch
@@ -658,7 +732,7 @@ function City({
                     art={art}
                     districtWeights={districts.weights}
                     representation="upgrade"
-                    daylight={daylight}
+                    grid={grid}
                   />
                 )}
               </group>

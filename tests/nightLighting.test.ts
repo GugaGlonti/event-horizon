@@ -1,9 +1,24 @@
 import { describe, expect, it } from 'vitest';
+import { generateCityLayout } from '@/engine/planetary/cityLayout';
+import {
+  applyCityChange,
+  cityOperations,
+  initialCityState,
+  survivingStructures,
+} from '@/engine/planetary/cityState';
 import { surfaceDirection } from '@/engine/planetary/coordinates';
 import { daylightAt } from '@/engine/planetary/environment';
 import { stationPose } from '@/engine/stations/stationGeometry';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
+import {
+  cityLights,
+  gridDrill,
+  gridSupply,
+  LIGHT_STRIDE,
+  MAX_CITY_LIGHTS,
+} from '@/features/planets/rendering/cityCircuits';
+import { citySources, citySpill, cityUniforms } from '@/features/planets/rendering/cityGlow';
 import {
   adaptExposure,
   sampleStarlight,
@@ -18,6 +33,7 @@ const system = required(SYSTEMS.find((s) => s.id === 'solara'));
 const body = required(system.bodies.find((b) => b.id === 'pelagos'));
 const city = required(body.settlements?.find((c) => c.name === 'Port Helios'));
 const station = required(system.stations?.find((s) => s.id === `${city.id}-spaceport`));
+const layout = generateCityLayout(city);
 
 describe('Pelagos night flight', () => {
   it('moves the port with its daylight cycle and reports the actual ground velocity', () => {
@@ -79,5 +95,54 @@ describe('Pelagos night flight', () => {
       8,
     );
     expect(1.32 - adaptExposure(1.32, 0, 0.5)).toBeGreaterThan(adaptExposure(1, 1, 0.5) - 1);
+  });
+});
+
+describe('Port Helios power', () => {
+  it('uses the intact generation capacity through destruction and repair', () => {
+    let state = initialCityState(layout);
+    const plants = layout.buildings.filter((b) => b.use === 'power');
+    expect(plants.length).toBeGreaterThan(0);
+    for (const [index, b] of plants.entries()) {
+      state = applyCityChange(layout, state, { type: 'damage', buildingId: b.id, points: 100 });
+      expect(gridSupply(layout, state)).toBeCloseTo(1 - (index + 1) / plants.length);
+    }
+    expect(cityOperations(layout, state).power).toBe(false);
+    const survivors = survivingStructures(layout, state);
+    expect(cityLights(city, { ...layout, ...survivors }).length).toBeLessThan(
+      cityLights(city, layout).length,
+    );
+    for (const b of plants)
+      state = applyCityChange(layout, state, { type: 'repair', buildingId: b.id, points: 100 });
+    expect(gridSupply(layout, state)).toBe(1);
+  });
+  it('keeps bounded, repeatable lamp positions with independent approach lights', () => {
+    const lamps = cityLights(city, layout);
+    expect(lamps.length / LIGHT_STRIDE).toBeLessThanOrEqual(MAX_CITY_LIGHTS);
+    expect(lamps.every(Number.isFinite)).toBe(true);
+    expect(lamps.some((value, i) => i % LIGHT_STRIDE === 3 && value === -5)).toBe(true);
+    expect(lamps).toEqual(cityLights(city, generateCityLayout(structuredClone(city))));
+    const source = required(citySources(system).get(city));
+    expect(Math.hypot(source.x, source.y, source.z)).toBeCloseTo(1);
+    expect(source.w).toBe(0);
+  });
+  it('shares district power with clouds, shore and ship lighting through the full outage', () => {
+    const sources = citySources(system);
+    const sky = cityUniforms(body, sources);
+    const terrain = cityUniforms(body, sources);
+    const index = required(body.settlements).indexOf(city);
+    const source = required(sources.get(city));
+    const light = (distance: number) => citySpill(city.radius, source.w, distance);
+    for (const seconds of [0, 10.5, 13, 30]) {
+      source.w = city.radius * gridDrill(seconds);
+      expect(sky.uCities.value[index]?.w).toBe(source.w);
+      expect(terrain.uCities.value[index]?.w).toBe(source.w);
+      expect(light(0)).toBeCloseTo(gridDrill(seconds));
+      expect(light(city.radius)).toBeLessThanOrEqual(light(0));
+      expect(light(2 * city.radius)).toBe(0);
+    }
+  });
+  it('runs the lab drill on simulated time with a sustained outage and gradual restart', () => {
+    expect([0, 9, 10.5, 12, 23, 26, 29, 60].map(gridDrill)).toEqual([1, 1, 0.5, 0, 0, 0.5, 1, 1]);
   });
 });

@@ -1,5 +1,6 @@
 import { raySphere } from './atmosphereMaterial';
 import { celestialNoise } from './celestialNoise';
+import { urbanIrradiance } from './cityGlow';
 import { stormField } from './stormField';
 
 export const skyVertex = /* glsl */ `
@@ -17,6 +18,7 @@ export const skyFragment = /* glsl */ `
   uniform vec2 uAnimation;
   uniform vec3 uCloudEye,uLocalSun,uStarlight,uLastEye;
   uniform vec4 uLocalBounce;
+  ${urbanIrradiance}
   uniform mat3 uRay,uHistoryProjection;
   uniform float uRadius,uCloudTop,uGroundRadius,uSeed,uClouds,uJitter,uHistory,uFlash;
   uniform int uSteps,uClimate;
@@ -209,6 +211,11 @@ export const skyFragment = /* glsl */ `
       mean=mix(a,b,.36);
       first=mean;
     }else mean/=opacity;
+    // Diffuse upward emission onto the bank once per ray, not once per step.
+    if(opacity>.003 && uCityCount>0){
+      vec3 radial=normalize(eye+ray*mean);
+      color+=vec3(.39,.14,.037)*urbanLight(radial,uRadius)*opacity;
+    }
     // A trace of low fog cannot carry an entire distant cloud tower in
     // front of a ridge. Bias the test toward the optically dominant bank.
     first=mix(min(first,mean),mean,.76*(1.-smoothstep(600.,2100.,altitude)));

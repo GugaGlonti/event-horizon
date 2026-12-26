@@ -11,6 +11,7 @@ import { lodDither } from '@/engine/rendering/renderLod';
 import { aerialMaterial } from './aerialMaterial';
 import { atmosphereScattering } from './atmosphereMaterial';
 import { celestialNoise } from './celestialNoise';
+import { urbanIrradiance } from './cityGlow';
 import { stellarShadow } from './stellarLighting';
 import { stormField } from './stormField';
 export function createTerrainDetail() {
@@ -76,6 +77,7 @@ attribute vec4 aCover;
 attribute vec4 aClimate;
 attribute float aElevation,aEdgeLock,aWetness;
 uniform float uMorph,uRadius,uSeed,uClouds,uAerial;
+${urbanIrradiance}
 uniform samplerCube uTerrainMap;
 uniform vec3 uLocalLight;
 uniform float uReliefRatio,uShadowSamples,uMapStrength;
@@ -100,6 +102,7 @@ ${atmosphereScattering}
 ${celestialNoise}
 ${stormField}
 varying vec3 vNormal,vPosition,vBody,vRadial,vBodyNormal;
+varying float vUrban;
 varying vec4 vCover;
 varying vec4 vClimate;
 varying float vElevation,vWetness;
@@ -111,6 +114,7 @@ void main(){
   vPosition=world.xyz;vNormal=normalize(mat3(modelMatrix)*normal);
   vRadial=normalize(mat3(modelMatrix)*aDirection);vBody=aDirection*(uRadius+aElevation);
   vBodyNormal=normal;
+  vUrban=urbanLight(aDirection,uRadius);
   vCover=aCover;vClimate=aClimate;vElevation=aElevation;vWetness=aWetness;
   // These fields vary on kilometre scales. Interpolate across the same
   // morphing vertices as the ground, including mixed-resolution edges.
@@ -142,6 +146,7 @@ uniform sampler2D uDetail,uPackedBrush;
 uniform float uBrushWeight;
 uniform vec3 uLocalLight;
 varying vec3 vNormal,vPosition,vBody,vRadial,vBodyNormal;
+varying float vUrban;
 varying vec4 vCover;
 varying vec4 vClimate;
 varying float vElevation,vWetness;
@@ -403,6 +408,7 @@ void main(){
     float split=abs(field.y*.73+field.z*.27-.47);
     color+=vec3(1.36,.127,.013)*(1.-smoothstep(.008,.045,split))*uAerial*vClimate.y;
   }
+  color+=vec3(.16,.05,.009)*vUrban*dark*(.25+max(0.,dot(normal,up)));
   if(uGlowForest>.0 && dark>.0){
     float fringe=smoothstep(.53,.69,regional.g)*forest;
     color+=vec3(.006,.158,.131)*dark*fringe*uGlowForest;
