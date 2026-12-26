@@ -1,6 +1,14 @@
 import { useFrame } from '@react-three/fiber';
-import { type ReactNode, type RefObject, useMemo, useRef } from 'react';
-import { type Group, type Material, Quaternion, type ShaderMaterial, Vector3 } from 'three';
+import { type ReactNode, type RefObject, useContext, useMemo, useRef } from 'react';
+import {
+  type Group,
+  type Material,
+  Quaternion,
+  type ShaderMaterial,
+  Vector3,
+  Vector4,
+} from 'three';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { jumpExposure, jumpStretch } from '@/features/exploration/hyperspaceVisuals';
 import { COCKPIT_CANOPY, type CockpitPoint, canopySide } from '@/features/flight/cockpitGeometry';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -61,9 +69,19 @@ export function CockpitFrame({
 }) {
   const glass = useRef<ShaderMaterial>(null);
   const reduced = useReducedMotion();
-  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uLight: { value: 0 } }), []);
+  const tunnelKey = useContext(FlightLightingContext)?.uTunnelKey.value;
+  const uniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uLight: { value: 0 },
+      uTunnelKey: { value: new Vector4(0, 0, 0, 0) },
+    }),
+    [],
+  );
   useFrame(() => {
     const target = glass.current?.uniforms;
+    // The tunnel updates this vector in place later in the same frame.
+    if (target?.uTunnelKey && tunnelKey) target.uTunnelKey.value = tunnelKey;
     const jump = session.exploration.jump;
     if (target?.uTime)
       target.uTime.value = reduced
@@ -177,13 +195,23 @@ export function CockpitFrame({
  }`}
           fragmentShader={`
             #include <logdepthbuf_pars_fragment>
-            uniform float uTime, uLight; varying vec2 vUv;
+            uniform float uTime, uLight;
+            uniform vec4 uTunnelKey;
+            varying vec2 vUv;
             void main() {
               #include <logdepthbuf_fragment>
               float edge = smoothstep(0.18, 0.5, abs(vUv.x - 0.5));
               float sweep = exp(-pow((vUv.x + vUv.y * 0.25 - sin(uTime * 0.65) * 0.65 - 0.5) * 9.0, 2.0));
               float instruments = exp(-pow((vUv.y - 0.14) * 28.0, 2.0)) * edge;
               float highlight = (sweep * edge * 0.055 + edge * 0.008) * uLight;
+              if (uTunnelKey.w > 0.) {
+                vec2 pane = (vUv - .5) * vec2(3.4, 2.6);
+                float side = dot(pane, normalize(uTunnelKey.xy));
+                vec2 border = min(vUv, 1. - vUv);
+                float fade = smoothstep(0., .12, min(border.x, border.y));
+                float glint = fade * smoothstep(.32, 1.28, side) * (.04 + .09 * uTunnelKey.z);
+                highlight = mix(highlight, glint, uTunnelKey.w);
+              }
               gl_FragColor = vec4(vec3(0.25, 0.64, 1.0), highlight + instruments * 0.022);
             }
           `}

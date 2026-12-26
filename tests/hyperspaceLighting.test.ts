@@ -3,12 +3,29 @@ import {
   sampleTunnelLights,
   type TunnelLightSample,
 } from '@/features/exploration/hyperspaceLighting';
+import { TUNNEL_STORM } from '@/features/exploration/hyperspaceTunnelMotion';
 
 function sample(): TunnelLightSample {
   return { x: 0, y: 0, z: 0, pulse: 0, fill: 0 };
 }
 
 describe('tunnel light pools', () => {
+  it('sweeps the hull key around all four sides once per cloud revolution', () => {
+    const lamps = sample();
+    const period = 1 / TUNNEL_STORM.bankTurnsPerSecond;
+    expect(period).toBeLessThanOrEqual(6);
+    for (const start of [0, 3.2, 98.75]) {
+      sampleTunnelLights(start, false, lamps);
+      for (let quarter = 1; quarter <= 4; quarter++) {
+        const { x, y } = lamps;
+        expect(Math.hypot(x, y)).toBeGreaterThan(5);
+        sampleTunnelLights(start + (quarter * period) / 4, false, lamps);
+        expect(lamps.x).toBeCloseTo(-y, 8);
+        expect(lamps.y).toBeCloseTo(x, 8);
+      }
+    }
+  });
+
   it('keeps slow blue pulses and moving lamps bounded near the ship', () => {
     const lamps = sample();
     let previous = 0,

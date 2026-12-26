@@ -100,7 +100,7 @@ export function HyperspaceTunnel({
       return;
     }
     const time = reduced ? 0 : jump.flightElapsed + (jump.variation % 1000) * 0.1;
-    sampleTunnelLights(time, reduced, lamps);
+    sampleTunnelLights(time, reduced, lamps, jump.coverage === 1);
     const target = material.current?.uniforms;
     // Match the logarithmic depth of an 80 m foreground boundary.
     if (target?.uMaskDepth)
@@ -172,8 +172,10 @@ export function HyperspaceTunnel({
           .addScaledVector(back, 2);
         const brakingGlow =
           jump.phase === 'EXITING' && jump.arrivalReady && !reduced ? jumpKick(jump) * 55 : 0;
+        // Keep the upper hull legible as the brighter cloud passes underneath.
+        const bounce = Math.max(0, -lamps.y) * 4 * (1 - exposure);
         fill.current.intensity =
-          jump.coverage * (10 + lamps.fill * 35) + exposure * 120 + brakingGlow;
+          jump.coverage * (10 + lamps.fill * 35 + bounce) + exposure * 120 + brakingGlow;
       }
     }
   });
