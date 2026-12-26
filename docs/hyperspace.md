@@ -3,9 +3,10 @@
 Galactic coordinates are light years. Heading and distance come from the same catalogue positions;
 local flight and collision coordinates remain metres. Transit lasts `3.4 + distance × 0.12` seconds.
 Alignment, entry and exit add 3.2, 3 and 3.42 seconds respectively. Alignment is silent; recorded
-and synthesized hyperdrive buildup starts with acceleration and reaches full spool at its 42%
-ignition point (1.26 seconds). Beam growth and whitening happen together for exactly three seconds;
-exit reverses that same curve. The entry optical sequence also includes 0.42 seconds of flash
+and synthesized hyperdrive buildup starts with acceleration and reaches full spool at the
+ignition point 1.4 seconds into acceleration. The departure lunge runs from 1.8 to 2.1 seconds.
+Beam growth and whitening span three seconds,
+then exit reverses that same curve. The entry optical sequence also includes 0.42 seconds of flash
 recovery inside early transit, giving each complete boundary transition 3.42 seconds. Cooldown is
 another four seconds after keyboard flight returns. Solara → Vesper is 48.5 LY and about 18.8 seconds
 before control returns; Solara → Aether is 63.0 LY and about 20.6 seconds. Preparation/readiness holds
@@ -105,22 +106,22 @@ The persistent 12,000-star field supplies every beam. Its original projected sta
 anchored while only the forward endpoint approaches the viewer, extending outward from the
 vanishing point. Signed projection clamps away reverse extension; there is no virtual star-head
 translation or inward scatter. The ray keeps a soft white core, pale cyan edges and diffuse blue bloom.
-Length uses `1 - (1 - p)^4` from normalized crossing time `p`, starting on the first acceleration
-tick without a gentle onset. Thin trails retain 25% core radiance so the late bloom does not hide
-their extension. Extra widening and radiance use `s^4`, where `s` is the three-second smooth ramp.
-Halfway through, stretch reaches 93.75% while the added brightness/widening envelope reaches 6.25%.
+Length combines three smooth ramps. The full three seconds contribute 40% of the extension,
+0.8–2.7 seconds contribute 32% and the 1.8–2.1 second thrust surge contributes 28%.
+Stretch reaches about 30% halfway through acceleration, 43% at impact and 84% by the end
+of the surge. Thin trails retain 25% core radiance. Raising foreground exposure to the sixth
+power for beam width and added radiance keeps overlapping trails distinct during recoil.
 Endpoint travel scales with each star's own camera-space depth, approaching 98–99.5% of that depth
 at full stretch. A 0.5% remaining-depth floor bounds projection. Distant stars' trails now leave
 the viewport earlier instead of remaining short under a fixed sky-radius displacement.
-Long, thin beams appear immediately, then broaden and brighten into the white peak.
 Stretch keeps growing until the peak, without an early full-length hold.
 Exit reverses both curves. White cores and blue source glow share the brightness buildup.
 Ordinary source stars retain their normal radiance, and the white/blue ray color stays fixed.
-Thicker cores and their overlap complete
-the buildup. Full-screen scatter is reserved for the top 10% of bloom
-near the crossing; the middle of the buildup remains clear of white screen wash. Acceleration starts
-immediately after alignment. The audio/lighting ignition cue stays at 42% (1.26 seconds), its crossing
-impulse at 90% (2.7 seconds), and tunnel coverage at 94% (2.82 seconds). The steep easing concentrates
+Full-screen scatter is reserved for the top 10% of foreground exposure.
+At 1.4 seconds the camera eases back as the drive ignites. Recoil, the contactor sound,
+the exhaust burst and the fastest trail growth start together at 1.8 seconds. The lens
+peaks around 2.1 seconds and the kick settles by 2.7 seconds. Tunnel coverage starts
+at 2.82 seconds. The steep easing concentrates
 most departure translation into the final crossing. Both ordinary stars
 and stretched beams stay at sky depth, so solid planets and moons occlude them. Atmosphere and
 the tunnel draw over the star field; the tunnel retains its independent logarithmic 80 m boundary.
@@ -137,8 +138,8 @@ and burst use the ready-gated cinematic clock. Reduced motion keeps the color ch
 the wake and sparks.
 
 One canonical optical time advances through entry and its 0.42-second flash recovery, holds during
-cruise and runs backward on exit. Beam width samples the growth curve directly, so they cannot
-split into sequential stages. The peak-only scatter derives from that same envelope without a new clock. Entry reaches white
+cruise and runs backward on exit. Beam width and peak-only scatter derive from that same
+clock. Entry reaches white
 at three seconds and immediately fades into the cloud-only tunnel. Exit brightens the tunnel to white over 0.42 seconds, then contracts the beams
 and fades from white together over the following three seconds. There is no full-white plateau or
 fully extended beam hold. The small screen-space scatter quad overexposes the foreground at the
@@ -152,8 +153,8 @@ the forward endpoints back to those stars. Exit stays opaque through 0.42 second
 entry wipe over 0.42–0.6 seconds. Beam visibility recovers at 0.42–0.48 seconds as contraction and
 the white fade start together. Heavy braking, engine release and the camera/audio impulse begin at
 0.72 seconds, after the world mask clears. Lens widening holds through the reveal before settling;
-chase-camera spacing follows the braking beat. The departure impulse begins with the late visible
-surge and carries its short decay across tunnel entry. Optical trails cannot release the world mask. The analytical coast still ends at
+chase-camera spacing follows the braking beat. Braking follows mask clearance by 0.12 seconds
+independently of the departure impulse. Optical trails cannot release the world mask. The analytical coast still ends at
 the configured resume speed. In the masked transit, the hull and cockpit yaw and bank toward the
 same plotted bend as the tunnel. Each burst delivers three small jolts, followed by a damped return
 to the plotted heading. The motion settles within a second and leaves calm stretches between bursts.
@@ -214,7 +215,7 @@ cloud-only tunnel → white peak → beams contract and white fades together (3 
 | White recovers into tunnel/tunnel brightens to white | Transit 0–0.42 s | 0–0.42 s        |
 
 Reduced motion disables flashes and dynamic star trails. The spotlight, ambient light and canopy
-reflection share the bloom envelope. The scatter quad adds one draw/two triangles during exposure,
+reflection share the foreground exposure curve. The scatter quad adds one draw/two triangles during exposure,
 with no render target, texture or noise sample. Both complete optical sequences last 3.42 seconds;
 the merged beam/white effect occupies exactly three seconds each way. Exit timings derive from entry.
 Shared authority and client coast integrals/corridor checks use the shortened exit, while the

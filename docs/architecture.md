@@ -386,7 +386,7 @@ an operation generation and abort its signal; late success/failure cannot affect
 → IDLE transitions. Exported timing is configurable. Its only inputs are a validated destination,
 preparation readiness and bounded dt. It never changes a world, ship, camera, audio node or store.
 Alignment remains silent. The converter bed starts with acceleration and reaches
-full charge at its existing 42% ignition threshold. Gesture-time audio setup and destination
+full charge 1.4 seconds into acceleration. Gesture-time audio setup and destination
 preparation still begin during alignment, without advancing or delaying the journey clock.
 
 `ExplorationSession.beginJump` derives heading and light-year distance from shared galactic
@@ -435,20 +435,19 @@ lead-ins cross another body, a bounded fallback checks eight azimuths at each of
 clearances around the destination anchor. Every candidate retains the galactic heading and checks
 the entire incoming sweep with the same conservative motion bounds; failure still rejects the route.
 
-The three-second entry grows beam length, width, glow and whitening together from its first frame
-through the white peak. From normalized crossing time `p`, `jumpStretch` uses `1 - (1 - p)^4`
-for immediate beam extension, easing to full length. `jumpExposure` uses the fourth power of the
-smooth ramp for extra beam width, radiance and hull lighting. Thin trails retain 25% core radiance
-from their first extension, so the late brightening cannot hide the start of stretching. Brightness
-retains zero slope at both endpoints; neither curve has an early full-length hold. The shared
-crossing time reverses both curves exactly on exit.
+The three-second entry uses one clock for the drive mix, camera, exhaust and star field.
+`jumpStretch` combines gradual extension with `entrySurge`, the 1.8–2.1 second ramp shared
+with drive ignition and the exhaust wake. The impact sound, recoil and sparks start at 1.8 seconds.
+`jumpExposure` raises the smooth ramp to the fourth power for hull lighting. `jumpBeamBloom`
+raises exposure to the sixth power to delay additive widening and brightening until after
+the lunge. Thin trails retain 25% core radiance. The optical curves reverse on exit.
 `Starfield` updates the mounted material's `uBeamBrightness` each frame; beam widening,
 the white beam cores and blue source glow use it while ordinary star radiance stays steady. Exit
 reverses the same envelope, and reduced motion disables the beam radiance contribution.
 `jumpFlash` derives a narrow near-peak scatter envelope; it stays zero during
 mid-growth, keeping brightness in the widening beams. There is no separate brightening stage or
-full-length hold. Physical acceleration spans the entire phase; the audio/lighting ignition cue
-remains at 42%, the crossing impulse at 90%, and tunnel coverage at 94%.
+full-length hold. Physical acceleration spans the entire phase. Tunnel coverage begins
+at 2.82 seconds. Arrival braking starts 0.12 seconds after the mask clears on exit.
 The persistent star field supplies every trail; star beams exchange with cloud-only transit under
 near-white exposure. Star sources retain their sky coordinates under the opaque tunnel. A small full-screen quad
 renders optical scatter after the foreground; the independent 80 m world mask preserves readiness.
@@ -642,9 +641,9 @@ triangles of a tapered billboard; pixel coordinates keep it collinear. Fixed whi
 cyan edges and diffuse blue halos brighten through the late width/radiance envelope. A round
 source glow blooms around the fixed star; only the ray extends outward. At zero growth the
 circular star point remains.
-`jumpFlash` maps only the top 10% of beam bloom to full-screen scatter, preserving the white-covered
-beam/cloud exchange without washing out the main buildup. Foreground lighting still follows the
-full beam envelope. Three-second entry/reversed exit and readiness gates remain unchanged.
+`jumpFlash` maps only the top 10% of foreground exposure to full-screen scatter, preserving
+the white-covered beam/cloud exchange without washing out the main buildup.
+Three-second entry/reversed exit and readiness gates remain unchanged.
 Reduced motion zeros stretch and exposure, and the tunnel stays beam-free. Geometry, buffers,
 draw count and the tunnel's foreground boundary are retained; there is no new particle stream, texture,
 render target or accumulating star simulation.

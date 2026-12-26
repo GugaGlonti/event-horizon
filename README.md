@@ -543,8 +543,10 @@ bounds. Source checks cover transit/preparation waits; receiver checks also cove
 transit before the destination scene becomes visible. No hyperspeed enters normal flight physics.
 
 Hyperdrive audio stays silent during alignment. A loaded rotary converter winds up with acceleration
-and gives way to airframe vibration as the tunnel forms. A contactor and load impulse mark the late
-departure burst. Braking and settling hardware mark the arrival beat after the world is revealed.
+and gives way to airframe vibration as the tunnel forms. Ignition begins 1.4 seconds into acceleration.
+At 1.8 seconds the contactor sounds, the camera recoils, the exhaust flares and the stars stretch rapidly.
+The lens reaches its widest angle around 2.1 seconds, leaving the lunge visible before whiteout.
+Braking and settling hardware mark the arrival beat after the world is revealed.
 
 The motion sequence is alignment/rotation → continuous acceleration → hyperspace → deceleration →
 normal flight. Entry covers its configured distance with one continuous ease-in across three seconds.
@@ -559,19 +561,11 @@ handoff speed comes from the shared 2,000 m/s Sublight ceiling.
 The persistent 12,000-star field produces soft white beams with pale cyan edges. Each beam starts
 at its original star and extends only toward the viewer, outward from the vanishing point. The
 source never slides along the ray, and no beam extends backward toward the center. Pixel-based
-profiles keep the bright cores straight as beams flare around a shared vanishing point. Length uses
-immediate fourth-power ease-out from the first acceleration tick, with a readable thin star trail.
-Endpoints approach the camera relative to each star's depth, carrying tails past screen edges early.
-Extra thickness and radiance follow a separate fourth-power smooth curve, widening and brightening
-near the softly eased white peak. Both curves span three seconds and reverse on exit, without an
-early full-length hold.
-The white cores and blue glow brighten gradually while ordinary source stars and the white/blue
-color profile stay steady. Increasing width and overlap complete the buildup. Full-screen scatter only seals the
-remaining gaps near the crossing peak. There is no early white screen wash, separate brightening
-stage or white hold. Planets and moons occlude the stretched stars; only the crossing flash
-overexposes the whole scene. Acceleration starts immediately after alignment; the audio/lighting
-ignition cue remains at 1.26 seconds, the crossing impulse at 2.7 seconds, and the cloud mask closes
-over 2.82–3 seconds.
+profiles keep the bright cores straight as beams flare around a shared vanishing point.
+Thin trails grow slowly at first and lengthen fastest during the lunge. They broaden and
+brighten as the camera settles. Planets and moons occlude the stretched stars until the
+crossing flash overexposes the scene. The cloud mask closes over 2.82–3 seconds.
+The three-second stretch and brightening curves reverse on exit.
 
 Existing contrails fade in the departure system during alignment. At the start of acceleration,
 the nozzles build from blue through amber and crimson to white-hot cyan, with a stretching wake
@@ -607,7 +601,7 @@ journey. The matching
 arrival scene must report its first frame before the tunnel can reveal it.
 
 The optional original hyperdrive samples and synthesized fallback run from gameplay phase cues.
-Crossing cues follow the late departure burst and the arrival braking beat. Sound controls and source credits remain in the
+Crossing cues follow the departure lunge and the arrival braking beat. Sound controls and source credits remain in the
 galaxy map and [CREDITS.md](CREDITS.md).
 
 See [hyperspace controls, safety details and verification](docs/hyperspace.md).
