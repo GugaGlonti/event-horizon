@@ -388,6 +388,9 @@ export class MultiplayerWorld {
       ) {
         this.guided.set(pilot.id, autopilot);
         pilot.autopilotRevision = autopilot.revision;
+      } else if (active && pilot.inputs.awaitingGuidanceInput) {
+        // Keep the route revision visible, but issue no guidance until a fresh command.
+        pilot.autopilot.suspendCruise(ship.controller);
       } else {
         pilot.revokedAutopilotRevision = Math.max(
           pilot.revokedAutopilotRevision,

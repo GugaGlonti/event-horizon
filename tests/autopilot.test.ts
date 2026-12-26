@@ -542,6 +542,60 @@ describe('Sublight autopilot', () => {
     }
   });
 
+  it('brakes through a short input gap and resumes the same approach on fresh input', () => {
+    const world = new MultiplayerWorld('vesper');
+    const pilot = world.addPlayer(
+      'pilot',
+      'Guest',
+      undefined,
+      'solara',
+      undefined,
+      'rime-regional-0',
+    );
+    const command = {
+      ...neutralInput(1),
+      paused: false,
+      autopilot: { kind: 'contact', id: 'rime-regional-0', revision: 1 },
+    };
+    expect(pilot.inputs.accept(command)).toBe(true);
+    world.step();
+    const speed = pilot.ship.controller.speed;
+    for (let i = 0; i < 20; i++) world.step();
+    expect(pilot.ship.controller.throttleSetting).toBe(0);
+    expect(pilot.ship.controller.speed).toBeLessThan(speed);
+    expect(world.snapshot(pilot.id, 6000).autopilot?.revision).toBe(1);
+    expect(pilot.inputs.accept({ ...command, seq: 2 })).toBe(true);
+    world.step();
+    expect(pilot.autopilot.readout?.phase).toBe('flying');
+    expect(pilot.ship.controller.throttleSetting).toBe(1);
+  });
+
+  it.each(['pause', 'steer', 'disconnect', 'expiry'])(
+    'revokes suspended guidance on %s even if the old revision arrives again',
+    (reason) => {
+      const world = new MultiplayerWorld('solara');
+      const pilot = world.addPlayer('pilot', 'Guest');
+      const command = {
+        ...neutralInput(1),
+        paused: false,
+        autopilot: { kind: 'contact', id: 'pelagos', revision: 1 },
+      };
+      pilot.inputs.accept(command);
+      for (let i = 0; i < 15; i++) world.step();
+      expect(pilot.autopilot.readout?.revision).toBe(1);
+      if (reason === 'pause') pilot.inputs.accept(neutralInput(2));
+      if (reason === 'steer')
+        pilot.inputs.accept({ ...command, seq: 2, flight: { ...command.flight, pitch: 1 } });
+      if (reason === 'disconnect') pilot.connected = false;
+      if (reason === 'expiry') for (let i = 0; i < 60; i++) world.step();
+      world.step();
+      pilot.connected = true;
+      pilot.inputs.accept({ ...command, seq: 3 });
+      world.step();
+      expect(pilot.autopilot.readout).toBeNull();
+    },
+  );
+
   it('ignores queued cruise input after clearance and still cancels on fresh manual thrust', () => {
     const authority = new MultiplayerWorld('solara');
     const pilot = authority.addPlayer('pilot', 'Guest');

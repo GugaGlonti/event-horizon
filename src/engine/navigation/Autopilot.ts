@@ -159,6 +159,12 @@ export class Autopilot {
     };
   }
 
+  suspendCruise(ship: FlightController) {
+    // Neutral timeout input brakes to zero. Remember only normal cruise, never boost.
+    if (this.request && !this.resumeThrottle)
+      this.resumeThrottle = Math.min(1, ship.throttleSetting);
+  }
+
   clear() {
     this.request = null;
     this.world = null;

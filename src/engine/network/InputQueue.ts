@@ -57,6 +57,16 @@ export class InputQueue {
     } else this.queue.push(parsed.data);
     return true;
   }
+  // The timeout emits neutral controls just like a pause, but only a real pause
+  // supersedes the queued route immediately.
+  get awaitingGuidanceInput() {
+    return (
+      !this.current.paused &&
+      !!this.current.autopilot &&
+      this.idle > INPUT_QUEUE_CONFIG.releaseTimeout &&
+      this.idle <= INPUT_QUEUE_CONFIG.autopilotExpiry
+    );
+  }
   step(dt: number) {
     this.tokens = Math.min(
       INPUT_QUEUE_CONFIG.burst,

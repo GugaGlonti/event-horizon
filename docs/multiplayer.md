@@ -138,7 +138,10 @@ Each player has an eight-command queue, monotonic sequence checks, a bounded for
 and token-bucket limits (90 inputs/second, burst 30); Colyseus additionally caps total messages at
 120/second. Actions have a separate five/second bucket with burst ten. Old/duplicate/out-of-order
 commands are ignored. A pause replaces queued steering and fire with released controls. Active
-commands time out after 250 ms. A dropped connection also clears thrust. The server owns movement,
+commands time out after 250 ms. The ship brakes and unfinished docking releases its berth.
+For a connected pilot, the server retains the route for up to one second from the last command.
+Fresh input with the same revision resumes guidance at up to normal cruise. Pause, manual steering
+and disconnect revoke the route immediately. The server owns movement,
 weapons, targets, collisions, damage and death. There is no client position/hit/damage message.
 
 Snapshots include all near ships and combat targets at the configured rate, with distant ship states

@@ -7,4 +7,5 @@ export const INPUT_QUEUE_CONFIG = Object.freeze({
   maxSequenceGap: 300,
   maxPending: 8,
   releaseTimeout: 0.25,
+  autopilotExpiry: 1,
 });
