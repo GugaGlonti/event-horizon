@@ -11,7 +11,7 @@ The [approach tuning record](planetary-approach.md) describes earlier pacing and
 F selects stabilized Sublight or Combat. R/V provide manual vertical control, using the planetary
 frame near landable surfaces. Combat enables shields and weapons at lower speeds. Complete flight
 snapshots include mode and fuel for flight-only reconciliation. Internal `travelMode` distinguishes
-normal Combat flight, Sublight transit and surface coasting. G handles docking and powered takeoff.
+normal Combat flight, Sublight transit and surface coasting. Autopilot handles docking and powered takeoff.
 W/S leave coasting; reset, arrival, grounding and docking clear surface handling. Tab confirms a
 pure contextual suggestion, published with existing HUD telemetry. See [flight modes](flight-modes.md).
 
@@ -110,7 +110,7 @@ Braking caps stored throttle at the remaining forward cruise speed. A/D command 
 velocity and R/V command manual vertical movement. Translation jets use configurable speed and acceleration. Braking takes
 priority over every axis until the reverse command engages at zero throttle.
 Space fires in Combat, B begins a patrol, N cycles hostile contacts, and X clears combat/navigation targets. A shared HUD reticle projects visible contacts through the rendered camera and offers the nearest eligible screen-space marker for Tab to lock.
-G chooses a nearby free berth and confirms takeoff or undocking when secured. The shared navigation
+Tab confirms takeoff or undocking when secured. H holds or resumes guidance. The shared navigation
 autopilot plans a bounded route to a catalogue contact or a departure waypoint, checks the projected
 flight path and accounts for the destination's motion. A direct, terrain-checked chord takes
 priority over intermediate gates. Two bounded arcs can span a planet and moon. The planner
@@ -121,15 +121,18 @@ engaged departure uses the first clear lane. Manual navigation still requires co
 
 The Sublight controller applies the resolved velocity through its existing acceleration, fuel
 and collision paths. Arrival holds follow local rotation and orbital velocity. Stations and their
-settlements share a berth approach. When the ship matches the approach marker, `FlightSession`
-issues a single docking intention for that facility. In multiplayer it waits for the matching
-revision from the room. Station authority rechecks berth availability, fit and corridor clearance.
-Multiplayer clients send only a destination
-kind and ID, revision and optional automatic cruise intention alongside pilot controls. The
-strict input schema excludes resolved velocities. The room plans its own route and publishes
-its status, approach port, braking range and estimated seconds to its pilot. Browser prediction replays the resolved flight guidance without replaying
-docking or jump requests. Tab retains normal
-button/map focus traversal and Escape pauses regardless of focused HUD controls.
+settlements share a berth approach. The offline simulation and room authority call
+`Autopilot.guideShip` to validate departure and request the selected berth after matching
+the approach marker. Station authority rechecks availability, fit and corridor clearance.
+For marked landing zones guidance levels the ship and controls sink rate.
+`FlightController` resolves touchdown with the same checks as a manual descent.
+Engaging autopilot at zero throttle selects normal cruise unless the pilot is braking or
+adjusting throttle. Multiplayer clients send the destination kind and ID, revision and optional
+hold intention alongside pilot controls. The strict input schema excludes resolved velocities.
+The room plans its own route and publishes its status, approach port, braking range and estimated
+seconds to its pilot. Browser prediction replays the resolved flight guidance without replaying
+docking or jump requests. Tab retains normal button/map focus traversal and Escape pauses
+regardless of focused HUD controls.
 
 `FlightController.step(input, dt)` owns logical position, velocity, orientation, throttle, boost and
 assistance. It does not read clocks, stores or input devices. `copyTransform` copies into scratch
@@ -281,8 +284,8 @@ patrols. Practice uses the shared ship/health/hit path with stationary AI and en
 its single target dies. Reset/respawn clears pending work, restores the player at the current system's
 safe arrival and schedules a new patrol. Departure/disposal makes the schedule dormant.
 
-Target cycling follows stable insertion order and is range-limited. G selects the nearest live
-hostile within the configured ship-forward cone/range; H clears. Selection and lead math use logical
+Target cycling follows stable insertion order and is range-limited. Tab locks the offered combat contact.
+X clears the target. Selection and lead math use logical
 coordinates. A constant-velocity intercept outside weapon range/lifetime or without a positive
 solution suppresses the lead cue, including the linear-quadratic edge case. Both cameras only project
 these results and never choose a target or alter physics.
@@ -967,8 +970,8 @@ update advanced the protocol version while preserving its snapshot shape.
 
 ## Docking, engine effects and high-speed framing
 
-`FlightSession` resolves G into docking, takeoff or undocking intentions in both flight modes and
-publishes its label at the normal 10 Hz HUD cadence. `FlightController` resolves manual terrain
+`FlightSession` resolves Tab into the current flight action, including takeoff and undocking,
+and publishes the action label at the normal 10 Hz HUD cadence. `FlightController` resolves manual terrain
 contact. `StationSimulation` owns
 the entire docking approach: a swept, acceleration-limited path to the moving approach marker,
 alignment to the berth and existing final capture. It uses the existing replicated docking phases

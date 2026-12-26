@@ -27,9 +27,9 @@ enables React Fast Refresh, whose runtime retains unmounted Fiber canvas roots.
    scenario** to repeat the run with the same setup. Both actions create a new offline session.
 2. Scenario starts place the ship directly in a validated reference frame. To test continuous
    motion, use this placement once at the beginning, close the menu, then use normal controls.
-   Hold **V** from _Low orbit · descent_ to reach Pelagos Survey Base. Press **G** to take off from
+   Hold **V** from _Low orbit · descent_ to reach Pelagos Survey Base. Press **Tab** to take off from
    the landed state. **R** provides manual lift. Use **W/S** to adjust the speed setting during
-   a flyover and **G** near a berth to activate assisted docking.
+   a flyover. Select a port and press **Tab** to engage autopilot through docking.
 3. For combat, set a patrol count or stage a stationary practice target through **Laboratory**.
    Close the menu to fly. **Space** fires in Combat and **N** cycles targets. Patrols can respawn
    during normal simulation. Use the practice target for an encounter with a finite endpoint.
@@ -216,8 +216,8 @@ CAPTURE_DPR=1 node scripts/capturePlanetaryViews.mjs http://127.0.0.1:43177 4317
 
 The fixture places the pilot inside Solara's departure clearance. The browser selects Vesper
 and uses two Tab presses to lock the waypoint and engage autopilot. It checks the shared
-marker in all three states, then confirms that throttle stays at zero while the ship turns.
-It applies throttle with W and verifies that the same pilot resumes flight in Vesper.
+marker in all three states and confirms that autopilot starts cruising without a throttle input.
+It reduces throttle with S and verifies that the same pilot resumes flight in Vesper.
 The report records the authority's route and the throttle before and after input.
 
 Main keeps the last settled charted system under its own local storage key. Test setups are recreated
@@ -348,9 +348,9 @@ See [Milestone 9.5.2](../milestone-9.5.2.md) for paired captures and limitations
 
 ### Automatic docking
 
-From the Solara start, enable **Esc → Flight → Auto cruise**, lock Solara Orbital with
-**Tab** and press **Tab** again to engage autopilot. Check that the selected berth appears
-under **Auto dock** and wait for **Berth secured** without pressing **G**. Repeat with a
+From the Solara start, lock Solara Orbital with **Tab**. Check that the ship stays stopped.
+Press **Tab** again to engage autopilot. Verify that the ship accelerates without pressing **W**
+and shows the berth under **Arrival / Dock**. Wait for **Berth secured**. Repeat with a
 multiplayer guest and hold **W** through the approach. A new movement command after clearance
 should cancel an unfinished docking procedure.
 
@@ -364,14 +364,15 @@ Run `LOAD_AUTOPILOT=true LOAD_SECONDS=6 npm run test:load -- 2 8 16` for concurr
 departures toward Pelagos. The harness counts snapshots with active guidance separately
 from all snapshots, which also include connections before the first command.
 
-On Apple M2 Pro, Node 22.20.0, local server and bots in one process, six seconds per
-population, no simulated latency, the measurements were as follows.
+These flights started from rest without a cruise preference or manual throttle adjustment.
+The server and bots shared one process on an Apple M2 Pro with Node 22.20.0. Each run lasted
+six seconds with no simulated latency. Browser and test-suite checks ran on the same host.
 
 | Pilots | Guided / all snapshots |    Hz | Mean / max tick ms | Down / up KiB/s per pilot | p95 ack ms | CPU % of one core | RSS MiB | Overruns |
 | -----: | ---------------------: | ----: | -----------------: | ------------------------: | ---------: | ----------------: | ------: | -------: |
-|      2 |              240 / 240 | 29.99 |        1.54 / 5.80 |                54.6 / 7.0 |         36 |              11.6 |   178.4 |        0 |
-|      8 |              952 / 960 | 29.83 |        2.24 / 5.38 |               132.0 / 7.0 |         36 |              16.6 |   174.0 |        0 |
-|     16 |            1920 / 1920 | 29.99 |        3.21 / 9.78 |               235.6 / 7.0 |         41 |              22.8 |   181.9 |        0 |
+|      2 |              240 / 240 | 29.99 |        1.09 / 8.41 |                54.6 / 6.6 |         36 |               9.3 |   177.8 |        0 |
+|      8 |              960 / 960 | 30.00 |        1.41 / 2.53 |               132.1 / 6.6 |         38 |              11.6 |   173.7 |        0 |
+|     16 |            1920 / 1920 | 29.90 |       3.68 / 30.13 |               233.5 / 6.5 |         52 |              22.9 |   181.8 |        0 |
 
 Binary payloads exclude WebSocket and TCP headers. These windows cover concurrent
 engagement and acceleration only. Long flights, arrival congestion and production capacity

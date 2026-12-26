@@ -83,7 +83,7 @@ landmarks, and terrain collision also applies on worlds closed to landing.
 
 Hold V to descend using the altitude-based limit shown during approach. The HUD publishes
 altitude, vertical and ground speeds, local heading, zone range and an estimated time for a
-continuing descent at 10 Hz. Press **G** when landed for powered takeoff. The ship builds thrust
+continuing descent at 10 Hz. Press **Tab** when the HUD offers takeoff. The ship builds thrust
 for 0.7 seconds, rises continuously and returns control near 30 m above the touchdown point.
 
 ## Stations and docking
@@ -96,13 +96,14 @@ near-range interior light give the two facilities different silhouettes. Detail 
 resources are disposed with the system scene.
 
 `StationSimulation` owns exclusive port leases and the requested, approaching, aligning,
-docking, docked and undocking phases. Press **G** within 2.5 km of a free berth's approach
-marker and below 150 m/s relative speed. The authority guides the ship along a swept route
-to the marker, aligns it and captures the berth. A second G or manual movement cancels an
-unfinished approach.
+docking, docked and undocking phases. Select a station or settlement and engage autopilot with **Tab**.
+Guidance matches a compatible berth's approach marker before requesting clearance, then
+aligns and captures the berth. **Tab** or manual steering cancels an unfinished approach.
+Select a landing zone for powered descent and touchdown. Selecting a planet or a landmark
+instead holds the ship above it.
 
 A docked ship stays attached and can use free repair, shield recharge and refueling where offered.
-Press **G** to undock through a clear corridor. The berth becomes available when the ship clears it.
+Press **Tab** to undock through a clear corridor. The berth becomes available when the ship clears it.
 Removal/destruction frees leases; a dropped approaching pilot releases clearance, while a docked
 pilot retains its berth through reconnection grace. Permanent disconnect removes it.
 

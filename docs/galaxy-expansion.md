@@ -22,8 +22,8 @@ server catalogues for prediction and collision, with the same snapshot shape and
 Press **M** and choose **Local system** for orbital facilities and surface destinations. The
 surface list and bearing HUD show great-circle ground range, grid bearing and target elevation above
 the body's reference radius. The scope still points to the 3D beacon. Spaceports use the first
-approach beacon for targeting, and **G** chooses a free, clear berth within 2.5 km. **Tab** can
-confirm a suggested flight action. **G** also departs from a secured pad or berth. Docked repair
+approach beacon for targeting. Press **Tab** to engage autopilot. It selects a compatible berth
+and requests clearance on approach. **Tab** also confirms departure from a secured pad or berth. Docked repair
 and shield recharge use the same services at every role. Trading is a station
 purpose. **F** selects Travel or Combat, **C** changes cameras and **M** opens the galaxy map.
 
@@ -86,8 +86,8 @@ roster clear when both pilots left. Expanded-system socket transfers retained gu
 removed source entities. The separate `npm run test:integration` run passed all nine cases.
 
 Chrome flew from the ordinary Solara start through the atmosphere to Port Helios without
-placement fixtures. The run charted the city, selected the spaceport beacon, requested Pad 3 with
-**G**, completed capture, invoked **Repair hull** and undocked with **G**. The first approach
+placement fixtures. The run charted the city, selected the spaceport beacon, requested Pad 3,
+completed capture, invoked **Repair hull** and undocked. The first approach
 reached 1.9 km AGL over the city with streamed terrain and buildings. A separate chart check
 at 390×844 CSS confirmed Tab stayed within the 366 px dialog and that the document had no
 horizontal overflow. Both chase and cockpit were exercised. The browser warning/error queries
@@ -100,10 +100,10 @@ through both systems in one session remains unverified. The Chrome automation re
 active-tab change followed by a screen-capture failure.
 
 Two Chrome clients used the `city` placement fixture in the same Solara room. The first
-captured Pad 1. The second saw its lease and **G** assigned the second pilot Pad 2. A
+captured Pad 1. The second pilot saw the lease and received Pad 2. A
 headless Chrome repeat completed both captures and both departures. Each client saw the other
 and both leases cleared on departure. The integration suite also exercised live courier motion and
-lease reuse. A separate headless browser used the lunar approach fixture and normal **G** commands
+lease reuse. A separate headless browser used the lunar approach fixture and normal flight controls
 to capture and depart from Lyra Survey Pad 1, with repair available while docked.
 
 A fresh Chrome client transferred through the galaxy map from Solara to Nivalis on the loopback
@@ -293,8 +293,8 @@ weather/visibility and restrictions at the existing telemetry cadence.
 Start in Sublight. W/S adjust throttle, the arrows pitch and roll, Q/E yaw and A/D strafe.
 F switches local flight mode, Tab confirms contextual actions, C cycles cameras and Escape pauses
 offline flight. Space fires in Combat and 1–4 select weapons. At a city, choose **Target spaceport**
-and press G within 2.5 km of the approach to request docking. G also handles departure after using
-docked services. See [flight modes and fuel](flight-modes.md).
+and press **Tab** to engage autopilot. The ship requests clearance and docks automatically.
+Press **Tab** to leave after using docked services. See [flight modes and fuel](flight-modes.md).
 
 ## Configuration and extension examples
 

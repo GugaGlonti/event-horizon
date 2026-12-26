@@ -3,8 +3,8 @@
 This record describes the 2026-11-02 build. See the [current manual landing and docking
 controls](../README.md#planetary-flight-and-docking).
 
-G confirms the operation previewed by the HUD in either Travel or Combat: automatic docking,
-landing, takeoff or undocking. A second press cancels an unfinished approach. Nearby free berths
+The original contextual control confirmed docking, landing, takeoff or undocking in Travel
+or Combat. A second press cancelled an unfinished approach. Nearby free berths
 have priority over landing zones; a valid selected zone otherwise takes priority over the nearest
 zone. Landing needs altitude below 2.5 km, horizontal range below 1 km and relative speed below
 150 m/s. Docking needs an unobstructed approach within 2.5 km and relative speed below 150 m/s.
@@ -12,12 +12,12 @@ Landings remain tied to defined landing zones, rather than arbitrary surface coo
 
 R/V command lift and descent. K/U/P/I/J/H are unbound. N cycles combat targets and X clears
 navigation and combat targets. Aim at a contact and press Tab to lock it. Tab retains normal focus navigation
-inside maps and focused controls. G replaces the separate procedure buttons in the HUD. Landing
+inside maps and focused controls. The original control replaced the separate procedure buttons in the HUD. Landing
 and docking own gear deployment; cancellation and departure retract it automatically.
 
 The shared station authority guides through the selected berth's moving approach marker, then
 aligns and captures it. Each guided segment sweeps terrain, station geometry and nearby ships.
-Movement, G, mode changes, pause/maps, inactive network input, disconnect and new obstructions cancel
+Movement, explicit cancellation, mode changes, pause/maps, inactive network input, disconnect and new obstructions cancel
 unfinished approaches. Docked and undocking leases retain their existing rules. Existing validated
 zone/port intentions and versioned flight snapshots carry the procedure; clients never provide trajectories.
 
@@ -39,9 +39,9 @@ retraction, focused-control/map key handling, retired keys, exhaust scaling and 
 verify paused input releases an unfinished lease. Existing capture/service/undocking coverage remains.
 
 Chrome checks used 1920×1080, 390×844 and 390×600 CSS viewports, actual render DPR 1, on an Apple M2 Pro
-with 19 GPU cores. Ordinary offline flight completed G docking from the Solara spawn and G undocking.
+with 19 GPU cores. Ordinary offline flight completed docking from the Solara spawn and undocking.
 The loopback planetary QA authority placed a multiplayer pilot at the existing low/deep fixtures:
-G landing, takeoff, cockpit/chase views and manual cancellation were exercised. High-speed Travel
+Landing, takeoff, cockpit/chase views and manual cancellation were exercised. High-speed Travel
 flight reached approximately 11 km/s with the ship remaining in frame. The Solara → Vesper → Aether
 → Solara jump route, map focus, charge abort and reset were checked. Hostile deaths during idle
 arrival inspection required respawns before the next legs. These are fixture-assisted surface/speed

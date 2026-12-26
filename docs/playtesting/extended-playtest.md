@@ -138,8 +138,7 @@ first unassisted descent the ship reached minimum clearance and stayed there whi
 The speed limits were safe and the original guidance reported “Level with horizon”. The flight
 instruments now use the terrain normal, expressed in ship axes, to display the next roll or pitch
 input and approximate correction in degrees. The public keyboard replay held V, followed the
-on-screen cues, and landed in 43.2 seconds from the first descent input. G brought the ship back
-to flight. Landing and takeoff also suppress the handling label that previously displayed “Combat”
+on-screen cues, and landed in 43.2 seconds from the first descent input. The pilot then took off. Landing and takeoff also suppress the handling label that previously displayed “Combat”
 when the Sublight ship stopped actively controlling its speed.
 
 - [Roll cue on the Main approach](../../test-results/extended-playtest/candidate/main-landing-suite-confirmed/pelagos-attitude-cue.png)
@@ -147,18 +146,16 @@ when the Sublight ship stopped actively controlling its speed.
 
 ### Docking availability
 
-The first unaided Port Helios attempt reached a nearby district, but G correctly declined the
-request from outside the docking range. The panel still displayed “G / Automatic docking”. It
-now counts free berths and shows the nearest free approach distance against the request range,
-or the berth-relative speed requirement. It shows the G prompt when the readout qualifies. The
-same free-berth calculation also drives the existing contextual controls. The Main replay used
+The first unaided Port Helios attempt reached a nearby district. The station declined the
+request outside docking range while the HUD still offered docking. The revised panel showed
+free berths, approach distance and speed requirements before offering the action. The Main replay used
 this feedback to approach the city, reach a qualifying berth, dock at Port Helios Spaceport and
 undock. From the standard Solara arrival, the complete route took 2 min 9 s. The city opened all
 16 detailed districts during the approach.
 
 - [Original Port Helios guidance](../../test-results/extended-playtest/candidate/main-capital/port-helios-diagnostic.png)
 - [Range displayed before the request](../../test-results/extended-playtest/candidate/main-capital-docking/outside-docking-range.png)
-- [G prompt displayed inside the docking envelope](../../test-results/extended-playtest/candidate/main-capital-docking/ready-for-docking.png)
+- [Earlier docking prompt inside the docking envelope](../../test-results/extended-playtest/candidate/main-capital-docking/ready-for-docking.png)
 - [Docked at Port Helios on the Main route](../../test-results/extended-playtest/candidate/main-capital-docking/port-helios-docked.png)
 
 ### Renderer failure during flight

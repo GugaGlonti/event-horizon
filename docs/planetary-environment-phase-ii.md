@@ -149,7 +149,7 @@ highlights from the inexpensive water optics.
 
 The local multiplayer browser completed Solara → Vesper → Aether → Solara. A separate control run
 used V from the 22 km Pelagos orbit pose to approach and land, switched to the cockpit, and took
-off with G. The same run exercised all three presets, the HUD scanline toggle, and chart focus
+off again. The same run exercised all three presets, the HUD scanline toggle, and chart focus
 at 1024 × 768. These runs reported zero browser warnings or errors.
 
 The table reports 60-second Chrome frame intervals on an Apple M2 Pro using ANGLE Metal at

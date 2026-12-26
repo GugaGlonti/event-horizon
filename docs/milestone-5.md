@@ -41,7 +41,7 @@ Two independent browser tabs ran the game against the local authority. Across th
 
 1. Alpha and Bravo joined Solara together; both could move independently and remote hulls/name
    markers updated. Keyboard thrust/strafe/braking and chase/cockpit camera changes worked.
-2. Alpha used G and held Space to destroy Bravo. Both received the resulting health/death/statistics;
+2. Alpha locked the target and held Space to destroy Bravo. Both received the resulting health/death/statistics;
    Bravo respawned through the server and keyboard control returned.
 3. A shared stationary enemy appeared for both pilots. Alpha and Bravo fired at the same enemy;
    both target readouts reflected damage, the enemy disappeared on both clients and Bravo received

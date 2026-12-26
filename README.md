@@ -44,7 +44,7 @@ the game use the checked-in assets. Use `npm run assets:doctor` and the
 ## Spacecraft and shipyards
 
 Main Universe starts each fleet with a P-8 Peregrine named Kestrel and 12,500 credits.
-Dock with autopilot or **G**, then open **Esc → Shipyard**. Compare and purchase
+Dock with autopilot, then open **Esc → Shipyard**. Compare and purchase
 spacecraft at the dealership, retrieve stored ships, install owned parts, save a loadout,
 preview paint, and pay for repairs, fuel, shields and ammunition. Each stored ship stays at
 its facility. Patrol kills pay 620 credits. Practice targets and PvP do not award credits.
@@ -242,9 +242,9 @@ visual scenery; they do not add flight collisions. Buildings and terrain remain 
 | 1 / 2 / 3 / 4 | Select gun / homing missiles / railgun / flak scattergun       |
 | B             | Start a five-ship patrol encounter when the sector is clear    |
 | R / V         | Raise / lower the ship                                         |
-| G             | Dock, take off, undock, or cancel docking                      |
+| H             | Hold position or resume an autopilot route                     |
 | N             | Cycle nearby hostile targets in Combat                         |
-| Tab           | Confirm the Navigation or top-center HUD action                |
+| Tab           | Confirm HUD action, engage autopilot, take off or undock       |
 | C             | Cycle chase → cockpit → rear view → chase                      |
 | F             | Request Sublight or Combat                                     |
 | M             | Open or close the navigation map                               |
@@ -313,20 +313,23 @@ top-center control. In Sublight, the Navigation instrument shows autopilot contr
 alongside the target. Tab locks the contact in the reticle, then engages autopilot when the Navigation
 instrument offers it. A contact selected on a map is already locked.
 
-- Use **W**, **S**, their double taps and **Shift** to set the cruise limit. Enable **Esc → Flight →
-  Auto cruise** to start at normal cruise from rest on engagement. Both settings automatically
-  reduce speed for turns, braking and final approach. Double-tap **S** to select zero.
+- Select a local destination, close the chart and press **Tab**. Autopilot takes off or
+  undocks if needed. With zero throttle it automatically selects normal cruise. If you've
+  already set a speed, autopilot keeps that setting as your cruise limit.
+- **W** and **S** adjust cruise speed. **Shift** allows boost at full throttle. Autopilot
+  reduces speed for turns and arrival, and drops boost when the remaining route needs the fuel.
+  **H** holds position or resumes the journey. Double-tap **S** to brake and hold.
 - Green gates show the route. Amber gates mark the last 1.2 km of the final leg to a contact.
   Navigation estimates travel time including turns and braking, and displays the range to the
   approach or holding point on a direct leg. Clear shortcuts replace unnecessary gates.
-- Autopilot flies through docking at orbital stations, surface spaceports and settlements with
-  spaceports. It chooses a compatible free berth and requests clearance automatically. At other
-  destinations it matches the target's motion and holds. Take over for terrain touchdown.
+- Stations, spaceports and settlements with ports end in docking. Autopilot waits and retries
+  when compatible berths are occupied. A marked landing zone ends in touchdown. Planets,
+  moons and landmarks end in a hold. Lock a ship in Sublight to follow it within sensor range.
 - Press **Tab** to disengage while guiding, even if a different marker crosses the reticle.
   Steering, strafing and manual lift immediately return control and keep the target. Changing
   targets or modes, opening the pause menu and losing focus release autopilot.
-- If traffic becomes unsafe or planning fails, autopilot selects zero throttle and reports the
-  obstruction. Re-engage when clear. Braking needs room and existing collisions still apply.
+- Autopilot brakes for crossing traffic and retries. If no safe route exists it reports the
+  obstruction and disengages. Braking needs room and existing collisions still apply.
 
 In Combat, Tab requires a ship contact inside the reticle and within sensor range.
 Confirmations and flight-side rejections appear beneath the current action.
@@ -343,28 +346,24 @@ descend or **R** to rise. Touchdown requires at most 3 m/s vertical speed and 5 
 level attitude and clearance from nearby ships. Survey zones remain navigation targets. The
 planetary HUD shows approach limits and an estimated time for a continuing descent. On final
 approach, ground clearance and vertical speed get larger readouts. The amber mark on the
-vertical-speed tape shows the current descent limit. Press **G** after touchdown to start powered takeoff.
+vertical-speed tape shows the current descent limit. After touchdown, press **Tab** to take off.
+With a destination selected, the same key starts the entire route.
 
-For a manual approach, slow below 150 m/s relative to a free berth and fly within 2.5 km of its
-approach marker, then press **G**. In Sublight, Tab can also dock when a berth meets both limits and the reticle
-has no new contact to lock. The authority chooses the nearest eligible berth with a clear approach, guides through
-its approach marker, aligns and captures it. The guidance brackets tighten as the ship aligns
-and show closing or opening speed relative to the berth. Terrain,
-station hulls and nearby ships are swept on every guided segment. A new obstruction cancels the
-approach. G, manual movement, F or pause cancel unfinished approaches. Opening the map keeps an
-autopilot approach active and cancels a manual docking request. Docking intentions are validated
-offline and on the server.
+The station authority checks berth compatibility, relative speed and corridor clearance
+before reserving a berth. Autopilot aligns the ship and completes capture. The guidance brackets
+tighten during alignment and show closing speed relative to the berth. Terrain, station hulls
+and nearby ships are swept on every guided segment. Press **Tab** or steer to abort docking.
 
 Docked services repair hull, recharge shields and refuel for free where available. Firing and flight
-input are locked at the berth. G undocks once the corridor is clear.
+input are locked at the berth. Press **Tab** to undock or engage another route to depart automatically.
 Landing/docking preserve damage; services update authoritative state. Other guests see shared port
 occupancy. Menus keep the server running. Planetary and docking instruments publish at 10 Hz.
 
 Landings require an eligible solid world and suitable dry terrain. Scoria has solid terrain and
 collision and is closed to landings. Press **M** and choose **Local system** to see capitals, regional
 cities, outposts, spaceports, landmarks and restricted areas. Select a destination for ground range,
-grid bearing and target elevation. Use **Target spaceport**, fly within range and press **G** for
-clearance. The chart and flight warning use the same restricted airspace geometry and AGL ceiling.
+grid bearing and target elevation. Choose **Target spaceport**, close the map and press **Tab**.
+Autopilot requests clearance and docks. The chart and flight warning use the same restricted airspace geometry and AGL ceiling.
 City pads use the same capture envelope, exclusive leases and services as orbital docking.
 Weather and winds derive from shared seeds and simulation time. Nearby non-firing couriers cross
 the local area and depart at its edge. Pelagos keeps its fixed orientation. Other inhabited worlds
@@ -509,7 +508,9 @@ Arrival waits show **HOLD**. Offline, opening the flight menu, losing focus, or 
 freezes the map and clocks. The jump continues automatically when the menu is closed and the
 game is visible and focused. Multiplayer travel continues with the flight menu open.
 
-A blocked departure returns to keyboard flight and marks the launch waypoint with its distance.
+**Engage hyperdrive** on the galaxy chart starts departure guidance, including takeoff or
+undocking. Autopilot seeks a clear launch lane and starts the jump once the lane is safe.
+If you take over during a blocked departure, the HUD marks the launch waypoint with its distance.
 The waypoint uses the shared Travel marker. In Sublight, press **Tab** to lock the mint cue while
 the course is blocked, then press **Tab** again to engage autopilot. Turquoise indicates the lock
 and lime indicates autopilot. Engaged departure guidance rechecks the full launch lane

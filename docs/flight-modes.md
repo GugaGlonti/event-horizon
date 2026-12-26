@@ -25,7 +25,8 @@ up to 160 m/s² above 2,000 m/s and up to 280 m/s² at or below it. With an empt
 keeps coasting at the Sublight rate until it reaches Combat speed. Weapons and shields activate
 once the ship reaches the Combat envelope. Switching back to Sublight makes the higher range
 available immediately. Hyperspace exits into Sublight regardless of departure mode. R/V control
-manual lift and descent. G handles docking, takeoff and undocking.
+manual lift and descent. Tab engages autopilot for a selected destination or confirms the displayed
+takeoff or undocking action. H holds or resumes the route.
 
 In clear space, full yaw turns the Kestrel's nose 180° in about 3 seconds in Sublight or
 1.67 seconds in Combat. Sublight's flight path turns more gradually, especially at boost speed.

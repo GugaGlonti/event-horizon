@@ -176,10 +176,10 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   planets, moons and foreground geometry. Composite atmosphere and the tunnel over the star field;
   keep the tunnel's logarithmic 80 m boundary independent of trail visibility and readiness.
 - Use the shared reticle to offer a Travel or Combat contact for Tab to lock. N cycles combat
-  targets and X clears navigation and combat targets. T is unbound. G owns
-  contextual docking, takeoff, undocking and docking cancellation in both modes. R/V command
-  manual lift and descent. K/U/P/I/J/H are unbound.
-  Tab confirms contextual actions during flight.
+  targets and X clears navigation and combat targets. Tab confirms the displayed action, including
+  takeoff, undocking, engaging autopilot or cancelling docking. Autopilot handles departure
+  and docking on a selected route. R/V command manual lift and descent. H holds or resumes
+  autopilot. T/K/U/P/I/J are unbound.
   Space fires only during active Combat. Escape works even with a
   button focused, and Tab retains normal focus navigation inside maps and from focused controls.
 - Navigation shortcuts are separate discrete listeners owned by FlightSession, including while maps
@@ -202,7 +202,7 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   Flight-locked ships cannot fire or steer. Repair only live docked ships through validated intentions.
 - Shared lift commands are planet-relative near landable worlds and retain persistent surface
   coasting with an altitude-based speed envelope. R/V control vertical motion. Landing occurs at
-  safe terrain contact under pilot control. G selects a validated free berth while airborne.
+  safe terrain contact under pilot control. Autopilot selects a validated free berth on approach.
   New pilots start in Sublight. F requests Sublight or Combat. Both retain stabilization and gravity
   compensation. W/S adjust a persistent throttle in Sublight. In Combat, W applies thrust,
   S brakes before reversing, and releasing both keys slows the ship to a stop.

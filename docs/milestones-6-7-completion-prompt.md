@@ -75,7 +75,7 @@ the relevant multiplayer behavior through real clients. Run `npm run check` and 
 and results that actually ran.
 
 Complete the original journey in one continuous session through normal controls. Use the current
-bindings, including `Y` for the planetary chart, `M` for the galaxy map, and `G` or `Tab` for the
+bindings, including `M` for the navigation map and `Tab` for the
 available contextual flight action.
 
 1. Start in Solara, approach Pelagos from space, enter the atmosphere, and observe the horizon and
