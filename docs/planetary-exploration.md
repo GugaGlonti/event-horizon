@@ -13,7 +13,7 @@ The old catalogue used 85–1,350 m worlds: Pelagos was a 620 m sphere with a 28
 revised catalogue multiplies planetary/lunar radii and orbital/system distances by 300. Stars use
 720 km radii. Rocky worlds span 138–207 km, gas giants 330–405 km and moons 25.5–54 km. Spacecraft
 retain their approximately 10 m span. Moon periods also increase by 300, preserving bounded orbital
-velocities; axial spin is slowed. Pelagos is tidally fixed for the reference landing area.
+velocities; axial spin is slowed. Since [10.1](milestone-10.1.md), Pelagos rotates at 0.00006 rad/s.
 
 Pelagos has a 186 km reference radius, up to 1.4 km of relief, a 14 km atmosphere and 7.8 m/s² surface
 gravity. Its start is 22 km above the reference radius, facing the station approach. Normal cruise is

@@ -710,6 +710,22 @@ to undock. See [city architecture, screenshots and measurements](docs/milestone-
 Main uses the new city plan. Combat-driven destruction, live sieges and persistent city
 ownership remain future work. Use matching protocol 33 clients and servers for moving surface targets.
 
+## Night flight · Milestone 10.1
+
+In **Capital & Weather Laboratory**, press **Escape → Laboratory**, select a scenario and
+choose **Start scenario**. These starts use the same lighting and flight controls as Main.
+
+- **Port Helios · orbital descent** starts above the night cloud layer. Open **M** and
+  choose **Autopilot** beside Port Helios. Follow the cyan approach lights down to a free
+  pad and press **Tab** to undock.
+- **Western Ridge · first light** starts facing the sunrise. Hold **W** for about one
+  second, release, and steer over the ridge.
+- **Port Helios · grid failure at 9 seconds** shows a staged outage from 2.5 km up.
+  Watch the districts go dark, then recover by 29 seconds. This drill is local to the lab.
+
+The flight HUD reports local solar elevation. Pelagos takes about 29 hours of simulation
+time per rotation. See [night flight comparisons, timing and limitations](docs/milestone-10.1.md).
+
 ## Verification and limitations
 
 The [Milestones 6–7 completion record](docs/galaxy-expansion.md#milestones-67-completion)
@@ -797,6 +813,7 @@ and exact regeneration timing are covered by headless tests. See the
 - [x] Milestone 8.9 — Professional Blender asset pipeline and production asset laboratories
 - [x] Milestone 9 — Original spacecraft catalogue, persistent fleets, shipyards and equipment
 - [x] Milestone 10.0 — Port Helios, procedural districts and city state foundations
+- [x] Milestone 10.1 — Night flight, mountain sunrise and powered city lighting
 - [ ] Next — Planetary landscape improvements and expanded progression
 - [ ] Later — Larger battles, squadrons, persistent progression, wider hardware support
 

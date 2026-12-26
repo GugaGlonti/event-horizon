@@ -86,7 +86,7 @@ Use `npm run verify:planetary` for the loopback-only QA authority and `npm run d
 The scripts print the configured ports. Enter `orbit`, `coast`, `forest`, `ridge`, `city` or `city-pad`
 in the QA terminal to position connected pilots. Positions are fixtures, not normal flight or game
 protocol commands. `night` advances a rotating first landable body to its settlement's night and
-positions pilots near its spaceport; Pelagos keeps its existing fixed rotation. `damage` supports
+positions pilots near its spaceport. Pelagos rotates as of [10.1](milestone-10.1.md). `damage` supports
 repair checks. Fixtures transport body-local poses through actual axial rotation.
 
 For the [Milestones 6–7 follow-up](galaxy-expansion.md#milestones-67-completion), the QA console

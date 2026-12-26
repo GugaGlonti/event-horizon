@@ -289,6 +289,17 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   scene boundary. Preserve immutable collider cache keys. Bump the city snapshot version if
   keys change meaning. Never accept damage, ownership or capture totals from a client.
   Exercise both intact and recovery starts in Capital & Weather Laboratory after city changes.
+- [Night flight](docs/milestone-10.1.md) uses shared world time and body rotation. Pelagos
+  rotates at 0.00006 rad/s. Use the actual moving ground velocity for touchdown and docking
+  tests. Keep time offsets in authored laboratory starts. Never move the sun independently.
+  Compute city power against the intact plan. Keep emergency guidance independent, use one
+  bounded point batch per active city and avoid per-window lights or shadow maps. Check orbit
+  through docking, Western Ridge and the grid drill with the `lighting` browser suite.
+  Keep hull reflectance separate from self-lit markers. Compare the same paint in daylight,
+  night, blackout and moonlight. Share the flight lighting uniforms across ship LODs and
+  preserve one unshadowed landing light with a matching terrain cone. In hyperspace,
+  use the tunnel's existing light direction and pulse for hull reflections. Verify both
+  the blue highlights and the return to local lighting in the `travel` browser suite.
 - Inland lakes and rivers use bounded catalogue recipes. Use `waterLevel` and `surfaceHeight`
   for liquid checks, scenario clearance and navigation. Cache the shared path and cross sections
   for the terrain cut, river surface and chart. Keep coastal depth maps, reflections and valley

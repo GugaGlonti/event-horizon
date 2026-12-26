@@ -1013,6 +1013,30 @@ frames and leases stay separate from the drawable buildings. The renderer filter
 worker output against the same snapshot before batching and casting shadows. The recovery
 lab demonstrates a static handoff. Runtime combat and network messages do not advance it.
 
+[Night flight](milestone-10.1.md) uses the same analytical body rotation for surface contact,
+berth motion, the chart and the star direction. The 10 Hz readout calls `daylightAt` with
+the local radial normal. `SystemScene` owns the bounded exposure response and restores
+the renderer on teardown. `stellarLighting.ts` selects a dominant occluder and reflector.
+Transform those vectors into the shader's coordinate frame before computing a dot product.
+
+`cityCircuits.ts` resolves surviving generation against the intact worker plan. District IDs
+travel with instance weights. The GLB landmark uses its own cloned materials. The city owns
+one budgeted interleaved point buffer with independent safety lamps. `CityGlow` shares
+body-local unit vectors and effective glow radii with the reduced-resolution cloud pass.
+Terrain vertices and coastal water sample that same field. The outage
+start scales visual supply in that scene only, with no simulation or network mutation.
+
+`SpaceScene` owns the flight lighting uniforms across jumps. `SystemScene` writes local
+up, disc occlusion, moon, district and pad contributions in place. The authored and
+legacy hull materials separate reflected paint from emissive lamps before applying the
+night tint. One player spotlight covers nearby standard materials. The custom terrain
+shader evaluates the beam from the same render-relative pose. The lamp has no shadow
+map and stays mounted at zero intensity in daylight to avoid shader recompilation.
+During a jump, `HyperspaceTunnel` writes the existing camera-space light bank and pulse
+to `uTunnelKey`. Its weight follows coverage and crossing exposure. Keep the flash,
+reduced-motion sampling and shadow pass on the shared jump clock. Clear the weight
+when the tunnel is hidden so the destination inherits its own lighting immediately.
+
 City roads and lots use the streamed layout. A single instanced pass per active city projects
 building footprints onto the graded plane using the star direction in the city frame. Berth
 markings follow each port frame and only update signal colours on occupancy changes. See

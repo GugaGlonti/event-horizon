@@ -377,3 +377,17 @@ six seconds with no simulated latency. Browser and test-suite checks ran on the 
 Binary payloads exclude WebSocket and TCP headers. These windows cover concurrent
 engagement and acceleration only. Long flights, arrival congestion and production capacity
 remain unmeasured by this check.
+
+### Night flight
+
+See the [Port Helios flight record](../milestone-10.1.md) for before-and-after views and
+timing conditions. Run `npm run verify:realms -- "$url" lighting test-results/lighting`
+to fly the night approach, undock, cross Western Ridge at dawn, observe the grid drill
+and land manually at the survey base. Inspect the screenshots for warm window groups,
+independent emergency lamps, district recovery, and a continuous horizon. Use
+`node scripts/playtestAerial.mjs "$url" test-results/night-perf 60 capital-orbit capital-grid`
+for separate timed passes. Keep capital and planetary scenarios in separate invocations.
+Run `npm run verify:realms -- "$url" travel test-results/travel` for the failed-load
+recovery and three-system route. Check `tunnel.jpg` during the first successful jump.
+Look for blue reflections on the hull and independently lit nozzles. On arrival the
+ship should immediately take on the destination's lighting.
