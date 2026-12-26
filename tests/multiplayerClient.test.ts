@@ -171,6 +171,55 @@ describe('multiplayer browser adapter without WebGL', () => {
     });
   });
 
+  it('keeps the authoritative autopilot revision across maps and revokes it on pause', () => {
+    useFlightStore.setState(useFlightStore.getInitialState(), true);
+    useExplorationStore.setState(useExplorationStore.getInitialState(), true);
+    const target = new EventTarget();
+    vi.stubGlobal('window', target);
+    vi.stubGlobal(
+      'document',
+      Object.assign(new EventTarget(), { hidden: false, hasFocus: () => true }),
+    );
+    const session = new FlightSession();
+    const detach = session.attach({ focus: vi.fn() } as unknown as HTMLElement);
+    try {
+      const world = new MultiplayerWorld('solara');
+      const pilot = world.addPlayer('own', 'Own');
+      session.multiplayer.enabled = true;
+      const receive = (first = false) => {
+        const snapshot = world.snapshot('own', 6000);
+        session.multiplayer.network.latest = snapshot;
+        transport.receivers[0]?.(snapshot, first);
+        return snapshot.autopilot;
+      };
+      const tick = () => {
+        session.advance(1 / world.tickRate);
+        for (const command of transport.sent.splice(0))
+          expect(pilot.inputs.accept(command)).toBe(true);
+        world.step();
+        return receive();
+      };
+      receive(true);
+      session.markReady();
+      session.exploration.selectTarget('pelagos');
+      session.contextAction();
+      const route = tick();
+      expect(route?.phase).toBe('flying');
+      session.exploration.openMap();
+      target.dispatchEvent(Object.assign(new Event('keydown'), { code: 'ArrowUp' }));
+      expect(tick()?.revision).toBe(route?.revision);
+      session.exploration.openMap('galaxy');
+      expect(tick()?.revision).toBe(route?.revision);
+      session.exploration.closeMap();
+      expect(tick()?.revision).toBe(route?.revision);
+      target.dispatchEvent(Object.assign(new Event('keydown'), { code: 'Escape' }));
+      expect(tick()).toBeUndefined();
+    } finally {
+      detach();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('warns about inbound remote pilots only while they are present in the latest snapshot', () => {
     useFlightStore.setState(useFlightStore.getInitialState(), true);
     useExplorationStore.setState(useExplorationStore.getInitialState(), true);

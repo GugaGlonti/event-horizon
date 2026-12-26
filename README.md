@@ -248,8 +248,9 @@ visual scenery; they do not add flight collisions. Buildings and terrain remain 
 **M** opens **Local system** every time. Choose **Galaxy** to plot a jump in realms that support
 galaxy travel. **M** or **Esc** closes the map from either view and returns to flight or
 the pause menu. Opening the map during flight clears held controls and keeps keyboard focus
-inside the map. Your ship keeps its selected Sublight throttle. Orbits and combat continue,
-so you can still take damage. Opening the map from the pause menu keeps offline play paused.
+inside the map. Your ship keeps its selected Sublight throttle and any active autopilot route.
+In Combat, released thrust slows your ship. Orbits and combat continue, so you can still take
+damage. Opening the map from the pause menu keeps offline play paused.
 
 In **Local system**, select a planet or moon on the left chart or in the contact list to show
 its globe on the right. Gas giants show cloud bands and have no landing sites.
@@ -316,7 +317,7 @@ instrument offers it. A contact selected on a map is already locked.
   destinations it matches the target's motion and holds. Take over for terrain touchdown.
 - Press **Tab** to disengage while guiding, even if a different marker crosses the reticle.
   Steering, strafing and manual lift immediately return control and keep the target. Changing
-  targets or modes, opening a map or menu and losing focus release autopilot.
+  targets or modes, opening the pause menu and losing focus release autopilot.
 - If traffic becomes unsafe or planning fails, autopilot selects zero throttle and reports the
   obstruction. Re-engage when clear. Braking needs room and existing collisions still apply.
 
@@ -343,8 +344,9 @@ has no new contact to lock. The authority chooses the nearest eligible berth wit
 its approach marker, aligns and captures it. The guidance brackets tighten as the ship aligns
 and show closing or opening speed relative to the berth. Terrain,
 station hulls and nearby ships are swept on every guided segment. A new obstruction cancels the
-approach. G, manual movement, F or pause/maps cancel unfinished approaches; resuming does not
-restart them. Docking intentions are validated offline and on the server.
+approach. G, manual movement, F or pause cancel unfinished approaches. Opening the map keeps an
+autopilot approach active and cancels a manual docking request. Docking intentions are validated
+offline and on the server.
 
 Docked services repair hull, recharge shields and refuel for free where available. Firing and flight
 input are locked at the berth. G undocks once the corridor is clear.

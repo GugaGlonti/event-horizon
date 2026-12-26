@@ -280,6 +280,10 @@ export class FlightSession {
   private readonly autopilotJumpPosition = new Vector3();
   private readonly autopilotJumpOrientation = new Quaternion();
 
+  get autopilotActive() {
+    return this.autopilotRequest !== undefined;
+  }
+
   get autopilotContactId() {
     return this.autopilotRequest?.kind === 'contact' ? this.autopilotRequest.id : null;
   }
@@ -396,7 +400,7 @@ export class FlightSession {
         onMapChange: (open) => {
           this.manager?.setKeyboardBlocked(open);
           if (!open) return this.resumeFlight();
-          this.releasePilotControls();
+          this.releaseManualControls();
           useFlightStore.setState({
             contextFeedback: null,
             collisionWarning: null,
@@ -917,15 +921,19 @@ export class FlightSession {
     useFlightStore.getState().setFlightActive(false);
   }
   private clearFlightControls() {
-    this.releasePilotControls();
+    this.disengageAutopilot();
+    this.releaseManualControls();
     this.engineAudio.stop();
     this.combat.audio.stop();
   }
-  private releasePilotControls() {
+  private releaseManualControls() {
     this.reticleTarget = null;
-    this.disengageAutopilot();
-    this.cancelDockingApproach();
-    this.multiplayer.pause(useFlightStore.getState().flightMode);
+    // Autopilot owns its approach. A pause packet revokes the route on the server,
+    // so only flush queued manual commands when the pilot was in control.
+    if (!this.autopilotActive) {
+      this.cancelDockingApproach();
+      this.multiplayer.pause(useFlightStore.getState().flightMode);
+    }
     this.collisionAudio.stop();
     this.clearCollisionForecast();
     this.combat.cancelWeaponCharge();
@@ -1516,7 +1524,7 @@ export class FlightSession {
         delta,
         this.sampleFlight,
         this.manager?.firing ?? false,
-        !flying || Boolean(useExplorationStore.getState().overlay),
+        !flying,
         state.flightMode,
         this.autopilotRequest,
         this.guideAutopilot,

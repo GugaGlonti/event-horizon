@@ -171,7 +171,7 @@ export class ExplorationSession {
     return true;
   };
   closeMap = () => {
-    if (this.authorizing)
+    if (this.authorizing === 'manual')
       this.cancelJump('Travel request cancelled. Holding in the current system.');
     if (!useExplorationStore.getState().overlay) return;
     useExplorationStore.setState({ overlay: null });

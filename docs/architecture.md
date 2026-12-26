@@ -579,10 +579,12 @@ menu. Active jumps block maps and normal flight controls.
 
 Flight begins when the renderer is ready and the window is visible and focused. Audio unlocks on
 user input. Maps contain keyboard focus and release held controls without changing the flight
-phase. Returning focus resumes previously active flight, with pilot keys disabled until the map
-closes. A map opened from the Escape menu returns there on close. Selected destinations and
-targets use pressed states. Current-system,
-missing-selection, unready and cooldown jumps show why the action is disabled. Target HUD
+phase. Autopilot keeps its route and revision across both charts. While guidance is active,
+the client samples neutral manual input and continues sending the same request to the room.
+A pause packet would revoke that revision. Returning focus resumes previously active flight,
+with pilot keys disabled until the map closes. A map opened from the Escape menu returns there
+on close. Selected destinations and targets use pressed states. Current-system, missing-selection,
+unready and cooldown jumps show why the action is disabled. Target HUD
 distances are surface distances. The instrument scope shows ship-relative bearing and the scene
 marker follows the active camera.
 
@@ -955,8 +957,9 @@ contact. `StationSimulation` owns
 the entire docking approach: a swept, acceleration-limited path to the moving approach marker,
 alignment to the berth and existing final capture. It uses the existing replicated docking phases
 and flight-locked pose/velocity snapshots. No client coordinates or new protocol fields are accepted.
-Manual input, pause/maps, timeout, disconnect and a second G cancel unfinished docking approaches;
-secured/undocking leases retain existing ownership. Terrain, station geometry and traffic clearance
+Manual input, pause, timeout and disconnect cancel unfinished docking approaches. Opening a map
+keeps autopilot in charge of its approach and releases manual docking requests. Secured and
+undocking leases retain existing ownership. Terrain, station geometry and traffic clearance
 are checked before every guided step. Approach obstruction releases the lease rather than crossing it.
 
 `FlightCamera` follows interpolated ship translation before damping the framing offset, with origin

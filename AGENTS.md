@@ -140,7 +140,8 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   Preserve the selected Sublight throttle and offline velocity when releasing controls. In
   multiplayer, a pause supersedes queued steering and fire while server physics keeps running.
   Remove active listeners when paused and all listeners on unmount. Open the pause menu only on
-  Escape outside maps, including during jumps. Maps release controls without pausing active flight.
+  Escape outside maps, including during jumps. Maps release manual controls while flight and
+  autopilot continue. Preserve the active route revision across map tabs and on close.
   Restore active flight on focus and visibility return, keeping pilot input blocked in maps.
   Start piloting when the renderer is ready and the window is visible and focused.
   Unlock audio on user input. Piloting uses the keyboard.
@@ -215,7 +216,8 @@ for authored starts, browser replay, benchmarks and isolated multiplayer checks.
   validated operations. Surface coasting retains radial momentum; damp tangent
   drift without erasing coasting. W/S leave surface mode; reset, relocation, docking and grounding
   clear it. Preserve ordinary space controls.
-  Cancel unfinished docking on manual movement, pause, maps or disconnect.
+  Cancel unfinished docking on manual movement, pause or disconnect. Opening the map cancels
+  manual docking requests and preserves approaches under active autopilot.
   ETA is a 10 Hz estimate of continuing the shared descent profile, not guaranteed arrival time.
 - The versioned protocol transports validated local flight-mode intentions, throttle adjustment
   and selected throttle, fuel, surface state, docking state and

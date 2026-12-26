@@ -172,6 +172,31 @@ describe('exploration input integration', () => {
     expect(session.exploration.jump.phase).toBe('ALIGNMENT');
   });
 
+  it('keeps the automatic departure through map browsing and closing during clearance', async () => {
+    stageBlockedDeparture();
+    key('Tab');
+    key('Tab');
+    const waypoint = session.exploration.departureLock?.point;
+    if (!waypoint) throw new Error('Missing departure waypoint');
+    let approve!: (allowed: boolean) => void;
+    session.exploration.authorizeJump = () =>
+      new Promise((resolve) => {
+        approve = resolve;
+      });
+    key('KeyM');
+    advance(0.25);
+    expect(session.autopilotDepartureId).toBe('vesper');
+    session.controller.relocate(waypoint, new Quaternion());
+    session.combat.simulation.player.sync();
+    advance(0.25);
+    expect(session.exploration.awaitingJumpClearance).toBe(true);
+    key('Escape');
+    expect(useExplorationStore.getState().overlay).toBeNull();
+    approve(true);
+    await Promise.resolve();
+    expect(session.exploration.jump.phase).toBe('ALIGNMENT');
+  });
+
   it('cancels pending automatic clearance without losing the course or a later manual request', async () => {
     stageBlockedDeparture();
     const approvals: ((allowed: boolean) => void)[] = [];
@@ -418,6 +443,59 @@ describe('exploration input integration', () => {
     advance(1);
     expect(session.stationReadout.phase).toBe('undocked');
     expect(session.autopilotRoute).toBeNull();
+  });
+
+  it('flies the selected route through capture while the map stays open', () => {
+    useFlightStore.setState({ autoCruise: true });
+    session.exploration.selectTarget('solara-orbital');
+    key('Tab');
+    advance(0.25);
+    key('KeyM');
+    for (let i = 0; i < 65 && session.stationReadout.phase !== 'docked'; i++) advance(1);
+    expect(session.stationReadout).toMatchObject({ stationId: 'solara-orbital', phase: 'docked' });
+    expect(session.autopilotActive).toBe(false);
+    expect(useExplorationStore.getState().overlay).toBe('local');
+  }, 15000);
+
+  it('continues the same route through both charts and yields to steering after closing', () => {
+    session.exploration.selectTarget('pelagos');
+    key('Tab');
+    key('KeyW');
+    advance(0.5);
+    const revision = session.autopilotRoute?.revision;
+    expect(revision).toBeDefined();
+    const position = session.position.clone();
+    key('KeyM');
+    key('ArrowRight');
+    advance(1);
+    expect(session.autopilotContactId).toBe('pelagos');
+    expect(session.position.distanceTo(position)).toBeGreaterThan(1);
+    session.exploration.openMap('galaxy');
+    key('Tab');
+    advance(1);
+    expect(session.autopilotRoute?.revision).toBe(revision);
+    key('KeyM');
+    advance(0.25);
+    expect(session.autopilotRoute?.revision).toBe(revision);
+    key('KeyD');
+    expect(session.autopilotRoute).toBeNull();
+  });
+
+  it('releases autopilot when the pilot changes the chart target or loses focus', () => {
+    session.exploration.selectTarget('pelagos');
+    key('Tab');
+    key('KeyM');
+    session.exploration.selectTarget('pelagos');
+    expect(session.autopilotContactId).toBe('pelagos');
+    session.exploration.selectTarget('cairn');
+    expect(session.autopilotContactId).toBeNull();
+    key('Escape');
+    key('Tab');
+    key('KeyM');
+    expect(session.autopilotContactId).toBe('cairn');
+    windowTarget.dispatchEvent(new Event('blur'));
+    windowTarget.dispatchEvent(new Event('focus'));
+    expect(session.autopilotContactId).toBeNull();
   });
 
   it('keeps autopilot engaged while adjusting throttle and releases it on steering', () => {
