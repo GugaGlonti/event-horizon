@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { CombatSimulation } from '@/engine/combat/CombatSimulation';
+import { carrier, destroyer } from '@/engine/combat/capital';
 import type { WeaponSlot } from '@/engine/combat/combatTypes';
 import { Encounter } from '@/engine/combat/Encounter';
 import { encounterSpace } from '@/engine/combat/encounterSpace';
@@ -155,7 +156,13 @@ export class CombatSession {
       !this.combatEnabled ||
       !this.world ||
       this.simulation.player.health.destroyed ||
-      this.simulation.ships.size > 1
+      [...this.simulation.ships.values()].some((ship) => {
+        if (ship.id === carrier)
+          return (
+            !ship.stationary || ship.position.distanceTo(this.simulation.player.position) < 800
+          );
+        return ship.id !== 'player' && !ship.id.startsWith('wing-');
+      })
     )
       return false;
     if (!encounterSpace(this.simulation, this.simulation.player)) return false;
@@ -199,7 +206,9 @@ export class CombatSession {
 
   private updateStatus() {
     const hostiles = [...this.simulation.ships.values()].filter((s) => s.team === 'hostile').length;
-    if (this.encounter.mode === 'complete') this.status = 'Sector clear / B for patrol';
+    if (this.simulation.ships.has(destroyer)) this.status = 'Defend Daybreak / destroy Halberd';
+    else if (this.simulation.ships.has(carrier)) this.status = 'Daybreak / recovery decks';
+    else if (this.encounter.mode === 'complete') this.status = 'Sector clear / B for patrol';
     else if (this.encounter.mode === 'practice') this.status = 'Practice target / Space to fire';
     else if (this.encounter.mode === 'patrol') {
       const next = this.encounter.nextRespawn;
@@ -282,13 +291,14 @@ export class CombatSession {
         invulnerable: player.health.invulnerability > 0,
         hostiles: [...simulation.ships.values()].filter((s) => s.team === 'hostile').length,
         kills: simulation.kills,
-        status: this.status,
+        status: simulation.ships.has(destroyer) ? 'Defend Daybreak / destroy Halberd' : this.status,
         target: target
           ? {
               id: target.id,
-              name:
-                this.targetNames?.get(target.id) ??
-                `${target.config.name} ${target.id.split(':').at(-1)}`,
+              name: target.sections
+                ? target.config.name
+                : (this.targetNames?.get(target.id) ??
+                  `${target.config.name} ${target.id.split(':').at(-1)}`),
               distance: target.position.distanceTo(player.position),
               shields: target.controller.shieldsEnabled
                 ? target.health.shields / Math.max(1, target.config.defense.shields)

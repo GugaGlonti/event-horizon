@@ -9,6 +9,8 @@ import {
   Quaternion,
   Vector3,
 } from 'three';
+import { capitalIds, isCapital } from '@/engine/combat/capital';
+import { COMBAT_ENTITY_LIMITS } from '@/engine/combat/config';
 import { leadTime } from '@/engine/combat/targeting';
 import { shipModel } from '@/engine/fleet/definitions';
 import type { ShipFit } from '@/engine/fleet/fleetTypes';
@@ -27,6 +29,7 @@ import { useFlightStore } from '@/stores/flightStore';
 import { ENCOUNTER_CONFIG } from '../config';
 import { syncEnemySlots } from '../enemySlots';
 import { AsteroidInstances } from './AsteroidInstances';
+import { CapitalVessel } from './CapitalVessel';
 import { ExplosionEffects } from './ExplosionEffects';
 import { WeaponEffects } from './WeaponEffects';
 
@@ -81,7 +84,7 @@ function EnemySlot({
       fitRef.current = ship?.config.fit;
       setFit(fitRef.current);
     }
-    if (ship && !session.exploration.jump.busy && !ship.health.destroyed) {
+    if (ship && !isCapital(ship.id) && !session.exploration.jump.busy && !ship.health.destroyed) {
       session.combat.simulation.present(ship, scratch.position, scratch.orientation);
       session.origin.toRender(scratch.position, model.current.position);
       if (model.current.position.lengthSq() > 60000 ** 2) {
@@ -132,7 +135,7 @@ function EnemySlot({
   );
 }
 
-const remoteSlots = Array.from({ length: 35 }, (_, i) => i);
+const remoteSlots = Array.from({ length: COMBAT_ENTITY_LIMITS.ships - 1 }, (_, i) => i);
 const slots = Array.from({ length: ENCOUNTER_CONFIG.maximumEnemies }, (_, i) => i);
 
 /** Fixed-capacity instance buffers; transforms never pass through React or Zustand. */
@@ -153,7 +156,7 @@ export function CombatScene({
     () => Array(ENCOUNTER_CONFIG.maximumEnemies).fill(null),
     [],
   );
-  const pilotSlots = useMemo<Array<string | null>>(() => Array(35).fill(null), []);
+  const pilotSlots = useMemo<Array<string | null>>(() => Array(remoteSlots.length).fill(null), []);
   useFrame(() => {
     const ships = session.combat.simulation.ships;
     syncEnemySlots(enemySlots, ships);
@@ -163,6 +166,7 @@ export function CombatScene({
     }
     for (const [id, ship] of ships) {
       if (
+        isCapital(id) ||
         ship === session.combat.simulation.player ||
         ship.team !== 'player' ||
         pilotSlots.includes(id)
@@ -199,9 +203,9 @@ export function CombatScene({
           direction.copy(shot.velocity).normalize();
           object.quaternion.setFromUnitVectors(forward, direction);
           object.scale.set(
-            shot.kind === 'flak' ? 0.4 : 0.32,
-            shot.kind === 'flak' ? 0.4 : 0.32,
-            shot.kind === 'flak' ? 5 : 9,
+            isCapital(shot.owner) ? 1.4 : shot.kind === 'flak' ? 0.4 : 0.32,
+            isCapital(shot.owner) ? 1.4 : shot.kind === 'flak' ? 0.4 : 0.32,
+            isCapital(shot.owner) ? 29 : shot.kind === 'flak' ? 5 : 9,
           );
           object.updateMatrix();
           bolts.current.setMatrixAt(count, object.matrix);
@@ -225,6 +229,9 @@ export function CombatScene({
   });
   return (
     <>
+      {capitalIds.map((id) => (
+        <CapitalVessel session={session} id={id} key={id} />
+      ))}
       {slots.map((slot) => (
         <EnemySlot
           key={slot}
