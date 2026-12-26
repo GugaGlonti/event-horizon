@@ -21,6 +21,7 @@ import {
   lodDither,
   projectedRadius,
 } from '@/engine/rendering/renderLod';
+import { finishHull } from './hullFinish';
 import type { LoadedProductionAsset } from './useProductionAsset';
 
 export type InspectionMaterial =
@@ -38,6 +39,7 @@ function surfaceMaterial(
   inspection: InspectionMaterial,
   paint?: string,
   flight = false,
+  hull = false,
 ) {
   const material = base.clone();
   if (paint) material.color.set(paint);
@@ -73,9 +75,10 @@ function surfaceMaterial(
         `${display || 'outgoingLight += diffuseColor.rgb * (.16 + .14 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.));'}
       #include <opaque_fragment>`,
       );
+    if (hull) finishHull(shader);
   };
   material.customProgramCacheKey = () =>
-    `production-asset/${Boolean(interval)}/${inspection}/${flight}`;
+    `production-asset/${Boolean(interval)}/${inspection}/${flight}/${hull}`;
   return material;
 }
 
@@ -123,6 +126,11 @@ function assemble(
               ? paint
               : undefined),
           Boolean(shadow),
+          asset.entry.category === 'spacecraft' &&
+            !interior &&
+            inspection === 'pbr' &&
+            (asset.entry.paint.includes(base.name) ||
+              ['Steel', 'Aluminum', 'Composite', 'Porcelain'].includes(base.name)),
         );
         byOriginal.set(base, material);
         materials.push(material);
