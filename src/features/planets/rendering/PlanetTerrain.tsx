@@ -184,6 +184,7 @@ export function PlanetTerrain({
           uShipRight: { value: new Vector3() },
           uShipForward: { value: new Vector3() },
           uShipContact: { value: 0 },
+          uGlowForest: { value: Number(body.id === 'elysium') },
           uDetail: { value: detail },
           uPackedBrush: { value: null },
           uBrushWeight: { value: 0 },

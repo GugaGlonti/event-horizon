@@ -16,6 +16,7 @@ export const skyFragment = /* glsl */ `
   layout(location=1) out vec2 distances;
   uniform vec2 uAnimation;
   uniform vec3 uCloudEye,uLocalSun,uStarlight,uLastEye;
+  uniform vec4 uLocalBounce;
   uniform mat3 uRay,uHistoryProjection;
   uniform float uRadius,uCloudTop,uGroundRadius,uSeed,uClouds,uJitter,uHistory,uFlash;
   uniform int uSteps,uClimate;
@@ -154,7 +155,8 @@ export const skyFragment = /* glsl */ `
         float optical=d*(dry?.00066:.00125)*(1.-night*.53)+haze+mist*.000125;
         if(optical<.000001)continue;
         float alpha=1.-exp(-optical*min(ds,3700.));
-        float day=smoothstep(-.155,.29,mu);
+        float highSun=mu+sqrt(max(0.,2.*h/uRadius));
+        float day=mix(smoothstep(-.16,.33,mu),smoothstep(-.04,.18,highSun),.63);
         float warm=1.-smoothstep(.06,.43,mu);
         // Trace a short cone through the illuminated side. Reuse the column for
         // broad attenuation and omit fine erosion and repeated climate queries.
@@ -177,7 +179,9 @@ export const skyFragment = /* glsl */ `
         vec3 lit=sky*(.83-storm*.31)+direct*(light*.84+silver)*uStarlight;
         if(uClimate==1)lit=mix(lit,vec3(.47,.65,.83),.14);
         if(dry)lit*=uClimate==3?vec3(.42,.292,.286):vec3(1.2,.681,.32);
-        lit=mix(vec3(.016,.033,.08)*(.34+light*1.71+layer*.53),lit,day);
+        float moon=max(0.,dot(p,uLocalBounce.xyz))*uLocalBounce.w;
+        vec3 blue=vec3(.018,.04,.092)*(.48+light*1.6+layer*.56)+vec3(.39,.61,.92)*moon*(.31+layer);
+        lit=mix(blue,lit,day);
         if(uClimate==3)lit+=vec3(.65,.064,.009)*storm*max(0.,1.-layer*2.)*bank;
         if(uClimate==0)lit+=vec3(.47,.67,1.)*uFlash*storm*smoothstep(.57,.78,bank)*(.12+d)*layer;
         float air=1.-exp(-max(0.,t-a)*.000034);

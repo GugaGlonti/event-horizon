@@ -21,6 +21,7 @@ export const cloudField = /* glsl */ `
 export const cloudFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform vec2 uAnimation;
+  uniform vec4 uLocalBounce;
   uniform vec3 uCloudEye, uLocalSun, uStarlight, uColor, uCloudPaint;
   uniform float uCloudTop, uClouds, uSeed, uGroundRadius, uDust, uCloudStyle, uCloudQuality;
   varying vec3 vLocal;
@@ -110,7 +111,7 @@ export const cloudFragment = /* glsl */ `
           if (alpha < .001) continue;
           depth = min(depth, t);
           float sunAngle = dot(p,uLocalSun);
-          float daylight = smoothstep(-.10, .45, sunAngle);
+          float daylight = smoothstep(-.10, .45, sunAngle+sqrt(max(0.,middle*uCloudTop*2.))*.48);
           float silver = pow(max(0., dot(ray, uLocalSun)), 12.) * (1. - condensate);
           float sunUp = max(.13,dot(p,uLocalSun));
           float shelter = (1.-height01) * condensate / (sunUp+.3);
@@ -120,6 +121,7 @@ export const cloudFragment = /* glsl */ `
           diffuse = mix(diffuse,uColor,uDust*.60);
           vec3 sunlight = mix(vec3(1.10,.48,.28),vec3(1.04,1.05,1.06),smoothstep(-.02,.37,sunAngle));
           vec3 lit = diffuse*(.09 + daylight*.93*sunlight)*uStarlight + daylight*silver*.39;
+          lit+=vec3(.39,.61,.92)*max(0.,dot(p,uLocalBounce.xyz))*uLocalBounce.w*(1.-daylight)*light;
           float farHaze = 1. - exp(-t * 5.2);
           lit = mix(lit, mix(vec3(.52,.72,.84),uColor,uDust*.75)*daylight, farHaze*.64);
           color += lit * (1. - opacity) * alpha;

@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type AmbientLight,
@@ -24,7 +24,11 @@ import { SurfaceFacilities } from '@/features/planets/rendering/SurfaceFacilitie
 import { SurfaceInfrastructure } from '@/features/planets/rendering/SurfaceInfrastructure';
 import { SurfaceScenery } from '@/features/planets/rendering/SurfaceScenery';
 import { SurfaceWash } from '@/features/planets/rendering/SurfaceWash';
-import { sampleStarlight, stellarUniforms } from '@/features/planets/rendering/stellarLighting';
+import {
+  adaptExposure,
+  sampleStarlight,
+  stellarUniforms,
+} from '@/features/planets/rendering/stellarLighting';
 import { usePlanetSurface } from '@/features/planets/rendering/usePlanetSurface';
 import { WeatherEffects } from '@/features/planets/rendering/WeatherEffects';
 import { FlightEnvironment } from '@/features/space/components/FlightEnvironment';
@@ -38,6 +42,7 @@ import { useSurvey } from './surveyAtlas';
 export function SystemScene({ session }: { session: FlightSession }) {
   const effects = useSceneStore((state) => state.graphics.effects);
   const world = session.exploration.world;
+  const moonTint = useMemo(() => new Color('#749ee1'), []);
   const [generation] = useState(() => new PlanetGeneration());
   const [arrivalGate] = useState(() => new ArrivalVisualGate());
   const terrainBodies = useMemo(
@@ -108,6 +113,14 @@ export function SystemScene({ session }: { session: FlightSession }) {
   const lighting = useMemo(() => stellarUniforms(star), [star]);
   // Primitive geometry attachments are shared external resources. This component owns disposal.
   useEffect(() => () => geometry.dispose(), [geometry]);
+  const renderer = useThree((state) => state.gl);
+  useEffect(() => {
+    const original = renderer.toneMappingExposure;
+    return () => {
+      renderer.toneMappingExposure = original;
+    };
+  }, [renderer]);
+  const sunset = useMemo(() => new Color('#ff9958'), []);
   const atmosphereBlend = useRef(0);
   useFrame(({ gl, scene, camera }, dt) => {
     generation.publishMetrics();
@@ -115,7 +128,9 @@ export function SystemScene({ session }: { session: FlightSession }) {
     if (ambient.current)
       ambient.current.intensity =
         world.definition.environment.ambient * worldLight * (star ? 0.57 : 1);
-    if (star) sampleStarlight(world, star, session.position, null, lighting);
+    const readout = session.planetaryReadout;
+    const localBody = readout.bodyId ? localBodies.get(readout.bodyId) : undefined;
+    if (star) sampleStarlight(world, star, session.position, null, lighting, localBody ?? null);
     if (light.current)
       light.current.intensity = 2.1 * (star ? lighting.uLightData.value.x : 1) * worldLight;
     const jump = session.exploration.jump;
@@ -134,18 +149,35 @@ export function SystemScene({ session }: { session: FlightSession }) {
       session.exploration.markArrivalReady(world.definition.id);
       traceRendering('destination-ready', world.definition.id);
     }
-    const readout = session.planetaryReadout,
-      bodyCenter = readout.bodyId ? world.positions.get(readout.bodyId) : null;
-    const localBody = readout.bodyId ? localBodies.get(readout.bodyId) : undefined;
+    const bodyCenter = readout.bodyId ? world.positions.get(readout.bodyId) : null;
     const localAir = localBody?.atmosphere;
     const density = localAir ? Math.sqrt(readout.density) : 0;
     atmosphereBlend.current = advanceBlend(atmosphereBlend.current, density, dt, 0.65);
+    const elevation = readout.solarElevation ?? 90;
+    const proximity = 1 - smoothLod(28000, 95000, readout.altitude);
+    const nightWeight = (1 - smoothLod(-13, 10, elevation)) * proximity;
+    // Match the ship, vegetation and buildings to the same sky. During an eclipse
+    // use actual disc coverage at the ship, including above the night horizon.
+    if (bodyCenter) up.copy(session.position).sub(bodyCenter).normalize();
+    else up.set(0, 1, 0);
+    const shadow = lighting.uLightData.value.z;
+    const dark = Math.max(shadow, nightWeight * 0.65) * worldLight;
+    const bounce = lighting.uBounce.value;
+    const moon = Math.min(
+      1,
+      10 * bounce.w * Math.max(0, up.x * bounce.x + up.y * bounce.y + up.z * bounce.z),
+    );
+    if (ambient.current) ambient.current.intensity *= 1 - 0.56 * dark;
+    gl.toneMappingExposure = adaptExposure(gl.toneMappingExposure, nightWeight * worldLight, dt);
+    if (light.current)
+      light.current.color
+        .copy(lighting.uStarlight.value)
+        .lerp(sunset, (1 - smoothLod(0, 23, Math.abs(elevation))) * atmosphereBlend.current * 0.78);
     const targetFog =
       atmosphereBlend.current * (1.7e-5 + (readout.weather?.intensity ?? 0) * 2.2e-5);
     fog.density += (targetFog - fog.density) * (1 - Math.exp(-dt * 4));
     if (skyFill.current) {
       if (bodyCenter && star) {
-        up.copy(session.position).sub(bodyCenter).normalize();
         direction
           .copy(world.positions.get(star.id) ?? bodyCenter)
           .sub(bodyCenter)
@@ -154,12 +186,17 @@ export function SystemScene({ session }: { session: FlightSession }) {
         const sunlight = Math.max(0, up.dot(direction));
         if (localAir && localBody) {
           const palette = ENVIRONMENT_ART[environmentArt(localBody)];
-          skyFill.current.color.set(palette.shade).lerp(sunFill, sunlight * 0.33);
+          skyFill.current.color
+            .set(palette.shade)
+            .lerp(sunFill, sunlight * 0.33)
+            .lerp(moonTint, dark * (0.34 + 0.5 * moon));
           skyFill.current.groundColor.set(palette.construction).multiplyScalar(0.44);
           fog.color.set(localAir.color).lerp(night, 1 - Math.max(0.13, sunlight * 0.77));
         }
         skyFill.current.intensity =
-          atmosphereBlend.current * (0.095 + sunlight * 0.76) * worldLight;
+          atmosphereBlend.current *
+          (0.095 + sunlight * 0.76 + nightWeight * (0.13 + 0.44 * moon)) *
+          worldLight;
       } else skyFill.current.intensity *= Math.exp(-dt * 4);
     }
     if (!light.current) return;

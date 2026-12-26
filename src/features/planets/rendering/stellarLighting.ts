@@ -3,6 +3,15 @@ import type { Vector3 as LogicalVector } from '@/engine/math/linear';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 
+/** Adapt slowly into darkness and quickly out of it. Do not meter the HUD, a
+ * bright nozzle, or the hyperspace mask into the next frame. */
+export function adaptExposure(current: number, night: number, dt: number) {
+  const target = 1 + Math.min(1, Math.max(0, night)) * 0.32;
+  return (
+    current + (target - current) * -Math.expm1(-Math.max(0, dt) * (target > current ? 0.85 : 2.7))
+  );
+}
+
 export function stellarIrradiance(star: CelestialDefinition, distance: number) {
   // The compressed system scale needs a bounded falloff across the playable orbital lanes.
   const orbit = Math.max(1, distance / (star.radius * 5));
@@ -33,6 +42,7 @@ export function stellarUniforms(star?: CelestialDefinition) {
     uLight: { value: new Vector3(1, 0, 0) },
     uStarlight: { value: stellarColor(star) },
     uLightData: { value: new Vector3(1, 0.001, 0) },
+    uBounce: { value: new Vector4(0, 0, 0, 0) },
     uOcculter: { value: new Vector4() },
   };
 }
@@ -44,6 +54,7 @@ export function sampleStarlight(
   point: Readonly<LogicalVector>,
   target: CelestialDefinition | null,
   uniforms: ReturnType<typeof stellarUniforms>,
+  reflectorFor = target,
 ) {
   const center = world.positions.get(star.id);
   if (!center) return;
@@ -55,6 +66,10 @@ export function sampleStarlight(
   uniforms.uLightData.value.set(stellarIrradiance(star, distance), sun, 0);
   const caster = uniforms.uOcculter.value;
   caster.set(0, 0, 0, 0);
+  // Dominant reflector only. A moon sees planetshine, a planet sees its
+  // satellites. Angular area and illuminated phase bound the reflected flux.
+  const bounce = uniforms.uBounce.value;
+  bounce.set(0, 0, 0, 0);
   let nearest = Infinity,
     visible = 1;
   for (const body of world.definition.bodies) {
@@ -65,6 +80,12 @@ export function sampleStarlight(
       y = position.y - point.y,
       z = position.z - point.z;
     const along = x * direction.x + y * direction.y + z * direction.z;
+    if (reflectorFor && (body.parentId === reflectorFor.id || reflectorFor.parentId === body.id)) {
+      const range = Math.max(1, Math.hypot(x, y, z));
+      const phase = Math.min(1, Math.max(0, 0.5 - (0.5 * along) / range));
+      const light = Math.min(0.29, 14 * (body.radius / range) ** 2) * phase;
+      if (light > bounce.w) bounce.set(x / range, y / range, z / range, light);
+    }
     if (along <= 0 || along >= distance) continue;
     const cross = Math.hypot(
       y * direction.z - z * direction.y,
@@ -86,11 +107,23 @@ export function sampleStarlight(
       visible = Math.min(visible, apparentDiscVisibility(sun, body.radius / along, cross / along));
     }
   }
-  if (!target) uniforms.uLightData.value.x *= visible;
+  if (!target) {
+    uniforms.uLightData.value.x *= visible;
+    uniforms.uLightData.value.z = 1 - visible;
+  }
 }
 
 export const stellarShadow = /* glsl */ `
-  uniform vec4 uOcculter;
+  uniform vec4 uOcculter,uBounce;
+  vec3 reflectedLight(vec3 radial,vec3 normal){
+    float above=smoothstep(-.05,.14,dot(radial,uBounce.xyz));
+    return vec3(.45,.71,1.)*above*uBounce.w*(.14+max(0.,dot(normal,uBounce.xyz)));
+  }
+  // Horizon depression at height h on a sphere, with h expressed in radii.
+  float solarDisc(float cosine,float h){
+    float dip=sqrt(max(0.,h*(2.+h)))/(1.+max(0.,h));
+    return smoothstep(-.024,.033,cosine+dip);
+  }
   uniform vec3 uLightData;
   float eclipseAt(vec3 p, vec3 sun) {
     if (uOcculter.w <= 0.) return 1.;

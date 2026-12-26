@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { AdditiveBlending, type ShaderMaterial, Vector2, Vector3 } from 'three';
+import { smoothLod } from '@/engine/rendering/renderLod';
 import {
   jumpBeamBloom,
   jumpStarVisibility,
@@ -82,7 +83,8 @@ export function Starfield({
     if (target.uAtmosphere)
       target.uAtmosphere.value = jump.busy
         ? 0
-        : Math.min(1, session.planetaryReadout.density * 1.4);
+        : Math.min(1, session.planetaryReadout.density * 1.4) *
+          (0.14 + 0.86 * smoothLod(-12, 9, session.planetaryReadout.solarElevation ?? 90));
     uniforms.uViewport.value.set(size.width, size.height);
     if (jump.busy) {
       uniforms.uDirection.value.copy(session.journey.direction).multiplyScalar(rearView ? -1 : 1);

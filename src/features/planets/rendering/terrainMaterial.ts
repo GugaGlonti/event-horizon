@@ -124,7 +124,7 @@ void main(){
     vWetness=max(vWetness,storm*(.53+.47*cloud));
   }
   float horizon=dot(vRadial,uLight);
-  float occlusion = horizon<.68 && horizon>-.05 ? terrainShadow(vBody/uRadius) : 1.;
+  float occlusion = horizon<.68 && horizon>-.18 ? terrainShadow(vBody/uRadius) : 1.;
   vSky.a = (1.-(.44+uAerial*.13)*cloud)*occlusion;
   gl_Position=projectionMatrix*viewMatrix*world;
   #include <logdepthbuf_vertex>
@@ -137,7 +137,7 @@ ${lodDither}
 uniform vec3 uLight,uVegetation,uForestTone,uShade,uStone,uSediment,uFrozen,uStarlight;
 uniform float uRadius,uSeed,uDetailQuality,uSeaLevel;
 uniform vec3 uShipCenter,uShipRight,uShipForward;
-uniform float uShipContact;
+uniform float uShipContact,uGlowForest;
 uniform sampler2D uDetail,uPackedBrush;
 uniform float uBrushWeight;
 uniform vec3 uLocalLight;
@@ -373,7 +373,7 @@ void main(){
   float facing = dot(normal,uLight);
   float flank=clamp(relief.x*2.35,-.32,.32);
   facing+=uAerial*flank;
-  float day = max(0.,facing)*smoothstep(-.033,.085,sunHeight)*eclipse*uLightData.x;
+  float day = max(0.,facing)*solarDisc(sunHeight,vElevation/uRadius)*eclipse*uLightData.x;
 
   float skyLight = max(0.,sunHeight);
 
@@ -389,7 +389,11 @@ void main(){
   fill+=uAerial*dark*(vec3(.062,.119,.205)+vec3(.29,.084,.013)*dusk)
     *clamp(1.+flank*1.6+(facing-sunHeight)*.75,.45,1.6);
   vec3 sunColor = mix(vec3(1.23,.62,.40),vec3(.98,1.04,1.05),smoothstep(-.025,.40,sunHeight));
-  day *= (1.-shade)*vSky.a;
+  float crest=solarDisc(sunHeight,vElevation/uRadius)*dusk;
+  // Raking light reveals the high snowline while the lowland is still in shadow.
+  fill=mix(fill,fill*vec3(.69,.78,1.08)+reflectedLight(up,normal),dark);
+  day=(day+crest*max(0.,facing+.075)*.77*eclipse*uLightData.x)*(1.-shade)*vSky.a;
+  sunColor=mix(sunColor,vec3(1.95,.58,.18),crest*.82);
   color=color*(fill+day*mix(uStarlight,vec3(1.),.35)*sunColor*1.20) + specular*day*uStarlight;
   if(TERRAIN_TYPE>2.5&&TERRAIN_TYPE<3.5){
     float molten = smoothstep(.42,.86,vClimate.y)*smoothstep(.22,.68,regional.r*.55+regional.g*.45);
@@ -398,6 +402,10 @@ void main(){
   if(TERRAIN_TYPE>2.5&&TERRAIN_TYPE<3.5 && uAerial>0.) {
     float split=abs(field.y*.73+field.z*.27-.47);
     color+=vec3(1.36,.127,.013)*(1.-smoothstep(.008,.045,split))*uAerial*vClimate.y;
+  }
+  if(uGlowForest>.0 && dark>.0){
+    float fringe=smoothstep(.53,.69,regional.g)*forest;
+    color+=vec3(.006,.158,.131)*dark*fringe*uGlowForest;
   }
   color=color*vTransmission+vSky.rgb;
   if(uAerial>0. && dot(uRayleigh,vec3(1.))>.0){

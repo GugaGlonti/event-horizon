@@ -75,6 +75,8 @@ export const gasGiantFragment = /* glsl */ `
     float day = smoothstep(-.065,.97,dot(normal,uLight));
     float ringShadow = ringTransmission(vBody,uLight,uRingNormal,uRingRange);
     color *= .046 + uLightData.x * day * ringShadow * eclipseAt(vBody,uLight) * uStarlight * 1.22;
+    float stormLight=pow(max(0.,sin(uAnimation.x*.51+uSeed)),18.);
+    color+=vec3(.21,.32,.56)*stormLight*oval*wall*(1.-day);
     color = aerialPerspective(color,vBody-uAirEye,uLight);
     gl_FragColor = vec4(color,1.);
     #include <tonemapping_fragment>

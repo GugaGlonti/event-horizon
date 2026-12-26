@@ -82,11 +82,14 @@ export const surfaceFragment = /* glsl */ `
       normal = normalize(radial - (tangent*dx+bitangent*dy) * uReliefRatio / stepSize * uUseSurfaceMap);
       if (uPattern > 2.5 && uPattern < 3.5) volcanic = max(0.,color.r - color.g*2.7)*.4*uUseSurfaceMap;
     }
-    float direct = max(0.,dot(normal,uLight))*eclipseAt(vBody,uLight);
+    float mu=dot(radial,uLight);
+    float direct = max(0.,dot(normal,uLight))*eclipseAt(vBody,uLight)*solarDisc(mu,length(vBody)-1.);
     float day = max(0.,dot(radial,uLight));
     float shadow = uClouds > .05 ? cloudShadowAt(p,uSeed,uAnimation,uClouds) : 0.;
     vec3 ambient = vec3(.034) + uRayleigh*(.055 + day*.13);
-    color *= ambient + direct * uLightData.x * uStarlight * (1.-.40*shadow) * 1.30;
+    vec3 tint=mix(vec3(1.7,.54,.22),vec3(1.),smoothstep(-.015,.25,mu));
+    color *= ambient + reflectedLight(radial,normal)*(1.-smoothstep(.0,.32,mu))
+      + direct * uLightData.x * uStarlight * tint * (1.-.40*shadow) * 1.30;
     color += uC * volcanic;
     color = aerialPerspective(color,vBody-uAirEye,uLight);
     gl_FragColor = vec4(color,1.);
@@ -205,6 +208,8 @@ export const oceanFragment = /* glsl */ `
       * (.073 + day*.88) * (.96 + swell*.065*detail);
     vec3 glint = mix(vec3(1.,.51,.23),vec3(1.,.95,.85),daylight);
     vec3 color = mix(water,reflected,fresnel) + sun * day * uStarlight * glint * .93;
+    float lunar=pow(max(0.,dot(reflect(normalize(point-uAirEye),normal),uBounce.xyz)),85.);
+    color+=reflectedLight(radial,normal)*(.08+lunar*2.1)*(1.-daylight);
     color = mix(color,vec3(.71,.85,.82)*(.26+.58*day),foam*.62);
     if(aerial>0. && uLakeDepth<=0.) {
       float current=cloudNoiseAt(q/1460.);

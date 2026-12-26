@@ -179,6 +179,7 @@ export function CelestialBody({
       uCloudTop: { value: cloudTop },
       uCloudEye: { value: new Vector3() },
       uLocalSun: { value: new Vector3() },
+      uLocalBounce: { value: new Vector4() },
       uGroundRadius: { value: 1 + (body.ocean?.level ?? 0) / body.radius },
       uCloudStyle: {
         value:
@@ -294,9 +295,16 @@ export function CelestialBody({
     uniforms.uAnimation.value.set(time, (weatherPhase(body, world.time) % 1) * Math.PI * 2);
     weatherBands(body, world.time, uniforms.uWeatherBands.value);
     air.uAirEye.value.copy(camera.position).sub(group.current.position).divideScalar(body.radius);
-    if (clouds > 0 || body.kind === 'gas-giant' || body.ocean || lakes.length)
+    if (clouds > 0 || body.kind === 'gas-giant' || body.ocean || lakes.length || air.uAurora.value)
       inverse.rotation.copy(rotatingFrame.current.quaternion).invert();
-    if (body.ocean || lakes.length)
+    if (clouds > 0) {
+      const bounce = lighting.uBounce.value;
+      const local = uniforms.uCloudEye.value
+        .set(bounce.x, bounce.y, bounce.z)
+        .applyQuaternion(inverse.rotation);
+      uniforms.uLocalBounce.value.set(local.x, local.y, local.z, bounce.w);
+    }
+    if (body.ocean || lakes.length || air.uAurora.value)
       uniforms.uBodyFromWorld.value.setFromMatrix4(
         inverse.matrix.makeRotationFromQuaternion(inverse.rotation),
       );
