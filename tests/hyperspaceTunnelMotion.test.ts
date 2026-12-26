@@ -8,12 +8,44 @@ import {
   TUNNEL_STORM,
   type TunnelMotionSample,
 } from '@/features/exploration/hyperspaceTunnelMotion';
+import { tunnelScale } from '@/features/exploration/rendering/tunnelPass';
 
 function sample(): TunnelMotionSample {
   return { flowTime: 0, spinCos: 1, spinSin: 0 };
 }
 
 describe('hyperspace tunnel motion', () => {
+  it('limits the offscreen target across adaptive settings, wide screens and large windows', () => {
+    const high = tunnelScale(2880, 1620, 1);
+    expect(high * high).toBe(0.25);
+    expect(tunnelScale(2880, 1620, 0.72)).toBeLessThan(high);
+    expect(tunnelScale(2880, 1620, 1.5)).toBeGreaterThan(high);
+    for (const [w, h] of [
+      [8192, 2048],
+      [2000, 7200],
+      [8192, 8192],
+    ] as const) {
+      const ratio = tunnelScale(w, h, 1.5);
+      expect(w * ratio).toBeLessThanOrEqual(1800);
+      expect(h * ratio).toBeLessThanOrEqual(1080);
+    }
+  });
+
+  it('keeps the projected wall nested around the eye for every course', () => {
+    const sample = createTunnelCourseSample();
+    for (const source of SYSTEMS)
+      for (const destination of SYSTEMS) {
+        if (source === destination) continue;
+        const route = galaxyChartRoute(source, destination, SYSTEMS);
+        for (let step = 0; step < 100; step++) {
+          sampleTunnelCourse(route, step / 100, false, sample);
+          // Peak slope of a cubic smoothstep is 1.5 / interval. A slope of one folds the mesh.
+          expect(Math.abs(sample.throat - sample.wall) * 1.5).toBeLessThan(0.86);
+          expect(Math.abs(sample.wall) * 1.5).toBeLessThan(1.04);
+        }
+      }
+  });
+
   it('sends light trails past the ship faster than wisps and cloud banks', () => {
     const motion = sample();
     const speeds = [
@@ -96,9 +128,9 @@ describe('hyperspace tunnel motion', () => {
     sampleTunnelCourse(route, 0.99999, false, tunnel);
     expect(tunnel.throat).toBeCloseTo(0, 4);
     sampleTunnelCourse(route, 1, false, tunnel);
-    expect(tunnel.offsets.every((offset) => offset === 0)).toBe(true);
+    expect(tunnel.wall).toBe(0);
     sampleTunnelCourse(route, 0.5, true, tunnel);
     expect(tunnel.throat).toBe(0);
-    expect(tunnel.offsets.every((offset) => offset === 0)).toBe(true);
+    expect(tunnel.wall).toBe(0);
   });
 });

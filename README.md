@@ -571,7 +571,7 @@ profiles keep the bright cores straight as beams flare around a shared vanishing
 The white cores and cyan glow brighten in proportion to star stretch, then dim as the
 trails retract on exit. The lines lengthen fastest during the lunge and broaden near the flash.
 Planets and moons occlude the stretched stars until the crossing flash overexposes the scene.
-The cloud mask closes over 2.82–3 seconds.
+The tunnel mask closes over 2.82–3 seconds.
 
 The exhaust builds from its current thrust and keeps its boost color. Contrails continue into
 early acceleration as the nozzles heat through amber and crimson to white-hot cyan, with a stretching wake

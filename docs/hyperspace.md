@@ -142,7 +142,7 @@ the wake and sparks.
 One canonical optical time advances through entry and its 0.42-second flash recovery, holds during
 cruise and runs backward on exit. Beam width and peak-only scatter derive from that same
 clock. Entry reaches white
-at three seconds and immediately fades into the cloud-only tunnel. Exit brightens the tunnel to white over 0.42 seconds, then contracts the beams
+at three seconds and immediately fades into the plasma tunnel. Exit brightens the tunnel to white over 0.42 seconds, then contracts the beams
 and fades from white together over the following three seconds. There is no full-white plateau or
 fully extended beam hold. The small screen-space scatter quad overexposes the foreground at the
 peak; the independent depth-tested mask retains exact zero/full endpoints and destination readiness.
@@ -205,8 +205,8 @@ had previously concealed.
 The optical sequence is:
 
 ```text
-beams grow and whiten together (3 s) → white peak → cloud-only tunnel
-cloud-only tunnel → white peak → beams contract and white fades together (3 s)
+beams grow and whiten together (3 s) → white peak → plasma tunnel
+plasma tunnel → white peak → beams contract and white fades together (3 s)
 ```
 
 | Visual effect                                        | Entry            | Exit — reversed |

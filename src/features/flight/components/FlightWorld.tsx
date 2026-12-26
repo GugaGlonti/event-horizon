@@ -43,6 +43,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   const firstFrame = useRef(false);
   const inspectionOffset = useRef(new Vector3());
   const adaptiveStreak = useRef(0);
+  const tunnelDraws = useRef({ calls: 0, triangles: 0 });
   const statsClock = useRef({ elapsed: 0, frames: 0 });
   const capture = useRef(new FrameCapture());
   const captureRequest = useRef(0);
@@ -127,10 +128,11 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       firstFrame.current = true;
       onReady();
     }
-    // WebGLRenderer resets info on the main render after the weather pass.
+    // WebGLRenderer resets info on the main render after the weather and tunnel passes.
     const cloudDraw = Number(visualMetrics.cloudPixels > 0);
-    const frameCalls = state.gl.info.render.calls + cloudDraw;
-    const frameTriangles = state.gl.info.render.triangles + cloudDraw * 2;
+    const frameCalls = state.gl.info.render.calls + cloudDraw + tunnelDraws.current.calls;
+    const frameTriangles =
+      state.gl.info.render.triangles + cloudDraw * 2 + tunnelDraws.current.triangles;
     const request = useRenderStatsStore.getState().captureRequest;
     if (request !== captureRequest.current) {
       captureRequest.current = request;
@@ -369,7 +371,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         trail={trail}
       />
       <EngineTrailBatch trail={trail} />
-      <HyperspaceTunnel session={session} />
+      <HyperspaceTunnel session={session} draws={tunnelDraws.current} />
     </>
   );
 }

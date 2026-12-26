@@ -10,7 +10,6 @@ export interface TunnelMotionSample {
   spinSin: number;
 }
 
-export const TUNNEL_VOLUME = Object.freeze({ steps: 16, nearDepth: 2.4, stepGrowth: 1.28 });
 export const TUNNEL_STORM = Object.freeze({
   cloudSpeed: 42,
   wispSpeed: 75,
@@ -18,23 +17,16 @@ export const TUNNEL_STORM = Object.freeze({
   streakSpeed: 430,
   spinRate: -0.68,
 });
-const depths = Array.from(
-  { length: TUNNEL_VOLUME.steps },
-  (_, index) => TUNNEL_VOLUME.nearDepth * TUNNEL_VOLUME.stepGrowth ** index,
-);
-const farDepth = TUNNEL_VOLUME.nearDepth * TUNNEL_VOLUME.stepGrowth ** (TUNNEL_VOLUME.steps - 1);
-const streamSlice = 10;
-export const TUNNEL_STREAMS = Object.freeze({
-  depth: TUNNEL_VOLUME.nearDepth * TUNNEL_VOLUME.stepGrowth ** streamSlice,
-  slice: streamSlice,
-});
+// Two projected chart samples describe the curve from the near wall to the eye.
+const wallDepth = 28;
+const farDepth = 97;
 const chartUnitsPerDepth = 0.95;
 const lateralScale = 0.42 / chartUnitsPerDepth;
 const steeringLookAhead = farDepth * chartUnitsPerDepth * 0.8;
 
 export function createTunnelCourseSample() {
   const point: ChartCourseSample = { x: 0, y: 0, heading: 0, segmentIndex: 0, parameter: 0 };
-  return { offsets: new Float32Array(TUNNEL_VOLUME.steps), throat: 0, point };
+  return { wall: 0, throat: 0, point };
 }
 
 /** Anticipate the upcoming bend in the same tangent frame as the tunnel centerline. */
@@ -55,25 +47,20 @@ export function sampleTunnelCourse(
   out: ReturnType<typeof createTunnelCourseSample>,
 ) {
   if (!route || reduced || progress >= 1) {
-    out.offsets.fill(0);
+    out.wall = 0;
     out.throat = 0;
     return;
   }
   const distance = progress * route.distance;
-  const { point, offsets } = out;
+  const { point } = out;
   sampleChartCourse(route, distance, point);
   const { x, y, heading } = point;
   const rightX = -Math.sin(heading);
   const rightY = Math.cos(heading);
-  let lateral = 0;
-  for (let index = 0; index < depths.length; index += 1) {
-    const depth = depths[index];
-    if (depth === undefined) break;
-    sampleChartCourse(route, distance + depth * chartUnitsPerDepth, point);
-    lateral = ((point.x - x) * rightX + (point.y - y) * rightY) * lateralScale;
-    offsets[index] = lateral;
-  }
-  out.throat = lateral / farDepth;
+  sampleChartCourse(route, distance + wallDepth * chartUnitsPerDepth, point);
+  out.wall = (((point.x - x) * rightX + (point.y - y) * rightY) * lateralScale) / wallDepth;
+  sampleChartCourse(route, distance + farDepth * chartUnitsPerDepth, point);
+  out.throat = (((point.x - x) * rightX + (point.y - y) * rightY) * lateralScale) / farDepth;
 }
 
 /** Negative texture travel brings fixed cloud features toward the camera; spin stays in the walls. */
