@@ -11,6 +11,12 @@ combat layers. See docs/operations.md before extending these systems. Current sc
 The desktop launcher scopes flight to Main or a development Test Realm. See docs/playtesting/README.md
 for authored starts, browser replay, benchmarks and isolated multiplayer checks.
 
+**Agents are encouraged to proactively create, extend, and maintain Test Realms and scenarios
+during development.** Use them to reproduce bugs, isolate features, validate gameplay, inspect
+visual changes, and benchmark performance. Reuse existing realms where appropriate. Keep useful
+scenarios available for future regression testing, and maintain strict isolation from the Main
+Universe.
+
 ## Before changing code
 
 - Inspect existing code, `package.json`, README, and relevant tests before editing.
