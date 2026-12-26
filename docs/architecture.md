@@ -128,6 +128,11 @@ and the radial up vector to resolve the target orientation even on steep entries
 Emergency braking bypasses cruise smoothing. Leveling and berth alignment retain
 their own limits, and manual steering releases autopilot immediately.
 
+The route still carries up to 18 positions. Guidance and the flight display use the same
+cubic Hermite spans between planetary samples. The display blends consecutive plans over
+one planning interval by matching distance fractions along each path. Both paths start at
+the interpolated ship and use the current render origin. Solid and dashed strokes share
+the resulting vertices. A new request revision immediately replaces the displayed route.
 The planner sweeps subdivided chords with padding for the maximum curve deviation. If the
 arc is unsafe, the existing planner checks other detours, including two horizons between
 a planet and moon. Quadratic curves join local obstacle detours. Stopping distance

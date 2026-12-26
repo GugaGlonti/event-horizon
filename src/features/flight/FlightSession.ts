@@ -373,6 +373,14 @@ export class FlightSession {
     return this.autopilot.readout;
   }
 
+  get activeRouteRevision() {
+    return this.autopilotRevision;
+  }
+
+  get followingPlanetaryArc() {
+    return this.autopilot.followingArc;
+  }
+
   get autopilotPath() {
     if (!this.autopilotRequest) return null;
     const authority = this.multiplayer.network.latest?.autopilot;

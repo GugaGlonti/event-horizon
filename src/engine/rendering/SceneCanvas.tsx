@@ -10,6 +10,7 @@ interface SceneCanvasProps {
   onContextLost?: () => void;
   cameraSettings?: CanvasProps['camera'];
   label?: string;
+  stencil?: boolean;
   shadows?: CanvasProps['shadows'];
   pixelRatio?: number;
   frameloop?: CanvasProps['frameloop'];
@@ -24,6 +25,7 @@ export function SceneCanvas({
   cameraSettings,
   label,
   shadows = false,
+  stencil = false,
   pixelRatio,
   frameloop = 'always',
 }: SceneCanvasProps) {
@@ -53,6 +55,7 @@ export function SceneCanvas({
       }
       gl={{
         logarithmicDepthBuffer: true,
+        stencil,
         antialias: true,
         alpha: false,
         powerPreference: 'high-performance',

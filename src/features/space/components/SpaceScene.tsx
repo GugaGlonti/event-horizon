@@ -33,6 +33,7 @@ export default function SpaceScene({
       pixelRatio={pixelRatio}
       onContextLost={onContextLost}
       shadows="soft"
+      stencil
       label="Interactive galaxy exploration environment"
       cameraSettings={{
         position: [...GAME_CONFIG.camera.chaseOffset],

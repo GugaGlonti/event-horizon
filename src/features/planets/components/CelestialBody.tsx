@@ -21,6 +21,7 @@ import { bodyRotation } from '@/engine/planetary/coordinates';
 import { weatherPhase } from '@/engine/planetary/environment';
 import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
 import { inlandLakes } from '@/engine/planetary/inlandWater';
+import { PLANET_SURFACE_ORDER, planetSurfaceStencil } from '@/engine/rendering/planetDepth';
 import {
   advanceBlend,
   focalPixels,
@@ -380,9 +381,10 @@ export function CelestialBody({
   return (
     <group ref={group} scale={body.radius}>
       <group ref={rotatingFrame}>
-        <mesh ref={surface}>
+        <mesh renderOrder={PLANET_SURFACE_ORDER} ref={surface}>
           <primitive object={geometry} attach="geometry" />
           <shaderMaterial
+            {...planetSurfaceStencil}
             ref={surfaceMaterial}
             vertexShader={body.terrain ? solidSurfaceVertex : celestialVertex}
             fragmentShader={fragment}
@@ -404,9 +406,10 @@ export function CelestialBody({
           </mesh>
         )}
         {lakeSurfaces.map(({ id, radius, rotation, angle, uniforms }, index) => (
-          <mesh key={id} quaternion={rotation} scale={radius}>
+          <mesh renderOrder={PLANET_SURFACE_ORDER} key={id} quaternion={rotation} scale={radius}>
             <sphereGeometry args={[1, 32, 6, 0, Math.PI * 2, 0, angle]} />
             <shaderMaterial
+              {...planetSurfaceStencil}
               ref={(material) => {
                 lakeMaterials.current[index] = material;
               }}
@@ -417,7 +420,7 @@ export function CelestialBody({
           </mesh>
         ))}
         {rivers.map(({ id, position, bank, uv, index, length }, i) => (
-          <mesh key={id}>
+          <mesh renderOrder={PLANET_SURFACE_ORDER} key={id}>
             <bufferGeometry>
               <bufferAttribute attach="attributes-position" args={[position, 3]} />
               <bufferAttribute attach="attributes-bank" args={[bank, 3]} />
@@ -425,6 +428,7 @@ export function CelestialBody({
               <bufferAttribute attach="index" args={[index, 1]} />
             </bufferGeometry>
             <shaderMaterial
+              {...planetSurfaceStencil}
               ref={(material) => {
                 riverMaterials.current[i] = material;
               }}
@@ -484,11 +488,12 @@ export function CelestialBody({
       )}
       {body.ocean && (
         // Enclose the analytical sphere so curved water stays at the collision datum.
-        <mesh scale={uniforms.uWaterRadius.value * 1.003}>
+        <mesh renderOrder={PLANET_SURFACE_ORDER} scale={uniforms.uWaterRadius.value * 1.003}>
           <primitive object={geometry} attach="geometry" />
           <shaderMaterial
             vertexShader={celestialVertex}
             uniforms={uniforms}
+            {...planetSurfaceStencil}
             ref={oceanMaterial}
             fragmentShader={oceanFragment}
             side={BackSide}

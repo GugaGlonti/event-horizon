@@ -38,6 +38,7 @@ import {
   terrainRoots,
   terrainSplitKeys,
 } from '@/engine/planetary/terrainLod';
+import { PLANET_SURFACE_ORDER, planetSurfaceStencil } from '@/engine/rendering/planetDepth';
 import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
 import { advanceBlend, focalPixels, smoothLod } from '@/engine/rendering/renderLod';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
@@ -82,6 +83,7 @@ function Patch({
 }) {
   return (
     <mesh
+      renderOrder={PLANET_SURFACE_ORDER}
       position={entry.anchor.toArray()}
       geometry={entry.geometry}
       material={material}
@@ -150,6 +152,7 @@ export function PlanetTerrain({
   const material = useMemo(
     () =>
       new ShaderMaterial({
+        ...planetSurfaceStencil,
         wireframe: debug === 'terrain',
         // One active terrain program. Remove other archetypes' material work at compile time.
         defines: { TERRAIN_TYPE: surfacePatterns[body.surface.pattern].toFixed(1) },
