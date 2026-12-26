@@ -388,7 +388,7 @@ function planetaryLab() {
 }
 
 // Exercise the real snapshot and facility paths without mutating Main or
-// teaching clients to send damage. The normal docking leases remain available.
+// teaching clients to send damage. The normal pad leases remain available.
 function recoverySystem(pelagos: StarSystemDefinition): StarSystemDefinition {
   const body = pelagos.bodies.find((b) => b.id === 'pelagos');
   const city = body?.settlements?.find((c) => c.kind === 'capital');
@@ -539,7 +539,7 @@ function capitalLab() {
           ['twilight', 'last light', [-550, 385, -330], -0.24, 11700],
           ['grid', 'night district survey', [100, 2350, 850], -0.75, 38000],
           ['blackout', 'grid failure at 9 seconds', [100, 2350, 850], -0.75, 38000],
-          ['landing', 'night docking', [0, 110, 320], -0.18, 38000],
+          ['landing', 'night landing', [0, 110, 320], -0.18, 38000],
         ] as const
       ).map(
         ([id, title, offset, pitch, time]): RealmScenario => ({

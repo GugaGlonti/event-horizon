@@ -60,11 +60,12 @@ export function NavigationHud({
   const arrival = session.autopilotDepartureId
     ? 'Jump'
     : session.autopilotStation || target?.landable
-        ? 'Land'
-        : followed
-          ? 'Follow'
-          : 'Hold';
-  const berth = status?.stage === 'Landing' && session.autopilotStation ? session.stationReadout : null;
+      ? 'Land'
+      : followed
+        ? 'Follow'
+        : 'Hold';
+  const berth =
+    status?.stage === 'Landing' && session.autopilotStation ? session.stationReadout : null;
   const directRange =
     end && !waypoint && status?.path.length === 1
       ? Math.hypot(end[0] - ship[0], end[1] - ship[1], end[2] - ship[2])

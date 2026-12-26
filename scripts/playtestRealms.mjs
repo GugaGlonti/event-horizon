@@ -150,7 +150,7 @@ async function selectRimeSurvey(page) {
     .getByRole('button', { name: /Rime Survey/i })
     .click();
   await page.getByText('Vesper → Rime → Rime Survey', { exact: true }).waitFor();
-  await page.getByText('Hyperspace → Dock', { exact: true }).waitFor();
+  await page.getByText('Hyperspace → Land', { exact: true }).waitFor();
 }
 
 async function jump(page, destination) {

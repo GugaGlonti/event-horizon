@@ -27,7 +27,7 @@ export const cardCopy: Record<RealmId, { title: string; description: string }> =
     description: 'Fly over the capital in changing light and weather.',
   },
   'docking-lab': {
-    title: 'Docking',
+    title: 'Pad landings',
     description: 'Practice approaches to hangars, berths and surface pads.',
   },
   'combat-arena': {

@@ -613,14 +613,15 @@ export function FlightHud({
         roll left and right. Q and E yaw left and right. W and S adjust Sublight throttle.
         Double-tap W for full normal throttle or S for zero. In Combat, hold W to accelerate or S to
         brake and then reverse. Release both keys to slow to a stop. Space fires in Combat. A/D
-        strafe and R/V raise or lower the ship. Tab confirms the displayed action, including takeoff. Double-tap S to hold position on autopilot. Press Tab or W to resume. Aim at
-        a contact and press Tab to lock it. Press Tab again in Sublight to engage autopilot,
-        including landing at ports and marked zones. In Sublight, hold Shift at full normal
-        throttle to raise the boost setting, release to hold it, and press S to lower it. In Combat,
-        hold Shift with W to boost. Boost burns extra fuel. C cycles views, F requests Sublight or
-        Combat, L cycles the lane display during a jump, and Escape opens or closes the flight menu.
-        M opens or closes the navigation map. Select a world under Local to survey it under Planet.
-        In realms with hyperspace travel, select a system under Galaxy to plot a jump.
+        strafe and R/V raise or lower the ship. Tab confirms the displayed action, including
+        takeoff. Double-tap S to hold position on autopilot. Press Tab or W to resume. Aim at a
+        contact and press Tab to lock it. Press Tab again in Sublight to engage autopilot, including
+        landing at ports and marked zones. In Sublight, hold Shift at full normal throttle to raise
+        the boost setting, release to hold it, and press S to lower it. In Combat, hold Shift with W
+        to boost. Boost burns extra fuel. C cycles views, F requests Sublight or Combat, L cycles
+        the lane display during a jump, and Escape opens or closes the flight menu. M opens or
+        closes the navigation map. Select a world under Local to survey it under Planet. In realms
+        with hyperspace travel, select a system under Galaxy to plot a jump.
       </p>
       <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
     </div>

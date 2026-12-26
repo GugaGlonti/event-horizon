@@ -8,7 +8,7 @@ export const REALMS = [
     name: 'Event Horizon — Main Universe',
     category: 'MAIN',
     purpose:
-      'Explore the ten-system galaxy, fly and dock, or join an authoritative multiplayer room.',
+      'Explore the ten-system galaxy, fly and land, or join an authoritative multiplayer room.',
     type: 'Main galaxy',
     multiplayer: true,
     hyperspace: true,
@@ -75,7 +75,7 @@ export const REALMS = [
   },
   {
     id: 'docking-lab',
-    name: 'Docking Laboratory',
+    name: 'Pad Landing Laboratory',
     category: 'TEST',
     purpose: 'Stage a clear approach to an orbital hangar, an external berth or a surface pad.',
     type: 'Gameplay test',
