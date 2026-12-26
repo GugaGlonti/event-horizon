@@ -43,7 +43,7 @@ export const REALMS = [
     name: 'Spacecraft & Shipyard Laboratory',
     category: 'TEST',
     purpose:
-      'Compare flight characteristics, test station services, and verify loadouts with other pilots.',
+      'Test shipyards, trade, wing orders and squadron comms. Answer the Daybreak fleet call from Operations.',
     type: 'Spacecraft, ownership and multiplayer test',
     multiplayer: true,
     hyperspace: false,

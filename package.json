@@ -25,6 +25,7 @@
     "test:load": "tsx scripts/loadTest.ts",
     "verify:planetary": "tsx scripts/planetaryVerification.ts",
     "assets:characters": "node scripts/characterRoster.mjs",
+    "verify:operations": "node scripts/playtestOperations.mjs",
     "verify:realms": "node scripts/playtestRealms.mjs",
     "assets:doctor": "tsx tools/asset-pipeline/pipeline.mjs doctor",
     "assets:generate": "tsx tools/asset-pipeline/pipeline.mjs generate",

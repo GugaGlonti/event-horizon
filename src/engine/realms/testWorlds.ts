@@ -681,6 +681,22 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
             benchmark: true,
           },
           {
+            id: 'daybreak',
+            name: 'Daybreak · fleet call via Operations',
+            systemId: solara.id,
+            time: 30,
+            fleetModel: 'peregrine',
+            location: {
+              kind: 'surface',
+              body: 'pelagos',
+              latitude: 0.22,
+              longitude: 2.86,
+              altitude: 72000,
+              pitch: -0.57,
+            },
+            benchmark: true,
+          },
+          {
             id: 'shipyard-service',
             name: 'Worn M-42 Mule · repair and rearm',
             systemId: solara.id,

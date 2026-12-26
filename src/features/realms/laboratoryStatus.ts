@@ -47,6 +47,15 @@ function status(session: FlightSession) {
     ...(session.realm.metadata.id === FLEET_LAB_ID
       ? {
           fleet: {
+            capitals: ships
+              .filter((s) => s.sections)
+              .map((s) => ({
+                id: s.id,
+                hull: s.health.hull,
+                sections: { ...s.sections },
+                anchored: s.stationary,
+              })),
+            contract: session.fleet.getSnapshot().profile?.career.contract?.job ?? null,
             credits: session.fleet.getSnapshot().profile?.credits ?? null,
             model: combat.simulation.player.config.fit?.model ?? null,
             equipped: combat.simulation.player.config.fit?.equipment ?? [],
