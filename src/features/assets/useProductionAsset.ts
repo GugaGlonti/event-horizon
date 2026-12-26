@@ -118,14 +118,21 @@ export function acquireProductionAsset(gl: WebGLRenderer, entry: AssetEntry, raw
     const next: Lease = {
       users: 0,
       controller,
-      promise: decode(gl, entry, url, controller, raw).then((asset) => {
-        next.release = retainSceneResources(asset.gltf.scene, () => undefined);
-        if (controller.signal.aborted) {
-          next.release();
-          controller.signal.throwIfAborted();
-        }
-        return asset;
-      }),
+      promise: decode(gl, entry, url, controller, raw).then(
+        (asset) => {
+          next.release = retainSceneResources(asset.gltf.scene, () => undefined);
+          if (controller.signal.aborted) {
+            next.release();
+            controller.signal.throwIfAborted();
+          }
+          return asset;
+        },
+        (error: unknown) => {
+          // A retry can acquire a new lease before the old consumer unmounts.
+          if (store.get(url) === next) store.delete(url);
+          throw error;
+        },
+      ),
     };
     store.set(url, next);
     lease = next;
@@ -150,22 +157,23 @@ export function acquireProductionAsset(gl: WebGLRenderer, entry: AssetEntry, raw
 }
 
 /** A renderer-local lease shares textures and geometry. Only committed consumers start requests. */
-export function useProductionAsset(entry: AssetEntry | undefined, raw = false): State {
+export function useProductionAsset(entry: AssetEntry | undefined, raw = false, attempt = 0): State {
   const gl = useThree((state) => state.gl);
   const url = entry && productionUrl(entry, raw);
-  const [result, setResult] = useState<{ url: string; state: State }>();
+  const [result, setResult] = useState<{ url: string; attempt: number; state: State }>();
   useEffect(() => {
     if (!entry || !url) return;
     const lease = acquireProductionAsset(gl, entry, raw);
     let active = true;
     lease.result.then(
       (asset) => {
-        if (active) setResult({ url, state: { status: 'ready', asset } });
+        if (active) setResult({ url, attempt, state: { status: 'ready', asset } });
       },
       (error: unknown) => {
         if (active)
           setResult({
             url,
+            attempt,
             state: {
               status: 'error',
               error: error instanceof Error ? error.message : String(error),
@@ -177,6 +185,6 @@ export function useProductionAsset(entry: AssetEntry | undefined, raw = false): 
       active = false;
       lease.release();
     };
-  }, [entry, gl, url, raw]);
-  return result && result.url === url ? result.state : pending;
+  }, [entry, gl, url, raw, attempt]);
+  return result && result.url === url && result.attempt === attempt ? result.state : pending;
 }
