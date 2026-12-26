@@ -504,14 +504,14 @@ See [CREDITS.md](CREDITS.md) for the mastering recipe and offline audition comma
 Select another system in the galaxy map. The chart shows route distance in light years and estimated
 jump time. Current-system, overlapping and cooldown requests remain unavailable.
 
-| State        | Duration                  | Behavior                                                           |
-| ------------ | ------------------------- | ------------------------------------------------------------------ |
-| ALIGNMENT    | 3.2 s                     | Silently align, bank and level out                                 |
-| ACCELERATING | 3 s                       | Audio buildup, star stretch, forward surge and cloud crossing      |
-| HYPERSPACE   | 3.4 s + 0.12 s/light year | Distance-scaled transit under the opaque blue corridor             |
-| EXITING      | 3.42 s                    | Mirrored beam contraction and fading white; braking follows reveal |
-| COOLDOWN     | 4 s                       | Keyboard flight resumes at 100 m/s; hyperdrive recharges           |
-| IDLE         | —                         | Ready for another course                                           |
+| State        | Duration                  | Behavior                                                      |
+| ------------ | ------------------------- | ------------------------------------------------------------- |
+| ALIGNMENT    | 3.2 s                     | Silently align, bank and level out                            |
+| ACCELERATING | 3 s                       | Audio buildup, star stretch, forward surge and cloud crossing |
+| HYPERSPACE   | 3.4 s + 0.12 s/light year | Distance-scaled transit under the opaque blue corridor        |
+| EXITING      | 3.42 s                    | Reveal the destination, brake and blend back into Sublight    |
+| COOLDOWN     | 4 s                       | Resume Sublight at 2,000 m/s while the hyperdrive recharges   |
+| IDLE         | —                         | Ready for another course                                      |
 
 Galactic coordinates supply both headings and light-year distances. Longer routes take longer; ETA
 includes alignment, entry, transit and exit, excluding cooldown. Destination preparation or readiness
@@ -565,7 +565,7 @@ profiles keep the bright cores straight as beams flare around a shared vanishing
 Thin trails grow slowly at first and lengthen fastest during the lunge. They broaden and
 brighten as the camera settles. Planets and moons occlude the stretched stars until the
 crossing flash overexposes the scene. The cloud mask closes over 2.82–3 seconds.
-The three-second stretch and brightening curves reverse on exit.
+On exit the brightness curve reverses and the trails shorten fastest as the ship brakes.
 
 Existing contrails fade in the departure system during alignment. At the start of acceleration,
 the nozzles build from blue through amber and crimson to white-hot cyan, with a stretching wake
@@ -580,11 +580,13 @@ as they race past the ship.
 The walls roll counterclockwise at about 39 degrees per second. The bright core follows the next turn,
 and pulsing blue light casts soft shadows across the hull and cockpit.
 
-Entry and exit share one 3.42-second optical sequence. Exit runs it backward: the tunnel brightens
+Entry and exit each take 3.42 seconds including flash recovery. On exit the tunnel brightens
 for 0.42 seconds, then beam contraction and recovery from white happen together over exactly
 three seconds (0.42–3.42 seconds). Beams return beneath near-white at 0.42–0.48 seconds, and the
 world mask clears over 0.42–0.6 seconds. Physical braking, engine release and the camera/audio
-impulse begin at 0.72 seconds. Star heads stay fixed on the galactic sky. Both transitions reach
+impulse begin at 0.72 seconds. The camera pushes forward and the nozzles flare as the brake
+sound peaks 0.21 seconds later. The star trails and engine wake shorten sharply, then
+settle gradually. Star heads stay fixed on the galactic sky. Both transitions reach
 white only at their shared peak, with no plateau or separate fully extended beam hold.
 The hull and cockpit bank into the plotted turns. Turbulence arrives in short groups of small jolts.
 The ship rocks and settles back onto its heading, with the camera, tunnel and hyperdrive rumble
@@ -592,6 +594,8 @@ responding to each jolt. Hull, cockpit and exhaust keep their foreground depth t
 Reduced-motion preferences
 suppress trails, turbulence, recoil, animated clouds/light, exposure and dynamic FOV.
 
+During the last second the lane map fades as the flight instruments return.
+The Sublight engines fade in under the hyperdrive over the final 0.8 seconds.
 Arrival preserves damage, fuel, trip distance and camera preference, then restores
 keyboard flight in Sublight at 2,000 m/s and full throttle. W and S adjust that setting.
 The flight menu's **Abort jump** action cancels safely. Before destination admission or activation,

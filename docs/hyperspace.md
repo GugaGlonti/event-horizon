@@ -5,15 +5,17 @@ local flight and collision coordinates remain metres. Transit lasts `3.4 + dista
 Alignment, entry and exit add 3.2, 3 and 3.42 seconds respectively. Alignment is silent; recorded
 and synthesized hyperdrive buildup starts with acceleration and reaches full spool at the
 ignition point 1.4 seconds into acceleration. The departure lunge runs from 1.8 to 2.1 seconds.
-Beam growth and whitening span three seconds,
-then exit reverses that same curve. The entry optical sequence also includes 0.42 seconds of flash
+Beam growth and whitening span three seconds. Exit reverses the whitening curve and
+shortens the trails as the ship brakes. Entry also includes 0.42 seconds of flash
 recovery inside early transit, giving each complete boundary transition 3.42 seconds. Cooldown is
 another four seconds after keyboard flight returns. Solara → Vesper is 48.5 LY and about 18.8 seconds
 before control returns; Solara → Aether is 63.0 LY and about 20.6 seconds. Preparation/readiness holds
 can extend those estimates.
 
-The live lane map fades in on the right side of the HUD at alignment and fades out when the
-jump ends. Reduced-motion mode skips the fades.
+The live lane map fades in on the right side of the HUD at alignment. On arrival the ETA
+clears the velocity gauge area, then the lane map fades as the instruments return over the last second.
+The gauges show the speed along the arrival path and remain inert until control returns.
+Reduced-motion mode skips the fades.
 It zooms in on the galaxy chart's plotted course. The Kestrel stays fixed and points up. The route
 and nearby systems rotate around it as the ship follows each bend.
 Chart routes use short detours with rounded turns to clear intervening systems, such as Vesper
@@ -115,7 +117,7 @@ Endpoint travel scales with each star's own camera-space depth, approaching 98�
 at full stretch. A 0.5% remaining-depth floor bounds projection. Distant stars' trails now leave
 the viewport earlier instead of remaining short under a fixed sky-radius displacement.
 Stretch keeps growing until the peak, without an early full-length hold.
-Exit reverses both curves. White cores and blue source glow share the brightness buildup.
+White cores and blue source glow share the brightness buildup.
 Ordinary source stars retain their normal radiance, and the white/blue ray color stays fixed.
 Full-screen scatter is reserved for the top 10% of foreground exposure.
 At 1.4 seconds the camera eases back as the drive ignites. Recoil, the contactor sound,
@@ -152,9 +154,12 @@ Star sources stay anchored to their catalogue coordinates throughout both crossi
 the forward endpoints back to those stars. Exit stays opaque through 0.42 seconds, then reverses the
 entry wipe over 0.42–0.6 seconds. Beam visibility recovers at 0.42–0.48 seconds as contraction and
 the white fade start together. Heavy braking, engine release and the camera/audio impulse begin at
-0.72 seconds, after the world mask clears. Lens widening holds through the reveal before settling;
-chase-camera spacing follows the braking beat. Braking follows mask clearance by 0.12 seconds
-independently of the departure impulse. Optical trails cannot release the world mask. The analytical coast still ends at
+0.72 seconds, 0.12 seconds after the world mask clears. The first 0.42 seconds of braking
+remove 60% of the full trail length. The remaining 40% follows the three-second optical curve.
+Camera recoil, cockpit reflection and exhaust flare peak with the recorded strike at 0.93 seconds
+into exit. The wake contracts ahead of the cooling nozzles. Sublight engines fade in under
+the remaining hyperdrive sound from 2.62 to 3.42 seconds. Optical trails cannot release the world mask.
+The analytical coast still ends at
 the configured resume speed. In the masked transit, the hull and cockpit yaw and bank toward the
 same plotted bend as the tunnel. Each burst delivers three small jolts, followed by a damped return
 to the plotted heading. The motion settles within a second and leaves calm stretches between bursts.
@@ -195,10 +200,9 @@ Reduced motion suppresses trails, turbulence, recoil, dynamic FOV, exposure, ani
 moving highlights, retaining steady blue illumination and a uniform opacity transition. No particle stream, asset textures,
 dependencies or audio assets were added. Normal-flight audio ownership and gestures are unchanged.
 
-The camera retains its pre-jump speed/FOV contribution through the masked world relocation, then
-blends toward the configured resume-speed contribution during braking. Both cameras preserve their lens at
-system commit and control handoff. This removes a 3.33-degree cockpit FOV step that chase damping
-had previously concealed.
+The camera eases from its departure framing to cruise framing inside the opaque tunnel.
+Both cameras hold that framing across system commit, compress briefly on braking and settle
+at the normal Sublight field of view before control returns.
 
 The optical sequence is:
 
@@ -207,17 +211,17 @@ beams grow and whiten together (3 s) → white peak → cloud-only tunnel
 cloud-only tunnel → white peak → beams contract and white fades together (3 s)
 ```
 
-| Visual effect                                        | Entry            | Exit — reversed |
-| ---------------------------------------------------- | ---------------- | --------------- |
-| Beam growth/brightening or contraction/recovery      | 0–3 s            | 0.42–3.42 s     |
-| World mask closes/clears                             | 2.82–3 s         | 0.42–0.6 s      |
-| Beams disappear/reappear beneath white               | 2.94–3 s         | 0.42–0.48 s     |
-| White recovers into tunnel/tunnel brightens to white | Transit 0–0.42 s | 0–0.42 s        |
+| Visual effect                                        | Entry            | Exit        |
+| ---------------------------------------------------- | ---------------- | ----------- |
+| Beam growth/brightening or contraction/recovery      | 0–3 s            | 0.42–3.42 s |
+| World mask closes/clears                             | 2.82–3 s         | 0.42–0.6 s  |
+| Beams disappear/reappear beneath white               | 2.94–3 s         | 0.42–0.48 s |
+| White recovers into tunnel/tunnel brightens to white | Transit 0–0.42 s | 0–0.42 s    |
 
 Reduced motion disables flashes and dynamic star trails. The spotlight, ambient light and canopy
 reflection share the foreground exposure curve. The scatter quad adds one draw/two triangles during exposure,
 with no render target, texture or noise sample. Both complete optical sequences last 3.42 seconds;
-the merged beam/white effect occupies exactly three seconds each way. Exit timings derive from entry.
+the merged beam/white effect occupies exactly three seconds each way. Braking follows the reveal.
 Shared authority and client coast integrals/corridor checks use the shortened exit, while the
 endpoint hands off at the configured resume speed.
 
@@ -228,6 +232,21 @@ blue cloud depth and illuminated foreground surfaces. Inspected primary referenc
 The effect is an original procedural interpretation; film images/footage are not bundled.
 The [requested Andor clip at 0:07](https://www.youtube.com/watch?v=_y92SdOjJ2M&t=7s) was also inspected
 in the browser for cloud detail, blue pulses and directional hull illumination.
+
+## Arrival timing verification
+
+The offline Transition Range jump scenario completed Solara → Vesper → Aether → Solara
+in headless desktop Chrome. The route used chase at 1366×768, cockpit at 990×660 and
+reduced-motion rear view at 990×660. In both forward views the lens reached minimum FOV
+about 0.23 seconds after the Web Audio brake cue. The chase exhaust peaked at 0.20 seconds.
+The speed gauge showed 2,000 m/s across handoff and never overlapped the ETA. Both audio
+contexts had signal during the crossfade. These measurements cover browser scheduling and
+rendered frames. Speaker latency and multiplayer flight were outside this check.
+
+Pausing during the crossfade held the camera and instruments and muted audio. Resuming
+did not repeat the brake cue. Aborting after destination commit retained Vesper, and
+reset restored normal control. Reduced motion kept a steady lens and suppressed streaks
+and sparks. The mask stayed opaque across system commit.
 
 ## Straight beam profile and faster reach verification — 3 November 2026
 

@@ -440,7 +440,7 @@ The three-second entry uses one clock for the drive mix, camera, exhaust and sta
 with drive ignition and the exhaust wake. The impact sound, recoil and sparks start at 1.8 seconds.
 `jumpExposure` raises the smooth ramp to the fourth power for hull lighting. `jumpBeamBloom`
 raises exposure to the sixth power to delay additive widening and brightening until after
-the lunge. Thin trails retain 25% core radiance. The optical curves reverse on exit.
+the lunge. Thin trails retain 25% core radiance. The exposure and mask curves reverse on exit.
 `Starfield` updates the mounted material's `uBeamBrightness` each frame; beam widening,
 the white beam cores and blue source glow use it while ordinary star radiance stays steady. Exit
 reverses the same envelope, and reduced motion disables the beam radiance contribution.
@@ -454,8 +454,8 @@ renders optical scatter after the foreground; the independent 80 m world mask pr
 
 One optical timeline covers three seconds of entry plus 0.42 seconds of flash recovery during early
 transit. `HyperspaceController.crossingTime` advances through it, holds its opaque endpoint during
-cruise and runs backward over the 3.42-second exit. Length and whitening share the same rise and
-reverse together for exactly three seconds. Exposure peaks once at entry 3 seconds / exit 0.42
+cruise and runs backward over the 3.42-second exit. On exit, 40% of beam length follows this
+clock and 60% contracts over the first 0.42 seconds of braking. Exposure peaks once at entry 3 seconds / exit 0.42
 seconds and immediately fades, without a plateau. Both shader phases use the same width/glow
 profile and spatial mask. Star sources remain on their original sky coordinates throughout the jump. Reduced
 motion suppresses trails and flashes and uses a uniform opacity blend.
@@ -491,14 +491,17 @@ seconds. Braking, recoil/lens/audio impact and engine release begin at 0.72 seco
 coverage clears. Lens widening holds through reveal before settling; chase-camera translation
 follows the analytical braking path without accumulating a speed-dependent gap. Optical visibility
 never changes world-mask coverage or destination readiness.
-`FlightCamera` retains the pre-jump speed/FOV contribution through masked relocation, then blends
-it toward the Sublight speed contribution during braking. Cockpit's immediate lens updates and
-chase's damped updates preserve FOV at both system commit and the normal-flight handoff.
+`FlightCamera` blends the speed contribution to the lens toward its Sublight value during
+opaque transit. Chase and cockpit sample the same eased braking impulse directly. Camera recoil,
+cockpit reflection and nozzle flare peak 0.21 seconds after the brake cue.
 The analytical distance integral exactly matches the final pose and handoff velocity. Gameplay
 motion values live in engine/navigation/HyperspaceController.ts and the full swept corridor uses those same bounds. Celestial assets use
 procedural geometry/shaders. The shared spacecraft GLB library stays mounted
 across handoffs. The old keyed SystemScene releases its owned resources.
 
+During the last second the lane map and inert flight instruments use complementary opacity
+from the published exit progress. The gauges take speed from `hyperspaceArrivalSpeed`, the
+derivative of the analytical path, while the controller awaits handoff.
 On cooldown entry, normal keyboard flight can resume when the flight menu is closed.
 Camera mode and fuel survive. Both authority and offline arrivals resume in
 Sublight at its normal cruise ceiling and full throttle. The arrival notice lasts three seconds.
@@ -509,6 +512,9 @@ and master compressor.
 then decodes/caches them per context. Spool pitch rises during early acceleration; its loop
 crossfades into a low airframe bed across ignition. The departure contactor and arrival brake cues each fire once.
 Exit audio waits for reveal progress, including while renderer readiness holds the scene opaque.
+The recorded and synthesized drive beds drop together on braking. In the last 0.8 seconds
+`FlightSession` brings up the regular turbine voices at the handoff throttle. Those same voices
+continue into normal flight without triggering a boost or release sample.
 Synthesized converter and airframe loops reinforce the sampled beds and carry playback through
 fetch or decode failure. Two bounded synthesized strikes cover unavailable crossing samples. Audio
 loading is independent of simulation and renderer readiness.
@@ -643,7 +649,7 @@ source glow blooms around the fixed star; only the ray extends outward. At zero 
 circular star point remains.
 `jumpFlash` maps only the top 10% of foreground exposure to full-screen scatter, preserving
 the white-covered beam/cloud exchange without washing out the main buildup.
-Three-second entry/reversed exit and readiness gates remain unchanged.
+The three-second optical duration and readiness gates remain unchanged.
 Reduced motion zeros stretch and exposure, and the tunnel stays beam-free. Geometry, buffers,
 draw count and the tunnel's foreground boundary are retained; there is no new particle stream, texture,
 render target or accumulating star simulation.
