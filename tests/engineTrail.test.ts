@@ -150,14 +150,14 @@ describe('engine contrails', () => {
     position.z -= appearance.speed * 0.02;
     const first = frame(0.02, 2.4);
     expect(first).toBeGreaterThan(1);
-    expect(trail.ends[2]).toBe(-58.25);
+    expect(trail.ends[2]).toBe(position.z + 1.75);
     const cornerX = trail.ends[0];
     position.x += appearance.speed * 0.02;
     const second = frame(0.04, 2.4);
     const corner = (second - first) * 4;
     expect(second - first).toBeGreaterThan(1);
     expect(trail.ends[corner]).toBe(cornerX);
-    expect(trail.ends[corner + 2]).toBeLessThan(-45);
+    expect(trail.ends[corner + 2]).toBeLessThan(position.z + 15);
     expect(trail.starts.slice(corner - 4, corner - 1)).toEqual(
       trail.ends.slice(corner, corner + 3),
     );

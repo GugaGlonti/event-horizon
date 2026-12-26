@@ -110,13 +110,13 @@ describe('Sublight autopilot', () => {
     expect(guidance?.throttlePreset).toBe('min');
   });
   it.each([0.6, 1, 1.3])('bounds real stopping travel with fitted brake scale %s', (scale) => {
-    for (const speed of [100, 1000, 2000, 2001, 3000]) {
+    for (const speed of [100, 1000, 2000, 2001, 3000, 5000]) {
       const controller = new FlightController({ ...PLAYER_SHIP.flight, travelBrakingScale: scale });
       controller.relocate(new Vector3(), new Quaternion(), speed, 'travel');
       const limit = stoppingDistance(speed, scale);
       expect(safeSpeed(limit, scale)).toBeCloseTo(speed);
       const input = createFlightInput();
-      for (let tick = 0; controller.speed > 0.1 && tick < 4800; tick++)
+      for (let tick = 0; controller.speed > 0.1 && tick < 60 * 120; tick++)
         controller.step(input, 1 / 120);
       expect(controller.speed).toBeLessThanOrEqual(0.1);
       expect(new Vector3().fromArray(controller.snapshot().position).length()).toBeLessThan(limit);

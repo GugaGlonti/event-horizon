@@ -21,6 +21,7 @@ export const FLIGHT_MODE_CONFIG = Object.freeze({
 
 export const FUEL_CONFIG = Object.freeze({
   combatBurn: 0.000015,
+  combatBoostReferenceSpeed: 3_000,
   sublightBurn: 0.000025,
   maxBoostBurn: 0.001,
 });
@@ -41,7 +42,7 @@ export const FLIGHT_RESPONSE = Object.freeze({
 
 export const SUBLIGHT_CONFIG = Object.freeze({
   maxSpeed: 2_000,
-  boostMaxSpeed: 3_000,
+  boostMaxSpeed: 5_000,
   acceleration: 280,
   braking: 280,
   boostBraking: 160,
@@ -69,7 +70,9 @@ export function fuelBurnRate(
   forwardSpeed = MIN_FLIGHT_SPEED,
 ) {
   const normalBurn = mode === 'travel' ? FUEL_CONFIG.sublightBurn : FUEL_CONFIG.combatBurn;
-  const speedFraction = Math.max(0, Math.min(1, forwardSpeed / SUBLIGHT_CONFIG.boostMaxSpeed));
+  const referenceSpeed =
+    mode === 'travel' ? SUBLIGHT_CONFIG.boostMaxSpeed : FUEL_CONFIG.combatBoostReferenceSpeed;
+  const speedFraction = Math.max(0, Math.min(1, forwardSpeed / referenceSpeed));
   const boostSurcharge = FUEL_CONFIG.maxBoostBurn - FUEL_CONFIG.sublightBurn;
   return (
     normalBurn * Math.max(forwardPower, jetPower) +

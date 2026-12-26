@@ -418,15 +418,15 @@ describe('real authoritative room protocol', () => {
         client,
         'snapshot',
         (s) => Boolean(own(s)?.boosting) && -(own(s)?.velocity[2] ?? 0) > boostSpeed - 0.5,
-        9000,
+        18000,
       );
       expect(snapshotSchema.safeParse(boosted).success).toBe(true);
       expect(own(boosted)).toMatchObject({
         flightMode: 'travel',
         selectedThrottle: MAX_SUBLIGHT_THROTTLE,
       });
-      expect(own(boosted)?.fuel).toBeGreaterThan(0.992);
-      expect(own(boosted)?.fuel).toBeLessThan(0.996);
+      expect(own(boosted)?.fuel).toBeGreaterThan(0.987);
+      expect(own(boosted)?.fuel).toBeLessThan(0.992);
       expect(own(boosted)?.velocity[2]).toBeCloseTo(-boostSpeed, 0);
       boost = false;
       const held = await until<WorldSnapshot>(client, 'snapshot', (s) => s.ack >= boosted.ack + 4);
@@ -462,7 +462,7 @@ describe('real authoritative room protocol', () => {
       clearInterval(timer);
       await client.leave();
     }
-  }, 14000);
+  }, 23000);
 
   it('joins a shared room, rejects forged state, fires centrally, respawns and transfers a stable guest', async () => {
     const a = await join('Alpha'),
