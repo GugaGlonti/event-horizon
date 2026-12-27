@@ -43,12 +43,14 @@ import {
   smoothLod as smoothRange,
 } from '@/engine/rendering/renderLod';
 import { terminalAt } from '@/engine/stations/pelagosTerminals';
+import { rime } from '@/engine/stations/rime';
 import { stationPose } from '@/engine/stations/stationGeometry';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { RimeSurvey } from '@/features/stations/RimeSurvey';
 import { TerminalScene } from '@/features/stations/TerminalScene';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
@@ -603,6 +605,10 @@ function City({
     const release = reserveVisualBytes(layout.buildings.length * 64 + 76 * layout.roads.length);
     return () => release?.();
   }, [layout, active]);
+  // Update the rotating port frame after the flight and walking cameras,
+  // before Rime samples local distances. An origin rebase must not drop
+  // the glass bridge to its opaque approach model for a frame.
+  const frameOrder = station?.id === rime.id ? -1 : 0;
   useFrame(({ camera, size }) => {
     const object = root.current,
       world = session.renderWorld,
@@ -660,9 +666,9 @@ function City({
           projectedRadius(24, distance, focal),
         );
     }
-  });
+  }, frameOrder);
   return (
-    <group ref={root}>
+    <group ref={root} name={`lab:station:${city.id}-spaceport`}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}>
         <primitive object={outline} attach="geometry" />
         <shaderMaterial
@@ -696,6 +702,9 @@ function City({
           }`}
         />
       </mesh>
+      {(active || allowDetail) && station?.id === rime.id && station.ports[0] && (
+        <RimeSurvey session={session} grid={grid} z={station.ports[0].position[2]} />
+      )}
       {(active || allowDetail) && terminal && station?.ports[0] && (
         <TerminalScene
           port={terminal}

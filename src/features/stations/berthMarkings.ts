@@ -10,6 +10,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { terminalAt } from '@/engine/stations/pelagosTerminals';
+import { rime } from '@/engine/stations/rime';
 import { solaraId } from '@/engine/stations/solara';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
 
@@ -38,7 +39,10 @@ export function berthMarkings(station: StationDefinition) {
   const ivory = new Color('#e3ebd7'),
     amber = new Color('#ffac46'),
     steel = new Color('#162637');
+  const sources: { id: string; start: number }[] = [];
   const lamps = station.ports.map((port, index) => {
+    if (import.meta.env.DEV)
+      sources.push({ id: `berthMarkings/Berth guides#${port.id}`, start: vertices });
     rotation.fromArray(port.orientation);
     offset.fromArray(port.position);
     const hangar = port.kind === 'hangar',
@@ -47,6 +51,17 @@ export function berthMarkings(station: StationDefinition) {
     const radius = surface ? 29 : 19;
     const stripe = (x: number, z: number, w: number, d: number, paint: Color) =>
       add(new PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, y + 0.045, z), paint);
+    if (station.id === rime.id) {
+      const start = vertices;
+      for (let i = 0; i < 32; i++)
+        add(
+          new RingGeometry(30.36, 30.94, 8, 1, (i * Math.PI) / 16, 0.15)
+            .rotateX(-Math.PI / 2)
+            .translate(0, -5.67, 0),
+          open,
+        );
+      return { start, end: vertices, key: `${station.id}/${port.id}`, paint: open };
+    }
     if (station.id === solaraId) {
       const r = hangar ? 26 : 24;
       const circle = (inner: number, outer: number, paint: Color, height: number) =>
@@ -165,6 +180,7 @@ export function berthMarkings(station: StationDefinition) {
   const geometry = mergeGeometries(parts);
   for (const part of parts) part.dispose();
   if (!geometry) throw new Error('Invalid docking markings');
+  if (import.meta.env.DEV) geometry.userData.sources = sources;
   const color = geometry.getAttribute('color');
   return {
     geometry,

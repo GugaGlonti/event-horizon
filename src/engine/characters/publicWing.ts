@@ -1,48 +1,92 @@
 import { Vector3, type VectorLike } from '@/engine/math/linear';
 
-import { contacts, type WingTerminal, type WorkshopTarget } from './surveyWorkshop';
+import { apronY, serviceLocations, serviceWalls } from '@/engine/stations/portServices';
+import { contacts, surveyDeckY, type WingTerminal, type WorkshopTarget } from './surveyWorkshop';
 import type { PortSite } from './walkingPorts';
 
-export const apronY = -5.76;
-export const entrance = 31.5;
-export const wingFloor = { x: 18, z: 37, width: 12, depth: 11, height: apronY, grade: 0 };
-function fixture(x: number, z: number, w: number, h: number, d: number) {
-  return { center: new Vector3(x, apronY + h / 2, z), half: new Vector3(w / 2, h / 2, d / 2) };
-}
-export const wingWalls = [
-  fixture(14.25, entrance, 4.5, 3.8, 0.22),
-  fixture(21.75, entrance, 4.5, 3.8, 0.22),
-  fixture(12, 37, 0.22, 3.8, 11),
-  fixture(24, 37, 0.22, 3.8, 11),
-  fixture(18, 42.4, 12, 3.8, 0.22),
-];
+export { apronY };
 
-// The cross-aisle worker retreats to a side bay when the pilot approaches.
-// Test the proposed step against the pilot, including during a reversal.
+function fixture(x: number, z: number, w: number, h: number, d: number) {
+  return { center: new Vector3(x, surveyDeckY + h / 2, z), half: new Vector3(w / 2, h / 2, d / 2) };
+}
+
+interface AttendantPose {
+  offset: number;
+  yaw: number;
+  travel: number;
+  speed: number;
+  yielding: boolean;
+}
+
+// One lateral lane per service entrance. Each visitor contributes their
+// distance in doorway coordinates before the worker takes a single step.
+const laneZ = -2.8;
+const leftBay = -3.2;
+const rightBay = 3;
+const post = 0.35;
+const clearance = 1.24; // half body width + pilot muzzle and turning margin
 class Attendant {
-  readonly body = fixture(14.8, 34.3, 1.04, 0.74, 0.66);
-  readonly center = this.body.center;
+  readonly body;
+  readonly center;
+  readonly aisle: number;
+  constructor(x: number, z: number) {
+    this.aisle = x;
+    this.body = fixture(x + leftBay, z + laneZ, 1.04, 0.74, 0.66);
+    this.center = this.body.center;
+  }
+
   yaw = -Math.PI / 2;
   travel = 0;
   speed = 0;
   yielding = false;
   private clearFor = 0;
-  step(time: number, dt: number, p?: VectorLike) {
-    const { x, z } = this.center;
-    const crossing = p && p.z > 28 && p.z < 38 && Math.abs(p.x - 18) < 2.7;
+  private crossing = false;
+  private left = Infinity;
+  private right = Infinity;
+  get offset() {
+    return this.center.x - this.aisle;
+  }
+  apply(pose: AttendantPose) {
+    this.center.x = this.aisle + pose.offset;
+    this.yaw = pose.yaw;
+    this.speed = pose.speed;
+    this.travel = pose.travel;
+    this.yielding = pose.yielding;
+  }
+
+  observe(x: number, z: number) {
+    const distance = Math.abs(z - laneZ);
+    if (distance < 6.5 && Math.abs(x) < 2.7) this.crossing = true;
+    if (distance >= 1.02 || x < leftBay - clearance || x > rightBay + clearance) return;
+    const dx = x - this.offset;
+    if (dx <= 0) this.left = Math.min(this.left, -dx);
+    if (dx >= 0) this.right = Math.min(this.right, dx);
+  }
+
+  step(time: number, dt: number, reserved: boolean) {
+    const { left, right, crossing } = this;
+    this.left = this.right = Infinity;
+    this.crossing = false;
+    this.speed = 0;
     this.clearFor = crossing ? 1.2 : Math.max(0, this.clearFor - dt);
     this.yielding = this.clearFor > 0;
+    if (reserved) return;
+    // If both escape routes are occupied, wait until one clears. Picking
+    // whichever pilot was closest each tick would send us back and forth.
+    if (Number.isFinite(left) && Number.isFinite(right)) {
+      this.yielding = true;
+      return;
+    }
     const target = this.yielding
-      ? x > 18.35 || (p && p.x < x && Math.abs(z - p.z) < 1.02)
-        ? 21
-        : 14.8
+      ? left < right || (left === right && this.center.x > this.aisle + post)
+        ? rightBay
+        : leftBay
       : time % 18 < 9
-        ? 18.35
-        : 14.8;
-    this.speed = 0;
-    const dx = Math.max(-dt * 1.35, Math.min(dt * 1.35, target - x));
+        ? post
+        : leftBay;
+    const dx = Math.max(-dt * 1.35, Math.min(dt * 1.35, target - this.offset));
     if (Math.abs(dx) < 1e-6) return;
-    if (p && Math.abs(z - p.z) < 1.02 && Math.abs(x + dx - p.x) < 1.24 && (p.x - x) * dx > 0) {
+    if ((dx > 0 ? right : left) < clearance + Math.abs(dx)) {
       this.yielding = true;
       return;
     }
@@ -56,22 +100,53 @@ class Attendant {
   }
 }
 
-// Only the shell and collision data persist across a visit. The inner shutter
-// will not expose an empty room while the renderer mounts the detail batches.
+// The room owns one instance per station. The offline version uses a
+// berth-local worker with the same door-relative sensing and clearance.
+export class ServiceShutter {
+  fraction = 0;
+  private hold = 0;
+  private occupied = false;
+  readonly attendant;
+  constructor(x = 0, z = 0) {
+    this.attendant = new Attendant(x, z);
+  }
+  observe(wing: PublicWing, p?: VectorLike) {
+    if (!p) return;
+    this.occupied ||= wing.atDoor(p);
+    this.attendant.observe(p.x - wing.location.x, p.z - wing.location.z);
+  }
+  advance(time: number, dt: number, ready: boolean, reserved = false) {
+    this.attendant.step(time, dt, reserved);
+    this.hold = this.occupied ? 1.6 : Math.max(0, this.hold - dt);
+    // Mount detail before opening, but never reinstate a solid shutter
+    // around a pilot on the sill if the renderer temporarily unmounts.
+    const open = this.hold > 0 && (ready || this.fraction === 1);
+    this.fraction = Math.max(0, Math.min(1, this.fraction + (open ? 1 : -1) * dt * 1.6));
+    this.occupied = false;
+  }
+}
 export class PublicWing {
   readonly front: WingTerminal;
   readonly side: WorkshopTarget;
   readonly name: string;
-  readonly shutter = fixture(18, entrance, 3.05, 3.7, 0.2);
-  readonly attendant = new Attendant();
-  readonly equipment = [
-    fixture(13.45, 39.2, 1.74, 1.15, 3.26),
-    fixture(22.5, 40.5, 1.65, 1.45, 2.1),
-  ];
+  readonly location;
+  readonly shutter;
+  readonly attendant;
+  readonly equipment;
+  readonly walls;
   readonly obstacles;
   fraction = 0;
   ready = false;
-  private hold = 0;
+  private readonly localDoor;
+  sharedDoor: ServiceShutter | undefined;
+  atDoor(p?: VectorLike) {
+    const { x, z } = this.location;
+    return !!p && Math.abs(p.x - x) < this.shutter.half.x + 1 && Math.abs(p.z - z) < 3.8;
+  }
+  setFraction(value: number) {
+    this.fraction = value;
+    this.shutter.center.y = surveyDeckY + this.shutter.half.y + (value === 1 ? 4 : 0);
+  }
   private wanted = false;
   private readonly listeners = new Set<() => void>();
   readonly requested = () => this.wanted;
@@ -95,31 +170,45 @@ export class PublicWing {
     this.backup = !this.backup;
     for (const fn of this.listeners) fn();
   }
-  constructor(site: Exclude<PortSite, 'orbital'>, emergency: boolean) {
+  constructor(site: Exclude<PortSite, 'orbital'>, emergency: boolean, padX = 0) {
     this.site = site;
     this.backup = emergency;
     const industrial = site === 'rime';
-    this.name = industrial ? 'Relay workshop' : site === 'haven' ? 'Haven Clinic' : 'Helios Clinic';
+    this.location = serviceLocations(site, padX);
+    const { x, z, sideX, frontZ, sideZ } = this.location;
+    this.localDoor = new ServiceShutter(x, z);
+    this.attendant = this.localDoor.attendant;
+    this.shutter = fixture(x, z, industrial ? 5.2 : 3.2, industrial ? 2.8 : 3.7, 0.2);
+    this.walls = industrial ? [] : [...serviceWalls(x, z), ...serviceWalls(sideX, z)];
+    this.equipment = industrial
+      ? []
+      : [
+          fixture(x - 4.5, z - 7, 1.75, 2.1, 3.26),
+          fixture(x + 4.5, z - 7, 1.75, 2.1, 3.26),
+          fixture(sideX - 4.5, z - 7, 1, 0.8, 1.04),
+          fixture(sideX + 4.5, z - 7, 1, 0.8, 1.04),
+        ];
+    this.name = industrial ? 'Field workshop' : site === 'haven' ? 'Haven Clinic' : 'Helios Clinic';
     this.front = {
       id: industrial ? 'relay' : 'clinic',
       label: industrial ? 'Survey relay' : 'Clinic reception',
       verb: 'read',
       height: 0.86,
       range: 2.22,
-      body: fixture(18, 40, 4, 0.74, 1.12),
+      body: industrial ? fixture(x, frontZ, 3.41, 2.22, 1.02) : fixture(x, frontZ, 4, 0.74, 1.12),
     };
     this.side = industrial
-      ? { ...contacts[1], body: fixture(21.7, 36.8, 0.91, 0.71, 0.66) }
+      ? { ...contacts[1], body: fixture(sideX, sideZ, 0.91, 0.71, 0.66) }
       : {
           id: site === 'haven' ? 'supply' : 'power',
           label: site === 'haven' ? 'Supply counter' : 'Emergency lighting',
           verb: 'read',
           height: 0.83,
           range: 2.1,
-          body: fixture(21.7, 36.8, 1.05, 1.26, 2),
+          body: fixture(sideX, sideZ, 4, 1.26, 1.12),
         };
     this.obstacles = [
-      ...wingWalls,
+      ...this.walls,
       ...this.equipment,
       this.front.body,
       this.side.body,
@@ -128,16 +217,20 @@ export class PublicWing {
     ];
   }
   step(time: number, dt: number, p?: VectorLike, reserved = false) {
-    const near = !!p && p.x > 10 && p.z >= (this.wanted ? 12 : 18);
+    const { x, z, sideX } = this.location;
+    const reach = this.wanted ? 23 : 16;
+    const near =
+      !!p &&
+      Math.abs(p.z - z) < reach &&
+      Math.min(Math.abs(p.x - x), Math.abs(p.x - sideX)) < reach;
     this.request(near || this.fraction > 0);
-    if (reserved) this.attendant.speed = 0;
-    else this.attendant.step(time, dt, p);
-    const occupied = !!p && p.x > 15.5 && p.x < 20.5 && Math.abs(p.z - entrance) < 3.8;
-    this.hold = occupied ? 1.6 : Math.max(0, this.hold - dt);
-    this.fraction = Math.max(
-      0,
-      Math.min(1, this.fraction + (this.hold && this.ready ? 1 : -1) * dt * 1.6),
-    );
-    this.shutter.center.y = apronY + 1.85 + (this.fraction === 1 ? 3.9 : 0);
+    if (this.sharedDoor) {
+      this.attendant.apply(this.sharedDoor.attendant);
+      this.setFraction(this.sharedDoor.fraction);
+    } else {
+      this.localDoor.observe(this, p);
+      this.localDoor.advance(time, dt, this.ready, reserved);
+      this.setFraction(this.localDoor.fraction);
+    }
   }
 }

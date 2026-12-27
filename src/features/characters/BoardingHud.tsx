@@ -175,7 +175,7 @@ function walkingHint(visit: HangarVisit) {
   if (room === 'Street exit') return 'Follow green to streets';
   if (room === 'Public apron' && visit.outdoors) return 'Street exit · Follow green';
   if (station?.wing && room === station.wing.name) return 'E · Interact / B · Return';
-  if (room === 'Public apron') return `${station?.wing?.name} · Auto door`;
+  if (room === 'Public apron') return 'Ramp · Return to lounge';
   if (room === 'Observation lounge') {
     if (station?.site === 'orbital') return 'Cyan · Passenger terminal';
     if (station?.terminal) return 'Cyan · Terminal / Amber · Apron';

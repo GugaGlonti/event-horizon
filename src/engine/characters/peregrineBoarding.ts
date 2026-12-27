@@ -11,6 +11,7 @@ import {
 } from './CharacterController';
 import { type Deck, supportAt, treadHeight } from './deck';
 import type { BankWalk } from './fieldWalk';
+import type { RimeLift } from './rimeLift';
 
 import { surveyDeckY, workshopObstacles } from './surveyWorkshop';
 
@@ -117,7 +118,12 @@ export class ShipBoarding {
   readonly deck: Deck;
   readonly landingY: number;
   private readonly field: BankWalk | null;
-  constructor(shipId: string, obstacles: readonly Box[] = [], deck: Deck | BankWalk = serviceDeck) {
+  private readonly lift: RimeLift | null;
+  constructor(
+    shipId: string,
+    obstacles: readonly Box[] = [],
+    deck: (Deck & { readonly rimeLift?: RimeLift | null }) | BankWalk = serviceDeck,
+  ) {
     this.layout = deck.layout ?? peregrine;
     const { entryX, entryZ, seatX, seatZ } = this.layout;
     this.anchor = this.mark = {
@@ -128,6 +134,7 @@ export class ShipBoarding {
       pitch: 0.23,
     };
     this.field = 'followWalker' in deck ? deck : null;
+    this.lift = ('followWalker' in deck ? deck.port?.rimeLift : deck.rimeLift) ?? null;
     // The hull rests on the foundation, but paws land on the paving above it.
     this.landingY = this.field?.home.city
       ? (this.field.home.sample(entryX, entryZ)?.height ?? surveyDeckY)
@@ -317,6 +324,7 @@ export class ShipBoarding {
     this.field?.checkConditions(this.walker?.pose.position, dt);
     this.previous = this.progress;
     if (this.mode === 'walking') {
+      if (this.walker && !this.field?.roaming) this.lift?.carry(this.walker);
       this.walker?.step(input, dt);
       if (this.walker) this.field?.followWalker(this.walker);
       if (this.walker?.pose.speed) this.blocked = '';

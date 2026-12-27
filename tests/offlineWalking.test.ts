@@ -676,6 +676,28 @@ describe('Solo Main pilot', () => {
     expect(restored.access.blocked).toBe('');
   });
 
+  it('recovers a retired apron clinic pose at the same parked ship', () => {
+    const profile = createFleet(() => crypto.randomUUID());
+    const station = 'pelagos-regional-2-spaceport';
+    activeShip(profile).site = { systemId: 'solara', stationId: station };
+    record = JSON.stringify({
+      ...profile,
+      parked: {
+        version: 1,
+        shipId: profile.activeId,
+        station,
+        port: 'pad-1',
+        anchor: { x: 18, z: 38, orbit: 0, yaw: 0, pitch: 0.23 },
+        destination: 'clinic',
+      },
+    });
+    const visit = launch();
+    expect(visit?.access.shipId).toBe(profile.activeId);
+    expect(visit?.deck.id).toBe(`${station}/pad-1`);
+    expect(visit?.access.mode).toBe('seated');
+    expect(visit?.message).toContain('parked seat');
+  });
+
   it('drops a mismatched directory entry without discarding the saved ship or the foot position', () => {
     const profile = createFleet(() => crypto.randomUUID());
     activeShip(profile).site = { systemId: 'solara', stationId: 'pelagos-capital-0-spaceport' };
@@ -710,7 +732,13 @@ describe('Solo Main pilot', () => {
       if (!visit?.station?.wing) throw new Error('No public room');
       expect(visit.deck.id).toBe(`${station}/${pad}`);
       expect(
-        visit.access.restore({ x: 18, z: 38.2, yaw: Math.PI, orbit: Math.PI, pitch: 0.23 }),
+        visit.access.restore({
+          x: visit.station.wing.location.x,
+          z: visit.station.wing.location.frontZ + 1.65,
+          yaw: 0,
+          orbit: 0,
+          pitch: 0.23,
+        }),
       ).toBe(true);
       const resumed = launch(system);
       if (!resumed?.station?.wing) throw new Error('No resume');
@@ -745,10 +773,10 @@ describe('Solo Main pilot', () => {
     const before = session.fleet.getSnapshot().profile?.credits;
     expect(
       visit.access.restore({
-        x: 20.33,
-        z: 36.8,
-        orbit: -Math.PI / 2,
-        yaw: -Math.PI / 2,
+        x: wing.location.sideX,
+        z: wing.location.sideZ + 1.65,
+        orbit: 0,
+        yaw: 0,
         pitch: 0.23,
       }),
     ).toBe(true);

@@ -1,6 +1,7 @@
 import { Vector3 } from '@/engine/math/linear';
 import { havenCity, havenSolids } from '@/engine/stations/haven';
 import { heliosCity, heliosSolids } from '@/engine/stations/helios';
+import { rime, rimeFlight, rimePorts } from '@/engine/stations/rime';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
 import { padSpacing } from '@/engine/stations/terminalApron';
 import type { CelestialDefinition, Position3 } from '@/engine/world/worldTypes';
@@ -10,7 +11,6 @@ import { type CityState, readCityState, survivingStructures } from './cityState'
 import { surfaceArc, surfaceDirection, tangentFrame } from './coordinates';
 import type { Civilization, SettlementDefinition } from './environmentTypes';
 import { waterLevel } from './inlandWater';
-
 import { seededRandom } from './seededRandom';
 import { naturalTerrainHeight, terrainHeight, terrainNormal } from './terrain';
 
@@ -159,16 +159,20 @@ export function settlementSpaceport(
     },
     position: [0, 0, 0],
     orientation: [0, 0, 0, 1],
-    ports: Array.from({ length: pads }, (_, i) => ({
-      id: `pad-${i + 1}`,
-      name: `Pad ${i + 1}`,
-      kind: 'surface',
-      position: [(i - (pads - 1) / 2) * padSpacing, 8, city.radius * 0.64],
-      approach: [(i - (pads - 1) / 2) * padSpacing, 180, city.radius * 0.64 + approachRun],
-      orientation: [0, 0, 0, 1],
-    })),
+    ports:
+      rime.id === `${city.id}-spaceport`
+        ? rimePorts(city.radius * 0.64)
+        : Array.from({ length: pads }, (_, i) => ({
+            id: `pad-${i + 1}`,
+            name: `Pad ${i + 1}`,
+            kind: 'surface',
+            position: [(i - (pads - 1) / 2) * padSpacing, 8, city.radius * 0.64],
+            approach: [(i - (pads - 1) / 2) * padSpacing, 180, city.radius * 0.64 + approachRun],
+            orientation: [0, 0, 0, 1],
+          })),
     boxes: [
       ...structures.collisionBoxes,
+      ...(rime.id === `${city.id}-spaceport` ? rimeFlight(city.radius * 0.64) : []),
       ...(city.id === heliosCity
         ? heliosSolids(city.radius * 0.64)
         : city.id === havenCity

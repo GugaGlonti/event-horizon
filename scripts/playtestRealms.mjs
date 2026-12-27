@@ -803,11 +803,65 @@ try {
           return range && (Number(range[1]) - target) * dir >= 0;
         },
         [metres, sign],
-        run ? 55000 : 26000,
+        run ? 96000 : 26000,
       );
       if (run) await page.keyboard.up('Shift');
       await delay(350);
     }
+    // On regional routes read the saved metre coordinates at each corner.
+    // No injected transforms or lab status in Main.
+    const position = async () => {
+      await menu(page, 'Flight');
+      const p = (await read()).parked.anchor;
+      await press('Escape');
+      await delay(350);
+      return p;
+    };
+    // P-8 exit in the berth frame. Along a straight aisle the other coordinate
+    // stays constant, so the HUD range gives the distance to the next turn.
+    const exit = { x: 3.35, z: -1.434 };
+    const stationLeg = async (axis, goal, reversed = false) => {
+      const origin = exit[axis];
+      const across = axis === 'x' ? 'z' : 'x';
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const p = await position();
+        const delta = goal - p[axis];
+        if (Math.abs(delta) < 0.28) return;
+        const positive = reversed ? delta < 0 : delta > 0;
+        const k = axis === 'x' ? (positive ? 'a' : 'd') : positive ? 'w' : 's';
+        const other = p[across] - exit[across];
+        const run = Math.abs(delta) > 6;
+        // Release just before the turn to allow for braking after key-up.
+        const stop = goal - Math.sign(delta) * (run ? 0.51 : 0.13);
+        const range = Math.hypot(stop - origin, other);
+        const initial = Math.hypot(p[axis] - origin, other);
+        // The range first falls, then rises when passing the ship's exit axis.
+        // Start the rising leg from inside its target radius, never its mirror.
+        const crossesExit = (goal - origin) * (p[axis] - origin) < 0;
+        if (run && Math.abs(goal - origin) < 5 && Math.abs(delta) > 10) {
+          // A long run finishing level with the exit has a nearly flat range
+          // reading. Stop short and take the last metres at walking speed.
+          await walk(k, Math.hypot(goal - origin - 4 * Math.sign(delta), other), -1, true);
+        } else if (run && crossesExit && range <= initial + 0.21) {
+          await walk(k, Math.hypot((goal - origin) / 2, other), -1, true);
+        } else if (Math.abs(range - initial) < 0.21) {
+          // A short correction can be below the 0.1 m resolution of the HUD.
+          await page.keyboard.down(k);
+          await delay(Math.min(2100, Math.abs(delta) * 580 + 120));
+          await page.keyboard.up(k);
+          await delay(400);
+        } else await walk(k, range, range > initial ? 1 : -1, run);
+      }
+      const p = await position();
+      assert(Math.abs(goal - p[axis]) < 0.66, JSON.stringify({ p, goal, axis }));
+    };
+    // Each regional terminal has one shared desk. Express its approach and
+    // cross aisle in the frame of the pad assigned by the station.
+    const padX = before.parked.port === 'pad-1' ? -50 : 50;
+    const service =
+      site === 'Rime Survey'
+        ? { cross: -73.5, x: 71 - padX, z: -84, dialog: 'Survey relay' }
+        : { cross: -94, x: -115 - padX, z: -105.35, dialog: 'Clinic reception' };
     const door = async () => {
       await button(page, 'E · Open pressure door').waitFor();
       await press('e');
@@ -868,20 +922,26 @@ try {
       await desk.waitFor();
       await delay(350);
       await shot('directory');
-      await desk.getByRole('button', { name: new RegExp(destination, 'i') }).click();
+      await desk
+        .getByRole('button', {
+          name: destination === 'relay' ? /Survey relay/i : new RegExp(destination, 'i'),
+        })
+        .click();
       await page.getByText(/Guide · /).waitFor();
       assert.equal((await read()).parked.destination, destination);
       await walk('s', 12.7, -1);
       await press('c');
       await delay(350);
       if (regional) {
-        await walk('a', 14.9);
-        await page.keyboard.down('Shift');
-        await walk('w', 42);
-        await page.keyboard.up('Shift');
-        await page.getByRole('button', { name: /E · (Clinic reception|Survey relay)/i }).waitFor();
+        await stationLeg('x', 19.8);
+        await stationLeg('z', service.cross);
+        await stationLeg('x', service.x);
+        await stationLeg('z', service.z);
+        await press('c');
+        await delay(450);
+        await button(page, `E · ${service.dialog}`).waitFor();
         await press('e');
-        await page.getByRole('dialog', { name: /Clinic reception|Survey relay/i }).waitFor();
+        await page.getByRole('dialog', { name: service.dialog }).waitFor();
         await shot('desk');
       } else {
         // The distance from the exit point varies with the line taken past the directory.
@@ -907,24 +967,21 @@ try {
     assert.deepEqual(saved.fitting, before.fitting);
     assert.equal(saved.credits, before.credits);
     assert(saved.parked.anchor);
+    assert.equal(saved.parked.station, before.parked.station);
+    assert.equal(saved.parked.port, before.parked.port);
     if (site !== 'Solara Orbital') {
-      assert(saved.parked.anchor.x > 17);
+      if (!regional) assert(saved.parked.anchor.x > 17);
       assert.equal(saved.parked.destination, destination);
       await page.getByText(/Guide · /).waitFor();
       await press('b');
       if (regional) {
-        assert(saved.parked.anchor.z > 37);
-        await page.keyboard.down('Shift');
-        await hold(
-          page,
-          's',
-          () => document.body.textContent.includes('Observation lounge'),
-          null,
-          35000,
-        );
-        await page.keyboard.up('Shift');
+        assert(Math.abs(saved.parked.anchor.x - service.x) < 0.66);
+        assert(Math.abs(saved.parked.anchor.z - service.z) < 0.66);
+        await stationLeg('z', service.cross, true);
+        await press('c');
         await delay(450);
-        await walk('s', Math.round(10 * Math.hypot(saved.parked.anchor.x - 3.35, 3.04)) / 10);
+        await stationLeg('x', 19.8);
+        await stationLeg('z', -4.6);
       }
       await walk('d', 8.55, -1);
       await door();

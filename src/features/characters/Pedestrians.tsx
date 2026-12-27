@@ -53,7 +53,13 @@ function Worker({
       !session.visit?.outdoors?.roaming &&
       (session.visit?.access.away ||
         group.parent.position.distanceToSquared(session.renderPosition) < 54 ** 2) &&
-      !(player && player.x < 8.3 && !site.door.fraction && index > 0);
+      !(
+        player &&
+        person !== site.wing?.attendant &&
+        player.x < 8.3 &&
+        !site.door.fraction &&
+        index > 0
+      );
     if (!group.visible) return;
     const distant = !player || player.distanceToSquared(person.center) > 100;
     if (distant && t - pose.time < 0.125 && t >= pose.time) return;

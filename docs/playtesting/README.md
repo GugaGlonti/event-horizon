@@ -305,10 +305,12 @@ the existing character lab starts and the read-only status bridge.
 ### Clinics and relay workshop
 
 Choose **Pelagos Haven**, **Rime Survey** or **Helios · emergency**. Leave the P-8,
-cross the lounge and use the directory. Follow the amber ramp across the apron to
-the automatic door. Approach the central desk. The side counter or Socket is on
-your left. At Helios, restore normal lighting, return partway up the ramp and
-revisit the clinic. The worker should step aside before you enter.
+cross the lounge and use the directory. Continue along the glass gallery into
+the terminal. At Haven use the west arcade for Clinic and the east for Supply.
+At Helios visit the clinic at the west end and emergency power at the east end.
+Restore normal lighting, then return to the clinic. At Rime turn east for the
+Field Workshop, Survey Relay and Socket. The worker should yield at the door.
+The ramp from the lounge leads to public streets.
 
 Run `npm run verify:realms -- http://127.0.0.1:43170 wings test-results/wings`.
 Set `EXCURSION=haven-wing`, `rime-wing` or `helios-emergency` to repeat one.

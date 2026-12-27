@@ -174,7 +174,9 @@ export class HangarVisit {
             berth.key,
             scenario ? populations[scenario.id] : 'standard',
             berth.pad,
-            scenario?.id === 'helios-emergency',
+            (import.meta.env.DEV && scenario?.reserveLights === true) ||
+              scenario?.id === 'helios-emergency' ||
+              scenario?.id === 'rime-survey-emergency',
             'shared' in profile
               ? profile.shared.deck.layout
               : boardingLayouts[activeShip(profile).model],
@@ -199,7 +201,12 @@ export class HangarVisit {
       this.crew,
       !!this.shared,
     );
-    this.saved = main?.saved ?? saved;
+    // Lab views use normal lease, support and collision checks in restore().
+    const anchor =
+      import.meta.env.DEV && !main?.saved && !this.shared && scenario?.parked
+        ? scenario.walkingStart
+        : undefined;
+    this.saved = main?.saved ?? saved ?? (anchor ? { anchor } : null);
     this.walkingFrame = main?.saved?.walkingFrame;
     this.checkpointId = saved?.shipId;
   }

@@ -14,6 +14,10 @@ export class ResidentPopulation {
   readonly station: Concourse | null;
   readonly field: BankWalk | null;
   readonly deck: ResidentWalker[] = [];
+  onConcourse = false;
+  activeRound(actor: ResidentWalker) {
+    return this.station?.site !== 'rime' || actor.route.start.z < -60 === this.onConcourse;
+  }
   readonly staff: ResidentContact[] = [];
   private street: ResidentWalker[] = [];
   private routes: Round[] = [];
@@ -51,6 +55,9 @@ export class ResidentPopulation {
       if (station.surface && route.duty === 'watch' && !field?.port) continue;
       this.deck.push(new ResidentWalker(route, 0, this.hour));
     }
+    if (station.site === 'rime')
+      for (const route of stationRounds(station, true))
+        this.deck.push(new ResidentWalker(route, 0, this.hour));
     this.deckPath.others = this.deck;
     for (const [i, p] of station.residents.entries()) {
       const porter = p.id === 'porter';
@@ -145,14 +152,18 @@ export class ResidentPopulation {
     this.deckPath.player = field?.roaming ? undefined : pilot?.position;
     this.streetPath.player = pilot?.position;
     this.neighbourhood(time, pilot, speaker);
+    this.onConcourse =
+      !!pilot && station?.site === 'rime' && !field?.roaming && pilot.position.z < -33;
     if (!field?.roaming && station) {
       for (const actor of this.staff) {
+        if (this.onConcourse && actor.job !== 'attendant') continue;
         if (actor.job === 'attendant' && !station.wing?.ready) continue;
         contacts.push(actor);
       }
     }
 
     for (const actor of this.deck) {
+      if (!this.activeRound(actor)) continue;
       if (field?.roaming && (!this.apronVisible || actor.route.duty === 'courier')) continue;
       actor.step(this.deckPath, dt, this.hour, this.night, actor.contact === speaker);
       if (!field?.roaming) contacts.push(actor.contact);

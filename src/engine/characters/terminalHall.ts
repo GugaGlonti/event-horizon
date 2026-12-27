@@ -1,4 +1,5 @@
 import type { PelagosTerminal } from '@/engine/stations/pelagosTerminals';
+import { serviceAisle } from '@/engine/stations/portServices';
 import type { surveyHall } from '@/engine/stations/solara';
 import { box } from './boardingLayout';
 import type { Tread } from './deck';
@@ -28,7 +29,12 @@ export function terminalHall(port: PelagosTerminal | typeof surveyHall, pad: Wal
     const end = x + sign * halfWidth;
     const edge = gate + sign * 2.85;
     walls.push(
-      wall(end, mid, 0.3, front - back),
+      ...(port.site === 'haven'
+        ? [
+            wall(end, (front + serviceAisle + 4) / 2, 0.3, front - serviceAisle - 4),
+            wall(end, (back + serviceAisle - 4) / 2, 0.3, serviceAisle - 4 - back),
+          ]
+        : [wall(end, mid, 0.3, front - back)]),
       wall((edge + end) / 2, front, Math.abs(edge - end), 0.3),
       wall(edge, (front + mouth) / 2, 0.25, mouth - front),
       wall(gate + sign * 2.25, mouth, 1.5, 0.18),
@@ -39,6 +45,15 @@ export function terminalHall(port: PelagosTerminal | typeof surveyHall, pad: Wal
     walls.push(wall(x + seat, waitingZ - 2, 1.5, 1.5));
   }
   if (port.site === 'haven') {
+    for (const s of [-1, 1]) {
+      const cx = x + s * 105;
+      floorPlan.push({ x: cx, z: -101, width: 42, depth: 22, height: floor, grade: 0 });
+      walls.push(
+        wall(cx, -90, 42, 0.22),
+        wall(cx, -112, 42, 0.22),
+        wall(x + s * 126, -101, 0.22, 22),
+      );
+    }
     for (const tree of port.trees) walls.push(wall(x + tree, port.treeZ, 7, 7));
   }
   return { floorPlan, walls };

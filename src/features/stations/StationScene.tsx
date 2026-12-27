@@ -22,6 +22,7 @@ import {
   smoothLod,
 } from '@/engine/rendering/renderLod';
 import { terminalAt } from '@/engine/stations/pelagosTerminals';
+import { rime } from '@/engine/stations/rime';
 import { solaraId } from '@/engine/stations/solara';
 import { stationPose } from '@/engine/stations/stationGeometry';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
@@ -50,7 +51,13 @@ function ApproachLights() {
   const view = useProductionAsset(approachBeacon);
   if (view.status !== 'ready') return null;
   return [-78, 78].map((x) => (
-    <group key={x} position={[x, -40, 219]} rotation-y={Math.PI}>
+    <group
+      key={x}
+      name="lab:hangar"
+      userData={import.meta.env.DEV ? { owner: `meridian-beacon/Approach beacon#${x}` } : {}}
+      position={[x, -40, 219]}
+      rotation-y={Math.PI}
+    >
       <ProductionAsset asset={view.asset} />
     </group>
   ));
@@ -99,7 +106,9 @@ function Station({
   );
   const resources = useMemo(() => {
     const texture =
-      station.id === solaraId || terminalAt(station.id) ? null : stationName(station.name);
+      station.id === rime.id || station.id === solaraId || terminalAt(station.id)
+        ? null
+        : stationName(station.name);
     return {
       geometry: new RoundedBoxGeometry(1, 1, 1, 1, station.type === 'surface' ? 0.018 : 0.074),
       material: stationFinish(),
@@ -194,8 +203,10 @@ function Station({
     for (const material of detailsMaterials.current) material.opacity = opacity;
   });
   return (
-    <group ref={group} visible={false}>
+    <group ref={group} visible={false} name={`lab:station:${station.id}`}>
       <instancedMesh
+        name={solara ? 'lab:all' : 'lab:port'}
+        userData={import.meta.env.DEV && !solara ? { owner: 'StationScene/Apron foundation' } : {}}
         ref={hull}
         args={[
           resources.geometry,
@@ -205,7 +216,7 @@ function Station({
         dispose={null}
       />
       {solara && (
-        <group ref={fixtures}>
+        <group ref={fixtures} name="lab:hangar">
           <SurveyFixtures />
         </group>
       )}
@@ -230,7 +241,7 @@ function Station({
             </mesh>
           )
         )}
-        <mesh geometry={resources.markings.geometry}>
+        <mesh name={solara ? 'lab:dock' : 'lab:port'} geometry={resources.markings.geometry}>
           <meshBasicMaterial alphaHash vertexColors toneMapped={false} />
         </mesh>
       </group>
@@ -245,6 +256,10 @@ function hangarFixture(session: FlightSession) {
 // Changing the point-light count synchronously links a new player hull shader.
 export function HangarLight({ session }: { session: FlightSession }) {
   const fixture = hangarFixture(session);
+  const reserve =
+    import.meta.env.DEV &&
+    session.realm.metadata.id === 'structure-lab' &&
+    session.scenario?.reserveLights;
   const hangarLight = useRef<PointLight>(null);
   const lampOffset = useMemo(() => new Vector3(), []);
   useFrame((_, dt) => {
@@ -254,11 +269,17 @@ export function HangarLight({ session }: { session: FlightSession }) {
     lampOffset.set(0, 45, 110).applyQuaternion(pose.orientation).add(pose.position);
     light.position.copy(lampOffset).sub(session.origin.position);
     const distance = lampOffset.distanceTo(session.viewerPosition);
-    const target = 18000 * (1 - smoothLod(155, 640, distance));
+    const target = (reserve ? 3800 : 18000) * (1 - smoothLod(155, 640, distance));
     light.intensity += (target - light.intensity) * (1 - Math.exp(-dt * 4));
   });
   return fixture ? (
-    <pointLight ref={hangarLight} color="#b4dcef" intensity={0} distance={180} decay={2} />
+    <pointLight
+      ref={hangarLight}
+      color={reserve ? '#ff8b38' : '#b4dcef'}
+      intensity={0}
+      distance={180}
+      decay={2}
+    />
   ) : null;
 }
 

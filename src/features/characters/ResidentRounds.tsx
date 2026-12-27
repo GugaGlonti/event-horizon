@@ -86,10 +86,12 @@ function Resident({
     const time = session.renderWorld.time;
     if (
       !group.parent?.visible ||
+      (!street && !visit.residents.activeRound(actor)) ||
       (!street &&
         !access.away &&
         group.parent.position.distanceToSquared(session.renderPosition) > 54 ** 2) ||
       (!street &&
+        !visit.residents.onConcourse &&
         route.start.x > 13 &&
         route.start.z < 0 &&
         (p?.x ?? 0) < 8.3 &&

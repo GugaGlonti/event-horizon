@@ -19,7 +19,7 @@ export function apronSolids(apronZ: number, padX: readonly number[]) {
     solid(x + gate, 5.6, (front + mouth) / 2, 7, 13, mouth - front);
     solid(x + 17.5, 6, -4.6, 9.2, 9.7, 9.4);
     solid(x + 10.75, 6, -4.6, 4.5, 9.7, 3.4);
-    solid(x + 18, 2, 37, 12.4, 6.2, 11.4);
+
     solid(x + 18, 2, 10, 4, 6, 20);
   }
   return { parts, solid };

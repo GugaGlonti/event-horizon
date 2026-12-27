@@ -1,3 +1,4 @@
+import type { DeckAnchor } from '@/engine/characters/peregrineBoarding';
 import type { ShipModelId } from '@/engine/fleet/definitions';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
 import type { RealmId, RealmMetadata } from './realmDirectory';
@@ -27,6 +28,11 @@ export interface RealmScenario {
   readonly inspection?: boolean;
   readonly group?: string;
   readonly parked?: true;
+  readonly reserveLights?: boolean;
+  readonly orbitalShade?: number;
+  /** Inspect a city tangent anchor rather than the berth concourse. */
+  readonly streetStart?: true;
+  readonly walkingStart?: Readonly<DeckAnchor>;
   readonly fleetModel?: ShipModelId;
   readonly fleetCondition?: 'worn' | 'destroyed';
   readonly configurableAsteroids?: boolean;

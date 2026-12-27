@@ -40,6 +40,7 @@ import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { havenCity, havenSolids } from '@/engine/stations/haven';
 import { heliosCity, heliosSolids } from '@/engine/stations/helios';
+import { rime, rimeFlight } from '@/engine/stations/rime';
 import { portPose, stationPose, traceStation } from '@/engine/stations/stationGeometry';
 import { configurePlanet, populateSystem } from '@/engine/world/planetProfiles';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
@@ -115,8 +116,13 @@ describe('expanded galaxy and shared cities', () => {
               ? heliosSolids(city.radius * 0.64)
               : city.id === havenCity
                 ? havenSolids(city.radius * 0.64)
-                : [];
-          expect(station.boxes.slice(0, -1)).toEqual([...a.collisionBoxes, ...facilities]);
+                : station.id === rime.id
+                  ? rimeFlight(city.radius * 0.64)
+                  : [];
+          expect(station.boxes.slice(0, -1)).toEqual([
+            ...a.collisionBoxes,
+            ...facilities,
+          ]);
           expect(station.ports.length).toBeGreaterThan(0);
         }
         if (body.civilization === 'DEVELOPED' || body.civilization === 'HIGHLY_URBANIZED') {

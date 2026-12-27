@@ -7,6 +7,7 @@ import { AccessPose } from '@/engine/characters/peregrineBoarding';
 import { STARTER_MODEL } from '@/engine/fleet/definitions';
 import { Vector3 as Logical, Quaternion as LogicalRotation } from '@/engine/math/linear';
 import { bodyRotation } from '@/engine/planetary/coordinates';
+import { radioView } from '@/engine/stations/rime';
 import { portPose } from '@/engine/stations/stationGeometry';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
@@ -228,7 +229,14 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
     const subject = visit.focus?.target;
     if (subject) {
       const { x, z } = subject.body.center;
-      if (subject.verb === 'chat') {
+      if (subject.id === 'juniper' || subject.id === 'receiver' || subject.id === 'log') {
+        const shift = visit.station?.pad === 'pad-1' ? 50 : -50;
+        eye.set(radioView.eye[0] + shift, radioView.eye[1] - 1.397, radioView.eye[2]);
+        target.set(radioView.target[0] + shift, radioView.target[1] - 1.397, radioView.target[2]);
+      } else if (subject.id === 'night-shift') {
+        eye.set(x + 2.55, p.position.y + 1.6, z + 3.46);
+        target.set(x - 1.6, p.position.y + 1.38, z);
+      } else if (subject.verb === 'chat') {
         const angle = Math.atan2(p.position.x - x, p.position.z - z) + 0.56;
         target.set(x, subject.body.center.y - 0.09, z);
         eye.set(x + Math.sin(angle) * 2.1, subject.body.center.y + 0.58, z + Math.cos(angle) * 2.1);
@@ -236,9 +244,8 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         target.set(x, subject.body.center.y, z + 0.59);
         eye.set(x - 2.45, p.position.y + 1.53, z - 1.35);
       } else if (subject.verb === 'read') {
-        const side = visit.station?.wing?.side === subject;
-        target.set(x - (side ? 0 : 1.55), p.position.y + 0.9, z + (side ? 1.58 : 0));
-        eye.set(x - (side ? 4.7 : 1.24), p.position.y + 1.6, z + (side ? 1.24 : -4.68));
+        target.set(x - 1, p.position.y + 0.93, z);
+        eye.set(x - 1.4, p.position.y + 1.6, z + 4.4);
       } else if (subject.id === 'directory') {
         // Frame the pilot and sign to the left of the directory, even at 980 × 600.
         target.set(x + 1.83, p.position.y + 0.87, z);
@@ -328,7 +335,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
           </mesh>
         </group>
       </group>
-      <group ref={platformRef}>
+      <group name="lab:visit" ref={platformRef}>
         {visit.outdoors && <SeatCradle seat={seat} layout={layout} />}
         {visit.station && (
           <>

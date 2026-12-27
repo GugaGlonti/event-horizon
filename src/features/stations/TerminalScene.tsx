@@ -21,10 +21,11 @@ import { reserveVisualBytes } from '@/features/planets/rendering/visualBudget';
 import { havenGeometry } from './havenGeometry';
 import { conservatoryGlass } from './havenGlass';
 import { portGeometry } from './heliosGeometry';
+import { signCanvas } from './signCanvas';
 import { litWindows, portFinish } from './terminalFinish';
 
-function portSigns(port: PelagosTerminal) {
-  const canvas = document.createElement('canvas');
+export function portSigns(port: PelagosTerminal) {
+  const canvas = signCanvas();
   canvas.width = 1024;
   canvas.height = 512;
   const ctx = canvas.getContext('2d');
@@ -94,6 +95,7 @@ function portSigns(port: PelagosTerminal) {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
+  if (import.meta.env.DEV) geometry.userData.owner = 'TerminalScene/Wayfinding';
   return { texture, geometry };
 }
 
@@ -113,7 +115,11 @@ function SecureGate({
       door.current.visible = site?.site !== port.site || site.pad !== `pad-${index + 1}`;
   });
   return (
-    <mesh ref={door} position={[port.gate + (port.padX[index] ?? 0), 8.35, port.front]}>
+    <mesh
+      ref={door}
+      userData={import.meta.env.DEV ? { owner: `TerminalScene/Security screen#${index}` } : {}}
+      position={[port.gate + (port.padX[index] ?? 0), 8.35, port.front]}
+    >
       <boxGeometry args={[5.8, 3.5, 0.25]} />
       <meshStandardMaterial color="#526779" emissive="#172332" />
     </mesh>
@@ -166,7 +172,7 @@ export function TerminalScene({
     light.current.color.setScalar(0.05 + 0.95 * smoothLod(0.04, 0.14, grid.supply.value));
   });
   return (
-    <group ref={root} position={[0, 0, z]}>
+    <group ref={root} name="lab:port" position={[0, 0, z]}>
       <mesh>
         <primitive attach="geometry" object={batch.structure} />
         <meshStandardMaterial
@@ -203,7 +209,10 @@ export function TerminalScene({
         <meshBasicMaterial map={signs.texture} alphaTest={0.23} toneMapped={false} />
       </mesh>
       <group ref={gates}>
-        <TerminalGates port={port} />
+        <TerminalGates
+          inspect={import.meta.env.DEV && session.realm.metadata.id === 'structure-lab'}
+          port={port}
+        />
         {port.padX.map((x, index) => (
           <SecureGate port={port} key={x} session={session} index={index} />
         ))}

@@ -1,7 +1,13 @@
 import { haven } from '@/engine/stations/haven';
+import { serviceAisle } from '@/engine/stations/portServices';
+import { serviceArcades } from './havenArcade';
+import { havenFrontage, havenMargin } from './havenTideglass';
+
+export { havenSpan } from './havenTideglass';
+
 import { conservatory, terrace } from './havenGarden';
 import { serviceYard } from './havenYard';
-import { gates, PortBatch } from './terminalGeometry';
+import { component, gates, PortBatch } from './terminalGeometry';
 
 const ivory = '#f3ecda',
   teal = '#104849',
@@ -16,45 +22,32 @@ function atrium(m: PortBatch, light: PortBatch, glass: PortBatch) {
   const { front, back, halfWidth: w } = haven;
   const mid = (front + back) / 2;
   m.box(slate, 0, 3.2, mid, 2 * w, 6.4, front - back);
-  m.box('#a6b0ad', 0, 6.5, mid, 2 * w, 0.2, front - back);
+  m.box('#a6b0ad', 0, 6.5, mid, 2 * w, 0.2, front - back - 2 * havenMargin);
   m.box(teal, 0, 11.5, back + 0.19, 60, 5.6, 0.47);
   for (const s of [-1, 1]) {
-    m.box(teal, s * w, 15, mid, 0.5, 20, front - back);
+    m.box(teal, s * w, 18, mid, 0.5, 14, front - back);
+    for (const edge of [front, back]) {
+      const inner = serviceAisle + (edge === front ? 4 : -4);
+      m.box(teal, s * w, 8, (edge + inner) * 0.5, 0.5, 6, Math.abs(edge - inner));
+    }
     m.box(ivory, s * (w - 1), 14, mid, 2, 1.1, front - back);
     light.box(gold, s * (w - 2), 13.5, mid, 0.14, 0.18, front - back);
   }
   for (const z of [front, back]) {
     const side = z === front ? 1 : -1;
     m.box(ivory, 0, 6.06, z, 2 * w, 1.06, 2.4);
-    m.box(teal, 0, 14.65, z, 2 * w, 1.48, 4.2);
-    m.box(ivory, 0, 15.2, z, 2 * w, 0.56, 4.7);
-    light.box(gold, 0, 13.87, z + side * 1.94, 2 * w, 0.13, 0.32);
+    havenFrontage(m, light, glass, z);
+    if (import.meta.env.DEV) component('havenGeometry/Atrium', m, light, glass);
     // Keep the centre of the roof open above the public garden.
     m.box('#d0c1a8', 0, 14.67, z - side * 3, 2 * w, 0.62, 6.5);
     m.box(ivory, 0, 24, z - side * 2, 2 * w, 3.95, 10);
-    for (let i = 0; i < 42; i++) {
-      const x = -82 + i * 4;
-      const gate = side === 1 && haven.padX.some((px) => Math.abs(x - px - haven.gate) < 4);
-      if (!gate) {
-        light.box('#ffc989', x, 13.61, z - side * 0.33, 3.8, 0.29, 0.29);
-        m.box(copper, x, 12.71, z, 4, 0.18, 0.24);
-        if (i % 2 === 0) light.box(gold, x - 1.85, 10.45, z + 0.21, 0.16, 6.53, 0.1);
-        glass.pane('#ce9856', x, 10.26, z, 4, 7.37, side);
-        m.box(teal, x - 2, 10.2, z, 0.24, 7.55, 0.38);
-        light.box(gold, x, 7.05, z + side * 0.22, 4, 0.075, 0.09);
-      }
-      m.box(teal, x - 2, 18.75, z, 0.34, 7, 0.54);
-      m.box(teal, x, 19.5, z, 4, 0.16, 0.51);
-      light.pane(i % 5 === 1 ? '#e49545' : '#ffe09e', x, 18.38, z - side * 2.9, 3.95, 6.3, side);
-      glass.pane('#549692', x, 18.75, z, 4, 6.69, side);
-      m.box(copper, x, 13.2, z, 0.14, 1.5, 0.3);
-      if (i % 2 === 0) light.box(gold, x, 21.6, z, 3.1, 0.16, 0.32);
-      if (side === 1) {
+    if (side === 1)
+      for (let i = 0; i < 42; i++) {
+        const x = -82 + i * 4;
         light.pane(i % 5 === 3 ? '#be6a2c' : '#ffae55', x, 3.52, z + 0.05, 3.7, 4.32);
         m.box(teal, x, 4.4, z + 0.18, 3.96, 0.14, 0.21);
         m.box(teal, x - 2, 3, z + 0.27, 0.31, 5, 0.65);
       }
-    }
     for (let x = -80; x <= 80; x += 8) {
       m.box(copper, x, 13.89, z - side * 3.3, 0.32, 0.53, 5.9);
       light.box('#ffe2a1', x, 13.59, z - side * 3.3, 0.18, 0.12, 5.9);
@@ -89,6 +82,17 @@ function atrium(m: PortBatch, light: PortBatch, glass: PortBatch) {
   }
 }
 
+// Hollow the signed pavilions at the terminal datum. The service arcade
+// occupies the 42 m nearest the garden, with its own continuous floor.
+function pavilion(m: PortBatch, paint: string, s: number) {
+  const x = s < 0 ? haven.clinic : haven.supply;
+  m.box(paint, x, 3.1, -99, 62, 6.2, 54);
+  m.box(paint, x, 11.55, -99, 62, 0.9, 54);
+  m.box(paint, x, 8.65, -81, 62, 4.9, 18);
+  m.box(paint, x, 8.65, -119, 62, 4.9, 14);
+  m.box(paint, s * 136, 8.65, -101, 20, 4.9, 22);
+  m.box(slate, s * 105, 6.4, -101, 42, 0.4, 22);
+}
 function clinic(m: PortBatch, light: PortBatch, glass: PortBatch) {
   const x = haven.clinic;
 
@@ -100,7 +104,8 @@ function clinic(m: PortBatch, light: PortBatch, glass: PortBatch) {
   ] as const) {
     m.drum(paint, x - 21, -72, low, top, r, r, 32);
     m.box(paint, x + 5, (low + top) / 2, -72, 52, top - low, 2 * r);
-    m.box(paint, x, (low + top) / 2, -99, 62, top - low, 54);
+    if (low === 0.4) pavilion(m, paint, -1);
+    else m.box(paint, x, (low + top) / 2, -99, 62, top - low, 54);
   }
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 0.5;
@@ -125,7 +130,9 @@ function clinic(m: PortBatch, light: PortBatch, glass: PortBatch) {
 
 function dispatch(m: PortBatch, light: PortBatch) {
   const x = haven.supply;
-  m.box(ink, x, 10, -94, 62, 20, 64);
+  pavilion(m, ink, 1);
+  m.box(ink, x, 16, -94, 62, 8, 64);
+  m.box(ink, x, 6, -67, 62, 12, 10);
   for (let i = -1; i <= 1; i++) {
     const bx = x + i * 19;
     m.box('#4c5b62', bx, 6.8, -61.5, 17.9, 12, 0.5);
@@ -175,14 +182,22 @@ export function havenGeometry() {
   const m = new PortBatch(),
     light = new PortBatch(),
     glass = new PortBatch();
+  if (import.meta.env.DEV) component('havenGeometry/Apron', m, light, glass);
   m.box('#636f70', 0, 0.39, -66, 333, 0.31, 32);
   for (const side of [-1, 1]) m.box('#636f70', side * 138.25, 0.39, 0, 56.5, 0.31, 100);
   gates(m, light, glass, haven);
+  if (import.meta.env.DEV) component('havenGeometry/Atrium', m, light, glass);
   atrium(m, light, glass);
+  if (import.meta.env.DEV) component('havenGarden/Conservatory', m, light, glass);
   conservatory(m, light, glass);
+  if (import.meta.env.DEV) component('havenGeometry/Clinic', m, light, glass);
   clinic(m, light, glass);
+  if (import.meta.env.DEV) component('havenGeometry/Dispatch', m, light, glass);
   dispatch(m, light);
+  serviceArcades(m, light);
+  if (import.meta.env.DEV) component('havenGarden/Terrace', m, light, glass);
   terrace(m, light);
+  if (import.meta.env.DEV) component('havenYard/Service yard', m, light, glass);
   serviceYard(m, light);
   return { structure: m.build(true), lighting: light.build(), windows: glass.build() };
 }

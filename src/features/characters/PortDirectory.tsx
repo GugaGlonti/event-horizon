@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { boardingLabel } from '@/engine/characters/boardingLayout';
 import type { Concourse } from '@/engine/characters/concourse';
@@ -7,6 +7,8 @@ import {
   type WalkingDestination,
   walkingRoute,
 } from '@/engine/characters/portDirectory';
+import { terminalPadX } from '@/engine/characters/terminalHall';
+import { rime } from '@/engine/stations/rime';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import type { WorkshopFocus } from './hangarVisit';
 
@@ -24,14 +26,19 @@ const details = {
   apron: 'Outdoor walkway',
 };
 
-// The same local bends used for guidance, with the long outdoor ramp compressed.
-function DeckPlan({ site, selected }: { site: Concourse; selected: WalkingDestination }) {
-  const scaleX = (x: number) => 141 + x * 14;
-  const scaleZ = (z: number) => 101 + (site.surface && z > 0 ? z * 1.94 : z * 9);
+type PlanProps = { site: Concourse; selected: WalkingDestination };
+type Projection = PlanProps & {
+  sx: (x: number) => number;
+  sy: (z: number) => number;
+  children: ReactNode;
+};
+
+// Only the backdrop and projection vary. Plot the same berth-relative turns
+// and the same final standing point used by the walking HUD.
+function RouteMap({ site, selected, sx, sy, children }: Projection) {
   const start = site.service.center;
   const path = [start, ...walkingRoute(site, selected, start)];
   const end = path.at(-1) ?? start;
-  const points = path.map((p) => `${scaleX(p.x)},${scaleZ(p.z)}`).join(' ');
   return (
     <svg
       viewBox="0 0 472 188"
@@ -44,10 +51,149 @@ function DeckPlan({ site, selected }: { site: Concourse; selected: WalkingDestin
         </pattern>
       </defs>
       <rect width="472" height="188" fill="url(#deck-grid)" />
+      {children}
+      <polyline
+        points={path.map((p) => `${sx(p.x)},${sy(p.z)}`).join(' ')}
+        fill="none"
+        className="stroke-instrument"
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+      <circle cx={sx(start.x)} cy={sy(start.z)} r="4" className="fill-phosphor" />
+      <circle
+        cx={sx(end.x)}
+        cy={sy(end.z)}
+        r="6"
+        className="fill-console stroke-instrument"
+        strokeWidth="2.5"
+      />
+      <circle cx={sx(end.x)} cy={sy(end.z)} r="2" className="fill-instrument" />
+    </svg>
+  );
+}
+
+// The upper bridge and the two long boarding galleries have their own
+// schematic. Keep the route in the current berth frame, just like the HUD.
+function RimePlan({ site, selected }: PlanProps) {
+  const offset = rime.padX[site.pad === 'pad-1' ? 0 : 1];
+  const sx = (x: number) => 38 + (x + offset - rime.towerX) * 2;
+  const sy = (z: number) => 34 + (z + 81) * 1.48;
+  return (
+    <RouteMap site={site} selected={selected} sx={sx} sy={sy}>
+      <g className="fill-line/20 stroke-line" strokeWidth="1.5">
+        <path d="M196 56V137H180V161H216V137H208V56M396 56V137H380V161H416V137H408V56" />
+        <path d="M82 23H433L442 32V48L434 56H82Z" />
+        <path d="M82 29H61V85H48V95H71V39H82" />
+        <circle cx="38" cy={sy(rime.towerZ)} r="19" />
+        <path d="M102 27V41M110 27V41M118 27V41M126 27V41M134 27V41M142 27V41M150 27V41M158 27V41" />
+      </g>
+      <g className="fill-copy">
+        <text x="100" y="17">
+          STAIRS
+        </text>
+        <text x="169" y="17">
+          CAFÉ
+        </text>
+        <text x="442" y="17" textAnchor="end">
+          WORKSHOP
+        </text>
+        <text x="263" y="40">
+          ARRIVALS
+        </text>
+        <text x="16" y="128">
+          RELAY
+        </text>
+        <text x="201" y="179" textAnchor="middle">
+          PAD 01
+        </text>
+        <text x="401" y="179" textAnchor="middle">
+          PAD 02
+        </text>
+        <text x={sx(site.service.center.x) - 5} y="129" textAnchor="end" className="fill-phosphor">
+          YOU
+        </text>
+        <text x="16" y="174" className="fill-instrument">
+          → {destinations[selected].toUpperCase()}
+        </text>
+      </g>
+    </RouteMap>
+  );
+}
+
+// The same local bends used for guidance, with the long outdoor ramp compressed.
+function DeckPlan({ site, selected }: PlanProps) {
+  if (
+    site.site === 'rime' &&
+    (selected === 'juniper' ||
+      selected === 'night-shift' ||
+      selected === site.wing?.front.id ||
+      selected === site.wing?.side.id)
+  )
+    return <RimePlan site={site} selected={selected} />;
+  const { wing, terminal } = site;
+  if (
+    wing &&
+    terminal &&
+    terminal.site !== 'rime' &&
+    (selected === wing.front.id || selected === wing.side.id)
+  ) {
+    const { x, sideX } = wing.location;
+    const sx = (u: number) => 52 + (368 * (u - x)) / (sideX - x);
+    const sy = (v: number) => 162 + v * 1.19;
+    const offset = terminalPadX(terminal, site.pad);
+    return (
+      <RouteMap site={site} selected={selected} sx={sx} sy={sy}>
+        <g className="fill-line/20 stroke-line" strokeWidth="1.5">
+          <path d="M20 43V26H85V43H387V26H452V68H20Z" />
+          {terminal.padX.map((p) => (
+            <path
+              key={p}
+              transform={`translate(${sx(p + terminal.gate - offset)} 68)`}
+              d="M-6 0V70H-18V96H18V70H6V0"
+            />
+          ))}
+        </g>
+        <g className="fill-copy">
+          <text x="20" y="18">
+            CLINIC
+          </text>
+          <text x="452" y="18" textAnchor="end">
+            {site.site === 'haven' ? 'SUPPLY' : 'POWER'}
+          </text>
+          <text x="235" y="64" textAnchor="middle">
+            ARRIVALS
+          </text>
+          {terminal.padX.map((p, i) => (
+            <text
+              key={p}
+              x={sx(p + terminal.gate - offset)}
+              y="181"
+              textAnchor="middle"
+              className={p === offset ? 'fill-phosphor' : 'fill-copy'}
+            >
+              PAD 0{i + 1}
+            </text>
+          ))}
+          <text
+            x={sx(site.service.center.x) - 4}
+            y="128"
+            textAnchor="end"
+            className="fill-phosphor"
+          >
+            YOU
+          </text>
+        </g>
+      </RouteMap>
+    );
+  }
+  const scaleX = (x: number) => 141 + x * 14;
+  const scaleZ = (z: number) => 101 + (site.surface && z > 0 ? z * 1.94 : z * 9);
+  return (
+    <RouteMap site={site} selected={selected} sx={scaleX} sy={scaleZ}>
       <g className="fill-line/20 stroke-line" strokeWidth="1.5">
         <path d="M22 40L38 24H240L260 44V148L240 166H191L172 136H56L22 108Z" />
         <path d="M260 44H323V18H436L449 31V101H323V75H260Z" />
-        {site.surface && <path d="M368 101V139H302V162H309V185H458V139H420V101" />}
+        {site.surface && <path d="M368 101V139H302V162H458V139H420V101" />}
       </g>
       <path
         d="M122 44L131 57L142 84L173 101V108L143 102L148 118H96L101 102L71 108V101L102 84L113 57Z"
@@ -75,23 +221,7 @@ function DeckPlan({ site, selected }: { site: Concourse; selected: WalkingDestin
         </text>
       </g>
       <path d="M277 46V73M285 46V73" className="stroke-subtle" strokeDasharray="3 3" />
-      <polyline
-        points={points}
-        fill="none"
-        className="stroke-instrument"
-        strokeWidth="2.5"
-        strokeLinejoin="round"
-      />
-      <circle cx={scaleX(start.x)} cy={scaleZ(start.z)} r="4" className="fill-phosphor" />
-      <circle
-        cx={scaleX(end.x)}
-        cy={scaleZ(end.z)}
-        r="6"
-        className="fill-console stroke-instrument"
-        strokeWidth="2.5"
-      />
-      <circle cx={scaleX(end.x)} cy={scaleZ(end.z)} r="2" className="fill-instrument" />
-    </svg>
+    </RouteMap>
   );
 }
 

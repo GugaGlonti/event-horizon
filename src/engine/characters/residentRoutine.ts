@@ -85,12 +85,29 @@ export function round(
   };
 }
 
-export function stationRounds(site: Concourse) {
+export function stationRounds(site: Concourse, interior = false) {
   if (site.population !== 'standard') return [];
   const lane = (duty: Duty, x: number, z: number, toX: number, toZ: number, y = surveyDeckY) =>
     round(`${site.id}/${duty}`, duty, new Vector3(x, y, z), new Vector3(toX, y, toZ));
   // The aft service lane stays outside the lift and the largest hull's tail.
   const rounds = [lane('courier', -6.55, 5.98, 4.75, 5.98)];
+  if (interior && site.site === 'rime') {
+    rounds.length = 0;
+    const pad = site.pad === 'pad-1' ? -50 : 50;
+    for (const [id, x1, x2, z] of [
+      ['arrivals', -69, -19, -74.85],
+      ['depot', 5, 79, -75.5],
+    ] as const)
+      rounds.push(
+        round(
+          `${site.id}/${id}`,
+          id === 'arrivals' ? 'courier' : 'inspector',
+          new Vector3(x1 - pad, surveyDeckY, z),
+          new Vector3(x2 - pad, surveyDeckY, z),
+        ),
+      );
+    return rounds;
+  }
   if (site.surface) {
     rounds.push(
       lane('inspector', 12.9, 22.4, 23.3, 22.4, apronY),

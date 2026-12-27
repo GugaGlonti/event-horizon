@@ -1,11 +1,13 @@
 import { Vector3, type VectorLike } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
 import { terminalAt } from '@/engine/stations/pelagosTerminals';
+import { rime, rimeDeck } from '@/engine/stations/rime';
 import { surveyHall } from '@/engine/stations/solara';
 import { type BoardingLayout, peregrine } from './boardingLayout';
 import type { Deck, Tread } from './deck';
 import { box, deckFixtures, serviceDeck, surveyDeckY as y } from './peregrineBoarding';
-import { apronY, entrance, PublicWing, wingFloor } from './publicWing';
+import { apronY, PublicWing } from './publicWing';
+import { RimeLift } from './rimeLift';
 import { contacts, directory, type WorkshopTarget, workshopObstacles } from './surveyWorkshop';
 import { terminalHall } from './terminalHall';
 import { type PortSite, type WalkablePad, walkingPorts } from './walkingPorts';
@@ -139,6 +141,7 @@ export class Pedestrian {
 export type Population = 'standard' | 'crowded' | 'empty' | 'pair';
 
 export class Concourse implements Deck {
+  readonly rimeLift: RimeLift | null;
   readonly layout: BoardingLayout;
   readonly door = new PressureDoor();
   readonly floor;
@@ -170,13 +173,17 @@ export class Concourse implements Deck {
     this.population = population;
     this.site = site;
     this.port = walkingPorts[site];
-    this.terminal = site === 'orbital' ? surveyHall : terminalAt(this.port.station);
-    if (!this.port.ports.some((id) => id === pad)) throw new Error('Unsupported walking pad');
+    this.terminal =
+      site === 'orbital' ? surveyHall : site === 'rime' ? rime : terminalAt(this.port.station);
+    const supported: readonly WalkablePad[] = this.port.ports;
+    const index = supported.indexOf(pad);
+    if (index < 0) throw new Error('Unsupported walking pad');
     this.pad = pad;
     this.id = `${this.port.station}/${pad}`;
-    this.wing = site === 'orbital' ? null : new PublicWing(site, site === 'helios' && emergency);
+    this.wing =
+      site === 'orbital' ? null : new PublicWing(site, emergency, this.terminal?.padX[index] ?? 0);
     this.surface = !!this.wing;
-    this.floor = [...serviceDeck.floor, ...rooms, ...(this.wing ? [...apron, wingFloor] : [])];
+    this.floor = [...serviceDeck.floor, ...rooms, ...(this.wing ? apron : [])];
     this.walls = [...hall, wall(14.55, 0, 3.1, 0.16), wall(20.95, 0, 2.1, 0.16)];
     if (this.terminal) {
       this.walls.push(
@@ -228,20 +235,39 @@ export class Concourse implements Deck {
         ? { ...contacts[0], body: wall(19.15, -3.48, 0.68, 0.51, 0.6) }
         : contacts[0];
     if (site === 'helios') this.obstacles.push(this.pip.body);
-    if (this.terminal) {
+    const fixtures: WorkshopTarget[] = [];
+    this.rimeLift = null;
+    if (this.terminal?.site === 'rime') {
+      const padX = this.terminal.padX[index];
+      if (padX === undefined) throw Error('Missing Rime pad');
+      const built = rimeDeck(padX);
+      this.rimeLift = new RimeLift(padX);
+      fixtures.push(...built.contacts);
+      this.floor.push(...built.floor, ...this.rimeLift.floor);
+      this.obstacles.push(...built.obstacles, ...this.rimeLift.obstacles);
+    } else if (this.terminal) {
       const terminal = terminalHall(this.terminal, pad);
       this.floor.push(...terminal.floorPlan);
       this.obstacles.push(...terminal.walls);
     }
-    if (this.wing) this.obstacles.push(...this.wing.obstacles);
+    if (this.wing) {
+      this.obstacles.push(...this.wing.obstacles);
+    }
     this.contacts = this.wing
-      ? [...(site === 'helios' ? [this.pip] : []), directory, this.wing.front, this.wing.side]
+      ? [
+          ...(site === 'helios' ? [this.pip] : []),
+          directory,
+          this.wing.front,
+          this.wing.side,
+          ...fixtures,
+        ]
       : empty
         ? [contacts[2], directory]
         : [this.pip, this.movingSocket, contacts[2], directory];
   }
 
   step(time: number, dt: number, p: VectorLike | undefined, reserved: boolean, speaker?: Box) {
+    this.rimeLift?.sync(time);
     this.door.step(dt, p);
     this.wing?.step(time, dt, p, !!speaker && this.wing.attendant.body === speaker);
     if (this.socketActive) {
@@ -251,22 +277,31 @@ export class Concourse implements Deck {
   }
   sheltered(p: VectorLike) {
     // The pressure door separates the open pad from the corridor and lounge.
-    // The street exit passes beside the enclosed wing at the same Z.
-    return (
-      (!!this.terminal && p.z < this.terminal.mouth) ||
-      (p.x >= threshold.x && p.z <= 0) ||
-      (!!this.wing &&
-        Math.abs(p.x - wingFloor.x) <= wingFloor.width / 2 &&
-        Math.abs(p.z - wingFloor.z) <= wingFloor.depth / 2)
-    );
+    return (!!this.terminal && p.z < this.terminal.mouth) || (p.x >= threshold.x && p.z <= 0);
   }
 
   room(p: VectorLike | undefined) {
+    if (p && this.wing) {
+      const { x, z, sideX } = this.wing.location;
+      if (p.z <= z && p.z >= z - 11) {
+        if (Math.abs(p.x - x) < 7) return this.wing.name;
+        if (this.site !== 'rime' && Math.abs(p.x - sideX) < 7)
+          return this.site === 'haven' ? 'Supply depot' : 'Emergency power';
+      }
+    }
+    if (p && this.site === 'rime' && p.z < rime.mouth) {
+      const x = p.x + (this.pad === 'pad-1' ? -50 : 50);
+      if (x < -101) return 'Juniper · Night relay';
+      if (x < -90) return 'Relay skybridge';
+      if (x > 90) return 'Freight depot';
+      if (x < -48 && p.z < -78) return 'Relay access';
+      if (x < -34 && x > -49 && p.z < -75) return 'Night Shift Café';
+    }
     if (p && this.terminal && p.z < this.terminal.mouth)
       return p.z < this.terminal.front ? `${this.terminal.name} terminal` : 'Boarding gallery';
     if (!p || p.x < 8.5) return this.surface ? `Pad 0${this.pad.at(-1)}` : 'Survey Hangar 1';
     if (p.x < 13) return 'Pressure corridor';
-    if (this.wing && p.z >= entrance) return this.wing.name;
+
     if (p.z > 0) return p.z < 20 ? 'Apron ramp' : 'Public apron';
     return 'Observation lounge';
   }
