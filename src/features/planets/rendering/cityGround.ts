@@ -1,37 +1,17 @@
 import type { MeshStandardMaterial } from 'three';
-import { havenChannels } from '@/engine/planetary/urbanWater';
 
 import type { GridLighting } from './CityLights';
+import { clipHaven } from './havenWater';
 // Districts share the existing instanced pavement and road batches. Distances
 // are in metres, so the road markings hold their scale across settlements.
 export function finishCityGround(
   road: boolean,
   grid: GridLighting,
   havenPad?: number,
+  surveyed = false,
 ): MeshStandardMaterial['onBeforeCompile'] {
   return (shader) => {
-    if (havenPad !== undefined) {
-      shader.vertexShader =
-        'varying vec2 vBasin;\n' +
-        shader.vertexShader.replace(
-          '#include <project_vertex>',
-          `
-        vBasin=${road ? '(instanceMatrix*vec4(position,1.)).xz' : 'position.xz'}-vec2(0.,${havenPad.toFixed(5)});
-        #include <project_vertex>`,
-        );
-      const canals = havenChannels
-        .map(
-          ([l, r, t, b]) =>
-            `if(vBasin.x>=${l.toFixed(2)}&&vBasin.x<${r.toFixed(2)}&&vBasin.y>=${t.toFixed(2)}&&vBasin.y<${b.toFixed(2)}) discard;`,
-        )
-        .join('\n');
-      shader.fragmentShader =
-        'varying vec2 vBasin;\n' +
-        shader.fragmentShader.replace(
-          '#include <clipping_planes_fragment>',
-          `#include <clipping_planes_fragment>\n${canals}`,
-        );
-    }
+    if (havenPad !== undefined) clipHaven(shader, road, havenPad, surveyed);
     shader.uniforms.uNight = grid.night;
     shader.uniforms.uSupply = grid.supply;
     shader.uniforms.uClock = grid.time;
@@ -51,7 +31,7 @@ export function finishCityGround(
       vExtent=vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz));
       vLot=position.xz*vExtent;`
           : `
-      vExtent=lotSpan;
+      vExtent=lotSpan.x>0.?abs(lotSpan):lotSpan;
       vLot=uv;
 `
       }`,
@@ -78,8 +58,23 @@ export function finishCityGround(
       float px=clamp(.5*length(fwidth(vLot)),.03,45.);
       float stripe=0.,lights=0.,runway=0.;
       ${
-        road
+        road && surveyed
           ? `
+      // Kerbs and drains are geometry. Keep the centre line and narrow
+      // reflective studs clear of intersections and taper out at distance.
+      float run=smoothstep(0.,min(vExtent.x*.18,vExtent.y*.68),edge.x);
+      float dash=1.-smoothstep(1.35-px,1.35+px,abs(mod(vLot.x+3.,6.)-3.));
+      float shoulder=paintLine(edge.y-.914,.054,px);
+      float centre=paintLine(abs(p.y-.103),.043,px)*dash;
+      float fine=1.-smoothstep(.07,.55,px);
+      float gutter=paintLine(edge.y-.504,.184,px);
+      diffuseColor.rgb*=1.-run*.26*gutter;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.64,.48),shoulder*run*fine);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.47,.12),centre*run*fine);
+      lights=shoulder*run*dash*fine;
+      `
+          : road
+            ? `
       vec2 lane=p.yx;
       float curb=min(edge.x,edge.y);
       float dash=1.-smoothstep(3.,4.,abs(mod(lane.y,12.)-6.));
@@ -87,19 +82,41 @@ export function finishCityGround(
       lights=paintLine(curb-1.,.8,px)*mix(.4,dash,.6);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.64,.34),min(1.,stripe));
       `
-          : `
+            : `
       float edgeDist=min(edge.x,edge.y);
+      float joints;
+      ${
+        surveyed
+          ? `
+      // Expansion joints and a brass edging strip, both in physical metres.
+      vec2 seams=abs(fract(vLot/3.2+.5)-.5)*3.2;
+      joints=paintLine(min(seams.x,seams.y),.021,px)*(1.-smoothstep(.034,.32,px));
+      float edgeBand=paintLine(edgeDist-.314,.035,px)*(1.-smoothstep(.045,.41,px));
+      vec2 panel=fract(vLot/12.8+.5);
+      vec2 bay=abs(panel-.5)*12.8;
+      float joint=paintLine(min(bay.x,bay.y),.086,px)*(1.-smoothstep(.15,1.98,px));
+      float coat=fract(dot(floor(vLot/12.8+.5),vec2(.352,.635)));
+      float border=1.-smoothstep(.95-px,1.2+px,edgeDist);
+      diffuseColor.rgb*=(.912+.146*coat)*(1.-.33*joints-.19*joint-.32*border);
+      float brass=paintLine(edgeDist-1.42,.155,px)*(1.-smoothstep(.15,1.7,px));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.44,.185),brass*.75);
+      lights=brass*step(.82,max(panel.x,panel.y));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.57,.33,.15),edgeBand*.77);
+      `
+          : `
       float axis=min(p.x,p.y);
       float park=smoothstep(8.-px,11.+px,edgeDist)*(1.-smoothstep(24.-px,30.+px,edgeDist));
       float court=paintLine(axis,6.,px);
       vec2 cell=abs(fract(vLot/26.+.5)-.5)*26.;
-      float joints=paintLine(min(cell.x,cell.y),.46,px);
+      joints=paintLine(min(cell.x,cell.y),.46,px);
       float bed=park*(1.-paintLine(axis,12.,px));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.039,.163,.08),bed*.88);
       diffuseColor.rgb*=1.-.56*court-.32*joints;
       stripe=paintLine(edgeDist-4.,1.,px)+paintLine(axis-7.,.7,px);
       lights=stripe*(.42+.58*step(8.,max(cell.x,cell.y)));
       diffuseColor.rgb+=vec3(.35,.34,.25)*stripe;
+      `
+      }
       // Surface approaches use the surveyed pad separation in metres.
       if(vExtent.x<0.){
         float x=p.x;
@@ -136,17 +153,22 @@ export const cityShadowVertex = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
 uniform vec3 uLocalSun;
+uniform float uSurveyed;
 varying vec2 vOffset,vRay,vHalf;
 void main(){
   vec3 size=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
   vec2 shift=-uLocalSun.xz*min(550.,size.y/max(.4,uLocalSun.y));
-  vHalf=size.xz*.51;
+  // Long projections are only valid on the legacy flat settlements.
+  // Limit contact shade to the immediate plinth on stepped lots.
+  shift*=1.-uSurveyed;
+  vHalf=size.xz*mix(.51,.42,uSurveyed);
   vec2 axis=normalize(instanceMatrix[0].xz);
   mat2 yaw=mat2(axis,vec2(-axis.y,axis.x));
   vRay=shift*yaw;
   vOffset=vRay*.5+vec2(position.x,-position.y)*(2.*vHalf+abs(vRay)+24.);
   vec2 spot=instanceMatrix[3].xz+yaw*vOffset;
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(spot.x,.39,spot.y,1.);
+  float datum=mix(.39,instanceMatrix[3].y-size.y*.5+.034,uSurveyed);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(spot.x,datum,spot.y,1.);
   #include <logdepthbuf_vertex>
 }`;
 export const cityShadowFragment = /* glsl */ `

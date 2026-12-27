@@ -14,6 +14,7 @@ import {
   Color,
   DataTexture,
   type Group,
+  InstancedBufferAttribute,
   type InstancedMesh,
   Matrix4,
   type MeshStandardMaterial,
@@ -54,12 +55,14 @@ import { TerminalScene } from '@/features/stations/TerminalScene';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
 import { BUILDING_TEMPLATES, createBuildingGeometry } from './buildingGeometry';
+import { CityFootprint } from './CityFootprint';
 import { Marina, ParkRows, PavingGeometry, ScorchedLots } from './CityLandscape';
 import { CityLights, type GridLighting } from './CityLights';
 import { cityCircuits, districtCircuit, gridDrill, gridSupply } from './cityCircuits';
-import { CityGlow } from './cityGlow';
+import { cityConstruction, disposeConstruction, roadMatrix } from './cityConstruction';
+import { CityGlow, populateGlow, updateGlow } from './cityGlow';
 import { cityShadowFragment, cityShadowVertex, finishCityGround } from './cityGround';
-import { DistrictResidency } from './districtResidency';
+import { cityInRange, DistrictResidency, occupiedDistricts } from './districtResidency';
 import { instanceSelection } from './inspectionInstances';
 import type { PlanetGeneration } from './PlanetGeneration';
 import type { CityRenderLayout } from './planetGenerationJobs';
@@ -463,17 +466,30 @@ function City({
   );
   const inspectCity = import.meta.env.DEV && session.realm.metadata.id === 'structure-lab';
   const basin = city.id === 'pelagos-regional-2' ? city.radius * 0.64 : undefined;
+  const surveyed = !!city.survey;
   const ground = useMemo(
     () => ({
-      road: finishCityGround(true, grid, basin),
-      lot: finishCityGround(false, grid, basin),
+      road: finishCityGround(true, grid, basin, surveyed),
+      lot: finishCityGround(false, grid, basin, surveyed),
       localSun: new Vector3(),
     }),
-    [grid, basin],
+    [grid, basin, surveyed],
   );
-  const roadway = useMemo(() => new PlaneGeometry().rotateX(-Math.PI / 2).translate(0, 0.5, 0), []);
+  const roadway = useMemo(() => {
+    const geometry = new PlaneGeometry().rotateX(-Math.PI / 2).translate(0, 0.5, 0);
+    if (surveyed && basin !== undefined && intact)
+      geometry.setAttribute(
+        'spansWater',
+        new InstancedBufferAttribute(
+          Uint8Array.from(intact.roads, (r) => (r.bridge ? 1 : 0)),
+          1,
+        ),
+      );
+    return geometry;
+  }, [intact, surveyed, basin]);
   useEffect(() => () => roadway.dispose(), [roadway]);
   const outline = useMemo(() => {
+    if (city.survey) return null;
     const geometry = new CircleGeometry(city.radius * 0.98, 48),
       positions = geometry.getAttribute('position');
     for (let i = 1; i < positions.count; i++) {
@@ -485,7 +501,7 @@ function City({
     }
     return geometry;
   }, [city]);
-  useEffect(() => () => outline.dispose(), [outline]);
+  useEffect(() => () => outline?.dispose(), [outline]);
   const station = session.renderWorld.definition.stations?.find(
     (s) => s.id === `${city.id}-spaceport`,
   );
@@ -501,6 +517,10 @@ function City({
         : { ...intact, buildings: intact.buildings.filter((b) => !destroyed(state, b.id)) },
     [intact, state],
   );
+  useLayoutEffect(() => {
+    if (source && city.survey && layout)
+      populateGlow(source, city, body.radius + city.elevation, layout);
+  }, [source, city, body.radius, layout]);
   const ruins = useMemo(
     () => (state ? intact?.buildings.filter((b) => destroyed(state, b.id)) : undefined),
     [intact, state],
@@ -510,16 +530,19 @@ function City({
       inspectCity && layout ? instanceSelection(layout.roads.map((_, i) => `street/${i}`)) : null,
     [inspectCity, layout],
   );
-  const lots = useMemo(
-    () =>
-      inspectCity && layout
-        ? [
-            ...layout.blocks.map((b, i) => ({ id: `lot/${b.id}`, start: i * 36 })),
-            { id: 'lot/apron', start: layout.blocks.length * 36 },
-          ]
-        : null,
-    [inspectCity, layout],
+  const lots = inspectCity && layout ? layout.paving.sources : null;
+  const structure = useMemo(
+    () => (surveyed && active && intact ? cityConstruction(city, intact, inspectCity) : null),
+    [active, city, intact, inspectCity, surveyed],
   );
+  useEffect(() => {
+    if (!structure) return;
+    const release = reserveVisualBytes(structure.userData.bytes ?? 0);
+    return () => {
+      disposeConstruction(structure);
+      release?.();
+    };
+  }, [structure]);
   const urban = urbanPlan(city);
   const showLandmark = hasMarina(city) && (!state || layout?.buildings.some((b) => b.landmark));
   const loaded = !!showLandmark;
@@ -531,12 +554,14 @@ function City({
       const distance =
         world.positions.get(city.id)?.distanceTo(inspection?.position ?? session.viewerPosition) ??
         Infinity;
-      if (cancel || distance > 170000) return;
+      // Only request remote survey footprints as their planet approaches
+      // visibility. Keep the existing shorter horizon for ordinary settlements.
+      if (cancel || distance > (city.survey ? body.radius * 8 + 100000 : 170000)) return;
       let failed = false;
       const requested = generation.request(
         `${city.id}/layout`,
-        distance < 24000 ? 1.65 : 3.5,
-        { kind: 'city', city },
+        distance < 24000 ? 1.65 : distance > 170000 ? 5 : 3.5,
+        city.survey ? { kind: 'city', city, body } : { kind: 'city', city },
         (response) => {
           if (response.result.kind === 'city') setLayout(response.result.layout);
         },
@@ -553,7 +578,7 @@ function City({
       clearInterval(timer);
       cancel?.();
     };
-  }, [city, session, generation, layout, inspection]);
+  }, [body, city, session, generation, layout, inspection]);
   useEffect(() => {
     if (!layout) return;
     let previous = performance.now();
@@ -564,7 +589,10 @@ function City({
       const world = session.renderWorld,
         center = world.positions.get(city.id),
         distance = center?.distanceTo(inspection?.position ?? session.viewerPosition) ?? Infinity;
-      setActive((previous) => distance < (previous ? 114000 : 106000));
+      const eyeRadius =
+        world.positions.get(body.id)?.distanceTo(inspection?.position ?? session.viewerPosition) ??
+        Infinity;
+      setActive((previous) => cityInRange(city, body, distance, eyeRadius, previous));
       let next: string[] = [];
       if (distance < 18000 && allowDetail && center) {
         bodyRotation(body, world.time, scratch.rotation).multiply(scratch.frame);
@@ -573,7 +601,9 @@ function City({
           .copy(inspection?.focus ?? session.viewerPosition)
           .sub(center)
           .applyQuaternion(scratch.inverse);
-        next = selectCityBlocks(layout, scratch.pilot.x, scratch.pilot.z);
+        next = city.survey
+          ? occupiedDistricts(layout, scratch.pilot)
+          : selectCityBlocks(layout, scratch.pilot.x, scratch.pilot.z);
         scratch.lead.subVectors(scratch.pilot, scratch.lastPilot);
         scratch.lastPilot.copy(scratch.pilot);
         if (scratch.lead.lengthSq() < 500 ** 2) {
@@ -581,7 +611,9 @@ function City({
             .multiplyScalar(0.55 / Math.max(0.1, elapsed))
             .clampLength(0, 850)
             .add(scratch.pilot);
-          const ahead = selectCityBlocks(layout, scratch.lead.x, scratch.lead.z);
+          const ahead = city.survey
+            ? occupiedDistricts(layout, scratch.lead)
+            : selectCityBlocks(layout, scratch.lead.x, scratch.lead.z);
           next = [...new Set([...next.slice(0, 9), ...ahead, ...next.slice(9)])].slice(0, 16);
         }
       }
@@ -625,7 +657,7 @@ function City({
       visualMetrics.cityBlocks -= count;
     };
   }, [city.id, selected]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active || !layout || !roads.current) return;
     const matrix = new Matrix4(),
       p = new Vector3(),
@@ -644,11 +676,7 @@ function City({
     }
     const asphalt = new Color();
     layout.roads.forEach((road, i) => {
-      matrix.compose(
-        p.fromArray(road.center),
-        q.fromArray(road.orientation),
-        scale.fromArray(road.size),
-      );
+      roadMatrix(road, matrix);
       roads.current?.setMatrixAt(i, matrix);
       roads.current?.setColorAt(
         i,
@@ -658,9 +686,12 @@ function City({
     roads.current.instanceMatrix.needsUpdate = true;
     if (roads.current.instanceColor) roads.current.instanceColor.needsUpdate = true;
     roads.current.computeBoundingSphere();
-    const release = reserveVisualBytes(layout.buildings.length * 64 + 76 * layout.roads.length);
+    const release = reserveVisualBytes(
+      layout.buildings.length * 64 +
+        (76 + (surveyed && basin !== undefined ? 1 : 0)) * layout.roads.length,
+    );
     return () => release?.();
-  }, [layout, active]);
+  }, [layout, active, surveyed, basin]);
   // Update the rotating port frame after the flight and walking cameras,
   // before Rime samples local distances. An origin rebase must not drop
   // the glass bridge to its opaque approach model for a frame.
@@ -700,7 +731,7 @@ function City({
     grid.faction.value = Number(state?.owner === 'Vesper');
     grid.time.value = animate ? world.time : 0;
     grid.night.value = 1 - smoothRange(-0.095, 0.185, daylight.value);
-    if (source) source.w = city.radius * grid.night.value * grid.supply.value;
+    if (source) updateGlow(source, city, grid.night.value, grid.supply.value);
     if (footprint.current?.uniforms.uSupply)
       footprint.current.uniforms.uSupply.value = grid.supply.value;
     ground.localSun
@@ -714,6 +745,15 @@ function City({
     if (camera instanceof PerspectiveCamera) {
       const focal = focalPixels(size.height, camera.projectionMatrix.elements[5]);
       const distance = object.position.distanceTo(camera.position);
+      if (structure) {
+        // Keep the continuous beds and bearings, drop only subpixel hardware.
+        const near = Math.max(0, distance - city.radius);
+        for (const node of structure.children) {
+          const radius = node.userData.detailRadius;
+          if (radius)
+            node.visible = projectedRadius(radius, near, focal) > (node.visible ? 0.51 : 0.78);
+        }
+      }
       const roadWeight = smoothRange(0.07, 0.45, projectedRadius(14, distance, focal));
       if (shadows.current && shadowPaint.current) {
         const { uFade, uLocalSun } = shadowPaint.current.uniforms;
@@ -733,24 +773,26 @@ function City({
   }, frameOrder);
   return (
     <group ref={root} name={`lab:station:${city.id}-spaceport`}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}>
-        <primitive object={outline} attach="geometry" />
-        <shaderMaterial
-          ref={footprint}
-          transparent
-          depthWrite={false}
-          uniforms={{
-            uDay: { value: 1 },
-            uOrbit: { value: 0 },
-            uGrid: { value: city.radius / 200 },
-            uSupply: { value: 1 },
-          }}
-          vertexShader={`#include <common>
+      {city.survey && layout && <CityFootprint layout={layout} grid={grid} city={city} />}
+      {outline && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}>
+          <primitive object={outline} attach="geometry" />
+          <shaderMaterial
+            ref={footprint}
+            transparent
+            depthWrite={false}
+            uniforms={{
+              uDay: { value: 1 },
+              uOrbit: { value: 0 },
+              uGrid: { value: city.radius / 200 },
+              uSupply: { value: 1 },
+            }}
+            vertexShader={`#include <common>
           #include <logdepthbuf_pars_vertex>
           varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
           #include <logdepthbuf_vertex>
           }`}
-          fragmentShader={`#include <logdepthbuf_pars_fragment>
+            fragmentShader={`#include <logdepthbuf_pars_fragment>
           uniform float uDay,uGrid,uOrbit,uSupply;varying vec2 vUv;void main(){
           #include <logdepthbuf_fragment>
           vec2 p=(vUv-.5)*uGrid;
@@ -764,8 +806,9 @@ function City({
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           }`}
-        />
-      </mesh>
+          />
+        </mesh>
+      )}
       {(active || allowDetail) && station?.id === rime.id && station.ports[0] && (
         <RimeSurvey session={session} grid={grid} z={station.ports[0].position[2]} />
       )}
@@ -778,6 +821,7 @@ function City({
         />
       )}
       {active && layout && <CityLights grid={grid} city={city} layout={layout} />}
+      {structure && <primitive object={structure} dispose={null} />}
       {active && layout && urban && (
         <>
           <UrbanDistrict plan={urban} landmark={loaded} grid={grid} />
@@ -789,7 +833,7 @@ function City({
         layout &&
         layout.rows.length > 0 &&
         (body.archetype === 'temperate' || body.archetype === 'oceanic') && (
-          <ParkRows rows={layout.rows} />
+          <ParkRows rows={layout.rows} hillside={surveyed && basin !== undefined} />
         )}
       {active && ruins && ruins.length > 0 && <ScorchedLots lots={ruins} />}
       {active && hasMarina(city) && <Marina city={city} grid={grid} />}
@@ -832,7 +876,7 @@ function City({
             ref={pavementPaint}
             vertexColors
             onBeforeCompile={ground.lot}
-            customProgramCacheKey={() => `district${basin}`}
+            customProgramCacheKey={() => `district${basin}/${surveyed}`}
             alphaHash
             roughness={1}
           />
@@ -855,7 +899,9 @@ function City({
                   }
                 : ground.road
             }
-            customProgramCacheKey={() => (roadMask ? 'street-inspection' : 'street') + basin}
+            customProgramCacheKey={() =>
+              (roadMask ? 'street-inspection' : 'street') + basin + surveyed
+            }
             alphaHash
             roughness={1}
           />
@@ -874,7 +920,11 @@ function City({
             depthWrite={false}
             vertexShader={cityShadowVertex}
             fragmentShader={cityShadowFragment}
-            uniforms={{ uLocalSun: { value: ground.localSun }, uFade: { value: 0 } }}
+            uniforms={{
+              uLocalSun: { value: ground.localSun },
+              uFade: { value: 0 },
+              uSurveyed: { value: Number(surveyed) },
+            }}
           />
         </instancedMesh>
       )}

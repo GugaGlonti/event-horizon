@@ -42,14 +42,32 @@ export function UrbanDistrict({
         );
       shader.fragmentShader =
         'varying vec2 vQuay;uniform float uTide;\n' +
-        shader.fragmentShader.replace(
-          '#include <color_fragment>',
-          `#include <color_fragment>
- float ripple=sin(vQuay.y*4.+sin(vQuay.x*1.7+uTide))*cos(vQuay.x*.8-vQuay.y*2.+uTide);
- diffuseColor.rgb*=1.+.18*ripple;
- diffuseColor.rgb+=.31*pow(max(0.,ripple),8.);
- `,
-        );
+        shader.fragmentShader
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+      // Resolve broad swells offshore, fading the small glints below a pixel.
+      float pixelWidth=max(length(dFdx(vQuay)),length(dFdy(vQuay)));
+      // Match the colour of the shallow ocean as the harbour water falls
+      // to sea level. Yield the coincident outer shoal to the ocean mesh.
+      float mouth=smoothstep(405.,1140.,vQuay.x)*step(600.,vQuay.y);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.11,.59,.56),mouth);
+      float resolved=1.-smoothstep(.12,1.15,pixelWidth);
+      float longWave=sin(dot(vQuay,vec2(.31,-.23))+.52*uTide);
+      float crossWave=cos(dot(vQuay,vec2(.41,.19))-.71*uTide+longWave);
+      float ripple=sin(vQuay.y*4.+sin(vQuay.x*1.7+uTide))*cos(vQuay.x*.8-vQuay.y*2.+uTide);
+      float swell=(longWave+crossWave)*.5*(1.-smoothstep(1.,9.,pixelWidth));
+      diffuseColor.rgb*=1.+.14*resolved*ripple+.10*swell;
+      diffuseColor.rgb+=vec3(.18,.22,.21)*resolved*pow(max(0.,ripple),8.);
+      `,
+          )
+          .replace(
+            '#include <normal_fragment_maps>',
+            `#include <normal_fragment_maps>
+      if(vQuay.y>600. && vQuay.x>=1188.) discard;
+      vec3 tilt=vec3(.045*swell,0.,.037*crossWave+.072*ripple)*resolved;
+      normal=normalize(normal+mat3(viewMatrix)*tilt);`,
+          );
     };
     return [shell, light, glass, water] as const;
   }, [grid]);

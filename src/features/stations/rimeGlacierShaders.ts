@@ -84,20 +84,6 @@ void main(){
       float fog = (kind<.5 ? .20 : .024) + (kind>1.5?.15:.61)*smoothstep(.35,1.,uv.x);
       color *= 1.-glacier*(1.-shelf)*(.2+.21*(1.-light));
       color = mix(color,mist,clamp(fog + .28*uStorm,0.,.9));
-    } else {
-      float lamps;
-      if(kind < 3.5){
-        vec2 tiles = uv * vec2(49.,.065);
-        vec2 f = abs(fract(tiles)-.5);
-        lamps = (1.-smoothstep(.22,.35,f.y))*(1.-smoothstep(.29,.48,f.x));
-        lamps *= step(.23,hash(floor(tiles)));
-      } else {
-        vec2 bars = fract(vec2(uv.x*21.+uv.y*3.,uv.y*4.));
-        lamps = smoothstep(.02,.17,min(bars.x,bars.y));
-      }
-      color = mix(vec3(.12,.19,.33),frost,light*.48+.33*step(3.5,kind));
-      color = mix(color,vec3(1.,.72,.38),lamps*(1.-.4*uDay));
-      color = mix(color,mist,.21+.23*uStorm);
     }
     color += vec3(.051,.031,.023)*uDay;
   #elif defined(HAZE)

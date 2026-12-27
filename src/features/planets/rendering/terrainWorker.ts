@@ -100,9 +100,11 @@ self.onmessage = (event: MessageEvent<PlanetWorkerRequest>) => {
       break;
     }
     case 'city': {
-      const { buildings, blocks, roads } = generateCityLayout(job.city);
-      const paving = cityPaving(job.city, blocks);
-      const rows = gardenRows(job.city, { buildings, blocks });
+      const body = job.body && surface(job.body).definition;
+      const city = body?.settlements?.find((c) => c.id === job.city.id) ?? job.city;
+      const { buildings, blocks, roads, foundations } = generateCityLayout(city);
+      const paving = cityPaving(city, blocks, foundations);
+      const rows = gardenRows(city, { buildings, blocks, roads }, body);
       transfer.push(rows.buffer, paving.vertices.buffer, paving.indices.buffer);
       result = { kind: 'city', layout: { buildings, blocks, roads, paving, rows } };
       break;

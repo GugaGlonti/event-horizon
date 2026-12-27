@@ -40,7 +40,7 @@ function profile(a: number, layer: number) {
   );
 }
 
-/** Far-to-near strips, followed by the distant settlement's silhouettes. All dimensions in metres. */
+/** Far-to-near ice strips. The city owns all inhabited silhouettes. All dimensions in metres. */
 export function glacierGeometry() {
   const vertices: number[] = [];
   const details: number[] = [];
@@ -86,44 +86,6 @@ export function glacierGeometry() {
     }
   }
 
-  // Small pressure domes and light bands on the opposite escarpment. No flight-scale detail.
-  const stations = [
-    -0.105, -0.079, -0.058, -0.021, 0.012, 0.045, 0.069, 0.094, 0.157, 0.191, 0.218, 0.249, 0.285,
-    0.33, 0.367, 0.406, 0.586, 0.63,
-  ];
-  for (const [i, a] of stations.entries()) {
-    const dome = i % 4 === 1;
-    const height = dome ? 23 : 45 + ((i * 37) % 85);
-    const width = dome ? 63 : 27 + ((i * 31) % 36);
-    const r = 2600 - i * 4;
-    const y = profile(a, 2) * 2630;
-    const sides = 14;
-    const ring = (w: number, h: number, kind: number, v: number, connect = true) => {
-      for (let j = 0; j <= sides; j++) {
-        const angle = (j * turn) / sides;
-        const start = vertices.length / 3;
-        point(a + (Math.sin(angle) * w) / r, r - Math.cos(angle) * w, y + h, kind, j / sides, v);
-        if (j && connect) {
-          const prev = start - sides - 1;
-          indices.push(prev - 1, start - 1, prev, prev, start - 1, start);
-        }
-      }
-    };
-    ring(width, -19, 3, -19, false);
-    ring(width, height, 3, height);
-    ring(width, height, 4, 0, false);
-    if (dome) {
-      for (let j = 1; j <= 5; j++) {
-        const angle = (j * Math.PI) / 10;
-        ring(width * Math.cos(angle), height + width * 0.52 * Math.sin(angle), 4, j / 5);
-      }
-    } else {
-      ring(width * 0.9, height + 8, 4, 0);
-      ring(2, height + 12, 4, 0);
-      ring(1.2, height + 30 + ((i * 31) % 19), 4, 0);
-      ring(0, height + 34 + ((i * 31) % 19), 4, 0);
-    }
-  }
   const geo = new BufferGeometry();
   geo.setAttribute('position', new Float32BufferAttribute(vertices, 3));
   geo.setAttribute('detail', new Float32BufferAttribute(details, 3));

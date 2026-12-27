@@ -3,6 +3,7 @@ import { type CityState, destroyed } from '@/engine/planetary/cityState';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
 import { smoothLod } from '@/engine/rendering/renderLod';
 import { terminalAt } from '@/engine/stations/pelagosTerminals';
+import { rime } from '@/engine/stations/rime';
 
 export function districtCircuit(district: string) {
   switch (district) {
@@ -67,8 +68,10 @@ export function cityLights(
     if (data.length < MAX_CITY_LIGHTS * LIGHT_STRIDE) data.push(x, y, z, circuit, span);
   }
   for (const b of buildings) {
-    const [x, , z] = b.center,
-      h = b.size[1];
+    const [x, centerY, z] = b.center,
+      h = b.size[1],
+      base = centerY - h / 2,
+      roof = centerY + h / 2;
     if (b.template === 'observatory') {
       for (const [y, r, n] of [
         [56, 110, 40],
@@ -78,12 +81,18 @@ export function cityLights(
       ] as const) {
         for (let i = 0; i < n; i++) {
           const angle = (i * Math.PI * 2) / n;
-          lamp(r * Math.cos(angle), y, r * Math.sin(angle), y === 366 || y === 514 ? 3 : 4, 24);
+          lamp(
+            x + r * Math.cos(angle),
+            base + y,
+            z + r * Math.sin(angle),
+            y === 366 || y === 514 ? 3 : 4,
+            24,
+          );
         }
       }
-      lamp(x, h + 1, z, -1, 62);
-    } else if (h > 145 || b.use === 'power') lamp(x, h + 1, z, -1, 23);
-    else lamp(x, h + 1, z, districtCircuit(b.districtId), 15);
+      lamp(x, roof + 1, z, -1, 62);
+    } else if (h > 145 || b.use === 'power') lamp(x, roof + 1, z, -1, 23);
+    else lamp(x, roof + 1, z, districtCircuit(b.districtId), 15);
   }
   const port = terminalAt(`${city.id}-spaceport`);
   if (port) {
@@ -107,24 +116,50 @@ export function cityLights(
         }
     }
   }
+  if (`${city.id}-spaceport` === rime.id) {
+    const z = city.radius * 0.64;
+    for (const x of rime.padX) {
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 8; i++) lamp(x + side * 32, 2.7, z + 49 + i * 14, -5, 13);
+      }
+    }
+    for (let x = 6 - rime.halfWidth; x < rime.halfWidth; x += 12)
+      lamp(x, rime.deck + 7, z + rime.front + 1, 2, 12);
+  }
   if (city.kind === 'capital') {
     for (const x of [-136, -64, -36, 36, 64, 136]) {
       for (let i = 0; i <= 17; i++) lamp(x, 2.7, city.radius * 0.64 + i * 21 + 54, -5, 20);
     }
   }
+  // Reserve enough slots for the intact skyline and runway. Share the road
+  // allowance across the whole network, even if it exceeds the lamp budget.
+  const budget = MAX_CITY_LIGHTS - 1024;
+  const total = roads.reduce((count, r) => count + Math.ceil(r.size[0] / 41), 0);
+  let sample = 0;
   for (const {
-    center: [x, , z],
+    center: [x, y, z],
+    grade = 0,
+    district,
     size: [length, , width],
     orientation: [, s, , c],
   } of roads) {
     const count = Math.ceil(length / 41);
     for (let i = 0; i < count; i++) {
+      sample += budget;
+      if (sample < total) continue;
+      sample -= total;
       const along = length * ((i + 0.5) / count - 0.5);
       const px = x + along * (1 - 2 * s * s),
         pz = z - along * 2 * s * c;
       if (port?.site === 'haven' && Math.abs(px) < 148 && Math.abs(pz - city.radius * 0.64) < 216)
         continue;
-      lamp(px, 5, pz, 2, width > 20 ? 23 : 14);
+      lamp(
+        px,
+        y + along * grade + 4.82,
+        pz,
+        districtCircuit(district ?? 'habitat'),
+        width > 20 ? 23 : 14,
+      );
     }
   }
   return new Float32Array(data);

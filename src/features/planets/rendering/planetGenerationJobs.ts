@@ -1,4 +1,5 @@
 import type { CityLayout } from '@/engine/planetary/cityLayout';
+import type { cityPaving } from '@/engine/planetary/cityPaving';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
 import type { CanopyTile, SceneryInstance } from '@/engine/planetary/scenery';
 import type { SceneryCell, SceneryTile } from '@/engine/planetary/sceneryCells';
@@ -25,10 +26,10 @@ export type PlanetJob =
       rows: number;
     }
   | { kind: 'roads'; body: CelestialDefinition }
-  | { kind: 'city'; city: SettlementDefinition };
+  | { kind: 'city'; city: SettlementDefinition; body?: CelestialDefinition };
 export type CityRenderLayout = Pick<CityLayout, 'buildings' | 'blocks' | 'roads'> & {
   rows: Float32Array;
-  paving: { vertices: Float32Array; indices: Uint16Array };
+  paving: ReturnType<typeof cityPaving>;
 };
 export type PlanetResult =
   | { kind: 'terrain'; data: PatchMesh }

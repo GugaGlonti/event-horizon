@@ -176,14 +176,6 @@ function terrace(
 // beneath it. The flight box and the visible tube share the same centre.
 export function rimeHeights(k: UrbanKit, p: UrbanPlan, near: boolean) {
   const { m, light } = k;
-  k.source('urban/Windblown snow#public-square');
-  // The regional roads, tram platform and heated pedestrian slabs remain
-  // above the shallow snow apron. A broken edge avoids a regular border.
-  for (let i = -11; i < 11; i++) {
-    const x = i * 35,
-      d = 553 + 28 * Math.sin(i * 0.68);
-    m.box(i % 2 ? '#cbdbee' : '#cedef1', x, 0.085, p.pad - 182, 35, 0.071, d);
-  }
   for (const [i, [x, z, r, h]] of iceLabs.entries()) terrace(k, x, z + p.pad, r, h, i, near);
   for (const [i, j] of iceLinks) {
     const [u, v, , h] = iceLabs[i],

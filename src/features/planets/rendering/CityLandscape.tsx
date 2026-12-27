@@ -114,31 +114,37 @@ export function Marina({ city, grid }: { city: SettlementDefinition; grid: GridL
 }
 
 const tints = ['#3c863f', '#73b943', '#318775', '#b0c956', '#ef99ae'];
-function parkTree() {
-  const trunk = new CylinderGeometry(0.044, 0.075, 0.62, 3, 1, true)
-    .translate(0, 0.31, 0)
+function parkTree(hillside: boolean) {
+  // A flat shadow disc projects out of a sloping verge. Extend the trunk
+  // below the surveyed root and use the same batch for a second bough.
+  const root = hillside ? 0.13 : 0;
+  const trunk = new CylinderGeometry(0.044, 0.075, 0.62 + root, 3, 1, true)
+    .translate(0, 0.31 - root / 2, 0)
     .toNonIndexed();
   const crown = new IcosahedronGeometry(0.52).scale(1, 0.79, 0.96).translate(0, 0.69, 0);
-  const skirt = new CircleGeometry(0.62, 5).rotateX(-Math.PI / 2).toNonIndexed();
-  for (const part of [trunk, crown, skirt]) {
+  const base = hillside
+    ? new IcosahedronGeometry(0.35).scale(1, 0.83, 0.93).translate(0.26, 0.56, -0.12)
+    : new CircleGeometry(0.62, 5).rotateX(-Math.PI / 2).toNonIndexed();
+  for (const part of [trunk, crown, base]) {
     const pos = part.getAttribute('position'),
       colors = new Float32Array(pos.count * 3);
     for (let i = 0; i < pos.count; i++) {
-      const shade = part === crown ? 0.4 + pos.getY(i) * 0.78 : part === trunk ? 0.27 : 0.1;
+      const shade =
+        part === trunk ? 0.27 : part === crown || hillside ? 0.4 + pos.getY(i) * 0.78 : 0.1;
       colors.set([shade, shade, shade], i * 3);
     }
     part.setAttribute('color', new BufferAttribute(colors, 3));
   }
-  const combined = mergeGeometries([trunk, crown, skirt]);
+  const combined = mergeGeometries([trunk, crown, base]);
   trunk.dispose();
   crown.dispose();
-  skirt.dispose();
+  base.dispose();
   if (!combined) throw new Error('Invalid garden geometry');
   return combined;
 }
-export function ParkRows({ rows }: { rows: Float32Array }) {
+export function ParkRows({ rows, hillside }: { rows: Float32Array; hillside: boolean }) {
   const batch = useRef<InstancedMesh>(null);
-  const tree = useMemo(parkTree, []);
+  const tree = useMemo(() => parkTree(hillside), [hillside]);
   const admitted = useRef(false);
   useFrame(({ camera }) => {
     const mesh = batch.current;
@@ -156,7 +162,7 @@ export function ParkRows({ rows }: { rows: Float32Array }) {
       color = new Color();
     for (let i = 0; i < rows.length; i += GARDEN_STRIDE) {
       const size = rows[i + 2] ?? 1;
-      transform.position.set(rows[i] ?? 0, 0.43, rows[i + 1] ?? 0);
+      transform.position.set(rows[i] ?? 0, rows[i + 5] ?? 0, rows[i + 1] ?? 0);
       transform.rotation.y = rows[i + 3] ?? 0;
       transform.scale.setScalar(size);
       transform.updateMatrix();
@@ -204,7 +210,7 @@ export function ScorchedLots({ lots }: { lots: readonly CityBuilding[] }) {
     if (!mesh) return;
     const transform = new Object3D();
     for (const [index, b] of lots.entries()) {
-      transform.position.set(b.center[0], 0.17, b.center[2]);
+      transform.position.set(b.center[0], b.center[1] - b.size[1] * 0.5 + 0.17, b.center[2]);
       transform.quaternion.fromArray(b.orientation ?? [0, 0, 0, 1]);
       transform.rotateX(-Math.PI / 2);
       transform.scale.set(b.size[0], b.size[2], 1);
