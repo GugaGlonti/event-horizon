@@ -3,7 +3,6 @@ import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from 'rea
 import { type Group, PerspectiveCamera, Vector3 } from 'three';
 import { standard } from '@/engine/characters/appearance';
 import { WalkingPose } from '@/engine/characters/CharacterController';
-import { DeckCamera } from '@/engine/characters/deck';
 import { AccessPose } from '@/engine/characters/peregrineBoarding';
 import { STARTER_MODEL } from '@/engine/fleet/definitions';
 import { Vector3 as Logical, Quaternion as LogicalRotation } from '@/engine/math/linear';
@@ -24,6 +23,7 @@ import { SeatCradle, SurveyDeck } from './SurveyDeck';
 import { surfaceSuit } from './surfaceSuit';
 import { Workshop } from './Workshop';
 import { WorkshopCrew } from './WorkshopCrew';
+import { WalkingCamera } from './walkingCamera';
 import { walkingRig } from './walkingRig';
 
 type Props = {
@@ -111,9 +111,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
       access: new AccessPose(),
       rotation: new LogicalRotation(),
       walk: new WalkingPose(),
-      follow: new DeckCamera(visit.deck),
-      target: new Logical(),
-      eye: new Logical(),
+      walkingCamera: new WalkingCamera(visit.deck),
       point: new Vector3(),
       canopy: null as ReturnType<typeof prepareCanopy>,
     }),
@@ -226,9 +224,8 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
     if (walker) pilot?.update(view.walk, actor.quaternion, reduced);
     else pilot?.ride(pose, reduced ? 0 : session.exploration.world.time);
     if (!access.away) return;
-    const { eye, target, point } = view;
-    target.copy(p.position);
-    target.y += 0.43 - (walker ? Math.min(0.38, view.walk.airborneHeight * 0.55) : 0);
+    const { walkingCamera, point } = view;
+    const { eye, target } = walkingCamera;
     const subject = visit.focus?.target;
     if (subject) {
       const { x, z } = subject.body.center;
@@ -261,15 +258,10 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         );
       }
     } else if (walker) {
-      eye
-        .set(
-          Math.sin(p.orbit) * Math.cos(p.pitch),
-          Math.sin(p.pitch),
-          Math.cos(p.orbit) * Math.cos(p.pitch),
-        )
-        .multiplyScalar(2.5);
-      view.follow.follow(target, eye, Math.min(dt, 0.1));
+      walkingCamera.track(view.walk, reduced, dt);
     } else {
+      target.copy(p.position);
+      target.y += 0.43;
       // Keep the entire arc in view. Follow the takeoff and landing points
       // more closely than the vertical motion of the pilot in midair.
       const { side, returning, route, sill } = approach;
@@ -300,9 +292,10 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         eye.x += (target.x + side * 2.8 - eye.x) * low;
         eye.y += (target.y + 0.29 - eye.y) * low;
         eye.z += (target.z + (route === 'rear' ? 1.7 : -1.7) - eye.z) * low;
-        view.follow.follow(target, eye.sub(target), Math.min(dt, 0.1));
+        walkingCamera.follow(target, eye.sub(target), Math.min(dt, 0.1));
       }
       if (!returning) {
+        walkingCamera.startFromShip();
         const finish = Math.min(1, Math.max(0, 1 - (approach.duration - pose.time) / 0.88));
         const settle = reduced ? 0 : finish * finish * (3 - 2 * finish);
         target.lerp(p.position, settle);

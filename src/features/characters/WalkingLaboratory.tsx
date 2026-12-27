@@ -4,7 +4,7 @@ import { type Group, Vector3 } from 'three';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { CharacterController, dogs, WalkingPose } from '@/engine/characters/CharacterController';
-import { type Deck, DeckCamera, DeckFrame } from '@/engine/characters/deck';
+import { type Deck, DeckFrame } from '@/engine/characters/deck';
 import { GravityChamber } from '@/engine/characters/GravityChamber';
 import { WalkingKeyboard } from '@/engine/input/WalkingKeyboard';
 import { Vector3 as Logical, Quaternion } from '@/engine/math/linear';
@@ -18,6 +18,7 @@ import { productionAsset } from '@/features/assets/assetCatalogue';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { CourseDeck, CourseSky } from './CourseDeck';
+import { WalkingCamera } from './walkingCamera';
 import { walkingRig } from './walkingRig';
 
 type Dog = keyof typeof dogs;
@@ -53,9 +54,7 @@ function session({ deck, dog }: CourseOptions) {
     world: new Logical(),
     velocity: new Logical(),
     origin: new RenderOrigin(),
-    follow: new DeckCamera(deck),
-    target: new Logical(),
-    eye: new Logical(),
+    walkingCamera: new WalkingCamera(deck),
     aim: new Vector3(),
     nextReport: 0,
   };
@@ -102,7 +101,7 @@ function readout(run: ReturnType<typeof session>) {
     time: p.time,
     orbit: Math.atan2(Math.sin(p.orbit), Math.cos(p.orbit)),
     pitch: p.pitch,
-    distance: run.eye.distanceTo(run.target),
+    distance: run.walkingCamera.eye.distanceTo(run.walkingCamera.target),
   };
 }
 type Report = ReturnType<typeof readout>;
@@ -152,20 +151,8 @@ const WalkingScene = memo(function WalkingScene({
   useEffect(() => () => rig?.dispose(), [rig]);
   useFrame(({ camera }, elapsed) => {
     if (!actor.current || !root.current || !sky.current || !shadow.current || !rig) return;
-    const {
-      controller,
-      loop,
-      tick,
-      pose,
-      origin,
-      frame,
-      world,
-      velocity,
-      eye,
-      target,
-      aim,
-      follow,
-    } = run;
+    const { controller, loop, tick, pose, origin, frame, world, velocity, aim, walkingCamera } =
+      run;
     const dt = paused ? 0 : Math.min(elapsed, 0.1);
     const alpha = loop.advance(dt, tick);
     pose.interpolate(controller.previous, controller.pose, alpha);
@@ -203,18 +190,9 @@ const WalkingScene = memo(function WalkingScene({
     shadow.current.position.y += 0.009;
     shadow.current.rotation.copy(dogGroup.rotation);
     rig.update(pose, dogGroup.quaternion, reduced, dogGroup.position.y, !controller.grounded);
-    const size = controller.body.height;
-    const arm = size * 2.85;
-    target.copy(pose.position);
-    target.y = dogGroup.position.y + size * 0.52 - pose.airborneHeight * 0.55;
-    eye
-      .set(
-        Math.sin(pose.orbit) * Math.cos(pose.pitch),
-        Math.sin(pose.pitch),
-        Math.cos(pose.orbit) * Math.cos(pose.pitch),
-      )
-      .multiplyScalar(arm);
-    follow.follow(target, eye, dt);
+    const bodyY = run.chamber ? pose.position.y : dogGroup.position.y;
+    walkingCamera.track(pose, reduced, dt, bodyY, controller.body.scale);
+    const { eye, target } = walkingCamera;
     // Rebase the whole deck together. All damping is in the support frame.
     camera.position.copy(eye).applyQuaternion(group.quaternion).add(group.position);
     camera.up.set(0, 1, 0).applyQuaternion(group.quaternion);

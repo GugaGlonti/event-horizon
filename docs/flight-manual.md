@@ -476,6 +476,10 @@ optional flight cap with your offline fleet. The radio portrait stays independen
 | B           | Guide back to the ship, press again to hide                            |
 | M, Esc      | Open the map, close a conversation or pause                            |
 
+Indoors and outdoors, the camera follows at 3.4 m and eases back to 3.8 m as you run.
+It moves closer when obstacles block the view. With reduced motion enabled,
+running keeps the walking distance.
+
 Release Space and press it again after landing for another jump. You can steer a little
 in the air. Land before boarding, opening a door or talking to crew. Space still activates
 a focused button. Move or turn the camera to return keyboard control to the pilot.
