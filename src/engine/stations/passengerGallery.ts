@@ -1,6 +1,7 @@
 import { box } from '@/engine/characters/boardingLayout';
 import type { Deck } from '@/engine/characters/deck';
 import { Vector3 } from '@/engine/math/linear';
+import { kitPlan } from './structureKit';
 
 export const passengerBay = { width: 6, height: 4, depth: 4, opening: 2, clearance: 2.5 } as const;
 export type Wall = 'Airlock' | 'Seating' | 'Glazing';
@@ -82,4 +83,49 @@ export function stepGate(gallery: Gallery, z: number, dt: number) {
   const next = progress + Math.max(-2 * dt, Math.min(3 * dt, target - progress));
   gallery.leaves[0].center.x = -(half + next);
   gallery.leaves[1].center.x = half + next;
+}
+
+/** Preserve the editable passenger bay recipe in the lab's serializable assembly format. */
+export function galleryPlan(walls: readonly Wall[] = galleryWalls, gated = false) {
+  const { deck, bays, ribs, end, seats, leaves } = passengerGallery(walls, gated);
+  const p = kitPlan('01', 'Passenger Gallery', width, height, bays.length * depth);
+  p.spawn = [-0.83, 0, -0.97];
+  p.floor = [...deck.floor];
+  // Seam caps and moving leaves are installed by the assembly runtime.
+  p.obstacles = deck.obstacles.slice(2).filter((b) => b !== leaves[0] && b !== leaves[1]);
+  for (const z of ribs) p.pieces.push({ model: 'Frame', at: [0, 0, z] });
+  for (const { wall, z } of bays) {
+    p.pieces.push(
+      { model: 'Deck', at: [0, 0, z], layer: 'deck' },
+      { model: 'Ceiling', at: [0, 0, z], layer: 'roof' },
+      { model: 'Glazing', at: [-2.95, 0, z], turn: Math.PI / 2 },
+      { model: wall === 'Seating' ? 'Lining' : wall, at: [2.95, 0, z], turn: -Math.PI / 2 },
+    );
+    if (wall === 'Airlock') p.pieces.push({ model: 'Arrows', at: [0, 0, z] });
+  }
+  if (gated) {
+    p.drives.push({
+      id: 'gate',
+      partition: true,
+      label: 'Observation',
+      kind: 'auto',
+      at: [0, 0, end],
+      range: 2.6,
+      seconds: 1 / 3,
+    });
+    p.pieces.push({ model: 'End', at: [0, 0, end] });
+    for (const s of [-1, 1])
+      p.pieces.push({
+        model: 'Leaf',
+        at: [s * 0.5, 0, end],
+        solid: [1, 2.5, 0.14],
+        drive: 'gate',
+        travel: [s, 0, 0],
+        solidOffset: [0, 1.25, 0],
+      });
+  }
+  p.pieces.push({ model: 'Halo', at: [0, 0, end - 2], layer: 'roof' });
+  for (const { x, z } of seats)
+    p.pieces.push({ model: 'Seating', at: [x, 0, z], turn: (-Math.sign(x) * Math.PI) / 2 });
+  return p;
 }
