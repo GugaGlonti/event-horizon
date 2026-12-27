@@ -25,6 +25,21 @@ const axis = new Vector3(1, 0, 0);
 // Bake repeated architectural parts into indexed draws. Positions remain in
 // apron metres even when the city rotates or the floating origin changes.
 export class PortBatch {
+  // The lab can inspect contiguous components without splitting production draws.
+  private sections?: { id: string; start: number }[];
+  section(id: string) {
+    if (import.meta.env.DEV) {
+      this.sections ??= [];
+      this.sections.push({ id, start: this.indices.length });
+    }
+  }
+  private sources?: { id: string; start: number }[];
+  source(id: string) {
+    if (import.meta.env.DEV) {
+      this.sources ??= [];
+      this.sources.push({ id, start: this.indices.length });
+    }
+  }
   private xyz: number[] = [];
   private rgb: number[] = [];
   private indices: number[] = [];
@@ -111,6 +126,8 @@ export class PortBatch {
     geometry.setAttribute('position', new Float32BufferAttribute(this.xyz, 3));
     geometry.setAttribute('color', new Uint8BufferAttribute(this.rgb, 3, true));
     geometry.setIndex(this.indices);
+    if (this.sources) geometry.userData.sources = this.sources;
+    if (this.sections) geometry.userData.sections = this.sections;
     if (normals) {
       geometry.computeVertexNormals();
       const values = geometry.getAttribute('normal').array;
@@ -129,9 +146,14 @@ export class PortBatch {
 }
 export type Point = [number, number, number];
 
+export function component(id: string, ...batches: PortBatch[]) {
+  if (import.meta.env.DEV) for (const b of batches) b.source(id);
+}
+
 export function gates(m: PortBatch, light: PortBatch, glass: PortBatch, port: PelagosTerminal) {
   const { front, waitingRows, waitingZ } = port;
   for (const px of port.padX) {
+    if (import.meta.env.DEV) component(`terminalGeometry/Gate#${px}`, m, light);
     const x = px + port.gate;
     m.box('#26313c', x, 0.61, -66, 10, 0.05, 30);
     m.box('#26313c', x, 2.1, -28, 9, 0.07, 41);
@@ -146,9 +168,10 @@ export function gates(m: PortBatch, light: PortBatch, glass: PortBatch, port: Pe
         light.box(warm, px + s * 8, 5.49, end * 8.67, 0.75, 0.49, 0.11);
       }
     }
-    m.box(slate, px, 4, 0, 15, 4, 15);
+    m.box(slate, px, 4.14, 0, 15, 4.27, 15);
   }
   for (const px of port.padX) {
+    if (import.meta.env.DEV) component(`terminalGeometry/Gate#${px}`, m, light);
     const x = px + port.gate;
     m.box(dark, x, 10.95, front, 9, 2.4, 0.85);
     light.box(warm, x, 9.78, front, 9, 0.14, 1);
@@ -159,19 +182,19 @@ export function gates(m: PortBatch, light: PortBatch, glass: PortBatch, port: Pe
     }
   }
   for (const x of waitingRows) {
-    m.box(slate, x, 6.83, waitingZ, 5.75, 0.39, 1.22);
-    m.box('#b06b4d', x, 7.23, waitingZ - 0.44, 5.8, 0.62, 0.26);
-    for (let i = 0; i < 6; i++)
-      m.box('#287784', x + (i - 2.5) * 0.95, 7.1, waitingZ, 0.91, 0.16, 1.25);
+    if (import.meta.env.DEV) component(`terminalGeometry/Waiting row#${x}`, m, light);
     m.box(steel, x, 10.5, waitingZ - 2, 1.35, 8, 1.35);
     light.box(warm, x, 10.5, waitingZ - 1.3, 0.22, 7.7, 0.09);
     for (const s of [-1, 1])
       m.beam(ivory, [x, 11, waitingZ - 2], [x + s * 3, 14, waitingZ - 2], 0.59);
   }
 
-  for (const x of port.padX) gallery(m, light, glass, x + port.gate);
+  for (const x of port.padX) {
+    if (import.meta.env.DEV) component(`portFrames/Pelagos gallery#${x}`, m, light, glass);
+    pelagosGallery(m, light, glass, x + port.gate);
+  }
 }
-function gallery(m: PortBatch, light: PortBatch, glass: PortBatch, x: number) {
+export function pelagosGallery(m: PortBatch, light: PortBatch, glass: PortBatch, x = 0) {
   const { front, mouth } = dimensions;
   const mid = (mouth + front) / 2,
     len = mouth - front;
