@@ -49,13 +49,21 @@ function Worker({
     const t = session.exploration.world.time;
     const player = session.visit?.access.walker?.pose.position;
     // Visitors behind the solid pressure wall do not need a mixer update.
-    group.visible = !(player && player.x < 8.3 && !site.door.fraction && index > 0);
+    group.visible =
+      !session.visit?.outdoors?.roaming &&
+      (session.visit?.access.away ||
+        group.parent.position.distanceToSquared(session.renderPosition) < 54 ** 2) &&
+      !(player && player.x < 8.3 && !site.door.fraction && index > 0);
     if (!group.visible) return;
     const distant = !player || player.distanceToSquared(person.center) > 100;
     if (distant && t - pose.time < 0.125 && t >= pose.time) return;
     pose.position.set(person.center.x, person.center.y - person.body.half.y, person.center.z);
     pose.time = t;
-    pose.yaw = person.yaw;
+    const chatting = session.visit?.focus?.target.body === person.body;
+    pose.yaw =
+      chatting && player
+        ? Math.atan2(person.center.x - player.x, person.center.z - player.z)
+        : person.yaw;
     pose.travel = person.travel / (walkStride * scale);
     pose.speed = person.speed / scale;
     group.position.copy(pose.position);

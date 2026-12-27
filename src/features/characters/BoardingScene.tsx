@@ -19,6 +19,7 @@ import type { HangarVisit } from './hangarVisit';
 import { Pedestrians } from './Pedestrians';
 import { PublicWingScene } from './PublicWingScene';
 import { cockpitMask } from './pilotAppearance';
+import { StationRounds, StreetResidents } from './ResidentRounds';
 import { SeatCradle, SurveyDeck } from './SurveyDeck';
 import { surfaceSuit } from './surfaceSuit';
 import { Workshop } from './Workshop';
@@ -236,7 +237,14 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
     const subject = visit.focus?.target;
     if (subject) {
       const { x, z } = subject.body.center;
-      if (subject.verb === 'read') {
+      if (subject.verb === 'chat') {
+        const angle = Math.atan2(p.position.x - x, p.position.z - z) + 0.56;
+        target.set(x, subject.body.center.y - 0.09, z);
+        eye.set(x + Math.sin(angle) * 2.1, subject.body.center.y + 0.58, z + Math.cos(angle) * 2.1);
+      } else if (subject.verb === 'examine') {
+        target.set(x, subject.body.center.y, z + 0.59);
+        eye.set(x - 2.45, p.position.y + 1.53, z - 1.35);
+      } else if (subject.verb === 'read') {
         const side = visit.station?.wing?.side === subject;
         target.set(x - (side ? 0 : 1.55), p.position.y + 0.9, z + (side ? 1.58 : 0));
         eye.set(x - (side ? 4.7 : 1.24), p.position.y + 1.6, z + (side ? 1.24 : -4.68));
@@ -280,6 +288,9 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
   return (
     <>
       <group ref={root}>
+        {state.status === 'ready' && visit.outdoors && (
+          <StreetResidents asset={state.asset} session={session} visit={visit} reduced={reduced} />
+        )}
         {!visit.outdoors && <SeatCradle seat={seat} layout={layout} />}
         <group ref={rig} dispose={null}>
           {pilot && <primitive object={pilot.scene} />}
@@ -298,6 +309,14 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
             {!visit.station.surface && <Workshop />}
             <WorkshopCrew session={session} visit={visit} reduced={reduced} attempt={attempt} />
             <ConcourseScene site={visit.station} />
+            {state.status === 'ready' && (
+              <StationRounds
+                asset={state.asset}
+                session={session}
+                visit={visit}
+                reduced={reduced}
+              />
+            )}
             {visit.station.wing && (
               <PublicWingScene wing={visit.station.wing}>
                 <WorkshopCrew
