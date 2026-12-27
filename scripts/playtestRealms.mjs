@@ -13,6 +13,8 @@ const [base = 'http://127.0.0.1:43170', suite = 'smoke', output = 'test-results/
 const suites = [
   'smoke',
   'characters',
+  'residents',
+  'radio',
   'excursions',
   'directory',
   'wings',
@@ -227,6 +229,7 @@ try {
       seat: ['Quiet hangar', 'empty-hangar'],
       solo: ['Quiet hangar', 'empty-hangar'],
       pair: ['Workshop duo', 'workshop-pair'],
+      shift: ['Hangar approach', 'hangar-approach'],
     };
     assert(Object.hasOwn(cases, sample), 'Unknown CREW_SAMPLE');
     const [label, id] = cases[sample];
@@ -242,8 +245,12 @@ try {
     else await wait('pilotAsset', 'ready');
     await delay(5000);
     const start = await from(page);
-    if (sample === 'pair') assert.deepEqual(start.crew, { pip: 'ready', socket: 'ready' });
-    if (sample !== 'flight') assert.deepEqual(start.residents, []);
+    if (sample === 'pair' || sample === 'shift')
+      assert.deepEqual(start.crew, { pip: 'ready', socket: 'ready' });
+    if (sample === 'shift') {
+      assert.equal(start.residents.length, 1);
+      assert.equal(new Set(start.rounds.map((r) => r.id)).size, 5);
+    } else if (sample !== 'flight') assert.deepEqual(start.residents, []);
     await menu(page);
     await button(page, 'Record 60 seconds').click();
     await wait('flightPhase', 'flying');
@@ -263,7 +270,7 @@ try {
     await engageDocking(page);
     await wait('padStatus', 'landed', 45000);
     await mark('landed');
-    if (sample === 'solo' || sample === 'pair') {
+    if (sample === 'solo' || sample === 'pair' || sample === 'shift') {
       await wait('blocked', '');
       await page.keyboard.press('g');
       await wait('pilot', 'walking');
@@ -282,6 +289,181 @@ try {
     await mark('departure');
     report.checks.push({ sample, marks });
     await exportVisit(page, `${sample}-profile.json`);
+    await leave(page);
+  } else if (suite === 'radio') {
+    await page.locator('[data-realm-id="character-lab"]').click();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    await button(page, 'Landed P-8').click();
+    await ready(page, 'character-lab', 'landed-p8');
+    await page.waitForFunction(() => window.eventHorizonLab.status().pilotAsset === 'ready');
+    const before = await from(page);
+    const panel = page.getByRole('complementary', { name: 'Crew radio' });
+    const capture = async (name) =>
+      page.screenshot({ path: join(output, `${name}.jpg`), quality: 94 });
+    const portrait = async (name, clip) => {
+      const img = panel.getByRole('img', { name, exact: true });
+      await img.waitFor();
+      await page.waitForFunction(
+        ({ name, clip }) =>
+          Array.from(document.images).some(
+            (image) =>
+              image.alt === name &&
+              image.src.endsWith(`${clip}.webp`) &&
+              image.complete &&
+              image.naturalWidth > 0,
+          ),
+        { name, clip },
+      );
+    };
+    await button(page, 'Crew radio').click();
+    await panel.getByText('Who do you want to call?').waitFor();
+    await capture('contacts');
+    await page.keyboard.press('5');
+    await panel
+      .locator('[aria-live]')
+      .filter({ hasText: /Pip here/ })
+      .waitFor();
+    await portrait('Pip', 'talk-stressed');
+    const caption = panel.locator('[data-radio-caption]');
+    await caption.filter({ hasText: /Pip/ }).waitFor();
+    const initial = await caption.textContent();
+    assert(initial.length > 0 && !initial.includes('Pelagos'));
+    await page.keyboard.press('0');
+    await caption.filter({ hasText: /Pelagos/ }).waitFor();
+    await panel.getByRole('button', { name: /inside/ }).click();
+    await panel
+      .locator('[aria-live]')
+      .filter({ hasText: /station clocks/ })
+      .waitFor();
+    await portrait('Pip', 'talk-happy');
+    await caption.filter({ hasText: /all stop at once/ }).waitFor();
+    await capture('clocks');
+    const accepted = (await from(page)).lastInteraction;
+    assert.equal(accepted.lineId, 'pip.clocks');
+    assert.equal(accepted.channel, 'radio');
+    await portrait('Pip', 'animations/idle');
+    await page.keyboard.press('7');
+    await portrait('Pip', 'talk-happy');
+    assert.equal((await from(page)).lastInteraction.sequence, accepted.sequence);
+    await page.keyboard.press('8');
+    await page.setViewportSize({ width: 980, height: 600 });
+    await page.keyboard.press('6');
+    await panel
+      .locator('[aria-live]')
+      .filter({ hasText: /Socket on the line/ })
+      .waitFor();
+    await page.keyboard.press('5');
+    await panel
+      .locator('[aria-live]')
+      .filter({ hasText: /amber ring/ })
+      .waitFor();
+    await portrait('Socket', 'talk-serious');
+    await page.keyboard.press('0');
+    await caption.filter({ hasText: /back aboard/ }).waitFor();
+    await capture('service');
+    await page.keyboard.press('y');
+    await panel.waitFor({ state: 'hidden' });
+    await page.keyboard.press('g');
+    await page.waitForFunction(() => window.eventHorizonLab.status().pilot === 'walking');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.keyboard.press('y');
+    await page.keyboard.press('7');
+    await portrait('Miso', 'expressions/happy');
+    await page.keyboard.press('6');
+    await panel
+      .locator('[aria-live]')
+      .filter({ hasText: /Six kinds/ })
+      .waitFor();
+    await hold(page, 'w', () => window.eventHorizonLab.status().foot.z > 0);
+    await capture('walking');
+    await page.keyboard.press('8');
+    await page.keyboard.press('8');
+    await portrait('Juniper', 'expressions/neutral');
+    await panel
+      .locator('[aria-live]')
+      .filter({ hasText: /night relay/ })
+      .waitFor();
+    await page.keyboard.press('Escape');
+    await panel.waitFor({ state: 'hidden' });
+    const after = await from(page);
+    assert.equal(after.lastInteraction.target, 'juniper');
+    assert.equal(after.lastInteraction.outcome, 'cancelled');
+    assert.equal(before.credits, after.credits);
+    assert.equal(before.ledgerSequence, after.ledgerSequence);
+    report.checks.push({ radio: accepted, walking: after.foot.z, reduced: true });
+    await button(page, 'Return to realm selection').click();
+    await verifyRealmExit(page);
+    // A corrupt clip should leave the still and subtitles usable while piloting.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize(options.viewport);
+    await page.route('**/birds/juniper/animations/talk-neutral.webp', (route) =>
+      route.fulfill({ contentType: 'image/webp', body: 'invalid clip' }),
+    );
+    await page.locator('[data-realm-id="character-lab"]').click();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    await button(page, 'Hangar approach').click();
+    await ready(page, 'character-lab', 'hangar-approach');
+    await page.keyboard.press('y');
+    await page.keyboard.press('8');
+    await portrait('Juniper', 'expressions/neutral');
+    await caption.filter({ hasText: /night relay/ }).waitFor();
+    const speed = (await from(page)).speed;
+    await hold(
+      page,
+      'w',
+      (initial) => window.eventHorizonLab.status().speed > initial + 1,
+      speed,
+      6000,
+    );
+    await capture('flight');
+    await page.keyboard.press('5');
+    await portrait('Juniper', 'talk-happy');
+    await page.keyboard.press('m');
+    await panel.waitFor({ state: 'hidden' });
+    assert.equal((await from(page)).lastInteraction.outcome, 'cancelled');
+    await page.keyboard.press('m');
+    await leave(page);
+    report.checks.push({ inFlight: true, stillFallback: true });
+  } else if (suite === 'residents') {
+    await page.locator('[data-realm-id="character-lab"]').click();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    await button(page, 'Landed P-8').click();
+    await ready(page, 'character-lab', 'landed-p8');
+    await page.waitForFunction(() => window.eventHorizonLab.status().pilotAsset === 'ready');
+    await page.keyboard.press('g');
+    await page.waitForFunction(() => window.eventHorizonLab.status().pilot === 'walking');
+    await hold(page, 'w', () => window.eventHorizonLab.status().foot.z >= 4.1);
+    await delay(350);
+    await page.keyboard.press('c');
+    const courier = (await from(page)).rounds.find((r) => r.id.endsWith('/courier'));
+    assert(courier);
+    await button(page, `E · Talk to ${courier.name}`).waitFor({ timeout: 32000 });
+    await page.keyboard.press('e');
+    const dialogue = page.getByRole('dialog', { name: courier.name });
+    await dialogue.waitFor();
+    const current = async () => (await from(page)).rounds.find((r) => r.id === courier.id);
+    const start = await current();
+    await button(page, 'What do you do?').click();
+    await dialogue.getByText(/parcels/i).waitFor();
+    await button(page, 'Directions?').click();
+    await dialogue.getByText(/Socket/).waitFor();
+    await button(page, 'Your schedule?').click();
+    await dialogue.getByText(/meal break/).waitFor();
+    await delay(1200);
+    const speaking = await current();
+    assert.equal(speaking.activity, 'converse');
+    assert.equal(speaking.x, start.x);
+    assert.equal(speaking.z, start.z);
+    await page.screenshot({ path: join(output, 'conversation.jpg'), quality: 94 });
+    await page.keyboard.press('Escape');
+    await dialogue.waitFor({ state: 'hidden' });
+    await page.waitForFunction(
+      ({ id, x }) =>
+        window.eventHorizonLab.status().rounds.some((r) => r.id === id && Math.abs(r.x - x) > 0.3),
+      speaking,
+    );
+    assert.equal((await from(page)).lastInteraction.outcome, 'closed');
+    report.checks.push({ speaker: courier.id, resumed: true });
     await leave(page);
   } else if (suite === 'pilot-lifetime') {
     const id = 'character-lab';
@@ -687,6 +869,13 @@ try {
         await walk('s', 'z', 0.42);
       } else {
         await walk('a', 'x', 5.09);
+        await wait('target', 'freight-crate');
+        await button(page, 'E · Inspect freight crate').click();
+        const crate = page.getByRole('dialog', { name: 'Freight crate' });
+        await crate.getByText(/clocks tick/).waitFor();
+        await capture('crate');
+        await page.keyboard.press('Escape');
+        await crate.waitFor({ state: 'hidden' });
         await walk('w', 'z', 0.32);
       }
       const talk = async (who, question) => {
