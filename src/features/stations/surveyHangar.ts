@@ -1,7 +1,7 @@
 import { lobbyZ } from '@/engine/stations/solara';
 import { pier } from './solaraExterior';
 import { solaraHall } from './solaraHall';
-import { type Point, PortBatch } from './terminalGeometry';
+import { component, type Point, PortBatch } from './terminalGeometry';
 
 const chalk = '#efe8da',
   steel = '#8e9ba8',
@@ -132,7 +132,7 @@ function shell(m: PortBatch, l: PortBatch) {
     l.box(warm, i * 10, 35.6, 78, 4, 0.55, 1.1);
   }
   m.box(ink, 0, -38.1, 70, 17, 3.85, 17);
-  m.box(steel, 0, -36, 70, 17, 0.72, 17);
+  m.box(steel, 0, -36.04, 70, 17, 0.665, 17);
 }
 
 function equipment(m: PortBatch, l: PortBatch) {
@@ -228,12 +228,24 @@ export function surveyHangar() {
   const m = new PortBatch(),
     l = new PortBatch(),
     g = new PortBatch();
-  for (const s of [-1, 1]) pier(m, l, s);
+  m.section('pier');
+  l.section('pier');
+  for (const s of [-1, 1]) {
+    if (import.meta.env.DEV) component(`solaraExterior/Berthing pier#${s}`, m, l);
+    pier(m, l, s);
+  }
+  m.section('hangar');
+  l.section('hangar');
+  if (import.meta.env.DEV) component('surveyHangar/Transfer shaft', m, l);
   m.drum(steel, 0, -100, 76, 176, 67, 65, 48);
   for (let k = 0; k < 6; k++)
     m.drum(k % 2 ? teal : chalk, 0, -100, 87 + k * 13, 91 + k * 13, 68, 68, 48);
+  if (import.meta.env.DEV) component('surveyHangar/Hangar shell', m, l);
   shell(m, l);
+  if (import.meta.env.DEV) component('surveyHangar/Service equipment', m, l);
   equipment(m, l);
+  m.section('hall');
+  l.section('hall');
   solaraHall(m, l, g);
   return { bay: m.build(true), lamps: l.build(), glass: g.build() };
 }

@@ -1,9 +1,10 @@
 import { BufferGeometry, CanvasTexture, Float32BufferAttribute, SRGBColorSpace } from 'three';
 import { lobbyZ, surveyHall } from '@/engine/stations/solara';
+import { signCanvas } from './signCanvas';
 
 // One atlas for the exterior lintel, hall, maintenance gantry and deck paint.
 export function solaraSigns() {
-  const canvas = document.createElement('canvas');
+  const canvas = signCanvas();
   canvas.width = 1024;
   canvas.height = 512;
   const c = canvas.getContext('2d');
@@ -62,6 +63,7 @@ export function solaraSigns() {
   geometry.setAttribute('position', new Float32BufferAttribute(position, 3));
   geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
   geometry.setIndex(indices);
+  if (import.meta.env.DEV) geometry.userData.owner = 'solaraSigns/Hangar signage';
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;

@@ -62,7 +62,7 @@ export function SolaraOrbital() {
         <primitive attach="geometry" object={parts.lamps} />
         <meshBasicMaterial alphaHash vertexColors toneMapped={false} />
       </mesh>
-      <mesh>
+      <mesh name="lab:hall">
         <primitive attach="geometry" object={parts.glass} />
         <meshBasicMaterial
           vertexColors
@@ -73,7 +73,7 @@ export function SolaraOrbital() {
           onBeforeCompile={lobbyGlass}
         />
       </mesh>
-      <mesh>
+      <mesh name="lab:hangar">
         <primitive attach="geometry" object={signs.geometry} />
         <meshBasicMaterial
           map={signs.texture}

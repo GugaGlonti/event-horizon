@@ -1,5 +1,6 @@
 import { habitat, solarWing } from '@/engine/stations/solara';
-import { type Point, PortBatch } from './terminalGeometry';
+import { placeSolaraArray } from './solaraFrames';
+import { component, type Point, PortBatch } from './terminalGeometry';
 
 const bone = '#ece7db',
   silver = '#a7b3ba',
@@ -132,33 +133,20 @@ function command(m: PortBatch, l: PortBatch) {
 }
 function solar(m: PortBatch, s: number) {
   const p = solarWing;
-  const at = (x: number, v: number, h = 0): Point => [
-    s * p.x + x,
-    p.y - v * Math.sin(p.pitch) + h,
-    p.z + v * Math.cos(p.pitch),
-  ];
   m.box(silver, s * 93, 141, -166, 13, 11, 128);
   m.box(ink, p.x * s, 144, p.z, p.span, 5, 6);
+  // Four panels on each side of the drive shaft, with a 4 m service gap.
+  const pitchX = p.span / 4,
+    pitchZ = p.depth / 2;
   for (let i = 0; i < 4; i++)
     for (let j = 0; j < 2; j++) {
-      const x = (i - 2) * 64 + 2,
-        v = (j - 1) * 43 + 2;
-      m.face('#203b64', at(x, v), at(x, v + 39), at(x + 60, v + 39), at(x + 60, v));
-      m.face(ink, at(x, v), at(x + 60, v), at(x + 60, v + 39), at(x, v + 39));
-      for (let k = 0; k <= 6; k++)
-        m.beam(
-          k % 6 ? silver : gold,
-          at(x + 10 * k, v, 0.2),
-          at(x + 10 * k, v + 39, 0.2),
-          k % 6 ? 0.34 : 1.6,
-        );
-      for (let k = 0; k <= 4; k++)
-        m.beam(
-          k % 4 ? '#6385ac' : bone,
-          at(x, v + 9.75 * k, 0.2),
-          at(x + 60, v + 9.75 * k, 0.2),
-          k % 4 ? 0.3 : 1.3,
-        );
+      const u = (i - 1.5) * pitchX,
+        v = (j - 0.5) * pitchZ;
+      placeSolaraArray(
+        m,
+        [s * p.x + u, p.y - v * Math.sin(p.pitch), p.z + v * Math.cos(p.pitch)],
+        `${s}-${i}-${j}`,
+      );
     }
 }
 export function pier(m: PortBatch, l: PortBatch, s: number) {
@@ -207,8 +195,19 @@ export function pier(m: PortBatch, l: PortBatch, s: number) {
 export function solaraExterior() {
   const m = new PortBatch(),
     l = new PortBatch();
+  m.section('ring');
+  l.section('ring');
+  if (import.meta.env.DEV) component('solaraExterior/Habitation ring', m, l);
   wheel(m, l);
+  m.section('command');
+  l.section('command');
+  if (import.meta.env.DEV) component('solaraExterior/Command hub', m, l);
   command(m, l);
-  for (const s of [-1, 1]) solar(m, s);
+  m.section('solar');
+  l.section('solar');
+  for (const s of [-1, 1]) {
+    if (import.meta.env.DEV) m.source(`solaraExterior/Array mount#${s}`);
+    solar(m, s);
+  }
   return { hull: m.build(true), windows: l.build() };
 }
