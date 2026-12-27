@@ -1,28 +1,22 @@
 import { useEffect, useMemo } from 'react';
 import { BufferGeometry, CanvasTexture, Float32BufferAttribute, SRGBColorSpace } from 'three';
 import { contacts, furniture, surveyDeckY } from '@/engine/characters/surveyWorkshop';
-import type { Box } from '@/engine/physics/capsule';
-
+import { workshopFit } from '@/engine/stations/portModules';
 import { createPanels, HangarPanels } from './HangarPanels';
+import { install } from './portParts';
 
 const mint = '#70ffce',
   amber = '#ffb042',
   ice = '#b9e8ef',
   steel = '#476071',
   ink = '#182836';
-const [, , terminal] = contacts;
 
 // The metalwork and the self-lit strips share an instance batch.
-function parts() {
+export function workshopParts(owners?: string[]) {
   const { pieces, panel } = createPanels();
-  function solid({ center: c, half: h }: Box, paint: string) {
-    panel(c.x, c.y - surveyDeckY, c.z, h.x * 2, h.y * 2, h.z * 2, paint);
-  }
-  const { bench, crate, end, wall } = furniture;
-  panel(6.75, -0.105, 0, 3.5, 0.2, 17, '#324853');
-  for (const z of [-6.8, 0, 6.8]) panel(6.75, -2.36, z, 1.15, 4.48, 1.15, steel);
-  solid(wall, ink);
-  solid(end, ink);
+  const { end, wall } = furniture;
+  for (const { center: c, half: h } of [wall, end])
+    panel(c.x, h.y, c.z, h.x * 2, h.y * 2, h.z * 2, ink);
   const face = wall.center.x - wall.half.x;
   for (const z of [-1.74, 1.56, 4.27, 6.42]) {
     panel(face - 0.045, 1.21, z, 0.09, 2.42, 0.13, steel);
@@ -48,45 +42,6 @@ function parts() {
   panel(6.47, 2.3, 6.6, 2.58, 0.04, 0.04, mint, true);
   panel(6.47, 0.3, 6.6, 2.58, 0.1, 0.04, amber, true);
 
-  // Freight container with a recessed door, corner guards and ratchet bands.
-  solid(crate, '#7d3540');
-  const { x: cx, z: cz } = crate.center;
-  panel(cx - 0.496, 0.39, cz, 0.016, 0.58, 0.83, '#b15641');
-  for (const sign of [-1, 1]) {
-    panel(cx, 0.4, cz + sign * 0.31, 1.028, 0.81, 0.064, ink);
-    panel(cx - 0.52, 0.47, cz + sign * 0.31, 0.022, 0.13, 0.09, amber, true);
-    for (const dir of [-1, 1])
-      panel(cx, 0.39 + dir * 0.36, cz + sign * 0.42, 1.02, 0.09, 0.21, steel);
-  }
-  // Low cabinet, pegboard, tools, parts bins and calibration lights.
-  solid(bench, steel);
-  const { x: bx, z: bz } = bench.center;
-  panel(bx, 0.385, bz, 0.78, 0.05, 2.38, '#db9247');
-  for (const z of [bz - 0.79, bz, bz + 0.79]) {
-    panel(bx - 0.387, 0.19, z, 0.022, 0.27, 0.74, ink);
-    panel(bx - 0.401, 0.22, z, 0.013, 0.03, 0.32, ice);
-  }
-  panel(face - 0.048, 0.99, bz, 0.034, 0.86, 2.28, ink);
-  for (let i = 0; i < 8; i++) {
-    const z = bz - 0.89 + 0.25 * i;
-    const h = 0.25 + 0.06 * (i % 4);
-    panel(face - 0.082, 1.25 - h / 2, z, 0.046, h, 0.034, ice);
-    panel(face - 0.083, 1.23 - h, z, 0.065, 0.14, 0.061, i % 2 ? amber : '#49938d');
-    panel(face - 0.094, 1.24, z, 0.07, 0.069, 0.115, steel);
-  }
-  for (let i = 0; i < 3; i++) {
-    panel(bx, 0.49, bz - 0.86 + i * 0.38, 0.34, 0.17, 0.29, '#23706d');
-    panel(bx - 0.18, 0.5, bz - 0.86 + i * 0.38, 0.015, 0.042, 0.14, mint, true);
-  }
-  const { x: tx, z: tz } = terminal.body.center;
-  panel(tx + 0.1, 0.67, tz, 0.62, 1.34, 1.28, ink);
-  panel(tx - 0.18, 0.95, tz, 0.22, 0.83, 1.43, steel);
-  panel(tx - 0.15, 0.47, tz, 0.55, 0.105, 1.48, '#30645f');
-  for (const s of [-1, 1]) {
-    panel(tx - 0.22, 0.95, tz + s * 0.688, 0.18, 0.8, 0.05, mint, true);
-    panel(tx - 0.33, 0.53, tz + s * 0.26, 0.14, 0.04, 0.29, s === 1 ? amber : mint, true);
-  }
-  panel(tx - 0.438, 0.46, tz, 0.02, 0.026, 1.37, mint, true);
   // Return lane and painted standing marks keep the wing approach open.
   panel(5.04, 0.006, 2.13, 0.044, 0.006, 7.16, mint, true);
 
@@ -97,6 +52,8 @@ function parts() {
       panel(5.59, 0.007, z + s * 0.069, 0.19, 0.006, 0.038, mint, true, s * 0.74);
   }
   for (let i = 0; i < 7; i++) panel(5.9, 0.006, 6.13 + i * 0.053, 1.84, 0.007, 0.019, amber, true);
+  if (owners) while (owners.length < pieces.length) owners.push('Workshop/Ship service workshop');
+  for (const item of workshopFit()) install(pieces, 'orbital', item, owners);
   return pieces;
 }
 
@@ -201,7 +158,7 @@ export function Sign({
   return <Signs panels={panels} />;
 }
 
-const labels: SignPanel[] = [
+export const workshopLabels: SignPanel[] = [
   {
     title: 'WORKSHOP',
     small: '01  /  SOLARA ORBITAL',
@@ -230,11 +187,14 @@ const labels: SignPanel[] = [
 ];
 
 export function Workshop() {
-  const items = useMemo(parts, []);
+  const { items, owners } = useMemo(() => {
+    const owners = import.meta.env.DEV ? ([] as string[]) : undefined;
+    return { items: workshopParts(owners), owners };
+  }, []);
   return (
     <group position-y={surveyDeckY}>
-      <HangarPanels items={items} />
-      <Signs panels={labels} />
+      <HangarPanels items={items} owners={owners ?? null} />
+      <Signs panels={workshopLabels} />
     </group>
   );
 }

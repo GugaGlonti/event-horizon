@@ -1,9 +1,10 @@
 import { type RefObject, useMemo } from 'react';
 import type { Group } from 'three';
 import type { BoardingLayout } from '@/engine/characters/boardingLayout';
-import { deckWidth, perimeter, surveyDeckY } from '@/engine/characters/peregrineBoarding';
+import { deckWidth } from '@/engine/characters/peregrineBoarding';
 import { createPanels, HangarPanels } from './HangarPanels';
 import { gate } from './hangarVisit';
+import { portPart } from './portParts';
 
 const amber = '#ffb343',
   mint = '#5ceac4',
@@ -11,40 +12,13 @@ const amber = '#ffb343',
   dark = '#182e39';
 
 export function deckPanels(layout?: BoardingLayout) {
-  const { pieces, panel } = createPanels();
-  // The workshop stays fixed beyond x=5 as the central platform retracts.
-  panel(-1.75, -0.105, 0, deckWidth - 3.5, 0.2, deckWidth, '#324853');
-  if (layout) panel(4.62, 0.007, layout.seatZ, 0.88, 0.006, 0.046, mint, true);
-  for (const s of [-1, 1]) {
-    for (const x of [-6.8, 4.15]) {
-      panel(x, -2.36, s * 6.8, 0.7, 4.48, 0.7, metal);
-      panel(x, -0.43, s * 6.8, 1, 0.64, 1, dark);
-    }
-    panel(s * 4.62, 0.001, 0, 0.045, 0.005, 15.8, mint, true);
-    panel(0, 0.001, s * 5, 9.18, 0.005, 0.035, mint, true);
-    for (const z of [-4.84, 4.84]) panel(s * 3.82, 0.002, z, 1.14, 0.006, 0.12, amber, true);
-    for (let i = -4; i <= 4; i++) panel(s * 4.79, 0.003, i * 0.55, 0.21, 0.006, 0.065, amber, true);
-  }
-  for (const { center: c } of layout?.struts ?? []) {
-    panel(c.x, -0.008, c.z, 0.7, 0.016, 0.62, dark);
-    for (const x of [-0.335, 0.335]) panel(c.x + x, 0, c.z, 0.028, 0.005, 0.62, amber, true);
-  }
-  for (const { center: c, half: h } of perimeter) {
-    const y = c.y - surveyDeckY;
-    panel(c.x, y + 0.48, c.z, h.x * 2, 0.08, h.z * 2, metal);
-    panel(c.x, y + 0.45, c.z, h.x * 2 + 0.01, 0.024, h.z * 2 + 0.01, mint, true);
-    panel(c.x, y - 0.37, c.z, h.x * 2, 0.34, h.z * 2, dark);
-    for (const fraction of [-0.94, -0.47, 0, 0.47, 0.94]) {
-      panel(
-        c.x + (h.x > 1 ? h.x * fraction : 0),
-        y,
-        c.z + (h.z > 1 ? h.z * fraction : 0),
-        0.1,
-        1,
-        0.1,
-        metal,
-      );
-    }
+  const pieces = portPart('Flight deck', 'orbital');
+  if (layout) {
+    const markings = createPanels();
+    markings.panel(4.62, 0.007, layout.seatZ, 0.88, 0.006, 0.046, mint, true);
+    for (const { center: c } of layout.struts)
+      markings.panel(c.x, 0.005, c.z, 0.7, 0.009, 0.62, dark);
+    pieces.push(...markings.pieces);
   }
   return pieces;
 }

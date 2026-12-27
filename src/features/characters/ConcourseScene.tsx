@@ -4,7 +4,9 @@ import type { Group } from 'three';
 import { apronY, type Concourse, threshold } from '@/engine/characters/concourse';
 import { surveyDeckY as floor } from '@/engine/characters/peregrineBoarding';
 import { streetLink } from '@/engine/characters/settlementWalk';
+import { receptionFit } from '@/engine/stations/portModules';
 import { createPanels, HangarPanels } from './HangarPanels';
+import { install, portPart } from './portParts';
 import { Sign, type SignPanel, Signs } from './Workshop';
 
 const base = '#27384b',
@@ -46,12 +48,8 @@ const doorLabels = [
   },
 ] satisfies SignPanel[];
 
-export function concoursePanels(site: Concourse) {
+export function concoursePanels(site: Concourse, owners?: string[], key = 'survey') {
   const { pieces, panel } = createPanels();
-  if (site.surface) {
-    panel(6.75, floor - 0.105, 0, 3.5, 0.2, 17, '#324853');
-    for (const z of [-6.8, 0, 6.8]) panel(6.75, floor - 2.36, z, 1.15, 4.48, 1.15, shell);
-  }
   for (const slab of site.floor.slice(1)) {
     if (site.terminal && slab.z < site.terminal.mouth) continue;
     if (slab.grade || slab.z > 32 || streetLink.includes(slab)) continue;
@@ -63,10 +61,7 @@ export function concoursePanels(site: Concourse) {
     }
   }
   for (const { center: c, half: h } of site.walls) {
-    for (const side of [-1, 1]) {
-      panel(c.x + side * 0.52, floor + 0.008, -6.3, 0.045, 0.008, 1.65, gold, true);
-      panel(c.x + side * 0.16, floor + 0.009, -6.88, 0.4, 0.008, 0.055, gold, true, -side * 0.65);
-    }
+    if (c.z > 0 || c.x === 22 || c.x === 10) continue;
     panel(c.x, c.y, c.z, h.x * 2, h.y * 2, h.z * 2, shell);
     panel(
       c.x,
@@ -82,6 +77,14 @@ export function concoursePanels(site: Concourse) {
   }
   for (const x of [9.25, 10.75, 12.25, 14.2, 16.3, 18.4, 20.5]) {
     const corridor = x < 13;
+    if (corridor) {
+      for (const s of [-1, 1]) {
+        const edge = -4.6 + s * 1.52;
+        panel(x, floor + 2.42, edge, 0.24, 0.64, 0.26, '#d7c6ae', false, 0, 0);
+        panel(x, floor + 0.29, edge, 0.265, 0.58, 0.21, '#283544');
+        panel(x, floor + 0.624, edge, 0.26, 0.056, 0.218, gold, true);
+      }
+    }
     panel(x, floor + 2.8, -4.6, 0.3, 0.16, corridor ? 3.3 : 9.1, base);
     panel(x, floor + 2.705, -4.6, 0.145, 0.038, corridor ? 2.45 : 5.7, glass, true);
     for (const z of corridor ? [-6.16, -3.04] : [-9.11]) {
@@ -90,13 +93,6 @@ export function concoursePanels(site: Concourse) {
       panel(x, floor + 1.51, z, 0.09, 1.47, 0.14, glass, true);
     }
   }
-  for (const z of [-9, -6.8, -4.6, -2.4, -0.2]) {
-    panel(21.94, floor + 1.86, z, 0.22, 2.04, 0.16, base);
-    panel(21.81, floor + 1.86, z, 0.05, 1.2, 0.04, jade, true);
-  }
-  // The viewing sill stays below a standing pilot's eyes.
-  for (const z of [-9, -6.8, -4.6, -2.4, -0.2])
-    panel(21.94, floor + 0.69, z, 0.22, 0.5, 0.16, base);
   for (const x of [13.35, 15.79, 18, 20.18, 21.64]) {
     if (site.surface && x === 18) continue;
     panel(x, floor + 1.4, -0.106, 0.19, 2.8, 0.09, copper);
@@ -127,22 +123,7 @@ export function concoursePanels(site: Concourse) {
     for (const s of [-1, 1])
       panel(x, floor + 0.008, -4.6 + 0.078 * s, 0.27, 0.008, 0.042, gold, true, 0.72 * s);
   }
-  const { center: c, half: h } = site.service;
-  for (const side of [-1, 1]) {
-    panel(c.x + side * 0.52, floor + 0.008, -6.3, 0.045, 0.008, 1.65, gold, true);
-    panel(c.x + side * 0.16, floor + 0.009, -6.88, 0.4, 0.008, 0.055, gold, true, -side * 0.65);
-  }
-  panel(c.x, c.y, c.z, h.x * 2, h.y * 2, h.z * 2, copper);
-  panel(c.x, c.y + 0.265, c.z, 3.86, 0.075, 1.05, base);
-  for (let i = 0; i < 3; i++) {
-    const x = c.x + 1.14 * (i - 1);
-    panel(x, c.y, c.z + 0.5, 1.04, 0.36, 0.05, base);
-    panel(x, c.y + 0.08, c.z + 0.54, 0.7, 0.03, 0.035, gold, true);
-    panel(x, c.y + 0.5, c.z, 0.65, 0.38, 0.09, base);
-    panel(x, c.y + 0.5, c.z + 0.05, 0.57, 0.31, 0.03, '#27637b', true);
-    for (let j = 0; j < 3; j++)
-      panel(x - 0.04, c.y + 0.57 - 0.07 * j, c.z + 0.07, 0.34 - j * 0.06, 0.024, 0.01, jade, true);
-  }
+  const c = site.service.center;
   if (site.surface) {
     if (site.floor.some((slab) => streetLink.includes(slab))) {
       for (const side of [-1, 1]) {
@@ -164,21 +145,15 @@ export function concoursePanels(site: Concourse) {
     }
     for (const z of [21, 31]) panel(18, apronY + 0.02, z, 12, 0.02, 0.06, jade, true);
   }
-  return pieces;
-}
-
-function shutter() {
-  const { panel, pieces } = createPanels();
-  panel(0, 1.2, 0, 0.18, 2.4, 2, base);
-  for (let i = 0; i < 8; i++) panel(0, 0.15 + 0.29 * i, 0, 0.193, 0.26, 1.88, shell);
-  for (const z of [-0.88, 0.88]) panel(0, 1.2, z, 0.206, 2.28, 0.036, gold, true);
-  for (const y of [0.2, 0.26, 1.64]) panel(0, y, 0, 0.21, 0.035, 1.54, jade, true);
+  if (owners)
+    while (owners.length < pieces.length) owners.push(`ConcourseScene/Boarding lounge#${key}`);
+  for (const item of receptionFit(key, c, threshold)) install(pieces, site.site, item, owners);
   return pieces;
 }
 
 export function ConcourseScene({ site }: { site: Concourse }) {
   const items = useMemo(() => (site.terminal ? null : concoursePanels(site)), [site]);
-  const door = useMemo(shutter, []);
+  const door = useMemo(() => portPart('Pressure leaf', site.site), [site.site]);
   const leaf = useRef<Group>(null);
   useFrame(() => {
     if (leaf.current) leaf.current.position.y = floor + 2.54 * site.door.fraction;
@@ -188,21 +163,23 @@ export function ConcourseScene({ site }: { site: Concourse }) {
     <>
       {items && <HangarPanels items={items} deck />}
       <group ref={leaf} position={[threshold.x, floor, threshold.z]}>
-        <HangarPanels items={door} deck />
+        <group rotation-y={Math.PI / 2}>
+          <HangarPanels items={door} deck />
+        </group>
         <Signs panels={doorLabels} />
       </group>
       <Sign
         title="DIRECTORY"
         small={`${site.port.name.toUpperCase()}   /   INFO`}
         color={gold}
-        at={[site.service.center.x, floor + 1.46, -9.01]}
+        at={[site.service.center.x, floor + 2.08, -8.97]}
         width={2.46}
         yaw={0}
       />
       {site.surface && (
         <Sign
           title="PUBLIC APRON"
-          small={site.wing?.name.toUpperCase() ?? 'RETURN'}
+          small="CITY ACCESS"
           color={jade}
           at={[18, floor + 2.32, -0.14]}
           width={2.56}
