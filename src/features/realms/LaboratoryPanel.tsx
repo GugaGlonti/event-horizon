@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
-import { FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
 import type { RealmScenario, ScenarioSetup } from '@/engine/realms/realmTypes';
 import { setRenderTracing } from '@/engine/rendering/renderDiagnostics';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -219,8 +218,7 @@ export function LaboratoryPanel({
           </InstrumentButton>
         </fieldset>
       )}
-      {(session.realm.metadata.id === 'combat-arena' ||
-        (session.realm.metadata.id === FLEET_LAB_ID && scenario.systemId === 'fleet-course')) && (
+      {session.combat.manualEncounters && (
         <fieldset
           className="flex flex-wrap items-end gap-3 border border-line p-4"
           disabled={!offline}

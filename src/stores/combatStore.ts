@@ -68,7 +68,7 @@ export const useCombatStore = create<CombatState>()(() => ({
     invulnerable: false,
     hostiles: 0,
     kills: 0,
-    status: 'B / Start patrol encounter',
+    status: 'Sector clear',
     target: null,
   },
   respawnReady: false,

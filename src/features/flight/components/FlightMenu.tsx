@@ -40,7 +40,8 @@ const controls = [
   ['SPACE', 'Fire selected weapon in Combat'],
   ['1 / 2 / 3 / 4', 'Gun / missiles / railgun / flak'],
   ['A / D', 'Strafe left / right'],
-  ['B / N', 'Start patrol / cycle hostile'],
+  ['N', 'Cycle hostile targets'],
+  ['B', 'On foot, show or hide directions to your ship'],
   ['R / V', 'Raise / lower the ship'],
   ['TAB', 'Confirm the HUD action, including autopilot or takeoff.'],
   ['C', 'Cycle Chase, Cockpit, Rear and Cinematic. Press C again to exit Cinematic.'],
@@ -96,7 +97,6 @@ export function FlightMenu({
   const [chosenTab, setActiveTab] = useState<(typeof menuTabs)[number][0]>('flight');
   const activeTab = tabs.some(([id]) => id === chosenTab) ? chosenTab : 'flight';
   const tabList = useRef<HTMLDivElement>(null);
-  const hostiles = useCombatStore((state) => state.readout.hostiles);
   const dead = useCombatStore((state) => state.readout.dead);
   const sound = useCombatStore((state) => state.sound);
   const pauseMenuOpen = useFlightStore((state) => state.pauseMenuOpen);
@@ -119,12 +119,6 @@ export function FlightMenu({
   }, [visible]);
 
   if (!visible) return null;
-  const canStartEncounter =
-    !session.visit?.access.away &&
-    session.realm.metadata.combat &&
-    ready &&
-    !jumping &&
-    (multiplayer || hostiles === 0);
 
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let nextIndex: number;
@@ -189,22 +183,6 @@ export function FlightMenu({
               <kbd className="text-instrument">M</kbd> Map
             </InstrumentButton>
             <FullscreenButton />
-          </div>
-          <div className="flex w-full flex-wrap gap-2 border-t border-line pt-4">
-            <InstrumentButton
-              disabled={!canStartEncounter}
-              className="flex-1"
-              onClick={() => session.startEncounter(true)}
-            >
-              Practice target
-            </InstrumentButton>
-            <InstrumentButton
-              disabled={!canStartEncounter}
-              className="flex-1"
-              onClick={() => session.startEncounter()}
-            >
-              Engage patrol / B
-            </InstrumentButton>
           </div>
           <div className="w-full border-t border-line pt-3">
             <label className="flex cursor-pointer items-center gap-2 text-xs">

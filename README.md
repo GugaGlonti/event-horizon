@@ -122,8 +122,8 @@ npm run server
 1. Open the game in two desktop tabs and enter **Main Universe** in each.
 2. Open **Esc → Multiplayer**, enter different callsigns and clear **Use persistent multiplayer
    fleet** in both tabs for a guest session.
-3. Choose **Connect multiplayer** and press <kbd>Esc</kbd> to fly. Press <kbd>B</kbd> in
-   clear space to start a shared patrol encounter.
+3. Choose **Connect multiplayer** and press <kbd>Esc</kbd> to fly. Press <kbd>G</kbd> to
+   switch to Combat for PvP.
 4. To meet on foot, land near each other on dry ground or use separate pads at
    [Port Helios](docs/flight-manual.md#walking-at-a-port). Press **F** to exit.
    Follow the **On foot** marker to the other pilot. Use **B** to find your ship

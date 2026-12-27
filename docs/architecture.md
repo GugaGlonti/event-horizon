@@ -361,7 +361,7 @@ and stored throttle reach zero. Both slow the ship with or without assistance. B
 Braking caps stored throttle at the remaining forward cruise speed. A/D command local lateral
 velocity and R/V command manual vertical movement. Translation jets use configurable speed and acceleration. Braking takes
 priority over every axis until the reverse command engages at zero throttle.
-Space fires in Combat, B begins a patrol, N cycles hostile contacts, and X clears combat/navigation targets. A shared HUD reticle projects visible contacts through the rendered camera and offers the nearest eligible screen-space marker for Tab to lock.
+Space fires in Combat, N cycles hostile contacts, and X clears combat/navigation targets. A shared HUD reticle projects visible contacts through the rendered camera and offers the nearest eligible screen-space marker for Tab to lock.
 Tab confirms takeoff when landed. Double-tap S to hold the route and press Tab or W
 to resume. The shared navigation
 autopilot plans a bounded route to a catalogue contact or a departure waypoint, checks the projected
@@ -572,8 +572,9 @@ private to gameplay and are not sent to stores. These are export contracts, not 
 schema migration or reconciliation.
 
 `Encounter` owns pure simulation-time scheduling; `CombatSession` adapts it to analytical world
-colliders. Main arrivals leave the schedule dormant. Only an explicit offline encounter request
-adds local asteroids. The multiplayer transition range schedules a five-slot patrol after eight
+colliders. Main arrivals leave the schedule dormant. Only the solo Combat & Debris Arena accepts
+manual encounters from B, Test controls or the Laboratory menu. The server rejects legacy
+encounter requests. The multiplayer transition range schedules a five-slot patrol after eight
 active seconds. A destroyed slot waits
 12 active seconds and reuses its stable system/generation/slot ID. Each respawn searches again around
 the current player, rejecting overlap with celestial bodies, asteroids and ships, and receives three

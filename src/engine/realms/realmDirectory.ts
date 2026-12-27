@@ -1,3 +1,4 @@
+export const COMBAT_ARENA_ID = 'combat-arena';
 export const CHARACTER_LAB_ID = 'character-lab';
 export const FLEET_LAB_ID = 'fleet-lab';
 export const MAIN_REALM_ID = 'event-horizon';
@@ -98,7 +99,7 @@ export const REALMS = [
     persistence: 'DISPOSABLE',
   },
   {
-    id: 'combat-arena',
+    id: COMBAT_ARENA_ID,
     name: 'Combat & Debris Arena',
     category: 'TEST',
     purpose:

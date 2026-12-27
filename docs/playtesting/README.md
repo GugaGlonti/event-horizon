@@ -39,9 +39,10 @@ With a card focused, use Left/Right or Home/End to move between realms and Enter
    Hold **V** from _Low orbit · descent_ to reach Pelagos Survey Base. Press **Tab** to take off from
    the landed state. **R** provides manual lift. Use **W/S** to adjust the speed setting during
    a flyover. Select a port and press **Enter** to land on a reserved pad.
-3. For combat, set a patrol count or stage a stationary practice target through **Laboratory**.
-   Close the menu to fly. **Space** fires in Combat and **N** cycles targets. Patrols can respawn
-   during normal simulation. Use the practice target for an encounter with a finite endpoint.
+3. Only the solo **Combat & Debris Arena** allows manual encounters. Press **B** for five ships
+   or choose **Practice target** in **Test controls** for a stationary drone that stays destroyed.
+   Set **Hostile count** and choose **Start patrol** for a custom patrol. **Space** fires in Combat and **N** cycles
+   targets. Destroyed patrol ships return after 12 seconds.
 4. Open **Rendering diagnostics** for draw calls, triangle counts, resources, frame timing, worker
    activity and floating origin. Select an overlay for terrain wireframe, terrain LOD, city LOD,
    scenery coverage or scenery bounds. Clear the overlay before measuring. Near Western Ridge,
@@ -315,8 +316,8 @@ launcher exposes the sealed course, blocked boarding test, Silver Run start and 
 ## Spacecraft and shipyard testing
 
 Use the **Spacecraft & Shipyard Laboratory** for disposable ship purchases, refits, a worn-hull
-service case, emergency insurance, and repeatable space and Pelagos trajectories. Start a patrol
-or practice target from the space course. For two-player testing, run the authority on loopback
+service case, emergency insurance, and repeatable space and Pelagos trajectories. Use the Combat & Debris
+Arena for patrols and target practice. For two-player testing, run the authority on loopback
 with `SERVER_TEST_REALMS=true` and join the same named instance from both browsers. Those fleets
 use temporary server storage. The Main fleet retains separate credits and configuration.
 

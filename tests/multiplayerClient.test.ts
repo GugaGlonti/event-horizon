@@ -143,7 +143,8 @@ describe('multiplayer browser adapter without WebGL', () => {
   });
   it('renders the practice archetype with correct defenses and clears destroyed player targets', () => {
     const { combat, world, receive } = setup();
-    world.startEncounter(true);
+    world.encounter.begin(true);
+    world.step();
     receive();
     const drone = [...combat.simulation.ships.values()].find((ship) => ship.stationary);
     if (!drone) throw new Error('drone');

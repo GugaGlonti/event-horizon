@@ -8,6 +8,7 @@ import { addSystemObstacles } from '@/engine/combat/systemObstacles';
 import { missileCanLock } from '@/engine/combat/weapons';
 import { EQUIPMENT, SLOT_IDS } from '@/engine/fleet/definitions';
 import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
+import { COMBAT_ARENA_ID, type RealmMetadata } from '@/engine/realms/realmDirectory';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import type { FlightInput } from '@/engine/simulation/flightTypes';
 import { AmbientTraffic } from '@/engine/stations/AmbientTraffic';
@@ -35,6 +36,7 @@ export class CombatSession {
   private readonly direction = new Vector3();
   private readonly orientation = new Quaternion();
   private readonly combatEnabled: boolean;
+  readonly manualEncounters: boolean;
   private readonly command: {
     flight: FlightInput;
     fire: boolean;
@@ -43,8 +45,9 @@ export class CombatSession {
   targetNames: ReadonlyMap<string, string> | null = null;
   status = 'Range ready';
 
-  constructor(controller: FlightController, input: FlightInput, combatEnabled = true) {
-    this.combatEnabled = combatEnabled;
+  constructor(controller: FlightController, input: FlightInput, realm?: RealmMetadata) {
+    this.combatEnabled = realm?.combat ?? true;
+    this.manualEncounters = import.meta.env.DEV && realm?.id === COMBAT_ARENA_ID;
     this.simulation = new CombatSimulation(PLAYER_SHIP, AI_CONFIG, controller, TARGETING_CONFIG);
     this.command = { flight: input, fire: false, weapon: 1 };
   }
@@ -63,7 +66,7 @@ export class CombatSession {
     this.encounter.reset(world.definition.id);
     addSystemObstacles(world, this.simulation.obstacles);
     this.simulation.player.sync();
-    this.status = this.combatEnabled ? 'Sector clear / B for patrol' : 'Range ready';
+    this.status = this.combatEnabled ? 'Sector clear' : 'Range ready';
     this.publish();
   }
 
@@ -153,7 +156,7 @@ export class CombatSession {
 
   startEncounter(practice = false, count: number = ENCOUNTER_CONFIG.enemies) {
     if (
-      !this.combatEnabled ||
+      !this.manualEncounters ||
       !this.world ||
       this.simulation.player.health.destroyed ||
       [...this.simulation.ships.values()].some((ship) => {
@@ -208,7 +211,7 @@ export class CombatSession {
     const hostiles = [...this.simulation.ships.values()].filter((s) => s.team === 'hostile').length;
     if (this.simulation.ships.has(destroyer)) this.status = 'Defend Daybreak / destroy Halberd';
     else if (this.simulation.ships.has(carrier)) this.status = 'Daybreak / recovery decks';
-    else if (this.encounter.mode === 'complete') this.status = 'Sector clear / B for patrol';
+    else if (this.encounter.mode === 'complete') this.status = 'Sector clear';
     else if (this.encounter.mode === 'practice') this.status = 'Practice target / Space to fire';
     else if (this.encounter.mode === 'patrol') {
       const next = this.encounter.nextRespawn;

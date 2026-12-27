@@ -190,8 +190,10 @@ describe('shared multiplayer rules', () => {
     a.addPlayer('one', 'One');
     a.addPlayer('two', 'Two');
     b.addPlayer('other', 'Other');
-    expect(a.startEncounter(true)).toBe(true);
     expect(a.startEncounter(true)).toBe(false);
+    expect(a.startEncounter(false)).toBe(false);
+    expect(a.encounter.mode).toBe('dormant');
+    a.encounter.begin(true);
     for (let i = 0; i < 10; i++) a.step();
     const left = a.snapshot('one', 6000),
       right = a.snapshot('two', 6000);
@@ -269,7 +271,8 @@ describe('authority and delayed prediction regressions', () => {
     const world = new MultiplayerWorld('solara'),
       a = world.addPlayer('a', 'A'),
       b = world.addPlayer('b', 'B');
-    world.startEncounter(false);
+    world.encounter.begin(false);
+    world.step();
     world.step();
     const enemy = [...world.simulation.ships.values()].find((s) => s.team === 'hostile');
     if (!enemy) throw new Error('enemy');
@@ -331,7 +334,9 @@ describe('authority and delayed prediction regressions', () => {
     if (!automatic) {
       expect(world.simulation.ships.size).toBe(1);
       expect(world.simulation.obstacles.some((body) => body.kind === 'asteroid')).toBe(false);
-      expect(world.startEncounter(false)).toBe(true);
+      expect(world.startEncounter(false)).toBe(false);
+      expect(world.encounter.mode).toBe('dormant');
+      return;
     }
     const enemies = [...world.simulation.ships.values()].filter((s) => s.team === 'hostile');
     expect(enemies).toHaveLength(5);

@@ -24,7 +24,7 @@
 | A / D         | Strafe left/right in the ship’s local frame                    |
 | Space         | Hold to fire the selected weapon in Combat                     |
 | 1 / 2 / 3 / 4 | Select gun / homing missiles / railgun / flak scattergun       |
-| B             | Start a five-ship patrol encounter when the sector is clear    |
+| B             | Toggle directions back to the ship on foot                     |
 | R / V         | Raise / lower the ship                                         |
 | Tab or W      | Resume a held autopilot route                                  |
 | N             | Cycle nearby hostile targets in Combat                         |
@@ -733,9 +733,11 @@ Contracts. See [operations, persistence and verification](operations.md).
 ## Combat sandbox
 
 Main Universe arrivals and resets leave the area clear of automatic patrols and asteroid fields.
-Choose **Practice target** for a single stationary shielded contact 260 m ahead, or press **B**
-to start a five-ship patrol. Both options add a small asteroid field in offline flight.
-In multiplayer, encounters are shared by everyone in the room.
+To start a manual encounter, enter the solo **Combat & Debris Arena** in a development build.
+Expand **Test controls** at the top of the screen and choose **Practice target** for one stationary
+shielded contact 260 m ahead. Choose **Start patrol** or press **B** for five ships. To set a
+different patrol size, use **Esc → Laboratory**. Both exercises add a small asteroid field.
+
 Destroyed patrol slots return after **12 seconds**, keeping their system-scoped IDs and gaining
 **three seconds of spawn protection**. The HUD reports the next reinforcement. Every spawn searches
 clear space around the current player, outside ships and solid celestial bodies; blocked slots retry
@@ -1057,7 +1059,7 @@ restoration, audio cue timing/suspension/cleanup, async audio cancellation/cache
 PCM levels/loop boundaries. Combat tests cover shield absorption/regeneration, cooldowns/lifetimes,
 relative-motion projectile hits, fast ship sweeps, moving moon boundaries, mass-weighted impacts,
 AI transitions, 30/60/144 FPS command replay, complete moving dogfights, bounded ten-enemy runs,
-all-system practice and opt-in patrol encounters, safe timed enemy respawn, sustained cannon fire,
+arena-only encounter controls, spawn clearance across systems, safe timed enemy respawn, sustained cannon fire,
 synchronized/alternating hardpoints, acquire/cycle/clear targeting, detached JSON state and attributed
 events, keyboard fire, map/fire suppression, respawn, departure cleanup and audio lifetime.
 Weapon tests cover all four slots, reload preservation, bounded missile steering/lock loss,
@@ -1082,8 +1084,9 @@ and exact regeneration timing are covered by headless tests. See the
 - Rapier was evaluated for CCD and deterministic rigid-body support. This milestone extends the
   existing double-precision movement model with an analytical sphere solver instead of adding a
   second integrator and WASM dependency. See the architecture notes for the tradeoff.
-- Main Universe encounters start on request and reset on departure. Practice is a finite exercise. AI uses simple steering and obstacle avoidance;
-  it has no tactical planning or pathfinding. Aim leading assumes constant target velocity.
+- Manual patrols and practice targets are exclusive to the Combat & Debris Arena.
+  Practice ends when the target is destroyed. AI uses simple steering and obstacle avoidance.
+  It has no tactical planning or pathfinding. Aim leading assumes constant target velocity.
 - Bundled procedural systems are prepared in memory. The Main Universe remembers the last settled
   system in this browser and starts in Solara on a fresh profile. Multiplayer can recover a guest
   in its current room. Gamepad piloting is unavailable.

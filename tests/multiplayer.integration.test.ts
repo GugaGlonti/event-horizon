@@ -601,10 +601,17 @@ describe('real authoritative room protocol', () => {
     );
     b.send('action', { kind: 'respawn' });
     await respawn;
+    for (const practice of [false, true]) {
+      const denial = until<{ code: string }>(a, 'error');
+      a.send('action', { kind: 'encounter', practice });
+      expect((await denial).code).toBe('ACTION');
+      expect(room.world.encounter.mode).toBe('dormant');
+    }
     const encounter = until<WorldSnapshot>(a, 'snapshot', (s) =>
       s.ships.some((ship) => !ship.player),
     );
-    a.send('action', { kind: 'encounter', practice: true });
+    // Only the test fixture may seed a shared target.
+    room.world.encounter.begin(true);
     const enemies = await encounter;
     const shared = await until<WorldSnapshot>(b, 'snapshot', (s) =>
       s.ships.some((ship) => !ship.player),

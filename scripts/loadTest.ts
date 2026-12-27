@@ -101,13 +101,16 @@ try {
         throw new Error('Load clients did not join one shared room.');
       rooms.push(room);
     }
-    if (!autopilot && !walking)
-      rooms[0]?.send(
-        'action',
-        battle ? { kind: 'sortie', count: 7 } : { kind: 'encounter', practice: false },
-      );
     const authority = [...game.rooms].find((room) => room.roomId === rooms[0]?.roomId);
     if (authority && scenario) placeVerificationPilots(authority.world, scenario);
+    if (!autopilot && !walking) {
+      if (battle) rooms[0]?.send('action', { kind: 'sortie', count: 7 });
+      else if (!scenario) {
+        if (!authority) throw Error('Missing combat load room.');
+        // Seed the load test directly. A player cannot request a patrol in a shared room.
+        authority.world.encounter.begin(false);
+      }
+    }
     if (walking) {
       if (!authority || autopilot || battle)
         throw Error('Walking requires a dedicated surface run.');

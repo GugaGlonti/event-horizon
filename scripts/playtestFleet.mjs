@@ -344,16 +344,19 @@ try {
     await image(page, 'mule-undocked');
     await go(page, 'space-harrow');
     await tab(page, 'Laboratory');
-    await button(page, 'Stage practice target').click();
+    assert.equal(await button(page, 'Stage practice target').count(), 0);
+    assert.equal(await button(page, 'Stage patrol').count(), 0);
     await page.keyboard.press('Escape');
-    await expectLab(page, () => window.eventHorizonLab?.status().hostiles === 1);
+    await page.keyboard.press('b');
+    await page.keyboard.press('g');
     await page.keyboard.down('Space');
     try {
-      await expectLab(page, () => window.eventHorizonLab?.status().hostiles === 0);
+      await page.waitForTimeout(600);
+      assert.equal((await observe(page)).hostiles, 0);
+      await image(page, 'harrow-fire');
     } finally {
       await page.keyboard.up('Space');
     }
-    await image(page, 'harrow-practice');
     await go(page, 'shipyard-service');
     await dock(page);
     await tab(page, 'Shipyard');

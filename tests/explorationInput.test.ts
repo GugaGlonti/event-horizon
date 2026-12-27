@@ -448,7 +448,8 @@ describe('exploration input integration', () => {
   });
 
   it('switches between a chart destination and a ship without clearing the lock', () => {
-    session.combat.startEncounter(true);
+    session.combat.encounter.begin(true);
+    advance(0.1);
     const ship = [...session.combat.simulation.ships.values()].find((s) => s.team === 'hostile');
     if (!ship) throw new Error('Missing practice ship');
     session.exploration.selectTarget('pelagos-survey');

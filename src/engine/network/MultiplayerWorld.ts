@@ -36,7 +36,7 @@ import {
   travelDistance,
 } from '@/engine/navigation/hyperspaceRoute';
 import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
-import { MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
+import { COMBAT_ARENA_ID, MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
 import type { RealmDefinition } from '@/engine/realms/realmTypes';
 import { MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { DEFAULT_PLAYER_FLIGHT_MODE, flightSubsteps } from '@/engine/simulation/config';
@@ -343,7 +343,7 @@ export class MultiplayerWorld {
     );
   }
   startEncounter(practice: boolean) {
-    if (!this.realm.metadata.combat) return false;
+    if (this.realm.metadata.id !== COMBAT_ARENA_ID) return false;
     if ([...this.simulation.ships.values()].some((ship) => ship.team === 'hostile')) return false;
     this.encounter.begin(practice, practice ? 1 : 5);
     this.encounter.advance(0, this.simulation.ships, this.spawn);

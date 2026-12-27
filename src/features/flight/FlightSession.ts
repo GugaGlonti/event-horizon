@@ -549,7 +549,7 @@ export class FlightSession {
     if (scenario) this.scenario = scenario;
     if (scenarioTime !== undefined) this.scenarioTime = scenarioTime;
     this.controller.setFlightMode(useFlightStore.getState().flightMode);
-    this.combat = new CombatSession(this.controller, this.input, realm.metadata.combat);
+    this.combat = new CombatSession(this.controller, this.input, realm.metadata);
     this.combat.audio.connect(this.audioMix);
     this.exploration = new ExplorationSession(
       {
@@ -1054,18 +1054,7 @@ export class FlightSession {
   }
 
   startLabEncounter(count: number, practice = false) {
-    if (
-      this.visit?.access.away ||
-      !this.developerTools ||
-      this.multiplayer.network.connected ||
-      !this.realm.metadata.combat
-    )
-      return false;
-    if (!this.combat.startEncounter(practice, count)) return false;
-    useFlightStore.getState().setFlightMode('combat');
-    this.controller.setFlightMode('combat');
-    this.publishPlanetary();
-    return true;
+    return this.startEncounter(practice, count);
   }
 
   setLabFlightFov(fov: number | null) {
@@ -1667,7 +1656,7 @@ export class FlightSession {
     }
     if (event.repeat) return;
     this.unlockFlightAudio();
-    if (event.code === 'KeyB' || event.code === 'KeyN') {
+    if ((event.code === 'KeyB' && this.combat.manualEncounters) || event.code === 'KeyN') {
       if (!inFlight || jumping) return;
       event.preventDefault();
       if (event.code === 'KeyB') this.startEncounter();
@@ -2173,14 +2162,17 @@ export class FlightSession {
     this.publishPlanetary();
   };
   startEncounter = (practice = false, testCount?: number) => {
-    if (this.visit?.access.away) return;
-    if (!this.realm.metadata.combat) return;
-    if (this.exploration.jump.busy || this.combat.simulation.player.health.destroyed) return;
+    if (
+      !this.combat.manualEncounters ||
+      this.multiplayer.enabled ||
+      this.visit?.access.away ||
+      this.exploration.jump.busy ||
+      !this.combat.startEncounter(practice, testCount)
+    )
+      return false;
     if (useFlightStore.getState().flightMode !== 'combat') this.toggleFlightMode();
-    if (this.multiplayer.enabled) this.multiplayer.network.action({ kind: 'encounter', practice });
-    else this.combat.startEncounter(practice, this.developerTools ? testCount : undefined);
     this.publishPlanetary();
-    this.startFlight();
+    return true;
   };
   respawn = () => {
     if (!useCombatStore.getState().respawnReady) return;

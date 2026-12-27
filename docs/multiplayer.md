@@ -20,8 +20,8 @@ npm run dev
 Open `http://127.0.0.1:43170` in two tabs or windows. The authority listens at
 `ws://127.0.0.1:43172`. Enter the Main Universe, press **Esc**, enter different callsigns, and choose
 **Connect multiplayer**. Press **Esc** again to fly. Pilots join the public Solara instance in
-Sublight. Main can use a persistent server fleet or a guest deployment. Main rooms wait for a pilot
-to press **B** for a shared patrol or choose **Practice target** for a stationary shared enemy.
+Sublight. Main can use a persistent server fleet or a guest deployment. Manual patrols
+and practice targets are available only in the solo Combat & Debris Arena.
 Only the Hyperspace & Multiplayer Range starts a patrol after eight seconds of engaged controls.
 Press G for Combat, Space to fire, 1–4 to select weapons,
 N or Tab to select hostile ships, and C for cameras. Remote pilot markers include names and distance.
@@ -157,8 +157,8 @@ to five steps; packet arrival never advances simulation.
 
 The join payload declares the protocol version, callsign, system/instance and an optional single-use
 travel ticket. Client messages are `input` or `action`; actions include travel, cancel-travel, ready,
-respawn, encounter, takeoff, docking request/capture/cancel,
-undock, services and ping.
+respawn, takeoff, docking request/capture/cancel, undock, services and ping. The server rejects
+legacy protocol 34 `encounter` requests with an `ACTION` error.
 Server messages are welcome, snapshot (including confirmed combat
 events and input acknowledgement), travel permit, error and pong. Unknown versions, extra input
 properties, nonfinite/out-of-range axes and invalid weapons are rejected. WebSocket payloads are

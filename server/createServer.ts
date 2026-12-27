@@ -461,12 +461,8 @@ export class StarSystemRoom extends Room {
         break;
       }
       case 'encounter':
-        if (
-          this.world.realm.metadata.combat &&
-          !pilot.ship.health.destroyed &&
-          !pilot.ship.transferring
-        )
-          this.world.startEncounter(action.data.practice);
+        // Protocol 34 clients may still send this. The combat arena is solo-only.
+        this.error(client, 'ACTION', 'Manual encounters are only available in Combat & Debris.');
         break;
       case 'ready':
         for (const [key, ticket] of this.tickets)
