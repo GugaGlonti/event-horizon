@@ -197,7 +197,7 @@ export function configurePlanet(body: CelestialDefinition): CelestialDefinition 
             frequency: archetype === 'oceanic' ? 7 : 12,
             octaves: 6,
             patchResolution: 16,
-            maxLevel: 11,
+            maxLevel: 14,
           },
         }
       : {}),

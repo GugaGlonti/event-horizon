@@ -12,6 +12,11 @@ import {
 } from '@/engine/planetary/terrainLod';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
+import {
+  graphicsOptions,
+  graphicsPresets,
+  resolveGraphics,
+} from '@/features/planets/rendering/celestialQuality';
 import { buildInfrastructure } from '@/features/planets/rendering/infrastructureWorker';
 import {
   apparentDiscVisibility,
@@ -27,6 +32,26 @@ if (!system || !pelagos?.terrain || !star) throw new Error('Solara fixture unava
 const resolution = pelagos.terrain.patchResolution;
 
 describe('camera-aware terrain coverage', () => {
+  it.each(['pelagos', 'rime'])('reaches each preset’s terrain depth near %s', (id) => {
+    const body = SYSTEMS.flatMap((system) => system.bodies).find((body) => body.id === id);
+    if (!body?.terrain) throw new Error(`Missing terrain for ${id}`);
+    const normal = cubeDirection(4, 0.03, 0.02);
+    const eye = normal.clone().multiplyScalar(body.radius + terrainHeight(body, normal) + 10);
+    for (const preset of Object.values(graphicsPresets)) {
+      const quality = resolveGraphics(graphicsOptions(preset));
+      const patches = selectTerrainPatches(body, eye, quality.leaves, {
+        direction: normal.clone().multiplyScalar(-1),
+        cornerSin: 0.8,
+        cornerCos: 0.6,
+        pixelsPerRadian: 810 * quality.dpr,
+        errorPixels: quality.terrainError,
+        maxDepth: quality.subdivision,
+      });
+      expect(patches.length).toBeLessThanOrEqual(quality.leaves);
+      expect(Math.max(...patches.map((patch) => patch.level))).toBe(quality.subdivision);
+    }
+  });
+
   it('refines further at higher pixel density and leaves the far side coarse', () => {
     const eye = new Vector3(0, 0, pelagos.radius + 9800);
     const view = {
@@ -61,7 +86,8 @@ describe('camera-aware terrain coverage', () => {
     expect(selectTerrainPatches(pelagos, eye, 150, zoomedOut).length).toBeLessThan(stable.length);
   });
   it('spends more of the visible refinement budget along an approaching low-flight path', () => {
-    const eye = new Vector3(0, 0, pelagos.radius + 380);
+    const ground = terrainHeight(pelagos, new Vector3(0, 0, 1));
+    const eye = new Vector3(0, 0, pelagos.radius + ground + 380);
     const view = {
       direction: new Vector3(1, 0, -0.17).normalize(),
       cornerSin: 0.55,

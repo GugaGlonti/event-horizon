@@ -243,9 +243,12 @@ import {
 describe('bounded terrain quadtree', () => {
   it('increases detail during descent and respects the patch budget', () => {
     const orbit = selectTerrainPatches(pelagos, new Vector3(0, 0, pelagos.radius * 4));
+    // At the face center four patches compete for the last split in the budget.
+    const normal = cubeDirection(4, 0.03, 0.02);
+    const height = terrainHeight(pelagos, normal);
     const surface = selectTerrainPatches(
       pelagos,
-      new Vector3(0, 0, pelagos.radius + terrainHeight(pelagos, new Vector3(0, 0, 1)) + 10),
+      normal.multiplyScalar(pelagos.radius + height + 10),
     );
     expect(surface.length).toBeLessThanOrEqual(150);
     expect(Math.max(...surface.map((p) => p.level))).toBeGreaterThan(
