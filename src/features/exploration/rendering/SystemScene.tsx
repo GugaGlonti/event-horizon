@@ -153,6 +153,16 @@ export function SystemScene({ session }: { session: FlightSession }) {
     const localBody = readout.bodyId ? localBodies.get(readout.bodyId) : undefined;
     if (star)
       sampleStarlight(world, star, session.viewerPosition, null, lighting, localBody ?? null);
+    if (
+      import.meta.env.DEV &&
+      session.realm.metadata.id === 'structure-lab' &&
+      session.scenario?.orbitalShade &&
+      star
+    ) {
+      const incident = lighting.uLightData.value;
+      incident.x *= 1 - session.scenario.orbitalShade;
+      incident.z = Math.max(incident.z, session.scenario.orbitalShade);
+    }
     if (light.current)
       light.current.intensity = 2.1 * (star ? lighting.uLightData.value.x : 1) * worldLight;
     const jump = session.exploration.jump;

@@ -42,7 +42,8 @@ function status(session: FlightSession) {
       guidance: surface?.guidance ?? null,
     },
     padStatus: session.stationReadout?.phase ?? 'none',
-    ...(session.realm.metadata.id === CHARACTER_LAB_ID
+    ...(session.realm.metadata.id === CHARACTER_LAB_ID ||
+    session.realm.metadata.id === 'structure-lab'
       ? {
           pilot: session.visit?.access.mode,
           room: session.visit?.room,

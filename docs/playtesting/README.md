@@ -1,5 +1,7 @@
 # Event Horizon playtesting
 
+See [Procedural cities](../procedural-cities.md) for the six comparison cameras, ride replays and Main street returns.
+
 Use a desktop browser with WebGL 2 and a keyboard. Run `npm ci` and `npm run dev`, then open the
 printed URL. Select a realm to load its flight deck. The production build offers the Main Universe.
 The Vite development build also offers the disposable Test Realms below. Press **Esc** and choose

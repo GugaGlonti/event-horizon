@@ -316,7 +316,7 @@ export function BoardingHud({ session }: { session: FlightSession }) {
           </p>
         ) : null}
         <p
-          hidden={!!session.radioView}
+          hidden={!!session.radioView || session.realm.metadata.id === 'structure-lab'}
           id="scene-instructions"
           className="bg-space/85 px-3 py-2 text-xs"
         >

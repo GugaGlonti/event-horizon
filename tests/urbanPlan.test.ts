@@ -5,7 +5,10 @@ import { surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { waterLevel } from '@/engine/planetary/inlandWater';
 import { terrainHeight } from '@/engine/planetary/terrain';
 import { urbanFlight, urbanPlan } from '@/engine/planetary/urbanPlan';
+import { transitPose } from '@/engine/planetary/urbanTransit';
 import { havenChannels, urbanWater } from '@/engine/planetary/urbanWater';
+import { areasFor } from '@/engine/realms/structureAreas';
+import { siteScenario, sites } from '@/engine/realms/structureSites';
 import { SYSTEMS } from '@/engine/world/systems';
 import { streetFinish } from '@/features/planets/rendering/streetFinish';
 import { urbanGeometry } from '@/features/planets/rendering/urbanGeometry';
@@ -26,6 +29,17 @@ describe('Shared urban ground and architecture', () => {
           const boxes = system.stations?.find((s) => s.id === `${city.id}-spaceport`)?.boxes;
           expect(boxes?.length).toBeLessThanOrEqual(512);
           expect(boxes?.filter((b) => b.urbanId)).toEqual(urbanFlight(copy));
+          const site = sites.find((s) => s.id === p.profile);
+          if (!site) throw Error('Missing lab entry');
+          const areas = areasFor(site);
+          const walking =
+            areas.find((a) => a.id === 'transit')?.views.filter((v) => 'anchor' in v) ?? [];
+          expect(walking).toHaveLength(2);
+          for (const [i, view] of walking.entries()) {
+            const start = siteScenario(site, view, 'Day');
+            expect(start.streetStart).toBe(true);
+            expect(transitPose(p.line, (start.time ?? 0) + 2)).toMatchObject({ stop: i, open: 1 });
+          }
         });
         it(`${city.name} keeps both street LODs in bounded batches and releases its lighting texture`, () => {
           const original = JSON.stringify(p);

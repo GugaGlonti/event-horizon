@@ -76,7 +76,7 @@ export function Starfighter({
     effects.current = smoothLod(1.3, 8, pixels);
   }, -0.25);
   return (
-    <group ref={modelRef} visible={visible}>
+    <group name="lab:visit" ref={modelRef} visible={visible}>
       {production ? (
         <ProductionAsset
           asset={production}

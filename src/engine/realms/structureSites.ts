@@ -1,0 +1,179 @@
+import { type DeckAnchor, ShipBoarding } from '@/engine/characters/peregrineBoarding';
+import { type PortSite, walkingPorts } from '@/engine/characters/walkingPorts';
+import type { UrbanPlan } from '@/engine/planetary/urbanPlan';
+import type { Position3 } from '@/engine/world/worldTypes';
+import type { RealmScenario } from './realmTypes';
+import { rimeSurveyStarts } from './rimeSurvey';
+
+export const siteLights = ['Day', 'Twilight', 'Night', 'Emergency'] as const;
+export type SiteLight = (typeof siteLights)[number];
+export type Viewpoint = { name: string } & (
+  | { eye: Position3; target: Position3; fov: number }
+  | {
+      anchor: DeckAnchor;
+      startId?: string;
+      level: number;
+      street?: true;
+      departure?: { period: number; offset: number };
+    }
+);
+export interface Site {
+  id: PortSite;
+  category: 'Cities' | 'Space Stations';
+  times: Record<SiteLight, number>;
+  views: readonly Viewpoint[];
+}
+// Local metres in the first berth frame, like the walking deck and the ship.
+export function view(name: string, eye: Position3, target: Position3, fov = 46): Viewpoint {
+  return { name, eye, target, fov };
+}
+function walk(name: string, x: number, z: number, yaw = 0, level = 0): Viewpoint {
+  return { name, anchor: { x, z, yaw, orbit: yaw, pitch: 0.13 }, level };
+}
+function listeningPost(name: string, id: string, level = 0): Viewpoint {
+  const start = rimeSurveyStarts.find((v) => v.id === `rime-survey-${id}`);
+  if (!start?.walkingStart) throw Error(`Missing Rime anchor ${id}`);
+  return { name, anchor: start.walkingStart, startId: start.id, level };
+}
+const gallery = walk('Boarding gallery', 19.8, -23);
+// The same supported exit anchor and orbit as a fresh Peregrine disembarkation.
+const pad: Viewpoint = {
+  name: 'Pad 01',
+  anchor: new ShipBoarding('preview').transfer.anchor,
+  level: 0,
+};
+const lounge = walk('Observation lounge', 17.5, -5.7, Math.PI);
+const apron = walk('Public apron', 18, 24, Math.PI);
+export const sites: Site[] = [
+  {
+    id: 'helios',
+    category: 'Cities',
+    times: { Day: 2000, Twilight: 63000, Night: 22000, Emergency: 22000 },
+    views: [
+      view('Port Helios skyline', [360, 210, 390], [100, 6, -115]),
+      view('Pad 01 Approach', [45, 42, 234], [65, 14, -82], 40),
+      pad,
+      lounge,
+      gallery,
+      walk('Arrivals', 19.8, -93, -Math.PI / 2),
+      walk('Helios Clinic', -4, -103.7),
+      walk('Emergency power', 225, -103.7),
+      walk('Main concourse', 98, -103, Math.PI),
+      view('Control tower', [-128, 43, 39], [-77, 29, -49]),
+      view('Maintenance yard', [335, 39, 85], [313, 18, -65]),
+      apron,
+    ],
+  },
+  {
+    id: 'haven',
+    category: 'Cities',
+    times: { Day: 72000, Twilight: 61000, Night: 20000, Emergency: 20000 },
+    views: [
+      view('Haven skyline', [-180, 170, 325], [50, 5, -100]),
+      view('Pad 01 Approach', [38, 38, 195], [48, 12, -82], 40),
+      pad,
+      lounge,
+      gallery,
+      walk('Arrivals', 19.8, -93, -Math.PI / 2),
+      walk('Clinic reception', -65, -103.7),
+      walk('Supply counter', 165, -103.7),
+      walk('Winter garden', 43, -102, -0.82),
+      view('Clinic pavilion', [-100, 27, 19], [-65, 9, -65]),
+      view('Supply depot', [195, 26, 12], [165, 8, -73]),
+      apron,
+    ],
+  },
+  {
+    id: 'rime',
+    category: 'Cities',
+    times: { Day: 6900, Twilight: 51800, Night: 58200, Emergency: 58200 },
+    views: [
+      view('Listening Post', [-139, 128, 274], [47, 5, -43]),
+      view('Pad 01 Approach', [50, 32, 217], [50, 14, -55], 36),
+      pad,
+      gallery,
+      listeningPost('Arrivals', 'hall'),
+      listeningPost('Night Shift Café', 'cafe'),
+      walk('Relay stairs', 3, -81, Math.PI / 2),
+      walk('Relay Skybridge', -48, -66, Math.PI, 1),
+      listeningPost('Juniper’s Room', 'relay', 1),
+      listeningPost('Watch log', 'log', 1),
+      view('Communications tower', [-131, 51, 13], [-62, 30, -43], 49),
+      view('Freight depot', [192, 14, -4], [165, 3, -76], 46),
+      walk('Survey relay', 121, -82.25),
+      walk('Field workshop', 121, -75, 0),
+      view('Pad 02 Approach', [100, 24, 128], [100, 4, -35], 39),
+      apron,
+    ],
+  },
+  {
+    id: 'orbital',
+    category: 'Space Stations',
+    times: { Day: 30, Twilight: 3000, Night: 7000, Emergency: 7000 },
+    views: [
+      view('Station Overview', [415, 369, 700], [0, 105, -166], 42),
+      view('Hangar 1 Approach', [0, 14, 244], [0, 4, 0], 39),
+      view('Habitation ring', [-410, 345, 127], [0, 126, -166]),
+      { ...pad, name: 'Survey Hangar 1' },
+      walk('Workshop', 5, -3.9, Math.PI),
+      lounge,
+      gallery,
+      walk('Passenger concourse', 19.8, -61, Math.PI / 2),
+    ],
+  },
+];
+
+export function siteScenario(site: Site, bookmark: Viewpoint, light: SiteLight): RealmScenario {
+  const port = walkingPorts[site.id];
+  const departure = 'anchor' in bookmark && bookmark.departure;
+  const time = site.times[light];
+  return {
+    id:
+      ('anchor' in bookmark && bookmark.startId) ||
+      `structure-${site.id}-${Math.max(0, site.views.indexOf(bookmark))}`,
+    name: bookmark.name,
+    systemId: port.system,
+    location: { kind: 'berth', station: port.station, port: port.ports[0] },
+    parked: true,
+    fleetModel: 'peregrine',
+    time: departure
+      ? Math.round((time - departure.offset) / departure.period) * departure.period +
+        departure.offset
+      : time,
+    ...('anchor' in bookmark && bookmark.street ? { streetStart: true as const } : {}),
+    reserveLights: light === 'Emergency',
+    // Solara's station and parent have fixed offsets. Inspect reduced incident
+    // starlight without moving either body or changing the direction of the star.
+    ...(site.category === 'Space Stations'
+      ? { orbitalShade: light === 'Day' ? 0 : light === 'Twilight' ? 0.65 : 0.96 }
+      : {}),
+    ...('anchor' in bookmark ? { walkingStart: bookmark.anchor } : {}),
+  };
+}
+
+export function cityViews(plan: UrbanPlan, pad: Position3): Viewpoint[] {
+  const {
+    name,
+    street: [x, , z],
+    yaw,
+    profile,
+  } = plan;
+  const street: Viewpoint = {
+    name,
+    level: 0,
+    street: true,
+    anchor: {
+      x: x - pad[0],
+      z: z - pad[2],
+      yaw,
+      orbit: yaw,
+      pitch: profile === 'haven' ? 0.037 : -0.066,
+    },
+  };
+  const views = {
+    helios: view('Grand Capital', [119, 89, 331], [101, 64, -50], 41),
+    haven: view('Ocean Garden', [-174, 125, 345], [16, 5, 8], 43),
+    rime: view('City of Lights', [173, 82, 262], [37, 24, -63], 40),
+  };
+  return [views[profile], street];
+}

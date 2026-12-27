@@ -538,7 +538,9 @@ export class FlightSession {
     resumeVisit = false,
   ) {
     this.realm = realm;
-    const characterLab = this.developerTools && realm.metadata.id === CHARACTER_LAB_ID;
+    const characterLab =
+      this.developerTools &&
+      (realm.metadata.id === CHARACTER_LAB_ID || realm.metadata.id === 'structure-lab');
     const saved =
       import.meta.env.DEV && characterLab && resumeVisit && scenario?.id === 'landed-p8'
         ? readVisit()
@@ -731,15 +733,24 @@ export class FlightSession {
       scenarioTime,
     );
     this.presentation = new RenderWorld(this.exploration.world);
-    if (import.meta.env.DEV && characterLab && local && scenario?.id !== 'flight-baseline')
+    if (import.meta.env.DEV && characterLab && local && scenario?.id !== 'flight-baseline') {
+      const loc = scenario?.location;
+      const berth =
+        realm.metadata.id === 'structure-lab' &&
+        loc?.kind === 'berth' &&
+        loc.port &&
+        walkingBerth(loc.station, loc.port);
       this.visit = new HangarVisit(
         local,
         saved,
         scenario,
         this.exploration.world.definition.bodies.find((b) => b.id === 'pelagos'),
-        undefined,
+        berth
+          ? { location: berth, world: this.exploration.world, saved: null, suit: 'expedition' }
+          : undefined,
         this.interactionLog,
       );
+    }
     this.multiplayer = new MultiplayerSession(
       this.controller,
       this.combat,
@@ -920,7 +931,7 @@ export class FlightSession {
     const site = activeShip(profile).site;
     const berth =
       this.developerTools &&
-      this.realm.metadata.id === CHARACTER_LAB_ID &&
+      (this.realm.metadata.id === CHARACTER_LAB_ID || this.realm.metadata.id === 'structure-lab') &&
       this.scenario?.location.kind === 'berth' &&
       this.scenario.location.station === site?.stationId
         ? this.scenario.location.port
@@ -1221,7 +1232,10 @@ export class FlightSession {
 
   private syncPilotKeys(map = !!useExplorationStore.getState().overlay) {
     const blocked = this.background || map;
-    this.manager?.setKeyboardBlocked(blocked || !!this.visit?.access.away);
+    // The structure viewer keeps the ship parked. Its own camera keys and
+    // tab strip retain focus even while a new scene finishes loading.
+    const inspecting = import.meta.env.DEV && this.realm.metadata.id === 'structure-lab';
+    this.manager?.setKeyboardBlocked(inspecting || blocked || !!this.visit?.access.away);
     this.visit?.listen(
       !!this.manager &&
         !blocked &&

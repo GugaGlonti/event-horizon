@@ -671,8 +671,11 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
       };
     }
     case 'structure-lab': {
-      const system = range('structure-lab', 'Structure Laboratory');
-      return { systems: [system], startSystemId: system.id, scenarios: [] };
+      return {
+        systems: [source('solara'), source('vesper')],
+        startSystemId: 'solara',
+        scenarios: [],
+      };
     }
     case 'asset-lab': {
       const system = range('asset-lab', 'Production Asset Range');

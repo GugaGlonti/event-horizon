@@ -89,7 +89,8 @@ export function prepareFlightSession(
     time ?? scenario?.time,
     realm.metadata.category === 'MAIN' ||
       realm.metadata.id === FLEET_LAB_ID ||
-      (import.meta.env.DEV && realm.metadata.id === CHARACTER_LAB_ID),
+      (import.meta.env.DEV &&
+        (realm.metadata.id === CHARACTER_LAB_ID || realm.metadata.id === 'structure-lab')),
     resumeVisit,
   );
 }

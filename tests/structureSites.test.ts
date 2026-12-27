@@ -1,0 +1,91 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { walkingPorts } from '@/engine/characters/walkingPorts';
+import { surfaceDirection } from '@/engine/planetary/coordinates';
+import { skyAt } from '@/engine/planetary/telemetry';
+import { MAIN_REALM, resolveRealm, validateRealm } from '@/engine/realms/realmWorlds';
+import { areasFor } from '@/engine/realms/structureAreas';
+import { siteLights, siteScenario, sites } from '@/engine/realms/structureSites';
+import { SystemRuntime } from '@/engine/world/SystemRuntime';
+import { FlightSession } from '@/features/flight/FlightSession';
+import { assemblies } from '@/features/structures/assemblies';
+import { useCombatStore } from '@/stores/combatStore';
+import { useExplorationStore } from '@/stores/explorationStore';
+import { useFlightStore } from '@/stores/flightStore';
+
+const lab = resolveRealm('structure-lab', true);
+if (!lab) throw Error('Missing lab');
+it('uses the spaceport trunk for the short tour', () => {
+  const plans = assemblies.map((a) => a.build().sections.map((s) => s.plan.id));
+  expect(plans[0]).toEqual(['08', '07', '03', '01', '02']);
+  expect(plans[2]?.slice(0, 5)).toEqual(plans[0]);
+  expect(plans[1]).toHaveLength(9);
+});
+it('keeps inspection disposable and shares authored systems with Main', () => {
+  expect(resolveRealm('structure-lab')).toBeUndefined();
+  expect(lab.metadata).toMatchObject({ multiplayer: false, persistence: 'DISPOSABLE' });
+  for (const s of lab.systems) expect(s).toBe(MAIN_REALM.systems.find((v) => v.id === s.id));
+  for (const site of sites)
+    for (const light of siteLights)
+      validateRealm({
+        ...lab,
+        scenarios: site.views.map((view) => siteScenario(site, view, light)),
+      });
+});
+describe.each(sites)('$id', (site) => {
+  let detach = () => {};
+  afterEach(() => {
+    detach();
+    vi.unstubAllGlobals();
+  });
+  const port = walkingPorts[site.id];
+  it('uses the actual local sun for surface lighting', () => {
+    const system = lab.systems.find((s) => s.id === port.system);
+    const body = system?.bodies.find((b) => b.id === port.body);
+    const station = system?.stations?.find((v) => v.id === port.station);
+    if (!system || !body || !station) throw Error('missing destination');
+    const a = station.surfaceAnchor;
+    if (!a) return;
+    const altitude = (time: number) =>
+      skyAt(new SystemRuntime(system, time), body, surfaceDirection(a.latitude, a.longitude))
+        .solarElevation;
+    expect(altitude(site.times.Day)).toBeGreaterThan(15);
+    expect(Math.abs(altitude(site.times.Twilight))).toBeLessThan(7);
+    expect(altitude(site.times.Night)).toBeLessThan(-10);
+  });
+  const urbanViews = areasFor(site).flatMap((a) => (a.street && !a.venue ? a.views : []));
+  it.each([...site.views, ...urbanViews])('leases and restores $name', (bookmark) => {
+    vi.stubGlobal('window', new EventTarget());
+    vi.stubGlobal(
+      'document',
+      Object.assign(new EventTarget(), { hidden: false, hasFocus: () => true }),
+    );
+    vi.stubGlobal('HTMLElement', class {});
+    useFlightStore.setState(useFlightStore.getInitialState(), true);
+    useExplorationStore.setState(useExplorationStore.getInitialState(), true);
+    useCombatStore.setState(useCombatStore.getInitialState(), true);
+    const scenario = siteScenario(site, bookmark, 'Emergency');
+    const session = new FlightSession(lab, scenario, scenario.systemId, scenario.time, true);
+    detach = session.attach({ focus: vi.fn() } as unknown as HTMLElement);
+    session.markReady();
+    const visit = session.visit;
+    if (!visit) throw Error('missing visit');
+    visit.rig = 'ready';
+    session.advance(0.1);
+    expect(session.combat.simulation.stations?.leases.get('player')?.portId).toBe(port.ports[0]);
+    expect(session.fleet.offlineLook).toBeUndefined();
+    if (visit.station?.surface) {
+      expect(visit.station.wing?.emergency()).toBe(true);
+      expect(visit.outdoors).toBeTruthy();
+    }
+    if ('anchor' in bookmark) {
+      expect(visit.access.mode, visit.message).toBe('walking');
+      expect(visit.access.walker?.grounded).toBe(true);
+      if (urbanViews.includes(bookmark)) {
+        expect(visit.outdoors?.roaming).toBe(true);
+        return;
+      }
+      expect(visit.access.walker?.pose.position.x).toBeCloseTo(bookmark.anchor.x, 1);
+      expect(Number((visit.access.walker?.pose.position.y ?? 0) > 6)).toBe(bookmark.level);
+    } else expect(visit.access.away).toBe(false);
+  });
+});

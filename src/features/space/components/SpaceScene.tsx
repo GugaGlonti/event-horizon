@@ -1,4 +1,4 @@
-import { type RefObject, useMemo } from 'react';
+import { type ReactNode, type RefObject, useMemo } from 'react';
 import { createFlightLighting, FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
 import type { NavigationMarkerView } from '@/features/exploration/components/NavigationMarkers';
@@ -15,11 +15,13 @@ import { useSceneStore } from '@/stores/sceneStore';
 
 export default function SpaceScene({
   session,
+  children,
   markersRef,
   guidanceRef,
   onReady,
   onContextLost,
 }: {
+  children?: ReactNode;
   session: FlightSession;
   markersRef: RefObject<NavigationMarkerView | null>;
   guidanceRef: RefObject<CollisionGuidanceView | null>;
@@ -45,6 +47,7 @@ export default function SpaceScene({
       <FlightLightingContext.Provider value={lighting}>
         <FlightWorld session={session} onReady={onReady} />
       </FlightLightingContext.Provider>
+      {children}
       <AutopilotPath session={session} />
       <CollisionGuidanceProjection session={session} guidanceRef={guidanceRef} />
       <PlanetMarkersProjection session={session} markersRef={markersRef} />
