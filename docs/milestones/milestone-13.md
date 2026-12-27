@@ -871,6 +871,47 @@ recoloring. Inspect the [hip and tail root](../verification/milestone-13/pilot-h
 
 Milestone 13 remains open for art review and the remaining release checks.
 
+### Full crew lineups
+
+The character stage includes 96 named animals and a separate flight pilot. Each sheet
+pairs the source portrait with the face and body rendered from the optimized model in
+the idle pose. The head-and-shoulders illustrations leave body proportions, posture and
+much of the equipment to interpretation.
+
+| Faction                                                      | Named rigs | Clips | Example to inspect                                     |
+| ------------------------------------------------------------ | ---------: | ----: | ------------------------------------------------------ |
+| [Dogs](../verification/milestone-13/roster-dogs.jpg)         |         16 |   288 | Pip's ears and headset in Listen                       |
+| [Bears](../verification/milestone-13/roster-bears.jpg)       |         16 |   240 | Kettle's transition from sitting to galloping in Study |
+| [Felines](../verification/milestone-13/roster-felines.jpg)   |         16 |   256 | Miso's crouch and hind-leg extension in Pounce         |
+| [Primates](../verification/milestone-13/roster-primates.jpg) |         16 |   256 | Bramble's hands in Grasp                               |
+| [Birds](../verification/milestone-13/roster-birds.jpg)       |         16 |   284 | Juniper's wings in Fly and Sounder's Dive              |
+| [Reptiles](../verification/milestone-13/roster-reptiles.jpg) |         16 |   174 | Cowl's hood and Torque's coiling motion                |
+
+Use **Characters & Interiors** to inspect up to four models at a time, or open the
+[character tracker](../character-tracker.html) through Vite and choose a clip and
+**Compare portrait**. These are inspection rigs. The pilot, boarding, workshop residents,
+radio portraits and Juniper's existing static relay-room appearance retain their own paths.
+Embedding a clip establishes availability. Art approval and gameplay testing remain separate.
+
+#### Catalogue verification
+
+The 76 additional GLBs total 82.04 MB and contain 1,150 clips. The 96 named animals
+have 1,498 clips in all. The separate flight pilot retains 18. The character tests
+decode each skin, compare embedded clips with the movement plan, check for moving
+bones and exercise jaw motion in Talk and Laugh. The asset validator accepts the
+shared exporter’s non-root skinned mesh warning.
+
+On an Apple M2 Pro with 32 GiB of memory, Chrome 159 and a 1366 × 768 window, the
+Production Asset Laboratory loaded all 97 models one at a time with reduced motion
+enabled. The first half-second readout per model at 1101 × 768 showed one draw,
+18,572–40,028 triangles and approximately 60 FPS. Local decode times ranged from
+2.1 to 11.1 ms with a median of 3.8 ms. These short samples do not measure sustained
+animation performance, groups in flight or a populated hangar.
+
+Birds curl their toes around a branch in Perch, so the tips extend below a flat
+preview floor. Wick’s extended finger can dip about 3 mm into the deck during Walk.
+The character stage supplies no collision or support correction for these poses.
+
 ## Proposed roadmap
 
 | Milestone                                                      | What the player gains                                                                                                                           | Boundary                                                                                                    |

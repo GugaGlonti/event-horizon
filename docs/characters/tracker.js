@@ -386,8 +386,15 @@
       </details>`;
   }
   function modelSection(c) {
-    const bear = c.faction === 'bears';
-    const reel = bear ? 'bears' : c === pilot || sites(c).length ? 'canine-motion' : 'crew-lineups';
+    const artwork = c === pilot ? 'canine-lineup.webp' : `roster-${c.faction}.jpg`;
+    const reel =
+      c.faction === 'dogs'
+        ? c === pilot || sites(c).length
+          ? 'canine-motion'
+          : 'crew-lineups'
+        : c.model?.source === 'assets-source/bears.py'
+          ? 'bears'
+          : null;
     return `<section class="panel">
       <h3>3D model · ${count(c)} planned clips present</h3>
       ${
@@ -396,8 +403,8 @@
         <div class="tools row">
           <a href="${files}${c.model.file}" download>GLB ↓</a>
           <a href="../${c.model.source}">Blender recipe ↗</a>
-          <a href="${media}${c === pilot ? 'canine-lineup.webp' : 'crew-comparison.jpg'}">Compare artwork ↗</a>
-          <a href="${media}${reel}.mp4">Motion reel ↗</a>
+          <a href="${media}${artwork}">Compare artwork ↗</a>
+          ${reel ? `<a href="${media}${reel}.mp4">Motion reel ↗</a>` : ''}
         </div>`
           : '<p class="sub">No production model. The movement plan below is provisional.</p>'
       }
@@ -412,7 +419,7 @@
         c.model
           ? `<p class="notice" id="previewHint">${
               location.protocol === 'file:'
-                ? 'Select a clip for the live viewer with npm run dev. The motion reel works offline.'
+                ? 'Compare artwork offline or run npm run dev and select a clip for the live viewer.'
                 : 'Select a clip for an interactive 3D preview.'
             }</p><div id="stage"></div>`
           : ''
@@ -532,11 +539,11 @@
       try {
         const { viewer } = await import('./viewer.ts');
         if (controller.signal.aborted || preview) return;
-        preview = viewer(node, files + c.model.file, c.faction === 'bears');
+        preview = viewer(node, files + c.model.file, c.faction === 'bears', photo(c), c.name);
         preview.select($('clips').querySelector('[aria-pressed=true]').dataset.motion);
       } catch {
         if (!controller.signal.aborted)
-          node.textContent = 'Live preview requires Vite and WebGL 2. Open the motion reel above.';
+          node.textContent = 'Live preview requires Vite and WebGL 2. Use Compare artwork above.';
       }
     }
     $('detail').onclick = (e) => {

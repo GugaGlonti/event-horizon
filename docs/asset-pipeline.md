@@ -220,8 +220,9 @@ after changing the curve. Changing `crew.py` requires rebuilding the entire
 character category, including the bears.
 
 The [bear references](milestones/milestone-13.md#bear-references) use
-`assets-source/bears.py` and the shared skin builder from `crew.py`. Regenerate
-`crew-hearth`, `crew-north`, `crew-gravel` and `crew-guile` after changing either source.
+`assets-source/bears.py` and the shared skin builder from `crew.py`.
+`bear_crew.py` adds twelve more actors with individual coats and equipment.
+Regenerate all bears after changing `bears.py`.
 In `barrels`, each section sets height, half-width, back and chest in the upright
 bind pose. Check the back line in **Run** and the fit of each collar in **Idle**.
 The shoulder and leg fur are part of the remeshed skin. The outer cheek locks follow
@@ -230,6 +231,21 @@ ankles against the deck in the [bear rig tests](../tests/characterLab.test.ts).
 Their 12-second study blends paw targets before solving each limb. The individual
 Run clip stores 72 samples per cycle for ground contact. Both labs play it in
 0.6 seconds. The editable sources retain the slower timing for inspection.
+
+The other four faction recipes are `felines.py`, `primates.py`, `birds.py` and
+`reptiles.py` under `assets-source/`. Felines also use `star_dogs.py` helpers.
+Keep the dependencies in `assets-source/catalog.json` in sync. To work on one character,
+run `npm run assets:generate -- crew-miso --blend` and `npm run assets:validate -- crew-miso`.
+Inspect the decoded skin in both laboratories before copying its editable scene.
+Update the tracker with `npm run characters:sync` and check the
+[comparison sheets](milestones/milestone-13.md#full-crew-lineups) after visual changes.
+
+Preserve the skinned mesh name `Crew`, skull `Head`, eye-line anchor `Gaze` and
+articulated `Jaw` across species. The portrait camera measures the skull's weighted vertices
+in the bind pose and follows the animated gaze. This keeps long tails and extended wings
+out of the face framing calculation. The species-specific motion inventory lives in
+`scripts/characterCoverage.ts`. Mixed lineups play a supported action together while
+actors without that clip remain idle.
 
 ### Woodland canopy
 

@@ -605,6 +605,21 @@ audio {
   background: radial-gradient(#28473e, #061310);
   border-radius: 4px;
 }
+.stage .comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  background: #130c0b;
+}
+.stage .comparison img {
+  width: 100%;
+  height: min(390px, 48vh);
+  object-fit: contain;
+}
+.stage .comparison canvas {
+  background: #1d1516;
+}
 .stage {
   scroll-margin-bottom: 16px;
   min-width: 0;

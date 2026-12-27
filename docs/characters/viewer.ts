@@ -5,6 +5,7 @@ import {
   DirectionalLight,
   HemisphereLight,
   Mesh,
+  type Object3D,
   PerspectiveCamera,
   Scene,
   SkinnedMesh,
@@ -15,8 +16,16 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { characterPlayback } from '../../src/features/assets/characterPlayback';
+import { illustratedCoat } from '../../src/features/characters/illustratedCoat';
+import { portraitFrame } from '../../src/features/characters/portraitFrame';
 
-export function viewer(host: HTMLElement, path: string, bear: boolean) {
+export function viewer(
+  host: HTMLElement,
+  path: string,
+  bear: boolean,
+  photo: string,
+  actor: string,
+) {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   const stage = new Scene();
@@ -28,6 +37,15 @@ export function viewer(host: HTMLElement, path: string, bear: boolean) {
   const bar = document.createElement('div');
   bar.className = 'tools row';
   const toggle = document.createElement('button');
+  const compare = document.createElement('button');
+  compare.textContent = 'Compare portrait';
+  compare.setAttribute('aria-pressed', 'false');
+  const viewport = document.createElement('div');
+  const reference = new Image();
+  reference.alt = `${actor} reference portrait`;
+  reference.src = photo;
+  reference.hidden = true;
+  viewport.append(reference, renderer.domElement);
   const seek = document.createElement('input');
   seek.type = 'range';
   seek.min = '0';
@@ -35,7 +53,7 @@ export function viewer(host: HTMLElement, path: string, bear: boolean) {
   seek.step = '0.001';
   seek.setAttribute('aria-label', 'Clip position');
   const label = document.createElement('span');
-  bar.append(label, toggle, seek, 'Drag to orbit');
+  bar.append(label, toggle, seek, compare, 'Drag to orbit');
   let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   let disposed = false;
   let playback: ReturnType<typeof characterPlayback> | undefined;
@@ -45,6 +63,17 @@ export function viewer(host: HTMLElement, path: string, bear: boolean) {
   let requested: number | undefined;
   let frame = 0;
   let radius = 1;
+  let face: ReturnType<typeof portraitFrame>;
+  let gaze: Object3D | undefined;
+  const center = new Vector3();
+  const focus = new Vector3();
+  function followHead() {
+    if (reference.hidden || !face || !gaze) return;
+    gaze.getWorldPosition(focus).add(face.offset);
+    focus.y -= face.size.y * 0.1;
+    camera.position.sub(controls.target).add(focus);
+    controls.target.copy(focus);
+  }
 
   function draw(now: number) {
     frame = 0;
@@ -62,6 +91,7 @@ export function viewer(host: HTMLElement, path: string, bear: boolean) {
       }
       return t;
     });
+    followHead();
     renderer.render(stage, camera);
     if (playing) schedule();
   }
@@ -71,17 +101,33 @@ export function viewer(host: HTMLElement, path: string, bear: boolean) {
   function resize() {
     const canvas = renderer.domElement;
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-    camera.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+    camera.aspect = Math.max(1, canvas.clientWidth) / Math.max(1, canvas.clientHeight);
     camera.updateProjectionMatrix();
+    const distance =
+      !reference.hidden && face
+        ? Math.max(face.size.y * 2.3, (Math.hypot(face.size.x, face.size.z) * 1.94) / camera.aspect)
+        : (radius * 3.35) / Math.min(1, camera.aspect);
     camera.position
       .sub(controls.target)
-      .setLength((radius * 3.35) / Math.min(1, camera.aspect))
+      .setLength(distance * camera.zoom)
       .add(controls.target);
     controls.update();
     schedule();
   }
   const observer = new ResizeObserver(resize);
   controls.addEventListener('change', schedule);
+  compare.onclick = () => {
+    const comparing = Boolean(reference.hidden);
+    reference.hidden = !comparing;
+    viewport.classList.toggle('comparison', comparing);
+    compare.setAttribute('aria-pressed', String(comparing));
+    compare.textContent = comparing ? 'Full body' : 'Compare portrait';
+    controls.target.copy(center);
+    camera.zoom = comparing ? 1.8 : 1;
+    camera.position.set(comparing ? 0.86 : 1.45, comparing ? 0.04 : 0.2, -1).add(center);
+    followHead();
+    resize();
+  };
   toggle.onclick = () => {
     playing = !playing;
     if (playing && seek.value === '1') requested = 0;
@@ -117,19 +163,28 @@ export function viewer(host: HTMLElement, path: string, bear: boolean) {
       if (disposed) return releaseModel();
       clips = animations;
       playback = characterPlayback(scene, bear);
+      scene.traverse((part) => {
+        if (part instanceof SkinnedMesh)
+          for (const material of [part.material].flat())
+            material.onBeforeCompile = illustratedCoat.apply;
+      });
+      face = portraitFrame(scene);
+      gaze = scene.getObjectByName('Gaze');
+      compare.hidden = !face || !gaze;
       const box = new Box3().setFromObject(scene, true);
-      box.getCenter(controls.target);
+      box.getCenter(center);
+      controls.target.copy(center);
       radius = box.getSize(new Vector3()).length() / 2;
       camera.position.set(1.45, 0.2, -1).add(controls.target);
       host.className = 'stage';
-      host.replaceChildren(renderer.domElement, bar);
+      host.replaceChildren(viewport, bar);
       resize();
       observer.observe(renderer.domElement);
       host.scrollIntoView({ block: 'nearest' });
     })
     .catch(() => {
       if (!disposed)
-        host.textContent = 'Model unavailable. Check the asset or use the motion reel.';
+        host.textContent = 'Model unavailable. Check the asset or use Compare artwork.';
     });
   return {
     select,

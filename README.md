@@ -181,10 +181,14 @@ Open the [interactive milestone tracker](docs/roadmap.html) in a browser from yo
 or [view it on the dev server](http://127.0.0.1:43170/docs/roadmap.html) with `npm run dev`.
 Phase checklists and progress bars save locally in your browser.
 
-Open the [character tracker](docs/character-tracker.html) directly for the gallery, portrait
-loops, coverage matrix, dialogue and motion reels. Select **Flight pilot** for the separate
+Open the [character tracker](docs/character-tracker.html) to browse 96 named characters,
+16 per faction. Filter by faction or search by name, species, role or disposition.
+Each profile includes a rigged 3D model, a portrait, five expressions and seven loops.
+Choose **Compare artwork** to see the [portrait and model sheets](docs/milestones/milestone-13.md#full-crew-lineups)
+offline. Select **Flight pilot** for the separate
 wardrobe and boarding inventory. To orbit a model or scrub a clip, run `npm run dev` and
-open the [live tracker](http://127.0.0.1:43170/docs/character-tracker.html).
+open the [live tracker](http://127.0.0.1:43170/docs/character-tracker.html). Choose a clip,
+then **Compare portrait** to follow the animated face beside the original artwork.
 Under **Voices & dialogue**, choose the [voice lab](docs/milestones/milestone-13.9.md)
 `takes` directory to audition local WAV files. Files stay in the tab.
 Personal reviews and notes stay in browser storage and never affect production totals.
