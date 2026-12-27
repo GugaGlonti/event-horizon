@@ -7,6 +7,10 @@ The Vite development build also offers the disposable Test Realms below. Press *
 Keep the default Vite mode for switching and memory tests. The optional `--mode editing`
 enables React Fast Refresh, whose runtime retains unmounted Fiber canvas roots.
 
+For parallel playtests, give each Vite server a different port, for example
+`npm run dev -- --port 43177`. Each port has its own dependency cache so a rebuild
+on one server leaves the other server's React and Three.js bundles intact.
+
 ## Choose a realm
 
 Scroll horizontally over the cards, use the mouse wheel or drag the bar beneath them.
