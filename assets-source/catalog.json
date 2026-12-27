@@ -882,5 +882,165 @@
     "sourceDependencies": ["assets-source/crew.py"],
     "generator": "primates",
     "lods": 1
+  },
+  {
+    "id": "crew-juniper",
+    "name": "Juniper",
+    "category": "character",
+    "role": "Relay station keeper · Barn owl",
+    "source": "assets-source/birds.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "birds",
+    "lods": 1
+  },
+  {
+    "id": "crew-crosswind",
+    "name": "Crosswind",
+    "category": "character",
+    "role": "Escort pilot · Peregrine falcon",
+    "source": "assets-source/birds.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "birds",
+    "lods": 1
+  },
+  {
+    "id": "crew-crowbar",
+    "name": "Crowbar",
+    "category": "character",
+    "role": "Salvage rigger · Common raven",
+    "source": "assets-source/birds.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "birds",
+    "lods": 1
+  },
+  {
+    "id": "crew-spur",
+    "name": "Spur",
+    "category": "character",
+    "role": "Port inspector · Southern cassowary",
+    "source": "assets-source/birds.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "birds",
+    "lods": 1
+  },
+  {
+    "id": "crew-keening",
+    "name": "Keening",
+    "category": "character",
+    "role": "Search flight leader · Red-tailed hawk",
+    "source": "assets-source/birds.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "birds",
+    "lods": 1
+  },
+  {
+    "id": "crew-plummet",
+    "name": "Plummet",
+    "category": "character",
+    "role": "Sea rescue diver · Atlantic puffin",
+    "source": "assets-source/birds.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "birds",
+    "lods": 1
+  },
+  {
+    "id": "crew-sundial",
+    "name": "Sundial",
+    "category": "character",
+    "role": "Convoy commodore · Grey crowned crane",
+    "source": "assets-source/birds.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "birds",
+    "lods": 1
+  },
+  {
+    "id": "crew-sounder",
+    "name": "Sounder",
+    "category": "character",
+    "role": "Ice surveyor · Emperor penguin",
+    "source": "assets-source/birds.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "birds",
+    "lods": 1
+  },
+  {
+    "id": "crew-finial",
+    "name": "Finial",
+    "category": "character",
+    "role": "Dock crane operator · Great hornbill",
+    "source": "assets-source/birds.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "birds",
+    "lods": 1
+  },
+  {
+    "id": "crew-vellum",
+    "name": "Vellum",
+    "category": "character",
+    "role": "Flight accident investigator · Secretarybird",
+    "source": "assets-source/birds.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "birds",
+    "lods": 1
+  },
+  {
+    "id": "crew-sprig",
+    "name": "Sprig",
+    "category": "character",
+    "role": "Clinic orderly · European robin",
+    "source": "assets-source/birds.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "birds",
+    "lods": 1
+  },
+  {
+    "id": "crew-tiller",
+    "name": "Tiller",
+    "category": "character",
+    "role": "Fog signal keeper · Blue-and-yellow macaw",
+    "source": "assets-source/birds.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "birds",
+    "lods": 1
+  },
+  {
+    "id": "crew-clinker",
+    "name": "Clinker",
+    "category": "character",
+    "role": "Scrapyard foreman · Palm cockatoo",
+    "source": "assets-source/birds.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "birds",
+    "lods": 1
+  },
+  {
+    "id": "crew-riptide",
+    "name": "Riptide",
+    "category": "character",
+    "role": "Independent tow pilot · Osprey",
+    "source": "assets-source/birds.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "birds",
+    "lods": 1
+  },
+  {
+    "id": "crew-pyre",
+    "name": "Pyre",
+    "category": "character",
+    "role": "Wreck auctioneer · Bearded vulture",
+    "source": "assets-source/birds.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "birds",
+    "lods": 1
+  },
+  {
+    "id": "crew-cinder",
+    "name": "Cinder",
+    "category": "character",
+    "role": "Counterfeit dispatcher · Common starling",
+    "source": "assets-source/birds.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "birds",
+    "lods": 1
   }
 ]

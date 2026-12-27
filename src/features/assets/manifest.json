@@ -2486,6 +2486,228 @@
       "rawBytes": 1631476
     },
     {
+      "id": "crew-cinder",
+      "name": "Cinder",
+      "role": "Counterfeit dispatcher · Common starling",
+      "category": "character",
+      "source": "assets-source/birds.py",
+      "sourceHash": "e42fe98b0c4a8140c46a823ea69bf958b170cf01677e2b6d95322e6d3abe0803",
+      "file": "crew-cinder.3e70b9263a87.glb",
+      "hash": "3e70b9263a87692d43dcd5feee401fcc8d3e9387070c7d0e774d3dc547ce5c61",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.2948, 0.58705, 0.51745],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 37668,
+          "vertices": 19444,
+          "draws": 1,
+          "minimum": [-0.1474, -0.00024, -0.25584],
+          "maximum": [0.1474, 0.58681, 0.26161]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.29328525146411266, 0.0028848797082901],
+          "halfExtents": [0.14739570021629333, 0.29352444330288563, 0.2587248533964157]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3
+        },
+        {
+          "name": "Walk",
+          "seconds": 0.93333
+        },
+        {
+          "name": "Run",
+          "seconds": 0.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.2
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.33333
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.6
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Takeoff",
+          "seconds": 1.2
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8
+        },
+        {
+          "name": "Land",
+          "seconds": 1.2
+        },
+        {
+          "name": "Perch",
+          "seconds": 2.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1516484,
+      "rawBytes": 2873288
+    },
+    {
+      "id": "crew-clinker",
+      "name": "Clinker",
+      "role": "Scrapyard foreman · Palm cockatoo",
+      "category": "character",
+      "source": "assets-source/birds.py",
+      "sourceHash": "5db6c0218f909fb14a88b13761c627aed5ad2dc1086ed36df2781d720d160cf1",
+      "file": "crew-clinker.6746f96a39b8.glb",
+      "hash": "6746f96a39b85a472d6869881f46f591dddcd15c531ce982d49170ecec7e69a3",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.51022, 1.07588, 0.96529],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 34816,
+          "vertices": 17980,
+          "draws": 1,
+          "minimum": [-0.25511, -0.00041, -0.4421],
+          "maximum": [0.25511, 1.07547, 0.52319]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.5375279924192, 0.04054678976535797],
+          "halfExtents": [0.25510793924331665, 0.537941978283925, 0.48264478147029877]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3
+        },
+        {
+          "name": "Walk",
+          "seconds": 0.93333
+        },
+        {
+          "name": "Run",
+          "seconds": 0.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.2
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.33333
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.6
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Takeoff",
+          "seconds": 1.2
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8
+        },
+        {
+          "name": "Land",
+          "seconds": 1.2
+        },
+        {
+          "name": "Perch",
+          "seconds": 2.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1471324,
+      "rawBytes": 2738916
+    },
+    {
       "id": "crew-corkscrew",
       "name": "Corkscrew",
       "role": "Test pilot · Standard poodle",
@@ -2597,6 +2819,228 @@
       "rawBytes": 2002628
     },
     {
+      "id": "crew-crosswind",
+      "name": "Crosswind",
+      "role": "Escort pilot · Peregrine falcon",
+      "category": "character",
+      "source": "assets-source/birds.py",
+      "sourceHash": "b927dee6f6c968be147cd2e93e0fd73fd20e065f46a204cbeedbf1554917d04f",
+      "file": "crew-crosswind.4419e7b29c9e.glb",
+      "hash": "4419e7b29c9e7d44443bbf2493a7437b76283ac231b0308a1f1e5a70527cec0f",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.41952, 0.75296, 0.71904],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 34808,
+          "vertices": 18036,
+          "draws": 1,
+          "minimum": [-0.20976, -0.00034, -0.33749],
+          "maximum": [0.20976, 0.75262, 0.38155]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.37613800854887813, 0.022028997540473938],
+          "halfExtents": [0.20975543558597565, 0.3764783969381824, 0.3595208078622818]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3
+        },
+        {
+          "name": "Walk",
+          "seconds": 0.93333
+        },
+        {
+          "name": "Run",
+          "seconds": 0.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.2
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.33333
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.6
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Takeoff",
+          "seconds": 1.2
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8
+        },
+        {
+          "name": "Land",
+          "seconds": 1.2
+        },
+        {
+          "name": "Perch",
+          "seconds": 2.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1474572,
+      "rawBytes": 2743032
+    },
+    {
+      "id": "crew-crowbar",
+      "name": "Crowbar",
+      "role": "Salvage rigger · Common raven",
+      "category": "character",
+      "source": "assets-source/birds.py",
+      "sourceHash": "240c6ae190d594201b24e06111871559914d674e4ac7c25fc0faa868c59d707a",
+      "file": "crew-crowbar.69683467e952.glb",
+      "hash": "69683467e952dfc8fcdd51a293a5fd80f305a9c0c0f9149ec5f3fa1c5a5cb825",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.47054, 0.9442, 0.90197],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 35360,
+          "vertices": 18192,
+          "draws": 1,
+          "minimum": [-0.23527, -0.00038, -0.42986],
+          "maximum": [0.23527, 0.94382, 0.47211]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.4717188979848288, 0.021126091480255127],
+          "halfExtents": [0.23526622354984283, 0.472100684477482, 0.45098307728767395]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3
+        },
+        {
+          "name": "Walk",
+          "seconds": 0.93333
+        },
+        {
+          "name": "Run",
+          "seconds": 0.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.2
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.33333
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.6
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Takeoff",
+          "seconds": 1.2
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8
+        },
+        {
+          "name": "Land",
+          "seconds": 1.2
+        },
+        {
+          "name": "Perch",
+          "seconds": 2.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1481452,
+      "rawBytes": 2759420
+    },
+    {
       "id": "crew-fetch",
       "name": "Fetch",
       "role": "Rookie pilot · Golden retriever",
@@ -2706,6 +3150,117 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 1087152,
       "rawBytes": 2029324
+    },
+    {
+      "id": "crew-finial",
+      "name": "Finial",
+      "role": "Dock crane operator · Great hornbill",
+      "category": "character",
+      "source": "assets-source/birds.py",
+      "sourceHash": "974c1f4edabe012966537f183ae3b570d12fd311bfef99d454ba00bfa86bc8ba",
+      "file": "crew-finial.39a111dbb765.glb",
+      "hash": "39a111dbb765c8fc4fbdc036cceb4ad1d721b7c63651cbb9ff0030c5db8954c9",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.53856, 1.1146, 1.06357],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 36588,
+          "vertices": 18860,
+          "draws": 1,
+          "minimum": [-0.26928, -0.00044, -0.51429],
+          "maximum": [0.26928, 1.11416, 0.54928]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.5568603457941208, 0.017496377229690552],
+          "halfExtents": [0.2692806124687195, 0.5572973309026565, 0.5317883789539337]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3
+        },
+        {
+          "name": "Walk",
+          "seconds": 0.93333
+        },
+        {
+          "name": "Run",
+          "seconds": 0.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.2
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.33333
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.6
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Takeoff",
+          "seconds": 1.2
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8
+        },
+        {
+          "name": "Land",
+          "seconds": 1.2
+        },
+        {
+          "name": "Perch",
+          "seconds": 2.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1506160,
+      "rawBytes": 2821048
     },
     {
       "id": "crew-fizz",
@@ -3312,6 +3867,228 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 1172944,
       "rawBytes": 2119096
+    },
+    {
+      "id": "crew-juniper",
+      "name": "Juniper",
+      "role": "Relay station keeper · Barn owl",
+      "category": "character",
+      "source": "assets-source/birds.py",
+      "sourceHash": "b99571eb1cf6b144717c3790652bccd9c2bc28a4af4412b602cdec5a2f12352c",
+      "file": "crew-juniper.01937183aae3.glb",
+      "hash": "01937183aae350448a62b37c5e85515961460718bfc72a92b5599c423b356ee7",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.4025, 0.69359, 0.70634],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 35680,
+          "vertices": 18528,
+          "draws": 1,
+          "minimum": [-0.20125, -0.00033, -0.34914],
+          "maximum": [0.20125, 0.69326, 0.3572]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.34646897757193074, 0.004031285643577576],
+          "halfExtents": [0.201251819729805, 0.3467955664382316, 0.3531666547060013]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3
+        },
+        {
+          "name": "Walk",
+          "seconds": 0.93333
+        },
+        {
+          "name": "Run",
+          "seconds": 0.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.2
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.33333
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.6
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Takeoff",
+          "seconds": 1.2
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8
+        },
+        {
+          "name": "Land",
+          "seconds": 1.2
+        },
+        {
+          "name": "Perch",
+          "seconds": 2.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1500584,
+      "rawBytes": 2817668
+    },
+    {
+      "id": "crew-keening",
+      "name": "Keening",
+      "role": "Search flight leader · Red-tailed hawk",
+      "category": "character",
+      "source": "assets-source/birds.py",
+      "sourceHash": "cb6b287841b8b80e69f6e87d7402aa9d4c8b4d3d3169d0d1161c5692f0e0dc86",
+      "file": "crew-keening.d503fd652436.glb",
+      "hash": "d503fd652436e17655c350a98869a9d7ddbad898fd93d65df46cfd4e1249c31c",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.50454, 0.956, 0.90961],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 37992,
+          "vertices": 19752,
+          "draws": 1,
+          "minimum": [-0.25227, -0.00041, -0.42008],
+          "maximum": [0.25227, 0.95559, 0.48953]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.4775914741185261, 0.03472328186035156],
+          "halfExtents": [0.25227341055870056, 0.4780008601519512, 0.4548032879829407]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3
+        },
+        {
+          "name": "Walk",
+          "seconds": 0.93333
+        },
+        {
+          "name": "Run",
+          "seconds": 0.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.2
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.33333
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.6
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Takeoff",
+          "seconds": 1.2
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8
+        },
+        {
+          "name": "Land",
+          "seconds": 1.2
+        },
+        {
+          "name": "Perch",
+          "seconds": 2.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1524368,
+      "rawBytes": 2899572
     },
     {
       "id": "crew-kite",
@@ -4911,6 +5688,125 @@
       "rawBytes": 1711512
     },
     {
+      "id": "crew-plummet",
+      "name": "Plummet",
+      "role": "Sea rescue diver · Atlantic puffin",
+      "category": "character",
+      "source": "assets-source/birds.py",
+      "sourceHash": "085ac8bb13497ca3b1f679b7b596e4b092fb3e8ba466df5e90e6a2b0dccde1a5",
+      "file": "crew-plummet.1bdae6f0fcea.glb",
+      "hash": "1bdae6f0fcea3ab2f0538357cf0fa3afabbe5c2a60e7d7436a7796fe8eb9133c",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.3118, 0.49989, 0.5293],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 30792,
+          "vertices": 15900,
+          "draws": 1,
+          "minimum": [-0.1559, -0.00025, -0.2526],
+          "maximum": [0.1559, 0.49964, 0.2767]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.24969153132406063, 0.012049317359924316],
+          "halfExtents": [0.155899316072464, 0.24994452271494083, 0.2646533250808716]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3
+        },
+        {
+          "name": "Walk",
+          "seconds": 0.93333
+        },
+        {
+          "name": "Run",
+          "seconds": 0.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.2
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.33333
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.6
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Takeoff",
+          "seconds": 1.2
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8
+        },
+        {
+          "name": "Land",
+          "seconds": 1.2
+        },
+        {
+          "name": "Perch",
+          "seconds": 2.4
+        },
+        {
+          "name": "Swim",
+          "seconds": 1.4
+        },
+        {
+          "name": "Dive",
+          "seconds": 1.8
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1494440,
+      "rawBytes": 2673208
+    },
+    {
       "id": "crew-prefect",
       "name": "Prefect",
       "role": "Berth concessionaire · Proboscis monkey",
@@ -5012,6 +5908,117 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 971796,
       "rawBytes": 1773324
+    },
+    {
+      "id": "crew-pyre",
+      "name": "Pyre",
+      "role": "Wreck auctioneer · Bearded vulture",
+      "category": "character",
+      "source": "assets-source/birds.py",
+      "sourceHash": "2857c2f7d9d5e3e8370d661c125dd785b8c01a1c8395aa90c570f99ca9a616ac",
+      "file": "crew-pyre.86d4e89b68ac.glb",
+      "hash": "86d4e89b68ac0a6c2faa9506cd249f1cb4a1b9f58470ade508e50c58bb6830b7",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.6236, 1.30748, 1.19681],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 37740,
+          "vertices": 19576,
+          "draws": 1,
+          "minimum": [-0.3118, -0.00051, -0.55735],
+          "maximum": [0.3118, 1.30697, 0.63946]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.6532305785513017, 0.041054219007492065],
+          "halfExtents": [0.311798632144928, 0.6537365606927779, 0.5984021723270416]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3
+        },
+        {
+          "name": "Walk",
+          "seconds": 0.93333
+        },
+        {
+          "name": "Run",
+          "seconds": 0.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.2
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.33333
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.6
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Takeoff",
+          "seconds": 1.2
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8
+        },
+        {
+          "name": "Land",
+          "seconds": 1.2
+        },
+        {
+          "name": "Perch",
+          "seconds": 2.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1529548,
+      "rawBytes": 2885740
     },
     {
       "id": "crew-rake",
@@ -5527,6 +6534,121 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 1150144,
       "rawBytes": 2068296
+    },
+    {
+      "id": "crew-riptide",
+      "name": "Riptide",
+      "role": "Independent tow pilot · Osprey",
+      "category": "character",
+      "source": "assets-source/birds.py",
+      "sourceHash": "46b8dc2691bee624807a9de98f1555310e15341443beb44f72db3804409a6b8d",
+      "file": "crew-riptide.1ee747e06bbc.glb",
+      "hash": "1ee747e06bbc3d92765669fbe925139cb4dd2e3c2166f8ad5d03722d39077a12",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.52156, 1.08536, 0.935],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 36392,
+          "vertices": 18868,
+          "draws": 1,
+          "minimum": [-0.26078, -0.00042, -0.45776],
+          "maximum": [0.26078, 1.08494, 0.47724]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.5422607101208996, 0.009741440415382385],
+          "halfExtents": [0.2607770264148712, 0.5426838957064319, 0.46749667823314667]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3
+        },
+        {
+          "name": "Walk",
+          "seconds": 0.93333
+        },
+        {
+          "name": "Run",
+          "seconds": 0.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.2
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.33333
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.6
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Takeoff",
+          "seconds": 1.2
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8
+        },
+        {
+          "name": "Land",
+          "seconds": 1.2
+        },
+        {
+          "name": "Perch",
+          "seconds": 2.4
+        },
+        {
+          "name": "Dive",
+          "seconds": 1.8
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1573200,
+      "rawBytes": 2896180
     },
     {
       "id": "crew-ruckus",
@@ -6377,6 +7499,105 @@
       "rawBytes": 1430036
     },
     {
+      "id": "crew-sounder",
+      "name": "Sounder",
+      "role": "Ice surveyor · Emperor penguin",
+      "category": "character",
+      "source": "assets-source/birds.py",
+      "sourceHash": "100954a1bffae58e2c58386e3c07521ef730b342bd62ff639df473c43ea98703",
+      "file": "crew-sounder.768c8c2cbc43.glb",
+      "hash": "768c8c2cbc433523ff729b5677417f18001075e008964e7574445f1dfcfcc247",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.5531, 1.03922, 0.91069],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 23240,
+          "vertices": 11962,
+          "draws": 1,
+          "minimum": [-0.27655, -0.00051, -0.5154],
+          "maximum": [0.27655, 1.03871, 0.39529]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.5191021515638568, -0.06005026400089264],
+          "halfExtents": [0.27654966711997986, 0.5196127341478132, 0.45534496009349823]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3
+        },
+        {
+          "name": "Walk",
+          "seconds": 0.93333
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.2
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.33333
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.6
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Swim",
+          "seconds": 1.4
+        },
+        {
+          "name": "Dive",
+          "seconds": 1.8
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 647064,
+      "rawBytes": 1405484
+    },
+    {
       "id": "crew-spool",
       "name": "Spool",
       "role": "Suit tailor · Pallas’s cat",
@@ -6480,6 +7701,323 @@
       "rawBytes": 2187684
     },
     {
+      "id": "crew-sprig",
+      "name": "Sprig",
+      "role": "Clinic orderly · European robin",
+      "category": "character",
+      "source": "assets-source/birds.py",
+      "sourceHash": "2aa85efea505c03684c80458fe95f4bdb96b31a4b95f0479324ec0b7190b63c5",
+      "file": "crew-sprig.09b5b730f7fd.glb",
+      "hash": "09b5b730f7fdde5e5b4b7a76f9254d7d4a88350d45aa11da7221b26e3ad72936",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.2381, 0.38557, 0.39626],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 35524,
+          "vertices": 18388,
+          "draws": 1,
+          "minimum": [-0.11905, -0.00019, -0.18102],
+          "maximum": [0.11905, 0.38538, 0.21524]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.19259501255874056, 0.01711052656173706],
+          "halfExtents": [0.11905037611722946, 0.19278820596809965, 0.1981305181980133]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3
+        },
+        {
+          "name": "Walk",
+          "seconds": 0.93333
+        },
+        {
+          "name": "Run",
+          "seconds": 0.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.2
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.33333
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.6
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Takeoff",
+          "seconds": 1.2
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8
+        },
+        {
+          "name": "Land",
+          "seconds": 1.2
+        },
+        {
+          "name": "Perch",
+          "seconds": 2.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1506492,
+      "rawBytes": 2803096
+    },
+    {
+      "id": "crew-spur",
+      "name": "Spur",
+      "role": "Port inspector · Southern cassowary",
+      "category": "character",
+      "source": "assets-source/birds.py",
+      "sourceHash": "e0ef60cd8a391153b537143d4ae349dd3010d72049e4b1c0313405f7ae1fc97e",
+      "file": "crew-spur.9397032c1ec7.glb",
+      "hash": "9397032c1ec7ed7c689a084c51deaea512c254d1dd63f9eb1f454c906dfb9b2c",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.63174, 2.10243, 1.06724],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 27956,
+          "vertices": 14376,
+          "draws": 1,
+          "minimum": [-0.31587, -0.00062, -0.62362],
+          "maximum": [0.31587, 2.10181, 0.44362]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 1.0505977534048725, -0.09000156819820404],
+          "halfExtents": [0.31587114930152893, 1.0512141324288677, 0.5336210876703262]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3
+        },
+        {
+          "name": "Walk",
+          "seconds": 0.93333
+        },
+        {
+          "name": "Run",
+          "seconds": 0.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.2
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.33333
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.6
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 739132,
+      "rawBytes": 1633188
+    },
+    {
+      "id": "crew-sundial",
+      "name": "Sundial",
+      "role": "Convoy commodore · Grey crowned crane",
+      "category": "character",
+      "source": "assets-source/birds.py",
+      "sourceHash": "53313576dbd6bf008bda7fdaeea65e5ff8288d83c2773f9b2a189717f054a453",
+      "file": "crew-sundial.4dd09ad07a03.glb",
+      "hash": "4dd09ad07a039d70d8e74a1fcba075ca54a98905ec8849f842f3c0afb35fc073",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.65446, 1.84373, 1.0974],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 34628,
+          "vertices": 17980,
+          "draws": 1,
+          "minimum": [-0.32723, -0.00051, -0.53896],
+          "maximum": [0.32723, 1.84322, 0.55844]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.9213541104109026, 0.009737849235534668],
+          "halfExtents": [0.32723045349121094, 0.9218646929948591, 0.548698365688324]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3
+        },
+        {
+          "name": "Walk",
+          "seconds": 0.93333
+        },
+        {
+          "name": "Run",
+          "seconds": 0.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.2
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.33333
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.6
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Takeoff",
+          "seconds": 1.2
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8
+        },
+        {
+          "name": "Land",
+          "seconds": 1.2
+        },
+        {
+          "name": "Perch",
+          "seconds": 2.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1505304,
+      "rawBytes": 2784456
+    },
+    {
       "id": "crew-thimble",
       "name": "Thimble",
       "role": "Medical transfer liaison · Golden lion tamarin",
@@ -6581,6 +8119,117 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 1006028,
       "rawBytes": 1862500
+    },
+    {
+      "id": "crew-tiller",
+      "name": "Tiller",
+      "role": "Fog signal keeper · Blue-and-yellow macaw",
+      "category": "character",
+      "source": "assets-source/birds.py",
+      "sourceHash": "fcc33e35439edb705f14b30e4443840608552d0958a582aa9ccc2ba6e030cad1",
+      "file": "crew-tiller.e91c1054a85a.glb",
+      "hash": "e91c1054a85ace55a985657b45253a4da689b0ad656284b8dd2e72984cf76b98",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.4762, 0.91634, 1.17588],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 35384,
+          "vertices": 18418,
+          "draws": 1,
+          "minimum": [-0.2381, -0.00039, -0.41479],
+          "maximum": [0.2381, 0.91595, 0.76109]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.4577829392219428, 0.17315073311328888],
+          "halfExtents": [0.23810075223445892, 0.45816932604066096, 0.5879427045583725]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3
+        },
+        {
+          "name": "Walk",
+          "seconds": 0.93333
+        },
+        {
+          "name": "Run",
+          "seconds": 0.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.2
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.33333
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.6
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Takeoff",
+          "seconds": 1.2
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8
+        },
+        {
+          "name": "Land",
+          "seconds": 1.2
+        },
+        {
+          "name": "Perch",
+          "seconds": 2.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1512584,
+      "rawBytes": 2806480
     },
     {
       "id": "crew-tocsin",
@@ -6898,6 +8547,117 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 982064,
       "rawBytes": 1768384
+    },
+    {
+      "id": "crew-vellum",
+      "name": "Vellum",
+      "role": "Flight accident investigator · Secretarybird",
+      "category": "character",
+      "source": "assets-source/birds.py",
+      "sourceHash": "5f13f69c4ec0e99dae1e6074fb4cdb76c63a687d04d47237d7144af078aa7e77",
+      "file": "crew-vellum.783bf7aa4805.glb",
+      "hash": "783bf7aa4805c9aaa7af6e7b2ea04f1f63d2a06c9f25a2fdc5e7fadec5dea7ad",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.65762, 1.63421, 1.38916],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 36744,
+          "vertices": 18904,
+          "draws": 1,
+          "minimum": [-0.32881, -0.00053, -0.47816],
+          "maximum": [0.32881, 1.63368, 0.911]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.8165740961558186, 0.21641911566257477],
+          "halfExtents": [0.3288058042526245, 0.8171076779835857, 0.6945826858282089]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3
+        },
+        {
+          "name": "Walk",
+          "seconds": 0.93333
+        },
+        {
+          "name": "Run",
+          "seconds": 0.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.2
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.33333
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.6
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Takeoff",
+          "seconds": 1.2
+        },
+        {
+          "name": "Fly",
+          "seconds": 0.8
+        },
+        {
+          "name": "Land",
+          "seconds": 1.2
+        },
+        {
+          "name": "Perch",
+          "seconds": 2.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1506288,
+      "rawBytes": 2826976
     },
     {
       "id": "crew-velvet",
