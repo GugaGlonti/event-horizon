@@ -92,6 +92,15 @@ export function kitSource(
 export type SourceRange = { id: string; start: number };
 export const solarOwner = 'urbanLandmark/Solar observatory#solar';
 
+// Deck tops and retaining walls share the structural subtree. Runway markings
+// and drainage belong to the network even when baked into the paving buffer.
+export function constructionArea(id: string) {
+  if (id.startsWith('foundation/')) return 'foundations';
+  if (id === 'lot/apron' || id.startsWith('street/')) return 'roads';
+  if (id.startsWith('lot/')) return 'decks';
+  return null;
+}
+
 // Keep area selection and the worker in agreement even when one city batch
 // spans independent shops, the civic landmark and the surrounding streets.
 export function urbanArea(id: string, venues: ReadonlySet<string>) {

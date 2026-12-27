@@ -2,6 +2,7 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
+  InstancedMesh,
   InterleavedBuffer,
   InterleavedBufferAttribute,
   Matrix4,
@@ -17,7 +18,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Concourse } from '@/engine/characters/concourse';
 import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
-import { generateCityLayout } from '@/engine/planetary/cityLayout';
+import { type CityLayout, generateCityLayout } from '@/engine/planetary/cityLayout';
 import { cityPaving, PAVING_STRIDE } from '@/engine/planetary/cityPaving';
 import { type CityState, destroyed } from '@/engine/planetary/cityState';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
@@ -37,6 +38,11 @@ import { deckPanels } from '@/features/characters/SurveyDeck';
 import { gates } from '@/features/characters/TerminalGates';
 import { workshopLabels, workshopParts } from '@/features/characters/Workshop';
 import { createBuildingGeometry } from '@/features/planets/rendering/buildingGeometry';
+import {
+  cityConstruction,
+  disposeConstruction,
+  roadMatrix,
+} from '@/features/planets/rendering/cityConstruction';
 import { urbanNames, urbanSite } from '@/features/planets/rendering/urbanBuildings';
 import { urbanGeometry } from '@/features/planets/rendering/urbanGeometry';
 import { transitArchitecture } from '@/features/planets/rendering/urbanTransitGeometry';
@@ -57,6 +63,7 @@ import { solaraSigns } from '@/features/stations/solaraSigns';
 import { surveyHangar } from '@/features/stations/surveyHangar';
 import { portSigns } from '@/features/stations/TerminalScene';
 import {
+  constructionArea,
   geometryCount,
   kitSource,
   owner,
@@ -444,31 +451,105 @@ function port(s: Survey, base: Matrix4, station: StationDefinition, z: number) {
   }
 }
 
-async function district(s: Survey, base: Matrix4, city: SettlementDefinition, state?: CityState) {
-  const layout = generateCityLayout(city),
-    models = new Map<string, BufferGeometry>();
-  const generated = (id: string, family: string, file: string, area = 'roads'): Source => ({
-    id,
-    family,
-    file,
-    area,
-    origin: 'Procedural Architecture',
-    placement: 'Procedural',
-  });
-  const m = new Matrix4(),
-    p = new Vector3(),
-    q = new Quaternion(),
-    size = new Vector3();
+const generated = (id: string, family: string, file: string, area: string): Source => ({
+  id,
+  family,
+  file,
+  area,
+  origin: 'Procedural Architecture',
+  placement: 'Procedural',
+});
+
+function constructionSource(id: string, cityId: string): Source {
+  const area = constructionArea(id);
+  const family = id.split('#')[0]?.split('/')[1];
+  if (!area || !family) throw Error(`Invalid city construction owner ${id}`);
+  const site = urbanSite(cityId);
+  if (id.startsWith('foundation/Retaining panel#')) {
+    const variant = variantIndex(
+      '18',
+      site === 'rime' ? 'Orbital freight yard' : 'Grand air terminal',
+    );
+    return kitSource(
+      id,
+      area,
+      { id: '18', variant },
+      'Procedural',
+      family,
+      'kits/infrastructure.ts',
+    );
+  }
+  if (id.startsWith('street/Drain#')) {
+    const variant = variantIndex('19', site === 'haven' ? 'Market promenade' : 'Civic boulevard');
+    return kitSource(id, area, { id: '19', variant }, 'Procedural', family, 'kits/streets.ts');
+  }
+  return generated(id, family, 'cityConstruction.ts', area);
+}
+
+export function groundInventory(
+  s: Survey,
+  base: Matrix4,
+  city: SettlementDefinition,
+  layout: CityLayout,
+) {
+  const m = new Matrix4();
   const roadway = new PlaneGeometry().rotateX(-Math.PI / 2).translate(0, 0.5, 0);
-  const paving = cityPaving(city, layout.blocks);
-  const skyline = urbanSite(city.id);
-  const variant = skyline ? variantIndex('18', urbanNames[skyline]) : undefined;
+  const paving = cityPaving(city, layout.blocks, layout.foundations);
   const pavement = new BufferGeometry();
   pavement.setIndex(new BufferAttribute(paving.indices, 1));
   pavement.setAttribute(
     'position',
     new InterleavedBufferAttribute(new InterleavedBuffer(paving.vertices, PAVING_STRIDE), 3, 0),
   );
+  try {
+    for (const [i, b] of layout.roads.entries()) {
+      roadMatrix(b, m).premultiply(base);
+      s.add(generated(`street/${i}`, 'Street segment', 'cityPlan.ts', 'roads'), roadway, m);
+    }
+    for (const [i, { id, start }] of paving.sources.entries()) {
+      const area = constructionArea(id);
+      if (!area) throw Error(`Missing paving area for ${id}`);
+      s.add(
+        generated(id, id === 'lot/apron' ? 'Approach paving' : 'Lot paving', 'cityPaving.ts', area),
+        pavement,
+        base,
+        start,
+        paving.sources[i + 1]?.start ?? paving.indices.length,
+      );
+    }
+  } finally {
+    roadway.dispose();
+    pavement.dispose();
+  }
+  // Read every transform, including split batches past the shader's 2,048
+  // instance limit. Repeated pieces keep the same keys as the live draw.
+  const works = cityConstruction(city, layout);
+  try {
+    works.updateMatrixWorld(true);
+    for (const mesh of works.children) {
+      if (!(mesh instanceof InstancedMesh)) throw Error('Unexpected foundation geometry');
+      const ids: string[] = mesh.userData.ids;
+      if (ids.length !== mesh.count) throw Error('Missing foundation transforms');
+      for (const [i, id] of ids.entries()) {
+        mesh.getMatrixAt(i, m);
+        m.premultiply(mesh.matrixWorld).premultiply(base);
+        s.add(constructionSource(id, city.id), mesh.geometry, m);
+      }
+    }
+  } finally {
+    disposeConstruction(works);
+  }
+}
+
+async function district(s: Survey, base: Matrix4, city: SettlementDefinition, state?: CityState) {
+  const layout = generateCityLayout(city),
+    models = new Map<string, BufferGeometry>();
+  const m = new Matrix4(),
+    p = new Vector3(),
+    q = new Quaternion(),
+    size = new Vector3();
+  const skyline = urbanSite(city.id);
+  const variant = skyline ? variantIndex('18', urbanNames[skyline]) : undefined;
   try {
     for (const b of layout.buildings) {
       if (state && destroyed(state, b.id)) continue;
@@ -512,34 +593,9 @@ async function district(s: Survey, base: Matrix4, city: SettlementDefinition, st
       (b) => b.landmark && (!state || !destroyed(state, b.id)),
     );
     streetInventory(s, base, city, showLandmark);
-    for (const [i, b] of layout.roads.entries()) {
-      m.compose(
-        p.fromArray(b.center),
-        q.fromArray(b.orientation),
-        size.fromArray(b.size),
-      ).premultiply(base);
-      s.add(generated(`street/${i}`, 'Street segment', 'cityPlan'), roadway, m);
-    }
-    for (const [i, b] of layout.blocks.entries()) {
-      s.add(
-        generated(`lot/${b.id}`, 'Lot paving', 'cityPaving'),
-        pavement,
-        base,
-        i * 36,
-        (i + 1) * 36,
-      );
-    }
-    if (paving.indices.length > layout.blocks.length * 36)
-      s.add(
-        generated('lot/apron', 'Approach paving', 'cityPaving'),
-        pavement,
-        base,
-        layout.blocks.length * 36,
-      );
+    groundInventory(s, base, city, layout);
   } finally {
     for (const g of models.values()) g.dispose();
-    roadway.dispose();
-    pavement.dispose();
   }
 }
 

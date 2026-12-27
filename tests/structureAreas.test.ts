@@ -45,6 +45,23 @@ describe.each(sites)('$id inspection hierarchy', (site) => {
       expect(areas[0]?.views[0]?.name).toBe('City Overview');
       expect(areas[0]?.views[1]).toHaveProperty('eye');
       expect(areas[0]?.views[2]).toEqual(street.views[1]);
+      expect(areas[0]?.views[3]).toMatchObject({
+        name: 'Orbital survey',
+        eye: [0, 38000, 3800],
+        fov: 9,
+      });
+      expect(areas[0]?.views[4]).toMatchObject({
+        name: 'Bank',
+        eye: [-552, 275, 146],
+        target: [-95, 0, -290],
+        fov: 52,
+      });
+      const terrain = areas[0]?.views.map((v) => v.name) ?? [];
+      expect(terrain.includes('Shoreline')).toBe(site.id !== 'rime');
+      expect(terrain).toContain('Orbital footprint');
+      expect(terrain).toContain('Slope');
+      expect(selectedAreas(areas, 'foundations')).toEqual(new Set(['foundations', 'decks']));
+      expect(selectedAreas(areas, 'roads').has('decks')).toBe(false);
       const venues = street.street.plan.venues;
       expect(venues.length).toBeGreaterThan(0);
       expect(selectedAreas(areas, street.id)).toEqual(
@@ -65,6 +82,7 @@ describe.each(sites)('$id inspection hierarchy', (site) => {
         districts.length,
       );
       for (const d of districts) {
+        expect(d.views[1]?.name).toBe('Lot detail');
         const buildings = layout.buildings.filter((b) => b.districtId === d.district);
         expect(new Set(d.boxes.map((b) => b.buildingId))).toEqual(
           new Set(buildings.map((b) => b.id)),

@@ -1,5 +1,8 @@
 import { walkingPorts } from '@/engine/characters/walkingPorts';
-import { cityPlan, hasMarina, MARINA } from '@/engine/planetary/cityPlan';
+import { type CityLayout, generateCityLayout } from '@/engine/planetary/cityLayout';
+import { hasMarina, MARINA, type Street } from '@/engine/planetary/cityPlan';
+import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
+import { surveyHeight } from '@/engine/planetary/landSurvey';
 import { gardenDeck } from '@/engine/planetary/northGardens';
 import { skywayDeck, skywayZ } from '@/engine/planetary/skyway';
 import { type UrbanPlan, urbanPlan } from '@/engine/planetary/urbanPlan';
@@ -121,10 +124,19 @@ function cityOverview(name: string, target: Position3, radius: number) {
   return view(name, [x + radius * 0.42, y + radius * 1.86, z + radius * 1.65], target, 50);
 }
 
-function districtView(name: string, members: readonly StationBox[], center: Position3) {
+function districtView(
+  name: string,
+  members: readonly StationBox[],
+  center: Position3,
+  detail = false,
+) {
   const min = [Infinity, Infinity],
     max = [-Infinity, -Infinity];
+  let low = Infinity,
+    high = -Infinity;
   for (const b of members) {
+    low = Math.min(low, b.center[1] - b.size[1] * 0.5);
+    high = Math.max(high, b.center[1] + b.size[1] * 0.5);
     const half = Math.hypot(b.size[0], b.size[2]) / 2;
     for (const i of [0, 1] as const) {
       const c = b.center[i === 0 ? 0 : 2];
@@ -134,14 +146,51 @@ function districtView(name: string, members: readonly StationBox[], center: Posi
   }
   const [x = 0, z = 0] = min,
     [right = 0, end = 0] = max;
-  const target: Position3 = [(x + right) / 2 + center[0], 0, (z + end) / 2 + center[2]];
+  const target: Position3 = [
+    (x + right) / 2 + center[0],
+    (low + high) / 2 + center[1],
+    (z + end) / 2 + center[2],
+  ];
   const size = Math.max(
-    150,
+    detail ? 38 : 150,
     (right - x) * 0.39,
     (end - z) * 0.55,
-    ...members.map((b) => b.size[1] * 0.92),
+    (high - low) * 0.92,
   );
-  return cityOverview(`${name} overview`, target, size);
+  return cityOverview(detail ? 'Lot detail' : `${name} overview`, target, size);
+}
+
+// Look uphill along an exposed incline. Deep cuttings can remain obscured
+// until the local terrain tiles arrive after an orbital inspection.
+function slopeView(city: SettlementDefinition, layout: CityLayout, pad: Position3) {
+  let road: Street | undefined;
+  let rise = 0;
+  for (const candidate of layout.roads) {
+    const [x, y, z] = candidate.center;
+    const climb = Math.abs(candidate.grade ?? 0) * candidate.size[0];
+    if (climb > rise && y >= surveyHeight(city, x, z)) {
+      road = candidate;
+      rise = climb;
+    }
+  }
+  if (!road) return;
+  const [, s, , c] = road.orientation;
+  const d = Math.sign(road.grade ?? 0);
+  const u = d * (1 - 2 * s * s),
+    v = -2 * d * s * c;
+  const length = Math.max(75, road.size[0]);
+  const [x, y, z] = road.center;
+  const target: Position3 = [x - pad[0], y + road.size[1] / 2 - pad[1], z - pad[2]];
+  return view(
+    'Slope',
+    [
+      target[0] - (u * 0.61 + v * 0.34) * length,
+      target[1] + length * 0.44,
+      target[2] - (v * 0.61 - u * 0.34) * length,
+    ],
+    target,
+    54,
+  );
 }
 
 export function areasFor(site: Site): Scope[] {
@@ -158,7 +207,45 @@ export function areasFor(site: Site): Scope[] {
   if (!city) throw Error('Missing settlement');
   const r = city.radius;
   const center: Position3 = [-pad.position[0], 0, -pad.position[2]];
-  const overview = cityOverview('City Overview', center, r * 0.82);
+  const origin: Position3 = [center[0], -pad.position[1], center[2]];
+  const plan = generateCityLayout(city);
+  const slope = slopeView(city, plan, pad.position);
+  const bank = view('Bank', [-552, 275, 146], [-95, 0, -290], 52);
+  const survey = view('Orbital survey', [0, 38000, 3800], center, 9);
+  // Match the survey's framing beyond the last detailed city representation.
+  const footprint = view('Orbital footprint', [0, 116000, 11600], center, 3);
+  const terrain = [bank, ...(slope ? [slope] : [])];
+  if (hasMarina(city)) {
+    const a = (MARINA.start + MARINA.end) / 2;
+    const edge = (k: number, y: number): Position3 => [
+      origin[0] + Math.cos(a) * r * k,
+      origin[1] + y,
+      origin[2] + Math.sin(a) * r * k,
+    ];
+    terrain.push(view('Shoreline', edge(MARINA.inner + 0.07, 91), edge(MARINA.outer, 7), 46));
+  } else if (site.id === 'haven') {
+    const inland = (x: number, y: number, z: number): Position3 => [
+      origin[0] + x,
+      origin[1] + y,
+      origin[2] + z,
+    ];
+    terrain.push(
+      view('Shoreline', [origin[0] - 311, 39, 204], [origin[0] - 172, 0, 124], 48),
+      view('Eastern sea approach', [1460, 265, 430], [710, -15, 180], 48),
+      view('Western hills', inland(-935, 244, 626), inland(-581, 12, 160), 52),
+      view('Canal ascent', inland(-396, 83, -43), inland(-497, 20, 198), 52),
+      view('Northern approach', inland(-155, 194, -1162), inland(3, 29, -782), 50),
+      view('Research terraces', inland(620, 193, -534), inland(426, 20, -145), 51),
+      view('Civic slope', inland(145, 117, -425), inland(3, 13, -161), 52),
+    );
+  }
+  // Leave room for the southern apron in the near field. The tidal outlet
+  // extends beyond the city radius at the south-east corner.
+  const overview = cityOverview(
+    'City Overview',
+    [center[0], center[1], center[2] + r * 0.09],
+    r * (site.id === 'haven' ? 1.17 : 1.01),
+  );
   const urban = urbanPlan(city);
   const cityCameras = urban ? cityViews(urban, pad.position) : [];
   const areas: Scope[] = [
@@ -167,7 +254,7 @@ export function areasFor(site: Site): Scope[] {
       name: 'Entire City',
       parent: null,
       status: 'Hybrid',
-      views: [overview, ...cityCameras],
+      views: [overview, ...cityCameras, survey, ...terrain, footprint],
       boxes,
     },
     {
@@ -308,7 +395,7 @@ export function areasFor(site: Site): Scope[] {
         name,
         status: 'Procedural',
         views: [
-          districtView(name, remote, center),
+          districtView(name, remote, origin),
           ...(focus
             ? [
                 cityOverview(
@@ -343,17 +430,11 @@ export function areasFor(site: Site): Scope[] {
       });
     }
   }
-  // The generator already records the lot key on each collider. Join these
-  // to block identities without regenerating the building meshes or layout.
-  const plan = cityPlan(city);
-  const districtOf = new Map(plan.blocks.map((b) => [b.id, b.districtId]));
-  districtOf.set('civic-landmark', 'civic');
-  districtOf.set('spaceport-west', 'spaceport');
-  districtOf.set('spaceport-east', 'spaceport');
+  // A terraced building may move independently of its original block.
+  // Resolve its durable lot key directly, including multi-part bounds.
+  const districtOf = new Map(plan.buildings.map((b) => [b.id, b.districtId]));
   for (const d of plan.districts) {
-    const members = boxes.filter(
-      (b) => b.buildingId && districtOf.get(b.buildingId.split('/')[1] ?? '') === d.id,
-    );
+    const members = boxes.filter((b) => b.buildingId && districtOf.get(b.buildingId) === d.id);
     if (!members.length) continue;
     const name =
       d.id === 'spaceport'
@@ -365,12 +446,17 @@ export function areasFor(site: Site): Scope[] {
             : d.id === 'industry'
               ? 'Industry & power'
               : d.name;
+    const lot = members.reduce((best, b) =>
+      b.center[1] - b.size[1] / 2 > best.center[1] - best.size[1] / 2 ? b : best,
+    );
+    const focus = members.filter((b) => b.buildingId === lot.buildingId);
+    const detail = districtView(name, focus, origin, true);
     areas.push({
       id: `lots-${d.id}`,
       parent: 'all',
       name,
       status: d.id === 'civic' && hasMarina(city) ? 'Hybrid' : 'Procedural',
-      views: [districtView(name, members, center)],
+      views: [districtView(name, members, origin), detail],
       boxes: members,
       district: d.id,
     });
@@ -381,9 +467,30 @@ export function areasFor(site: Site): Scope[] {
       name: 'Street network',
       parent: 'all',
       status: 'Procedural',
-      views: [cityOverview('Roads & crossings', center, r)],
+      views: [cityOverview('Roads & crossings', center, r), ...terrain],
       boxes: [],
     });
+  if (plan.foundations?.length) {
+    const platform = cityOverview('Platform overview', center, r * 0.82);
+    areas.push(
+      {
+        id: 'foundations',
+        name: 'Structural supports',
+        parent: 'all',
+        status: 'Procedural',
+        views: [platform, ...terrain],
+        boxes: [],
+      },
+      {
+        id: 'decks',
+        name: 'Lot decks',
+        parent: 'foundations',
+        status: 'Procedural',
+        views: [platform, ...terrain],
+        boxes: [],
+      },
+    );
+  }
   return areas;
 }
 

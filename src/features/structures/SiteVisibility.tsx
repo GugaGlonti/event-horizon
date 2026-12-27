@@ -18,7 +18,7 @@ import {
 } from '@/engine/realms/structureAreas';
 import { districtCircuit } from '@/features/planets/rendering/cityCircuits';
 import { type Filter, sourceMask } from './architectureMask';
-import { solarOwner, urbanArea } from './architectureMetrics';
+import { constructionArea, solarOwner, urbanArea } from './architectureMetrics';
 
 // Bind membership only during an inspection draw. Neither cached materials nor
 // gameplay object visibility are changed between frames, even on a failed render.
@@ -130,11 +130,13 @@ export function SiteVisibility({
         (id) => lots.has(id) || id === solarOwner || id === 'helios-observatory',
       );
     }
+    const members = selectedAreas(areas, area.id);
+    if (['roads', 'decks', 'foundations'].includes(area.id))
+      return sourceMask(root, station, (id) => members.has(constructionArea(id) ?? ''));
     if (!area.street && !['marina', 'reef', 'research'].includes(area.id)) return null;
     // Venues share street batches. Select all their disjoint ranges on both
     // proxy and near geometry without making the worker a visibility dependency.
     const venues = new Set(area.street?.plan.venues.map((v) => v.id));
-    const members = selectedAreas(areas, area.id);
     return sourceMask(root, station, (id) => members.has(urbanArea(id, venues) ?? ''));
   }, [root, station, filter, area, areas]);
   useEffect(() => () => mask?.dispose(), [mask]);

@@ -9,6 +9,8 @@ import {
   Vector3,
 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { generateCityLayout } from '@/engine/planetary/cityLayout';
+import { yawRotation } from '@/engine/planetary/cityPlan';
 import { MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { areasFor } from '@/engine/realms/structureAreas';
 import { sites } from '@/engine/realms/structureSites';
@@ -18,9 +20,14 @@ import { havenGeometry } from '@/features/stations/havenGeometry';
 import { portGeometry } from '@/features/stations/heliosGeometry';
 import { solaraExterior } from '@/features/stations/solaraExterior';
 import { surveyHangar } from '@/features/stations/surveyHangar';
-import { installedSource, streetInventory } from '@/features/structures/architectureInventory';
+import {
+  groundInventory,
+  installedSource,
+  streetInventory,
+} from '@/features/structures/architectureInventory';
 import { slices, sourceMask } from '@/features/structures/architectureMask';
 import {
+  constructionArea,
   geometryCount,
   kitSource,
   locate,
@@ -35,6 +42,56 @@ import {
 } from '@/features/structures/architectureMetrics';
 
 describe('Architectural inventory', () => {
+  it('measures a pitched road and a rotated elevated deck in berth coordinates', () => {
+    const rime = MAIN_REALM.systems
+      .flatMap((s) => s.bodies.flatMap((b) => b.settlements ?? []))
+      .find((c) => c.id === 'rime-regional-0');
+    if (!rime?.survey) throw Error('Missing Rime Survey');
+    const survey = new Survey();
+    groundInventory(survey, new Matrix4().makeTranslation(-20, -8, -250), rime, {
+      ...generateCityLayout(rime),
+      roads: [
+        {
+          center: [40, 13, 305],
+          size: [100, 0.24, 10],
+          orientation: yawRotation(Math.PI / 2),
+          grade: -0.1,
+        },
+      ],
+      foundations: [
+        {
+          id: 'quay',
+          kind: 'public',
+          center: [20, 50, 250],
+          width: 80,
+          depth: 40,
+          yaw: Math.PI / 2,
+          bottom: 0,
+          stage: 1,
+        },
+      ],
+    });
+    const rows = survey.result();
+    const road = rows.find((p) => p.id === 'street/0');
+    expect(road?.bounds.min.y).toBeCloseTo(0.12);
+    expect(road?.bounds.max.y).toBeCloseTo(10.12);
+    expect(road?.bounds.min.z).toBeCloseTo(5);
+    expect(road?.bounds.max.z).toBeCloseTo(105);
+    const deck = rows.find((p) => p.id === 'lot/quay');
+    expect(deck?.triangles).toBe(2);
+    expect(deck?.bounds.min.distanceTo(new Vector3(-20, 42, -40))).toBeLessThan(1e-8);
+    expect(deck?.bounds.max.distanceTo(new Vector3(20, 42, 40))).toBeLessThan(1e-8);
+    expect(rows.find((r) => r.family === 'Retaining panel')?.kit).toMatchObject({
+      id: '18',
+      variant: 1,
+    });
+    expect(rows.find((r) => r.family === 'Drain')?.kit).toMatchObject({ id: '19', variant: 0 });
+    for (const row of rows) {
+      expect(row.area).toBe(constructionArea(row.id));
+      expect(row.placement).toBe('Procedural');
+      expect(row.origin).not.toBe('Unclassified');
+    }
+  });
   it.each(sites.filter((site) => site.category === 'Cities'))(
     'maps $id venues and transit to production models',
     (site) => {
