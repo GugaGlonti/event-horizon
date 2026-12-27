@@ -526,6 +526,11 @@ You can keep steering or walking during a call.
 | 8     | End the call and choose another contact |
 | Y     | Close the radio                         |
 
+Pip and Socket also speak in person. Approach them and press **E**. Use **0** to
+read ahead while the voice continues or **7** to hear the current line again.
+Use **Esc → Audio → NPC voices** to mute speech or adjust **Voice volume**.
+A missing recording still shows the dialogue. Residents on rounds use text.
+
 The subtitle stays visible after the portrait finishes speaking. Reduced motion
 shows the whole line immediately. The radio closes when you open the map, pause,
 start a transfer, switch to Combat or begin an in-person conversation.

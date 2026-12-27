@@ -22,7 +22,7 @@ browser and do not change these statuses.
 | 10.2      | Delivered       | [Hyperspace](milestone-10.2.md) — tunnel rendering, camera work and travel verification                                                            |
 | 10–12     | Delivered slice | [Pilot operations](../operations.md) — careers, trade, contracts, squadrons and Daybreak                                                           |
 | 13        | In progress     | [Characters & On-Foot Exploration](milestone-13.md) — [13.8 complete · Sealed chamber](milestone-13.md#sealed-chamber-drills)                      |
-| 13.9      | In progress     | [NPC Voice & Dialogue Framework](milestone-13.9.md) — [Phase 2 complete · Publishing](milestone-13.9.md#publish-to-the-game)                       |
+| 13.9      | In progress     | [NPC Voice & Dialogue Framework](milestone-13.9.md) — [Phase 3 in progress · Playback](milestone-13.9.md#1393--playback-portraits-and-subtitles)   |
 | 14        | Planned         | [Story & Missions](milestone-14.md) — [campaign editing](milestone-14.md#editing-the-campaign) and [Chapter I](milestone-14.md#chapter-i-schedule) |
 | 15        | Planned         | [Expanded Interiors, EVA & Boarding](milestone-13.md#proposed-roadmap)                                                                             |
 | 16        | Planned         | [Ground Combat & Advanced NPC Behavior](milestone-13.md#proposed-roadmap)                                                                          |

@@ -1,6 +1,6 @@
 # Milestone 13.9 — NPC Voice & Dialogue Framework
 
-**Phases 1 and 2 complete. Phase 3 is next.** The [local voice lab](#local-voice-lab) follows [13.8](milestone-13.md#zero-gravity-practice) and precedes
+**Phases 1 and 2 complete. Phase 3 is in progress.** The [local voice lab](#local-voice-lab) follows [13.8](milestone-13.md#zero-gravity-practice) and precedes
 [14 · Story & Missions](milestone-14.md).
 
 **Goal.** Make a line easy to change. Rewrite a short reply from Pip, regenerate
@@ -32,8 +32,7 @@ radio and the multiplayer protocol.
 **Implemented for the sample exchanges.** Pip’s radio call, Survey Hangar 1 visit
 and Port Helios warning use one script. A resident with a scheduled route uses an
 editable shift reply. Other dialogue continues to use the existing crew and resident
-scripts. The game shows captions and animated radio portraits. Use the local lab to hear samples.
-In-game playback follows in Phase 3.
+scripts. The game pairs the current lines with matching recordings when available.
 
 ### Edit the dialogue
 
@@ -399,8 +398,7 @@ the source, recipe, reference and file. The lab writes dry mono PCM16 WAVs named
 by content checksum before atomically replacing the manifest. Existing audio
 files remain available for older manifests. Private prompts, hardware details,
 transcripts and voiceprints stay outside the game. Roster sample lines and the
-example resident shift are for auditions only. In-game playback and missing-clip
-fallback belong to Phase 3.
+example resident shift are for auditions only. The game reads the manifest on the first voiced exchange of a flight session.
 
 **Verification.** In an isolated project with a separate cast, changing only
 `pip.clocks` invalidated its published clip. Automatic rendering queued one
@@ -412,15 +410,31 @@ finished both lines. These were short local trials, not an overnight endurance r
 
 ## 13.9.3 — Playback, portraits and subtitles
 
-Play sample clips through the existing gesture-unlocked mix. Add a speech volume
-control and mute. Use a bounded cache for current and imminent lines. Drive the
-[cinematic radio](milestone-13.md#crew-radio) portrait and typewriter timing from the
-playing line. Return to idle at the end. Preserve instant reveal, replay, reduced
-motion and full screen-reader captions. A missing clip falls back to timed text.
+**In progress.** [Watch Socket on the radio and Pip in the hangar](../verification/milestone-13/crew-voices.mp4)
+with the in-game audio mix. Start **Characters & Interiors → Worn P-8**. Press **Y** then
+**5** to call Pip. Ask about the crate. Close with **Y**, press **F** to exit,
+walk to Pip and press **E**. The same answer plays in person. Socket is by the
+workbench. Miso and Juniper are available over the radio.
 
-**Review.** Run the radio and hangar replays with audio enabled, muted, missing and
-interrupted. Reveal and replay never repeat an answer, service or reward. Release
-audio on blur, cancellation, reset and realm exit.
+The 18 fixed lines use temporary Qwen3-TTS recordings from a separate test library.
+They leave the player's casting and approvals untouched. Production may show them
+as **Outdated** until you cast and approve your own readings. Publishing replaces
+the selected speaker's entries and withdraws any unapproved ones listed in the
+preview. Relaunch the realm to pick up a new manifest. Variable resident replies
+still use text. Spatial sound and radio processing follow in Phase 4.
+
+The portrait rests during pauses. A typewriter subtitle follows the audible
+parts of the line, with extra time for punctuation. Timing is approximate within
+a phrase. **0** reveals the whole line without cutting off speech. **7** replays
+it without accepting a choice twice. Reduced motion shows the complete caption
+and a still portrait. Screen readers get the complete line. Muted, unavailable,
+stale or damaged clips use timed captions. Use **Esc → Audio** to adjust volume.
+
+**Review.** The [radio and hangar replays](../playtesting/README.md#crew-radio)
+passed in Chromium with speech on, muted and an empty manifest. Checks included
+interruptions, replay without duplicate acceptance, instant reveal and reduced
+motion. The video captures the shared browser mix. Before closing this phase,
+review the remaining performances and try replacing a reading through Production.
 
 ## 13.9.4 — Spatial audio, radio effects and priorities
 

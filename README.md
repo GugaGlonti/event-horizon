@@ -201,7 +201,7 @@ Plans for species without a model are provisional. A present clip still needs vi
   and in settlements. Face a passerby and press **E** to ask about work, shifts
   and directions. Press **Esc** to let them continue their rounds.
   Press **Y** in Sublight or on foot to [call the crew](docs/flight-manual.md#crew-radio).
-  [Watch a radio exchange with Pip](docs/verification/milestone-13/crew-radio.mp4).
+  [Hear Socket on the radio and Pip in the hangar](docs/verification/milestone-13/crew-voices.mp4).
   Visit the [clinics and relay workshop](docs/milestones/milestone-13.md#stage-8-review).
   [Watch the dogs in motion](docs/verification/milestone-13/canine-motion.mp4) or
   [inspect the new canine models, expressions and gaits](docs/milestones/milestone-13.md#stage-10-review).
@@ -237,7 +237,9 @@ Plans for species without a model are provisional. A present clip still needs vi
   **Production** can regenerate outdated lines automatically and
   [publish approved audio](docs/milestones/milestone-13.9.md#publish-to-the-game)
   under `public/assets/voices`. Run `npm run voices -- verify` to check the manifest.
-  Game playback follows in Phase 3.
+  **Phase 3 is in progress.** Hear 18 temporary readings with animated portraits and
+  [timed subtitles](docs/flight-manual.md#crew-radio). Press **Y** then **5** for Pip
+  or approach Pip in Survey Hangar 1 and press **E**. **Esc → Audio** controls speech.
 - **Then** — [14 · Story & Missions](docs/milestones/milestone-14.md). See the [editable campaign schedule](docs/milestones/milestone-14.md#chapter-i-schedule).
 - **Later** — [15 · Expanded Interiors, EVA & Boarding and 16 · Ground Combat & Advanced NPC Behavior](docs/milestones/milestone-13.md#proposed-roadmap).
 

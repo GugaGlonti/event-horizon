@@ -203,6 +203,16 @@ interruption and unchanged credits. It uses 1366 × 768 and 980 × 600 windows.
 A second launch starts in flight and substitutes invalid data for one Juniper
 clip to check the still, subtitles, throttle control and map interruption.
 
+Set `SPEECH_MODE` for the `radio` and `hangar` suites to check actual playback
+state. Use `playing` with the published pack, `muted` to disable voices through
+the Audio menu or `missing` to serve an empty manifest. Both fallback runs
+expect timed subtitles. The hangar replay also reveals and replays answers
+and checks that the interaction sequence stays unchanged.
+
+```sh
+SPEECH_MODE=playing npm run verify:realms -- http://127.0.0.1:43170 hangar test-results/hangar-voice
+```
+
 ### Crew performance
 
 Use the default Vite mode and run each sample separately. The four starts share the

@@ -1383,7 +1383,7 @@ Choose a contact with **5–8**, then ask either question with **5** or **6**.
 Press **0** for the whole line, **7** to replay it, **8** for the directory
 or **Y** to close. Flight and walking continue. The portrait uses the speaker’s
 expression while the caption types out, then returns to idle. Reduced motion
-shows a still and the complete line. This pass uses captions without recorded voices.
+shows a still and the complete line. [Phase 3 of 13.9](milestone-13.9.md#1393--playback-portraits-and-subtitles) adds recorded voices.
 
 Pip and Socket share answers with their in-person counterparts. Miso and Juniper
 can also take calls. [Dialogue](../../src/engine/characters/crewDialogue.ts)
@@ -1460,7 +1460,7 @@ retain the denials in open space and at unsupported berths.
 
 ### 13.9 — NPC voice and dialogue framework
 
-**Phase 2 complete.** [Publish approved NPC recordings](milestone-13.9.md#publish-to-the-game) in the local voice lab. [Edit dialogue and voice profiles](milestone-13.9.md#edit-the-dialogue) in JSON.
+**Phase 3 in progress.** Try the [voiced conversations](../flight-manual.md#crew-radio) in person and over the radio. [Publish approved NPC recordings](milestone-13.9.md#publish-to-the-game) in the local voice lab. [Edit dialogue and voice profiles](milestone-13.9.md#edit-the-dialogue) in JSON.
 The [five-phase voice plan](milestone-13.9.md) reserves 4–6 weeks for
 editable dialogue files and voice profiles, then 6–8 weeks for local model trials and
 automated clip generation. Reuse a few sample lines for playback, spatial audio and

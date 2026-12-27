@@ -178,8 +178,17 @@ A shared traversal request is not evidence that the server completed it.
 No log is persisted and the log cannot grant rewards.
 
 Radio input references a specific view. Changing selection invalidates old button
-callbacks. Answer IDs are deduplicated per conversation. A caption timer reveals
-text in a DOM ref, independent of flight time and any future mission state.
+callbacks. Answer IDs are deduplicated per conversation. The session owns one `DialogueAudio` player
+on the gesture-unlocked flight mix. The radio and in-person panel share a single
+foreground cue. Starting another line, losing focus or leaving the conversation
+stops that cue and cancels pending requests. Session disposal releases its cache.
+
+The player validates the versioned manifest, source signature and WAV checksum
+using Web Crypto on localhost or HTTPS. It keeps six decoded clips and preloads
+up to two answers. A one-second load timeout, muted speech or a failed check
+switches to timed captions. `SpokenCaption` samples the audio clock against
+25 ms windows of recorded speech to animate the portrait and reveal text in a
+DOM ref. Playback cannot advance gameplay or create mission evidence.
 Portrait failure falls back to a still and then initials. Screen readers receive
 the full caption once per line.
 
