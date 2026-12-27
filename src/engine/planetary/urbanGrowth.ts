@@ -177,7 +177,7 @@ export function grow(city: SettlementDefinition, ledger: CityLayout): CityLayout
       // Reserve the retaining face and its toe where the next street is
       // lower. A setback based only on plan distance can undercut corners.
       const rise = level - a.y - u * a.rise;
-      const toe = rise > 3 ? (haven ? Math.max(9, rise * 2.8) : 9) : 1;
+      const toe = rise > 3 ? Math.max(9, rise * 2.8) : 1;
       if ((dx - u * a.c) ** 2 + (dz - u * a.s) ** 2 < (a.w + r + toe) ** 2) return false;
     }
     return true;
@@ -202,7 +202,7 @@ export function grow(city: SettlementDefinition, ledger: CityLayout): CityLayout
           if (!clear(x, z, r, y)) continue;
           const land = landSample(city, x, z);
           const cut = Math.abs(y - (haven ? havenGrade(city, x, z, land.h) : land.h));
-          if (land.water || land.slope > 0.32 || cut > (haven ? 6 : ice ? 19 : 42)) continue;
+          if (land.water || land.slope > 0.32 || cut > (haven ? 6 : ice ? 8 : 13)) continue;
           const preference =
             direction === 'east'
               ? x

@@ -58,25 +58,17 @@ export class Network {
       const key = `${x.toFixed(3)}/${z.toFixed(3)}`;
       let node = nodes.get(key);
       if (!node) {
-        const eastern =
-          city.id === 'rime-regional-0' && x >= streetEnd(city, 0) - 180 && Math.abs(z) < 0.1;
         const fixed =
           formation !== undefined ||
-          eastern ||
           (Math.abs(x) <= (capital ? 166 : 71) && Math.abs(z) <= (capital ? 166 : 71)) ||
           (z >= pad - (capital ? 352 : 400) && Math.abs(x) <= (capital ? 345 : 266)) ||
-          (capital && Math.abs(z) < 1 && x > 0) ||
           (haven && (Math.abs(z) <= 25 || (z > pad + 30 && x < 0) || (Math.abs(x) < 270 && z > 0)));
         node = {
           x,
           z,
           y:
             formation ??
-            (eastern
-              ? gateway(city, 0)[2]
-              : fixed
-                ? 0
-                : Math.round(alignmentHeight(city, x, z, surveyHeight(city, x, z)))),
+            (fixed ? 0 : Math.round(alignmentHeight(city, x, z, surveyHeight(city, x, z)))),
           fixed,
         };
         nodes.set(key, node);
@@ -205,12 +197,20 @@ export class Network {
     }
   }
 }
+// Leave room for a level regional transfer and the turn onto the ice.
+export const iceEntranceLength = 104;
 export function gateway(city: SettlementDefinition, angle: number): Node {
   const edge = streetEnd(city, angle);
   const x = Math.cos(angle) * edge,
     z = Math.sin(angle) * edge;
   // The regional link samples the abutment at its actual ground height.
-  const upland = city.id === 'rime-regional-0' || (city.id === 'pelagos-regional-2' && z < 1);
+  // Fit the short level ice entrance at the middle of its approach.
+  if (city.id === 'rime-regional-0' && angle === 0)
+    return [x, z, Math.round(surveyHeight(city, x - iceEntranceLength / 2, z))];
+  const upland =
+    city.id === 'rime-regional-0' ||
+    (city.id === 'pelagos-regional-2' && z < 1) ||
+    (city.id === 'pelagos-capital-0' && angle !== 0);
   return [x, z, upland ? Math.round(surveyHeight(city, x, z)) : 0];
 }
 export function portApproach(p: UrbanPlan): Node {

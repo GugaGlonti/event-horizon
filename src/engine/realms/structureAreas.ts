@@ -215,6 +215,11 @@ export function areasFor(site: Site): Scope[] {
   // Match the survey's framing beyond the last detailed city representation.
   const footprint = view('Orbital footprint', [0, 116000, 11600], center, 3);
   const terrain = [bank, ...(slope ? [slope] : [])];
+  const inland = (x: number, y: number, z: number): Position3 => [
+    origin[0] + x,
+    origin[1] + y,
+    origin[2] + z,
+  ];
   if (hasMarina(city)) {
     const a = (MARINA.start + MARINA.end) / 2;
     const edge = (k: number, y: number): Position3 => [
@@ -223,12 +228,20 @@ export function areasFor(site: Site): Scope[] {
       origin[2] + Math.sin(a) * r * k,
     ];
     terrain.push(view('Shoreline', edge(MARINA.inner + 0.07, 91), edge(MARINA.outer, 7), 46));
+    terrain.push(
+      view('Eastern avenue', inland(995, 98, 71), inland(431, 21, 0), 54),
+      view('Civic ridge', inland(731, 312, -579), inland(226, 18, -114), 53),
+      view('Southern boulevard', inland(14, 130, 773), inland(0, 9, 273), 51),
+      view('Northern hills', inland(-376, 180, -2279), inland(131, 18, -1976), 54),
+    );
+  } else if (site.id === 'rime') {
+    terrain.push(
+      view('Eastern pass', inland(1195, 23, 29), inland(920, -22, -15), 52),
+      view('Research descent', inland(-173, 21, -305), inland(-470, -67, -575), 50),
+      view('Western switchback', inland(-938, 47, -506), inland(-669, -68, -306), 50),
+      view('Ice shelf', inland(166, 192, -1030), inland(-176, -16, -367), 52),
+    );
   } else if (site.id === 'haven') {
-    const inland = (x: number, y: number, z: number): Position3 => [
-      origin[0] + x,
-      origin[1] + y,
-      origin[2] + z,
-    ];
     terrain.push(
       view('Shoreline', [origin[0] - 311, 39, 204], [origin[0] - 172, 0, 124], 48),
       view('Eastern sea approach', [1460, 265, 430], [710, -15, 180], 48),

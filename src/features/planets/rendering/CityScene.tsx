@@ -833,7 +833,7 @@ function City({
         layout &&
         layout.rows.length > 0 &&
         (body.archetype === 'temperate' || body.archetype === 'oceanic') && (
-          <ParkRows rows={layout.rows} hillside={surveyed && basin !== undefined} />
+          <ParkRows rows={layout.rows} hillside={surveyed} />
         )}
       {active && ruins && ruins.length > 0 && <ScorchedLots lots={ruins} />}
       {active && hasMarina(city) && <Marina city={city} grid={grid} />}

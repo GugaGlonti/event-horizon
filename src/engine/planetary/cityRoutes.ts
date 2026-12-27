@@ -1,5 +1,11 @@
 import type { SettlementDefinition } from './environmentTypes';
-import { gateway, Network, type Alignment as Node, portApproach } from './growthNetwork';
+import {
+  gateway,
+  iceEntranceLength,
+  Network,
+  type Alignment as Node,
+  portApproach,
+} from './growthNetwork';
 import type { GrowthOptions } from './urbanGrowth';
 import type { UrbanPlan } from './urbanPlan';
 
@@ -39,9 +45,11 @@ export function cityRoutes(city: SettlementDefinition, p: UrbanPlan, options: Gr
       university: Node = [-380, -730],
       ridge: Node = [735, -1050];
     const historic: Node = [-1470, -345],
-      eastGate: Node = [1460, 0];
-    n.trace([main, junction, south], 32, 1, 'civic');
-    n.trace([right, eastGate, east], 26, 1, 'industry');
+      eastGate: Node = [1460, 0, 0];
+    n.trace([main, junction, [0, 377], south], 32, 1, 'civic');
+    // Climb to the business district on the ridge, then descend to the
+    // level eastern entrance. Keep the existing crosswalk and return lane.
+    n.trace([right, [560, 0], [960, 0], eastGate, east], 26, 1, 'industry');
     n.trace([left, [-735, -94], historic, west], 23, 1, 'habitat', 20);
     n.trace([nw, university, [-440, -1380], north], 20, 2, 'research', 28);
     n.trace([ne, [465, -501], ridge, [940, -1810], [1440, -2030]], 24, 2, 'civic', 16);
@@ -249,21 +257,35 @@ export function cityRoutes(city: SettlementDefinition, p: UrbanPlan, options: Gr
     n.trace([fork, [80, -748], north], 9, 3, 'research', 12);
   } else {
     // Elevated heat main and a sequence of valley switchbacks down to the
-    // glacier. A separate lower branch can pass beneath the upper road.
+    // glacier. The elevated west lookout stays above the drainage below.
     n.trace([main, [0, 223], south], 14, 1, 'civic');
     const col: Node = [214, -170];
     n.trace([ne, col], 13, 1, 'civic');
+    // The heat main, industrial spur and research route meet on the ice.
+    // Share their levels before fitting the climbs on either side.
+    const foundry: Node = [720, -298],
+      works: Node = [919, -535],
+      relay: Node = [643, -609],
+      crossing: Node = [102, -564],
+      terrace: Node = [-418, -553],
+      bend: Node = [-837, -838];
     const descent: Node[] = [
       col,
       [473, -296],
+      foundry,
       [788, -299],
       [965, -392],
       [942, -525],
+      works,
       [743, -616],
+      relay,
       [328, -582],
+      crossing,
       [-328, -530],
+      terrace,
       [-721, -629],
       [-842, -767],
+      bend,
       [-833, -906],
       [-673, -1004],
       [-292, -1068],
@@ -273,10 +295,15 @@ export function cityRoutes(city: SettlementDefinition, p: UrbanPlan, options: Gr
     n.trace(descent, 13, 1, 'industry', 6);
     // Valley floor, drilling crescent and the lower inhabited terrace follow
     // the exposed ice. Approaches from the east and west reach these directly.
-    const eastBank: Node = [east[0] - 179, 0];
+    const eastBank: Node = [east[0] - iceEntranceLength, 0, east[2]];
     const eastYard: Node = [691, -475],
       westBank: Node = [-690, -315];
-    n.trace([[547, -878], eastYard, [745, -148], eastBank, east], 12, 1, 'industry');
+    n.trace(
+      [[547, -878], relay, eastYard, foundry, [745, -148], [897, -38], eastBank, east],
+      12,
+      1,
+      'industry',
+    );
     n.trace([[236, -979], north], 9, 2, 'research', 7);
     n.trace(
       [eastYard, [260, -401], [-209, -339], westBank, [-883, -115], west],
@@ -285,20 +312,23 @@ export function cityRoutes(city: SettlementDefinition, p: UrbanPlan, options: Gr
       'habitat',
       11,
     );
+    n.trace([[260, -401], crossing, [-165, -756], [236, -979]], 10, 2, 'research', 10);
+    // Traverse the contours between the two low passes, giving the west
+    // branch enough run to climb back to the inhabited terrace.
     n.trace(
       [
-        [260, -401],
-        [74, -593],
-        [-165, -756],
-        [236, -979],
+        [-209, -339],
+        [-241, -496],
+        terrace,
+        [-464, -729],
+        [-627, -774],
+        bend,
+        [-1047, -889],
+        [-1065, -646],
+        [-984, -396],
+        [-810, -454],
+        westBank,
       ],
-      10,
-      2,
-      'research',
-      10,
-    );
-    n.trace(
-      [[-209, -339], [-427, -562], [-627, -774], [-1047, -889], [-1065, -646], westBank],
       10,
       3,
       'research',
@@ -336,18 +366,7 @@ export function cityRoutes(city: SettlementDefinition, p: UrbanPlan, options: Gr
       'habitat',
       18,
     );
-    n.trace(
-      [
-        [691, -475],
-        [1085, -579],
-        [1070, -809],
-        [547, -878],
-      ],
-      9,
-      4,
-      'industry',
-      8,
-    );
+    n.trace([[691, -475], works, [1085, -579], [1070, -809], [547, -878]], 9, 4, 'industry', 8);
     // Short upper streets are on the same thermal shelf as the listening post.
     n.trace(
       [

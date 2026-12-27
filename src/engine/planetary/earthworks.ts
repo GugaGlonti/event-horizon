@@ -31,9 +31,12 @@ function compile(city: SettlementDefinition, layout: CityLayout) {
   const grid = new Map<number, Cut[]>();
   // Widen the verge for deeper cuts and higher fills. Upland streets already
   // near grade only need a narrow transition to undisturbed ground.
-  function shoulder(x: number, y: number, z: number) {
-    const difference = Math.abs(havenGrade(city, x, z, surveyHeight(city, x, z)) - y);
-    return Math.min(42, 4 + difference * 1.1);
+  function shoulder(x: number, y: number, z: number, lot: boolean) {
+    const ground = surveyHeight(city, x, z);
+    if (city.id === 'pelagos-regional-2')
+      return Math.min(42, 4 + Math.abs(havenGrade(city, x, z, ground) - y) * 1.1);
+    // Keep room for the corners of a rotated building, even at grade.
+    return Math.min(lot ? 22 : 18, (lot ? 12 : 7) + Math.abs(ground - y) * 2.5);
   }
   const add = (cut: Cut) => {
     const { x, z, c, s, w, d } = cut;
@@ -88,7 +91,7 @@ function compile(city: SettlementDefinition, layout: CityLayout) {
       d: depth / 2 + 1,
       c: Math.cos(yaw),
       s: Math.sin(yaw),
-      shoulder: footpath ? 5 : port ? (haven ? 68 : 40) : haven ? shoulder(x, y, z) : 22,
+      shoulder: footpath ? 5 : port ? (haven ? 68 : 40) : shoulder(x, y, z, true),
       grade: 0,
       priority: footpath ? 0 : port ? 3 : 2,
       pier: !raised,
@@ -101,12 +104,14 @@ function compile(city: SettlementDefinition, layout: CityLayout) {
     grade = 0,
   } of layout.roads) {
     const upper = city.id === 'rime-regional-0' && z > 40 && y > -12;
-    // The survey is smooth on Haven's uplands. Reserve long catch slopes
-    // only for approaches that actually descend below the original terrain.
+    // Widen the catch slope where a road descends below the original
+    // terrain. Ice cuts meet the gentler slopes of the glacier over a
+    // longer run. Keep free spans clear of artificial embankments.
+    const depth = surveyHeight(city, x, z) - y;
     const verge =
-      city.id === 'pelagos-regional-2'
-        ? Math.min(136, 40 + 2.4 * Math.max(0, surveyHeight(city, x, z) - y))
-        : undefined;
+      city.id === 'rime-regional-0'
+        ? Math.min(80, 32 + 5 * Math.max(0, depth))
+        : Math.min(136, 40 + 2.4 * Math.max(0, depth));
     add({
       x,
       y: y - 0.18,
@@ -115,10 +120,10 @@ function compile(city: SettlementDefinition, layout: CityLayout) {
       s: 2 * s * h,
       w: l / 2 + 3,
       d: w / 2 + (city.id === 'pelagos-regional-2' ? 2 : 5),
-      shoulder: upper ? 34 : city.id === 'pelagos-regional-2' ? shoulder(x, y, z) : 18,
+      shoulder: upper ? 34 : shoulder(x, y, z, false),
       grade,
       priority: 1,
-      ...(verge ? { verge } : {}),
+      verge,
       pier: !upper && city.id === 'rime-regional-0',
     });
   }
@@ -194,6 +199,8 @@ export function gradeAt(city: SettlementDefinition, x: number, z: number, natura
   }
   if (inMarina(city, x, z)) return -4;
   const row = cells(city, x, z);
+  const haven = city.id === 'pelagos-regional-2';
+  const ice = city.id === 'rime-regional-0';
   let influence = 0,
     sum = 0,
     mass = 0,
@@ -213,7 +220,8 @@ export function gradeAt(city: SettlementDefinition, x: number, z: number, natura
         // grade beyond the junction. Ease back to natural terrain at the rim.
         if (distance < cut.verge) {
           const road = cut.y + cut.grade * Math.max(-cut.w, Math.min(cut.w, along));
-          const bank = road + distance * (0.265 + 0.0019 * distance);
+          const slope = haven ? 0.265 + 0.0019 * distance : (ice ? 0.1 : 0.185) + 0.0015 * distance;
+          const bank = road + distance * slope;
           if (bank < natural) {
             const blend = smooth(Math.max(0, (2 * distance) / cut.verge - 1));
             verge = Math.min(verge, bank + (natural - bank) * blend);
@@ -236,7 +244,6 @@ export function gradeAt(city: SettlementDefinition, x: number, z: number, natura
       if (edge <= 0) ceiling = Math.min(ceiling, y);
       else ceiling = Math.min(ceiling, y + edge * (1 + edge / (cut.shoulder - edge)));
     }
-  const haven = city.id === 'pelagos-regional-2';
   const bank = haven ? havenBankDistance(city, x, z) : marinaDistance(city, x, z);
   const extent = haven ? havenShoulder : 36;
   if (bank < extent) {
@@ -254,14 +261,12 @@ export function gradeAt(city: SettlementDefinition, x: number, z: number, natura
         lip + (Math.max(0, bank - 5) * extent) / (extent - bank) + 1 / weight - 1,
       );
   }
-  if (haven) {
-    // Only trim the hillside. Local formation and doorway levels take
-    // precedence where a second street climbs above a lower cutting.
-    const slope = Math.min(verge, havenGrade(city, x, z, natural, bank));
-    if (slope < natural) {
-      if (!mass) return slope;
-      natural = slope;
-    }
+  // Only trim the hillside. Local formation and doorway levels take
+  // precedence where a second street climbs above a lower cutting.
+  if (haven) verge = Math.min(verge, havenGrade(city, x, z, natural, bank));
+  if (verge < natural) {
+    if (!mass) return verge;
+    natural = verge;
   }
   if (!mass) return;
   return Math.min(ceiling, natural + (sum / mass - natural) * influence);

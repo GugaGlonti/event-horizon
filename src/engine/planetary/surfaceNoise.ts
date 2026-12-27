@@ -22,4 +22,4 @@ export function surfaceNoise(x: number, y: number, z: number, seed: number) {
   const x11 = hash(ix, iy + 1, iz + 1, seed) * (1 - tx) + hash(ix + 1, iy + 1, iz + 1, seed) * tx;
   return (x00 * (1 - ty) + x10 * ty) * (1 - tz) + (x01 * (1 - ty) + x11 * ty) * tz;
 }
-export const SURFACE_GENERATION_REVISION = 11;
+export const SURFACE_GENERATION_REVISION = 12;
