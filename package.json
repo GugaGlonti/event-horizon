@@ -25,6 +25,7 @@
     "test:load": "tsx scripts/loadTest.ts",
     "benchmark:fleet": "tsx scripts/benchmarkFleet.ts",
     "verify:planetary": "tsx scripts/planetaryVerification.ts",
+    "dialogue:check": "tsx scripts/checkDialogue.ts",
     "assets:characters": "node scripts/characterRoster.mjs",
     "verify:operations": "node scripts/playtestOperations.mjs",
     "verify:realms": "node scripts/playtestRealms.mjs",

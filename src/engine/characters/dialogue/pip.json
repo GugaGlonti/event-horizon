@@ -1,0 +1,41 @@
+{
+  "speaker": "pip",
+  "radio": {
+    "id": "pip.radio",
+    "text": "Pip here. If you hear ticking, that’s my cargo. I’ve been listening to it all the way from Pelagos.",
+    "mood": "stressed",
+    "replies": ["pip.clocks", "pip.delivery"]
+  },
+  "hangar": {
+    "id": "pip.hangar",
+    "text": "Can you hear that ticking? This crate was quiet all the way from Pelagos.",
+    "mood": "happy",
+    "replies": ["pip.clocks"]
+  },
+  "helios": {
+    "id": "pip.helios",
+    "text": "You made it down to Helios! Watch for the amber lines. It gets dark out on that apron.",
+    "mood": "happy",
+    "replies": ["pip.return"]
+  },
+  "replies": [
+    {
+      "id": "pip.clocks",
+      "question": "What’s inside?",
+      "text": "A box of station clocks. Socket says it’s only a problem if they all stop at once.",
+      "mood": "happy"
+    },
+    {
+      "id": "pip.delivery",
+      "question": "Running late?",
+      "text": "Depends which clock you ask. I’m going with the one that says I have five minutes.",
+      "mood": "happy"
+    },
+    {
+      "id": "pip.return",
+      "question": "How do I get back?",
+      "text": "Take the ramp up here, then open the pressure door and follow the lights to your ship. Press B if you lose the trail.",
+      "mood": "serious"
+    }
+  ]
+}

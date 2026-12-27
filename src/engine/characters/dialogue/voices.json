@@ -1,0 +1,17 @@
+{
+  "speakers": { "pip": "quick-courier" },
+  "profiles": [
+    {
+      "id": "quick-courier",
+      "delivery": "Bright and conversational. Let the joke land after a short pause.",
+      "pace": 1.08,
+      "pronunciations": { "Pelagos": "PELL-ah-goss", "Helios": "HEE-lee-oss" }
+    },
+    {
+      "id": "calm-courier",
+      "delivery": "Relaxed and matter-of-fact. Give directions slowly and clearly.",
+      "pace": 0.94,
+      "pronunciations": { "Pelagos": "PELL-ah-goss", "Helios": "HEE-lee-oss" }
+    }
+  ]
+}

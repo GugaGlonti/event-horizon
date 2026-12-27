@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { neutralWalk } from '@/engine/characters/CharacterController';
+import { localDialogue, radioContacts } from '@/engine/characters/crewDialogue';
 import {
   AccessPose,
   entryX,
@@ -465,9 +466,12 @@ describe('Survey Hangar 1', () => {
     window.dispatchEvent(Object.assign(new Event('keydown'), { code: 'Digit5', repeat: true }));
     expect(session.radioView).toBe(menu);
     press('Digit5');
-    press('Digit5');
+    const shared = localDialogue('pip', 'orbital').replies[0].id;
+    const slot = radioContacts[0]?.replies.findIndex((reply) => reply.id === shared);
+    if (slot !== 0 && slot !== 1) throw new Error('Missing shared reply');
+    press(slot === 0 ? 'Digit5' : 'Digit6');
     const call = session.radioView;
-    expect(call?.call?.line.id).toBe('pip.clocks');
+    expect(call?.call?.line.id).toBe(shared);
     expect(visit.focus).toBeNull();
     press('KeyE');
     expect(session.radioView).toBeNull();
@@ -489,7 +493,7 @@ describe('Survey Hangar 1', () => {
     for (const reply of replies)
       expect(reply).toMatchObject({
         target: 'pip',
-        lineId: 'pip.clocks',
+        lineId: shared,
         systemId: 'solara',
         shipId: profile?.activeId,
         berth: visit.deck.id,

@@ -1,0 +1,6 @@
+{
+  "speaker": "resident",
+  "id": "resident.shift",
+  "text": "I start at {start} and hand over at {end}. I take a meal break at {meal}.",
+  "mood": "neutral"
+}

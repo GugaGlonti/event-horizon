@@ -1,8 +1,9 @@
 import type { Face } from '@/engine/fleet/career';
+import { pipDialogue, type SpeechMood, voiceFor } from './dialogueContent';
 import type { CrewId } from './surveyWorkshop';
 import type { PortSite } from './walkingPorts';
 
-export type SpeechMood = 'neutral' | 'serious' | 'happy' | 'angry' | 'stressed';
+export type { SpeechMood };
 
 interface Line {
   id: string;
@@ -17,37 +18,19 @@ interface Exchange {
 
 // Line IDs are stable across edits to the captions and the order of the questions.
 // Audio and animation are presentation only. Neither can advance an interaction.
-const clocks = {
-  id: 'pip.clocks',
-  question: 'What’s inside?',
-  text: 'A box of station clocks. Socket says it’s only a problem if they all stop at once.',
-  mood: 'happy',
-} as const;
 const service = {
   id: 'socket.service',
   question: 'How do I use it?',
-  text: 'Check the price, then confirm hull repairs or fuel. Repairs cover worn fittings too. Press E near the ship to get back aboard.',
+  text: 'Check the price, then confirm hull repairs or fuel. Repairs cover worn fittings too. Press F near the ship to get back aboard.',
   mood: 'serious',
 } as const;
 
-export const radioContacts = [
-  {
-    speaker: 'pip',
-    greeting: {
-      id: 'pip.radio',
-      text: 'Pip here. If you hear ticking, that’s my cargo. I’ve been listening to it all the way from Pelagos.',
-      mood: 'stressed',
-    },
-    replies: [
-      clocks,
-      {
-        id: 'pip.delivery',
-        question: 'Running late?',
-        text: 'Depends which clock you ask. I’m going with the one that says I have five minutes.',
-        mood: 'happy',
-      },
-    ],
-  },
+function withVoice<const T extends Exchange>(exchange: T) {
+  return { ...exchange, voice: voiceFor(exchange.speaker) };
+}
+
+const radio = [
+  pipDialogue.radio,
   {
     speaker: 'socket',
     greeting: {
@@ -109,19 +92,13 @@ export const radioContacts = [
       },
     ],
   },
-] as const satisfies readonly Exchange[];
+] as const;
+
+export const radioContacts = radio.map((contact) => withVoice(contact));
 
 const local = {
-  pip: {
-    speaker: 'pip',
-    greeting: {
-      id: 'pip.hangar',
-      text: 'Can you hear that ticking? This crate was quiet all the way from Pelagos.',
-      mood: 'happy',
-    },
-    replies: [clocks],
-  },
-  socket: {
+  pip: withVoice(pipDialogue.hangar),
+  socket: withVoice({
     speaker: 'socket',
     greeting: {
       id: 'socket.hangar',
@@ -129,24 +106,9 @@ const local = {
       mood: 'neutral',
     },
     replies: [service],
-  },
-  helios: {
-    speaker: 'pip',
-    greeting: {
-      id: 'pip.helios',
-      text: 'You made it down to Helios! Watch for the amber lines. It gets dark out on that apron.',
-      mood: 'happy',
-    },
-    replies: [
-      {
-        id: 'pip.return',
-        question: 'How do I get back?',
-        text: 'Take the ramp up here, then open the pressure door and follow the lights to your ship. Press B if you lose the trail.',
-        mood: 'serious',
-      },
-    ],
-  },
-  rime: {
+  }),
+  helios: withVoice(pipDialogue.helios),
+  rime: withVoice({
     speaker: 'socket',
     greeting: {
       id: 'socket.rime',
@@ -161,8 +123,8 @@ const local = {
         mood: 'serious',
       },
     ],
-  },
-} as const satisfies Record<string, Exchange>;
+  }),
+};
 
 export function localDialogue(actor: CrewId, site: PortSite | undefined) {
   if (actor === 'pip' && site === 'helios') return local.helios;

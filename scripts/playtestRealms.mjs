@@ -3,11 +3,14 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import pip from '../src/engine/characters/dialogue/pip.json' with { type: 'json' };
 import { engageDocking } from './engageDocking.mjs';
 import { playMainEndurance } from './mainRealmEndurance.mjs';
 import { playExcursions } from './playExcursions.mjs';
 import { driveBoostRoute, playPlanetaryRoutes } from './playtestPlanetaryRoutes.mjs';
 
+const sharedReply = pip.replies.find((reply) => reply.id === pip.hangar.replies[0]);
+assert(sharedReply && pip.radio.replies.includes(sharedReply.id));
 const [base = 'http://127.0.0.1:43170', suite = 'smoke', output = 'test-results/realms'] =
   process.argv.slice(2);
 const suites = [
@@ -495,31 +498,25 @@ try {
     await panel.getByText('Who do you want to call?').waitFor();
     await capture('contacts');
     await page.keyboard.press('5');
-    await panel
-      .locator('[aria-live]')
-      .filter({ hasText: /Pip here/ })
-      .waitFor();
-    await portrait('Pip', 'talk-stressed');
+    await panel.locator('[aria-live]').filter({ hasText: pip.radio.text }).waitFor();
+    await portrait('Pip', `talk-${pip.radio.mood}`);
     const caption = panel.locator('[data-radio-caption]');
-    await caption.filter({ hasText: /Pip/ }).waitFor();
+    await caption.filter({ hasText: /\S/ }).waitFor();
     const initial = await caption.textContent();
-    assert(initial.length > 0 && !initial.includes('Pelagos'));
+    assert(initial.length > 0 && pip.radio.text.startsWith(initial));
     await page.keyboard.press('0');
-    await caption.filter({ hasText: /Pelagos/ }).waitFor();
-    await panel.getByRole('button', { name: /inside/ }).click();
-    await panel
-      .locator('[aria-live]')
-      .filter({ hasText: /station clocks/ })
-      .waitFor();
-    await portrait('Pip', 'talk-happy');
-    await caption.filter({ hasText: /all stop at once/ }).waitFor();
+    await caption.filter({ hasText: pip.radio.text }).waitFor();
+    await panel.getByRole('button').filter({ hasText: sharedReply.question }).click();
+    await panel.locator('[aria-live]').filter({ hasText: sharedReply.text }).waitFor();
+    await portrait('Pip', `talk-${sharedReply.mood}`);
+    await caption.filter({ hasText: sharedReply.text }).waitFor();
     await capture('clocks');
     const accepted = (await from(page)).lastInteraction;
-    assert.equal(accepted.lineId, 'pip.clocks');
+    assert.equal(accepted.lineId, sharedReply.id);
     assert.equal(accepted.channel, 'radio');
     await portrait('Pip', 'animations/idle');
     await page.keyboard.press('7');
-    await portrait('Pip', 'talk-happy');
+    await portrait('Pip', `talk-${sharedReply.mood}`);
     assert.equal((await from(page)).lastInteraction.sequence, accepted.sequence);
     await page.keyboard.press('8');
     await page.setViewportSize({ width: 980, height: 600 });
@@ -628,7 +625,7 @@ try {
     await button(page, 'Directions?').click();
     await dialogue.getByText(/Socket/).waitFor();
     await button(page, 'Your schedule?').click();
-    await dialogue.getByText(/meal break/).waitFor();
+    await dialogue.getByText(/\d\d:\d\d.*\d\d:\d\d.*\d\d:\d\d/).waitFor();
     await delay(1200);
     const speaking = await current();
     assert.equal(speaking.activity, 'converse');
@@ -1233,12 +1230,12 @@ try {
         await page.keyboard.press('Tab');
         assert(await dialog.evaluate((node) => node.contains(document.activeElement)));
         await dialog.getByRole('button', { name: question }).click();
-        await dialog.getByText(who === 'pip' ? /station clocks/ : /back aboard/).waitFor();
+        await dialog.getByText(who === 'pip' ? sharedReply.text : /back aboard/).waitFor();
         await page.keyboard.press('Escape');
         await wait('interaction', null);
         await dialog.waitFor({ state: 'hidden' });
       };
-      await talk('pip', /inside/i);
+      await talk('pip', sharedReply.question);
       await walk('w', 'z', 2.93);
       await talk('socket', /How do I use it/i);
       if (!outside) await page.setViewportSize({ width: 980, height: 600 });

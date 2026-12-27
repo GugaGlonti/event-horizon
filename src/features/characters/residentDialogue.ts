@@ -1,3 +1,4 @@
+import { residentShift, voiceFor } from '@/engine/characters/dialogueContent';
 import { clockLabel } from '@/engine/characters/residentDay';
 import type { ResidentContact } from '@/engine/characters/residentTraffic';
 import type { HangarVisit } from './hangarVisit';
@@ -38,7 +39,7 @@ export function residentDialogue(actor: ResidentContact, visit: HangarVisit) {
   const { job, route, agenda } = actor;
   const [role, greeting, work] = jobs[job];
   const shift = route
-    ? `I start at ${clockLabel(route.starts)} and hand over at ${clockLabel(route.starts + 12)}. I take a meal break at ${clockLabel(route.starts + route.meal)}.`
+    ? residentShift.format(route)
     : job === 'visitor'
       ? 'No shift for me. I’m just passing the time in the lounge.'
       : job === 'porter'
@@ -54,6 +55,7 @@ export function residentDialogue(actor: ResidentContact, visit: HangarVisit) {
       : 'Pip keeps an eye on the crate by the ship. For ship repairs, try the terminal just past Socket’s bench.';
   return {
     name: actor.name,
+    voice: voiceFor(residentShift.speaker),
     role: `${role} · ${clockLabel(visit.residents.hour)} local`,
     shift,
     local,

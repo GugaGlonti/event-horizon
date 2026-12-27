@@ -76,7 +76,7 @@ it('talks away from the ship without a berth, then releases the speaker on loss 
   for (let i = 0; i < 180; i++) visit.step(1 / 120, 4 + i / 120);
   expect(target.activity).toBe('converse');
   expect(actor.position.distanceTo(start)).toBeLessThan(0.01);
-  expect(residentDialogue(target, visit).shift).toContain('meal');
+  expect(residentDialogue(target, visit).shift.match(/\d\d:\d\d/g)).toHaveLength(3);
   foot.z += 5;
   visit.step(1 / 120, 6);
   expect(visit.focus).toBeNull();
