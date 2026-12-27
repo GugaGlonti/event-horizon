@@ -213,6 +213,26 @@ and checks that the interaction sequence stays unchanged.
 SPEECH_MODE=playing npm run verify:realms -- http://127.0.0.1:43170 hangar test-results/hangar-voice
 ```
 
+The radio replay also checks the Survey Hangar 1 welcome and cuts it off by
+opening a call. To exercise a suit interruption, run the following in a fresh
+browser profile.
+
+```sh
+FIELD_BODY=Lyra SPEECH_MODE=playing npm run verify:realms -- http://127.0.0.1:43170 field-walk test-results/lyra-voice
+```
+
+The pilot exits in an expedition suit, waits for the seal confirmation, calls Pip
+with **Y → 5** and presses **H** during his greeting. Check that the warning
+holds the text, then the same line finishes. The replay restores protection
+and continues the normal field walk. [Watch the two examples](../verification/milestone-13/voice-priority.mp4).
+
+To check publication, use a disposable project copy and separate `EH_VOICE_HOME`.
+Start the game and lab in that copy. Play Pip’s answer about the clocks, then
+approve a different take in **Production** and select **Publish this line**.
+Press **7** in the open call. Check the new WAV checksum, caption and portrait
+through the final pause. Ask Pip in person and compare the same reading. Run
+`npm run voices -- verify` and check that all other manifest entries are unchanged.
+
 ### Crew performance
 
 Use the default Vite mode and run each sample separately. The four starts share the

@@ -1,6 +1,6 @@
 # Milestone 13.9 — NPC Voice & Dialogue Framework
 
-**Phases 1 and 2 complete. Phase 3 is in progress.** The [local voice lab](#local-voice-lab) follows [13.8](milestone-13.md#zero-gravity-practice) and precedes
+**Complete.** The [local voice lab](#local-voice-lab) follows [13.8](milestone-13.md#zero-gravity-practice) and precedes
 [14 · Story & Missions](milestone-14.md).
 
 **Goal.** Make a line easy to change. Rewrite a short reply from Pip, regenerate
@@ -14,16 +14,15 @@ Reserve **10–14 weeks for the first two phases**. Use this time to test editin
 local models and reliable regeneration. These estimates leave room to experiment.
 Move on once the workflow passes review.
 
-| Phase                                                | Proposed time            | Decision at review                                              |
-| ---------------------------------------------------- | ------------------------ | --------------------------------------------------------------- |
-| 13.9.1 · Dialogue files and voice profiles           | 4–6 weeks                | Can we change a line or swap a voice without editing game code? |
-| 13.9.2 · Casting, identity checks and generation     | 6–8 weeks                | Can we regenerate just the changed line and detect stale audio? |
-| 13.9.3 · Playback, portraits and subtitles           | 2 weeks                  | Does each line work with speech on, off or unavailable?         |
-| 13.9.4 · Spatial audio, radio effects and priorities | 2 weeks                  | Can the player locate a speaker and hear urgent warnings?       |
-| 13.9.5 · Optional local text-to-speech               | 1–2 weeks for evaluation | Should live synthesis ship, stay experimental or be deferred?   |
+| Phase                                                | Proposed time | Decision at review                                              |
+| ---------------------------------------------------- | ------------- | --------------------------------------------------------------- |
+| 13.9.1 · Dialogue files and voice profiles           | 4–6 weeks     | Can we change a line or swap a voice without editing game code? |
+| 13.9.2 · Casting, identity checks and generation     | 6–8 weeks     | Can we regenerate just the changed line and detect stale audio? |
+| 13.9.3 · Playback, portraits and subtitles           | 2 weeks       | Does each line work with speech on, off or unavailable?         |
+| 13.9.4 · Spatial audio, radio effects and priorities | 2 weeks       | Can the player locate a speaker and hear urgent warnings?       |
 
 Use **Characters & Interiors** for the same small test set throughout. Reuse a
-brief exchange with Pip, a warning and a line with a variable such as local time.
+brief exchange with Pip, a recorded warning and a subtitle-only line.
 Temporary voices are fine. Keep the tests isolated from Main saves, squadron
 radio and the multiplayer protocol.
 
@@ -61,7 +60,8 @@ scheduled speaker.
 To try a new profile, duplicate one in `profiles` and give it a unique lowercase
 ID. Set `delivery` to a short direction, `pace` to a positive multiplier (1 is
 normal speed), and `pronunciations` to a list of spellings and spoken forms.
-These settings leave the visible caption and typewriter timing unchanged.
+The visible caption keeps its original spelling. Publish a new recording to update
+the timing after a change to delivery, pace or pronunciation.
 
 ### Check the edits
 
@@ -382,23 +382,34 @@ This small test does not establish accuracy across the full roster.
    approval for comparison. Review choices survive other batches in the local
    `review.json`. Choose **Approve** or **Replace approval**. The previous WAV
    stays in the private cache. **Ready** means the approval can be published.
-6. **Publish to game** updates the selected speaker's fixed lines in
-   `public/assets/voices/manifest.json`. Check the listed removals before
+6. Use **Publish this line** on a **Ready** line to replace just that recording.
+   **Publish to game** updates all of the selected speaker's fixed lines in
+   `public/assets/voices/manifest.json`. Review the listed removals before
    confirming a change that drops old or unapproved entries. Other speakers
    keep their entries. A **Published** clip with a damaged public copy returns
    to **Ready** and can be repaired from its verified local take.
-7. Run `npm run voices -- verify` to check the published manifest, source
+7. When Whisper is installed, publishing aligns the script with the selected WAV
+   locally. The result shows **Word timing** or **Waveform timing**. If Whisper
+   is unavailable or the alignment fails validation, the waveform still drives
+   playback. To add timings to an earlier published approval, install Whisper,
+   select its line and choose **Add word timing**.
+8. With the local game running, press **7** during the matching exchange. The new
+   recording plays on replay or on the next visit. An already playing line finishes
+   normally. Refresh the game after editing dialogue or profiles, and rebuild
+   packaged games to include the updated recordings.
+9. Run `npm run voices -- verify` to check the published manifest, source
    captions and profiles, timing and WAV checksums without installed models.
    Include the manifest and referenced WAV files when sharing a game build.
    Check the model and voice terms before distributing audio.
 
 The version 1 manifest records each line's stable ID, speaker, language, caption,
-mood, duration in seconds, caption interval, model revision and checksums for
+mood, duration in seconds, caption interval, optional word end times in seconds,
+model revision and checksums for
 the source, recipe, reference and file. The lab writes dry mono PCM16 WAVs named
 by content checksum before atomically replacing the manifest. Existing audio
 files remain available for older manifests. Private prompts, hardware details,
 transcripts and voiceprints stay outside the game. Roster sample lines and the
-example resident shift are for auditions only. The game reads the manifest on the first voiced exchange of a flight session.
+example resident shift are for auditions only. The game revalidates the manifest on each line and replay.
 
 **Verification.** In an isolated project with a separate cast, changing only
 `pip.clocks` invalidated its published clip. Automatic rendering queued one
@@ -410,22 +421,22 @@ finished both lines. These were short local trials, not an overnight endurance r
 
 ## 13.9.3 — Playback, portraits and subtitles
 
-**In progress.** [Watch Socket on the radio and Pip in the hangar](../verification/milestone-13/crew-voices.mp4)
+**Complete.** [Watch Socket on the radio and Pip in the hangar](../verification/milestone-13/crew-voices.mp4)
 with the in-game audio mix. Start **Characters & Interiors → Worn P-8**. Press **Y** then
 **5** to call Pip. Ask about the crate. Close with **Y**, press **F** to exit,
 walk to Pip and press **E**. The same answer plays in person. Socket is by the
 workbench. Miso and Juniper are available over the radio.
 
 The 18 fixed lines use temporary Qwen3-TTS recordings from a separate test library.
-They leave the player's casting and approvals untouched. Production may show them
-as **Outdated** until you cast and approve your own readings. Publishing replaces
-the selected speaker's entries and withdraws any unapproved ones listed in the
-preview. Relaunch the realm to pick up a new manifest. Variable resident replies
-still use text. Spatial sound and radio processing follow in Phase 4.
+Before casting, **In game** indicates that a matching recording is playable.
+**Published** indicates that the recording matches your local approval and
+current cast. The sample library leaves personal casting and approvals untouched.
+Variable resident replies still use text.
 
-The portrait rests during pauses. A typewriter subtitle follows the audible
-parts of the line, with extra time for punctuation. Timing is approximate within
-a phrase. **0** reveals the whole line without cutting off speech. **7** replays
+All 18 sample clips have word timing. The typewriter advances through audible
+parts of each word. The portrait uses the speaker's animated expression while
+talking and rests during pauses. Individual mouth shapes are not phoneme-aligned.
+**0** reveals the whole line without cutting off speech. **7** replays
 it without accepting a choice twice. Reduced motion shows the complete caption
 and a still portrait. Screen readers get the complete line. Muted, unavailable,
 stale or damaged clips use timed captions. Use **Esc → Audio** to adjust volume.
@@ -433,32 +444,64 @@ stale or damaged clips use timed captions. Use **Esc → Audio** to adjust volum
 **Review.** The [radio and hangar replays](../playtesting/README.md#crew-radio)
 passed in Chromium with speech on, muted and an empty manifest. Checks included
 interruptions, replay without duplicate acceptance, instant reveal and reduced
-motion. The video captures the shared browser mix. Before closing this phase,
-review the remaining performances and try replacing a reading through Production.
+motion. The video captures the shared browser mix. In a separate library,
+Production replaced Pip's 5.04 s answer about the clocks with a 5.20 s take.
+The running browser used the new recording on radio replay and in the hangar.
+The other 17 entries stayed unchanged. In that run, all 17 words finished
+printing within about 60 ms of their published boundaries. This measures display
+timing against the local alignment. The model's word estimates can vary.
 
 ## 13.9.4 — Spatial audio, radio effects and priorities
 
-Position in-person voices at the speaker. Audition room reflections, station PA,
-suit and radio treatments using the same dry performance. Keep incoming radio
-centered. Prioritize safety and combat over mission calls, then ambient chatter.
-Bound the queue, discard stale chatter and lower background music during speech.
-Urgent cues use ready clips and never wait for synthesis.
+**Complete.** [Hear the same recording twice](../verification/milestone-13/voice-acoustics.mp4),
+first on the radio and then beside Pip's crate. Both use the published
+`pip.clocks` take. Put on headphones and try **Y → 5 → 5** from the Worn P-8.
+Close the call with **Y**, disembark with **F**, approach Pip and press **E**.
+Ask what's inside. The radio stays centered, with a restricted frequency range
+and soft distortion. In person, direction and distance follow the speaker
+relative to the pilot. Survey Hangar 1 has a longer reflection than the Helios
+lounge or Rime relay workshop. Open air adds no room reflections. No extra
+voice renders or changes to Voice Lab approvals are needed.
 
-**Review.** Walk around a speaking character, then hear them on the radio. Interrupt
-a call with a warning and check intelligibility, caption order and clean recovery.
-Flight controls and landing guidance must remain available.
+**Verification.** In Chromium, the 1366 × 768 gameplay capture used the radio
+processor and then the hangar panner and reverb. A separate 48 kHz offline
+Web Audio check rendered one second of Pip's line with the source 1 m to either
+side and 0.7 m ahead. The near ear was about 4.6 dB louder on each side in
+the hangar. The radio channels matched. The residual sound after the source
+stopped was strongest in the hangar, then the workshop, then the lounge.
+These are synthetic room responses. The close-up still holds walking controls.
 
-## 13.9.5 — Optional local text-to-speech
+### Emergency calls, station announcements and suits
 
-Test an opt-in worker for variable lines such as a credit amount or a local departure
-time. Compare it with a pre-generated phrase plus a precise caption. Measure download
-size, cold and warm time to first audio, memory and flight frame times on the target
-desktop. Cancel obsolete requests and cap cached audio. Keep generation off the
-simulation and render threads. Never send private dialogue to a remote service.
+[Watch a station arrival and a suit warning during Pip’s call](../verification/milestone-13/voice-priority.mp4).
+Eight short, prerecorded system lines live in `public/assets/comms`.
 
-**Review.** Decide whether to release live synthesis, keep it in the lab or defer it.
-Document the measurements and distribution terms that support the decision.
-No essential instruction, combat alert or mission step depends on the worker.
+- Collision and exposure alerts outrank critical hull, shields down and insufficient
+  route fuel. The existing collision and fuel chimes keep their own timing.
+  A repeating danger chime keeps the conversation on hold. One-shot warnings
+  release the line when the message finishes, even if the pilot is still exposed.
+- A warning holds the current recording, typewriter and portrait together. Resuming
+  uses the same take and playback offset. Closing the conversation cancels it.
+  The controls and interaction log are independent of playback.
+- A sealed pressure or expedition suit adds helmet filtering outside. The suit
+  reports a safe seal when the channel is free. Exposure uses the same calculation
+  as pilot damage. Returning to shelter or correcting the suit clears the warning.
+- Survey Hangar 1 and surface ports have separate arrivals with loudspeaker
+  filtering and reflections. A call cuts off the PA. At most one unplayed arrival
+  can wait for up to six seconds while the pilot stays in the area.
+- Speech lowers engine and traffic levels. The game has no background music
+  channel. Future mission conversations can use the current foreground cue.
+
+**Verification.** In isolated Chromium profiles, the radio replay cut off the
+hangar welcome with a call at 980 × 600. It passed with speech enabled, muted
+and unavailable. In the production preview on Lyra, changing out of the
+expedition suit held Pip’s subtitle at “Pip here.” during the exposure warning.
+The same call resumed and finished. After restoring protection, the pilot
+walked 95 m, reloaded on foot, returned to the P-8 and took off. These checks
+covered solo play. Ship warning priority was checked with simulated audio nodes.
+See the [replay guide](../playtesting/README.md#crew-radio) for the controls.
+Unit tests cover simultaneous warnings, late audio, cancelled calls, muted
+captions, stale announcements and resumption from a saved offset.
 
 ## Handoff to Milestone 14
 
@@ -467,6 +510,10 @@ Give [14.2](milestone-14.md#142--dialogue-and-radio) the validated format, sampl
 files, editing guide, generation command and playback controls. The samples can
 be replaced freely. No cast approvals, full dialogue migration or finished voice
 library are required.
+
+Write all NPC dialogue in advance, including radio calls, combat chatter and
+mission branches. Publish approved recordings through the Voice Lab. A missing
+recording leaves the authored subtitle available.
 
 Milestone 14 writes and revises the conversations, selects voices and produces
 campaign clips as scenes take shape. It owns branching, objectives, story saves

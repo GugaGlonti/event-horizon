@@ -1460,11 +1460,10 @@ retain the denials in open space and at unsupported berths.
 
 ### 13.9 — NPC voice and dialogue framework
 
-**Phase 3 in progress.** Try the [voiced conversations](../flight-manual.md#crew-radio) in person and over the radio. [Publish approved NPC recordings](milestone-13.9.md#publish-to-the-game) in the local voice lab. [Edit dialogue and voice profiles](milestone-13.9.md#edit-the-dialogue) in JSON.
-The [five-phase voice plan](milestone-13.9.md) reserves 4–6 weeks for
-editable dialogue files and voice profiles, then 6–8 weeks for local model trials and
-automated clip generation. Reuse a few sample lines for playback, spatial audio and
-optional live synthesis. Milestone 14 owns campaign writing and casting.
+**Complete.** Warnings interrupt conversations, which take precedence over the station PA. Sealed suits add a helmet intercom outdoors. [Compare Pip’s voice on the radio and in the hangar](../verification/milestone-13/voice-acoustics.mp4). Try the [voiced conversations](../flight-manual.md#crew-radio) in person and over the radio. [Publish approved NPC recordings](milestone-13.9.md#publish-to-the-game) in the local voice lab. [Edit dialogue and voice profiles](milestone-13.9.md#edit-the-dialogue) in JSON.
+The [four-phase voice framework](milestone-13.9.md) covers editing, casting,
+publishing and playback. All NPC dialogue is written and recorded in advance.
+Milestone 14 owns campaign writing and casting.
 
 ## Simulation and ownership
 

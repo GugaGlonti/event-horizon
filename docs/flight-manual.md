@@ -534,9 +534,26 @@ You can keep steering or walking during a call.
 | 8     | End the call and choose another contact |
 | Y     | Close the radio                         |
 
-Pip and Socket also speak in person. Approach them and press **E**. Use **0** to
-read ahead while the voice continues or **7** to hear the current line again.
+Pip and Socket also speak in person. Approach them and press **E**. With headphones,
+listen for the speaker's direction and the reflections in the hangar. Calls stay
+centered and have a filtered radio sound. [Hear both versions](verification/milestone-13/voice-acoustics.mp4).
+
+When a warning cuts in, the talking portrait and subtitle pause with the voice.
+Keep the call open to pick up where you left off. Closing the call cancels the
+rest of that line. A collision alarm holds the call until the alarm stops.
+The ship also reports low route fuel, lost shields and critical hull integrity.
+
+Listen for the public address system when you step onto a station deck or
+surface apron. Calling someone takes priority over the announcement. Outside,
+the pressure and expedition suits give incoming voices a helmet sound. If you
+hear an exposure warning, check the hazard readout and use **H** to change
+suits or return to shelter. A sealed suit alone might leave you exposed to cold.
+
+Use **0** to read ahead while the voice continues or **7** to hear the current line again.
 Use **Esc → Audio → NPC voices** to mute speech or adjust **Voice volume**.
+This includes the ship, suit and PA. Collision and fuel chimes have their own switch.
+After [publishing a replacement](milestones/milestone-13.9.md#publish-to-the-game),
+press **7** during that line to hear the new take in the running local game.
 A missing recording still shows the dialogue. Residents on rounds use text.
 
 The subtitle stays visible after the portrait finishes speaking. Reduced motion

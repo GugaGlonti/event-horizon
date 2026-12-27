@@ -225,7 +225,7 @@ Plans for species without a model are provisional. A present clip still needs vi
   Try **Worn P-8** for the [maintenance visit](docs/milestones/milestone-13.md#stage-4-review)
   or **Hangar approach** to fly in first. The [other lab starts](docs/milestones/milestone-13.md#stage-5-review)
   include a crowded room, Silver Run and Port Helios by day or night.
-- **In progress** — [13.9 · NPC Voice & Dialogue Framework](docs/milestones/milestone-13.9.md).
+- **Complete** — [13.9 · NPC Voice & Dialogue Framework](docs/milestones/milestone-13.9.md).
   [Edit Pip’s dialogue, the resident shift reply and voice profiles](docs/milestones/milestone-13.9.md#edit-the-dialogue)
   in JSON and preview with `npm run dialogue:check`. Start the [local voice lab](docs/milestones/milestone-13.9.md#local-voice-lab)
   with `npm run voices` to compare NPC takes across Kokoro, KittenTTS and Piper.
@@ -238,10 +238,18 @@ Plans for species without a model are provisional. A present clip still needs vi
   **Production** can regenerate outdated lines automatically and
   [publish approved audio](docs/milestones/milestone-13.9.md#publish-to-the-game)
   under `public/assets/voices`. Run `npm run voices -- verify` to check the manifest.
-  **Phase 3 is in progress.** Hear 18 temporary readings with animated portraits and
+  Choose **Publish this line** in Production and press **7**
+  during that exchange to replay the new voice. Publishing with local Whisper adds
+  word timing. The 18 sample recordings include animated portraits and
   [timed subtitles](docs/flight-manual.md#crew-radio). Press **Y** then **5** for Pip
   or approach Pip in Survey Hangar 1 and press **E**. **Esc → Audio** controls speech.
-- **Then** — [14 · Story & Missions](docs/milestones/milestone-14.md). See the [editable campaign schedule](docs/milestones/milestone-14.md#chapter-i-schedule).
+  [Compare the same line on the radio and in the hangar](docs/verification/milestone-13/voice-acoustics.mp4).
+  Local voices follow the speaker with room reflections. Radio calls stay centered
+  and use a narrow frequency range with mild distortion. Emergency warnings pause
+  the voice, portrait and subtitle together. Listen for station announcements
+  after disembarking and a helmet intercom when wearing a sealed suit outside.
+  Missing recordings fall back to the authored subtitles.
+- **Next** — [14 · Story & Missions](docs/milestones/milestone-14.md). See the [editable campaign schedule](docs/milestones/milestone-14.md#chapter-i-schedule).
 - **Later** — [15 · Expanded Interiors, EVA & Boarding and 16 · Ground Combat & Advanced NPC Behavior](docs/milestones/milestone-13.md#proposed-roadmap).
 
 <details>

@@ -184,13 +184,38 @@ foreground cue. Starting another line, losing focus or leaving the conversation
 stops that cue and cancels pending requests. Session disposal releases its cache.
 
 The player validates the versioned manifest, source signature and WAV checksum
-using Web Crypto on localhost or HTTPS. It keeps six decoded clips and preloads
-up to two answers. A one-second load timeout, muted speech or a failed check
+using Web Crypto on localhost or HTTPS. Each new cue revalidates the manifest
+and shares that snapshot with up to two preloaded answers. The six-entry cache
+is keyed by audio checksum. Subtitle positions are computed for each cue so a
+timing update takes effect even when the audio is cached. A one-second load timeout, muted speech or a failed check
 switches to timed captions. `SpokenCaption` samples the audio clock against
 25 ms windows of recorded speech to animate the portrait and reveal text in a
-DOM ref. Playback cannot advance gameplay or create mission evidence.
+DOM ref. When Whisper supplied word boundaries, the typewriter interpolates
+between them using only the audible windows. Playback cannot advance gameplay or create mission evidence.
 Portrait failure falls back to a still and then initials. Screen readers receive
 the full caption once per line.
+
+Each cue owns a `VoicePath` between its dry source and the shared speech gain.
+`BoardingScene` projects the talk target at its authored height into the
+conversation camera's horizontal axes relative to the pilot's ears. All points
+are deck-local. The shared Web Audio listener stays fixed. A distance-attenuated
+HRTF panner feeds the direct path and a damped stereo convolution for enclosed
+spaces. The session lazily caches up to four impulses including the PA. A natural ending
+lets the room decay, while interruption cuts the tail and releases the nodes.
+Radio uses centered filtering and soft saturation. Both paths use the original
+source clock for captions and portrait activity. Processor setup failure falls
+back to the dry recording.
+
+`FlightSession` supplies `CommsAudio` with ship, alert and visit state. It
+preloads eight system recordings once the shared mix unlocks. A missing clip
+uses text immediately and can never play late. The active system message and
+one expiring station welcome share the channel with crew dialogue. An emergency
+stops the current NPC source, keeps its decoded buffer and offset, and rebuilds the
+route on release. The caption clock also holds when only text is available.
+No interaction callback runs on resume. The HUD subscribes to message changes.
+The existing mix lowers engine and traffic levels during speech. Session
+disposal aborts pending requests and disconnects both routes before closing
+the shared context.
 
 The [voice lab](milestones/milestone-13.9.md#local-voice-lab) reads these same lines and
 voice profiles in a separate loopback Node process. `scripts/voiceLab` owns verified
@@ -218,8 +243,11 @@ advisory flags with the take. Human selections live in the local library and app
 exports go to separate folders. Production snapshots the validated JSON catalogue
 between jobs. A per-line review queue keeps completed renders separate from approvals.
 An optional server-side check submits only outdated lines to the same batch runner.
-Publishing revalidates the speaker's approvals and effective cast, stages content-named
-WAVs, then atomically switches the versioned manifest under `public/assets/voices`.
+Publishing revalidates approvals and the effective cast for a line or speaker,
+then stages content-named WAVs. When installed, offline Whisper aligns the authored
+words to those recordings before the lab atomically switches the versioned
+manifest under `public/assets/voices`. Only numeric word boundaries ship with the
+caption. A single-line update preserves the rest of the manifest.
 The game needs only that asset directory. Voice generation remains independent of
 Colyseus and saved player state.
 
