@@ -6,6 +6,7 @@ import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { type GlobeCenter, surveyBody } from '../globeProjection';
+import { CapitalName } from './CapitalName';
 import { formatBearing, formatDistance, type SystemChartProps } from './LocalSystemMap';
 import { MapHeading } from './MapHeading';
 import { type GlobeLocation, PlanetGlobe } from './PlanetGlobe';
@@ -155,7 +156,19 @@ export function PlanetaryMap({
               className="min-w-0 cursor-pointer border border-line px-2 py-2 text-left text-xs hover:border-phosphor/60 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-instrument aria-pressed:bg-instrument/5 aria-pressed:text-instrument"
             >
               <span className="flex flex-wrap items-baseline gap-x-3 uppercase">
-                {location.symbol} {location.name}
+                {'kind' in location && location.kind === 'capital' ? (
+                  <CapitalName name={location.name} />
+                ) : (
+                  <span>
+                    <span
+                      aria-hidden="true"
+                      className="inline-block w-4 text-center align-[-0.09em] text-[1.5em] leading-[0]"
+                    >
+                      {location.symbol}
+                    </span>
+                    &nbsp;{location.name}
+                  </span>
+                )}
                 <span className="text-[11px] text-phosphor-dim">{location.label}</span>
               </span>
               <span className="block text-[11px] uppercase text-phosphor-dim">

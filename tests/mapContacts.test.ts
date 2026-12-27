@@ -37,9 +37,14 @@ describe('navigation map search', () => {
   it('matches a port by name or path with one selectable settlement per port', () => {
     const matches = search('vesper   survey rime');
     expect(matches).toHaveLength(1);
-    expect(matches[0]).toMatchObject({ name: 'Rime Survey', path: 'Vesper → Rime' });
+    expect(matches[0]).toMatchObject({
+      name: 'Rime Survey',
+      path: 'Vesper → Rime',
+      capital: false,
+    });
     expect(search('Rime Survey Spaceport')).toEqual(matches);
     const [helios] = search('port helios');
+    expect(helios?.capital).toBe(true);
     expect(stationForTarget(solara.stations, helios?.contactId ?? null)?.id).toBe(
       'pelagos-capital-0-spaceport',
     );

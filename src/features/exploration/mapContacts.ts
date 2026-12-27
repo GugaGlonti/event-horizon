@@ -34,6 +34,7 @@ export interface MapDestination {
 
 interface SearchEntry extends MapDestination {
   name: string;
+  capital: boolean;
   label: string;
   path: string;
 }
@@ -51,6 +52,7 @@ export function mapDestinations(
         systemId,
         contactId: null,
         name: system.name,
+        capital: false,
         label: 'System',
         path: systemId === current.id ? 'Current system' : 'Galaxy',
       });
@@ -66,6 +68,7 @@ export function mapDestinations(
         systemId,
         contactId: contact.id,
         name: contact.name,
+        capital: contact.kind === 'capital',
         label: port ? `${bodyLabel(contact)} / Spaceport` : bodyLabel(contact),
         path: parent && parent.kind !== 'star' ? `${system.name} → ${parent.name}` : system.name,
       });

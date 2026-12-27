@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ExplorationSession } from '../ExplorationSession';
 import { type MapDestination, mapDestinations, searchDestinations } from '../mapContacts';
+import { CapitalName } from './CapitalName';
 
 const initialRows = 12;
 
@@ -139,7 +140,9 @@ export function MapSearch({
                 onClick={() => choose(result)}
                 className="grid grid-cols-3 items-center gap-3 w-full cursor-pointer border-l-2 border-transparent px-3 py-2 text-left uppercase hover:bg-phosphor/10 aria-selected:border-instrument aria-selected:bg-instrument/10 aria-selected:text-instrument"
               >
-                <span className="block text-sm">{result.name}</span>
+                <span className="block text-sm">
+                  {result.capital ? <CapitalName name={result.name} /> : result.name}
+                </span>
                 <span className="text-xs text-phosphor-dim">{result.path}</span>
                 <span className="text-right text-xs text-phosphor-dim">{result.label}</span>
               </button>

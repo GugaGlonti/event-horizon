@@ -7,6 +7,7 @@ import { MapHeading } from '@/features/exploration/components/MapHeading';
 import { GALAXY_CHART_VIEW_BOX, galaxyChartRoute } from '@/features/exploration/hyperspaceLane';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
+import { CapitalName } from './CapitalName';
 
 const chartStars = Array.from({ length: 90 }, (_, index) => ({
   x: (index * 137 + 59) % 1000,
@@ -41,6 +42,14 @@ export function GalaxyMap({
     hyperspaceDuration(distance) +
     HYPERSPACE_TIMING.EXITING;
   const exploration = session.exploration;
+  const highlights = selected
+    ? [
+        ...selected.bodies.flatMap((body) =>
+          (body.settlements ?? []).filter((city) => city.kind === 'capital'),
+        ),
+        ...(selected.stations ?? []).filter((station) => station.type !== 'surface'),
+      ]
+    : [];
   return (
     <section
       aria-label="Galaxy chart"
@@ -194,16 +203,17 @@ export function GalaxyMap({
                   {selected.bodies.flatMap((b) => b.settlements ?? []).length} settlements
                 </dd>
                 <dd className="mt-1 text-xs leading-5 normal-case text-phosphor-dim">
-                  {selected.bodies
-                    .flatMap((b) =>
-                      (b.settlements ?? []).filter((c) => c.kind === 'capital').map((c) => c.name),
-                    )
-                    .concat(
-                      (selected.stations ?? [])
-                        .filter((s) => s.type !== 'surface')
-                        .map((s) => s.name),
-                    )
-                    .join(' / ') || 'Uninhabited survey worlds'}
+                  {highlights.length === 0 && 'Uninhabited survey worlds'}
+                  {highlights.map((site, index) => (
+                    <span key={site.id}>
+                      {index > 0 && ' / '}
+                      {'kind' in site && site.kind === 'capital' ? (
+                        <CapitalName name={site.name} />
+                      ) : (
+                        site.name
+                      )}
+                    </span>
+                  ))}
                 </dd>
               </div>
             </dl>
