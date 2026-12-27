@@ -1,0 +1,567 @@
+import {
+  BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  InterleavedBuffer,
+  InterleavedBufferAttribute,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  Quaternion,
+  Vector3,
+} from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Concourse } from '@/engine/characters/concourse';
+import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
+import { walkingPorts } from '@/engine/characters/walkingPorts';
+import { generateCityLayout } from '@/engine/planetary/cityLayout';
+import { cityPaving, PAVING_STRIDE } from '@/engine/planetary/cityPaving';
+import { type CityState, destroyed } from '@/engine/planetary/cityState';
+import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
+import { urbanPlan } from '@/engine/planetary/urbanPlan';
+import { resolveRealm } from '@/engine/realms/realmWorlds';
+import type { Site } from '@/engine/realms/structureSites';
+import { terminalAt } from '@/engine/stations/pelagosTerminals';
+import { spanCatalogue } from '@/engine/stations/portFrames';
+import { type PortModel, portModels, portVariant } from '@/engine/stations/portModules';
+import { rime } from '@/engine/stations/rime';
+import { habitatFrame } from '@/engine/stations/solara';
+import type { StationDefinition } from '@/engine/stations/stationTypes';
+import { productionAsset } from '@/features/assets/assetCatalogue';
+import { concoursePanels } from '@/features/characters/ConcourseScene';
+import { portInserts } from '@/features/characters/PortInserts';
+import { deckPanels } from '@/features/characters/SurveyDeck';
+import { gates } from '@/features/characters/TerminalGates';
+import { workshopLabels, workshopParts } from '@/features/characters/Workshop';
+import { createBuildingGeometry } from '@/features/planets/rendering/buildingGeometry';
+import { urbanNames, urbanSite } from '@/features/planets/rendering/urbanBuildings';
+import { urbanGeometry } from '@/features/planets/rendering/urbanGeometry';
+import { transitArchitecture } from '@/features/planets/rendering/urbanTransitGeometry';
+import { disposeTransit } from '@/features/planets/rendering/urbanTransitParts';
+import { berthMarkings } from '@/features/stations/berthMarkings';
+import { havenGeometry } from '@/features/stations/havenGeometry';
+import { portGeometry } from '@/features/stations/heliosGeometry';
+import { decks } from '@/features/stations/RimeFloor';
+import { rimeApron } from '@/features/stations/rimeApron';
+import { RimeBuilder } from '@/features/stations/rimeBuilder';
+import { rimeExterior } from '@/features/stations/rimeExterior';
+import { rimeHall } from '@/features/stations/rimeHall';
+import { rimeRelay } from '@/features/stations/rimeRelay';
+import { rimeRooms } from '@/features/stations/rimeRooms';
+import { rimeVertical } from '@/features/stations/rimeVertical';
+import { solaraExterior } from '@/features/stations/solaraExterior';
+import { solaraSigns } from '@/features/stations/solaraSigns';
+import { surveyHangar } from '@/features/stations/surveyHangar';
+import { portSigns } from '@/features/stations/TerminalScene';
+import {
+  geometryCount,
+  kitSource,
+  owner,
+  type Source,
+  type SourceRange,
+  Survey,
+  urbanArea,
+} from './architectureMetrics';
+import { kits } from './registry';
+
+function variantIndex(id: string, label: string) {
+  const index = kits.find((k) => k.id === id)?.variants.indexOf(label) ?? -1;
+  if (index < 0) throw Error(`Missing production variant ${id} / ${label}`);
+  return index;
+}
+
+const urbanFiles: Readonly<Record<string, string>> = {
+  transit: 'urbanTransitGeometry.ts',
+  gardens: 'northGardens.ts',
+  research: 'rimeHeights.ts',
+  reef: 'havenMarina.ts',
+  marina: 'heliosSolar.ts',
+  'lots-civic': 'heliosSolar.ts',
+};
+function urbanSource(id: string, cityId: string, area: string): Source {
+  const [type, family] = id.split('#')[0]?.split('/') ?? [];
+  const file =
+    family === 'Public walk' ? 'urbanGeometry.ts' : (urbanFiles[area] ?? 'urbanGeometry.ts');
+  const key = id.split('#')[1];
+  if (!family || !key) throw Error(`Invalid city owner ${id}`);
+  if (type === 'urbanKit') {
+    const transit = area === 'transit' && family === '16';
+    const variant = transit
+      ? urbanSite(cityId) === 'helios'
+        ? 1
+        : 0
+      : variantIndex(family, portVariant);
+    return kitSource(
+      id,
+      area,
+      { id: family, variant, ...(transit ? { adapted: true } : {}) },
+      'Authored',
+      transit ? 'Platform plates' : (kits.find((k) => k.id === family)?.name ?? family),
+      file,
+    );
+  }
+  const procedural = type === 'urban' && area !== 'transit';
+  return {
+    id,
+    family,
+    file,
+    area: type === 'urbanVenue' ? `venue-${key}` : area,
+    origin: procedural
+      ? 'Procedural Architecture'
+      : type === 'urbanLandmark' ||
+          type === 'urbanBespoke' ||
+          type === 'urbanVenue' ||
+          area === 'transit'
+        ? 'Bespoke Architecture'
+        : 'Unclassified',
+    placement: procedural ? 'Procedural' : 'Authored',
+  };
+}
+
+export function streetInventory(
+  s: Survey,
+  base: Matrix4,
+  city: SettlementDefinition,
+  landmark = true,
+) {
+  const plan = urbanPlan(city);
+  if (!plan) return;
+  const venues = new Set(plan.venues.map((v) => v.id));
+  const meshes = urbanGeometry(plan, true, landmark);
+  try {
+    for (const g of meshes) {
+      if (g.userData.urbanMaterial === 3) continue; // Canal water is environmental.
+      const ranges: SourceRange[] = g.userData.sources ?? [];
+      if (geometryCount(g) && ranges[0]?.start !== 0) throw Error('Missing street provenance');
+      for (const [i, r] of ranges.entries()) {
+        const end = ranges[i + 1]?.start ?? geometryCount(g);
+        if (!r.id || r.start === end) continue;
+        s.add(
+          urbanSource(r.id, city.id, urbanArea(r.id, venues) ?? 'high-street'),
+          g,
+          base,
+          r.start,
+          end,
+        );
+      }
+    }
+  } finally {
+    for (const g of meshes) g.dispose();
+  }
+  const platforms = transitArchitecture(city);
+  platforms.updateMatrixWorld(true);
+  try {
+    platforms.traverse((mesh) => {
+      if (!(mesh instanceof Mesh)) return;
+      const id = mesh.userData.owner ?? mesh.parent?.userData.owner;
+      if (!id) throw Error('Missing transit provenance');
+      s.add(
+        urbanSource(id, city.id, 'transit'),
+        mesh.geometry,
+        new Matrix4().multiplyMatrices(base, mesh.matrixWorld),
+      );
+    });
+  } finally {
+    disposeTransit(platforms);
+  }
+}
+export function installedSource(id: string, part: string): Source {
+  const family = id.slice(0, id.indexOf('#')).split('/')[1];
+  if (id.startsWith('portFrames/') && family) {
+    const span = spanCatalogue.find(
+      (span) => family === span.model || (span.id === '20' && family === 'Solara array'),
+    );
+    if (!span) throw Error(`Missing production span ${family}`);
+    const variant = kits.find((k) => k.id === span.id)?.variants.indexOf(span.name) ?? -1;
+    if (variant < 0) throw Error(`Unregistered span ${family}`);
+    const file = {
+      '01': 'terminalGeometry.ts',
+      '18': 'heliosSpan.ts',
+      '20': 'solaraFrames.ts',
+      '21': 'rimeSpan.ts',
+      '22': 'havenTideglass.ts',
+    }[span.id];
+    return kitSource(id, part, { id: span.id, variant }, 'Authored', family, file);
+  }
+  const kit = id.startsWith('passengerParts/') ? '01' : id.startsWith('medical/') ? '14' : null;
+  return kit && family
+    ? kitSource(
+        id,
+        part,
+        { id: kit, variant: 0, adapted: true },
+        'Authored',
+        family,
+        kit === '01' ? 'passengerParts.ts' : 'kits/medical.ts',
+      )
+    : owner(id, part);
+}
+function read(
+  s: Survey,
+  g: BufferGeometry,
+  frame: Matrix4,
+  area: string,
+  station?: StationDefinition,
+) {
+  const ranges: SourceRange[] = g.userData.sources ?? [{ id: g.userData.owner, start: 0 }];
+  const sections: SourceRange[] = g.userData.sections ?? [];
+  for (const [i, r] of ranges.entries()) {
+    const end = ranges[i + 1]?.start ?? geometryCount(g);
+    if (end === r.start || r.id === '') continue;
+    if (!r.id) throw Error('Missing architectural owner');
+    const berth = station?.ports.find((p) => r.id === `berthMarkings/Berth guides#${p.id}`);
+    const part =
+      berth?.kind === 'external'
+        ? 'pier'
+        : (sections.findLast((a) => a.start <= r.start)?.id ?? area);
+    const source = installedSource(r.id, part);
+    s.add(source, g, frame, r.start, end);
+  }
+}
+function installations(
+  s: Survey,
+  items: { matrix: Matrix4 }[],
+  owners: string[],
+  frame: Matrix4,
+  area: string,
+) {
+  if (items.length !== owners.length) throw Error('Missing port panel provenance');
+  const batches = new Map<string, { matrix: Matrix4 }[]>();
+  items.forEach((item, i) => {
+    const id = owners[i];
+    if (!id) throw Error('Missing owner');
+    const group = batches.get(id) ?? [];
+    group.push(item);
+    batches.set(id, group);
+  });
+  for (const [id, batch] of batches) {
+    if (!id.startsWith('portParts/')) {
+      panels(s, owner(id, area), batch, frame);
+      continue;
+    }
+    const family = id.slice(10).split('#')[0] as PortModel;
+    const key = portModels[family];
+    const variant = kits.find((k) => k.id === key)?.variants.indexOf(portVariant) ?? -1;
+    if (variant < 0) throw Error(`Unregistered production variant ${family}`);
+    panels(
+      s,
+      kitSource(id, area, { id: key, variant }, 'Authored', family, 'portParts.ts'),
+      batch,
+      frame,
+    );
+  }
+}
+function panels(s: Survey, source: Source, items: { matrix: Matrix4 }[], frame: Matrix4) {
+  const box = new BoxGeometry(),
+    m = new Matrix4();
+  try {
+    for (const panel of items) s.add(source, box, m.multiplyMatrices(frame, panel.matrix));
+  } finally {
+    box.dispose();
+  }
+}
+// Decode vertex streams in the worker without KTX2 textures or a WebGL renderer.
+// A missing binary still has a manifest cost, never an invented solid bounding box.
+async function landmark(s: Survey, sources: [Source, Matrix4][], id: string) {
+  const asset = productionAsset(id),
+    lod = asset.lods[0];
+  if (!lod) throw Error('Missing reference LOD');
+  const plain = new MeshBasicMaterial();
+  const models: Mesh[] = [];
+  try {
+    try {
+      const result = await fetch(`${import.meta.env.BASE_URL}assets/${asset.file}`);
+      if (!result.ok) throw Error('Asset unavailable');
+      const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+      loader.register(() => ({ name: 'inspection-positions', loadMaterial: async () => plain }));
+      const { scene } = await loader.parseAsync(await result.arrayBuffer(), '');
+      scene.updateMatrixWorld(true);
+      scene.getObjectByName(lod.node)?.traverse((o) => {
+        if (o instanceof Mesh) models.push(o);
+      });
+    } catch {
+      // Use only the independently verified manifest fields below.
+    }
+    const complete =
+      models.reduce((sum, m) => sum + geometryCount(m.geometry) / 3, 0) === lod.triangles;
+    for (const [original, frame] of sources) {
+      const source = { ...original, file: asset.source };
+      if (complete) {
+        for (const mesh of models)
+          s.add(source, mesh.geometry, new Matrix4().multiplyMatrices(frame, mesh.matrixWorld));
+      } else {
+        const entry = s.record(source);
+        entry.coverage = null;
+        entry.triangles = lod.triangles;
+        entry.bounds.min.fromArray(lod.minimum);
+        entry.bounds.max.fromArray(lod.maximum);
+        entry.bounds.applyMatrix4(frame);
+      }
+    }
+  } finally {
+    plain.dispose();
+    for (const m of models) m.geometry.dispose();
+  }
+}
+function signs(s: Survey, batch: ReturnType<typeof solaraSigns>, frame: Matrix4, area: string) {
+  try {
+    read(s, batch.geometry, frame, area);
+  } finally {
+    batch.geometry.dispose();
+    batch.texture.dispose();
+  }
+}
+async function orbital(s: Survey, base: Matrix4) {
+  const tilted = base
+    .clone()
+    .multiply(
+      new Matrix4().compose(
+        new Vector3().fromArray(habitatFrame.position),
+        new Quaternion().fromArray(habitatFrame.quaternion),
+        new Vector3(1, 1, 1),
+      ),
+    );
+  for (const [frame, parts, area] of [
+    [tilted, solaraExterior, 'ring'],
+    [base, surveyHangar, 'hall'],
+  ] as const) {
+    const models = Object.values(parts());
+    try {
+      for (const g of models) {
+        read(s, g, frame, area);
+      }
+    } finally {
+      for (const g of models) g.dispose();
+    }
+  }
+  signs(s, solaraSigns(), base, 'hangar');
+  for (const g of portInserts('orbital')) {
+    try {
+      read(s, g, new Matrix4(), 'hangar');
+    } finally {
+      g.dispose();
+    }
+  }
+  const deck = new Matrix4().makeTranslation(0, surveyDeckY, 0);
+  const workshop = owner('Workshop/Ship service workshop', 'hangar');
+  const fit: string[] = [];
+  installations(s, workshopParts(fit), fit, deck, 'hangar');
+  for (const sign of workshopLabels) {
+    const g = new PlaneGeometry(sign.width, sign.width * 0.375)
+      .rotateY(sign.yaw ?? (sign.front ? Math.PI : -Math.PI / 2))
+      .translate(...sign.at);
+    s.add(workshop, g, deck);
+    g.dispose();
+  }
+  const lounge: string[] = [];
+  installations(
+    s,
+    concoursePanels(new Concourse('orbital', 'empty'), lounge),
+    lounge,
+    new Matrix4(),
+    'hangar',
+  );
+  const plates = deckPanels();
+  installations(
+    s,
+    plates,
+    plates.map(() => 'portParts/Flight deck#survey'),
+    deck,
+    'hangar',
+  );
+  await landmark(
+    s,
+    [-78, 78].map((x) => [
+      owner(`meridian-beacon/Approach beacon#${x}`, 'hangar'),
+      base.clone().multiply(new Matrix4().makeRotationY(Math.PI).setPosition(x, -40, 219)),
+    ]),
+    'meridian-beacon',
+  );
+}
+function port(s: Survey, base: Matrix4, station: StationDefinition, z: number) {
+  const local = base.clone().multiply(new Matrix4().makeTranslation(0, 0, z));
+  const site = terminalAt(station.id);
+  if (site) {
+    const models = Object.values(site.site === 'haven' ? havenGeometry() : portGeometry());
+    try {
+      for (const g of models) {
+        read(s, g, local, 'port');
+      }
+    } finally {
+      for (const g of models) g.dispose();
+    }
+    signs(s, portSigns(site), local, 'port');
+    for (const [i, x] of site.padX.entries()) {
+      const door = new BoxGeometry(5.8, 3.5, 0.25).translate(x + site.gate, 8.35, site.front);
+      s.add(owner(`TerminalScene/Security screen#${i}`, 'port'), door, local);
+      door.dispose();
+    }
+  } else if (station.id === rime.id) {
+    const main = local.clone().multiply(new Matrix4().makeTranslation(0, rime.deck, 0));
+    const tower = main
+      .clone()
+      .multiply(
+        new Matrix4().makeRotationY(rime.turn).setPosition(rime.towerX, rime.upper, rime.towerZ),
+      );
+    for (const model of [rimeExterior, rimeApron, rimeVertical, rimeHall, rimeRooms, rimeRelay]) {
+      const b = new RimeBuilder();
+      model(b);
+      b.measure((g) => read(s, g, model === rimeRelay ? tower : main, 'port'));
+    }
+    const floor = decks();
+    read(s, floor, main, 'port');
+    floor.dispose();
+  } else throw Error('Unregistered terminal');
+  const owners: string[] = [];
+  const pieces = gates(site ?? rime, owners);
+  installations(s, pieces, owners, local, 'port');
+  for (const g of portInserts(site?.site ?? 'rime')) {
+    try {
+      read(s, g, local, 'port');
+    } finally {
+      g.dispose();
+    }
+  }
+  const slab = station.boxes.at(-1);
+  if (slab) {
+    const foundation = new RoundedBoxGeometry(1, 1, 1, 1, 0.018);
+    s.add(
+      owner('StationScene/Apron foundation', 'port'),
+      foundation,
+      base
+        .clone()
+        .multiply(
+          new Matrix4().compose(
+            new Vector3().fromArray(slab.center),
+            new Quaternion().fromArray(slab.orientation ?? [0, 0, 0, 1]),
+            new Vector3().fromArray(slab.size),
+          ),
+        ),
+    );
+    foundation.dispose();
+  }
+}
+
+async function district(s: Survey, base: Matrix4, city: SettlementDefinition, state?: CityState) {
+  const layout = generateCityLayout(city),
+    models = new Map<string, BufferGeometry>();
+  const generated = (id: string, family: string, file: string, area = 'roads'): Source => ({
+    id,
+    family,
+    file,
+    area,
+    origin: 'Procedural Architecture',
+    placement: 'Procedural',
+  });
+  const m = new Matrix4(),
+    p = new Vector3(),
+    q = new Quaternion(),
+    size = new Vector3();
+  const roadway = new PlaneGeometry().rotateX(-Math.PI / 2).translate(0, 0.5, 0);
+  const paving = cityPaving(city, layout.blocks);
+  const skyline = urbanSite(city.id);
+  const variant = skyline ? variantIndex('18', urbanNames[skyline]) : undefined;
+  const pavement = new BufferGeometry();
+  pavement.setIndex(new BufferAttribute(paving.indices, 1));
+  pavement.setAttribute(
+    'position',
+    new InterleavedBufferAttribute(new InterleavedBuffer(paving.vertices, PAVING_STRIDE), 3, 0),
+  );
+  try {
+    for (const b of layout.buildings) {
+      if (state && destroyed(state, b.id)) continue;
+      const area = `lots-${b.districtId}`;
+      if (b.template === 'observatory') {
+        if (skyline === 'helios') continue;
+        await landmark(
+          s,
+          [
+            [
+              {
+                ...owner('helios-observatory', area),
+                family: 'Solar observatory',
+                placement: 'Procedural',
+              },
+              base,
+            ],
+          ],
+          'helios-observatory',
+        );
+        continue;
+      }
+      let g = models.get(b.template);
+      if (!g) {
+        g = createBuildingGeometry(b.template, city.style, false, city.id);
+        models.set(b.template, g);
+      }
+      m.compose(
+        p.fromArray(b.center),
+        q.fromArray(b.orientation ?? [0, 0, 0, 1]),
+        size.fromArray(b.size),
+      ).premultiply(base);
+      const family = `${b.template} · ${b.use}`;
+      const source =
+        variant === undefined
+          ? generated(b.id, family, 'buildingGeometry', area)
+          : kitSource(b.id, area, { id: '18', variant }, 'Procedural', family, 'urbanBuildings.ts');
+      s.add(source, g, m);
+    }
+    const showLandmark = layout.buildings.some(
+      (b) => b.landmark && (!state || !destroyed(state, b.id)),
+    );
+    streetInventory(s, base, city, showLandmark);
+    for (const [i, b] of layout.roads.entries()) {
+      m.compose(
+        p.fromArray(b.center),
+        q.fromArray(b.orientation),
+        size.fromArray(b.size),
+      ).premultiply(base);
+      s.add(generated(`street/${i}`, 'Street segment', 'cityPlan'), roadway, m);
+    }
+    for (const [i, b] of layout.blocks.entries()) {
+      s.add(
+        generated(`lot/${b.id}`, 'Lot paving', 'cityPaving'),
+        pavement,
+        base,
+        i * 36,
+        (i + 1) * 36,
+      );
+    }
+    if (paving.indices.length > layout.blocks.length * 36)
+      s.add(
+        generated('lot/apron', 'Approach paving', 'cityPaving'),
+        pavement,
+        base,
+        layout.blocks.length * 36,
+      );
+  } finally {
+    for (const g of models.values()) g.dispose();
+    roadway.dispose();
+    pavement.dispose();
+  }
+}
+
+export async function inventory(site: Site) {
+  const pilot = walkingPorts[site.id];
+  const system = resolveRealm('structure-lab', true)?.systems.find((v) => v.id === pilot.system);
+  const station = system?.stations?.find((v) => v.id === pilot.station);
+  const pad = station?.ports[0];
+  if (!station || !pad) throw Error('Missing inspection site');
+  const city = system?.bodies
+    .find((b) => b.id === pilot.body)
+    ?.settlements?.find((c) => `${c.id}-spaceport` === station.id);
+  const frame = new Matrix4().makeTranslation(-pad.position[0], -pad.position[1], -pad.position[2]);
+  const s = new Survey();
+  if (city) port(s, frame, station, pad.position[2]);
+  else await orbital(s, frame);
+  const guides = berthMarkings(station);
+  try {
+    read(s, guides.geometry, frame, city ? 'port' : 'hangar', station);
+  } finally {
+    guides.geometry.dispose();
+  }
+  if (city) await district(s, frame, city, station.cityState);
+  return s.result();
+}

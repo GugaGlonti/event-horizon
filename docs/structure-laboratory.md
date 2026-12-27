@@ -1,5 +1,147 @@
 # Structure Laboratory construction guide
 
+See [Procedural cities](procedural-cities.md) for the production skyline variants, street bookmarks and ride starts.
+
+The desktop lab keeps layout changes and visits in memory.
+[Rime Survey](rime-survey.md) uses the shared compiler with its own production layout.
+Kit 01 is the reference. See `galleryPlan` in `src/engine/stations/passengerGallery.ts`,
+`src/features/structures/passengerParts.ts` and `tests/structureKit.test.ts`.
+
+See [Destination construction](destination-construction.md) for kits 18–25, the
+Expedition campus and Habitation wheel, production adapters and scale guidance.
+
+## Architecture Breakdown
+
+In **Cities** or **Space Stations**, open **Architecture Breakdown** next to the
+construction status. The status describes how the area was built. The panel groups
+the actual architectural components by their source. A generator can place a shared
+model or a kit part. **Inspect source** reports its placement separately.
+
+Select a source row to filter the scene. The small arrow opens its children. The
+percentages on _every_ row use the measured subtotal for the current area, including
+its children. Changing the bookmark or the light leaves this inventory intact.
+An empty scope has zero share. Missing measurements show N/A or a known subtotal.
+
+- **Highlight** mutes the context and redraws matching components with the original
+  depth buffer. **Isolate** shows just the matches. **Hide** removes the matches from
+  the normal scene. These filters temporarily override area visibility. **Restore**
+  resumes the previous setting. Selecting another area clears the selection.
+- **Locate** isolates a placement and orbits its transformed bounds in the first
+  berth's coordinates. It leaves a walking or layout view. **Reset view** restores
+  the bookmark. Walking and layout suspend filters so the pilot sees physical walls.
+  Picking and navigation never use a hidden mesh as a camera target.
+- **Inspect source** gives the builder or model, parent and placement. For a kit,
+  open its variant and use the return button in Kits. The lab keeps a single return
+  record with the exterior camera, bookmark, area, lighting, metric and selection.
+  A walking return restarts at the supported bookmark.
+- Try **Port Helios → Spaceport → Modular Kits → 08 → Port installation**.
+  Isolate a single flight deck, inspect its source, open Kit 08 and return to Cities.
+  In Rime, expand Kit 21 to see eight pressure spans. The two bespoke gallery entries
+  cover the end treatments and supporting architecture. Their planning reference
+  remains available separately. A common finish or dimension earns no kit credit.
+
+### What gets counted
+
+The inventory covers the intact development destination's permanent built fabric.
+A named structure, installed fixture, continuous assembly or independently placed
+module owns its geometry. A row of fixed seats counts as one installation. Repeated
+rows, fixtures, berths, decks, roads and generated lots have individual keys.
+A single gate's frame, railings and lights share its key even across material batches.
+The parent area sums its leaves without contributing another copy.
+
+Included sources are the terminal and station builders, fixed boarding decks,
+signage, service installations, berth markings, approach beacons, city buildings,
+roads and paving. The observatory is a bespoke asset on a generated civic lot.
+The inventory omits terrain, weather, landscaping, sky, shadows, actors, visiting
+ships, inspection helpers, moving shutters and lift mechanisms, and visit-only
+dressing. Permanent furnishings inside a larger named installation may be grouped
+with that installation. Detail replacing a proxy keeps the original placement ID.
+
+| Measurement            | Definition                                                                                                                                                                                                                                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Architectural coverage | Estimated cubic metres occupied by an approximately one-metre-thick sampled shell. Transform each triangle into berth space, project onto its dominant plane and sample at metre cell centres. Use a centroid sample for small triangles missed by the grid. Store the union of occupied cells.                  |
+| Instance count         | Number of distinct placed component IDs, independent of material splits, batches, streamed tiers and drawing passes. The additional family count groups placement names.                                                                                                                                         |
+| Triangle count         | Full reference builder index count divided by three, or vertex count divided by three for unindexed geometry. Apply once per placement. Use detailed city templates, near Rime models and LOD0 imported geometry. Exclude proxy tiers, repeated passes and fades. Frame submissions are separate in Diagnostics. |
+
+The first contributing surface owns a cell, in stable builder order, with the
+port ahead of generated city buildings, streets and lot paving. This keeps area
+totals additive across levels and overlap. Close fixtures can receive zero cells.
+The grid can exaggerate fine trim and understate thick solids. Coverage measures
+occupied shell cells, including decks and walls. It does not imply usable room
+volume, enclosed air, actual material quantity or a filled bounding box.
+The worker uses 16 × 8 × 16 m tiles and caps packed cell storage at 64 MiB.
+A failed GLB decode leaves coverage unavailable and uses the verified manifest
+triangle count. Its bounding box remains usable for Locate.
+
+### Registering architectural sources
+
+1. Give each placement a stable site-local ID. Reuse an existing plan key where
+   possible. For a procedural building, join the generator's lot ID and district
+   across all LODs. For merged components, mark the beginning of each contribution
+   with `PortBatch.source`, `component` or `RimeBuilder.source`. Supply the same ID
+   across structure, glazing, emissions and labels. An empty Rime tag explicitly
+   excludes a non-architectural contribution such as a character.
+2. Register the source in `architectureMetrics.ts` and the reference builder in
+   `architectureInventory.ts`. Unregistered source families appear as Unclassified.
+   Keep the source separate from the Authored or Procedural placement value. Pass
+   a `kitSource` to `Survey.add` only for an actual kit model placement. Supply the
+   catalogue ID, zero-based variant, adaptation flag and builder. Assign any custom
+   additions to a separate source. Use the same ID on the render model.
+3. Attach single-component ownership to `userData.owner`, merged ranges to
+   `userData.sources` or instance IDs to `instanceSelection`. Keep source offsets in
+   index or vertex units. Each instanced inspection batch supports 2,048 placements.
+   Filtering changes temporary groups or shader mask bits only during the draw.
+   The renderer still submits masked instances, so a lower pixel count need not
+   reduce frame triangle counts. The source mask tracks streamed scene replacements
+   and releases its listeners when discarded.
+4. The disposable worker runs only on demand. It reads production plans, generates
+   CPU geometry a model at a time and sends back only records and bounds. It decodes
+   imported vertices without textures. The selected site's records are reused
+   through scope, camera, metric and light changes. Replacing the site or leaving
+   cancels work. Rendering continues with normal streaming. A focused Rime filter
+   can admit the associated indoor batch to reveal a selected fixture.
+5. Exercise `tests/architectureBreakdown.test.ts` and the architecture replay in
+   [Playtesting](playtesting/README.md#structure-laboratory). When migrating an
+   actual kit part, check for nonzero attribution in the affected scopes and verify
+   the corresponding variant on return.
+
+## Registering and migrating areas
+
+1. Reuse the production `walkingPorts` identity. Include the source system in the
+   disposable `structure-lab` realm in `testWorlds.ts`. Add a record in
+   `src/engine/realms/structureSites.ts` with the category, four lighting times
+   and bookmarks. Positions are metres relative to the first public berth. An
+   exterior view gives eye, target and vertical field of view. A walking view
+   supplies a supported deck anchor, facing, camera orbit, pitch and level.
+   Prefer existing checked starts such as those in `rimeSurvey.ts`.
+2. In `structureAreas.ts`, give each scope a stable ID within its site, a parent,
+   construction provenance, ordered views and a subset of the station's collision
+   boxes. Put parents before children and the overview first. Surface districts
+   join the actual city plan to generated lot IDs. Only districts with surviving
+   building boxes appear. Commerce is grouped with its actual host district.
+   Update the area names when changing generator uses. Author separate station
+   mappings for new orbital sites. Keep camera positions clear of the hull and
+   any approaching traffic.
+3. **Authored** (green) means deliberately designed. **Procedural** (gray) means
+   generated. **Hybrid** (amber) combines both, as in a generated city with an
+   authored port, or the Helios civic area with its observatory. Determine status
+   from the builders. When replacing generated blocks, retire their old membership
+   and update the status and test expectations together. Avoid future-only entries.
+4. Production builders own the meshes. Attach a `lab:station:<stationId>` name
+   to the owning root and `lab:<areaId>` to component roots. The parked craft and
+   boarding platform use `lab:visit`. Generated buildings use their existing district
+   circuit at both detail levels. For baked station meshes call `PortBatch.section`
+   before appending each component. Keep a subtree contiguous within a batch.
+   `SiteVisibility` applies temporary draw ranges, object visibility and circuit
+   filters in a try/finally around the inspection pass. It never writes shared
+   material colors, physics or save data. No picking or flight commands use hidden
+   geometry. Production streaming and disposal remain with the source scene.
+5. Check every bookmark and generated district against the source in
+   `tests/structureAreas.test.ts` and `tests/structureSites.test.ts`. Extend
+   `scripts/playStructureSites.mjs` with the new selectors, visibility checks
+   and a representative visit. Compare the same camera and light across modes.
+   Verify the original kit and assembly replays before merging.
+
 ## Ownership and registration
 
 Each additional kit owns three files, with the same short camelCase stem in each.
