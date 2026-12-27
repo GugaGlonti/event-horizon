@@ -1069,9 +1069,9 @@ export class FlightSession {
     this.resumeFlight();
   }
 
-  private arrive(system: SystemRuntime) {
+  private arrive(system: SystemRuntime, useScenario = true) {
     const start =
-      this.developerTools && this.scenario?.systemId === system.definition.id
+      useScenario && this.developerTools && this.scenario?.systemId === system.definition.id
         ? this.scenario.location
         : null;
     const setup = start && scenarioPose(system, start);
@@ -1532,6 +1532,15 @@ export class FlightSession {
     }
   }
 
+  private togglePauseMenu() {
+    const { pauseMenuOpen } = useFlightStore.getState();
+    if (pauseMenuOpen) this.resumePending = true;
+    else this.pause();
+    useFlightStore.setState({ pauseMenuOpen: !pauseMenuOpen });
+    this.syncJourneyPause();
+    if (pauseMenuOpen) this.resumeFlight();
+  }
+
   private onNavigationKey = (event: KeyboardEvent) => {
     if (this.background || event.defaultPrevented || event.isComposing) return;
     const tag = (event.target as HTMLElement | null)?.tagName;
@@ -1550,15 +1559,11 @@ export class FlightSession {
         event.preventDefault();
         this.exploration.closeMap();
       } else {
-        const { phase, pauseMenuOpen, rendererReady } = useFlightStore.getState();
+        const { phase, rendererReady } = useFlightStore.getState();
         if (phase === 'ready' || !rendererReady || this.combat.simulation.player.health.destroyed)
           return;
         event.preventDefault();
-        if (pauseMenuOpen) this.resumePending = true;
-        else this.pause();
-        useFlightStore.setState({ pauseMenuOpen: !pauseMenuOpen });
-        this.syncJourneyPause();
-        if (pauseMenuOpen) this.resumeFlight();
+        this.togglePauseMenu();
       }
       return;
     }
@@ -1834,6 +1839,36 @@ export class FlightSession {
     this.resetFlight(false);
     if (resume) this.startFlight();
   };
+  returnToSpace = () => {
+    const { pauseMenuOpen, rendererReady } = useFlightStore.getState();
+    const { profile, online } = this.fleet.getSnapshot();
+    const visit = this.visit;
+    if (
+      !pauseMenuOpen ||
+      !rendererReady ||
+      !visit?.access.away ||
+      visit.shared ||
+      this.multiplayer.enabled ||
+      online ||
+      !profile ||
+      this.boardingBlocker
+    )
+      return;
+
+    // Keep the live ship and world clock. A lab scenario can start on the very same pad.
+    const { player, stations } = this.combat.simulation;
+    visit.recover(profile, '');
+    stations?.remove(player.id);
+    this.arrive(this.exploration.world, false);
+    player.sync();
+    player.previous.copy(player.position);
+    player.previousOrientation.copy(player.orientation);
+    this.checkpointFleet();
+    this.exploration.syncPose(this.position, this.orientation);
+    useFlightStore.getState().publishTelemetry(this.controller.getTelemetry());
+    this.togglePauseMenu();
+  };
+
   reset = () => this.resetFlight(true);
 
   private resetFlight(keepCurrentCondition: boolean) {

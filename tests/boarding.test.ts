@@ -287,6 +287,25 @@ describe('Survey Hangar 1', () => {
     return visit;
   }
 
+  it('leaves the lab berth in the same worn ship instead of restarting the scenario', () => {
+    const visit = launch();
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(readVisit()?.anchor).toBeTruthy();
+    const before = session.fleet.getSnapshot().profile;
+    if (!before) throw new Error('Missing lab fleet');
+    press('Escape');
+    session.returnToSpace();
+    expect(visit.access.mode).toBe('seated');
+    expect(readVisit()).toBeNull();
+    expect(session.controller.surface.phase).toBe('flying');
+    expect(session.position.toArray()).toEqual(session.exploration.world.arrival().position);
+    expect(session.fleet.getSnapshot().profile).toEqual({
+      ...before,
+      ships: [{ ...activeShip(before), site: null }],
+    });
+  });
+
   it('binds E and clicks to one offer even when a prop and a speaker overlap', () => {
     const visit = launch();
     visit.crew.pip = 'ready';

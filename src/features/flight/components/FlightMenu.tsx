@@ -119,6 +119,7 @@ export function FlightMenu({
   }, [visible]);
 
   if (!visible) return null;
+  const soloOnFoot = session.visit?.access.away && !session.visit.shared && !multiplayer;
 
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let nextIndex: number;
@@ -184,6 +185,24 @@ export function FlightMenu({
             </InstrumentButton>
             <FullscreenButton />
           </div>
+          {soloOnFoot ? (
+            <div className="w-full border-t border-line pt-4">
+              <InstrumentButton
+                disabled={!ready || !!session.boardingBlocker}
+                onClick={session.returnToSpace}
+                aria-describedby="return-to-space-description"
+                className="w-full"
+              >
+                Return to space
+              </InstrumentButton>
+              <p
+                id="return-to-space-description"
+                className="mt-1 text-[11px] normal-case text-phosphor-dim"
+              >
+                Leave this location and fly {playerName} from the system’s arrival point.
+              </p>
+            </div>
+          ) : null}
           <div className="w-full border-t border-line pt-3">
             <label className="flex cursor-pointer items-center gap-2 text-xs">
               <input
@@ -206,13 +225,15 @@ export function FlightMenu({
                   : 'Flight, autopilot and combat continue while you’re away.'}
             </p>
           </div>
-          <InstrumentButton
-            disabled={!ready || session.visit?.access.away}
-            onClick={session.reset}
-            className="text-phosphor-dim"
-          >
-            Reset flight
-          </InstrumentButton>
+          {!soloOnFoot && (
+            <InstrumentButton
+              disabled={!ready || session.visit?.access.away}
+              onClick={session.reset}
+              className="text-phosphor-dim"
+            >
+              Reset flight
+            </InstrumentButton>
+          )}
         </div>
       </div>
     ),

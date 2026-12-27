@@ -570,6 +570,10 @@ Main again resumes a supported visit. A reload during a transfer returns you to 
 last stable position on foot or in the seat. If a saved walking position is blocked, you return to
 the parked seat.
 
+If you get stuck on foot in solo play, choose **Esc → Flight → Return to space**.
+You resume flying your current ship at the same system’s arrival point. This clears the
+parked visit and releases the pad. Your cargo, fuel, ship damage and career progress carry over.
+
 ## Hyperspace
 
 Select another system in the galaxy map. The chart shows route distance in light years and estimated

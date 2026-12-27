@@ -432,6 +432,47 @@ describe('Solo Main pilot', () => {
     expect(session.controller.surface.phase).toBe('taking-off');
   });
 
+  it.each(['hangar', 'field'])('returns from a %s walk to space and clears the save', (site) => {
+    if (site === 'field') landInField();
+    else {
+      const fleet = createFleet(() => crypto.randomUUID(), 'nomad');
+      activeShip(fleet).site = { systemId: 'solara', stationId: 'solara-orbital' };
+      record = JSON.stringify(fleet);
+      launch();
+    }
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(session.fleet.parked?.anchor).toBeTruthy();
+    const { player, stations } = session.combat.simulation;
+    const shipId = session.fleet.getSnapshot().profile?.activeId;
+    const press = (code: string) =>
+      window.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code }));
+    session.returnToSpace();
+    expect(session.visit?.access.mode).toBe('walking');
+    press('Escape');
+    const arrival = session.exploration.world.arrival();
+    session.returnToSpace();
+    expect(useFlightStore.getState()).toMatchObject({ phase: 'flying', pauseMenuOpen: false });
+    expect(session.exploration.isSuspended).toBe(false);
+    expect(session.visit).toBeUndefined();
+    expect(stations?.leases.has(player.id)).toBe(false);
+    expect(stations?.occupancy.size).toBe(0);
+    expect(session.controller.surface.phase).toBe('flying');
+    expect(player.position.toArray()).toEqual(arrival.position);
+    expect(player.previous).toEqual(player.position);
+    const saved = new PilotFleet(true, true);
+    expect(saved.parked).toBeNull();
+    expect(saved.getSnapshot().profile).toMatchObject({
+      activeId: shipId,
+      ships: [{ site: null }],
+    });
+    press('KeyW');
+    advance(0.5);
+    expect(session.controller.speed).toBeGreaterThan(0);
+    expect(launch()).toBeUndefined();
+    expect(session.controller.surface.phase).toBe('flying');
+  });
+
   it('cancels a terrain visit if the original landing anchor is lost', () => {
     const { visit } = landInField();
     expect(session.requestAccess()).toBe(true);
