@@ -26,7 +26,7 @@ const clocks = {
 const service = {
   id: 'socket.service',
   question: 'How do I use it?',
-  text: 'Check the price, then confirm hull repairs or fuel. Repairs cover worn fittings too. The amber ring takes you back aboard.',
+  text: 'Check the price, then confirm hull repairs or fuel. Repairs cover worn fittings too. Press E near the ship to get back aboard.',
   mood: 'serious',
 } as const;
 

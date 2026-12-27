@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { boardingLabel } from '@/engine/characters/boardingLayout';
 import type { Concourse } from '@/engine/characters/concourse';
 import {
   destinations,
@@ -63,7 +64,7 @@ function DeckPlan({ site, selected }: { site: Concourse; selected: WalkingDestin
         <text x="22" y="168" className="fill-instrument">
           →{' '}
           {(selected === 'ship'
-            ? `${site.layout.code} lift`
+            ? boardingLabel(site.layout)
             : destinations[selected]
           ).toUpperCase()}
         </text>
@@ -120,7 +121,7 @@ export function PortDirectory({
           >
             <span className="text-instrument">0{i + 1}</span>
             <span className="flex-1">
-              {id === 'ship' ? `${visit.access.layout.code} lift` : destinations[id]}
+              {id === 'ship' ? boardingLabel(visit.access.layout) : destinations[id]}
             </span>
             <span className="text-phosphor-dim">{details[id]}</span>
             <span aria-hidden="true" className={id === selected ? 'text-instrument' : 'text-line'}>

@@ -1,5 +1,6 @@
 import { useLayoutEffect } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { boardingLabel } from '@/engine/characters/boardingLayout';
 import { destinations, walkingRoute } from '@/engine/characters/portDirectory';
 import {
   exposureRate,
@@ -19,10 +20,12 @@ function route(visit: HangarVisit) {
     const { bearing, distance } = visit.outdoors.guidance(pose.position, true);
     return guideArrow(
       bearing - pose.orbit,
-      visit.station ? 'Apron ramp' : `${visit.access.layout.code} lift`,
+      visit.station ? 'Apron ramp' : boardingLabel(visit.access.layout),
       distance,
     );
   }
+  if (visit.destination === 'ship' && visit.access.inReach)
+    return `G · Board ${visit.access.layout.name.slice(visit.access.layout.code.length + 1)}`;
   const { x, z } = pose.position;
   if (visit.room === 'Street exit') {
     const tx = z > 28 ? 30 : 18;
@@ -160,6 +163,24 @@ function Conditions({ session, visit }: { session: FlightSession; visit: HangarV
   );
 }
 
+function walkingHint(visit: HangarVisit) {
+  const { station, room } = visit;
+  if (visit.access.inReach)
+    return `G · Board ${visit.access.layout.name.slice(visit.access.layout.code.length + 1)}`;
+  if (visit.outdoors?.roaming) return 'B · Find ship';
+  if (room === 'Street exit') return 'Follow green to streets';
+  if (room === 'Public apron' && visit.outdoors) return 'Street exit · Follow green';
+  if (station?.wing && room === station.wing.name) return 'E · Interact / B · Return';
+  if (room === 'Public apron') return `${station?.wing?.name} · Auto door`;
+  if (room === 'Observation lounge') {
+    return station?.surface ? 'Follow amber to apron' : 'Observation lounge · B to return';
+  }
+  if (room === 'Pressure corridor') return 'Pressure door · E';
+  if (visit.field)
+    return visit.offline || visit.shared ? 'B · Find ship' : 'Riverbank · A toward water';
+  return station?.surface ? 'Lounge · S then A' : 'Workshop · W / Lounge · S then A';
+}
+
 export function BoardingHud({ session }: { session: FlightSession }) {
   const visit = session.visit;
   const offer = visit?.offer;
@@ -174,29 +195,7 @@ export function BoardingHud({ session }: { session: FlightSession }) {
   const { access, focus } = visit;
   const local = visit.outdoors?.conditions;
   if (focus) return <WorkshopDialog session={session} focus={focus} />;
-  const hint = visit.outdoors?.roaming
-    ? 'B · Find ship'
-    : visit.room === 'Street exit'
-      ? 'Follow green to streets'
-      : visit.room === 'Public apron' && visit.outdoors
-        ? 'Street exit · Follow green'
-        : visit.station?.wing && visit.room === visit.station.wing.name
-          ? 'E · Interact / B · Return'
-          : visit.room === 'Public apron'
-            ? `${visit.station?.wing?.name} · Auto door`
-            : visit.room === 'Observation lounge'
-              ? visit.station?.surface
-                ? 'Follow amber to apron'
-                : 'Observation lounge · B to return'
-              : visit.room === 'Pressure corridor'
-                ? 'Pressure door · E'
-                : visit.field
-                  ? visit.offline || visit.shared
-                    ? 'B · Find ship'
-                    : 'Riverbank · A toward water'
-                  : visit.station?.surface
-                    ? 'Lounge · S then A'
-                    : 'Workshop · W / Lounge · S then A';
+  const hint = walkingHint(visit);
   const walking = access.mode === 'walking';
   const status =
     access.blocked ||
@@ -258,7 +257,7 @@ export function BoardingHud({ session }: { session: FlightSession }) {
               <p className="text-instrument">Guide · {destinations[visit.destination]}</p>
             )}
             <p className="text-instrument">
-              {access.layout.code} · Amber ring · {range(access.distance)}
+              {access.layout.code} · Exit point · {range(access.distance)}
             </p>
           </div>
         ) : (

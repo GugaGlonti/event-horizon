@@ -79,9 +79,7 @@ function RemotePilot({
 }: Props & { ship: ShipState; asset: LoadedProductionAsset }) {
   const root = useRef<Group>(null),
     actor = useRef<Group>(null),
-    lift = useRef<Group>(null),
-    barrier = useRef<Group>(null),
-    bridge = useRef<Group>(null);
+    barrier = useRef<Group>(null);
   const layout = boardingLayouts[ship.fit?.model ?? STARTER_MODEL];
   const site = useMemo(() => {
     const { stationId, portId } = ship.docking;
@@ -89,8 +87,15 @@ function RemotePilot({
     return berth ? new Concourse(berth.key, 'standard', berth.pad, false, layout) : null;
   }, [ship, layout]);
   const rig = useMemo(
-    () => walkingRig(asset, site ?? { id: 'remote', floor: [], obstacles: [] }, 1, true, standard),
-    [asset, site],
+    () =>
+      walkingRig(
+        asset,
+        site ?? { id: 'remote', layout, floor: [], obstacles: [] },
+        1,
+        true,
+        standard,
+      ),
+    [asset, site, layout],
   );
   const suit = useRef<ReturnType<typeof surfaceSuit> | null>(null);
   useLayoutEffect(() => {
@@ -136,15 +141,20 @@ function RemotePilot({
     pilot.position.copy(p.position);
     pilot.rotation.set(p.incline, p.yaw, p.bank, 'YXZ');
     suit.current?.update(sample.rotating ? walk.suit : undefined);
-    const ride = view.ride;
-    ride.sample(walk.progress, sample.anchor, walk.returning, surveyDeckY, layout);
     if (walk.mode === 'walking') rig.update(p, pilot.quaternion, reduced);
-    else rig.ride(ride, reduced ? 0 : session.exploration.world.time);
+    else {
+      const ride = view.ride.sample(
+        walk.progress,
+        sample.anchor,
+        walk.returning,
+        surveyDeckY,
+        layout,
+      );
+      rig.ride(ride, reduced ? 0 : session.exploration.world.time);
+    }
     if (site) {
       site.door.setFraction(walk.door);
-      if (lift.current) lift.current.position.y = ride.lift;
       if (barrier.current) barrier.current.visible = false;
-      if (bridge.current) bridge.current.visible = false;
     }
   }, -1.9);
   return (
@@ -156,14 +166,7 @@ function RemotePilot({
         <>
           {!site.surface && <Workshop />}
           <ConcourseScene site={site} />
-          <SurveyDeck
-            layout={layout}
-            landingY={surveyDeckY}
-            field={false}
-            lift={lift}
-            barrier={barrier}
-            bridge={bridge}
-          />
+          <SurveyDeck layout={layout} landingY={surveyDeckY} field={false} barrier={barrier} />
         </>
       )}
     </group>

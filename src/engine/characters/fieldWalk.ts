@@ -186,7 +186,7 @@ function transportedFrame(up: Vector3, previous: Quaternion) {
 }
 
 // Only the public apron connects to the surface. The station lease, physical
-// lift and all room interactions remain in the original berth coordinates.
+// exit point and all room interactions remain in the original berth coordinates.
 export function portWalk(world: SystemRuntime, site: Concourse) {
   const body = world.definition.bodies.find((b) => b.id === site.port.body);
   const station = world.definition.stations?.find((s) => s.id === site.port.station);
@@ -231,7 +231,7 @@ export class BankWalk implements Deck {
   private ground: WalkingPatch;
   private readonly canRoam: boolean;
   readonly world: SystemRuntime | undefined;
-  private readonly ring: Vector3;
+  private readonly exitDirection: Vector3;
   private readonly point = new Vector3();
   private readonly listeners = new Set<() => void>();
   private readonly failedAt = new Vector3(Infinity, 0, 0);
@@ -244,7 +244,7 @@ export class BankWalk implements Deck {
     layout: BoardingLayout = port?.layout ?? peregrine,
   ) {
     this.layout = layout;
-    const { entryX, seatZ } = layout;
+    const { entryX, entryZ } = layout;
     this.port = port;
     this.body = body;
     this.world = world;
@@ -262,7 +262,7 @@ export class BankWalk implements Deck {
     );
     this.homeObstacles = port?.obstacles ?? [...layout.hull, ...this.home.solids];
     this.inverseHome = this.frame.rotation.clone().invert();
-    this.ring = new Vector3(entryX, surveyDeckY, seatZ)
+    this.exitDirection = new Vector3(entryX, surveyDeckY, entryZ)
       .applyQuaternion(this.frame.rotation)
       .add(this.frame.center)
       .normalize();
@@ -408,7 +408,7 @@ export class BankWalk implements Deck {
     return out.copy(position).applyQuaternion(rotation).add(center);
   }
 
-  // Tangent bearing and shorter great-circle distance to the actual lift.
+  // Tangent bearing and shorter great-circle distance to the actual exit point.
   guidance(position: Vector3, viaRamp = false) {
     const { rotation } = this.ground.frame;
     const up = this.bodyPoint(position, this.point).normalize();
@@ -423,7 +423,7 @@ export class BankWalk implements Deck {
             .applyQuaternion(this.frame.rotation)
             .add(this.frame.center)
             .normalize()
-        : this.ring;
+        : this.exitDirection;
     const tangent = target.clone().addScaledVector(up, -target.dot(up));
     const distance = this.body.radius * Math.atan2(tangent.length(), target.dot(up));
     tangent.applyQuaternion(rotation.clone().invert());
@@ -441,21 +441,26 @@ export class BankWalk implements Deck {
   }
 
   exitClear() {
-    const { entryX, seatZ, sillY, liftX } = this.layout;
-    // Leave enough room for both the lowering platform and the pilot's turn.
+    const { entryX, entryZ, sillY, seatX, seatZ } = this.layout;
+    // Keep the landing and turn clear in the direction of this hull's exit.
+    // The full curved transfer is swept again when requested.
+    const dx = entryX - seatX,
+      dz = entryZ - seatZ;
+    const length = Math.hypot(dx, dz);
     for (const { center, half, axis } of this.home.solids) {
       const c = axis?.x ?? 1,
         s = axis?.z ?? 0;
       if (center.y - half.y > sillY + 1 || center.y + half.y < surveyDeckY) continue;
-      for (let x = 1.5; x <= entryX + 0.9; x += 0.2) {
-        const dx = x - center.x,
-          dz = seatZ - center.z;
-        if (Math.abs(dx * c + dz * s) < half.x + 0.65 && Math.abs(dz * c - dx * s) < half.z + 0.65)
+      for (let d = 0; d <= length + 0.1; d += 0.2) {
+        const x = seatX + (dx * d) / length - center.x,
+          z = seatZ + (dz * d) / length - center.z;
+        if (Math.abs(x * c + z * s) < half.x + 0.65 && Math.abs(z * c - x * s) < half.z + 0.65)
           return false;
       }
     }
-    for (let x = liftX - 0.5; x <= entryX + 0.9; x += 0.25)
-      for (let z = seatZ - 0.65; z <= seatZ + 0.65; z += 0.25) {
+    const start = this.layout.model === 'peregrine' ? 1.5 : entryX - 0.9;
+    for (let x = start; x <= entryX + 0.9; x += 0.25)
+      for (let z = entryZ - 0.65; z <= entryZ + 0.65; z += 0.25) {
         // The landing gear rests on terrain beneath any thin paving.
         const p = this.home.sample(x, z, false);
         if (!p || Math.abs(p.height - surveyDeckY) > 0.105) return false;

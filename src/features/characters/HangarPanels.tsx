@@ -14,8 +14,10 @@ export function createPanels() {
     paint: string,
     lit = false,
     angle = 0,
+    pitch = 0,
   ) {
     const matrix = new Matrix4().makeRotationY(angle);
+    if (pitch) matrix.multiply(new Matrix4().makeRotationX(pitch));
     matrix.scale(size.set(w, h, d));
     matrix.setPosition(x, y, z);
     pieces.push({ matrix, color: new Color(paint), lit });

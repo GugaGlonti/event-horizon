@@ -49,25 +49,6 @@ function deckPanels({ seatZ, struts }: BoardingLayout) {
   return pieces;
 }
 
-function liftPanels() {
-  const { pieces, panel } = createPanels();
-  panel(0, -0.066, 0, 1.6, 0.132, 1.34, dark);
-  panel(0, -0.014, 0, 1.48, 0.03, 1.22, '#977148');
-  panel(0, -1.23, 0, 0.28, 2.25, 0.28, metal);
-  for (const s of [-1, 1]) {
-    panel(0, -0.02, s * 0.665, 1.6, 0.043, 0.032, amber, true);
-    panel(s * 0.77, -0.02, 0, 0.04, 0.044, 1.34, amber, true);
-  }
-  return pieces;
-}
-
-function bridgePanels() {
-  const { pieces, panel } = createPanels();
-  panel(0, -0.042, 0, 0.8, 0.084, 1.06, metal);
-  for (const z of [-0.52, 0.52]) panel(0, -0.012, z, 0.78, 0.025, 0.032, amber, true);
-  return pieces;
-}
-
 function barrierPanels() {
   const { pieces, panel } = createPanels();
   const { x, y, z } = gate.center;
@@ -80,6 +61,14 @@ function seatPanels() {
   const { pieces, panel } = createPanels();
   panel(0, -0.039, 0, 0.81, 0.078, 1.09, '#203746');
   panel(0, -0.238, 0, 0.32, 0.4, 0.34, metal);
+  // Recessed backrest and paw controls, in the same frame as the Controls clip.
+  panel(0, 0.16, 0.44, 0.59, 0.45, 0.11, '#162732', false, 0, 0.16);
+  panel(0, 0.18, 0.38, 0.46, 0.36, 0.06, '#305260', false, 0, 0.16);
+  for (const s of [-1, 1]) {
+    panel(s * 0.34, 0.062, 0.12, 0.09, 0.13, 0.68, metal);
+    panel(s * 0.1, 0.08, -0.46, 0.17, 0.14, 0.19, '#13202a');
+    panel(s * 0.1, 0.151, -0.53, 0.115, 0.007, 0.022, amber, true);
+  }
   for (const x of [-0.395, 0.395]) panel(x, -0.01, 0, 0.024, 0.02, 1.09, mint, true);
   return pieces;
 }
@@ -90,21 +79,14 @@ export function SurveyDeck({
   field,
   landingY,
   layout,
-  lift,
   barrier,
-  bridge,
 }: {
   field: boolean;
   landingY: number;
   layout: BoardingLayout;
-  lift: NodeRef;
   barrier: NodeRef;
-  bridge: NodeRef;
 }) {
-  const { liftX, seatZ, entryX, sillY } = layout;
   const deckItems = useMemo(() => deckPanels(layout), [layout]);
-  const liftItems = useMemo(liftPanels, []);
-  const bridgeItems = useMemo(bridgePanels, []);
   const barrierItems = useMemo(barrierPanels, []);
   return (
     <>
@@ -115,22 +97,6 @@ export function SurveyDeck({
             <gridHelper args={[deckWidth, 34, '#5e7d89', '#455f68']} position-y={-0.002} />
           </>
         )}
-        <group position={[entryX, field ? 0.035 : 0.009, seatZ]} rotation-x={-Math.PI / 2}>
-          <mesh>
-            <ringGeometry args={[0.74, 0.78, 48]} />
-            <meshBasicMaterial color={amber} />
-          </mesh>
-          <mesh>
-            <ringGeometry args={[0.58, 0.594, 48]} />
-            <meshBasicMaterial color={amber} />
-          </mesh>
-        </group>
-      </group>
-      <group ref={lift} position={[liftX, landingY, seatZ]}>
-        <HangarPanels items={liftItems} deck />
-      </group>
-      <group ref={bridge} position={[0.8, sillY, seatZ]}>
-        <HangarPanels items={bridgeItems} deck />
       </group>
       <group ref={barrier} visible={false}>
         <HangarPanels items={barrierItems} deck />
@@ -152,7 +118,7 @@ export function SeatCradle({ seat, layout }: { seat: NodeRef; layout: BoardingLa
           emissiveIntensity={0.19}
         />
       </mesh>
-      <group ref={seat}>
+      <group ref={seat} position-y={layout.seatY}>
         <HangarPanels items={items} deck />
       </group>
     </group>

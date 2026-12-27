@@ -1,6 +1,7 @@
 import { SHIP_MODELS, type ShipModelId } from '@/engine/fleet/definitions';
 import { Vector3 } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
+import { routes } from './boardingRoutes';
 import { surveyDeckY } from './surveyWorkshop';
 
 export function box(x: number, y: number, z: number, w: number, h: number, d: number): Box {
@@ -36,7 +37,7 @@ export interface BoardingLayout {
   seatY: number;
   seatZ: number;
   sillY: number;
-  liftX: number;
+  entryZ: number;
   entryX: number;
   hingeZ: number;
   hingeY: number;
@@ -46,7 +47,20 @@ export interface BoardingLayout {
   crossing: readonly Box[];
 }
 
-// The P-8 has an inboard lift ahead of its wing and an open canopy above the seat.
+// The broad walking boxes include the wing lip. During a jump the paws can
+// stand on the measured upper skin. Keep the undersides and gear unchanged.
+const jumpBoxes = hullBoxes.map((part) => {
+  const { center: c, half: h } = part;
+  if (Math.abs(c.x) < 0.8 || c.y < -0.3 || h.y > 0.5) return part;
+  const bottom = c.y - h.y;
+  const top = Math.abs(c.x) > 2.5 ? -0.12 : 0;
+  return box(c.x, (bottom + top) / 2, c.z, 2 * h.x, top - bottom, 2 * h.z);
+});
+
+export function boardingLabel(layout: BoardingLayout) {
+  return layout.name;
+}
+
 export const peregrine: BoardingLayout = {
   model: 'peregrine',
   name: SHIP_MODELS.peregrine.name,
@@ -55,13 +69,13 @@ export const peregrine: BoardingLayout = {
   seatY: 0.251,
   seatZ: -1.434,
   sillY: 0.67,
-  liftX: 2,
+  entryZ: -1.434,
   entryX: 3.35,
   hingeY: 0.49,
   hingeZ: -0.45,
   shell: 'Porcelain',
   struts,
-  crossing: hullBoxes,
+  crossing: jumpBoxes,
   hull: [
     ...hullBoxes,
     box(0, 0.4, 1.47, 1.52, 0.38, 4),
@@ -78,7 +92,7 @@ function pair(x: number, y: number, z: number, w: number, h: number, d: number) 
 // Authored in ship metres, +X starboard, -Z forward. Gear mounts correspond to
 // AP_gear_* in the production models. Leave gaps beneath high wings and bridges.
 function layout(
-  model: ShipModelId,
+  model: Exclude<ShipModelId, 'peregrine'>,
   shell: string,
   hingeY: number,
   hingeZ: number,
@@ -88,7 +102,7 @@ function layout(
   parts: Box[],
   portX = -rear[0],
 ): BoardingLayout {
-  const { name, camera, dimensions } = SHIP_MODELS[model];
+  const { name, camera } = SHIP_MODELS[model];
   const seatX = camera[0],
     seatY = camera[1] - 0.62,
     seatZ = camera[2] + 0.136;
@@ -96,20 +110,29 @@ function layout(
   const legs = mounts.map(([x, y, z]) =>
     box(x, (surveyDeckY + y) / 2, z, 0.35, y - surveyDeckY, 0.32),
   );
-  // The cradle rises through the open seat well. Only that vertical section
-  // is recessed during transfer. Walking and camera sweeps use the full shell.
+  // The coarse walking proxies enclose the high edges of sloped skins.
+  // Trim only their tops at authored contacts for the transfer sweep.
+  // Retain every underside and gear box, and the full shell for walking.
+  const contacts = Object.values(routes[model]).flatMap((lane) => lane.holds);
   const crossing = parts
     .map((part) => {
       const { center: c, half: h } = part;
-      if (Math.abs(c.x - seatX) > h.x + 0.65 || Math.abs(c.z - seatZ) > h.z + 0.65) return part;
-      const bottom = c.y - h.y,
-        top = Math.min(c.y + h.y, seatY);
+      const bottom = c.y - h.y;
+      let top = c.y + h.y;
+      if (Math.abs(c.x - seatX) <= h.x + 0.65 && Math.abs(c.z - seatZ) <= h.z + 0.65)
+        top = Math.min(top, seatY);
+      for (const point of contacts) {
+        const dx = model === 'nomad' ? point.x - c.x : Math.abs(point.x) - Math.abs(c.x);
+        if (Math.abs(dx) <= h.x + 0.15 && Math.abs(point.z - c.z) <= h.z + 0.15)
+          top = Math.min(top, point.y);
+      }
+      if (top === c.y + h.y) return part;
       return top > bottom
         ? box(c.x, (bottom + top) / 2, c.z, h.x * 2, top - bottom, h.z * 2)
         : null;
     })
     .filter((part) => part !== null);
-  const liftX = dimensions[0] / 2 + 0.92;
+  const { exit } = routes[model];
   return {
     model,
     name,
@@ -121,8 +144,8 @@ function layout(
     hingeY,
     hingeZ,
     shell,
-    liftX,
-    entryX: liftX + 0.6,
+    entryX: exit.x,
+    entryZ: exit.z,
     struts: legs,
     crossing: [...legs, ...crossing],
     hull: [...legs, ...parts],

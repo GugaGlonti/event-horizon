@@ -70,8 +70,6 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
     platformRef = useRef<Group>(null),
     deck = useRef<Group>(null);
   const seat = useRef<Group>(null),
-    lift = useRef<Group>(null),
-    bridge = useRef<Group>(null),
     barrier = useRef<Group>(null);
   const shade = useRef<Group>(null);
   // The workshop stays on its station after departure. Keep rotating sites
@@ -128,8 +126,6 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
       !platformRef.current ||
       !rig.current ||
       !seat.current ||
-      !lift.current ||
-      !bridge.current ||
       !barrier.current ||
       !shade.current ||
       !(camera instanceof PerspectiveCamera)
@@ -217,17 +213,16 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
     if (seat.current.parent) seat.current.parent.visible = inside || !!owner?.visible;
     actor.position.copy(p.position);
     actor.rotation.set(p.incline, p.yaw, p.bank, 'YXZ');
-    lift.current.position.y = pose.lift + (visit.field ? 0.032 * (1 - pose.seat) : 0);
-    seat.current.position.y = layout.seatY + (layout.sillY - layout.seatY) * pose.seat;
-    const span = (layout.liftX - layout.seatX - 1.2) * pose.seat;
-    bridge.current.scale.x = Math.max(0.001, span / 0.8);
-    bridge.current.position.x = layout.seatX + 0.4 + span / 2;
-    bridge.current.visible = pose.seat > 0;
     barrier.current.visible = visit.obstructed;
-    shade.current.visible = access.away;
+    const approach = access.approach;
+    shade.current.visible = access.away && (!!walker || p.position.y < 0.1);
     shade.current.position.copy(actor.position);
     shade.current.position.y += 0.012 - (walker ? view.walk.airborneHeight : 0);
     shade.current.rotation.copy(actor.rotation);
+    if (!walker) {
+      shade.current.position.y = (pose.groundRun ? p.position.y : approach.floorY) + 0.014;
+      shade.current.rotation.set(0, p.yaw, 0);
+    }
     if (walker) pilot?.update(view.walk, actor.quaternion, reduced);
     else pilot?.ride(pose, reduced ? 0 : session.exploration.world.time);
     if (!access.away) return;
@@ -275,9 +270,47 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         .multiplyScalar(2.5);
       view.follow.follow(target, eye, Math.min(dt, 0.1));
     } else {
-      const k = Math.min(1, Math.max(0, (pose.time - 3.15) / 3.65));
-      const blend = k * k * (3 - 2 * k);
-      eye.set(2.64 * (1 - blend), 1.08 - 0.51 * blend, -1.86 - 0.57 * blend).add(target);
+      // Keep the entire arc in view. Follow the takeoff and landing points
+      // more closely than the vertical motion of the pilot in midair.
+      const { side, returning, route, sill } = approach;
+      const outside = Math.min(
+        1,
+        Math.max(0, returning ? (sill + 0.4 - pose.time) / 1.15 : (pose.time - 0.82) / 1.2),
+      );
+      const wide = outside * outside * (3 - 2 * outside);
+      const rear = route === 'rear' && !approach.bow ? wide : 0;
+      const nose = approach.bow ? wide : 0;
+      target.x += (layout.seatX - target.x) * (0.33 - 0.23 * rear);
+      target.y += (layout.seatY + 0.51 - target.y) * (0.22 + 0.08 * wide);
+      target.z += (layout.seatZ - target.z) * 0.16;
+      // Start underneath the wing when clearing the belly. Rise with the
+      // launch instead of cutting between two viewpoints at takeoff.
+      const rise = Math.min(1, Math.max(0, (pose.time - approach.takeoff + 0.34) / 0.66));
+      const low = returning && approach.takeoff > 0.61 ? 1 - rise * rise * (3 - 2 * rise) : 0;
+      eye
+        .set(
+          side * (2.6 + wide * 0.69 + rear * 0.85 - nose * 0.84),
+          1.27 + wide * 0.46 + rear * 0.87 + Math.max(0, layout.sillY - 0.9),
+          -1.65 - wide * 1.18 + rear * 4.7 - nose * 0.62,
+        )
+        .add(target);
+      if (low) {
+        target.lerp(p.position, low);
+        target.y += 0.45 * low;
+        eye.x += (target.x + side * 2.8 - eye.x) * low;
+        eye.y += (target.y + 0.29 - eye.y) * low;
+        eye.z += (target.z + (route === 'rear' ? 1.7 : -1.7) - eye.z) * low;
+        view.follow.follow(target, eye.sub(target), Math.min(dt, 0.1));
+      }
+      if (!returning) {
+        const finish = Math.min(1, Math.max(0, 1 - (approach.duration - pose.time) / 0.88));
+        const settle = reduced ? 0 : finish * finish * (3 - 2 * finish);
+        target.lerp(p.position, settle);
+        target.y += 0.43 * settle;
+        eye.x += (p.position.x - eye.x) * settle;
+        eye.y += (p.position.y + 1 - eye.y) * settle;
+        eye.z += (p.position.z - 2.43 - eye.z) * settle;
+      }
     }
     const group = root.current;
     camera.position.copy(eye).applyQuaternion(group.quaternion).add(group.position);
@@ -337,9 +370,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
             layout={layout}
             landingY={visit.access.landingY}
             field={!!visit.field}
-            lift={lift}
             barrier={barrier}
-            bridge={bridge}
           />
         </group>
       </group>

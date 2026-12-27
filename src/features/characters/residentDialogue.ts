@@ -48,10 +48,10 @@ export function residentDialogue(actor: ResidentContact, visit: HangarVisit) {
   const local = street
     ? visit.station
       ? 'Press B to find the ramp back to the apron. The green lane leads back to the pressure door.'
-      : 'The widest roads lead out of town. Press B and follow the amber ring to find your ship.'
+      : 'The widest roads lead out of town. Press B and follow the guide to find your ship.'
     : visit.station?.surface
       ? 'The amber ramp takes you to the public apron. Follow the green lane past the building to reach the street.'
-      : 'Pip keeps an eye on the crate by the lift. For ship repairs, try the terminal just past Socket’s bench.';
+      : 'Pip keeps an eye on the crate by the ship. For ship repairs, try the terminal just past Socket’s bench.';
   return {
     name: actor.name,
     role: `${role} · ${clockLabel(visit.residents.hour)} local`,

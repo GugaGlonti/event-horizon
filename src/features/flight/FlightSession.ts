@@ -1251,7 +1251,7 @@ export class FlightSession {
       this.fleet.getSnapshot().pending
     )
       return 'Access unavailable during transfer.';
-    if (visit.exitBlocked) return 'Lift needs dry, level ground on the right. Reposition the ship.';
+    if (visit.exitBlocked) return 'Exit needs clear, dry, level ground. Reposition the ship.';
     return visit.shared
       ? ''
       : visit.unavailable(this.combat.simulation, this.fleet.getSnapshot().profile);
@@ -1641,12 +1641,12 @@ export class FlightSession {
         return;
       }
       if (
-        (event.code === 'KeyG' && access.mode !== 'walking') ||
+        (event.code === 'KeyG' && (access.mode !== 'walking' || access.inReach)) ||
         (event.code === 'KeyE' && access.mode === 'walking')
       ) {
         event.preventDefault();
         if (!event.repeat) {
-          if (access.mode !== 'walking') this.requestAccess();
+          if (event.code === 'KeyG') this.requestAccess();
           else {
             // The HUD publishes more slowly than the walker. Never redirect a
             // key press to a new target while the old prompt is still visible.

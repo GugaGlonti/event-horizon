@@ -158,7 +158,7 @@ export class SharedWalk {
       returning: transfer.returning,
       blocked: this.clear
         ? access.blocked
-        : 'Lift needs dry, level ground on the right. Reposition the ship.',
+        : 'Exit needs clear, dry, level ground. Reposition the ship.',
       suit: outdoors?.pilot.suit ?? 'flight',
       health: outdoors?.pilot.health ?? fullHealth,
       door: station?.door.fraction ?? 0,

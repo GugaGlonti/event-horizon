@@ -1,5 +1,6 @@
 import { MathUtils } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
+import { BoardingJump, nearShip } from './boardingJump';
 import { type BoardingLayout, box, peregrine } from './boardingLayout';
 import {
   BodySweep,
@@ -7,10 +8,8 @@ import {
   dogs,
   type WalkingInput,
   WalkingPose,
-  walkStride,
 } from './CharacterController';
-
-import { type Deck, supportAt } from './deck';
+import { type Deck, supportAt, treadHeight } from './deck';
 import type { BankWalk } from './fieldWalk';
 
 import { surveyDeckY, workshopObstacles } from './surveyWorkshop';
@@ -18,12 +17,11 @@ import { surveyDeckY, workshopObstacles } from './surveyWorkshop';
 export { box } from './boardingLayout';
 export { surveyDeckY } from './surveyWorkshop';
 
-export const { entryX, seatZ, liftX, sillY } = peregrine;
+export const { entryX, seatZ, sillY } = peregrine;
 export const deckWidth = 17;
 export const crossingSeconds = 6.8;
 const end = crossingSeconds + 1;
 const pilot = dogs['crew-pilot'];
-const side = -Math.PI / 2;
 
 export const perimeter = [
   box(-8.4, surveyDeckY + 0.53, 0, 0.18, 1.06, 17),
@@ -48,17 +46,32 @@ export interface DeckAnchor {
   pitch: number;
 }
 
-function ramp(t: number, start: number, finish: number) {
-  const x = MathUtils.clamp((t - start) / (finish - start), 0, 1);
-  return x * x * (3 - 2 * x);
-}
-
 export class AccessPose extends WalkingPose {
   canopy = 0;
-  lift = surveyDeckY;
-  seat = 0;
   controls = 1;
   stride = 0;
+  leap = 0;
+  flight = 0;
+  gaze = 0;
+  groundRun = false;
+  sit = 0;
+  climb = false;
+  coil = 0;
+  private cached: BoardingJump | undefined;
+
+  // Remote actors only send the anchor and progress, not the route geometry.
+  jumpPath(
+    anchor: DeckAnchor,
+    returning: boolean,
+    landingY: number,
+    layout: BoardingLayout,
+    deck?: Deck,
+  ) {
+    if (!this.cached?.matches(anchor, returning, layout)) {
+      this.cached = new BoardingJump(anchor, returning, landingY, layout, deck);
+    }
+    return this.cached;
+  }
 
   sample(
     t: number,
@@ -66,39 +79,10 @@ export class AccessPose extends WalkingPose {
     returning = false,
     landingY = surveyDeckY,
     layout = peregrine,
+    path?: BoardingJump,
   ) {
-    const { seatX, seatY, seatZ, liftX, entryX, sillY } = layout;
-    const heading = returning ? -side : side;
-    this.canopy = ramp(t, 0, 1.1);
-    this.seat = ramp(t, 1.1, 1.85);
-    this.controls = 1 - ramp(t, 1.13, 1.92);
-    this.lift = landingY + (sillY - landingY) * (ramp(t, 0.12, 1.65) - ramp(t, 3.62, 5.48));
-    const across = ramp(t, 2.18, 3.58);
-    const off = ramp(t, 5.5, crossingSeconds);
-    const align = ramp(t, crossingSeconds, end);
-    this.position.set(
-      seatX + across * (liftX - seatX) + off * (entryX - liftX) + align * (anchor.x - entryX),
-      t < 2.18 ? seatY + (sillY - seatY) * this.seat : this.lift,
-      seatZ + align * (anchor.z - seatZ),
-    );
-    this.yaw =
-      heading * ramp(t, 1.76, 2.25) +
-      align * Math.atan2(Math.sin(anchor.yaw - heading), Math.cos(anchor.yaw - heading));
-    this.time = t;
-    this.travel =
-      (across * (liftX - seatX) +
-        off * (entryX - liftX) +
-        align * Math.hypot(anchor.x - entryX, anchor.z - seatZ)) /
-      walkStride;
-    if (returning) this.travel = 16 - this.travel;
-    this.stride = Math.min(
-      1,
-      Math.sin(across * Math.PI) * 2 +
-        Math.sin(off * Math.PI) * 2 +
-        Math.sin(align * Math.PI) *
-          Math.min(2, Math.hypot(anchor.x - entryX, anchor.z - seatZ) * 4),
-    );
-    return this;
+    const jump = path ?? this.jumpPath(anchor, returning, landingY, layout);
+    return jump.sample(this, jump.duration * (returning ? 1 - t / end : t / end));
   }
 }
 
@@ -126,6 +110,8 @@ export class ShipBoarding {
   private readonly start = new AccessPose();
   private readonly next = new AccessPose();
   private readonly hit = new BodySweep();
+  private jump: BoardingJump;
+  private readonly surroundings: readonly Box[];
   private readonly obstacles: readonly Box[];
 
   readonly deck: Deck;
@@ -133,17 +119,32 @@ export class ShipBoarding {
   private readonly field: BankWalk | null;
   constructor(shipId: string, obstacles: readonly Box[] = [], deck: Deck | BankWalk = serviceDeck) {
     this.layout = deck.layout ?? peregrine;
-    const { entryX, seatZ } = this.layout;
-    this.anchor = this.mark = { x: entryX, z: seatZ, yaw: side, orbit: Math.PI, pitch: 0.23 };
+    const { entryX, entryZ, seatX, seatZ } = this.layout;
+    this.anchor = this.mark = {
+      x: entryX,
+      z: entryZ,
+      yaw: Math.atan2(seatX - entryX, seatZ - entryZ),
+      orbit: Math.PI,
+      pitch: 0.23,
+    };
     this.field = 'followWalker' in deck ? deck : null;
-    // A ship on an unreserved street rests on the graded foundation. Stop
-    // the lift and place its boarding ring on top of the paving.
+    // The hull rests on the foundation, but paws land on the paving above it.
     this.landingY = this.field?.home.city
-      ? (this.field.home.sample(entryX, seatZ)?.height ?? surveyDeckY)
+      ? (this.field.home.sample(entryX, entryZ)?.height ?? surveyDeckY)
       : surveyDeckY;
     this.deck = deck;
+    this.surroundings = deck.obstacles.filter((part) => !this.layout.hull.includes(part));
+    this.jump = this.getJump();
     this.shipId = shipId;
     this.obstacles = obstacles;
+  }
+
+  private getJump() {
+    return this.start.jumpPath(this.anchor, this.returning, this.landingY, this.layout, this.deck);
+  }
+
+  get approach() {
+    return this.jump;
   }
 
   get away() {
@@ -157,15 +158,14 @@ export class ShipBoarding {
     if (!p) return Infinity;
     return this.field?.roaming
       ? this.field.guidance(p).distance
-      : Math.hypot(p.x - this.layout.entryX, p.z - this.layout.seatZ);
+      : Math.hypot(p.x - this.layout.entryX, p.z - this.layout.entryZ);
   }
 
   get inReach() {
     return (
       !this.field?.roaming &&
       !!this.walker?.grounded &&
-      this.distance <= 0.85 &&
-      this.walker.pose.position.x >= this.layout.entryX - 0.55
+      nearShip(this.layout, this.walker.pose.position.x, this.walker.pose.position.z)
     );
   }
 
@@ -179,38 +179,69 @@ export class ShipBoarding {
     this.progress = progress;
     this.anchor = anchor ?? this.mark;
     this.returning = returning;
+    if (this.traversing || mode === 'seated') this.jump = this.getJump();
     if (mode !== 'walking') this.walker = null;
     else if (!this.walker)
-      this.walker = new CharacterController(this.deck, pilot, this.mark.x, this.mark.z, side);
+      this.walker = new CharacterController(
+        this.deck,
+        pilot,
+        this.mark.x,
+        this.mark.z,
+        this.mark.yaw,
+      );
   }
 
   stableAnchor() {
     return this.walker ? anchorAt(this.walker.pose) : null;
   }
 
+  overlapsGate(boxes: readonly Box[]) {
+    if (!this.traversing) return false;
+    const pose = this.sample(this.start, 1);
+    const { x, y, z } = pose.position;
+    return this.hit.sweep(pilot, boxes, pose, x, y, z, pose.yaw, pose.incline);
+  }
+
   private pathClear(from: number, to: number) {
     const steps = Math.ceil(Math.abs(to - from) * 30);
-    this.start.sample(from, this.anchor, this.returning, this.landingY, this.layout);
+    this.start.sample(from, this.anchor, this.returning, this.landingY, this.layout, this.jump);
     for (let i = 1; i <= steps; i++) {
       const t = from + ((to - from) * i) / steps;
-      this.next.sample(t, this.anchor, this.returning, this.landingY, this.layout);
+      this.next.sample(t, this.anchor, this.returning, this.landingY, this.layout, this.jump);
       const { x, y, z } = this.next.position;
+      if (this.next.groundRun) {
+        const support = supportAt(this.deck, x, z);
+        if (!support || Math.abs(treadHeight(support, z) - y) > pilot.step) return false;
+      }
       if (
         this.hit.sweep(
           pilot,
-          this.layout.crossing,
+          this.surroundings,
           this.start,
           x,
           y,
           z,
           this.next.yaw,
-          0,
+          this.next.incline,
+        )
+      )
+        return false;
+      if (
+        this.hit.sweep(
+          pilot,
+          this.next.groundRun ? this.layout.hull : this.layout.crossing,
+          this.start,
+          x,
+          y,
+          z,
+          this.next.yaw,
+          this.next.incline,
           false,
           this.obstacles,
         )
       )
         return false;
-      this.start.sample(t, this.anchor, this.returning, this.landingY, this.layout);
+      this.start.sample(t, this.anchor, this.returning, this.landingY, this.layout, this.jump);
     }
     return true;
   }
@@ -268,15 +299,16 @@ export class ShipBoarding {
     }
     if (this.walker) {
       if (!this.inReach) {
-        this.blocked = 'Move to the amber lift marker.';
+        this.blocked = `Stand on clear ground near the ${this.layout.name.slice(this.layout.code.length + 1)}.`;
         return false;
       }
       this.anchor = anchorAt(this.walker.pose);
     } else this.anchor = this.mark;
     this.field?.checkConditions(this.walker?.pose.position);
     this.returning = !!this.walker;
+    this.jump = this.getJump();
     if (!this.pathClear(0, end)) {
-      this.blocked = 'Lift route obstructed.';
+      this.blocked = 'Boarding route obstructed.';
       return false;
     }
     this.mode = this.walker ? 'entering' : 'exiting';
@@ -294,9 +326,11 @@ export class ShipBoarding {
       return;
     }
     if (!this.traversing) return;
-    const to = MathUtils.clamp(this.progress + (this.mode === 'exiting' ? dt : -dt), 0, end);
+    // Keep protocol 34's transfer range while playing each route at its own speed.
+    const delta = (dt * end) / this.jump.duration;
+    const to = MathUtils.clamp(this.progress + (this.mode === 'exiting' ? delta : -delta), 0, end);
     if (!this.pathClear(this.progress, to)) {
-      this.blocked = 'Lift route obstructed. Waiting for clearance.';
+      this.blocked = 'Boarding route obstructed. Waiting for clearance.';
       return;
     }
     this.blocked = '';
@@ -320,6 +354,7 @@ export class ShipBoarding {
       this.returning,
       this.landingY,
       this.layout,
+      this.jump,
     );
   }
 }

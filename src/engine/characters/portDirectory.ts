@@ -1,4 +1,4 @@
-import { peregrine } from './boardingLayout';
+import { boardingLabel, peregrine } from './boardingLayout';
 import { type Concourse, threshold } from './concourse';
 import type { WorkshopTarget } from './surveyWorkshop';
 
@@ -12,7 +12,7 @@ export const destinations = {
   socket: 'Socket',
   maintenance: 'Maintenance',
   apron: 'Public apron',
-  ship: 'Ship lift',
+  ship: 'Ship',
 } as const satisfies Record<WalkingDestination, string>;
 
 export function directoryEntries(site: Concourse): WalkingDestination[] {
@@ -44,9 +44,9 @@ export function walkingRoute(
   from: Pick<Waypoint, 'x' | 'z'>,
   layout = site?.layout ?? peregrine,
 ): Waypoint[] {
-  const { entryX, seatZ, code } = layout;
-  const lift = { x: entryX, z: seatZ, label: `${code} lift` };
-  if (!site) return id === 'ship' ? [lift] : [];
+  const { entryX, entryZ } = layout;
+  const exitPoint = { x: entryX, z: entryZ, label: boardingLabel(layout) };
+  if (!site) return id === 'ship' ? [exitPoint] : [];
   const { x, z } = from;
   const path: Waypoint[] = [];
   const wing = site.wing;
@@ -89,9 +89,9 @@ export function walkingRoute(
     if (x > door.x + 0.5) path.push(door);
     if (x > 6 && (x >= 8 || z < -2.95)) path.push(lane);
     if (id === 'ship') {
-      if (x > 4.5 && Math.abs(z - seatZ) > 0.4)
-        path.push({ x: lane.x, z: seatZ, label: 'Lift lane' });
-      path.push(lift);
+      if (x > 4.5 && Math.abs(z - entryZ) > 0.4)
+        path.push({ x: lane.x, z: entryZ, label: 'Boarding lane' });
+      path.push(exitPoint);
     } else if (contact) {
       path.push({ x: lane.x, z: contact.body.center.z, label: destinations[id] });
     }

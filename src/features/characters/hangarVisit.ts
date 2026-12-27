@@ -425,11 +425,9 @@ export class HangarVisit {
   }
   toggleGate() {
     if (this.offline || this.shared) return;
-    // The test gate is above the lift bridge, never drop it across the pilot.
-    const t = this.access.progress;
-    if (t > 2.12 && t < 3.64) return;
+    // Approaches have different timings. Never lower the gate into the pilot.
     if (this.obstructed) this.obstacles.pop();
-    else this.obstacles.push(gate);
+    else if (!this.access.overlapsGate([gate])) this.obstacles.push(gate);
     this.access.blocked = '';
   }
 
