@@ -287,6 +287,19 @@ reserve lighting and yielding. Use the Main runs below to check persisted visits
 
 ### Shared walking in Main
 
+For a rotation check, stand still at the exit point at **Port Helios** and
+watch the cyan stripe and amber deck marks beside the ship. They should stay
+fixed relative to the ship. Check the same view in solo and multiplayer, then
+walk along the stripe, board and take off. The regression tests in
+`renderWorld.test.ts`, `flightSession.test.ts` and `multiplayerClient.test.ts`
+cover fractional frames, pauses, rotating berths, moon orbits and packet delays.
+For a network regression check, record the last second of launch and the first
+second of free flight on both clients. Check the ship and chase camera in the
+moving pad frame. Look for downward steps or sudden lateral displacement at
+release. Repeat with a 380 ms downstream interruption while standing still,
+then with 90 ± 35 ms of delay each way and 5% simulated loss during approach.
+Check both pilots reach different pads and no input rejections appear.
+
 Use two separate desktop browser contexts pointed at a local server with a disposable
 fleet database. Connect both to the same Main system and pool. Use a persistent fleet
 in one and a guest in the other. Land nearby on Pelagos or use different pads at Port

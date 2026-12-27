@@ -1,6 +1,11 @@
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import type { ShipState, WorldSnapshot } from './protocol';
 
+const MAX_EXTRAPOLATION_SECONDS = 0.15;
+// Surface motion follows a known moving support. Keep the longer gap budget
+// separate from extrapolation of arbitrary ships in combat.
+export const MAX_SUPPORT_GAP = 0.5;
+
 /** Server simulation time drives interpolation; receipt time only estimates clock offset. */
 export class SnapshotBuffer {
   private frames: WorldSnapshot[] = [];
@@ -30,6 +35,18 @@ export class SnapshotBuffer {
     const last = this.frames.at(-1);
     if (!last) return;
     const time = last.time + Math.min(0.25, Math.max(0, now - this.latestReceipt)) - this.delay;
+    return this.sampleAt(id, time, position, orientation, MAX_EXTRAPOLATION_SECONDS);
+  }
+  /** Sample server-controlled motion on an explicit presentation timeline. */
+  sampleAt(
+    id: string,
+    time: number,
+    position: Vector3,
+    orientation: Quaternion,
+    maxExtrapolation = MAX_SUPPORT_GAP,
+  ): ShipState | undefined {
+    const last = this.frames.at(-1);
+    if (!last) return;
     let a = this.frames[0] ?? last,
       b = last;
     for (const frame of this.frames) {
@@ -71,7 +88,7 @@ export class SnapshotBuffer {
     if (time > b.time && !ship.transferring && ship.hull > 0)
       position.addScaledVector(
         this.velocity.fromArray(ship.flight.velocity),
-        Math.min(0.15, time - b.time),
+        Math.min(maxExtrapolation, time - b.time),
       );
     return ship;
   }

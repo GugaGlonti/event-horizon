@@ -1,3 +1,4 @@
+import { PerspectiveCamera, Vector3 as ViewPoint, Quaternion as ViewRotation } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CombatEvent } from '@/engine/combat/combatTypes';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
@@ -7,7 +8,10 @@ import type { NetworkInput, WorldSnapshot } from '@/engine/network/protocol';
 import { FLIGHT_CONFIG, FUEL_CONFIG, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
+import { heliosStation } from '@/engine/stations/helios';
+import { portPose } from '@/engine/stations/stationGeometry';
 import { CombatSession } from '@/features/combat/CombatSession';
+import { FlightCamera } from '@/features/flight/camera/FlightCamera';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { MultiplayerSession } from '@/features/multiplayer/MultiplayerSession';
 import { useCombatStore } from '@/stores/combatStore';
@@ -71,6 +75,128 @@ beforeEach(() => {
   transport.sent.length = 0;
 });
 describe('multiplayer browser adapter without WebGL', () => {
+  it('renders local and remote berths together between snapshots without moving authority', () => {
+    const session = new FlightSession();
+    const server = new MultiplayerWorld('solara');
+    session.multiplayer.enabled = true;
+    for (const [index, id] of ['own', 'other'].entries()) {
+      server.addPlayer(id, id);
+      expect(
+        server.simulation.stations?.restorePadLanding(id, heliosStation, `pad-${index + 1}`),
+      ).toBe(true);
+    }
+    const snapshot = server.snapshot('own', 6000);
+    session.multiplayer.network.latest = snapshot;
+    transport.receivers[0]?.(snapshot, true);
+    const sim = session.combat.simulation;
+    const other = sim.ships.get('other');
+    const station = sim.stations?.facility(heliosStation);
+    if (!station || !other) throw new Error('Missing remote berth');
+    const point = new ViewPoint(),
+      rotation = new ViewRotation();
+    for (let frame = 0; frame < 5; frame++) {
+      const t = session.renderWorld.time;
+      session.advance(1 / 90);
+      expect(session.renderWorld.time).toBeGreaterThan(t);
+      expect(session.exploration.world.time).toBe(snapshot.time);
+      session.presentShip(other, point, rotation);
+      for (const [i, port] of station.ports.slice(0, 2).entries()) {
+        const shown = portPose(session.renderWorld, station, port);
+        expect((i ? point : session.position).distanceTo(shown.position)).toBeLessThan(1e-6);
+        expect(shown.orientation.angleTo(i ? rotation : session.orientation)).toBeLessThan(1e-6);
+      }
+    }
+    expect(server.system.time).toBe(snapshot.time);
+  });
+
+  it('keeps the launch vertical in the moving pad frame between server updates', () => {
+    const session = new FlightSession();
+    session.multiplayer.enabled = true;
+    const server = new MultiplayerWorld('solara');
+    server.addPlayer('own', 'Pilot');
+    const stations = server.simulation.stations;
+    expect(stations?.restorePadLanding('own', heliosStation, 'pad-1')).toBe(true);
+    expect(stations?.takeoff('own')).toBeNull();
+    for (let tick = 0; tick < 30; tick++) server.step();
+    const snapshot = server.snapshot('own', 6000);
+    session.multiplayer.network.latest = snapshot;
+    transport.receivers[0]?.(snapshot, true);
+    const station = stations?.facility(heliosStation);
+    const port = station?.ports.find((p) => p.id === 'pad-1');
+    if (!station || !port) throw new Error('Missing launch pad');
+    let height = 0;
+    for (let frame = 0; frame < 5; frame++) {
+      session.advance(1 / 90);
+      const shown = portPose(session.renderWorld, station, port);
+      const offset = session.position.clone().sub(shown.position);
+      offset.applyQuaternion(new ViewRotation().copy(shown.orientation).invert());
+      expect(Math.hypot(offset.x, offset.z)).toBeLessThan(0.001);
+      expect(offset.y).toBeGreaterThan(height);
+      height = offset.y;
+    }
+  });
+
+  it.each([0, 16])(
+    'carries both launch trajectories and the chase camera through release after %i missed frames',
+    (missed) => {
+      const session = new FlightSession();
+      session.multiplayer.enabled = true;
+      const server = new MultiplayerWorld('solara');
+      const stations = server.simulation.stations;
+      for (const [i, id] of ['own', 'wing'].entries()) {
+        server.addPlayer(id, id);
+        expect(stations?.restorePadLanding(id, heliosStation, `pad-${i + 1}`)).toBe(true);
+        expect(stations?.takeoff(id)).toBeNull();
+      }
+      for (let tick = 0; tick < 106; tick++) server.step();
+      const rig = new FlightCamera();
+      const camera = new PerspectiveCamera(60, 16 / 9, 0.1);
+      const peer = new ViewPoint();
+      const rotation = new ViewRotation();
+      const eye = new ViewPoint();
+      const poses = [session.position, peer, eye];
+      const prior = poses.map(() => new ViewPoint());
+      let released = false;
+      let now = 0;
+      const timer = vi.spyOn(performance, 'now').mockImplementation(() => now);
+      try {
+        for (let frame = 0; frame < 72; frame++) {
+          now += 1000 / 60;
+          if (frame % 2 === 0) server.step();
+          if (frame === 0 || (frame % 2 === 0 && frame > missed)) {
+            const snapshot = server.snapshot('own', 6000);
+            session.multiplayer.network.latest = snapshot;
+            transport.receivers[0]?.(snapshot, frame === 0);
+          }
+          session.advance(1 / 60);
+          const wing = session.combat.simulation.ships.get('wing');
+          if (!wing) throw new Error('Missing wing');
+          session.presentShip(wing, peer, rotation);
+          rig.update(camera, session, 'chase', 1 / 60, false);
+          eye.copy(camera.position).add(session.origin.position);
+          const flying = session.controller.surface.phase === 'flying';
+          if (frame === 0) expect(flying).toBe(false);
+          for (const [i, pose] of poses.entries()) {
+            const last = prior[i];
+            if (!last) throw new Error('Missing prior position');
+            if (frame > 0 && !released) {
+              const pilot = server.pilots.get(i === 1 ? 'wing' : 'own');
+              if (!pilot) throw new Error('Missing launch pilot');
+              const expected = new ViewPoint().copy(pilot.ship.velocity).multiplyScalar(1 / 60);
+              expect(pose.clone().sub(last).distanceTo(expected)).toBeLessThan(0.06);
+            }
+            if (frame > 0) expect(pose.distanceTo(last)).toBeLessThan(1.2);
+            last.copy(pose);
+          }
+          released ||= flying;
+        }
+        expect(released).toBe(true);
+      } finally {
+        timer.mockRestore();
+      }
+    },
+  );
+
   it('measures burn from server fuel and time across snapshots, refueling and joins', () => {
     const { session, world, receive } = setup();
     const pilot = world.pilots.get('own');

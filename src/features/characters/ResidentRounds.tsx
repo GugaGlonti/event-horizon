@@ -83,7 +83,7 @@ function Resident({
     if (!group) return;
     const { access, outdoors } = visit;
     const p = !street && outdoors?.roaming ? undefined : access.walker?.pose.position;
-    const time = session.exploration.world.time;
+    const time = session.renderWorld.time;
     if (
       !group.parent?.visible ||
       (!street &&

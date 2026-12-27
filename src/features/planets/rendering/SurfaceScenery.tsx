@@ -154,7 +154,7 @@ export function SurfaceScenery({
   useFrame(({ camera, size }) => {
     const root = group.current;
     const runtime = active.current;
-    const world = session.exploration.world;
+    const world = session.renderWorld;
     const center = world.positions.get(body.id);
     if (!root || !runtime || !center || !(camera instanceof PerspectiveCamera)) return;
     root.position.copy(center).sub(session.origin.position);

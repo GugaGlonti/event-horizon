@@ -24,7 +24,9 @@ import type { CombatSession } from '@/features/combat/CombatSession';
 import { GAME_CONFIG } from '@/features/flight/config';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 import { squadLabel, useRadio } from '@/stores/radioStore';
+import { LaunchHandoff } from './LaunchHandoff';
 import { NetworkSession } from './NetworkSession';
+import { ServerRenderClock } from './ServerRenderClock';
 
 /** Client presentation and prediction only. CombatSimulation here is a read model, never stepped. */
 export class MultiplayerSession {
@@ -32,6 +34,8 @@ export class MultiplayerSession {
   readonly network: NetworkSession;
   readonly prediction: Prediction;
   readonly buffer = new SnapshotBuffer();
+  readonly renderClock = new ServerRenderClock();
+  private readonly launches = new Map<CombatShip, LaunchHandoff>();
   readonly names = new Map<string, string>();
   private readonly previousPosition = new Vector3();
   private readonly previousOrientation = new Quaternion();
@@ -85,6 +89,8 @@ export class MultiplayerSession {
     this.lastReceived = performance.now() / 1000;
     this.prediction.tickRate = snapshot.tickRate;
     if (first) {
+      this.launches.clear();
+      this.renderClock.reset(snapshot.time);
       this.combat.audio.resetEvents();
       this.buffer.clear();
       this.prediction.reset();
@@ -123,6 +129,7 @@ export class MultiplayerSession {
     const ids = new Set(snapshot.roster);
     for (const [id, ship] of simulation.ships)
       if (ship !== simulation.player && !ids.has(id)) {
+        this.launches.delete(ship);
         simulation.ships.delete(id);
         simulation.stations?.leases.delete(id);
         this.names.delete(id);
@@ -165,6 +172,8 @@ export class MultiplayerSession {
       if (lease) simulation.stations?.leases.set(ship.id, lease);
       else simulation.stations?.leases.delete(ship.id);
       if (!own) ship.controller.restore(state.flight);
+      if (state.hull <= 0 || state.transferring || state.flight.surface.phase === 'landed')
+        this.launches.delete(ship);
       ship.health.shields = state.shields;
       ship.health.hull = state.hull;
       ship.health.invulnerability = state.protection;
@@ -301,12 +310,14 @@ export class MultiplayerSession {
     }
     this.prediction.visualOffset.multiplyScalar(Math.exp(-12 * dt));
     const now = performance.now() / 1000;
+    this.renderClock.advance(dt, snapshot.time, now - this.lastReceived);
     for (const ship of simulation.ships.values()) {
       if (ship === simulation.player) {
         ship.sync();
         continue;
       }
       if (this.buffer.sample(ship.id, now, this.point, this.rotation)) {
+        if (ship.controller.surface.phase === 'flying') this.blendLaunch(ship);
         ship.position.copy(this.point);
         ship.previous.copy(this.point);
         ship.orientation.copy(this.rotation);
@@ -357,10 +368,47 @@ export class MultiplayerSession {
       this.currentOrientation,
       Math.min(1, this.elapsed * this.prediction.tickRate),
     );
+    this.blendLaunch(this.combat.simulation.player);
     position.set(this.point.x, this.point.y, this.point.z);
     orientation.set(this.rotation.x, this.rotation.y, this.rotation.z, this.rotation.w);
   }
+
+  private blendLaunch(ship: CombatShip) {
+    const launch = this.launches.get(ship);
+    if (launch && !launch.blend(this.renderClock.time, this.point, this.rotation))
+      this.launches.delete(ship);
+  }
+
+  // The server drives pad capture, terrain settling and launch.
+  // Sample the motion on the same timeline as the moving support.
+  presentLocked(
+    ship: CombatShip,
+    position: { set(x: number, y: number, z: number): unknown },
+    orientation: { set(x: number, y: number, z: number, w: number): unknown },
+  ) {
+    const { flightLocked, surface } = ship.controller;
+    if (!flightLocked && surface.phase !== 'landing' && surface.phase !== 'taking-off')
+      return false;
+    const id = ship === this.combat.simulation.player ? this.network.latest?.playerId : ship.id;
+    if (!id) return false;
+    const time = this.renderClock.time;
+    const sample = this.buffer.sampleAt(id, time, this.point, this.rotation);
+    if (!sample) return false;
+    if (surface.phase === 'taking-off') {
+      let launch = this.launches.get(ship);
+      if (!launch) {
+        launch = new LaunchHandoff();
+        this.launches.set(ship, launch);
+      }
+      launch.capture(time, this.network.latest?.time ?? time, this.point, this.rotation, sample);
+    }
+    position.set(this.point.x, this.point.y, this.point.z);
+    orientation.set(this.rotation.x, this.rotation.y, this.rotation.z, this.rotation.w);
+    return true;
+  }
+
   restoreArrival() {
+    this.launches.clear();
     const snapshot = this.network.latest,
       local = snapshot?.ships.find((ship) => ship.id === snapshot.playerId);
     if (local) this.prediction.controller.restore(local.flight);
@@ -370,6 +418,7 @@ export class MultiplayerSession {
     this.network.ready();
   }
   disconnect() {
+    this.launches.clear();
     this.enabled = false;
     this.network.disconnect();
     this.buffer.clear();

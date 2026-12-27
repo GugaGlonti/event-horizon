@@ -113,7 +113,7 @@ function SurfacePad({
   );
   useFrame(({ camera, size }) => {
     const root = group.current;
-    const center = session.exploration.world.positions.get(zone.id);
+    const center = session.renderWorld.positions.get(zone.id);
     if (!root || !center || !(camera instanceof PerspectiveCamera)) return;
     const distance = Math.max(1, center.distanceTo(session.viewerPosition));
     const pixels = (radius * size.height * camera.projectionMatrix.elements[5]) / distance;
@@ -122,7 +122,7 @@ function SurfacePad({
     if (deck.current) deck.current.opacity = opacity;
     if (lights.current) lights.current.opacity = opacity * range(2, 5, pixels);
     if (!root.visible) return;
-    bodyRotation(body, session.exploration.world.time, scratch.rotation);
+    bodyRotation(body, session.renderWorld.time, scratch.rotation);
     scratch.up.copy(local.direction).applyQuaternion(scratch.rotation);
     root.quaternion.copy(scratch.rotation).multiply(local.frame);
     // Navigation raises its marker two metres. Place the deck flush with the landing datum.

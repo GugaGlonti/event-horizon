@@ -34,7 +34,8 @@ export function PlanetMarkersProjection({
     const view = markersRef.current;
     const exploration = useExplorationStore.getState();
     const flight = useFlightStore.getState();
-    const { world, navigation } = session.exploration;
+    const world = session.renderWorld;
+    const { navigation } = session.exploration;
     if (
       !view ||
       flight.phase !== 'flying' ||

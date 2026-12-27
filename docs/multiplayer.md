@@ -188,7 +188,10 @@ Local prediction assigns one sequence per authority tick, retains at most 120 co
 complete authoritative flight state at an acknowledgement and replays newer inputs. Corrections
 modify predicted physics immediately; bounded position error decays separately in presentation.
 Local poses interpolate between predicted ticks. Remote ships use a 32-snapshot buffer, quaternion
-interpolation, at most 150 ms extrapolation and a 250 m teleport threshold. Rendering never mutates
+interpolation, at most 150 ms of free-flight extrapolation and a 250 m teleport threshold.
+The planet and server-controlled surface motion can bridge up to 500 ms between updates.
+Pad departures follow the same launch curve as the server. On release the renderer
+blends the moving launch pose into normal flight over 600 ms. Rendering never mutates
 server state. No rewind/lag-compensated hit validation is implemented; projectile sweeps use current
 server time, so high-latency aiming remains harder.
 

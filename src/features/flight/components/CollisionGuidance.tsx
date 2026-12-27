@@ -166,7 +166,7 @@ export const CollisionGuidance = memo(function CollisionGuidance({
           const point = trafficPoints[index];
           let visible = false;
           if (point && ship && !ship.health.destroyed && !ship.transferring) {
-            simulation.present(ship, shipPosition, shipOrientation);
+            session.presentShip(ship, shipPosition, shipOrientation);
             visible =
               projection.project(shipPosition, point) &&
               projection.onScreen(point, 14) &&

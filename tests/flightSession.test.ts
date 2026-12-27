@@ -4,6 +4,8 @@ import { Vector3 as FlightVector } from '@/engine/math/linear';
 import { HYPERSPACE_ENTRY, HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { ManeuverForecast } from '@/engine/simulation/ManeuverForecast';
+import { heliosStation } from '@/engine/stations/helios';
+import { portPose } from '@/engine/stations/stationGeometry';
 import { CollisionProjection } from '@/features/flight/camera/CollisionProjection';
 import { FlightCamera } from '@/features/flight/camera/FlightCamera';
 import { GAME_CONFIG } from '@/features/flight/config';
@@ -15,6 +17,36 @@ describe('flight presentation boundaries', () => {
   beforeEach(() => {
     useFlightStore.setState(useFlightStore.getInitialState(), true);
     useExplorationStore.setState(useExplorationStore.getInitialState(), true);
+  });
+
+  it('keeps the Helios deck under a parked pilot across partial ticks, pauses and resets', () => {
+    const session = new FlightSession();
+    const sim = session.combat.simulation;
+    const station = sim.stations?.facility(heliosStation);
+    const port = station?.ports[1];
+    if (!station || !port) throw new Error('Missing Helios berth');
+    expect(sim.stations?.restorePadLanding('player', station.id, port.id)).toBe(true);
+    useFlightStore.getState().setFlightActive(true);
+    const authority = session.exploration.world;
+    const view = session.renderWorld;
+    expect(view).not.toBe(authority);
+    for (const ms of [33, 2, 1, 7, 22, 101, 15, 3, 5, 1, 82]) {
+      session.advance(ms / 1000);
+      const current = portPose(authority, station, port);
+      const shown = portPose(view, station, port);
+      expect(sim.player.position.distanceTo(current.position)).toBeLessThan(1e-6);
+      expect(session.position.distanceTo(shown.position)).toBeLessThan(1e-6);
+      expect(shown.orientation.angleTo(session.orientation)).toBeLessThan(1e-6);
+      expect(authority.time - view.time).toBeGreaterThanOrEqual(0);
+      expect(authority.time - view.time).toBeLessThanOrEqual(GAME_CONFIG.fixedStep + 1e-10);
+    }
+    expect(view.time).toBeLessThan(authority.time);
+    const held = view.time;
+    useFlightStore.setState({ phase: 'paused' });
+    session.advance(1);
+    expect(view.time).toBe(held);
+    session.reset();
+    expect(session.renderWorld.time).toBe(session.exploration.world.time);
   });
 
   it('publishes telemetry at the configured cadence instead of every render frame', () => {
@@ -522,8 +554,7 @@ describe('flight presentation boundaries', () => {
     const camera = new PerspectiveCamera();
     const readout = session.planetaryReadout;
     vi.spyOn(session, 'planetaryReadout', 'get').mockReturnValue({ ...readout, altitude: 10 });
-    const environment = session.controller.environment;
-    if (!environment) throw new Error('Expected planetary terrain');
+    const environment = session.presentation.environment;
     const trace = vi.spyOn(environment, 'trace').mockReturnValueOnce(0.18).mockReturnValue(null);
     rig.update(camera, session, 'cinematic', 0, false);
     expect(trace).toHaveBeenCalledTimes(2);

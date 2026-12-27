@@ -46,7 +46,7 @@ function Worker({
   useFrame(() => {
     const group = ref.current;
     if (!group?.parent?.visible) return;
-    const t = session.exploration.world.time;
+    const t = session.renderWorld.time;
     const player = session.visit?.access.walker?.pose.position;
     // Visitors behind the solid pressure wall do not need a mixer update.
     group.visible =

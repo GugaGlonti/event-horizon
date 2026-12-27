@@ -174,8 +174,7 @@ function BuildingBatch({
   useFrame(({ camera, size }) => {
     if (!mesh.current || !(camera instanceof PerspectiveCamera)) return;
     const distance =
-      session.exploration.world.positions.get(city.id)?.distanceTo(session.viewerPosition) ??
-      Infinity;
+      session.renderWorld.positions.get(city.id)?.distanceTo(session.viewerPosition) ?? Infinity;
     appearance.scale.value = focalPixels(size.height, camera.projectionMatrix.elements[5]);
     {
       let changed = false;
@@ -453,7 +452,7 @@ function City({
     return geometry;
   }, [city]);
   useEffect(() => () => outline.dispose(), [outline]);
-  const station = session.exploration.world.definition.stations?.find(
+  const station = session.renderWorld.definition.stations?.find(
     (s) => s.id === `${city.id}-spaceport`,
   );
   const terminal = station && terminalAt(station.id);
@@ -479,7 +478,7 @@ function City({
     if (layout) return;
     let cancel: (() => void) | undefined;
     const schedule = () => {
-      const world = session.exploration.world;
+      const world = session.renderWorld;
       const distance = world.positions.get(city.id)?.distanceTo(session.viewerPosition) ?? Infinity;
       if (cancel || distance > 170000) return;
       let failed = false;
@@ -511,7 +510,7 @@ function City({
       const now = performance.now();
       const elapsed = Math.min(0.25, (now - previous) / 1000);
       previous = now;
-      const world = session.exploration.world,
+      const world = session.renderWorld,
         center = world.positions.get(city.id),
         distance = center?.distanceTo(session.viewerPosition) ?? Infinity;
       setActive((previous) => distance < (previous ? 114000 : 106000));
@@ -606,7 +605,7 @@ function City({
   }, [layout, active]);
   useFrame(({ camera, size }) => {
     const object = root.current,
-      world = session.exploration.world,
+      world = session.renderWorld,
       center = world.positions.get(body.id);
     if (!object || !center) return;
     bodyRotation(body, world.time, scratch.rotation);
@@ -820,12 +819,12 @@ function SurfaceTraffic({
   );
   useFrame(() => {
     if (!mesh.current) return;
-    const station = session.exploration.world.definition.stations?.find((s) => s.id === stationId);
+    const station = session.renderWorld.definition.stations?.find((s) => s.id === stationId);
     if (!station) return;
-    const pose = stationPose(session.exploration.world, station);
+    const pose = stationPose(session.renderWorld, station);
     mesh.current.visible = pose.position.distanceTo(session.viewerPosition) > 14000;
     for (let i = 0; i < 3; i++) {
-      const angle = session.exploration.world.time * 0.018 + seed + (i * Math.PI * 2) / 3;
+      const angle = session.renderWorld.time * 0.018 + seed + (i * Math.PI * 2) / 3;
       scratch.position.set(Math.cos(angle) * 1600, 850 + i * 110, Math.sin(angle) * 1600);
       scratch.rotation.setFromAxisAngle(scratch.axis, -angle);
       scratch.matrix.compose(scratch.position, scratch.rotation, scratch.scale);
@@ -847,7 +846,7 @@ export function CityScene({
   session: FlightSession;
   generation: PlanetGeneration;
 }) {
-  const world = session.exploration.world;
+  const world = session.renderWorld;
   const nearestCity = useCallback(() => {
     let id: string | null = null,
       distance = 18000;

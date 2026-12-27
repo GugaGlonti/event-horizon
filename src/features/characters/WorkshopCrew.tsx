@@ -124,7 +124,7 @@ function Resident({ actor, session, visit, reduced, attempt }: Props & { actor: 
     if (!group || !rig || !group.parent?.visible) return;
     group.visible = !visit.outdoors?.roaming;
     if (!group.visible) return;
-    const t = session.exploration.world.time;
+    const t = session.renderWorld.time;
     const dt = lastTime.current === undefined ? 1 : Math.max(0, t - lastTime.current);
     if (dt >= 0 && dt < 0.125 && (!player || player.distanceToSquared(actor.body.center) > 100))
       return;

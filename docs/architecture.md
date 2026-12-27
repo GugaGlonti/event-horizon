@@ -474,6 +474,24 @@ preserving the camera revision and relative follow pose. Pause clears the accumu
 and flight telemetry publish at 10 Hz; discrete changes publish immediately. Paused idle navigation
 has no recurring store publications.
 
+Each flight keeps a separate `RenderWorld` for the active system. Its analytical
+body centres, surface rotations, station poses and camera collision queries all
+use one time per frame. In solo flight the last two physics times use the same
+interpolation fraction as the ship. A pause holds that sample. Relocation and
+system handoff reset both endpoints, and hyperspace follows the journey clock.
+Physics, navigation, saves and pad occupancy still use the simulation runtime.
+
+In multiplayer, `ServerRenderClock` uses snapshot time and elapsed time since
+receipt. It adjusts the playback rate by up to 10% for small timing errors and
+stops 500 ms beyond the latest snapshot during a stall. Joining or reconnecting
+resets it. Parked hulls use the confirmed berth or body-local landing anchor
+at render time. During server-controlled pad motion, hulls sample the snapshot
+buffer at that same time. During a launch, the shared departure curve replaces
+the linear estimate along the launch axis. The first 600 ms of free flight blend
+from the last visible trajectory to the predicted local pose or buffered remote
+pose. The camera follows that same blend. Ordinary remote flight keeps its
+150 ms extrapolation limit.
+
 Flight speed trends compare consecutive scalar speed publications and their elapsed time, with a
 small dead band for settled-speed noise. ACCEL/DECEL lamps work in reverse as well as forward and
 clear on pause or discontinuous pose handoffs. Instrument motion runs in CSS, with steady labels

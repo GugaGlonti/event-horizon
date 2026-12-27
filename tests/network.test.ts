@@ -173,6 +173,10 @@ describe('shared multiplayer rules', () => {
       q = new Quaternion();
     buffer.sample('one', 1.2, p, q);
     expect(p.x).toBeCloseTo(ship.flight.position[0] + 3);
+    buffer.sampleAt('one', 2.4, p, q);
+    expect(p.x).toBeCloseTo(ship.flight.position[0] + 8);
+    buffer.sampleAt('one', 3, p, q);
+    expect(p.x).toBeCloseTo(ship.flight.position[0] + 10);
     expect(buffer.push(a, 2)).toBe(false);
     const c = structuredClone(b);
     c.tick++;

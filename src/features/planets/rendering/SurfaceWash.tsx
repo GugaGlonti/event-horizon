@@ -65,7 +65,7 @@ export function SurfaceWash({ session }: { session: FlightSession }) {
     points.current.visible = false;
     if (reduced || readout.altitude > 34 || thrust < 0.06 || session.exploration.jump.coverage > 0)
       return;
-    const world = session.exploration.world;
+    const world = session.renderWorld;
     const body = world.definition.bodies.find((candidate) => candidate.id === readout.bodyId);
     const center = body && world.positions.get(body.id);
     if (!center || !body.terrain) return;

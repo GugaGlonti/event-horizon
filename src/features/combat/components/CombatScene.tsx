@@ -83,7 +83,7 @@ function EnemySlot({
       setFit(fitRef.current);
     }
     if (ship && !isCapital(ship.id) && !session.exploration.jump.busy && !ship.health.destroyed) {
-      session.combat.simulation.present(ship, scratch.position, scratch.orientation);
+      session.presentShip(ship, scratch.position, scratch.orientation);
       session.origin.toRender(scratch.position, model.current.position);
       if (model.current.position.lengthSq() > 60000 ** 2) {
         model.current.position.set(0, 0, 0);

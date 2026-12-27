@@ -58,14 +58,14 @@ export function SurfaceInfrastructure({
     };
   }, [body, geometry, generation]);
   useFrame(({ camera, size }, dt) => {
-    const center = session.exploration.world.positions.get(body.id);
+    const center = session.renderWorld.positions.get(body.id);
     if (!mesh.current || !center) return;
-    const world = session.exploration.world;
+    const world = session.renderWorld;
     const star = world.definition.bodies.find((b) => b.kind === 'star');
     const light = star && world.positions.get(star.id);
     if (light) sun.value.copy(light).sub(center).normalize();
     mesh.current.position.copy(center).sub(session.origin.position);
-    bodyRotation(body, session.exploration.world.time, mesh.current.quaternion);
+    bodyRotation(body, session.renderWorld.time, mesh.current.quaternion);
     if (!(camera instanceof PerspectiveCamera)) return;
     const altitude = Math.max(10, mesh.current.position.distanceTo(camera.position) - body.radius);
     const pixels = projectedRadius(

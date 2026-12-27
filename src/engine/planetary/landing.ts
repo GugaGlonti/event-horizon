@@ -1,6 +1,26 @@
 import { MathUtils, type Vector3 } from '@/engine/math/linear';
 import { type PlanetaryFlightConfig, SURFACE_FLIGHT_CONFIG } from './config';
 
+/** Hermite launch from rest, shared by collision checks and network presentation. */
+export class LaunchCurve {
+  distance = 0;
+  speed = 0;
+
+  sample(elapsed: number, length: number, corridor?: { seconds: number; endSpeed: number }) {
+    const config = SURFACE_FLIGHT_CONFIG;
+    const duration = corridor
+      ? corridor.seconds - config.takeoffSpoolSeconds
+      : Math.sqrt((2 * length) / config.takeoffAcceleration);
+    const powered = Math.max(0, elapsed - config.takeoffSpoolSeconds);
+    const t = Math.min(1, powered / duration);
+    // A free climb has slope 2 (constant acceleration).
+    const slope = corridor ? Math.min(2, (corridor.endSpeed * duration) / length) : 2;
+    this.distance = length * t * t * (3 - 2 * t + slope * (t - 1));
+    this.speed = (length * (6 * t * (1 - t) + slope * t * (3 * t - 2))) / duration;
+    return t >= 1;
+  }
+}
+
 /** Brake at constant acceleration through the last few metres. A small residual
  * speed makes contact reachable even with short ticks and a moving surface. */
 export function flareSpeed(height: number, config: Readonly<PlanetaryFlightConfig>) {

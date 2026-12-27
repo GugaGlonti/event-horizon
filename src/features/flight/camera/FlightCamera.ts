@@ -255,19 +255,14 @@ export class FlightCamera {
 
   private traceOffset(session: FlightSession, direction: number) {
     this.logicalCamera.copy(session.position).addScaledVector(this.targetPosition, direction);
-    const terrain = session.controller.environment?.trace(session.position, this.logicalCamera, 1);
-    const station = traceStation(
-      session.exploration.world,
-      session.position,
-      this.logicalCamera,
-      1,
-    );
+    const terrain = session.presentation.environment.trace(session.position, this.logicalCamera, 1);
+    const station = traceStation(session.renderWorld, session.position, this.logicalCamera, 1);
     return Math.min(terrain ?? 1, station?.fraction ?? 1);
   }
 
   private frameWreck(session: FlightSession, point: Readonly<LogicalVector>) {
-    const environment = session.controller.environment;
-    const surface = environment?.sample(point, this.wreckSurface);
+    const environment = session.presentation.environment;
+    const surface = environment.sample(point, this.wreckSurface);
     this.wreckUp.set(0, 1, 0).applyQuaternion(session.orientation);
     if (surface && surface.altitude < 90)
       this.wreckUp.set(surface.normal.x, surface.normal.y, surface.normal.z);
@@ -284,8 +279,8 @@ export class FlightCamera {
         .addScaledVector(this.right, side % 2 === 0 ? 26 : -26)
         .addScaledVector(this.wreckUp, 26);
       this.logicalCamera.copy(point).add(this.movement);
-      const terrain = environment?.trace(point, this.logicalCamera, 1);
-      const station = traceStation(session.exploration.world, point, this.logicalCamera, 1);
+      const terrain = environment.trace(point, this.logicalCamera, 1);
+      const station = traceStation(session.renderWorld, point, this.logicalCamera, 1);
       const clearance = Math.min(terrain ?? 1, station?.fraction ?? 1);
       if (clearance > bestClearance) {
         bestClearance = clearance;

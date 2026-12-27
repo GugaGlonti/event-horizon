@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef, useState } from 'react';
-import { Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
 import { validTarget } from '@/engine/combat/targeting';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useFlightStore } from '@/stores/flightStore';
@@ -9,6 +9,7 @@ import { RemoteFrame } from './remoteFrame';
 
 export function RemotePilotProjection({ session }: { session: FlightSession }) {
   const [frame] = useState(() => new RemoteFrame());
+  const [pose] = useState(() => ({ position: new Vector3(), orientation: new Quaternion() }));
   const elapsed = useRef(0),
     point = useRef(new Vector3());
   useFrame(({ camera }, delta) => {
@@ -34,8 +35,9 @@ export function RemotePilotProjection({ session }: { session: FlightSession }) {
       )
         continue;
       const actor = snapshot?.ships.find((s) => s.id === ship.id)?.walk?.actor;
-      const walking = !!actor && frame.set(session.exploration.world, actor);
-      const location = walking ? frame.worldPoint : ship.position;
+      const walking = !!actor && frame.set(session.renderWorld, actor);
+      if (!walking) session.presentShip(ship, pose.position, pose.orientation);
+      const location = walking ? frame.worldPoint : pose.position;
       const distance = location.distanceTo(session.viewerPosition);
       if (distance > 6000) continue;
       const p = point.current.copy(location).sub(session.origin.position);

@@ -53,7 +53,7 @@ import { useSurvey } from './surveyAtlas';
 
 export function SystemScene({ session }: { session: FlightSession }) {
   const effects = useSceneStore((state) => state.graphics.effects);
-  const world = session.exploration.world;
+  const world = session.renderWorld;
   const field = useContext(FlightLightingContext);
   const scenery = useRef<Group>(null);
   const beam = useRef<SpotLight>(null);
@@ -162,7 +162,7 @@ export function SystemScene({ session }: { session: FlightSession }) {
     if (jump.phase !== 'EXITING') arrivalGate.reset();
     else if (
       !jump.arrivalReady &&
-      session.exploration.world === world &&
+      session.renderWorld === world &&
       (!detailedBodyId || readyBodyId === detailedBodyId) &&
       arrivalGate.update(gl.info.render.frame, performance.now(), () => {
         // r182's compileAsync polls material programs after disposal. Submit compilation
@@ -399,8 +399,7 @@ function SystemBody({
     }
     const retiring = requestedBodyId.current !== body.id;
     const distance =
-      session.exploration.world.positions.get(body.id)?.distanceTo(session.viewerPosition) ??
-      Infinity;
+      session.renderWorld.positions.get(body.id)?.distanceTo(session.viewerPosition) ?? Infinity;
     // Water and ground must see the same clearance, including above high plateaux.
     const clearance =
       session.planetaryReadout.bodyId === body.id
@@ -420,7 +419,7 @@ function SystemBody({
     <>
       <CelestialBody
         body={body}
-        world={session.exploration.world}
+        world={session.renderWorld}
         origin={session.origin}
         geometry={geometry}
         atlas={coarse}

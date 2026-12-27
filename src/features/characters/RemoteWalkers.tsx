@@ -40,7 +40,7 @@ export function RemoteWalkers(props: Props) {
     const nearby: { ship: ShipState; distance: number }[] = [];
     for (const ship of snapshot.ships) {
       const actor = ship.walk?.actor;
-      if (ship.id === snapshot.playerId || !actor || !frame.set(session.exploration.world, actor))
+      if (ship.id === snapshot.playerId || !actor || !frame.set(session.renderWorld, actor))
         continue;
       const distance = frame.worldPoint.distanceToSquared(session.viewerPosition);
       if (distance <= 350 ** 2) nearby.push({ ship, distance });
@@ -122,7 +122,7 @@ function RemotePilot({
       pilot = actor.current;
     if (!group || !pilot) return;
     group.visible = false;
-    if (!walk || !sample || !view.frame.set(session.exploration.world, sample)) return;
+    if (!walk || !sample || !view.frame.set(session.renderWorld, sample)) return;
     group.visible = true;
     const { center, rotation } = view.frame;
     group.position.copy(center).sub(session.origin.position);
@@ -149,7 +149,7 @@ function RemotePilot({
         surveyDeckY,
         layout,
       );
-      rig.ride(ride, reduced ? 0 : session.exploration.world.time);
+      rig.ride(ride, reduced ? 0 : session.renderWorld.time);
     }
     if (site) {
       site.door.setFraction(walk.door);

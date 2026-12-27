@@ -54,7 +54,7 @@ export function WeatherEffects({ session }: { session: FlightSession }) {
       kind.current = advanceBlend(kind.current, next, dt, 0.7);
     }
     root.current.position.copy(camera.position);
-    const center = session.exploration.world.positions.get(readout.bodyId ?? '');
+    const center = session.renderWorld.positions.get(readout.bodyId ?? '');
     if (center) {
       scratch.copy(session.viewerPosition).sub(center).normalize();
       const frame = tangentFrame(scratch);
@@ -62,7 +62,7 @@ export function WeatherEffects({ session }: { session: FlightSession }) {
     }
     const rain = 1 - smoothLod(0, 1, kind.current);
     const speed = rain * 27 + (1 - rain) * (4 + 4 * smoothLod(1, 2, kind.current));
-    const time = session.exploration.world.time;
+    const time = session.renderWorld.time;
     const step = reducedMotion ? 0 : Math.min(0.1, Math.max(0, time - previous.current));
     previous.current = time;
     travel.current = (travel.current + step * speed) % 70;

@@ -16,7 +16,7 @@ import { type SuitId, suitIds } from '@/engine/characters/surfacePilot';
 import type { VisitTarget } from '@/engine/characters/surveyWorkshop';
 import { walkingBerth } from '@/engine/characters/walkingPorts';
 import { raid } from '@/engine/combat/capital';
-import type { CombatEffect } from '@/engine/combat/combatTypes';
+import type { CombatEffect, CombatShip } from '@/engine/combat/combatTypes';
 import { PLAYER_SHIP } from '@/engine/combat/config';
 import { validTarget } from '@/engine/combat/targeting';
 import { battleCredit, visit } from '@/engine/fleet/commerce';
@@ -89,6 +89,7 @@ import { flightCollisionContacts } from '@/features/flight/flightCollisionContac
 import { fuelRangeAtSetting, remainingRouteDistance } from '@/features/flight/flightInstruments';
 import { HyperspaceFlight, JUMP_MOTION } from '@/features/flight/HyperspaceFlight';
 import { LandingGear } from '@/features/flight/landingGear';
+import { RenderWorld } from '@/features/flight/RenderWorld';
 import { MultiplayerSession } from '@/features/multiplayer/MultiplayerSession';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
@@ -349,6 +350,25 @@ export class FlightSession {
   private maneuverForecast = new ManeuverForecast(this.controller);
   readonly position = new Vector3();
   readonly renderPosition = new Vector3();
+  readonly presentation: RenderWorld;
+
+  get renderWorld() {
+    return this.presentation.world;
+  }
+
+  presentShip(ship: CombatShip, position: Vector3, orientation: Quaternion) {
+    const simulation = this.combat.simulation;
+    if (this.multiplayer.enabled) {
+      if (this.presentation.anchored(ship, simulation.stations, position, orientation)) return;
+      if (this.multiplayer.presentLocked(ship, position, orientation)) return;
+      if (ship === simulation.player) {
+        this.multiplayer.present(position, orientation);
+        return;
+      }
+    }
+    simulation.present(ship, position, orientation);
+  }
+
   // Rendering and streaming may follow a pedestrian on the far side of the
   // planet. Navigation, docking and combat still use the real ship pose.
   readonly viewerPosition = new Vector3();
@@ -362,7 +382,7 @@ export class FlightSession {
     const field = visit?.outdoors;
     const walker = visit?.access.walker;
     if (field && walker && visit.access.mode === 'walking') {
-      const world = this.exploration.world;
+      const world = this.renderWorld;
       const center = world.positions.get(field.body.id);
       if (center) {
         field
@@ -699,6 +719,7 @@ export class FlightSession {
       startSystemId,
       scenarioTime,
     );
+    this.presentation = new RenderWorld(this.exploration.world);
     if (import.meta.env.DEV && characterLab && local && scenario?.id !== 'flight-baseline')
       this.visit = new HangarVisit(
         local,
@@ -1085,6 +1106,7 @@ export class FlightSession {
   }
 
   private snapPose(resetCamera = true) {
+    this.presentation.reset(this.exploration.world);
     this.controller.copyTransform(this.currentPosition, this.currentOrientation);
     this.previousPosition.copy(this.currentPosition);
     this.previousOrientation.copy(this.currentOrientation);
@@ -1115,6 +1137,7 @@ export class FlightSession {
         // A temporary focus pause preserves the route, including an automatic approach.
         if (!active && !this.pauseForFocus) this.clearFlightControls();
         this.loop.reset();
+        this.presentation.beginStep(this.exploration.world.time);
         this.controller.copyTransform(this.currentPosition, this.currentOrientation);
         this.previousPosition.copy(this.currentPosition);
         this.previousOrientation.copy(this.currentOrientation);
@@ -2483,6 +2506,7 @@ export class FlightSession {
     this.previousPosition.copy(this.currentPosition);
     this.previousOrientation.copy(this.currentOrientation);
     this.controller.setFlightMode(useFlightStore.getState().flightMode);
+    this.presentation.beginStep(this.exploration.world.time);
     this.exploration.advanceWorld(dt);
     const input = this.sampleFlight();
     const parked = this.visit?.access.away;
@@ -2541,9 +2565,12 @@ export class FlightSession {
           : undefined,
       );
       if (!this.exploration.jump.busy) {
-        this.multiplayer.present(this.position, this.orientation);
         const snapshot = this.multiplayer.network.latest;
-        if (snapshot) this.exploration.synchronizeTime(snapshot.time);
+        if (snapshot) {
+          this.exploration.synchronizeTime(snapshot.time);
+          this.presentation.sample(this.multiplayer.renderClock.time);
+        }
+        this.presentShip(this.combat.simulation.player, this.position, this.orientation);
         this.syncSharedVisit(delta);
       }
       this.telemetryElapsed += Math.min(delta, GAME_CONFIG.maxFrameTime);
@@ -2566,6 +2593,7 @@ export class FlightSession {
     } else if (flying) {
       const alpha = this.loop.advance(delta, this.step);
       this.combat.simulation.alpha = alpha;
+      this.presentation.interpolate(this.exploration.world.time, alpha);
       this.position.lerpVectors(this.previousPosition, this.currentPosition, alpha);
       this.orientation.slerpQuaternions(this.previousOrientation, this.currentOrientation, alpha);
       this.telemetryElapsed += Math.min(delta, GAME_CONFIG.maxFrameTime);
@@ -2612,6 +2640,7 @@ export class FlightSession {
     );
     if (this.radioView && !this.radioConnected(this.radioView)) this.crewRadio.close(true);
     this.combatActivity = this.combat.audio.activity;
+    if (this.exploration.jump.busy) this.presentation.sample(this.exploration.world.time);
     if (this.journey.active && this.exploration.jump.busy)
       this.journey.sample(this.exploration.jump, this.position, this.orientation, reducedMotion);
     this.updateOrigin();

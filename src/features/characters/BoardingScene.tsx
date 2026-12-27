@@ -74,7 +74,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
   // The workshop stays on its station after departure. Keep rotating sites
   // in the parent body frame without inheriting the ship's takeoff transform.
   const berth = useMemo(() => {
-    const world = session.exploration.world;
+    const world = session.renderWorld;
     const bodyId = visit.station?.port.body ?? visit.field?.body.id;
     const body = world.definition.bodies.find((b) => b.id === bodyId);
     const parent = bodyId && world.positions.get(bodyId);
@@ -151,7 +151,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
     );
     deck.current.visible = berth.height > 0;
     const spin = berth.spin;
-    if (berth.local) bodyRotation(berth.body, session.exploration.world.time, spin);
+    if (berth.local) bodyRotation(berth.body, session.renderWorld.time, spin);
     platform.quaternion.set(spin.x, spin.y, spin.z, spin.w);
     platform.position
       .copy(berth.offset)
@@ -221,7 +221,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
       shade.current.rotation.set(0, p.yaw, 0);
     }
     if (walker) pilot?.update(view.walk, actor.quaternion, reduced);
-    else pilot?.ride(pose, reduced ? 0 : session.exploration.world.time);
+    else pilot?.ride(pose, reduced ? 0 : session.renderWorld.time);
     if (!access.away) return;
     const { walkingCamera, point } = view;
     const { eye, target } = walkingCamera;

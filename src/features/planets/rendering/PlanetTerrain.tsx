@@ -496,7 +496,7 @@ export function PlanetTerrain({
   );
   useFrame(({ camera, size, viewport }, dt) => {
     drain.current();
-    const world = session.exploration.world,
+    const world = session.renderWorld,
       center = world.positions.get(body.id);
     const group = root.current;
     if (!center || !group) return;

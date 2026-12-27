@@ -175,7 +175,7 @@ export function CockpitFrame({
         ? 0
         : jump.busy
           ? jump.flightElapsed + (jump.variation % 1000) * 0.1
-          : session.exploration.world.time;
+          : session.renderWorld.time;
     if (target?.uLight)
       target.uLight.value =
         jump.coverage * 0.65 +

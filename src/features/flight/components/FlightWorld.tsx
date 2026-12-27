@@ -246,7 +246,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         traceRendering('origin-rebase', renderDiagnostics.origin.join('/'));
       }
     }
-    effectTime.current = session.exploration.world.time;
+    effectTime.current = session.renderWorld.time;
     const jump = session.exploration.jump;
     if (ship.current) {
       ship.current.visible =
@@ -295,7 +295,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     trail.beginFrame(
       effectTime.current,
       session.origin.position,
-      session.exploration.world,
+      session.renderWorld,
       session.resetVersion,
       !reducedMotion,
       session.planetaryReadout,
@@ -375,7 +375,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     <>
       <SystemScene key={systemId} session={session} />
       <ReferenceCourse session={session} />
-      {session.exploration.world.definition.kind !== 'range' && (
+      {session.renderWorld.definition.kind !== 'range' && (
         <group ref={sky}>
           <Starfield
             session={session}

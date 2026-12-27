@@ -6,7 +6,7 @@ import {
   SURFACE_FLIGHT_CONFIG,
 } from '@/engine/planetary/config';
 import { tangentFrame } from '@/engine/planetary/coordinates';
-import { safeTouchdown, settlingBlend } from '@/engine/planetary/landing';
+import { LaunchCurve, safeTouchdown, settlingBlend } from '@/engine/planetary/landing';
 import { type PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { createSurfaceState } from '@/engine/planetary/planetTypes';
 import { terrainHeight } from '@/engine/planetary/terrain';
@@ -90,6 +90,7 @@ export class FlightController {
   private readonly rotationAxis = new Vector3();
   private readonly rotation = new Quaternion();
   private readonly landingTarget = new Quaternion();
+  private readonly launch = new LaunchCurve();
   private throttle = 0;
   private fuel = 1;
   private lastFuelBurnRate = 0;
@@ -477,20 +478,13 @@ export class FlightController {
     }
     if (state.phase !== 'taking-off') return;
     const length = corridor?.length ?? config.takeoffReleaseAltitude;
-    const duration = corridor
-      ? corridor.seconds - config.takeoffSpoolSeconds
-      : Math.sqrt((2 * length) / config.takeoffAcceleration);
-    const powered = Math.max(0, state.timer + dt - config.takeoffSpoolSeconds);
-    const t = Math.min(1, powered / duration);
-    // Hermite launch from rest. A free climb has slope 2 (constant acceleration).
-    const slope = corridor ? Math.min(2, (corridor.endSpeed * duration) / length) : 2;
-    const distance = length * t * t * (3 - 2 * t + slope * (t - 1));
-    const speed = (length * (6 * t * (1 - t) + slope * t * (3 * t - 2))) / duration;
+    const complete = this.launch.sample(state.timer + dt, length, corridor);
+    const { distance, speed } = this.launch;
     const point = this.translation.copy(this.position).addScaledVector(axis, distance);
     if (corridor && !corridor.clear(point)) {
       // Hold at the last clear distance in the moving frame. Do not consume time.
-      const prior = Math.max(0, state.timer - config.takeoffSpoolSeconds) / duration;
-      const held = length * prior * prior * (3 - 2 * prior + slope * (prior - 1));
+      this.launch.sample(state.timer, length, corridor);
+      const held = this.launch.distance;
       this.position.addScaledVector(axis, held);
       this.velocity.addScaledVector(
         this.lateral.crossVectors(corridor.angularVelocity, axis),
@@ -506,7 +500,7 @@ export class FlightController {
         this.lateral.crossVectors(corridor.angularVelocity, axis),
         distance,
       );
-    if (t >= 1) this.releaseSurface();
+    if (complete) this.releaseSurface();
   }
 
   step(input: Readonly<FlightInput>, dt: number) {

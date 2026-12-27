@@ -162,7 +162,7 @@ function Station({
   useFrame(({ camera, size }, dt) => {
     const object = group.current;
     if (!object || !(camera instanceof PerspectiveCamera)) return;
-    const pose = stationPose(session.exploration.world, station);
+    const pose = stationPose(session.renderWorld, station);
     object.position.copy(pose.position).sub(session.origin.position);
     object.quaternion.copy(pose.orientation);
     const focal = focalPixels(size.height, camera.projectionMatrix.elements[5]);
@@ -238,7 +238,7 @@ function Station({
   );
 }
 function hangarFixture(session: FlightSession) {
-  return session.exploration.world.definition.stations?.find((station) => station.id === solaraId);
+  return session.renderWorld.definition.stations?.find((station) => station.id === solaraId);
 }
 
 // Keep the light list stable when the opaque tunnel hides station geometry.
@@ -250,7 +250,7 @@ export function HangarLight({ session }: { session: FlightSession }) {
   useFrame((_, dt) => {
     const light = hangarLight.current;
     if (!light || !fixture) return;
-    const pose = stationPose(session.exploration.world, fixture);
+    const pose = stationPose(session.renderWorld, fixture);
     lampOffset.set(0, 45, 110).applyQuaternion(pose.orientation).add(pose.position);
     light.position.copy(lampOffset).sub(session.origin.position);
     const distance = lampOffset.distanceTo(session.viewerPosition);
@@ -269,13 +269,13 @@ export function StationScene({ session }: { session: FlightSession }) {
   useEffect(() => {
     const update = () => {
       const distance = fixture
-        ? stationPose(session.exploration.world, fixture).position.distanceTo(session.viewerPosition)
+        ? stationPose(session.renderWorld, fixture).position.distanceTo(session.viewerPosition)
         : Infinity;
       setShowApproachLights((present) => distance < (present ? 6500 : 5000));
       setNearby((old) => {
-        const next = (session.exploration.world.definition.stations ?? []).filter(
+        const next = (session.renderWorld.definition.stations ?? []).filter(
           (station) =>
-            stationPose(session.exploration.world, station).position.distanceTo(session.viewerPosition) <
+            stationPose(session.renderWorld, station).position.distanceTo(session.viewerPosition) <
             (station.type === 'surface' ? 210000 : 1_600_000) * (old.includes(station) ? 1.18 : 1),
         );
         return old.length === next.length && old.every((s, i) => s === next[i]) ? old : next;
