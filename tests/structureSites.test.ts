@@ -28,7 +28,10 @@ it('keeps inspection disposable and shares authored systems with Main', () => {
     for (const light of siteLights)
       validateRealm({
         ...lab,
-        scenarios: site.views.map((view) => siteScenario(site, view, light)),
+        scenarios: [
+          ...site.views.map((view) => siteScenario(site, view, light)),
+          siteScenario(site, 'Flight', light),
+        ],
       });
 });
 describe.each(sites)('$id', (site) => {
@@ -53,7 +56,7 @@ describe.each(sites)('$id', (site) => {
     expect(altitude(site.times.Night)).toBeLessThan(-10);
   });
   const urbanViews = areasFor(site).flatMap((a) => (a.street && !a.venue ? a.views : []));
-  it.each([...site.views, ...urbanViews])('leases and restores $name', (bookmark) => {
+  function launch(start: Parameters<typeof siteScenario>[1]) {
     vi.stubGlobal('window', new EventTarget());
     vi.stubGlobal(
       'document',
@@ -63,10 +66,45 @@ describe.each(sites)('$id', (site) => {
     useFlightStore.setState(useFlightStore.getInitialState(), true);
     useExplorationStore.setState(useExplorationStore.getInitialState(), true);
     useCombatStore.setState(useCombatStore.getInitialState(), true);
-    const scenario = siteScenario(site, bookmark, 'Emergency');
+    const scenario = siteScenario(site, start, 'Emergency');
     const session = new FlightSession(lab, scenario, scenario.systemId, scenario.time, true);
     detach = session.attach({ focus: vi.fn() } as unknown as HTMLElement);
     session.markReady();
+    return session;
+  }
+  function press(code: string) {
+    window.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code }));
+    window.dispatchEvent(Object.assign(new Event('keyup'), { code }));
+  }
+  it('flies the disposable Peregrine out of its leased berth with the ship keyboard', () => {
+    const session = launch('Flight');
+    const leases = session.combat.simulation.stations?.leases;
+    expect(leases?.get('player')?.portId).toBe(port.ports[0]);
+    expect(session.visit?.access.mode).toBe('seated');
+    expect(session.combat.simulation.player.config.fit?.model).toBe('peregrine');
+    press('Tab');
+    session.advance(0.1);
+    expect(session.controller.surface.phase).toBe('taking-off');
+    expect(leases?.has('player')).toBe(true);
+    for (let i = 0; i < 50; i++) session.advance(0.1);
+    expect(session.controller.surface.phase).toBe('flying');
+    expect(leases?.has('player')).toBe(false);
+    press('KeyC');
+    expect(useFlightStore.getState().cameraMode).toBe('cockpit');
+    window.dispatchEvent(Object.assign(new Event('keydown'), { code: 'KeyW' }));
+    for (let i = 0; i < 10; i++) session.advance(0.1);
+    expect(session.controller.getTelemetry().selectedThrottle).toBeGreaterThan(0);
+    expect(session.fleet.offlineLook).toBeUndefined();
+  });
+  it('keeps ship camera controls disabled for inspection bookmarks', () => {
+    const view = site.views[0];
+    if (!view) throw Error('Missing overview');
+    launch(view);
+    press('KeyC');
+    expect(useFlightStore.getState().cameraMode).toBe('chase');
+  });
+  it.each([...site.views, ...urbanViews])('leases and restores $name', (bookmark) => {
+    const session = launch(bookmark);
     const visit = session.visit;
     if (!visit) throw Error('missing visit');
     visit.rig = 'ready';

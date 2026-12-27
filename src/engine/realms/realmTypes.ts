@@ -28,6 +28,8 @@ export interface RealmScenario {
   readonly inspection?: boolean;
   readonly group?: string;
   readonly parked?: true;
+  /** Enable ship controls for a disposable Structure Laboratory departure. */
+  readonly structureFlight?: true;
   readonly reserveLights?: boolean;
   readonly orbitalShade?: number;
   /** Inspect a city tangent anchor rather than the berth concourse. */

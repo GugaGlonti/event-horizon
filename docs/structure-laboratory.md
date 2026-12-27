@@ -30,6 +30,12 @@ the passenger terminal. The list also includes the ring, command hub and solar a
 - The first view frames the selected area. Drag to orbit, right drag to pan and
   scroll to zoom. **Noclip** moves a free inspection camera with WASD, R/V, Shift
   and the arrow keys. The ship stays parked. Reset view returns to the bookmark.
+- **Flight** starts a fresh P-8 Peregrine on Pad 01 or in Survey Hangar 1. Press
+  Tab or click Take off. Once clear, use W/S for throttle, R/V for lift, A/D to
+  strafe, Q/E to yaw and the arrows to pitch and roll. C cycles ship cameras.
+  The ship uses the normal flight physics and collisions. Visibility stays In Context.
+  Reset ship or change the light to restart at the berth. Leaving Flight discards
+  the sortie. Kits and Assemblies offer Noclip only for aerial inspection.
 - In Context uses the production world. Isolated shows the chosen subset against
   a dark background. Highlighted preserves foreground depth, dims the context
   and redraws that subset. It costs an extra pass. Visibility retains the camera.

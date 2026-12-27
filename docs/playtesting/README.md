@@ -23,7 +23,7 @@ With a card focused, use Left/Right or Home/End to move between realms and Enter
 | ------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | Event Horizon — Main Universe   | Compatibility, full-distance travel, normal flight, landing and multiplayer                            | Existing ten-system galaxy, restored from the last visited system or started in Solara              |
 | Flight & Ship Laboratory        | Acceleration, throttle, brakes, cameras, ship detail and engine effects                                | Marked inertial course and Kestrel orbit-camera inspection                                          |
-| Structure Laboratory            | Inspect 25 kits, 11 assemblies and four authored destinations                                          | Exploded bay, assembly, layout, walkthrough and free camera                                         |
+| Structure Laboratory            | Inspect 25 kits, 11 assemblies and four authored destinations                                          | Exploded bay, layout, walkthrough, Noclip and ship flight                                           |
 | Character & Interior Laboratory | Fit a dog pilot, walk, service the P-8 and visit Pelagos and Rime                                      | Stage, courses, seven orbital starts, Silver Run, Helios, Haven and Rime                            |
 | Planetary Laboratory            | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Eight Pelagos starts, a Lyra → Pelagos handoff, Concord, Cairn, Serein, Rime, Pyra and Nacre        |
 | Capital & Weather Laboratory    | City generation, district streaming, approach and weather                                              | Port Helios high approach, low flyover and active weather, plus Serein at day, dawn, dusk and night |
@@ -645,6 +645,10 @@ and local X, Y and Z. It samples individual frames, so mirror refreshes affect t
 **District spaceport**, **Expedition campus** and **Habitation wheel**. Use Left/Right or
 Home/End in the tab strip. In **Cities** and **Space Stations**, choose a place, district
 or facility and bookmark. Inspect the same framing in all three visibility modes.
+Use **Noclip** to move through geometry. Choose **Flight** to start a disposable
+Peregrine at the port. Press Tab to take off, W to accelerate and C for the cockpit.
+Reset ship starts over at the berth. The flight replay checks all four departures,
+the switch back to Noclip and storage isolation.
 See [Inspecting a place](../structure-laboratory.md#inspecting-a-place) for the controls
 and the construction status legend. Open [Architecture Breakdown](../structure-laboratory.md#architecture-breakdown)
 beside the status to compare source families, measurements, filters and placements.
@@ -692,6 +696,7 @@ Run the last command without concurrent captures or test workers.
 
 ```sh
 node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/sites
+node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/structure-flight flight
 node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/breakdown architecture
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 tour
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 spaceport

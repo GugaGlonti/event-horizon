@@ -141,7 +141,61 @@ try {
   await page.keyboard.press('ArrowRight');
   await field('City').waitFor();
   assert.deepEqual(await choices('City'), ['helios', 'haven', 'rime']);
-  if (process.argv[4] === 'cities' || process.argv[4] === 'rides') {
+  if (process.argv[4] === 'flight') {
+    for (const id of ['helios', 'haven', 'rime', 'orbital']) {
+      if (id === 'orbital') {
+        await page.setViewportSize({ width: 1060, height: 630 });
+        await tab('Space Stations');
+        await scope('hangar', 'Authored');
+      } else if (id !== 'helios') await choose('City', id);
+      await ready();
+      await choose('Bookmark', '1');
+      await page.getByRole('button', { name: 'Noclip', pressed: true }).waitFor();
+      await page.keyboard.press('c');
+      assert.equal((await read()).camera, 'chase');
+      await choose('Visibility', 'Isolated');
+      await click('Flight');
+      const departure = `structure-${id}-flight`;
+      await page.waitForFunction(
+        (name) => window.eventHorizonLab?.status()?.scenarioId === name,
+        departure,
+      );
+      await capture(`${id}-departure`);
+      assert.equal(await field('Visibility').inputValue(), 'In Context');
+      assert(await field('Visibility').isDisabled());
+      assert.equal((await read()).model, 'peregrine');
+      if (id === 'haven') await page.getByRole('button', { name: /Take off/i }).click();
+      else await page.keyboard.press('Tab');
+      await page.waitForFunction(
+        () => window.eventHorizonLab.status().surface.phase === 'taking-off',
+      );
+      await page.waitForFunction(
+        () => window.eventHorizonLab.status().surface.phase === 'flying',
+        null,
+        { timeout: 60000 },
+      );
+      assert.equal((await read()).berth, null);
+      await page.keyboard.down('w');
+      await page.waitForFunction(() => window.eventHorizonLab.status().speed > 45);
+      await page.keyboard.up('w');
+      await shot(`${id}-flying`);
+      await page.keyboard.press('c');
+      await page.waitForFunction(() => window.eventHorizonLab.status().camera === 'cockpit');
+      await shot(`${id}-cockpit`);
+      await click('Reset ship');
+      await ready();
+      assert.equal((await read()).scenarioId, departure);
+      await click('Noclip');
+      await page.waitForFunction((name) => {
+        const s = window.eventHorizonLab?.status();
+        return s && s.scenarioId !== name;
+      }, departure);
+      await ready();
+      await page.keyboard.press('Tab');
+      assert.equal((await read()).surface.phase, 'landed');
+      assert.equal(await field('Visibility').inputValue(), 'Isolated');
+    }
+  } else if (process.argv[4] === 'cities' || process.argv[4] === 'rides') {
     const rides = process.argv[4] === 'rides';
     for (const id of ['helios', 'haven', 'rime']) {
       await choose('City', id);

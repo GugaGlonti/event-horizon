@@ -1232,9 +1232,11 @@ export class FlightSession {
 
   private syncPilotKeys(map = !!useExplorationStore.getState().overlay) {
     const blocked = this.background || map;
-    // The structure viewer keeps the ship parked. Its own camera keys and
-    // tab strip retain focus even while a new scene finishes loading.
-    const inspecting = import.meta.env.DEV && this.realm.metadata.id === 'structure-lab';
+    // Only the dedicated departure scene hands the lab keyboard to the ship.
+    const inspecting =
+      import.meta.env.DEV &&
+      this.realm.metadata.id === 'structure-lab' &&
+      !this.scenario?.structureFlight;
     this.manager?.setKeyboardBlocked(inspecting || blocked || !!this.visit?.access.away);
     this.visit?.listen(
       !!this.manager &&

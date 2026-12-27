@@ -123,15 +123,22 @@ export const sites: Site[] = [
   },
 ];
 
-export function siteScenario(site: Site, bookmark: Viewpoint, light: SiteLight): RealmScenario {
+export function siteScenario(
+  site: Site,
+  start: Viewpoint | 'Flight',
+  light: SiteLight,
+): RealmScenario {
+  const bookmark = start === 'Flight' ? null : start;
   const port = walkingPorts[site.id];
-  const departure = 'anchor' in bookmark && bookmark.departure;
+  const departure = bookmark && 'anchor' in bookmark && bookmark.departure;
   const time = site.times[light];
   return {
-    id:
-      ('anchor' in bookmark && bookmark.startId) ||
-      `structure-${site.id}-${Math.max(0, site.views.indexOf(bookmark))}`,
-    name: bookmark.name,
+    id: bookmark
+      ? ('anchor' in bookmark && bookmark.startId) ||
+        `structure-${site.id}-${Math.max(0, site.views.indexOf(bookmark))}`
+      : `structure-${site.id}-flight`,
+    name: bookmark?.name ?? `${port.name} departure`,
+    ...(!bookmark ? { structureFlight: true as const } : {}),
     systemId: port.system,
     location: { kind: 'berth', station: port.station, port: port.ports[0] },
     parked: true,
@@ -140,14 +147,14 @@ export function siteScenario(site: Site, bookmark: Viewpoint, light: SiteLight):
       ? Math.round((time - departure.offset) / departure.period) * departure.period +
         departure.offset
       : time,
-    ...('anchor' in bookmark && bookmark.street ? { streetStart: true as const } : {}),
+    ...(bookmark && 'anchor' in bookmark && bookmark.street ? { streetStart: true as const } : {}),
     reserveLights: light === 'Emergency',
     // Solara's station and parent have fixed offsets. Inspect reduced incident
     // starlight without moving either body or changing the direction of the star.
     ...(site.category === 'Space Stations'
       ? { orbitalShade: light === 'Day' ? 0 : light === 'Twilight' ? 0.65 : 0.96 }
       : {}),
-    ...('anchor' in bookmark ? { walkingStart: bookmark.anchor } : {}),
+    ...(bookmark && 'anchor' in bookmark ? { walkingStart: bookmark.anchor } : {}),
   };
 }
 

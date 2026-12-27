@@ -1565,7 +1565,11 @@ route. Kits and Assemblies own a local construction scene. Cities and Space Stat
 lazy-load the production SpaceScene with a disposable, offline Structure Laboratory
 FlightSession. This reuses the same systems, station components, city generation, boarding
 and visit interactions as Main. The lab selects a private berth and bypasses both Main
-persistence and the character lab checkpoint. Layout unmounts the world and reads the
+persistence and the character lab checkpoint. Noclip owns the inspection camera and
+keeps the berth occupied. Flight remounts the site with a dedicated departure scenario
+that enables the ship keyboard. The production camera and ship position drive rendering
+and terrain detail, with inspection filters disabled. Leaving Flight disposes of that session.
+Layout unmounts the world and reads the
 walking deck directly. Visibility is local to the inspection render. The
 [construction guide](structure-laboratory.md) covers kit ownership, connection planes,
 moving solids, level selection, camera clearance, material batches and verification.

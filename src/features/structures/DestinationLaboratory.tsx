@@ -31,11 +31,20 @@ import { useRenderStatsStore } from '@/stores/renderStatsStore';
 import { ArchitectureBreakdown, type Choice, useInventory } from './ArchitectureBreakdown';
 import type { Filter } from './architectureMask';
 import { locate, type Metric, type Placement } from './architectureMetrics';
+import { ShipInstruments } from './ShipInstruments';
 import { SiteCamera } from './SiteCamera';
 import { SiteLayout, StreetLayout } from './SiteLayout';
 import { SiteVisibility } from './SiteVisibility';
 
-const modes = ['Overview', 'Noclip', 'Walkthrough', 'Layout', 'Lighting', 'Diagnostics'] as const;
+const modes = [
+  'Overview',
+  'Noclip',
+  'Flight',
+  'Walkthrough',
+  'Layout',
+  'Lighting',
+  'Diagnostics',
+] as const;
 type Mode = (typeof modes)[number];
 const badges: Record<Construction, string> = {
   Authored: 'text-[#78efad]',
@@ -140,8 +149,16 @@ export default function DestinationLaboratory({
         return;
       }
       if (!active.current) return;
-      // Preserve native button activation and tab order. Noclip is camera-only.
-      if (e.code === 'Tab' || e.code === 'KeyM' || e.code === 'KeyY' || e.code === 'KeyO') {
+      // Maps, radio and boarding have no overlay in the ship view.
+      if (e.code === 'KeyM' || e.code === 'KeyY' || e.code === 'KeyO') {
+        e.stopPropagation();
+        return;
+      }
+      if (mode === 'Flight') {
+        if (e.code === 'KeyF') e.stopPropagation();
+        return;
+      }
+      if (e.code === 'Tab') {
         e.stopPropagation();
         return;
       }
@@ -178,7 +195,8 @@ export default function DestinationLaboratory({
   if (!area) throw Error('Missing inspection area');
   const view = area.views[index];
   if (!view) throw Error('Missing viewpoint');
-  const walking = 'anchor' in view;
+  const piloting = mode === 'Flight';
+  const walking = !piloting && 'anchor' in view;
   const walkArea =
     area.id === 'all' || area.id === 'dock'
       ? (areas.find((a) => a.id === (site.id === 'orbital' ? 'hangar' : 'high-street')) ??
@@ -207,6 +225,12 @@ export default function DestinationLaboratory({
     if (next === 'Overview' || next === 'Walkthrough' || next === 'Layout') setCamera(null);
     if (next === 'Overview') setIndex(0);
     if (next === 'Noclip' && walking) setIndex(0);
+    if (next === 'Flight') {
+      setCamera(null);
+      setIndex(0);
+      setPanel(false);
+      apply(null);
+    }
     if ((next === 'Layout' || next === 'Walkthrough') && walkArea && walkIndex >= 0) {
       if (walkArea.id !== area?.id) {
         apply(null);
@@ -218,7 +242,7 @@ export default function DestinationLaboratory({
     setMode(next);
   }
   const layout = mode === 'Layout';
-  const liveFilter = panel && !walking && !layout ? filter : null;
+  const liveFilter = panel && !piloting && !walking && !layout ? filter : null;
   const diagnostic = mode === 'Diagnostics';
   return (
     <>
@@ -266,19 +290,24 @@ export default function DestinationLaboratory({
               </select>
             </label>
             <label>
-              Bookmark
+              {piloting ? 'Departure' : 'Bookmark'}
               <select
                 {...inputModality}
                 className={field}
-                aria-label="Bookmark"
+                aria-label={piloting ? 'Departure' : 'Bookmark'}
+                disabled={piloting}
                 value={index}
                 onChange={(e) => jump(Number(e.target.value))}
               >
-                {area.views.map((v, i) => (
-                  <option value={i} key={v.name}>
-                    {v.name}
-                  </option>
-                ))}
+                {piloting ? (
+                  <option value={0}>{site.id === 'orbital' ? 'Survey Hangar 1' : 'Pad 01'}</option>
+                ) : (
+                  area.views.map((v, i) => (
+                    <option value={i} key={v.name}>
+                      {v.name}
+                    </option>
+                  ))
+                )}
               </select>
             </label>
             <label>
@@ -287,8 +316,8 @@ export default function DestinationLaboratory({
                 {...inputModality}
                 className={field}
                 aria-label="Visibility"
-                value={walking || layout ? 'In Context' : visibility}
-                disabled={walking || layout || !!liveFilter}
+                value={piloting || walking || layout ? 'In Context' : visibility}
+                disabled={piloting || walking || layout || !!liveFilter}
                 onChange={(e) => setVisibility(e.target.value as Visibility)}
               >
                 {visibilityModes.map((v) => (
@@ -319,7 +348,7 @@ export default function DestinationLaboratory({
                 setRevision((r) => r + 1);
               }}
             >
-              Reset view
+              {piloting ? 'Reset ship' : 'Reset view'}
             </button>
           </div>
           <div className="flex items-center gap-[1.4vw] pt-1.5 text-[.82em] tracking-wide">
@@ -336,6 +365,7 @@ export default function DestinationLaboratory({
               type="button"
               className={`${button} !py-0.5`}
               aria-label="Architecture Breakdown"
+              disabled={piloting}
               aria-expanded={panel}
               aria-pressed={panel}
               onClick={() => {
@@ -380,7 +410,12 @@ export default function DestinationLaboratory({
             />
           ) : (
             <SceneErrorBoundary
-              key={[site.id, walking ? view.name : 'orbit', light, revision].join('/')}
+              key={[
+                site.id,
+                piloting ? 'ship' : walking ? view.name : 'orbit',
+                light,
+                revision,
+              ].join('/')}
             >
               <SiteScene
                 site={site}
@@ -388,7 +423,7 @@ export default function DestinationLaboratory({
                 area={area}
                 filter={liveFilter}
                 snapshot={snapshot}
-                visibility={walking ? 'In Context' : visibility}
+                visibility={piloting || walking ? 'In Context' : visibility}
                 view={camera ?? view}
                 light={light}
                 mode={mode}
@@ -522,12 +557,16 @@ function SiteScene({
   const guidance = useRef<CollisionGuidanceView>(null);
   const [session, setSession] = useState<FlightSession>();
   const [error, setError] = useState('');
-  const [scenario] = useState(() => siteScenario(site, view, light));
+  const piloting = mode === 'Flight';
+  const walking = !piloting && 'anchor' in view;
+  const [scenario] = useState(() => siteScenario(site, piloting ? 'Flight' : view, light));
   useEffect(() => {
     if (!import.meta.env.DEV || !viewport.current) return;
     const realm = resolveRealm('structure-lab', true);
     if (!realm || realm.metadata.multiplayer) throw Error('Unavailable inspection realm');
     const current = prepareFlightSession(realm, scenario, scenario.systemId);
+    // A retained cockpit preference hides the parked hull under the inspection camera.
+    if (!scenario.structureFlight) useFlightStore.setState({ cameraMode: 'chase' });
     const detach = current.attach(viewport.current);
     const remove = exposeLaboratoryStatus(current);
     active.current = current;
@@ -539,14 +578,13 @@ function SiteScene({
       detach();
     };
   }, [scenario, active, held]);
-  const walking = 'anchor' in view;
   const diagnostics = mode === 'Diagnostics';
   return (
     <div
       ref={viewport}
       tabIndex={-1}
       data-site={site.id}
-      data-view={view.name}
+      data-view={piloting ? scenario.name : view.name}
       className="absolute inset-0 isolate bg-black outline-none"
       onPointerDown={(e) => {
         if (e.target instanceof HTMLCanvasElement) e.currentTarget.focus();
@@ -565,7 +603,7 @@ function SiteScene({
                 onReady={session.markReady}
                 onContextLost={() => {
                   session.rendererFailed();
-                  setError('Graphics context lost. Reset view to reload.');
+                  setError('Graphics context lost. Reset to reload.');
                 }}
               >
                 {(!!filter || visibility !== 'In Context') && (
@@ -577,19 +615,22 @@ function SiteScene({
                     visibility={visibility}
                   />
                 )}
-                <SiteCamera
-                  snapshot={snapshot}
-                  boxes={area.boxes}
-                  session={session}
-                  view={view}
-                  held={held}
-                  noclip={mode === 'Noclip'}
-                  diagnostics={diagnostics && bounds}
-                />
+                {!piloting && (
+                  <SiteCamera
+                    snapshot={snapshot}
+                    boxes={area.boxes}
+                    session={session}
+                    view={view}
+                    held={held}
+                    noclip={mode === 'Noclip'}
+                    diagnostics={diagnostics && bounds}
+                  />
+                )}
               </SpaceScene>
             </InspectionDetail.Provider>
             {walking && <Pilot session={session} hidden={hidden} />}
-            {!hidden && (
+            {!hidden && piloting && <ShipInstruments session={session} />}
+            {!hidden && !piloting && (
               <>
                 {diagnostics || mode === 'Lighting' ? (
                   <Readout area={area} session={session} diagnostics={diagnostics} light={light} />
