@@ -88,7 +88,7 @@ Other orbital berths stay sealed.
 Press **G** to exit or reverse a transfer. **WASD** moves, **Shift** runs,
 **Space** jumps and **H** cycles protective gear outdoors. The **On foot** marker
 follows the pilot even when they leave their ship behind. Use **B** to find your own
-lift, then **E** inside its amber ring to board. See [the controls and suit guide](flight-manual.md#walking-on-open-ground).
+ship, then press **G** or **E** near the hull to board. See [the controls and suit guide](flight-manual.md#walking-on-open-ground).
 The nearest 12 pilots within 350 m get animated characters. The HUD shows up to ten
 nearby contacts. There is no walking radius around your own ship.
 

@@ -102,9 +102,9 @@ Switch between these starts through **Esc → Laboratory**. Return to the select
 the lab for the stage.
 
 At **Survey Hangar 1**, press **G** to exit once the P-8 settles. **G** during a transfer
-reverses it. **O** toggles the test gate when the bridge is clear. Try closing it as the
+reverses it. **O** toggles the test gate when the jump path is clear. Try closing it as the
 canopy opens, wait for the pilot to stop, then raise it or reverse. Walk with the course
-controls and press **E** at the amber ring to board. **M** opens the local map. GO stays
+controls and press **G** or **E** near the hull to board. **M** opens the local map. GO stays
 disabled while away. **Tab** takes off once the canopy has closed.
 
 From **Hangar approach**, open **M**, select **Solara Orbital** and choose **GO**. Wait
@@ -114,7 +114,7 @@ Walk with **W** toward the workshop sign. Stop at each arrow or orbit to face a 
 to talk to Pip by the crate or Socket by the tools. Use **Tab** and **Enter** to ask a
 question. **Esc** leaves the conversation. The green terminal at the end of the lane
 quotes repair and refuelling. Confirm one price to pay from the disposable fleet. Return
-along the lane with **S**, then **D** to the amber ring if the camera is unchanged.
+along the lane with **S**, then **D** toward the ship if the camera is unchanged.
 
 Reload in the same tab, reopen **Characters & Interiors** and choose **Resume parked visit**.
 A fresh Survey Hangar 1 landing replaces the previous orbital visit. Taking off there
@@ -131,7 +131,7 @@ shapes and the cap. The gait preview plays at the controller's steady speeds.
 With Playwright configured as below, run
 `npm run verify:realms -- http://127.0.0.1:43170 characters test-results/character-review`.
 The replay checks keyboard movement, camera clearance, pause, simulated blur, reset and
-a moving deck rebase, then captures the stage and checks fit. It blocks and reverses the lift,
+a moving deck rebase, then captures the stage and checks fit. It blocks and reverses the jump,
 pauses mid-exit, restores an on-foot visit after reload and boards before taking off. It also
 switches flight fixtures and checks Main storage. Set `BOARDING_CYCLES=10` for ten additional
 cockpit round trips with renderer samples at the amber marker. This starts from a landed
@@ -160,7 +160,7 @@ clip to check the still, subtitles, throttle control and map interruption.
 
 Use the default Vite mode and run each sample separately. The four starts share the
 P-8 approach to Survey Hangar 1. **P-8 flight only** omits the visit. **Quiet hangar**
-keeps the working lift, terminal and directory without residents. **Workshop duo**
+keeps boarding, the terminal and directory without residents. **Workshop duo**
 adds Pip and Socket. **Hangar approach** (`shift`) also includes the porter and
 five workers on rounds, for eight NPCs in all.
 
@@ -192,7 +192,7 @@ Select **Customize pilot**. Try the flight cap with each ear shape in **Standing
 discards edits. Reload and check the same options. The radio portrait stays independent.
 
 In each start, press **G** to leave the P-8. Press **B** for directions back to the
-amber ring. The following directions assume the initial walking camera.
+ship. The following directions assume the initial walking camera.
 
 - **Pelagos field** — Hold **A** to descend toward Silver Run. Hold **Shift** to run.
   Keep moving at the water's edge to check the stop. Return uphill with **D**.
@@ -249,12 +249,12 @@ Board with **E** on the stationary client and check its marker returns to the sh
 Run the [walking load test](../multiplayer.md#local-walking-load-check) separately.
 
 `npm test -- tests/multiplayerWalking.test.ts tests/multiplayer.integration.test.ts`
-checks all 12 lifts, terrain frame changes, suit protection, disconnect exposure,
+checks all 12 boarding routes, terrain frame changes, suit protection, disconnect exposure,
 the four port sites and a real socket reconnect at Survey Hangar 1.
 
 ### Offline Main and the sealed chamber
 
-For the 12 solo hulls, run `npm test -- tests/offlineWalking.test.ts tests/characterLab.test.ts`.
+For the 12 solo hulls, run `npm test -- tests/offlineWalking.test.ts tests/characterLab.test.ts tests/fleetBoarding.test.ts`.
 The matrix covers Survey Hangar 1, Port Helios and an open Pelagos landing. Each
 pilot exits, reloads, walks out of boarding range, returns, boards and takes off.
 The rig checks load the production GLBs for canopy and gear measurements.
@@ -268,7 +268,7 @@ use the ordinary map, the visible boarding prompts and a new local fleet. They r
 the resulting save to check identity and reload. The Helios run chooses Pip at the directory,
 speaks to him, reloads in the lounge and checks the guide before returning to the pad.
 The `field-walk` replay targets Pelagos itself and uses autopilot to land on terrain.
-It runs at least 95 m from the lift, crosses multiple terrain patches and reloads
+It runs at least 95 m from the ship, crosses multiple terrain patches and reloads
 on foot. It checks the original ship anchor and heading, the separate walking frame
 and return guide, then runs back, boards and takes off at a smaller desktop size. Set `FIELD_BODY=Lyra` to repeat
 the approach on a moon. The Lyra run checks predicted vacuum and cold damage,
@@ -278,9 +278,9 @@ the run and reload. An unsafe landing holds above the surface and never offers e
 
 Set `STREET_WALK=1` to include the street route before visiting the directory.
 In solo Main, follow the amber ramp to the public apron, turn
-onto the green lane and follow **STREETS**. Continue until the amber ring is over
+onto the green lane and follow **STREETS**. Continue until the exit point is over
 100 m away. Press **B**, reload, reselect Main and follow the ramp guide back.
-Check the original pad number and board at its amber ring. The fixed-step tests
+Check the original pad number and board near the hull. The fixed-step tests
 in [offlineWalking](../../tests/offlineWalking.test.ts) cover all seven surface
 pads. [Settlement walks](../../tests/settlementWalk.test.ts) checks approaches
 from the countryside, obstacle contact and the recovery skyline.
@@ -306,7 +306,7 @@ for deferred cleanup before garbage collection. Only the counts are saved from
 the snapshots. Leave this flag off for frame timing runs.
 
 The `solo-walk` suite also runs against the production preview. Only the development
-launcher exposes the sealed course, blocked lift test, Silver Run start and lab diagnostics.
+launcher exposes the sealed course, blocked boarding test, Silver Run start and lab diagnostics.
 
 ## Spacecraft and shipyard testing
 

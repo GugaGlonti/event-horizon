@@ -94,7 +94,7 @@ the normalized playhead without publishing frame updates to React. The same thre
 supply the walking rigs and speakers. The `Chest` joint carries breathing and harness
 motion independently of the shoulders. The tail chain descends from the pelvis.
 `CharacterController` advances the stride by measured travel. At unit scale each walk
-cycle covers 0.54 m and a run covers 1.44 m. Pedestrians, lift crossings and speakers
+cycle covers 0.54 m and a run covers 1.44 m. Pedestrians, boarding pilots and speakers
 use the same stride lengths. The lab converts these distances to seconds with the controller's
 walk and run speeds. A single projected-depth shadow map serves the inspection stage.
 
@@ -134,12 +134,15 @@ In the solo lab and at offline Main terrain or supported port landings, `FlightS
 `HangarVisit` and passes the existing fixed tick to
 `ShipBoarding`. The deployed ship remains the combat player throughout the handoff.
 Each [boarding layout](../src/engine/characters/boardingLayout.ts) defines the cockpit,
-starboard lift, amber ring and pedestrian collision for one fleet model. The same
+exit point and pedestrian collision for one fleet model. The same
 coordinates drive the transfer sweep, deck, directory, terrain checks and return guide.
 Stations own pad leases. Terrain visits use the rotating surface anchor.
 The same body sweep also handles walking
 in the current deck or ground frame. Flight commands and the walking keyboard are mutually exclusive. The
-rendered seat, canopy, lift and actor consume interpolated poses. The deck follows the port
+canopy and actor consume interpolated poses. Each
+[boarding route](../src/engine/characters/boardingRoutes.ts) specifies contact points
+in ship metres. The room and browser reconstruct the run and jumps from the hull,
+anchor and transfer progress. Reversing samples the same path backwards. The deck follows the port
 in the Pelagos frame. Its central platform retracts on departure and the workshop stays
 at the berth. A private instance of the production hull gets the seat opening and hinged
 shell. Its shared asset stays unchanged.
@@ -148,7 +151,7 @@ shell. Its shared asset stays unchanged.
 volumes for both scene assembly and pedestrian collision. `WorkshopSelection` uses view
 direction, range and a clear sightline, with a bias toward the current subject. `InteractionSelection`
 combines those contacts with props, residents, the pressure door and the active hull’s
-boarding ring. The door and ring use their existing approach volumes. Other contacts
+boarding area. The door and ship use their own approach volumes. Other contacts
 compete by facing and distance, with fixed contacts ahead of passersby.
 
 The HUD publishes the displayed offer to the walking keyboard. `FlightSession.activate`
@@ -290,7 +293,7 @@ The version 2 local endpoint carries the system, body, ship ID, model, body-loca
 direction and rotation, and the pilot’s last stable walking pose or seat. An optional
 `walkingFrame` quaternion stores the distant pilot’s surface direction and heading.
 Older saves use the ship frame. Recompute the ground from the catalogue and check
-the ship, lift and walking position before restore. An invalid walking position
+the ship, exit point and walking position before restore. An invalid walking position
 returns the pilot to the parked seat. Takeoff clears the endpoint.
 Version 1 port visits continue to require a settled, occupied lease in
 Survey Hangar 1, Port Helios, Pelagos Haven or Rime Survey. Retrieving a stored hull
@@ -311,7 +314,7 @@ none of the extension.
 At Survey Hangar 1 the lab checkpoints a versioned fleet and stable pilot endpoint in one tab-local
 `sessionStorage` record. Only **Resume parked visit** loads it. Restore requires a new
 reservation for the saved station and port, then valid paw support and clear body volumes.
-Interrupted travel across the lift restores the last stable endpoint. Loss uses the existing
+Interrupted boarding restores the last stable endpoint. Loss uses the existing
 fleet insurance path. The lab test gate and field start stay behind the development
 realm boundary.
 

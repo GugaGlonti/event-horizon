@@ -390,21 +390,26 @@ City architecture is stylized, roads are selective, and weather/scattering are a
 
 In **solo or multiplayer Main**, land **any of the 12 fleet ships** on dry terrain on a landable planet
 or moon. For an easy first walk, target **Pelagos** itself in the chart and press
-**Enter**. Once the ship settles, wait for **G · Exit ship**. If the right-hand lift
-is over water, uneven ground or an obstacle, move the ship to a clearer spot.
-The lift sits farther out on ships with wide wings or cargo pods. Follow the
-amber ring for your current hull. Boarding takes priority over nearby crew
-when you stand in the ring.
+**Enter**. Once the ship settles, wait for **G · Exit ship**. Leave dry, level ground
+around the hull for the pilot to land on.
 
-Press **G**, wait for the lift, then use **WASD** to walk and hold **Shift** to run.
+Press **G** to exit. The canopy opens and the pilot jumps down using the shape of the ship.
+The Peregrine and Swift use a wing, the Harrow uses the gap between its cannons,
+and the Gantry uses a pontoon as a stepping stone.
+To board, stand near either wing, the nose or the tail and press **G** or **E**.
+The pilot runs clear of the hull if needed, climbs aboard and waits for the canopy
+to open before hopping into the seat. If the route is obstructed, move a little
+farther from the obstacle and try again. Press **G** during a transfer to reverse it.
+
+Use **WASD** to walk and hold **Shift** to run.
 There is no distance limit from the ship. You can keep going across dry ground.
 You can walk straight into a settlement and follow its roads and paved lots.
 Steer around trunks, exposed roots, boulders and buildings. Water and steep slopes
 still block the way. Only marked public rooms have interiors.
 
-Press **B** for the direction and distance back to the lift. The arrow points along
+Press **B** for the direction and distance back to the ship. The arrow points along
 the shortest arc around the planet, so you may need to detour around obstacles.
-Stand in the amber ring and press **E** to board. Once seated, **Tab** takes off.
+Once seated, **Tab** takes off.
 Your ship stays where you landed as the planet rotates. In solo Main, reopening
 the same system with browser storage available resumes the walk.
 
@@ -490,7 +495,7 @@ At **Port Helios**, **Pelagos Haven** and **Rime Survey**, turn onto the green
 lane marked **STREETS** and follow it down to the road. You can leave the city
 and keep walking. Your berth stays reserved. Press **B** to find the return ramp,
 then follow the guide through the lounge to the ship. If you landed on open
-ground, **B** points straight to your own lift.
+ground, **B** points straight to your ship.
 
 ### Crew radio
 
@@ -532,12 +537,12 @@ under **DIRECTORY**. Facing away from the screens? Walk toward the counter and t
 to preview a route and **Enter** to follow it, or click a destination. **Esc** leaves
 your existing directions in place.
 
-- **Survey Hangar 1** offers Pip, Socket, maintenance and the ship lift.
+- **Survey Hangar 1** offers Pip, Socket, maintenance and a route to your ship.
 - **Port Helios** offers Pip, clinic reception and the emergency lighting panel.
 - **Pelagos Haven** offers clinic reception and a supply counter.
 - **Rime Survey** offers a survey relay and a conversation with Socket in the workshop.
 
-Each surface directory also lists the apron and lift. Walk down the amber ramp and
+Each surface directory also lists the apron and your ship. Walk down the amber ramp and
 continue straight across the apron. The outer door opens automatically. Walk straight
 to reception or the relay. The other contact is on the left as you enter. Face it
 and press **E**. These desks provide information. Deliveries and story rewards are
@@ -553,11 +558,11 @@ door and again when facing the person or terminal. The directory cannot authoriz
 purchase. A parked visit saves the destination. Press **B** to switch back to the ship,
 then **B** again to hide directions.
 
-Your ship stays parked. Return to the amber ring, board with **E** and wait for the
+Your ship stays parked. Return to your ship, board with **E** and wait for the
 canopy to close. **Tab** can then take off or start the selected route. Board before
 switching ships or connecting to multiplayer. With browser storage available, opening
 Main again resumes a supported visit. A reload during a transfer returns you to the
-last stable end of the lift. If a saved walking position is blocked, you return to
+last stable position on foot or in the seat. If a saved walking position is blocked, you return to
 the parked seat.
 
 ## Hyperspace

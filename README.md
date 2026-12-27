@@ -99,10 +99,11 @@ in orbital hangars. Press <kbd>Tab</kbd> to take off. Your pad stays reserved un
 - **Land by hand.** Find level, dry ground away from buildings. Slow down, level the ship and
   hold <kbd>V</kbd> to descend. [Check the touchdown limits](docs/flight-manual.md#landing-and-takeoff).
 - **Walk after landing.** In solo Main, settle any of the 12 ships on terrain with dry, level
-  ground beside the right-hand lift. Check gravity, air and temperature before pressing
+  ground around the ship. Check gravity, air and temperature before pressing
   **G**. Click a [suit](docs/flight-manual.md#surface-conditions) or press **H** to cycle
   gear. Missing protection costs pilot health outside. Press **B** for directions back
-  and **E** at the amber ring to board and heal.
+  and **G** or **E** near the hull to board and heal. Approach from either side,
+  the nose or the tail. The pilot finds a foothold and climbs into the cockpit.
   A pad is only needed for port services.
 - **Earn credits.** After landing at a port, open **Esc → Operations** to trade or take a freight contract.
   Spend your earnings on a new hull or equipment in the [shipyard](docs/milestones/milestone-9.md).
@@ -126,7 +127,7 @@ npm run server
 4. To meet on foot, land near each other on dry ground or use separate pads at
    [Port Helios](docs/flight-manual.md#walking-at-a-port). Press **G** to exit.
    Follow the **On foot** marker to the other pilot. Use **B** to find your ship
-   and **E** to board at its amber ring.
+   and **E** to board when prompted.
 
 **PvP is enabled.** Menus release your controls while the server keeps running. For a saved
 online career and squadron access, leave the fleet option enabled. The server stores online
