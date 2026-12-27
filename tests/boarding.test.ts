@@ -305,6 +305,90 @@ describe('Survey Hangar 1', () => {
     expect(next.focus).toBeNull();
   });
 
+  it('keeps radio calls separate from physical meetings with the same speaker', () => {
+    const visit = approach(contacts[0]);
+    const profile = session.fleet.getSnapshot().profile;
+    const before = structuredClone(profile);
+    press('KeyY');
+    const menu = session.radioView;
+    if (!menu) throw new Error('Missing radio');
+    window.dispatchEvent(Object.assign(new Event('keydown'), { code: 'Digit5', repeat: true }));
+    expect(session.radioView).toBe(menu);
+    press('Digit5');
+    press('Digit5');
+    const call = session.radioView;
+    expect(call?.call?.line.id).toBe('pip.clocks');
+    expect(visit.focus).toBeNull();
+    press('KeyE');
+    expect(session.radioView).toBeNull();
+    const meeting = visit.focus;
+    if (!meeting || !call) throw new Error('No handoff');
+    expect(session.radioOption(call, 1)).toBe(false);
+    expect(session.toggleRadio()).toBe(false);
+    expect(session.askCrew(meeting)).toBe(true);
+    expect(session.askCrew(meeting)).toBe(false);
+    press('Escape');
+    const events = session.interactions.since(0);
+    expect(events.map((r) => [r.sequence, r.channel, r.outcome])).toEqual([
+      [1, 'radio', 'accepted'],
+      [2, 'radio', 'cancelled'],
+      [3, 'on-foot', 'accepted'],
+      [4, 'on-foot', 'closed'],
+    ]);
+    const replies = events.filter((r) => r.outcome === 'accepted');
+    for (const reply of replies)
+      expect(reply).toMatchObject({
+        target: 'pip',
+        lineId: 'pip.clocks',
+        systemId: 'solara',
+        shipId: profile?.activeId,
+        berth: visit.deck.id,
+      });
+    expect(session.fleet.getSnapshot().profile).toEqual(before);
+    launch(true);
+    expect(session.interactions.since(0)).toEqual([]);
+    expect(session.radioOption(menu, 1)).toBe(false);
+  });
+
+  it('revokes radio choices on pause, map, blur, loss of berth, transfer and ship loss', () => {
+    launch();
+    function call() {
+      press('KeyY');
+      press('Digit6');
+      const view = session.radioView;
+      if (view?.call?.contact.speaker !== 'socket') throw new Error('Missing call');
+      return view;
+    }
+    const first = call();
+    press('Escape');
+    expect(session.radioView).toBeNull();
+    expect(session.toggleRadio()).toBe(false);
+    press('Escape');
+    expect(session.radioOption(first, 0)).toBe(false);
+    call();
+    press('KeyM');
+    expect(session.radioView).toBeNull();
+    press('KeyM');
+    call();
+    window.dispatchEvent(new Event('blur'));
+    expect(session.radioView).toBeNull();
+    window.dispatchEvent(new Event('focus'));
+    call();
+    press('KeyG');
+    expect(session.radioView).toBeNull();
+    expect(session.toggleRadio()).toBe(false);
+    advance(8);
+    const lost = call();
+    session.combat.simulation.stations?.occupancy.delete(serviceDeck.id);
+    expect(session.radioOption(lost, 1)).toBe(false);
+    expect(session.interactions.latest?.outcome).toBe('cancelled');
+    launch();
+    const destroyed = call();
+    session.combat.simulation.player.health.hull = 0;
+    expect(session.radioOption(destroyed, 1)).toBe(false);
+    expect(session.interactions.latest?.outcome).toBe('cancelled');
+  });
+
   function terminal() {
     const visit = approach(contacts[2]);
     expect(session.interact(contacts[2])).toBe(true);

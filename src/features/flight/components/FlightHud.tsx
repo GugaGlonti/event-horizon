@@ -9,6 +9,7 @@ import { smoothRamp } from '@/engine/navigation/HyperspaceController';
 import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { sublightBoostFraction } from '@/engine/simulation/config';
 import { BoardingHud } from '@/features/characters/BoardingHud';
+import { CrewRadioHud } from '@/features/characters/CrewRadioHud';
 import { CombatHud } from '@/features/combat/components/CombatHud';
 import { HyperspaceLaneMap } from '@/features/exploration/components/HyperspaceLaneMap';
 import { HyperspaceStatus } from '@/features/exploration/components/HyperspaceStatus';
@@ -206,12 +207,20 @@ export function FlightHud({
   const deployed = fleet.profile ? activeShip(fleet.profile) : null;
   const deployedModel = session.currentModel;
   if (dead && !busy) return <CombatHud session={session} />;
+  const radio =
+    session.radioView && !pauseMenuOpen && !mapOpen && ready && !busy ? (
+      <CrewRadioHud session={session} view={session.radioView} />
+    ) : null;
+  const standaloneRadio = radio && (
+    <div className="absolute inset-x-6 bottom-4 z-10 mx-auto max-w-4xl">{radio}</div>
+  );
   const access =
     session.visit && !pauseMenuOpen && !mapOpen && ready ? <BoardingHud session={session} /> : null;
   if (session.visit?.access.away)
     return (
       <>
         {access}
+        {standaloneRadio}
         <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
       </>
     );
@@ -248,6 +257,7 @@ export function FlightHud({
             </button>
           )}
         </div>
+        {standaloneRadio}
         <div className="absolute inset-x-0 top-[22%] grid justify-center">{access}</div>
         <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
       </div>
@@ -359,6 +369,18 @@ export function FlightHud({
               className="min-w-0"
             >
               <kbd className="text-instrument">M</kbd> Map
+            </InstrumentButton>
+            <InstrumentButton
+              variant="hud"
+              aria-label="Crew radio"
+              aria-pressed={!!radio}
+              aria-keyshortcuts="Y"
+              disabled={!session.canUseRadio}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={session.toggleRadio}
+              title="Crew radio · available in Sublight and on foot"
+            >
+              <kbd className="text-instrument">Y</kbd> Radio
             </InstrumentButton>
             {active && (
               <span className="self-center text-[10px] tracking-wider text-phosphor-dim">
@@ -479,9 +501,20 @@ export function FlightHud({
           </div>
           <div
             ref={instruments}
-            className="absolute inset-x-8 bottom-4 grid grid-cols-[1fr_1.1fr_1.3fr_0.8fr] items-start gap-x-6"
+            className={`absolute inset-x-8 bottom-4 grid gap-x-6 ${radio ? 'grid-cols-[minmax(0,1fr)_26%] items-end' : 'grid-cols-[1fr_1.1fr_1.3fr_0.8fr] items-start'}`}
           >
-            <section aria-label="Flight telemetry" className="min-w-0">
+            {radio && (
+              <div className="min-w-0">
+                <div className="flex items-center gap-5 bg-space/80 px-3 py-1 text-xs">
+                  <span>{displaySpeed} m/s</span>
+                  <span>Throttle {Math.round(throttle * 100)}%</span>
+                  <span>Fuel {Math.round(telemetry.fuel * 100)}%</span>
+                  {fuelWarning && <FuelWarning />}
+                </div>
+                {radio}
+              </div>
+            )}
+            <section hidden={!!radio} aria-label="Flight telemetry" className="min-w-0">
               <InstrumentHeading>Velocity</InstrumentHeading>
               <div className="mb-3 flex h-16 items-end gap-3 [@media(max-height:650px)]:h-12">
                 <SegmentReadout
@@ -515,7 +548,7 @@ export function FlightHud({
               )}
               <SpeedTrendIndicator trend={speedTrend} active={active} />
             </section>
-            <section aria-label="Ship systems" className="min-w-0 max-w-72">
+            <section hidden={!!radio} aria-label="Ship systems" className="min-w-0 max-w-72">
               <InstrumentHeading>Propulsion</InstrumentHeading>
               <div className="space-y-3">
                 <div className="space-y-1">
@@ -553,7 +586,7 @@ export function FlightHud({
               </div>
             </section>
             <NavigationHud session={session} compact={!sublight} controls={showGuidance} />
-            <section aria-label="Airframe configuration" className="min-w-0">
+            <section hidden={!!radio} aria-label="Airframe configuration" className="min-w-0">
               <InstrumentHeading>
                 {deployed?.registration || deployed?.name || 'KST-01'}
               </InstrumentHeading>

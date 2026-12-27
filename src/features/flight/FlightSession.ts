@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
 import { boardingLayouts } from '@/engine/characters/boardingLayout';
+import { CrewRadio, type RadioView } from '@/engine/characters/crewRadio';
 import { BankWalk, landingFrame } from '@/engine/characters/fieldWalk';
 import { InteractionLog } from '@/engine/characters/interactionLog';
 import type { InteractionOffer } from '@/engine/characters/interactions';
@@ -128,11 +129,15 @@ function collisionIntervalRemainder(elapsed: number, interval: number) {
 export class FlightSession {
   resetVersion = 0;
   private readonly interactionLog = new InteractionLog();
+  private readonly crewRadio = new CrewRadio(this.interactionLog);
 
   get interactions(): Pick<InteractionLog, 'since' | 'latest'> {
     return this.interactionLog;
   }
 
+  get radioView() {
+    return this.crewRadio.current;
+  }
   private forecast: CollisionForecast | null = null;
   get collisionForecast() {
     return this.forecast;
@@ -1158,6 +1163,7 @@ export class FlightSession {
       document.removeEventListener('visibilitychange', this.onVisibility);
       window.removeEventListener('pagehide', this.flushFleet);
       this.flushFleet();
+      this.crewRadio.close(true);
       this.visit?.dismiss(true);
       this.visit?.listen(false);
       this.resumePending = false;
@@ -1262,6 +1268,71 @@ export class FlightSession {
     );
   }
 
+  private get radioShipId() {
+    return this.multiplayer.enabled
+      ? this.multiplayer.network.latest?.playerId
+      : (this.fleet.getSnapshot().profile?.activeId ?? this.combat.simulation.player.id);
+  }
+
+  get canUseRadio() {
+    const { player } = this.combat.simulation;
+    return (
+      this.pilotActive &&
+      !this.exploration.jump.busy &&
+      !this.exploration.awaitingJumpClearance &&
+      !player.health.destroyed &&
+      !player.transferring &&
+      !this.visit?.focus &&
+      !this.visit?.access.traversing &&
+      (!!this.visit?.access.away || this.controller.flightMode !== 'combat') &&
+      (!this.multiplayer.enabled || this.multiplayer.network.active)
+    );
+  }
+
+  private get radioBerth() {
+    const { player, stations } = this.combat.simulation;
+    const lease = stations?.leases.get(player.id);
+    if (!lease || lease.approach) return null;
+    const id = `${lease.stationId}/${lease.portId}`;
+    return stations?.occupancy.get(id) === player.id ? id : null;
+  }
+
+  private radioConnected(view: RadioView) {
+    return (
+      this.canUseRadio &&
+      view.location.systemId === this.exploration.world.definition.id &&
+      view.location.shipId === this.radioShipId &&
+      view.location.berth === this.radioBerth &&
+      view.location.multiplayer === this.multiplayer.enabled
+    );
+  }
+
+  toggleRadio = () => {
+    if (this.radioView) {
+      this.crewRadio.close(!this.radioConnected(this.radioView));
+      return true;
+    }
+    const shipId = this.radioShipId;
+    if (!shipId || !this.canUseRadio) return false;
+    return this.crewRadio.open({
+      systemId: this.exploration.world.definition.id,
+      berth: this.radioBerth,
+      shipId,
+      multiplayer: this.multiplayer.enabled,
+    });
+  };
+
+  revealRadio = (view: RadioView) => this.radioConnected(view) && this.crewRadio.reveal(view);
+
+  radioOption = (view: RadioView, slot: number) => {
+    if (this.radioView !== view) return false;
+    if (!this.radioConnected(view)) {
+      this.crewRadio.close(true);
+      return false;
+    }
+    return this.crewRadio.choose(view, slot);
+  };
+
   dismissInteraction = (focus = this.visit?.focus) => {
     if (!focus || this.visit?.focus !== focus) return;
     this.visit.dismiss();
@@ -1295,6 +1366,7 @@ export class FlightSession {
     const profile = this.fleet.getSnapshot().profile;
     const opened =
       (!!profile || !!visit.shared) && visit.open(target, profile, this.fleetContext.dock, offer);
+    if (opened) this.crewRadio.close(true);
     return opened;
   };
 
@@ -1426,6 +1498,7 @@ export class FlightSession {
   };
 
   private transfer(visit: HangarVisit, op: 'door' | 'board' | 'reverse' | 'exit') {
+    if (op !== 'door') this.crewRadio.close(true);
     if (visit.shared) {
       this.multiplayer.network.action({ kind: 'pilot', op });
       if (op === 'door' || op === 'board')
@@ -1526,6 +1599,23 @@ export class FlightSession {
       !overlay &&
       (phase === 'flying' || jumping) &&
       !this.combat.simulation.player.health.destroyed;
+    if (inFlight && !jumping) {
+      const view = this.radioView;
+      const slot = ['Digit5', 'Digit6', 'Digit7', 'Digit8'].indexOf(event.code);
+      if (view?.call && event.code === 'Digit0') {
+        event.preventDefault();
+        if (!event.repeat) this.revealRadio(view);
+        return;
+      }
+      if (event.code === 'KeyY' || (view && slot >= 0)) {
+        event.preventDefault();
+        if (!event.repeat) {
+          if (event.code === 'KeyY') this.toggleRadio();
+          else if (view) this.radioOption(view, slot);
+        }
+        return;
+      }
+    }
     if (this.visit && inFlight && !jumping) {
       const access = this.visit.access;
       if (
@@ -1704,6 +1794,7 @@ export class FlightSession {
     this.stopFlight();
   };
   private stopFlight() {
+    this.crewRadio.close(true);
     if (this.manager?.pause()) return;
     this.clearFlightControls();
     this.loop.reset();
@@ -1718,6 +1809,7 @@ export class FlightSession {
     this.combat.audio.stop();
   }
   private releaseManualControls() {
+    this.crewRadio.close(true);
     this.reticleTarget = null;
     // Autopilot owns its approach. A pause packet revokes the route on the server,
     // so only flush queued manual commands when the pilot was in control.
@@ -2502,6 +2594,7 @@ export class FlightSession {
       this.multiplayer.network.latest?.playerId,
       this.manager?.firing ?? false,
     );
+    if (this.radioView && !this.radioConnected(this.radioView)) this.crewRadio.close(true);
     this.combatActivity = this.combat.audio.activity;
     if (this.journey.active && this.exploration.jump.busy)
       this.journey.sample(this.exploration.jump, this.position, this.orientation, reducedMotion);

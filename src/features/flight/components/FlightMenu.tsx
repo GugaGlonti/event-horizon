@@ -46,6 +46,10 @@ const controls = [
   ['C', 'Cycle Chase, Cockpit, Rear and Cinematic. Press C again to exit Cinematic.'],
   ['Left drag', 'Orbit the ship in Chase. Release to return after 2 seconds.'],
   ['F', 'Request Sublight or Combat'],
+  [
+    'Y',
+    'Crew radio in Sublight or on foot. Use 5–8 to call, reply, replay or end. Press 0 to show the full line.',
+  ],
   ['M', 'Open or close the navigation map'],
   ['L', 'During a jump, cycle compact, cinematic and expanded lane displays'],
   ['X', 'Clear navigation and combat targets'],

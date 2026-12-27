@@ -271,7 +271,9 @@ export function BoardingHud({ session }: { session: FlightSession }) {
           </p>
         )}
       </div>
-      <div className="absolute inset-x-0 bottom-6 grid justify-items-center gap-2 text-sm">
+      <div
+        className={`absolute inset-x-0 grid justify-items-center gap-2 text-sm ${session.radioView ? 'bottom-64' : 'bottom-6'}`}
+      >
         {status && (
           <p role="status" className="bg-space/90 px-3 py-1 text-instrument">
             {status}
@@ -287,7 +289,7 @@ export function BoardingHud({ session }: { session: FlightSession }) {
             {offer.prompt}
           </InstrumentButton>
         ) : walking ? (
-          <p className="bg-space/90 px-4 py-2 text-phosphor">
+          <p hidden={!!session.radioView} className="bg-space/90 px-4 py-2 text-phosphor">
             {visit.guide
               ? 'Return guidance active · B to hide'
               : visit.destination
@@ -303,9 +305,13 @@ export function BoardingHud({ session }: { session: FlightSession }) {
             G · Reverse transfer
           </InstrumentButton>
         )}
-        <p id="scene-instructions" className="bg-space/85 px-3 py-2 text-xs">
+        <p
+          hidden={!!session.radioView}
+          id="scene-instructions"
+          className="bg-space/85 px-3 py-2 text-xs"
+        >
           {walking
-            ? 'WASD Walk · Shift Run · Space Jump · Arrows Orbit · B Return guide · C Recenter · M Map · '
+            ? 'WASD Walk · Shift Run · Space Jump · Arrows Orbit · B Return guide · C Recenter · Y Radio · M Map · '
             : ''}
           Esc Pause
         </p>
