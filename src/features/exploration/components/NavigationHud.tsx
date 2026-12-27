@@ -1,16 +1,13 @@
 import { InstrumentHeading } from '@/components/ui/InstrumentHeading';
 import { navigationContacts } from '@/engine/navigation/contacts';
 import { SUBLIGHT_CONFIG } from '@/engine/simulation/config';
-import {
-  bodyLabel,
-  formatBearing,
-  formatDistance,
-} from '@/features/exploration/components/LocalSystemMap';
+import { formatBearing, formatDistance } from '@/features/exploration/components/LocalSystemMap';
 import { isNavigationContextAction } from '@/features/flight/contextAction';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { formatRouteTime } from '@/features/flight/flightInstruments';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
+import { bodyLabel } from '../mapContacts';
 
 export function NavigationHud({
   session,

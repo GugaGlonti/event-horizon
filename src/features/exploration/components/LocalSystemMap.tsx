@@ -5,6 +5,7 @@ import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
 import { MapHeading } from '@/features/exploration/components/MapHeading';
 import { useExplorationStore } from '@/stores/explorationStore';
+import { bodyLabel } from '../mapContacts';
 
 export function formatDistance(metres: number) {
   return metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres)} m`;
@@ -12,31 +13,6 @@ export function formatDistance(metres: number) {
 export function formatBearing(bearing: number | null) {
   return bearing === null ? '—' : `${String(Math.round(bearing) % 360).padStart(3, '0')}°`;
 }
-export function bodyLabel(body: Pick<NavigationContact, 'kind' | 'stationType'>) {
-  if (body.kind === 'capital') return 'Capital';
-  if (body.kind === 'city') return 'Regional city';
-  if (body.kind === 'outpost') return 'Outpost';
-  if (body.kind === 'station') {
-    if (!body.stationType) return 'Station';
-    return {
-      orbital: 'Orbital gateway',
-      industrial: 'Industrial station',
-      research: 'Research station',
-      trading: 'Trading outpost',
-      surface: 'Spaceport',
-    }[body.stationType];
-  }
-  if (body.kind === 'landing-zone') return 'Landing zone';
-  if (body.kind === 'surface-poi') return 'Surface landmark';
-  return body.kind === 'gas-giant'
-    ? 'Gas giant'
-    : body.kind === 'rocky'
-      ? 'Planet'
-      : body.kind === 'star'
-        ? 'Star'
-        : 'Moon';
-}
-
 export interface SystemChartProps {
   system: StarSystemDefinition;
   preview: boolean;
