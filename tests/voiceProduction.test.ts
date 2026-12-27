@@ -3,6 +3,8 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { validWordEnds } from '@/engine/characters/voiceManifest';
+import * as alignment from '../scripts/voiceLab/align';
 import { BatchRunner, plan } from '../scripts/voiceLab/batch';
 import { saveJson } from '../scripts/voiceLab/files';
 import { choose, readLibrary } from '../scripts/voiceLab/library';
@@ -93,6 +95,13 @@ describe('Production review and game publishing', () => {
       caption: { start: 0, end: 100 / 24000 },
     });
     if (!first) throw new Error('Missing published recording');
+    const otherLibrary = await production(join(home, 'new-library'), game, 'pip');
+    expect(otherLibrary.rows.find((r) => r.id === first.line)).toMatchObject({
+      state: 'In game',
+      inGame: true,
+      render: false,
+    });
+    expect(otherLibrary.clips).toHaveLength(0);
     const file = join(game, first.file);
     const written = (await stat(file)).mtimeMs;
     await publishNow('socket');
@@ -113,6 +122,51 @@ describe('Production review and game publishing', () => {
     await choose(home, { action: 'unapprove', key: first.recipe });
     await publishNow();
     expect((await readManifest(game)).map((c) => c.speaker)).toEqual(['socket']);
+  });
+  it('publishes one approved line without withdrawing other clips and reuses alignment only for the same reading', async () => {
+    await cast();
+    const batch = await plan(home, request);
+    for (const item of batch.items) await approve(await render(item));
+    vi.spyOn(alignment, 'alignClips').mockImplementation(async (_home, _dir, clips) => {
+      for (const clip of clips) {
+        const words = clip.text.split(/\s+/);
+        clip.caption.wordEnds = words.map((_, i) => clip.duration * ((i + 1) / words.length));
+      }
+    });
+    await publishNow();
+    const before = await scan();
+    expect(before.rows.every((row) => row.state === 'Published')).toBe(true);
+    await approve(await cast('pip.clocks', 92));
+    const updated = await scan();
+    expect(updated.withdrawn.length).toBe(5);
+    expect(updated.clips[0]?.caption.wordEnds).toBeUndefined();
+    await expect(publish(home, game, 'pip', before.revision, 'pip.clocks')).rejects.toThrow(
+      /changed/,
+    );
+    await expect(publish(home, game, 'pip', updated.revision, 'pip.radio')).rejects.toThrow(
+      /approval/,
+    );
+    await expect(publish(home, game, 'pip', updated.revision, 'pip.clocks')).resolves.toEqual({
+      count: 1,
+      withdrawn: 0,
+      aligned: 1,
+    });
+    const after = await readManifest(game);
+    expect(after.filter((c) => c.line !== 'pip.clocks')).toEqual(
+      before.existing.filter((c) => c.line !== 'pip.clocks'),
+    );
+    const current = after.find((c) => c.line === 'pip.clocks');
+    expect(current?.checksum).not.toBe(
+      before.existing.find((c) => c.line === 'pip.clocks')?.checksum,
+    );
+    expect(current?.caption.wordEnds?.length).toBe(current?.text.split(/\s+/).length);
+    expect(await verifyPublished(game)).toBe(6);
+  });
+  it('requires an ordered word boundary for each caption word inside the clip', () => {
+    for (const ends of [[0.2], [0, 0.4], [0.4, 0.4], [0.5, 0.4], [0.2, 1.1], [0.2, NaN]]) {
+      expect(validWordEnds('Hello, Pip!', 1, ends)).toBe(false);
+    }
+    expect(validWordEnds('Hello,  Pip!', 1, [0.25, 1])).toBe(true);
   });
   it('limits regeneration to changed lines, queues reviewed takes and preserves prior approval until replacement', async () => {
     await cast();

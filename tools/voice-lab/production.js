@@ -22,10 +22,11 @@ export function productionPanel({
     const rows = data?.rows ?? [];
     const ready = rows.filter((r) => r.state === 'Ready').length;
     const live = rows.filter((r) => r.state === 'Published').length;
+    const playable = rows.filter((r) => r.inGame).length;
     const main = lab.library.cast.some(
       (p) => p.speaker === value('speaker') && p.mood === 'default',
     );
-    el('coverage').textContent = rows.length ? `${live} / ${rows.length} published` : '';
+    el('coverage').textContent = rows.length ? `${playable} / ${rows.length} in game` : '';
     el('productionHint').textContent = !data
       ? 'Checking recordings…'
       : !rows.length
@@ -55,13 +56,25 @@ export function productionPanel({
     const current = rows.find((r) => r.id === value('line'));
     el('caption').textContent = lab.lines.find((l) => l.id === value('line'))?.text ?? '';
     el('productionError').textContent = data?.watchError || current?.reason || '';
-    el('publishing').hidden = !rows.length;
+    el('publishing').hidden = !rows.length || rows.every((r) => r.state === 'In game');
     el('watch').checked = data?.watching ?? false;
     el('watch').disabled =
       !data?.watching && (!main || !installed('reference') || !installed('identity'));
+    const retime =
+      current?.state === 'Published' && !current.clip.caption.wordEnds && installed('screen');
+    el('publishLine').disabled = publishing || running() || (current?.state !== 'Ready' && !retime);
+    el('publishLine').textContent = retime ? 'Add word timing' : 'Publish this line';
+    el('timing').textContent =
+      current?.state === 'Published'
+        ? current.clip.caption.wordEnds
+          ? 'Word timing'
+          : 'Waveform timing'
+        : current?.state === 'Ready'
+          ? 'Keeps all other recordings'
+          : '';
     const withdrawn = data?.withdrawn ?? [];
     el('withdraw').textContent = withdrawn.length
-      ? `Publishing will remove outdated or unapproved clips for ${withdrawn.join(', ')}.`
+      ? `Publishing the whole speaker will remove outdated or unapproved clips for ${withdrawn.join(', ')}.`
       : '';
     el('ready').textContent = ready
       ? `${ready} ready to publish`
@@ -137,10 +150,11 @@ export function productionPanel({
       await refresh(true);
     }
   });
-  el('publish').onclick = action(async () => {
+  async function publish(line) {
     if (!snapshot || snapshot.speaker !== value('speaker') || publishing) return;
     const { speaker, revision, withdrawn } = snapshot;
     if (
+      !line &&
       withdrawn.length &&
       !window.confirm(
         'Remove ' +
@@ -150,15 +164,23 @@ export function productionPanel({
     )
       return;
     publishing = true;
-    el('publish').disabled = true;
+    paint();
+    status('Publishing recordings and preparing subtitles…');
     try {
-      const result = await api('/publish', { speaker, revision });
-      status(`Published ${speaker} · ${result.count} clips in public/assets/voices/manifest.json`);
+      const result = await api('/publish', { speaker, revision, line });
+      const counts = [];
+      if (result.aligned) counts.push(`${result.aligned} with word timing`);
+      if (result.count > result.aligned)
+        counts.push(`${result.count - result.aligned} with waveform timing`);
+      if (result.withdrawn) counts.push(`${result.withdrawn} removed`);
+      status(`${line ?? speaker} · ${counts.join(' · ')}. Press 7 to replay in the local game.`);
     } finally {
       publishing = false;
       await refresh(true);
     }
-  });
+  }
+  el('publish').onclick = action(() => publish());
+  el('publishLine').onclick = action(() => publish(value('line')));
   setInterval(() => {
     if (active() && !document.hidden) refresh();
   }, 4000);

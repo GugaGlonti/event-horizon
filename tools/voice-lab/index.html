@@ -94,8 +94,10 @@
           <div id="publishing">
             <label class="check"><input type="checkbox" id="watch"> Automatically regenerate outdated lines</label>
             <p class="note">One new take per changed line for this speaker while the server runs. You approve and publish each update.</p>
+            <div class="bar"><button type="button" id="publishLine">Publish this line</button><span id="timing" class="note"></span></div>
             <p id="withdraw" class="alert"></p>
             <div class="bar"><span id="ready"></span><button type="button" id="publish">Publish to game</button></div>
+            <p class="note">In the running local game, press 7 to replay the latest published take. Rebuild to update a packaged game.</p>
           </div>
           <form id="batchForm">
             <div class="pair">

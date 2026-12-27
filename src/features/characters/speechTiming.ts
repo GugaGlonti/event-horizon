@@ -39,3 +39,29 @@ export function captionTiming(text: string) {
     },
   };
 }
+
+// Word boundaries come from the approved reading. Interpolate only through audible
+// frames so gaps between words hold the last printed character.
+export function wordFrames(
+  text: string,
+  ends: readonly number[],
+  timing: ReturnType<typeof speechTiming>,
+) {
+  const { progress, seconds } = timing;
+  const counts = new Uint16Array(progress.length);
+  let frame = 0;
+  let previous = 0;
+  for (const [i, match] of Array.from(text.matchAll(/\s*\S+/gu)).entries()) {
+    const end = Math.min(progress.length, Math.ceil((ends[i] ?? 0) / seconds));
+    const from = progress[frame - 1] ?? 0;
+    const span = (progress[end - 1] ?? 0) - from;
+    const size = Array.from(match[0]).length;
+    for (; frame < end; frame++) {
+      const t = span > 0 ? ((progress[frame] ?? from) - from) / span : 1;
+      counts[frame] = previous + Math.ceil(t * size);
+    }
+    previous += size;
+  }
+  counts.fill(Array.from(text).length, frame);
+  return counts;
+}

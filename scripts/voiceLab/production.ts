@@ -1,6 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import {
   type Clip,
@@ -8,8 +10,9 @@ import {
   manifest,
   voiceSource,
 } from '../../src/engine/characters/voiceManifest';
+import { alignClips } from './align';
 import { isScripted, lines, profiles } from './catalogue';
-import { readJson, saveJson } from './files';
+import { readJson, saveJson, saveText } from './files';
 import { type Library, readLibrary } from './library';
 import { modelById } from './models';
 import { readTake, recipe, type Take, takeFile, validKey } from './takes';
@@ -21,13 +24,7 @@ const indexFile = (dir: string) => join(dir, 'manifest.json');
 export async function readManifest(dir: string) {
   const raw = await readJson(indexFile(dir));
   if (raw === undefined) return [];
-  const { clips } = manifest.parse(raw);
-  if (
-    new Set(clips.map((c) => c.line)).size !== clips.length ||
-    clips.some((c) => c.file !== `${c.checksum}.wav` || c.caption.end !== c.duration)
-  )
-    throw new Error('Invalid game voice manifest.');
-  return clips;
+  return manifest.parse(raw).clips;
 }
 
 // Only completed production runs appear in the review queue. Never replace an approval here.
@@ -176,12 +173,23 @@ async function inspectLine(
       }
     }
   }
-  const live = !!(
+  // Keep the alignment only for the exact same recording of the same script.
+  if (
     clip &&
+    published?.checksum === clip.checksum &&
+    published.source === clip.source &&
+    published.caption.wordEnds
+  )
+    clip.caption.wordEnds = published.caption.wordEnds;
+  const inGame = !!(
     published &&
-    JSON.stringify(clip) === JSON.stringify(published) &&
-    (await validAudio(join(dir, clip.file), clip.checksum))
+    published.speaker === line.speaker &&
+    published.source === sourceId(line) &&
+    published.text === line.text &&
+    published.mood === line.mood &&
+    (await validAudio(join(dir, published.file), published.checksum))
   );
+  const live = inGame && clip && JSON.stringify(clip) === JSON.stringify(published);
   let review = false;
   if (!clip && usable) {
     for (const key of keys) {
@@ -192,20 +200,24 @@ async function inspectLine(
       }
     }
   }
-  const state = live
-    ? 'Published'
-    : clip
-      ? 'Ready'
-      : review
-        ? 'Review'
-        : approval || keys.length || published
-          ? 'Outdated'
-          : 'Missing';
+  const state =
+    inGame && !pin && !approval && !keys.length
+      ? 'In game'
+      : live
+        ? 'Published'
+        : clip
+          ? 'Ready'
+          : review
+            ? 'Review'
+            : approval || keys.length || published
+              ? 'Outdated'
+              : 'Missing';
   return {
     id: line.id,
     speaker: line.speaker,
     state,
-    reason: review ? 'Listen and approve a take' : reason,
+    inGame,
+    reason: state === 'In game' ? '' : review ? 'Listen and approve a take' : reason,
     render: !!usable && !clip && !review,
     clip,
   };
@@ -237,14 +249,22 @@ export async function production(home: string, dir: string, speaker: string) {
   return { speaker, rows, revision, withdrawn, clips, existing };
 }
 
-export async function publish(home: string, dir: string, speaker: string, revision: string) {
+export async function publish(
+  home: string,
+  dir: string,
+  speaker: string,
+  revision: string,
+  line?: string,
+) {
   const plan = await production(home, dir, speaker);
   if (plan.revision !== revision)
     throw new Error('Recordings changed. Review the refreshed list before publishing.');
   if (!plan.rows.length || (!plan.clips.length && !plan.withdrawn.length))
     throw new Error('No approved scripted recordings to publish.');
+  const selected = line === undefined ? plan.clips : plan.clips.filter((c) => c.line === line);
+  if (line !== undefined && !selected.length) throw new Error('No current approval for this line.');
   await mkdir(dir, { recursive: true });
-  for (const clip of plan.clips) {
+  for (const clip of selected) {
     const target = join(dir, clip.file);
     if (await validAudio(target, clip.checksum)) continue;
     const take = await readTake(home, clip.recipe);
@@ -259,12 +279,26 @@ export async function publish(home: string, dir: string, speaker: string, revisi
       await rm(tmp, { force: true });
     }
   }
+  await alignClips(home, dir, selected);
   // Write immutable audio first. Readers see either complete snapshot via the manifest rename.
-  const clips = [...plan.existing.filter((c) => c.speaker !== speaker), ...plan.clips].sort(
-    (a, b) => a.line.localeCompare(b.line),
+  const kept = plan.existing.filter((c) =>
+    line === undefined ? c.speaker !== speaker : c.line !== line,
   );
-  await saveJson(indexFile(dir), manifest.parse({ version: 1, clips }));
-  return { count: plan.clips.length, withdrawn: plan.withdrawn.length };
+  const clips = [...kept, ...selected].sort((a, b) => a.line.localeCompare(b.line));
+  // This public JSON ships in the repository. Format before the atomic switch.
+  const formatter = fileURLToPath(import.meta.resolve('@biomejs/biome/bin/biome'));
+  const input = JSON.stringify(manifest.parse({ version: 1, clips }), null, 2);
+  const output = execFileSync(
+    process.execPath,
+    [formatter, 'format', '--stdin-file-path=manifest.json'],
+    { input, encoding: 'utf8' },
+  );
+  await saveText(indexFile(dir), output);
+  return {
+    count: selected.length,
+    withdrawn: line === undefined ? plan.withdrawn.length : 0,
+    aligned: selected.filter((c) => c.caption.wordEnds).length,
+  };
 }
 
 export async function verifyPublished(dir: string) {

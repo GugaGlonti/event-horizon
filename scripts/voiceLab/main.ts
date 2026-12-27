@@ -270,10 +270,14 @@ function serve(home: string) {
       try {
         if (path !== '/discard' && path !== '/download') refreshDialogue();
         if (path === '/publish') {
-          const { speaker, revision } = z
-            .strictObject({ speaker: z.string(), revision: z.string().regex(validKey) })
+          const { speaker, revision, line } = z
+            .strictObject({
+              speaker: z.string(),
+              revision: z.string().regex(validKey),
+              line: z.string().min(1).optional(),
+            })
             .parse(input);
-          return json(await publish(home, gameVoices, speaker, revision));
+          return json(await publish(home, gameVoices, speaker, revision, line));
         }
         if (path === '/regenerate') {
           const { speaker, count, seed, screen, outdated } = z
