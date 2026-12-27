@@ -112,8 +112,14 @@ export function SiteCamera({
     }
     orbit.update();
     delta.fromArray(port.position);
-    if (station.surfaceAnchor) local.position.y = Math.max(-delta.y + 2, local.position.y);
-    local.position.clampLength(0, station.surfaceAnchor ? 12000 : 2000);
+    // Keep an eye above the port deck unless inspecting a lower valley or
+    // foundation. Orbital bookmarks also need their full starting altitude.
+    if (station.surfaceAnchor)
+      local.position.y = Math.max(Math.min(-delta.y, orbit.target.y) + 2, local.position.y);
+    local.position.clampLength(
+      0,
+      station.surfaceAnchor ? Math.max(12000, orbit.maxDistance) : 2000,
+    );
     camera.position
       .copy(local.position)
       .add(delta)

@@ -1,4 +1,4 @@
-import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { prepareFlightSession } from '@/app/App';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
@@ -42,6 +42,7 @@ import { SiteLayout, StreetLayout } from './SiteLayout';
 import { SiteVisibility } from './SiteVisibility';
 import type { NoclipSpeeds } from './useNoclipSpeed';
 
+const TerrainInspection = lazy(() => import('./TerrainInspection'));
 const modes = [
   'Overview',
   'Noclip',
@@ -108,12 +109,13 @@ export default function DestinationLaboratory({
   const areas = useMemo(() => areasFor(site), [site]);
   const [scope, setScope] = useState(previous?.scope ?? 'all');
   const [panel, setPanel] = useState(!!previous);
+  const [terrain, setTerrain] = useState(false);
   const [metric, setMetric] = useState<Metric>(previous?.metric ?? 'coverage');
   const [choice, choose] = useState<Choice | null>(previous?.choice ?? null);
   const [filter, apply] = useState<Filter | null>(previous?.filter ?? null);
   const [camera, setCamera] = useState<Viewpoint | null>(previous?.camera ?? null);
   const snapshot = useRef<(() => Viewpoint) | null>(null);
-  const inventory = useInventory(site, panel, previous?.data);
+  const inventory = useInventory(site, panel && !terrain, previous?.data);
   useEffect(() => {
     if (previous) clearPrevious();
   }, [previous, clearPrevious]);
@@ -150,6 +152,7 @@ export default function DestinationLaboratory({
         e.preventDefault();
         if (e.repeat) return;
         if (hidden || e.code === 'KeyI') setHidden(!hidden);
+        else if (terrain) setTerrain(false);
         else if (mode === 'Overview') onLeave();
         else {
           setCamera(null);
@@ -200,7 +203,7 @@ export default function DestinationLaboratory({
       window.removeEventListener('blur', clear);
       document.removeEventListener('visibilitychange', clear);
     };
-  }, [held, hidden, mode, onLeave, setHidden]);
+  }, [held, hidden, mode, onLeave, setHidden, terrain]);
 
   if (!area) throw Error('Missing inspection area');
   const view = area.views[index];
@@ -252,6 +255,23 @@ export default function DestinationLaboratory({
     setMode(next);
   }
   const layout = mode === 'Layout';
+  if (terrain && category === 'Cities')
+    return (
+      <TerrainInspection
+        site={site}
+        hidden={hidden}
+        hide={() => setHidden(true)}
+        select={(id) => {
+          if (site.id === id) return;
+          select(id);
+          changeArea('all');
+        }}
+        close={(architecture) => {
+          if (architecture) setPanel(true);
+          setTerrain(false);
+        }}
+      />
+    );
   const liveFilter = panel && !piloting && !walking && !layout ? filter : null;
   const diagnostic = mode === 'Diagnostics';
   return (
@@ -361,7 +381,7 @@ export default function DestinationLaboratory({
               {piloting ? 'Reset ship' : 'Reset view'}
             </button>
           </div>
-          <div className="flex items-center gap-[1.4vw] pt-1.5 text-[.82em] tracking-wide">
+          <div className="flex flex-wrap items-center gap-x-[1.05vw] pt-1.5 text-[.82em] tracking-wide">
             <span className={badges[area.status]} data-status={area.status}>
               ● {area.status}
             </span>
@@ -385,6 +405,20 @@ export default function DestinationLaboratory({
             >
               Architecture Breakdown {panel ? '▴' : '▾'}
             </button>
+            {category === 'Cities' && (
+              <button
+                type="button"
+                className={`${button} !py-0.5`}
+                aria-label="Terrain & Foundations"
+                disabled={piloting}
+                onClick={() => {
+                  if (!walking && !layout) setCamera(snapshot.current?.() ?? camera);
+                  setTerrain(true);
+                }}
+              >
+                Terrain &amp; Foundations ▸
+              </button>
+            )}
             {liveFilter && (
               <button
                 type="button"
