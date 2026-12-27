@@ -2,7 +2,8 @@ import type { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
 import { type SpeechMood, voiceFor } from '@/engine/characters/dialogueContent';
 import { type Clip, manifest, voiceSource } from '@/engine/characters/voiceManifest';
 import type { Face } from '@/engine/fleet/career';
-import { speechTiming } from './speechTiming';
+import { speechTiming, wordFrames } from './speechTiming';
+import { VoicePath, type VoiceRoom, type VoiceSpace } from './voiceAcoustics';
 
 export interface SpokenLine {
   id: string;
@@ -17,86 +18,157 @@ async function digest(bytes: ArrayBuffer) {
 }
 
 export class SpeechCue {
+  readonly path: VoicePath;
   readonly line: SpokenLine;
   readonly serial: number;
   readonly abort = new AbortController();
   state: 'loading' | 'playing' | 'captions' | 'ended' = 'loading';
-  captionStart = performance.now();
+  private captionStart = performance.now();
+  private heldAt: number | null = null;
+  private offset = 0;
+  private resume: (() => void) | null = null;
   private source: AudioBufferSourceNode | null = null;
   private started = 0;
   timing: Recording['timing'] | null = null;
+  characters: Uint16Array | null = null;
 
-  constructor(line: SpokenLine, serial: number) {
+  constructor(line: SpokenLine, serial: number, space: VoiceSpace) {
+    this.path = new VoicePath(space);
     this.line = line;
     this.serial = serial;
   }
-  get elapsed() {
-    return this.source ? Math.max(0, this.source.context.currentTime - this.started) : 0;
+  get interrupted() {
+    return this.heldAt !== null;
   }
-  start(recording: Recording, context: AudioContext, channel: GainNode) {
-    this.timing = recording.timing;
-    const source = context.createBufferSource();
-    source.buffer = recording.buffer;
-    source.connect(channel);
-    source.onended = () => {
-      source.disconnect();
-      this.source = null;
-      this.state = 'ended';
-    };
-    this.started = context.currentTime;
-    try {
-      source.start(this.started);
-    } catch (error) {
-      source.disconnect();
-      throw error;
+  get elapsed() {
+    if (this.state === 'captions')
+      return ((this.heldAt ?? performance.now()) - this.captionStart) / 1000;
+    return this.source ? Math.max(0, this.source.context.currentTime - this.started) : this.offset;
+  }
+  interrupt(hold: boolean) {
+    if (this.interrupted === hold || this.state === 'ended') return;
+    if (hold) {
+      this.heldAt = performance.now();
+      if (this.source) {
+        this.offset = this.elapsed;
+        this.release();
+      }
+    } else {
+      if (this.heldAt !== null) this.captionStart += performance.now() - this.heldAt;
+      this.heldAt = null;
+      this.resume?.();
     }
-    this.source = source;
-    this.state = 'playing';
+  }
+  start(
+    recording: Recording,
+    context: AudioContext,
+    connect: () => AudioNode,
+    ends?: readonly number[],
+  ) {
+    this.timing = recording.timing;
+    if (ends) this.characters = wordFrames(this.line.text, ends, recording.timing);
+    // Sources are single-use. Keep the decoded take and rebuild its route at
+    // the same sample offset, including when a warning beat the initial decode.
+    this.resume = () => {
+      try {
+        const source = context.createBufferSource();
+        source.buffer = recording.buffer;
+        source.connect(connect());
+        source.onended = () => {
+          source.disconnect();
+          this.source = null;
+          this.resume = null;
+          this.state = 'ended';
+          this.path.ended();
+        };
+        const now = context.currentTime;
+        this.started = now - this.offset;
+        this.source = source;
+        source.start(now, this.offset);
+        this.state = 'playing';
+      } catch {
+        this.finish(true);
+      }
+    };
+    if (!this.interrupted) this.resume();
+  }
+  reroute(
+    context: AudioContext,
+    output: GainNode,
+    impulses: Map<VoiceRoom, AudioBuffer>,
+    sealed: boolean,
+  ) {
+    if (!this.source) return;
+    this.source.disconnect();
+    this.path.disconnect();
+    this.source.connect(this.path.connect(context, output, impulses, sealed));
+  }
+  private release() {
+    this.path.disconnect();
+    if (this.source) {
+      this.source.onended = null;
+      this.source.disconnect();
+      try {
+        this.source.stop();
+      } catch {
+        // A failed start leaves the source disconnected but not stoppable.
+      }
+      this.source = null;
+    }
   }
   finish(fallback = false) {
     this.abort.abort();
-    if (this.source) {
-      this.source.onended = null;
-      this.source.stop();
-      this.source.disconnect();
-      this.source = null;
-    }
+    this.resume = null;
+    this.release();
     this.state = fallback ? 'captions' : 'ended';
-    this.captionStart = performance.now();
+    this.captionStart = this.heldAt ?? performance.now();
   }
 }
 
 /** One foreground conversation per session. Gameplay never waits on the media clock. */
 export class DialogueAudio {
   private readonly mix: FlightAudioMix;
-  private index: Map<string, Clip> | null = null;
+  readonly impulses = new Map<VoiceRoom, AudioBuffer>();
   private readonly cache = new Map<string, Recording>();
   private serial = 0;
+  private interrupted = false;
+  private sealed = false;
+  get helmet() {
+    return this.sealed;
+  }
+  setHelmet(sealed: boolean) {
+    if (sealed === this.sealed) return;
+    this.sealed = sealed;
+    const cue = this.current;
+    const { context, speech } = this.mix;
+    if (cue && context && speech) cue.reroute(context, speech, this.impulses, sealed);
+  }
+  interrupt(hold: boolean) {
+    this.interrupted = hold;
+    this.current?.interrupt(hold);
+  }
   current: SpeechCue | null = null;
   constructor(mix: FlightAudioMix) {
     this.mix = mix;
   }
 
-  private async load(line: SpokenLine, speaker: Face, context: AudioContext, signal: AbortSignal) {
-    if (!this.index) {
-      const response = await fetch(`${root}manifest.json`, { signal, cache: 'no-cache' });
-      if (!response.ok) throw new Error('No speech manifest');
-      const { clips } = manifest.parse(await response.json());
-      signal.throwIfAborted();
-      const index = new Map(clips.map((c) => [c.line, c]));
-      if (index.size !== clips.length) throw new Error('Duplicate voice line');
-      this.index = index;
-    }
-    const clip = this.index.get(line.id);
-    if (
-      !clip ||
-      clip.speaker !== speaker ||
-      clip.text !== line.text ||
-      clip.mood !== line.mood ||
-      clip.file !== `${clip.checksum}.wav` ||
-      clip.duration > 30 ||
-      clip.caption.end !== clip.duration
-    )
+  // Refresh once per foreground request. A newly published manifest applies even
+  // on replay, while preloads share this exact snapshot and immutable WAV cache.
+  private async readIndex(signal: AbortSignal) {
+    const response = await fetch(`${root}manifest.json`, { signal, cache: 'no-cache' });
+    if (!response.ok) throw new Error('No speech manifest');
+    const { clips } = manifest.parse(await response.json());
+    signal.throwIfAborted();
+    return new Map(clips.map((c) => [c.line, c]));
+  }
+  private async load(
+    clip: Clip | undefined,
+    line: SpokenLine,
+    speaker: Face,
+    context: AudioContext,
+    signal: AbortSignal,
+  ) {
+    if (!clip || clip.speaker !== speaker || clip.text !== line.text || clip.mood !== line.mood)
       throw new Error('Unavailable voice line');
     const input = voiceSource(line, speaker, voiceFor(speaker));
     if ((await digest(new TextEncoder().encode(input).buffer)) !== clip.source)
@@ -125,10 +197,17 @@ export class DialogueAudio {
     return recording;
   }
 
-  play(speaker: Face, line: SpokenLine, volume: number, replies: readonly SpokenLine[] = []) {
+  play(
+    speaker: Face,
+    line: SpokenLine,
+    volume: number,
+    space: VoiceSpace,
+    replies: readonly SpokenLine[] = [],
+  ) {
     this.stop();
-    const cue = new SpeechCue(line, ++this.serial);
+    const cue = new SpeechCue(line, ++this.serial, space);
     this.current = cue;
+    cue.interrupt(this.interrupted);
     const { context, speech } = this.mix;
     if (!context || !speech || !(volume > 0)) {
       cue.finish(true);
@@ -137,15 +216,23 @@ export class DialogueAudio {
     const { signal } = cue.abort;
     const timeout = setTimeout(() => cue.finish(true), 1000);
     signal.addEventListener('abort', () => clearTimeout(timeout), { once: true });
-    void this.load(line, speaker, context, signal)
-      .then((recording) => {
+    void this.readIndex(signal)
+      .then(async (index) => {
+        const clip = index.get(line.id);
+        const recording = await this.load(clip, line, speaker, context, signal);
         clearTimeout(timeout);
         if (signal.aborted) return;
         if (context.state !== 'running') return cue.finish(true);
         speech.gain.value = Math.min(volume, 1);
-        cue.start(recording, context, speech);
+        cue.start(
+          recording,
+          context,
+          () => cue.path.connect(context, speech, this.impulses, this.helmet),
+          clip?.caption.wordEnds,
+        );
         for (const reply of replies.slice(0, 2)) {
-          if (reply.id !== line.id) void this.load(reply, speaker, context, signal).catch(() => {});
+          if (reply.id !== line.id)
+            void this.load(index.get(reply.id), reply, speaker, context, signal).catch(() => {});
         }
       })
       .catch(() => {
@@ -158,7 +245,7 @@ export class DialogueAudio {
   }
   dispose() {
     this.stop();
-    this.index = null;
     this.cache.clear();
+    this.impulses.clear();
   }
 }

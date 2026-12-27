@@ -472,6 +472,7 @@ describe('Survey Hangar 1', () => {
     press(slot === 0 ? 'Digit5' : 'Digit6');
     const call = session.radioView;
     expect(call?.call?.line.id).toBe(shared);
+    expect(session.speech.current?.path.space).toBe('radio');
     expect(session.speech.current?.line.id).toBe(shared);
     expect(visit.focus).toBeNull();
     press('KeyE');
@@ -486,6 +487,7 @@ describe('Survey Hangar 1', () => {
     const original = session.speech.current;
     session.replayCrew(meeting);
     expect(session.speech.current).not.toBe(original);
+    expect(session.speech.current?.path.space).toBe('hangar');
     expect(session.speech.current?.line.id).toBe(shared);
     press('Escape');
     expect(session.speech.current).toBeNull();

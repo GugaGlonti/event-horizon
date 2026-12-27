@@ -71,6 +71,7 @@ import { RenderOrigin } from '@/engine/world/RenderOrigin';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { DialogueAudio, type SpokenLine } from '@/features/characters/DialogueAudio';
 import { HangarVisit, readVisit, type WorkshopFocus } from '@/features/characters/hangarVisit';
+import { type VoiceSpace, voiceRoom } from '@/features/characters/voiceAcoustics';
 import { CombatSession } from '@/features/combat/CombatSession';
 import { ExplorationSession } from '@/features/exploration/ExplorationSession';
 import { galaxyChartRoute } from '@/features/exploration/hyperspaceLane';
@@ -1329,11 +1330,16 @@ export class FlightSession {
     this.crewRadio.close(cancelled);
   }
 
-  private speak(speaker: Face, line: SpokenLine, replies: readonly SpokenLine[]) {
+  private speak(
+    speaker: Face,
+    line: SpokenLine,
+    replies: readonly SpokenLine[],
+    space: VoiceSpace,
+  ) {
     const { speechEnabled, speechVolume } = useFlightStore.getState();
     const volume = speechEnabled && !this.background ? speechVolume : 0;
     if (volume > 0) this.unlockFlightAudio();
-    this.speech.play(speaker, line, volume, replies);
+    this.speech.play(speaker, line, volume, space, replies);
   }
 
   toggleRadio = () => {
@@ -1361,7 +1367,7 @@ export class FlightSession {
     }
     if (!this.crewRadio.choose(view, slot)) return false;
     const call = this.crewRadio.current?.call;
-    if (call) this.speak(call.contact.speaker, call.line, call.contact.replies);
+    if (call) this.speak(call.contact.speaker, call.line, call.contact.replies, 'radio');
     else this.speech.stop();
     return true;
   };
@@ -1427,6 +1433,7 @@ export class FlightSession {
       dialogue.speaker,
       focus.reply ? dialogue.replies[0] : dialogue.greeting,
       dialogue.replies,
+      voiceRoom(this.visit?.station, focus.target),
     );
   };
 
@@ -1661,6 +1668,7 @@ export class FlightSession {
       }
     }
     if (this.visit && inFlight && !jumping) {
+      if (!event.repeat) this.unlockFlightAudio();
       const access = this.visit.access;
       if (
         event.code === 'KeyH' &&

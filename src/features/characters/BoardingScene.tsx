@@ -255,6 +255,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
           p.position.y + (pip ? 0.61 : 0.78),
           z + side * (pip ? 0.76 : 0.96),
         );
+        session.speech.current?.path.place(subject, p.position, eye, target);
       }
     } else if (walker) {
       walkingCamera.track(view.walk, reduced, dt);

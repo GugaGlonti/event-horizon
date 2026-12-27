@@ -1,11 +1,14 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
+import { Concourse } from '@/engine/characters/concourse';
 import { localDialogue } from '@/engine/characters/crewDialogue';
 import { voiceFor } from '@/engine/characters/dialogueContent';
 import { voiceSource } from '@/engine/characters/voiceManifest';
+import { Vector3 } from '@/engine/math/linear';
 import { DialogueAudio } from '@/features/characters/DialogueAudio';
-import { captionTiming, speechTiming } from '@/features/characters/speechTiming';
+import { captionTiming, speechTiming, wordFrames } from '@/features/characters/speechTiming';
+import { projectVoice, voiceRoom } from '@/features/characters/voiceAcoustics';
 import { ContextStub } from './helpers/audioStubs';
 
 const pip = localDialogue('pip', 'orbital');
@@ -74,19 +77,35 @@ afterEach(() => {
 describe('NPC speech playback', () => {
   it('runs a single source on the shared voice channel and reuses a verified decode on replay', async () => {
     const { mix, context, request, speech } = fixture();
-    speech.play('pip', line, 0.65);
+    speech.play('pip', line, 0.65, 'radio');
     await vi.waitFor(() => expect(speech.current?.state).toBe('playing'));
     const first = context.sources[0];
-    expect(first?.connect).toHaveBeenCalledWith(mix.speech);
+    const [high, presence, low] = context.filters.slice(1);
+    expect(first?.connect).toHaveBeenCalledWith(high);
+    expect(high?.type).toBe('highpass');
+    expect(high?.connect).toHaveBeenCalledWith(presence);
+    expect(presence?.connect).toHaveBeenCalledWith(context.shapers[0]);
+    expect(context.shapers[0]?.curve?.[1024]).toBe(0);
+    expect(context.shapers[0]?.curve?.at(-1)).toBeLessThan(0.3);
+    expect(context.shapers[0]?.connect).toHaveBeenCalledWith(low);
+    expect(low?.type).toBe('lowpass');
+    expect(low?.connect).toHaveBeenCalledWith(mix.speech);
+    expect(context.panners).toHaveLength(0);
+    expect(context.convolvers).toHaveLength(0);
     expect(mix.speech?.gain.value).toBe(0.65);
     context.currentTime = 1.5;
     expect(speech.current?.elapsed).toBe(1.5);
-    speech.play('pip', line, 0.2);
+    speech.play('pip', line, 0.2, 'radio');
     expect(first?.stop).toHaveBeenCalledOnce();
+    expect(context.shapers[0]?.disconnect).toHaveBeenCalledOnce();
     expect(first?.disconnect).toHaveBeenCalledOnce();
     await vi.waitFor(() => expect(speech.current?.state).toBe('playing'));
     expect(speech.current?.elapsed).toBe(0);
-    expect(request).toHaveBeenCalledTimes(2);
+    expect(request.mock.calls.map(([url]) => url.split('/').at(-1))).toEqual([
+      'manifest.json',
+      clip.file,
+      'manifest.json',
+    ]);
     expect(context.decodeAudioData).toHaveBeenCalledOnce();
     context.sources[1]?.onended?.();
     expect(speech.current?.state).toBe('ended');
@@ -96,12 +115,128 @@ describe('NPC speech playback', () => {
     mix.dispose();
     expect(context.close).toHaveBeenCalledOnce();
   });
+  it('places a single speaker relative to the pilot and close-up, without moving the shared listener', async () => {
+    const { speech, context, mix } = fixture();
+    const actor = new Concourse('orbital').pip;
+    const origin = actor.body.center;
+    const floor = origin.y - actor.body.half.y;
+    const pilot = new Vector3(origin.x - 1, floor, origin.z + 1);
+    const eye = new Vector3(0, 0, 1);
+    const target = new Vector3();
+    speech.play('pip', line, 1, 'hangar');
+    speech.current?.path.place(actor, pilot, eye, target);
+    await vi.waitFor(() => expect(speech.current?.state).toBe('playing'));
+    const pan = context.panners[0];
+    const room = context.convolvers[0];
+    expect(pan?.panningModel).toBe('HRTF');
+    expect(pan?.rolloffFactor).toBeGreaterThan(0);
+    expect(pan?.positionX.value).toBeCloseTo(1);
+    expect(pan?.positionY.value).toBeCloseTo(actor.height - 0.61);
+    expect(pan?.positionZ.value).toBeCloseTo(-1);
+    expect(pan?.connect).toHaveBeenCalledWith(mix.speech);
+    expect(room?.connect).toHaveBeenCalledWith(mix.speech);
+    expect(room?.normalize).toBe(false);
+    expect(room?.buffer?.duration).toBeGreaterThan(1);
+    expect(context.shapers).toHaveLength(0);
+    pilot.x += 2;
+    speech.current?.path.place(actor, pilot, eye, target);
+    expect(pan?.positionX.setTargetAtTime).toHaveBeenCalledWith(
+      expect.closeTo(-1),
+      0,
+      expect.any(Number),
+    );
+    const rotated = projectVoice(new Vector3(), actor, pilot, eye.set(1, 0, 0), target);
+    expect(rotated.x).toBeCloseTo(1);
+    expect(rotated.z).toBeCloseTo(-1);
+    context.sources[0]?.onended?.();
+    expect(room?.disconnect).not.toHaveBeenCalled();
+    speech.play('pip', line, 1, 'hangar');
+    expect(room?.disconnect).toHaveBeenCalledOnce();
+    expect(pan?.disconnect).toHaveBeenCalledOnce();
+    await vi.waitFor(() => expect(speech.current?.state).toBe('playing'));
+    expect(context.convolvers[1]?.buffer).toBe(room?.buffer);
+    speech.dispose();
+    expect(context.convolvers[1]?.disconnect).toHaveBeenCalledOnce();
+  });
+  it('uses the actual station contact and shelter, with shorter tails inside surface buildings', async () => {
+    const helios = new Concourse('helios');
+    const rime = new Concourse('rime');
+    const socket = rime.wing?.side;
+    if (socket?.verb !== 'talk') throw new Error('Missing relay mechanic');
+    expect(voiceRoom(helios, helios.pip)).toBe('lounge');
+    expect(voiceRoom(rime, socket)).toBe('workshop');
+    expect(voiceRoom(null, socket)).toBe('outside');
+    const { context, speech } = fixture();
+    for (const space of ['lounge', 'workshop', 'outside', 'radio'] as const) {
+      speech.play('pip', line, 1, space);
+      await vi.waitFor(() => expect(speech.current?.state).toBe('playing'));
+    }
+    expect(context.convolvers).toHaveLength(2);
+    expect(context.convolvers[0]?.buffer?.duration).toBeCloseTo(0.384);
+    expect(context.convolvers[1]?.buffer?.duration).toBeCloseTo(0.589);
+    expect(context.panners).toHaveLength(3);
+    expect(context.decodeAudioData).toHaveBeenCalledOnce();
+    expect(context.shapers).toHaveLength(1);
+    speech.dispose();
+  });
+  it('keeps speech and captions available if the browser cannot create effects', async () => {
+    const { context, speech, mix } = fixture();
+    vi.spyOn(context, 'createWaveShaper').mockImplementation(() => {
+      throw new Error('unavailable');
+    });
+    speech.play('pip', line, 1, 'radio');
+    await vi.waitFor(() => expect(speech.current?.state).toBe('playing'));
+    expect(context.sources[0]?.connect).toHaveBeenCalledWith(mix.speech);
+    expect(context.filters[1]?.disconnect).toHaveBeenCalledOnce();
+    speech.dispose();
+  });
+  it('picks up a replacement and a withdrawal on replay in the same session', async () => {
+    const { speech, request, context } = fixture();
+    speech.play('pip', line, 1, 'radio');
+    await vi.waitFor(() => expect(speech.current?.state).toBe('playing'));
+    const bytes = 'Second take';
+    const checksum = sha(bytes);
+    const wordEnds = line.text.split(/\s+/).map((_, i) => (i + 1) * 0.15);
+    const replacement = {
+      ...clip,
+      file: `${checksum}.wav`,
+      checksum,
+      caption: { ...clip.caption, wordEnds },
+    };
+    request
+      .mockResolvedValueOnce(Response.json({ version: 1, clips: [replacement] }))
+      .mockResolvedValueOnce(new Response(bytes));
+    speech.play('pip', line, 1, 'radio');
+    await vi.waitFor(() => expect(speech.current?.state).toBe('playing'));
+    expect(context.sources[0]?.stop).toHaveBeenCalledOnce();
+    expect(context.decodeAudioData).toHaveBeenCalledTimes(2);
+    expect(request.mock.calls.at(-1)?.[0]).toContain(replacement.file);
+    expect(speech.current?.characters?.at(-1)).toBe(Array.from(line.text).length);
+    request.mockResolvedValueOnce(Response.json({ version: 1, clips: [] }));
+    speech.play('pip', line, 1, 'radio');
+    await vi.waitFor(() => expect(speech.current?.state).toBe('captions'));
+    expect(context.sources).toHaveLength(2);
+  });
+  it('adopts new word timing on a cached recording without a second decode', async () => {
+    const { speech, request, context } = fixture();
+    speech.play('pip', line, 1, 'radio');
+    await vi.waitFor(() => expect(speech.current?.state).toBe('playing'));
+    expect(speech.current?.characters).toBeNull();
+    const wordEnds = line.text.split(/\s+/).map((_, i) => (i + 1) * 0.15);
+    request.mockResolvedValueOnce(
+      Response.json({ version: 1, clips: [{ ...clip, caption: { ...clip.caption, wordEnds } }] }),
+    );
+    speech.play('pip', line, 1, 'radio');
+    await vi.waitFor(() => expect(speech.current?.state).toBe('playing'));
+    expect(speech.current?.characters?.[5]).toBe(3);
+    expect(context.decodeAudioData).toHaveBeenCalledOnce();
+  });
   it('requires an unlocked channel and does not request speech when muted', () => {
     const { mix, request, speech } = fixture();
-    speech.play('pip', line, 0);
+    speech.play('pip', line, 0, 'radio');
     expect(speech.current?.state).toBe('captions');
     mix.dispose();
-    speech.play('pip', line, 1);
+    speech.play('pip', line, 1, 'radio');
     expect(speech.current?.state).toBe('captions');
     expect(request).not.toHaveBeenCalled();
   });
@@ -115,7 +250,7 @@ describe('NPC speech playback', () => {
     ['damaged audio', clip, 'broken'],
   ] as const)('uses timed captions for %s', async (_, entry, body) => {
     const { speech, context } = fixture(entry, body);
-    speech.play('pip', line, 1);
+    speech.play('pip', line, 1, 'radio');
     await vi.waitFor(() => expect(speech.current?.state).toBe('captions'));
     expect(context.sources).toHaveLength(0);
     expect(context.decodeAudioData).not.toHaveBeenCalled();
@@ -125,7 +260,7 @@ describe('NPC speech playback', () => {
     const { request, speech, context } = fixture();
     const pending = deferred<Response>();
     request.mockReturnValueOnce(pending.promise);
-    speech.play('pip', line, 1);
+    speech.play('pip', line, 1, 'radio');
     const old = speech.current;
     await vi.advanceTimersByTimeAsync(1100);
     expect(old?.state).toBe('captions');
@@ -139,13 +274,27 @@ describe('NPC speech playback', () => {
     const { speech, context } = fixture();
     const pending = deferred<typeof decoded>();
     context.decodeAudioData.mockReturnValueOnce(pending.promise);
-    speech.play('pip', line, 1);
+    speech.play('pip', line, 1, 'radio');
     await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledOnce());
     speech.dispose();
     pending.resolve(decoded);
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(context.sources).toHaveLength(0);
     expect(speech.current).toBeNull();
+  });
+  it('tracks word boundaries and holds the exact printed phrase across a long pause', () => {
+    const samples = new Float32Array(1500);
+    samples.fill(0.1, 100, 300);
+    samples.fill(0.1, 900, 1400);
+    const timing = speechTiming(samples, 1000);
+    const counts = wordFrames('Hi!  🐾 Pip.', [0.3, 1, 1.4], timing);
+    expect(counts[0]).toBe(0);
+    expect(counts[11]).toBe(3);
+    expect(counts[30]).toBe(3);
+    expect(timing.talking[30]).toBe(0);
+    expect(counts[39]).toBe(6);
+    expect(counts.at(-1)).toBe(11);
+    expect([...counts].every((v, i) => v >= (counts[i - 1] ?? 0))).toBe(true);
   });
   it('holds subtitles and rests the portrait during silence, keeping short gaps in one phrase', () => {
     const samples = new Float32Array(1000);

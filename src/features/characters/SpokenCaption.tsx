@@ -48,9 +48,10 @@ export function SpokenCaption({ face, line, cue, radio = false, revealed, onReve
               ? 1
               : Math.min(
                   1,
-                  (performance.now() - (cue?.captionStart ?? mounted)) / (1000 * caption.duration),
+                  (cue ? elapsed : (performance.now() - mounted) / 1000) / caption.duration,
                 );
       const speaking =
+        !cue?.interrupted &&
         !reduced &&
         (state === 'playing'
           ? !!timing?.talking[frame]
@@ -59,8 +60,16 @@ export function SpokenCaption({ face, line, cue, radio = false, revealed, onReve
         active = speaking;
         setTalking(active);
       }
-      if (container.dataset.playback !== state) container.dataset.playback = state;
-      const count = reveal ? chars.length : caption.lengthAt(fraction);
+      const stage = cue?.interrupted && state !== 'ended' ? 'interrupted' : state;
+      if (container.dataset.playback !== stage) container.dataset.playback = stage;
+      const count =
+        reveal || state === 'ended'
+          ? chars.length
+          : state === 'loading'
+            ? 0
+            : state === 'playing' && cue?.characters
+              ? (cue.characters[frame] ?? chars.length)
+              : caption.lengthAt(fraction);
       if (previous !== count) {
         node.textContent = chars.slice(0, count).join('');
         previous = count;

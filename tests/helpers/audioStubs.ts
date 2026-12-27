@@ -20,6 +20,12 @@ export class NodeStub {
   attack = new Parameter();
   release = new Parameter();
   buffer: { id?: number; duration: number } | null = null;
+  type = '';
+  curve: Float32Array | null = null;
+  oversample = 'none';
+  normalize = true;
+  panningModel = 'equalpower';
+  rolloffFactor = 1;
   loop = false;
   onended: (() => void) | null = null;
   connect = vi.fn((node: NodeStub) => node);
@@ -36,6 +42,8 @@ export class ContextStub {
   sources: NodeStub[] = [];
   filters: NodeStub[] = [];
   panners: NodeStub[] = [];
+  convolvers: NodeStub[] = [];
+  shapers: NodeStub[] = [];
   gains: NodeStub[] = [];
   resume = vi.fn(async () => {});
   close = vi.fn(async () => {});
@@ -56,8 +64,18 @@ export class ContextStub {
   createDynamicsCompressor() {
     return new NodeStub();
   }
-  createPanner() {
+  createConvolver() {
     const node = new NodeStub();
+    this.convolvers.push(node);
+    return node;
+  }
+  createWaveShaper() {
+    const node = new NodeStub();
+    this.shapers.push(node);
+    return node;
+  }
+  createPanner() {
+    const node = Object.assign(new NodeStub(), { context: this });
     this.panners.push(node);
     return node;
   }
