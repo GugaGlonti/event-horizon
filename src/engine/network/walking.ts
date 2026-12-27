@@ -47,6 +47,16 @@ export const walkSchema = z
     health: scalar.min(0).max(100),
     blocked: z.string().max(128),
     door: scalar.min(0).max(1),
+    shutter: scalar.min(0).max(1).optional(),
+    attendant: z
+      .strictObject({
+        offset: scalar.min(-3.21).max(3.01),
+        yaw: scalar,
+        speed: scalar.min(0).max(1.36),
+        travel: scalar.nonnegative(),
+        yielding: z.boolean(),
+      })
+      .optional(),
     recovered: z.boolean(),
     actor: z
       .strictObject({

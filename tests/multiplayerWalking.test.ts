@@ -166,3 +166,91 @@ it('keeps Rime exposure active through a connection drop and recovers in the sam
   expect(p.walk.snapshot()).toMatchObject({ mode: 'seated', health: 100, recovered: true });
   expect(world.simulation.stations?.occupancy.get(`${station}/${ports[0]}`)).toBe(p.id);
 });
+
+it('holds the shared Haven shutter through reconnect and restores collision after departure', () => {
+  const { system, station, ports } = walkingPorts.haven;
+  const world = new MultiplayerWorld(system);
+  const visitors = ports.map((pad, i) => {
+    const pilot = world.addPlayer(`visitor${i}`, `Visitor ${i}`);
+    expect(world.simulation.stations?.restorePadLanding(pilot.id, station, pad)).toBe(true);
+    expect(world.pilotAction(pilot.id, exit)).toBe(true);
+    return pilot;
+  });
+  advance(world);
+  const wings = visitors.map((v) => {
+    const wing = v.walk?.site.station?.wing;
+    if (!wing) throw Error('Missing clinic');
+    return wing;
+  });
+  const a = visitors[0]?.walk?.access.walker;
+  const b = visitors[1]?.walk?.access.walker;
+  const [left, right] = wings;
+  if (!a || !b || !left || !right) throw Error('Missing visitors');
+  a.pose.position.set(
+    left.location.x,
+    left.front.body.center.y - left.front.body.half.y,
+    left.location.z + 2,
+  );
+  advance(world, 1);
+  expect(left.fraction).toBe(1);
+  expect(right.fraction).toBe(1);
+  expect(right.shutter.center.y).toBeGreaterThan(2);
+  expect(
+    snapshotSchema.parse(world.snapshot('visitor1', 1e7)).ships.find((s) => s.id === 'visitor1')
+      ?.walk?.shutter,
+  ).toBe(1);
+  const guest = visitors[1];
+  if (!guest) throw Error('Missing second pilot');
+  b.pose.position.set(right.location.x, a.pose.position.y, right.location.z + 2);
+  b.pose.yaw = b.pose.orbit = 0;
+  let seq = 0;
+  const forward = (seconds: number) => {
+    for (let i = 0; i < Math.round(world.tickRate * seconds); i++) {
+      expect(
+        guest.inputs.accept({
+          ...neutralInput(++seq),
+          paused: false,
+          walk: { ...neutralWalk, forward: 1, run: true },
+        }),
+      ).toBe(true);
+      world.step();
+    }
+  };
+  // The doorway and its worker are never writable through walking inputs.
+  expect(guest.inputs.accept({ ...neutralInput(1), walk: { ...neutralWalk, shutter: 1 } })).toBe(
+    false,
+  );
+  expect(
+    guest.inputs.accept({ ...neutralInput(1), walk: { ...neutralWalk, attendant: { offset: 0 } } }),
+  ).toBe(false);
+  forward(0.55);
+  a.pose.position.z += 3;
+  // The room neutralizes input without releasing the pilot or berth during grace.
+  guest.connected = false;
+  guest.inputs.clear();
+  advance(world, 3);
+  expect(left.fraction).toBe(1);
+  expect(Math.abs(b.pose.position.z - right.location.z)).toBeLessThan(0.25);
+  expect(b.canStand()).toBe(true);
+  expect(left.attendant.yielding).toBe(true);
+  expect(left.attendant.offset).toBeCloseTo(right.attendant.offset);
+  expect(left.attendant.travel).toBe(right.attendant.travel);
+  expect(Math.abs(right.attendant.offset)).toBeGreaterThan(2.5);
+  expect(world.pilotAction(guest.id, board)).toBe(false);
+  guest.connected = true;
+  guest.inputs.clear();
+  const resumed = snapshotSchema.parse(world.snapshot(guest.id, 1e7));
+  const resumedWalk = resumed.ships.find((s) => s.id === guest.id)?.walk;
+  expect(resumedWalk?.actor?.pose.position).toEqual(b.pose.position.toArray());
+  expect(resumedWalk?.shutter).toBe(1);
+  expect(resumedWalk?.attendant?.offset).toBeCloseTo(right.attendant.offset);
+  expect(resumed.ships.find((s) => s.id === 'visitor0')?.walk?.attendant).toBeUndefined();
+  expect(world.simulation.stations?.occupancy.get(`${station}/${ports[1]}`)).toBe(guest.id);
+  // Walk off the sill with ordinary movement rather than relocating the pilot.
+  forward(1.5);
+  expect(b.pose.position.z).toBeLessThan(right.location.z - 4);
+  advance(world, 3);
+  expect(b.canStand()).toBe(true);
+  expect(wings.map((w) => w.fraction)).toEqual([0, 0]);
+  expect(right.shutter.center.y).toBeLessThan(1);
+});

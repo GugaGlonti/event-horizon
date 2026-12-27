@@ -261,6 +261,8 @@ export class HangarVisit {
       subject?.verb === 'chat' ? subject : undefined,
     );
     station?.door.setFraction(state.door);
+    station?.wing?.setFraction(state.shutter ?? 0);
+    if (state.attendant) station?.wing?.attendant.apply(state.attendant);
     if (subject && !this.reachable(subject)) this.dismiss(true);
     if (!this.focus) this.resolve();
   }

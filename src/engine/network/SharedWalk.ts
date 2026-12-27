@@ -142,7 +142,7 @@ export class SharedWalk {
     }
     this.location.copy(this.ship.position);
   }
-  snapshot(): WalkState {
+  snapshot(local = true): WalkState {
     const { access, site, ship } = this;
     const { station, outdoors } = site;
     const transfer = access.transfer;
@@ -159,6 +159,22 @@ export class SharedWalk {
       recovered: this.recovery > 0,
     };
     if (!access.away) return state;
+    const wing = station?.wing;
+    if (wing?.fraction) state.shutter = wing.fraction;
+    // The local visitor draws one worker. Do not send duplicate copies on
+    // remote ship records, or keep staff data on the wire outside the room.
+    const p = access.walker?.pose.position;
+    if (
+      local &&
+      wing &&
+      p &&
+      !outdoors?.roaming &&
+      Math.abs(p.x - wing.location.x) < 23 &&
+      Math.abs(p.z - wing.location.z) < 23
+    ) {
+      const { offset, yaw, speed, travel, yielding } = wing.attendant;
+      state.attendant = { offset, yaw, speed, travel, yielding };
+    }
     const frame = outdoors?.current().frame;
     const body = outdoors?.body.id ?? station?.port.body;
     const parent = body && this.world.positions.get(body);

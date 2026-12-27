@@ -1,4 +1,5 @@
 import type { WalkingInput } from '@/engine/characters/CharacterController';
+import { ServiceShutter } from '@/engine/characters/publicWing';
 import type { SuitId } from '@/engine/characters/surfacePilot';
 import { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import { carrier } from '@/engine/combat/capital';
@@ -76,6 +77,7 @@ export interface Pilot {
 export class MultiplayerWorld {
   readonly system: SystemRuntime;
   readonly simulation = new CombatSimulation(PLAYER_SHIP, AI_CONFIG);
+  private readonly shutters = new Map<string, ServiceShutter>();
   readonly pilots = new Map<string, Pilot>();
   readonly encounter = new Encounter(ENCOUNTER_CONFIG);
   readonly traffic: AmbientTraffic;
@@ -480,6 +482,22 @@ export class MultiplayerWorld {
       for (const pilot of this.pilots.values()) {
         this.syncWalk(pilot);
         const walk = pilot.walk;
+        const station = walk?.site.station;
+        const wing = station?.wing;
+        if (!walk || !station || !wing) continue;
+        // All occupied berths observe one doorway. Evaluate every sensor
+        // before any pilot moves, including pilots in reconnect grace.
+        let door = this.shutters.get(station.port.station);
+        if (!door) {
+          door = new ServiceShutter();
+          this.shutters.set(station.port.station, door);
+        }
+        wing.sharedDoor = door;
+        if (!walk.site.outdoors?.roaming) door.observe(wing, walk.access.walker?.pose.position);
+      }
+      for (const door of this.shutters.values()) door.advance(this.time, subDt, true);
+      for (const pilot of this.pilots.values()) {
+        const walk = pilot.walk;
         if (!walk) continue;
         const away = walk.access.away;
         walk.step(subDt, pilot.movement);
@@ -531,7 +549,7 @@ export class MultiplayerWorld {
       )
         continue;
       ships.push({
-        ...(includeWalk ? { walk: visit.snapshot() } : {}),
+        ...(includeWalk ? { walk: visit.snapshot(ship.id === id) } : {}),
         id: ship.id,
         ...(ship.sections ? { sections: { ...ship.sections } } : {}),
         name: this.pilots.get(ship.id)?.name ?? ship.config.name,
