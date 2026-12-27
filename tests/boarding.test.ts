@@ -23,8 +23,8 @@ const ticks = (path: PeregrineBoarding, seconds: number, input = neutralWalk) =>
   for (let i = 0; i < seconds * 120; i++) path.tick(1 / 120, input);
 };
 
-describe('P-8 lift', () => {
-  it('only accepts boarding after landing even at the lift marker', () => {
+describe('P-8 boarding', () => {
+  it('only accepts boarding after landing near the ship', () => {
     const path = new PeregrineBoarding('p8');
     expect(path.restore(mark)).toBe(true);
     path.tick(1 / 120, { ...neutralWalk, jump: true });
@@ -35,7 +35,7 @@ describe('P-8 lift', () => {
     expect(path.request()).toBe(true);
   });
 
-  it('walks forward in both directions for ten continuous round trips', () => {
+  it('keeps both jumps continuous and closes the canopy on ten round trips', () => {
     const path = new PeregrineBoarding('p8');
     const pose = new AccessPose();
     const previous = path.sample(pose, 1).position.clone();
@@ -48,15 +48,104 @@ describe('P-8 lift', () => {
         path.sample(pose, 1);
         longest = Math.max(longest, previous.distanceTo(pose.position));
         previous.copy(pose.position);
-        if (Math.abs(pose.time - 3) < 0.001 && Math.sign(pose.yaw) !== (boarding ? 1 : -1))
+        if (
+          pose.leap > 0.9 &&
+          pose.flight < 1 &&
+          Math.sign(Math.sin(pose.yaw)) !== (boarding ? 1 : -1)
+        )
           throw new Error('Facing away from the destination');
       }
       expect(path.mode).toBe(boarding ? 'seated' : 'walking');
-      expect(pose.canopy).toBe(boarding ? 0 : 1);
+      expect(pose.canopy).toBe(0);
       expect(pose.position.y).toBeCloseTo(boarding ? 0.251 : surveyDeckY, 5);
     }
-    expect(longest).toBeLessThan(0.02);
+    // The vertical launch impulse and horizontal run stay below 8.4 m/s.
+    expect(longest).toBeLessThan(0.07);
   });
+  it.each([
+    ['wing', 3.35, -1.43],
+    ['wing', -3.35, -1.43],
+    ['nose', 0, -4.65],
+    ['nose', -0.5, -3.2],
+    ['rear', 0, 4.65],
+    ['rear', -3.25, 4.2],
+    ['rear', 3.2, 1.75],
+    ['rear', -3.2, 1.75],
+    ['wing', 0, -1.43],
+  ] as const)('boards via %s from (%i, %i) and reverses to the same footing', (route, x, z) => {
+    const path = new PeregrineBoarding('p8');
+    const start = { ...mark, x, z };
+    expect(path.restore(start)).toBe(true);
+    expect(path.request()).toBe(true);
+    const jump = path.approach;
+    if (!jump) throw new Error('Missing approach');
+    expect(jump.route).toBe(route);
+    const pose = new AccessPose();
+    jump.sample(pose, 0);
+    expect(pose.position).toMatchObject({ x, z });
+    expect(jump.sample(pose, jump.sill).canopy).toBe(0);
+    expect(jump.sample(pose, jump.sill + 0.7).canopy).toBe(1);
+    expect(jump.sample(pose, jump.sill + 1.05).leap).toBe(1);
+    if (z === 1.75) {
+      // Clear the overhang on foot before rising above the trailing edge.
+      for (let t = 0; t < jump.sill; t += 1 / 120) {
+        jump.sample(pose, t);
+        if (!pose.groundRun) break;
+        expect(pose.position.y).toBeCloseTo(surveyDeckY);
+      }
+      expect(pose.position.z).toBeGreaterThan(4);
+    }
+    ticks(path, jump.sill + 0.2);
+    expect(path.request()).toBe(true);
+    ticks(path, 8);
+    expect(path.mode).toBe('walking');
+    expect(path.stableAnchor()).toEqual(start);
+    expect(path.request()).toBe(true);
+    ticks(path, 8);
+    expect(path.mode).toBe('seated');
+    expect(path.sample(pose, 1).controls).toBe(1);
+  });
+
+  it('runs out from the tight space beside the engine before turning', () => {
+    for (const x of [-1, 1]) {
+      const path = new PeregrineBoarding('p8');
+      expect(path.restore({ ...mark, x, z: 1, yaw: 0 })).toBe(true);
+      expect(path.request()).toBe(true);
+      ticks(path, 0.32);
+      const moving = path.sample(new AccessPose(), 1);
+      expect(moving.groundRun).toBe(true);
+      expect(moving.position.z).toBeLessThan(0.5);
+      ticks(path, 7);
+      expect(path.mode).toBe('seated');
+    }
+  });
+
+  it('keeps the canopy closed through the climb and mirrors the same nose approach', () => {
+    const path = new PeregrineBoarding('p8');
+    const mirror = new PeregrineBoarding('p8');
+    expect(path.restore({ ...mark, x: 0.2, z: -4.4 })).toBe(true);
+    expect(path.request()).toBe(true);
+    const pose = new AccessPose();
+    const remote = new AccessPose();
+    let climbed = false;
+    for (let i = 0; i < 175 && path.traversing; i++) {
+      ticks(path, 1 / 30);
+      const { anchor, returning } = path.transfer;
+      mirror.mirror(path.mode, path.progress, returning, anchor);
+      path.sample(pose, 1);
+      mirror.sample(remote, 1);
+      expect(remote.position.distanceTo(pose.position)).toBeLessThan(1e-8);
+      expect(remote.canopy).toBeCloseTo(pose.canopy, 6);
+      if (pose.climb) {
+        climbed = true;
+        expect(pose.canopy).toBe(0);
+        expect(pose.incline).toBeGreaterThan(0.15);
+      }
+    }
+    expect(climbed).toBe(true);
+    expect(path.mode).toBe('seated');
+  });
+
   it('holds before a new obstacle and reverses to the same stable mark in both directions', () => {
     const blocks = [gate];
     const path = new PeregrineBoarding('p8', blocks);
@@ -84,7 +173,7 @@ describe('P-8 lift', () => {
     expect(path.stableAnchor()).toEqual(mark);
   });
   describe.each([1, -1])('P-8 clearance on side %i', (side) => {
-    // Mirror the lift exit across the fuselage, keeping the camera facing aft.
+    // Mirror the exit across the fuselage, keeping the camera facing aft.
     const start = { ...mark, x: side * entryX, yaw: side * mark.yaw };
 
     it.each([false, true])(
@@ -131,9 +220,9 @@ describe('P-8 lift', () => {
       [NaN, 0],
     ] as const)
       expect(path.restore({ ...mark, x, z })).toBe(false);
-    expect(path.restore({ ...mark, x: 3.2, z: 1.75 })).toBe(true);
+    expect(path.restore({ ...mark, x: 3.2, z: 6.1 })).toBe(true);
     expect(path.request()).toBe(false);
-    expect(path.blocked).toMatch(/marker/);
+    expect(path.blocked).toMatch(/near the Peregrine/);
   });
 });
 
@@ -568,9 +657,9 @@ describe('Survey Hangar 1', () => {
     expect(session.requestAccess()).toBe(false);
     session.exploration.closeMap();
     expect(session.requestAccess()).toBe(true);
-    advance(7.7);
+    advance(3.4);
     check();
-    advance(0.2);
+    advance(0.4);
     expect(visit.access.mode).toBe('seated');
     expect(readVisit()?.profile.ships).toEqual(before?.profile.ships);
     expect(session.shipAction({ kind: 'takeoff' })).toBe(true);
@@ -580,7 +669,7 @@ describe('Survey Hangar 1', () => {
   it('restores a stable seat on exit and the exact supported anchor on entry, rebuilding occupancy', () => {
     launch();
     session.requestAccess();
-    advance(3);
+    advance(1.8);
     const before = readVisit();
     expect(before?.anchor).toBeNull();
     expect(launch(true).access.mode).toBe('seated');

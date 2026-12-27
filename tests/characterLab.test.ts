@@ -17,6 +17,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { boardingLayouts } from '@/engine/characters/boardingLayout';
+import { routes } from '@/engine/characters/boardingRoutes';
 import {
   CharacterController,
   dogs,
@@ -27,7 +28,12 @@ import {
   walkStride,
 } from '@/engine/characters/CharacterController';
 import { supportAt, treadHeight } from '@/engine/characters/deck';
-import { AccessPose, PeregrineBoarding, surveyDeckY } from '@/engine/characters/peregrineBoarding';
+import {
+  AccessPose,
+  PeregrineBoarding,
+  serviceDeck,
+  surveyDeckY,
+} from '@/engine/characters/peregrineBoarding';
 import { SHIP_MODELS } from '@/engine/fleet/definitions';
 import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
 import { resolveRealm, validateRealm } from '@/engine/realms/realmWorlds';
@@ -688,7 +694,41 @@ describe('canine animation transitions', () => {
     },
   );
 
-  it('starts boarding from the last stride and freezes when the lift clock stops', async () => {
+  it('loads the hind legs, reaches, lands and freezes the Peregrine jump without pose drift', async () => {
+    const rig = walkingRig(await load('crew-pilot'), serviceDeck, 1, false, standard);
+    const path = new PeregrineBoarding('p8').approach;
+    if (!path) throw new Error('Missing exit arc');
+    const pose = new AccessPose();
+    const part = (name: string) => {
+      const joint = rig.scene.getObjectByName(name);
+      if (!joint) throw new Error(name);
+      return joint.getWorldPosition(new Vector3());
+    };
+    const sample = (t: number) => rig.ride(path.sample(pose, t), 1);
+    try {
+      const launch = path.duration - 0.32 - 0.83;
+      sample(path.duration);
+      const hip = part('HipL').y;
+      sample(launch - 0.08);
+      expect(part('HipL').y).toBeLessThan(hip - 0.04);
+      sample(launch + 0.51);
+      expect(part('ForePawL').z).toBeLessThan(-0.33);
+      const names = ['Tail2', 'EarL', 'Head', 'ForePawL', 'HindPawR'];
+      const held = names.map(part);
+      for (let i = 0; i < 10; i++) sample(launch + 0.51);
+      for (const [i, position] of held.entries()) {
+        expect(part(names[i] ?? '').distanceTo(position)).toBeLessThan(1e-6);
+      }
+      sample(path.duration - 0.21);
+      expect(part('HipL').y).toBeLessThan(hip - 0.04);
+      sample(path.duration);
+      expect(part('ForePawL').y).toBeCloseTo(0.04, 2);
+    } finally {
+      rig.dispose();
+    }
+  });
+
+  it('starts boarding from the last stride and freezes when the transfer clock stops', async () => {
     const rig = walkingRig(await load('crew-pilot'), walkingCourse, 1);
     const c = new CharacterController(walkingCourse, dogs['crew-pilot'], 0, 7.7);
     const paw = rig.scene.getObjectByName('ForePawL');
@@ -1138,7 +1178,7 @@ describe('bear references', () => {
 });
 
 it.each(Object.values(boardingLayouts))(
-  'matches the $name lift and gear to the production hull',
+  'matches the $name footholds, canopy and gear to the production hull',
   async (layout) => {
     const { asset } = SHIP_MODELS[layout.model];
     const [actor, hull] = await Promise.all([load('crew-pilot'), load(asset)]);
@@ -1158,6 +1198,23 @@ it.each(Object.values(boardingLayouts))(
     hatch.open(0);
     expect(canopy.position.distanceTo(initial)).toBeLessThan(1e-6);
     ship.updateMatrixWorld(true);
+    if (layout.model !== 'peregrine') {
+      // Verify the actual painted skin independently of the walking boxes.
+      const lod = ship.getObjectByName('LOD0');
+      if (!lod) throw new Error('Missing production hull');
+      const ray = new Raycaster();
+      ray.ray.direction.set(0, -1, 0);
+      for (const lane of Object.values(routes[layout.model])) {
+        for (const { x, y, z } of lane.holds) {
+          for (const sign of layout.model === 'nomad' ? [1] : [-1, 1]) {
+            ray.ray.origin.set(sign * x, 5, z);
+            const skin = ray.intersectObject(lod).find((hit) => hit.object !== canopy);
+            if (!skin) throw new Error(`No hull under ${x}, ${z}`);
+            expect(Math.abs(skin.point.y - y), `Contact at ${x}, ${z}`).toBeLessThan(0.045);
+          }
+        }
+      }
+    }
     for (const [i, name] of ['nose', 'port', 'starboard'].entries()) {
       const gear = ship.getObjectByName(`AP_gear_${name}`);
       const proxy = layout.struts[i];

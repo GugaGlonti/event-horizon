@@ -148,7 +148,7 @@ describe('walking into Port Helios from open terrain', () => {
     expect(path.request()).toBe(true);
     for (let i = 0; i < 960; i++) path.tick(1 / 120, neutralWalk);
     expect(required(path.walker).pose.position.y).toBeCloseTo(street, 2);
-    expect(path.sample(new AccessPose(), 1).lift).toBeCloseTo(street, 2);
+    expect(path.sample(new AccessPose(), 1).position.y).toBeCloseTo(street, 2);
     expect(path.request()).toBe(true);
   });
 

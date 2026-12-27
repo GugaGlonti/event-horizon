@@ -67,7 +67,7 @@ function land(world: MultiplayerWorld, p: ReturnType<MultiplayerWorld['addPlayer
   p.ship.sync();
 }
 it.each(Object.values(boardingLayouts))(
-  'uses the deployed $code lift and body frame online',
+  'uses the $code boarding route and body frame online',
   ({ model, entryX }) => {
     const world = new MultiplayerWorld('solara');
     const fleet = createFleet(() => crypto.randomUUID(), model);
@@ -96,7 +96,7 @@ it('keeps terrain motion authoritative and releases held walking on timeout', ()
   expect(world.pilotAction(p.id, exit)).toBe(true);
   advance(world);
   expect(p.walk?.access.mode).toBe('walking');
-  const walk = { ...neutralWalk, forward: 1 };
+  const walk = { ...neutralWalk, right: -1 };
   const input = { ...neutralInput(1), paused: false, fire: true, walk };
   expect(p.inputs.accept({ ...input, walk: { ...walk, position: [1, 2, 3] } })).toBe(false);
   expect(actionSchema.safeParse({ ...board, shipId: 'other' }).success).toBe(false);

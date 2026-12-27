@@ -355,7 +355,7 @@ try {
     await page.keyboard.press('5');
     await panel
       .locator('[aria-live]')
-      .filter({ hasText: /amber ring/ })
+      .filter({ hasText: /back aboard/ })
       .waitFor();
     await portrait('Socket', 'talk-serious');
     await page.keyboard.press('0');
@@ -432,6 +432,8 @@ try {
     await page.waitForFunction(() => window.eventHorizonLab.status().pilotAsset === 'ready');
     await page.keyboard.press('g');
     await page.waitForFunction(() => window.eventHorizonLab.status().pilot === 'walking');
+    // Stand clear of the P-8 boarding prompt while waiting for the courier.
+    await hold(page, 'a', () => window.eventHorizonLab.status().foot.x >= 4.5);
     await hold(page, 'w', () => window.eventHorizonLab.status().foot.z >= 4.1);
     await delay(350);
     await page.keyboard.press('c');
@@ -576,7 +578,7 @@ try {
     await walking.waitFor();
     await press('b');
     await shot('on-foot');
-    // Main offers no automation bridge. Read the pilot's visible range to the lift.
+    // Main offers no automation bridge. Read the pilot's visible range to the exit point.
     async function walk(key, metres, sign = 1, run = false) {
       if (run) await page.keyboard.down('Shift');
       await hold(
@@ -584,7 +586,7 @@ try {
         key,
         ([target, dir]) => {
           const text = document.body.textContent;
-          const range = text?.match(/Amber ring · ([0-9.]+) m/i);
+          const range = text?.match(/Exit point · ([0-9.]+) m/i);
           return range && (Number(range[1]) - target) * dir >= 0;
         },
         [metres, sign],
@@ -669,7 +671,7 @@ try {
         await page.getByRole('dialog', { name: /Clinic reception|Survey relay/i }).waitFor();
         await shot('desk');
       } else {
-        // The distance from the lift varies with the line taken past the directory.
+        // The distance from the exit point varies with the line taken past the directory.
         await hold(page, 'a', () => document.body.textContent.includes('E · Talk to Pip'));
         await delay(350);
         await button(page, 'E · Talk to Pip').waitFor();
@@ -714,9 +716,9 @@ try {
       await walk('d', 8.55, -1);
       await door();
       if (regional) {
-        // The last guide change is about one metre before the amber ring.
+        // The guide switches to boarding as soon as the ship is in reach.
         await page.keyboard.down('d');
-        await page.getByText(/P-8 lift · [0-9.]+ m/).waitFor();
+        await page.getByText(/G · Board Peregrine/).waitFor();
         await delay(910);
         await page.keyboard.up('d');
       } else await walk('d', Math.round(Math.abs(saved.parked.anchor.z + 1.434) * 10) / 10, -1);
@@ -900,7 +902,7 @@ try {
         await page.keyboard.press('Tab');
         assert(await dialog.evaluate((node) => node.contains(document.activeElement)));
         await dialog.getByRole('button', { name: question }).click();
-        await dialog.getByText(who === 'pip' ? /station clocks/ : /amber ring/).waitFor();
+        await dialog.getByText(who === 'pip' ? /station clocks/ : /back aboard/).waitFor();
         await page.keyboard.press('Escape');
         await wait('interaction', null);
         await dialog.waitFor({ state: 'hidden' });
@@ -1241,9 +1243,11 @@ try {
     assert.equal((await from(page)).accessTime, pausedAccess);
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => window.eventHorizonLab.status().accessTime > 2.65);
-    await capture('bridge');
+    await capture('cockpit-hop');
     await page.waitForFunction(() => window.eventHorizonLab.status().accessTime > 4.35);
-    await capture('lift');
+    await capture('wing');
+    await page.waitForFunction(() => window.eventHorizonLab.status().accessTime > 5.85);
+    await capture('jump-out');
     await pilot('walking');
     await page.keyboard.press('Tab');
     await hold(
@@ -1724,7 +1728,7 @@ try {
     }
     await press('b');
     const rangeReached = ([metres, sign]) => {
-      const match = document.body.textContent.match(/Amber ring · ([0-9.]+) m/);
+      const match = document.body.textContent.match(/Exit point · ([0-9.]+) m/);
       return match && (Number(match[1]) - metres) * sign >= 0;
     };
     await page.keyboard.down('Shift');

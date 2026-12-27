@@ -100,22 +100,28 @@ describe('Solo Main pilot', () => {
         expect(visit.access.mode).toBe('walking');
         expect(visit.access.walker?.pose.position).toMatchObject({
           x: layout.entryX,
-          z: layout.seatZ,
+          z: layout.entryZ,
         });
         expect(visit.access.inReach).toBe(true);
         expect(visit.select()).toBeNull();
         expect(
           walkingRoute(visit.station, 'ship', { x: 18, z: -4.6 }, layout).at(-1),
-        ).toMatchObject({ x: layout.entryX, z: layout.seatZ });
+        ).toMatchObject({ x: layout.entryX, z: layout.entryZ });
         const saved = launch();
         if (!saved) throw new Error('Missing walk restore');
         expect(saved.access.layout).toBe(layout);
         expect(saved.access.shipId).toBe(visit.access.shipId);
         expect(saved.access.mode).toBe('walking');
-        // Walk down the clear lane, then approach the lift facing the other way.
+        // Leave the full boarding area, then approach facing the other way.
+        // The Silver Run tree stands directly ahead of the nose exits.
+        const lateral = layout.entryZ < -4;
+        const walkTicks = layout.model === 'peregrine' ? 560 : lateral ? 625 : 410;
         const walk = (forward: number) => {
-          for (let tick = 0; tick < 240; tick++)
-            saved.access.tick(1 / 120, { ...neutralWalk, forward });
+          for (let tick = 0; tick < walkTicks; tick++)
+            saved.access.tick(1 / 120, {
+              ...neutralWalk,
+              ...(lateral ? { right: forward } : { forward }),
+            });
           advance(0.3);
         };
         walk(-1);
@@ -135,7 +141,7 @@ describe('Solo Main pilot', () => {
       },
     );
   });
-  it('switches lifts on retrieval and locks the active hull during an excursion', () => {
+  it('switches boarding paths on retrieval and locks the active hull during an excursion', () => {
     const fleet = createFleet(() => crypto.randomUUID(), 'peregrine', 250000);
     activeShip(fleet).site = { systemId: 'solara', stationId: 'solara-orbital' };
     record = JSON.stringify(fleet);
@@ -405,7 +411,7 @@ describe('Solo Main pilot', () => {
     }
   });
 
-  it('keeps the pilot seated when the hull is on the bank but the lift would open over water', () => {
+  it('keeps the pilot seated when the hull is on the bank but the pilot would land in water', () => {
     launch();
     const world = session.exploration.world;
     const body = world.definition.bodies.find((b) => b.id === bank.body);

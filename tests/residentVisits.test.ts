@@ -91,9 +91,9 @@ it('rejects a wall between the pilot and a worker and closes a reserved conversa
   const location = required(walkingBerth('solara-orbital', 'hangar-1'));
   const visit = new HangarVisit(profile, null, undefined, body, { saved: null, world, location });
   const site = required(visit.station);
-  expect(visit.access.restore({ x: 3.8, z: 4.35, pitch: 0.22, yaw: Math.PI, orbit: Math.PI })).toBe(
-    true,
-  );
+  expect(
+    visit.access.restore({ x: 4.55, z: 4.35, pitch: 0.22, yaw: Math.PI, orbit: Math.PI }),
+  ).toBe(true);
   for (let i = 0; i < 1200 && visit.target?.verb !== 'chat'; i++) visit.step(1 / 120, i / 120);
   const target = required(visit.target);
   if (target.verb !== 'chat') throw Error('Missing courier');
@@ -143,7 +143,7 @@ it('releases the local speaker when a shared pilot returns to the seat', () => {
   const walk = required(player.walk);
   for (let i = 0; i < room.tickRate * 8; i++) room.step();
   const pilot = required(walk.access.walker);
-  pilot.pose.position.set(3.8, -1.397, 4.35);
+  pilot.pose.position.set(4.55, -1.397, 4.35);
   pilot.pose.orbit = Math.PI;
   const shared = required(walkSite(sim, player.ship));
   const visit = new HangarVisit({ activeId: player.id, shared }, null, undefined, undefined);
