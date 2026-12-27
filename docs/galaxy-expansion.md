@@ -26,7 +26,7 @@ the body's reference radius. The scope still points to the 3D beacon. Spaceports
 approach beacon for targeting. Press **Tab** to engage autopilot. It selects a compatible berth
 and requests clearance on approach. **Tab** also confirms departure from a secured pad or berth. Docked repair
 and shield recharge use the same services at every role. Trading is a station
-purpose. **F** selects Travel or Combat, **C** changes cameras and **M** opens the galaxy map.
+purpose. **G** selects Sublight or Combat, **C** changes cameras and **M** opens the galaxy map.
 
 Scoria demonstrates a solid world closed to landing. Terrain and collision remain enabled.
 Moon surveys retain their contact IDs and use seeded locations with impact basins, scarps, massifs
@@ -292,7 +292,7 @@ zones warn below their ceiling without adding factions, policing or reputation. 
 weather/visibility and restrictions at the existing telemetry cadence.
 
 Start in Sublight. W/S adjust throttle, the arrows pitch and roll, Q/E yaw and A/D strafe.
-F switches local flight mode, Tab confirms contextual actions, C cycles cameras and Escape pauses
+G switches local flight mode, Tab confirms contextual actions, C cycles cameras and Escape pauses
 offline flight. Space fires in Combat and 1–4 select weapons. Beside a city, choose **Target**
 to lock its spaceport or **Autopilot** to fly there, request clearance and dock automatically.
 Press **Tab** to leave after using docked services. See [flight modes and fuel](flight-modes.md).

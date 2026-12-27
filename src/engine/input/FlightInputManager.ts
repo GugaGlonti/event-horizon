@@ -41,7 +41,7 @@ const FLIGHT_KEYS = new Set([
   'KeyW',
   'KeyS',
   'KeyC',
-  'KeyF',
+  'KeyG',
   'Space',
   'ShiftLeft',
   'ShiftRight',
@@ -130,7 +130,7 @@ export class FlightInputManager {
     this.keys.add(event.code);
     if (STEERING_KEYS.includes(event.code)) this.callbacks.onManualSteering?.();
     if (event.code === 'KeyC') this.callbacks.onCamera();
-    if (event.code === 'KeyF') this.callbacks.onFlightMode();
+    if (event.code === 'KeyG') this.callbacks.onFlightMode();
     const weapon = WEAPON_KEYS.get(event.code);
     if (weapon) this.callbacks.onWeapon(weapon);
   };

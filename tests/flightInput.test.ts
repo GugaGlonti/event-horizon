@@ -204,6 +204,9 @@ describe('flight input lifecycle', () => {
     key('keydown', 'KeyC');
     key('keydown', 'KeyC', true);
     key('keydown', 'KeyF');
+    expect(onFlightMode).not.toHaveBeenCalled();
+    key('keydown', 'KeyG');
+    key('keydown', 'KeyG', true);
     expect(onCamera).toHaveBeenCalledTimes(1);
     expect(onFlightMode).toHaveBeenCalledTimes(1);
     key('keyup', 'KeyW');

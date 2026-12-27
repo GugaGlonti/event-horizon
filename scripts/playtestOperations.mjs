@@ -101,7 +101,7 @@ async function battle(p) {
   if (mode === 'stress') await p.getByRole('slider').press('End');
   await click(p, 'Answer fleet call');
   await key(p, 'Escape');
-  await key(p, 'f');
+  await key(p, 'g');
   await p.locator('[data-engagement]').waitFor({ timeout: 5000 });
   await key(p, 'n');
   if (mode !== 'stress') await p.keyboard.down('Space');
@@ -323,7 +323,7 @@ try {
       assert.equal(completed.history[0].result, 'paid');
       report.samples.push(completed);
     } else if (mode === 'journey') {
-      await key(p, 'f');
+      await key(p, 'g');
       await p.waitForTimeout(7400);
       await tab(p);
       await click(p, 'Task force');
@@ -394,7 +394,7 @@ try {
     await click(b, 'Task force');
     await click(b, 'Answer fleet call');
     await key(b, 'Escape');
-    await key(b, 'f');
+    await key(b, 'g');
     await b.locator('[data-engagement]').waitFor();
     await b.waitForTimeout(500);
     await key(b, 'n');
@@ -420,7 +420,7 @@ try {
     await key(b, 'Tab');
     await b.getByText(/^LANDED /).waitFor({ state: 'hidden' });
     await b.waitForTimeout(7400);
-    await key(b, 'f');
+    await key(b, 'g');
     await b.waitForTimeout(1200);
     await engageDocking(b);
     await b.waitForTimeout(5000);

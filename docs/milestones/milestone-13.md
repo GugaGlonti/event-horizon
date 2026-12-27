@@ -130,11 +130,12 @@ movement. There is no camera bob or speed-based zoom.
 
 ## Stage 3 review
 
-Select **Landed P-8** in **Characters & Interiors**. Press **G** to leave the cockpit.
-The canopy opens, the seat rises and the border collie crosses the bridge on four paws.
-The lift descends to the landing gear. Use **WASD** to walk, **Shift** to run, **Space** to jump, the arrows
-to orbit and **C** to recenter. Press **E** inside the amber ring to return, or **G** during
-either transfer to reverse. **O** operates a test gate. [Replay instructions](../playtesting/README.md#character-and-interior-testing)
+Select **Landed P-8** in **Characters & Interiors**. Press **F** to leave the cockpit.
+The canopy opens and the pilot jumps down via the wing. Use **WASD** to walk, **Shift**
+to run, **Space** to jump, the arrows to orbit and **C** to recenter. Press **F** near
+the ship to return. **O** operates a test gate. [Replay instructions](../playtesting/README.md#character-and-interior-testing)
+
+These earlier Stage 3 captures show the retired lift.
 
 ![Pilot crossing from the P-8 to the lift](../verification/milestone-13/bridge.webp)
 
@@ -192,10 +193,10 @@ position returns the pilot to the parked seat. Ship loss requires insurance reco
 ## Stage 4 review
 
 Open **Characters & Interiors → Hangar approach**. Open the map with **M**, select
-**Solara Orbital** and choose **GO**. Once landed in Survey Hangar 1, press **G** to exit.
+**Solara Orbital** and choose **GO**. Once landed in Survey Hangar 1, press **F** to exit.
 Follow the green lane to the crate, workbench and terminal. **E** uses the displayed
 action. **Esc** ends a conversation or closes the terminal. Take the lane back to the
-amber ring, press **E** to board and **Tab** to take off.
+ship, press **F** to board and **Tab** to take off.
 
 ![Socket talks to the pilot beside the workbench with Pip by the crate](../verification/milestone-13/workshop-socket.webp)
 
@@ -244,8 +245,8 @@ Pip, Socket and the radio portrait keep their own identities.
 
 ![Cinnamon pilot in a cobalt harness beside Silver Run](../verification/milestone-13/excursion-river.webp)
 
-Try these solo starts. Press **G** to leave, **B** for return guidance, **E** to open a
-door or board at the amber ring and **Tab** to take off.
+Try these solo starts. Press **F** to exit or board, **B** for return guidance,
+**E** to open a door and **Tab** to take off.
 
 - **Crowded room** adds a porter and five visitors to Pip and Socket. Socket walks
   between work positions and stops for conversation. The porter yields at the
@@ -312,8 +313,8 @@ capture-free 60-second runs for frame pacing.
 Use **Esc → Operations → Pilot → Customize pilot** to [preview a fitting](../verification/milestone-13/solo-fit.webp).
 Your dog and the radio portrait have independent settings. Follow the
 [flight manual](../flight-manual.md#walking-at-a-port) to land in Survey Hangar 1
-or at Port Helios. Press **G** when the berth settles. Keep the P-8 parked until
-the dog returns to the amber ring.
+or at Port Helios. Press **F** when the berth settles. Return to the P-8 and press
+**F** again to board.
 
 ![Pilot back in the Port Helios lounge after reloading the offline fleet](../verification/milestone-13/solo-resumed.webp)
 
@@ -966,7 +967,7 @@ with keyboard controls and a third-person follow camera. Keep the desktop-only e
 
 | Context                  | Proposed input                  | Result                                                                                         |
 | ------------------------ | ------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Seated and safely landed | G or a labeled Exit ship action | Begin the checked exit sequence. Tab remains takeoff.                                          |
+| Seated and safely landed | F or a labeled Exit ship action | Begin the checked exit sequence. Tab remains takeoff.                                          |
 | Walking                  | W/S and A/D, Shift to run       | Move relative to the camera tangent to the floor. Normalize diagonals.                         |
 | Walking                  | Space                           | Jump from a supported surface. Require a fresh press after landing.                            |
 | Walking                  | Arrow keys                      | Orbit and pitch the camera with bounded pitch and a recenter option.                           |
@@ -1206,8 +1207,8 @@ laboratory. Shared exploration remains in Phase 4.
 
 #### Phase 4 fleet boarding
 
-All 12 player hulls support **G** to exit, **B** for the return guide and **E**
-at the amber ring to board in solo and multiplayer Main. This works on safe, dry terrain and at
+All 12 player hulls support **F** to exit or board near the hull and **B** for the
+return guide in solo and multiplayer Main. This works on safe, dry terrain and at
 Survey Hangar 1, Port Helios, Pelagos Haven and Rime Survey. The character lab
 keeps its authored P-8 starts.
 
@@ -1355,12 +1356,12 @@ per press and at most one charge. Keep focus traversal normal inside every dialo
 #### On-foot prompt
 
 **13.7 complete.** Press **E** or click the prompt to talk to crew and residents,
-use a directory or service terminal, open a pressure door, examine cargo or board
-your ship. At Survey Hangar 1, walk left from the lift to the green lane.
+use a directory or service terminal, open a pressure door or examine cargo. At
+Survey Hangar 1, walk left from the ship to the green lane.
 [Inspect the red crate](../verification/milestone-13/freight-crate.jpg), then walk
 toward Pip and ask what’s inside. **Esc** closes either exchange.
 
-- [Selection](../../src/engine/characters/interactions.ts) gives the amber ring and
+- [Selection](../../src/engine/characters/interactions.ts) gives the
   pressure door priority from either direction. Turn the camera to choose between
   nearby contacts. Leaving range, losing sight or changing walking frames invalidates
   the old prompt. A held key cannot repeat the action.
@@ -1368,7 +1369,7 @@ toward Pip and ask what’s inside. **Esc** closes either exchange.
   door, leaving the ground, stale prompts after reload and single-use repair quotes.
   The Chromium `hangar` replay clicked the crate, used **E** for both crew and the
   terminal, paid for one repair, reloaded and returned to flight.
-- **G** still exits or reverses a transfer. Public wing shutters stay automatic.
+- **F** exits or boards independently of the **E** prompt. Public wing shutters stay automatic.
   Multiplayer uses the existing server checks for the door and ship. Inspections
   and conversations stay local. The crate gives no items or mission progress.
 

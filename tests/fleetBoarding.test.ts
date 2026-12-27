@@ -49,7 +49,7 @@ describe.each(fleet)('$name jumping aboard', (layout) => {
     [-3.55, 3.46, Math.PI / 2],
     [0, 4.72, 0],
     [3.55, 3.46, -Math.PI / 2],
-  ])('approaches from (%f, %f), mirrors and reverses to the same footing', (x, z, yaw) => {
+  ])('approaches from (%f, %f), mirrors and ignores a second boarding request', (x, z, yaw) => {
     const ship = create();
     const anchor = { x, z, yaw, orbit: Math.PI, pitch: 0.23 };
     expect(ship.restore(anchor)).toBe(true);
@@ -73,11 +73,8 @@ describe.each(fleet)('$name jumping aboard', (layout) => {
       }
     }
     expect(ship.blocked).toBe('');
-    expect(ship.request()).toBe(true);
-    for (let i = 0; i < 1200 && ship.traversing; i++) ship.tick(1 / 120, neutralWalk);
-    expect(ship.mode).toBe('walking');
-    expect(ship.stableAnchor()).toEqual(anchor);
-    expect(ship.request()).toBe(true);
+    expect(ship.request()).toBe(false);
+    expect(ship.mode).toBe('entering');
     for (let i = 0; i < 1200 && ship.traversing; i++) ship.tick(1 / 120, neutralWalk);
     expect(ship.mode).toBe('seated');
     expect(ship.sample(pose, 1).controls).toBe(1);

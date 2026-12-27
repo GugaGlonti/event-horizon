@@ -99,7 +99,7 @@ describe('integrated combat lifecycle', () => {
   });
 
   it('honors Escape with a HUD or map button focused while preserving Tab focus navigation', () => {
-    key('KeyF');
+    key('KeyG');
     const buttonKey = (code: string) => {
       const event = Object.assign(new Event('keydown', { cancelable: true }), { code });
       Object.defineProperty(event, 'target', { value: { tagName: 'BUTTON' } });
@@ -141,7 +141,7 @@ describe('integrated combat lifecycle', () => {
   });
 
   it('offers only the reticle contact and revalidates it against sensor range', () => {
-    key('KeyF');
+    key('KeyG');
     expect(useFlightStore.getState().contextAction).toBeNull();
     key('Tab');
     expect(useFlightStore.getState().contextFeedback).toBeNull();
@@ -242,7 +242,7 @@ describe('integrated combat lifecycle', () => {
     expect(session.combat.simulation.targetId).not.toBe(first);
   });
   it('publishes selected weapons immediately and suppresses selection in maps and jumps', () => {
-    key('KeyF');
+    key('KeyG');
     key('Digit2');
     expect(useCombatStore.getState().readout.weapon).toBe(2);
     key('KeyM');
@@ -271,7 +271,7 @@ describe('integrated combat lifecycle', () => {
   it.each(['escape', 'blur', 'map', 'visibility'] as const)(
     'cancels a railgun charge immediately on %s without firing after resume',
     (reason) => {
-      key('KeyF');
+      key('KeyG');
       key('Digit3');
       key('Space');
       advance(0.4);
@@ -414,7 +414,7 @@ describe('integrated combat lifecycle', () => {
   );
   it('stops audio immediately on focus loss and clears held fire before any further render', () => {
     const stop = vi.spyOn(session.combat.audio, 'stop');
-    key('KeyF');
+    key('KeyG');
     key('Space');
     target.dispatchEvent(new Event('blur'));
     expect(stop).toHaveBeenCalled();

@@ -250,7 +250,7 @@ function Contracts({ session, profile }: Props) {
         )}
         {selected === 'defense' || selected === 'assault' ? (
           <p>
-            Open Task force in clear space. Switch to Combat with F, hit a raider and stay within 3
+            Open Task force in clear space. Switch to Combat with G, hit a raider and stay within 3
             km of Daybreak. {selected === 'assault' && 'Requires one fleet victory.'}
           </p>
         ) : null}
@@ -454,7 +454,7 @@ function TaskForce({ session, profile }: Props) {
         </p>
         <p>
           Launch beyond station and atmosphere limits with no hostiles nearby. Switch to Combat with
-          F. Aim at Halberd, press N to lock and hold Space to fire. After victory, Tab requests
+          G. Aim at Halberd, press N to lock and hold Space to fire. After victory, Tab requests
           landing clearance. Depart 800 m before calling another force.
         </p>
         <label className="block">

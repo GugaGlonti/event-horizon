@@ -8,7 +8,7 @@ terrain LOD, landing and station operations. See [planetary architecture and con
 for scale, deterministic terrain, coordinates, pad clearance, ownership and extension recipes, and
 [multiplayer architecture](multiplayer.md) for transport lifecycle and authority boundaries.
 The [approach tuning record](planetary-approach.md) describes earlier pacing and verification.
-F selects stabilized Sublight or Combat. R/V provide manual vertical control, using the planetary
+G selects stabilized Sublight or Combat. R/V provide manual vertical control, using the planetary
 frame near landable surfaces. Combat enables shields and weapons at lower speeds. Complete flight
 snapshots include mode and fuel for flight-only reconciliation. Internal `travelMode` distinguishes
 normal Combat flight, Sublight transit and surface coasting. Autopilot handles landing and powered takeoff.
@@ -142,7 +142,8 @@ in the current deck or ground frame. Flight commands and the walking keyboard ar
 canopy and actor consume interpolated poses. Each
 [boarding route](../src/engine/characters/boardingRoutes.ts) specifies contact points
 in ship metres. The room and browser reconstruct the run and jumps from the hull,
-anchor and transfer progress. Reversing samples the same path backwards. The deck follows the port
+anchor and transfer progress. Repeated requests are ignored during transfer. An obstruction
+pauses the pilot until the route clears. The deck follows the port
 in the Pelagos frame. Its central platform retracts on departure and the workshop stays
 at the berth. A private instance of the production hull gets the seat opening and hinged
 shell. Its shared asset stays unchanged.
@@ -150,8 +151,8 @@ shell. Its shared asset stays unchanged.
 `engine/characters/surveyWorkshop.ts` defines the furniture, crew positions and contact
 volumes for both scene assembly and pedestrian collision. `WorkshopSelection` uses view
 direction, range and a clear sightline, with a bias toward the current subject. `InteractionSelection`
-combines those contacts with props, residents, the pressure door and the active hull’s
-boarding area. The door and ship use their own approach volumes. Other contacts
+combines those contacts with props, residents and the pressure door for **E**. **F** checks
+ship access independently so both prompts can appear together. The door takes priority. Other contacts
 compete by facing and distance, with fixed contacts ahead of passersby.
 
 The HUD publishes the displayed offer to the walking keyboard. `FlightSession.activate`

@@ -105,10 +105,10 @@ A flight button leaves the stage and starts a fresh solo session. **Landed P-8**
 Switch between these starts through **Esc → Laboratory**. Return to the selector and re-enter
 the lab for the stage.
 
-At **Survey Hangar 1**, press **G** to exit once the P-8 settles. **G** during a transfer
-reverses it. **O** toggles the test gate when the jump path is clear. Try closing it as the
-canopy opens, wait for the pilot to stop, then raise it or reverse. Walk with the course
-controls and press **G** or **E** near the hull to board. **M** opens the local map. GO stays
+At **Survey Hangar 1**, press **F** to exit once the P-8 settles. **O** toggles the
+test gate when the jump path is clear. Close it as the canopy opens. Wait for the pilot
+to stop and check that another **F** does nothing. Raise the gate to resume the jump.
+Walk with the course controls and press **F** near the hull to board. **M** opens the local map. GO stays
 disabled while away. **Tab** takes off once the canopy has closed.
 
 From **Hangar approach**, open **M**, select **Solara Orbital** and choose **GO**. Wait
@@ -123,7 +123,7 @@ along the lane with **S**, then **D** toward the ship if the camera is unchanged
 Reload in the same tab, reopen **Characters & Interiors** and choose **Resume parked visit**.
 A fresh Survey Hangar 1 landing replaces the previous orbital visit. Taking off there
 clears it. The field and all surface pad lab starts have no resume record. A blocked model load
-leaves the pilot seated. **G** retries the load. With tab storage disabled, boarding still
+leaves the pilot seated. **F** retries the load. With tab storage disabled, boarding still
 works and resume is unavailable.
 
 For the [Stage 10 review](../milestones/milestone-13.md#stage-10-review), orbit each
@@ -135,10 +135,10 @@ shapes and the cap. The gait preview plays at the controller's steady speeds.
 With Playwright configured as below, run
 `npm run verify:realms -- http://127.0.0.1:43170 characters test-results/character-review`.
 The replay checks keyboard movement, camera clearance, pause, simulated blur, reset and
-a moving deck rebase, then captures the stage and checks fit. It blocks and reverses the jump,
+a moving deck rebase, then captures the stage and checks fit. It blocks and resumes the jump,
 pauses mid-exit, restores an on-foot visit after reload and boards before taking off. It also
 switches flight fixtures and checks Main storage. Set `BOARDING_CYCLES=10` for ten additional
-cockpit round trips with renderer samples at the amber marker. This starts from a landed
+cockpit round trips with renderer samples at the exit point. This starts from a landed
 fixture.
 
 For the [complete visit](../milestones/milestone-13.md#stage-4-review), run
@@ -195,7 +195,7 @@ Select **Customize pilot**. Try the flight cap with each ear shape in **Standing
 **Seated** views. **Save pilot** applies the fitting to this tab's lab flights. **Cancel**
 discards edits. Reload and check the same options. The radio portrait stays independent.
 
-In each start, press **G** to leave the P-8. Press **B** for directions back to the
+In each start, press **F** to leave the P-8. Press **B** for directions back to the
 ship. The following directions assume the initial walking camera.
 
 - **Pelagos field** — Hold **A** to descend toward Silver Run. Hold **Shift** to run.
@@ -204,12 +204,12 @@ ship. The following directions assume the initial walking camera.
   corridor. Press **E** at the pressure door and wait for it to clear. Stand in the
   opening for four seconds. Check that the porter yields and the door stays open.
   Continue with **A** to the lounge. Walk back with **D**, reopen the door with **E**
-  and use **W** to reach the ring.
+  and use **W** to reach the ship.
 - **Port Helios · day** and **Port Helios · night** — Follow the same route to the
   lounge. Align with the amber ramp and hold **W** to descend to the public apron.
   Retrace the ramp with **S**, then return through the corridor.
 
-At the ring, **E** boards the original P-8. **Tab** takes off once seated. Run the
+Near the hull, **F** boards the original P-8. **Tab** takes off once seated. Run the
 [Stage 5 replay](../milestones/milestone-13.md#stage-5-review) with
 `npm run verify:realms -- http://127.0.0.1:43170 excursions test-results/excursions`.
 Set `EXCURSION` to `wardrobe`, `crowded-room`, `pelagos-field`, `helios-apron` or
@@ -247,9 +247,9 @@ reserve lighting and yielding. Use the Main runs below to check persisted visits
 Use two separate desktop browser contexts pointed at a local server with a disposable
 fleet database. Connect both to the same Main system and pool. Use a persistent fleet
 in one and a guest in the other. Land nearby on Pelagos or use different pads at Port
-Helios. After both clients show **G · Exit ship**, exit and check each other's
+Helios. After both clients show **F · Exit ship**, exit and check each other's
 **On foot** marker. Walk one pilot toward the other and verify the distance changes.
-Board with **E** on the stationary client and check its marker returns to the ship.
+Board with **F** on the stationary client and check its marker returns to the ship.
 Run the [walking load test](../multiplayer.md#local-walking-load-check) separately.
 
 `npm test -- tests/multiplayerWalking.test.ts tests/multiplayer.integration.test.ts`
@@ -263,8 +263,8 @@ The matrix covers Survey Hangar 1, Port Helios and an open Pelagos landing. Each
 pilot exits, reloads, walks out of boarding range, returns, boards and takes off.
 The rig checks load the production GLBs for canopy and gear measurements.
 To check the change of ship by hand, retrieve a different hull in Survey Hangar 1.
-Exit with **G**, press **B** and check the ship code at the ring. **E** should
-board even if Pip is in talking range. Confirm the new hull is still active
+Exit with **F**, press **B** and check the ship code. When both prompts appear,
+**E** should talk to Pip and **F** should board. Confirm the new hull is still active
 after reloading. The lab scenarios below retain the P-8.
 
 Use a fresh Playwright browser context for each of the following. The Main runs

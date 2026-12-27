@@ -125,7 +125,7 @@ export async function playExcursions({
       await button(page, 'Record 60 seconds').click();
       await wait('flightPhase', 'flying');
     }
-    await key('g');
+    await key('f');
     await wait('pilot', 'walking');
     await capture(`${id}-exit`);
     await key('b');
@@ -297,7 +297,7 @@ export async function playExcursions({
     const finish = await from(page);
     assert.equal(finish.shipId, start.shipId);
     assert.equal(finish.leases, start.leases);
-    await key('e');
+    await key('f');
     await wait('pilot', 'seated');
     if (id === 'crowded-room' && !directory) {
       await wait('camera', 'cockpit');

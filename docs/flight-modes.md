@@ -26,7 +26,7 @@ Local thrust builds gradually and tapers as the ship settles at its target speed
 back to cruise when Shift is released. In Sublight, lower the selected boost with S to ease back
 through the boost range. Steering and translation jets also ease in and settle as input changes.
 
-F preserves the ship's velocity. On entry to Sublight, the throttle matches the current forward
+Switching modes with G preserves the ship's velocity. On entry to Sublight, the throttle matches the current forward
 speed within the new mode's range. At travel speed, the ship brakes into Combat along its current
 course using the same thrust buildup and limits as reducing Sublight throttle. With an empty
 tank, the ship coasts at the Sublight rate until it reaches Combat speed. Weapons and shields activate

@@ -39,8 +39,7 @@ export function nearShip(layout: BoardingLayout, x: number, z: number) {
   );
 }
 
-// Each leg is authored in ship metres. Build it once per request, so that a
-// reversal or a snapshot can sample the very same arc in either direction.
+// Build the route once in ship metres. Local and remote pilots sample the same arc.
 export class BoardingJump {
   private readonly beats: Beat[] = [];
   readonly side: number;

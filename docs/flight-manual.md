@@ -32,7 +32,7 @@
 | L             | Cycle the lane display during a jump                           |
 | C             | Cycle Chase → Cockpit → Rear → Cinematic → Chase               |
 | Left drag     | Orbit the ship in Chase view                                   |
-| F             | Request Sublight or Combat                                     |
+| G             | Request Sublight or Combat                                     |
 | M             | Open or close the navigation map                               |
 | Enter         | Start the displayed route in the map                           |
 | X             | Clear navigation and combat targets                            |
@@ -161,7 +161,7 @@ In Sublight, W and S adjust the selected throttle. The upper **Throttle** bar re
 5,000 m/s and stays full as you increase **Boost** on the bar below. At 50% boost the selected
 speed is 52,500 m/s. In Combat the bars show live thrust and boost engagement.
 In Combat, hold W to accelerate. Releasing W and S slows the ship to a stop. Holding S brakes faster
-and then reverses at up to 60 m/s. F switches modes at the current speed. Entering Sublight matches
+and then reverses at up to 60 m/s. G switches modes at the current speed. Entering Sublight matches
 the throttle to the current forward speed. Entering Combat at travel speed uses Sublight braking.
 The HUD shows **Braking to Combat**, with live progress toward 260 m/s and weapons and shields
 offline. The HUD turns red and shows **Combat Active** when those systems come online.
@@ -390,16 +390,16 @@ City architecture is stylized, roads are selective, and weather/scattering are a
 
 In **solo or multiplayer Main**, land **any of the 12 fleet ships** on dry terrain on a landable planet
 or moon. For an easy first walk, target **Pelagos** itself in the chart and press
-**Enter**. Once the ship settles, wait for **G · Exit ship**. Leave dry, level ground
+**Enter**. Once the ship settles, wait for **F · Exit ship**. Leave dry, level ground
 around the hull for the pilot to land on.
 
-Press **G** to exit. The canopy opens and the pilot jumps down using the shape of the ship.
+Press **F** to exit. The canopy opens and the pilot jumps down using the shape of the ship.
 The Peregrine and Swift use a wing, the Harrow uses the gap between its cannons,
 and the Gantry uses a pontoon as a stepping stone.
-To board, stand near either wing, the nose or the tail and press **G** or **E**.
+To board, stand near either wing, the nose or the tail and press **F**.
 The pilot runs clear of the hull if needed, climbs aboard and waits for the canopy
 to open before hopping into the seat. If the route is obstructed, move a little
-farther from the obstacle and try again. Press **G** during a transfer to reverse it.
+farther from the obstacle and try again. Let the animation finish before pressing **F** again.
 
 Use **WASD** to walk and hold **Shift** to run.
 There is no distance limit from the ship. You can keep going across dry ground.
@@ -422,7 +422,7 @@ Repairs, refuelling and trade still require an occupied service berth.
 
 ### Surface conditions
 
-Before pressing **G**, check the gravity, temperature, air and predicted damage
+Before pressing **F**, check the gravity, temperature, air and predicted damage
 above **Exit ship**. Click a suit or press **H** to cycle through all four. You
 can change gear aboard the landed ship or while standing on the ground. All four
 are free. Your choice stays equipped until you change it.
@@ -450,7 +450,7 @@ Normal walking speed and range are unchanged. Suits have no air timer.
 
 **Space** uses the same push-off everywhere. On Lyra, a jump can last over four
 seconds and carry you several metres high. Leave more space to land, especially
-when running. Press **E** to board once your paws are back on the ground.
+when running. Press **F** to board once your paws are back on the ground.
 
 ## Walking at a port
 
@@ -459,22 +459,22 @@ Hangar 1**, **Port Helios** or **Pelagos Haven** on Pelagos, or **Rime Survey**
 on Rime in the Vesper system. All seven surface pads at these three ports support
 walking. For Rime, open the chart, select **Vesper**, preview **Rime**, choose
 **Rime Survey** and press **GO**. The berth is assigned
-on approach. Wait for **G · Exit ship**. At other berths the pilot stays seated.
+on approach. Wait for **F · Exit ship**. At other berths the pilot stays seated.
 
 In solo Main, choose **Esc → Operations → Pilot → Customize pilot** to preview your dog standing
 or seated. **Save fitting** keeps the coat, ears, markings, harness, insignia and
 optional flight cap with your offline fleet. The radio portrait stays independent.
 
-| Key         | On foot                                                                |
-| ----------- | ---------------------------------------------------------------------- |
-| G           | Leave a parked ship or reverse a transfer in progress                  |
-| H           | Cycle protective gear on a planet or moon                              |
-| WASD, Shift | Walk relative to the camera, hold Shift to run                         |
-| Space       | Jump once from the ground, carrying your current momentum              |
-| Arrows, C   | Look around, recenter behind the pilot                                 |
-| E           | Talk, examine an object, open a pressure door, use a terminal or board |
-| B           | Guide back to the ship, press again to hide                            |
-| M, Esc      | Open the map, close a conversation or pause                            |
+| Key         | On foot                                                         |
+| ----------- | --------------------------------------------------------------- |
+| F           | Exit a parked ship or board from nearby                         |
+| H           | Cycle protective gear on a planet or moon                       |
+| WASD, Shift | Walk relative to the camera, hold Shift to run                  |
+| Space       | Jump once from the ground, carrying your current momentum       |
+| Arrows, C   | Look around, recenter behind the pilot                          |
+| E           | Talk, examine an object, open a pressure door or use a terminal |
+| B           | Guide back to the ship, press again to hide                     |
+| M, Esc      | Open the map, close a conversation or pause                     |
 
 Indoors and outdoors, the camera follows at 3.4 m and eases back to 3.8 m as you run.
 It moves closer when obstacles block the view. With reduced motion enabled,
@@ -530,8 +530,9 @@ is local. Surface shifts follow the sun. The orbital hangar uses station time.
 Press **Esc** or choose **Leave** to finish. Your pilot stands still while
 you talk. Other residents continue their rounds and can walk around you both.
 Exposure continues outside, so check your suit before stopping for a chat.
-The pressure door and amber boarding ring take priority. Step away from them
-if you want to speak to someone nearby.
+Near your ship you can see both **F · Board** and **E · Talk**. Press **E** to talk,
+then close the conversation before pressing **F** to board. A nearby pressure door
+still takes priority over conversation.
 
 ### Port directory
 
@@ -562,7 +563,7 @@ door and again when facing the person or terminal. The directory cannot authoriz
 purchase. A parked visit saves the destination. Press **B** to switch back to the ship,
 then **B** again to hide directions.
 
-Your ship stays parked. Return to your ship, board with **E** and wait for the
+Your ship stays parked. Return to your ship, board with **F** and wait for the
 canopy to close. **Tab** can then take off or start the selected route. Board before
 switching ships or connecting to multiplayer. With browser storage available, opening
 Main again resumes a supported visit. A reload during a transfer returns you to the
@@ -724,7 +725,7 @@ and the server's persistent multiplayer pilots are separate. **Squadron** requir
 fleet pilot. Select another pilot to invite, save as a contact or send a direct message.
 
 For a short sortie select **Spacecraft & Shipyard Laboratory → Daybreak**, accept **Daybreak
-escort** under Contracts, then **Task force → Answer fleet call**. Resume, press **F**, aim at
+escort** under Contracts, then **Task force → Answer fleet call**. Resume, press **G**, aim at
 Halberd, press **N** and hold **Space**. Stay near Daybreak, contribute fire and survive.
 Use **Tab** to request a free recovery deck once the carrier stops. Claim the reward in
 Contracts. See [operations, persistence and verification](operations.md).

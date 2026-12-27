@@ -45,7 +45,9 @@ const controls = [
   ['TAB', 'Confirm the HUD action, including autopilot or takeoff.'],
   ['C', 'Cycle Chase, Cockpit, Rear and Cinematic. Press C again to exit Cinematic.'],
   ['Left drag', 'Orbit the ship in Chase. Release to return after 2 seconds.'],
-  ['F', 'Request Sublight or Combat'],
+  ['G', 'Request Sublight or Combat'],
+  ['F', 'Exit a parked ship or board from nearby'],
+  ['E', 'On foot, talk, inspect or operate a door or terminal'],
   [
     'Y',
     'Crew radio in Sublight or on foot. Use 5–8 to call, reply, replay or end. Press 0 to show the full line.',
@@ -252,12 +254,12 @@ export function FlightMenu({
           ))}
         </dl>
         <p className="mt-4 border-l-2 border-instrument/70 pl-3 text-[11px] leading-5 normal-case text-phosphor-dim">
-          In solo Main, G exits any landed ship on safe ground or at a supported berth. H cycles
+          In solo Main, F exits any landed ship on safe ground or at a supported berth. H cycles
           suits. Use WASD to walk, hold Shift to run and press Space to jump. Arrows look around, B
-          guides you back and E interacts or boards. Autopilot starts cruising from rest. In
-          Sublight, release W and S to hold the selected throttle. In Combat, hold W to accelerate
-          and S to brake, then reverse. Release both to slow to a stop. Thrust burns fuel, and boost
-          burns it faster. Refuel at a port.
+          guides you back. F boards your ship and E interacts. Autopilot starts cruising from rest.
+          In Sublight, release W and S to hold the selected throttle. In Combat, hold W to
+          accelerate and S to brake, then reverse. Release both to slow to a stop. Thrust burns
+          fuel, and boost burns it faster. Refuel at a port.
         </p>
       </>
     ),

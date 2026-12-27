@@ -121,7 +121,7 @@ export async function playPlanetaryRoutes(
       await delay(4200);
       samples.push(await from(page));
       await throttleShortcut(page, 's');
-      await page.keyboard.press('f');
+      await page.keyboard.press('g');
       await held(page, ['w', 'Space'], 1800);
       samples.push(await from(page));
     } else {

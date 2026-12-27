@@ -288,7 +288,7 @@ export function CharacterLaboratory({
                         Landed P-8
                       </InstrumentButton>
                       <p className="text-xs text-phosphor-dim">
-                        G to exit · E to interact or board. Follow the green lane to Pip, Socket and
+                        F to exit or board · E to interact. Follow the green lane to Pip, Socket and
                         the terminal. S then A leads to the lounge. A Solara landing replaces this
                         tab’s saved visit.
                       </p>

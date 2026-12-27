@@ -90,7 +90,7 @@ export function OperationsHud({ session, career }: { session: FlightSession; car
             {enemy && ally ? (
               <div data-engagement="daybreak">
                 <p>
-                  {!signal.weaponsEnabled ? 'F / engage combat' : roster[face].name} · CV{' '}
+                  {!signal.weaponsEnabled ? 'G / engage combat' : roster[face].name} · CV{' '}
                   {Math.round((100 * ally.health.hull) / ally.config.defense.hull)}%
                 </p>
                 <p className="text-[#ff9879]">

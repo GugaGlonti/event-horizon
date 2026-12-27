@@ -163,6 +163,7 @@ export class ShipBoarding {
 
   get inReach() {
     return (
+      this.mode === 'walking' &&
       !this.field?.roaming &&
       !!this.walker?.grounded &&
       nearShip(this.layout, this.walker.pose.position.x, this.walker.pose.position.z)
@@ -292,11 +293,7 @@ export class ShipBoarding {
   }
 
   request() {
-    if (this.traversing) {
-      this.mode = this.mode === 'exiting' ? 'entering' : 'exiting';
-      this.blocked = '';
-      return true;
-    }
+    if (this.traversing) return false;
     if (this.walker) {
       if (!this.inReach) {
         this.blocked = `Stand on clear ground near the ${this.layout.name.slice(this.layout.code.length + 1)}.`;

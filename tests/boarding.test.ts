@@ -1,3 +1,5 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { neutralWalk } from '@/engine/characters/CharacterController';
 import {
@@ -12,6 +14,7 @@ import { contacts, freightCrate, type WorkshopTarget } from '@/engine/characters
 import { activeShip } from '@/engine/fleet/shipFit';
 import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
+import { BoardingHud } from '@/features/characters/BoardingHud';
 import { gate, readVisit } from '@/features/characters/hangarVisit';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { useCombatStore } from '@/stores/combatStore';
@@ -72,7 +75,7 @@ describe('P-8 boarding', () => {
     ['rear', 3.2, 1.75],
     ['rear', -3.2, 1.75],
     ['wing', 0, -1.43],
-  ] as const)('boards via %s from (%i, %i) and reverses to the same footing', (route, x, z) => {
+  ] as const)('boards via %s from (%i, %i) and ignores a second request', (route, x, z) => {
     const path = new PeregrineBoarding('p8');
     const start = { ...mark, x, z };
     expect(path.restore(start)).toBe(true);
@@ -96,11 +99,8 @@ describe('P-8 boarding', () => {
       expect(pose.position.z).toBeGreaterThan(4);
     }
     ticks(path, jump.sill + 0.2);
-    expect(path.request()).toBe(true);
-    ticks(path, 8);
-    expect(path.mode).toBe('walking');
-    expect(path.stableAnchor()).toEqual(start);
-    expect(path.request()).toBe(true);
+    expect(path.request()).toBe(false);
+    expect(path.mode).toBe('entering');
     ticks(path, 8);
     expect(path.mode).toBe('seated');
     expect(path.sample(pose, 1).controls).toBe(1);
@@ -146,10 +146,10 @@ describe('P-8 boarding', () => {
     expect(path.mode).toBe('seated');
   });
 
-  it('holds before a new obstacle and reverses to the same stable mark in both directions', () => {
+  it('waits for clearance and continues in the original direction', () => {
     const blocks = [gate];
     const path = new PeregrineBoarding('p8', blocks);
-    for (const mode of ['seated', 'walking']) {
+    for (const mode of ['walking', 'seated']) {
       expect(path.request()).toBe(false);
       blocks.pop();
       expect(path.request()).toBe(true);
@@ -160,17 +160,13 @@ describe('P-8 boarding', () => {
       const t = path.progress;
       ticks(path, 1);
       expect(path.progress).toBe(t);
-      expect(path.request()).toBe(true);
+      expect(path.request()).toBe(false);
+      blocks.pop();
       ticks(path, 8);
       expect(path.mode).toBe(mode);
-      if (mode === 'seated') {
-        blocks.pop();
-        path.request();
-        ticks(path, 8);
-        blocks.push(gate);
-      }
+      expect(path.blocked).toBe('');
+      blocks.push(gate);
     }
-    expect(path.stableAnchor()).toEqual(mark);
   });
   describe.each([1, -1])('P-8 clearance on side %i', (side) => {
     // Mirror the exit across the fuselage, keeping the camera facing aft.
@@ -330,7 +326,49 @@ describe('Survey Hangar 1', () => {
     expect(visit.entries).not.toContain('freight-crate');
   });
 
-  it('checks a door sightline, consumes one opening and rejects an old prompt at the lift', () => {
+  it('offers F to board and E to talk together without redirecting either key', () => {
+    const visit = launch();
+    visit.crew.pip = 'ready';
+    expect(visit.access.restore({ ...mark, x: 4.49, z: 0.44, orbit: -Math.PI / 2 })).toBe(true);
+    expect(visit.resolve()?.target.id).toBe('pip');
+    const hud = () => renderToStaticMarkup(createElement(BoardingHud, { session }));
+    expect(hud()).toContain('F · Board Peregrine');
+    expect(hud()).toContain('E · Talk to Pip');
+    press('KeyE');
+    expect(visit.focus?.target.id).toBe('pip');
+    advance(0.3);
+    press('KeyF');
+    expect(visit.focus?.target.id).toBe('pip');
+    expect(visit.access.mode).toBe('walking');
+    press('Escape');
+    press('KeyF');
+    expect(visit.access.mode).toBe('entering');
+    advance(0.3);
+    press('KeyF');
+    press('KeyE');
+    expect(visit.access.mode).toBe('entering');
+    expect(hud()).not.toMatch(/Reverse|F · Board|E · Talk/);
+    advance(8);
+    expect(visit.access.mode).toBe('seated');
+  });
+
+  it('exits with F and ignores repeated access requests until the pilot lands', () => {
+    const visit = launch();
+    const mode = session.controller.flightMode;
+    press('KeyF');
+    expect(visit.access.mode).toBe('exiting');
+    expect(session.controller.flightMode).toBe(mode);
+    advance(0.6);
+    press('KeyF');
+    press('KeyG');
+    expect(session.requestAccess()).toBe(false);
+    expect(visit.access.mode).toBe('exiting');
+    advance(5);
+    expect(visit.access.mode).toBe('walking');
+    expect(session.controller.flightMode).toBe(mode);
+  });
+
+  it('checks a door sightline, consumes one opening and rejects stale and airborne actions at the ship', () => {
     const visit = launch();
     expect(visit.access.restore({ ...mark, x: 8.6, z: -4.6 })).toBe(true);
     const walker = visit.access.walker;
@@ -338,6 +376,9 @@ describe('Survey Hangar 1', () => {
     const site = visit.station;
     if (!walker || !door || !site) throw new Error('Missing pressure door');
     expect(door.target.id).toBe('pressure-door');
+    press('KeyF');
+    expect(visit.result).toBeFalsy();
+    expect(visit.access.mode).toBe('walking');
     const screen = { center: site.door.center.clone(), half: site.door.blocker.half };
     screen.center.x = 9.4;
     site.obstacles.push(screen);
@@ -362,13 +403,14 @@ describe('Survey Hangar 1', () => {
     expect(session.activate(cross)).toBe(false);
     walker.pose.position.set(entryX, surveyDeckY, seatZ);
     expect(session.activate(cross)).toBe(false);
-    const lift = visit.resolve();
-    if (!lift) throw new Error('Missing lift');
-    expect(lift.target.id).toBe('lift');
+    expect(visit.resolve()).toBeNull();
     walker.grounded = false;
-    expect(session.activate(lift)).toBe(false);
+    press('KeyF');
+    expect(visit.access.mode).toBe('walking');
     walker.grounded = true;
     press('KeyE');
+    expect(visit.access.mode).toBe('walking');
+    press('KeyF');
     expect(visit.access.mode).toBe('entering');
     expect(visit.result).toMatchObject({ target: 'lift', verb: 'board', sequence: 2 });
   });
@@ -463,7 +505,7 @@ describe('Survey Hangar 1', () => {
     expect(session.radioView).toBeNull();
     window.dispatchEvent(new Event('focus'));
     call();
-    press('KeyG');
+    press('KeyF');
     expect(session.radioView).toBeNull();
     expect(session.toggleRadio()).toBe(false);
     advance(8);

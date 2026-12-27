@@ -23,7 +23,7 @@ Open `http://127.0.0.1:43170` in two tabs or windows. The authority listens at
 Sublight. Main can use a persistent server fleet or a guest deployment. Main rooms wait for a pilot
 to press **B** for a shared patrol or choose **Practice target** for a stationary shared enemy.
 Only the Hyperspace & Multiplayer Range starts a patrol after eight seconds of engaged controls.
-Press F for Combat, Space to fire, 1–4 to select weapons,
+Press G for Combat, Space to fire, 1–4 to select weapons,
 N or Tab to select hostile ships, and C for cameras. Remote pilot markers include names and distance.
 PvP is enabled between guests. Hostiles do not damage other hostiles. The server runs all four
 weapons, sphere collisions and shield/hull rules.
@@ -85,10 +85,10 @@ Pelagos Haven or Rime Survey. Solara Orbital supports Survey Hangar 1, which
 holds one ship. A nearby pilot can see the occupant walking from outside the berth.
 Other orbital berths stay sealed.
 
-Press **G** to exit or reverse a transfer. **WASD** moves, **Shift** runs,
+Press **F** to exit. **WASD** moves, **Shift** runs,
 **Space** jumps and **H** cycles protective gear outdoors. The **On foot** marker
 follows the pilot even when they leave their ship behind. Use **B** to find your own
-ship, then press **G** or **E** near the hull to board. See [the controls and suit guide](flight-manual.md#walking-on-open-ground).
+ship, then press **F** near the hull to board. See [the controls and suit guide](flight-manual.md#walking-on-open-ground).
 The nearest 12 pilots within 350 m get animated characters. The HUD shows up to ten
 nearby contacts. There is no walking radius around your own ship.
 
@@ -330,7 +330,7 @@ New manual flight commands can still cancel unfinished docking.
 Clients and servers must update together. The full snapshot owns `travelMode` (`normal`, `transit`, `surface`)
 instead of the previous transit boolean. Only shared input/action processing selects it; clients
 cannot assign that automatic handling or send pose mutations. The input carries only a validated
-`flightMode` intention (`travel` or `combat`), which always enables stabilization. F selects that intention.
+`flightMode` intention (`travel` or `combat`), which always enables stabilization. G selects that intention.
 Full snapshots include the selected throttle and fuel.
 Prediction replays thrust and fuel burn. Weapons, shields and fuel services are authoritative.
 Paused pilots keep the selected Sublight throttle while the server advances. Combat slows with

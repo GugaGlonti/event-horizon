@@ -196,7 +196,6 @@ export class HangarVisit {
       this.outdoors,
       this.residents.contacts,
       this.crew,
-      this.access.layout,
       !!this.shared,
     );
     this.saved = main?.saved ?? saved;

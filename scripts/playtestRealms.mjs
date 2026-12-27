@@ -272,15 +272,15 @@ try {
     await mark('landed');
     if (sample === 'solo' || sample === 'pair' || sample === 'shift') {
       await wait('blocked', '');
-      await page.keyboard.press('g');
+      await page.keyboard.press('f');
       await wait('pilot', 'walking');
-      // Identical lane and lift. Leave the workers free to run their schedules.
+      // Identical lane and boarding route. Leave the workers free to run their schedules.
       await hold(page, 'a', () => window.eventHorizonLab.status().foot.x >= 5.05);
       await delay(1400);
       await mark('walking');
       await hold(page, 'd', () => window.eventHorizonLab.status().foot.x <= 3.49);
       await delay(400);
-      await page.keyboard.press('e');
+      await page.keyboard.press('f');
       await wait('pilot', 'seated');
     } else await delay(22500);
     await mark('aboard');
@@ -363,7 +363,7 @@ try {
     await capture('service');
     await page.keyboard.press('y');
     await panel.waitFor({ state: 'hidden' });
-    await page.keyboard.press('g');
+    await page.keyboard.press('f');
     await page.waitForFunction(() => window.eventHorizonLab.status().pilot === 'walking');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.keyboard.press('y');
@@ -430,16 +430,18 @@ try {
     await button(page, 'Landed P-8').click();
     await ready(page, 'character-lab', 'landed-p8');
     await page.waitForFunction(() => window.eventHorizonLab.status().pilotAsset === 'ready');
-    await page.keyboard.press('g');
+    await page.keyboard.press('f');
     await page.waitForFunction(() => window.eventHorizonLab.status().pilot === 'walking');
-    // Stand clear of the P-8 boarding prompt while waiting for the courier.
-    await hold(page, 'a', () => window.eventHorizonLab.status().foot.x >= 4.5);
+    // Stand within boarding range while waiting for the courier.
+    await hold(page, 'a', () => window.eventHorizonLab.status().foot.x >= 3.65);
     await hold(page, 'w', () => window.eventHorizonLab.status().foot.z >= 4.1);
     await delay(350);
     await page.keyboard.press('c');
     const courier = (await from(page)).rounds.find((r) => r.id.endsWith('/courier'));
     assert(courier);
     await button(page, `E · Talk to ${courier.name}`).waitFor({ timeout: 32000 });
+    assert(await button(page, 'F · Board Peregrine').isVisible());
+    await page.screenshot({ path: join(output, 'ship-and-courier.jpg'), quality: 94 });
     await page.keyboard.press('e');
     const dialogue = page.getByRole('dialog', { name: courier.name });
     await dialogue.waitFor();
@@ -507,7 +509,7 @@ try {
     }
     await client.detach();
     await stage('Landed P-8');
-    await page.keyboard.press('g');
+    await page.keyboard.press('f');
     await page.waitForFunction(() => window.eventHorizonLab.status().pilot === 'walking');
     assert(
       await page.locator('canvas').evaluate((canvas) => {
@@ -541,7 +543,7 @@ try {
     const walking = page.getByText(/WASD Walk/);
     await enter(page, mainId);
     await page.getByText('Flight active', { exact: true }).waitFor();
-    assert.equal(await button(page, 'G · Exit ship').count(), 0);
+    assert.equal(await button(page, 'F · Exit ship').count(), 0);
     await menu(page, 'Operations');
     await button(page, 'Customize pilot').click();
     await page.getByText('P-8 · Drag to orbit').waitFor();
@@ -570,11 +572,11 @@ try {
     } else await engageDocking(page, site);
     await page.getByText(/^LANDED /).waitFor({ timeout: 230000 });
     await shot('landed');
-    await button(page, 'G · Exit ship').waitFor();
+    await button(page, 'F · Exit ship').waitFor();
     if (site === 'Rime Survey') await button(page, 'Equip Expedition suit').click();
     const before = await read();
     assert(before.parked);
-    await press('g');
+    await press('f');
     await walking.waitFor();
     await press('b');
     await shot('on-foot');
@@ -718,16 +720,16 @@ try {
       if (regional) {
         // The guide switches to boarding as soon as the ship is in reach.
         await page.keyboard.down('d');
-        await page.getByText(/G · Board Peregrine/).waitFor();
+        await page.getByText(/F · Board Peregrine/).waitFor();
         await delay(910);
         await page.keyboard.up('d');
       } else await walk('d', Math.round(Math.abs(saved.parked.anchor.z + 1.434) * 10) / 10, -1);
-      await hold(page, 'w', () => document.body.textContent.includes('E · Board P-8'));
+      await hold(page, 'w', () => document.body.textContent.includes('F · Board Peregrine'));
       await delay(250);
     }
-    await button(page, 'E · Board P-8').waitFor();
-    await press('e');
-    await button(page, 'G · Exit ship').waitFor();
+    await button(page, 'F · Board Peregrine').waitFor();
+    await press('f');
+    await button(page, 'F · Exit ship').waitFor();
     await press('Tab');
     await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).parked === null, key);
     await page.getByText(/^LANDED /).waitFor({ state: 'hidden' });
@@ -861,7 +863,7 @@ try {
         await button(page, 'Record 60 seconds').click();
         await wait('flightPhase', 'flying');
       }
-      await page.keyboard.press('g');
+      await page.keyboard.press('f');
       await wait('pilot', 'walking');
       await capture('deck');
       if (outside) {
@@ -957,7 +959,7 @@ try {
       }
       await walk('s', 'z', -1.34);
       await walk('d', 'x', 3.44);
-      await page.keyboard.press('e');
+      await page.keyboard.press('f');
       await wait('pilot', 'seated');
       const returned = await from(page);
       assert.equal(returned.camera, ship.camera);
@@ -1223,19 +1225,22 @@ try {
     await capture('seated-small');
     await page.setViewportSize(options.viewport);
     await page.keyboard.press('o');
-    await page.keyboard.press('g');
+    await page.keyboard.press('f');
     assert.match((await pilot('seated')).blocked, /obstructed/);
     await page.keyboard.press('o');
-    await page.keyboard.press('g');
+    await page.keyboard.press('f');
     await pilot('exiting');
     await page.waitForFunction(() => window.eventHorizonLab.status().accessTime > 0.6);
     await page.keyboard.press('o');
     await page.waitForFunction(() => !!window.eventHorizonLab.status().blocked);
     await capture('blocked');
-    await page.keyboard.press('g');
-    await pilot('seated');
+    await page.keyboard.press('f');
+    assert((await pilot('exiting')).blocked);
     await page.keyboard.press('o');
-    await page.keyboard.press('g');
+    await pilot('walking');
+    await page.keyboard.press('f');
+    await pilot('seated');
+    await page.keyboard.press('f');
     await page.waitForFunction(() => window.eventHorizonLab.status().accessTime > 1.3);
     await page.keyboard.press('Escape');
     const pausedAccess = (await from(page)).accessTime;
@@ -1258,7 +1263,7 @@ try {
     await capture('deck-pilot');
     await page.keyboard.press('Space');
     await page.waitForFunction(() => window.eventHorizonLab.status().grounded === false);
-    await page.keyboard.press('e');
+    await page.keyboard.press('f');
     await page.waitForFunction(() => window.eventHorizonLab.status().grounded === true);
     assert.equal((await from(page)).pilot, 'walking');
     await page.keyboard.press('m');
@@ -1273,7 +1278,7 @@ try {
     await button(page, 'Resume parked visit').click();
     await ready(page, id, 'landed-p8');
     assert.deepEqual((await pilot('walking')).foot, onFoot.foot);
-    await page.keyboard.press('e');
+    await page.keyboard.press('f');
     await pilot('entering');
     await page.waitForFunction(() => window.eventHorizonLab.status().accessTime < 3.45);
     await capture('boarding');
@@ -1285,11 +1290,11 @@ try {
       await page.waitForFunction(() => window.eventHorizonLab.status().camera === 'cockpit');
       await capture('cockpit-before');
       for (let cycle = 1; cycle <= 10; cycle++) {
-        await page.keyboard.press('g');
+        await page.keyboard.press('f');
         await pilot('walking', 'cockpit');
         await delay(500);
         const { draws, triangles, geometries, textures } = (await from(page)).rendering;
-        await page.keyboard.press('e');
+        await page.keyboard.press('f');
         await pilot('seated', 'cockpit');
         report.checks.push({ cycle, draws, triangles, geometries, textures });
         console.log('Boarding cycle', cycle, { draws, triangles, geometries, textures });
@@ -1681,8 +1686,8 @@ try {
     const key = 'event-horizon:main:offline-fleet:v1';
     const read = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
     const press = (code) => page.keyboard.press(code);
-    const exit = button(page, 'G · Exit ship');
-    const board = button(page, 'E · Board P-8');
+    const exit = button(page, 'F · Exit ship');
+    const board = button(page, 'F · Board Peregrine');
     await enter(page, mainId);
     await page.getByText('Flight active', { exact: true }).waitFor();
     const body = process.env.FIELD_BODY ?? 'Pelagos';
@@ -1705,7 +1710,7 @@ try {
     const before = await read();
     assert.equal(before.parked.body, body.toLowerCase());
     assert.equal(before.parked.station, null);
-    await press('g');
+    await press('f');
     await board.waitFor({ timeout: 40000 });
     if (body === 'Lyra') {
       await page.waitForFunction(
@@ -1762,9 +1767,9 @@ try {
     await page.keyboard.down('Shift');
     await hold(page, 'd', rangeReached, [5, -1], 90000);
     await page.keyboard.up('Shift');
-    await hold(page, 'd', () => document.body.textContent.includes('E · Board P-8'));
+    await hold(page, 'd', () => document.body.textContent.includes('F · Board Peregrine'));
     await delay(250);
-    await press('e');
+    await press('f');
     await exit.waitFor({ timeout: 40000 });
     await press('Tab');
     await page.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).parked === null, key);
@@ -2241,7 +2246,7 @@ try {
         if (await respawn.isVisible()) {
           await respawn.click();
           await ready(page, id);
-          await page.keyboard.press('f');
+          await page.keyboard.press('g');
         }
         await page.keyboard.press('n');
         const key = pass % 2 === 0 ? 'e' : 'q';

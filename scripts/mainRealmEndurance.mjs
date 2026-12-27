@@ -170,7 +170,7 @@ export async function playMainEndurance(page, output, report) {
   async function engage() {
     await canPilot();
     await hold('s', 3000);
-    await page.keyboard.press('f');
+    await page.keyboard.press('g');
     await page.keyboard.press('n');
     await hold('Space', 4000);
     await hold('w', 2400);
@@ -187,7 +187,7 @@ export async function playMainEndurance(page, output, report) {
         ?.toUpperCase()
         .includes('COMBAT')
     ) {
-      await page.keyboard.press('f');
+      await page.keyboard.press('g');
     }
   }
 

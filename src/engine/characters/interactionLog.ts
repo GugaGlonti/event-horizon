@@ -11,8 +11,8 @@ export interface InteractionLocation {
 
 interface Interaction extends InteractionLocation {
   readonly channel: 'on-foot' | 'radio';
-  readonly target: InteractionTarget['id'] | RadioContact['speaker'];
-  readonly verb: InteractionTarget['verb'] | 'lighting' | 'repair' | 'fuel';
+  readonly target: InteractionTarget['id'] | 'lift' | RadioContact['speaker'];
+  readonly verb: InteractionTarget['verb'] | 'board' | 'lighting' | 'repair' | 'fuel';
   readonly destination?: WalkingDestination | undefined;
   readonly lineId?: DialogueId | undefined;
   readonly outcome: 'requested' | 'closed' | 'cancelled' | 'accepted' | 'rejected';

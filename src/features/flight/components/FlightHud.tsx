@@ -425,7 +425,7 @@ export function FlightHud({
                   disabled={!active}
                   className={`cursor-pointer border-l px-2 py-2 hover:text-instrument focus-visible:outline-2 focus-visible:outline-focus ${combatLighting ? 'border-combat/60 bg-combat/10 text-combat' : 'border-line'}`}
                 >
-                  <kbd className="text-instrument">F</kbd> / {modeLabel}
+                  <kbd className="text-instrument">G</kbd> / {modeLabel}
                 </button>
               </div>
             </div>
@@ -637,7 +637,7 @@ export function FlightHud({
         contact and press Tab to lock it. Press Tab again in Sublight to engage autopilot, including
         landing at ports and marked zones. In Sublight, hold Shift at full normal throttle to raise
         the boost setting, release to hold it, and press S to lower it. In Combat, hold Shift with W
-        to boost. Boost burns extra fuel. C cycles views, F requests Sublight or Combat, L cycles
+        to boost. Boost burns extra fuel. C cycles views, G requests Sublight or Combat, L cycles
         the lane display during a jump, and Escape opens or closes the flight menu. M opens or
         closes the navigation map. Select a world under Local to survey it under Planet. In realms
         with hyperspace travel, select a system under Galaxy to plot a jump.

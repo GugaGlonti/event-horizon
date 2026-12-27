@@ -238,7 +238,7 @@ describe('exploration input integration', () => {
     expect(session.exploration.jump.phase).toBe('ALIGNMENT');
   });
 
-  it('starts in Sublight and clears held fire when switching modes with F', () => {
+  it('starts in Sublight and clears held fire when switching modes with G', () => {
     expect(useFlightStore.getState().flightMode).toBe('travel');
     expect(useFlightStore.getState().telemetry.combatActive).toBe(false);
     expect(session.controller.flightMode).toBe('travel');
@@ -246,15 +246,15 @@ describe('exploration input integration', () => {
     key('Space');
     advance(0.2);
     expect(session.combat.simulation.events.some((event) => event.kind === 'fired')).toBe(false);
-    key('KeyF');
+    key('KeyG');
     expect(useFlightStore.getState().flightMode).toBe('combat');
     expect(session.controller.snapshot().assistance).toBe(true);
     advance(0.2);
     expect(session.combat.simulation.events.some((event) => event.kind === 'fired')).toBe(false);
     key('Space');
-    key('KeyF');
+    key('KeyG');
     expect(useFlightStore.getState().flightMode).toBe('travel');
-    key('KeyF');
+    key('KeyG');
     expect(useFlightStore.getState().flightMode).toBe('combat');
     advance(0.2);
     expect(session.combat.simulation.events.some((event) => event.kind === 'fired')).toBe(false);
@@ -681,7 +681,7 @@ describe('exploration input integration', () => {
 
   it('starts a spaceport route from the paused chart and preserves it on repeat selection', () => {
     const port = 'pelagos-capital-0-spaceport';
-    key('KeyF');
+    key('KeyG');
     key('Escape');
     key('KeyM');
     session.goToMapDestination('solara', port);
@@ -1051,11 +1051,11 @@ describe('exploration input integration', () => {
     expect(session.stationReadout.phase).toBe('landed');
   }, 15000);
 
-  it('does not request docking with G in either flight mode', () => {
-    key('KeyG');
-    expect(session.stationReadout.phase).toBe('none');
+  it('does not request docking with F in either flight mode', () => {
     key('KeyF');
-    for (const code of ['KeyK', 'KeyU', 'KeyP', 'KeyI', 'KeyJ', 'KeyH', 'KeyG']) key(code);
+    expect(session.stationReadout.phase).toBe('none');
+    key('KeyG');
+    for (const code of ['KeyK', 'KeyU', 'KeyP', 'KeyI', 'KeyJ', 'KeyH', 'KeyF']) key(code);
     expect(session.stationReadout.phase).toBe('none');
   });
 
@@ -1075,7 +1075,7 @@ describe('exploration input integration', () => {
       const { ship } = useExplorationStore.getState().chart;
       advance(0.5);
       expect(session.controller.throttleSetting).toBe(throttle);
-      key('KeyF');
+      key('KeyG');
       key('KeyS');
       advance(0.5);
       expect(session.position.distanceTo(position)).toBeGreaterThan(1);
@@ -1177,7 +1177,7 @@ describe('exploration input integration', () => {
     advance(0.5);
     expect(world.time).toBe(time);
     windowTarget.dispatchEvent(new Event('focus'));
-    key('KeyF');
+    key('KeyG');
     advance(0.5);
     expect(world.time).toBeGreaterThan(time);
     expect(useFlightStore.getState()).toMatchObject({ phase: 'flying', flightMode: 'travel' });
@@ -1453,7 +1453,7 @@ describe('exploration input integration', () => {
 
   it('exits from Combat into maximum Sublight boost, preserving camera and keyboard control', async () => {
     useFlightStore.getState().toggleCamera();
-    key('KeyF');
+    key('KeyG');
     expect(useFlightStore.getState().flightMode).toBe('combat');
     session.exploration.selectDestination('vesper');
     session.exploration.beginJump();

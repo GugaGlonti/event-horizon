@@ -62,8 +62,8 @@ The ship exits hyperspace on the Solara side of Rime and lands on a reserved pad
 | <kbd>W</kbd> / <kbd>S</kbd> | Throttle up / down                 | <kbd>M</kbd>              | Open or close the map        |
 | <kbd>Shift</kbd>            | Boost at full throttle             | <kbd>Tab</kbd>            | Confirm the displayed action |
 | <kbd>↑</kbd> / <kbd>↓</kbd> | Pitch nose down / up               | <kbd>X</kbd>              | Clear targets                |
-| <kbd>←</kbd> / <kbd>→</kbd> | Roll left / right                  | <kbd>F</kbd>              | Switch Sublight / Combat     |
-| <kbd>Q</kbd> / <kbd>E</kbd> | Yaw left / right                   | <kbd>B</kbd>              | Start a patrol               |
+| <kbd>←</kbd> / <kbd>→</kbd> | Roll left / right                  | <kbd>G</kbd>              | Switch Sublight / Combat     |
+| <kbd>Q</kbd> / <kbd>E</kbd> | Yaw left / right                   | <kbd>B</kbd>              | Ship guide on foot           |
 | <kbd>A</kbd> / <kbd>D</kbd> | Strafe left / right                | <kbd>N</kbd>              | Cycle hostile targets        |
 | <kbd>R</kbd> / <kbd>V</kbd> | Rise / descend                     | <kbd>1</kbd>–<kbd>4</kbd> | Select a weapon              |
 | <kbd>C</kbd>                | Chase → Cockpit → Rear → Cinematic | <kbd>Space</kbd>          | Hold to fire in Combat       |
@@ -100,9 +100,9 @@ in orbital hangars. Press <kbd>Tab</kbd> to take off. Your pad stays reserved un
   hold <kbd>V</kbd> to descend. [Check the touchdown limits](docs/flight-manual.md#landing-and-takeoff).
 - **Walk after landing.** In solo Main, settle any of the 12 ships on terrain with dry, level
   ground around the ship. Check gravity, air and temperature before pressing
-  **G**. Click a [suit](docs/flight-manual.md#surface-conditions) or press **H** to cycle
+  **F**. Click a [suit](docs/flight-manual.md#surface-conditions) or press **H** to cycle
   gear. Missing protection costs pilot health outside. Press **B** for directions back
-  and **G** or **E** near the hull to board and heal. Approach from either side,
+  and **F** near the hull to board and heal. Approach from either side,
   the nose or the tail. The pilot finds a foothold and climbs into the cockpit.
   A pad is only needed for port services.
 - **Earn credits.** After landing at a port, open **Esc → Operations** to trade or take a freight contract.
@@ -125,9 +125,9 @@ npm run server
 3. Choose **Connect multiplayer** and press <kbd>Esc</kbd> to fly. Press <kbd>B</kbd> in
    clear space to start a shared patrol encounter.
 4. To meet on foot, land near each other on dry ground or use separate pads at
-   [Port Helios](docs/flight-manual.md#walking-at-a-port). Press **G** to exit.
+   [Port Helios](docs/flight-manual.md#walking-at-a-port). Press **F** to exit.
    Follow the **On foot** marker to the other pilot. Use **B** to find your ship
-   and **E** to board when prompted.
+   and **F** to board when prompted.
 
 **PvP is enabled.** Menus release your controls while the server keeps running. For a saved
 online career and squadron access, leave the fleet option enabled. The server stores online
@@ -175,10 +175,10 @@ Phase checklists and progress bars save locally in your browser.
   Visit the [clinics and relay workshop](docs/milestones/milestone-13.md#stage-8-review).
   [Watch the dogs in motion](docs/verification/milestone-13/canine-motion.mp4) or
   [inspect the new canine models, expressions and gaits](docs/milestones/milestone-13.md#stage-10-review).
-  **G** exits. On foot, use **WASD** to walk, hold **Shift** to run and press **Space**
+  **F** exits or boards your ship. On foot, use **WASD** to walk, hold **Shift** to run and press **Space**
   to jump. [Preview the gallop and jump](docs/verification/milestone-13/run-jump.mp4).
   Press **E** or click the [on-foot prompt](docs/milestones/milestone-13.md#on-foot-prompt)
-  to talk, inspect the crate beside Pip, use a terminal, open a pressure door or board.
+  to talk, inspect the crate beside Pip, use a terminal or open a pressure door.
   **B** guides you back. Visit the [port directory](docs/flight-manual.md#port-directory)
   in each lounge for walking directions. The offline fleet resumes a parked visit and its route.
   Compare [body profiles](docs/verification/milestone-13/crew-side.jpg),

@@ -101,7 +101,7 @@ describe('engine audio session boundaries', () => {
   it('passes actual throttle/boost/brake and camera state without publishing frame-rate stores', () => {
     const { session, update, unlock } = setup();
     expect(unlock).not.toHaveBeenCalled();
-    key('keydown', 'KeyF');
+    key('keydown', 'KeyG');
     expect(unlock).toHaveBeenCalledOnce();
     key('keydown', 'KeyW');
     key('keydown', 'ShiftLeft');

@@ -130,7 +130,7 @@ export function CombatHud({ session }: { session: FlightSession }) {
           <div className="mt-3 text-phosphor-dim">
             <p>
               SUBLIGHT / WEAPONS OFFLINE
-              <br />F / Combat systems
+              <br />G / Combat systems
             </p>
             {readout.hostiles > 0 && (
               <p className="mt-2 text-instrument">{readout.hostiles} HOSTILE CONTACTS</p>

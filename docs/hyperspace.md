@@ -107,7 +107,7 @@ Initial reentry speed is derived from exit distance, coast/braking timing and ea
 `HYPERSPACE_TIMING`: entry is three seconds and exit 3.42 seconds. The initial exit coast preserves
 planetary motion through reveal before visible braking; the optical/audio cue timings are independent
 of the simplified physical entry curve. Offline and multiplayer hand off in Sublight at maximum boost.
-W and S adjust the selection, and F switches local modes.
+W and S adjust the selection, and G switches local modes.
 
 The persistent 12,000-star field supplies every beam. Its original projected star point stays
 anchored while only the forward endpoint approaches the viewer, extending outward from the

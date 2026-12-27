@@ -13,14 +13,8 @@ type Door = {
   readonly range: number;
   readonly height: number;
 };
-type Lift = {
-  readonly id: 'lift';
-  readonly verb: 'board';
-  readonly label: string;
-  readonly layout: ShipBoarding['layout'];
-};
 
-export type InteractionTarget = VisitTarget | Door | Lift;
+export type InteractionTarget = VisitTarget | Door;
 
 // A short-lived capability. Even reacquiring the same actor after walking away
 // issues a different object, so a delayed click can't act on a later visit.
@@ -35,7 +29,6 @@ export class InteractionSelection {
   private readonly sight = new WorkshopSelection();
   private readonly fixtures: readonly VisitTarget[];
   private readonly door: Door | null;
-  private readonly lift: Lift;
   private current: InteractionOffer | null = null;
 
   private readonly station: Concourse | null;
@@ -48,7 +41,6 @@ export class InteractionSelection {
     outdoors: BankWalk | null,
     residents: readonly ResidentContact[],
     crew: Record<CrewId, Availability>,
-    layout: ShipBoarding['layout'],
     shared: boolean,
   ) {
     this.station = station;
@@ -61,7 +53,6 @@ export class InteractionSelection {
       ) ?? [];
     if (station?.site === 'orbital') fixtures.push(freightCrate);
     this.fixtures = fixtures;
-    this.lift = { id: 'lift', verb: 'board', label: `Board ${layout.code}`, layout };
     this.door = station
       ? {
           id: 'pressure-door',
@@ -80,7 +71,7 @@ export class InteractionSelection {
 
   get panel() {
     const target = this.current?.target;
-    return target && target.verb !== 'board' && target.verb !== 'open' ? target : null;
+    return target && target.verb !== 'open' ? target : null;
   }
 
   clear() {
@@ -94,12 +85,10 @@ export class InteractionSelection {
     return 'ready';
   }
 
-  // The ring and door work from either direction. Their simulation volumes
-  // take precedence over a conversation or an object behind the threshold.
+  // Boarding has its own control. Only the door takes priority over nearby fixtures.
   private pick(access: ShipBoarding) {
     const walker = access.walker;
     if (access.mode !== 'walking' || !walker?.grounded) return null;
-    if (access.inReach && access.layout === this.lift.layout) return this.lift;
     const { pose } = walker;
     const { obstacles } = access.deck;
     if (!this.outdoors?.roaming && this.station && this.door) {
@@ -150,7 +139,6 @@ export class InteractionSelection {
     return (
       access.mode === 'walking' &&
       !!walker?.grounded &&
-      !access.inReach &&
       this.availability(target) === 'ready' &&
       (target.verb === 'chat'
         ? this.residents.includes(target) &&

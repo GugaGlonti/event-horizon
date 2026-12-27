@@ -25,6 +25,7 @@ it.each(Object.values(walkingPorts))(
     const stations = world.simulation.stations;
     expect(stations?.restorePadLanding(p.id, station, ports[0])).toBe(true);
     expect(world.pilotAction(p.id, exit)).toBe(true);
+    expect(world.pilotAction(p.id, { kind: 'pilot', op: 'reverse' })).toBe(false);
     expect(world.pilotAction(p.id, exit)).toBe(false);
     advance(world);
     expect(p.walk?.access.mode).toBe('walking');

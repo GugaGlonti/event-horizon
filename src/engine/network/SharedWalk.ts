@@ -104,15 +104,9 @@ export class SharedWalk {
         station.door.open(walker.pose.position)
       );
     }
-    if (
-      !this.clear ||
-      (action.op === 'exit'
-        ? access.away
-        : action.op === 'reverse'
-          ? !access.traversing
-          : access.mode !== 'walking')
-    )
-      return false;
+    // Protocol 34 can still deliver a legacy reverse request. Leave the transfer alone.
+    if (!this.clear || action.op === 'reverse') return false;
+    if (action.op === 'exit' ? access.away : !access.inReach) return false;
     this.recovery = 0;
     return access.request();
   }

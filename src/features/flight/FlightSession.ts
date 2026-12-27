@@ -1357,11 +1357,7 @@ export class FlightSession {
     )
       return false;
     const { target } = offer;
-    if (target.verb === 'open' || target.verb === 'board') {
-      return (
-        visit.consume(offer) && this.transfer(visit, target.verb === 'open' ? 'door' : 'board')
-      );
-    }
+    if (target.verb === 'open') return visit.consume(offer) && this.transfer(visit, 'door');
     if (target.id === 'maintenance') this.checkpointFleet();
     const profile = this.fleet.getSnapshot().profile;
     const opened =
@@ -1475,7 +1471,7 @@ export class FlightSession {
 
   requestAccess = () => {
     const visit = this.visit;
-    if (!visit || visit.focus || !this.pilotActive) return false;
+    if (!visit || visit.focus || visit.access.traversing || !this.pilotActive) return false;
     visit.message = this.boardingBlocker;
     if (visit.message) {
       useFlightStore.getState().setNotice(visit.message);
@@ -1486,18 +1482,11 @@ export class FlightSession {
       else visit.message = 'Waiting for the pilot and canopy.';
       return false;
     }
-    if (visit.access.mode === 'walking') {
-      const offer = visit.resolve();
-      return (
-        !!offer &&
-        (offer.target.verb === 'open' || offer.target.verb === 'board') &&
-        this.activate(offer)
-      );
-    }
-    return this.transfer(visit, visit.access.traversing ? 'reverse' : 'exit');
+    if (visit.access.mode === 'walking' && !visit.access.inReach) return false;
+    return this.transfer(visit, visit.access.away ? 'board' : 'exit');
   };
 
-  private transfer(visit: HangarVisit, op: 'door' | 'board' | 'reverse' | 'exit') {
+  private transfer(visit: HangarVisit, op: 'door' | 'board' | 'exit') {
     if (op !== 'door') this.crewRadio.close(true);
     if (visit.shared) {
       this.multiplayer.network.action({ kind: 'pilot', op });
@@ -1641,12 +1630,12 @@ export class FlightSession {
         return;
       }
       if (
-        (event.code === 'KeyG' && (access.mode !== 'walking' || access.inReach)) ||
+        (event.code === 'KeyF' && (!access.away || access.inReach)) ||
         (event.code === 'KeyE' && access.mode === 'walking')
       ) {
         event.preventDefault();
         if (!event.repeat) {
-          if (event.code === 'KeyG') this.requestAccess();
+          if (event.code === 'KeyF') this.requestAccess();
           else {
             // The HUD publishes more slowly than the walker. Never redirect a
             // key press to a new target while the old prompt is still visible.

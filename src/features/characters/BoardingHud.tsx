@@ -24,8 +24,7 @@ function route(visit: HangarVisit) {
       distance,
     );
   }
-  if (visit.destination === 'ship' && visit.access.inReach)
-    return `G · Board ${visit.access.layout.name.slice(visit.access.layout.code.length + 1)}`;
+  if (visit.destination === 'ship' && visit.access.inReach) return 'Ship · In reach';
   const { x, z } = pose.position;
   if (visit.room === 'Street exit') {
     const tx = z > 28 ? 30 : 18;
@@ -40,9 +39,10 @@ function route(visit: HangarVisit) {
   if (!next) return '';
   const { x: tx, z: tz, label: name } = next;
   if (path.length === 1 && Math.hypot(tx - x, tz - z) < 0.6) {
+    if (visit.destination === 'ship') return name;
     return visit.destination === 'apron'
       ? 'Public apron · Arrived'
-      : visit.destination === 'ship' || visit.target?.id === visit.destination
+      : visit.target?.id === visit.destination
         ? `${name} · E`
         : `Face ${name} · Orbit with arrows`;
   }
@@ -165,8 +165,7 @@ function Conditions({ session, visit }: { session: FlightSession; visit: HangarV
 
 function walkingHint(visit: HangarVisit) {
   const { station, room } = visit;
-  if (visit.access.inReach)
-    return `G · Board ${visit.access.layout.name.slice(visit.access.layout.code.length + 1)}`;
+  if (visit.access.inReach) return 'Ship · In reach';
   if (visit.outdoors?.roaming) return 'B · Find ship';
   if (room === 'Street exit') return 'Follow green to streets';
   if (room === 'Public apron' && visit.outdoors) return 'Street exit · Follow green';
@@ -197,6 +196,7 @@ export function BoardingHud({ session }: { session: FlightSession }) {
   if (focus) return <WorkshopDialog session={session} focus={focus} />;
   const hint = walkingHint(visit);
   const walking = access.mode === 'walking';
+  const canBoard = access.inReach;
   const status =
     access.blocked ||
     (access.walker?.blocked === 'edge'
@@ -206,7 +206,7 @@ export function BoardingHud({ session }: { session: FlightSession }) {
           : 'Survey boundary · stay on dry ground'
         : 'End of public walkway'
       : '') ||
-    (visit.obstructed ? 'Gate closed · O to release' : '') ||
+    (visit.obstructed ? 'Test gate closed' : '') ||
     (!visit.saving ? 'Storage unavailable · session only' : visit.message);
   if (!access.away) {
     if (session.boardingBlocker)
@@ -216,11 +216,14 @@ export function BoardingHud({ session }: { session: FlightSession }) {
     return (
       <div className="pointer-events-auto grid justify-items-center gap-1 text-center font-mono">
         {local && <Conditions session={session} visit={visit} />}
-        <InstrumentButton onClick={session.requestAccess} disabled={visit.rig === 'loading'}>
+        <InstrumentButton
+          onClick={() => session.visit === visit && !access.away && session.requestAccess()}
+          disabled={visit.rig === 'loading'}
+        >
           {visit.rig === 'failed'
-            ? 'G · Retry model load'
+            ? 'F · Retry model load'
             : visit.rig === 'ready'
-              ? 'G · Exit ship'
+              ? 'F · Exit ship'
               : 'Preparing pilot…'}
         </InstrumentButton>
         {status && <p className="bg-space/90 px-2 py-1 text-xs text-instrument">{status}</p>}
@@ -260,15 +263,7 @@ export function BoardingHud({ session }: { session: FlightSession }) {
               {access.layout.code} · Exit point · {range(access.distance)}
             </p>
           </div>
-        ) : (
-          <p className="bg-space/85 px-4 py-2">
-            {visit.offline || visit.shared ? (
-              'G · Reverse transfer'
-            ) : (
-              <>O · {visit.obstructed ? 'Raise' : 'Lower'} test gate</>
-            )}
-          </p>
-        )}
+        ) : null}
       </div>
       <div
         className={`absolute inset-x-0 grid justify-items-center gap-2 text-sm ${session.radioView ? 'bottom-64' : 'bottom-6'}`}
@@ -278,15 +273,28 @@ export function BoardingHud({ session }: { session: FlightSession }) {
             {status}
           </p>
         )}
-        {walking && offer ? (
-          <InstrumentButton
-            primary
-            className="pointer-events-auto disabled:cursor-default disabled:bg-console! disabled:text-phosphor!"
-            disabled={offer.available !== 'ready'}
-            onClick={() => session.activate(offer)}
-          >
-            {offer.prompt}
-          </InstrumentButton>
+        {walking && (canBoard || offer) ? (
+          <div className="flex flex-wrap justify-center gap-2">
+            {canBoard && (
+              <InstrumentButton
+                primary={!offer}
+                className="pointer-events-auto"
+                onClick={() => session.visit === visit && access.inReach && session.requestAccess()}
+              >
+                F · Board {access.layout.name.slice(access.layout.code.length + 1)}
+              </InstrumentButton>
+            )}
+            {offer && (
+              <InstrumentButton
+                primary
+                className="pointer-events-auto disabled:cursor-default disabled:bg-console! disabled:text-phosphor!"
+                disabled={offer.available !== 'ready'}
+                onClick={() => session.activate(offer)}
+              >
+                {offer.prompt}
+              </InstrumentButton>
+            )}
+          </div>
         ) : walking ? (
           <p hidden={!!session.radioView} className="bg-space/90 px-4 py-2 text-phosphor">
             {visit.guide
@@ -299,11 +307,7 @@ export function BoardingHud({ session }: { session: FlightSession }) {
                     ? 'Directory · Face the counter and press E'
                     : 'B · Guide to ship  /  E · Interact'}
           </p>
-        ) : (
-          <InstrumentButton primary className="pointer-events-auto" onClick={session.requestAccess}>
-            G · Reverse transfer
-          </InstrumentButton>
-        )}
+        ) : null}
         <p
           hidden={!!session.radioView}
           id="scene-instructions"
