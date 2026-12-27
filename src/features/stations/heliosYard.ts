@@ -163,6 +163,10 @@ export function shipyard(m: PortBatch, light: PortBatch) {
 // Parked tow tractors in the service strips between landing lanes.
 export function tractors(m: PortBatch, light: PortBatch) {
   for (const [x, z] of helios.tugs) {
+    if (import.meta.env.DEV) {
+      m.source(`heliosYard/Service tractor#${x},${z}`);
+      light.source(`heliosYard/Service tractor#${x},${z}`);
+    }
     m.box(ink, x, 2.13, z, 5, 0.06, 8.4);
     m.box(orange, x, 3.28, z, 4.1, 1.32, 7.8);
     m.box(navy, x, 4.54, z + 1.6, 3.74, 1.36, 3.4);
