@@ -41,6 +41,7 @@ export class ResidentWalker {
   private readonly goal = new Vector3();
   private readonly next = new Vector3();
   private outward = true;
+  private returningToPost = false;
   private bypass = false;
   private stopped = 0;
   private waiting = 0;
@@ -75,7 +76,7 @@ export class ResidentWalker {
   private setGoal() {
     const { agenda } = this.contact;
     const fraction =
-      agenda === 'meal'
+      this.returningToPost || agenda === 'meal'
         ? 0
         : agenda === 'briefing'
           ? 0.5
@@ -116,7 +117,14 @@ export class ResidentWalker {
       5 * dt,
     );
   }
-  step(path: ResidentPath, dt: number, hour: number, night: boolean, speaking: boolean) {
+  step(
+    path: ResidentPath,
+    dt: number,
+    hour: number,
+    night: boolean,
+    speaking: boolean,
+    squall = false,
+  ) {
     const { position: p, pose, route, contact } = this;
     const pilot = path.player;
     pose.speed = 0;
@@ -130,18 +138,25 @@ export class ResidentWalker {
       return;
     }
     const agenda = agendaAt(route, hour);
-    if (contact.agenda !== agenda) {
+    // Keep watch patrols on duty. Deliveries and inspections return by
+    // their existing collision-tested path, without teleporting or ending
+    // an active conversation as a weather front arrives.
+    const returning = squall && route.duty !== 'watch';
+    if (contact.agenda !== agenda || returning !== this.returningToPost) {
+      if (this.returningToPost !== returning) this.outward = !returning;
+      this.returningToPost = returning;
       contact.agenda = agenda;
       this.setGoal();
     }
-    const working = agenda === 'rounds';
+    const working = !returning && agenda === 'rounds';
     const patrol = route.duty === 'watch' || (route.duty === 'inspector' && night);
     pose.carrying = working && route.duty === 'courier' && this.outward && this.stopped < 1.4;
     pose.headPitch = 0;
     if (Math.hypot(this.goal.x - p.x, this.goal.z - p.z) < 0.02) {
       this.stopped += dt;
       const greeting = pilot && p.distanceToSquared(pilot) < 2.5 ** 2;
-      const busy = (working && this.outward) || agenda === 'briefing' || agenda === 'handover';
+      const busy =
+        !returning && ((working && this.outward) || agenda === 'briefing' || agenda === 'handover');
       pose.activity = greeting ? 'greet' : busy ? (patrol ? 'look' : 'work') : 'rest';
       const along = Math.atan2(route.start.x - route.end.x, route.start.z - route.end.z);
       this.face(
@@ -162,7 +177,7 @@ export class ResidentWalker {
               : 7
           : 5
         : 13;
-      if ((working || agenda === 'off duty') && this.stopped >= pause) {
+      if (!returning && (working || agenda === 'off duty') && this.stopped >= pause) {
         this.outward = !this.outward;
         this.setGoal();
       }
@@ -185,7 +200,11 @@ export class ResidentWalker {
       if (!this.bypass) {
         pose.activity = 'wait';
         this.waiting += dt;
-        if (this.waiting > 2.4 && (working || this.contact.agenda === 'off duty')) {
+        if (
+          !this.returningToPost &&
+          this.waiting > 2.4 &&
+          (working || this.contact.agenda === 'off duty')
+        ) {
           this.outward = !this.outward;
           this.setGoal();
         }

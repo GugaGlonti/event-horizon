@@ -4,6 +4,9 @@ import { Concourse } from '@/engine/characters/concourse';
 import type { Deck } from '@/engine/characters/deck';
 import { portWalk } from '@/engine/characters/fieldWalk';
 import { ShipBoarding } from '@/engine/characters/peregrineBoarding';
+import { ResidentPath } from '@/engine/characters/residentPath';
+import { round } from '@/engine/characters/residentRoutine';
+import { ResidentWalker } from '@/engine/characters/residentTraffic';
 import { streetRounds } from '@/engine/characters/streetResidents';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
@@ -179,6 +182,25 @@ describe('City walking', () => {
     expect(walker.reframe(new Quaternion(), new Vector3(0, originY, 0))).toBe(true);
     expect(walker.pose.position.y).toBe(originY);
   });
+});
+
+it('returns couriers to their post in a squall and resumes after it clears', () => {
+  const path = new ResidentPath();
+  const route = round('district/archive', 'courier', new Vector3(), new Vector3(12, 0, 0));
+  const hour = route.starts + 2;
+  const courier = new ResidentWalker(route, 6, hour);
+  const guard = new ResidentWalker({ ...route, duty: 'watch' }, 6, hour);
+  let guardTravel = 0;
+  for (let i = 0; i < 120 * 30; i++) {
+    courier.step(path, 1 / 120, hour, false, false, true);
+    guard.step(path, 1 / 120, hour, false, false, true);
+    if (i === 120 * 16) guardTravel = guard.pose.travel;
+  }
+  expect(courier.position.distanceTo(route.start)).toBeLessThan(0.03);
+  expect(courier.pose.activity).toBe('rest');
+  expect(guard.pose.travel).toBeGreaterThan(guardTravel + 1);
+  for (let i = 0; i < 120 * 5; i++) courier.step(path, 1 / 120, hour, false, false, false);
+  expect(courier.position.distanceTo(route.start)).toBeGreaterThan(2);
 });
 
 const berths = cities.flatMap((site) =>

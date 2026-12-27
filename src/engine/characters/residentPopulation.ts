@@ -1,4 +1,4 @@
-import { daylightAt } from '@/engine/planetary/environment';
+import { daylightAt, weatherAt } from '@/engine/planetary/environment';
 import type { WalkingPose } from './CharacterController';
 import type { Concourse } from './concourse';
 import type { BankWalk, WalkingPatch } from './fieldWalk';
@@ -28,6 +28,7 @@ export class ResidentPopulation {
   private refresh = -Infinity;
   private day = -Infinity;
   private night = false;
+  private squall = false;
   private sunlight = 1;
   hour = 9;
   readonly contacts: ResidentContact[] = [];
@@ -147,6 +148,13 @@ export class ResidentPopulation {
         field?.world && patch ? daylightAt(field.world, field.body, patch.frame.up) : undefined;
       this.night = nightShift(time, light);
       this.sunlight = light ?? (this.night ? -1 : 1);
+      // Use the body's existing weather clock. Hysteresis keeps a front
+      // crossing a patch seam from repeatedly reversing a pedestrian.
+      const severity =
+        field && patch?.city?.streets.urban
+          ? weatherAt(field.body, field.world?.time ?? time, patch.frame.up).intensity
+          : 0;
+      this.squall = severity > (this.squall ? 0.42 : 0.62);
     }
     contacts.length = 0;
     this.deckPath.player = field?.roaming ? undefined : pilot?.position;
@@ -169,9 +177,16 @@ export class ResidentPopulation {
       if (!field?.roaming) contacts.push(actor.contact);
     }
     for (const actor of this.street) {
-      actor.step(this.streetPath, dt, this.hour, this.night, actor.contact === speaker);
+      actor.step(
+        this.streetPath,
+        dt,
+        this.hour,
+        this.night,
+        actor.contact === speaker,
+        this.squall,
+      );
       const p = actor.position;
-      const ground = patch?.sample(p.x, p.z);
+      const ground = patch?.sample(p.x, p.z, true, p.y);
       if (ground) {
         p.y = ground.height;
         actor.updateBody();
