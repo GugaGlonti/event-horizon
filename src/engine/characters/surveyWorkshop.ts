@@ -1,6 +1,7 @@
 import { Vector3 } from '@/engine/math/linear';
 import { type Box, Contact, sweepCapsule } from '@/engine/physics/capsule';
 import type { WalkingPose } from './CharacterController';
+import type { ResidentContact } from './residentTraffic';
 
 // All measurements are in the locked ship frame. Furniture is outboard of
 // the right wing and the 5 m flight envelope. The aisle runs along +Z.
@@ -65,6 +66,18 @@ export type WingTerminal = {
   body: Box;
 };
 export type WorkshopTarget = (typeof contacts)[number] | typeof directory | WingTerminal;
+// The crate is part of the workshop, but isn't a directory destination.
+export const freightCrate = {
+  id: 'freight-crate',
+  verb: 'examine',
+  label: 'Inspect freight crate',
+  title: 'Freight crate',
+  description: 'The cargo straps are tight. Beneath the lid, dozens of clocks tick a beat apart.',
+  range: 1.9,
+  height: 0.56,
+  body: furniture.crate,
+} as const;
+export type VisitTarget = WorkshopTarget | ResidentContact | typeof freightCrate;
 export type CrewId = Extract<WorkshopTarget, { verb: 'talk' }>['id'];
 export const workshopObstacles = [
   ...Object.values(furniture),
@@ -77,17 +90,22 @@ export class WorkshopSelection {
   private readonly ray = new Vector3();
   private readonly hit = new Contact();
 
-  visible(pose: WalkingPose, target: WorkshopTarget, obstacles: readonly Box[]) {
+  visible(
+    pose: WalkingPose,
+    target: Pick<VisitTarget, 'body' | 'height' | 'range'> & { verb: VisitTarget['verb'] | 'open' },
+    obstacles: readonly Box[],
+    ownVolume = target.body,
+  ) {
     const { x, z } = target.body.center;
     this.origin.copy(pose.position);
     this.origin.y += 0.61;
     const level = target.body.center.y - target.body.half.y;
-    if (Math.abs(level - pose.position.y) > 0.3) return false;
+    if (Math.abs(level - pose.position.y) > (target.verb === 'chat' ? 0.55 : 0.3)) return false;
     this.ray.set(x, level + target.height, z).sub(this.origin);
     if (Math.hypot(this.ray.x, this.ray.z) > target.range) return false;
     this.hit.reset();
     for (const box of obstacles) {
-      if (box !== target.body) sweepCapsule(this.origin, this.ray, 0.015, 0, box, this.hit);
+      if (box !== ownVolume) sweepCapsule(this.origin, this.ray, 0.015, 0, box, this.hit);
     }
     return this.hit.time === 1;
   }
@@ -95,10 +113,10 @@ export class WorkshopSelection {
   select(
     pose: WalkingPose,
     obstacles: readonly Box[],
-    previous: WorkshopTarget | null,
-    candidates: readonly WorkshopTarget[] = contacts,
+    previous: VisitTarget | null,
+    candidates: readonly VisitTarget[] = contacts,
   ) {
-    let best: WorkshopTarget | null = null;
+    let best: VisitTarget | null = null;
     let score = Infinity;
     for (const target of candidates) {
       const dx = target.body.center.x - pose.position.x;

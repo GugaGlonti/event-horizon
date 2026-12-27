@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { destinations, walkingRoute } from '@/engine/characters/portDirectory';
 import {
@@ -161,11 +162,18 @@ function Conditions({ session, visit }: { session: FlightSession; visit: HangarV
 
 export function BoardingHud({ session }: { session: FlightSession }) {
   const visit = session.visit;
+  const offer = visit?.offer;
+  useLayoutEffect(() => {
+    if (!visit || !offer) return;
+    visit.presented = offer;
+    return () => {
+      visit.presented = null;
+    };
+  }, [visit, offer]);
   if (!visit) return null;
-  const { access, focus, target } = visit;
+  const { access, focus } = visit;
   const local = visit.outdoors?.conditions;
   if (focus) return <WorkshopDialog session={session} focus={focus} />;
-  const available = target?.verb !== 'talk' ? 'ready' : visit.crew[target.id];
   const hint = visit.outdoors?.roaming
     ? 'B · Find ship'
     : visit.room === 'Street exit'
@@ -269,24 +277,16 @@ export function BoardingHud({ session }: { session: FlightSession }) {
             {status}
           </p>
         )}
-        {walking && visit.atDoor ? (
-          <InstrumentButton primary className="pointer-events-auto" onClick={session.requestAccess}>
-            {visit.station?.door.fraction === 1 ? 'Door open · Cross' : 'E · Open pressure door'}
-          </InstrumentButton>
-        ) : walking && target ? (
+        {walking && offer ? (
           <InstrumentButton
             primary
-            className="pointer-events-auto"
-            disabled={available !== 'ready'}
-            onClick={() => session.interact(target)}
+            className="pointer-events-auto disabled:cursor-default disabled:bg-console! disabled:text-phosphor!"
+            disabled={offer.available !== 'ready'}
+            onClick={() => session.activate(offer)}
           >
-            {available === 'failed'
-              ? 'Crew model unavailable'
-              : available === 'loading'
-                ? 'Preparing crew…'
-                : `E · ${target.label}`}
+            {offer.prompt}
           </InstrumentButton>
-        ) : walking && !access.inReach ? (
+        ) : walking ? (
           <p className="bg-space/90 px-4 py-2 text-phosphor">
             {visit.guide
               ? 'Return guidance active · B to hide'
@@ -300,7 +300,7 @@ export function BoardingHud({ session }: { session: FlightSession }) {
           </p>
         ) : (
           <InstrumentButton primary className="pointer-events-auto" onClick={session.requestAccess}>
-            {walking ? `E · Board ${access.layout.code}` : 'G · Reverse transfer'}
+            G · Reverse transfer
           </InstrumentButton>
         )}
         <p id="scene-instructions" className="bg-space/85 px-3 py-2 text-xs">

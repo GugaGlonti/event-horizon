@@ -1,28 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { localDialogue } from '@/engine/characters/crewDialogue';
 import type { MaintenanceQuote } from '@/engine/characters/maintenance';
+import { roster } from '@/engine/fleet/career';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import type { WorkshopFocus } from './hangarVisit';
 import { PortDirectory } from './PortDirectory';
 
-const lines = {
-  pip: {
-    name: 'Pip',
-    role: 'Courier',
-    greeting: 'Can you hear that ticking? This crate was quiet all the way from Pelagos.',
-    ask: 'What’s inside?',
-    reply: 'A box of station clocks. Socket says it’s only a problem if they all stop at once.',
-  },
-  socket: {
-    name: 'Socket',
-    role: 'Mechanic',
-    greeting:
-      'See the green screen beside my bench? It reads your ship through the berth connection.',
-    ask: 'How do I use it?',
-    reply:
-      'Check the price, then confirm hull repairs or fuel. Repairs cover worn fittings too. The amber ring takes you back aboard.',
-  },
-};
+import { residentDialogue } from './residentDialogue';
 
 function Services({
   session,
@@ -97,31 +82,17 @@ export function WorkshopDialog({
     return () => node?.close();
   }, []);
   const id = focus.target.id;
-  const speaker =
-    id !== 'pip' && id !== 'socket'
-      ? null
-      : id === 'pip' && session.visit?.station?.surface
-        ? {
-            name: 'Pip',
-            role: 'Courier',
-            greeting:
-              'You made it down to Helios! Watch for the amber lines. It gets dark out on that apron.',
-            ask: 'How do I get back?',
-            reply:
-              'Take the ramp up here, then open the pressure door and follow the lights to your ship. Press B if you lose the trail.',
-          }
-        : id === 'socket' && session.visit?.station?.site === 'rime'
-          ? {
-              name: 'Socket',
-              role: 'Relay mechanic',
-              greeting:
-                'That blue coil catches the signal from the dishes up on the ridge. The ice keeps pulling it out of tune.',
-              ask: 'Where is the receiver?',
-              reply:
-                'Look for the amber scope on the back wall. The relay desk faces the apron doors.',
-            }
-          : lines[id];
+  const resident =
+    focus.target.verb === 'chat' && session.visit
+      ? residentDialogue(focus.target, session.visit)
+      : null;
+  const dialogue =
+    focus.target.verb === 'talk'
+      ? localDialogue(focus.target.id, session.visit?.station?.site)
+      : null;
+  const speaker = dialogue ? roster[dialogue.speaker] : null;
   const directory = id === 'directory';
+  const item = focus.target.verb === 'examine' ? focus.target : null;
   const terminal = focus.target.verb === 'read' ? focus.target : null;
   const site = session.visit?.station;
   return (
@@ -131,23 +102,31 @@ export function WorkshopDialog({
       aria-labelledby="workshop-title"
       onCancel={(event) => {
         event.preventDefault();
-        session.dismissInteraction();
+        session.dismissInteraction(focus);
       }}
-      className={`pointer-events-auto fixed max-h-[94vh] overflow-y-auto border border-phosphor/60 bg-console/95 p-5 font-mono text-phosphor shadow-xl backdrop:bg-space/10 ${speaker ? 'inset-x-0 top-auto bottom-6 mx-auto w-[min(42rem,90vw)]' : 'inset-y-0 right-[5%] left-auto my-auto w-[min(32rem,50vw)]'}`}
+      className={`pointer-events-auto fixed max-h-[94vh] overflow-y-auto border border-phosphor/60 bg-console/95 p-5 font-mono text-phosphor shadow-xl backdrop:bg-space/10 ${speaker || resident ? 'inset-x-0 top-auto bottom-6 mx-auto w-[min(42rem,90vw)]' : 'inset-y-0 right-[5%] left-auto my-auto w-[min(32rem,50vw)]'}`}
     >
       <header className="mb-3 flex items-baseline justify-between gap-5 border-b border-line pb-2 uppercase tracking-[0.16em]">
         <h2 id="workshop-title" className="text-xl">
-          {terminal?.label ?? speaker?.name ?? (directory ? 'Port directory' : 'Maintenance')}
+          {item?.title ??
+            terminal?.label ??
+            resident?.name ??
+            speaker?.name ??
+            (directory ? 'Port directory' : 'Maintenance')}
         </h2>
         <span className="text-sm text-instrument">
-          {directory || terminal
+          {directory || terminal || item
             ? site?.surface
               ? `${site.port.name} / 0${site.pad.at(-1)}`
               : 'Solara / 01'
-            : (speaker?.role ?? `${focus.quote?.credits.toLocaleString('en-US')} CR`)}
+            : (resident?.role ??
+              speaker?.role ??
+              `${focus.quote?.credits.toLocaleString('en-US')} CR`)}
         </span>
       </header>
-      {terminal && site?.wing ? (
+      {item ? (
+        <p className="text-base leading-6 text-copy">{item.description}</p>
+      ) : terminal && site?.wing ? (
         <div className="space-y-4 text-base leading-6 text-copy">
           <p className="text-sm tracking-wider text-instrument uppercase">
             {site.wing.name} / {site.wing.emergency() ? 'Reserve lights' : 'Normal lights'}
@@ -182,32 +161,45 @@ export function WorkshopDialog({
         </div>
       ) : directory ? (
         <PortDirectory session={session} focus={focus} />
-      ) : speaker ? (
+      ) : resident ? (
         <p className="min-h-12 text-base leading-6 text-copy" aria-live="polite">
-          {focus.reply ? speaker.reply : speaker.greeting}
+          {resident[focus.question ?? 'greeting']}
+        </p>
+      ) : dialogue ? (
+        <p className="min-h-12 text-base leading-6 text-copy" aria-live="polite">
+          {focus.reply ? dialogue.replies[0].text : dialogue.greeting.text}
         </p>
       ) : (
         focus.quote && <Services session={session} quote={focus.quote} feedback={focus.feedback} />
       )}
-      <div className="mt-4 flex items-center justify-end gap-3">
-        {speaker && !focus.reply && (
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
+        {resident &&
+          (['work', 'shift', 'local'] as const).map((question) => (
+            <InstrumentButton
+              key={question}
+              primary={focus.question === question}
+              onClick={() => session.askResident(focus, question)}
+            >
+              {{ work: 'What do you do?', shift: 'Your schedule?', local: 'Directions?' }[question]}
+            </InstrumentButton>
+          ))}
+        {dialogue && !focus.reply && (
           <InstrumentButton
             primary
             onClick={() => {
-              focus.reply = true;
-              close.current?.focus();
+              if (session.askCrew(focus)) close.current?.focus();
             }}
           >
-            {speaker.ask}
+            {dialogue.replies[0].question}
           </InstrumentButton>
         )}
         <button
           ref={close}
           type="button"
-          onClick={session.dismissInteraction}
+          onClick={() => session.dismissInteraction(focus)}
           className="cursor-pointer px-3 py-2 text-sm uppercase tracking-wider hover:text-instrument focus-visible:outline-2 focus-visible:outline-focus"
         >
-          Esc · {speaker ? 'Leave' : 'Close'}
+          Esc · {speaker || resident ? 'Leave' : 'Close'}
         </button>
       </div>
     </dialog>

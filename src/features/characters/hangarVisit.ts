@@ -1,16 +1,16 @@
 import { z } from 'zod';
 import { boardingLayouts } from '@/engine/characters/boardingLayout';
 import { Concourse, type Population } from '@/engine/characters/concourse';
+import { type DialogueId, localDialogue } from '@/engine/characters/crewDialogue';
 import { BankWalk, portWalk } from '@/engine/characters/fieldWalk';
+import { InteractionLog, type InteractionResult } from '@/engine/characters/interactionLog';
+import { type InteractionOffer, InteractionSelection } from '@/engine/characters/interactions';
 import { type MaintenanceQuote, maintenanceQuote } from '@/engine/characters/maintenance';
 import { ShipBoarding } from '@/engine/characters/peregrineBoarding';
 import { directoryEntries, type WalkingDestination } from '@/engine/characters/portDirectory';
+import { ResidentPopulation } from '@/engine/characters/residentPopulation';
 import { fullHealth, recommendedSuit, type SuitId } from '@/engine/characters/surfacePilot';
-import {
-  type CrewId,
-  WorkshopSelection,
-  type WorkshopTarget,
-} from '@/engine/characters/surveyWorkshop';
+import type { CrewId, VisitTarget } from '@/engine/characters/surveyWorkshop';
 import { walkingBerth } from '@/engine/characters/walkingPorts';
 import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
 import type { FleetContext } from '@/engine/fleet/fleetOperations';
@@ -72,21 +72,13 @@ export const gate: Box = {
   half: new Vector3(0.06, 0.42, 0.63),
 };
 
-interface InteractionResult {
-  actor: 'crew-pilot';
-  berth: string;
-  shipId: string;
-  sequence: number;
-  target: WorkshopTarget['id'] | 'pressure-door' | 'lift';
-  verb: WorkshopTarget['verb'] | 'lighting' | 'repair' | 'fuel' | 'open' | 'board';
-  destination?: WalkingDestination | undefined;
-  outcome: 'closed' | 'cancelled' | 'accepted' | 'rejected';
-}
 export interface WorkshopFocus {
-  readonly target: WorkshopTarget;
+  readonly target: VisitTarget;
   quote: MaintenanceQuote | null;
   feedback: string;
   reply: boolean;
+  question?: 'shift' | 'work' | 'local';
+  answered?: Set<DialogueId>;
 }
 
 const populations: Partial<Record<string, Population>> = {
@@ -96,6 +88,7 @@ const populations: Partial<Record<string, Population>> = {
 };
 
 export class HangarVisit {
+  readonly residents: ResidentPopulation;
   readonly shared: WalkSite | undefined;
   private lastWalk: WalkState | undefined;
   blend = 1;
@@ -104,9 +97,16 @@ export class HangarVisit {
     pip: 'loading',
     socket: 'loading',
   };
-  private readonly selection = new WorkshopSelection();
-  target: WorkshopTarget | null = null;
+  private readonly selection: InteractionSelection;
+  presented: InteractionOffer | null = null;
+  get offer() {
+    return this.selection.offer;
+  }
+  get target() {
+    return this.selection.panel;
+  }
   focus: WorkshopFocus | null = null;
+  private readonly log: InteractionLog;
   result: InteractionResult | null = null;
 
   readonly keys = new WalkingKeyboard();
@@ -152,7 +152,9 @@ export class HangarVisit {
         }
       | { field: BankWalk; location?: never }
     ),
+    log = new InteractionLog(),
   ) {
+    this.log = log;
     this.shared = 'shared' in profile ? profile.shared : undefined;
     this.offline = !!main;
     this.field =
@@ -186,8 +188,17 @@ export class HangarVisit {
     const deck = this.outdoors ?? this.station;
     if (!deck) throw new Error('Missing lab deck');
     this.deck = deck;
+    this.residents = new ResidentPopulation(this.station, this.outdoors);
 
     this.access = new ShipBoarding(profile.activeId, this.obstacles, this.deck);
+    this.selection = new InteractionSelection(
+      this.station,
+      this.outdoors,
+      this.residents.contacts,
+      this.crew,
+      this.access.layout,
+      !!this.shared,
+    );
     this.saved = main?.saved ?? saved;
     this.walkingFrame = main?.saved?.walkingFrame;
     this.checkpointId = saved?.shipId;
@@ -228,58 +239,62 @@ export class HangarVisit {
     }
     const p = access.walker?.pose.position;
     outdoors?.checkConditions(p, dt);
-    station?.step(time, dt, outdoors?.roaming ? undefined : p, false);
+    const subject = this.focus?.target;
+    station?.step(
+      time,
+      dt,
+      outdoors?.roaming ? undefined : p,
+      subject?.id === 'socket',
+      subject?.body,
+    );
+    this.residents.step(
+      time,
+      dt,
+      access.walker?.pose,
+      subject?.verb === 'chat' ? subject : undefined,
+    );
     station?.door.setFraction(state.door);
-    if (!this.focus) this.select();
+    if (subject && !this.reachable(subject)) this.dismiss(true);
+    if (!this.focus) this.resolve();
+  }
+
+  resolve() {
+    return this.focus ? null : this.selection.resolve(this.access);
   }
 
   select() {
-    const walker = this.access.walker;
-    this.target =
-      walker?.grounded &&
-      !this.access.inReach &&
-      !this.outdoors?.roaming &&
-      this.station &&
-      this.access.mode === 'walking'
-        ? this.selection.select(
-            walker.pose,
-            this.deck.obstacles,
-            this.target,
-            this.station.contacts,
-          )
-        : null;
-    if (this.shared && (this.target?.id === 'maintenance' || this.target?.id === 'power'))
-      this.target = null;
+    this.resolve();
     return this.target;
   }
 
-  reachable(target: WorkshopTarget) {
-    const walker = this.access.walker;
-    return (
-      this.access.mode === 'walking' &&
-      !!walker?.grounded &&
-      !this.outdoors?.roaming &&
-      !!this.station?.contacts.includes(target) &&
-      (!this.station.wing ||
-        this.station.wing.ready ||
-        (target !== this.station.wing.front && target !== this.station.wing.side)) &&
-      (target.verb !== 'talk' || this.crew[target.id] === 'ready') &&
-      this.selection.visible(walker.pose, target, this.deck.obstacles)
-    );
+  reachable(target: VisitTarget) {
+    return this.selection.reachable(this.access, target);
   }
 
-  open(target: WorkshopTarget, profile: FleetProfile | null, dock: FleetContext['dock']) {
+  consume(offer: InteractionOffer) {
+    if (this.resolve() !== offer || offer.available !== 'ready') return false;
+    this.selection.clear();
+    return true;
+  }
+
+  open(
+    target: VisitTarget,
+    profile: FleetProfile | null,
+    dock: FleetContext['dock'],
+    offer = this.resolve(),
+  ) {
     if (
       this.focus ||
-      this.select() !== target ||
-      !this.reachable(target) ||
-      !dock ||
-      (target.id === 'maintenance' && !profile)
+      offer?.target !== target ||
+      (target.verb !== 'chat' && target.verb !== 'examine' && !dock) ||
+      (target.id === 'maintenance' && !profile) ||
+      !this.consume(offer)
     )
       return false;
     this.focus = {
       target,
-      quote: target.id === 'maintenance' && profile ? maintenanceQuote(profile, dock) : null,
+      quote:
+        target.id === 'maintenance' && profile && dock ? maintenanceQuote(profile, dock) : null,
       feedback: '',
       reply: false,
     };
@@ -288,20 +303,49 @@ export class HangarVisit {
     return true;
   }
 
-  record(verb: InteractionResult['verb'], outcome: InteractionResult['outcome']) {
+  answer(focus: WorkshopFocus, question?: NonNullable<WorkshopFocus['question']>) {
+    if (this.focus !== focus) return false;
+    const { target } = focus;
+    let lineId: DialogueId;
+    if (target.verb === 'talk' && !focus.reply && !question) {
+      lineId = localDialogue(target.id, this.station?.site).replies[0].id;
+      focus.reply = true;
+    } else if (
+      target.verb === 'chat' &&
+      question &&
+      ['shift', 'work', 'local'].includes(question)
+    ) {
+      lineId = `resident.${question}`;
+      focus.question = question;
+    } else return false;
+    focus.answered ??= new Set();
+    if (!focus.answered.has(lineId)) {
+      focus.answered.add(lineId);
+      this.record(target.verb, 'accepted', lineId);
+    }
+    return true;
+  }
+
+  record(
+    verb: InteractionResult['verb'],
+    outcome: InteractionResult['outcome'],
+    lineId?: DialogueId,
+  ) {
     const target =
       verb === 'open' ? 'pressure-door' : verb === 'board' ? 'lift' : this.focus?.target.id;
     if (!target) return;
-    this.result = {
-      actor: 'crew-pilot',
+    this.result = this.log.record({
+      channel: 'on-foot',
+      systemId: this.station?.port.system ?? this.outdoors?.world?.definition.id ?? 'solara',
+      multiplayer: !!this.shared,
+      lineId,
       berth: this.deck.id,
       shipId: this.access.shipId,
-      sequence: (this.result?.sequence ?? 0) + 1,
       target,
       verb,
       outcome,
       destination: verb === 'browse' && outcome === 'accepted' ? this.destination : undefined,
-    };
+    });
   }
 
   choose(focus: WorkshopFocus, destination: WalkingDestination) {
@@ -315,24 +359,14 @@ export class HangarVisit {
     this.destination = destination;
     this.record('browse', 'accepted');
     this.focus = null;
-    this.target = null;
     return true;
   }
 
   dismiss(cancelled = false) {
+    this.selection.clear();
     if (!this.focus) return;
     this.record(this.focus.target.verb, cancelled ? 'cancelled' : 'closed');
     this.focus = null;
-    this.target = null;
-  }
-
-  get atDoor() {
-    const walker = this.access.walker;
-    return !!(
-      !this.outdoors?.roaming &&
-      walker?.grounded &&
-      this.station?.door.inReach(walker.pose.position)
-    );
   }
 
   get room() {
@@ -353,6 +387,7 @@ export class HangarVisit {
       dt,
       this.outdoors?.roaming ? undefined : this.access.walker?.pose.position,
       this.focus?.target.id === 'socket',
+      this.focus?.target.body,
     );
     const active = this.focus;
     const walker = this.access.walker;
@@ -361,6 +396,13 @@ export class HangarVisit {
       pilot.expose(conditions, dt);
       if (!pilot.health) return;
     }
+    if (!active) this.access.tick(dt, this.keys.sample());
+    this.residents.step(
+      time,
+      dt,
+      this.access.walker?.pose,
+      active?.target.verb === 'chat' ? active.target : undefined,
+    );
     if (active) {
       if (!walker || !this.reachable(active.target)) {
         this.dismiss(true);
@@ -371,12 +413,11 @@ export class HangarVisit {
       walker.face(x, z, dt);
       return;
     }
-    this.access.tick(dt, this.keys.sample());
     if (!this.access.away) {
       this.destination = undefined;
       if (this.outdoors) this.outdoors.pilot.health = fullHealth;
     }
-    this.select();
+    this.resolve();
   }
 
   get obstructed() {
@@ -446,7 +487,6 @@ export class HangarVisit {
   recover(profile: FleetProfile, reason: string) {
     this.dismiss(true);
     this.destination = undefined;
-    this.target = null;
     this.listen(false);
     this.obstacles.length = 0;
     this.outdoors?.resetGround();

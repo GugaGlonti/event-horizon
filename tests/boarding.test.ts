@@ -8,7 +8,7 @@ import {
   serviceDeck,
   surveyDeckY,
 } from '@/engine/characters/peregrineBoarding';
-import { contacts, type WorkshopTarget } from '@/engine/characters/surveyWorkshop';
+import { contacts, freightCrate, type WorkshopTarget } from '@/engine/characters/surveyWorkshop';
 import { activeShip } from '@/engine/fleet/shipFit';
 import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
@@ -201,6 +201,109 @@ describe('Survey Hangar 1', () => {
     expect(visit.target?.id).toBe(target.id);
     return visit;
   }
+
+  it('binds E and clicks to one offer even when a prop and a speaker overlap', () => {
+    const visit = launch();
+    visit.crew.pip = 'ready';
+    expect(visit.access.restore({ ...mark, x: 5.2, z: -0.15, orbit: 0 })).toBe(true);
+    const pilot = visit.access.walker;
+    const crate = visit.resolve();
+    if (!pilot || !crate) throw new Error('Missing inspection');
+    expect(crate.target).toBe(freightCrate);
+    expect(crate.frame).toBe(visit.deck);
+    pilot.pose.orbit -= 0.02;
+    expect(visit.resolve()).toBe(crate);
+    visit.presented = crate;
+    pilot.pose.orbit = Math.PI;
+    const pip = visit.resolve();
+    expect(pip?.target).toBe(contacts[0]);
+    press('KeyE');
+    expect(visit.focus).toBeNull();
+    expect(session.activate(crate)).toBe(false);
+    pilot.pose.orbit = 0;
+    const again = visit.resolve();
+    if (!again) throw new Error('Missing second inspection');
+    expect(again.target).toBe(freightCrate);
+    expect(again).not.toBe(crate);
+    expect(session.activate(crate)).toBe(false);
+    visit.presented = again;
+    press('KeyE');
+    expect(visit.focus?.target).toBe(freightCrate);
+    expect(session.activate(again)).toBe(false);
+    press('Escape');
+    expect(visit.result).toMatchObject({
+      target: 'freight-crate',
+      verb: 'examine',
+      outcome: 'closed',
+      sequence: 1,
+    });
+    expect(session.activate(again)).toBe(false);
+    expect(visit.entries).not.toContain('freight-crate');
+  });
+
+  it('checks a door sightline, consumes one opening and rejects an old prompt at the lift', () => {
+    const visit = launch();
+    expect(visit.access.restore({ ...mark, x: 8.6, z: -4.6 })).toBe(true);
+    const walker = visit.access.walker;
+    const door = visit.resolve();
+    const site = visit.station;
+    if (!walker || !door || !site) throw new Error('Missing pressure door');
+    expect(door.target.id).toBe('pressure-door');
+    const screen = { center: site.door.center.clone(), half: site.door.blocker.half };
+    screen.center.x = 9.4;
+    site.obstacles.push(screen);
+    expect(session.activate(door)).toBe(false);
+    site.obstacles.pop();
+    const clear = visit.resolve();
+    if (!clear) throw new Error('Missing unobstructed door');
+    expect(session.activate(door)).toBe(false);
+    expect(session.activate(clear)).toBe(true);
+    expect(session.activate(clear)).toBe(false);
+    window.dispatchEvent(Object.assign(new Event('keydown'), { code: 'KeyE', repeat: true }));
+    expect(visit.result).toMatchObject({
+      target: 'pressure-door',
+      outcome: 'accepted',
+      sequence: 1,
+    });
+    advance(1);
+    expect(site.door.fraction).toBe(1);
+    const cross = visit.resolve();
+    if (!cross) throw new Error('Missing crossing');
+    expect(cross.prompt).toBe('Door open · Cross');
+    expect(session.activate(cross)).toBe(false);
+    walker.pose.position.set(entryX, surveyDeckY, seatZ);
+    expect(session.activate(cross)).toBe(false);
+    const lift = visit.resolve();
+    if (!lift) throw new Error('Missing lift');
+    expect(lift.target.id).toBe('lift');
+    walker.grounded = false;
+    expect(session.activate(lift)).toBe(false);
+    walker.grounded = true;
+    press('KeyE');
+    expect(visit.access.mode).toBe('entering');
+    expect(visit.result).toMatchObject({ target: 'lift', verb: 'board', sequence: 2 });
+  });
+
+  it('rejects a stale crew reply and a prompt held across a reload', () => {
+    const visit = approach(contacts[0]);
+    const pip = visit.resolve();
+    if (!pip) throw new Error('Missing speaker');
+    expect(session.activate(pip)).toBe(true);
+    const focus = visit.focus;
+    if (!focus) throw new Error('Missing conversation');
+    expect(session.askCrew(focus)).toBe(true);
+    expect(session.askCrew(focus)).toBe(false);
+    session.dismissInteraction();
+    const old = visit.resolve();
+    if (!old) throw new Error('Missing new offer');
+    const next = launch(true);
+    next.crew.pip = 'ready';
+    advance(0.1);
+    expect(next.resolve()?.target.id).toBe('pip');
+    expect(session.activate(old)).toBe(false);
+    expect(session.askCrew(focus)).toBe(false);
+    expect(next.focus).toBeNull();
+  });
 
   function terminal() {
     const visit = approach(contacts[2]);

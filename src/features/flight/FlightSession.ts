@@ -2,6 +2,8 @@ import { Quaternion, Vector3 } from 'three';
 import { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
 import { boardingLayouts } from '@/engine/characters/boardingLayout';
 import { BankWalk, landingFrame } from '@/engine/characters/fieldWalk';
+import { InteractionLog } from '@/engine/characters/interactionLog';
+import type { InteractionOffer } from '@/engine/characters/interactions';
 import {
   type MaintenanceQuote,
   type MaintenanceService,
@@ -10,7 +12,7 @@ import {
 } from '@/engine/characters/maintenance';
 import type { WalkingDestination } from '@/engine/characters/portDirectory';
 import { type SuitId, suitIds } from '@/engine/characters/surfacePilot';
-import type { WorkshopTarget } from '@/engine/characters/surveyWorkshop';
+import type { VisitTarget } from '@/engine/characters/surveyWorkshop';
 import { walkingBerth } from '@/engine/characters/walkingPorts';
 import { raid } from '@/engine/combat/capital';
 import type { CombatEffect } from '@/engine/combat/combatTypes';
@@ -125,6 +127,12 @@ function collisionIntervalRemainder(elapsed: number, interval: number) {
 /** One player session. Logical poses stay in system coordinates; GPU poses use renderOrigin. */
 export class FlightSession {
   resetVersion = 0;
+  private readonly interactionLog = new InteractionLog();
+
+  get interactions(): Pick<InteractionLog, 'since' | 'latest'> {
+    return this.interactionLog;
+  }
+
   private forecast: CollisionForecast | null = null;
   get collisionForecast() {
     return this.forecast;
@@ -692,6 +700,8 @@ export class FlightSession {
         saved,
         scenario,
         this.exploration.world.definition.bodies.find((b) => b.id === 'pelagos'),
+        undefined,
+        this.interactionLog,
       );
     this.multiplayer = new MultiplayerSession(
       this.controller,
@@ -758,6 +768,7 @@ export class FlightSession {
 
   private restoreNetworkPilot(snapshot: WorldSnapshot, resetCamera: boolean) {
     if (this.visit?.shared) {
+      this.visit.dismiss(true);
       this.visit.listen(false);
       this.visit = undefined;
       this.syncPilotKeys();
@@ -821,11 +832,18 @@ export class FlightSession {
         const field =
           restoredField ??
           new BankWalk(body, frame, world, undefined, boardingLayouts[activeShip(profile).model]);
-        this.visit = new HangarVisit(profile, null, undefined, undefined, {
-          field,
-          saved,
-          suit: this.fleet.surfaceSuit,
-        });
+        this.visit = new HangarVisit(
+          profile,
+          null,
+          undefined,
+          undefined,
+          {
+            field,
+            saved,
+            suit: this.fleet.surfaceSuit,
+          },
+          this.interactionLog,
+        );
         return;
       }
     }
@@ -842,12 +860,19 @@ export class FlightSession {
       return;
     }
     if (this.visit?.deck.id === berth && this.visit.access.shipId === profile.activeId) return;
-    this.visit = new HangarVisit(profile, null, undefined, undefined, {
-      location,
-      saved,
-      world,
-      suit: this.fleet.surfaceSuit,
-    });
+    this.visit = new HangarVisit(
+      profile,
+      null,
+      undefined,
+      undefined,
+      {
+        location,
+        saved,
+        world,
+        suit: this.fleet.surfaceSuit,
+      },
+      this.interactionLog,
+    );
   }
 
   private restoreOfflineFleet(setup = false) {
@@ -1179,6 +1204,7 @@ export class FlightSession {
         visit.access.shipId !== snapshot.playerId ||
         !sameSite(visit.shared, sim, sim.player))
     ) {
+      visit.dismiss(true);
       visit.listen(false);
       this.visit = visit = undefined;
       this.resetVersion++;
@@ -1193,10 +1219,14 @@ export class FlightSession {
         null,
         undefined,
         undefined,
+        undefined,
+        this.interactionLog,
       );
     }
+    const hadFocus = !!visit.focus;
     const before = visit.access.mode;
     visit.present(state, snapshot.time, Math.min(delta, 0.1));
+    if (hadFocus && !visit.focus) this.syncPilotKeys();
     if (before !== state.mode) {
       if (!visit.access.away) this.resetVersion++;
       this.clearFlightControls();
@@ -1232,18 +1262,66 @@ export class FlightSession {
     );
   }
 
-  dismissInteraction = () => {
-    this.visit?.dismiss();
+  dismissInteraction = (focus = this.visit?.focus) => {
+    if (!focus || this.visit?.focus !== focus) return;
+    this.visit.dismiss();
     this.syncPilotKeys();
   };
 
-  interact = (target: WorkshopTarget) => {
+  interact = (target: VisitTarget) => {
+    const offer = this.visit?.resolve();
+    return offer?.target === target && this.activate(offer);
+  };
+
+  activate = (offer: InteractionOffer) => {
     const visit = this.visit;
-    if (!visit || visit.focus || !this.pilotActive || this.boardingBlocker || visit.rig !== 'ready')
+    if (
+      !visit ||
+      visit.focus ||
+      !this.pilotActive ||
+      this.boardingBlocker ||
+      visit.rig !== 'ready' ||
+      visit.offer !== offer ||
+      offer.available !== 'ready'
+    )
       return false;
+    const { target } = offer;
+    if (target.verb === 'open' || target.verb === 'board') {
+      return (
+        visit.consume(offer) && this.transfer(visit, target.verb === 'open' ? 'door' : 'board')
+      );
+    }
     if (target.id === 'maintenance') this.checkpointFleet();
     const profile = this.fleet.getSnapshot().profile;
-    return (!!profile || !!visit.shared) && visit.open(target, profile, this.fleetContext.dock);
+    const opened =
+      (!!profile || !!visit.shared) && visit.open(target, profile, this.fleetContext.dock, offer);
+    return opened;
+  };
+
+  private activeFocus(focus: WorkshopFocus) {
+    const visit = this.visit;
+    if (!visit || visit.focus !== focus) return false;
+    if (
+      !this.pilotActive ||
+      this.boardingBlocker ||
+      visit.rig !== 'ready' ||
+      !visit.reachable(focus.target)
+    ) {
+      visit.dismiss(true);
+      this.syncPilotKeys();
+      return false;
+    }
+    return true;
+  }
+
+  askCrew = (focus: WorkshopFocus) => {
+    if (focus.target.verb !== 'talk' || focus.reply || !this.activeFocus(focus)) return false;
+    return this.visit?.answer(focus) ?? false;
+  };
+
+  askResident = (focus: WorkshopFocus, question: NonNullable<WorkshopFocus['question']>) => {
+    if (focus.target.verb === 'chat' && this.activeFocus(focus))
+      this.visit?.answer(focus, question);
   };
 
   switchApronLights = (focus: WorkshopFocus) => {
@@ -1256,10 +1334,7 @@ export class FlightSession {
       visit.focus !== focus ||
       focus.target !== wing.side ||
       focus.feedback ||
-      !this.pilotActive ||
-      this.boardingBlocker ||
-      visit.rig !== 'ready' ||
-      !visit.reachable(focus.target)
+      !this.activeFocus(focus)
     )
       return false;
     wing.switchLights();
@@ -1270,14 +1345,7 @@ export class FlightSession {
 
   guideTo = (focus: WorkshopFocus, destination: WalkingDestination) => {
     const visit = this.visit;
-    if (
-      !visit ||
-      !this.pilotActive ||
-      this.boardingBlocker ||
-      visit.rig !== 'ready' ||
-      !visit.choose(focus, destination)
-    )
-      return false;
+    if (!visit || !this.activeFocus(focus) || !visit.choose(focus, destination)) return false;
     this.syncPilotKeys();
     this.checkpointFleet();
     return true;
@@ -1294,16 +1362,7 @@ export class FlightSession {
       (service !== 'repair' && service !== 'fuel')
     )
       return false;
-    if (
-      !this.pilotActive ||
-      this.boardingBlocker ||
-      visit.rig !== 'ready' ||
-      !visit.reachable(focus.target)
-    ) {
-      visit.dismiss(true);
-      this.syncPilotKeys();
-      return false;
-    }
+    if (!this.activeFocus(focus)) return false;
     // Consume this exact confirmation before publishing any fleet update. Checkpoint
     // first so a new hit or fuel change invalidates even a same-revision quote.
     focus.quote = null;
@@ -1355,40 +1414,49 @@ export class FlightSession {
       else visit.message = 'Waiting for the pilot and canopy.';
       return false;
     }
+    if (visit.access.mode === 'walking') {
+      const offer = visit.resolve();
+      return (
+        !!offer &&
+        (offer.target.verb === 'open' || offer.target.verb === 'board') &&
+        this.activate(offer)
+      );
+    }
+    return this.transfer(visit, visit.access.traversing ? 'reverse' : 'exit');
+  };
+
+  private transfer(visit: HangarVisit, op: 'door' | 'board' | 'reverse' | 'exit') {
     if (visit.shared) {
-      const { access } = visit;
-      if (access.mode === 'walking' && !visit.atDoor && !access.inReach) return false;
-      const op = visit.atDoor
-        ? 'door'
-        : access.traversing
-          ? 'reverse'
-          : access.away
-            ? 'board'
-            : 'exit';
       this.multiplayer.network.action({ kind: 'pilot', op });
+      if (op === 'door' || op === 'board')
+        visit.record(op === 'door' ? 'open' : 'board', 'requested');
       if (op !== 'door') this.clearFlightControls();
       return true;
     }
-    if (visit.atDoor && visit.access.walker && visit.station) {
-      const opened = visit.station.door.open(visit.access.walker.pose.position);
+    if (op === 'door') {
+      const walker = visit.access.walker;
+      const opened = !!walker && !!visit.station?.door.open(walker.pose.position);
       visit.record('open', opened ? 'accepted' : 'rejected');
       return opened;
     }
-    const boarding = visit.access.mode === 'walking';
     const accepted = visit.access.request();
-    if (boarding) visit.record('board', accepted ? 'accepted' : 'rejected');
+    if (op === 'board') visit.record('board', accepted ? 'accepted' : 'rejected');
     if (!accepted) return false;
     this.clearFlightControls();
     this.syncPilotKeys();
     this.checkpointFleet();
     return true;
-  };
+  }
 
   private advanceVisit(dt: number) {
     const visit = this.visit;
     if (visit && (!visit.access.away || visit.focus))
       visit.outdoors?.checkConditions(visit.access.walker?.pose.position, dt);
-    if (!visit?.access.away) return;
+    if (!visit?.access.away) {
+      if (visit?.station && !this.boardingBlocker)
+        visit.residents.step(this.exploration.world.time, dt);
+      return;
+    }
     const profile = this.fleet.getSnapshot().profile;
     if (!profile) return;
     const mode = visit.access.mode;
@@ -1488,12 +1556,12 @@ export class FlightSession {
       ) {
         event.preventDefault();
         if (!event.repeat) {
-          if (access.mode !== 'walking' || this.visit.atDoor) this.requestAccess();
+          if (access.mode !== 'walking') this.requestAccess();
           else {
-            // Closing a panel invalidates the old target before the next tick.
-            const target = this.visit.target ?? this.visit.select();
-            if (target) this.interact(target);
-            else if (access.inReach) this.requestAccess();
+            // The HUD publishes more slowly than the walker. Never redirect a
+            // key press to a new target while the old prompt is still visible.
+            const offer = this.visit.presented ?? this.visit.resolve();
+            if (offer) this.activate(offer);
           }
         }
         return;
@@ -1679,6 +1747,7 @@ export class FlightSession {
   };
   disconnectMultiplayer = () => {
     if (this.visit?.shared) {
+      this.visit.dismiss(true);
       this.visit.listen(false);
       this.visit = undefined;
       this.syncPilotKeys();

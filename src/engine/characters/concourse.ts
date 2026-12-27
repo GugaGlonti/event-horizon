@@ -40,13 +40,16 @@ export const apron: Tread[] = [
 ];
 
 export class PressureDoor {
+  private readonly reachX = 1.9;
+  private readonly reachZ = 1.28;
+  readonly range = Math.hypot(this.reachX, this.reachZ);
   readonly leaf = wall(threshold.x, threshold.z, 0.18, 2, 2.4);
   readonly center = new Vector3().copy(this.leaf.center);
   readonly blocker = { center: this.center, half: this.leaf.half };
   fraction = 0;
   private hold = 0;
   inReach(p: VectorLike) {
-    return Math.abs(p.x - threshold.x) < 1.9 && Math.abs(p.z - threshold.z) < 1.28;
+    return Math.abs(p.x - threshold.x) < this.reachX && Math.abs(p.z - threshold.z) < this.reachZ;
   }
   open(p: VectorLike) {
     if (!this.inReach(p)) return false;
