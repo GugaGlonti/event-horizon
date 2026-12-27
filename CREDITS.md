@@ -48,6 +48,14 @@ Pip audition 2, Socket 1, Miso 3 and Juniper 1. These samples are for playback
 review. Final casting remains open. See the [voice lab](docs/milestones/milestone-13.9.md)
 for the regeneration and publishing workflow.
 
+## Flight computer, suit and station announcements
+
+The eight original system prompts in `public/assets/comms` were rendered locally
+through the Voice Lab with Qwen3-TTS 1.7B CustomVoice BF16 via MLX. Serena reads
+the computer and suit prompts. Ryan reads both station announcements. The seed
+was 139401 except for the surface port announcement, which used 139407.
+The game applies the loudspeaker and helmet effects during playback.
+
 ## Spacecraft sound
 
 The machinery, weapon, airflow and hyperdrive source clips were generated for Event Horizon with
