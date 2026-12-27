@@ -8,6 +8,8 @@ import {
   seatZ,
   surveyDeckY,
 } from '@/engine/characters/peregrineBoarding';
+import { nearbyRounds, ResidentPose } from '@/engine/characters/residentRoutine';
+import { streetRounds } from '@/engine/characters/streetResidents';
 import { recommendedSuit, suits } from '@/engine/characters/surfacePilot';
 import { Vector3 } from '@/engine/math/linear';
 import { gardenRows } from '@/engine/planetary/cityGardens';
@@ -107,6 +109,11 @@ it('crosses the eastern street entrance in every catalogued settlement', () => {
           .bodyPoint(required(path.walker).pose.position, new Vector3())
           .applyQuaternion(rotation.invert());
         expect(field.current().city?.name).toBe(settlement.name);
+        const routes = streetRounds(field);
+        expect(
+          nearbyRounds(routes, 4, 1, required(path.walker).pose.position, []).length,
+          settlement.id,
+        ).toBeGreaterThan(0);
         expect(local.x, settlement.id).toBeLessThan(edge - 54);
         expect(local.y - planet.radius - settlement.elevation, settlement.id).toBeCloseTo(0.3, 2);
         checked++;
@@ -199,4 +206,20 @@ describe('walking into Port Helios from open terrain', () => {
       } else expect(local.x).toBeLessThan(115);
     }
   });
+});
+
+it('keeps the same resident on the same street across walking frame changes', () => {
+  const field = new BankWalk(body, bankFrame(body), world);
+  expect(field.restoreGround(tangentFrame(direction(480, 0)).toArray(), 0, 0)).toBe(true);
+  const routes = streetRounds(field);
+  const active = nearbyRounds(routes, 4, 1, new Vector3(), []);
+  expect(active.length).toBeGreaterThan(2);
+  const actor = required(active.find((r) => r.id.includes('crosswalk')));
+  const pose = new ResidentPose().sample(actor, 4);
+  const before = field.bodyPoint(pose.position, new Vector3());
+  expect(field.restoreGround(tangentFrame(direction(488, 0), 1).toArray(), 0, 0)).toBe(true);
+  const after = required(streetRounds(field).find((r) => r.id === actor.id));
+  const resumed = new ResidentPose().sample(after, 4);
+  expect(field.bodyPoint(resumed.position, new Vector3()).distanceTo(before)).toBeLessThan(1e-6);
+  expect(resumed.activity).toBe(pose.activity);
 });

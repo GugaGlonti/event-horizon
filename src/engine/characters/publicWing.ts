@@ -127,10 +127,11 @@ export class PublicWing {
       this.attendant.body,
     ];
   }
-  step(time: number, dt: number, p?: VectorLike) {
+  step(time: number, dt: number, p?: VectorLike, reserved = false) {
     const near = !!p && p.x > 10 && p.z >= (this.wanted ? 12 : 18);
     this.request(near || this.fraction > 0);
-    this.attendant.step(time, dt, p);
+    if (reserved) this.attendant.speed = 0;
+    else this.attendant.step(time, dt, p);
     const occupied = !!p && p.x > 15.5 && p.x < 20.5 && Math.abs(p.z - entrance) < 3.8;
     this.hold = occupied ? 1.6 : Math.max(0, this.hold - dt);
     this.fraction = Math.max(

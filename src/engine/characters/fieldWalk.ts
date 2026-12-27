@@ -80,6 +80,7 @@ export class WalkingPatch {
   readonly back: number;
   readonly frame: Frame;
   readonly solids: WalkingObstacle[] = [];
+  readonly sceneryCount: number;
   readonly city;
   readonly props;
   private readonly patch: Tread = { x: 0, z: 0, height: 0, grade: 0, width: 1, depth: 1 };
@@ -103,6 +104,7 @@ export class WalkingPatch {
     this.inverse = frame.rotation.clone().invert();
     const reach = half * Math.SQRT2 + 5;
     this.props = scenery?.collect(body, frame, reach, this.solids) ?? [];
+    this.sceneryCount = this.solids.length;
     this.city = scenery && settlementWalk(body, frame, reach, this.solids, world);
   }
 
@@ -228,7 +230,7 @@ export class BankWalk implements Deck {
   readonly home: WalkingPatch;
   private ground: WalkingPatch;
   private readonly canRoam: boolean;
-  private readonly world: SystemRuntime | undefined;
+  readonly world: SystemRuntime | undefined;
   private readonly ring: Vector3;
   private readonly point = new Vector3();
   private readonly listeners = new Set<() => void>();

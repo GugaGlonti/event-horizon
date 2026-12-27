@@ -146,6 +146,7 @@ export class Concourse implements Deck {
   readonly site: PortSite;
   readonly service = directory.body;
   readonly residents: Pedestrian[];
+  readonly population: Population;
   readonly socket = new Pedestrian('socket', 6.36, 3.05, 4.15, 0);
   readonly pip: (typeof contacts)[0];
   private readonly socketActive: boolean;
@@ -160,6 +161,7 @@ export class Concourse implements Deck {
     layout: BoardingLayout = peregrine,
   ) {
     this.layout = layout;
+    this.population = population;
     this.site = site;
     this.port = walkingPorts[site];
     if (!this.port.ports.some((id) => id === pad)) throw new Error('Unsupported walking pad');
@@ -221,13 +223,13 @@ export class Concourse implements Deck {
         : [this.pip, this.movingSocket, contacts[2], directory];
   }
 
-  step(time: number, dt: number, p: VectorLike | undefined, reserved: boolean) {
+  step(time: number, dt: number, p: VectorLike | undefined, reserved: boolean, speaker?: Box) {
     this.door.step(dt, p);
-    this.wing?.step(time, dt, p);
+    this.wing?.step(time, dt, p, !!speaker && this.wing.attendant.body === speaker);
     if (this.socketActive) {
       this.socket.step(time, dt, p, reserved);
     }
-    for (const resident of this.residents) resident.step(time, dt, p, false);
+    for (const resident of this.residents) resident.step(time, dt, p, resident.body === speaker);
   }
   sheltered(p: VectorLike) {
     // The pressure door separates the open pad from the corridor and lounge.

@@ -47,9 +47,9 @@ function survey(city: SettlementDefinition) {
       t = (vertices[c + 2] ?? 0) - z;
     lots.push({ x, z, u, v, w, t, det: u * t - w * v, height: vertices[a + 1] ?? 0 });
   }
-  const roads = layout.roads.map((road) => {
+  const roads = layout.roads.map((road, index) => {
     const axis = new Vector3(1, 0, 0).applyQuaternion(new Quaternion().fromArray(road.orientation));
-    return { ...road, axis };
+    return { ...road, axis, index };
   });
   return { rows, roads, lots };
 }
@@ -81,42 +81,45 @@ export function settlementWalk(
     const apron = approachPaving(city);
     const boxes = (station ?? settlementSpaceport(body, city)).boxes;
     const p = new Vector3();
-    for (const box of boxes) {
-      const [x, y, z] = box.center,
-        [w, h, d] = box.size;
-      const base = y - h / 2;
-      if (base > 9 || Math.hypot(x - origin.x, z - origin.z) > reach + Math.hypot(w, d) * 0.5)
-        continue;
-      const rotation = inverse.clone();
-      if (box.orientation) rotation.multiply(new Quaternion().fromArray(box.orientation));
-      // Project from the base so a tower's height cannot move its street footprint.
-      const point = new Vector3(x, base, z).sub(origin).applyQuaternion(inverse);
-      point.y += h / 2;
-      obstacles.push(
-        uprightBox(
-          box.buildingId ?? `${city.id}/apron`,
-          point,
-          new Vector3(w / 2, h / 2, d / 2),
-          rotation,
-        ),
-      );
-    }
     const rows = plan.rows;
-    for (let i = 0; i < rows.length; i += GARDEN_STRIDE) {
-      const size = rows[i + 2] ?? 0;
-      p.set(rows[i] ?? 0, 0, rows[i + 1] ?? 0).sub(origin);
-      if (p.lengthSq() > (reach + size * 0.1) ** 2) continue;
-      const point = p.clone().applyQuaternion(inverse);
-      point.y += size * 0.3;
-      obstacles.push(
-        uprightBox(
-          `${city.id}/tree/${i / GARDEN_STRIDE}`,
-          point,
-          new Vector3(size * 0.065, size * 0.32, size * 0.065),
-          inverse,
-        ),
-      );
+    function collectSolids(reach: number, obstacles: WalkingObstacle[]) {
+      for (const box of boxes) {
+        const [x, y, z] = box.center,
+          [w, h, d] = box.size;
+        const base = y - h / 2;
+        if (base > 9 || Math.hypot(x - origin.x, z - origin.z) > reach + Math.hypot(w, d) * 0.5)
+          continue;
+        const rotation = inverse.clone();
+        if (box.orientation) rotation.multiply(new Quaternion().fromArray(box.orientation));
+        // Project from the base so a tower's height cannot move its street footprint.
+        const point = new Vector3(x, base, z).sub(origin).applyQuaternion(inverse);
+        point.y += h / 2;
+        obstacles.push(
+          uprightBox(
+            box.buildingId ?? `${city.id}/apron`,
+            point,
+            new Vector3(w / 2, h / 2, d / 2),
+            rotation,
+          ),
+        );
+      }
+      for (let i = 0; i < rows.length; i += GARDEN_STRIDE) {
+        const size = rows[i + 2] ?? 0;
+        p.set(rows[i] ?? 0, 0, rows[i + 1] ?? 0).sub(origin);
+        if (p.lengthSq() > (reach + size * 0.1) ** 2) continue;
+        const point = p.clone().applyQuaternion(inverse);
+        point.y += size * 0.3;
+        obstacles.push(
+          uprightBox(
+            `${city.id}/tree/${i / GARDEN_STRIDE}`,
+            point,
+            new Vector3(size * 0.065, size * 0.32, size * 0.065),
+            inverse,
+          ),
+        );
+      }
     }
+    collectSolids(reach, obstacles);
     const lots = plan.lots.filter(
       ({ x, z, u, v, w, t }) =>
         x + Math.min(0, u, w) <= origin.x + reach &&
@@ -131,6 +134,16 @@ export function settlementWalk(
     const upY = new Vector3(0, 1, 0).applyQuaternion(local).y;
     return {
       name: city.name,
+      // Keep street schedules in fixed city coordinates across walking patch changes.
+      streets: {
+        city,
+        origin,
+        inverse,
+        roads: plan.roads,
+        collectSolids,
+        apron,
+        pads: station?.ports ?? [],
+      },
       height(x: number, y: number, z: number) {
         p.set(x, y, z).applyQuaternion(local).add(origin);
         let top = p.y;
