@@ -36,6 +36,7 @@ interface Ticket {
 }
 interface Peer {
   walking: boolean;
+  orbitalTraffic: boolean;
   id: string;
   event: number;
   actions: number;
@@ -220,6 +221,7 @@ export class StarSystemRoom extends Room {
     }
     this.peers.set(client.sessionId, {
       walking: pilot.walkingEnabled,
+      orbitalTraffic: join.orbitalTraffic === true,
       id,
       event: this.world.simulation.events.at(-1)?.id ?? 0,
       actions: 0,
@@ -572,6 +574,7 @@ export class StarSystemRoom extends Room {
           this.world.tick % this.config.tickRate === 0,
           peer.event,
           peer.walking,
+          peer.orbitalTraffic,
         );
         snapshot.tickMs = this.latestTickMs;
         snapshot.overruns = this.metrics.overruns;

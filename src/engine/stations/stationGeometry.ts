@@ -217,6 +217,19 @@ export function stationExtent(station: StationDefinition) {
   return colliders(station).extent;
 }
 
+/** Match the server impulse during input replay without predicting damage. */
+export function resolveStationContact(
+  start: Readonly<Vector3>,
+  end: Vector3,
+  velocity: Vector3,
+  hit: { fraction: number; normal: Vector3; velocity: Vector3 },
+) {
+  end.lerpVectors(start, end, hit.fraction).addScaledVector(hit.normal, 0.02);
+  const closing = hit.velocity.dot(hit.normal) - velocity.dot(hit.normal);
+  if (closing > 0) velocity.addScaledVector(hit.normal, closing * 1.08);
+  return closing;
+}
+
 /** Continuous sphere/expanded oriented-box sweep. Clearance queries include initial overlap. */
 export function traceStation(
   world: SystemRuntime,

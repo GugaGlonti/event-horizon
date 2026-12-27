@@ -100,6 +100,7 @@ export class MultiplayerSession {
     }
     this.buffer.push(snapshot, this.lastReceived);
     const simulation = this.combat.simulation;
+    simulation.stations?.traffic.synchronize(snapshot.time, snapshot.gateClocks);
     const local = snapshot.ships.find((ship) => ship.id === snapshot.playerId);
     const fitChanged = local && !sameFit(local.fit, simulation.player.config.fit);
     if (fitChanged) {
@@ -120,6 +121,11 @@ export class MultiplayerSession {
         : null;
     if (local && !this.busy()) {
       if (respawned || local.walk) this.prediction.reset();
+      this.prediction.setTraffic(
+        simulation.stations?.traffic,
+        snapshot.time,
+        simulation.player.radius,
+      );
       if (first || local.walk || fitChanged || local.hull <= 0 || local.transferring)
         this.prediction.controller.restore(local.flight);
       else this.prediction.reconcile(local.flight, snapshot.ack);

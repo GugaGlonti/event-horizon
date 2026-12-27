@@ -527,6 +527,7 @@ export class MultiplayerWorld {
     distant = false,
     afterEvent = 0,
     walking = true,
+    orbitalTraffic = true,
   ): WorldSnapshot {
     const pilot = this.pilots.get(id);
     if (!pilot) throw new Error('Player is not in this room.');
@@ -583,8 +584,10 @@ export class MultiplayerWorld {
     const autopilot = pilot.autopilot.readout;
     const recovery = this.simulation.stations?.facility(carrier);
     const ports = this.system.definition.stations ?? [];
+    const gateClocks = orbitalTraffic && this.simulation.stations?.traffic.snapshot();
     return {
       v: PROTOCOL_VERSION,
+      ...(gateClocks ? { gateClocks } : {}),
       ...(autopilot ? { autopilot } : {}),
       tick: this.tick,
       time: this.time,

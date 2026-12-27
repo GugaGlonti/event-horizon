@@ -79,6 +79,11 @@ function stationAreas(site: Site, boxes: readonly StationBox[]): Scope[] {
     add('exterior', 'all', 'Asteroid refinery', [approach, find('Ore crane')]);
     add('hall', 'all', 'Canteen & crane gallery', [room, entrance, find('Upper catwalk')]);
   }
+  add('traffic', 'all', 'Station operations', [
+    ...site.views.filter((v) => v.eventTime !== undefined),
+    approach,
+    room,
+  ]);
   // Use the construction section on the real flight shape. Never infer which
   // level or wing owns a box from its height or an axis-aligned footprint.
   for (const area of areas) {
@@ -191,13 +196,21 @@ export function areasFor(site: Site): Scope[] {
         boxes: boxes.filter((b) => b.section === 'hangar'),
       },
       {
+        id: 'traffic',
+        parent: 'all',
+        name: 'Station operations',
+        status: 'Authored',
+        views: site.views.filter((v) => v.eventTime !== undefined),
+        boxes: [],
+      },
+      {
         id: 'promenade',
         parent: 'all',
         name: 'Observation galleries',
         status: 'Authored',
         views: [
           view('West gallery', [-82, 42, 123], [-118, 41, 140], 58),
-          ...site.views.slice(9),
+          ...site.views.slice(9).filter((v) => v.eventTime === undefined),
         ],
         boxes: boxes.filter((b) => b.section === 'promenade'),
       },

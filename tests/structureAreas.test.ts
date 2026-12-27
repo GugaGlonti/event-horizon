@@ -110,10 +110,12 @@ describe.each(sites)('$id inspection hierarchy', (site) => {
       }
       if (site.id === 'orbital')
         expect(areas.find((a) => a.id === 'promenade')?.boxes.length).toBeGreaterThan(0);
+      else expect(areas.find((a) => a.id === 'traffic')?.boxes).toEqual([]);
     });
     if (site.id === 'orbital')
       it('isolates the hangar from both galleries and the exterior', () => {
         expect(selectedAreas(areas, 'hangar')).toEqual(new Set(['hangar']));
+        expect(areas.find((a) => a.id === 'traffic')?.views).toHaveLength(2);
       });
   }
 });

@@ -7,6 +7,7 @@ import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
 import type { FlightInput } from '@/engine/simulation/flightTypes';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { DOCKING_CONFIG } from './config';
+import { OrbitalTrafficControl } from './OrbitalTrafficControl';
 import {
   berthSelectionDistance,
   dockingGuidancePoint,
@@ -49,10 +50,12 @@ export class StationSimulation {
   readonly occupancy = new Map<string, string>();
   readonly world: SystemRuntime;
   readonly ships: ReadonlyMap<string, CombatShip>;
+  readonly traffic: OrbitalTrafficControl;
   private readonly environment: PlanetaryEnvironment;
   constructor(world: SystemRuntime, ships: ReadonlyMap<string, CombatShip>) {
     this.world = world;
     this.ships = ships;
+    this.traffic = new OrbitalTrafficControl(world);
     this.environment = new PlanetaryEnvironment(world);
   }
   /** Only a surviving, anchored carrier offers recovery. Never mutate the system catalogue. */
@@ -243,7 +246,11 @@ export class StationSimulation {
     const ship = this.ships.get(id);
     if (!ship) return false;
     const radius = ship.radius + DOCKING_CONFIG.hullClearance;
-    if (traceStation(this.world, from, to, radius)) return false;
+    if (
+      traceStation(this.world, from, to, radius) ||
+      this.traffic.trace(from, to, radius, 0, this.world.time, true)
+    )
+      return false;
     // A long sweep starting at a pad can exhaust conservative terrain advancement on small moons.
     // Bound the departure preflight to short sweeps, each with the same collision margin.
     let start = from;
@@ -375,6 +382,7 @@ export class StationSimulation {
     return null;
   }
   step(dt: number) {
+    this.traffic.step(dt, this.ships);
     const config = DOCKING_CONFIG;
     for (const [id, state] of this.leases) {
       const ship = this.ships.get(id),

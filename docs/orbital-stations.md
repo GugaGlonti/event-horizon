@@ -1,8 +1,9 @@
-# Orbital stations
+# Orbital stations and civilian operations
 
 These are three designs for existing catalogue entries. Map targets, leases and
 offline ship locations continue to use the established IDs. All pilot berths at a
 station reach the same public destination.
+Bay 07 and the wing gates handle scheduled traffic.
 
 | Design       | Map target          | System / body    | Station and central berth     | Public destination              |
 | ------------ | ------------------- | ---------------- | ----------------------------- | ------------------------------- |
@@ -22,7 +23,8 @@ outside passenger bridges and industrial equipment are inaccessible to walkers.
 Solara has six internal pads in a single through hangar. The first three keep
 the identifiers `hangar-1`, `port-east` and `port-west` for saved ships. Pads 04–06
 use `hangar-4` through `hangar-6`. The two glazed galleries share twelve lifts
-with the hangar. Use the east lifts for Gate 01.
+with the hangar. Use the east lifts for Gate 01. The four passenger gates and
+their bridges have independent schedules and never occupy a pilot pad.
 
 At Nivalis, three open arms radiate at 120° intervals from the elevator under
 the structural tube. Each ship lands 86 m from the centre, facing the lobby.
@@ -48,9 +50,60 @@ parked starts are `eclipse-berth` and `foundry-berth`. The original Solara
 
 **Structure Laboratory → Space Stations** opens Solara's [six-pad Manta](structure-laboratory.md#inspecting-a-place)
 directly. Choose **Ship platform** to walk or **Flight deck** to inspect the hangar.
-For Gate 01, open `orbital-lounge` in Character & Interior Laboratory.
+For Gate 01 and its scheduled liners, open `orbital-lounge` in Character & Interior Laboratory.
 
-## Adding a station
+At any of the three stations, choose **District / Facility → Station operations**
+and keep **In Context** for views from inside the building. These bookmarks
+start a disposable scene at an event-specific world time. The simulation then
+runs at normal speed. Choose an ordinary bookmark for a lighting comparison.
+
+| Station | Watch from inside        | Outside view     | What to watch for                                               |
+| ------- | ------------------------ | ---------------- | --------------------------------------------------------------- |
+| Solara  | Gallery · arriving liner | Gate 01 · bridge | A civilian liner docks beside the east gallery                  |
+| Nivalis | Orrery · supply run      | Shield · docking | Winter Stores passes the shield and approaches S1               |
+| Kharon  | Canteen · loading        | Gantry · loading | The crane transfers eight loads to the freighter before release |
+
+## How a visit works
+
+The pure schedule in `src/engine/stations/orbitalTraffic.ts` uses station metres
+and explicit world seconds. Each gate has an independent lane, an offset, a
+repeat period and a service roster. A reservation owns the entire visit from
+the inbound boundary through alignment, docking, turnaround, disconnect,
+reverse, pivot and departure. The next visit waits for the same lane. Visits
+retain their identity when a player blocks the route. An unobstructed cycle
+has the following contact intervals across the station.
+
+| Station | Gates | Time between arrivals | Gate period | Turnaround |
+| ------- | ----: | --------------------- | ----------: | ---------: |
+| Solara  |     4 | 44, 56, 48, 52 s      |       200 s |       42 s |
+| Nivalis |     2 | 420, 480 s            |       900 s |      152 s |
+| Kharon  |     3 | 102, 121, 137 s       |       360 s |      128 s |
+
+`OrbitalTrafficControl` owns elapsed delay and a hold mask per station. The
+authority checks approaching ships, stops obstructed lanes and releases them
+without compressing missed service time. Movement and equipment use the same
+adjusted time. Oriented hull and moving equipment boxes feed the flight and
+weapon tests. The HUD uses conservative proximity bounds. The station's static
+safety envelopes protect the industrial travel paths. The asteroid collision
+surface approximates the rock with sampled cells. Small mining drones are
+visual detail inside the work area.
+
+The nominal operating radius is 12 km. The collision broad phase includes
+another 1.5 km for lane offsets and hull extents. Civilian operations consume
+no AI ship slots. Outside the local route the timetable alone represents
+onward service. A delayed lane queues its own visits. It cannot divert them
+to another gate. Passengers follow local routines. Ticket sales, passenger
+transfer and riding as a passenger are outside this implementation.
+
+Protocol 34 clients opt in with `orbitalTraffic: true`. The server sends sparse
+`gateClocks` only for changed lanes' stations. Clients restore them before
+prediction and reconstruct poses at their render time. The server owns every
+hold. No vessel positions come from the client. Deploy client and server
+together. Older clients lack these visuals and the prior strict server join
+schema can reject a new client. Clock corrections belong to the live simulation
+and are recoverable from a room snapshot during reconnect.
+
+## Adding a station or service
 
 1. Define station-local poses, structural sections, berth mouths, openings and
    collision beside `mantaHangar.ts`, `eclipse.ts` or `foundry.ts`. Attach the builder to
@@ -64,9 +117,15 @@ For Gate 01, open `orbital-lounge` in Character & Interior Laboratory.
    permanent geometry to its actual source. Keep moving ships separate from
    architectural inventory. Scope geometry, canvases, materials, audio and
    reflection resources to their scene owners.
-4. Register disposable starts in `stationVisits.ts`, inspection bookmarks in
-   `structureSites.ts`, and membership in `structureAreas.ts`.
-   The lab reads the catalogue station directly. Keep inspection cameras in
+4. Register the gates, phase lengths, hull sizes and catalogue-backed routes in
+   `orbitalTraffic.ts`. Derive gear motion and collision from the same functions.
+   Sweep a complete cycle against structures, concurrent lanes and player
+   approaches. Include a blocked lane, recovery and a reconnect. For new visuals
+   extend `civilianFleet` and `OrbitalOperations`. The departure display uses the
+   real board rows. Solara arrival cues use the flight mix and comms controls.
+5. Register disposable starts in `stationVisits.ts`, inspection bookmarks and
+   event times in `structureSites.ts`, and membership in `structureAreas.ts`.
+   The lab reads the catalogue station directly. Keep inspection cameras and times in
    the bookmarks. Use the same station definition for pilots and inspection.
    Verify isolation, walkthrough, flight and cleanup on repeated site changes.
 
@@ -76,7 +135,7 @@ Use the default Vite development server and the browser setup in
 [Playtesting](playtesting/README.md). Replace the local origin as needed.
 
 ```sh
-npm test -- tests/orbitalWalking.test.ts tests/stations.test.ts tests/solaraOrbital.test.ts tests/manta tests/eclipse.test.ts tests/foundry.test.ts tests/offlineWalking.test.ts
+npm test -- tests/orbital tests/stations.test.ts tests/solaraOrbital.test.ts tests/manta tests/eclipse.test.ts tests/foundry.test.ts tests/offlineWalking.test.ts
 MEASURE_STATIONS=1 node scripts/playStructureSites.mjs http://127.0.0.1:5173 /tmp/station-views stations
 node scripts/playStructureSites.mjs http://127.0.0.1:5173 /tmp/station-inspection station-inspection
 npm run verify:realms -- http://127.0.0.1:5173 solo-walk
@@ -84,7 +143,8 @@ npm run verify:realms -- http://127.0.0.1:5173 hangar
 npm run verify:realms -- http://127.0.0.1:5173 directory
 ```
 
-The Main replay checks
+The orbital traffic tests sample complete cycles without a wall-clock wait.
+The network test uses two loopback connections. The Main replay checks
 Solara. The two other stations also have disposable walking starts and
 simulation checks. Short browser samples measure frame intervals and renderer
 counters. Use longer hardware-specific profiling before inferring capacity.

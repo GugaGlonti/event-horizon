@@ -444,6 +444,9 @@ try {
           await shot('catwalk-layout');
           await click('Overview');
         }
+        await scope('traffic', 'Authored');
+        await choose('Visibility', 'Isolated');
+        await capture(`${id}-operations`);
         console.log(id, { combined, room });
         continue;
       }

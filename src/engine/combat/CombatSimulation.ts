@@ -9,7 +9,7 @@ import {
 import type { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import type { StationSimulation } from '@/engine/stations/StationSimulation';
-import { traceStation } from '@/engine/stations/stationGeometry';
+import { resolveStationContact, traceStation } from '@/engine/stations/stationGeometry';
 import { breach, escort, raid } from './capital';
 import {
   type AiConfig,
@@ -445,6 +445,7 @@ export class CombatSimulation {
     team: CombatShip['team'],
     radius: number,
     motionFraction: number,
+    travel = 0,
   ) {
     this.hitFraction = 1;
     this.hitShip = null;
@@ -524,6 +525,12 @@ export class CombatSimulation {
       this.hitDetected = true;
     }
     const stationHit = this.environment && traceStation(this.environment.world, start, end, radius);
+    const vesselHit = this.stations?.traffic.trace(start, end, radius, travel);
+    if (vesselHit && vesselHit.fraction <= this.hitFraction) {
+      this.hitFraction = vesselHit.fraction;
+      this.hitShip = null;
+      this.hitDetected = true;
+    }
     if (stationHit && stationHit.fraction <= this.hitFraction) {
       this.hitFraction = stationHit.fraction;
       this.hitShip = null;
@@ -563,7 +570,7 @@ export class CombatSimulation {
       }
       shot.previous.copy(shot.position);
       this.end.copy(shot.position).addScaledVector(shot.velocity, travel);
-      this.trace(shot.position, this.end, shot.owner, shot.team, shot.radius, travel / dt);
+      this.trace(shot.position, this.end, shot.owner, shot.team, shot.radius, travel / dt, travel);
       shot.position.lerp(this.end, this.hitFraction);
       shot.life -= dt;
       shot.range = Math.max(0, shot.range - shot.speed * travel);
@@ -694,19 +701,20 @@ export class CombatSimulation {
       // Preserve the terrain/grounding response while retaining impulses from the sphere solve.
       if (ship.controller.environment)
         ship.velocity.add(ship.integratedVelocity).sub(ship.motionVelocity);
-      const hit =
+      const stationHit =
         this.environment &&
         !ship.controller.flightLocked &&
         traceStation(this.environment.world, ship.previous, ship.position, ship.radius, dt);
+      const vesselHit =
+        !ship.controller.flightLocked &&
+        this.stations?.traffic.trace(ship.previous, ship.position, ship.radius, dt);
+      const hit =
+        vesselHit && (!stationHit || vesselHit.fraction < stationHit.fraction)
+          ? vesselHit
+          : stationHit;
       if (hit) {
-        ship.position
-          .lerpVectors(ship.previous, ship.position, hit.fraction)
-          .addScaledVector(hit.normal, 0.02);
-        const closing = -ship.velocity.clone().sub(hit.velocity).dot(hit.normal);
-        if (closing > 0) {
-          ship.velocity.addScaledVector(hit.normal, closing * 1.08);
-          this.damage(ship, impactDamage(closing, ship.config.mass), hit.stationId);
-        }
+        const closing = resolveStationContact(ship.previous, ship.position, ship.velocity, hit);
+        if (closing > 0) this.damage(ship, impactDamage(closing, ship.config.mass), hit.stationId);
       }
       if (ship.controller.flightLocked) ship.sync();
       else ship.controller.resolveMotion(ship.position, ship.velocity);

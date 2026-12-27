@@ -2,6 +2,7 @@ import { type DeckAnchor, ShipBoarding } from '@/engine/characters/peregrineBoar
 import { type PortSite, walkingPorts } from '@/engine/characters/walkingPorts';
 import type { UrbanPlan } from '@/engine/planetary/urbanPlan';
 import { eclipseRoom, eclipseShield, keel } from '@/engine/stations/eclipse';
+import { orbitalGates } from '@/engine/stations/orbitalTraffic';
 import type { Position3 } from '@/engine/world/worldTypes';
 import { mantaViews } from './mantaViews';
 import type { RealmScenario } from './realmTypes';
@@ -10,7 +11,7 @@ import { stationVisits } from './stationVisits';
 
 export const siteLights = ['Day', 'Twilight', 'Night', 'Emergency'] as const;
 export type SiteLight = (typeof siteLights)[number];
-export type Viewpoint = { name: string } & (
+export type Viewpoint = { name: string; eventTime?: number } & (
   | { eye: Position3; target: Position3; fov: number }
   | {
       anchor: DeckAnchor;
@@ -29,6 +30,21 @@ export interface Site {
 // Local metres in the first berth frame, like the walking deck and the ship.
 export function view(name: string, eye: Position3, target: Position3, fov = 46): Viewpoint {
   return { name, eye, target, fov };
+}
+// Start the disposable simulation at the actual next service. Eclipse's
+// first gate alternates supply and inspection runs every other cycle.
+function operations(
+  site: 'orbital' | 'eclipse' | 'foundry',
+  name: string,
+  eye: Position3,
+  target: Position3,
+  fov: number,
+  lead: number,
+) {
+  const gate = orbitalGates(walkingPorts[site].station)[0];
+  if (!gate) throw Error('Missing civilian gate');
+  const contact = gate.offset + gate.period * (site === 'eclipse' ? 2 : 1);
+  return { ...view(name, eye, target, fov), eventTime: contact - lead };
 }
 
 function walk(name: string, x: number, z: number, yaw = 0, level = 0): Viewpoint {
@@ -126,6 +142,8 @@ export const sites: Site[] = [
     times: { Day: 6, Twilight: 3000, Night: 7000, Emergency: 7000 },
     views: [
       ...mantaViews,
+      operations('orbital', 'Gallery · arriving liner', [182, 42, -4], [239, 42, -86], 52, 15),
+      operations('orbital', 'Gate 01 · bridge', [281, 79, -189], [211, 42, -86], 49, 10),
     ],
   },
   {
@@ -147,6 +165,22 @@ export const sites: Site[] = [
       walk('Workshop', -3.6, -13.1, 0),
       walk('Pad access', 4.8, -12, Math.PI),
       walk('Boarding gallery', 4, -75, 0.4),
+      operations(
+        'eclipse',
+        'Orrery · supply run',
+        eclipseView(eclipseRoom[0] + 13, eclipseRoom[1] + 1.68, eclipseRoom[2] - 1.4),
+        eclipseView(760, 4, 237),
+        35,
+        11,
+      ),
+      operations(
+        'eclipse',
+        'Shield · docking',
+        eclipseView(320, 0, 516),
+        eclipseView(770, 12, 223),
+        33,
+        14,
+      ),
       view('Observation pod', eclipseView(-294, -5, 138), eclipseView(-149, -24, -4), 32),
       view('Survey pads', [0, 133, 264], [0, 8, -keel.berth + 17], 21),
       view('Lower keel', [0, 184, 448], [0, 53, -keel.berth], 22),
@@ -178,6 +212,8 @@ export const sites: Site[] = [
       walk('Workshop', 12.9, 3.8, -0.15),
       lounge,
       gallery,
+      operations('foundry', 'Canteen · loading', [23.6, 0.6, -64.4], [63, 18, -20], 64, -4),
+      operations('foundry', 'Gantry · loading', [22, 38, 150], [86, 30, 26], 63, -4),
     ],
   },
 ];
@@ -190,7 +226,7 @@ export function siteScenario(
   const bookmark = start === 'Flight' ? null : start;
   const port = walkingPorts[site.id];
   const departure = bookmark && 'anchor' in bookmark && bookmark.departure;
-  const time = site.times[light];
+  const time = bookmark?.eventTime ?? site.times[light];
   return {
     id: bookmark
       ? ('anchor' in bookmark && bookmark.startId) ||

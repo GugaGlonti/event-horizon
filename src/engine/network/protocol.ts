@@ -20,6 +20,7 @@ import { MAX_SUBLIGHT_THROTTLE } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import type { GameplayAction } from '@/engine/simulation/shipActions';
 import { MAX_SYSTEM_PORTS } from '@/engine/stations/config';
+import type { GateClock } from '@/engine/stations/OrbitalTrafficControl';
 import { type PadLease, STATION_SERVICES } from '@/engine/stations/stationTypes';
 import { NETWORK_TICK_RATE } from './config';
 import { socialOperation } from './social';
@@ -51,6 +52,7 @@ export const joinSchema = z
     ticket: z.string().uuid().optional(),
     fleet: z.literal(true).optional(),
     walking: z.literal(true).optional(),
+    orbitalTraffic: z.literal(true).optional(),
     fleetToken: fleetTokenSchema.optional(),
   })
   .refine(
@@ -222,6 +224,7 @@ export interface WorldSnapshot {
   tickMs: number;
   overruns: number;
   roster: string[];
+  gateClocks?: GateClock[] | undefined;
   ports: { stationId: string; portId: string; occupant: string | null }[];
   ships: ShipState[];
   projectiles: ShotState[];
@@ -381,6 +384,16 @@ export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
   tickMs: scalar,
   overruns: scalar,
   roster: z.array(id).max(COMBAT_ENTITY_LIMITS.ships),
+  gateClocks: z
+    .array(
+      z.strictObject({
+        stationId: id,
+        delays: z.array(scalar.nonnegative()).min(1).max(4),
+        held: z.number().int().min(0).max(15),
+      }),
+    )
+    .max(3)
+    .optional(),
   ports: z
     .array(z.strictObject({ stationId: id, portId: id, occupant: id.nullable() }))
     .max(MAX_SYSTEM_PORTS + 2),

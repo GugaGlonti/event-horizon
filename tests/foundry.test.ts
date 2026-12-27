@@ -15,9 +15,12 @@ import {
   ironMeridian,
   loadingPier,
   oreBay,
+  oreSocket,
   pierEdges,
 } from '@/engine/stations/foundry';
+import { foundryHoist, orbitalGates, orbitalTraffic } from '@/engine/stations/orbitalTraffic';
 import { createOrbitalFacility } from '@/engine/stations/stations';
+import { equipmentParts, vesselParts } from '@/features/stations/civilianFleet';
 import { foundryGeometry } from '@/features/stations/foundryGeometry';
 
 describe('Kharon Refinery', () => {
@@ -67,6 +70,44 @@ describe('Kharon Refinery', () => {
       }
     } finally {
       for (const g of Object.values(parts)) g.dispose();
+      material.dispose();
+    }
+  });
+
+  it('lands all eight bins flat in the open racks of the actual freighter mesh', () => {
+    const gate = orbitalGates(foundryId)[0];
+    if (!gate) throw Error('Missing F1');
+    const parts = vesselParts('freighter');
+    const equipment = equipmentParts();
+    const material = new MeshBasicMaterial({ side: DoubleSide });
+    const hull = new Mesh(parts.body, material);
+    try {
+      equipment.bin.computeBoundingBox();
+      const bounds = equipment.bin.boundingBox;
+      if (!bounds) throw Error('Missing bin bounds');
+      for (let i = 0; i < 8; i++) {
+        const t = gate.offset + 6 + ((gate.timing[3] - 8) * (i + 0.671)) / 8;
+        const vessel = orbitalTraffic(foundryId, t).find((v) => v.gateIndex === 0);
+        if (!vessel) throw Error('Missing ore freighter');
+        const hoist = foundryHoist(vessel);
+        const target = oreSocket(i);
+        expect(hoist).toMatchObject({ ...target, loaded: i + 1, carrying: false });
+        hull.position.fromArray(vessel.position);
+        hull.scale.fromArray(vessel.size);
+        hull.quaternion.fromArray(vessel.orientation);
+        hull.updateMatrixWorld();
+        const bottom = target.y + bounds.min.y * 10;
+        for (const dx of [-6.9, 0, 6.9])
+          for (const dz of [-9.4, 0, 9.4]) {
+            const ray = new Raycaster(
+              new Vector3(target.x + dx, 80, target.z + dz),
+              new Vector3(0, -1, 0),
+            );
+            expect(ray.intersectObject(hull)[0]?.point.y).toBeCloseTo(bottom, 3);
+          }
+      }
+    } finally {
+      for (const g of [...Object.values(parts), ...Object.values(equipment)]) g.dispose();
       material.dispose();
     }
   });

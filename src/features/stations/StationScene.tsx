@@ -35,6 +35,7 @@ import { BerthAccess } from './BerthAccess';
 import { berthMarkings } from './berthMarkings';
 import { EclipseStation } from './EclipseStation';
 import { FoundryStation } from './FoundryStation';
+import { OrbitalOperations } from './OrbitalOperations';
 import { SixPadManta } from './SixPadManta';
 import { stationFinish } from './stationFinish';
 
@@ -196,6 +197,7 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
         dispose={null}
       />
       <group ref={fixtures}>{station.walkways && <BerthAccess station={station} />}</group>
+      {site && <OrbitalOperations stationId={station.id} session={session} />}
       <group ref={details} visible={false}>
         {solara ? (
           <SixPadManta session={session} />

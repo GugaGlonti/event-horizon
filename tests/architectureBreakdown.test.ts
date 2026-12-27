@@ -92,6 +92,7 @@ describe('Architectural inventory', () => {
         ).toBe(true);
         expect(row.triangles, row.id).toBeGreaterThan(0);
       }
+      expect(scoped(rows, areas, 'traffic')).toEqual([]);
       const room =
         site.id === 'orbital' ? 'promenade' : site.id === 'eclipse' ? 'observatory' : 'hall';
       const view =

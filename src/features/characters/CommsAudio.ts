@@ -12,7 +12,12 @@ function announcement(text: string) {
   return { text, priority: 0, channel: 'Station PA', kind: 'station' } as const;
 }
 
+const gateCalls = ['gate1', 'gate2', 'gate3', 'gate4'] as const;
 const messages = {
+  gate1: announcement('Attention please. An inbound flight has docked at Gate 01.'),
+  gate2: announcement('Attention please. An inbound flight has docked at Gate 02.'),
+  gate3: announcement('Attention please. An inbound flight has docked at Gate 03.'),
+  gate4: announcement('Attention please. An inbound flight has docked at Gate 04.'),
   collision: warning('Collision alert!', 5),
   exposure: warning('Hazardous exposure. Return to shelter.', 5, 'Suit'),
   hull: warning('Hull integrity critical!', 4),
@@ -78,10 +83,12 @@ export class CommsAudio {
     for (const listener of this.listeners) listener();
   }
 
-  private preload(context: AudioContext) {
-    this.loading = new AbortController();
+  private gatePack = false;
+  private preload(context: AudioContext, gates = false) {
+    this.loading ??= new AbortController();
     const { signal } = this.loading;
     for (const id of Object.keys(messages) as Message[]) {
+      if (id.startsWith('gate') !== gates) continue;
       void fetch(`${root}${id}.wav`, { signal })
         .then(async (response) => {
           if (!response.ok) return;
@@ -94,6 +101,22 @@ export class CommsAudio {
     }
   }
 
+  gateArrival(index: number) {
+    const id = gateCalls[index];
+    if (
+      !id ||
+      this.site !== 'orbital' ||
+      !this.enabled ||
+      this.busy ||
+      this.chime ||
+      this.danger ||
+      this.active ||
+      this.dialogue.current
+    )
+      return false;
+    this.play(id, performance.now() / 1000);
+    return true;
+  }
   private play(id: Message, now: number) {
     const clip = this.clips.get(id);
     this.stopVoice();
@@ -132,6 +155,10 @@ export class CommsAudio {
     const outside =
       walking && visit.outdoors?.conditions && !visit.sheltered ? visit.outdoors : null;
     const site = walking && !visit.outdoors?.roaming ? (visit.station?.site ?? null) : null;
+    if (site === 'orbital' && context && this.volume && !this.gatePack) {
+      this.gatePack = true;
+      this.preload(context, true);
+    }
     const sealed = !!outside && suits[outside.pilot.suit].sealed;
     const exposed =
       !!outside?.conditions && exposureRate(outside.conditions, outside.pilot.suit) > 0;
@@ -222,6 +249,7 @@ export class CommsAudio {
   dispose() {
     this.stop();
     this.loading?.abort();
+    this.gatePack = false;
     this.loading = null;
     this.site = null;
     this.last.clear();

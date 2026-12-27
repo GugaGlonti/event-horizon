@@ -419,7 +419,7 @@ export class FlightSession {
   private networkArrival: { playerId: string; contactId?: string } | null = null;
   readonly exploration: ExplorationSession;
   readonly journey = new HyperspaceFlight();
-  private readonly audioMix = new FlightAudioMix();
+  readonly audioMix = new FlightAudioMix();
   readonly speech = new DialogueAudio(this.audioMix);
   readonly comms = new CommsAudio(this.audioMix, this.speech);
   private readonly alertAudio = new FlightAlertAudio(this.audioMix);

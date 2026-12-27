@@ -461,7 +461,7 @@ export default function DestinationLaboratory({
             <SceneErrorBoundary
               key={[
                 site.id,
-                piloting ? 'ship' : walking ? view.name : 'orbit',
+                piloting ? 'ship' : walking ? view.name : (view.eventTime ?? 'orbit'),
                 light,
                 revision,
               ].join('/')}
@@ -787,6 +787,7 @@ function Readout({
               {area.name} · {Math.floor(session.renderWorld.time)} s
             </p>
           )}
+          {area.id === 'traffic' && <p>Moving craft excluded from architecture totals</p>}
           {inspection && <p>Camera {inspection.altitude.toFixed(0)} m above surface</p>}
           <p>{stats.workerFailures} worker errors</p>
           <p>

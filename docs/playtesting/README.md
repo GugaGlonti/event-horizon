@@ -856,12 +856,13 @@ remain unmeasured by this check.
 ### Orbital arrivals and walking routes
 
 See [Orbital stations](../orbital-stations.md) for all three production visits,
-the five additional Character & Interior Laboratory starts and the station inspection replays.
+the five additional Character & Interior Laboratory starts, timed Station operations
+bookmarks and the station inspection replays.
 
 ### Solara Orbital and Survey Hangar 1
 
 In **Pad Landing Laboratory**, choose **Solara Orbital · Manta wings** (`solara-ring`).
-Check both hangar openings, the six internal pads and the glazed wings. Use the map to
+Check both hangar openings, the six internal pads, the glazed wings and the moving liners. Use the map to
 select **Solara Orbital → GO**. The deck, workshop and glass gallery should remain
 visible through touchdown and **Tab** departure. **Survey Hangar 1 · flight deck**
 (`survey-deck`) starts inside the entrance for a closer look in chase and cockpit views.
