@@ -31,9 +31,20 @@ With a card focused, use Left/Right or Home/End to move between realms and Enter
 
 ## Set up and fly
 
-1. Open **Esc → Laboratory**. Pick a scenario and choose **Start scenario**. Surface starts accept
-   a bounded altitude and heading. Astronomical starts accept an explicit world time. Use **Reset
-   scenario** to repeat the run with the same setup. Both actions create a new offline session.
+Expand **Test controls** at the top of any Test Realm to switch scenarios, reset the active
+one and check the shortcuts for the current exercise. Click the tab again or click outside
+to close it. The panel stays out of Main.
+
+In the asset and structure labs the scenario selector changes viewing modes immediately.
+Reset reloads the view with the current model or gallery settings. On the character stage
+and walking courses the selector switches directly between the stage, drills and ship starts.
+
+1. In flight, select a scenario, adjust any settings and choose **Start scenario**. Surface
+   starts accept altitude and heading. Systems with celestial bodies accept world time.
+   **Reset scenario** repeats the active start with its last applied values, even if you
+   have edited the fields or selected another start. Both actions create a new offline
+   session. Disconnect from multiplayer first. Use **Esc → Laboratory** for diagnostics,
+   visual overlays, benchmarks and simulated load failures.
 2. Scenario starts place the ship directly in a validated reference frame. To test continuous
    motion, use this placement once at the beginning, close the menu, then use normal controls.
    Hold **V** from _Low orbit · descent_ to reach Pelagos Survey Base. Press **Tab** to take off from
@@ -131,8 +142,7 @@ tether and a supported pilot.
 
 A flight button leaves the stage and starts a fresh solo session. **Landed P-8** has full hull,
 **Worn P-8** has 48% hull and 40% fuel, and **Hangar approach** starts outside with no lease.
-Switch between these starts through **Esc → Laboratory**. Return to the selector and re-enter
-the lab for the stage.
+Use **Test controls** to switch between starts or choose **Back to stage** to return to the character viewer.
 
 At **Survey Hangar 1**, press **F** to exit once the P-8 settles. **O** toggles the
 test gate when the jump path is clear. Close it as the canopy opens. Wait for the pilot

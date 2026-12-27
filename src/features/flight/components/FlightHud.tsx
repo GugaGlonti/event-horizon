@@ -33,6 +33,7 @@ import type { FlightSession } from '@/features/flight/FlightSession';
 import { getCombatEntryProgress, getFuelRange } from '@/features/flight/flightInstruments';
 import { useCombatLighting } from '@/features/flight/useCombatLighting';
 import { PlanetaryHud } from '@/features/planets/PlanetaryHud';
+import { FlightTestPanel, type FlightTestSetup } from '@/features/realms/FlightTestPanel';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
@@ -159,12 +160,14 @@ export function FlightHud({
   guidanceRef,
   onLeave,
   laboratory,
+  testSetup,
 }: {
   session: FlightSession;
   markersRef: Ref<NavigationMarkerView>;
   guidanceRef: Ref<CollisionGuidanceView>;
   onLeave: () => void;
   laboratory?: ReactNode;
+  testSetup: FlightTestSetup;
 }) {
   const instruments = useRef<HTMLDivElement>(null);
   const scanlines = useSceneStore((state) => state.scanlines);
@@ -206,7 +209,13 @@ export function FlightHud({
   );
   const deployed = fleet.profile ? activeShip(fleet.profile) : null;
   const deployedModel = session.currentModel;
-  if (dead && !busy) return <CombatHud session={session} />;
+  if (dead && !busy)
+    return (
+      <>
+        <CombatHud session={session} />
+        {session.developerTools && <FlightTestPanel session={session} {...testSetup} destroyed />}
+      </>
+    );
   const radio =
     session.radioView && !pauseMenuOpen && !mapOpen && ready && !busy ? (
       <CrewRadioHud session={session} view={session.radioView} />
@@ -216,9 +225,19 @@ export function FlightHud({
   );
   const access =
     session.visit && !pauseMenuOpen && !mapOpen && ready ? <BoardingHud session={session} /> : null;
+  const testPanel =
+    session.developerTools &&
+    ready &&
+    !pauseMenuOpen &&
+    !mapOpen &&
+    !busy &&
+    !session.visit?.focus ? (
+      <FlightTestPanel session={session} {...testSetup} />
+    ) : null;
   if (session.visit?.access.away)
     return (
       <>
+        {testPanel}
         {access}
         {standaloneRadio}
         <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
@@ -329,6 +348,7 @@ export function FlightHud({
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-space/15 via-space/5 to-transparent"
       />
+      {testPanel}
       <CollisionGuidance ref={guidanceRef} />
       <HyperspaceLaneMap exploration={session.exploration} />
       <header

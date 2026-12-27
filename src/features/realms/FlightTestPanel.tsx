@@ -1,0 +1,185 @@
+import { useState } from 'react';
+import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
+import type { FlightSession } from '@/features/flight/FlightSession';
+import { useCombatStore } from '@/stores/combatStore';
+import { useFlightStore } from '@/stores/flightStore';
+import { InspectionControls, ScenarioControls, type ScenarioProps } from './ScenarioControls';
+import { type Binding, panelInput, TestRealmPanel } from './TestRealmPanel';
+
+export type FlightTestSetup = Omit<ScenarioProps, 'session'> & {
+  onCharacterStage?: (() => void) | undefined;
+};
+
+function ArenaActions({ session }: { session: FlightSession }) {
+  const busy = useCombatStore((state) => state.readout.hostiles > 0);
+  const [size, setSize] = useState(String(ENCOUNTER_CONFIG.enemies));
+  const [failed, setFailed] = useState(false);
+  const count = Number(size);
+  const valid = Number.isInteger(count) && count >= 1 && count <= ENCOUNTER_CONFIG.maximumEnemies;
+  return (
+    <fieldset disabled={busy} className="flex flex-wrap items-end gap-2 border-t border-line pt-2">
+      <legend className="sr-only">Encounter</legend>
+      <label className="w-24 text-phosphor-dim">
+        Hostile count
+        <input
+          type="number"
+          min={1}
+          max={ENCOUNTER_CONFIG.maximumEnemies}
+          value={size}
+          onChange={(event) => setSize(event.currentTarget.value)}
+          className={panelInput}
+        />
+      </label>
+      <InstrumentButton
+        className="flex-1"
+        disabled={!valid}
+        onClick={() => setFailed(!session.startLabEncounter(count))}
+      >
+        Start patrol
+      </InstrumentButton>
+      <InstrumentButton onClick={() => setFailed(!session.startEncounter(true))}>
+        Practice target
+      </InstrumentButton>
+      {!valid && (
+        <p className="w-full text-instrument">Choose 1–{ENCOUNTER_CONFIG.maximumEnemies} ships.</p>
+      )}
+      {busy && (
+        <p className="w-full text-phosphor-dim">
+          Reset the scenario to clear the active encounter.
+        </p>
+      )}
+      {failed && !busy && <p role="status">Move into clear space and try again.</p>}
+    </fieldset>
+  );
+}
+
+function shortcuts(session: FlightSession): Binding[] {
+  const { visit, scenario } = session;
+  const flight: Binding[] = [
+    ['W / S', 'Adjust throttle'],
+    ['C', 'Cycle cameras'],
+  ];
+  const approach: Binding[] = [
+    ['Tab', 'Confirm the displayed flight action'],
+    ['R / V', 'Lift or descend'],
+  ];
+  switch (session.realm.metadata.id) {
+    case 'combat-arena':
+      return [
+        ['B', `Start a ${ENCOUNTER_CONFIG.enemies}-ship patrol`],
+        ['N / X', 'Cycle targets or clear the lock'],
+        ['1–4 / Space', 'Select a weapon and fire in Combat'],
+      ];
+    case 'character-lab':
+      if (!visit) return approach;
+      return [
+        ['F', 'Exit or board your ship'],
+        ['E', 'Interact on foot'],
+        ['B', 'Toggle directions back to the ship'],
+        ['O', visit.obstructed ? 'Raise the boarding gate' : 'Lower the boarding gate'],
+      ];
+    case 'flight-range':
+      return scenario?.inspection
+        ? [
+            ['Drag', 'Orbit in chase view'],
+            ['C', 'Cycle flight cameras'],
+          ]
+        : [...flight, ['Shift', 'Boost at full throttle'], ['S twice', 'Set throttle to zero']];
+    case 'transition-range':
+      return [
+        ['M', 'Choose a system on the galaxy map'],
+        ['Enter', 'Confirm the course on the map'],
+        ['L', 'Cycle the lane display during a jump'],
+      ];
+    case 'fleet-lab':
+      return [...approach, ['G', 'Switch Sublight and Combat'], ['Space', 'Fire in Combat']];
+    case 'docking-lab':
+      return [...approach, ['M', 'Select a destination'], ['X', 'Clear the target']];
+    case 'capital-lab':
+    case 'planetary-lab':
+      return [...approach, ['M', 'Open the planetary chart'], ['C', 'Cycle cameras']];
+    case 'sandbox':
+      return scenario?.configurableAsteroids
+        ? [...flight, ['A / D', 'Strafe around debris']]
+        : approach;
+    default:
+      return flight;
+  }
+}
+
+function FlightActions({ session }: { session: FlightSession }) {
+  const action = useFlightStore((state) => state.contextAction);
+  const toggleCamera = useFlightStore((state) => state.toggleCamera);
+  const mode = useFlightStore((state) => state.flightMode);
+  if (session.combat.manualEncounters) return <ArenaActions session={session} />;
+  if (session.scenario?.inspection) return <InspectionControls session={session} compact />;
+  const visit = session.visit;
+  if (visit && !visit.shared && !visit.offline)
+    return (
+      <InstrumentButton
+        disabled={!!session.boardingBlocker}
+        onClick={() => {
+          if (!session.boardingBlocker) visit.toggleGate();
+        }}
+      >
+        {visit.obstructed ? 'Raise boarding gate' : 'Lower boarding gate'}
+      </InstrumentButton>
+    );
+  return (
+    <div className="flex flex-wrap gap-2">
+      {session.exploration.canOpenMap() && (
+        <InstrumentButton className="flex-1" onClick={() => session.exploration.openMap()}>
+          Open map
+        </InstrumentButton>
+      )}
+      {action && action.kind !== 'guidance' && (
+        <InstrumentButton className="flex-1" onClick={session.contextAction}>
+          {action.label}
+        </InstrumentButton>
+      )}
+      {session.realm.metadata.id === 'fleet-lab' ? (
+        <InstrumentButton className="flex-1" onClick={session.toggleFlightMode}>
+          Switch to {mode === 'travel' ? 'Combat' : 'Sublight'}
+        </InstrumentButton>
+      ) : (
+        <InstrumentButton className="flex-1" onClick={toggleCamera}>
+          Cycle camera
+        </InstrumentButton>
+      )}
+    </div>
+  );
+}
+
+export function FlightTestPanel({
+  session,
+  onScenario,
+  setup,
+  onCharacterStage,
+  destroyed = false,
+}: FlightTestSetup & { session: FlightSession; destroyed?: boolean }) {
+  if (!session.developerTools || !session.scenario) return null;
+  return (
+    <TestRealmPanel
+      title={session.realm.metadata.name}
+      info={
+        destroyed
+          ? 'Reset to repeat this scenario or choose another starting point.'
+          : session.combat.manualEncounters
+            ? `Patrol ships return after ${ENCOUNTER_CONFIG.respawnDelay} seconds. The practice drone stays still and does not respawn.`
+            : `Active · ${session.scenario.name}`
+      }
+      bindings={destroyed ? [] : shortcuts(session)}
+    >
+      <ScenarioControls session={session} setup={setup} onScenario={onScenario} compact />
+      {onCharacterStage ? (
+        <div className="flex gap-2 [&>button]:flex-1">
+          {!destroyed && <FlightActions session={session} />}
+          <InstrumentButton onClick={onCharacterStage}>Back to stage</InstrumentButton>
+        </div>
+      ) : (
+        !destroyed && <FlightActions session={session} />
+      )}
+    </TestRealmPanel>
+  );
+}

@@ -92,7 +92,15 @@ export function prepareFlightSession(
   );
 }
 
-export function App({ session, setup, onLeave, onReady, onFailure, onScenario }: RealmGameProps) {
+export function App({
+  session,
+  setup,
+  onLeave,
+  onReady,
+  onFailure,
+  onScenario,
+  onCharacterStage,
+}: RealmGameProps) {
   const { realm, scenario } = session;
   const vignette = useSceneStore((state) => state.graphics.effects);
   const dead = useCombatStore((state) => state.readout.dead);
@@ -177,6 +185,7 @@ export function App({ session, setup, onLeave, onReady, onFailure, onScenario }:
           markersRef={markersRef}
           guidanceRef={guidanceRef}
           onLeave={onLeave}
+          testSetup={{ onScenario, setup, onCharacterStage }}
           laboratory={
             session.developerTools ? (
               <LaboratoryPanel session={session} onScenario={onScenario} setup={setup} />

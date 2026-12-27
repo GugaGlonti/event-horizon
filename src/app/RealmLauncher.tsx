@@ -12,6 +12,7 @@ export interface RealmGameProps {
   onLeave: () => void;
   onReady: () => void;
   onFailure: (message?: string) => void;
+  onCharacterStage?: () => void;
   onScenario: (scenarioId: string, setup?: ScenarioSetup) => void;
   setup?: ScenarioSetup | undefined;
 }
@@ -154,6 +155,13 @@ export function RealmLauncher() {
                   'The flight deck could not start. Check WebGL 2 and hardware acceleration.',
               });
             },
+            ...(import.meta.env.DEV && realm.metadata.id === CHARACTER_LAB_ID
+              ? {
+                  onCharacterStage: () => {
+                    if (generation.current === token) select({ realmId: CHARACTER_LAB_ID });
+                  },
+                }
+              : {}),
             onScenario: (scenarioId, setup) => {
               const { time, altitude, heading } = setup ?? {};
               const between = (value: number | undefined, min: number, max: number) =>

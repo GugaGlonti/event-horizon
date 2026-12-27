@@ -5,6 +5,7 @@ import { characterStarts } from '@/engine/realms/characterLab';
 import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
 import { movingCourse, sealedChamber, walkingCourse } from '@/engine/realms/walkingCourse';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
+import { LabSelector, panelInput, TestRealmPanel } from '@/features/realms/TestRealmPanel';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import {
   bears,
@@ -92,16 +93,60 @@ export function CharacterLaboratory({
   const keepReferencePose = () => {
     if (reference && timeline.current) seek.current = timeline.current.valueAsNumber / 1000;
   };
+  const resetStage = () => {
+    seek.current = null;
+    setFit(undefined);
+    setStatus('Reloading…');
+    setRevision((v) => v + 1);
+  };
+  const returnToStage = () => {
+    setStatus('Loading…');
+    setFit(undefined);
+    setCourse(undefined);
+  };
+  const chooseView = (next: View) => {
+    if (view !== next) setProposal(false);
+    keepReferencePose();
+    setView(next);
+  };
+  const chooseClip = (name: string) =>
+    setClips(clips.map((clip, i) => (reference || i === selected ? name : clip)));
+  const chooseScenario = (id: string) => {
+    if (id === 'stage') return returnToStage();
+    const deck = [walkingCourse, movingCourse, sealedChamber].find((item) => item.id === id);
+    if (deck) {
+      if (reference) showLineup(false);
+      setCourse(deck);
+    } else if (id === 'resume' && saved) onStart('landed-p8', true);
+    else if (characterStarts.some((start) => start.id === id)) onStart(id);
+  };
+  const scenarios = (
+    <>
+      <option value="stage">Character stage</option>
+      <optgroup label="Walking courses">
+        <option value={walkingCourse.id}>Collision course</option>
+        <option value={movingCourse.id}>Moving station</option>
+        <option value={sealedChamber.id}>Sealed chamber</option>
+      </optgroup>
+      <optgroup label="Ship and surface starts">
+        {saved && <option value="resume">Resume parked visit</option>}
+        {characterStarts.map((start) => (
+          <option key={start.id} value={start.id}>
+            {start.name}
+          </option>
+        ))}
+      </optgroup>
+    </>
+  );
   if (course)
     return (
       <WalkingLaboratory
         deck={course}
         dog={crewIds[selected] ?? crewIds[1]}
-        onReturn={() => {
-          setStatus('Loading…');
-          setFit(undefined);
-          setCourse(undefined);
-        }}
+        key={course.id}
+        onReturn={returnToStage}
+        onScenario={chooseScenario}
+        scenarios={scenarios}
       />
     );
   return (
@@ -109,6 +154,78 @@ export function CharacterLaboratory({
       data-active-realm={CHARACTER_LAB_ID}
       className="grid h-svh grid-rows-[auto_minmax(0,1fr)] bg-space font-mono text-phosphor"
     >
+      <TestRealmPanel
+        title="Characters & Interiors"
+        info="Select a pilot to review animations and fittings. Choose a course for walking drills or a parked ship for boarding tests."
+        bindings={[
+          ['Drag', 'Orbit the model'],
+          ['Scroll', 'Adjust camera distance'],
+          ['Esc', editing ? 'Cancel fitting changes' : 'Return to realm selection'],
+        ]}
+      >
+        <fieldset className="space-y-3" disabled={editing}>
+          <LabSelector value="stage" onChange={chooseScenario} onReset={resetStage}>
+            {scenarios}
+          </LabSelector>
+          <div className="grid grid-cols-2 gap-2 text-phosphor-dim">
+            <label>
+              View
+              <select
+                className={panelInput}
+                value={view}
+                onChange={(event) => chooseView(event.currentTarget.value as View)}
+              >
+                {views
+                  .filter((v) => !reference || (v !== 'Cockpit' && v !== 'Berth'))
+                  .map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              Actor
+              <select
+                className={panelInput}
+                value={selected}
+                onChange={(event) => {
+                  keepReferencePose();
+                  setSelected(Number(event.currentTarget.value));
+                }}
+              >
+                {crew.map((member, index) => (
+                  <option key={member.id} value={index}>
+                    {member.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {view !== 'Cockpit' && (
+              <>
+                <label>
+                  Animation
+                  <select
+                    className={panelInput}
+                    value={clips[selected]}
+                    onChange={(event) => chooseClip(event.currentTarget.value)}
+                  >
+                    {actor?.animations.map(({ name }) => (
+                      <option key={name}>{name}</option>
+                    ))}
+                  </select>
+                </label>
+                <InstrumentButton className="self-end" onClick={() => setMotion(!playing)}>
+                  {playing ? 'Pause animation' : 'Play animation'}
+                </InstrumentButton>
+              </>
+            )}
+          </div>
+        </fieldset>
+        {editing && (
+          <p className="text-instrument">
+            Finish or cancel fitting changes before switching scenarios.
+          </p>
+        )}
+      </TestRealmPanel>
       <header className="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
         <div>
           <p className={caption}>Solara Orbital / Survey Hangar 1</p>
@@ -170,19 +287,11 @@ export function CharacterLaboratory({
               </figcaption>
             </figure>
           )}
-          <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span id="scene-instructions" className="bg-space/85 px-3 py-2">
+          <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-end gap-2 text-xs">
+            <span id="scene-instructions" className="sr-only">
               Drag to orbit · Scroll to zoom
             </span>
-            <InstrumentButton
-              onClick={() => {
-                setFit(undefined);
-                setStatus('Reloading…');
-                setRevision((v) => v + 1);
-              }}
-            >
-              Reset stage
-            </InstrumentButton>
+            <InstrumentButton onClick={resetStage}>Reset stage</InstrumentButton>
           </div>
         </section>
         <aside className="space-y-4 overflow-auto border-l border-line bg-console p-4 text-sm">
@@ -335,11 +444,7 @@ export function CharacterLaboratory({
                       <InstrumentButton
                         key={v}
                         aria-pressed={view === v}
-                        onClick={() => {
-                          if (view !== v) setProposal(false);
-                          keepReferencePose();
-                          setView(v);
-                        }}
+                        onClick={() => chooseView(v)}
                       >
                         {v}
                       </InstrumentButton>
@@ -372,13 +477,7 @@ export function CharacterLaboratory({
                       <select
                         className="mt-1 block h-9 w-full border border-line bg-space px-2 text-sm"
                         value={clips[selected]}
-                        onChange={(event) =>
-                          setClips(
-                            clips.map((clip, i) =>
-                              reference || i === selected ? event.target.value : clip,
-                            ),
-                          )
-                        }
+                        onChange={(event) => chooseClip(event.target.value)}
                       >
                         {actor?.animations.map(({ name }) => (
                           <option key={name}>{name}</option>

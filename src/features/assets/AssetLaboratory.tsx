@@ -7,6 +7,7 @@ import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { assetCategory } from '@/engine/assets/assetManifest';
 import { FrameCapture } from '@/engine/rendering/FrameCapture';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
+import { LabSelector, panelInput, TestRealmPanel } from '@/features/realms/TestRealmPanel';
 import { productionAsset, productionAssets } from './assetCatalogue';
 import { type InspectionMaterial, ProductionAsset } from './ProductionAsset';
 import { useProductionAsset } from './useProductionAsset';
@@ -335,6 +336,12 @@ function Stage(options: StageOptions) {
 export function AssetLaboratory({ onLeave }: { onLeave: () => void }) {
   const [mode, setMode] = useState<(typeof modes)[number]>('Showroom');
   const [id, setId] = useState(initial);
+  const [revision, setRevision] = useState(0);
+  function chooseMode(next: (typeof modes)[number]) {
+    setMode(next);
+    setSweep(false);
+    setCompare(false);
+  }
   const entry = productionAsset(id);
   const [lighting, setLighting] = useState<keyof typeof settings>('Studio');
   const [backdrop, setBackdrop] = useState('');
@@ -361,6 +368,7 @@ export function AssetLaboratory({ onLeave }: { onLeave: () => void }) {
   const [report, setReport] = useState('');
   const [readout, setReadout] = useState<Readout>({ status: 'Loading asset' });
   const choose = (next: string) => {
+    if (productionAsset(next).category === 'character' && mode === 'Stress') chooseMode('Showroom');
     setId(next);
     setPaintRegion('');
     setAnimation('');
@@ -376,6 +384,134 @@ export function AssetLaboratory({ onLeave }: { onLeave: () => void }) {
       data-active-realm="asset-lab"
       className="grid h-svh min-h-0 grid-cols-[minmax(220px,265px)_1fr] bg-space font-mono text-phosphor"
     >
+      <TestRealmPanel
+        title="Production Assets"
+        info="Select a model to inspect its materials and level of detail. Use Stress to compare multiple instances."
+        bindings={[
+          ['Drag', 'Orbit the model'],
+          ['Scroll', 'Adjust camera distance'],
+        ]}
+      >
+        <LabSelector
+          value={mode}
+          onChange={(next) => chooseMode(next as (typeof modes)[number])}
+          onReset={() => {
+            setReport('');
+            setCapture(0);
+            setReadout({ status: 'Loading asset' });
+            setRevision((value) => value + 1);
+          }}
+        >
+          {modes.map((name) => (
+            <option key={name} disabled={name === 'Stress' && entry.category === 'character'}>
+              {name}
+            </option>
+          ))}
+        </LabSelector>
+        <label className="block text-phosphor-dim">
+          Asset
+          <select
+            className={panelInput}
+            value={id}
+            onChange={(event) => choose(event.currentTarget.value)}
+          >
+            {assetCategory.options.map((category) => (
+              <optgroup key={category} label={category}>
+                {productionAssets
+                  .filter((asset) => asset.category === category)
+                  .map((asset) => (
+                    <option key={asset.id} value={asset.id}>
+                      {asset.name}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        <div className="grid grid-cols-2 gap-2 text-phosphor-dim">
+          <label>
+            Lighting
+            <select
+              className={panelInput}
+              value={lighting}
+              onChange={(event) => setLighting(event.currentTarget.value as keyof typeof settings)}
+            >
+              {Object.keys(settings).map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          </label>
+          {mode === 'Materials' ? (
+            <label>
+              Material channel
+              <select
+                className={panelInput}
+                value={inspection}
+                onChange={(event) => setInspection(event.currentTarget.value as InspectionMaterial)}
+              >
+                {finishes.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+            </label>
+          ) : mode === 'Stress' ? (
+            <InstrumentButton
+              className="self-end"
+              aria-pressed={instanced}
+              onClick={() => setInstanced(!instanced)}
+            >
+              Instancing
+            </InstrumentButton>
+          ) : (
+            <label>
+              Level of detail
+              <select
+                className={panelInput}
+                value={lod}
+                onChange={(event) =>
+                  setLod(
+                    event.currentTarget.value === 'auto'
+                      ? 'auto'
+                      : Number(event.currentTarget.value),
+                  )
+                }
+              >
+                <option value="auto">Automatic</option>
+                {entry.lods.map((level, index) => (
+                  <option key={level.node} value={index}>
+                    {level.node}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+        {mode === 'Stress' && (
+          <label className="block text-phosphor-dim">
+            Asset count
+            <input
+              type="number"
+              min={1}
+              max={128}
+              value={count}
+              className={panelInput}
+              onChange={(event) =>
+                setCount(Math.min(128, Math.max(1, Math.floor(Number(event.target.value)))))
+              }
+            />
+          </label>
+        )}
+        {mode === 'LOD' && (
+          <InstrumentButton aria-pressed={sweep} onClick={() => setSweep(!sweep)}>
+            Repeat approach and departure
+          </InstrumentButton>
+        )}
+        {mode === 'Materials' && (
+          <InstrumentButton aria-pressed={compare} onClick={() => setCompare(!compare)}>
+            Compare with factory PBR
+          </InstrumentButton>
+        )}
+      </TestRealmPanel>
       <aside className="overflow-auto border-r border-line bg-console px-4 py-4">
         <InstrumentButton onClick={onLeave}>Return to realm selection</InstrumentButton>
         <h1 className="mt-4 text-base font-semibold">Production Asset Laboratory</h1>
@@ -385,11 +521,7 @@ export function AssetLaboratory({ onLeave }: { onLeave: () => void }) {
               key={item}
               disabled={item === 'Stress' && entry.category === 'character'}
               aria-pressed={mode === item}
-              onClick={() => {
-                setMode(item);
-                setSweep(false);
-                setCompare(false);
-              }}
+              onClick={() => chooseMode(item)}
             >
               {item}
             </InstrumentButton>
@@ -404,7 +536,6 @@ export function AssetLaboratory({ onLeave }: { onLeave: () => void }) {
                 const first = productionAssets.find(
                   (asset) => asset.category === event.target.value,
                 );
-                if (first?.category === 'character' && mode === 'Stress') setMode('Showroom');
                 if (first) choose(first.id);
               }}
             >
@@ -683,7 +814,7 @@ export function AssetLaboratory({ onLeave }: { onLeave: () => void }) {
         </div>
       </aside>
       <section className="relative min-w-0" aria-label="Asset viewport">
-        <SceneErrorBoundary>
+        <SceneErrorBoundary key={revision}>
           <SceneCanvas
             key={`${id}:${mode}:${mode === 'Stress' ? count : 1}`}
             cameraSettings={{
@@ -727,10 +858,7 @@ export function AssetLaboratory({ onLeave }: { onLeave: () => void }) {
             />
           </SceneCanvas>
         </SceneErrorBoundary>
-        <p
-          id="scene-instructions"
-          className="pointer-events-none absolute bottom-4 left-4 text-xs text-phosphor-dim"
-        >
+        <p id="scene-instructions" className="sr-only">
           Drag to orbit · Scroll to zoom
         </p>
         <output

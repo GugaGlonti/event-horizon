@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { type Group, Vector3 } from 'three';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
@@ -17,6 +17,7 @@ import { FixedStepLoop } from '@/engine/simulation/FixedStepLoop';
 import { RenderOrigin } from '@/engine/world/RenderOrigin';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
+import { LabSelector, TestRealmPanel } from '@/features/realms/TestRealmPanel';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { ChamberEquipment } from './ChamberEquipment';
 import { CourseDeck, CourseSky } from './CourseDeck';
@@ -188,6 +189,7 @@ const WalkingScene = memo(function WalkingScene({
     if (!rig || paused) return;
     const stop = run.keys.listen();
     function command(event: KeyboardEvent) {
+      if (event.target instanceof HTMLSelectElement) return;
       if (!run.chamber || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
       if (
         event.code === 'KeyG' ||
@@ -309,7 +311,13 @@ export function WalkingLaboratory({
   deck,
   dog,
   onReturn,
-}: CourseOptions & { onReturn: () => void }) {
+  onScenario,
+  scenarios,
+}: CourseOptions & {
+  onReturn: () => void;
+  onScenario: (id: string) => void;
+  scenarios: ReactNode;
+}) {
   const [paused, setPaused] = useState(false);
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
@@ -323,11 +331,67 @@ export function WalkingLaboratory({
     return () => window.removeEventListener('keydown', handleEscape);
   }, []);
   const failed = () => setError('Renderer unavailable');
+  const resetCourse = () => {
+    setPaused(false);
+    setError('');
+    setReport(undefined);
+    setRevision((r) => r + 1);
+  };
+  const controls = (
+    <>
+      <LabSelector value={deck.id} onChange={onScenario} onReset={resetCourse}>
+        {scenarios}
+      </LabSelector>
+      <InstrumentButton onClick={() => setPaused((v) => !v)} disabled={!!error}>
+        {paused ? 'Resume course' : 'Pause course'}
+      </InstrumentButton>
+    </>
+  );
   return (
     <main
       data-active-realm={CHARACTER_LAB_ID}
       className="grid h-svh grid-rows-[auto_minmax(0,1fr)_auto] bg-space font-mono text-phosphor"
     >
+      {deck === sealedChamber ? (
+        <TestRealmPanel
+          title="Sealed chamber"
+          info="Start inside the blue ring. The outer hatch stays locked throughout the drill."
+          bindings={[
+            ['E', 'Launch or toggle recovery'],
+            ['T', 'Start a timed drift'],
+            ['G', 'Cut or restore gravity'],
+            ['WASD', 'Push in the camera direction'],
+            ['R / V', 'Rise or descend'],
+            ['Q / Shift+Q', 'Roll left or right'],
+            ['Space', 'Brake and level out'],
+            ['B', 'Clip or release the tether'],
+            ['Z / X', 'Reel in or pay out'],
+            ['P', 'Fill or vent the test cell'],
+            ['I', 'Open or close the inner door'],
+            ['H', 'Test the outer hatch interlock'],
+            ['Esc', 'Pause or resume the course'],
+          ]}
+        >
+          {controls}
+        </TestRealmPanel>
+      ) : (
+        <TestRealmPanel
+          title={moving ? 'Moving station' : 'Collision course'}
+          info={
+            moving
+              ? 'Watch the grid change while standing still on the moving deck.'
+              : 'Test paw contact, ramps and clearance around obstacles.'
+          }
+          bindings={[
+            ['WASD / Shift', 'Walk or run'],
+            ['Space', 'Jump'],
+            ['Arrows / C', 'Look around or recenter the camera'],
+            ['Esc', 'Pause or resume the course'],
+          ]}
+        >
+          {controls}
+        </TestRealmPanel>
+      )}
       <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
         <div>
           <p className="text-[11px] uppercase tracking-[.19em] text-phosphor-dim">
@@ -345,16 +409,7 @@ export function WalkingLaboratory({
           <InstrumentButton onClick={() => setPaused((v) => !v)} disabled={!!error}>
             {paused ? 'Resume' : 'Pause'}
           </InstrumentButton>
-          <InstrumentButton
-            onClick={() => {
-              setPaused(false);
-              setError('');
-              setReport(undefined);
-              setRevision((r) => r + 1);
-            }}
-          >
-            Reset course
-          </InstrumentButton>
+          <InstrumentButton onClick={resetCourse}>Reset course</InstrumentButton>
           <InstrumentButton onClick={onReturn}>Back to stage</InstrumentButton>
         </div>
       </header>

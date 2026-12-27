@@ -1,0 +1,304 @@
+import { useState } from 'react';
+import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
+import type { RealmScenario, ScenarioSetup } from '@/engine/realms/realmTypes';
+import type { FlightSession } from '@/features/flight/FlightSession';
+import { useMultiplayerStore } from '@/stores/multiplayerStore';
+import { panelInput } from './TestRealmPanel';
+
+const menuInput =
+  'mt-1 block w-full border border-line bg-space px-3 py-2 text-phosphor outline-focus';
+
+export interface ScenarioProps {
+  session: FlightSession;
+  onScenario: (id: string, setup?: ScenarioSetup) => void;
+  setup?: ScenarioSetup | undefined;
+}
+
+export function useOfflineLab() {
+  return useMultiplayerStore((state) => state.status === 'offline' || state.status === 'error');
+}
+
+export function ScenarioControls({
+  session,
+  onScenario,
+  setup,
+  compact = false,
+}: ScenarioProps & { compact?: boolean }) {
+  const scenario = session.scenario;
+  const offline = useOfflineLab();
+  const input = compact ? panelInput : menuInput;
+  const [selected, setSelected] = useState(scenario?.id ?? '');
+  const [time, setTime] = useState(setup?.time?.toString() ?? '');
+  const [altitude, setAltitude] = useState(setup?.altitude?.toString() ?? '');
+  const [heading, setHeading] = useState(setup?.heading?.toString() ?? '');
+  const [asteroids, setAsteroids] = useState(setup?.asteroids?.toString() ?? '');
+  const selectedPreset = session.realm.scenarios.find((entry) => entry.id === selected);
+  const surfaceSetup = selectedPreset?.location.kind === 'surface';
+  const asteroidSetup = selectedPreset?.configurableAsteroids === true;
+  const asteroidLimit = ENCOUNTER_CONFIG.asteroids;
+  const between = (value: string, min: number, max: number) =>
+    value === '' ||
+    (Number.isFinite(Number(value)) && Number(value) >= min && Number(value) <= max);
+  const error = !between(time, 0, 1e6)
+    ? 'World time must be between 0 and 1,000,000 seconds.'
+    : surfaceSetup && !between(altitude, 30, 500000)
+      ? 'Altitude must be between 30 and 500,000 metres.'
+      : surfaceSetup && !between(heading, -180, 180)
+        ? 'Heading must be between −180° and 180°.'
+        : asteroidSetup &&
+            (!between(asteroids, 0, asteroidLimit) || !Number.isInteger(Number(asteroids)))
+          ? `Choose a whole number from 0 to ${asteroidLimit} asteroids.`
+          : '';
+  const validSetup = !error;
+  if (!session.developerTools || !scenario) return null;
+  const scenarioGroups = new Map<string, RealmScenario[]>();
+  for (const entry of session.realm.scenarios) {
+    const group = entry.group ?? 'Flight';
+    const entries = scenarioGroups.get(group);
+    if (entries) entries.push(entry);
+    else scenarioGroups.set(group, [entry]);
+  }
+
+  return (
+    <fieldset
+      className={
+        compact
+          ? 'grid min-w-0 grid-cols-3 gap-2 text-phosphor-dim'
+          : 'grid gap-3 border border-line p-4 sm:grid-cols-2'
+      }
+      disabled={!offline}
+    >
+      {!compact && (
+        <legend className="px-2 uppercase tracking-wide text-instrument">Scenario setup</legend>
+      )}
+      <label className={compact ? 'col-span-full min-w-0' : undefined}>
+        Scenario
+        <select
+          className={input}
+          value={selected}
+          onChange={(event) => {
+            setSelected(event.target.value);
+            setTime('');
+            setAltitude('');
+            setHeading('');
+            setAsteroids('');
+          }}
+        >
+          {[...scenarioGroups].map(([group, entries]) => (
+            <optgroup key={group} label={group}>
+              {entries.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      {session.realm.systems.some(
+        (system) => system.id === selectedPreset?.systemId && system.bodies.length > 0,
+      ) && (
+        <label className={compact && !surfaceSetup ? 'col-span-full' : undefined}>
+          {compact ? 'World time (s)' : 'World time override (s)'}
+          <input
+            type="number"
+            min="0"
+            max="1000000"
+            step="any"
+            placeholder={compact ? String(selectedPreset?.time ?? 0) : 'Scenario default'}
+            className={input}
+            value={time}
+            onChange={(event) => setTime(event.target.value)}
+          />
+        </label>
+      )}
+      {asteroidSetup && (
+        <label className={compact ? 'col-span-full' : undefined}>
+          Asteroid count
+          <input
+            type="number"
+            min="0"
+            max={asteroidLimit}
+            step="1"
+            placeholder={String(asteroidLimit)}
+            className={input}
+            value={asteroids}
+            onChange={(event) => setAsteroids(event.target.value)}
+          />
+        </label>
+      )}
+      {surfaceSetup && (
+        <>
+          <label>
+            {compact ? 'Altitude (m)' : 'Altitude override (m)'}
+            <input
+              type="number"
+              min="30"
+              max="500000"
+              step="any"
+              placeholder={compact ? String(selectedPreset.location.altitude) : 'Scenario default'}
+              className={input}
+              value={altitude}
+              onChange={(event) => setAltitude(event.target.value)}
+            />
+          </label>
+          <label>
+            {compact ? 'Heading (°)' : 'Heading override (degrees)'}
+            <input
+              type="number"
+              min="-180"
+              max="180"
+              step="any"
+              placeholder={
+                compact
+                  ? String(Math.round(((selectedPreset.location.yaw ?? 0) * 180) / Math.PI))
+                  : 'Scenario default'
+              }
+              className={input}
+              value={heading}
+              onChange={(event) => setHeading(event.target.value)}
+            />
+          </label>
+        </>
+      )}
+      <div
+        className={
+          compact
+            ? 'col-span-full grid grid-cols-2 gap-2 mt-1'
+            : 'flex flex-wrap gap-2 sm:col-span-2'
+        }
+      >
+        <InstrumentButton
+          primary={compact}
+          disabled={!validSetup}
+          onClick={() =>
+            onScenario(selected, {
+              ...(time !== '' ? { time: Number(time) } : {}),
+              ...(surfaceSetup && altitude !== '' ? { altitude: Number(altitude) } : {}),
+              ...(surfaceSetup && heading !== '' ? { heading: Number(heading) } : {}),
+              ...(asteroidSetup && asteroids !== '' ? { asteroids: Number(asteroids) } : {}),
+            })
+          }
+        >
+          Start scenario
+        </InstrumentButton>
+        <InstrumentButton onClick={() => onScenario(scenario.id, setup)}>
+          Reset scenario
+        </InstrumentButton>
+      </div>
+      {!compact && (
+        <p className="text-phosphor-dim sm:col-span-2">
+          Scenario setup places the ship at the authored start. Flight from there uses the normal
+          controls.
+        </p>
+      )}
+      {compact && !offline && (
+        <p className="col-span-full text-instrument">
+          Disconnect from multiplayer to change or reset scenarios.
+        </p>
+      )}
+      {!validSetup && (
+        <p role="alert" className="col-span-full text-instrument">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+export function InspectionControls({
+  session,
+  compact = false,
+}: {
+  session: FlightSession;
+  compact?: boolean;
+}) {
+  const offline = useOfflineLab();
+  const input = compact ? panelInput : menuInput;
+  const [distance, setDistance] = useState(session.inspection?.distance ?? 55);
+  const [angle, setAngle] = useState(
+    session.inspection ? Math.round((session.inspection.angle * 180) / Math.PI) : 45,
+  );
+  const [fov, setFov] = useState(session.inspection?.fov ?? 55);
+  return (
+    <fieldset
+      className={
+        compact
+          ? 'grid grid-cols-2 items-end gap-2 border-t border-line pt-3'
+          : 'flex flex-wrap items-end gap-3 border border-line p-4'
+      }
+      disabled={!offline}
+    >
+      <legend className={compact ? 'sr-only' : 'px-2 uppercase tracking-wide text-instrument'}>
+        Camera inspection
+      </legend>
+      <label>
+        Angle (degrees){' '}
+        {compact && (
+          <span aria-hidden="true" className="float-right text-instrument">
+            {angle}°
+          </span>
+        )}
+        <input
+          className={input}
+          type="range"
+          min={-180}
+          max={180}
+          value={angle}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            setAngle(next);
+            session.setInspection(next, distance, fov);
+          }}
+        />
+      </label>
+      <label>
+        Distance (m){' '}
+        {compact && (
+          <span aria-hidden="true" className="float-right text-instrument">
+            {distance} m
+          </span>
+        )}
+        <input
+          className={input}
+          type="range"
+          min={18}
+          max={650}
+          value={distance}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            setDistance(next);
+            session.setInspection(angle, next, fov);
+          }}
+        />
+      </label>
+      <label className={compact ? 'col-span-2' : undefined}>
+        Field of view (degrees){' '}
+        {compact && (
+          <span aria-hidden="true" className="float-right text-instrument">
+            {fov}°
+          </span>
+        )}
+        <input
+          className={input}
+          type="range"
+          min={30}
+          max={90}
+          value={fov}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            setFov(next);
+            session.setInspection(angle, distance, next);
+          }}
+        />
+      </label>
+      <InstrumentButton onClick={() => session.setInspection(angle, distance, fov)}>
+        Inspect hull
+      </InstrumentButton>
+      <InstrumentButton onClick={() => session.setInspection(null)}>
+        Restore flight camera
+      </InstrumentButton>
+    </fieldset>
+  );
+}

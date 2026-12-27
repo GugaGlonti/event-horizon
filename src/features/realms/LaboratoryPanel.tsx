@@ -1,63 +1,29 @@
 import { useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
-import type { RealmScenario, ScenarioSetup } from '@/engine/realms/realmTypes';
 import { setRenderTracing } from '@/engine/rendering/renderDiagnostics';
-import type { FlightSession } from '@/features/flight/FlightSession';
-import { useMultiplayerStore } from '@/stores/multiplayerStore';
 import { useRenderStatsStore } from '@/stores/renderStatsStore';
 import { useSceneStore } from '@/stores/sceneStore';
+import {
+  InspectionControls,
+  ScenarioControls,
+  type ScenarioProps,
+  useOfflineLab,
+} from './ScenarioControls';
 
 const input = 'mt-1 block w-full border border-line bg-space px-3 py-2 text-phosphor outline-focus';
 
-export function LaboratoryPanel({
-  session,
-  onScenario,
-  setup,
-}: {
-  session: FlightSession;
-  onScenario: (id: string, setup?: ScenarioSetup) => void;
-  setup?: ScenarioSetup | undefined;
-}) {
+export function LaboratoryPanel({ session, onScenario, setup }: ScenarioProps) {
   const scenario = session.scenario;
-  const [selected, setSelected] = useState(scenario?.id ?? '');
-  const [time, setTime] = useState(setup?.time?.toString() ?? '');
-  const [altitude, setAltitude] = useState(setup?.altitude?.toString() ?? '');
-  const [heading, setHeading] = useState(setup?.heading?.toString() ?? '');
-  const [asteroids, setAsteroids] = useState(setup?.asteroids?.toString() ?? '');
   const [count, setCount] = useState<number>(3);
   const [notice, setNotice] = useState('');
-  const [distance, setDistance] = useState(55);
-  const [angle, setAngle] = useState(45);
-  const [fov, setFov] = useState(55);
   const [flightFov, setFlightFov] = useState(session.labFlightFov?.toString() ?? '');
-  const status = useMultiplayerStore((state) => state.status);
+  const offline = useOfflineLab();
   const diagnostics = useSceneStore((state) => state.labDiagnostics);
   const debugMode = useSceneStore((state) => state.labDebugMode);
   const raw = useRenderStatsStore((state) => state.captureResult);
   const complete = useRenderStatsStore((state) => state.captureComplete);
-  const offline = status === 'offline' || status === 'error';
-  const selectedPreset = session.realm.scenarios.find((entry) => entry.id === selected);
-  const surfaceSetup = selectedPreset?.location.kind === 'surface';
-  const asteroidSetup = selectedPreset?.configurableAsteroids === true;
-  const asteroidLimit = ENCOUNTER_CONFIG.asteroids;
-  const between = (value: string, min: number, max: number) =>
-    value === '' ||
-    (Number.isFinite(Number(value)) && Number(value) >= min && Number(value) <= max);
-  const validSetup =
-    between(time, 0, 1e6) &&
-    between(altitude, 30, 500000) &&
-    between(heading, -180, 180) &&
-    (!asteroidSetup ||
-      (between(asteroids, 0, asteroidLimit) && Number.isInteger(Number(asteroids))));
   if (!session.developerTools || !scenario) return null;
-  const scenarioGroups = new Map<string, RealmScenario[]>();
-  for (const entry of session.realm.scenarios) {
-    const group = entry.group ?? 'Flight';
-    const entries = scenarioGroups.get(group);
-    if (entries) entries.push(entry);
-    else scenarioGroups.set(group, [entry]);
-  }
 
   function exportReport() {
     if (!complete || !scenario || !raw) return;
@@ -95,114 +61,7 @@ export function LaboratoryPanel({
 
   return (
     <section aria-label="Test realm developer controls" className="space-y-5 normal-case text-xs">
-      <fieldset className="grid gap-3 border border-line p-4 sm:grid-cols-2" disabled={!offline}>
-        <legend className="px-2 uppercase tracking-wide text-instrument">Scenario setup</legend>
-        <label>
-          Scenario
-          <select
-            className={input}
-            value={selected}
-            onChange={(event) => {
-              setSelected(event.target.value);
-              setTime('');
-              setAltitude('');
-              setHeading('');
-              setAsteroids('');
-            }}
-          >
-            {[...scenarioGroups].map(([group, entries]) => (
-              <optgroup key={group} label={group}>
-                {entries.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {entry.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-        {session.realm.systems.some(
-          (system) => system.id === selectedPreset?.systemId && system.bodies.length > 0,
-        ) && (
-          <label>
-            World time override (s)
-            <input
-              type="number"
-              min="0"
-              max="1000000"
-              placeholder="Scenario default"
-              className={input}
-              value={time}
-              onChange={(event) => setTime(event.target.value)}
-            />
-          </label>
-        )}
-        {asteroidSetup && (
-          <label>
-            Asteroid count
-            <input
-              type="number"
-              min="0"
-              max={asteroidLimit}
-              step="1"
-              placeholder={String(asteroidLimit)}
-              className={input}
-              value={asteroids}
-              onChange={(event) => setAsteroids(event.target.value)}
-            />
-          </label>
-        )}
-        {surfaceSetup && (
-          <>
-            <label>
-              Altitude override (m)
-              <input
-                type="number"
-                min="30"
-                max="500000"
-                placeholder="Scenario default"
-                className={input}
-                value={altitude}
-                onChange={(event) => setAltitude(event.target.value)}
-              />
-            </label>
-            <label>
-              Heading override (degrees)
-              <input
-                type="number"
-                min="-180"
-                max="180"
-                placeholder="Scenario default"
-                className={input}
-                value={heading}
-                onChange={(event) => setHeading(event.target.value)}
-              />
-            </label>
-          </>
-        )}
-        <div className="flex flex-wrap gap-2 sm:col-span-2">
-          <InstrumentButton
-            disabled={!validSetup}
-            onClick={() =>
-              onScenario(selected, {
-                ...(time !== '' ? { time: Number(time) } : {}),
-                ...(surfaceSetup && altitude !== '' ? { altitude: Number(altitude) } : {}),
-                ...(surfaceSetup && heading !== '' ? { heading: Number(heading) } : {}),
-                ...(asteroidSetup && asteroids !== '' ? { asteroids: Number(asteroids) } : {}),
-              })
-            }
-          >
-            Start scenario
-          </InstrumentButton>
-          <InstrumentButton onClick={() => onScenario(scenario.id, setup)}>
-            Reset scenario
-          </InstrumentButton>
-        </div>
-        <p className="text-phosphor-dim sm:col-span-2">
-          Scenario setup places the ship at the authored start. Flight from there uses the normal
-          controls.
-        </p>
-      </fieldset>
+      <ScenarioControls session={session} onScenario={onScenario} setup={setup} />
       {session.realm.metadata.hyperspace && (
         <fieldset className="border border-line p-4" disabled={!offline}>
           <legend className="px-2 uppercase tracking-wide text-instrument">
@@ -266,67 +125,7 @@ export function LaboratoryPanel({
           </InstrumentButton>
         </fieldset>
       )}
-      {scenario.inspection && (
-        <fieldset
-          className="flex flex-wrap items-end gap-3 border border-line p-4"
-          disabled={!offline}
-        >
-          <legend className="px-2 uppercase tracking-wide text-instrument">
-            Camera inspection
-          </legend>
-          <label>
-            Angle (degrees)
-            <input
-              className={input}
-              type="range"
-              min={-180}
-              max={180}
-              value={angle}
-              onChange={(event) => {
-                const next = Number(event.target.value);
-                setAngle(next);
-                session.setInspection(next, distance, fov);
-              }}
-            />
-          </label>
-          <label>
-            Distance (m)
-            <input
-              className={input}
-              type="range"
-              min={18}
-              max={650}
-              value={distance}
-              onChange={(event) => {
-                const next = Number(event.target.value);
-                setDistance(next);
-                session.setInspection(angle, next, fov);
-              }}
-            />
-          </label>
-          <label>
-            Field of view (degrees)
-            <input
-              className={input}
-              type="range"
-              min={30}
-              max={90}
-              value={fov}
-              onChange={(event) => {
-                const next = Number(event.target.value);
-                setFov(next);
-                session.setInspection(angle, distance, next);
-              }}
-            />
-          </label>
-          <InstrumentButton onClick={() => session.setInspection(angle, distance, fov)}>
-            Inspect hull
-          </InstrumentButton>
-          <InstrumentButton onClick={() => session.setInspection(null)}>
-            Restore flight camera
-          </InstrumentButton>
-        </fieldset>
-      )}
+      {scenario.inspection && <InspectionControls session={session} />}
       <fieldset className="flex flex-wrap items-end gap-3 border border-line p-4">
         <legend className="px-2 uppercase tracking-wide text-instrument">
           Rendering and benchmark
