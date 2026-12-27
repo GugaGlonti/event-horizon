@@ -30,6 +30,9 @@ With a card focused, use Left/Right or Home/End to move between realms and Enter
 | Hyperspace & Multiplayer Range  | Masked destination handoff, failure recovery, rings, reconnect, contention, PvP and cooperative combat | Solara, Vesper and Aether with shortened chart distances, plus a Nacre ring start                   |
 | Experimental Sandbox            | Bounded experiments with debris and existing planetary and station layouts                             | Up to eight collidable rocks, Pelagos with custom altitude and heading, or Solara Orbital           |
 
+The `panels` browser suite exercises the selectors and resets across all Test Realms.
+The `controls` suite checks the Main HUD, arena encounters, on-foot guide and chamber shortcuts.
+
 ## Set up and fly
 
 Expand **Test controls** at the top of any Test Realm to switch scenarios, reset the active

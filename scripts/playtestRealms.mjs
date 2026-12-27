@@ -11,6 +11,8 @@ import { driveBoostRoute, playPlanetaryRoutes } from './playtestPlanetaryRoutes.
 const [base = 'http://127.0.0.1:43170', suite = 'smoke', output = 'test-results/realms'] =
   process.argv.slice(2);
 const suites = [
+  'controls',
+  'panels',
   'smoke',
   'characters',
   'residents',
@@ -222,7 +224,181 @@ async function jump(page, destination) {
 
 try {
   const page = await openPage();
-  if (suite === 'crew-profile') {
+  if (suite === 'panels') {
+    const panel = page.getByRole('complementary', { name: 'Test realm controls' });
+    const picker = panel.getByRole('combobox', { name: 'Scenario', exact: true });
+    const reset = button(panel, 'Reset scenario');
+    const open = async () => {
+      await button(page, 'Test controls').click();
+      await picker.waitFor();
+      assert(await reset.isEnabled());
+      assert.equal(await panel.getByText('Esc → Laboratory').count(), 0);
+      assert((await panel.locator('kbd').count()) >= 2);
+    };
+    const shot = async (id) => {
+      assert(await panel.evaluate((node) => node.scrollWidth <= node.clientWidth));
+      await page.screenshot({ path: join(output, `${id}.jpg`) });
+    };
+    for (const id of labs) {
+      await enter(page, id);
+      await open();
+      assert.equal(await picker.inputValue(), (await from(page)).scenarioId);
+      assert.equal(await button(panel, 'Start patrol').count(), id === 'combat-arena' ? 1 : 0);
+      assert.equal(await panel.getByText('Rendering diagnostics').count(), 0);
+      if (id === 'sandbox') {
+        const rocks = panel.getByRole('spinbutton', { name: 'Asteroid count' });
+        await rocks.fill('1.5');
+        assert(await button(panel, 'Start scenario').isDisabled());
+        await rocks.fill('2');
+        await restart(page, 'Start scenario', id, 'field');
+        assert.equal((await from(page)).asteroidCount, 2);
+        await open();
+        await picker.selectOption('pelagos');
+        await restart(page, 'Reset scenario', id, 'field');
+        assert.equal((await from(page)).asteroidCount, 2);
+        await open();
+      } else if (id === 'planetary-lab') {
+        await picker.selectOption('low-orbit');
+        await panel.getByLabel('Altitude (m)').fill('25000');
+        const heading = panel.getByLabel('Heading (°)');
+        await heading.fill('181');
+        assert(await button(panel, 'Start scenario').isDisabled());
+        await heading.fill('-25');
+        await panel.getByLabel('World time (s)').fill('2400');
+        await restart(page, 'Start scenario', id, 'low-orbit');
+        await open();
+        assert.equal(await heading.inputValue(), '-25');
+        const status = await from(page);
+        assert(status.surface.altitude > 24000 && status.worldSeconds >= 2400);
+      } else if (id === 'flight-range') {
+        await picker.selectOption('inspection');
+        await restart(page, 'Start scenario', id, 'inspection');
+        await open();
+        await button(panel, 'Inspect hull').click();
+        await button(panel, 'Restore flight camera').click();
+      } else if (id === 'combat-arena') {
+        await panel.getByLabel('Hostile count').fill('3');
+        await button(panel, 'Start patrol').click();
+        await page.waitForFunction(() => window.eventHorizonLab.status().hostiles === 3);
+        await restart(page, 'Reset scenario', id, 'arena');
+        assert.equal((await from(page)).hostiles, 0);
+        await open();
+      } else {
+        const next = await picker.locator('option').nth(1).getAttribute('value');
+        await picker.selectOption(next);
+        await restart(page, 'Start scenario', id, next);
+        await open();
+      }
+      await shot(id);
+      await menu(page);
+      await button(page, 'Rendering diagnostics').waitFor();
+      assert.equal(await picker.count(), 0);
+      await leave(page);
+    }
+    for (const [id, mode] of [
+      ['asset-lab', 'Materials'],
+      ['structure-lab', 'Fly'],
+    ]) {
+      await page.locator(`[data-realm-id="${id}"]`).click();
+      await open();
+      await picker.selectOption(mode);
+      await panel.getByLabel('Lighting').selectOption({ index: 1 });
+      const canvas = await page.locator('canvas').first().elementHandle();
+      await reset.click();
+      await page.waitForFunction((node) => !node.isConnected, canvas);
+      await canvas.dispose();
+      await page.locator('canvas').first().waitFor();
+      assert.equal(await picker.inputValue(), mode);
+      await shot(id);
+      await button(page, id === 'asset-lab' ? 'Return to realm selection' : 'Exit lab').click();
+      await verifyRealmExit(page);
+      report.checks.push({ id, mode });
+    }
+    await page.locator('[data-realm-id="character-lab"]').click();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    await open();
+    await panel.getByRole('combobox', { name: 'View', exact: true }).selectOption('Profile');
+    await reset.click();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    await shot('stage');
+    for (const course of ['survey-course', 'rotating-deck', 'sealed-chamber']) {
+      await picker.selectOption(course);
+      await page.locator('[data-walk]').waitFor();
+      await open();
+      await button(panel, 'Pause course').click();
+      await button(panel, 'Resume course').waitFor();
+      await reset.click();
+      await page.locator('[data-walk]').waitFor();
+      assert.equal(await picker.inputValue(), course);
+      await shot(course);
+    }
+    await picker.selectOption('landed-p8');
+    await ready(page, 'character-lab', 'landed-p8');
+    await page.waitForFunction(() => window.eventHorizonLab.status().pilotAsset === 'ready');
+    await open();
+    await button(panel, 'Lower boarding gate').click();
+    await page.waitForFunction(() => window.eventHorizonLab.status().gate);
+    await button(panel, 'Raise boarding gate').click();
+    await page.waitForFunction(() => !window.eventHorizonLab.status().gate);
+    await button(panel, 'Back to stage').click();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    await leave(page);
+    report.checks.push({ id: 'character-lab', stage: true, courses: 3, gate: true });
+  } else if (suite === 'controls') {
+    const toggle = button(page, 'Test controls');
+    const panel = page.getByRole('complementary', { name: 'Test realm controls' });
+    await enter(page, mainId);
+    const mode = button(page, 'Switch Sublight or Combat mode');
+    await mode.waitFor();
+    assert.equal(await toggle.count(), 0);
+    await page.keyboard.press('b');
+    await delay(250);
+    assert.equal(await mode.getAttribute('aria-pressed'), 'false');
+    await leave(page);
+
+    await enter(page, 'combat-arena');
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    await toggle.click();
+    await panel.getByText('B', { exact: true }).waitFor();
+    await page.screenshot({ path: join(output, 'arena.jpg') });
+    await button(page, 'Practice target').click();
+    await page.waitForFunction(() => window.eventHorizonLab.status().hostiles === 1);
+    await toggle.click();
+    await hold(page, 'Space', () => window.eventHorizonLab.status().hostiles === 0, null, 16000);
+    await page.keyboard.press('b');
+    await page.waitForFunction(() => window.eventHorizonLab.status().hostiles === 5);
+    report.checks.push({ patrol: await from(page) });
+    await leave(page);
+
+    await page.locator('[data-realm-id="character-lab"]').click();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    await button(page, 'Landed P-8').click();
+    await ready(page, 'character-lab', 'landed-p8');
+    await page.waitForFunction(() => window.eventHorizonLab.status().pilotAsset === 'ready');
+    await toggle.click();
+    await panel.getByText('O', { exact: true }).waitFor();
+    assert.equal(await button(page, 'Practice target').count(), 0);
+    await page.screenshot({ path: join(output, 'gate.jpg') });
+    await toggle.click();
+    await page.keyboard.press('f');
+    await page.waitForFunction(() => window.eventHorizonLab.status().pilot === 'walking');
+    await page.keyboard.press('b');
+    await page.waitForFunction(() => window.eventHorizonLab.status().guide);
+    report.checks.push({ walking: await from(page) });
+    await leave(page);
+
+    await page.locator('[data-realm-id="character-lab"]').click();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    await button(page, 'Sealed chamber').click();
+    await page.locator('[data-walk]').waitFor();
+    await toggle.click();
+    await panel.getByText('Clip or release the tether').waitFor();
+    await page.screenshot({ path: join(output, 'chamber.jpg') });
+    await page.mouse.click(10, 300);
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    await button(page, 'Back to stage').click();
+    await leave(page);
+  } else if (suite === 'crew-profile') {
     const sample = process.env.CREW_SAMPLE ?? 'pair';
     const cases = {
       flight: ['P-8 flight only', 'flight-baseline'],
