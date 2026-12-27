@@ -562,5 +562,165 @@
     "sourceDependencies": ["assets-source/crew.py"],
     "generator": "star_dogs",
     "lods": 1
+  },
+  {
+    "id": "crew-miso",
+    "name": "Miso",
+    "category": "character",
+    "role": "Relief shuttle pilot · Domestic cat",
+    "source": "assets-source/felines.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "felines",
+    "lods": 1
+  },
+  {
+    "id": "crew-sable",
+    "name": "Sable",
+    "category": "character",
+    "role": "Flight examiner · Snow leopard",
+    "source": "assets-source/felines.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "felines",
+    "lods": 1
+  },
+  {
+    "id": "crew-rake",
+    "name": "Rake",
+    "category": "character",
+    "role": "Wreck diver · Bengal tiger",
+    "source": "assets-source/felines.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "felines",
+    "lods": 1
+  },
+  {
+    "id": "crew-regent",
+    "name": "Regent",
+    "category": "character",
+    "role": "Diplomatic envoy · African lion",
+    "source": "assets-source/felines.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "felines",
+    "lods": 1
+  },
+  {
+    "id": "crew-saffron",
+    "name": "Saffron",
+    "category": "character",
+    "role": "Seed bank curator · Sand cat",
+    "source": "assets-source/felines.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "felines",
+    "lods": 1
+  },
+  {
+    "id": "crew-ripple",
+    "name": "Ripple",
+    "category": "character",
+    "role": "Sea rescue coordinator · Fishing cat",
+    "source": "assets-source/felines.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "felines",
+    "lods": 1
+  },
+  {
+    "id": "crew-spool",
+    "name": "Spool",
+    "category": "character",
+    "role": "Suit tailor · Pallas’s cat",
+    "source": "assets-source/felines.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "felines",
+    "lods": 1
+  },
+  {
+    "id": "crew-meridian",
+    "name": "Meridian",
+    "category": "character",
+    "role": "Jump cartographer · Caracal",
+    "source": "assets-source/felines.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "felines",
+    "lods": 1
+  },
+  {
+    "id": "crew-lodestar",
+    "name": "Lodestar",
+    "category": "character",
+    "role": "Glacier surveyor · Canada lynx",
+    "source": "assets-source/felines.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "felines",
+    "lods": 1
+  },
+  {
+    "id": "crew-inkwell",
+    "name": "Inkwell",
+    "category": "character",
+    "role": "Customs investigator · Black jaguar",
+    "source": "assets-source/felines.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "felines",
+    "lods": 1
+  },
+  {
+    "id": "crew-fizz",
+    "name": "Fizz",
+    "category": "character",
+    "role": "Circuit racer · Cheetah",
+    "source": "assets-source/felines.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "felines",
+    "lods": 1
+  },
+  {
+    "id": "crew-ruckus",
+    "name": "Ruckus",
+    "category": "character",
+    "role": "Tug skipper · Bobcat",
+    "source": "assets-source/felines.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "felines",
+    "lods": 1
+  },
+  {
+    "id": "crew-ricochet",
+    "name": "Ricochet",
+    "category": "character",
+    "role": "Range safety officer · Ocelot",
+    "source": "assets-source/felines.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "felines",
+    "lods": 1
+  },
+  {
+    "id": "crew-velvet",
+    "name": "Velvet",
+    "category": "character",
+    "role": "Shipping magnate · Cougar",
+    "source": "assets-source/felines.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "felines",
+    "lods": 1
+  },
+  {
+    "id": "crew-lien",
+    "name": "Lien",
+    "category": "character",
+    "role": "Claims adjuster · Serval",
+    "source": "assets-source/felines.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "felines",
+    "lods": 1
+  },
+  {
+    "id": "crew-vespers",
+    "name": "Vespers",
+    "category": "character",
+    "role": "Flight recorder analyst · Clouded leopard",
+    "source": "assets-source/felines.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
+    "generator": "felines",
+    "lods": 1
   }
 ]

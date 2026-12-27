@@ -2296,6 +2296,109 @@
       "rawBytes": 2029324
     },
     {
+      "id": "crew-fizz",
+      "name": "Fizz",
+      "role": "Circuit racer · Cheetah",
+      "category": "character",
+      "source": "assets-source/felines.py",
+      "sourceHash": "03f0ea6cd418e6aa4d31cf9c08b161cca84d03ed69fd023287c3e0e630419640",
+      "file": "crew-fizz.dfa350bd7516.glb",
+      "hash": "dfa350bd75162726a78da53957e83850260c59aab22ae27bca50490256b57cbf",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.35546, 0.80405, 1.46183],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 35632,
+          "vertices": 18083,
+          "draws": 1,
+          "minimum": [-0.17773, 0, -0.53176],
+          "maximum": [0.17773, 0.80405, 0.93007]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.4020233154296875, 0.19915339350700378],
+          "halfExtents": [0.1777346134185791, 0.4020233154296875, 0.7309116423130035]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Crouch",
+          "seconds": 1.6
+        },
+        {
+          "name": "Pounce",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1159424,
+      "rawBytes": 2083568
+    },
+    {
       "id": "crew-gravel",
       "name": "Gravel",
       "role": "Junkyard tow pilot · grizzly bear",
@@ -2593,6 +2696,109 @@
       "rawBytes": 2413080
     },
     {
+      "id": "crew-inkwell",
+      "name": "Inkwell",
+      "role": "Customs investigator · Black jaguar",
+      "category": "character",
+      "source": "assets-source/felines.py",
+      "sourceHash": "55a99216bea0b079e9acae89822fe6eb4f8443b59915147b1046a3c401fe3743",
+      "file": "crew-inkwell.5c8ff7bfca45.glb",
+      "hash": "5c8ff7bfca4533c9f16efcd50417c49c62c86e831c602b19d960cf85f9c8a692",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.55148, 1.00274, 1.76782],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 36412,
+          "vertices": 18469,
+          "draws": 1,
+          "minimum": [-0.27574, 0, -0.6679],
+          "maximum": [0.27574, 1.00274, 1.09992]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.5013695359230042, 0.21601265668869019],
+          "halfExtents": [0.2757391631603241, 0.5013695359230042, 0.8839117884635925]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Crouch",
+          "seconds": 1.6
+        },
+        {
+          "name": "Pounce",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1172944,
+      "rawBytes": 2119096
+    },
+    {
       "id": "crew-kite",
       "name": "Kite",
       "role": "Cartographer · Shiba Inu",
@@ -2813,6 +3019,418 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 996820,
       "rawBytes": 1809292
+    },
+    {
+      "id": "crew-lien",
+      "name": "Lien",
+      "role": "Claims adjuster · Serval",
+      "category": "character",
+      "source": "assets-source/felines.py",
+      "sourceHash": "802d7c427373d51a9d7bdd594b83dbbf077518496008daf0140614cfa851a3b8",
+      "file": "crew-lien.54ca7c7ebb80.glb",
+      "hash": "54ca7c7ebb80a86adfe75ac1cfd3427ffe925f344b1e98da4b6d0d9db55aea01",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.33326, 0.79104, 1.05062],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 36406,
+          "vertices": 18490,
+          "draws": 1,
+          "minimum": [-0.16663, 0, -0.47242],
+          "maximum": [0.16663, 0.79104, 0.5782]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.39551982283592224, 0.05288788676261902],
+          "halfExtents": [0.1666262000799179, 0.39551982283592224, 0.5253112614154816]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Crouch",
+          "seconds": 1.6
+        },
+        {
+          "name": "Pounce",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1175480,
+      "rawBytes": 2121848
+    },
+    {
+      "id": "crew-lodestar",
+      "name": "Lodestar",
+      "role": "Glacier surveyor · Canada lynx",
+      "category": "character",
+      "source": "assets-source/felines.py",
+      "sourceHash": "9c26f02aa4a25dab8c3f32872dced5da7896ace5b8d39c02f9b36e6a0c843029",
+      "file": "crew-lodestar.86d204a0ef0d.glb",
+      "hash": "86d204a0ef0d6142bbfb559ae4dd449353cc8f5c828fa5fddfdbcbcc7221a5d7",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.42238, 0.87093, 0.97541],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 38660,
+          "vertices": 19673,
+          "draws": 1,
+          "minimum": [-0.21117, 0, -0.51591],
+          "maximum": [0.21121, 0.87093, 0.4595]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0.00002094358205795288, 0.43546491861343384, -0.028202176094055176],
+          "halfExtents": [0.21118810027837753, 0.43546491861343384, 0.4877047538757324]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Crouch",
+          "seconds": 1.6
+        },
+        {
+          "name": "Pounce",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1215804,
+      "rawBytes": 2229032
+    },
+    {
+      "id": "crew-meridian",
+      "name": "Meridian",
+      "role": "Jump cartographer · Caracal",
+      "category": "character",
+      "source": "assets-source/felines.py",
+      "sourceHash": "3162585e1a9fce98fdc3bfc352c65a2b80e7957c9ed2285a12128080ca387d0c",
+      "file": "crew-meridian.74e55429671e.glb",
+      "hash": "74e55429671ee0813eecab8a824e8663e925e8cc68b16b2de34780beab9247c6",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.35755, 0.80455, 1.06303],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 35818,
+          "vertices": 18216,
+          "draws": 1,
+          "minimum": [-0.17876, 0, -0.47843],
+          "maximum": [0.17879, 0.80455, 0.5846]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0.00001773238182067871, 0.4022749662399292, 0.05308620631694794],
+          "halfExtents": [0.1787731796503067, 0.4022749662399292, 0.531515434384346]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Crouch",
+          "seconds": 1.6
+        },
+        {
+          "name": "Pounce",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1141332,
+      "rawBytes": 2094176
+    },
+    {
+      "id": "crew-miso",
+      "name": "Miso",
+      "role": "Relief shuttle pilot · Domestic cat",
+      "category": "character",
+      "source": "assets-source/felines.py",
+      "sourceHash": "95a9f5bf141d08d36cb5387d94a3eed8d1a93c239eb69cf08e9be89a60abaecd",
+      "file": "crew-miso.71595ba85e2f.glb",
+      "hash": "71595ba85e2fa7623f8532313cdef969ba3a4d4e51a500a1cc4b28112123cbb4",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.26846, 0.58838, 0.71788],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 34986,
+          "vertices": 17794,
+          "draws": 1,
+          "minimum": [-0.13423, 0, -0.35846],
+          "maximum": [0.13423, 0.58838, 0.35942]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.29418906569480896, 0.00048182904720306396],
+          "halfExtents": [0.13422664999961853, 0.29418906569480896, 0.35893915593624115]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Crouch",
+          "seconds": 1.6
+        },
+        {
+          "name": "Pounce",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1130400,
+      "rawBytes": 2055360
     },
     {
       "id": "crew-morrow",
@@ -3469,6 +4087,727 @@
       "rawBytes": 1449092
     },
     {
+      "id": "crew-rake",
+      "name": "Rake",
+      "role": "Wreck diver · Bengal tiger",
+      "category": "character",
+      "source": "assets-source/felines.py",
+      "sourceHash": "c19aed4dda05e851f73b5a26e7e948f2fc801637fb7776943918cc6556c840e7",
+      "file": "crew-rake.9cfd8f40de3e.glb",
+      "hash": "9cfd8f40de3ee9e795d37f34660739d7628c1d3d854f0dffa7273b48c3a8f6cf",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.56896, 1.15873, 2.03659],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 36838,
+          "vertices": 18710,
+          "draws": 1,
+          "minimum": [-0.28448, 0, -0.7757],
+          "maximum": [0.28448, 1.15873, 1.26089]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.5793635845184326, 0.24259576201438904],
+          "halfExtents": [0.28447505831718445, 0.5793635845184326, 1.018295794725418]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Crouch",
+          "seconds": 1.6
+        },
+        {
+          "name": "Pounce",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1183280,
+      "rawBytes": 2141192
+    },
+    {
+      "id": "crew-regent",
+      "name": "Regent",
+      "role": "Diplomatic envoy · African lion",
+      "category": "character",
+      "source": "assets-source/felines.py",
+      "sourceHash": "799603e1b7df4b489f68fbf786d862230de5f84e893e59e9ca479ef022d40d3d",
+      "file": "crew-regent.25faf0d17827.glb",
+      "hash": "25faf0d17827eceae652fe1e97048bbb270b2447886d9e334ac66d7a26337357",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.68393, 1.15746, 1.98009],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 34256,
+          "vertices": 17447,
+          "draws": 1,
+          "minimum": [-0.34075, 0, -0.74718],
+          "maximum": [0.34318, 1.15746, 1.23291]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0.0012160241603851318, 0.5787298083305359, 0.2428671419620514],
+          "halfExtents": [0.341962605714798, 0.5787298083305359, 0.9900453984737396]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Crouch",
+          "seconds": 1.6
+        },
+        {
+          "name": "Pounce",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1099616,
+      "rawBytes": 2023804
+    },
+    {
+      "id": "crew-ricochet",
+      "name": "Ricochet",
+      "role": "Range safety officer · Ocelot",
+      "category": "character",
+      "source": "assets-source/felines.py",
+      "sourceHash": "6783fb029c7c972a4c11bc648d55be53ce7d6bfc71a37c947189b8bbf6d6bc2a",
+      "file": "crew-ricochet.04ac1a096330.glb",
+      "hash": "04ac1a09633011b9bcc592c17caf8c20ddd1003e49b8b4347bdc10a45153467a",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.3153, 0.6667, 1.174],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 37934,
+          "vertices": 19262,
+          "draws": 1,
+          "minimum": [-0.15765, 0, -0.4407],
+          "maximum": [0.15765, 0.6667, 0.7333]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.33335018157958984, 0.14629986882209778],
+          "halfExtents": [0.1576540172100067, 0.33335018157958984, 0.5870008766651154]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Crouch",
+          "seconds": 1.6
+        },
+        {
+          "name": "Pounce",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1207060,
+      "rawBytes": 2192016
+    },
+    {
+      "id": "crew-ripple",
+      "name": "Ripple",
+      "role": "Sea rescue coordinator · Fishing cat",
+      "category": "character",
+      "source": "assets-source/felines.py",
+      "sourceHash": "01de7be14defa4875e18265396845c16f98e983fc518e6bbb875511c887e62b2",
+      "file": "crew-ripple.a48661a8e5dc.glb",
+      "hash": "a48661a8e5dc096e3106108ebf78a677816209f036664dcdc94e7e3768a52282",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.36404, 0.6904, 1.02724],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 35308,
+          "vertices": 17917,
+          "draws": 1,
+          "minimum": [-0.18202, 0, -0.46193],
+          "maximum": [0.18202, 0.6904, 0.56531]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.34520137310028076, 0.051694512367248535],
+          "halfExtents": [0.18201512098312378, 0.34520137310028076, 0.513619601726532]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Crouch",
+          "seconds": 1.6
+        },
+        {
+          "name": "Pounce",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1150144,
+      "rawBytes": 2068296
+    },
+    {
+      "id": "crew-ruckus",
+      "name": "Ruckus",
+      "role": "Tug skipper · Bobcat",
+      "category": "character",
+      "source": "assets-source/felines.py",
+      "sourceHash": "092d4561b46ad27120e277625bff34f72f0326ff0400d72a67e22910d3b5e89f",
+      "file": "crew-ruckus.053ab542ef16.glb",
+      "hash": "053ab542ef163e35441fe3af9391c7bed72d37b269944cff3dbfdc25859702d8",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.37347, 0.78281, 0.8791],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 36982,
+          "vertices": 18788,
+          "draws": 1,
+          "minimum": [-0.18672, 0, -0.46313],
+          "maximum": [0.18675, 0.78281, 0.41597]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0.000018522143363952637, 0.3914026618003845, -0.023582041263580322],
+          "halfExtents": [0.18673473596572876, 0.3914026618003845, 0.4395483136177063]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Crouch",
+          "seconds": 1.6
+        },
+        {
+          "name": "Pounce",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1180764,
+      "rawBytes": 2148460
+    },
+    {
+      "id": "crew-sable",
+      "name": "Sable",
+      "role": "Flight examiner · Snow leopard",
+      "category": "character",
+      "source": "assets-source/felines.py",
+      "sourceHash": "315154be6beaa0094f2a6f2592fe1cc18a727435e8a88831158cf96c72da4ea8",
+      "file": "crew-sable.6995117e1d7f.glb",
+      "hash": "6995117e1d7f7d94c9c7d5d69640ccad3da62b339364abdee678cf0a14da357b",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.48238, 0.92937, 1.70569],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 36894,
+          "vertices": 18722,
+          "draws": 1,
+          "minimum": [-0.24119, 0, -0.61903],
+          "maximum": [0.24119, 0.92937, 1.08666]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.4646839499473572, 0.2338159680366516],
+          "halfExtents": [0.24118590354919434, 0.4646839499473572, 0.8528444170951843]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Crouch",
+          "seconds": 1.6
+        },
+        {
+          "name": "Pounce",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1188424,
+      "rawBytes": 2143332
+    },
+    {
+      "id": "crew-saffron",
+      "name": "Saffron",
+      "role": "Seed bank curator · Sand cat",
+      "category": "character",
+      "source": "assets-source/felines.py",
+      "sourceHash": "aecc9ae20e3e171df77423cfa96bf99ddafcd9d6672d674d9dfef39ad9db6e79",
+      "file": "crew-saffron.afbc8a08570f.glb",
+      "hash": "afbc8a08570f826759ce83d8e230737f745bd49aca420d8b153f09337513a381",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.23808, 0.53407, 0.64532],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 36164,
+          "vertices": 18355,
+          "draws": 1,
+          "minimum": [-0.11904, 0, -0.31907],
+          "maximum": [0.11904, 0.53407, 0.32625]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.2670355439186096, 0.0035906732082366943],
+          "halfExtents": [0.11903566867113113, 0.2670355439186096, 0.32265785336494446]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Crouch",
+          "seconds": 1.6
+        },
+        {
+          "name": "Pounce",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1171132,
+      "rawBytes": 2112628
+    },
+    {
       "id": "crew-shortstack",
       "name": "Shortstack",
       "role": "Orbital traffic controller · Pembroke Welsh corgi",
@@ -3802,6 +5141,109 @@
       "rawBytes": 1430036
     },
     {
+      "id": "crew-spool",
+      "name": "Spool",
+      "role": "Suit tailor · Pallas’s cat",
+      "category": "character",
+      "source": "assets-source/felines.py",
+      "sourceHash": "97b7ab63c630c61385bcae765a43ad822ed43abba745cb4f7eef70a5b3dc731d",
+      "file": "crew-spool.27fb138cf515.glb",
+      "hash": "27fb138cf5157780d9bef1a80c856a1d8d8122200e2c24a530a840682efeb452",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.32904, 0.61185, 1.12127],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 37834,
+          "vertices": 19212,
+          "draws": 1,
+          "minimum": [-0.16452, 0, -0.4159],
+          "maximum": [0.16452, 0.61185, 0.70537]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.30592435598373413, 0.1447349488735199],
+          "halfExtents": [0.16452059149742126, 0.30592435598373413, 0.5606390535831451]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Crouch",
+          "seconds": 1.6
+        },
+        {
+          "name": "Pounce",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1205564,
+      "rawBytes": 2187684
+    },
+    {
       "id": "crew-vector",
       "name": "Vector",
       "role": "Sensor officer · Border collie",
@@ -3911,6 +5353,212 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 982064,
       "rawBytes": 1768384
+    },
+    {
+      "id": "crew-velvet",
+      "name": "Velvet",
+      "role": "Shipping magnate · Cougar",
+      "category": "character",
+      "source": "assets-source/felines.py",
+      "sourceHash": "7182980b907963ddbd4b5047e41302eb9ff6b06344a471fb9f17f8dc9b9cf587",
+      "file": "crew-velvet.71cf8b4f609c.glb",
+      "hash": "71cf8b4f609c2522366b3d7217bff65ec344341797e9356cc4ae3618e17284e2",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.40926, 0.86629, 1.52782],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 31778,
+          "vertices": 16152,
+          "draws": 1,
+          "minimum": [-0.20463, 0, -0.56201],
+          "maximum": [0.20463, 0.86629, 0.96581]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.4331449568271637, 0.2019009292125702],
+          "halfExtents": [0.2046312838792801, 0.4331449568271637, 0.7639098465442657]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Crouch",
+          "seconds": 1.6
+        },
+        {
+          "name": "Pounce",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1056384,
+      "rawBytes": 1905960
+    },
+    {
+      "id": "crew-vespers",
+      "name": "Vespers",
+      "role": "Flight recorder analyst · Clouded leopard",
+      "category": "character",
+      "source": "assets-source/felines.py",
+      "sourceHash": "012be0951fa7326ec710ab25a0c6c53620d95264ee79dbeaada9836da8eaae92",
+      "file": "crew-vespers.733ffb759b72.glb",
+      "hash": "733ffb759b72d771cb3741e29a6202cb39e2aad88d7585324ac840a1b27b2534",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.38886, 0.76632, 1.40341],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 37852,
+          "vertices": 19225,
+          "draws": 1,
+          "minimum": [-0.19443, 0, -0.50739],
+          "maximum": [0.19443, 0.76632, 0.89602]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.38316047191619873, 0.1943155825138092],
+          "halfExtents": [0.19442525506019592, 0.38316047191619873, 0.7017078697681427]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Run",
+          "seconds": 1.6
+        },
+        {
+          "name": "Jump",
+          "seconds": 0.86667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.53333
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Crouch",
+          "seconds": 1.6
+        },
+        {
+          "name": "Pounce",
+          "seconds": 1.6
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1204252,
+      "rawBytes": 2188948
     },
     {
       "id": "crew-voss",
