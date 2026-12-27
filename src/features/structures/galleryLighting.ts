@@ -94,6 +94,7 @@ export function galleryFinish(shop: Shop, walk: boolean, grain: Texture) {
         shader.uniforms.uPilotWeight = shadow.strength;
       }
       if (deck && reflection) {
+        shader.uniforms.uFloorLevel = reflection.height;
         shader.uniforms.uFloorMatrix = { value: reflection.matrix };
         shader.uniforms.uFloor = { value: reflection.texture };
       }

@@ -38,8 +38,10 @@ export function floorReflection() {
   const cadence = new ReflectionCadence();
   let gatePosition = Number.NaN;
   let aspect = 0;
+  const height = { value: 0 };
   return {
     matrix,
+    height,
     texture: buffer.texture,
     dispose: () => buffer.dispose(),
     capture(
@@ -49,17 +51,19 @@ export function floorReflection() {
       floor: Group,
       dt: number,
       gate: number,
+      level = 0,
     ) {
       camera.updateMatrixWorld();
       const moved = !previousView.equals(camera.matrixWorld);
       const force = aspect !== camera.aspect || gatePosition !== gate;
       if (!cadence.due(dt, moved, force)) return;
       gatePosition = gate;
+      height.value = level;
       aspect = camera.aspect;
       previousView.copy(camera.matrixWorld);
       camera.getWorldDirection(target);
       eye.position.copy(camera.position);
-      eye.position.y *= -1;
+      eye.position.y = 2 * level - eye.position.y;
       target.y *= -1;
       eye.up.set(0, -1, 0);
       eye.lookAt(target.add(eye.position));

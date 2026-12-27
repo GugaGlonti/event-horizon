@@ -9,6 +9,7 @@ uniform vec3 uRail;
 uniform sampler2D uBrush;
 #ifdef REFLECT_DECK
   uniform mat4 uFloorMatrix;
+  uniform float uFloorLevel;
   uniform sampler2D uFloor;
   #ifdef SUNLIT
     uniform mat4 uPilotMatrix;
@@ -173,7 +174,11 @@ float rim=grazing*grazing;
   #endif
   #ifdef GALLERY
     float room=1.-smoothstep(3.,3.28,x);
-    float upper=glow(p.y-3.54,.48);
+    float roomY=p.y;
+    #ifdef DECK
+      roomY=local.y;
+    #endif
+    float upper=glow(roomY-3.54,.48);
     float lining=glow(x-2.83,.21);
     outgoingLight+=uWarm*.15*upper*lining*glow(centre,.56);
     #ifdef ORBITAL
@@ -194,7 +199,7 @@ float rim=grazing*grazing;
       float blur=.014+.015*across;
       float split=abs(fract(beam+.5)-.5);
       float post=abs(mod(beam,4.)-2.);
-      float sill=p.y+across*.42;
+      float sill=roomY+across*.42;
       float light=smoothstep(.012,.065+blur,split)*smoothstep(.18,.24+blur,post)
         *smoothstep(.18,.27+blur,sill)*(1.-smoothstep(3.43,3.8,sill));
       float incident=light*room;
@@ -223,7 +228,8 @@ float rim=grazing*grazing;
         vec3 mirror=textureLod(uFloor,uv+ripple,2.29+rough*.67).rgb;
         // The last capture may no longer cover the edge of a turning view.
         vec2 border=min(uv,1.-uv);
-        float coverage=smoothstep(0.,.044,min(border.x,border.y))*step(.01,projected.w);
+        float sameLevel=1.-smoothstep(.015,.26,abs(p.y-uFloorLevel));
+        float coverage=sameLevel*smoothstep(0.,.044,min(border.x,border.y))*step(.01,projected.w);
         plate=mix(plate,mirror,coverage*(.081+.19*rim));
         plate+=uWarm*(.56*glow(channel,.094)*glow(base,.38)+.042*glow(centre,.68)*glow(x,1.4));
         #ifdef SUNLIT
@@ -234,7 +240,7 @@ float rim=grazing*grazing;
           plate+=uSun*scatter*incident*.192*smoothstep(.22,.74,rim);
           vec3 projectedPilot=(uPilotMatrix*vec4(p,1.)).xyz*.5+.5;
           float occlusion=1.-textureLod(uPilotMap,projectedPilot.xy,1.45).r;
-          plate*=1.-uPilotWeight*incident*min(.66,occlusion*1.04);
+          plate*=1.-sameLevel*uPilotWeight*incident*min(.66,occlusion*1.04);
         #endif
         #ifdef ORBITAL
           plate*=.67;
