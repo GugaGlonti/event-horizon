@@ -1,0 +1,59 @@
+import { Vector3 } from 'three';
+import type { Position3 } from '@/engine/world/worldTypes';
+import { component, type Point, PortBatch } from './terminalGeometry';
+
+export const ivory = '#d9c8a9',
+  dark = '#28242a',
+  brass = '#bb8147',
+  gold = '#efb973',
+  bronze = '#734631',
+  iron = '#575250',
+  amber = '#ffc36c',
+  hot = '#ffefd5',
+  rust = '#a44829';
+export const turn = 2 * Math.PI;
+export class EclipseBatch {
+  m = new PortBatch();
+  light = new PortBatch();
+  glass = new PortBatch();
+  source(family: string, key: string | number) {
+    component(`eclipseGeometry/${family}#${key}`, this.m, this.light, this.glass);
+  }
+}
+
+// A lathed shell, with radius measured normal to the axis. End faces are optional
+// so the exposed flanges on the spine and the inlaid lens rings can stay hollow.
+export function shell(
+  m: PortBatch,
+  c: string,
+  a: Position3,
+  b: Position3,
+  r: number,
+  s = r,
+  n = 16,
+  closed = false,
+) {
+  const axis = new Vector3().fromArray(b).sub(new Vector3().fromArray(a)).normalize();
+  const u = new Vector3(0, 0, 1);
+  if (Math.abs(axis.z) > 0.94) u.set(0, 1, 0);
+  u.cross(axis).normalize();
+  const v = new Vector3().crossVectors(axis, u);
+  const at = (p: Position3, t: number, w: number): Point => [
+    p[0] + w * (u.x * Math.cos(t) + v.x * Math.sin(t)),
+    p[1] + w * (u.y * Math.cos(t) + v.y * Math.sin(t)),
+    p[2] + w * (u.z * Math.cos(t) + v.z * Math.sin(t)),
+  ];
+  for (let i = 0; i < n; i++) {
+    const t = (i * turn) / n,
+      k = ((i + 1) * turn) / n;
+    const A = at(a, t, r),
+      B = at(a, k, r),
+      C = at(b, k, s),
+      D = at(b, t, s);
+    if (!r) m.face(c, A, C, D);
+    else if (!s) m.face(c, A, B, C);
+    else m.face(c, A, B, C, D);
+    if (closed && r) m.face(c, [...a], B, A);
+    if (closed && s) m.face(c, [...b], D, C);
+  }
+}

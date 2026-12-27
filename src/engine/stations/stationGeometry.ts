@@ -198,6 +198,7 @@ function colliders(station: StationDefinition): ColliderCache {
 export function stationExtent(station: StationDefinition) {
   return colliders(station).extent;
 }
+
 /** Continuous sphere/expanded oriented-box sweep. Clearance queries include initial overlap. */
 export function traceStation(
   world: SystemRuntime,
@@ -269,59 +270,9 @@ export function traceStation(
           continue;
         from.copy(local).sub(box.center).applyQuaternion(box.inverse);
         boxDelta.copy(delta).applyQuaternion(box.inverse);
-        let enter = 0,
-          exit = 1,
-          axis = -1,
-          sign = 1,
-          inside = true,
-          nearest = Infinity,
-          nearestAxis = 0,
-          nearestSign = 1,
-          valid = true;
-        for (let i = 0; i < 3; i++) {
-          const p = i === 0 ? from.x : i === 1 ? from.y : from.z;
-          const d = i === 0 ? boxDelta.x : i === 1 ? boxDelta.y : boxDelta.z;
-          const h = (i === 0 ? box.half.x : i === 1 ? box.half.y : box.half.z) + radius;
-          if (Math.abs(p) > h) inside = false;
-          if (h - Math.abs(p) < nearest) {
-            nearest = h - Math.abs(p);
-            nearestAxis = i;
-            nearestSign = Math.sign(p) || 1;
-          }
-          if (Math.abs(d) < 1e-12) {
-            if (Math.abs(p) > h) {
-              valid = false;
-              break;
-            }
-            continue;
-          }
-          const a = (-h - p) / d,
-            b = (h - p) / d,
-            near = Math.min(a, b),
-            far = Math.max(a, b);
-          if (near > enter) {
-            enter = near;
-            axis = i;
-            sign = d > 0 ? -1 : 1;
-          }
-          exit = Math.min(exit, far);
-          if (enter > exit) {
-            valid = false;
-            break;
-          }
-        }
-        if (!valid || enter > 1 || exit < 0 || enter < 0) continue;
-        if (inside) {
-          axis = nearestAxis;
-          sign = nearestSign;
-          const motion = axis === 0 ? boxDelta.x : axis === 1 ? boxDelta.y : boxDelta.z;
-          if (!nearPass && motion * sign >= -1e-10) continue;
-        }
-        if (axis < 0 || (hit && enter >= hit.fraction)) continue;
-        normal
-          .set(axis === 0 ? sign : 0, axis === 1 ? sign : 0, axis === 2 ? sign : 0)
-          .applyQuaternion(box.rotation)
-          .applyQuaternion(pose.orientation);
+        const enter = sweepLocalBox(from, boxDelta, box.half, radius, normal, !!nearPass);
+        if (enter === null || (hit && enter >= hit.fraction)) continue;
+        normal.applyQuaternion(box.rotation).applyQuaternion(pose.orientation);
         hit = {
           fraction: enter,
           normal: normal.clone(),
@@ -333,4 +284,66 @@ export function traceStation(
     }
   }
   return hit;
+}
+
+/** Relative segment in box-local metres, shared by fixed and moving station hulls. */
+export function sweepLocalBox(
+  from: Vector3,
+  boxDelta: Vector3,
+  half: Vector3,
+  radius: number,
+  normal: Vector3,
+  includeInside = false,
+) {
+  let enter = 0,
+    exit = 1,
+    axis = -1,
+    sign = 1,
+    inside = true,
+    nearest = Infinity,
+    nearestAxis = 0,
+    nearestSign = 1,
+    valid = true;
+  for (let i = 0; i < 3; i++) {
+    const p = i === 0 ? from.x : i === 1 ? from.y : from.z;
+    const d = i === 0 ? boxDelta.x : i === 1 ? boxDelta.y : boxDelta.z;
+    const h = (i === 0 ? half.x : i === 1 ? half.y : half.z) + radius;
+    if (Math.abs(p) > h) inside = false;
+    if (h - Math.abs(p) < nearest) {
+      nearest = h - Math.abs(p);
+      nearestAxis = i;
+      nearestSign = Math.sign(p) || 1;
+    }
+    if (Math.abs(d) < 1e-12) {
+      if (Math.abs(p) > h) {
+        valid = false;
+        break;
+      }
+      continue;
+    }
+    const a = (-h - p) / d,
+      b = (h - p) / d,
+      near = Math.min(a, b),
+      far = Math.max(a, b);
+    if (near > enter) {
+      enter = near;
+      axis = i;
+      sign = d > 0 ? -1 : 1;
+    }
+    exit = Math.min(exit, far);
+    if (enter > exit) {
+      valid = false;
+      break;
+    }
+  }
+  if (!valid || enter > 1 || exit < 0 || enter < 0) return null;
+  if (inside) {
+    axis = nearestAxis;
+    sign = nearestSign;
+    const motion = axis === 0 ? boxDelta.x : axis === 1 ? boxDelta.y : boxDelta.z;
+    if (!includeInside && motion * sign >= -1e-10) return null;
+  }
+  if (axis < 0) return null;
+  normal.set(axis === 0 ? sign : 0, axis === 1 ? sign : 0, axis === 2 ? sign : 0);
+  return enter;
 }

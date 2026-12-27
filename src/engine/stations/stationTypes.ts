@@ -4,6 +4,9 @@ import type { Position3, Rotation4 } from '@/engine/world/worldTypes';
 export const STATION_SERVICES = ['repair', 'shields', 'fuel'] as const;
 export type StationService = (typeof STATION_SERVICES)[number];
 export interface StationBox {
+  /** Optional structural group for inspecting station flight bounds. */
+  readonly section?: string;
+  readonly access?: boolean;
   readonly urbanId?: string;
   readonly buildingId?: string;
   readonly center: Position3;

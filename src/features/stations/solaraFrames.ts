@@ -1,3 +1,4 @@
+import { junctionBay, passageHalf, spanBays } from '@/engine/stations/berthLinks';
 import { solarWing, surveyHall } from '@/engine/stations/solara';
 import { component, type Point, type PortBatch } from './terminalGeometry';
 
@@ -24,8 +25,26 @@ export function solaraSpan(
   const length = surveyHall.mouth - surveyHall.front;
   const start = z - length / 2,
     end = z + length / 2;
-  const bays = 9,
+  const bays = spanBays,
     pitch = length / bays;
+  const cut =
+    key === 'sample'
+      ? -1
+      : junctionBay(
+          key === '01'
+            ? 'solara-orbital'
+            : key === 'eclipse'
+              ? 'nivalis-orbital'
+              : 'kharon-orbital',
+        );
+  const crossing = start + (cut + 0.5) * pitch;
+  const sidesOfDoor =
+    cut < 0
+      ? [[start, end] as const]
+      : ([
+          [start, crossing - passageHalf],
+          [crossing + passageHalf, end],
+        ] as const);
   m.box(iron, x, y - 2.36, z, 6.25, 4.52, length);
   m.box('#87969d', x, y - 0.1, z, 6, 0.2, length);
   m.box(petrol, x, y + 3.45, z, 6.3, 0.26, length);
@@ -35,9 +54,13 @@ export function solaraSpan(
 
   for (const s of sides) {
     const edge = x + s * 2.85;
-    glass.box('#72bddd', edge, y + 1.9, z, 0.09, 3, length);
-    m.box(chalk, edge, y + 0.29, z, 0.27, 0.58, length);
-    light.box(gold, edge, y + 0.61, z, 0.32, 0.07, length);
+    for (const [a, b] of sidesOfDoor) {
+      const z = (a + b) / 2,
+        length = b - a;
+      glass.box('#72bddd', edge, y + 1.9, z, 0.09, 3, length);
+      m.box(chalk, edge, y + 0.29, z, 0.27, 0.58, length);
+      light.box(gold, edge, y + 0.61, z, 0.32, 0.07, length);
+    }
     m.box(petrol, x + 2.25 * s, y + 1.62, end, 1.52, 3.24, 0.18);
     m.box(chalk, x + 1.53 * s, y + 1.62, end, 0.18, 3.24, 0.28);
     light.box(ice, x + 1.43 * s, y + 1.62, end, 0.045, 3.24, 0.31);
@@ -47,10 +70,14 @@ export function solaraSpan(
     m.box(bronze, x + 1.359 * s, y + 0.005, z, 0.028, 0.012, length);
     light.box('#4ddde9', x + 1.26 * s, y + 0.015, z, 0.085, 0.02, length);
     light.box('#ccffff', x + 1.26 * s, y + 0.026, z, 0.026, 0.008, length);
-    m.box(iron, x + 2.731 * s, y + 0.077, z, 0.101, 0.148, length);
-    m.box(bronze, x + 2.744 * s, y + 0.528, z, 0.094, 0.084, length);
-    m.box(petrol, x + 2.78 * s, y + 1.015, z, 0.072, 0.077, length);
-    m.box(bronze, x + 2.78 * s, y + 1.063, z, 0.082, 0.026, length);
+    for (const [a, b] of sidesOfDoor) {
+      const z = (a + b) / 2,
+        length = b - a;
+      m.box(iron, x + 2.731 * s, y + 0.077, z, 0.101, 0.148, length);
+      m.box(bronze, x + 2.744 * s, y + 0.528, z, 0.094, 0.084, length);
+      m.box(petrol, x + 2.78 * s, y + 1.015, z, 0.072, 0.077, length);
+      m.box(bronze, x + 2.78 * s, y + 1.063, z, 0.082, 0.026, length);
+    }
     m.box(chalk, x + 2.773 * s, y + 3.175, z, 0.327, 0.324, length);
     m.box(iron, x + 2.629 * s, y + 3.099, z, 0.1, 0.132, length);
     light.box(gold, x + 2.573 * s, y + 3.108, z, 0.028, 0.047, length);
@@ -71,6 +98,7 @@ export function solaraSpan(
         0.114,
       );
       light.box(gold, rib, y - 0.68, centre, 0.144, 0.098, 1.48);
+      if (i === cut) continue;
       m.box(petrol, x + 2.724 * s, y + 0.324, centre, 0.038, 0.268, pitch - 0.485);
       m.box('#526371', x + 2.708 * s, y + 0.324, centre, 0.022, 0.182, pitch - 0.59);
       light.box(gold, x + 2.692 * s, y + 0.32, centre, 0.018, 0.038, 0.75);
@@ -112,14 +140,19 @@ export function solaraSpan(
 
 // Each solar bay is centred on its pitched surface with a two-metre margin.
 // Both faces are opaque so the underside reads as a shadowed backing in flight.
-export function placeSolaraArray(m: PortBatch, origin: Point, key: string) {
+export function placeSolaraArray(
+  m: PortBatch,
+  origin: Point,
+  key: string,
+  array: { pitch: number; span: number; depth: number } = solarWing,
+) {
   if (import.meta.env.DEV) m.source(`portFrames/Solara array#${key}`);
   const [cx, cy, cz] = origin;
-  const sin = Math.sin(solarWing.pitch),
-    cos = Math.cos(solarWing.pitch);
+  const sin = Math.sin(array.pitch),
+    cos = Math.cos(array.pitch);
   const at = (u: number, v: number, h = 0): Point => [cx + u, cy - v * sin + h, cz + v * cos];
-  const halfWidth = solarWing.span / 8 - 2,
-    halfLength = solarWing.depth / 4 - 2;
+  const halfWidth = array.span / 8 - 2,
+    halfLength = array.depth / 4 - 2;
   const a = at(-halfWidth, -halfLength),
     b = at(-halfWidth, halfLength),
     c = at(halfWidth, halfLength),
