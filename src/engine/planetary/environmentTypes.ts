@@ -59,7 +59,9 @@ export interface SettlementDefinition {
   readonly latitude: number;
   readonly longitude: number;
   readonly elevation: number;
-  /** Radius of the engineered foundation in metres. */
+  readonly survey?: import('./landSurvey').LandSurvey;
+  readonly growth?: import('./urbanGrowth').GrowthOptions;
+  /** Conservative navigation extent in metres. */
   readonly radius: number;
   readonly seed: number;
   readonly population: number;

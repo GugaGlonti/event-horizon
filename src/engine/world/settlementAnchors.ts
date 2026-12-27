@@ -1,6 +1,6 @@
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
 
-/** Authored anchors captured before surface revision 2; names, seeds and port frames stay stable. */
+/** Historical levels before surface revision 2. Surveyed sites retain coordinates and seeds. */
 export const SETTLEMENT_ANCHORS: Readonly<Record<string, readonly SettlementDefinition[]>> = {
   pelagos: [
     {

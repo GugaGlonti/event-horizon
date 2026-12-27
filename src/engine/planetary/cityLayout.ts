@@ -8,6 +8,7 @@ import {
 import { type CityBlock, cityPlan, hasMarina, planRadius, yawRotation } from './cityPlan';
 import type { SettlementDefinition } from './environmentTypes';
 import { seededRandom } from './seededRandom';
+import { grow } from './urbanGrowth';
 import { havenChannels } from './urbanWater';
 
 export type BuildingUse =
@@ -23,6 +24,8 @@ export interface CityBuilding extends BuildingInstance {
   use: BuildingUse;
 }
 export interface CityLayout extends ReturnType<typeof cityPlan> {
+  foundations?: import('./urbanGrowth').Foundation[];
+  version?: 2;
   seed: number;
   cityId: string;
   buildings: CityBuilding[];
@@ -50,7 +53,18 @@ function archetype(
 }
 
 /** Plot keys are independent of traversal, detail residency and which neighbours survive. */
+const developments = new WeakMap<SettlementDefinition, CityLayout>();
 export function generateCityLayout(city: SettlementDefinition): CityLayout {
+  if (!city.survey) return addressPlan(city);
+  const prior = developments.get(city);
+  if (prior) return prior;
+  const layout = grow(city, addressPlan(city));
+  developments.set(city, layout);
+  return layout;
+}
+// Preserve all historical damage keys, uses and district assignments. The growth
+// planner takes the building programme from here and replaces the old street geometry.
+function addressPlan(city: SettlementDefinition): CityLayout {
   const plan = cityPlan(city);
   const buildings: CityBuilding[] = [],
     collisionBoxes: StationBox[] = [];

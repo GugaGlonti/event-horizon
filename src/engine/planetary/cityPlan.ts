@@ -4,6 +4,10 @@ import { foundationRadius } from './foundations';
 import { seededRandom } from './seededRandom';
 
 export interface Street {
+  district?: string;
+  grade?: number;
+  bridge?: boolean;
+  stage?: number;
   center: Position3;
   size: Position3;
   orientation: Rotation4;
@@ -196,4 +200,23 @@ export function cityPlan(city: SettlementDefinition) {
       center: [r * x, 0, r * z] as Position3,
     })),
   };
+}
+
+export function marinaDistance(city: SettlementDefinition, x: number, z: number) {
+  if (!hasMarina(city)) return Infinity;
+  const radius = Math.hypot(x, z),
+    a = Math.atan2(z, x);
+  const inner = MARINA.inner * city.radius,
+    outer = MARINA.outer * city.radius;
+  if (a < MARINA.start || a > MARINA.end) {
+    let d = Infinity;
+    for (const angle of [MARINA.start, MARINA.end]) {
+      const c = Math.cos(angle),
+        s = Math.sin(angle),
+        r = Math.max(inner, Math.min(outer, x * c + z * s));
+      d = Math.min(d, Math.hypot(x - r * c, z - r * s));
+    }
+    return d;
+  }
+  return Math.max(inner - radius, radius - outer);
 }
