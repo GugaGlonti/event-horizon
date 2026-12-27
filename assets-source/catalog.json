@@ -722,5 +722,165 @@
     "sourceDependencies": ["assets-source/crew.py", "assets-source/star_dogs.py"],
     "generator": "felines",
     "lods": 1
+  },
+  {
+    "id": "crew-bramble",
+    "name": "Bramble",
+    "category": "character",
+    "role": "Habitat engineer · Western lowland gorilla",
+    "source": "assets-source/primates.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "primates",
+    "lods": 1
+  },
+  {
+    "id": "crew-plumb",
+    "name": "Plumb",
+    "category": "character",
+    "role": "Convoy navigator · Bornean orangutan",
+    "source": "assets-source/primates.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "primates",
+    "lods": 1
+  },
+  {
+    "id": "crew-rattle",
+    "name": "Rattle",
+    "category": "character",
+    "role": "Cargo runner · Japanese macaque",
+    "source": "assets-source/primates.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "primates",
+    "lods": 1
+  },
+  {
+    "id": "crew-gaunt",
+    "name": "Gaunt",
+    "category": "character",
+    "role": "Impound commissioner · Mandrill",
+    "source": "assets-source/primates.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "primates",
+    "lods": 1
+  },
+  {
+    "id": "crew-thimble",
+    "name": "Thimble",
+    "category": "character",
+    "role": "Medical transfer liaison · Golden lion tamarin",
+    "source": "assets-source/primates.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "primates",
+    "lods": 1
+  },
+  {
+    "id": "crew-larkspur",
+    "name": "Larkspur",
+    "category": "character",
+    "role": "Shift mechanic · Ring-tailed lemur",
+    "source": "assets-source/primates.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "primates",
+    "lods": 1
+  },
+  {
+    "id": "crew-blende",
+    "name": "Blende",
+    "category": "character",
+    "role": "Observatory technician · Pygmy slow loris",
+    "source": "assets-source/primates.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "primates",
+    "lods": 1
+  },
+  {
+    "id": "crew-sextant",
+    "name": "Sextant",
+    "category": "character",
+    "role": "Harbour master · Black-and-white colobus",
+    "source": "assets-source/primates.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "primates",
+    "lods": 1
+  },
+  {
+    "id": "crew-chisel",
+    "name": "Chisel",
+    "category": "character",
+    "role": "Hull surveyor · Chimpanzee",
+    "source": "assets-source/primates.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "primates",
+    "lods": 1
+  },
+  {
+    "id": "crew-tocsin",
+    "name": "Tocsin",
+    "category": "character",
+    "role": "Evacuation marshal · Siamang",
+    "source": "assets-source/primates.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "primates",
+    "lods": 1
+  },
+  {
+    "id": "crew-shank",
+    "name": "Shank",
+    "category": "character",
+    "role": "Blockade pilot · Panamanian white-faced capuchin",
+    "source": "assets-source/primates.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "primates",
+    "lods": 1
+  },
+  {
+    "id": "crew-tumble",
+    "name": "Tumble",
+    "category": "character",
+    "role": "Salvage poacher · Common squirrel monkey",
+    "source": "assets-source/primates.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "primates",
+    "lods": 1
+  },
+  {
+    "id": "crew-wick",
+    "name": "Wick",
+    "category": "character",
+    "role": "Acoustic inspector · Aye-aye",
+    "source": "assets-source/primates.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "primates",
+    "lods": 1
+  },
+  {
+    "id": "crew-prefect",
+    "name": "Prefect",
+    "category": "character",
+    "role": "Berth concessionaire · Proboscis monkey",
+    "source": "assets-source/primates.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "primates",
+    "lods": 1
+  },
+  {
+    "id": "crew-auger",
+    "name": "Auger",
+    "category": "character",
+    "role": "Claims examiner · Gelada",
+    "source": "assets-source/primates.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "primates",
+    "lods": 1
+  },
+  {
+    "id": "crew-masque",
+    "name": "Masque",
+    "category": "character",
+    "role": "Treaty interpreter · De Brazza’s monkey",
+    "source": "assets-source/primates.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "primates",
+    "lods": 1
   }
 ]
