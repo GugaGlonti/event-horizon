@@ -33,6 +33,8 @@ export function prepareCanopy(ship: Group, layout: BoardingLayout) {
   return {
     panel,
     open(amount: number) {
+      // Darker glass keeps the raised canopy legible against a bright apron.
+      glass.opacity = 0.32 + amount * 0.2;
       panel.rotation.x = amount * 1.72;
       panel.position.copy(closed).applyQuaternion(panel.quaternion).add(pivot);
     },

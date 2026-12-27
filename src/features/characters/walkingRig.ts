@@ -14,6 +14,7 @@ import type { AccessPose } from '@/engine/characters/peregrineBoarding';
 import { poseTransition } from '@/features/assets/poseTransition';
 import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset';
 
+import { boardingMotion } from './boardingMotion';
 import { type Appearance, dressPilot, readAppearance } from './pilotAppearance';
 
 function node(scene: Object3D, name: string) {
@@ -62,6 +63,24 @@ function leg(scene: Object3D, fore: boolean, side: string) {
       for (let i = 0; i < joints.length; i++) {
         const joint = joints[i];
         if (joint) saved[i]?.copy(joint.quaternion);
+      }
+    },
+    reach(phase: number) {
+      // One paw reaches the lip first. Unfold the other elbow a fraction
+      // later and trail the hind legs through the push-off.
+      if (phase <= 0 || phase >= 1) return;
+      const u = clamp((phase - (lead ? 0.18 : 0.25)) / (lead ? 0.82 : 0.75));
+      const extend = Math.sin(Math.PI * u) ** 2;
+      if (fore) {
+        upper.rotateX(0.39 * extend);
+        lower.rotateX(-0.16 * extend);
+        ankle.rotateX(-0.2 * extend);
+        pad.rotateX(0.19 * extend);
+      } else {
+        const push = Math.sin(Math.PI * Math.min(1, phase * 1.65)) ** 2;
+        upper.rotateX(-0.27 * push);
+        lower.rotateX(0.17 * push);
+        ankle.rotateX(0.12 * push);
       }
     },
     plant(
@@ -236,6 +255,8 @@ export function walkingRig(
     left = action('Turn'),
     right = action('Turn', true),
     stop = action('Stop');
+  const sit = deck.layout && asset.entry.id === 'crew-pilot' ? action('Sit') : null;
+  if (sit) sit.weight = 0;
   const legs = [
     leg(scene, true, 'L'),
     leg(scene, true, 'R'),
@@ -244,6 +265,9 @@ export function walkingRig(
   ];
   const materials = hangarFill ? lightCoat(scene) : [];
   const pelvis = node(scene, 'Seat');
+  const motion = sit ? boardingMotion(scene) : null;
+  const climb = sit ? action('Climb') : null;
+  if (climb) climb.weight = 0;
   const restY = pelvis.position.y;
   const impulse = jumpImpulse(scale);
   const handoff = poseTransition(scene);
@@ -269,20 +293,50 @@ export function walkingRig(
       rideTime = pose.time;
       riding = true;
       handoff.restore();
+      motion?.restore();
       for (const limb of legs) limb.restore();
       controls.weight = pose.controls;
       controls.time = clock % controls.getClip().duration;
-      idle.weight = (1 - pose.controls) * (1 - pose.stride);
-      walk.weight = (1 - pose.controls) * pose.stride;
+      if (sit) {
+        sit.time = pose.sit * (sit.getClip().duration - 0.0001);
+        sit.weight = 0.75 * Math.sin(Math.PI * pose.sit);
+        controls.weight *= 1 - sit.weight;
+      }
+      const free = 1 - controls.weight - (sit?.weight ?? 0);
+      jump.weight = free * Math.max(pose.leap, pose.coil);
+      jump.time =
+        jump.getClip().duration *
+        (pose.flight <= 1
+          ? pose.flight * touchdown
+          : touchdown + (pose.flight - 1) * (1 - touchdown));
+      if (pose.coil > pose.leap)
+        jump.time = jump.getClip().duration * (touchdown + (1 - touchdown) * 0.5);
+      const grounded = free - jump.weight;
+      const movingWeight = grounded * pose.stride;
+      if (climb) {
+        climb.time = climb.getClip().duration * (pose.travel % 1);
+        climb.weight = pose.climb ? movingWeight : 0;
+      }
+      run.weight = motion && !pose.climb ? movingWeight : 0;
+      walk.weight = movingWeight - run.weight - (climb?.weight ?? 0);
+      const turning = (grounded - movingWeight) * ease(clamp(Math.abs(pose.turn) / 4));
+      left.weight = pose.turn > 0 ? turning : 0;
+      right.weight = pose.turn < 0 ? turning : 0;
+      left.time = right.time = left.getClip().duration * (Math.abs(pose.yaw / turnArc) % 1);
+      idle.weight = grounded - movingWeight - turning;
       walk.time = walk.getClip().duration * (pose.travel % 1);
-      idle.time = 0;
-      jump.weight = run.weight = stop.weight = left.weight = right.weight = 0;
+      run.time = run.getClip().duration * (pose.travel % 1);
+      idle.time = stop.weight = 0;
       moving = false;
       recovering = shortJump = false;
       stopped = -1;
       time = pivot = turnWeight = stride = gallop = leap = flight = 0;
       mixer.update(0);
-      for (const limb of legs) limb.capture();
+      motion?.apply(pose);
+      for (const limb of legs) {
+        limb.capture();
+        limb.reach(pose.flight);
+      }
       handoff.apply(dt);
     },
     update(
@@ -299,7 +353,10 @@ export function walkingRig(
       recovering = !airborne && pose.landing > 0;
       riding = false;
       handoff.restore();
+      motion?.restore();
       controls.weight = 0;
+      if (sit) sit.weight = 0;
+      if (climb) climb.weight = 0;
       const dt = Math.max(0, pose.time - time);
       time = pose.time;
       for (const limb of legs) limb.restore();
