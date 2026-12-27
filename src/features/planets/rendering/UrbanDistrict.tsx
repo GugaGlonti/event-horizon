@@ -1,0 +1,119 @@
+import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { DoubleSide, type Group, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from 'three';
+import type { UrbanPlan } from '@/engine/planetary/urbanPlan';
+import { focalPixels, projectedRadius } from '@/engine/rendering/renderLod';
+import type { GridLighting } from './CityLights';
+import { streetFinish } from './streetFinish';
+import { urbanGeometry } from './urbanGeometry';
+
+export function UrbanDistrict({
+  plan,
+  landmark,
+  grid,
+}: {
+  plan: UrbanPlan;
+  landmark: boolean;
+  grid: GridLighting;
+}) {
+  const ref = useRef<Group>(null);
+  const [near, detail] = useState(false);
+  const pos = useMemo(() => new Vector3(), []);
+  const materials = useMemo(() => {
+    const base = { vertexColors: true, side: DoubleSide };
+    const shell = new MeshStandardMaterial({ ...base, roughness: 0.58, metalness: 0.14 });
+    const light = new MeshBasicMaterial({ ...base, toneMapped: false });
+    const glass = new MeshStandardMaterial({
+      ...base,
+      transparent: true,
+      opacity: 0.27,
+      roughness: 0.14,
+      metalness: 0.32,
+      depthWrite: false,
+    });
+    const water = new MeshStandardMaterial({ ...base, roughness: 0.21, metalness: 0.1 });
+    water.onBeforeCompile = (shader) => {
+      shader.uniforms.uTide = grid.time;
+      shader.vertexShader =
+        'varying vec2 vQuay;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvQuay=position.xz;',
+        );
+      shader.fragmentShader =
+        'varying vec2 vQuay;uniform float uTide;\n' +
+        shader.fragmentShader.replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+ float ripple=sin(vQuay.y*4.+sin(vQuay.x*1.7+uTide))*cos(vQuay.x*.8-vQuay.y*2.+uTide);
+ diffuseColor.rgb*=1.+.18*ripple;
+ diffuseColor.rgb+=.31*pow(max(0.,ripple),8.);
+ `,
+        );
+    };
+    return [shell, light, glass, water] as const;
+  }, [grid]);
+  const shapes = useMemo(() => urbanGeometry(plan, near, landmark), [plan, near, landmark]);
+  const sheen = useMemo(
+    () => (near ? streetFinish(plan, shapes, grid) : null),
+    [plan, near, shapes, grid],
+  );
+  useEffect(() => () => sheen?.map.dispose(), [sheen]);
+  const pavement = useMemo(() => {
+    if (!sheen) return null;
+    const p = materials[0].clone();
+    p.onBeforeCompile = sheen.finish;
+    p.roughness = 0.39;
+    return p;
+  }, [materials, sheen]);
+  useEffect(() => () => pavement?.dispose(), [pavement]);
+  useEffect(
+    () => () => {
+      for (const g of shapes) g.dispose();
+    },
+    [shapes],
+  );
+  useEffect(
+    () => () => {
+      for (const m of materials) m.dispose();
+    },
+    [materials],
+  );
+  useFrame(({ camera, size }) => {
+    if (!ref.current) return;
+    ref.current.worldToLocal(pos.copy(camera.position));
+    const [x, y, z] = plan.street;
+    const pixels = projectedRadius(
+      2,
+      Math.hypot(pos.x - x, pos.y - y, pos.z - z),
+      focalPixels(size.height, camera.projectionMatrix.elements[5]),
+    );
+    if (near ? pixels < 4 : pixels > 6) detail(!near);
+    const night = grid.night.value,
+      power = grid.supply.value;
+    materials[0].emissive.setRGB(
+      0.026 + night * 0.025,
+      0.026 + night * 0.012,
+      0.029 + night * 0.012,
+    );
+    pavement?.emissive.copy(materials[0].emissive);
+    materials[1].color.setScalar(0.32 + power * (0.86 + 0.25 * night));
+    materials[2].emissive.setRGB(0.028, 0.057, 0.086);
+    materials[3].emissive.setRGB(0.008, 0.1, 0.108).multiplyScalar(1 - 0.8 * night);
+  });
+  return (
+    <group name="lab:high-street" ref={ref} dispose={null}>
+      {shapes.map((g) => (
+        <mesh
+          key={g.uuid}
+          geometry={g}
+          material={
+            g.userData.urbanMaterial === 0 && pavement
+              ? pavement
+              : (materials[g.userData.urbanMaterial] ?? materials[0])
+          }
+        />
+      ))}
+    </group>
+  );
+}
