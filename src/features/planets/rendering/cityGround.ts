@@ -79,13 +79,14 @@ export function finishCityGround(
       // Surface approaches use the surveyed pad separation in metres.
       if(vExtent.x<0.){
         float x=p.x;
-        float guide=abs(x-100.);
+        bool paired=vExtent.y<0.;
+        float guide=abs(x-(paired?50.:100.));
         float range=p.y;
         float lane=paintLine(guide-36.,1.4,px);
-        float side=paintLine(x-157.,7.,px);
+        float side=paintLine(x+vExtent.x*.5+26.,7.,px);
         float bars=step(9.,mod(range+x,18.))*(1.-smoothstep(4.,14.,px));
         float arrow=paintLine(mod(range,85.)-guide*.7-20.,3.,px)*(1.-smoothstep(20.,26.,guide));
-        float lead=paintLine(guide,1.1,px)+paintLine(x-21.,1.,px);
+        float lead=paintLine(guide,1.1,px)+(paired?0.:paintLine(x-21.,1.,px));
         float mark=clamp(side*bars+arrow+lead,0.,1.);
         diffuseColor.rgb=mix(vec3(.067,.098,.132)*(1.-.33*joints),vec3(.95,.56,.11),mark);
         diffuseColor.rgb+=vec3(.09,.69,.74)*lane;

@@ -20,7 +20,6 @@ import { RemoteFrame } from '@/features/multiplayer/remoteFrame';
 import { ConcourseScene } from './ConcourseScene';
 import { SurveyDeck } from './SurveyDeck';
 import { surfaceSuit } from './surfaceSuit';
-import { Workshop } from './Workshop';
 import { walkingRig } from './walkingRig';
 
 type Props = { session: FlightSession; reduced: boolean };
@@ -164,9 +163,14 @@ function RemotePilot({
       </group>
       {site && !ship.walk?.actor?.roaming && (
         <>
-          {!site.surface && <Workshop />}
           <ConcourseScene site={site} />
-          <SurveyDeck layout={layout} landingY={surveyDeckY} field={false} barrier={barrier} />
+          <SurveyDeck
+            permanent={!!site.terminal}
+            layout={layout}
+            landingY={surveyDeckY}
+            field={false}
+            barrier={barrier}
+          />
         </>
       )}
     </group>

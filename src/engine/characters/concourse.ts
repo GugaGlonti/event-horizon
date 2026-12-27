@@ -1,10 +1,13 @@
 import { Vector3, type VectorLike } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
+import { terminalAt } from '@/engine/stations/pelagosTerminals';
+import { surveyHall } from '@/engine/stations/solara';
 import { type BoardingLayout, peregrine } from './boardingLayout';
 import type { Deck, Tread } from './deck';
 import { box, deckFixtures, serviceDeck, surveyDeckY as y } from './peregrineBoarding';
 import { apronY, entrance, PublicWing, wingFloor } from './publicWing';
 import { contacts, directory, type WorkshopTarget, workshopObstacles } from './surveyWorkshop';
+import { terminalHall } from './terminalHall';
 import { type PortSite, type WalkablePad, walkingPorts } from './walkingPorts';
 
 export const threshold = { x: 10, z: -4.6 };
@@ -16,7 +19,6 @@ const hall = [
   wall(10, -3.25, 0.35, 0.76),
   wall(13, -7.75, 0.16, 3),
   wall(13, -1.45, 0.16, 3),
-  wall(17.5, -9.25, 9.2, 0.16),
   wall(22, -4.6, 0.16, 9.3, 0.46),
 ];
 const rooms: Tread[] = [
@@ -146,6 +148,7 @@ export class Concourse implements Deck {
   readonly surface: boolean;
   readonly wing: PublicWing | null;
   readonly port;
+  readonly terminal;
   readonly site: PortSite;
   readonly service = directory.body;
   readonly residents: Pedestrian[];
@@ -167,6 +170,7 @@ export class Concourse implements Deck {
     this.population = population;
     this.site = site;
     this.port = walkingPorts[site];
+    this.terminal = site === 'orbital' ? surveyHall : terminalAt(this.port.station);
     if (!this.port.ports.some((id) => id === pad)) throw new Error('Unsupported walking pad');
     this.pad = pad;
     this.id = `${this.port.station}/${pad}`;
@@ -174,6 +178,12 @@ export class Concourse implements Deck {
     this.surface = !!this.wing;
     this.floor = [...serviceDeck.floor, ...rooms, ...(this.wing ? [...apron, wingFloor] : [])];
     this.walls = [...hall, wall(14.55, 0, 3.1, 0.16), wall(20.95, 0, 2.1, 0.16)];
+    if (this.terminal) {
+      this.walls.push(
+        wall(15.6, this.terminal.mouth, 5.4, 0.16),
+        wall(21.7, this.terminal.mouth, 0.8, 0.16),
+      );
+    } else this.walls.push(wall(17.5, -9.25, 9.2, 0.16));
     if (!this.surface) this.walls.push(wall(18, 0, 3.8, 0.16, 0.46));
     else {
       for (const x of [16.1, 19.9])
@@ -218,6 +228,11 @@ export class Concourse implements Deck {
         ? { ...contacts[0], body: wall(19.15, -3.48, 0.68, 0.51, 0.6) }
         : contacts[0];
     if (site === 'helios') this.obstacles.push(this.pip.body);
+    if (this.terminal) {
+      const terminal = terminalHall(this.terminal, pad);
+      this.floor.push(...terminal.floorPlan);
+      this.obstacles.push(...terminal.walls);
+    }
     if (this.wing) this.obstacles.push(...this.wing.obstacles);
     this.contacts = this.wing
       ? [...(site === 'helios' ? [this.pip] : []), directory, this.wing.front, this.wing.side]
@@ -238,6 +253,7 @@ export class Concourse implements Deck {
     // The pressure door separates the open pad from the corridor and lounge.
     // The street exit passes beside the enclosed wing at the same Z.
     return (
+      (!!this.terminal && p.z < this.terminal.mouth) ||
       (p.x >= threshold.x && p.z <= 0) ||
       (!!this.wing &&
         Math.abs(p.x - wingFloor.x) <= wingFloor.width / 2 &&
@@ -246,6 +262,8 @@ export class Concourse implements Deck {
   }
 
   room(p: VectorLike | undefined) {
+    if (p && this.terminal && p.z < this.terminal.mouth)
+      return p.z < this.terminal.front ? `${this.terminal.name} terminal` : 'Boarding gallery';
     if (!p || p.x < 8.5) return this.surface ? `Pad 0${this.pad.at(-1)}` : 'Survey Hangar 1';
     if (p.x < 13) return 'Pressure corridor';
     if (this.wing && p.z >= entrance) return this.wing.name;

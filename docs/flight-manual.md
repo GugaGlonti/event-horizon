@@ -492,8 +492,19 @@ green lane. Stop by the red crate and choose **Inspect freight crate**. Close th
 panel and follow the lane with **W** to meet Pip and Socket. The terminal charges your offline
 fleet for the service you confirm. At any supported port, walk about three metres with
 **S**, then use **A** to reach the pressure door. Open it with **E** and wait for it
-to rise. At Helios, Pip waits by the lounge windows. Follow the amber ramp to the
-public apron.
+to rise. At Helios, Pip waits by the lounge windows.
+
+At **Survey Hangar 1**, follow the cyan strips past the directory, through the glass
+gallery and into the lower passenger hall. From the windows you can see your ship
+and the open hangar entrance. Press **B** for directions back through Gate 01.
+Use the maintenance terminal beside the ship for repairs. The upper gallery,
+overhead crane and flight control cabin are scenery.
+
+At **Port Helios** and **Pelagos Haven**, follow the cyan lights past the directory
+and through the glass gallery to the terminal. At Haven, you can walk between
+the conservatory trees. Press **B** for directions back through your numbered gate.
+Take the amber ramp from the lounge to the public apron for clinic reception and
+Haven's supply counter.
 
 At **Port Helios**, **Pelagos Haven** and **Rime Survey**, turn onto the green
 lane marked **STREETS** and follow it down to the road. You can leave the city
@@ -919,7 +930,9 @@ Use `npm run dev -- --mode editing` for React Fast Refresh while editing UI.
 Fly the **Capital & Weather Laboratory** city plan, waterfront, skyline and district streaming
 starts. The **Vesper occupation** start shows the same waterfront after loss of the command
 tower and part of the civic district. Return to a normal start to compare the intact city.
-Use **Pad Landing Laboratory → Port Helios · spaceport apron** to inspect the three pads.
+Choose **Capital & Weather Laboratory → Port Helios · terminal and shipyard** for
+a low approach facing the three pads, control tower and maintenance bay.
+Use **Pad Landing Laboratory → Port Helios · spaceport apron** to inspect the pads up close.
 In flight near Pelagos press **M**, choose **Port Helios → GO** and use **Tab**
 to take off. See [city architecture, screenshots and measurements](milestones/milestone-10.md).
 

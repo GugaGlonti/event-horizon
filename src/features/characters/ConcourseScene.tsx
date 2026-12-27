@@ -46,13 +46,14 @@ const doorLabels = [
   },
 ] satisfies SignPanel[];
 
-function interior(site: Concourse) {
+export function concoursePanels(site: Concourse) {
   const { pieces, panel } = createPanels();
   if (site.surface) {
     panel(6.75, floor - 0.105, 0, 3.5, 0.2, 17, '#324853');
     for (const z of [-6.8, 0, 6.8]) panel(6.75, floor - 2.36, z, 1.15, 4.48, 1.15, shell);
   }
   for (const slab of site.floor.slice(1)) {
+    if (site.terminal && slab.z < site.terminal.mouth) continue;
     if (slab.grade || slab.z > 32 || streetLink.includes(slab)) continue;
     panel(slab.x, slab.height - 0.1, slab.z, slab.width, 0.2, slab.depth, base);
     if (slab.height === apronY) continue;
@@ -84,6 +85,7 @@ function interior(site: Concourse) {
     panel(x, floor + 2.8, -4.6, 0.3, 0.16, corridor ? 3.3 : 9.1, base);
     panel(x, floor + 2.705, -4.6, 0.145, 0.038, corridor ? 2.45 : 5.7, glass, true);
     for (const z of corridor ? [-6.16, -3.04] : [-9.11]) {
+      if (site.terminal && x === 20.5) continue;
       panel(x, floor + 1.4, z, 0.24, 2.8, 0.13, copper);
       panel(x, floor + 1.51, z, 0.09, 1.47, 0.14, glass, true);
     }
@@ -175,7 +177,7 @@ function shutter() {
 }
 
 export function ConcourseScene({ site }: { site: Concourse }) {
-  const items = useMemo(() => interior(site), [site]);
+  const items = useMemo(() => (site.terminal ? null : concoursePanels(site)), [site]);
   const door = useMemo(shutter, []);
   const leaf = useRef<Group>(null);
   useFrame(() => {
@@ -184,7 +186,7 @@ export function ConcourseScene({ site }: { site: Concourse }) {
   const ramp = site.floor.find((s) => s.grade);
   return (
     <>
-      <HangarPanels items={items} deck />
+      {items && <HangarPanels items={items} deck />}
       <group ref={leaf} position={[threshold.x, floor, threshold.z]}>
         <HangarPanels items={door} deck />
         <Signs panels={doorLabels} />
@@ -209,41 +211,42 @@ export function ConcourseScene({ site }: { site: Concourse }) {
       )}
       {site.floor.some((slab) => streetLink.includes(slab)) && (
         <>
-          {streetLink.map((slab) => (
-            <group
-              key={slab.z}
-              position={[slab.x, slab.height, slab.z]}
-              rotation-x={Math.atan(slab.grade)}
-            >
-              <mesh position-y={-0.09}>
-                <boxGeometry args={[slab.width, 0.18, slab.depth * Math.hypot(1, slab.grade)]} />
-                <meshStandardMaterial color="#364960" emissive="#162536" />
-              </mesh>
-              {[-1, 1].map((side) => (
-                <mesh
-                  key={side}
-                  position={[
-                    slab.z === 26 ? 0 : side * 1.77,
-                    0.005,
-                    slab.z === 26 ? side * 1.77 : 0,
-                  ]}
-                >
-                  <boxGeometry
-                    args={[
-                      slab.z === 26 ? slab.width : 0.08,
-                      0.01,
-                      slab.z === 26 ? 0.08 : slab.depth * Math.hypot(1, slab.grade),
-                    ]}
-                  />
-                  <meshBasicMaterial color={jade} />
+          {!site.terminal &&
+            streetLink.map((slab) => (
+              <group
+                key={slab.z}
+                position={[slab.x, slab.height, slab.z]}
+                rotation-x={Math.atan(slab.grade)}
+              >
+                <mesh position-y={-0.09}>
+                  <boxGeometry args={[slab.width, 0.18, slab.depth * Math.hypot(1, slab.grade)]} />
+                  <meshStandardMaterial color="#364960" emissive="#162536" />
                 </mesh>
-              ))}
-            </group>
-          ))}
+                {[-1, 1].map((side) => (
+                  <mesh
+                    key={side}
+                    position={[
+                      slab.z === 26 ? 0 : side * 1.77,
+                      0.005,
+                      slab.z === 26 ? side * 1.77 : 0,
+                    ]}
+                  >
+                    <boxGeometry
+                      args={[
+                        slab.z === 26 ? slab.width : 0.08,
+                        0.01,
+                        slab.z === 26 ? 0.08 : slab.depth * Math.hypot(1, slab.grade),
+                      ]}
+                    />
+                    <meshBasicMaterial color={jade} />
+                  </mesh>
+                ))}
+              </group>
+            ))}
           <Signs panels={streetLabels} />
         </>
       )}
-      {ramp && (
+      {ramp && !site.terminal && (
         <group position={[ramp.x, ramp.height, ramp.z]} rotation-x={Math.atan(ramp.grade)}>
           <mesh position-y={-0.09}>
             <boxGeometry args={[ramp.width, 0.18, ramp.depth * Math.hypot(1, ramp.grade)]} />

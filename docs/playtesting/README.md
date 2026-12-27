@@ -717,6 +717,44 @@ Binary payloads exclude WebSocket and TCP headers. These windows cover concurren
 engagement and acceleration only. Long flights, arrival congestion and production capacity
 remain unmeasured by this check.
 
+### Solara Orbital and Survey Hangar 1
+
+In **Pad Landing Laboratory**, choose **Solara Orbital · habitation ring** (`solara-ring`).
+Check the tilted wheel, photovoltaic panels and both open berths. Use the map to
+select **Solara Orbital → GO**. The deck, workshop and glass gallery should remain
+visible through touchdown and **Tab** departure. **Survey Hangar 1 · flight deck**
+(`survey-deck`) starts inside the entrance for a closer look in chase and cockpit views.
+
+In **Character & Interior Laboratory → Landed P-8**, exit with **F**, cross the
+pressure door with **E**, and follow the cyan strips beside the directory. Cross
+the lower hall and use **B** to return through Gate 01. The `hangar` replay checks
+the paid repair and a continuous arrival. Use `solo-walk` for the Main save and resume.
+
+### Port Helios terminal
+
+In **Capital & Weather Laboratory**, start **Port Helios · terminal and shipyard**
+(`capital-terminal`). Look for all three numbered pads and their glass galleries.
+Select **Port Helios → GO** on the map. Watch the deck, lounge and ramp as the
+ship settles, then press **Tab** to take off. The structures should stay in place
+as the pad lights change.
+
+On foot in **Character & Interior Laboratory → Port Helios · day**, pass through
+the pressure door and follow the cyan lights from the lounge into the terminal.
+Cross the hall and press **B**. Follow the guide back through your assigned gate.
+The other two boarding galleries should be closed at the hall.
+
+### Pelagos Haven conservatory
+
+In **Capital & Weather Laboratory**, compare **Pelagos Haven · conservatory**
+(`capital-haven`) and **Pelagos Haven · night arrival** (`capital-haven-night`).
+Both pads should be visible before touchdown. The medical shuttle stands beside
+Pad 01. Check that the glass galleries and gate structures remain during takeoff.
+
+In **Character & Interior Laboratory → Pelagos Haven**, follow the cyan lines
+from the observation lounge into the garden. Walk past the planters and press **B**
+to find your gate. Return to the lounge and take the amber ramp to the clinic
+and supply desk. Use `MAIN_SITE=haven` with the `solo-walk` replay for a Main visit.
+
 ### Night flight
 
 See the [Port Helios flight record](../milestones/milestone-10.1.md) for before-and-after views and

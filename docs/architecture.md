@@ -306,6 +306,24 @@ site has a 220 × 100 m apron. All have 100 m between pad centres. Retiring a
 visit releases the actors and the private hull instance. Connecting to multiplayer,
 changing ships and starting a course all require the pilot back in the seat.
 
+At Solara Orbital, `StationScene` owns the wheel, hangar and one set of survey
+fixtures, including the permanent boarding platform and workshop. The habitat
+transform in `engine/stations/solara.ts` inclines the wheel and arrays in both the
+meshes and the oriented collision boxes. All three berths retain their original
+station frames. `SolaraOrbital` owns the indexed batches and sign atlas and releases
+them on teardown. The lower passenger hall shares the `terminalHall` walking plan
+and return guidance with the Pelagos ports. Visits supply the moving door, lift,
+pilot and crew. Other clients do not create another copy of the workshop.
+
+At Port Helios and Pelagos Haven, `CityScene` owns the terminal and every gate.
+They follow the rotating city frame through approach, touchdown and departure.
+The visit supplies moving doors, crew and interactive equipment. The port layouts
+in `engine/stations/helios.ts` and `haven.ts` share gate dimensions and flight
+collision boxes from `terminalApron.ts`. Both use metres from the apron centre.
+`terminalHall` translates the hall and its fixtures into each pilot's pad frame.
+Only the assigned gallery is open for the return trip. At Haven the pilot can walk
+between the trees on the public floor. The upper research balconies are scenery.
+
 `PilotFleet` stores the offline fitting and last stable endpoint in the same local
 write as the ship and ledger. It validates the extension separately from the shared
 fleet schema. The controller checks the actual berth, ground and body clearance

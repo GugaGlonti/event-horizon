@@ -167,11 +167,18 @@ function walkingHint(visit: HangarVisit) {
   const { station, room } = visit;
   if (visit.access.inReach) return 'Ship · In reach';
   if (visit.outdoors?.roaming) return 'B · Find ship';
+  if (
+    station?.terminal &&
+    (room === `${station.terminal.name} terminal` || room === 'Boarding gallery')
+  )
+    return 'B · Guide to your gate';
   if (room === 'Street exit') return 'Follow green to streets';
   if (room === 'Public apron' && visit.outdoors) return 'Street exit · Follow green';
   if (station?.wing && room === station.wing.name) return 'E · Interact / B · Return';
   if (room === 'Public apron') return `${station?.wing?.name} · Auto door`;
   if (room === 'Observation lounge') {
+    if (station?.site === 'orbital') return 'Cyan · Passenger terminal';
+    if (station?.terminal) return 'Cyan · Terminal / Amber · Apron';
     return station?.surface ? 'Follow amber to apron' : 'Observation lounge · B to return';
   }
   if (room === 'Pressure corridor') return 'Pressure door · E';

@@ -149,7 +149,9 @@ describe('collision maneuver guidance', () => {
       return new ManeuverClearance(environment, 5, [], 4).scan(points);
     };
     expect(scan(78).obstruction?.name).toBe(station.name);
-    const above = scan(125);
+    // The inclined wheel extends over the old roof clearance path.
+    expect(scan(125).obstruction?.name).toBe(station.name);
+    const above = scan(161);
     expect(above.obstruction).toBeNull();
     expect(above.clearance).toBeGreaterThan(8);
   });

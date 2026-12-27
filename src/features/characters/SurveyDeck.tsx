@@ -10,11 +10,11 @@ const amber = '#ffb343',
   metal = '#425a68',
   dark = '#182e39';
 
-function deckPanels({ seatZ, struts }: BoardingLayout) {
+export function deckPanels(layout?: BoardingLayout) {
   const { pieces, panel } = createPanels();
   // The workshop stays fixed beyond x=5 as the central platform retracts.
   panel(-1.75, -0.105, 0, deckWidth - 3.5, 0.2, deckWidth, '#324853');
-  panel(4.62, 0.007, seatZ, 0.88, 0.006, 0.046, mint, true);
+  if (layout) panel(4.62, 0.007, layout.seatZ, 0.88, 0.006, 0.046, mint, true);
   for (const s of [-1, 1]) {
     for (const x of [-6.8, 4.15]) {
       panel(x, -2.36, s * 6.8, 0.7, 4.48, 0.7, metal);
@@ -25,7 +25,7 @@ function deckPanels({ seatZ, struts }: BoardingLayout) {
     for (const z of [-4.84, 4.84]) panel(s * 3.82, 0.002, z, 1.14, 0.006, 0.12, amber, true);
     for (let i = -4; i <= 4; i++) panel(s * 4.79, 0.003, i * 0.55, 0.21, 0.006, 0.065, amber, true);
   }
-  for (const { center: c } of struts) {
+  for (const { center: c } of layout?.struts ?? []) {
     panel(c.x, -0.008, c.z, 0.7, 0.016, 0.62, dark);
     for (const x of [-0.335, 0.335]) panel(c.x + x, 0, c.z, 0.028, 0.005, 0.62, amber, true);
   }
@@ -76,12 +76,14 @@ function seatPanels() {
 type NodeRef = RefObject<Group | null>;
 
 export function SurveyDeck({
+  permanent = false,
   field,
   landingY,
   layout,
   barrier,
 }: {
   field: boolean;
+  permanent?: boolean;
   landingY: number;
   layout: BoardingLayout;
   barrier: NodeRef;
@@ -91,7 +93,7 @@ export function SurveyDeck({
   return (
     <>
       <group position-y={landingY}>
-        {!field && (
+        {!field && !permanent && (
           <>
             <HangarPanels items={deckItems} deck />
             <gridHelper args={[deckWidth, 34, '#5e7d89', '#455f68']} position-y={-0.002} />

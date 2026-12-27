@@ -4,6 +4,7 @@ import { generateCityLayout, settlementSpaceport } from '@/engine/planetary/citi
 import { applyCityChange, initialCityState } from '@/engine/planetary/cityState';
 import { bodyRotation, surfaceCoordinates, surfaceDirection } from '@/engine/planetary/coordinates';
 import { daylightAt, weatherAt } from '@/engine/planetary/environment';
+import { havenStation } from '@/engine/stations/haven';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
@@ -540,6 +541,7 @@ function capitalLab() {
           ['twilight', 'last light', [-550, 385, -330], -0.24, 11700],
           ['grid', 'night district survey', [100, 2350, 850], -0.75, 38000],
           ['blackout', 'grid failure at 9 seconds', [100, 2350, 850], -0.75, 38000],
+          ['terminal', 'terminal and shipyard', [127, -111, -172], -0.185, 30],
           ['landing', 'night landing', [0, 110, 320], -0.18, 38000],
         ] as const
       ).map(
@@ -549,6 +551,26 @@ function capitalLab() {
           systemId: pelagos.id,
           time,
           location: { kind: 'berth', station: bodyPort, approach: [...offset], pitch },
+          benchmark: true,
+        }),
+      ),
+      ...(
+        [
+          ['haven', 'conservatory', 65800],
+          ['haven-night', 'night arrival', 38000],
+        ] as const
+      ).map(
+        ([id, title, time]): RealmScenario => ({
+          id: `capital-${id}`,
+          name: `Pelagos Haven · ${title}`,
+          systemId: pelagos.id,
+          time,
+          location: {
+            kind: 'berth',
+            station: havenStation,
+            approach: [81, -139, -280],
+            pitch: -0.192,
+          },
           benchmark: true,
         }),
       ),
@@ -839,6 +861,30 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
             location: { kind: 'berth', station: 'solara-orbital' },
             trajectory: 'dock',
             benchmark: true,
+          },
+          {
+            id: 'solara-ring',
+            name: 'Solara Orbital · habitation ring',
+            systemId: solara.id,
+            time: 30,
+            location: {
+              kind: 'berth',
+              station: 'solara-orbital',
+              approach: [0, 58, 60],
+              pitch: -0.087,
+            },
+          },
+          {
+            id: 'survey-deck',
+            name: 'Survey Hangar 1 · flight deck',
+            systemId: solara.id,
+            time: 30,
+            location: {
+              kind: 'berth',
+              station: 'solara-orbital',
+              approach: [-4, -21, -299],
+              pitch: 0.006,
+            },
           },
           {
             id: 'orbital-gateway',

@@ -1,8 +1,11 @@
 import { type CityBlock, planRadius } from '@/engine/planetary/cityPlan';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
+import { havenCity } from '@/engine/stations/haven';
 
 export const PAVING_STRIDE = 10;
 export function approachPaving(city: SettlementDefinition) {
+  if (city.id === havenCity)
+    return { halfWidth: 133, halfLength: 216, height: 0.34, centerZ: city.radius * 0.64 };
   return city.kind === 'capital'
     ? { halfWidth: 183, halfLength: city.radius * 0.18, height: 0.34, centerZ: city.radius * 0.64 }
     : null;
@@ -63,14 +66,25 @@ export function cityPaving(city: SettlementDefinition, blocks: readonly CityBloc
     }
   });
   // One unbroken pad approach above the curved streets. A negative lot span
-  // selects runway paint within the same draw. Keep the deck below the berths.
+  // selects runway paint within the same draw. A negative length marks the two-pad layout.
   if (apron) {
     const base = cursor / stride;
     const { halfLength, halfWidth, height, centerZ } = apron;
     for (const z of [-halfLength, halfLength]) {
       for (const x of [-halfWidth, halfWidth]) {
         vertices.set(
-          [x, height, centerZ + z, x, z, -2 * halfWidth, 2 * halfLength, 1, 1, 1],
+          [
+            x,
+            height,
+            centerZ + z,
+            x,
+            z,
+            -2 * halfWidth,
+            (city.id === havenCity ? -2 : 2) * halfLength,
+            1,
+            1,
+            1,
+          ],
           cursor,
         );
         cursor += stride;

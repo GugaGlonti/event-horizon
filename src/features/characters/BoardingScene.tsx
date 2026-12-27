@@ -21,7 +21,6 @@ import { cockpitMask } from './pilotAppearance';
 import { StationRounds, StreetResidents } from './ResidentRounds';
 import { SeatCradle, SurveyDeck } from './SurveyDeck';
 import { surfaceSuit } from './surfaceSuit';
-import { Workshop } from './Workshop';
 import { WorkshopCrew } from './WorkshopCrew';
 import { WalkingCamera } from './walkingCamera';
 import { walkingRig } from './walkingRig';
@@ -332,7 +331,6 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         {visit.outdoors && <SeatCradle seat={seat} layout={layout} />}
         {visit.station && (
           <>
-            {!visit.station.surface && <Workshop />}
             <WorkshopCrew session={session} visit={visit} reduced={reduced} attempt={attempt} />
             <ConcourseScene site={visit.station} />
             {state.status === 'ready' && (
@@ -360,6 +358,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         )}
         <group ref={deck}>
           <SurveyDeck
+            permanent={!!visit.station?.terminal}
             layout={layout}
             landingY={visit.access.landingY}
             field={!!visit.field}

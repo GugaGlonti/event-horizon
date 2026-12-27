@@ -42,12 +42,14 @@ import {
   projectedRadius,
   smoothLod as smoothRange,
 } from '@/engine/rendering/renderLod';
+import { terminalAt } from '@/engine/stations/pelagosTerminals';
 import { stationPose } from '@/engine/stations/stationGeometry';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { TerminalScene } from '@/features/stations/TerminalScene';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
 import { BUILDING_TEMPLATES, createBuildingGeometry } from './buildingGeometry';
@@ -454,6 +456,7 @@ function City({
   const station = session.exploration.world.definition.stations?.find(
     (s) => s.id === `${city.id}-spaceport`,
   );
+  const terminal = station && terminalAt(station.id);
   const state = station?.cityState;
   const available = useMemo(() => (intact ? gridSupply(intact, state) : 1), [intact, state]);
   const drill =
@@ -694,6 +697,14 @@ function City({
           }`}
         />
       </mesh>
+      {(active || allowDetail) && terminal && station?.ports[0] && (
+        <TerminalScene
+          port={terminal}
+          session={session}
+          grid={grid}
+          z={station.ports[0].position[2]}
+        />
+      )}
       {active && layout && <CityLights grid={grid} city={city} layout={layout} />}
       {active && loaded && (
         <ProductionAsset asset={landmark.asset} lod="auto" illumination={lightObservatory} />

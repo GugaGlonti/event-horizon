@@ -1,6 +1,7 @@
 import { boardingLabel, peregrine } from './boardingLayout';
 import { type Concourse, threshold } from './concourse';
 import type { WorkshopTarget } from './surveyWorkshop';
+import { terminalPadX } from './terminalHall';
 
 export type WalkingDestination = Exclude<WorkshopTarget['id'], 'directory'> | 'ship' | 'apron';
 export const destinations = {
@@ -47,6 +48,38 @@ export function walkingRoute(
   const { entryX, entryZ } = layout;
   const exitPoint = { x: entryX, z: entryZ, label: boardingLabel(layout) };
   if (!site) return id === 'ship' ? [exitPoint] : [];
+  const terminal = site.terminal;
+  if (terminal && from.z < terminal.mouth) {
+    const exit = { x: terminal.gate, z: -6.3, label: 'Observation lounge' };
+    const route = walkingRoute(site, id, exit, layout);
+    if (!route.length) return [];
+    route.unshift(exit);
+    if (from.z < terminal.front && Math.abs(from.x - terminal.gate) > 1)
+      route.unshift({ x: terminal.gate, z: terminal.front - 4, label: site.pad.toUpperCase() });
+    if (
+      from.z >= terminal.front &&
+      Math.abs(from.x - terminal.gate) > 1 &&
+      from.z > terminal.mouth - 8
+    )
+      route.unshift({
+        x: terminal.gate,
+        z: Math.min(from.z, terminal.mouth - 1.6),
+        label: 'Gallery exit',
+      });
+    if (terminal.site === 'haven' && from.z < terminal.treeZ + 4) {
+      const offset = terminalPadX(terminal, site.pad);
+      // The four planter beds break the path across the rear of the garden.
+      // First align with a gap, then reach the aisle in front of the trees.
+      let x = from.x;
+      for (const tree of terminal.trees) {
+        const dx = x + offset - tree;
+        if (Math.abs(dx) < 4.7) x = tree - offset + (dx < 0 ? -4.7 : 4.7);
+      }
+      route.unshift({ x, z: terminal.treeZ + 6, label: 'Garden aisle' });
+      if (x !== from.x) route.unshift({ x, z: from.z, label: 'Pass planter' });
+    }
+    return route;
+  }
   const { x, z } = from;
   const path: Waypoint[] = [];
   const wing = site.wing;

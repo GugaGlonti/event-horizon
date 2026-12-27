@@ -25,7 +25,7 @@ function colors(wing: PublicWing, reserve: boolean) {
   };
 }
 
-function shell(wing: PublicWing, reserve: boolean) {
+export function wingShell(wing: PublicWing, reserve: boolean) {
   const { panel, pieces } = createPanels();
   const { paint, accent } = colors(wing, reserve);
   for (const { center: c, half: h } of wingWalls)
@@ -224,7 +224,10 @@ function Interior({
 export function PublicWingScene({ wing, children }: { wing: PublicWing; children: ReactNode }) {
   const requested = useSyncExternalStore(wing.subscribe, wing.requested);
   const reserve = useSyncExternalStore(wing.subscribe, wing.emergency);
-  const items = useMemo(() => shell(wing, reserve), [wing, reserve]);
+  const items = useMemo(
+    () => (wing.site !== 'rime' ? null : wingShell(wing, reserve)),
+    [wing, reserve],
+  );
   const shutter = useRef<Group>(null);
   useFrame(() => {
     if (shutter.current) {
@@ -235,7 +238,7 @@ export function PublicWingScene({ wing, children }: { wing: PublicWing; children
   });
   return (
     <group position-y={apronY}>
-      <HangarPanels items={items} deck />
+      {items && <HangarPanels items={items} deck />}
       <Sign
         title={wing.name.toUpperCase()}
         small={reserve ? 'RESERVE  /  AUTO DOOR' : 'ARRIVALS  /  AUTO DOOR'}

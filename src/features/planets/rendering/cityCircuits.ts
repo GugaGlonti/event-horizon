@@ -2,6 +2,7 @@ import type { CityLayout } from '@/engine/planetary/cityLayout';
 import { type CityState, destroyed } from '@/engine/planetary/cityState';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
 import { smoothLod } from '@/engine/rendering/renderLod';
+import { terminalAt } from '@/engine/stations/pelagosTerminals';
 
 export function districtCircuit(district: string) {
   switch (district) {
@@ -84,6 +85,28 @@ export function cityLights(
     } else if (h > 145 || b.use === 'power') lamp(x, h + 1, z, -1, 23);
     else lamp(x, h + 1, z, districtCircuit(b.districtId), 15);
   }
+  const port = terminalAt(`${city.id}-spaceport`);
+  if (port) {
+    const z = city.radius * 0.64;
+    for (let x = 4 - port.halfWidth; x <= port.halfWidth - 4; x += 8)
+      lamp(x, 14, z + port.front + 1, 2, 12);
+    for (const x of port.padX) {
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 7; i++) lamp(x + port.gate + side * 3.5, 7.6, z - 11 - i * 11, 2, 6);
+      }
+    }
+    if (port.site === 'helios') {
+      lamp(port.tower, 66, z - 49, -1, 24);
+      for (const side of [-1, 1]) lamp(port.yard + side * 43, 65, z - 24, -1, 18);
+    } else {
+      lamp(port.supply, 44, z - 83, -1, 18);
+      for (const x of port.trees) lamp(x, 28, z - 92, 2, 15);
+      for (const x of port.padX)
+        for (const side of [-1, 1]) {
+          for (let i = 0; i < 10; i++) lamp(x + side * 32, 2.7, z + 50 + i * 18, -5, 13);
+        }
+    }
+  }
   if (city.kind === 'capital') {
     for (const x of [-136, -64, -36, 36, 64, 136]) {
       for (let i = 0; i <= 17; i++) lamp(x, 2.7, city.radius * 0.64 + i * 21 + 54, -5, 20);
@@ -97,7 +120,11 @@ export function cityLights(
     const count = Math.ceil(length / 41);
     for (let i = 0; i < count; i++) {
       const along = length * ((i + 0.5) / count - 0.5);
-      lamp(x + along * (1 - 2 * s * s), 5, z - along * 2 * s * c, 2, width > 20 ? 23 : 14);
+      const px = x + along * (1 - 2 * s * s),
+        pz = z - along * 2 * s * c;
+      if (port?.site === 'haven' && Math.abs(px) < 148 && Math.abs(pz - city.radius * 0.64) < 216)
+        continue;
+      lamp(px, 5, pz, 2, width > 20 ? 23 : 14);
     }
   }
   return new Float32Array(data);

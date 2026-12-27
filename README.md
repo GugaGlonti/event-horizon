@@ -96,6 +96,17 @@ Select **Port Helios** and click **GO** to fly down to the capital. Watch for th
 lights marking your reserved pad. The HUD shows **Landed** on terrain, at spaceports and
 in orbital hangars. Press <kbd>Tab</kbd> to take off. Your pad stays reserved until you clear it.
 
+At **Solara Orbital**, follow the twin cyan rails into **Survey Hangar 1** beneath the
+habitation ring. Pad **01** faces the passenger terminal. The two outside berths
+remain available for docking. To explore on foot, use the central hangar.
+
+At **Port Helios**, look for the three numbered pads between the control tower and
+the shipyard crane. At **Pelagos Haven**, look for two pads beneath the glass
+conservatory, between the clinic and supply depot. After landing at either port,
+press <kbd>F</kbd> to leave the ship. From the
+[observation lounge](docs/flight-manual.md#walking-at-a-port), follow the cyan lights
+through the glass gallery to the terminal.
+
 - **Land on autopilot.** Select **Pelagos** itself and press <kbd>Enter</kbd>. Autopilot aims
   for the ground directly below your ship when the approach starts. It holds if touchdown is
   unsafe. Landing gear lowers automatically at 40 m of clearance and retracts at 60 m on climb.

@@ -9,6 +9,8 @@ import {
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { terminalAt } from '@/engine/stations/pelagosTerminals';
+import { solaraId } from '@/engine/stations/solara';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
 
 const open = new Color('#56fff3'),
@@ -45,6 +47,81 @@ export function berthMarkings(station: StationDefinition) {
     const radius = surface ? 29 : 19;
     const stripe = (x: number, z: number, w: number, d: number, paint: Color) =>
       add(new PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, y + 0.045, z), paint);
+    if (station.id === solaraId) {
+      const r = hangar ? 26 : 24;
+      const circle = (inner: number, outer: number, paint: Color, height: number) =>
+        add(
+          new RingGeometry(inner, outer, 96).rotateX(-Math.PI / 2).translate(0, y + height, 0),
+          paint,
+        );
+      circle(r - 1.6, r + 1.6, steel, 0);
+      if (hangar) {
+        circle(r - 0.7, r + 0.7, amber, 0.02);
+        circle(r - 0.3, r + 0.3, new Color('#fff0af'), 0.04);
+        for (let i = 0; i < 6; i++) stripe(0, -29 - i * 4, 5.6, 1.4, amber);
+      } else {
+        for (let i = 0; i < 3; i++)
+          for (const s of [-1, 1])
+            add(
+              new PlaneGeometry(10, 2.4)
+                .rotateX(-Math.PI / 2)
+                .rotateY(-s * 0.5)
+                .translate(s * 4.2, y + 0.08, 7 * i - 6),
+              amber,
+            );
+      }
+      const start = vertices;
+      if (!hangar) circle(r - 0.71, r + 0.71, open, 0.04);
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < 5; i++) stripe(s * (r + 2.5), 6 * i - 12, 1.2, 3.8, open);
+        if (hangar) add(new BoxGeometry(1.25, 44, 1).translate(s * 87, 30, 174), open);
+      }
+      return { start, end: vertices, key: `${station.id}/${port.id}`, paint: open };
+    }
+    if (terminalAt(station.id)) {
+      const ring = (
+        r: number,
+        w: number,
+        h: number,
+        paint: Color,
+        start = 0,
+        arc = 2 * Math.PI,
+      ) => {
+        add(
+          new RingGeometry(r - w, r, Math.max(4, Math.ceil(arc * 16)), 1, start, arc)
+            .rotateX(-Math.PI / 2)
+            .translate(0, y + h, 0),
+          paint,
+        );
+      };
+      ring(32, 32, 0, new Color('#273649'));
+      for (let i = 0; i < 24; i++) {
+        ring(25.8, 10, 0.008, new Color(i % 2 ? '#314155' : '#2e3e52'), (i * Math.PI) / 12, 0.252);
+      }
+      stripe(0, 0, 19, 19, new Color('#111e2a'));
+      ring(31.5, 0.38, 0.015, ivory);
+      ring(29, 0.38, 0.02, amber);
+      ring(26.5, 0.25, 0.02, steel);
+      for (let i = 0; i < 32; i++) {
+        ring(30.8, 0.73, 0.02, i % 4 === 0 ? amber : steel, (i * Math.PI) / 16, 0.15);
+      }
+      for (const side of [-1, 1]) {
+        stripe(37 * side, 0, 0.58, 94, ivory);
+        stripe(36 * side, 0, 0.4, 94, amber);
+        for (let i = 0; i < 3; i++)
+          add(
+            new PlaneGeometry(10, 2.1)
+              .rotateX(-Math.PI / 2)
+              .rotateY(-side * 0.48)
+              .translate(side * 4.25, y + 0.05, 34 + i * 5),
+            amber,
+          );
+        for (let i = 0; i < 14; i++) stripe(40 * side, 6 * i - 39, 2.8, 1.6, amber);
+      }
+      const start = vertices;
+      for (let i = 0; i < 16; i++) ring(28.3, 0.86, 0.04, open, (i * Math.PI) / 8 + 0.07, 0.23);
+      return { start, end: vertices, key: `${station.id}/${port.id}`, paint: open };
+    }
     add(
       new RingGeometry(0, radius + 4, 8, 1, Math.PI / 8).rotateX(-Math.PI / 2).translate(0, y, 0),
       steel,
@@ -75,32 +152,6 @@ export function berthMarkings(station: StationDefinition) {
         stripe(side * 44, 0, 2.4, 92, amber);
         for (let i = 0; i < 8; i++) stripe(side * 40, 7 + i * 5, 4, 1.6, ivory);
       }
-      if (hangar) {
-        for (let i = 0; i < 7; i++) {
-          const z = 145 - i * 36;
-          add(new BoxGeometry(1.8, 96, 4).translate(side * 84, 49, z), steel);
-          add(new BoxGeometry(1.9, 39, 2).translate(side * 83.8, 58, z + 2), ivory);
-          add(new BoxGeometry(5, 2, 4).translate(side * 69, 102, z), amber);
-          stripe(side * 15, z, 1.6, 16, amber);
-        }
-        add(new BoxGeometry(2, 2, 280).translate(side * 78, 99, 20), open);
-      }
-    }
-    if (hangar) {
-      // Service hatch flush against the rear bulkhead, clear of the flight corridor.
-      const hatch = (inner: number, outer: number, depth: number, paint: Color) =>
-        add(
-          new RingGeometry(inner, outer, 8, 1, Math.PI / 8).translate(0, 42, -160 + depth),
-          paint,
-        );
-      hatch(0, 40, 0.22, steel);
-      hatch(32, 34, 0.3, amber);
-      hatch(23, 25, 0.3, ivory);
-      for (const side of [-1, 1]) {
-        add(new PlaneGeometry(1.3, 40).translate(side * 2, 42, -159.6), ivory);
-        for (let i = 0; i < 4; i++)
-          add(new PlaneGeometry(10, 2).translate(side * 47, 32 + i * 7, -159.6), amber);
-      }
     }
     const start = vertices;
     for (const side of [-1, 1]) {
@@ -108,9 +159,7 @@ export function berthMarkings(station: StationDefinition) {
       add(new BoxGeometry(2.4, 2, 2 * radius + 6).translate(x, y + 0.7, 0), open);
       for (const end of [-1, 1])
         add(new BoxGeometry(2.5, 6, 2.5).translate(x, y + 3, end * radius), open);
-      if (hangar) add(new BoxGeometry(4, 92, 3).translate(side * 89, 47, 171), open);
     }
-    if (hangar) add(new BoxGeometry(164, 1.8, 3).translate(0, 104.8, 171), open);
     return { start, end: vertices, key: `${station.id}/${port.id}`, paint: open };
   });
   const geometry = mergeGeometries(parts);

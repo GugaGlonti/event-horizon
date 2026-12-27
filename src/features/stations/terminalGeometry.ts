@@ -1,0 +1,223 @@
+import {
+  BoxGeometry,
+  BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  Int8BufferAttribute,
+  Matrix4,
+  Uint8BufferAttribute,
+  Vector3,
+} from 'three';
+import type { PelagosTerminal } from '@/engine/stations/pelagosTerminals';
+import { gallery as dimensions } from '@/engine/stations/terminalApron';
+
+const ivory = '#e6e5d9',
+  slate = '#354557',
+  steel = '#7f99a9',
+  dark = '#1c2736';
+const brass = '#bd713b',
+  warm = '#ffbe64',
+  ice = '#a4faff',
+  blue = '#538599';
+const cube = new BoxGeometry();
+const axis = new Vector3(1, 0, 0);
+
+// Bake repeated architectural parts into indexed draws. Positions remain in
+// apron metres even when the city rotates or the floating origin changes.
+export class PortBatch {
+  private xyz: number[] = [];
+  private rgb: number[] = [];
+  private indices: number[] = [];
+  private color = new Color();
+  private matrix = new Matrix4();
+  private tilt = new Matrix4();
+  private point = new Vector3();
+  private size = new Vector3();
+
+  private vertex(x: number, y: number, z: number) {
+    this.xyz.push(x, y, z);
+    this.rgb.push(
+      Math.round(this.color.r * 255),
+      Math.round(this.color.g * 255),
+      Math.round(this.color.b * 255),
+    );
+  }
+  face(paint: string, a: Point, b: Point, c: Point, d?: Point) {
+    const i = this.xyz.length / 3;
+    this.color.set(paint);
+    this.vertex(...a);
+    this.vertex(...b);
+    this.vertex(...c);
+    this.indices.push(i, i + 1, i + 2);
+    if (d) {
+      this.vertex(...d);
+      this.indices.push(i, i + 2, i + 3);
+    }
+  }
+  pane(paint: string, x: number, y: number, z: number, w: number, h: number, side = 1) {
+    const l = x - w * 0.5 * side,
+      r = x + w * 0.5 * side,
+      t = y + h * 0.5,
+      b = y - h * 0.5;
+    this.face(paint, [l, b, z], [r, b, z], [r, t, z], [l, t, z]);
+  }
+  private block(paint: string) {
+    const start = this.xyz.length / 3;
+    this.color.set(paint);
+    const p = cube.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      const v = this.point.fromBufferAttribute(p, i).applyMatrix4(this.matrix);
+      this.vertex(v.x, v.y, v.z);
+    }
+    const idx = cube.index;
+    if (idx) for (let i = 0; i < idx.count; i++) this.indices.push(start + idx.getX(i));
+  }
+  box(paint: string, x: number, y: number, z: number, w: number, h: number, d: number) {
+    this.matrix.makeScale(w, h, d).setPosition(x, y, z);
+    this.block(paint);
+  }
+  yawBox(paint: string, center: Point, w: number, h: number, d: number, angle: number) {
+    this.matrix
+      .makeRotationY(angle)
+      .scale(this.size.set(w, h, d))
+      .setPosition(...center);
+    this.block(paint);
+  }
+  beam(paint: string, a: Point, b: Point, h: number, d = h) {
+    const direction = this.point.set(...b).sub(this.size.set(...a));
+    const length = direction.length();
+    const rot = this.matrix.makeRotationAxis(axis, Math.atan2(direction.z, direction.y));
+    rot.multiply(this.tilt.makeRotationZ(Math.acos(direction.x / length)));
+    rot
+      .scale(this.size.set(length, h, d))
+      .setPosition((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+    this.block(paint);
+  }
+  drum(paint: string, x: number, z: number, y: number, top: number, r: number, upper = r, n = 16) {
+    for (let i = 0; i < n; i++) {
+      const a = (i * 2 * Math.PI) / n,
+        b = ((i + 1) * 2 * Math.PI) / n;
+      const at = (t: number, radius: number, height: number): Point => [
+        x + radius * Math.cos(t),
+        height,
+        z + radius * Math.sin(t),
+      ];
+      this.face(paint, at(a, r, y), at(a, upper, top), at(b, upper, top), at(b, r, y));
+      this.face(paint, at(a, upper, top), [x, top, z], at(b, upper, top));
+    }
+  }
+  build(normals = false) {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(this.xyz, 3));
+    geometry.setAttribute('color', new Uint8BufferAttribute(this.rgb, 3, true));
+    geometry.setIndex(this.indices);
+    if (normals) {
+      geometry.computeVertexNormals();
+      const values = geometry.getAttribute('normal').array;
+      geometry.setAttribute(
+        'normal',
+        new Int8BufferAttribute(
+          Int8Array.from(values, (v) => Math.round(v * 127)),
+          3,
+          true,
+        ),
+      );
+    }
+    geometry.computeBoundingSphere();
+    return geometry;
+  }
+}
+export type Point = [number, number, number];
+
+export function gates(m: PortBatch, light: PortBatch, glass: PortBatch, port: PelagosTerminal) {
+  const { front, waitingRows, waitingZ } = port;
+  for (const px of port.padX) {
+    const x = px + port.gate;
+    m.box('#26313c', x, 0.61, -66, 10, 0.05, 30);
+    m.box('#26313c', x, 2.1, -28, 9, 0.07, 41);
+    for (const s of [-1, 1]) {
+      m.box(steel, x + s * 3.1, 3.45, -8, 1.25, 5.2, 4.6);
+      m.box(brass, x + s * 3.1, 4.75, -8, 1.35, 0.86, 4.75);
+      m.box(dark, px + s * 8, 4.1, 0, 1.1, 4, 16);
+      m.box(steel, px + s * 8, 5.75, 0, 1.25, 0.38, 16.3);
+      light.box(warm, px + s * 8, 5.38, 0, 1.17, 0.15, 16.15);
+      for (const end of [-1, 1]) {
+        m.box(steel, px + s * 8, 4.22, end * 8.15, 1.33, 4.3, 0.96);
+        light.box(warm, px + s * 8, 5.49, end * 8.67, 0.75, 0.49, 0.11);
+      }
+    }
+    m.box(slate, px, 4, 0, 15, 4, 15);
+  }
+  for (const px of port.padX) {
+    const x = px + port.gate;
+    m.box(dark, x, 10.95, front, 9, 2.4, 0.85);
+    light.box(warm, x, 9.78, front, 9, 0.14, 1);
+    for (const s of [-1, 1]) {
+      m.box(ivory, x + s * 3.35, 8.35, front, 0.7, 3.6, 0.72);
+      light.box(ice, x + s * 3.01, 8.35, front, 0.11, 3.4, 0.82);
+      m.box(brass, x + s * 1.35, 6.62, front - 3, 0.12, 0.02, 6);
+    }
+  }
+  for (const x of waitingRows) {
+    m.box(slate, x, 6.83, waitingZ, 5.75, 0.39, 1.22);
+    m.box('#b06b4d', x, 7.23, waitingZ - 0.44, 5.8, 0.62, 0.26);
+    for (let i = 0; i < 6; i++)
+      m.box('#287784', x + (i - 2.5) * 0.95, 7.1, waitingZ, 0.91, 0.16, 1.25);
+    m.box(steel, x, 10.5, waitingZ - 2, 1.35, 8, 1.35);
+    light.box(warm, x, 10.5, waitingZ - 1.3, 0.22, 7.7, 0.09);
+    for (const s of [-1, 1])
+      m.beam(ivory, [x, 11, waitingZ - 2], [x + s * 3, 14, waitingZ - 2], 0.59);
+  }
+
+  for (const x of port.padX) gallery(m, light, glass, x + port.gate);
+}
+function gallery(m: PortBatch, light: PortBatch, glass: PortBatch, x: number) {
+  const { front, mouth } = dimensions;
+  const mid = (mouth + front) / 2,
+    len = mouth - front;
+  m.box(slate, x, 6.05, mid, 7, 1, len);
+  m.box('#8798a3', x, 6.55, mid, 6, 0.1, len);
+  for (let z = front + 6; z < mouth - 2; z += 13) m.box(steel, x, 3, z, 3.8, 6, 2);
+  for (const s of [-1, 1]) {
+    const side = x + s * 3;
+    m.box(ivory, side, 7, mid, 0.6, 0.85, len);
+    light.box(warm, side, 7.55, mid, 0.7, 0.14, len);
+    light.box(ice, x + s * 1.35, 6.61, mid, 0.065, 0.016, len);
+    glass.box(blue, side, 8.94, mid, 0.12, 2.95, len);
+    m.box(slate, side, 10.35, mid, 0.52, 0.45, len);
+    light.box(warm, side - s * 0.28, 10.21, mid, 0.18, 0.12, len);
+  }
+  // Continuous barrel vault and transverse hoops.
+  for (let j = 0; j < 10; j++) {
+    const at = (i: number, z: number): Point => [
+      x - 3 * Math.cos((i * Math.PI) / 10),
+      10.32 + 2.5 * Math.sin((i * Math.PI) / 10),
+      z,
+    ];
+    glass.face('#74a7c3', at(j, front), at(j, mouth), at(j + 1, mouth), at(j + 1, front));
+    for (let k = 0; k <= 14; k++) {
+      const z = front + (k * len) / 14;
+      m.beam(k % 3 === 0 ? ivory : steel, at(j, z), at(j + 1, z), 0.25, k % 3 === 0 ? 0.6 : 0.26);
+      if (j === 0 || j === 9) m.box(steel, x + (j === 0 ? -3 : 3), 8.56, z, 0.27, 3.9, 0.32);
+    }
+  }
+  for (let i = 0; i < 14; i++) {
+    const z = front + ((i + 0.5) * len) / 14;
+    m.box(slate, x, 6.607, z, 5.5, 0.008, 0.036);
+    for (const side of [-1, 1]) {
+      m.box(slate, x + side * 2.7, 6.84, z, 0.06, 0.37, 4.6);
+      m.box(brass, x + side * 2.67, 7.25, z, 0.05, 0.22, 4.8);
+    }
+  }
+  light.box(ice, x, 9.3, mouth + 1.12, 2.6, 0.1, 0.1);
+  m.box(ivory, x, 10.93, mouth, 6.6, 2.9, 1);
+  m.box(dark, x, 10.83, mouth - 0.54, 5.85, 1.7, 0.14);
+  light.box(warm, x, 9.97, mouth - 0.54, 5.85, 0.085, 0.2);
+  for (const s of [-1, 1]) {
+    m.box(ivory, x + s * 3.1, 8.35, mouth, 0.48, 5, 1.3);
+    light.box(warm, x + s * 3.1, 8.35, mouth + 0.69, 0.21, 4.8, 0.12);
+    m.box(steel, x + s * 3.1, 6.12, mouth, 1.3, 0.5, 1.6);
+  }
+  m.box(dark, x, 10.85, mouth + 0.52, 5.9, 1.95, 0.25);
+  for (const s of [-1, 1]) m.box(slate, x + s * 2.35, 8.1, mouth, 1.7, 3.6, 0.24);
+}

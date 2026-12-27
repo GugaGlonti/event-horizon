@@ -21,15 +21,19 @@ import {
   projectedRadius,
   smoothLod,
 } from '@/engine/rendering/renderLod';
+import { terminalAt } from '@/engine/stations/pelagosTerminals';
+import { solaraId } from '@/engine/stations/solara';
 import { stationPose } from '@/engine/stations/stationGeometry';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
+import { SurveyFixtures } from '@/features/characters/SurveyFixtures';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { DockingGuide } from '@/features/stations/DockingGuide';
 import { useSceneStore } from '@/stores/sceneStore';
 import { berthMarkings } from './berthMarkings';
+import { SolaraOrbital } from './SolaraOrbital';
 import { stationFinish } from './stationFinish';
 
 const stationLivery = {
@@ -52,6 +56,22 @@ function ApproachLights() {
   ));
 }
 
+function stationName(name: string) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 64;
+  const context = canvas.getContext('2d');
+  if (context) {
+    context.fillStyle = '#061015';
+    context.fillRect(0, 0, 512, 64);
+    context.font = 'bold 34px monospace';
+    context.fillStyle = '#8de8ec';
+    context.textAlign = 'center';
+    context.fillText(name.toUpperCase(), 256, 43, 480);
+  }
+  return new CanvasTexture(canvas);
+}
+
 function Station({
   station,
   session,
@@ -66,7 +86,8 @@ function Station({
     hull = useRef<InstancedMesh>(null);
   const detail = useMemo(() => new DetailTransition(), []);
   const detailsMaterials = useRef<Material[]>([]);
-  const ring = useRef<Mesh>(null);
+  const solara = station.id === solaraId;
+  const fixtures = useRef<Group>(null);
   const extent = useMemo(
     () =>
       station.boxes.reduce(
@@ -77,19 +98,8 @@ function Station({
     [station],
   );
   const resources = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 64;
-    const context = canvas.getContext('2d');
-    if (context) {
-      context.fillStyle = '#061015';
-      context.fillRect(0, 0, 512, 64);
-      context.font = 'bold 34px monospace';
-      context.fillStyle = '#8de8ec';
-      context.textAlign = 'center';
-      context.fillText(station.name.toUpperCase(), 256, 43, 480);
-    }
-    const texture = new CanvasTexture(canvas);
+    const texture =
+      station.id === solaraId || terminalAt(station.id) ? null : stationName(station.name);
     return {
       geometry: new RoundedBoxGeometry(1, 1, 1, 1, station.type === 'surface' ? 0.018 : 0.074),
       material: stationFinish(),
@@ -114,11 +124,13 @@ function Station({
         hull.current.setColorAt(
           i,
           new Color(
-            box.role === 'hangar'
-              ? '#758c98'
-              : box.role === 'arm'
-                ? '#a58e65'
-                : stationLivery[station.type],
+            terminalAt(station.id)
+              ? '#505e6d'
+              : box.role === 'hangar'
+                ? '#758c98'
+                : box.role === 'arm'
+                  ? '#a58e65'
+                  : stationLivery[station.type],
           ),
         );
       }
@@ -143,7 +155,7 @@ function Station({
       detail.weight = 0;
       resources.geometry.dispose();
       resources.material.dispose();
-      resources.texture.dispose();
+      resources.texture?.dispose();
       resources.markings.geometry.dispose();
     };
   }, [station, resources, detail]);
@@ -159,8 +171,7 @@ function Station({
     const coverage = smoothLod(0.54, 2.25, pixels);
     object.visible = coverage > 0;
     resources.material.opacity = coverage;
-    if (ring.current && !Array.isArray(ring.current.material))
-      ring.current.material.opacity = coverage;
+
     const detailPixels =
       projectedRadius(19, distance, focal) * useSceneStore.getState().graphics.stationDetail;
     const previous = detail.detailed;
@@ -170,6 +181,13 @@ function Station({
       traceRendering('station-detail', station.id);
     }
     const opacity = weight * smoothLod(0.54, 3.2, detailPixels) * coverage;
+    if (solara && hull.current) {
+      resources.material.opacity = coverage * (1 - opacity);
+      hull.current.visible = opacity < 1;
+      if (fixtures.current)
+        fixtures.current.visible =
+          projectedRadius(5, distance, focal) > (fixtures.current.visible ? 0.78 : 1);
+    }
     if (details.current) details.current.visible = opacity > 0;
     if (opacity > 0)
       resources.markings.update(session.combat.simulation.stations?.occupancy, 'player');
@@ -186,35 +204,32 @@ function Station({
         ]}
         dispose={null}
       />
-      {station.type === 'orbital' && station.id === 'solara-orbital' && (
-        <mesh ref={ring} position={[0, 110, -230]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[260, 12, 8, 64]} />
-          <meshStandardMaterial
-            alphaHash
-            color="#7f95a0"
-            emissive="#314d69"
-            metalness={0.7}
-            roughness={0.5}
-          />
-        </mesh>
+      {solara && (
+        <group ref={fixtures}>
+          <SurveyFixtures />
+        </group>
       )}
       {showApproachLights && <ApproachLights />}
       <group ref={details} visible={false}>
-        <mesh
-          position={
-            station.id === 'solara-orbital'
-              ? [0, 78, 241]
-              : station.type === 'surface'
-                ? [0, 2.25, (station.ports[0]?.position[2] ?? 0) - 41]
-                : station.id === 'vesper-outpost'
-                  ? [0, 43, 1]
-                  : [0, -26, 37]
-          }
-          rotation-x={station.type === 'surface' ? -Math.PI / 2 : 0}
-        >
-          <planeGeometry args={station.type === 'surface' ? [92, 11.5] : [98, 12.25]} />
-          <meshBasicMaterial alphaHash map={resources.texture} />
-        </mesh>
+        {solara ? (
+          <SolaraOrbital />
+        ) : (
+          resources.texture && (
+            <mesh
+              position={
+                station.type === 'surface'
+                  ? [0, 2.25, (station.ports[0]?.position[2] ?? 0) - 41]
+                  : station.id === 'vesper-outpost'
+                    ? [0, 43, 1]
+                    : [0, -26, 37]
+              }
+              rotation-x={station.type === 'surface' ? -Math.PI / 2 : 0}
+            >
+              <planeGeometry args={station.type === 'surface' ? [92, 11.5] : [98, 12.25]} />
+              <meshBasicMaterial alphaHash map={resources.texture} />
+            </mesh>
+          )
+        )}
         <mesh geometry={resources.markings.geometry}>
           <meshBasicMaterial alphaHash vertexColors toneMapped={false} />
         </mesh>
@@ -223,9 +238,7 @@ function Station({
   );
 }
 function hangarFixture(session: FlightSession) {
-  return session.exploration.world.definition.stations?.find(
-    (station) => station.id === 'solara-orbital',
-  );
+  return session.exploration.world.definition.stations?.find((station) => station.id === solaraId);
 }
 
 // Keep the light list stable when the opaque tunnel hides station geometry.
@@ -256,17 +269,13 @@ export function StationScene({ session }: { session: FlightSession }) {
   useEffect(() => {
     const update = () => {
       const distance = fixture
-        ? stationPose(session.exploration.world, fixture).position.distanceTo(
-            session.viewerPosition,
-          )
+        ? stationPose(session.exploration.world, fixture).position.distanceTo(session.viewerPosition)
         : Infinity;
       setShowApproachLights((present) => distance < (present ? 6500 : 5000));
       setNearby((old) => {
         const next = (session.exploration.world.definition.stations ?? []).filter(
           (station) =>
-            stationPose(session.exploration.world, station).position.distanceTo(
-              session.viewerPosition,
-            ) <
+            stationPose(session.exploration.world, station).position.distanceTo(session.viewerPosition) <
             (station.type === 'surface' ? 210000 : 1_600_000) * (old.includes(station) ? 1.18 : 1),
         );
         return old.length === next.length && old.every((s, i) => s === next[i]) ? old : next;
