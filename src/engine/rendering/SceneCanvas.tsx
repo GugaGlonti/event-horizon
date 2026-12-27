@@ -32,34 +32,6 @@ export function SceneCanvas({
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const node = canvas.current;
-    if (!node) return;
-    const listeners = new AbortController();
-    const options = { signal: listeners.signal, passive: false };
-    const prevent = (event: Event) => event.preventDefault();
-    node.addEventListener('contextmenu', prevent, options);
-    node.addEventListener(
-      'mousedown',
-      (event) => {
-        if (event.button === 1) event.preventDefault();
-      },
-      options,
-    );
-    // Trackpad pinch arrives as Ctrl+wheel or a WebKit gesture. Leave camera controls
-    // and ordinary scrolling alone, including in panels containing a preview.
-    node.addEventListener(
-      'wheel',
-      (event) => {
-        if (event.ctrlKey) event.preventDefault();
-      },
-      options,
-    );
-    node.addEventListener('gesturestart', prevent, options);
-    node.addEventListener('gesturechange', prevent, options);
-    return () => listeners.abort();
-  }, []);
-
-  useEffect(() => {
-    const node = canvas.current;
     if (!node || !onContextLost) return;
     node.addEventListener('webglcontextlost', onContextLost);
     return () => node.removeEventListener('webglcontextlost', onContextLost);

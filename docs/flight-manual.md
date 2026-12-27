@@ -53,9 +53,11 @@ once to confirm. Tab and Shift + Tab cycle through focused HUD controls, maps an
 Your browser and operating system can still handle shortcuts such as switching apps.
 
 The pointer hides after two seconds of inactivity over the flight view. Move the mouse or
-open a menu to bring it back. Over a 3D view, the game suppresses the browser's right-click
-menu, middle-click autoscroll and page zoom from pinch or Ctrl + wheel. Keyboard zoom
-shortcuts remain available. You can still select and copy text in fields and radio chat.
+open a menu to bring it back. The game blocks page zoom from pinch or Ctrl + wheel across
+the launcher, maps, menus and flight view. Normal scrolling and keyboard zoom shortcuts
+remain available. The game also suppresses the browser's right-click menu and middle-click
+autoscroll on game surfaces. Text fields, radio chat and copyable reports keep their native
+menus and clipboard controls. Scroll over a 3D preview to adjust its camera.
 
 ### Chase camera
 

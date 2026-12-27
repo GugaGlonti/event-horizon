@@ -6,6 +6,7 @@ import type { RealmSelection, ScenarioSetup } from '@/engine/realms/realmTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { RealmPicker } from '@/features/realms/RealmPicker';
 import { rememberRealm } from '@/features/realms/realmStorage';
+import { useGameGestures } from '@/hooks/useGameGestures';
 
 export interface RealmGameProps {
   session: FlightSession;
@@ -36,6 +37,7 @@ type LaunchState =
     };
 
 export function RealmLauncher() {
+  useGameGestures();
   const [state, setState] = useState<LaunchState>({ phase: 'selecting' });
   const generation = useRef(0);
   const select = useCallback((selection: RealmSelection) => {

@@ -1844,6 +1844,37 @@ try {
     );
     await leave(page);
   } else if (suite === 'focus') {
+    const cdp = await page.context().newCDPSession(page);
+    const checkBrowserActions = async (target, nativeText = false) => {
+      const allowed = await target.evaluate((node) => {
+        const options = { bubbles: true, cancelable: true };
+        return {
+          contextMenu: node.dispatchEvent(new MouseEvent('contextmenu', { ...options, button: 2 })),
+          middle: node.dispatchEvent(new MouseEvent('mousedown', { ...options, button: 1 })),
+          zoom: node.dispatchEvent(new WheelEvent('wheel', { ...options, ctrlKey: true })),
+          scroll: node.dispatchEvent(new WheelEvent('wheel', { ...options, deltaY: 100 })),
+        };
+      });
+      assert.deepEqual(allowed, {
+        contextMenu: nativeText,
+        middle: nativeText,
+        zoom: false,
+        scroll: true,
+      });
+    };
+    const checkPinch = async (target) => {
+      const box = await target.boundingBox();
+      assert(box);
+      const scale = () => page.evaluate(() => window.visualViewport.scale);
+      const before = await scale();
+      await cdp.send('Input.synthesizePinchGesture', {
+        x: Math.round(box.x + box.width / 2),
+        y: Math.round(box.y + box.height / 2),
+        scaleFactor: 1.75,
+        gestureSourceType: 'mouse',
+      });
+      assert.equal(await scale(), before, 'Trackpad pinch changed the page zoom');
+    };
     const fullscreen = (active) =>
       page.waitForFunction((wanted) => Boolean(document.fullscreenElement) === wanted, active);
     const toggle = page.getByRole('button', { name: /^Fullscreen/i });
@@ -1852,6 +1883,9 @@ try {
     await page.setViewportSize({ width: 1024, height: 640 });
     report.viewport = page.viewportSize();
     await page.getByRole('searchbox').focus();
+    await checkBrowserActions(page.getByRole('searchbox'), true);
+    await checkBrowserActions(toggle);
+    await checkPinch(page.getByRole('searchbox'));
     await press('Alt+Enter');
     assert.equal(await page.evaluate(() => document.fullscreenElement), null);
     await toggle.click();
@@ -1862,16 +1896,7 @@ try {
     const canvas = page.locator('canvas').first();
     const cursor = () => canvas.evaluate((node) => getComputedStyle(node).cursor);
     await canvas.hover();
-    const gestures = await canvas.evaluate((node) => {
-      const options = { bubbles: true, cancelable: true };
-      return {
-        contextMenu: node.dispatchEvent(new MouseEvent('contextmenu', options)),
-        middle: node.dispatchEvent(new MouseEvent('mousedown', { ...options, button: 1 })),
-        zoom: node.dispatchEvent(new WheelEvent('wheel', { ...options, ctrlKey: true })),
-        scroll: node.dispatchEvent(new WheelEvent('wheel', { ...options, deltaY: 100 })),
-      };
-    });
-    assert.deepEqual(gestures, { contextMenu: false, middle: false, zoom: false, scroll: true });
+    await checkBrowserActions(canvas);
     await page.waitForFunction(
       () => getComputedStyle(document.querySelector('canvas')).cursor === 'none',
     );
@@ -1891,6 +1916,10 @@ try {
       await press('m');
       const close = button(page, 'Close map');
       await close.focus();
+      const search = page.getByRole('combobox', { name: 'Search destinations' });
+      await checkBrowserActions(search, true);
+      await checkBrowserActions(page.getByRole('dialog'));
+      await checkPinch(search);
       assert.notEqual(await cursor(), 'none');
       await press('Alt+Enter');
       await fullscreen(!active);
@@ -1915,6 +1944,8 @@ try {
       await page.screenshot({ path: join(output, `focus-menu-${active}.png`) });
       await menu(page, 'Controls');
       const controls = page.getByRole('tabpanel', { name: 'Controls' });
+      await checkBrowserActions(controls);
+      await checkPinch(controls);
       await controls.hover();
       await page.mouse.wheel(0, 180);
       await page.waitForFunction(
