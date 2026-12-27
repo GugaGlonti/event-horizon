@@ -11,6 +11,8 @@ import type { FlightSession } from '@/features/flight/FlightSession';
 import type { WorkshopFocus } from './hangarVisit';
 
 const details = {
+  juniper: 'Night relay',
+  'night-shift': 'Café menu',
   clinic: 'Receiving',
   supply: 'Dispatch',
   relay: 'Communications',

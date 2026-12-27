@@ -79,7 +79,7 @@ export class InteractionSelection {
   }
 
   private availability(target: InteractionTarget): Availability {
-    if (target.verb === 'talk') return this.crew[target.id];
+    if (target.verb === 'talk') return target.id === 'juniper' ? 'ready' : this.crew[target.id];
     const wing = this.station?.wing;
     if (wing && !wing.ready && (target === wing.front || target === wing.side)) return 'loading';
     return 'ready';

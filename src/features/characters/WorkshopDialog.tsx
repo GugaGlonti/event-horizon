@@ -140,19 +140,33 @@ export function WorkshopDialog({
       ) : terminal && site?.wing ? (
         <div className="space-y-4 text-base leading-6 text-copy">
           <p className="text-sm tracking-wider text-instrument uppercase">
-            {site.wing.name} / {site.wing.emergency() ? 'Reserve lights' : 'Normal lights'}
+            {terminal.id === 'log' || terminal.id === 'receiver'
+              ? 'Night relay'
+              : terminal.id === 'night-shift'
+                ? 'Arrivals'
+                : terminal.id === 'supply'
+                  ? 'Supply depot'
+                  : terminal.id === 'power'
+                    ? 'East utilities'
+                    : site.wing.name}{' '}
+            / {site.wing.emergency() ? 'Reserve lights' : 'Normal lights'}
           </p>
           <p>
             {
               {
                 clinic:
                   site.site === 'haven'
-                    ? 'Leave sealed deliveries at the supply counter next to reception. Follow the amber aisle to return to your pad.'
-                    : 'Intake stays open on reserve power. The emergency lighting panel is beside the entrance aisle.',
+                    ? 'Leave sealed deliveries at the supply counter across the garden. Follow the amber aisle to return to your pad.'
+                    : 'Intake stays open on reserve power. The emergency lighting panel is at the east end of Arrivals.',
+                'night-shift':
+                  'The night counter is open. Coffee, hot chocolate and spiced buns are on the menu. Take the illuminated stairs beyond the counter for the listening post.',
+                log: 'Eighteen years of timestamps, one entry for every night watch. A note in the margin reads “Check the time twice. Leave their channel open.”',
+                receiver:
+                  'The green trace trembles in the static. Juniper has left one channel tuned to the last frequency of a missing survey crew.',
                 supply:
-                  'Haven dispatch receives sealed medical cases and grid components. The central desk handles clinic intake.',
+                  'Haven dispatch receives sealed medical cases and grid components. The west pavilion handles clinic intake.',
                 relay:
-                  'Rime Survey · Vesper system. The receiver is maintained here in the workshop. Ask Socket beside the service stand about the ridge antenna.',
+                  'Rime Survey · Vesper system. Follow the blue floor strips through Arrivals to the stairs beside Night Shift Café. Juniper keeps watch beneath the dish. Ask Socket beside the service stand about the ridge antenna.',
                 power:
                   'Test the local reserve circuit for the public apron and clinic. The marked exit and automatic doors stay powered. City power is independent.',
               }[terminal.id]

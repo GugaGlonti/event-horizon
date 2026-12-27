@@ -96,6 +96,8 @@ const radio = [
 
 export const radioContacts = radio.map((contact) => withVoice(contact));
 
+// Reuse the recorded introduction until the chapter-specific lines are available.
+const nightWatch = withVoice({ ...radio[3], replies: [radio[3].replies[1]] } as const);
 const local = {
   pip: withVoice(pipDialogue.hangar),
   socket: withVoice({
@@ -126,7 +128,8 @@ const local = {
   }),
 };
 
-export function localDialogue(actor: CrewId, site: PortSite | undefined) {
+export function localDialogue(actor: CrewId | 'juniper', site: PortSite | undefined) {
+  if (actor === 'juniper') return nightWatch;
   if (actor === 'pip' && site === 'helios') return local.helios;
   if (actor === 'socket' && site === 'rime') return local.rime;
   return local[actor];

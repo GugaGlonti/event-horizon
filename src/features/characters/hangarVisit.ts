@@ -93,7 +93,8 @@ export class HangarVisit {
   private lastWalk: WalkState | undefined;
   blend = 1;
 
-  readonly crew: Record<CrewId, 'loading' | 'ready' | 'failed'> = {
+  readonly crew: Record<CrewId | 'juniper', 'loading' | 'ready' | 'failed'> = {
+    juniper: 'ready',
     pip: 'loading',
     socket: 'loading',
   };

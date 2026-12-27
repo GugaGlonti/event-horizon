@@ -58,14 +58,25 @@ export const directory = {
   body: fixture(15.7, -8.49, 3.8, 0.54, 0.99),
 } as const;
 export type WingTerminal = {
-  id: 'clinic' | 'supply' | 'relay' | 'power';
+  id: 'clinic' | 'supply' | 'relay' | 'power' | 'log' | 'receiver' | 'night-shift';
   verb: 'read';
   label: string;
   range: number;
   height: number;
   body: Box;
 };
-export type WorkshopTarget = (typeof contacts)[number] | typeof directory | WingTerminal;
+export type WorkshopTarget =
+  | (typeof contacts)[number]
+  | typeof directory
+  | WingTerminal
+  | {
+      id: 'juniper';
+      verb: 'talk';
+      label: string;
+      range: number;
+      height: number;
+      body: Box;
+    };
 // The crate is part of the workshop, but isn't a directory destination.
 export const freightCrate = {
   id: 'freight-crate',
@@ -78,7 +89,7 @@ export const freightCrate = {
   body: furniture.crate,
 } as const;
 export type VisitTarget = WorkshopTarget | ResidentContact | typeof freightCrate;
-export type CrewId = Extract<WorkshopTarget, { verb: 'talk' }>['id'];
+export type CrewId = Exclude<Extract<WorkshopTarget, { verb: 'talk' }>['id'], 'juniper'>;
 export const workshopObstacles = [
   ...Object.values(furniture),
   ...contacts.map((contact) => contact.body),

@@ -3,8 +3,13 @@ import { type Concourse, threshold } from './concourse';
 import type { WorkshopTarget } from './surveyWorkshop';
 import { terminalPadX } from './terminalHall';
 
-export type WalkingDestination = Exclude<WorkshopTarget['id'], 'directory'> | 'ship' | 'apron';
+export type WalkingDestination =
+  | Exclude<WorkshopTarget['id'], 'directory' | 'receiver' | 'log'>
+  | 'ship'
+  | 'apron';
 export const destinations = {
+  juniper: 'Juniper',
+  'night-shift': 'Night Shift',
   clinic: 'Clinic reception',
   supply: 'Supply counter',
   relay: 'Survey relay',
@@ -19,7 +24,8 @@ export const destinations = {
 export function directoryEntries(site: Concourse): WalkingDestination[] {
   const entries: WalkingDestination[] = [];
   for (const contact of site.contacts) {
-    if (contact.id !== 'directory') entries.push(contact.id);
+    if (contact.id !== 'directory' && contact.id !== 'receiver' && contact.id !== 'log')
+      entries.push(contact.id);
   }
   if (site.surface) entries.push('apron');
   entries.push('ship');

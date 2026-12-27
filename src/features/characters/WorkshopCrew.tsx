@@ -111,6 +111,7 @@ function Resident({ actor, session, visit, reduced, attempt }: Props & { actor: 
   const root = useRef<Group>(null);
   const { x, z } = actor.body.center;
   useEffect(() => {
+    if (actor.id === 'juniper') return;
     visit.crew[actor.id] = rig ? 'ready' : state.status === 'loading' ? 'loading' : 'failed';
     return () => {
       visit.crew[actor.id] = 'loading';
@@ -177,7 +178,7 @@ function Resident({ actor, session, visit, reduced, attempt }: Props & { actor: 
 export function WorkshopCrew({ inside = false, ...props }: Props & { inside?: boolean }) {
   const site = props.visit.station;
   return site?.contacts.map((actor) =>
-    actor.verb === 'talk' && (site.wing?.side === actor) === inside ? (
+    actor.verb === 'talk' && actor.id !== 'juniper' && (site.wing?.side === actor) === inside ? (
       <Resident key={actor.id} actor={actor} {...props} />
     ) : null,
   );
