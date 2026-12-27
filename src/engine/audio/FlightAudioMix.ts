@@ -1,10 +1,11 @@
-/** One context and headroom budget for normal-flight engines, weapons, traffic and alerts. */
+/** One context and headroom budget for normal-flight engines, weapons, traffic, alerts and dialogue. */
 export class FlightAudioMix {
   context: AudioContext | null = null;
   engine: GainNode | null = null;
   weapons: GainNode | null = null;
   traffic: GainNode | null = null;
   alerts: GainNode | null = null;
+  speech: GainNode | null = null;
   private readonly nodes: AudioNode[] = [];
   private activity = 0;
 
@@ -31,11 +32,12 @@ export class FlightAudioMix {
         this.weapons = context.createGain();
         this.traffic = context.createGain();
         this.alerts = context.createGain();
+        this.speech = context.createGain();
         this.engine.gain.value = 0.8;
         this.weapons.gain.value = 0.75;
         this.traffic.gain.value = 0.65;
         this.alerts.gain.value = 0.9;
-        const channels = [this.engine, this.weapons, this.traffic, this.alerts];
+        const channels = [this.engine, this.weapons, this.traffic, this.alerts, this.speech];
         for (const channel of channels) channel.connect(master);
         this.nodes.push(...channels, master, highpass, compressor);
       }
@@ -61,7 +63,7 @@ export class FlightAudioMix {
     this.nodes.length = 0;
     void this.context?.close().catch(() => {});
     this.context = null;
-    this.engine = this.weapons = this.traffic = this.alerts = null;
+    this.engine = this.weapons = this.traffic = this.alerts = this.speech = null;
     this.activity = 0;
   }
 }

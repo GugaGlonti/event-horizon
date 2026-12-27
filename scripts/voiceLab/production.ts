@@ -2,6 +2,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
+import {
+  type Clip,
+  clipSchema,
+  manifest,
+  voiceSource,
+} from '../../src/engine/characters/voiceManifest';
 import { isScripted, lines, profiles } from './catalogue';
 import { readJson, saveJson } from './files';
 import { type Library, readLibrary } from './library';
@@ -11,24 +17,6 @@ import { readTake, recipe, type Take, takeFile, validKey } from './takes';
 type Line = (typeof lines)[number];
 const digest = (bytes: string | Buffer) => createHash('sha256').update(bytes).digest('hex');
 const hash = z.string().regex(validKey);
-const clipSchema = z.strictObject({
-  line: z.string(),
-  speaker: z.string(),
-  language: z.literal('en'),
-  text: z.string(),
-  mood: z.string(),
-  file: z.string().regex(/^[a-f0-9]{64}\.wav$/),
-  checksum: hash,
-  duration: z.number().positive(),
-  caption: z.strictObject({ start: z.literal(0), end: z.number().positive() }),
-  source: hash,
-  recipe: hash,
-  reference: hash,
-  model: z.string(),
-  revision: hash,
-});
-type Clip = z.infer<typeof clipSchema>;
-const manifest = z.strictObject({ version: z.literal(1), clips: z.array(clipSchema) });
 const indexFile = (dir: string) => join(dir, 'manifest.json');
 export async function readManifest(dir: string) {
   const raw = await readJson(indexFile(dir));
@@ -56,7 +44,7 @@ export async function recordRenders(home: string, ids: string[], keys: string[])
 
 function sourceId(line: Line) {
   const profile = profiles.find((p) => p.id === line.profile) ?? null;
-  return digest(JSON.stringify([line.id, line.speaker, line.text, line.mood, profile]));
+  return digest(voiceSource(line, line.speaker, profile));
 }
 
 function matches(t: Take, line: Line, ref: Take) {
