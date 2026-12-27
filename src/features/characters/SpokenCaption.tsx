@@ -1,0 +1,138 @@
+import { useEffect, useRef, useState } from 'react';
+import { type Face, roster } from '@/engine/fleet/career';
+import { Portrait } from '@/features/fleet/Portrait';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import type { SpeechCue, SpokenLine } from './DialogueAudio';
+import { captionTiming } from './speechTiming';
+
+interface Props {
+  face: Face;
+  line: SpokenLine;
+  cue: SpeechCue | null;
+  radio?: boolean;
+  revealed: boolean;
+  onReveal: () => void;
+}
+
+export function SpokenCaption({ face, line, cue, radio = false, revealed, onReveal }: Props) {
+  const person = roster[face];
+  const reduced = useReducedMotion();
+  const printed = useRef<HTMLSpanElement>(null);
+  const playback = useRef<HTMLDivElement>(null);
+  const cursor = useRef<HTMLSpanElement>(null);
+  const [finished, setFinished] = useState(false);
+  const [talking, setTalking] = useState(false);
+  const reveal = reduced || revealed;
+  useEffect(() => {
+    const node = printed.current;
+    const container = playback.current;
+    if (!node || !container) return;
+    const chars = Array.from(line.text);
+    const caption = captionTiming(line.text);
+    const mounted = performance.now();
+    let timer: ReturnType<typeof setTimeout>;
+    let previous = -1;
+    let active: boolean | undefined;
+    function tick() {
+      if (!node || !container) return;
+      const state = cue?.state ?? 'captions';
+      const timing = cue?.timing;
+      const elapsed = cue?.elapsed ?? 0;
+      const frame = timing ? Math.floor(elapsed / timing.seconds) : 0;
+      const fraction =
+        state === 'playing' && timing
+          ? (timing.progress[frame] ?? 1)
+          : state === 'loading'
+            ? 0
+            : state === 'ended'
+              ? 1
+              : Math.min(
+                  1,
+                  (performance.now() - (cue?.captionStart ?? mounted)) / (1000 * caption.duration),
+                );
+      const speaking =
+        !reduced &&
+        (state === 'playing'
+          ? !!timing?.talking[frame]
+          : state === 'captions' && !reveal && fraction < 1);
+      if (speaking !== active) {
+        active = speaking;
+        setTalking(active);
+      }
+      if (container.dataset.playback !== state) container.dataset.playback = state;
+      const count = reveal ? chars.length : caption.lengthAt(fraction);
+      if (previous !== count) {
+        node.textContent = chars.slice(0, count).join('');
+        previous = count;
+        if (count === chars.length) setFinished(true);
+      }
+      if (!reduced && cursor.current) {
+        cursor.current.style.transform = `scaleX(${fraction})`;
+      }
+      if (state === 'ended' || (state === 'captions' && (fraction === 1 || reveal))) {
+        setTalking(false);
+        return;
+      }
+      timer = setTimeout(tick, 32);
+    }
+    tick();
+    return () => clearTimeout(timer);
+  }, [cue, line, reveal, reduced]);
+
+  return (
+    <div
+      ref={playback}
+      data-speech-line={line.id}
+      className="flex items-center gap-5 max-[1100px]:gap-3"
+    >
+      <div className="relative shrink-0 border border-instrument/60 p-1 before:absolute before:-top-px before:-left-px before:size-4 before:border-t-2 before:border-l-2 before:border-instrument after:absolute after:-right-px after:-bottom-px after:size-4 after:border-r-2 after:border-b-2 after:border-instrument max-[1100px]:[&>img]:size-27">
+        <Portrait face={face} size={136} mode={talking ? 'talk' : 'idle'} mood={line.mood} />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-1 bg-[repeating-linear-gradient(transparent_0_3px,#0003_3px_4px)]"
+        />
+        {!reduced && (
+          <span aria-hidden="true" className="absolute inset-x-1 bottom-1 h-0.5 bg-black/70">
+            <span ref={cursor} className="block h-full origin-left scale-x-0 bg-instrument" />
+          </span>
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="mb-2 flex flex-wrap items-baseline gap-x-3">
+          <h3
+            id={radio ? undefined : 'workshop-title'}
+            className="text-2xl tracking-[0.14em] text-instrument uppercase"
+          >
+            {person.name}
+          </h3>
+          <span className="text-xs tracking-widest text-phosphor-dim uppercase">{person.role}</span>
+          {!finished && !reveal && (
+            <button
+              type="button"
+              className="ml-auto cursor-pointer text-xs text-phosphor-dim uppercase hover:text-instrument focus-visible:outline-2 focus-visible:outline-focus"
+              aria-keyshortcuts="0"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={onReveal}
+            >
+              <kbd>0</kbd> Reveal
+            </button>
+          )}
+        </div>
+        <p className="sr-only" aria-live="polite" aria-atomic="true">
+          {person.name} says {line.text}
+        </p>
+        <p
+          aria-hidden="true"
+          data-radio-caption={radio ? '' : undefined}
+          data-speech-caption=""
+          className="min-h-20 text-xl leading-[1.3] text-[#fff1ce] normal-case max-[1100px]:text-lg"
+        >
+          <span ref={printed} />
+          {!finished && !reveal && (
+            <span className="ml-0.5 inline-block h-[0.9em] w-2 translate-y-px bg-instrument" />
+          )}
+        </p>
+      </div>
+    </div>
+  );
+}

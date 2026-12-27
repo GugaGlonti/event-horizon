@@ -104,6 +104,8 @@ export function FlightMenu({
   const ready = useFlightStore((state) => state.rendererReady);
   const notice = useFlightStore((state) => state.notice);
   const flightMode = useFlightStore((state) => state.flightMode);
+  const speechEnabled = useFlightStore((state) => state.speechEnabled);
+  const speechVolume = useFlightStore((state) => state.speechVolume);
   const engineSound = useFlightStore((state) => state.engineSound);
   const collisionSound = useFlightStore((state) => state.collisionSound);
   const overlay = useExplorationStore((state) => state.overlay);
@@ -280,6 +282,33 @@ export function FlightMenu({
         <InstrumentButton aria-pressed={collisionSound} onClick={session.toggleCollisionSound}>
           Collision &amp; fuel audio {collisionSound ? 'on' : 'off'}
         </InstrumentButton>
+        <div className="mt-2 flex w-full flex-wrap items-center gap-4 border-t border-line pt-4">
+          <InstrumentButton
+            aria-pressed={speechEnabled}
+            onClick={() => useFlightStore.setState({ speechEnabled: !speechEnabled })}
+          >
+            NPC voices {speechEnabled ? 'on' : 'off'}
+          </InstrumentButton>
+          <label className="flex flex-1 items-center gap-3 text-sm text-copy">
+            Voice volume
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              disabled={!speechEnabled}
+              className="min-w-24 flex-1 accent-instrument focus-visible:outline-2 focus-visible:outline-focus"
+              value={Math.round(100 * speechVolume)}
+              onChange={(event) =>
+                useFlightStore.setState({ speechVolume: event.currentTarget.valueAsNumber / 100 })
+              }
+            />
+            <span className="w-10 text-right text-instrument">
+              {Math.round(100 * speechVolume)}%
+            </span>
+          </label>
+        </div>
+        <p className="text-sm text-phosphor-dim">Subtitles stay on when voices are muted.</p>
       </div>
     ),
     graphics: <PlanetaryGraphicsSettings />,

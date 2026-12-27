@@ -53,6 +53,32 @@ const browser = await chromium.launch({
   ...(process.env.CHROME_EXECUTABLE ? { executablePath: process.env.CHROME_EXECUTABLE } : {}),
   args: ['--enable-webgl', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])],
 });
+const speechMode = process.env.SPEECH_MODE;
+if (speechMode && !['playing', 'muted', 'missing'].includes(speechMode))
+  throw new Error('Use SPEECH_MODE=playing, muted or missing.');
+async function prepareSpeech(page) {
+  if (speechMode === 'missing') {
+    await page.route('**/assets/voices/manifest.json', (route) =>
+      route.fulfill({ json: { version: 1, clips: [] } }),
+    );
+  }
+  if (speechMode === 'muted') {
+    await menu(page, 'Audio');
+    const toggle = button(page, 'NPC voices on');
+    if (await toggle.isVisible()) await toggle.click();
+    await button(page, 'NPC voices off').waitFor();
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => window.eventHorizonLab.status().flightPhase === 'flying');
+  }
+}
+async function checkSpeech(panel, line) {
+  if (!speechMode) return;
+  const state = speechMode === 'playing' ? 'playing' : 'captions';
+  await panel
+    .locator(`[data-speech-line="${line}"][data-playback="${state}"]`)
+    .waitFor({ timeout: 5000 });
+  report.checks.push({ line, speechMode, state });
+}
 const profileHangar = suite === 'hangar' && process.env.HANGAR_PROFILE === '1';
 const profileExcursions = suite === 'excursions' && process.env.EXCURSION_PROFILE === '1';
 const isBenchmark =
@@ -476,6 +502,7 @@ try {
     await ready(page, 'character-lab', 'landed-p8');
     await page.waitForFunction(() => window.eventHorizonLab.status().pilotAsset === 'ready');
     const before = await from(page);
+    await prepareSpeech(page);
     const panel = page.getByRole('complementary', { name: 'Crew radio' });
     const capture = async (name) =>
       page.screenshot({ path: join(output, `${name}.jpg`), quality: 94 });
@@ -499,6 +526,7 @@ try {
     await capture('contacts');
     await page.keyboard.press('5');
     await panel.locator('[aria-live]').filter({ hasText: pip.radio.text }).waitFor();
+    await checkSpeech(panel, pip.radio.id);
     await portrait('Pip', `talk-${pip.radio.mood}`);
     const caption = panel.locator('[data-radio-caption]');
     await caption.filter({ hasText: /\S/ }).waitFor();
@@ -508,6 +536,7 @@ try {
     await caption.filter({ hasText: pip.radio.text }).waitFor();
     await panel.getByRole('button').filter({ hasText: sharedReply.question }).click();
     await panel.locator('[aria-live]').filter({ hasText: sharedReply.text }).waitFor();
+    await checkSpeech(panel, sharedReply.id);
     await portrait('Pip', `talk-${sharedReply.mood}`);
     await caption.filter({ hasText: sharedReply.text }).waitFor();
     await capture('clocks');
@@ -516,6 +545,7 @@ try {
     assert.equal(accepted.channel, 'radio');
     await portrait('Pip', 'animations/idle');
     await page.keyboard.press('7');
+    await checkSpeech(panel, sharedReply.id);
     await portrait('Pip', `talk-${sharedReply.mood}`);
     assert.equal((await from(page)).lastInteraction.sequence, accepted.sequence);
     await page.keyboard.press('8');
@@ -530,6 +560,7 @@ try {
       .locator('[aria-live]')
       .filter({ hasText: /back aboard/ })
       .waitFor();
+    await checkSpeech(panel, 'socket.service');
     await portrait('Socket', 'talk-serious');
     await page.keyboard.press('0');
     await caption.filter({ hasText: /back aboard/ }).waitFor();
@@ -541,6 +572,7 @@ try {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.keyboard.press('y');
     await page.keyboard.press('7');
+    await checkSpeech(panel, 'miso.radio');
     await portrait('Miso', 'expressions/happy');
     await page.keyboard.press('6');
     await panel
@@ -551,6 +583,7 @@ try {
     await capture('walking');
     await page.keyboard.press('8');
     await page.keyboard.press('8');
+    await checkSpeech(panel, 'juniper.radio');
     await portrait('Juniper', 'expressions/neutral');
     await panel
       .locator('[aria-live]')
@@ -578,6 +611,7 @@ try {
     await ready(page, 'character-lab', 'hangar-approach');
     await page.keyboard.press('y');
     await page.keyboard.press('8');
+    await checkSpeech(panel, 'juniper.radio');
     await portrait('Juniper', 'expressions/neutral');
     await caption.filter({ hasText: /night relay/ }).waitFor();
     const speed = (await from(page)).speed;
@@ -1180,6 +1214,7 @@ try {
         assert(await node.evaluate((n) => n.isConnected));
         await node.dispose();
       }
+      await prepareSpeech(page);
       const ship = await from(page);
       assert.equal(ship.berth, 'hangar-1');
       assert.equal(ship.leases, 1);
@@ -1217,6 +1252,7 @@ try {
           exact: true,
         });
         await dialog.waitFor();
+        await checkSpeech(dialog, `${who}.hangar`);
         const pos = (await from(page)).foot;
         await page.keyboard.down('w');
         await page.keyboard.press('m');
@@ -1230,7 +1266,22 @@ try {
         await page.keyboard.press('Tab');
         assert(await dialog.evaluate((node) => node.contains(document.activeElement)));
         await dialog.getByRole('button', { name: question }).click();
-        await dialog.getByText(who === 'pip' ? sharedReply.text : /back aboard/).waitFor();
+        const replyId = who === 'pip' ? sharedReply.id : 'socket.service';
+        await checkSpeech(dialog, replyId);
+        if (speechMode) {
+          const sequence = (await from(page)).lastInteraction.sequence;
+          const previous = await dialog.locator('[data-speech-line]').elementHandle();
+          await page.keyboard.press('7');
+          await page.waitForFunction((node) => !node.isConnected, previous);
+          await previous.dispose();
+          await checkSpeech(dialog, replyId);
+          assert.equal((await from(page)).lastInteraction.sequence, sequence);
+          await page.keyboard.press('0');
+        }
+        await dialog
+          .locator('[data-speech-caption]')
+          .filter({ hasText: who === 'pip' ? sharedReply.text : /back aboard/ })
+          .waitFor();
         await page.keyboard.press('Escape');
         await wait('interaction', null);
         await dialog.waitFor({ state: 'hidden' });

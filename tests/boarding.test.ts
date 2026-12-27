@@ -472,16 +472,23 @@ describe('Survey Hangar 1', () => {
     press(slot === 0 ? 'Digit5' : 'Digit6');
     const call = session.radioView;
     expect(call?.call?.line.id).toBe(shared);
+    expect(session.speech.current?.line.id).toBe(shared);
     expect(visit.focus).toBeNull();
     press('KeyE');
     expect(session.radioView).toBeNull();
     const meeting = visit.focus;
     if (!meeting || !call) throw new Error('No handoff');
+    expect(session.speech.current?.line.id).toBe(localDialogue('pip', 'orbital').greeting.id);
     expect(session.radioOption(call, 1)).toBe(false);
     expect(session.toggleRadio()).toBe(false);
     expect(session.askCrew(meeting)).toBe(true);
     expect(session.askCrew(meeting)).toBe(false);
+    const original = session.speech.current;
+    session.replayCrew(meeting);
+    expect(session.speech.current).not.toBe(original);
+    expect(session.speech.current?.line.id).toBe(shared);
     press('Escape');
+    expect(session.speech.current).toBeNull();
     const events = session.interactions.since(0);
     expect(events.map((r) => [r.sequence, r.channel, r.outcome])).toEqual([
       [1, 'radio', 'accepted'],

@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
 import { boardingLayouts } from '@/engine/characters/boardingLayout';
+import { localDialogue } from '@/engine/characters/crewDialogue';
 import { CrewRadio, type RadioView } from '@/engine/characters/crewRadio';
 import { BankWalk, landingFrame } from '@/engine/characters/fieldWalk';
 import { InteractionLog } from '@/engine/characters/interactionLog';
@@ -19,6 +20,7 @@ import { raid } from '@/engine/combat/capital';
 import type { CombatEffect, CombatShip } from '@/engine/combat/combatTypes';
 import { PLAYER_SHIP } from '@/engine/combat/config';
 import { validTarget } from '@/engine/combat/targeting';
+import type { Face } from '@/engine/fleet/career';
 import { battleCredit, visit } from '@/engine/fleet/commerce';
 import { shipModel } from '@/engine/fleet/definitions';
 import { applyOwnedShip, checkpointShip, fleetContext } from '@/engine/fleet/fleetOperations';
@@ -67,6 +69,7 @@ import { stationForTarget } from '@/engine/stations/stationTypes';
 import { stationTelemetry } from '@/engine/stations/telemetry';
 import { RenderOrigin } from '@/engine/world/RenderOrigin';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
+import { DialogueAudio, type SpokenLine } from '@/features/characters/DialogueAudio';
 import { HangarVisit, readVisit, type WorkshopFocus } from '@/features/characters/hangarVisit';
 import { CombatSession } from '@/features/combat/CombatSession';
 import { ExplorationSession } from '@/features/exploration/ExplorationSession';
@@ -414,6 +417,7 @@ export class FlightSession {
   readonly exploration: ExplorationSession;
   readonly journey = new HyperspaceFlight();
   private readonly audioMix = new FlightAudioMix();
+  readonly speech = new DialogueAudio(this.audioMix);
   private readonly alertAudio = new FlightAlertAudio(this.audioMix);
   private combatActivity = 0;
   readonly engineAudio = new EngineAudio(loadEngineAssets, this.audioMix);
@@ -1175,7 +1179,7 @@ export class FlightSession {
       document.removeEventListener('visibilitychange', this.onVisibility);
       window.removeEventListener('pagehide', this.flushFleet);
       this.flushFleet();
-      this.crewRadio.close(true);
+      this.endSpeech(true);
       this.visit?.dismiss(true);
       this.visit?.listen(false);
       this.resumePending = false;
@@ -1190,6 +1194,7 @@ export class FlightSession {
       this.engineAudio.dispose();
       this.combat.dispose();
       this.alertAudio.dispose();
+      this.speech.dispose();
       this.audioMix.dispose();
       useFlightStore.getState().setRendererReady(false);
       if (this.manager === manager) this.manager = null;
@@ -1319,9 +1324,21 @@ export class FlightSession {
     );
   }
 
+  private endSpeech(cancelled: boolean) {
+    this.speech.stop();
+    this.crewRadio.close(cancelled);
+  }
+
+  private speak(speaker: Face, line: SpokenLine, replies: readonly SpokenLine[]) {
+    const { speechEnabled, speechVolume } = useFlightStore.getState();
+    const volume = speechEnabled && !this.background ? speechVolume : 0;
+    if (volume > 0) this.unlockFlightAudio();
+    this.speech.play(speaker, line, volume, replies);
+  }
+
   toggleRadio = () => {
     if (this.radioView) {
-      this.crewRadio.close(!this.radioConnected(this.radioView));
+      this.endSpeech(!this.radioConnected(this.radioView));
       return true;
     }
     const shipId = this.radioShipId;
@@ -1339,14 +1356,19 @@ export class FlightSession {
   radioOption = (view: RadioView, slot: number) => {
     if (this.radioView !== view) return false;
     if (!this.radioConnected(view)) {
-      this.crewRadio.close(true);
+      this.endSpeech(true);
       return false;
     }
-    return this.crewRadio.choose(view, slot);
+    if (!this.crewRadio.choose(view, slot)) return false;
+    const call = this.crewRadio.current?.call;
+    if (call) this.speak(call.contact.speaker, call.line, call.contact.replies);
+    else this.speech.stop();
+    return true;
   };
 
   dismissInteraction = (focus = this.visit?.focus) => {
     if (!focus || this.visit?.focus !== focus) return;
+    this.speech.stop();
     this.visit.dismiss();
     this.syncPilotKeys();
   };
@@ -1374,7 +1396,10 @@ export class FlightSession {
     const profile = this.fleet.getSnapshot().profile;
     const opened =
       (!!profile || !!visit.shared) && visit.open(target, profile, this.fleetContext.dock, offer);
-    if (opened) this.crewRadio.close(true);
+    if (opened) {
+      this.endSpeech(true);
+      if (visit.focus) this.replayCrew(visit.focus);
+    }
     return opened;
   };
 
@@ -1388,15 +1413,28 @@ export class FlightSession {
       !visit.reachable(focus.target)
     ) {
       visit.dismiss(true);
+      this.speech.stop();
       this.syncPilotKeys();
       return false;
     }
     return true;
   }
 
+  replayCrew = (focus: WorkshopFocus) => {
+    if (focus.target.verb !== 'talk' || !this.activeFocus(focus)) return;
+    const dialogue = localDialogue(focus.target.id, this.visit?.station?.site);
+    this.speak(
+      dialogue.speaker,
+      focus.reply ? dialogue.replies[0] : dialogue.greeting,
+      dialogue.replies,
+    );
+  };
+
   askCrew = (focus: WorkshopFocus) => {
     if (focus.target.verb !== 'talk' || focus.reply || !this.activeFocus(focus)) return false;
-    return this.visit?.answer(focus) ?? false;
+    if (!this.visit?.answer(focus)) return false;
+    this.replayCrew(focus);
+    return true;
   };
 
   askResident = (focus: WorkshopFocus, question: NonNullable<WorkshopFocus['question']>) => {
@@ -1499,7 +1537,7 @@ export class FlightSession {
   };
 
   private transfer(visit: HangarVisit, op: 'door' | 'board' | 'exit') {
-    if (op !== 'door') this.crewRadio.close(true);
+    if (op !== 'door') this.endSpeech(true);
     if (visit.shared) {
       this.multiplayer.network.action({ kind: 'pilot', op });
       if (op === 'door' || op === 'board')
@@ -1736,7 +1774,10 @@ export class FlightSession {
     const background = this.windowBlurred || document.hidden;
     if (background === this.background) return;
     this.background = background;
-    if (background) this.visit?.dismiss(true);
+    if (background) {
+      this.speech.stop();
+      this.visit?.dismiss(true);
+    }
     this.syncPilotKeys();
     this.exploration.audio.muted = background;
     if (background) {
@@ -1800,7 +1841,7 @@ export class FlightSession {
     this.stopFlight();
   };
   private stopFlight() {
-    this.crewRadio.close(true);
+    this.endSpeech(true);
     if (this.manager?.pause()) return;
     this.clearFlightControls();
     this.loop.reset();
@@ -1815,7 +1856,7 @@ export class FlightSession {
     this.combat.audio.stop();
   }
   private releaseManualControls() {
-    this.crewRadio.close(true);
+    this.endSpeech(true);
     this.reticleTarget = null;
     // Autopilot owns its approach. A pause packet revokes the route on the server,
     // so only flush queued manual commands when the pilot was in control.
@@ -1923,7 +1964,7 @@ export class FlightSession {
     if (this.background || !rendererReady || this.audioMix.context?.state === 'running') return;
     if (engineSound) this.engineAudio.unlock();
     else if (useCombatStore.getState().sound) this.combat.audio.unlock();
-    else if (collisionSound) this.audioMix.unlock();
+    else if (collisionSound || useFlightStore.getState().speechEnabled) this.audioMix.unlock();
   };
   toggleEngineSound = () => {
     const enabled = !useFlightStore.getState().engineSound;
@@ -2638,7 +2679,9 @@ export class FlightSession {
       this.multiplayer.network.latest?.playerId,
       this.manager?.firing ?? false,
     );
-    if (this.radioView && !this.radioConnected(this.radioView)) this.crewRadio.close(true);
+    if (this.radioView && !this.radioConnected(this.radioView)) this.endSpeech(true);
+    if (this.speech.current && !this.radioView?.call && this.visit?.focus?.target.verb !== 'talk')
+      this.speech.stop();
     this.combatActivity = this.combat.audio.activity;
     if (this.exploration.jump.busy) this.presentation.sample(this.exploration.world.time);
     if (this.journey.active && this.exploration.jump.busy)

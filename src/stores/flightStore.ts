@@ -42,6 +42,8 @@ interface FlightState {
   flightMode: FlightMode;
   engineSound: boolean;
   collisionSound: boolean;
+  speechEnabled: boolean;
+  speechVolume: number;
   rendererReady: boolean;
   notice: string | null;
   destinationFuel: { range: number; warning: boolean } | null;
@@ -68,6 +70,8 @@ export const useFlightStore = create<FlightState>()((set) => ({
   flightMode: DEFAULT_PLAYER_FLIGHT_MODE,
   engineSound: true,
   collisionSound: true,
+  speechEnabled: true,
+  speechVolume: 0.9,
   rendererReady: false,
   notice: null,
   destinationFuel: null,

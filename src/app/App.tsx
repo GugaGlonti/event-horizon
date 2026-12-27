@@ -66,6 +66,8 @@ function resetRealmReadModels(id: RealmId) {
       cameraMode: saved.flight.cameraMode,
       engineSound: saved.flight.engineSound,
       collisionSound: saved.flight.collisionSound,
+      speechEnabled: saved.flight.speechEnabled,
+      speechVolume: saved.flight.speechVolume,
     });
     useCombatStore.setState({ sound: saved.combatSound });
     useExplorationStore.setState({ soundEnabled: saved.jumpSound });
