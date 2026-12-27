@@ -35,6 +35,7 @@ import {
 } from '@/engine/planetary/environment';
 import { PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { surfaceHeight, terrainHeight } from '@/engine/planetary/terrain';
+import { urbanFlight } from '@/engine/planetary/urbanPlan';
 import { FLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
@@ -121,6 +122,7 @@ describe('expanded galaxy and shared cities', () => {
                   : [];
           expect(station.boxes.slice(0, -1)).toEqual([
             ...a.collisionBoxes,
+            ...urbanFlight(city),
             ...facilities,
           ]);
           expect(station.ports.length).toBeGreaterThan(0);

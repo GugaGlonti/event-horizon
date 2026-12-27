@@ -2,6 +2,7 @@ import type { CityLayout } from '@/engine/planetary/cityLayout';
 import { hasMarina, MARINA, planRadius } from '@/engine/planetary/cityPlan';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
 import { seededRandom } from '@/engine/planetary/seededRandom';
+import { urbanWater } from './urbanWater';
 
 export const GARDEN_STRIDE = 5;
 // Avenue trees shared by street rendering and walking collision. Keep these out of the surveyed landing spine.
@@ -16,6 +17,7 @@ export function gardenRows(
   function plant(a: number, r: number, size: number, tint: number) {
     const x = r * Math.cos(a),
       z = r * Math.sin(a);
+    if (urbanWater(city, x, z) || (city.id === 'pelagos-regional-2' && Math.abs(z) < 32)) return;
     if (z > 0.29 * city.radius && Math.abs(x) < 308) return;
     if (
       layout.buildings.some(
@@ -25,6 +27,35 @@ export function gardenRows(
     )
       return;
     if (values.length < GARDEN_STRIDE * 640) values.push(x, z, size, random() * 6.28, tint);
+  }
+  if (hasMarina(city) || city.id === 'pelagos-regional-2') {
+    const haven = !hasMarina(city);
+    const avenue = seededRandom(city.seed ^ 571);
+    const row = (x: number, z: number, dx: number, dz: number, count: number) => {
+      for (let i = 0; i < count; i++) {
+        const a = x + i * dx + avenue() * 3,
+          b = city.radius * 0.64 + z + i * dz + avenue() * 3;
+        if (
+          layout.buildings.some(
+            ({ center, size }) =>
+              Math.hypot(a - center[0], b - center[2]) < 0.52 * Math.hypot(size[0], size[2]) + 5,
+          )
+        )
+          continue;
+        if (!urbanWater(city, a, b))
+          values.push(a, b, 10 + avenue() * 10, avenue() * 6.28, i % 4 === 0 ? 4 : i % 3);
+      }
+    };
+    if (haven) {
+      row(-194, -241, 0, 11, 30);
+      row(-289, -225, 0, 10, 31);
+      row(-129, -151, 12, 0, 23);
+      row(152, -123, 0, 13, 14);
+    } else {
+      for (const side of [-1, 1]) {
+        for (const lane of [68, 104, 144]) row(side * lane, -803, 0, 17, 36);
+      }
+    }
   }
   if (hasMarina(city)) {
     for (const edge of [MARINA.inner - 0.009, MARINA.outer + 0.009]) {

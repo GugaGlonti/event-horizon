@@ -1,4 +1,5 @@
 import type { MeshStandardMaterial } from 'three';
+import { havenChannels } from '@/engine/planetary/urbanWater';
 
 import type { GridLighting } from './CityLights';
 // Districts share the existing instanced pavement and road batches. Distances
@@ -6,8 +7,31 @@ import type { GridLighting } from './CityLights';
 export function finishCityGround(
   road: boolean,
   grid: GridLighting,
+  havenPad?: number,
 ): MeshStandardMaterial['onBeforeCompile'] {
   return (shader) => {
+    if (havenPad !== undefined) {
+      shader.vertexShader =
+        'varying vec2 vBasin;\n' +
+        shader.vertexShader.replace(
+          '#include <project_vertex>',
+          `
+        vBasin=${road ? '(instanceMatrix*vec4(position,1.)).xz' : 'position.xz'}-vec2(0.,${havenPad.toFixed(5)});
+        #include <project_vertex>`,
+        );
+      const canals = havenChannels
+        .map(
+          ([l, r, t, b]) =>
+            `if(vBasin.x>=${l.toFixed(2)}&&vBasin.x<${r.toFixed(2)}&&vBasin.y>=${t.toFixed(2)}&&vBasin.y<${b.toFixed(2)}) discard;`,
+        )
+        .join('\n');
+      shader.fragmentShader =
+        'varying vec2 vBasin;\n' +
+        shader.fragmentShader.replace(
+          '#include <clipping_planes_fragment>',
+          `#include <clipping_planes_fragment>\n${canals}`,
+        );
+    }
     shader.uniforms.uNight = grid.night;
     shader.uniforms.uSupply = grid.supply;
     shader.uniforms.uClock = grid.time;

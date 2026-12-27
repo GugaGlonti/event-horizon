@@ -13,6 +13,7 @@ import type { Civilization, SettlementDefinition } from './environmentTypes';
 import { waterLevel } from './inlandWater';
 import { seededRandom } from './seededRandom';
 import { naturalTerrainHeight, terrainHeight, terrainNormal } from './terrain';
+import { urbanFlight } from './urbanPlan';
 
 export { type CityLayout, generateCityLayout } from './cityLayout';
 export { seededRandom } from './seededRandom';
@@ -172,6 +173,7 @@ export function settlementSpaceport(
           })),
     boxes: [
       ...structures.collisionBoxes,
+      ...urbanFlight(city),
       ...(rime.id === `${city.id}-spaceport` ? rimeFlight(city.radius * 0.64) : []),
       ...(city.id === heliosCity
         ? heliosSolids(city.radius * 0.64)

@@ -7,6 +7,7 @@ import { impactRelief, ridgeRange, surveyRegionHeight } from './geology';
 import { shapeInlandBasins, waterLevel } from './inlandWater';
 import { carveRiverValleys } from './rivers';
 import { clamp01, surfaceNoise as noise, range, smooth } from './surfaceNoise';
+import { urbanWater } from './urbanWater';
 
 function anchorFrame({ latitude, longitude }: { latitude: number; longitude: number }) {
   return {
@@ -240,7 +241,11 @@ export function terrainHeight(body: CelestialDefinition, direction: Readonly<Vec
     const foundation = (body.radius + city.elevation) / cosine - body.radius;
     height = foundation + (height - foundation) * blend;
     const planeRadius = body.radius + foundation;
-    if (inMarina(city, -east * planeRadius, south * planeRadius)) height -= 4;
+    if (
+      inMarina(city, -east * planeRadius, south * planeRadius) ||
+      urbanWater(city, -east * planeRadius, south * planeRadius)
+    )
+      height -= 4;
   }
   for (const { zone, direction: center } of landingZones) {
     const distance = center.distanceTo(direction) * body.radius;

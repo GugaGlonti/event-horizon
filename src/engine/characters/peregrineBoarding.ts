@@ -325,6 +325,10 @@ export class ShipBoarding {
     this.previous = this.progress;
     if (this.mode === 'walking') {
       if (this.walker && !this.field?.roaming) this.lift?.carry(this.walker);
+      // Solo and room authority both tick through here, including when a
+      // reconnecting pilot has released all movement inputs.
+      if (this.walker && this.field?.world)
+        this.field.current().city?.transit?.carry(this.walker, this.field.world.time);
       this.walker?.step(input, dt);
       if (this.walker) this.field?.followWalker(this.walker);
       if (this.walker?.pose.speed) this.blocked = '';

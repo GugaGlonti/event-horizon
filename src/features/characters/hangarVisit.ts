@@ -6,7 +6,7 @@ import { BankWalk, portWalk } from '@/engine/characters/fieldWalk';
 import { InteractionLog, type InteractionResult } from '@/engine/characters/interactionLog';
 import { type InteractionOffer, InteractionSelection } from '@/engine/characters/interactions';
 import { type MaintenanceQuote, maintenanceQuote } from '@/engine/characters/maintenance';
-import { ShipBoarding } from '@/engine/characters/peregrineBoarding';
+import { type DeckAnchor, ShipBoarding } from '@/engine/characters/peregrineBoarding';
 import { directoryEntries, type WalkingDestination } from '@/engine/characters/portDirectory';
 import { ResidentPopulation } from '@/engine/characters/residentPopulation';
 import { fullHealth, recommendedSuit, type SuitId } from '@/engine/characters/surfacePilot';
@@ -124,6 +124,7 @@ export class HangarVisit {
   private readonly walkingFrame: readonly number[] | undefined;
   readonly offline: boolean;
   private restored = false;
+  private readonly streetStart: boolean;
   private readonly legacySuit: boolean;
 
   readonly field: BankWalk | null;
@@ -206,6 +207,9 @@ export class HangarVisit {
       import.meta.env.DEV && !main?.saved && !this.shared && scenario?.parked
         ? scenario.walkingStart
         : undefined;
+    // Only the Structure Laboratory supplies both an authored walking
+    // viewpoint and a live surface berth. Saved visits keep their own frame.
+    this.streetStart = !!(anchor && main?.location && !saved && scenario?.streetStart);
     this.saved = main?.saved ?? saved ?? (anchor ? { anchor } : null);
     this.walkingFrame = main?.saved?.walkingFrame;
     this.checkpointId = saved?.shipId;
@@ -245,6 +249,7 @@ export class HangarVisit {
       this.message = state.recovered ? 'Exposure incapacitated you. Recovered aboard ship.' : '';
     }
     const p = access.walker?.pose.position;
+    outdoors?.current().city?.transit?.sync(time);
     outdoors?.checkConditions(p, dt);
     const subject = this.focus?.target;
     station?.step(
@@ -379,8 +384,11 @@ export class HangarVisit {
   }
 
   get room() {
-    if (this.outdoors?.roaming) return this.outdoors.current().city?.name ?? 'On foot';
     const p = this.access.walker?.pose.position;
+    if (this.outdoors?.roaming) {
+      const city = this.outdoors.current().city;
+      return (p && (city?.venueAt(p) ?? city?.transit?.status(p))) ?? city?.name ?? 'On foot';
+    }
     if (this.outdoors?.port && p && p.x >= 24.5 && p.z >= 24) return 'Street exit';
     return this.station?.room(p) ?? (this.offline || this.shared ? 'Landing site' : 'Silver Run');
   }
@@ -406,6 +414,14 @@ export class HangarVisit {
       if (!pilot.health) return;
     }
     if (!active) this.access.tick(dt, this.keys.sample());
+    else if (walker && this.outdoors) {
+      // A conversation suspends ordinary input, but not the station clock.
+      const transit = this.outdoors.current().city?.transit;
+      if (transit) {
+        transit.carry(walker, time);
+        this.outdoors.followWalker(walker);
+      }
+    }
     this.residents.step(
       time,
       dt,
@@ -502,6 +518,17 @@ export class HangarVisit {
     this.message = reason;
   }
 
+  private restoreAnchor(anchor: DeckAnchor) {
+    if (this.exitBlocked) return false;
+    if (this.streetStart) {
+      const local = this.outdoors?.restoreStreet(anchor);
+      return !!local && this.access.restore(local);
+    }
+    if (this.walkingFrame && !this.outdoors?.restoreGround(this.walkingFrame, anchor.x, anchor.z))
+      return false;
+    return this.access.restore(anchor);
+  }
+
   restore(sim: CombatSimulation, profile: FleetProfile) {
     if (this.restored || !this.saved) return;
     this.restored = true;
@@ -510,17 +537,7 @@ export class HangarVisit {
     if (reason) {
       this.checkpointId = undefined;
       this.message = 'Berth unavailable. Returned to a safe flight start.';
-    } else if (
-      this.saved.anchor &&
-      (this.exitBlocked ||
-        (this.walkingFrame &&
-          !this.outdoors?.restoreGround(
-            this.walkingFrame,
-            this.saved.anchor.x,
-            this.saved.anchor.z,
-          )) ||
-        !this.access.restore(this.saved.anchor))
-    ) {
+    } else if (this.saved.anchor && !this.restoreAnchor(this.saved.anchor)) {
       this.outdoors?.resetGround();
       this.message = 'Walking position unavailable. Returned to the parked seat.';
     } else {
@@ -539,6 +556,13 @@ export class HangarVisit {
 
   endpoint(sim: CombatSimulation, profile: FleetProfile): ParkedPilot | null {
     if (!this.offline || this.unavailable(sim, profile)) return null;
+    const anchor = this.access.stableAnchor();
+    const patch = this.outdoors?.current();
+    const walker = this.access.walker;
+    const platform = walker && patch?.city?.transit?.safeFrame(walker.pose.position, patch.frame);
+    if (platform && anchor) anchor.x = anchor.z = 0;
+    const walkingFrame =
+      platform || (this.outdoors?.roaming ? patch?.frame.rotation.toArray() : undefined);
     if (this.field && sim.stations)
       return {
         version: 2,
@@ -550,12 +574,10 @@ export class HangarVisit {
         system: sim.stations.world.definition.id,
         body: this.field.body.id,
         direction: [...this.field.direction],
-        walkingFrame: this.field.roaming
-          ? this.field.current().frame.rotation.toArray()
-          : undefined,
+        walkingFrame,
         orientation: [...this.field.orientation],
         destination: this.destination,
-        anchor: this.access.stableAnchor(),
+        anchor,
       };
     if (!this.station) return null;
     return {
@@ -565,11 +587,9 @@ export class HangarVisit {
       model: this.access.layout.model,
       station: this.station.port.station,
       port: this.station.pad,
-      walkingFrame: this.outdoors?.roaming
-        ? this.outdoors.current().frame.rotation.toArray()
-        : undefined,
+      walkingFrame,
       destination: this.destination,
-      anchor: this.access.stableAnchor(),
+      anchor,
     };
   }
 

@@ -5,6 +5,7 @@ import { surfaceDirection, tangentFrame } from './coordinates';
 import type { SurfacePointDefinition } from './planetTypes';
 import { type RiverSample, riverAt } from './rivers';
 import { range } from './surfaceNoise';
+import { urbanWater } from './urbanWater';
 
 type LakePoint = SurfacePointDefinition & { lake: NonNullable<SurfacePointDefinition['lake']> };
 
@@ -70,16 +71,18 @@ export function inlandLakes(body: CelestialDefinition) {
 // A retained basin at the city datum. Compute the same tangent-plane coordinates
 // as the planner, independent of body spin, GPU resolution and city residency.
 function marinaFrame(body: CelestialDefinition) {
-  const city = body.settlements?.find(hasMarina);
-  if (!city) return null;
-  const up = surfaceDirection(city.latitude, city.longitude);
-  const frame = tangentFrame(up);
-  return {
-    city,
-    up,
-    x: new Vector3(1, 0, 0).applyQuaternion(frame),
-    z: new Vector3(0, 0, 1).applyQuaternion(frame),
-  };
+  return (body.settlements ?? [])
+    .filter((city) => hasMarina(city) || city.id === 'pelagos-regional-2')
+    .map((city) => {
+      const up = surfaceDirection(city.latitude, city.longitude);
+      const frame = tangentFrame(up);
+      return {
+        city,
+        up,
+        x: new Vector3(1, 0, 0).applyQuaternion(frame),
+        z: new Vector3(0, 0, 1).applyQuaternion(frame),
+      };
+    });
 }
 const marinas = new WeakMap<CelestialDefinition, ReturnType<typeof marinaFrame>>();
 function marinaLevel(body: CelestialDefinition, direction: Readonly<Vector3>) {
@@ -88,13 +91,17 @@ function marinaLevel(body: CelestialDefinition, direction: Readonly<Vector3>) {
     frame = marinaFrame(body);
     marinas.set(body, frame);
   }
-  if (!frame) return -Infinity;
-  const cosine = frame.up.dot(direction);
-  if (cosine < 1 - (frame.city.radius / body.radius) ** 2) return -Infinity;
-  const scale = (body.radius + frame.city.elevation) / cosine;
-  if (!inMarina(frame.city, frame.x.dot(direction) * scale, frame.z.dot(direction) * scale))
-    return -Infinity;
-  return scale - body.radius + 0.15;
+  for (const entry of frame) {
+    const { city, up, x, z } = entry;
+    const cosine = up.dot(direction);
+    if (cosine < 1 - (city.radius / body.radius) ** 2) continue;
+    const scale = (body.radius + city.elevation) / cosine;
+    const u = x.dot(direction) * scale,
+      v = z.dot(direction) * scale;
+    if (inMarina(city, u, v)) return scale - body.radius + 0.15;
+    if (urbanWater(city, u, v)) return scale - body.radius - 1 / cosine;
+  }
+  return -Infinity;
 }
 
 export function waterLevel(

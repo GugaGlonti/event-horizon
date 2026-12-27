@@ -14,6 +14,7 @@ import { type BoardingLayout, peregrine } from './boardingLayout';
 import type { CharacterController } from './CharacterController';
 import type { Concourse } from './concourse';
 import { type Deck, supportAt, type Tread, treadHeight } from './deck';
+import type { DeckAnchor } from './peregrineBoarding';
 import { settlementWalk, streetLink, streetRamp } from './settlementWalk';
 import { SurfacePilot } from './surfacePilot';
 import { surveyDeckY } from './surveyWorkshop';
@@ -141,7 +142,9 @@ export class WalkingPatch {
     return this.land;
   }
 
-  sample(x: number, z: number, paved = true) {
+  sample(x: number, z: number, paved = true, referenceY?: number) {
+    const ride = paved && this.city?.transit?.sample(x, z, referenceY);
+    if (ride) return ride;
     const i = Math.floor(x),
       j = Math.floor(z);
     const { left: low, width: side } = this;
@@ -155,8 +158,12 @@ export class WalkingPatch {
       this.corner(k + side);
       this.corner(k + side + 1);
     }
-    if (!this.land[k] || !this.land[k + 1] || !this.land[k + side] || !this.land[k + side + 1])
-      return;
+    const dry = !!(
+      this.land[k] &&
+      this.land[k + 1] &&
+      this.land[k + side] &&
+      this.land[k + side + 1]
+    );
     const dx = x - i,
       dz = z - j;
     const a = this.heights[k] ?? 0,
@@ -165,14 +172,14 @@ export class WalkingPatch {
       d = this.heights[k + side + 1] ?? 0;
     const gx = dx + dz <= 1 ? b - a : d - c;
     const gz = dx + dz <= 1 ? c - a : d - b;
-    if (Math.hypot(gx, gz) > Math.tan(Math.PI / 6)) return;
+    const walkable = dry && Math.hypot(gx, gz) <= Math.tan(Math.PI / 6);
     const p = this.patch;
     p.x = x;
     p.z = z;
     p.grade = -gz;
     p.height = dx + dz <= 1 ? a + dx * gx + dz * gz : d + (dx - 1) * gx + (dz - 1) * gz;
-    if (paved && this.city) p.height = this.city.height(x, p.height, z);
-    return p;
+    if (paved && this.city) return this.city.support(p, walkable, referenceY);
+    return walkable ? p : undefined;
   }
 }
 
@@ -281,7 +288,9 @@ export class BankWalk implements Deck {
   }
 
   sheltered(position: Vector3) {
-    return !this.roaming && !!this.port?.sheltered(position);
+    if (!this.roaming) return !!this.port?.sheltered(position);
+    const city = this.ground.city;
+    return !!(city?.transit?.aboard(position) || city?.venueAt(position));
   }
 
   get roaming() {
@@ -298,9 +307,9 @@ export class BankWalk implements Deck {
     };
   };
 
-  sample(x: number, z: number) {
+  sample(x: number, z: number, referenceY?: number) {
     if (this.port && !this.roaming) return supportAt(this.port, x, z);
-    const floor = this.ground.sample(x, z);
+    const floor = this.ground.sample(x, z, true, referenceY);
     if (this.port && floor) {
       const p = this.toPort(this.portPoint.set(x, floor.height, z));
       if (
@@ -387,6 +396,25 @@ export class BankWalk implements Deck {
     this.ground = this.home;
     this.checkConditions();
     this.refresh();
+  }
+
+  // A street bookmark is measured from the parked pad, not from the
+  // transient walking grid. Place that grid under the bookmark and project
+  // the authored heading onto its tangent plane. Ship and lease stay fixed.
+  restoreStreet(anchor: Readonly<DeckAnchor>): DeckAnchor | undefined {
+    if (!this.port || !Number.isFinite(anchor.x + anchor.z)) return;
+    const up = new Vector3(anchor.x, -8, anchor.z)
+      .applyQuaternion(this.frame.rotation)
+      .add(this.frame.center)
+      .normalize();
+    const rotation = transportedFrame(up, this.frame.rotation);
+    if (!this.restoreGround(rotation.toArray(), 0, 0)) return;
+    const relative = rotation.invert().multiply(this.frame.rotation);
+    const heading = (yaw: number) => {
+      const v = new Vector3(Math.sin(yaw), 0, Math.cos(yaw)).applyQuaternion(relative);
+      return Math.atan2(v.x, v.z);
+    };
+    return { ...anchor, x: 0, z: 0, yaw: heading(anchor.yaw), orbit: heading(anchor.orbit) };
   }
 
   // A radial frame's rotation contains both its centre direction and heading.

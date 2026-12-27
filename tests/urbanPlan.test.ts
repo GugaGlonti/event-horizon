@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { urbanPlan } from '@/engine/planetary/urbanPlan';
+import { Vector3 } from '@/engine/math/linear';
+import { generateCityLayout } from '@/engine/planetary/cityLayout';
+import { surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
+import { waterLevel } from '@/engine/planetary/inlandWater';
+import { terrainHeight } from '@/engine/planetary/terrain';
+import { urbanFlight, urbanPlan } from '@/engine/planetary/urbanPlan';
+import { havenChannels, urbanWater } from '@/engine/planetary/urbanWater';
 import { SYSTEMS } from '@/engine/world/systems';
 import { streetFinish } from '@/features/planets/rendering/streetFinish';
 import { urbanGeometry } from '@/features/planets/rendering/urbanGeometry';
@@ -10,6 +16,17 @@ describe('Shared urban ground and architecture', () => {
       for (const city of body.settlements ?? []) {
         const p = urbanPlan(city);
         if (!p) continue;
+        it(`${city.name} reconstructs all surveyed parts at the same address`, () => {
+          const copy = JSON.parse(JSON.stringify(city));
+          expect(JSON.parse(JSON.stringify(p))).toEqual(urbanPlan(copy));
+          for (const set of [p.solids, p.decks, p.walks, p.flight, p.venues]) {
+            const ids = set.map((v) => v.id);
+            expect(new Set(ids).size).toBe(ids.length);
+          }
+          const boxes = system.stations?.find((s) => s.id === `${city.id}-spaceport`)?.boxes;
+          expect(boxes?.length).toBeLessThanOrEqual(512);
+          expect(boxes?.filter((b) => b.urbanId)).toEqual(urbanFlight(copy));
+        });
         it(`${city.name} keeps both street LODs in bounded batches and releases its lighting texture`, () => {
           const original = JSON.stringify(p);
           for (const near of [false, true]) {
@@ -37,6 +54,37 @@ describe('Shared urban ground and architecture', () => {
             for (const mesh of meshes) mesh.dispose();
           }
           expect(JSON.stringify(p)).toEqual(original);
+        });
+        if (p.profile !== 'haven') continue;
+        it('keeps ferry and bridge channels wet and building centres and corners dry on the rotating body', () => {
+          const frame = tangentFrame(surfaceDirection(city.latitude, city.longitude));
+          const depth = (x: number, z: number) => {
+            const d = new Vector3(x, body.radius + city.elevation, z)
+              .applyQuaternion(frame)
+              .normalize();
+            return waterLevel(body, d) - terrainHeight(body, d);
+          };
+          for (const [l, r, t, b] of havenChannels) {
+            const x = (l + r) / 2,
+              z = p.pad + (t + b) / 2;
+            expect(urbanWater(city, x, z)).toBe(true);
+            expect(depth(x, z)).toBeGreaterThan(2.5);
+          }
+          for (let z = p.line.b; z <= p.line.a; z += 2)
+            expect(depth(p.line.x, z)).toBeCloseTo(3, 3);
+          for (const {
+            center: [x, , z],
+            id,
+            size: [w, , d],
+            orientation: [, s, , h] = [0, 0, 0, 1],
+          } of generateCityLayout(city).buildings) {
+            expect(depth(x, z), id).toBeLessThan(0);
+            const cos = 1 - 2 * s * s,
+              sin = 2 * s * h;
+            for (const a of [-w / 2, w / 2])
+              for (const b of [-d / 2, d / 2])
+                expect(depth(x + a * cos + b * sin, z + b * cos - a * sin), id).toBeLessThan(0);
+          }
         });
       }
 });

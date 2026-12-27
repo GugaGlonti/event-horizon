@@ -9,7 +9,7 @@ import type { WalkingObstacle } from './walkingScenery';
 // farther along the street without expanding the pilot or server sweeps.
 export function streetObstacles(patch: WalkingPatch) {
   const result: WalkingObstacle[] = patch.solids.slice(0, patch.sceneryCount);
-  patch.city?.streets.collectSolids(105, result);
+  patch.city?.streets.collectSolids(105, result, true);
   return result;
 }
 
@@ -23,7 +23,7 @@ export function streetRounds(
   const path = new ResidentPath();
   path.obstacles = obstacles;
   const { streets } = patch.city;
-  const { city, origin, inverse, roads, apron, pads } = streets;
+  const { city, origin, inverse, roads, apron, pads, urban } = streets;
   const home = field.frame.center
     .clone()
     .sub(patch.frame.center)
@@ -38,15 +38,30 @@ export function streetRounds(
     az: number,
     half: number,
     height: number,
+    endHeight = height,
+    authored = false,
   ) {
     if (Math.abs(x - origin.x) > half + 70 || Math.abs(z - origin.z) > half + 70) return;
     const a = new Vector3(x - ax * half, height, z - az * half);
-    const b = new Vector3(x + ax * half, height, z + az * half);
+    const b = new Vector3(x + ax * half, endHeight, z + az * half);
+    if (urban?.profile === 'haven') {
+      // The passing lanes used by ResidentPath must also have solid footing.
+      const segments = Math.ceil(2 * half);
+      for (let i = 0; i <= segments; i++) {
+        const f = i / segments;
+        const u = a.x + (b.x - a.x) * f,
+          v = a.z + (b.z - a.z) * f;
+        const y = height + (endHeight - height) * f;
+        for (let lane = -1; lane <= 1; lane++) {
+          if (!streets.crossable(u - az * lane * 1.36, v + ax * lane * 1.36, y)) return;
+        }
+      }
+    }
 
     a.sub(origin).applyQuaternion(inverse);
     b.sub(origin).applyQuaternion(inverse);
     // Clear posts are required. The walker can detour around obstacles between them.
-    if (!path.clear(a, a) || !path.clear(b, b)) return;
+    if (!path.clear(a, a) || !path.clear(b, b) || (authored && !path.clear(a, b))) return;
     // No foot traffic beneath a parked hull. This check is independent of
     // the pilot's roaming frame, including after a saved walk is restored.
     const t = Math.max(
@@ -58,6 +73,27 @@ export function streetRounds(
     );
     if (Math.hypot(home.x - a.x - (b.x - a.x) * t, home.z - a.z - (b.z - a.z) * t) < 7) return;
     routes.push(round(`${city.id}/${id}`, duty, a, b, shift));
+  }
+  if (urban) {
+    for (const [i, { id, from, to }] of urban.walks.entries()) {
+      const dx = to[0] - from[0],
+        dz = to[2] - from[2];
+      const length = Math.hypot(dx, dz);
+      if (length < 0.1) continue;
+      add(
+        `public/${id}`,
+        i % 3 === 0 ? 'watch' : i % 3 === 1 ? 'courier' : 'inspector',
+        'all',
+        (from[0] + to[0]) / 2,
+        (from[2] + to[2]) / 2,
+        dx / length,
+        dz / length,
+        length / 2,
+        from[1],
+        to[1],
+        true,
+      );
+    }
   }
   for (const {
     center: [x, y, z],

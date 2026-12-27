@@ -36,6 +36,7 @@ import {
 } from '@/engine/planetary/environmentArt';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
 import { foundationRadius } from '@/engine/planetary/foundations';
+import { urbanPlan } from '@/engine/planetary/urbanPlan';
 import { traceRendering } from '@/engine/rendering/renderDiagnostics';
 import {
   focalPixels,
@@ -46,9 +47,6 @@ import { terminalAt } from '@/engine/stations/pelagosTerminals';
 import { rime } from '@/engine/stations/rime';
 import { stationPose } from '@/engine/stations/stationGeometry';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
-import { productionAsset } from '@/features/assets/assetCatalogue';
-import { ProductionAsset } from '@/features/assets/ProductionAsset';
-import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { RimeSurvey } from '@/features/stations/RimeSurvey';
 import { TerminalScene } from '@/features/stations/TerminalScene';
@@ -61,11 +59,15 @@ import { cityCircuits, districtCircuit, gridDrill, gridSupply } from './cityCirc
 import { CityGlow } from './cityGlow';
 import { cityShadowFragment, cityShadowVertex, finishCityGround } from './cityGround';
 import { DistrictResidency } from './districtResidency';
+import { instanceSelection } from './inspectionInstances';
 import type { PlanetGeneration } from './PlanetGeneration';
 import type { CityRenderLayout } from './planetGenerationJobs';
+import { UrbanDistrict } from './UrbanDistrict';
+import { UrbanTransit } from './UrbanTransit';
+import { urbanSite } from './urbanBuildings';
+import { urbanFinish } from './urbanFinish';
 import { reserveVisualBytes, visualMetrics } from './visualBudget';
 
-const observatory = productionAsset('helios-observatory');
 const palettes = {
   towers: '#b2b5a8',
   domes: '#c4a37b',
@@ -74,6 +76,9 @@ const palettes = {
   modules: '#a0a4a8',
 };
 type Kit = Map<string, BufferGeometry>;
+function kitKey(city: SettlementDefinition) {
+  return urbanSite(city.id) ?? city.style;
+}
 function kitGeometry(kit: Kit, key: string) {
   const geometry = kit.get(key);
   if (!geometry) throw new Error(`Missing building geometry: ${key}`);
@@ -104,6 +109,7 @@ function BuildingBatch({
     material = useRef<MeshStandardMaterial>(null);
   const palette = ENVIRONMENT_ART[art];
   const hangar = buildings[0]?.template === 'hangar';
+  const site = geometry.hasAttribute('skin') ? urbanSite(city.id) : undefined;
   const selectedMode = useSceneStore((state) => state.labDebugMode);
   const debug =
     import.meta.env.DEV &&
@@ -116,10 +122,16 @@ function BuildingBatch({
     }),
     [],
   );
+  const inspection = import.meta.env.DEV && session.realm.metadata.id === 'structure-lab';
+  const mask = useMemo(() => (inspection ? instanceSelection([]) : null), [inspection]);
+  useLayoutEffect(() => {
+    if (mask)
+      mask.ids = buildings.map((b) => (b.template === 'observatory' ? 'helios-observatory' : b.id));
+  }, [buildings, mask]);
   const district = useMemo(() => {
     const bytes = new Uint8Array(capacity * 4);
     const texture = new DataTexture(bytes, capacity, 1, RGBAFormat);
-    return { bytes, texture };
+    return { bytes, texture, filter: { value: 0 } };
   }, [capacity]);
   const accent = useMemo(() => ({ value: new Color(palette.trim) }), [palette]);
   const planting = useMemo(() => ({ value: new Color(palette.canopy) }), [palette]);
@@ -142,26 +154,30 @@ function BuildingBatch({
       object.setMatrixAt(i, matrix);
       object.setColorAt(
         i,
-        color
-          .set(
-            building.districtId === 'industry'
-              ? '#d59051'
-              : building.districtId === 'research'
-                ? '#74c5c8'
-                : building.districtId === 'civic'
-                  ? '#d6f1f0'
-                  : palettes[city.style],
-          )
-          .lerp(paint, 0.26)
-          .lerp(roofTrim, building.landmark ? 0.3 : building.variant * 0.052)
-          .multiplyScalar(0.87 + building.variant * 0.035),
+        site
+          ? color
+              .setRGB(1, 0.964 + building.variant * 0.006, 0.935 + building.variant * 0.009)
+              .multiplyScalar(0.92 + building.variant * 0.018)
+          : color
+              .set(
+                building.districtId === 'industry'
+                  ? '#d59051'
+                  : building.districtId === 'research'
+                    ? '#74c5c8'
+                    : building.districtId === 'civic'
+                      ? '#d6f1f0'
+                      : palettes[city.style],
+              )
+              .lerp(paint, 0.26)
+              .lerp(roofTrim, building.landmark ? 0.3 : building.variant * 0.052)
+              .multiplyScalar(0.87 + building.variant * 0.035),
       );
     });
     object.instanceMatrix.needsUpdate = true;
     if (object.instanceColor) object.instanceColor.needsUpdate = true;
     object.count = buildings.length;
     object.computeBoundingSphere();
-  }, [buildings, city, palette]);
+  }, [buildings, city, palette, site]);
   useEffect(() => {
     const object = mesh.current,
       ownedMaterial = material.current;
@@ -205,7 +221,12 @@ function BuildingBatch({
       appearance.range.value > 0 && (representation !== 'upgrade' || appearance.detail.value > 0);
   });
   return (
-    <instancedMesh ref={mesh} args={[geometry, undefined, capacity]} dispose={null}>
+    <instancedMesh
+      ref={mesh}
+      args={[geometry, undefined, capacity]}
+      dispose={null}
+      userData={inspection ? { districtFilter: district.filter, mask } : {}}
+    >
       <meshStandardMaterial
         ref={material}
         color="#ffffff"
@@ -213,6 +234,17 @@ function BuildingBatch({
         roughness={0.85}
         metalness={0.08}
         onBeforeCompile={(shader) => {
+          if (inspection) {
+            mask?.compile(shader);
+            shader.uniforms.uInspectionDistrict = district.filter;
+            shader.fragmentShader =
+              'uniform float uInspectionDistrict;\n' +
+              shader.fragmentShader.replace(
+                '#include <clipping_planes_fragment>',
+                `#include <clipping_planes_fragment>
+              if(uInspectionDistrict>0. && abs(vCircuit-uInspectionDistrict)>.5)discard;`,
+              );
+          }
           shader.uniforms.uCityNight = grid.night;
           shader.uniforms.uSupply = grid.supply;
           shader.uniforms.uFaction = grid.faction;
@@ -265,7 +297,12 @@ float mask=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.005
 if(mask>=coverage) discard;
 ${representation === 'upgrade' ? 'if(mask>=detail) discard;' : representation === 'underlay' ? 'if(mask<detail) discard;' : ''}
 `,
-            )
+            );
+          if (site && !debug) {
+            urbanFinish(shader, site);
+            return;
+          }
+          shader.fragmentShader = shader.fragmentShader
             .replace(
               '#include <color_fragment>',
               `#include <color_fragment>
@@ -357,7 +394,9 @@ totalEmissiveRadiance+=lit*trim*(gallery*.09+spine*.09+helipad*.7);
 totalEmissiveRadiance+=uCityNight*(1.-power)*vec3(.4,.032,.006)*crown*.22;`,
             );
         }}
-        customProgramCacheKey={() => `city-facade/${representation}/${Number(debug)}/${hangar}`}
+        customProgramCacheKey={() =>
+          `city-facade/${representation}/${Number(debug)}/${hangar}/${site}/${inspection}`
+        }
       />
     </instancedMesh>
   );
@@ -417,27 +456,15 @@ function City({
     }),
     [],
   );
-  const lightObservatory = useCallback(
-    (finish: MeshStandardMaterial) => {
-      if (finish.name === 'Indicator') return;
-      finish.emissiveIntensity = grid.supply.value;
-      if (finish.name === 'Glass' || finish.name === 'Canopy') {
-        finish.emissive.setRGB(0.026, 0.24, 0.39).multiplyScalar(grid.night.value);
-      } else if (finish.name === 'SafetyAmber' || finish.name === 'Porcelain') {
-        finish.emissive
-          .setRGB(0.48, 0.22, 0.043)
-          .multiplyScalar(grid.night.value * (finish.name === 'Porcelain' ? 0.31 : 1));
-      }
-    },
-    [grid],
-  );
+  const inspectCity = import.meta.env.DEV && session.realm.metadata.id === 'structure-lab';
+  const basin = city.id === 'pelagos-regional-2' ? city.radius * 0.64 : undefined;
   const ground = useMemo(
     () => ({
-      road: finishCityGround(true, grid),
-      lot: finishCityGround(false, grid),
+      road: finishCityGround(true, grid, basin),
+      lot: finishCityGround(false, grid, basin),
       localSun: new Vector3(),
     }),
-    [grid],
+    [grid, basin],
   );
   const roadway = useMemo(() => new PlaneGeometry().rotateX(-Math.PI / 2).translate(0, 0.5, 0), []);
   useEffect(() => () => roadway.dispose(), [roadway]);
@@ -473,9 +500,24 @@ function City({
     () => (state ? intact?.buildings.filter((b) => destroyed(state, b.id)) : undefined),
     [intact, state],
   );
+  const roadMask = useMemo(
+    () =>
+      inspectCity && layout ? instanceSelection(layout.roads.map((_, i) => `street/${i}`)) : null,
+    [inspectCity, layout],
+  );
+  const lots = useMemo(
+    () =>
+      inspectCity && layout
+        ? [
+            ...layout.blocks.map((b, i) => ({ id: `lot/${b.id}`, start: i * 36 })),
+            { id: 'lot/apron', start: layout.blocks.length * 36 },
+          ]
+        : null,
+    [inspectCity, layout],
+  );
+  const urban = urbanPlan(city);
   const showLandmark = hasMarina(city) && (!state || layout?.buildings.some((b) => b.landmark));
-  const landmark = useProductionAsset(active && showLandmark ? observatory : undefined);
-  const loaded = landmark.status === 'ready';
+  const loaded = !!showLandmark;
   useEffect(() => {
     if (layout) return;
     let cancel: (() => void) | undefined;
@@ -631,8 +673,15 @@ function City({
     const star = world.definition.bodies.find((b) => b.kind === 'star'),
       sun = star && world.positions.get(star.id);
     if (sun) daylight.value = scratch.sun.copy(sun).sub(center).normalize().dot(scratch.up);
-    grid.supply.value =
-      available * (drill ? gridDrill(world.time - (session.scenarioTime ?? 0)) : 1);
+    const reserve =
+      import.meta.env.DEV &&
+      session.realm.metadata.id === 'structure-lab' &&
+      station &&
+      session.visit?.station?.port.station === station.id &&
+      session.visit.station.wing?.emergency();
+    grid.supply.value = reserve
+      ? 0
+      : available * (drill ? gridDrill(world.time - (session.scenarioTime ?? 0)) : 1);
     grid.faction.value = Number(state?.owner === 'Vesper');
     grid.time.value = animate ? world.time : 0;
     grid.night.value = 1 - smoothRange(-0.095, 0.185, daylight.value);
@@ -714,8 +763,11 @@ function City({
         />
       )}
       {active && layout && <CityLights grid={grid} city={city} layout={layout} />}
-      {active && loaded && (
-        <ProductionAsset asset={landmark.asset} lod="auto" illumination={lightObservatory} />
+      {active && layout && urban && (
+        <>
+          <UrbanDistrict plan={urban} landmark={loaded} grid={grid} />
+          <UrbanTransit city={city} session={session} />
+        </>
       )}
       {active &&
         allowDetail &&
@@ -736,7 +788,7 @@ function City({
                   buildings={buildings}
                   city={city}
                   session={session}
-                  geometry={kitGeometry(kit, `${city.style}/${template}/proxy`)}
+                  geometry={kitGeometry(kit, `${kitKey(city)}/${template}/proxy`)}
                   art={art}
                   districtWeights={districts.weights}
                   representation="underlay"
@@ -748,7 +800,7 @@ function City({
                     buildings={detailed}
                     city={city}
                     session={session}
-                    geometry={kitGeometry(kit, `${city.style}/${template}`)}
+                    geometry={kitGeometry(kit, `${kitKey(city)}/${template}`)}
                     art={art}
                     districtWeights={districts.weights}
                     representation="upgrade"
@@ -759,24 +811,36 @@ function City({
             ),
         )}
       {active && layout && (
-        <mesh>
+        <mesh name="lab:roads" userData={lots ? { sources: lots } : {}}>
           <PavingGeometry paving={layout.paving} />
           <meshStandardMaterial
             ref={pavementPaint}
             vertexColors
             onBeforeCompile={ground.lot}
-            customProgramCacheKey={() => 'district'}
+            customProgramCacheKey={() => `district${basin}`}
             alphaHash
             roughness={1}
           />
         </mesh>
       )}
       {active && layout && (
-        <instancedMesh ref={roads} args={[roadway, undefined, layout.roads.length]}>
+        <instancedMesh
+          name="lab:roads"
+          userData={roadMask ? { mask: roadMask } : {}}
+          ref={roads}
+          args={[roadway, undefined, layout.roads.length]}
+        >
           <meshStandardMaterial
             ref={roadPaint}
-            onBeforeCompile={ground.road}
-            customProgramCacheKey={() => 'street'}
+            onBeforeCompile={
+              roadMask
+                ? (shader, renderer) => {
+                    ground.road(shader, renderer);
+                    roadMask.compile(shader);
+                  }
+                : ground.road
+            }
+            customProgramCacheKey={() => (roadMask ? 'street-inspection' : 'street') + basin}
             alphaHash
             roughness={1}
           />
@@ -876,13 +940,19 @@ export function CityScene({
   }, [nearestCity]);
   const kit = useMemo(() => {
     const geometries: Kit = new Map();
-    const styles = new Set(
-      world.definition.bodies.flatMap((body) => (body.settlements ?? []).map((city) => city.style)),
-    );
-    for (const style of styles)
+    const types = new Map<string, SettlementDefinition>();
+    for (const body of world.definition.bodies)
+      for (const city of body.settlements ?? []) types.set(kitKey(city), city);
+    for (const [key, city] of types)
       for (const template of BUILDING_TEMPLATES) {
-        geometries.set(`${style}/${template}`, createBuildingGeometry(template, style));
-        geometries.set(`${style}/${template}/proxy`, createBuildingGeometry(template, style, true));
+        geometries.set(
+          `${key}/${template}`,
+          createBuildingGeometry(template, city.style, false, city.id),
+        );
+        geometries.set(
+          `${key}/${template}/proxy`,
+          createBuildingGeometry(template, city.style, true, city.id),
+        );
       }
     return geometries;
   }, [world]);
@@ -890,6 +960,7 @@ export function CityScene({
     const bytes = [...kit.values()].reduce(
       (sum, geometry) =>
         sum +
+        (geometry.index?.array.byteLength ?? 0) +
         Object.values(geometry.attributes).reduce(
           (n, attribute) => n + attribute.array.byteLength,
           0,

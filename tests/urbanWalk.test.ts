@@ -1,9 +1,163 @@
 import { describe, expect, it } from 'vitest';
 import { CharacterController, dogs, neutralWalk } from '@/engine/characters/CharacterController';
+import { Concourse } from '@/engine/characters/concourse';
 import type { Deck } from '@/engine/characters/deck';
+import { portWalk } from '@/engine/characters/fieldWalk';
+import { ShipBoarding } from '@/engine/characters/peregrineBoarding';
+import { streetRounds } from '@/engine/characters/streetResidents';
+import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
+import { SystemRuntime } from '@/engine/world/SystemRuntime';
+import { SYSTEMS } from '@/engine/world/systems';
+import type { Position3 } from '@/engine/world/worldTypes';
+
+const cities = ['helios', 'haven', 'rime'] as const;
+function street(site: (typeof cities)[number], berth = 0) {
+  const port = walkingPorts[site];
+  const system = SYSTEMS.find((s) => s.id === port.system);
+  if (!system) throw Error('Missing world');
+  const field = portWalk(
+    new SystemRuntime(system),
+    new Concourse(site, 'standard', port.ports[berth]),
+  );
+  if (!field) throw Error('Missing street link');
+  return field;
+}
 
 describe('City walking', () => {
+  it.each(cities)('supports local rounds and entry through each %s shop door', (site) => {
+    const field = street(site);
+    field.restoreStreet({ x: 30, z: 75, yaw: 0, orbit: 0, pitch: 0.16 });
+    const location = field.current().city?.streets;
+    const plan = location?.urban;
+    const pad = location?.pads[0]?.position;
+    if (!plan || !pad) throw Error('Missing district');
+    const start = ([x, , z]: Position3, yaw: number) => {
+      const local = field.restoreStreet({
+        x: x - pad[0],
+        z: z - pad[2],
+        yaw,
+        orbit: yaw,
+        pitch: 0.16,
+      });
+      const visit = new ShipBoarding('preview', [], field);
+      if (!local || !visit.restore(local)) throw Error('Blocked entrance');
+      return visit;
+    };
+    start(plan.street, plan.yaw);
+    const ids = streetRounds(field).map((r) => r.id);
+    const walks = plan.walks.filter((w) => w.id !== 'gardens');
+    expect(walks.length).toBeGreaterThanOrEqual(4);
+    for (const walk of walks) expect(ids).toContain(`${plan.id}/public/${walk.id}`);
+    expect(plan.venues.length).toBeGreaterThanOrEqual(2);
+    for (const venue of plan.venues) {
+      const visit = start(venue.entry, venue.yaw);
+      const actor = visit.walker;
+      if (!actor) throw Error('Missing walker');
+      const p = actor.pose.position;
+      expect(field.sheltered(p), venue.name).toBe(false);
+      for (let i = 0; i < 240; i++) visit.tick(1 / 120, { ...neutralWalk, forward: 1, run: true });
+      expect(Math.hypot(p.x, p.z), venue.name).toBeGreaterThan(3.4);
+      expect(field.sheltered(p), venue.name).toBe(true);
+      expect(field.current().city?.venueAt(p)).toBe(venue.name);
+    }
+  });
+  it.each(cities)('walks east from the %s north stop to the Gardens lookout', (site) => {
+    const field = street(site);
+    field.restoreStreet({ x: 30, z: 75, yaw: 0, orbit: 0, pitch: 0.16 });
+    const location = field.current().city?.streets;
+    const plan = location?.urban;
+    const pad = location?.pads[0]?.position;
+    const garden = plan?.decks.find((d) => d.id === 'gardens')?.center;
+    if (!plan || !pad || !garden) throw Error('Missing gardens');
+    const yaw = -Math.PI / 2;
+    const mark = field.restoreStreet({
+      x: plan.line.x + 6 - pad[0],
+      z: garden[2] - pad[2],
+      yaw,
+      orbit: yaw,
+      pitch: 0.16,
+    });
+    const visit = new ShipBoarding('preview', [], field);
+    if (!mark || !visit.restore(mark) || !visit.walker) throw Error('Missing north platform');
+    const point = new Vector3();
+    const rotation = new Quaternion();
+    for (let i = 0; i < 120 * 28; i++) {
+      visit.tick(1 / 120, { ...neutralWalk, forward: 1, run: true });
+      const frame = field.current().city?.streets;
+      if (!frame) throw Error('Lost city');
+      point
+        .copy(visit.walker.pose.position)
+        .applyQuaternion(rotation.copy(frame.inverse).invert())
+        .add(frame.origin);
+      if (point.x >= garden[0] + 11 || visit.walker.blocked !== 'clear') break;
+    }
+    expect(point.x).toBeGreaterThanOrEqual(garden[0] + 11);
+    expect(point.y).toBeCloseTo(garden[1], 2);
+    expect(streetRounds(field).map((r) => r.id)).toContain(`${plan.id}/public/gardens`);
+  });
+  it('supports the bridge over Haven canal without supporting open water', () => {
+    const field = street('haven');
+    field.restoreStreet({ x: 30, z: 75, yaw: 0, orbit: 0, pitch: 0.16 });
+    const pad = field.current().city?.streets.pads[0]?.position;
+    if (!pad) throw Error('Missing berth');
+    const bridge = { x: -173 - pad[0], z: 117, yaw: 0, orbit: 0, pitch: 0.2 };
+    expect(field.restoreStreet(bridge)).toBeDefined();
+    expect(field.current().sample(0, 0)).toBeDefined();
+    expect(field.current().sample(0, -5)).toBeUndefined();
+    expect(field.restoreStreet({ ...bridge, z: 112 })).toBeUndefined();
+  });
+  it('crosses all six Haven canal arches between the parapets', () => {
+    const field = street('haven');
+    field.restoreStreet({ x: 30, z: 75, yaw: 0, orbit: 0, pitch: 0.16 });
+    const location = field.current().city?.streets;
+    const pad = location?.pads[0]?.position;
+    const bridges = location?.urban?.decks.filter((d) => d.id.startsWith('arch-'));
+    if (!pad || !bridges) throw Error('Missing canal bridges');
+    expect(bridges).toHaveLength(6);
+    for (const { id, center } of bridges) {
+      const start = field.restoreStreet({
+        x: center[0] - pad[0],
+        z: center[2] + 17 - pad[2],
+        yaw: 0,
+        orbit: 0,
+        pitch: 0.16,
+      });
+      const visit = new ShipBoarding('preview', [], field);
+      if (!start || !visit.restore(start) || !visit.walker) throw Error(`Blocked access to ${id}`);
+      for (let i = 0; i < 120 * 8; i++)
+        visit.tick(1 / 120, { ...neutralWalk, forward: 1, run: true });
+      const frame = field.current().city?.streets;
+      if (!frame) throw Error('Lost city');
+      const end = visit.walker.pose.position
+        .clone()
+        .applyQuaternion(frame.inverse.clone().invert())
+        .add(frame.origin);
+      expect(end.z, id).toBeLessThan(center[2] - 15);
+    }
+  });
+  it.each(cities)('translates a %s street start from pad 01 without moving the ship', (site) => {
+    const field = street(site);
+    const ship = field.frame.center.clone();
+    const start = { x: 30, z: 71, yaw: Math.PI, orbit: 1.04, pitch: 0.16 };
+    const anchor = field.restoreStreet(start);
+    if (!anchor) throw Error('No street support');
+    const visit = new ShipBoarding('preview', [], field);
+    expect(visit.restore(anchor)).toBe(true);
+    const walker = visit.walker;
+    if (!walker) throw Error('No pilot');
+    expect(walker.canStand()).toBe(true);
+    expect(field.roaming).toBe(true);
+    const relative = field
+      .bodyPoint(walker.pose.position, new Vector3())
+      .sub(ship)
+      .applyQuaternion(field.frame.rotation.clone().invert());
+    expect(relative.x).toBeCloseTo(start.x, 1);
+    expect(relative.z).toBeCloseTo(start.z, 1);
+    expect(walker.pose.orbit).toBeCloseTo(start.orbit, 3);
+    expect(field.frame.center).toEqual(ship);
+    expect(field.restoreStreet({ ...start, x: NaN })).toBeUndefined();
+  });
   it('keeps individual paw levels during crossovers and changes of frame', () => {
     let originY = 0;
     const deck: Deck = {
@@ -26,3 +180,72 @@ describe('City walking', () => {
     expect(walker.pose.position.y).toBe(originY);
   });
 });
+
+const berths = cities.flatMap((site) =>
+  walkingPorts[site].ports.map((pad, berth) => ({ site, pad, berth })),
+);
+it.each(berths)(
+  'walks from the $site $pad street exit to the high street and back across tangent grids',
+  ({ site, berth, pad }) => {
+    const field = street(site, berth);
+    const mark = field.restoreStreet({
+      x: 30,
+      z: 75,
+      yaw: Math.PI / 2,
+      orbit: Math.PI / 2,
+      pitch: 0.16,
+    });
+    const visit = new ShipBoarding('preview', [], field);
+    if (!mark || !visit.restore(mark) || !visit.walker) throw Error('Missing street mark');
+    const walker = visit.walker;
+    const streets = field.current().city?.streets;
+    const route = streets?.urban;
+    const home = streets?.pads.find((p) => p.id === pad);
+    if (!route || !home) throw Error('Missing plan or home pad');
+    const cityPoint = new Vector3();
+    const localGoal = new Vector3();
+    const approach = route.line.x + (route.line.ramp ? 49 : 12);
+    const waypoints = [
+      [approach, 75],
+      [approach, 117],
+      [route.street[0], 117],
+    ] as const;
+    const crossing = [route.street[0], route.street[2] - route.pad] as const;
+    const exit = [home.position[0] + 30, 75] as const;
+    for (const [x, z] of [...waypoints, crossing, ...[...waypoints].reverse(), exit]) {
+      let reached = false;
+      for (let i = 0; i < 120 * 94; i++) {
+        const frame = field.current().city?.streets;
+        if (!frame) throw Error('Lost city');
+        localGoal
+          .set(x, 0.4, z + route.pad)
+          .sub(frame.origin)
+          .applyQuaternion(frame.inverse);
+        const p = walker.pose.position;
+        if (Math.hypot(p.x - localGoal.x, p.z - localGoal.z) < 0.25) {
+          reached = true;
+          break;
+        }
+        const heading = Math.atan2(p.x - localGoal.x, p.z - localGoal.z) - walker.pose.orbit;
+        visit.tick(1 / 120, {
+          ...neutralWalk,
+          run: true,
+          forward: Math.cos(heading),
+          right: -Math.sin(heading),
+        });
+      }
+      const frame = field.current().city?.streets;
+      if (!frame) throw Error('Lost city');
+      cityPoint
+        .copy(walker.pose.position)
+        .applyQuaternion(frame.inverse.clone().invert())
+        .add(frame.origin);
+      expect(
+        reached,
+        `Stopped at ${cityPoint.x}, ${cityPoint.y}, ${cityPoint.z - route.pad} (${walker.blocked})`,
+      ).toBe(true);
+      expect(cityPoint.y).toBeCloseTo(0.4, 2);
+    }
+  },
+  20000,
+);

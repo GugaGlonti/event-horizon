@@ -8,6 +8,7 @@ import {
 import { type CityBlock, cityPlan, hasMarina, planRadius, yawRotation } from './cityPlan';
 import type { SettlementDefinition } from './environmentTypes';
 import { seededRandom } from './seededRandom';
+import { havenChannels } from './urbanWater';
 
 export type BuildingUse =
   | 'command'
@@ -53,6 +54,8 @@ export function generateCityLayout(city: SettlementDefinition): CityLayout {
   const plan = cityPlan(city);
   const buildings: CityBuilding[] = [],
     collisionBoxes: StationBox[] = [];
+  const maritime = city.id === 'pelagos-regional-2',
+    glacial = city.id === 'rime-regional-0';
   const r = city.radius,
     small = city.kind === 'outpost',
     capital = city.kind === 'capital';
@@ -70,6 +73,29 @@ export function generateCityLayout(city: SettlementDefinition): CityLayout {
     yaw: number,
     variant: number,
   ) {
+    // Keep the durable address, use and damage key. Subdivide the frontage within
+    // its original lot, preserving the surveyed approaches and transit corridors.
+    if (maritime) {
+      height = use === 'command' ? 32 : 3.85 * (3 + (variant % 5));
+      width *= 0.72;
+      depth *= 0.67;
+      const extent = 0.5 * (Math.abs(Math.sin(yaw)) * width + Math.abs(Math.cos(yaw)) * depth);
+      if (Math.abs(x) > 75 && Math.abs(z) < extent + 16) z = Math.sign(z || 1) * (extent + 16);
+    } else if (glacial) {
+      const terrace = Math.max(0, Math.floor((r * 0.4 - z) / 182));
+      if (use !== 'command') height = 17 + 4 * (variant % 6) + Math.min(83, terrace * 12);
+      if (use === 'hangar' || use === 'shipyard') height = 20;
+      width *= 0.88;
+      depth *= 0.85;
+    } else if (hasMarina(city) && use !== 'command') {
+      const skyline = Math.max(0, 1 - Math.hypot(x, z) / (r * 0.6));
+      const waterfront = z > r * 0.38;
+      height = waterfront ? Math.min(37, height) : height * (0.84 + 0.4 * skyline);
+      if (z > 0 && Math.abs(x + z * 0.18) < 0.5 * Math.hypot(width, depth) + 16)
+        height = Math.min(height, 32 + 9 * lot);
+      width *= 0.81;
+      depth *= 0.81;
+    }
     const instance: CityBuilding = {
       id: `${city.id}/${blockId}/${lot}`,
       blockId,
@@ -89,7 +115,7 @@ export function generateCityLayout(city: SettlementDefinition): CityLayout {
     collisionBoxes.push(...boxes);
   }
   const observatory = hasMarina(city);
-  const landmarkHeight = observatory ? 640 : capital ? 500 : small ? 43 : 164;
+  const landmarkHeight = observatory ? 640 : maritime ? 32 : capital ? 500 : small ? 43 : 164;
   const span = observatory ? 240 : r * 0.105;
   add(
     'civic-landmark',
@@ -113,7 +139,9 @@ export function generateCityLayout(city: SettlementDefinition): CityLayout {
         'spaceport',
         'hangar',
         side < 0 ? 'shipyard' : 'hangar',
-        side * r * 0.22,
+        side < 0 && (city.id === 'rime-regional-0' || city.id === 'pelagos-regional-2')
+          ? -390
+          : side * r * 0.22,
         r * 0.62,
         Math.min(218, r * 0.117),
         Math.min(232, r * 0.108),
@@ -190,6 +218,139 @@ export function generateCityLayout(city: SettlementDefinition): CityLayout {
         Math.PI / 2 - angle,
         variant,
       );
+    }
+  }
+  if (maritime) {
+    // Mixed-use quays on both sides of the ferry cut. Setbacks keep 8 m
+    // service lanes clear alongside the east bank and all berth approaches.
+    const pad = r * 0.64;
+    const quays = [
+      [-216, -236, 7],
+      [-216, -184, 6],
+      [-219, -131, 5],
+      [-226, -80, 5],
+      [-229, -29, 6],
+      [-222, 26, 4],
+      [-233, 75, 3],
+      [-271, 102, 4],
+      [-285, 144, 6],
+      [164, 25, 5],
+      [176, -19, 5],
+      [160, -165, 4],
+      [117, -207, 3],
+      [66, -244, 4],
+      [12, -230, 4],
+      [-51, -208, 3],
+      [-122, -217, 4],
+    ] as const;
+    for (const [i, [x, dz, floors]] of quays.entries()) {
+      const z = pad + dz;
+      if (
+        buildings.some(
+          ({ center, size }) =>
+            Math.hypot(center[0] - x, center[2] - z) < 0.5 * Math.hypot(size[0], size[2]) + 20,
+        )
+      )
+        continue;
+      const block = plan.blocks.reduce((best, b) =>
+        Math.hypot(b.center[0] - x, b.center[2] - z) <
+        Math.hypot(best.center[0] - x, best.center[2] - z)
+          ? b
+          : best,
+      );
+      add(
+        block.id,
+        i + 30,
+        block.districtId,
+        'habitat',
+        'housing',
+        x,
+        z,
+        48,
+        48,
+        0,
+        Math.sin(i) * 0.27,
+        floors - 3,
+      );
+    }
+  }
+  // The regional cities have room between large legacy plots for finer-grained
+  // housing. Reserve addresses 10–17 before testing clearances so rejected
+  // candidates never renumber their neighbours or change the old save keys.
+  if (maritime || glacial) {
+    const roadAxes = plan.roads.map((road) => {
+      const [, s, , c] = road.orientation;
+      return { ...road, cos: 1 - 2 * s * s, sin: 2 * s * c };
+    });
+    for (const block of plan.blocks) {
+      if (block.garden) continue;
+      const rand = seededRandom(block.seed ^ 0x15df);
+      for (let i = 10; i < 18; i++) {
+        const a = block.start + (0.12 + 0.76 * rand()) * (block.end - block.start);
+        const t = block.inner + (0.1 + 0.8 * rand()) * (block.outer - block.inner);
+        const radius = planRadius(city, t, a);
+        let x = Math.cos(a) * radius,
+          z = Math.sin(a) * radius;
+        if (glacial) {
+          // Survey teams work in east-west rows on successive valley terraces.
+          x = Math.round(x / 56) * 56;
+          z = Math.round(z / 52) * 52;
+        }
+        if (
+          (Math.abs(x) < 205 && z > r * 0.22) ||
+          (z > r * 0.26 && x < 0) ||
+          z > r * 0.75 ||
+          Math.abs(z) < 51 ||
+          radius > r * 0.79
+        )
+          continue;
+        if (
+          buildings.some(
+            ({ center, size }) =>
+              Math.hypot(center[0] - x, center[2] - z) < 0.5 * Math.hypot(size[0], size[2]) + 32,
+          )
+        )
+          continue;
+        if (
+          roadAxes.some(({ center, cos, sin, size }) => {
+            const u = x - center[0],
+              v = z - center[2];
+            return (
+              Math.abs(u * cos - v * sin) < size[0] / 2 + 25 &&
+              Math.abs(u * sin + v * cos) < size[2] / 2 + 25
+            );
+          })
+        )
+          continue;
+        const variant = Math.floor(rand() * 8);
+        // Keep the entire rotated 30.24 × 25.46 m shell and a 2 m bank setback dry.
+        // Consume its variant even on rejected lots to preserve neighbouring addresses.
+        if (
+          maritime &&
+          havenChannels.some(
+            ([left, right, start, end]) =>
+              x + 22 >= left &&
+              x - 22 <= right &&
+              z - r * 0.64 + 22 >= start &&
+              z - r * 0.64 - 22 <= end,
+          )
+        )
+          continue;
+        add(
+          block.id,
+          i,
+          block.districtId,
+          maritime ? 'habitat' : 'slab',
+          'housing',
+          x,
+          z,
+          42,
+          38,
+          26,
+          glacial ? 0 : Math.PI / 2 - a,
+          variant,
+        );
+      }
     }
   }
   return {

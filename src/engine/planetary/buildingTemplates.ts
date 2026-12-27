@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import type { StationBox } from '@/engine/stations/stationTypes';
 import type { Position3 } from '@/engine/world/worldTypes';
+import { solarRing } from './heliosStreet';
 export type BuildingTemplate =
   | 'slab'
   | 'setback'
@@ -74,7 +75,7 @@ export function buildingParts(template: BuildingTemplate) {
 }
 export function buildingCollisionBoxes(building: BuildingInstance): StationBox[] {
   const rotation = new Quaternion().fromArray(building.orientation ?? [0, 0, 0, 1]);
-  return parts[building.template].map((part) => {
+  const boxes: StationBox[] = parts[building.template].map((part) => {
     const center = new Vector3(
       part.center[0] * building.size[0],
       part.center[1] * building.size[1],
@@ -94,4 +95,34 @@ export function buildingCollisionBoxes(building: BuildingInstance): StationBox[]
       buildingId: building.id,
     };
   });
+
+  if (building.template === 'observatory') {
+    // Four tilted rails enclose the annulus without sealing its central aperture.
+    const { radius, tube, height, tilt } = solarRing;
+    const q = rotation
+      .clone()
+      .multiply(new Quaternion().setFromAxisAngle({ x: 0, y: 0, z: 1 }, tilt));
+    const pole = new Vector3(0, height - building.size[1] / 2, 0)
+      .applyQuaternion(rotation)
+      .add(new Vector3().fromArray(building.center));
+    const outer = radius + tube,
+      inner = (radius - tube) / Math.SQRT2;
+    const r = (outer + inner) / 2;
+    for (const side of [-1, 1])
+      for (const across of [false, true]) {
+        const center = new Vector3(across ? 0 : r * side, 0, across ? r * side : 0)
+          .applyQuaternion(q)
+          .add(pole);
+        boxes.push({
+          center: center.toArray(),
+          size: across
+            ? [outer * 2, tube * 2, outer - inner]
+            : [outer - inner, tube * 2, outer * 2],
+          orientation: q.toArray(),
+          role: building.role,
+          buildingId: building.id,
+        });
+      }
+  }
+  return boxes;
 }

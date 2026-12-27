@@ -273,7 +273,10 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         session.speech.current?.path.place(subject, p.position, eye, target);
       }
     } else if (walker) {
-      walkingCamera.track(view.walk, reduced, dt);
+      const aboard =
+        visit.outdoors?.roaming &&
+        visit.outdoors.current().city?.transit?.aboard(view.walk.position);
+      walkingCamera.track(view.walk, reduced, dt, view.walk.position.y, 1, aboard);
     } else {
       target.copy(p.position);
       target.y += 0.43;

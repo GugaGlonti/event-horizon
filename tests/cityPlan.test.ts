@@ -55,7 +55,7 @@ describe('Port Helios', () => {
     } of layout.buildings)
       expect(inMarina(city, x, z)).toBe(false);
   });
-  it('identifies the real swept hit across all five Blender collision sections', () => {
+  it('identifies the real swept hit across five original sections and the tilted solar ring', () => {
     const world = new SystemRuntime(system);
     const pose = stationPose(world, port);
     const above = (y: number) =>
@@ -65,12 +65,18 @@ describe('Port Helios', () => {
     expect(hit?.fraction).toBeCloseTo(260 / 899, 4);
     const shapes = productionAsset('helios-observatory').collision;
     const boxes = port.boxes.filter((box) => box.buildingId === command.id);
-    expect(boxes).toHaveLength(shapes.length);
-    for (const [i, box] of boxes.entries()) {
+    expect(boxes).toHaveLength(shapes.length + 4);
+    for (const [i, box] of boxes.slice(0, shapes.length).entries()) {
       const shape = required(shapes[i]);
       if (shape.shape !== 'box') throw new Error('Expected observatory section');
       expect(box.center).toEqual(shape.center);
       expect(box.size.map((x) => x / 2)).toEqual(shape.halfExtents);
+    }
+    for (const rail of boxes.slice(shapes.length)) {
+      const [x, y, z] = rail.center;
+      const at = (h: number) =>
+        new Vector3(x, h, z).applyQuaternion(pose.orientation).add(pose.position);
+      expect(traceStation(world, at(y + 18), at(y), 0)?.buildingId).toBe(command.id);
     }
   });
   it('keeps every building hittable through the grouped broad phase at changing world times', () => {
@@ -109,7 +115,7 @@ describe('Port Helios', () => {
     expect(rebuiltPort.cityState?.owner).toBe('Vesper');
     expect(rebuiltPort.ports).toEqual(port.ports);
     expect(port.cityState).toBeUndefined();
-    expect(port.boxes.filter((box) => box.buildingId === command.id)).toHaveLength(5);
+    expect(port.boxes.filter((box) => box.buildingId === command.id)).toHaveLength(9);
   });
   it('keeps unique plot identities, powered shipyards and bounded collision in the full catalogue', () => {
     for (const system of SYSTEMS)

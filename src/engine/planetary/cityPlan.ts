@@ -166,6 +166,27 @@ export function cityPlan(city: SettlementDefinition) {
       }
     }
   }
+  // Longitudinal avenues keep clear of the port. Extend only to the adjoining
+  // district and cross the salt-water cut on the surveyed bridge centrelines.
+  const way = (x: number, z: number, u: number, v: number, w: number) => {
+    link(Math.atan2(z, x), Math.hypot(x, z), Math.atan2(v, u), Math.hypot(u, v), w);
+  };
+  if (city.id === 'pelagos-regional-2') {
+    for (const side of [-1, 1]) {
+      for (const x of [190, 427, 710]) way(side * x, -116, side * x, 116, 7.5);
+      for (const z of [-18, 18]) way(side * 90, z, side * 820, z, 9);
+    }
+    way(-151, r * 0.64 - 330, -151, r * 0.64 + 114, 6);
+  } else if (city.id === 'rime-regional-0') {
+    // A sheltered pedestrian spine runs parallel to the tram.
+    way(-201, r * 0.64 - 324, -201, r * 0.64 + 94, 7.5);
+    way(0, r * 0.64 - 146, 0, r * 0.64 - 435, 12);
+  } else if (hasMarina(city)) {
+    for (const s of [-1, 1]) {
+      way(s * 47, 164, s * 47, r * 0.64 - 182, 21);
+      way(s * 47, r * 0.64 - 182, s * 122, r * 0.64 - 143, 20);
+    }
+  }
   return {
     roads,
     blocks,
