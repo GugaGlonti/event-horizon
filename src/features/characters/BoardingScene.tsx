@@ -41,11 +41,19 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
   const pilot = useMemo(() => {
     if (state.status !== 'ready') return null;
     try {
-      return walkingRig(state.asset, visit.deck, 1, true, look);
+      return walkingRig(
+        state.asset,
+        visit.deck,
+        1,
+        true,
+        import.meta.env.DEV && session.developerTools && session.scenario?.walkingStart
+          ? { ...standard, ...look, coat: 'Cinnamon', ears: 'Short' }
+          : look,
+      );
     } catch {
       return null;
     }
-  }, [state, visit, look]);
+  }, [state, visit, look, session]);
   const suit = useRef<ReturnType<typeof surfaceSuit> | null>(null);
   useLayoutEffect(() => {
     if (!pilot || !look || !visit.outdoors?.conditions) return;
@@ -310,6 +318,31 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         eye.x += (p.position.x - eye.x) * settle;
         eye.y += (p.position.y + 1 - eye.y) * settle;
         eye.z += (p.position.z - 2.43 - eye.z) * settle;
+      }
+    }
+    if (
+      import.meta.env.DEV &&
+      session.developerTools &&
+      walker &&
+      !subject &&
+      session.scenario?.walkingStart &&
+      Math.abs(p.orbit - session.scenario.walkingStart.orbit) < 0.01 &&
+      Math.abs(p.pitch - session.scenario.walkingStart.pitch) < 0.01 &&
+      Math.hypot(
+        p.position.x - session.scenario.walkingStart.x,
+        p.position.z - session.scenario.walkingStart.z,
+      ) < 0.06
+    ) {
+      if (
+        session.scenario.id === 'rime-survey-hall' ||
+        session.scenario.id === 'rime-survey-emergency'
+      ) {
+        eye.set(19.18, 1.49 - 1.397, -72.58);
+        target.set(-5, 2.79 - 1.397, -73.9);
+      }
+      if (session.scenario.id === 'rime-survey-relay') {
+        eye.set(radioView.eye[0] + 50, radioView.eye[1] - 1.397, radioView.eye[2]);
+        target.set(radioView.target[0] + 50, radioView.target[1] - 1.397, radioView.target[2]);
       }
     }
     const group = root.current;

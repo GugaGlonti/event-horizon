@@ -6,6 +6,7 @@ import { FrameCapture } from '@/engine/rendering/FrameCapture';
 import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
 import { createShadowDepthMaterial } from '@/engine/rendering/shadowDepth';
 import { SUBLIGHT_CONFIG, sublightBoostFraction } from '@/engine/simulation/config';
+import { stationPose as rimePose } from '@/engine/stations/stationGeometry';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
@@ -343,6 +344,37 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         if (camera.fov !== 51) {
           camera.fov = 51;
           camera.updateProjectionMatrix();
+        }
+      } else if (
+        import.meta.env.DEV &&
+        session.developerTools &&
+        session.holdingApproach &&
+        !jump.busy
+      ) {
+        const station = session.renderWorld.definition.stations?.find(
+          (s) => s.id === 'rime-regional-0-spaceport',
+        );
+        if (station?.ports[0]) {
+          const pose = rimePose(session.renderWorld, station);
+          const base = pose.position.sub(session.origin.position);
+          const q = pose.orientation;
+          camera.quaternion.set(q.x, q.y, q.z, q.w);
+          const z = station.ports[0].position[2];
+          const offset = inspectionOffset.current;
+          camera.position
+            .copy(offset.set(0, 40, z + 217).applyQuaternion(camera.quaternion))
+            .add(base);
+          camera.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+          camera.lookAt(
+            offset
+              .set(0, 22, z - 55)
+              .applyQuaternion(camera.quaternion)
+              .add(base),
+          );
+          if (camera.fov !== 36) {
+            camera.fov = 36;
+            camera.updateProjectionMatrix();
+          }
         }
       } else if (inspection && !jump.busy) {
         inspectionOffset.current.set(

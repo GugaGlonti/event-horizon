@@ -48,13 +48,23 @@ export function validateRealm(realm: RealmDefinition) {
   const ids = new Set<string>();
   for (const scenario of realm.scenarios) {
     const system = realm.systems.find((entry) => entry.id === scenario.systemId);
-    const characterLab = realm.metadata.id === CHARACTER_LAB_ID;
+    const characterLab =
+      realm.metadata.id === CHARACTER_LAB_ID || realm.metadata.id === 'structure-lab';
     const fleetLab = realm.metadata.id === FLEET_LAB_ID;
     if (
       scenario.parked &&
       (!characterLab || scenario.location.kind !== 'berth' || !scenario.location.port)
     )
-      throw new Error('A parked start requires a named character laboratory berth.');
+      throw new Error('A parked start requires a named laboratory berth.');
+    const anchor = scenario.walkingStart;
+    if (
+      anchor &&
+      (!scenario.parked ||
+        ![anchor.x, anchor.z, anchor.yaw, anchor.orbit, anchor.pitch].every(Number.isFinite) ||
+        anchor.pitch < -0.12 ||
+        anchor.pitch > 1.05)
+    )
+      throw new Error('A walking start requires a parked ship and a valid deck anchor.');
     if (
       !/^[a-z][a-z0-9-]*$/.test(scenario.id) ||
       ids.has(scenario.id) ||

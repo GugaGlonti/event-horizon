@@ -57,6 +57,8 @@ The ship exits hyperspace on the Solara side of Rime and lands on a reserved pad
 [Browse the ten systems](docs/flight-manual.md#the-charted-reaches) ·
 [Recreate these flights in Test Realms](docs/playtesting/README.md)
 
+Visit [Rime Survey and the Listening Post](docs/rime-survey.md) in Vesper.
+
 In development, open the [Structure Laboratory](docs/playtesting/README.md#structure-laboratory)
 to assemble and walk a modular passenger gallery with four architectural finishes.
 

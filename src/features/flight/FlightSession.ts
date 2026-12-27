@@ -509,6 +509,10 @@ export class FlightSession {
     GAME_CONFIG.maxSteps,
   );
   private input = createFlightInput();
+  private labHold: FlightInput | undefined;
+  get holdingApproach() {
+    return !!this.labHold;
+  }
   private manager: FlightInputManager | null = null;
   private resumePending = false;
   private windowBlurred = false;
@@ -1107,8 +1111,15 @@ export class FlightSession {
     this.currentPosition.fromArray(arrival.position);
     this.currentOrientation.fromArray(arrival.orientation);
     this.controller.relocate(this.currentPosition, this.currentOrientation);
-    if (setup)
-      this.controller.resolveMotion(this.currentPosition, new Vector3().fromArray(setup.velocity));
+    this.labHold = undefined;
+    if (setup) {
+      const velocity = new Vector3().fromArray(setup.velocity);
+      this.controller.resolveMotion(this.currentPosition, velocity);
+      // Match the moving port for a repeatable inspection. Fly through
+      // ordinary Sublight guidance so collisions and pilot input still apply.
+      if (import.meta.env.DEV && this.scenario?.id.startsWith('rime-survey-approach'))
+        this.labHold = { ...createFlightInput(), guidedVelocity: velocity };
+    }
     this.snapPose();
   }
 
@@ -2505,6 +2516,20 @@ export class FlightSession {
 
   private guideAutopilot = (input: Readonly<FlightInput>) => {
     const request = this.autopilotRequest;
+    if (import.meta.env.DEV && this.labHold) {
+      if (
+        request ||
+        this.multiplayer.enabled ||
+        this.manager?.steering ||
+        input.throttleAdjust ||
+        input.throttlePreset ||
+        input.boost ||
+        this.controller.flightMode !== 'travel' ||
+        this.exploration.world.definition.id !== this.scenario?.systemId
+      )
+        this.labHold = undefined;
+      else return this.labHold;
+    }
     if (!request) return null;
     const simulation = this.combat.simulation;
     return this.autopilot.guideShip(

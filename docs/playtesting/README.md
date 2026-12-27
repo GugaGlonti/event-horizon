@@ -797,8 +797,14 @@ Pad 01. Check that the glass galleries and gate structures remain during takeoff
 
 In **Character & Interior Laboratory → Pelagos Haven**, follow the cyan lines
 from the observation lounge into the garden. Walk past the planters and press **B**
-to find your gate. Return to the lounge and take the amber ramp to the clinic
-and supply desk. Use `MAIN_SITE=haven` with the `solo-walk` replay for a Main visit.
+to find your gate. The west arcade leads to the clinic and the east arcade to
+the supply desk. Use `MAIN_SITE=haven` with the `solo-walk` replay for a Main visit.
+
+### Rime Survey and the Listening Post
+
+See the [walking route and browser checks](../rime-survey.md) for both berths,
+the glazed lift, the relay and the lighting comparisons. Choose a Rime Survey
+start in **Character & Interior Laboratory** or use the Main flight replay.
 
 ### Night flight
 
