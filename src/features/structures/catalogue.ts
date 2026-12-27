@@ -1,3 +1,4 @@
+import type { Group } from 'three';
 import {
   Box3,
   Color,
@@ -10,9 +11,8 @@ import {
 } from 'three';
 import { type Part, parts, type Shop } from './fabrication';
 import { rigLights } from './galleryLighting';
-import type { Models } from './passengerParts';
 
-export type Thumbnails = Partial<Record<Part, { image: string; dimensions: string }>>;
+export type Thumbnails = Partial<Record<string, { image: string; dimensions: string }>>;
 
 export const views: Record<Part, [number, number, number]> = {
   Frame: [-3, 2, 9],
@@ -23,7 +23,14 @@ export const views: Record<Part, [number, number, number]> = {
   Seating: [4, 3, 8],
 };
 
-export function catalogue(gl: WebGLRenderer, main: Scene, models: Models, shop: Shop) {
+export function catalogue(
+  gl: WebGLRenderer,
+  main: Scene,
+  models: Record<string, Group>,
+  shop: Shop,
+  names: readonly string[] = parts,
+  angles: Record<string, [number, number, number]> = views,
+) {
   const w = 448,
     h = 310;
   const preview = new Scene();
@@ -50,12 +57,15 @@ export function catalogue(gl: WebGLRenderer, main: Scene, models: Models, shop: 
   try {
     gl.setRenderTarget(target);
     gl.setClearColor(0, 0);
-    for (const part of parts) {
-      const model = models[part].clone();
+    for (const part of names) {
+      const model = models[part]?.clone();
+      if (!model) throw Error(`Missing catalogue part ${part}`);
       const bounds = new Box3().setFromObject(model, true);
       model.position.sub(bounds.getCenter(new Vector3()));
       preview.add(model);
-      camera.position.set(...views[part]).multiplyScalar(2);
+      const distance = Math.max(48, bounds.getSize(new Vector3()).length());
+      camera.far = distance * 2 + 4;
+      camera.position.set(...(angles[part] ?? ([4, 3, 8] as const))).setLength(distance);
       camera.lookAt(0, 0, 0);
       camera.updateMatrixWorld();
       const projected = new Box3();

@@ -39,10 +39,12 @@ export function canvasMap(w: number, h: number, paint: (ctx: CanvasRenderingCont
   return t;
 }
 
-export function paintShop(style: Style, light: Lighting) {
+export function paintShop(style: Style, light: Lighting, textures = true) {
+  // Permanent kit inserts bake only geometry and vertex colour, including in workers.
+  const map = textures ? canvasMap : () => null;
   const dark = light === 'Blackout';
   const alarm = light === 'Emergency';
-  const grill = canvasMap(512, 512, (c) => {
+  const grill = map(512, 512, (c) => {
     c.fillStyle = '#5e5a56';
     c.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 32; i++)
@@ -59,7 +61,7 @@ export function paintShop(style: Style, light: Lighting) {
         c.fill();
       }
   });
-  const sign = canvasMap(512, 128, (c) => {
+  const sign = map(512, 128, (c) => {
     c.fillStyle = '#06222b';
     c.fillRect(0, 0, 512, 128);
     c.fillStyle = '#ffe4b2';
@@ -104,7 +106,7 @@ export function paintShop(style: Style, light: Lighting) {
     }),
     lampBatch: new MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
     shadow: new MeshBasicMaterial({
-      map: canvasMap(128, 128, (c) => {
+      map: map(128, 128, (c) => {
         const fade = c.createRadialGradient(64, 64, 5, 64, 64, 64);
         fade.addColorStop(0, '#000b');
         fade.addColorStop(0.58, '#0006');

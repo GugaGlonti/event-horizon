@@ -17,7 +17,7 @@ function footlight(b: Fabricator, x: number, z: number) {
   b.block('amber', 0, x, 0.133, z + 0.016, 0.268, 0.078, 0.012);
   b.block('core', 0, x, 0.133, z + 0.023, 0.22, 0.036, 0.004);
 }
-function frame(b: Fabricator) {
+export function frame(b: Fabricator) {
   b.arch('enamel', ivory, 5.97, 3.98, 0.93, 0.265, 0, 0.286, 0.018);
   b.arch('steel', rubber, 5.45, 3.72, 0.67, 0.168, 0, 0.284);
   b.arch('enamel', b.shop.trim, 5.42, 3.705, 0.655, 0.14, 0, 0.293);
