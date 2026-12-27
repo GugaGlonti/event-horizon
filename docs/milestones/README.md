@@ -1,6 +1,6 @@
 # Event Horizon milestones
 
-[Project README](../../README.md) · [Interactive tracker](../roadmap.html) · [Flight manual](../flight-manual.md) · [Playtesting](../playtesting/README.md)
+[Project README](../../README.md) · [Milestone tracker](../roadmap.html) · [Character tracker](../character-tracker.html) · [Flight manual](../flight-manual.md) · [Playtesting](../playtesting/README.md)
 
 The index follows development order. **Delivered** covers the scope in the linked record.
 **Planned** entries describe future work. Personal checkmarks in the tracker stay in your

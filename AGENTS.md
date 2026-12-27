@@ -459,6 +459,15 @@ Universe.
   transient carrier. Preserve normal patrol and free-flight behavior.
 - Rebuild the validated animal index with npm run assets:characters. Respect reduced motion, load
   animations only where used, and keep source provenance in public/assets/characters.
+- Keep the [character tracker](docs/character-tracker.html) synchronized when profiles, artwork,
+  rigs, clips, equipment, voice assignments, dialogue, contacts or fleet roles change.
+  Run `npm run characters:sync` and include the updated roster and tracker with the change.
+  Verify with `npm run characters:check` (also in CI). Dev startup refreshes both automatically.
+  Edit the source assets and scripts/characterTracker.ts, never the generated inventory block.
+  Maintain gear notes and species-specific movement plans in scripts/characterCoverage.ts.
+  Preserve stable character and review IDs. Keep the player separate from named roster counts,
+  distinguish planned clips from embedded clips, and keep personal checks and voice auditions
+  out of shared progress. Verify offline browsing and Vite previews after tracker changes.
 - Exercise scripts/playtestOperations.mjs against an isolated server and disposable database.
   See docs/operations.md for modes, authority checks, benchmark commands and limits.
 

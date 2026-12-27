@@ -11,6 +11,7 @@
   <a href="#multiplayer">Multiplayer</a> ·
   <a href="docs/flight-manual.md">Flight manual</a> ·
   <a href="docs/roadmap.html">Milestone tracker</a> ·
+  <a href="docs/character-tracker.html">Character tracker</a> ·
   <a href="#development">Development</a>
 </p>
 
@@ -171,6 +172,21 @@ Browse the [milestone index](docs/milestones/README.md) for plans, status and ac
 Open the [interactive milestone tracker](docs/roadmap.html) in a browser from your checkout
 or [view it on the dev server](http://127.0.0.1:43170/docs/roadmap.html) with `npm run dev`.
 Phase checklists and progress bars save locally in your browser.
+
+Open the [character tracker](docs/character-tracker.html) directly for the gallery, portrait
+loops, coverage matrix, dialogue and motion reels. Select **Flight pilot** for the separate
+wardrobe and boarding inventory. To orbit a model or scrub a clip, run `npm run dev` and
+open the [live tracker](http://127.0.0.1:43170/docs/character-tracker.html).
+Under **Voices & dialogue**, choose the [voice lab](docs/milestones/milestone-13.9.md)
+`takes` directory to audition local WAV files. Files stay in the tab.
+Personal reviews and notes stay in browser storage and never affect production totals.
+
+Starting the dev server or running `npm run assets:characters` refreshes the tracker.
+Run `npm run characters:sync` to refresh it during development and `npm run characters:check`
+for the read-only CI check. The inventory includes validated portrait sets, embedded GLB
+clips and joints, crew calls, port contacts, fleet roles and voice profiles. Equipment notes
+and species movement plans live in [characterCoverage.ts](scripts/characterCoverage.ts).
+Plans for species without a model are provisional. A present clip still needs visual review.
 
 - **Playable today** — Planetary exploration, night flight, hyperspace, shipyards, trade,
   contracts, squadrons and the Daybreak engagement.

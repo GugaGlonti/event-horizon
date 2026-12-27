@@ -10,6 +10,7 @@
     "npm": ">=10"
   },
   "scripts": {
+    "predev": "npm run characters:sync",
     "dev": "vite",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
@@ -27,7 +28,9 @@
     "verify:planetary": "tsx scripts/planetaryVerification.ts",
     "voices": "tsx scripts/voiceLab/main.ts",
     "dialogue:check": "tsx scripts/checkDialogue.ts",
-    "assets:characters": "node scripts/characterRoster.mjs",
+    "assets:characters": "node scripts/characterRoster.mjs && tsx scripts/characterTracker.ts",
+    "characters:sync": "npm run assets:characters",
+    "characters:check": "node scripts/characterRoster.mjs --check && tsx scripts/characterTracker.ts --check",
     "verify:operations": "node scripts/playtestOperations.mjs",
     "verify:realms": "node scripts/playtestRealms.mjs",
     "assets:doctor": "tsx tools/asset-pipeline/pipeline.mjs doctor",
