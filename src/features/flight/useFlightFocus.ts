@@ -32,7 +32,11 @@ export function useFlightFocus(viewport: RefObject<HTMLElement | null>) {
       );
       const first = controls[0];
       const last = controls.at(-1);
-      if (!panel.contains(current) || current === (event.shiftKey ? first : last)) {
+      if (
+        current === panel ||
+        !panel.contains(current) ||
+        current === (event.shiftKey ? first : last)
+      ) {
         event.preventDefault();
         (event.shiftKey ? last : first)?.focus();
       }

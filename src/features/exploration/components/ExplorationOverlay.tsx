@@ -6,15 +6,12 @@ import { MapDialog } from '@/features/exploration/components/MapDialog';
 import { PlanetaryMap } from '@/features/exploration/components/PlanetaryMap';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { type MapView, useExplorationStore } from '@/stores/explorationStore';
+import type { MapDestination } from '../mapContacts';
 
 export function ExplorationOverlay({ session }: { session: FlightSession }) {
   const overlay = useExplorationStore((state) => state.overlay);
   if (!overlay) return null;
-  return (
-    <MapDialog view={overlay} session={session}>
-      <MapCharts session={session} view={overlay} />
-    </MapDialog>
-  );
+  return <MapCharts session={session} view={overlay} />;
 }
 
 function MapCharts({ session, view }: { session: FlightSession; view: MapView }) {
@@ -33,6 +30,10 @@ function MapCharts({ session, view }: { session: FlightSession; view: MapView })
   const selected = exploration.systems.find((system) => system.id === selection?.systemId);
   const system = selected ?? current;
   const preview = system.id !== current.id;
+  function selectDestination({ systemId, contactId }: MapDestination) {
+    if (systemId === current.id && contactId) exploration.selectTarget(contactId);
+    setSelection({ systemId, contactId });
+  }
   const chart = {
     system,
     preview,
@@ -43,7 +44,7 @@ function MapCharts({ session, view }: { session: FlightSession; view: MapView })
     },
   };
   return (
-    <>
+    <MapDialog session={session} onSelect={selectDestination}>
       <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
         <div
           className={`grid h-full min-h-[490px] grid-rows-[auto_minmax(200px,1fr)_auto_clamp(156px,25svh,248px)] py-3 ${galaxy ? 'min-w-[900px] grid-cols-[1fr_1fr_1.12fr]' : 'grid-cols-2'}`}
@@ -52,7 +53,7 @@ function MapCharts({ session, view }: { session: FlightSession; view: MapView })
             <GalaxyMap
               session={session}
               selected={selected}
-              onSelect={(systemId) => setSelection({ systemId, contactId: null })}
+              onSelect={(systemId) => selectDestination({ systemId, contactId: null })}
             />
           )}
           <LocalSystemMap key={system.id} {...chart} />
@@ -60,6 +61,6 @@ function MapCharts({ session, view }: { session: FlightSession; view: MapView })
         </div>
       </div>
       <MapCourse session={session} system={system} preview={preview} targetId={chart.targetId} />
-    </>
+    </MapDialog>
   );
 }

@@ -50,10 +50,14 @@ export function PlanetaryMap({
   const destinations = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!targetId || !body) return;
+    const site = locations.find(
+      (location) => location.id === targetId || location.spaceport === targetId,
+    );
+    if (site) face.current?.(site);
     destinations.current
       ?.querySelector('[aria-pressed="true"]')
       ?.scrollIntoView({ block: 'nearest' });
-  }, [body, targetId]);
+  }, [body, locations, targetId]);
   if (!body)
     return (
       <section
@@ -91,7 +95,7 @@ export function PlanetaryMap({
   };
   const select = (location: GlobeLocation) => {
     onSelect(location.id);
-    face.current?.(location);
+    if (location.id === targetId) face.current?.(location);
   };
   const giant = body.kind === 'gas-giant';
   return (

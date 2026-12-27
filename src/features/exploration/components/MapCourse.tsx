@@ -59,10 +59,11 @@ export function MapCourse({
 
   useEffect(() => {
     // A pointer selection can leave focus on the document or a chart marker.
-    // Enter always confirms the displayed course. Space activates the focused control.
+    // Search handles Enter before the course shortcut. Space activates the focused control.
     function confirm(event: KeyboardEvent) {
       if (
         event.key !== 'Enter' ||
+        event.defaultPrevented ||
         event.isComposing ||
         event.altKey ||
         event.ctrlKey ||
