@@ -146,15 +146,53 @@ shell. Its shared asset stays unchanged.
 
 `engine/characters/surveyWorkshop.ts` defines the furniture, crew positions and contact
 volumes for both scene assembly and pedestrian collision. `WorkshopSelection` uses view
-direction, range and a clear sightline, with a bias toward the current subject. The lab
-reserves one interaction at a time. While a dialog owns focus the pilot can turn in place
-but cannot walk, fly or engage autopilot. The two residents own separate skeletons and
+direction, range and a clear sightline, with a bias toward the current subject. `InteractionSelection`
+combines those contacts with props, residents, the pressure door and the active hull’s
+boarding ring. The door and ring use their existing approach volumes. Other contacts
+compete by facing and distance, with fixed contacts ahead of passersby.
+
+The HUD publishes the displayed offer to the walking keyboard. `FlightSession.activate`
+rechecks the pilot, berth or terrain anchor and the current selection. Each offer belongs
+to one visit and walking frame. Changing the target or its availability invalidates the
+old offer, even when the new target has the same ID. Opening a panel consumes the offer
+and reserves one interaction at a time. While a dialog owns focus the pilot can turn in place
+but cannot walk, fly or engage autopilot. Pip and Socket own separate skeletons and
 mixers. Their poses use the explicit world clock. Conversations have no career effects.
 
 `Concourse` extends the deck with shared collision and drawing data for Survey Hangar 1
 and the surface pads at Helios, Haven and Rime Survey. Each visit owns its door, porter and visitor lanes. Socket's moving
 body is also his interaction anchor. The fixed tick reserves his position during dialogue.
 The lounge and supporting geometry stay resident for the visit.
+
+`FlightSession` owns one `CrewRadio` and one `InteractionLog`. The latter spans
+visit replacements within the session. A future mission reads
+`session.interactions.since(cursor)` in sequence order and keeps its own cursor.
+Only the latest 32 immutable scalar results are retained. A sequence gap means
+the reader missed evidence. Revalidate the objective before advancing. Check the
+channel, target, verb, outcome, line ID, system, berth, ship and multiplayer flag.
+A shared traversal request is not evidence that the server completed it.
+No log is persisted and the log cannot grant rewards.
+
+Radio input references a specific view. Changing selection invalidates old button
+callbacks. Answer IDs are deduplicated per conversation. A caption timer reveals
+text in a DOM ref, independent of flight time and any future mission state.
+Portrait failure falls back to a still and then initials. Screen readers receive
+the full caption once per line.
+
+`HangarVisit` owns the local `ResidentPopulation` for both offline and shared
+visits. A stable route ID determines the worker, uniform, shift and break time.
+The local solar clock uses the star direction and the body’s rotation. A
+returning district starts from world time. While nearby, workers move from
+their actual positions. A walking frame change transforms the worker, next
+corner and reserved space together. React subscribes to membership changes.
+
+`ResidentPath` checks the next step against the same box footprints used for
+walking, the local pilot and nearby occupants. When blocked it searches up to
+45 lane points, tests the links with capsule sweeps and takes the farthest clear
+corner along the recovered path. A blocked worker waits before trying again.
+`WorkshopSelection` handles visibility for residents too. The current speaker
+keeps their position until dismissal or interruption. These conversations and
+avoidance decisions are local and carry no multiplayer or career authority.
 
 The workshop signs share one texture atlas. The two labels on the moving door
 share a separate atlas so they follow the door. Each `Signs` batch disposes its

@@ -166,12 +166,19 @@ Phase checklists and progress bars save locally in your browser.
   Walk around trees and rocks, follow a road into town and resume on foot even
   kilometres from the ship. At the three [surface ports](docs/flight-manual.md#walking-at-a-port),
   follow the green lane from the public apron to the streets.
+  Meet [residents](docs/milestones/milestone-13.md#resident-routines) on station decks
+  and in settlements. Face a passerby and press **E** to ask about work, shifts
+  and directions. Press **Esc** to let them continue their rounds.
+  Press **Y** in Sublight or on foot to [call the crew](docs/flight-manual.md#crew-radio).
+  [Watch a radio exchange with Pip](docs/verification/milestone-13/crew-radio.mp4).
   Visit the [clinics and relay workshop](docs/milestones/milestone-13.md#stage-8-review).
   [Watch the dogs in motion](docs/verification/milestone-13/canine-motion.mp4) or
   [inspect the new canine models, expressions and gaits](docs/milestones/milestone-13.md#stage-10-review).
   **G** exits. On foot, use **WASD** to walk, hold **Shift** to run and press **Space**
   to jump. [Preview the gallop and jump](docs/verification/milestone-13/run-jump.mp4).
-  **E** interacts or boards and **B** guides you back. Visit the [port directory](docs/flight-manual.md#port-directory)
+  Press **E** or click the [on-foot prompt](docs/milestones/milestone-13.md#on-foot-prompt)
+  to talk, inspect the crate beside Pip, use a terminal, open a pressure door or board.
+  **B** guides you back. Visit the [port directory](docs/flight-manual.md#port-directory)
   in each lounge for walking directions. The offline fleet resumes a parked visit and its route.
   Compare [body profiles](docs/verification/milestone-13/crew-side.jpg),
   [match the crew to their portraits](docs/verification/milestone-13/crew-comparison.jpg)

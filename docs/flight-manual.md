@@ -460,23 +460,27 @@ In solo Main, choose **Esc → Operations → Pilot → Customize pilot** to pre
 or seated. **Save fitting** keeps the coat, ears, markings, harness, insignia and
 optional flight cap with your offline fleet. The radio portrait stays independent.
 
-| Key         | On foot                                                                       |
-| ----------- | ----------------------------------------------------------------------------- |
-| G           | Leave a parked ship or reverse a transfer in progress                         |
-| H           | Cycle protective gear on a planet or moon                                     |
-| WASD, Shift | Walk relative to the camera, hold Shift to run                                |
-| Space       | Jump once from the ground, carrying your current momentum                     |
-| Arrows, C   | Look around, recenter behind the pilot                                        |
-| E           | Use the displayed door, talk, inspect the terminal or board at the amber ring |
-| B           | Guide back to the ship, press again to hide                                   |
-| M, Esc      | Open the map, close a conversation or pause                                   |
+| Key         | On foot                                                                |
+| ----------- | ---------------------------------------------------------------------- |
+| G           | Leave a parked ship or reverse a transfer in progress                  |
+| H           | Cycle protective gear on a planet or moon                              |
+| WASD, Shift | Walk relative to the camera, hold Shift to run                         |
+| Space       | Jump once from the ground, carrying your current momentum              |
+| Arrows, C   | Look around, recenter behind the pilot                                 |
+| E           | Talk, examine an object, open a pressure door, use a terminal or board |
+| B           | Guide back to the ship, press again to hide                            |
+| M, Esc      | Open the map, close a conversation or pause                            |
 
 Release Space and press it again after landing for another jump. You can steer a little
 in the air. Land before boarding, opening a door or talking to crew. Space still activates
 a focused button. Move or turn the camera to return keyboard control to the pilot.
 
-With the initial camera, walk left with **A** to the green lane in Survey Hangar 1.
-Follow it with **W** to meet Pip and Socket. The terminal charges your offline
+Press **E** or click the action at the bottom of the screen. If two people or objects
+are close together, turn the camera toward the one you want. **Esc** closes the panel.
+
+Try it at **Survey Hangar 1**. With the initial camera, walk left with **A** to the
+green lane. Stop by the red crate and choose **Inspect freight crate**. Close the
+panel and follow the lane with **W** to meet Pip and Socket. The terminal charges your offline
 fleet for the service you confirm. At any supported port, walk about three metres with
 **S**, then use **A** to reach the pressure door. Open it with **E** and wait for it
 to rise. At Helios, Pip waits by the lounge windows. Follow the amber ramp to the
@@ -487,6 +491,38 @@ lane marked **STREETS** and follow it down to the road. You can leave the city
 and keep walking. Your berth stays reserved. Press **B** to find the return ramp,
 then follow the guide through the lounge to the ship. If you landed on open
 ground, **B** points straight to your own lift.
+
+### Crew radio
+
+Press **Y** in Sublight or on foot. You can also click **Radio** in the flight
+header. Use **5** for Pip, **6** for Socket, **7** for Miso or **8** for Juniper.
+You can keep steering or walking during a call.
+
+| Key   | During a call                           |
+| ----- | --------------------------------------- |
+| 5 / 6 | Ask the first or second question        |
+| 0     | Show the whole subtitle immediately     |
+| 7     | Replay the current line                 |
+| 8     | End the call and choose another contact |
+| Y     | Close the radio                         |
+
+The subtitle stays visible after the portrait finishes speaking. Reduced motion
+shows the whole line immediately. The radio closes when you open the map, pause,
+start a transfer, switch to Combat or begin an in-person conversation.
+These are private NPC calls. Player messages remain under **Operations → Squadron**.
+
+### Talking to residents
+
+Walk within a couple of metres and turn the camera toward a passerby. When
+**E · Talk to** shows their name, press **E** or click the prompt. Ask about
+work, local directions or their schedule. The time beside the speaker’s job
+is local. Surface shifts follow the sun. The orbital hangar uses station time.
+
+Press **Esc** or choose **Leave** to finish. Your pilot stands still while
+you talk. Other residents continue their rounds and can walk around you both.
+Exposure continues outside, so check your suit before stopping for a chat.
+The pressure door and amber boarding ring take priority. Step away from them
+if you want to speak to someone nearby.
 
 ### Port directory
 

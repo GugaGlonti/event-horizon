@@ -21,7 +21,7 @@ browser and do not change these statuses.
 | 10.1      | Delivered       | [Night flight](milestone-10.1.md) — planetary rotation, city lights and hull lighting                                                              |
 | 10.2      | Delivered       | [Hyperspace](milestone-10.2.md) — tunnel rendering, camera work and travel verification                                                            |
 | 10–12     | Delivered slice | [Pilot operations](../operations.md) — careers, trade, contracts, squadrons and Daybreak                                                           |
-| 13        | In progress     | [Characters & On-Foot Exploration](milestone-13.md) — [Phase 4 complete · Fleet boarding and shared walks](milestone-13.md#phase-4-fleet-boarding) |
+| 13        | In progress     | [Characters & On-Foot Exploration](milestone-13.md) — [13.7 complete · Interactions and radio](milestone-13.md#crew-radio)                         |
 | 14        | Planned         | [Story & Missions](milestone-14.md) — [campaign editing](milestone-14.md#editing-the-campaign) and [Chapter I](milestone-14.md#chapter-i-schedule) |
 | 15        | Planned         | [Expanded Interiors, EVA & Boarding](milestone-13.md#proposed-roadmap)                                                                             |
 | 16        | Planned         | [Ground Combat & Advanced NPC Behavior](milestone-13.md#proposed-roadmap)                                                                          |

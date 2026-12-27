@@ -108,8 +108,9 @@ controls and press **E** at the amber ring to board. **M** opens the local map. 
 disabled while away. **Tab** takes off once the canopy has closed.
 
 From **Hangar approach**, open **M**, select **Solara Orbital** and choose **GO**. Wait
-for the berth to settle. After exiting, walk left with **A** to the green lane, then use
-**W** toward the workshop sign. Stop at each arrow or orbit to face a contact. Press **E**
+for the berth to settle. After exiting, walk left with **A** to the green lane. Click
+**E · Inspect freight crate**, check the cargo description and close with **Esc**.
+Walk with **W** toward the workshop sign. Stop at each arrow or orbit to face a contact. Press **E**
 to talk to Pip by the crate or Socket by the tools. Use **Tab** and **Enter** to ask a
 question. **Esc** leaves the conversation. The green terminal at the end of the lane
 quotes repair and refuelling. Confirm one price to pay from the disposable fleet. Return
@@ -145,25 +146,44 @@ Both check speaker focus, the ledger and berth release. Set `HANGAR_PROFILE=1` f
 at the parked seat after landing. It skips stills and writes `visit-profile.json` in the
 chosen output directory.
 
+### Crew radio
+
+Run `npm run verify:realms -- http://127.0.0.1:43170 radio test-results/radio`.
+In the character lab, call Pip and Socket from the parked P-8, then Miso and
+Juniper while walking. The replay checks the typing cursor, immediate reveal,
+talking and idle clips, replay without a duplicate answer, reduced motion,
+interruption and unchanged credits. It uses 1366 × 768 and 980 × 600 windows.
+A second launch starts in flight and substitutes invalid data for one Juniper
+clip to check the still, subtitles, throttle control and map interruption.
+
 ### Crew performance
 
-Use the default Vite mode and run each sample separately. The three starts share the
+Use the default Vite mode and run each sample separately. The four starts share the
 P-8 approach to Survey Hangar 1. **P-8 flight only** omits the visit. **Quiet hangar**
 keeps the working lift, terminal and directory without residents. **Workshop duo**
-adds Pip and Socket. The ordinary **Hangar approach** still includes the porter.
+adds Pip and Socket. **Hangar approach** (`shift`) also includes the porter and
+five workers on rounds, for eight NPCs in all.
 
 ```sh
-for sample in flight seat solo pair
+for sample in flight seat solo pair shift
 do
   CREW_SAMPLE=$sample npm run verify:realms -- http://127.0.0.1:43170 crew-profile test-results/crew-$sample
 done
 ```
 
 Each run settles for five seconds and records 60 foreground seconds at 1920 × 1080 CSS
-and DPR 1.5. The flight and seat cases stay aboard. The solo and pair cases walk the
-same lane before boarding. All four depart. The exported profile contains frame
+and DPR 1.5. The flight and seat cases stay aboard. The solo, pair and shift cases walk the
+same lane before boarding. All five depart. The exported profile contains frame
 percentiles and peaks. The replay file adds elapsed time and sampled counts at each
 stop. These totals include the flight scene and station. See the [results and limits](../milestones/milestone-13.md#stage-9-review).
+
+### Resident conversations
+
+Run `npm run verify:realms -- http://127.0.0.1:43170 residents test-results/residents`.
+The replay exits the landed P-8 and waits beside the aft service lane for the
+courier. It asks all three questions, checks that the courier holds position,
+dismisses with Escape and waits for movement to resume. The lab publishes
+read-only resident IDs, names, activities and deck positions for this check.
 
 ### Pilot fitting and excursions
 

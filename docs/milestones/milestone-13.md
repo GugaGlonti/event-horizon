@@ -9,6 +9,8 @@ In offline Main, [leave any of the 12 fleet ships](#phase-4-fleet-boarding) on d
 [customize the pilot and walk at four ports](../flight-manual.md#walking-at-a-port).
 The [port directory](#stage-7-review) offers local walking directions. Cross the apron to [two clinics and a relay workshop](#stage-8-review).
 
+[Meet the residents](#resident-routines) on station decks and settlement streets.
+
 Land the Peregrine in Survey Hangar 1. See the pilot unstrap, step down onto the deck and
 look up at the hull. Walk past Socket's workbench to Pip, who has a question about a crate.
 Run a maintenance check, climb back into the same ship and fly out. The player should be able
@@ -1272,6 +1274,61 @@ terminal. A worker yields the doorway when the player approaches.
 Verify no duplicate actors, permanent queues or obvious near-camera spawning. Compare the
 two-character hangar with the proposed population cap before increasing it.
 
+#### Resident routines
+
+**13.6 complete.** At Survey Hangar 1, step off the lift and look past
+Socket’s bench toward the aft rail. Face the courier and press **E** when their
+name appears. At a surface port, follow the green lane from the public apron
+into town. [Ask about a shift](../verification/milestone-13/resident-shift.jpg)
+or [get directions on the street](../verification/milestone-13/resident-street.jpg).
+Press **Esc** to leave. [Earlier footage](../verification/milestone-13/residents.mp4)
+shows the first walking routes, before conversations and individual schedules.
+
+- Couriers, inspectors and patrols have stable names, appearances and
+  [individual schedules](../../src/engine/characters/residentDay.ts).
+  A briefing, rounds, a meal break, handover and off-duty walks follow local
+  time. The porter and room attendants stay at their posts. Pip and Socket
+  retain their authored conversations and priority.
+- [Street routes](../../src/engine/characters/streetResidents.ts) cover roads,
+  crossings, the central square and apron exits. [Local navigation](../../src/engine/characters/residentPath.ts)
+  reserves the next step, checks for people, walls, trees and obstacles and
+  searches a 5.2 m stretch of the lane for a detour. A sealed route causes
+  a wait and a retreat. Workers stay within their district and assigned lanes.
+- The [population](../../src/engine/characters/residentPopulation.ts) keeps up
+  to eight nearby NPCs including named crew. The speaker remains in place
+  while other workers pass. Distant rigs update less frequently. Background
+  residents behind the pilot lose priority. Streets use the pilot’s surface
+  data and suit requirements.
+- [Movement tests](../../tests/residentTraffic.test.ts) exercise opposing
+  walkers, a stationary speaker, rotated obstacles, sealed lanes and shift
+  changes. [Visit tests](../../tests/residentVisits.test.ts) cover interruptions,
+  sightlines, rotating frames and repeated crossings. [Station tests](../../tests/residentRoutines.test.ts)
+  cover all 12 hulls and [street tests](../../tests/settlementWalk.test.ts)
+  cover every settlement’s eastern entrance.
+- The [residents replay](../playtesting/README.md#resident-conversations) in
+  Chromium checked all three questions, reservation, dismissal and resumed
+  motion. Street and apron checks used disposable parked saves. The
+  `crowded-room` replay checked the pressure door. The `hangar` replay
+  checked both crew contacts, a paid repair, reboarding and departure.
+
+The shared clock drives local schedules. Clients handle conversations,
+detours and reservations independently. An NPC can react differently to two
+pilots. These interactions grant no items, mission progress or payments.
+
+##### Population comparison
+
+Two separate 60-second foreground runs used the same P-8 approach, lift,
+short walk and departure in headless Chromium on an Apple M2 Pro at
+1920 × 1080 CSS, DPR 1.5. Both include the surrounding flight scene.
+
+| NPCs | Mean FPS | p95 frame (ms) | Peak draws | Peak triangles |
+| ---- | -------- | -------------- | ---------- | -------------- |
+| 2    | 59.29    | 17.5           | 179        | 222,722        |
+| 8    | 59.19    | 17.5           | 179        | 293,028        |
+
+These are local samples of one route. The eight-person cap remains in place.
+See the [replay commands](../playtesting/README.md#crew-performance).
+
 ### 13.7 — Shared interactions
 
 **Deliverable.** A character, door, terminal, access ramp or prop can offer a named action
@@ -1294,6 +1351,51 @@ through one consistent prompt and a validated command. Milestone 14 consumes the
 **Gate.** Test two nearby targets, an obstruction, a stale terminal quote, repeated input,
 cancellation, out-of-range activation and returning after reload. Require one accepted action
 per press and at most one charge. Keep focus traversal normal inside every dialog.
+
+#### On-foot prompt
+
+**13.7 complete.** Press **E** or click the prompt to talk to crew and residents,
+use a directory or service terminal, open a pressure door, examine cargo or board
+your ship. At Survey Hangar 1, walk left from the lift to the green lane.
+[Inspect the red crate](../verification/milestone-13/freight-crate.jpg), then walk
+toward Pip and ask what’s inside. **Esc** closes either exchange.
+
+- [Selection](../../src/engine/characters/interactions.ts) gives the amber ring and
+  pressure door priority from either direction. Turn the camera to choose between
+  nearby contacts. Leaving range, losing sight or changing walking frames invalidates
+  the old prompt. A held key cannot repeat the action.
+- [Boarding tests](../../tests/boarding.test.ts) exercise overlapping targets, a blocked
+  door, leaving the ground, stale prompts after reload and single-use repair quotes.
+  The Chromium `hangar` replay clicked the crate, used **E** for both crew and the
+  terminal, paid for one repair, reloaded and returned to flight.
+- **G** still exits or reverses a transfer. Public wing shutters stay automatic.
+  Multiplayer uses the existing server checks for the door and ship. Inspections
+  and conversations stay local. The crate gives no items or mission progress.
+
+#### Crew radio
+
+[Watch Pip answer a call](../verification/milestone-13/crew-radio.mp4) during
+the approach to Solara Orbital. **Y** opens the radio in Sublight or on foot.
+Choose a contact with **5–8**, then ask either question with **5** or **6**.
+Press **0** for the whole line, **7** to replay it, **8** for the directory
+or **Y** to close. Flight and walking continue. The portrait uses the speaker’s
+expression while the caption types out, then returns to idle. Reduced motion
+shows a still and the complete line. This pass uses captions without recorded voices.
+
+Pip and Socket share answers with their in-person counterparts. Miso and Juniper
+can also take calls. [Dialogue](../../src/engine/characters/crewDialogue.ts)
+assigns permanent IDs to the lines. A new [interaction log](../../src/engine/characters/interactionLog.ts)
+retains 32 results for the current flight session. A mission can distinguish
+`pip.clocks` over the radio from the same answer beside the crate. Only the first
+selection of each answer per conversation produces an accepted result.
+Revealing, replaying and leaving never accept a choice. Story progression,
+persistence and rewards belong to [Milestone 14](milestone-14.md).
+
+The [radio replay](../playtesting/README.md#crew-radio) covered all four speakers,
+typing, replay, the reduced-motion setting and a failed animation during flight.
+[Radio tests](../../tests/crewRadio.test.ts) check invalid choices and bounded
+history. [Session tests](../../tests/boarding.test.ts) check the switch to a
+physical meeting, interruption, stale choices and reload.
 
 ### 13.8 — EVA and zero-gravity groundwork
 
