@@ -185,6 +185,31 @@ describe('Solo Main pilot', () => {
     return { visit, field: visit.field };
   }
 
+  it('reports the seal only outside and clears exposure when the pilot restores protection', () => {
+    landOnLyra();
+    expect(session.equipSuit('expedition')).toBe(true);
+    advance(0.2);
+    expect(session.speech.helmet).toBe(false);
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(session.speech.helmet).toBe(true);
+    expect(session.comms.notice()?.kind).toBe('suit');
+    expect(session.equipSuit('flight')).toBe(true);
+    advance(0.2);
+    expect(session.speech.helmet).toBe(false);
+    expect(session.comms.notice()?.text).toMatch(/exposure/);
+    expect(session.equipSuit('pressure')).toBe(true);
+    advance(0.2);
+    expect(session.speech.helmet).toBe(true);
+    expect(session.comms.notice()?.kind).toBe('warning');
+    expect(session.equipSuit('expedition')).toBe(true);
+    advance(0.2);
+    expect(session.comms.notice()).toBeNull();
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(session.speech.helmet).toBe(false);
+  });
+
   it('exposes a pilot on foot, saves partial health and restores health only on boarding', () => {
     const { visit, field } = landOnLyra();
     expect(field.pilot.suit).toBe('flight');

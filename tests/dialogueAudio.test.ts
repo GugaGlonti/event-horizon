@@ -6,6 +6,7 @@ import { localDialogue } from '@/engine/characters/crewDialogue';
 import { voiceFor } from '@/engine/characters/dialogueContent';
 import { voiceSource } from '@/engine/characters/voiceManifest';
 import { Vector3 } from '@/engine/math/linear';
+import { CommsAudio } from '@/features/characters/CommsAudio';
 import { DialogueAudio } from '@/features/characters/DialogueAudio';
 import { captionTiming, speechTiming, wordFrames } from '@/features/characters/speechTiming';
 import { projectVoice, voiceRoom } from '@/features/characters/voiceAcoustics';
@@ -311,5 +312,140 @@ describe('NPC speech playback', () => {
     expect(caption.lengthAt(0)).toBe(1);
     expect(caption.lengthAt(1)).toBe(8);
     expect(() => speechTiming(new Float32Array(50), 1000)).toThrow(/Empty/);
+  });
+});
+
+describe('emergency interruptions', () => {
+  it('resumes the same take, caption clock and spatial path after a sustained warning', async () => {
+    const { speech, context, mix, request } = fixture();
+    const comms = new CommsAudio(mix, speech);
+    comms.enabled = true;
+    comms.volume = 0.8;
+    comms.update(undefined, 0);
+    await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledTimes(8));
+    speech.play('pip', line, 0.8, 'hangar');
+    await vi.waitFor(() => expect(speech.current?.state).toBe('playing'));
+    const cue = speech.current;
+    const voice = context.sources[0];
+    context.currentTime = 1.15;
+    comms.lowFuel = true;
+    comms.update(undefined, 1.15);
+    expect(comms.notice()?.text).toMatch(/fuel/);
+    expect(voice?.stop).toHaveBeenCalledOnce();
+    expect(context.convolvers[0]?.disconnect).toHaveBeenCalledOnce();
+    expect(cue?.interrupted).toBe(true);
+    comms.chime = comms.danger = true;
+    comms.update(undefined, 1.25);
+    expect(comms.notice()?.text).toMatch(/Collision/);
+    expect(context.sources[1]?.stop).toHaveBeenCalledOnce();
+    context.currentTime = 6;
+    comms.update(undefined, 6);
+    expect(context.sources).toHaveLength(3);
+    expect(cue?.elapsed).toBeCloseTo(1.15);
+    comms.chime = comms.danger = false;
+    comms.update(undefined, 6.1);
+    expect(cue?.interrupted).toBe(false);
+    expect(speech.current).toBe(cue);
+    expect(context.sources[3]?.start).toHaveBeenCalledWith(6, expect.closeTo(1.15));
+    expect(context.sources[3]?.buffer).toBe(voice?.buffer);
+    expect(context.panners).toHaveLength(2);
+    context.currentTime = 6.5;
+    expect(cue?.elapsed).toBeCloseTo(1.65);
+    expect(request.mock.calls.filter(([url]) => url.endsWith('manifest.json'))).toHaveLength(1);
+    comms.dispose();
+    speech.dispose();
+  });
+
+  it('changes the helmet path mid-call without restarting the current line', async () => {
+    const { speech, context } = fixture();
+    speech.play('pip', line, 0.75, 'radio');
+    await vi.waitFor(() => expect(speech.current?.state).toBe('playing'));
+    const voice = context.sources[0];
+    context.currentTime = 0.8;
+    speech.setHelmet(true);
+    expect(context.shapers[0]?.disconnect).toHaveBeenCalledOnce();
+    const seal = context.filters.find((filter) => filter.frequency.value === 580);
+    expect(seal?.gain.value).toBeGreaterThan(0);
+    expect(speech.current?.elapsed).toBeCloseTo(0.8);
+    speech.setHelmet(false);
+    expect(seal?.disconnect).toHaveBeenCalledOnce();
+    expect(context.sources).toHaveLength(1);
+    expect(voice?.start).toHaveBeenCalledOnce();
+    expect(voice?.stop).not.toHaveBeenCalled();
+    speech.dispose();
+  });
+
+  it('consumes concurrent fuel and shield failures behind a critical hull alert', () => {
+    const { speech, mix } = fixture();
+    const comms = new CommsAudio(mix, speech);
+    comms.enabled = true;
+    comms.shieldsDown = comms.criticalHull = comms.lowFuel = true;
+    comms.update(undefined, 0);
+    expect(comms.notice()?.text).toMatch(/Hull/);
+    comms.update(undefined, 4);
+    expect(comms.notice()).toBeNull();
+    comms.lowFuel = false;
+    comms.update(undefined, 5);
+    comms.alertSound = false;
+    comms.lowFuel = true;
+    comms.update(undefined, 6);
+    comms.alertSound = true;
+    comms.update(undefined, 7);
+    expect(comms.notice()).toBeNull();
+  });
+
+  it('holds a new line through decoding and never revives a cancelled conversation', async () => {
+    const { speech, context } = fixture();
+    speech.interrupt(true);
+    speech.play('pip', line, 1, 'radio');
+    await vi.waitFor(() => expect(speech.current?.timing).toBeTruthy());
+    expect(context.sources).toHaveLength(0);
+    speech.interrupt(false);
+    expect(context.sources).toHaveLength(1);
+    speech.interrupt(true);
+    speech.stop();
+    speech.interrupt(false);
+    expect(context.sources).toHaveLength(1);
+    expect(context.shapers[0]?.disconnect).toHaveBeenCalledOnce();
+  });
+
+  it('holds fallback text too and consumes muted or superseded combat events', () => {
+    vi.useFakeTimers();
+    const { speech, mix, context } = fixture();
+    const comms = new CommsAudio(mix, speech);
+    comms.shieldsDown = true;
+    comms.update(undefined, 0);
+    comms.enabled = true;
+    comms.update(undefined, 1);
+    expect(comms.notice()).toBeNull();
+    speech.play('pip', line, 0, 'radio');
+    vi.advanceTimersByTime(600);
+    comms.criticalHull = true;
+    comms.update(undefined, 2);
+    expect(comms.notice()?.text).toMatch(/Hull/);
+    vi.advanceTimersByTime(3200);
+    expect(speech.current?.elapsed).toBeCloseTo(0.6);
+    comms.update(undefined, 5.2);
+    vi.advanceTimersByTime(200);
+    expect(speech.current?.elapsed).toBeCloseTo(0.8);
+    expect(context.sources).toHaveLength(0);
+    expect(comms.notice()).toBeNull();
+  });
+
+  it('never plays an overdue warning on late decode, and aborts the pack on disposal', async () => {
+    const { speech, mix, context, request } = fixture();
+    const comms = new CommsAudio(mix, speech);
+    comms.enabled = true;
+    comms.volume = 0.7;
+    comms.shieldsDown = true;
+    comms.update(undefined, 1);
+    expect(comms.notice()?.text).toMatch(/Shields/);
+    await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledTimes(8));
+    comms.update(undefined, 2);
+    expect(context.sources).toHaveLength(0);
+    const [, options] = request.mock.calls[0] as [string, RequestInit?];
+    comms.dispose();
+    expect(options?.signal?.aborted).toBe(true);
+    expect(comms.notice()).toBeNull();
   });
 });

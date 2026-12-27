@@ -308,7 +308,10 @@ export function FlightMenu({
             </span>
           </label>
         </div>
-        <p className="text-sm text-phosphor-dim">Subtitles stay on when voices are muted.</p>
+        <p className="text-sm text-phosphor-dim">
+          Voice settings include the flight computer, suit and station PA. Subtitles stay on when
+          voices are muted.
+        </p>
       </div>
     ),
     graphics: <PlanetaryGraphicsSettings />,

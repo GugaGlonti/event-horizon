@@ -69,6 +69,7 @@ import { stationForTarget } from '@/engine/stations/stationTypes';
 import { stationTelemetry } from '@/engine/stations/telemetry';
 import { RenderOrigin } from '@/engine/world/RenderOrigin';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
+import { CommsAudio } from '@/features/characters/CommsAudio';
 import { DialogueAudio, type SpokenLine } from '@/features/characters/DialogueAudio';
 import { HangarVisit, readVisit, type WorkshopFocus } from '@/features/characters/hangarVisit';
 import { type VoiceSpace, voiceRoom } from '@/features/characters/voiceAcoustics';
@@ -419,6 +420,7 @@ export class FlightSession {
   readonly journey = new HyperspaceFlight();
   private readonly audioMix = new FlightAudioMix();
   readonly speech = new DialogueAudio(this.audioMix);
+  readonly comms = new CommsAudio(this.audioMix, this.speech);
   private readonly alertAudio = new FlightAlertAudio(this.audioMix);
   private combatActivity = 0;
   readonly engineAudio = new EngineAudio(loadEngineAssets, this.audioMix);
@@ -1122,6 +1124,7 @@ export class FlightSession {
     this.input = createFlightInput();
     this.telemetryElapsed = 0;
     this.alertAudio.stop();
+    this.comms.stop();
     this.clearCollisionForecast();
     useFlightStore.setState({ collisionWarning: null, collisionAdvisory: null });
     if (resetCamera) this.resetVersion += 1;
@@ -1195,6 +1198,7 @@ export class FlightSession {
       this.engineAudio.dispose();
       this.combat.dispose();
       this.alertAudio.dispose();
+      this.comms.dispose();
       this.speech.dispose();
       this.audioMix.dispose();
       useFlightStore.getState().setRendererReady(false);
@@ -1792,6 +1796,7 @@ export class FlightSession {
       if (useFlightStore.getState().phase === 'flying') this.releaseManualControls();
       this.engineAudio.stop();
       this.alertAudio.stop();
+      this.comms.stop();
       this.combat.audio.stop();
       if (this.pauseForFocus) this.suspendFlight();
     }
@@ -1859,6 +1864,7 @@ export class FlightSession {
     this.disengageAutopilot();
     this.releaseManualControls();
     this.alertAudio.stop();
+    this.comms.stop();
     this.clearCollisionForecast();
     if (this.exploration.jump.phase !== 'ALIGNMENT') this.engineAudio.stop();
     this.combat.audio.stop();
@@ -2038,7 +2044,26 @@ export class FlightSession {
       state.destinationFuel?.warning,
       state.collisionSound && flying && !this.background && !this.wreck,
     );
-    this.audioMix.update(Math.max(this.combatActivity, this.alertAudio.activity), delta);
+    const { health } = this.combat.simulation.player;
+    const comms = this.comms;
+    comms.enabled =
+      flying && !this.background && !this.wreck && !health.destroyed && !state.pauseMenuOpen;
+    comms.volume = state.speechEnabled ? state.speechVolume : 0;
+    comms.busy =
+      !!this.radioView || !!this.visit?.focus || !!useExplorationStore.getState().overlay;
+    comms.chime = this.alertAudio.activity > 0;
+    comms.alertSound = state.collisionSound;
+    comms.combatSound = useCombatStore.getState().sound;
+    comms.danger =
+      !!state.collisionWarning && state.collisionWarning.seconds <= COLLISION_IMMINENT_SECONDS;
+    comms.lowFuel = !!state.destinationFuel?.warning;
+    comms.criticalHull = health.hull <= health.config.hull * 0.25;
+    comms.shieldsDown = health.config.shields > 0 && health.shields <= 0;
+    comms.update(this.visit);
+    this.audioMix.update(
+      Math.max(this.combatActivity, this.alertAudio.activity, comms.activity),
+      delta,
+    );
   }
   shipAction = (action: GameplayAction, reportFailure = useFlightStore.getState().setNotice) => {
     if (this.visit?.access.away) return false;

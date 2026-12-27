@@ -569,8 +569,12 @@ try {
     await panel.waitFor({ state: 'hidden' });
     await page.keyboard.press('f');
     await page.waitForFunction(() => window.eventHorizonLab.status().pilot === 'walking');
+    const pa = page.locator('[data-comms="station"]');
+    await pa.filter({ hasText: /Survey Hangar One/ }).waitFor();
+    await capture('announcement');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.keyboard.press('y');
+    await pa.waitFor({ state: 'hidden', timeout: 1000 });
     await page.keyboard.press('7');
     await checkSpeech(panel, 'miso.radio');
     await portrait('Miso', 'expressions/happy');
@@ -628,7 +632,7 @@ try {
     await page.keyboard.press('m');
     await panel.waitFor({ state: 'hidden' });
     assert.equal((await from(page)).lastInteraction.outcome, 'cancelled');
-    await page.keyboard.press('m');
+    await button(page, 'Close map').click();
     await leave(page);
     report.checks.push({ inFlight: true, stillFallback: true });
   } else if (suite === 'residents') {
@@ -2083,6 +2087,7 @@ try {
       assert.match(outside, /vacuum[\s\S]*12 HP\/s/i);
       await button(page, 'Equip Pressure suit').click();
       await conditions.getByText(/Outside.*cold.*2 HP/i).waitFor();
+      if (speechMode === 'playing') await button(page, 'Equip Expedition suit').click();
     }
     const before = await read();
     assert.equal(before.parked.body, body.toLowerCase());
@@ -2090,6 +2095,33 @@ try {
     await press('f');
     await board.waitFor({ timeout: 40000 });
     if (body === 'Lyra') {
+      if (speechMode === 'playing') {
+        const suit = page.locator('[data-comms="suit"]');
+        await suit.waitFor();
+        await suit.waitFor({ state: 'hidden' });
+        await press('y');
+        await press('5');
+        const panel = page.getByRole('complementary', { name: 'Crew radio' });
+        await checkSpeech(panel, pip.radio.id);
+        const caption = panel.locator('[data-radio-caption]');
+        await caption.filter({ hasText: /Pip here/ }).waitFor();
+        await press('h');
+        await page
+          .locator('[data-comms="warning"]')
+          .filter({ hasText: /exposure/i })
+          .waitFor();
+        await panel.locator('[data-playback="interrupted"]').waitFor();
+        const held = await caption.textContent();
+        await delay(700);
+        assert.equal(await caption.textContent(), held);
+        await page.screenshot({ path: join(output, 'suit-warning.jpg') });
+        await checkSpeech(panel, pip.radio.id);
+        await button(page, 'Equip Pressure suit').click();
+        await panel.locator('[data-playback="ended"]').waitFor();
+        assert.equal(await caption.textContent(), pip.radio.text);
+        await press('y');
+        report.checks.push({ suitInterrupt: true, held });
+      }
       await page.waitForFunction(
         () => document.querySelector('meter[aria-label="Pilot health"]')?.value < 99,
       );

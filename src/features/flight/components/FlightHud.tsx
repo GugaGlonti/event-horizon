@@ -209,6 +209,17 @@ export function FlightHud({
   );
   const deployed = fleet.profile ? activeShip(fleet.profile) : null;
   const deployedModel = session.currentModel;
+  const message = useSyncExternalStore(session.comms.subscribe, session.comms.notice);
+  const announcement = message && ready && !pauseMenuOpen && !mapOpen && !busy && (
+    <div
+      role={message.kind === 'warning' ? 'alert' : 'status'}
+      data-comms={message.kind}
+      className={`pointer-events-none absolute inset-x-0 top-[16%] z-30 mx-auto w-fit max-w-[36%] ${session.visit?.access.away && session.visit.outdoors ? 'max-[1220px]:left-96 max-[1220px]:max-w-[46%]' : ''} border-l-2 border-instrument bg-space/95 px-4 py-2 text-center font-mono normal-case text-[#fff1ce]`}
+    >
+      <p className="text-xs uppercase tracking-[0.18em] text-instrument">{message.channel}</p>
+      <p className="text-base leading-tight">{message.text}</p>
+    </div>
+  );
   if (dead && !busy)
     return (
       <>
@@ -239,6 +250,7 @@ export function FlightHud({
       <>
         {testPanel}
         {access}
+        {announcement}
         {standaloneRadio}
         <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
       </>
@@ -276,6 +288,7 @@ export function FlightHud({
             </button>
           )}
         </div>
+        {announcement}
         {standaloneRadio}
         <div className="absolute inset-x-0 top-[22%] grid justify-center">{access}</div>
         <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
@@ -349,6 +362,7 @@ export function FlightHud({
         className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-space/15 via-space/5 to-transparent"
       />
       {testPanel}
+      {announcement}
       <CollisionGuidance ref={guidanceRef} />
       <HyperspaceLaneMap exploration={session.exploration} />
       <header

@@ -288,6 +288,28 @@ describe('Survey Hangar 1', () => {
     return visit;
   }
 
+  it('yields the station PA to a call and drops an expired arrival after another visit', () => {
+    const visit = launch();
+    expect(visit.access.restore(mark)).toBe(true);
+    const { comms } = session;
+    comms.enabled = true;
+    comms.update(visit, 1);
+    expect(comms.notice()?.text).toMatch(/Survey Hangar One/);
+    comms.busy = true;
+    comms.update(visit, 2);
+    expect(comms.notice()).toBeNull();
+    comms.update(undefined, 3);
+    comms.update(visit, 4);
+    comms.busy = false;
+    comms.update(visit, 11);
+    expect(comms.notice()).toBeNull();
+    comms.update(undefined, 12);
+    comms.update(visit, 13);
+    expect(comms.notice()?.text).toMatch(/Survey/);
+    comms.update(undefined, 14);
+    expect(comms.notice()).toBeNull();
+  });
+
   it('leaves the lab berth in the same worn ship instead of restarting the scenario', () => {
     const visit = launch();
     expect(session.requestAccess()).toBe(true);
