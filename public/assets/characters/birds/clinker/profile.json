@@ -1,0 +1,44 @@
+{
+  "id": "clinker",
+  "factionId": "birds",
+  "name": "Clinker",
+  "species": "Palm cockatoo",
+  "role": "Scrapyard foreman",
+  "disposition": "ruffian",
+  "bio": "Clinker drums on incoming hulls to find hidden compartments. Anything that rattles loose before the scales settle goes straight into his locker.",
+  "sampleLine": "You sold me an empty hull. Want to buy back the contents?",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

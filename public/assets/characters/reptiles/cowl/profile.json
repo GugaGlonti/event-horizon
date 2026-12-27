@@ -1,0 +1,44 @@
+{
+  "id": "cowl",
+  "factionId": "reptiles",
+  "name": "Cowl",
+  "species": "Spectacled cobra",
+  "role": "Witness escort",
+  "disposition": "serious",
+  "bio": "Cowl takes dockworkers to testify against their employers. She books a cabin under her own name on every ferry out of port.",
+  "sampleLine": "Keep your ticket folded. I’ll tell you when to change ships.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

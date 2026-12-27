@@ -1,11 +1,36 @@
 import { describe, expect, it } from 'vitest';
+import { faces, roster } from '@/engine/fleet/career';
 import { productionAssets } from '@/features/assets/assetCatalogue';
 import { movementPlan } from '../scripts/characterCoverage';
 
+describe('Character catalogue', () => {
+  it('offers 16 distinct named portraits per faction, separate from the flight pilot', () => {
+    const factions = ['dogs', 'felines', 'primates', 'bears', 'birds', 'reptiles'];
+    expect(faces).toHaveLength(16 * factions.length);
+    expect(new Set(faces.map((id) => roster[id].name)).size).toBe(faces.length);
+    for (const faction of factions) {
+      const members = faces.filter((id) => roster[id].folder === `${faction}/${id}`);
+      expect(members, faction).toHaveLength(16);
+      expect(new Set(members.map((id) => roster[id].disposition))).toEqual(
+        new Set(['friendly', 'serious', 'ruffian', 'villainous']),
+      );
+    }
+    expect(faces).not.toContain('pilot');
+  });
+});
+
 describe('Character tracker movement coverage', () => {
-  it('distinguishes the cassowary from flying birds and plans reptile movement by species', () => {
+  it('distinguishes flightless birds and plans reptile movement by species', () => {
     expect(movementPlan('birds', 'spur')).not.toContain('Fly');
+    expect(movementPlan('birds', 'sounder')).not.toContain('Fly');
+    expect(movementPlan('birds', 'sounder')).toContain('Swim');
+    expect(movementPlan('birds', 'plummet')).toEqual(expect.arrayContaining(['Fly', 'Dive']));
     expect(movementPlan('birds', 'juniper')).toContain('Fly');
+    expect(movementPlan('reptiles', 'cowl')).not.toContain('Walk');
+    expect(movementPlan('reptiles', 'torque')).toEqual(
+      expect.arrayContaining(['Slither', 'Climb']),
+    );
+    expect(movementPlan('reptiles', 'knurl')).not.toContain('Swim');
     expect(movementPlan('reptiles', 'glint')).toContain('Climb');
     expect(movementPlan('reptiles', 'silt')).toContain('Swim');
     expect(movementPlan('reptiles', 'bastion')).not.toContain('Jump');

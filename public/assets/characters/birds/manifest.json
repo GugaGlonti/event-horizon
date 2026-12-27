@@ -16,6 +16,54 @@
     {
       "id": "spur",
       "profile": "spur/profile.json"
+    },
+    {
+      "id": "keening",
+      "profile": "keening/profile.json"
+    },
+    {
+      "id": "plummet",
+      "profile": "plummet/profile.json"
+    },
+    {
+      "id": "sundial",
+      "profile": "sundial/profile.json"
+    },
+    {
+      "id": "sounder",
+      "profile": "sounder/profile.json"
+    },
+    {
+      "id": "finial",
+      "profile": "finial/profile.json"
+    },
+    {
+      "id": "vellum",
+      "profile": "vellum/profile.json"
+    },
+    {
+      "id": "sprig",
+      "profile": "sprig/profile.json"
+    },
+    {
+      "id": "tiller",
+      "profile": "tiller/profile.json"
+    },
+    {
+      "id": "clinker",
+      "profile": "clinker/profile.json"
+    },
+    {
+      "id": "riptide",
+      "profile": "riptide/profile.json"
+    },
+    {
+      "id": "pyre",
+      "profile": "pyre/profile.json"
+    },
+    {
+      "id": "cinder",
+      "profile": "cinder/profile.json"
     }
   ]
 }

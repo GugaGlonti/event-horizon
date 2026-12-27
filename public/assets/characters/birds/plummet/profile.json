@@ -1,0 +1,44 @@
+{
+  "id": "plummet",
+  "factionId": "birds",
+  "name": "Plummet",
+  "species": "Atlantic puffin",
+  "role": "Sea rescue diver",
+  "disposition": "serious",
+  "bio": "Plummet checks the underside of every floating wreck before the tugs take up slack. She once found three passengers breathing in a pocket of air under a wing.",
+  "sampleLine": "Hold her steady. If she rolls, we lose their air pocket.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

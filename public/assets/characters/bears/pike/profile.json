@@ -1,0 +1,44 @@
+{
+  "id": "pike",
+  "factionId": "bears",
+  "name": "Pike",
+  "species": "Syrian brown bear",
+  "role": "Freight inspector",
+  "disposition": "serious",
+  "bio": "Pike follows a crooked stack of cargo all the way back to the loading bay. He stays to help repack it, even when the last shuttle has gone.",
+  "sampleLine": "I can hear that crate shifting. Bring her back and we'll lash it down together.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

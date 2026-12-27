@@ -1,0 +1,44 @@
+{
+  "id": "ember",
+  "factionId": "bears",
+  "name": "Ember",
+  "species": "Cinnamon bear",
+  "role": "Forest ranger",
+  "disposition": "friendly",
+  "bio": "Ember walks the perimeter of the landing field at dusk, hanging little bells on the trail home. Lost hikers often find her by the tune she whistles back.",
+  "sampleLine": "I hear your bell. Keep ringing it and I'll come to you.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "knurl",
+  "factionId": "reptiles",
+  "name": "Knurl",
+  "species": "Thorny devil",
+  "role": "Demolition chief",
+  "disposition": "serious",
+  "bio": "Knurl cuts derelict ships apart in orbit. Before the first charge goes off, he listens for tapping through the hull in case the crew count was wrong.",
+  "sampleLine": "Cut the winch. I heard three knocks from the hold.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

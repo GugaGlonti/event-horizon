@@ -1,0 +1,44 @@
+{
+  "id": "lodestar",
+  "factionId": "felines",
+  "name": "Lodestar",
+  "species": "Canada lynx",
+  "role": "Glacier surveyor",
+  "disposition": "serious",
+  "bio": "Lodestar drills a line of cores across every proposed landing site at Rime Survey. The crew can tell how the ice looks by how far she parks the drill from the ship.",
+  "sampleLine": "That blue seam runs under your landing gear. Lift straight up.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

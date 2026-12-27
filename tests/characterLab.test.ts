@@ -38,7 +38,12 @@ import { SHIP_MODELS } from '@/engine/fleet/definitions';
 import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
 import { resolveRealm, validateRealm } from '@/engine/realms/realmWorlds';
 import { walkingCourse } from '@/engine/realms/walkingCourse';
-import { bearIds, dogLineupIds, productionAsset } from '@/features/assets/assetCatalogue';
+import {
+  bearIds,
+  dogLineupIds,
+  productionAsset,
+  productionAssets,
+} from '@/features/assets/assetCatalogue';
 import { characterPlayback } from '@/features/assets/characterPlayback';
 import { prepareCanopy } from '@/features/characters/boardingCanopy';
 import { headroom, inspectFit } from '@/features/characters/fitReview';
@@ -854,14 +859,15 @@ it.each([1.08, 3])(
 );
 
 describe('animal reference lineups', () => {
-  it('includes every named dog and bear once, separately from the customizable pilot', () => {
+  it('includes every rigged dog and bear once, separately from the customizable pilot', () => {
     const ids = (faction: string) => {
       const file = readFileSync(`public/assets/characters/${faction}/manifest.json`, 'utf8');
       const roster: { characters: { id: string }[] } = JSON.parse(file);
       return roster.characters.map(({ id }) => `crew-${id}`).sort();
     };
     expect(dogLineupIds.flat().sort()).toEqual([...ids('dogs'), 'crew-pilot'].sort());
-    expect([...bearIds].sort()).toEqual(ids('bears'));
+    const rigged = new Set(productionAssets.map(({ id }) => id));
+    expect([...bearIds].sort()).toEqual(ids('bears').filter((id) => rigged.has(id)));
     for (const group of [...dogLineupIds, bearIds]) {
       expect(group.length).toBeGreaterThanOrEqual(3);
       expect(group.length).toBeLessThanOrEqual(4);

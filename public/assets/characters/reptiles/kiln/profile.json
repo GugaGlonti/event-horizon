@@ -1,0 +1,44 @@
+{
+  "id": "kiln",
+  "factionId": "reptiles",
+  "name": "Kiln",
+  "species": "Bearded dragon",
+  "role": "Galley baker",
+  "disposition": "friendly",
+  "bio": "Kiln keeps a jar of sourdough alive on a long-haul freighter. Every time a deckhand leaves to captain a ship, a little of the starter goes along.",
+  "sampleLine": "Feed it when you come off watch. Give it a name if you like.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

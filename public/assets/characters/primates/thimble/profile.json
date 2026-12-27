@@ -1,0 +1,44 @@
+{
+  "id": "thimble",
+  "factionId": "primates",
+  "name": "Thimble",
+  "species": "Golden lion tamarin",
+  "role": "Medical transfer liaison",
+  "disposition": "friendly",
+  "bio": "Thimble learns the names of everyone aboard before a medical transfer. On long flights she stays on the channel until the last relative gets an update.",
+  "sampleLine": "Your brother’s awake. Shall I put him on?",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

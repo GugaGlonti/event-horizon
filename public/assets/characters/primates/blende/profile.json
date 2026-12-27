@@ -1,0 +1,44 @@
+{
+  "id": "blende",
+  "factionId": "primates",
+  "name": "Blende",
+  "species": "Pygmy slow loris",
+  "role": "Observatory technician",
+  "disposition": "serious",
+  "bio": "Blende took over the night watch when three crews wrote off the same faint flash as a lens defect. She still has the thank-you note from the pilot they found.",
+  "sampleLine": "There. Just below the ring. That’s the third flash in nine seconds.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

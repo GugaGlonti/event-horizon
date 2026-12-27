@@ -1,0 +1,44 @@
+{
+  "id": "masque",
+  "factionId": "primates",
+  "name": "Masque",
+  "species": "De Brazza’s monkey",
+  "role": "Treaty interpreter",
+  "disposition": "serious",
+  "bio": "Masque keeps the original recordings of every truce he has witnessed. Once, a dispute over a single word kept two patrols in orbit for nine days.",
+  "sampleLine": "They agreed to withdraw. Nobody agreed to surrender.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

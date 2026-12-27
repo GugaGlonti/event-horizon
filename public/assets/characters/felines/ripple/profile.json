@@ -1,0 +1,44 @@
+{
+  "id": "ripple",
+  "factionId": "felines",
+  "name": "Ripple",
+  "species": "Fishing cat",
+  "role": "Sea rescue coordinator",
+  "disposition": "serious",
+  "bio": "Ripple marks the drift of every empty life jacket recovered off Pelagos Haven. Twice, a second search along that line has brought a crew home.",
+  "sampleLine": "Keep the beacon above water. I have six lights and seven names.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

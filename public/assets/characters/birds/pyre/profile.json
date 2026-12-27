@@ -1,0 +1,44 @@
+{
+  "id": "pyre",
+  "factionId": "birds",
+  "name": "Pyre",
+  "species": "Bearded vulture",
+  "role": "Wreck auctioneer",
+  "disposition": "villainous",
+  "bio": "Pyre buys the debts of missing crews and auctions their ships while the search is still underway. His best customers get the distress coordinates with their receipt.",
+  "sampleLine": "Of course the beacon still works. How else would you find your purchase?",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

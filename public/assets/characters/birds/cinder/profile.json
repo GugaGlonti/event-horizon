@@ -1,0 +1,44 @@
+{
+  "id": "cinder",
+  "factionId": "birds",
+  "name": "Cinder",
+  "species": "Common starling",
+  "role": "Counterfeit dispatcher",
+  "disposition": "villainous",
+  "bio": "Cinder studies recorded departures until she can imitate the duty officer down to the cough. Her diversions leave valuable cargo alone at deserted berths.",
+  "sampleLine": "Change of berth, captain. Leave the seals intact and send your escort home.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

@@ -179,6 +179,114 @@
     "bio": "Regent offers emergency relief to ports in exchange for control of their docks. The balloons at his signing ceremonies are larger than the print in his contracts.",
     "sampleLine": "Of course you can decline. Shall I tell your dispatchers that myself?"
   },
+  "saffron": {
+    "folder": "felines/saffron",
+    "name": "Saffron",
+    "species": "Sand cat",
+    "role": "Seed bank curator",
+    "disposition": "friendly",
+    "bio": "Saffron sends a packet of kitchen herbs with every colony shipment. She asks for a photograph of the first green shoot and pins it above the cold lockers.",
+    "sampleLine": "I kept some of your mother’s basil here. I can send it on the next flight."
+  },
+  "ripple": {
+    "folder": "felines/ripple",
+    "name": "Ripple",
+    "species": "Fishing cat",
+    "role": "Sea rescue coordinator",
+    "disposition": "serious",
+    "bio": "Ripple marks the drift of every empty life jacket recovered off Pelagos Haven. Twice, a second search along that line has brought a crew home.",
+    "sampleLine": "Keep the beacon above water. I have six lights and seven names."
+  },
+  "spool": {
+    "folder": "felines/spool",
+    "name": "Spool",
+    "species": "Pallas’s cat",
+    "role": "Suit tailor",
+    "disposition": "friendly",
+    "bio": "Spool cuts pressure liners for crews who spend months in the same suit. He leaves a little room behind the collar for a letter or a photograph.",
+    "sampleLine": "Turn your head all the way around. Good. Now tell me where it rubs."
+  },
+  "meridian": {
+    "folder": "felines/meridian",
+    "name": "Meridian",
+    "species": "Caracal",
+    "role": "Jump cartographer",
+    "disposition": "serious",
+    "bio": "Meridian traces the path of every moon near a jump corridor. Her first published chart carries a single handwritten correction from a pilot who came through at the wrong hour.",
+    "sampleLine": "Hold your jump. In ninety seconds that moon will be across your exit."
+  },
+  "lodestar": {
+    "folder": "felines/lodestar",
+    "name": "Lodestar",
+    "species": "Canada lynx",
+    "role": "Glacier surveyor",
+    "disposition": "serious",
+    "bio": "Lodestar drills a line of cores across every proposed landing site at Rime Survey. The crew can tell how the ice looks by how far she parks the drill from the ship.",
+    "sampleLine": "That blue seam runs under your landing gear. Lift straight up."
+  },
+  "inkwell": {
+    "folder": "felines/inkwell",
+    "name": "Inkwell",
+    "species": "Black jaguar",
+    "role": "Customs investigator",
+    "disposition": "serious",
+    "bio": "Inkwell traces stolen medical freight through the dates on the return crates. He gives the dockhands a chance to talk before their foreman arrives.",
+    "sampleLine": "This crate came back three days before it left. Who signed for it?"
+  },
+  "fizz": {
+    "folder": "felines/fizz",
+    "name": "Fizz",
+    "species": "Cheetah",
+    "role": "Circuit racer",
+    "disposition": "ruffian",
+    "bio": "Fizz lost her place on the circuit for cutting through a closed freight lane. Half the rookies still come to her for lessons in taking a corner.",
+    "sampleLine": "You can have the inside line. You’ll need it."
+  },
+  "ruckus": {
+    "folder": "felines/ruckus",
+    "name": "Ruckus",
+    "species": "Bobcat",
+    "role": "Tug skipper",
+    "disposition": "ruffian",
+    "bio": "Ruckus keeps a rack of bent tow hooks above his bunk. He can name the captain who argued with him over each one.",
+    "sampleLine": "You hired me to pull. Quit trying to steer."
+  },
+  "ricochet": {
+    "folder": "felines/ricochet",
+    "name": "Ricochet",
+    "species": "Ocelot",
+    "role": "Range safety officer",
+    "disposition": "serious",
+    "bio": "Ricochet accounts for every practice round fired on her watch. Once she held a squadron on the pad until a miner found a slug embedded in his ore cart.",
+    "sampleLine": "Cease fire. I have a return beyond the target."
+  },
+  "velvet": {
+    "folder": "felines/velvet",
+    "name": "Velvet",
+    "species": "Cougar",
+    "role": "Shipping magnate",
+    "disposition": "villainous",
+    "bio": "Velvet buys the last few berths on a crowded evacuation flight. By the time the departure bell sounds, whole families have signed on to work her ships.",
+    "sampleLine": "I can seat you together. How soon can your eldest start?"
+  },
+  "lien": {
+    "folder": "felines/lien",
+    "name": "Lien",
+    "species": "Serval",
+    "role": "Claims adjuster",
+    "disposition": "villainous",
+    "bio": "Lien lets repair bills pile up while she reviews a claim. A buyer from her office usually turns up just before the yard starts charging storage.",
+    "sampleLine": "Leave me the keys and I can make the yard fees disappear."
+  },
+  "vespers": {
+    "folder": "felines/vespers",
+    "name": "Vespers",
+    "species": "Clouded leopard",
+    "role": "Flight recorder analyst",
+    "disposition": "serious",
+    "bio": "Vespers listens to the cabin noise on a damaged recorder before reading the transcript. A faint change in the fan pitch once cleared a pilot of negligence.",
+    "sampleLine": "Play it again from the last turn. Listen underneath the voices."
+  },
   "bramble": {
     "folder": "primates/bramble",
     "name": "Bramble",
@@ -214,6 +322,114 @@
     "disposition": "villainous",
     "bio": "Gaunt keeps remote stations afloat on invented inspection fees. He can recite the holding charge for a relief shuttle faster than he can say its pilot's name.",
     "sampleLine": "Your appeal is in the queue. Your storage fees have already cleared."
+  },
+  "thimble": {
+    "folder": "primates/thimble",
+    "name": "Thimble",
+    "species": "Golden lion tamarin",
+    "role": "Medical transfer liaison",
+    "disposition": "friendly",
+    "bio": "Thimble learns the names of everyone aboard before a medical transfer. On long flights she stays on the channel until the last relative gets an update.",
+    "sampleLine": "Your brother’s awake. Shall I put him on?"
+  },
+  "larkspur": {
+    "folder": "primates/larkspur",
+    "name": "Larkspur",
+    "species": "Ring-tailed lemur",
+    "role": "Shift mechanic",
+    "disposition": "friendly",
+    "bio": "Larkspur’s apprentices made her a crown out of a scrap bearing after she saved the night shift from a month of unpaid overtime. She wears it to every wage hearing.",
+    "sampleLine": "Sign your hours before you go. I’ll see they pay you for the walk back, too."
+  },
+  "blende": {
+    "folder": "primates/blende",
+    "name": "Blende",
+    "species": "Pygmy slow loris",
+    "role": "Observatory technician",
+    "disposition": "serious",
+    "bio": "Blende took over the night watch when three crews wrote off the same faint flash as a lens defect. She still has the thank-you note from the pilot they found.",
+    "sampleLine": "There. Just below the ring. That’s the third flash in nine seconds."
+  },
+  "sextant": {
+    "folder": "primates/sextant",
+    "name": "Sextant",
+    "species": "Black-and-white colobus",
+    "role": "Harbour master",
+    "disposition": "serious",
+    "bio": "Sextant closed the approaches to Port Helios on the strength of a single tug report. The first freighter through at dawn came back with ice on both intakes.",
+    "sampleLine": "Your clearance expired when the wind turned. Hold above the basin."
+  },
+  "chisel": {
+    "folder": "primates/chisel",
+    "name": "Chisel",
+    "species": "Chimpanzee",
+    "role": "Hull surveyor",
+    "disposition": "serious",
+    "bio": "Chisel carries a strip of hull plating from the first ship he cleared for flight. He makes every new inspector find the crack he missed.",
+    "sampleLine": "Run your light along the seam. Slower. There."
+  },
+  "tocsin": {
+    "folder": "primates/tocsin",
+    "name": "Tocsin",
+    "species": "Siamang",
+    "role": "Evacuation marshal",
+    "disposition": "serious",
+    "bio": "Tocsin runs drills with the public address system switched off. Every deck warden learns to recognize her call through a closed shutter.",
+    "sampleLine": "Leave the freight. I need that lift empty on the clinic level."
+  },
+  "shank": {
+    "folder": "primates/shank",
+    "name": "Shank",
+    "species": "Panamanian white-faced capuchin",
+    "role": "Blockade pilot",
+    "disposition": "ruffian",
+    "bio": "Shank flew medicine through an ore embargo and sent the patrol captain a copy of the receipt. He keeps a berth open for anyone willing to fly the return leg.",
+    "sampleLine": "They’ve got my description. You take the clean ship."
+  },
+  "tumble": {
+    "folder": "primates/tumble",
+    "name": "Tumble",
+    "species": "Common squirrel monkey",
+    "role": "Salvage poacher",
+    "disposition": "ruffian",
+    "bio": "Tumble races the breakers to abandoned freighters for the salvage rights. Two shipyards have banned him for cutting the nameplates off wrecks they already own.",
+    "sampleLine": "Read the name on your permit. Now find it on that hull."
+  },
+  "wick": {
+    "folder": "primates/wick",
+    "name": "Wick",
+    "species": "Aye-aye",
+    "role": "Acoustic inspector",
+    "disposition": "serious",
+    "bio": "Wick taps along a station’s pipework one joint at a time. She shut down a whole passenger terminal over a change in pitch that only showed up at full load.",
+    "sampleLine": "Start the second pump again. Keep the channel quiet."
+  },
+  "prefect": {
+    "folder": "primates/prefect",
+    "name": "Prefect",
+    "species": "Proboscis monkey",
+    "role": "Berth concessionaire",
+    "disposition": "villainous",
+    "bio": "Prefect bought the last independent fuel pier on a busy freight route. His clerks watch the incoming fuel readings before they quote a price.",
+    "sampleLine": "The posted rate is for ships that can reach the next station."
+  },
+  "auger": {
+    "folder": "primates/auger",
+    "name": "Auger",
+    "species": "Gelada",
+    "role": "Claims examiner",
+    "disposition": "villainous",
+    "bio": "Auger offers bereaved families a quick settlement in exchange for the flight recorder. The same yard pays his office to certify its repairs.",
+    "sampleLine": "Leave the recorder with me. I can release the funds this afternoon."
+  },
+  "masque": {
+    "folder": "primates/masque",
+    "name": "Masque",
+    "species": "De Brazza’s monkey",
+    "role": "Treaty interpreter",
+    "disposition": "serious",
+    "bio": "Masque keeps the original recordings of every truce he has witnessed. Once, a dispute over a single word kept two patrols in orbit for nine days.",
+    "sampleLine": "They agreed to withdraw. Nobody agreed to surrender."
   },
   "hearth": {
     "folder": "bears/hearth",
@@ -251,6 +467,114 @@
     "bio": "Guile leaves fresh fruit at every station office he visits. By the time the basket is empty, the office usually owes him rent.",
     "sampleLine": "We can keep the station open. We'll discuss whose name goes on it later."
   },
+  "kettle": {
+    "folder": "bears/kettle",
+    "name": "Kettle",
+    "species": "Giant panda",
+    "role": "Night cook",
+    "disposition": "friendly",
+    "bio": "Kettle sets a bowl aside whenever a tug misses the supper bell. There are nights when half the galley is sitting on a low flame.",
+    "sampleLine": "You got in just in time. I've been calling this breakfast for an hour."
+  },
+  "fennel": {
+    "folder": "bears/fennel",
+    "name": "Fennel",
+    "species": "Spectacled bear",
+    "role": "Orbital gardener",
+    "disposition": "friendly",
+    "bio": "Fennel grows a patch of home soil for every crew on the ring. She can tell whose ship just docked by the herbs missing from the beds.",
+    "sampleLine": "Go on, take the whole pot. Rosemary travels better with a window seat."
+  },
+  "trestle": {
+    "folder": "bears/trestle",
+    "name": "Trestle",
+    "species": "Kodiak bear",
+    "role": "Bridge engineer",
+    "disposition": "friendly",
+    "bio": "Trestle invites the youngest resident on each island to make the first crossing of a new bridge. One small passenger insisted on going by tricycle.",
+    "sampleLine": "I'll walk across with you. We can stop in the middle and wave at the boats."
+  },
+  "truffle": {
+    "folder": "bears/truffle",
+    "name": "Truffle",
+    "species": "Sloth bear",
+    "role": "Bakery courier",
+    "disposition": "friendly",
+    "bio": "Truffle carries fresh rolls to the survey crews at dawn. The flight log has a column for turbulence and another for the state of the icing.",
+    "sampleLine": "Tell North I landed the cake. He can start lighting the candles."
+  },
+  "ember": {
+    "folder": "bears/ember",
+    "name": "Ember",
+    "species": "Cinnamon bear",
+    "role": "Forest ranger",
+    "disposition": "friendly",
+    "bio": "Ember walks the perimeter of the landing field at dusk, hanging little bells on the trail home. Lost hikers often find her by the tune she whistles back.",
+    "sampleLine": "I hear your bell. Keep ringing it and I'll come to you."
+  },
+  "dory": {
+    "folder": "bears/dory",
+    "name": "Dory",
+    "species": "Kermode bear",
+    "role": "Harbor ferry captain",
+    "disposition": "friendly",
+    "bio": "Dory takes the long way round the breakwater when a ship is launching. The regulars have learned to leave the bow seats free for first-timers.",
+    "sampleLine": "Come up front. You'll see the engines light before you hear a thing."
+  },
+  "sorrel": {
+    "folder": "bears/sorrel",
+    "name": "Sorrel",
+    "species": "Himalayan brown bear",
+    "role": "Mountain flight nurse",
+    "disposition": "serious",
+    "bio": "Sorrel has a map of every roof on the ridge that will take a rescue skiff. She checks it after each snowfall and remembers who lives under each one.",
+    "sampleLine": "Leave the porch light on. I'll see it through the snow."
+  },
+  "button": {
+    "folder": "bears/button",
+    "name": "Button",
+    "species": "Asiatic black bear",
+    "role": "Instrument watchmaker",
+    "disposition": "friendly",
+    "bio": "Button keeps a drawer of broken cockpit clocks for apprentices to take apart. Every so often he finds one ticking away in there.",
+    "sampleLine": "That little spring goes in last. I spent my first winter looking for mine."
+  },
+  "marzipan": {
+    "folder": "bears/marzipan",
+    "name": "Marzipan",
+    "species": "Qinling panda",
+    "role": "School shuttle pilot",
+    "disposition": "friendly",
+    "bio": "Marzipan lets a different passenger read the morning approach checklist each day. The children voted to add a final check for forgotten lunches.",
+    "sampleLine": "Landing gear down, flaps set. Has anybody seen a blue lunch tin?"
+  },
+  "brine": {
+    "folder": "bears/brine",
+    "name": "Brine",
+    "species": "Kamchatka brown bear",
+    "role": "Dockside prizefighter",
+    "disposition": "ruffian",
+    "bio": "Brine takes on all comers in the old freight shed. Win or lose, he spends the purse buying breakfast for the early shift.",
+    "sampleLine": "Three rounds, then we eat. You've got a good left. Mind the teapot."
+  },
+  "pike": {
+    "folder": "bears/pike",
+    "name": "Pike",
+    "species": "Syrian brown bear",
+    "role": "Freight inspector",
+    "disposition": "serious",
+    "bio": "Pike follows a crooked stack of cargo all the way back to the loading bay. He stays to help repack it, even when the last shuttle has gone.",
+    "sampleLine": "I can hear that crate shifting. Bring her back and we'll lash it down together."
+  },
+  "pewter": {
+    "folder": "bears/pewter",
+    "name": "Pewter",
+    "species": "Tibetan blue bear",
+    "role": "Port debt collector",
+    "disposition": "villainous",
+    "bio": "Pewter sends a handwritten card to every pilot who pays off a loan. Tucked inside is an invoice for the postage, due yesterday.",
+    "sampleLine": "Of course you can keep the ship. How attached are you to the engines?"
+  },
   "juniper": {
     "folder": "birds/juniper",
     "name": "Juniper",
@@ -287,6 +611,114 @@
     "bio": "Spur suspends landing permits until the station offices learn whose calls to return first. He schedules his inspections just ahead of supply deliveries.",
     "sampleLine": "Park wherever you like. You can have the departure codes after our meeting."
   },
+  "keening": {
+    "folder": "birds/keening",
+    "name": "Keening",
+    "species": "Red-tailed hawk",
+    "role": "Search flight leader",
+    "disposition": "serious",
+    "bio": "Keening marks the last place a missing pilot could have seen a light. More than once, a search has ended at the next lit window.",
+    "sampleLine": "Leave that cabin light on. Someone out there may be steering by it."
+  },
+  "plummet": {
+    "folder": "birds/plummet",
+    "name": "Plummet",
+    "species": "Atlantic puffin",
+    "role": "Sea rescue diver",
+    "disposition": "serious",
+    "bio": "Plummet checks the underside of every floating wreck before the tugs take up slack. She once found three passengers breathing in a pocket of air under a wing.",
+    "sampleLine": "Hold her steady. If she rolls, we lose their air pocket."
+  },
+  "sundial": {
+    "folder": "birds/sundial",
+    "name": "Sundial",
+    "species": "Grey crowned crane",
+    "role": "Convoy commodore",
+    "disposition": "serious",
+    "bio": "Sundial drills his captains in the old lamp code before each crossing. Raiders listening in on the convoy once heard an hour of weather reports while the fleet changed course.",
+    "sampleLine": "Watch the flagship for orders. From here on, we talk about the weather."
+  },
+  "sounder": {
+    "folder": "birds/sounder",
+    "name": "Sounder",
+    "species": "Emperor penguin",
+    "role": "Ice surveyor",
+    "disposition": "serious",
+    "bio": "Sounder studies the echoes beneath the Rime landing field. When the evening crew hears him order a second pass, they start moving the heavy equipment.",
+    "sampleLine": "That second echo is open water. Take the drill back to the ridge."
+  },
+  "finial": {
+    "folder": "birds/finial",
+    "name": "Finial",
+    "species": "Great hornbill",
+    "role": "Dock crane operator",
+    "disposition": "serious",
+    "bio": "Finial learned to lift cargo in a yard where the radios cut out whenever a ship fired its engines. Every loader on his deck knows the same five wing signals.",
+    "sampleLine": "Watch my left wing. When it drops, step clear."
+  },
+  "vellum": {
+    "folder": "birds/vellum",
+    "name": "Vellum",
+    "species": "Secretarybird",
+    "role": "Flight accident investigator",
+    "disposition": "serious",
+    "bio": "Vellum interviews the youngest deckhand first. She wants to hear what happened before the captain has time to tell the crew what they saw.",
+    "sampleLine": "Start with the noise. We can put a name to it later."
+  },
+  "sprig": {
+    "folder": "birds/sprig",
+    "name": "Sprig",
+    "species": "European robin",
+    "role": "Clinic orderly",
+    "disposition": "friendly",
+    "bio": "Sprig grows a cutting from each plant that survives a trip to the clinic. Patients who come back for a checkup get to take one home.",
+    "sampleLine": "Your mint has put down roots. I saved you the sunny bunk."
+  },
+  "tiller": {
+    "folder": "birds/tiller",
+    "name": "Tiller",
+    "species": "Blue-and-yellow macaw",
+    "role": "Fog signal keeper",
+    "disposition": "friendly",
+    "bio": "Tiller tuned the foghorns at Pelagos Haven to match the hum of each pier’s cables. Local crews can pick out their berth with their eyes closed.",
+    "sampleLine": "Hear that low hum? That’s the old pier. You’re nearly home."
+  },
+  "clinker": {
+    "folder": "birds/clinker",
+    "name": "Clinker",
+    "species": "Palm cockatoo",
+    "role": "Scrapyard foreman",
+    "disposition": "ruffian",
+    "bio": "Clinker drums on incoming hulls to find hidden compartments. Anything that rattles loose before the scales settle goes straight into his locker.",
+    "sampleLine": "You sold me an empty hull. Want to buy back the contents?"
+  },
+  "riptide": {
+    "folder": "birds/riptide",
+    "name": "Riptide",
+    "species": "Osprey",
+    "role": "Independent tow pilot",
+    "disposition": "ruffian",
+    "bio": "Riptide collects the flags of rival tugs she beats to a job. She flies them from her stern on the slow trip back into port.",
+    "sampleLine": "Already got a line on her. You can race me back if you like."
+  },
+  "pyre": {
+    "folder": "birds/pyre",
+    "name": "Pyre",
+    "species": "Bearded vulture",
+    "role": "Wreck auctioneer",
+    "disposition": "villainous",
+    "bio": "Pyre buys the debts of missing crews and auctions their ships while the search is still underway. His best customers get the distress coordinates with their receipt.",
+    "sampleLine": "Of course the beacon still works. How else would you find your purchase?"
+  },
+  "cinder": {
+    "folder": "birds/cinder",
+    "name": "Cinder",
+    "species": "Common starling",
+    "role": "Counterfeit dispatcher",
+    "disposition": "villainous",
+    "bio": "Cinder studies recorded departures until she can imitate the duty officer down to the cough. Her diversions leave valuable cargo alone at deserted berths.",
+    "sampleLine": "Change of berth, captain. Leave the seals intact and send your escort home."
+  },
   "glint": {
     "folder": "reptiles/glint",
     "name": "Glint",
@@ -322,5 +754,113 @@
     "disposition": "villainous",
     "bio": "Silt gives rival ports attractive berthing terms until they depend on his dispatchers. Then he starts deciding which crews get to fly.",
     "sampleLine": "Your ships are welcome at my docks. Your terms are already on file."
+  },
+  "plumbline": {
+    "folder": "reptiles/plumbline",
+    "name": "Plumbline",
+    "species": "Jackson’s chameleon",
+    "role": "Structural surveyor",
+    "disposition": "serious",
+    "bio": "Plumbline climbs the outside of the hangar to measure how far the roof bows under snow. She once grounded an entire squadron over six millimetres.",
+    "sampleLine": "Look at the gap above that door. Yesterday I could see daylight."
+  },
+  "keels": {
+    "folder": "reptiles/keels",
+    "name": "Keels",
+    "species": "Hawksbill sea turtle",
+    "role": "Dive supervisor",
+    "disposition": "serious",
+    "bio": "Keels brings up flight recorders from the seabed off Pelagos Haven. He knows his divers well enough to tell who’s on the line by the pull of the rope.",
+    "sampleLine": "That second tug was too soft. Bring her up."
+  },
+  "cowl": {
+    "folder": "reptiles/cowl",
+    "name": "Cowl",
+    "species": "Spectacled cobra",
+    "role": "Witness escort",
+    "disposition": "serious",
+    "bio": "Cowl takes dockworkers to testify against their employers. She books a cabin under her own name on every ferry out of port.",
+    "sampleLine": "Keep your ticket folded. I’ll tell you when to change ships."
+  },
+  "knurl": {
+    "folder": "reptiles/knurl",
+    "name": "Knurl",
+    "species": "Thorny devil",
+    "role": "Demolition chief",
+    "disposition": "serious",
+    "bio": "Knurl cuts derelict ships apart in orbit. Before the first charge goes off, he listens for tapping through the hull in case the crew count was wrong.",
+    "sampleLine": "Cut the winch. I heard three knocks from the hold."
+  },
+  "ephemeris": {
+    "folder": "reptiles/ephemeris",
+    "name": "Ephemeris",
+    "species": "Tuatara",
+    "role": "Occultation astronomer",
+    "disposition": "serious",
+    "bio": "Ephemeris times the instant a star slips behind a moon. A missing second in a century of observations has kept her on the same research grant for fourteen years.",
+    "sampleLine": "Kill the landing lights, please. That faint one on the left is mine."
+  },
+  "plimsoll": {
+    "folder": "reptiles/plimsoll",
+    "name": "Plimsoll",
+    "species": "Marine iguana",
+    "role": "Harbour pilot",
+    "disposition": "serious",
+    "bio": "Plimsoll guides loaded barges through the shallows at Haven. He still marks the channel where his first tug tore its belly open on a reef.",
+    "sampleLine": "Keep the two red lamps in line until I give you the turn."
+  },
+  "damson": {
+    "folder": "reptiles/damson",
+    "name": "Damson",
+    "species": "Crested gecko",
+    "role": "Relief dispatcher",
+    "disposition": "friendly",
+    "bio": "Damson pairs stranded crews with ships that have empty bunks. She keeps a second ledger for the pets that official passenger lists leave out.",
+    "sampleLine": "Room for six on the morning shuttle. Does the little one still need a heat lamp?"
+  },
+  "kiln": {
+    "folder": "reptiles/kiln",
+    "name": "Kiln",
+    "species": "Bearded dragon",
+    "role": "Galley baker",
+    "disposition": "friendly",
+    "bio": "Kiln keeps a jar of sourdough alive on a long-haul freighter. Every time a deckhand leaves to captain a ship, a little of the starter goes along.",
+    "sampleLine": "Feed it when you come off watch. Give it a name if you like."
+  },
+  "shingle": {
+    "folder": "reptiles/shingle",
+    "name": "Shingle",
+    "species": "Shingleback skink",
+    "role": "Scrapyard derby driver",
+    "disposition": "ruffian",
+    "bio": "Shingle buys wrecks by weight and races them in the breakers’ yard. The only part she carries from one season to the next is the seat.",
+    "sampleLine": "You can have the engine on Monday. Might need a shovel."
+  },
+  "brindle": {
+    "folder": "reptiles/brindle",
+    "name": "Brindle",
+    "species": "Frilled lizard",
+    "role": "Contraband courier",
+    "disposition": "ruffian",
+    "bio": "Brindle runs banned concert recordings through customs on the public address system of a passenger ferry. Half the inspectors know the words.",
+    "sampleLine": "If they ask, that was the safety briefing."
+  },
+  "warden": {
+    "folder": "reptiles/warden",
+    "name": "Warden",
+    "species": "Alligator snapping turtle",
+    "role": "Prison contractor",
+    "disposition": "villainous",
+    "bio": "Warden bills the port for every occupied cell at midnight. His only transport for released prisoners leaves at five past.",
+    "sampleLine": "You’re free to go. The next shuttle is tomorrow."
+  },
+  "torque": {
+    "folder": "reptiles/torque",
+    "name": "Torque",
+    "species": "Emerald tree boa",
+    "role": "Power broker",
+    "disposition": "villainous",
+    "bio": "Torque cuts power to cold stores just before the night auction. By the time the lights come back, the fish belongs to her.",
+    "sampleLine": "You’ve got eleven minutes of ice left. Shall we settle on a price?"
   }
 }

@@ -1,0 +1,44 @@
+{
+  "id": "shank",
+  "factionId": "primates",
+  "name": "Shank",
+  "species": "Panamanian white-faced capuchin",
+  "role": "Blockade pilot",
+  "disposition": "ruffian",
+  "bio": "Shank flew medicine through an ore embargo and sent the patrol captain a copy of the receipt. He keeps a berth open for anyone willing to fly the return leg.",
+  "sampleLine": "They’ve got my description. You take the clean ship.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

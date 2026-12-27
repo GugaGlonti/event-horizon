@@ -1,0 +1,44 @@
+{
+  "id": "meridian",
+  "factionId": "felines",
+  "name": "Meridian",
+  "species": "Caracal",
+  "role": "Jump cartographer",
+  "disposition": "serious",
+  "bio": "Meridian traces the path of every moon near a jump corridor. Her first published chart carries a single handwritten correction from a pilot who came through at the wrong hour.",
+  "sampleLine": "Hold your jump. In ninety seconds that moon will be across your exit.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

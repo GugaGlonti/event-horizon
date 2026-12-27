@@ -1,0 +1,44 @@
+{
+  "id": "tiller",
+  "factionId": "birds",
+  "name": "Tiller",
+  "species": "Blue-and-yellow macaw",
+  "role": "Fog signal keeper",
+  "disposition": "friendly",
+  "bio": "Tiller tuned the foghorns at Pelagos Haven to match the hum of each pier’s cables. Local crews can pick out their berth with their eyes closed.",
+  "sampleLine": "Hear that low hum? That’s the old pier. You’re nearly home.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "id": "velvet",
+  "factionId": "felines",
+  "name": "Velvet",
+  "species": "Cougar",
+  "role": "Shipping magnate",
+  "disposition": "villainous",
+  "bio": "Velvet buys the last few berths on a crowded evacuation flight. By the time the departure bell sounds, whole families have signed on to work her ships.",
+  "sampleLine": "I can seat you together. How soon can your eldest start?",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

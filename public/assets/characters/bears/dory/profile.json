@@ -1,0 +1,44 @@
+{
+  "id": "dory",
+  "factionId": "bears",
+  "name": "Dory",
+  "species": "Kermode bear",
+  "role": "Harbor ferry captain",
+  "disposition": "friendly",
+  "bio": "Dory takes the long way round the breakwater when a ship is launching. The regulars have learned to leave the bow seats free for first-timers.",
+  "sampleLine": "Come up front. You'll see the engines light before you hear a thing.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

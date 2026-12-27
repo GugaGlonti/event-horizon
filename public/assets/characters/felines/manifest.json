@@ -16,6 +16,54 @@
     {
       "id": "regent",
       "profile": "regent/profile.json"
+    },
+    {
+      "id": "saffron",
+      "profile": "saffron/profile.json"
+    },
+    {
+      "id": "ripple",
+      "profile": "ripple/profile.json"
+    },
+    {
+      "id": "spool",
+      "profile": "spool/profile.json"
+    },
+    {
+      "id": "meridian",
+      "profile": "meridian/profile.json"
+    },
+    {
+      "id": "lodestar",
+      "profile": "lodestar/profile.json"
+    },
+    {
+      "id": "inkwell",
+      "profile": "inkwell/profile.json"
+    },
+    {
+      "id": "fizz",
+      "profile": "fizz/profile.json"
+    },
+    {
+      "id": "ruckus",
+      "profile": "ruckus/profile.json"
+    },
+    {
+      "id": "ricochet",
+      "profile": "ricochet/profile.json"
+    },
+    {
+      "id": "velvet",
+      "profile": "velvet/profile.json"
+    },
+    {
+      "id": "lien",
+      "profile": "lien/profile.json"
+    },
+    {
+      "id": "vespers",
+      "profile": "vespers/profile.json"
     }
   ]
 }

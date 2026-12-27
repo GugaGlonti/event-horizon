@@ -1,0 +1,44 @@
+{
+  "id": "brine",
+  "factionId": "bears",
+  "name": "Brine",
+  "species": "Kamchatka brown bear",
+  "role": "Dockside prizefighter",
+  "disposition": "ruffian",
+  "bio": "Brine takes on all comers in the old freight shed. Win or lose, he spends the purse buying breakfast for the early shift.",
+  "sampleLine": "Three rounds, then we eat. You've got a good left. Mind the teapot.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

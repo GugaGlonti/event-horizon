@@ -16,6 +16,54 @@
     {
       "id": "guile",
       "profile": "guile/profile.json"
+    },
+    {
+      "id": "kettle",
+      "profile": "kettle/profile.json"
+    },
+    {
+      "id": "fennel",
+      "profile": "fennel/profile.json"
+    },
+    {
+      "id": "trestle",
+      "profile": "trestle/profile.json"
+    },
+    {
+      "id": "truffle",
+      "profile": "truffle/profile.json"
+    },
+    {
+      "id": "ember",
+      "profile": "ember/profile.json"
+    },
+    {
+      "id": "dory",
+      "profile": "dory/profile.json"
+    },
+    {
+      "id": "sorrel",
+      "profile": "sorrel/profile.json"
+    },
+    {
+      "id": "button",
+      "profile": "button/profile.json"
+    },
+    {
+      "id": "marzipan",
+      "profile": "marzipan/profile.json"
+    },
+    {
+      "id": "brine",
+      "profile": "brine/profile.json"
+    },
+    {
+      "id": "pike",
+      "profile": "pike/profile.json"
+    },
+    {
+      "id": "pewter",
+      "profile": "pewter/profile.json"
     }
   ]
 }

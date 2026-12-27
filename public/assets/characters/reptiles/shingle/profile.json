@@ -1,0 +1,44 @@
+{
+  "id": "shingle",
+  "factionId": "reptiles",
+  "name": "Shingle",
+  "species": "Shingleback skink",
+  "role": "Scrapyard derby driver",
+  "disposition": "ruffian",
+  "bio": "Shingle buys wrecks by weight and races them in the breakers’ yard. The only part she carries from one season to the next is the seat.",
+  "sampleLine": "You can have the engine on Monday. Might need a shovel.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

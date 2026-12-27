@@ -1,0 +1,44 @@
+{
+  "id": "lien",
+  "factionId": "felines",
+  "name": "Lien",
+  "species": "Serval",
+  "role": "Claims adjuster",
+  "disposition": "villainous",
+  "bio": "Lien lets repair bills pile up while she reviews a claim. A buyer from her office usually turns up just before the yard starts charging storage.",
+  "sampleLine": "Leave me the keys and I can make the yard fees disappear.",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

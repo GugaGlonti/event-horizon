@@ -1,15 +1,16 @@
 # Star Dogs character assets
 
-The [character manifest](manifest.json) indexes six faction rosters. Each uses the same folder and
-profile format. The Star Dogs roster lives under [dogs](dogs/manifest.json), alongside
+The [character manifest](manifest.json) indexes 96 named characters across six factions, with
+16 portraits per faction. The Star Dogs roster lives under [dogs](dogs/manifest.json), alongside
 [felines](felines/manifest.json), [primates](primates/manifest.json), [bears](bears/manifest.json),
 [birds](birds/manifest.json), and [reptiles](reptiles/manifest.json).
 
 Use the faction ID and character ID together to identify a character. A profile describes the
 character's species, optional breed, role, disposition, short bio, and a sample radio line.
 Dispositions describe how to write the character. Each faction has friendly, serious, ruffian, and
-villainous characters. Gameplay relationships and playability are decided separately from these
-profiles.
+villainous characters. Dogs and bears generally use a warmer tone. Felines, primates, birds
+and reptiles lean toward a more formal radio manner. Gameplay relationships and playability
+are decided separately from these profiles.
 
 Every image and animation is a 256 × 256 WebP with an opaque dark backdrop. The dialogue library
 uses the same five moods for every character.
@@ -52,10 +53,10 @@ and beaks. Design each animal's gear and controls around its own anatomy. Use th
 for facial markings, color, expression and identifying accessories.
 
 The expressions were drawn with the built-in image generator using the original Star Dogs artwork
-as the style reference. The generation brief used a four-column, three-row atlas with square tiles,
-a species-specific head-and-shoulders design, a locked pose, fixed wardrobe and lighting, dark
-backgrounds, and magenta grid guides. The eyes and the mouth or beak change while the body holds
-position.
+and existing faction portraits as style references. Each four-column, three-row atlas uses
+square tiles with a species-specific head-and-shoulders design, a locked pose, fixed wardrobe
+and lighting, dark backgrounds and magenta grid guides. The eyes and the mouth or beak change
+while the body holds position.
 
 | Row | Column 1       | Column 2        | Column 3      | Column 4       |
 | --- | -------------- | --------------- | ------------- | -------------- |
@@ -67,3 +68,5 @@ When adding a character, trim the guides before resizing the tiles. Sequence eac
 speech drawing to make the talking clip. Use the happy and laugh drawings for the laugh, and the
 neutral and blink drawings for idle. Keep a still available for each clip and register the
 profile in its faction manifest. Add new faction manifests to the root catalogue.
+Run `npm run characters:sync` to rebuild the fleet roster and tracker, then
+`npm run characters:check` to verify both against the source files.

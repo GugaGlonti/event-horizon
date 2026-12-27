@@ -1,0 +1,44 @@
+{
+  "id": "torque",
+  "factionId": "reptiles",
+  "name": "Torque",
+  "species": "Emerald tree boa",
+  "role": "Power broker",
+  "disposition": "villainous",
+  "bio": "Torque cuts power to cold stores just before the night auction. By the time the lights come back, the fish belongs to her.",
+  "sampleLine": "You’ve got eleven minutes of ice left. Shall we settle on a price?",
+  "portrait": "portrait.webp",
+  "defaultMood": "neutral",
+  "moods": {
+    "neutral": {
+      "still": "expressions/neutral.webp",
+      "talk": "animations/talk-neutral.webp"
+    },
+    "serious": {
+      "still": "expressions/serious.webp",
+      "talk": "animations/talk-serious.webp"
+    },
+    "happy": {
+      "still": "expressions/happy.webp",
+      "talk": "animations/talk-happy.webp"
+    },
+    "angry": {
+      "still": "expressions/angry.webp",
+      "talk": "animations/talk-angry.webp"
+    },
+    "stressed": {
+      "still": "expressions/stressed.webp",
+      "talk": "animations/talk-stressed.webp"
+    }
+  },
+  "animations": {
+    "idle": {
+      "src": "animations/idle.webp",
+      "still": "expressions/neutral.webp"
+    },
+    "laugh": {
+      "src": "animations/laugh.webp",
+      "still": "expressions/happy.webp"
+    }
+  }
+}

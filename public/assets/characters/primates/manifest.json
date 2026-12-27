@@ -16,6 +16,54 @@
     {
       "id": "gaunt",
       "profile": "gaunt/profile.json"
+    },
+    {
+      "id": "thimble",
+      "profile": "thimble/profile.json"
+    },
+    {
+      "id": "larkspur",
+      "profile": "larkspur/profile.json"
+    },
+    {
+      "id": "blende",
+      "profile": "blende/profile.json"
+    },
+    {
+      "id": "sextant",
+      "profile": "sextant/profile.json"
+    },
+    {
+      "id": "chisel",
+      "profile": "chisel/profile.json"
+    },
+    {
+      "id": "tocsin",
+      "profile": "tocsin/profile.json"
+    },
+    {
+      "id": "shank",
+      "profile": "shank/profile.json"
+    },
+    {
+      "id": "tumble",
+      "profile": "tumble/profile.json"
+    },
+    {
+      "id": "wick",
+      "profile": "wick/profile.json"
+    },
+    {
+      "id": "prefect",
+      "profile": "prefect/profile.json"
+    },
+    {
+      "id": "auger",
+      "profile": "auger/profile.json"
+    },
+    {
+      "id": "masque",
+      "profile": "masque/profile.json"
     }
   ]
 }

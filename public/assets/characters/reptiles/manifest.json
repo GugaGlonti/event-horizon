@@ -16,6 +16,54 @@
     {
       "id": "silt",
       "profile": "silt/profile.json"
+    },
+    {
+      "id": "plumbline",
+      "profile": "plumbline/profile.json"
+    },
+    {
+      "id": "keels",
+      "profile": "keels/profile.json"
+    },
+    {
+      "id": "cowl",
+      "profile": "cowl/profile.json"
+    },
+    {
+      "id": "knurl",
+      "profile": "knurl/profile.json"
+    },
+    {
+      "id": "ephemeris",
+      "profile": "ephemeris/profile.json"
+    },
+    {
+      "id": "plimsoll",
+      "profile": "plimsoll/profile.json"
+    },
+    {
+      "id": "damson",
+      "profile": "damson/profile.json"
+    },
+    {
+      "id": "kiln",
+      "profile": "kiln/profile.json"
+    },
+    {
+      "id": "shingle",
+      "profile": "shingle/profile.json"
+    },
+    {
+      "id": "brindle",
+      "profile": "brindle/profile.json"
+    },
+    {
+      "id": "warden",
+      "profile": "warden/profile.json"
+    },
+    {
+      "id": "torque",
+      "profile": "torque/profile.json"
     }
   ]
 }
