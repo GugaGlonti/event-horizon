@@ -150,6 +150,8 @@ void main(){
 export const terrainFragment = /* glsl */ `
 #include <logdepthbuf_pars_fragment>
 uniform float uEnvironmentDebug,uTerrainWeight,uPatchDepth;
+uniform bool uApronActive;
+uniform mat4 uApron;
 ${lodDither}
 uniform vec3 uLight,uVegetation,uForestTone,uShade,uStone,uSediment,uFrozen,uStarlight;
 uniform float uRadius,uSeed,uDetailQuality,uSeaLevel;
@@ -217,6 +219,7 @@ vec3 microNormal(vec3 normal, float height, vec3 dx, vec3 dy) {
 
 void main(){
   #include <logdepthbuf_fragment>
+  if (uApronActive && all(lessThan(abs((uApron * vec4(vPosition,1.)).xyz),vec3(1.)))) discard;
   if (uTerrainWeight < 1. && lodNoise() >= uTerrainWeight) discard;
   vec3 normal=normalize(vNormal),up=normalize(vRadial);
   vec3 viewDelta=vPosition-cameraPosition;

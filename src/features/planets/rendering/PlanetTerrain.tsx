@@ -14,6 +14,7 @@ import {
   BufferGeometry,
   type CubeTexture,
   type Group,
+  Matrix4,
   type Mesh,
   PerspectiveCamera,
   Quaternion,
@@ -49,6 +50,7 @@ import { SurfaceInspectionContext } from '@/features/planets/rendering/surfaceIn
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useFlightStore } from '@/stores/flightStore';
 import { useSceneStore } from '@/stores/sceneStore';
+import { apronCoverage } from './apronCoverage';
 import { atmosphereUniforms } from './atmosphereMaterial';
 import { BankSurface } from './BankSurface';
 import { CityGlow, cityUniforms } from './cityGlow';
@@ -126,6 +128,8 @@ export function PlanetTerrain({
   star: CelestialDefinition | undefined;
 }) {
   const inspection = useContext(SurfaceInspectionContext);
+  const system = session.renderWorld.definition;
+  const aprons = useMemo(() => apronCoverage(system, body), [system, body]);
   const selectedMode = useSceneStore((state) => state.labDebugMode);
   const debug = import.meta.env.DEV
     ? (selectedMode ?? new URLSearchParams(location.search).get('environmentDebug'))
@@ -182,6 +186,8 @@ export function PlanetTerrain({
                 uBankBounds: { value: new Vector4() },
               }
             : {}),
+          uApron: { value: new Matrix4() },
+          uApronActive: { value: false },
           uAerial: { value: 0 },
           uLandRelief: { value: body.terrain?.relief ?? 1 },
           uSeaLevel: { value: body.ocean?.level ?? -10000 },
@@ -248,6 +254,7 @@ export function PlanetTerrain({
       previousEye: new Vector3(),
       pilot: new Vector3(),
       localEye: new Vector3(),
+      toBody: new Matrix4(),
       lead: new Vector3(),
     }),
     [],
@@ -512,6 +519,19 @@ export function PlanetTerrain({
     scratch.rotation.copy(group.quaternion).invert();
     scratch.localEye.copy(camera.position).sub(group.position).applyQuaternion(scratch.rotation);
     const distance = scratch.localEye.length();
+    const active = material.uniforms.uApronActive;
+    const apron = material.uniforms.uApron;
+    if (active && apron) {
+      active.value = false;
+      for (const site of aprons) {
+        if (site.center.distanceToSquared(scratch.localEye) > 1600 ** 2) continue;
+        group.updateMatrix();
+        scratch.toBody.copy(group.matrix).invert();
+        apron.value.multiplyMatrices(site.local, scratch.toBody);
+        active.value = true;
+        break;
+      }
+    }
     if (material.uniforms.uAerial) material.uniforms.uAerial.value = aerial.current;
     region.update.current(scratch.localEye, dt, material);
     if (!ready.current && coveredFaces === 6) {

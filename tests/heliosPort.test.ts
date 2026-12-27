@@ -1,3 +1,4 @@
+import { Vector3 as RenderPoint } from 'three';
 import { describe, expect, it } from 'vitest';
 import { CharacterController, dogs, neutralWalk } from '@/engine/characters/CharacterController';
 import { Concourse } from '@/engine/characters/concourse';
@@ -6,11 +7,13 @@ import { walkingRoute } from '@/engine/characters/portDirectory';
 import { terminalPadX } from '@/engine/characters/terminalHall';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { Vector3 } from '@/engine/math/linear';
+import { bodyRotation } from '@/engine/planetary/coordinates';
 import { haven } from '@/engine/stations/haven';
 import { helios } from '@/engine/stations/helios';
 import { portPose, stationPose, traceStation } from '@/engine/stations/stationGeometry';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
+import { apronCoverage } from '@/features/planets/rendering/apronCoverage';
 import { havenGeometry } from '@/features/stations/havenGeometry';
 import { portGeometry } from '@/features/stations/heliosGeometry';
 
@@ -115,4 +118,38 @@ describe.each([helios, haven])('$name passenger access', (terminal) => {
     }
     expect(deck.room(p)).toBe('Observation lounge');
   });
+});
+
+it('keeps terrain cuts on the rotating apron and clear of the street past its edge', () => {
+  for (const system of SYSTEMS) {
+    const world = new SystemRuntime(system);
+    world.update(38000);
+    for (const station of system.stations ?? []) {
+      if (!station.surfaceAnchor) continue;
+      const body = system.bodies.find((b) => b.id === station.parentId);
+      const center = body && world.positions.get(body.id);
+      if (!body || !center) throw Error(station.id);
+      const masks = apronCoverage(system, body);
+      const pose = stationPose(world, station);
+      const inverse = bodyRotation(body, world.time).invert();
+      const clipped = (x: number, z: number) => {
+        const p = new Vector3(x, 6.7, z)
+          .applyQuaternion(pose.orientation)
+          .add(pose.position)
+          .sub(center)
+          .applyQuaternion(inverse);
+        return masks.some(({ local }) => {
+          const v = new RenderPoint(p.x, p.y, p.z).applyMatrix4(local);
+          return Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)) < 1;
+        });
+      };
+      for (const {
+        position: [x, , z],
+      } of station.ports) {
+        expect(clipped(x, z), station.id).toBe(true);
+        expect(clipped(x + 18, z + 25), station.id).toBe(true);
+        expect(clipped(x, z + 51), station.id).toBe(false);
+      }
+    }
+  }
 });
