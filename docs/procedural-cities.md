@@ -1,5 +1,7 @@
 # City streets, skylines and public transport
 
+See [Terrain, growth and foundations](terrain-growth.md) for city recipes, engineering limits and survey measurements.
+
 ## Exploring the three production cities
 
 In the desktop development launcher open **Structure Laboratory → Cities**. Keep
@@ -28,10 +30,10 @@ The elevated city express at Helios and the moored yellow launch at Haven are sc
 
 ## Plan ownership and extension
 
-1. Keep the settlement anchor, pad transforms, block IDs and damage addresses in
+1. Keep the geographic anchor, local pad layout, block IDs and damage addresses in
    `cityPlan.ts` and `cityLayout.ts`. All positions are metres in the city's tangent
-   frame. The seeded district and road plan still owns the original lots. The three
-   profiles adjust massing within lots and add surveyed infill where there is room.
+   frame. The previous generator supplies the permanent address ledger.
+   Surveyed cities replace the original streets and positions in `urbanGrowth.ts`.
    Keep the main random sequence independent of infill. Reject overlap with roads,
    existing plots, liquid, port approaches and transit. A new interpretation of an
    existing damage key needs a snapshot migration. New lots have new keys.
@@ -44,8 +46,9 @@ The elevated city express at Helios and the moored yellow launch at Haven are sc
    decks, wall and furniture solids, doors left open in those solids, coarse
    flight envelopes, venue bounds and entries, and clear resident paths.
 3. For waterways, extend `urbanWater.ts` and use the same boundary in grading,
-   liquid queries, paving, planting, support and rendering. Haven uses half-open
-   retained channels, six cross-city bridges and a separate covered landing.
+   liquid queries, paving, planting, support and rendering. Haven retains its civic
+   canals, six cross-city bridges and covered landing. The excavated ferry
+   harbour joins the ocean through a graded eastern outlet.
    Check the entire rotated footprint of every new foundation and both banks.
    Do not derive support from the water shader.
 4. Build the matching district in `src/features/planets/rendering/urbanGeometry.ts`.
@@ -81,8 +84,8 @@ because the old world clock need not survive a reload.
 Venue interiors and cabins count as shelter. Overhangs outside remain exposed.
 Street rounds use existing residents and surveyed posts. Non-watch residents
 return to their post in a squall and resume when conditions improve. The system
-does not simulate a citywide population. The original radial district plan is still
-apparent, particularly from above. Rime uses stepped compounds on graded ground.
+does not simulate a citywide population. The three surveyed cities use distinct route plans.
+Rime uses stepped compounds on graded ground and a lower glacier network.
 Other residential floors and the research links are exterior scenery. There is
 no private-floor generator, live zoning editor or player-controlled boat.
 
@@ -109,7 +112,7 @@ intervals. Compare draws and triangle counts alongside frame times on a refresh-
 display. The network tests use an aboard fixture and two real loopback clients per
 site. The walking load scenario measures ordinary on-foot networking, not a city crowd.
 
-## Local comparison
+## Historical comparison before terrain-aware growth
 
 These are short desktop Chromium/Metal runs with the same lab camera positions
 backported to the previous generator. Times are local observations, not budgets.

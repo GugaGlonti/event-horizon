@@ -56,8 +56,20 @@ the passenger terminal. The list also includes the ring, command hub and solar a
   light. Emergency also dims the hangar lamp or selects the surface reserve circuit.
 - Diagnostics shows current render counts, resident blocks and terrain patches,
   worker failures and live deck information. Exterior wireframes show the selected
-  flight volumes. The walking overlay follows moving collision boxes. Street meshes
-  have no individual station flight boxes.
+  flight volumes. The walking overlay follows moving collision boxes. Raised decks and structural piers
+  have dedicated flight boxes. Terrain sweeps own ordinary graded streets.
+
+### Terrain & Foundations
+
+In Cities, choose **Terrain & Foundations** beside Architecture Breakdown. Compare
+Natural terrain and Engineered terrain from the same camera. Changes marks cut and
+fill. Foundations, Infrastructure, Water and shorelines, Vegetation and Complete
+separate the site layers. Regenerate previews a local combination of growth stage,
+density, direction and street pattern. Reset growth restores the original recipe.
+Expand **Elevation & profiles** to compare the city datum, individual pad heights,
+earthwork options and sections through the port, elevated roads and Haven outlet.
+See [Terrain, growth and foundations](terrain-growth.md) for sample sizes, overlap
+rules, support ownership and the browser checks.
 
 ### Checking city surroundings
 

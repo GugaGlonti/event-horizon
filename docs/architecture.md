@@ -1,5 +1,7 @@
 # Architecture and extension guide
 
+See [Terrain, growth and foundations](terrain-growth.md) for urban plans, shared support and the terrain inspection replay.
+
 See [galaxy expansion, environments, cities and traffic](galaxy-expansion.md) for the current catalogue,
 authority boundaries, streaming budgets, configuration recipes and verification limits.
 

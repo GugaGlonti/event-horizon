@@ -1,5 +1,7 @@
 # Event Horizon playtesting
 
+See [Terrain, growth and foundations](../terrain-growth.md) for urban plans, shared support and the terrain inspection replay.
+
 See [Procedural cities](../procedural-cities.md) for the six comparison cameras, ride replays and Main street returns.
 
 Use a desktop browser with WebGL 2 and a keyboard. Run `npm ci` and `npm run dev`, then open the

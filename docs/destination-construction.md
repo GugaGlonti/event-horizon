@@ -1,5 +1,7 @@
 # Destination construction
 
+See [Terrain, growth and foundations](terrain-growth.md) for urban plans, shared support and the terrain inspection replay.
+
 See [Procedural cities](procedural-cities.md) for extending a settlement beyond the port boundary.
 
 Read [the laboratory guide](structure-laboratory.md) for kit authorship, finishes,
