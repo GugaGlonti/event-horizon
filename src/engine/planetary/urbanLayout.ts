@@ -1,5 +1,6 @@
 import type { Position3 } from '@/engine/world/worldTypes';
 import type { TransitLine } from './urbanTransit';
+import type { SeaDatum } from './urbanWater';
 
 export interface UrbanBox {
   id: string;
@@ -12,6 +13,7 @@ export interface UrbanPlan {
   profile: TransitLine['site'];
   id: string;
   name: string;
+  ocean?: SeaDatum;
   pad: number;
   street: Position3;
   yaw: number;

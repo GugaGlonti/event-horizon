@@ -3,7 +3,7 @@ import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { cityParkCover } from './cityParks';
 import { ENVIRONMENT_ART, environmentArt, type LinearRgb, linearRgb } from './environmentArt';
 import type { Biome } from './environmentTypes';
-import { waterLevel } from './inlandWater';
+import { havenPlanting, waterLevel } from './inlandWater';
 import { riverAt } from './rivers';
 import { clamp01, range, surfaceNoise } from './surfaceNoise';
 import { terrainHeight, terrainNormal } from './terrain';
@@ -131,6 +131,12 @@ export function describeSurface(
         range(0.54, 0.78, moisture) *
         (1 - range(shore + 10, shore + 115, elevation)) *
         (1 - range(0.01, 0.08, slope));
+      const planting =
+        elevation > level && elevation < sea + 80 && body.id === 'pelagos'
+          ? havenPlanting(body, local) * (1 - range(0.06, 0.16, slope))
+          : 0;
+      sand *= 1 - planting * 0.94;
+      wetland *= 1 - planting * 0.85;
       green = (1 - wetland * (0.28 - riparian * 0.19)) * range(250, 266, temperature);
       forest =
         range(0.41, 0.69, moisture) *

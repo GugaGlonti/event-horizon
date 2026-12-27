@@ -2,6 +2,7 @@ import { Vector3 } from '@/engine/math/linear';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { inMarina } from './cityPlan';
 import { surfaceDirection } from './coordinates';
+import { gradeAt } from './earthworks';
 import { foundationRadius } from './foundations';
 import { impactRelief, ridgeRange, surveyRegionHeight } from './geology';
 import { shapeInlandBasins, waterLevel } from './inlandWater';
@@ -231,11 +232,23 @@ export function terrainHeight(body: CelestialDefinition, direction: Readonly<Vec
         direction.z * cosineLatitude * sineLongitude,
     );
     const distance = Math.sqrt(Math.max(0, 2 - 2 * cosine)) * body.radius;
-    if (distance > city.radius * 1.3) continue;
+    if (distance > city.radius * (city.id === 'pelagos-regional-2' ? 1.4 : 1.3)) continue;
     const east = -sineLongitude * direction.x + cosineLongitude * direction.z;
     const south =
       sineLatitude * (cosineLongitude * direction.x + sineLongitude * direction.z) -
       cosineLatitude * direction.y;
+    if (city.survey) {
+      const r = body.radius + city.elevation;
+      const scale = r / cosine;
+      const grade = gradeAt(
+        city,
+        -east * scale,
+        south * scale,
+        (body.radius + height) * cosine - r,
+      );
+      if (grade !== undefined) height = (r + grade) / cosine - body.radius;
+      continue;
+    }
     const radius = foundationRadius(city, Math.atan2(south, -east));
     const blend = smooth(clamp01((distance - radius) / (radius * 0.28)));
     const foundation = (body.radius + city.elevation) / cosine - body.radius;
@@ -327,7 +340,8 @@ export function maximumTerrainHeight(body: CelestialDefinition) {
   let height = body.terrain?.relief ?? 0;
   for (const zone of body.landingZones ?? []) height = Math.max(height, zone.elevation);
   for (const city of body.settlements ?? []) {
-    const cosine = 1 - ((city.radius * 1.3) / body.radius) ** 2 / 2;
+    const cosine =
+      1 - ((city.radius * (city.id === 'pelagos-regional-2' ? 1.4 : 1.3)) / body.radius) ** 2 / 2;
     height = Math.max(
       height,
       (body.radius + city.elevation) / Math.max(0.01, cosine) - body.radius,

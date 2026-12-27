@@ -94,7 +94,13 @@ describe('Port Helios', () => {
             const [x, , z] = box.center;
             const above = (y: number) =>
               new Vector3(x, y, z).applyQuaternion(pose.orientation).add(pose.position);
-            const hit = traceStation(world, above(900), above(0), 0.1);
+            // Follow the trace below the actual footing, including valley floors below the port.
+            const hit = traceStation(
+              world,
+              above(900),
+              above(box.center[1] - box.size[1] / 2 - 1),
+              0.1,
+            );
             expect(hit?.buildingId).toBe(box.buildingId);
             expect(hit?.velocity).toEqual(pose.velocity);
             hit?.velocity.set(999, 999, 999);

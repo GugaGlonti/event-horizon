@@ -98,7 +98,9 @@ export function validatePlanet(body: CelestialDefinition, fail: (message: string
     const up = surfaceDirection(city.latitude, city.longitude);
     const suitable = city.authored
       ? body.landable &&
-        terrainHeight(body, up) > waterLevel(body, up) + 60 &&
+        terrainHeight(body, up) >
+          waterLevel(body, up) +
+            (city.survey?.design.projects.some((p) => p.treatment === 'channel') ? 1.5 : 60) &&
         terrainNormal(body, up).dot(up) > 0.98
       : settlementSuitability(body, city.latitude, city.longitude).suitable;
     if (!suitable) fail('Unsuitable settlement terrain.');

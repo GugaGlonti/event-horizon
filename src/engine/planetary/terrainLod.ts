@@ -1,5 +1,6 @@
 import { Vector3 } from '@/engine/math/linear';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
+import { surfaceDirection } from './coordinates';
 import { describeSurface } from './surfaceDescription';
 import { surfaceHeight, terrainHeight, terrainNormal, terrainPoint } from './terrain';
 
@@ -94,6 +95,23 @@ export interface TerrainView {
   lead?: Readonly<Vector3>;
 }
 
+const harbours = new WeakMap<CelestialDefinition, Vector3[]>();
+function harbourSites(body: CelestialDefinition) {
+  const cached = harbours.get(body);
+  if (cached) return cached;
+  const cuts = (body.settlements ?? []).flatMap((city) =>
+    city.survey?.design.projects.some((p) => p.treatment === 'channel')
+      ? [
+          surfaceDirection(city.latitude, city.longitude).multiplyScalar(
+            body.radius + city.elevation,
+          ),
+        ]
+      : [],
+  );
+  harbours.set(body, cuts);
+  return cuts;
+}
+
 /** Keep coarse coverage everywhere. Spend the subdivision budget on visible projected error. */
 export function selectTerrainPatches(
   body: CelestialDefinition,
@@ -118,6 +136,9 @@ export function selectTerrainPatches(
     );
     if (bearing > Math.asin(outer / cameraRadius) + Math.asin(view.cornerSin)) return leaves;
   }
+  // The cut harbour floor can be sixty metres below its rim. Prioritise
+  // samples there while the outlet and quay are resolvable on screen.
+  const cuts = harbourSites(body);
   const error = (patch: TerrainPatch) => {
     if (patch.level >= maxDepth) return 0;
     const size = 2 / 2 ** patch.level;
@@ -165,7 +186,13 @@ export function selectTerrainPatches(
     const cell = span / resolution;
     const chordError = cell ** 2 / (8 * body.radius);
     const reliefError = Math.min((body.terrain?.baseRelief ?? relief) * 0.18, cell * 0.17);
-    const projected = ((chordError + reliefError) * (view?.pixelsPerRadian ?? 810)) / distance;
+    const cutting =
+      cell > 9 &&
+      patch.level >= 5 &&
+      cuts.some((c) => center.distanceToSquared(c) < (1500 + span * 0.7) ** 2);
+    const projected =
+      ((chordError + reliefError * (cutting ? 3.5 : 1)) * (view?.pixelsPerRadian ?? 810)) /
+      distance;
     return view?.previousSplits?.has(patchKey(patch)) ? projected * 1.18 : projected;
   };
   const errors = leaves.map(error);

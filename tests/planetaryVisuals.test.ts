@@ -60,7 +60,7 @@ const solara = required(SYSTEMS[0]),
   pelagos = required(solara.bodies.find((body) => body.id === 'pelagos'));
 
 describe('surface revision and preserved chart', () => {
-  it('preserves every pre-revision body size/rotation, settlement anchor, pad and arrival', () => {
+  it('preserves pre-revision body sizes, spin, geography, local berths and arrivals', () => {
     for (const old of anchors) {
       const system = required(SYSTEMS.find((system) => system.id === old.id));
       expect(system.spawns).toEqual(old.spawns);
@@ -77,7 +77,7 @@ describe('surface revision and preserved chart', () => {
               name: city.name,
               latitude: city.latitude,
               longitude: city.longitude,
-              elevation: city.elevation,
+              elevation: city.survey?.design.historic ?? city.elevation,
               radius: city.radius,
               seed: city.seed,
             })),
@@ -85,7 +85,7 @@ describe('surface revision and preserved chart', () => {
       }
       for (const previous of old.ports) {
         const station = required(system.stations?.find((station) => station.id === previous.id));
-        expect(station.surfaceAnchor).toEqual(previous.surfaceAnchor);
+
         // The small outpost's historic entry waypoint could be underground.
         // Keep the entire pad frame fixed and constrain only the new entry run.
         const city = required(
@@ -93,6 +93,10 @@ describe('surface revision and preserved chart', () => {
             .flatMap((body) => body.settlements ?? [])
             .find((c) => `${c.id}-spaceport` === station.id),
         );
+        expect(station.surfaceAnchor).toEqual({
+          ...previous.surfaceAnchor,
+          elevation: city.survey?.design.elevation ?? previous.surfaceAnchor.elevation,
+        });
         if (city.kind !== 'outpost') {
           expect(station.ports).toEqual(previous.ports);
           continue;

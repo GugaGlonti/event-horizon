@@ -1,5 +1,3 @@
-import type { StationBox } from '@/engine/stations/stationTypes';
-import { yawRotation } from './cityPlan';
 import type { SettlementDefinition } from './environmentTypes';
 import { havenStreet } from './havenStreet';
 import { heliosStreet } from './heliosStreet';
@@ -7,7 +5,7 @@ import { northGardens } from './northGardens';
 import { rimeStreet } from './rimeStreet';
 import { skyway } from './skyway';
 import { StreetPlan, type UrbanPlan } from './urbanLayout';
-import { transitLine, transitSolids } from './urbanTransit';
+import { transitLine } from './urbanTransit';
 
 export type { UrbanPlan } from './urbanLayout';
 
@@ -33,6 +31,9 @@ export function urbanPlan(city: SettlementDefinition): UrbanPlan | undefined {
     yaw,
     name,
     seed: city.seed,
+    ...(profile === 'haven' && city.survey
+      ? { ocean: { radius: city.survey.radius, sea: city.survey.sea } }
+      : {}),
     pad,
     venues: [],
     solids: [],
@@ -93,18 +94,4 @@ export function urbanPlan(city: SettlementDefinition): UrbanPlan | undefined {
   skyway(plan);
   plans.set(city, plan);
   return plan;
-}
-
-export function urbanFlight(city: SettlementDefinition): StationBox[] {
-  const plan = urbanPlan(city);
-  if (!plan) return [];
-  return [...transitSolids(city), ...plan.venues, ...plan.flight].map(
-    ({ id, center, size, yaw }) => ({
-      urbanId: id,
-      center,
-      size,
-      orientation: yawRotation(yaw),
-      role: 'hull',
-    }),
-  );
 }

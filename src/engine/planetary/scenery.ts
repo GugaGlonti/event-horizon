@@ -2,6 +2,7 @@ import { Vector3 } from '@/engine/math/linear';
 import type { CelestialDefinition, Position3 } from '@/engine/world/worldTypes';
 import type { TransportRoute } from './cities';
 import { surfaceDirection, tangentFrame } from './coordinates';
+import { builtAt } from './earthworks';
 import { environmentArt } from './environmentArt';
 import { waterLevel } from './inlandWater';
 import { riverAt } from './rivers';
@@ -95,9 +96,10 @@ const transportSpans = new WeakMap<
 
 function sceneryFoundations(body: CelestialDefinition) {
   return {
-    cities: (body.settlements ?? []).map(({ latitude, longitude, radius }) => {
+    cities: (body.settlements ?? []).map((city) => {
+      const { latitude, longitude, radius } = city;
       const up = surfaceDirection(latitude, longitude);
-      return { up, inverse: tangentFrame(up).invert(), radius };
+      return { city, up, inverse: tangentFrame(up).invert(), radius };
     }),
     zones: (body.landingZones ?? []).map(({ latitude, longitude, radius }) => ({
       up: surfaceDirection(latitude, longitude),
@@ -131,8 +133,19 @@ export function sceneryExcluded(
     foundations.set(body, fixed);
   }
   const radiusSquared = body.radius ** 2;
-  for (const { up, inverse, radius } of fixed.cities) {
+  for (const { city, up, inverse, radius } of fixed.cities) {
     const distance = up.distanceToSquared(direction) * radiusSquared;
+    if (city.survey) {
+      if (distance > (radius * 1.35) ** 2) continue;
+      const local = new Vector3()
+        .copy(direction)
+        .multiplyScalar((body.radius + city.elevation) / direction.dot(up))
+        .applyQuaternion(inverse);
+      if (builtAt(city, local.x, local.z, 7)) return true;
+      if (Math.abs(local.x) < 190 && local.z > radius * 0.64 - 218 && local.z < radius * 0.64 + 580)
+        return true;
+      continue;
+    }
     if (!park && distance < (radius * 1.35) ** 2) return true;
     if (distance > (radius * 0.64 + 1160) ** 2) continue;
     const offset = new Vector3().subVectors(direction, up).multiplyScalar(body.radius);

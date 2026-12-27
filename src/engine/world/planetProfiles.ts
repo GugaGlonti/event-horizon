@@ -4,7 +4,9 @@ import type {
   ClimateDefinition,
   PlanetArchetype,
 } from '@/engine/planetary/environmentTypes';
+import { surveySettlement } from '@/engine/planetary/landSurvey';
 import { seededRandom } from '@/engine/planetary/seededRandom';
+import { naturalTerrainHeight } from '@/engine/planetary/terrain';
 import { SETTLEMENT_ANCHORS } from './settlementAnchors';
 import type { CelestialDefinition, StarSystemDefinition, SurfacePattern } from './worldTypes';
 
@@ -271,7 +273,9 @@ export function configurePlanet(body: CelestialDefinition): CelestialDefinition 
     );
   return {
     ...configured,
-    settlements,
+    settlements: settlements.map((city) =>
+      surveySettlement(configured, city, naturalTerrainHeight),
+    ),
     restrictedZones:
       body.restrictedZones ??
       settlements

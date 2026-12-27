@@ -35,7 +35,7 @@ import {
 } from '@/engine/planetary/environment';
 import { PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { surfaceHeight, terrainHeight } from '@/engine/planetary/terrain';
-import { urbanFlight } from '@/engine/planetary/urbanPlan';
+import { urbanFlight } from '@/engine/planetary/urbanFlight';
 import { FLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
@@ -99,7 +99,12 @@ describe('expanded galaxy and shared cities', () => {
       for (const body of system.bodies.filter((b) => b.landable)) {
         const cities = body.settlements ?? [];
         if (cities.some((city) => city.authored))
-          expect(cities).toEqual(SETTLEMENT_ANCHORS[body.id]);
+          expect(
+            cities.map(({ survey, ...anchor }) => ({
+              ...anchor,
+              elevation: survey?.design.historic ?? anchor.elevation,
+            })),
+          ).toEqual(SETTLEMENT_ANCHORS[body.id]);
         else expect(generateSettlements(body, body.civilization ?? 'UNINHABITED')).toEqual(cities);
         for (const city of cities) {
           if (!city.authored)

@@ -5,7 +5,7 @@ import { surfaceDirection, tangentFrame } from './coordinates';
 import type { SurfacePointDefinition } from './planetTypes';
 import { type RiverSample, riverAt } from './rivers';
 import { range } from './surfaceNoise';
-import { urbanWater } from './urbanWater';
+import { havenBankDistance, havenSurface, urbanWater } from './urbanWater';
 
 type LakePoint = SurfacePointDefinition & { lake: NonNullable<SurfacePointDefinition['lake']> };
 
@@ -85,13 +85,33 @@ function marinaFrame(body: CelestialDefinition) {
     });
 }
 const marinas = new WeakMap<CelestialDefinition, ReturnType<typeof marinaFrame>>();
-function marinaLevel(body: CelestialDefinition, direction: Readonly<Vector3>) {
+function marinaFrames(body: CelestialDefinition) {
   let frame = marinas.get(body);
   if (frame === undefined) {
     frame = marinaFrame(body);
     marinas.set(body, frame);
   }
-  for (const entry of frame) {
+  return frame;
+}
+
+// Grasses bind the regraded coastal terraces. Leave the wet margin sandy,
+// taper into native cover upslope and keep the open beach beyond the inlet.
+export function havenPlanting(body: CelestialDefinition, direction: Readonly<Vector3>) {
+  for (const { city, up, x, z } of marinaFrames(body)) {
+    if (city.id !== 'pelagos-regional-2' || !city.survey) continue;
+    const cos = up.dot(direction);
+    if (cos < 1 - (city.radius / body.radius) ** 2) continue;
+    const scale = (body.radius + city.elevation) / cos;
+    const u = x.dot(direction) * scale,
+      v = z.dot(direction) * scale;
+    const shore = havenBankDistance(city, u, v);
+    return range(3, 24, shore) * (1 - range(135, 275, shore)) * (1 - range(790, 1120, u));
+  }
+  return 0;
+}
+
+function marinaLevel(body: CelestialDefinition, direction: Readonly<Vector3>) {
+  for (const entry of marinaFrames(body)) {
     const { city, up, x, z } = entry;
     const cosine = up.dot(direction);
     if (cosine < 1 - (city.radius / body.radius) ** 2) continue;
@@ -99,7 +119,8 @@ function marinaLevel(body: CelestialDefinition, direction: Readonly<Vector3>) {
     const u = x.dot(direction) * scale,
       v = z.dot(direction) * scale;
     if (inMarina(city, u, v)) return scale - body.radius + 0.15;
-    if (urbanWater(city, u, v)) return scale - body.radius - 1 / cosine;
+    if (urbanWater(city, u, v))
+      return scale - body.radius + havenSurface(city.survey, u, v) / cosine;
   }
   return -Infinity;
 }

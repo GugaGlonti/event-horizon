@@ -13,7 +13,7 @@ import type { Civilization, SettlementDefinition } from './environmentTypes';
 import { waterLevel } from './inlandWater';
 import { seededRandom } from './seededRandom';
 import { naturalTerrainHeight, terrainHeight, terrainNormal } from './terrain';
-import { urbanFlight } from './urbanPlan';
+import { urbanFlight } from './urbanFlight';
 
 export { type CityLayout, generateCityLayout } from './cityLayout';
 export { seededRandom } from './seededRandom';
@@ -135,6 +135,23 @@ export function generateSettlements(
   return settlements;
 }
 
+export function settlementPorts(city: SettlementDefinition): StationDefinition['ports'] {
+  // Keep the entire descent above the graded foundation. At small outposts
+  // a fixed 380 m run can put the entry point inside a surrounding mountain.
+  const approachRun = city.kind === 'outpost' ? city.radius * 0.14 : 380;
+  const pads = city.kind === 'capital' ? 3 : city.kind === 'regional' ? 2 : 1;
+  return rime.id === `${city.id}-spaceport`
+    ? rimePorts(city.radius * 0.64)
+    : Array.from({ length: pads }, (_, i) => ({
+        id: `pad-${i + 1}`,
+        name: `Pad ${i + 1}`,
+        kind: 'surface',
+        position: [(i - (pads - 1) / 2) * padSpacing, 8, city.radius * 0.64],
+        approach: [(i - (pads - 1) / 2) * padSpacing, 180, city.radius * 0.64 + approachRun],
+        orientation: [0, 0, 0, 1],
+      }));
+}
+
 export function settlementSpaceport(
   body: CelestialDefinition,
   city: SettlementDefinition,
@@ -143,10 +160,7 @@ export function settlementSpaceport(
   const layout = generateCityLayout(city);
   const cityState = state ? readCityState(layout, state) : undefined;
   const structures = cityState ? survivingStructures(layout, cityState) : layout;
-  // Keep the entire descent above the graded foundation. At small outposts
-  // a fixed 380 m run can put the entry point inside a surrounding mountain.
-  const approachRun = city.kind === 'outpost' ? city.radius * 0.14 : 380;
-  const pads = city.kind === 'capital' ? 3 : city.kind === 'regional' ? 2 : 1;
+  const ports = settlementPorts(city);
   return {
     ...(cityState ? { cityState } : {}),
     id: `${city.id}-spaceport`,
@@ -160,17 +174,7 @@ export function settlementSpaceport(
     },
     position: [0, 0, 0],
     orientation: [0, 0, 0, 1],
-    ports:
-      rime.id === `${city.id}-spaceport`
-        ? rimePorts(city.radius * 0.64)
-        : Array.from({ length: pads }, (_, i) => ({
-            id: `pad-${i + 1}`,
-            name: `Pad ${i + 1}`,
-            kind: 'surface',
-            position: [(i - (pads - 1) / 2) * padSpacing, 8, city.radius * 0.64],
-            approach: [(i - (pads - 1) / 2) * padSpacing, 180, city.radius * 0.64 + approachRun],
-            orientation: [0, 0, 0, 1],
-          })),
+    ports,
     boxes: [
       ...structures.collisionBoxes,
       ...urbanFlight(city),
@@ -180,7 +184,7 @@ export function settlementSpaceport(
         : city.id === havenCity
           ? havenSolids(city.radius * 0.64)
           : []),
-      { center: [0, 0, city.radius * 0.64], size: [pads * 110, 4, 100], role: 'hangar' },
+      { center: [0, 0, city.radius * 0.64], size: [ports.length * 110, 4, 100], role: 'hangar' },
     ],
     services: ['repair', 'shields'],
   };
