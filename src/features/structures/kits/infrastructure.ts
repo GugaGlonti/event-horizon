@@ -16,6 +16,26 @@ const { width, length, depth, padX } = terminal;
 const slate = 0x343b4c,
   safety = 0xf5a639;
 
+// Kit 18 structural bay, also repeated around raised city platforms.
+export function retainingPanel(b: Fabricator, accent: number, x: number, z: number) {
+  b.block('steel', b.shop.trim, x, -4.78, z, 36, 2.87, 2);
+  b.block('amber', 0, x, -2.2, z + Math.sign(z) * 1.05, 32, 0.21, 0.08);
+  for (let j = 0; j < 9; j++)
+    b.block(
+      'steel',
+      accent,
+      x + j * 3.89 - 15.56,
+      -4.85,
+      z,
+      0.51,
+      4.35,
+      1.91,
+      0,
+      0,
+      (j % 2 ? 1 : -1) * 0.86,
+    );
+}
+
 // Seven 40 m piers carry the same modular foundation under all three stands.
 function foundation(b: Fabricator, accent: number) {
   for (let i = 0; i < 7; i++) {
@@ -24,22 +44,7 @@ function foundation(b: Fabricator, accent: number) {
     b.block('enamel', ivory, x, -2.16, 0, 39.82, 2.4, length, 0.32);
     for (const s of sides) {
       const z = 80.91 * s;
-      b.block('steel', b.shop.trim, x, -4.78, z, 36, 2.87, 2);
-      b.block('amber', 0, x, -2.2, s * 81.96, 32, 0.21, 0.08);
-      for (let j = 0; j < 9; j++)
-        b.block(
-          'steel',
-          accent,
-          x + j * 3.89 - 15.56,
-          -4.85,
-          z,
-          0.51,
-          4.35,
-          1.91,
-          0,
-          0,
-          (j % 2 ? 1 : -1) * 0.86,
-        );
+      retainingPanel(b, accent, x, z);
     }
   }
   for (const s of sides) {

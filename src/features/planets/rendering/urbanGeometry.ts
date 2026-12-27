@@ -1,6 +1,6 @@
 import type { UrbanPlan } from '@/engine/planetary/urbanPlan';
-import { havenChannels } from '@/engine/planetary/urbanWater';
 import { havenDistrict } from './havenDistrict';
+import { drawHavenWater } from './havenWater';
 import { heliosDistrict } from './heliosDistrict';
 import { drawGardens } from './northGardens';
 import { rimeDistrict } from './rimeDistrict';
@@ -9,18 +9,7 @@ import { UrbanKit } from './urbanKit';
 export function urbanGeometry(plan: UrbanPlan, near: boolean, landmark = true) {
   const street = new UrbanKit(),
     city = new UrbanKit();
-  if (plan.profile === 'haven') {
-    city.source('urban/Retaining quays#haven');
-    for (const [a, b, t, u] of havenChannels) {
-      const c = t + plan.pad,
-        d = u + plan.pad;
-      city.water.face('#17878a', [a, -1, c], [a, -1, d], [b, -1, d], [b, -1, c]);
-      for (const x of [a, b]) {
-        if (x === -184 || x === -162.6 || x === -310 || x === 173) continue;
-        city.m.box('#827162', x, -2, (d + c) / 2, 0.18, 4, d - c);
-      }
-    }
-  }
+  if (plan.profile === 'haven') drawHavenWater(city, plan.pad, near, plan.ocean);
   for (const deck of plan.decks) {
     if (
       !['port', 'street', 'platform', 'apron', 'square', 'gardens'].includes(deck.id) &&

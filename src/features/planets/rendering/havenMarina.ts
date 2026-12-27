@@ -21,12 +21,19 @@ function ring(
   step: number,
   count: number,
 ) {
-  const at = (i: number): Point => [
-    x + r * Math.cos((i * turn) / count),
-    y,
-    z + r * Math.sin((i * turn) / count),
+  // The float has a pitched crown and a submerged base. Share the profile at joints
+  // so adjacent segments meet cleanly without internal end caps.
+  const at = (i: number, offset: number, rise: number): Point => [
+    x + (r + offset * step) * Math.cos((i * turn) / count),
+    y + rise * step,
+    z + (r + offset * step) * Math.sin((i * turn) / count),
   ];
-  for (let i = 0; i < count; i++) m.beam(paint, at(i), at(i + 1), step);
+  for (let i = 0; i < count; i++) {
+    const c = i % 3 === 0 ? ivory : paint;
+    for (const d of [-0.54, 0.54]) {
+      m.face(c, at(i, d, -0.68), at(i + 1, d, -0.68), at(i + 1, 0, 0.63), at(i, 0, 0.63));
+    }
+  }
 }
 
 // A rounded, chine-built taxi. The motor and stern face the shelter, clear of the ferry line.
@@ -193,9 +200,10 @@ export function lagoon(k: UrbanKit, pad: number) {
     m.drum('#625749', x, z, -2, 2, r, r * 0.973, 21);
     m.drum('#338266', x, z, 2, 2.6, 0.98 * r, 0.96 * r, 21);
     for (let j = 0; j < 13; j++) {
-      const a = j * 2.4 + i;
-      const xx = x + Math.sin(a) * r * 0.788,
-        zz = z + Math.cos(a) * r * 0.788;
+      const a = j * 2.4 + i,
+        reach = r * (0.798 + 0.063 * Math.sin(i + 2.3 * j));
+      const xx = x + Math.sin(a) * reach,
+        zz = z + Math.cos(a) * reach;
       m.drum(
         j % 2 ? '#524a39' : '#856e53',
         xx,
@@ -212,15 +220,26 @@ export function lagoon(k: UrbanKit, pad: number) {
     m.drum(teal, x, z, 2.58, 4.48, 14.4, 14.32, 16);
     light.drum(amber, x, z, 4.48, 5.023, 14.3, 14.3, 16);
     m.drum(ivory, x, z, 5.02, 6.58, 15.37, 15.1, 16);
-    const p = (j: number, b: number): Point => [
-      x + 14 * Math.cos((b * Math.PI) / 12) * Math.sin((j * Math.PI) / 8),
-      6.58 + 12 * Math.sin((b * Math.PI) / 12),
-      z + 14 * Math.cos((b * Math.PI) / 12) * Math.cos((j * Math.PI) / 8),
+    const p = (j: number, b: number, rib = 0): Point => [
+      x + (14 + rib) * Math.cos((b * Math.PI) / 12) * Math.sin((j * Math.PI) / 8),
+      6.58 + (12 + rib) * Math.sin((b * Math.PI) / 12),
+      z + (14 + rib) * Math.cos((b * Math.PI) / 12) * Math.cos((j * Math.PI) / 8),
     ];
     for (let j = 0; j < 16; j++)
       for (let b = 0; b < 6; b++) {
-        m.face(i % 2 ? '#5eacaa' : '#eee5d5', p(j, b), p(j + 1, b), p(j + 1, b + 1), p(j, b + 1));
-        if (j % 2 === 0) m.beam(brass, p(j, b), p(j, b + 1), 0.22);
+        // Alternate ceramic sun baffles and tinted glazing above a continuous window band.
+        const panel = b === 0 ? '#396c78' : (j + i) % 4 < 2 ? '#eee5d5' : '#64acaa';
+        if (b === 5) m.face(ivory, p(j, b), p(j + 1, b), [x, 18.58, z]);
+        else m.face(panel, p(j, b), p(j + 1, b), p(j + 1, b + 1), p(j, b + 1));
+        if (j % 2 === 0) {
+          for (const shoulder of [j - 0.034, j + 0.034]) {
+            const a = p(shoulder, b),
+              c = p(j, b, 0.26),
+              d = p(j, b + 1, 0.26);
+            if (b === 5) m.face(brass, a, c, d);
+            else m.face(brass, a, c, d, p(shoulder, b + 1));
+          }
+        }
       }
   }
   for (const [i, [x, dz]] of pens.entries()) {

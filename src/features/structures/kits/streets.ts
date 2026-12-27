@@ -21,6 +21,13 @@ import {
 } from '../fabrication';
 import type { KitSpec } from '../kitSpec';
 
+// The same recessed channel and steel grate are set into surveyed road shoulders.
+export function streetDrain(b: Fabricator, x: number, z: number) {
+  b.block('steel', graphite, x, 0.003, z, 0.34, 0.009, 1.32);
+  for (let i = -5; i <= 5; i++)
+    b.block('steel', silver, x, 0.009, z + i * 0.103, 0.327, 0.007, 0.026);
+}
+
 function boulevard(b: Fabricator, market: boolean) {
   const { width, length, road } = blockSize;
   const marble = b.shop.style === 'Pelagos Haven';
@@ -63,9 +70,7 @@ function boulevard(b: Fabricator, market: boolean) {
         for (const t of sides)
           b.rod('steel', brass, x + t * 0.093, 0.012, d * (0.15 + i * 0.18), 0.032, 0.008);
       }
-      b.block('steel', graphite, s * 3.1, 0.003, d * 7.42, 0.34, 0.009, 1.32);
-      for (let i = -5; i <= 5; i++)
-        b.block('steel', silver, s * 3.1, 0.009, d * 7.42 + i * 0.103, 0.327, 0.007, 0.026);
+      streetDrain(b, s * 3.1, d * 7.42);
     }
   }
   if (market) {
