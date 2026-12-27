@@ -24,10 +24,12 @@ page.on('console', (m) => {
 const tab = (name) => page.getByRole('tab', { name, exact: true }).click();
 const click = (name) => page.getByRole('button', { name, exact: true }).click();
 const field = (name) => page.getByRole('combobox', { name, exact: true });
-const choices = (name) =>
-  field(name)
-    .locator('option')
-    .evaluateAll((nodes) => nodes.map((n) => n.value));
+async function choices(name) {
+  // A lazy destination can remount its selector as the scene loads.
+  const options = field(name).locator('option');
+  await options.first().waitFor({ state: 'attached' });
+  return options.evaluateAll((nodes) => nodes.map((n) => n.value));
+}
 async function choose(name, value) {
   await field(name).selectOption(value);
   await field(name).blur();
@@ -200,7 +202,7 @@ try {
   await page.waitForTimeout(500);
   await shot('assemblies');
   await page.keyboard.press('ArrowRight');
-  await field('City').waitFor();
+  await ready();
   assert.deepEqual(await choices('City'), ['helios', 'haven', 'rime']);
   if (process.argv[4] === 'noclip') {
     await ready();
@@ -217,10 +219,13 @@ try {
     assert.equal(await field('Shift speed').count(), 0);
     await ready();
   } else if (process.argv[4] === 'flight') {
-    for (const id of ['helios', 'haven', 'rime', 'orbital']) {
+    for (const id of ['helios', 'haven', 'rime', 'orbital', 'eclipse', 'foundry']) {
       if (id === 'orbital') {
         await page.setViewportSize({ width: 1060, height: 630 });
         await tab('Space Stations');
+        await scope('hangar', 'Authored');
+      } else if (id === 'eclipse' || id === 'foundry') {
+        await choose('Station', id);
         await scope('hangar', 'Authored');
       } else if (id !== 'helios') await choose('City', id);
       await ready();
@@ -320,6 +325,60 @@ try {
       await capture(`${id}-north`, true);
       assert(!report.views[`${id}-north`].room.includes('Walk off'));
     }
+  } else if (['stations', 'station-inspection'].includes(process.argv[4])) {
+    await tab('Space Stations');
+    const stationIds = ['orbital', 'eclipse', 'foundry'];
+    assert.deepEqual(await choices('Station'), stationIds);
+    for (const id of stationIds) {
+      if (process.argv[5] && id !== process.argv[5]) continue;
+      await choose('Station', id);
+      if (process.argv[4] === 'station-inspection') {
+        await ready();
+        await click('Architecture Breakdown');
+        const panel = page.getByRole('complementary', { name: 'Architecture Breakdown' });
+        const total = panel.locator('[data-total]');
+        await total.waitFor();
+        await choose('Measurement', 'triangles');
+        const count = async () => Number(await total.getAttribute('data-total'));
+        const combined = await count();
+        assert(combined > 0);
+        const area = { orbital: 'lounge', eclipse: 'observatory', foundry: 'hall' }[id];
+        await scope(area, 'Authored');
+        const room = await count();
+        assert(room > 0 && room < combined);
+        await choose('Visibility', 'Isolated');
+        await capture(`${id}-room-isolated`);
+        await click('Architecture Breakdown');
+        await click('Diagnostics');
+        await capture(`${id}-diagnostics`);
+        await click('Walkthrough');
+        await capture(`${id}-room-walk`, true);
+        if (id === 'foundry') {
+          await bookmark('Upper catwalk');
+          await capture('foundry-catwalk', true);
+          assert(Math.abs((await read()).footY - 3.103) < 0.01);
+          await click('Layout');
+          await page.getByText('Catwalk · +4.5 m').waitFor();
+          await shot('catwalk-layout');
+          await click('Overview');
+        }
+        console.log(id, { combined, room });
+        continue;
+      }
+      for (const [index, name] of ['exterior', 'walk', 'interior'].entries()) {
+        await choose('Bookmark', String(index));
+        await ready(index === 1);
+        const before = (await read()).worldSeconds;
+        await capture(`${id}-${name}`, index === 1, !!process.env.MEASURE_STATIONS);
+        const current = await read();
+        assert(current.worldSeconds > before);
+        assert.equal(
+          current.systemId,
+          { orbital: 'solara', eclipse: 'nivalis', foundry: 'kharon' }[id],
+        );
+        assert.equal((await read()).berth, id === 'orbital' ? 'hangar-1' : 'berth-1');
+      }
+    }
   } else if (process.argv[4] === 'architecture') {
     await inspectArchitecture({ page, report, tab, click, field, choose, scope, capture, shot });
   } else {
@@ -384,7 +443,7 @@ try {
     }
     await tab('Space Stations');
     await field('Station').waitFor();
-    assert.deepEqual(await choices('Station'), ['orbital']);
+    assert.deepEqual(await choices('Station'), ['orbital', 'eclipse', 'foundry']);
     await capture('orbital', false, true);
     await scope('dock', 'Authored');
     await capture('docking');

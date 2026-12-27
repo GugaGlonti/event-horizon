@@ -469,12 +469,17 @@ when running. Press **F** to board once your paws are back on the ground.
 
 ## Walking at a port
 
-In **solo or multiplayer Main**, fly any fleet ship to **Solara Orbital → Survey
-Hangar 1**, **Port Helios** or **Pelagos Haven** on Pelagos, or **Rime Survey**
-on Rime in the Vesper system. All seven surface pads at these three ports support
-walking. For Rime, open the chart, select **Vesper**, preview **Rime**, choose
-**Rime Survey** and press **GO**. The berth is assigned
-on approach. Wait for **F · Exit ship**. At other berths the pilot stays seated.
+In **solo or multiplayer Main**, all 12 fleet ships support walking at every
+player berth and surface pad. Wait for **F · Exit ship** after touchdown.
+Use **E** at the pressure door and check the directory. **B** guides you back
+to your own ship. Other pilots' berths stay reserved.
+
+At Solara Orbital, Nivalis Observatory and Kharon Refinery, the east and west
+berths have enclosed walks to the same public rooms as the central berth.
+Smaller orbital stations have a shared exchange. The civilian gates are for
+scheduled traffic. On a surface pad, check your suit before stepping outside.
+The public apron leads down to local terrain. For the larger terminals and
+their staffed services, try Port Helios, Pelagos Haven or Rime Survey.
 
 In solo Main, choose **Esc → Operations → Pilot → Customize pilot** to preview your dog standing
 or seated. **Save fitting** keeps the coat, ears, markings, harness, insignia and

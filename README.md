@@ -105,9 +105,10 @@ Select **Port Helios** and click **GO** to fly down to the capital. Watch for th
 lights marking your reserved pad. The HUD shows **Landed** on terrain, at spaceports and
 in orbital hangars. Press <kbd>Tab</kbd> to take off. Your pad stays reserved until you clear it.
 
-At **Solara Orbital**, follow the twin cyan rails into **Survey Hangar 1** beneath the
-habitation ring. Pad **01** faces the passenger terminal. The two outside berths
-remain available for docking. To explore on foot, use the central hangar.
+At any player berth or surface pad in Main, wait for **F · Exit ship**.
+At **Solara Orbital**, Survey Hangar 1 and both outside berths lead into the
+same passenger terminal. Follow the cyan markings, use **E** at the pressure
+door and press **B** for the route back to your ship.
 
 At **Port Helios**, look for the three numbered pads between the control tower and
 the shipyard crane. At **Pelagos Haven**, look for two pads beneath the glass
@@ -207,7 +208,7 @@ Plans for species without a model are provisional. A present clip still needs vi
   supports all 12 ships in solo and multiplayer Main. Choose protective gear, jump in
   local gravity and walk as far as the terrain allows after landing.
   Walk around trees and rocks, follow a road into town and resume on foot even
-  kilometres from the ship. At the three [surface ports](docs/flight-manual.md#walking-at-a-port),
+  kilometres from the ship. At [surface ports](docs/flight-manual.md#walking-at-a-port),
   follow the green lane from the public apron to the streets.
   Meet [residents](docs/milestones/milestone-13.md#resident-routines) on station decks
   and in settlements. Face a passerby and press **E** to ask about work, shifts

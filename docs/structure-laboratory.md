@@ -23,9 +23,11 @@ tests. Each visit creates its own moving fixtures and occupancy state.
 
 **Cities** opens a citywide view of Port Helios, Pelagos Haven or Rime Survey.
 Choose **District / Facility → Spaceport — The Listening Post** at Rime to see the
-port and its walking bookmarks. **Space Stations** opens Solara Orbital. Docking
-& Hangars contains Survey Hangar 1 and the external berths. Survey Hangar 1 contains
-the passenger terminal. The list also includes the ring, command hub and solar arrays.
+port and its walking bookmarks. **Space Stations** opens Solara Orbital, Nivalis
+Observatory or Kharon Refinery. At Solara, Docking & Hangars contains Survey Hangar 1
+and the external berths. The passenger terminal leads to Gate 01. The Manta wings,
+control tower and solar arrays have separate views.
+See [Orbital stations](orbital-stations.md) for the three walking routes.
 
 - The first view frames the selected area. Drag to orbit, right drag to pan and
   scroll to zoom. **Noclip** moves a free inspection camera with WASD, R/V, Shift
@@ -34,7 +36,7 @@ the passenger terminal. The list also includes the ring, command hub and solar a
   original speed for the scene. The other choices multiply normal movement by
   2, 5, 10, 25 or 50 while either Shift key is held. The menu shows metres per
   second and remembers the multiplier across tabs until you exit the lab.
-- **Flight** starts a fresh P-8 Peregrine on Pad 01 or in Survey Hangar 1. Press
+- **Flight** starts a fresh P-8 Peregrine on Pad 01 or at the station’s walkable berth. Press
   Tab or click Take off. Once clear, use W/S for throttle, R/V for lift, A/D to
   strafe, Q/E to yaw and the arrows to pitch and roll. C cycles ship cameras.
   The ship uses the normal flight physics and collisions. Visibility stays In Context.

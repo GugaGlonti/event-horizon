@@ -242,6 +242,17 @@ Press **7** in the open call. Check the new WAV checksum, caption and portrait
 through the final pause. Ask Pip in person and compare the same reading. Run
 `npm run voices -- verify` and check that all other manifest entries are unchanged.
 
+### All-berth walking
+
+Open **Character & Interior Laboratory**. Test the East Berth and West Berth
+starts for Solara Orbital, Nivalis Observatory and Kharon Refinery. Walk past
+the pressure door with **E**, select the public room from the directory and
+follow the marked turn. Press **B** in the room and return to the original
+ship with **F**. Check **Vesper Outpost · West Berth** for a standard exchange
+and **Lyra outpost · Pad 1** for a surface ramp. Equip an expedition suit for
+Lyra and test the transition to open terrain and back. These parked starts
+skip the approach.
+
 ### Crew performance
 
 Use the default Vite mode and run each sample separately. The four starts share the
@@ -845,10 +856,15 @@ Binary payloads exclude WebSocket and TCP headers. These windows cover concurren
 engagement and acceleration only. Long flights, arrival congestion and production capacity
 remain unmeasured by this check.
 
+### Orbital arrivals and walking routes
+
+See [Orbital stations](../orbital-stations.md) for all three production visits,
+the additional Character & Interior Laboratory starts and the station inspection replays.
+
 ### Solara Orbital and Survey Hangar 1
 
-In **Pad Landing Laboratory**, choose **Solara Orbital · habitation ring** (`solara-ring`).
-Check the tilted wheel, photovoltaic panels and both open berths. Use the map to
+In **Pad Landing Laboratory**, choose **Solara Orbital · Manta wings** (`solara-ring`).
+Check the swept wings, photovoltaic panels and both open berths. Use the map to
 select **Solara Orbital → GO**. The deck, workshop and glass gallery should remain
 visible through touchdown and **Tab** departure. **Survey Hangar 1 · flight deck**
 (`survey-deck`) starts inside the entrance for a closer look in chase and cockpit views.

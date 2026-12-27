@@ -80,10 +80,10 @@ assets and run the Node authority separately; use a TLS WebSocket endpoint for a
 ## Walking together
 
 Connect to the same Main Universe room as a guest or with a persistent fleet.
-Land on clear ground near one another or take separate pads at Port Helios,
-Pelagos Haven or Rime Survey. Solara Orbital supports Survey Hangar 1, which
-holds one ship. A nearby pilot can see the occupant walking from outside the berth.
-Other orbital berths stay sealed.
+Land on clear ground near one another or take separate pads at the same
+spaceport. At any orbital station, each player berth holds one ship. You can
+meet in the public interior through the pressure galleries from separate berths.
+Your ship and boarding route stay assigned to you.
 
 Press **F** to exit. **WASD** moves, **Shift** runs,
 **Space** jumps and **H** cycles protective gear outdoors. The **On foot** marker
