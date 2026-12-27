@@ -1859,6 +1859,17 @@ try {
     await exit.waitFor();
     await page.screenshot({ path: join(output, 'fullscreen-launcher.png') });
     await enter(page, 'transition-range');
+    const canvas = page.locator('canvas').first();
+    const gestures = await canvas.evaluate((node) => {
+      const options = { bubbles: true, cancelable: true };
+      return {
+        contextMenu: node.dispatchEvent(new MouseEvent('contextmenu', options)),
+        middle: node.dispatchEvent(new MouseEvent('mousedown', { ...options, button: 1 })),
+        zoom: node.dispatchEvent(new WheelEvent('wheel', { ...options, ctrlKey: true })),
+        scroll: node.dispatchEvent(new WheelEvent('wheel', { ...options, deltaY: 100 })),
+      };
+    });
+    assert.deepEqual(gestures, { contextMenu: false, middle: false, zoom: false, scroll: true });
     for (const active of [true, false]) {
       await fullscreen(active);
       const focused = () =>
@@ -1894,6 +1905,14 @@ try {
       await press('Tab');
       assert(await leaveButton.evaluate((node) => node === document.activeElement));
       await page.screenshot({ path: join(output, `focus-menu-${active}.png`) });
+      await menu(page, 'Controls');
+      const controls = page.getByRole('tabpanel', { name: 'Controls' });
+      await controls.hover();
+      await page.mouse.wheel(0, 180);
+      await page.waitForFunction(
+        () => document.getElementById('flight-menu-panel-controls').scrollTop > 0,
+      );
+      await menu(page, 'Flight');
       if (active && (await exit.isVisible())) await exit.click();
       await fullscreen(false);
       await press('Escape');
@@ -1939,6 +1958,12 @@ try {
     assert(await button(page, 'Previous realm').isDisabled());
     await search.blur();
     await page.screenshot({ path: join(output, 'launcher.png'), fullPage: true });
+    // Swipes over a card scroll the row natively. A vertical wheel uses the carousel handler.
+    await cards.first().hover();
+    await page.mouse.wheel(120, 0);
+    await page.getByRole('button', { name: 'Previous realm', disabled: false }).waitFor();
+    await page.mouse.wheel(0, -240);
+    await page.getByRole('button', { name: 'Previous realm', disabled: true }).waitFor();
     await button(page, 'Next realm').click();
     await page.waitForFunction(() => {
       const second = document.querySelectorAll('[data-realm-id]')[1];

@@ -39,6 +39,7 @@ export function Portrait({
   return (
     <img
       alt={roster[face].name}
+      draggable={false}
       width={size}
       height={size}
       className="shrink-0 aspect-square object-contain bg-[#11262b]"

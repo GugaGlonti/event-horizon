@@ -808,7 +808,10 @@ export function AssetLaboratory({ onLeave }: { onLeave: () => void }) {
           >
             Record 60-second frame sample
           </InstrumentButton>
-          <output aria-label="Frame capture" className="break-all text-xs text-phosphor-dim">
+          <output
+            aria-label="Frame capture"
+            className="select-text break-all text-xs text-phosphor-dim"
+          >
             {report}
           </output>
         </div>

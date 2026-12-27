@@ -195,7 +195,10 @@ export function PlanetaryHud({
           >
             Capture 60s
           </InstrumentButton>
-          <output aria-label="Visual benchmark result" className="block max-w-lg break-all">
+          <output
+            aria-label="Visual benchmark result"
+            className="block max-w-lg select-text break-all"
+          >
             {stats.captureResult}
           </output>
         </div>

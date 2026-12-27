@@ -144,7 +144,20 @@
   :root {
     @apply bg-space font-sans text-copy antialiased scheme-dark;
     font-synthesis: weight;
+    /* Block browser gestures at the viewport while letting wheel input reach scrollable parents. */
+    overscroll-behavior: none;
     text-rendering: optimizeLegibility;
+  }
+
+  #root {
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable]:not([contenteditable="false"]),
+  [role="log"] {
+    user-select: text;
   }
 
   ::selection {

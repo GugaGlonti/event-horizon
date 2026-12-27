@@ -279,6 +279,7 @@ export function CharacterLaboratory({
             <figure className="pointer-events-none absolute top-16 left-4 w-[clamp(6rem,13%,11rem)] border border-line bg-space">
               <img
                 className="aspect-square w-full"
+                draggable={false}
                 alt={`${actor.name} reference portrait`}
                 src={`${import.meta.env.BASE_URL}assets/characters/${ursine ? 'bears' : 'dogs'}/${actor.id.replace(/^crew-/, '')}/portrait.webp`}
               />
