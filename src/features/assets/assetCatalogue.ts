@@ -1,4 +1,5 @@
 import { type AssetEntry, assetManifest } from '@/engine/assets/assetManifest';
+import roster from '@/engine/fleet/roster.json';
 import manifest from './manifest.json';
 
 export const dogLineupIds = [
@@ -8,7 +9,14 @@ export const dogLineupIds = [
   ['crew-fetch', 'crew-patch', 'crew-ballast', 'crew-corkscrew'],
   ['crew-needle', 'crew-whiteout', 'crew-kite', 'crew-vector'],
 ] as const;
-export const bearIds = ['crew-hearth', 'crew-north', 'crew-gravel', 'crew-guile'] as const;
+// Keep the authored portrait order, independent of the order of the GLB manifest.
+export function characterIds(faction: string) {
+  return Object.entries(roster)
+    .filter(([, actor]) => actor.folder.startsWith(`${faction}/`))
+    .map(([id]) => `crew-${id}`);
+}
+
+export const bearIds = characterIds('bears');
 
 export const productionAssets = assetManifest.parse(manifest).assets;
 

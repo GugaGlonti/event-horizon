@@ -1467,6 +1467,38 @@ try {
       await timeline.fill('720');
       await capture(bear);
     }
+    await button(page, 'Lineup').click();
+    await animation.selectOption('Idle');
+    for (const [family, name, clip] of [
+      ['Bear', 'Kettle', 'Study'],
+      ['Feline', 'Miso', 'Pounce'],
+      ['Primate', 'Bramble', 'Grasp'],
+      ['Bird', 'Juniper', 'Fly'],
+      ['Reptile', 'Cowl', 'Hood'],
+    ]) {
+      await button(page, `${family}s`).click();
+      const groups = page.getByRole('combobox', { name: `${family} lineup` });
+      const choices = await groups.locator('option').allTextContents();
+      assert.equal(choices.length, 4);
+      for (const [index, names] of choices.entries()) {
+        await groups.selectOption(String(index));
+        await page.getByText('Ready', { exact: true }).waitFor();
+        await capture(`${family}-${index}`);
+        if (!names.split(' · ').includes(name)) continue;
+        await page.getByRole('button', { name: new RegExp(`^${name} `, 'i') }).click();
+        await animation.selectOption(clip);
+        await timeline.fill('430');
+        await capture(`${name}-${clip}`);
+        await button(page, 'Portrait').click();
+        await animation.selectOption('Talk');
+        const portrait = page.getByRole('img', { name: `${name} reference portrait` });
+        await portrait.evaluate((image) => image.decode());
+        await capture(`${name}-Talk`);
+        await button(page, 'Lineup').click();
+      }
+      assert(choices.some((names) => names.split(' · ').includes(name)));
+      report.checks.push({ family, name, clip, pages: choices.length });
+    }
     await button(page, 'Dogs').click();
     await page.getByText('Ready', { exact: true }).waitFor();
     assert.equal(await animation.inputValue(), 'Idle');

@@ -7,16 +7,15 @@ import { movingCourse, sealedChamber, walkingCourse } from '@/engine/realms/walk
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
 import { LabSelector, panelInput, TestRealmPanel } from '@/features/realms/TestRealmPanel';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { CharacterStage, lights, type View, views } from './CharacterStage';
 import {
-  bears,
-  CharacterStage,
+  crew as baseCrew,
   crewIds,
-  dogLineups,
-  crew as dogs,
-  lights,
-  type View,
-  views,
-} from './CharacterStage';
+  type Family,
+  families,
+  groupClips,
+  lineups,
+} from './characterLineups';
 import type { inspectFit } from './fitReview';
 import { readVisit } from './hangarVisit';
 import { readAppearance, standard } from './pilotAppearance';
@@ -28,7 +27,7 @@ const hints = {
   Lineup: 'Canine scale · 0.5 m grid',
   Profile: 'Side silhouette · selected dog',
   Portrait: 'Expression study · selected actor',
-  Twins: 'Same rig · selected clip on left, Walk on right',
+  Twins: 'Same rig · selected clip on left, locomotion on right',
   Cockpit: 'P-8 cutaway · canopy in cyan, paw pads in amber',
   Berth: 'Survey Hangar 1 · measured gear gap in amber',
 };
@@ -48,10 +47,11 @@ export function CharacterLaboratory({
   const [saved] = useState(readVisit);
   const reduced = useReducedMotion();
   const [course, setCourse] = useState<typeof walkingCourse>();
-  const [ursine, setUrsine] = useState(false);
-  const [dogPage, setDogPage] = useState(0);
-  const crew = ursine ? bears : (dogLineups[dogPage] ?? dogs);
-  const reference = ursine || dogPage !== 0;
+  const [family, setFamily] = useState<Family>('dogs');
+  const [page, setPage] = useState(0);
+  const { label, pages } = lineups[family];
+  const crew = pages[page] ?? baseCrew;
+  const reference = family !== 'dogs' || page !== 0;
   const [view, setView] = useState<View>('Lineup');
   const [selected, setSelected] = useState(1);
   const actor = crew[selected];
@@ -77,17 +77,17 @@ export function CharacterLaboratory({
     window.addEventListener('keydown', onEscape);
     return () => window.removeEventListener('keydown', onEscape);
   }, [onLeave, course, editing, confirmed]);
-  const showLineup = (showBears: boolean, page = 0) => {
-    if (showBears === ursine && page === dogPage) return;
-    setUrsine(showBears);
-    setDogPage(page);
-    setSelected(1);
+  const showLineup = (next: Family, index = 0) => {
+    const lineup = lineups[next].pages[index];
+    if (!lineup || (family === next && index === page)) return;
+    setFamily(next);
+    setPage(index);
+    setSelected(lineup.length > 1 ? 1 : 0);
     setView('Lineup');
     setProposal(false);
     setFit(undefined);
     seek.current = null;
     setStatus('Decoding models…');
-    const lineup = showBears ? bears : (dogLineups[page] ?? dogs);
     setClips(lineup.map((actor) => (actor.id === 'crew-socket' ? 'Listen' : 'Idle')));
   };
   const keepReferencePose = () => {
@@ -110,12 +110,14 @@ export function CharacterLaboratory({
     setView(next);
   };
   const chooseClip = (name: string) =>
-    setClips(clips.map((clip, i) => (reference || i === selected ? name : clip)));
+    setClips(
+      reference ? groupClips(crew, name) : clips.map((clip, i) => (i === selected ? name : clip)),
+    );
   const chooseScenario = (id: string) => {
     if (id === 'stage') return returnToStage();
     const deck = [walkingCourse, movingCourse, sealedChamber].find((item) => item.id === id);
     if (deck) {
-      if (reference) showLineup(false);
+      if (reference) showLineup('dogs');
       setCourse(deck);
     } else if (id === 'resume' && saved) onStart('landed-p8', true);
     else if (characterStarts.some((start) => start.id === id)) onStart(id);
@@ -244,6 +246,7 @@ export function CharacterLaboratory({
               onContextLost={() => setStatus('Renderer lost')}
             >
               <CharacterStage
+                family={family}
                 roster={crew}
                 view={view}
                 look={look}
@@ -267,9 +270,9 @@ export function CharacterLaboratory({
           <div className="pointer-events-none absolute inset-x-4 top-4 flex flex-wrap justify-between gap-2 text-xs">
             <span className="bg-space/85 px-3 py-2 uppercase tracking-wider text-instrument">
               {reference && view === 'Lineup'
-                ? `${ursine ? 'Bear' : 'Dog'} lineup · shared timeline · 0.5 m grid`
-                : ursine && view === 'Profile'
-                  ? 'Side silhouette · selected bear'
+                ? `${label} lineup · shared timeline · 0.5 m grid`
+                : reference && view === 'Profile'
+                  ? `Side silhouette · ${actor?.name}`
                   : hints[view]}
             </span>
             <span className="bg-space/85 px-3 py-2" role="status">
@@ -282,7 +285,7 @@ export function CharacterLaboratory({
                 className="aspect-square w-full"
                 draggable={false}
                 alt={`${actor.name} reference portrait`}
-                src={`${import.meta.env.BASE_URL}assets/characters/${ursine ? 'bears' : 'dogs'}/${actor.id.replace(/^crew-/, '')}/portrait.webp`}
+                src={`${import.meta.env.BASE_URL}assets/characters/${family}/${actor.id.replace(/^crew-/, '')}/portrait.webp`}
               />
               <figcaption className="px-2 py-1 text-center text-xs text-instrument">
                 {actor.name}
@@ -313,42 +316,37 @@ export function CharacterLaboratory({
           ) : (
             <>
               <fieldset className="grid grid-cols-2 gap-1" aria-label="Reference animals">
-                {['Dogs', 'Bears'].map((label, index) => (
+                {families.map((key) => (
                   <InstrumentButton
-                    key={label}
-                    aria-pressed={ursine === (index === 1)}
-                    onClick={() => {
-                      if (ursine === (index === 1)) return;
-                      showLineup(index === 1);
-                    }}
+                    key={key}
+                    aria-pressed={family === key}
+                    onClick={() => family !== key && showLineup(key)}
                   >
-                    {label}
+                    {lineups[key].label}s
                   </InstrumentButton>
                 ))}
               </fieldset>
-              {!ursine && (
-                <label className="block text-xs text-instrument">
-                  Dog lineup
-                  <select
-                    className="mt-1 block h-9 w-full border border-line bg-space px-1 text-xs"
-                    value={dogPage}
-                    onChange={(event) => showLineup(false, Number(event.target.value))}
-                  >
-                    {dogLineups.map((lineup, index) => (
-                      <option key={lineup[0]?.id} value={index}>
-                        {lineup.map((actor) => actor.name).join(' · ')}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {ursine ? (
+              <label className="block text-xs text-instrument">
+                {label} lineup
+                <select
+                  className="mt-1 block h-9 w-full border border-line bg-space px-1 text-xs"
+                  value={page}
+                  onChange={(event) => showLineup(family, Number(event.target.value))}
+                >
+                  {pages.map((lineup, index) => (
+                    <option key={lineup[0]?.id} value={index}>
+                      {lineup.map((member) => member.name).join(' · ')}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {family === 'bears' ? (
                 <section className="space-y-2">
                   <InstrumentButton
                     primary
                     className="w-full"
                     onClick={() => {
-                      setClips(bears.map(() => 'Study'));
+                      setClips(crew.map(() => 'Study'));
                       seek.current = clips[selected] === 'Study' ? 0 : null;
                       setMotion(true);
                     }}
@@ -361,7 +359,8 @@ export function CharacterLaboratory({
                 </section>
               ) : reference ? (
                 <p className="text-xs text-instrument">
-                  Choose a motion for the group or select an actor for a closer look.
+                  Choose an actor to see its motions. Other animals follow along when they share the
+                  clip.
                 </p>
               ) : (
                 <>

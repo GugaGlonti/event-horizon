@@ -38,16 +38,13 @@ import { SHIP_MODELS } from '@/engine/fleet/definitions';
 import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
 import { resolveRealm, validateRealm } from '@/engine/realms/realmWorlds';
 import { walkingCourse } from '@/engine/realms/walkingCourse';
-import {
-  bearIds,
-  dogLineupIds,
-  productionAsset,
-  productionAssets,
-} from '@/features/assets/assetCatalogue';
+import { bearIds, dogLineupIds, productionAsset } from '@/features/assets/assetCatalogue';
 import { characterPlayback } from '@/features/assets/characterPlayback';
 import { prepareCanopy } from '@/features/characters/boardingCanopy';
+import { families, groupClips, lineups } from '@/features/characters/characterLineups';
 import { headroom, inspectFit } from '@/features/characters/fitReview';
 import { cockpitMask, dressPilot, standard } from '@/features/characters/pilotAppearance';
+import { portraitFrame } from '@/features/characters/portraitFrame';
 import { surfaceSuit } from '@/features/characters/surfaceSuit';
 import { workshopRig } from '@/features/characters/WorkshopCrew';
 import { walkingRig } from '@/features/characters/walkingRig';
@@ -859,22 +856,62 @@ it.each([1.08, 3])(
 );
 
 describe('animal reference lineups', () => {
-  it('includes the dogs and original bear study once, separately from the customizable pilot', () => {
-    const ids = (faction: string) => {
+  it('shows every character once in bounded lineups, including a separate pilot', () => {
+    for (const faction of families) {
       const file = readFileSync(`public/assets/characters/${faction}/manifest.json`, 'utf8');
       const roster: { characters: { id: string }[] } = JSON.parse(file);
-      return roster.characters.map(({ id }) => `crew-${id}`).sort();
-    };
-    expect(dogLineupIds.flat().sort()).toEqual([...ids('dogs'), 'crew-pilot'].sort());
-    const study = new Set(
-      productionAssets.filter((a) => a.source === 'assets-source/bears.py').map(({ id }) => id),
-    );
-    expect([...bearIds].sort()).toEqual(ids('bears').filter((id) => study.has(id)));
-    for (const group of [...dogLineupIds, bearIds]) {
-      expect(group.length).toBeGreaterThanOrEqual(3);
-      expect(group.length).toBeLessThanOrEqual(4);
+      const ids = roster.characters.map(({ id }) => `crew-${id}`);
+      if (faction === 'dogs') ids.push('crew-pilot');
+      const { pages } = lineups[faction];
+      expect(
+        pages
+          .flat()
+          .map(({ id }) => id)
+          .sort(),
+      ).toEqual(ids.sort());
+      for (const group of pages) {
+        expect(group.length).toBeGreaterThanOrEqual(3);
+        expect(group.length).toBeLessThanOrEqual(4);
+      }
     }
   });
+
+  it('only assigns species-specific clips to compatible members of a mixed group', () => {
+    const mixed = ['crew-plummet', 'crew-sounder', 'crew-spur'].map(productionAsset);
+    expect(groupClips(mixed, 'Fly')).toEqual(['Fly', 'Idle', 'Idle']);
+    expect(groupClips(mixed, 'Dive')).toEqual(['Dive', 'Dive', 'Idle']);
+  });
+
+  it.each(families.flatMap((key) => lineups[key].pages.flat().map((entry) => entry.id)))(
+    'decodes %s with a frameable head, animated bones and an articulated jaw',
+    async (id) => {
+      const { entry, gltf } = await load(id);
+      expect(gltf.animations.map(({ name }) => name).sort()).toEqual(
+        entry.animations.map(({ name }) => name).sort(),
+      );
+      const mesh = gltf.scene.getObjectByName('Crew');
+      if (!(mesh instanceof SkinnedMesh)) throw new Error('Missing crew skin');
+      const frame = portraitFrame(gltf.scene);
+      if (!frame) throw new Error('Missing head or gaze anchor');
+      expect(frame.size.toArray().every((n) => Number.isFinite(n) && n > 0)).toBe(true);
+      const bones = new Set(mesh.skeleton.bones.map((bone) => bone.name));
+      for (const clip of gltf.animations) {
+        const moving = new Set<string>();
+        for (const track of clip.tracks) {
+          const bone = track.name.split('.')[0];
+          if (!bone || !bones.has(bone)) continue;
+          const stride = track.getValueSize();
+          const values = track.values;
+          if (!values.every(Number.isFinite))
+            throw new Error(`Invalid ${track.name} on ${clip.name}`);
+          if (values.some((v, i) => Math.abs(v - (values[i % stride] ?? v)) > 1e-4))
+            moving.add(bone);
+        }
+        expect(moving.size, clip.name).toBeGreaterThan(0);
+        if (clip.name === 'Talk' || clip.name === 'Laugh') expect(moving).toContain('Jaw');
+      }
+    },
+  );
 
   it('distinguishes short coat silhouettes independent of character scale', async () => {
     async function profile(id: string) {

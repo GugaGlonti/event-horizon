@@ -222,8 +222,8 @@ Plans for species without a model are provisional. A present clip still needs vi
   Compare [body profiles](docs/verification/milestone-13/crew-side.jpg),
   [match the crew to their portraits](docs/verification/milestone-13/crew-comparison.jpg)
   or [watch the lineups](docs/verification/milestone-13/crew-lineups.mp4). In **Characters & Interiors**,
-  use **Dogs → Dog lineup** to browse the 16 named dogs or **Bears → Play motion study**
-  to compare the four bears.
+  choose any of the six factions and switch lineups to inspect the whole crew.
+  **Bears → Play motion study** compares four bears at a time.
   In development, open **Characters & Interiors → Sealed chamber** and press **E** for
   [zero-gravity practice](docs/milestones/milestone-13.md#zero-gravity-practice).
   Use **WASD** and **R/V** to reach the cyan hoop, then hold **Space** to brake.

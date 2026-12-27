@@ -36,13 +36,15 @@ URL, and media paths against the profile URL. For example, the `voss` profile's
 An ordinary image element can display both the stills and the loops. Load clips as needed when a
 conversation opens.
 
-## Dog and bear models
+## Rigged crew
 
-The Character & Interior Laboratory includes all 16 named dogs and all four bears.
+The Character & Interior Laboratory includes all 96 named characters.
 The customizable pilot is a separate border collie. Choose **Portrait** to compare
-a named actor with the artwork in this directory. The MIT-licensed Blender recipes
-are `assets-source/crew.py`, `assets-source/star_dogs.py` and `assets-source/bears.py`,
-with editable scenes in `assets-source/editable/`. The lab loads GLBs by lineup.
+a named actor with the artwork in this directory. The lab loads GLBs by lineup.
+The [Blender recipes](../../../docs/asset-pipeline.md#character-prototypes) and editable
+`assets-source/editable/crew-<id>.blend` scenes are original work under the MIT license.
+The illustrations guide each animal's features, markings and equipment. Species anatomy
+guides the body and movement below the portrait crop.
 The portrait profiles and radio loops remain available independently.
 
 ## Extending the roster
