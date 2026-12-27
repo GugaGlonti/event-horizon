@@ -35,6 +35,8 @@ export interface RealmScenario {
   /** Inspect a city tangent anchor rather than the berth concourse. */
   readonly streetStart?: true;
   readonly walkingStart?: Readonly<DeckAnchor>;
+  /** Select the authored tread where two decks overlap at a lab start. */
+  readonly walkingStartY?: number;
   readonly fleetModel?: ShipModelId;
   readonly fleetCondition?: 'worn' | 'destroyed';
   readonly configurableAsteroids?: boolean;

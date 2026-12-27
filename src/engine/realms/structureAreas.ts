@@ -67,6 +67,12 @@ function stationAreas(site: Site, boxes: readonly StationBox[]): Scope[] {
       find('Aft window'),
       find('Aft exterior'),
       find('Pod axis'),
+      find('Orrery side windows'),
+      find('Lift gallery windows'),
+      find('Orrery glazing'),
+      find('Structural glazing'),
+      find('Lift gallery'),
+      find('Orrery gallery'),
       room,
       entrance,
     ]);

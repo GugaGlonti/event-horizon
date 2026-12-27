@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CharacterController, dogs, neutralWalk } from '@/engine/characters/CharacterController';
 import { Concourse } from '@/engine/characters/concourse';
+import { toBerth, toHub } from '@/engine/characters/eclipseApron';
 import { orbitalHalls } from '@/engine/characters/orbitalWalk';
 import { walkingRoute } from '@/engine/characters/portDirectory';
 import { ResidentPath } from '@/engine/characters/residentPath';
@@ -10,7 +11,7 @@ import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { snapshotSchema } from '@/engine/network/protocol';
-import { eclipseLevel } from '@/engine/stations/eclipse';
+import { eclipseLevel, eclipsePads, keel, liftGallery } from '@/engine/stations/eclipse';
 import { walkingTrail } from './helpers/walkingTrail';
 
 describe.each(Object.values(orbitalHalls))('$name', ({ site, gate, roomZ, name }) => {
@@ -161,4 +162,47 @@ it.each([
     );
   }
   throw Error(`Blocked at ${p.x - gate},${p.z - roomZ}`);
+});
+
+it.each(eclipsePads)('walks to both lift gallery wings and back from %s', (pad) => {
+  for (const sign of [-1, 1]) {
+    const deck = new Concourse('eclipse', 'standard', pad);
+    const start = toBerth(pad, 0, 4.6);
+    const walker = new CharacterController(
+      deck,
+      dogs['crew-pilot'],
+      start.x,
+      start.z,
+      0,
+      eclipseLevel,
+    );
+    const p = walker.pose.position;
+    function reach(x: number, z: number, guide = false) {
+      const target = toBerth(pad, x, z);
+      for (let tick = 0; tick < 120 * 36; tick++) {
+        if (Math.hypot(p.x - target.x, p.z - target.z) < 0.2) return;
+        const next = guide ? walkingRoute(deck, 'eclipse', p)[0] : target;
+        if (!next) throw Error('Missing crossing');
+        const a = Math.atan2(p.x - next.x, p.z - next.z) - walker.pose.orbit;
+        walker.step(
+          { ...neutralWalk, forward: Math.cos(a), right: -Math.sin(a), run: true },
+          1 / 120,
+        );
+      }
+      throw Error(`Blocked at ${JSON.stringify(toHub(pad, p))}`);
+    }
+    const bank = sign === 1 ? 31 : -29;
+    reach(0, 7.5);
+    reach(bank, 7.5);
+    for (const z of [liftGallery.side - 0.8, -liftGallery.side + 0.8]) {
+      reach(bank, z);
+      expect(deck.room(p)).toBe('Lift gallery');
+      expect(p.y).toBeCloseTo(eclipseLevel);
+    }
+    reach(0, keel.roomZ, true);
+    reach(-28, keel.roomZ);
+    reach(-28, keel.roomZ + 4.5);
+    reach(-28, keel.roomZ - 4.5);
+    expect(p.y).toBeCloseTo(eclipseLevel);
+  }
 });

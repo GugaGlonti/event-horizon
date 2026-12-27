@@ -135,6 +135,41 @@ it('keeps the approach corridor open and frames the real shield in the pressuris
       meshes.push(mesh);
     }
     expect(count).toBeLessThan(90000);
+    // Look across each tube at pilot and camera height. Each ray must
+    // cross the near and far glazing with no hull, liner or trim in the way.
+    for (const [centre, radius, banks] of [
+      [keel.mastZ, 14, [-29, -15, 15, 31]],
+      [eclipseRoom[2], 8.15, [-28, -15]],
+    ] as const) {
+      for (const bank of banks) {
+        for (const pane of [-1, 0, 1]) {
+          for (const direction of [-1, 1]) {
+            for (const height of [0.72, 1.68, 3.4]) {
+              const origin = new ThreeVector(
+                keel.mastX + bank + pane * 2.96,
+                eclipseRoom[1] + height,
+                centre - direction * (radius + 0.5),
+              );
+              const ray = new Raycaster(
+                origin,
+                new ThreeVector(0, 0, direction),
+                0,
+                radius * 2 + 1,
+              );
+              const label = `Bank ${bank} at ${origin.toArray()}`;
+              expect(
+                ray.intersectObjects(meshes).map((hit) => hit.object.name),
+                label,
+              ).toEqual([]);
+              const panes = ray.intersectObjects(glazing);
+              expect(panes, label).toHaveLength(2);
+              expect(panes[0]?.distance).toBeCloseTo(0.49, 4);
+              expect(panes[1]?.distance).toBeCloseTo(2 * radius + 0.51, 4);
+            }
+          }
+        }
+      }
+    }
     const a = new ThreeVector(eclipseRoom[0] + 12.9, eclipseRoom[1] + 1.68, eclipseRoom[2] - 1.4);
     const { x, y, z } = eclipseShield;
     for (const [dy, dz] of [
@@ -310,7 +345,8 @@ it('supports all three arm centre lines while leaving the spaces between them op
       for (const r of [23, 45, 73, 95]) {
         const gap = yaw + Math.PI / 3;
         const p = toBerth(port.id, r * Math.sin(gap), r * Math.cos(gap));
-        expect(supportAt(deck, p.x, p.z)).toBeUndefined();
+        // The structural gallery can be overhead, 89 m above this gap.
+        expect(supportAt(deck, p.x, p.z, keel.deck)).toBeUndefined();
       }
     }
   }

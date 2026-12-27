@@ -121,7 +121,7 @@ function cabin(k: EclipseBatch) {
     const span = i < 0 ? 4.5 : 2.35;
     const x = (i < 0 ? -3 : 3) + i * span;
     k.source('Quilted pressure bay', i);
-    const panels = i < 0 ? 9 : 12;
+    const panels = i < 0 ? 7 : 12;
     for (let j = -panels; j < panels; j++) {
       const a = j * 0.2,
         b = (j + 1) * 0.2;
@@ -143,7 +143,7 @@ function cabin(k: EclipseBatch) {
       [-0.11, -0.08, 5.822, 5.822, bronze],
       [0.09, 0.12, 5.822, 5.822, brass],
     ] as const)
-      for (let j = -12; j < 12; j++) {
+      for (let j = -panels; j < panels; j++) {
         const a = j * 0.168,
           b = (j + 1) * 0.168;
         m.face(c, at(x + x0, r, a), at(x + x1, s, a), at(x + x1, s, b), at(x + x0, r, b));
@@ -157,20 +157,7 @@ function cabin(k: EclipseBatch) {
     m.face(wall, at(-3, 6.17, a), at(3, 6.17, a), at(3, 6.17, b), at(-3, 6.17, b));
   }
   m.box(iron, 10, 4.21, -6.24, 14, 8.42, 0.44);
-  m.box(iron, -21, 4.21, -6.24, 36, 8.42, 0.44);
-  m.box(dark, orreryMidX, 4.21, 6.24, length, 8.42, 0.44);
-  k.source('Aft gallery', 'sidelights');
-  for (const d of sides) {
-    m.box(iron, -21, 1.56, d * 5.81, 36, 3.12, 0.86);
-    m.box(bronze, -21, 0.42, d * 5.32, 36, 0.84, 0.23);
-    for (const y of [0.86, 3.12]) m.box(brass, -21, y, d * 5.32, 36, 0.05, 0.26);
-    light.box(amber, -21, 0.32, d * 5.19, 36, 0.055, 0.04);
-    for (let i = 0; i < 8; i++) {
-      const x = -5.25 - i * 4.5;
-      m.box(brass, x, 2.4, d * 5.32, 0.41, 1.48, 0.24);
-      light.box(amber, x, 2.4, d * 5.18, 0.25, 1.27, 0.11);
-    }
-  }
+  m.box(dark, 7, 4.21, 6.24, 20, 8.42, 0.44);
   k.source('Gallery deck', 'inlay');
   const strip = (color: string, x: number, y: number, z: number, w: number, depth: number) => {
     const p = (a: number, b: number): Point => [x + (a * w) / 2, y, z + (b * depth) / 2];

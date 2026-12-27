@@ -12,6 +12,7 @@ import {
   eclipseDoor,
   eclipseRoom,
   keel,
+  liftGallery,
   orreryAxisHeight,
   orreryMidX,
 } from '@/engine/stations/eclipse';
@@ -42,7 +43,7 @@ const metal = (shader: Shader) => {
   float lighting=.155+max(0.,dot(n,normalize(vec3(-.34,.73,.62))));
   float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
   vec3 surface=diffuseColor.rgb;
-  float noise=fract(sin(dot(floor(p.xy*6.),vec2(33.54,17.92)))*1234.13);
+  float noise=fract(sin(dot(floor((p.xy+p.z*vec2(.31,.77))*286.),vec2(33.54,17.92)))*1234.13);
   vec3 uv=abs(n);
   vec2 panel=uv.x>.75?p.zy:(uv.y>.75?p.xz:p.xy);
   vec2 seam=abs(fract(panel/vec2(4.5,2.7)+.5)-.5);
@@ -53,6 +54,20 @@ const metal = (shader: Shader) => {
     +(.084*edge+.22*catchLight)*vec3(1.,.8,.61);
   // Brushed metal on the vertical shaft and cylindrical gangways.
   vec3 q = p - vec3(${keel.mastX}, ${keel.y}, ${keel.mastZ});
+  // Warm the lift landing and the recessed side frames from their strip lights.
+  float floorY=p.y-(${eclipseRoom[1].toFixed(1)});
+  float liner=abs(q.z)-${liftGallery.side.toFixed(2)};
+  bool gallery=abs(q.x)<38.2 && liner<0.2;
+  vec2 section=vec2(floorY-${orreryAxisHeight.toFixed(1)}, q.z-${keel.roomZ.toFixed(1)});
+  bool aft=q.x< -3. && q.x> -39. && dot(section,section)<64.;
+  if((gallery || aft) && floorY>-.33 && floorY<6.7){
+    float wash=exp(-abs(floorY-3.84)*2.1)+.32*exp(-abs(floorY-.33)*3.);
+    vec3 warm=vec3(1.,.61,.3);
+    vec3 ambient=vec3(.142,.116,.099)+warm*(.108+.36*wash+.078*noise);
+    float lamps=exp(-abs(abs(q.x)-7.)*.9)+exp(-abs(abs(q.x)-23.)*.9)+exp(-abs(abs(q.x)-37.)*.9);
+    outgoingLight=surface*ambient+warm*(.044*catchLight+.026*edge);
+    if(gallery && floorY<.1) outgoingLight+=warm*(.068*lamps+.032*exp(-abs(liner+2.6)));
+  }
   if ((abs(q.x) < 12. && abs(q.z) < 12. && q.y > 10. && q.y < 69.) ||
       (q.z > 15. && q.z < 35. && abs(q.y)<3.4 && surface.r > .14)) {
     vec3 eye = inverseTransformDirection(normalize(vViewPosition),viewMatrix);
@@ -122,10 +137,25 @@ const interior = (shader: Shader) => {
     );
 };
 const windowFinish: MeshBasicMaterial['onBeforeCompile'] = (shader) => {
-  shader.fragmentShader = shader.fragmentShader.replace(
-    '#include <color_fragment>',
-    '#include <color_fragment>\n diffuseColor.a*=.043;',
-  );
+  shader.vertexShader =
+    'varying vec2 pane;\n' +
+    shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n pane=vec2(position.y,abs(normal.z));',
+    );
+  shader.fragmentShader =
+    'varying vec2 pane;\n' +
+    shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+     float alpha=.043;
+     if(pane.y>.999){
+       float edge=exp(-max(0.,${(eclipseRoom[1] + 3.7).toFixed(2)}-pane.x)*4.);
+       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.55,.16),edge);
+       alpha=.074+.34*edge;
+     }
+     diffuseColor.a*=alpha;`,
+    );
 };
 export function EclipseStation({ session }: { session: FlightSession }) {
   const pieces = useMemo(eclipseGeometry, []);

@@ -1,7 +1,7 @@
 import { type DeckAnchor, ShipBoarding } from '@/engine/characters/peregrineBoarding';
 import { type PortSite, walkingPorts } from '@/engine/characters/walkingPorts';
 import type { UrbanPlan } from '@/engine/planetary/urbanPlan';
-import { eclipseRoom, eclipseShield, keel } from '@/engine/stations/eclipse';
+import { eclipseLevel, eclipseRoom, eclipseShield, keel } from '@/engine/stations/eclipse';
 import { orbitalGates } from '@/engine/stations/orbitalTraffic';
 import type { Position3 } from '@/engine/world/worldTypes';
 import { mantaViews } from './mantaViews';
@@ -196,6 +196,17 @@ export const sites: Site[] = [
         eclipseView(eclipseRoom[0], eclipseShield.y, eclipseRoom[2]),
         32,
       ),
+      view(
+        'Orrery side windows',
+        eclipseView(-102.4, -32.45, 44),
+        eclipseView(-104, -31.92, 52),
+        50,
+      ),
+      view('Lift gallery windows', eclipseView(-103, -32.45, -1), eclipseView(-104, -31.92, 6), 51),
+      view('Orrery glazing', eclipseView(-107, -31.37, 63), eclipseView(-104, -31.91, 52), 35),
+      view('Structural glazing', eclipseView(-72, -31.71, -34), eclipseView(-74, -31.9, -22), 34),
+      walk('Lift gallery', -15, 10.1 - keel.berth, Math.PI, 1),
+      walk('Orrery gallery', -15, keel.roomZ - keel.berth - 3.25, 0, 1),
     ],
   },
   {
@@ -250,6 +261,9 @@ export function siteScenario(
       ? { orbitalShade: light === 'Day' ? 0 : light === 'Twilight' ? 0.65 : 0.96 }
       : {}),
     ...(bookmark && 'anchor' in bookmark ? { walkingStart: bookmark.anchor } : {}),
+    ...(site.id === 'eclipse' && bookmark && 'anchor' in bookmark
+      ? { walkingStartY: bookmark.level === 1 ? eclipseLevel : keel.deck }
+      : {}),
   };
 }
 

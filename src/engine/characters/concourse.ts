@@ -1,6 +1,6 @@
 import { Vector3, type VectorLike } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
-import { eclipseLevel, keel } from '@/engine/stations/eclipse';
+import { eclipseLevel, keel, liftGallery } from '@/engine/stations/eclipse';
 import { mantaPads } from '@/engine/stations/mantaHangar';
 import { mantaOrigin } from '@/engine/stations/mantaLounge';
 import { apronGate, mantaLifts, wingGate } from '@/engine/stations/mantaPromenade';
@@ -446,7 +446,9 @@ export class Concourse implements Deck {
       if (this.onApron(p)) return this.berthName;
       if (this.eclipseLift?.aboard(p)) return 'Observatory lift';
       if (p.y < eclipseLevel - 1) return 'Boarding gallery';
-      return toHub(this.entrance, p).z < keel.roomZ - 6 ? 'Transfer bridge' : this.terminal.name;
+      const hub = toHub(this.entrance, p);
+      if (hub.z < liftGallery.side && Math.abs(hub.x) > 2.6) return 'Lift gallery';
+      return hub.z < keel.roomZ - 6 ? 'Transfer bridge' : this.terminal.name;
     }
     if (p && this.connection && !this.onApron(p)) {
       const { hub, dz, junction } = this.connection;

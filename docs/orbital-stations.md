@@ -40,6 +40,9 @@ In Structure Laboratory, **Parallel tubes** shows both hulls, **Transfer bridge*
 shows the crossing, **Orrery** starts on foot by the window, and **Observation
 window** frames the disc. **Aft window** and **Aft exterior** show the opposite
 end. **Pod axis** looks through both panes along the centre of the hull.
+**Lift gallery** and **Orrery gallery** start on foot beside the side windows.
+Turn left or right after leaving the upper lift to visit the structural tube’s
+two wings. The aft section of the orrery has matching windows across the gap.
 Use **Lower keel**, **Survey pads** and **Radial deck**
 to inspect the elevator attachment, entrance and overhead layout.
 

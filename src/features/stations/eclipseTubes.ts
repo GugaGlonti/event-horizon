@@ -1,9 +1,14 @@
-import { eclipseRoom, eclipseShield, keel, orreryEndX } from '@/engine/stations/eclipse';
+import {
+  eclipseRoom,
+  eclipseShield,
+  keel,
+  liftGallery,
+  orreryEndX,
+} from '@/engine/stations/eclipse';
 import {
   amber,
   brass,
   bronze,
-  dark,
   type EclipseBatch,
   gold,
   hot,
@@ -12,6 +17,13 @@ import {
   shell,
   turn,
 } from './eclipseParts';
+import {
+  bayHalf,
+  liftGalleryInterior,
+  orreryBays,
+  sideWindows,
+  structuralBays,
+} from './eclipseWindows';
 import type { Point } from './terminalGeometry';
 
 const { mastX: X, mastZ: Z, roomZ } = keel;
@@ -22,7 +34,7 @@ const skin = '#cfbea4';
 // Cut the access bays out of the pressure hull itself. The bridge and
 // elevator sleeves pass through these openings, including their collars.
 function barrel(k: EclipseBatch, pod: boolean) {
-  const { m, light } = k;
+  const { m } = k;
   const z = pod ? eclipseRoom[2] : Z;
   const at = (x: number): Point => [X + x, Y, z];
   const r = pod ? 8.15 : 14;
@@ -31,14 +43,28 @@ function barrel(k: EclipseBatch, pod: boolean) {
   k.source(pod ? 'Orrery pod' : 'Structural tube', 'hull');
   const ring = (a: number, b: number, r0: number, r1: number, c: string) =>
     shell(m, c, at(a), at(b), r0, r1, 40);
-  ring(cap, -5, r, r, skin);
-  ring(5, end, r, r, skin);
+  const banks = pod ? orreryBays : structuralBays;
   const p = (x: number, a: number): Point => [X + x, Y + r * Math.cos(a), z + r * Math.sin(a)];
   for (let i = 0; i < 40; i++) {
     const a = (turn * i) / 40,
       b = (turn * (i + 1)) / 40;
     const h = Math.cos((a + b) / 2),
       s = Math.sin((a + b) / 2);
+    const skinStrip = (start: number, finish: number) => {
+      let left = start;
+      // Split only the facets spanning the windows, keeping the curved
+      // skin above and below each row continuous.
+      if (h < 0 && h * r > -4) {
+        for (const centre of banks) {
+          if (centre < start || centre > finish) continue;
+          m.face(skin, p(left, a), p(left, b), p(centre - bayHalf, b), p(centre - bayHalf, a));
+          left = centre + bayHalf;
+        }
+      }
+      m.face(skin, p(left, a), p(left, b), p(finish, b), p(finish, a));
+    };
+    skinStrip(cap, -5);
+    skinStrip(5, end);
     const passage = (pod ? s < 0 : s > 0) && r * h > -6.2 && r * h < 2.4;
     const shaft = !pod && h < 0 && Math.abs(r * s) < 5;
     if (!passage && !shaft) m.face(skin, p(-5, a), p(-5, b), p(5, b), p(5, a));
@@ -50,14 +76,8 @@ function barrel(k: EclipseBatch, pod: boolean) {
     ring(x - 0.53, x + 0.53, r + 0.42, r + 0.42, pod ? brass : iron);
     ring(x - 0.26, x - 0.11, r + 0.46, r + 0.46, gold);
   }
+  sideWindows(k, pod, r);
   for (const d of [-1, 1]) {
-    for (const x of pod ? [-28, -15] : [-31, -15, 15, 31]) {
-      m.box(dark, X + x, Y, z + d * r, 9.4, 2.52, 0.38);
-      for (let j = -1; j <= 1; j++) {
-        light.box(amber, X + x + 3 * j, Y, z + d * (r + 0.21), 2.48, 1.88, 0.07);
-        light.box(hot, X + x + 3 * j, Y + 0.72, z + d * (r + 0.26), 2.48, 0.21, 0.05);
-      }
-    }
     const pipe = (x: number): Point => [X + x, Y + r * 0.8, z + d * r * 0.62];
     shell(m, brass, pipe(cap), pipe(end), 0.31, 0.31, 10, true);
   }
@@ -79,7 +99,7 @@ function bridge(k: EclipseBatch) {
   const { m, light, glass } = k;
   const at = (z: number): Point => [X, floor + 1.92, Z + z];
   k.source('Transfer bridge', 'gallery');
-  const start = 3,
+  const start = liftGallery.side,
     end = roomZ - 5.8;
   const length = end - start,
     mid = Z + (start + end) / 2;
@@ -107,8 +127,8 @@ function bridge(k: EclipseBatch) {
       point(a, end),
     );
   }
-  for (let i = 0; i < 10; i++) {
-    const z = 4 + i * 4.6;
+  for (let i = 0; i < 8; i++) {
+    const z = start + 0.3 + i * 4.6;
     shell(m, iron, at(z - 0.16), at(z + 0.16), 3.49, 3.49, 28);
     shell(m, brass, at(z - 0.18), at(z + 0.18), 3.76, 3.76, 28);
     for (const d of [-1, 1]) {
@@ -129,5 +149,6 @@ function bridge(k: EclipseBatch) {
 export function eclipseTubes(k: EclipseBatch) {
   barrel(k, false);
   barrel(k, true);
+  liftGalleryInterior(k);
   bridge(k);
 }

@@ -216,7 +216,7 @@ export class HangarVisit {
       this.station?.site === 'foundry' ||
       this.station?.mantaLifts ||
       this.station?.eclipseLift
-        ? main?.saved?.walkingY
+        ? (main?.saved?.walkingY ?? (anchor && !saved ? scenario?.walkingStartY : undefined))
         : undefined;
     this.checkpointId = saved?.shipId;
   }

@@ -6,9 +6,11 @@ import {
   eclipseMaintenance,
   eclipsePads,
   keel,
+  liftGallery,
   liftHalf,
   orreryEndX,
   orreryMidX,
+  orrerySide,
 } from '@/engine/stations/eclipse';
 import { box } from './boardingLayout';
 import type { NativeApron } from './nativeApron';
@@ -115,7 +117,8 @@ export function eclipseApron(pad: string): NativeApron {
   };
   for (const d of [-1, 1]) {
     fixture(d * 2.85, 14.2, 0.23, 2.3, 5.1, surveyDeckY);
-    fixture(d * 2.72, (roomZ - 3) / 2, 0.24, roomZ - 9, 5);
+    const start = liftGallery.side;
+    fixture(d * 2.72, (start + roomZ - 6) / 2, 0.24, roomZ - 6 - start, 5);
   }
   // Ship, lift and bridge share a horizontal footprint on the first arm.
   // Choose the elevated surface only for paws already on the upper level.
@@ -130,7 +133,18 @@ export function eclipseApron(pad: string): NativeApron {
       overhead: true,
     });
   };
-  slab(0, (liftHalf + roomZ) / 2, 5.6, roomZ - liftHalf + 0.001);
+  const { end, side, core } = liftGallery;
+  slab(0, (side + roomZ) / 2, 5.6, roomZ - side + 0.001);
+  slab(0, (liftHalf + side) / 2, 2 * end, side - liftHalf + 0.001);
+  for (const d of [-1, 1]) {
+    slab((d * (end + core)) / 2, (liftHalf - side) / 2, end - core, side + liftHalf);
+    fixture(d * (end + 0.1), 0, 0.2, 2 * side);
+    fixture((d * (end + 2.6)) / 2, side, end - 2.6, 0.2);
+    fixture(d * core, (liftHalf - side) / 2, 0.2, side + liftHalf);
+  }
+  fixture(0, -side, 2 * end, 0.2);
+  fixture(0, -(side + liftHalf) / 2, 2 * core, side - liftHalf);
+
   const length = 2 * (19.9 - orreryMidX);
   slab(orreryMidX, roomZ, length, 12.4);
   fixture(orreryMidX, roomZ + 6.12, length, 0.26);
@@ -141,7 +155,7 @@ export function eclipseApron(pad: string): NativeApron {
     fixture(orreryEndX(18.6, aft), roomZ, 0.24, 12.4);
     fixture(orreryEndX(18.4, aft), roomZ, 3.2, 11.8, 0.4);
   }
-  for (const d of [-1, 1]) fixture(-21, roomZ + d * 5.65, 36, 0.92, 3.12);
+  for (const d of [-1, 1]) fixture(-21, roomZ + d * orrerySide, 36, 0.32);
   fixture(10, roomZ + 0.92, 4.7, 3.25, 1.05);
   fixture(10, roomZ - 4.86, 12, 1.35, 1.45);
   fixture(11, roomZ + 5, 16, 1.7, 4.5);

@@ -30,6 +30,10 @@ export const eclipseMaintenance = [-3.6, -18] as const;
 export const eclipseShield = { x: 770, y: -30, z: mastZ, radius: 190 } as const;
 // Height of the common hull, rib and glazing axis above the walkable deck.
 export const orreryAxisHeight = 4;
+// Half extents of the accessible liners. The structural deck wraps around
+// the lift head, leaving the central shaft open all the way to the pads.
+export const liftGallery = { end: 38, side: 12.4, core: 3.2 } as const;
+export const orrerySide = 5.38;
 export const eclipseRoom = [
   mastX + keel.roomX,
   eclipseShield.y - orreryAxisHeight,

@@ -1,4 +1,4 @@
-import { armYaw, eclipseLevel, keel } from '@/engine/stations/eclipse';
+import { armYaw, eclipseLevel, keel, liftGallery } from '@/engine/stations/eclipse';
 import { mantaOrigin } from '@/engine/stations/mantaLounge';
 import { apronGate, mantaLifts, wingGate } from '@/engine/stations/mantaPromenade';
 import { serviceAisle, serviceDepth, serviceWidth } from '@/engine/stations/portServices';
@@ -346,6 +346,14 @@ export function walkingRoute(
       y >= eclipseLevel - 0.01 &&
       (!site.eclipseLift?.aboard(from) || site.eclipseLift.floor.height >= eclipseLevel - 0.001)
     ) {
+      if (hub.z <= liftGallery.side && Math.abs(hub.x) > 2.2) {
+        const landing = (x: number) => ({
+          ...toBerth(site.entrance, x, 7.5),
+          label: 'Lift gallery',
+        });
+        if (hub.z < 5) prefix.push(landing(hub.x));
+        prefix.push(landing(0));
+      }
       const z = hub.z - keel.roomZ;
       if (hub.x > 2.2 && z > -6) {
         const cross = z > 0.9 ? 3.35 : -1.85;
