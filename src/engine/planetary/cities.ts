@@ -1,9 +1,8 @@
 import { Vector3 } from '@/engine/math/linear';
-import { receptionSolids } from '@/engine/stations/berthLinks';
 import { havenCity, havenSolids } from '@/engine/stations/haven';
 import { heliosCity, heliosSolids } from '@/engine/stations/helios';
 import { rime, rimeFlight, rimePorts } from '@/engine/stations/rime';
-import type { StationDefinition } from '@/engine/stations/stationTypes';
+import { type StationDefinition, stationWalkways } from '@/engine/stations/stationTypes';
 import { padSpacing } from '@/engine/stations/terminalApron';
 import type { CelestialDefinition, Position3 } from '@/engine/world/worldTypes';
 import { generateCityLayout } from './cityLayout';
@@ -162,6 +161,14 @@ export function settlementSpaceport(
   const cityState = state ? readCityState(layout, state) : undefined;
   const structures = cityState ? survivingStructures(layout, cityState) : layout;
   const ports = settlementPorts(city);
+  const design =
+    city.id === heliosCity
+      ? 'helios'
+      : city.id === havenCity
+        ? 'haven'
+        : rime.id === `${city.id}-spaceport`
+          ? 'rime'
+          : 'city';
   return {
     ...(cityState ? { cityState } : {}),
     id: `${city.id}-spaceport`,
@@ -176,6 +183,10 @@ export function settlementSpaceport(
     position: [0, 0, 0],
     orientation: [0, 0, 0, 1],
     ports,
+    walkways: stationWalkways(design, ports),
+    ...(design === 'city'
+      ? {}
+      : { guidance: ports.map(({ id }) => ({ portId: id, marks: true, signal: true })) }),
     boxes: [
       ...structures.collisionBoxes,
       ...urbanFlight(city),
@@ -184,9 +195,7 @@ export function settlementSpaceport(
         ? heliosSolids(city.radius * 0.64)
         : city.id === havenCity
           ? havenSolids(city.radius * 0.64)
-          : rime.id === `${city.id}-spaceport`
-            ? []
-            : ports.flatMap(({ position: [x, y, z] }) => receptionSolids(x, y, z))),
+          : []),
       { center: [0, 0, city.radius * 0.64], size: [ports.length * 110, 4, 100], role: 'hangar' },
     ],
     services: ['repair', 'shields'],

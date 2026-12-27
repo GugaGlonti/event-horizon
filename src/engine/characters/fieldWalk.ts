@@ -201,12 +201,13 @@ export function portWalk(world: SystemRuntime, site: Concourse) {
   const anchor = station?.surfaceAnchor;
   if (!anchor || !pad || !body) return null;
   const up = surfaceDirection(anchor.latitude, anchor.longitude);
-  const rotation = tangentFrame(up);
+  const rotation = tangentFrame(up).multiply(new Quaternion().fromArray(station.orientation));
   const center = new Vector3()
     .fromArray(pad.position)
     .applyQuaternion(rotation)
     .addScaledVector(up, body.radius + anchor.elevation);
-  site.floor.push(...streetLink);
+  rotation.multiply(new Quaternion().fromArray(pad.orientation));
+  if (site.street) site.floor.push(...streetLink);
   return new BankWalk(body, { up: center.clone().normalize(), center, rotation }, world, site);
 }
 
@@ -255,7 +256,7 @@ export class BankWalk implements Deck {
     this.port = port;
     this.body = body;
     this.world = world;
-    this.canRoam = !!landing;
+    this.canRoam = !!landing && (!port || port.street);
     this.id = port?.id ?? (landing ? `${body.id}/terrain` : 'pelagos/silver-run');
     this.frame = landing ?? bankFrame(body);
     this.direction = this.frame.up.toArray();
@@ -406,7 +407,7 @@ export class BankWalk implements Deck {
   // transient walking grid. Place that grid under the bookmark and project
   // the authored heading onto its tangent plane. Ship and lease stay fixed.
   restoreStreet(anchor: Readonly<DeckAnchor>): DeckAnchor | undefined {
-    if (!this.port || !Number.isFinite(anchor.x + anchor.z)) return;
+    if (!this.port?.street || !Number.isFinite(anchor.x + anchor.z)) return;
     const up = new Vector3(anchor.x, -8, anchor.z)
       .applyQuaternion(this.frame.rotation)
       .add(this.frame.center)
@@ -440,22 +441,25 @@ export class BankWalk implements Deck {
     return out.copy(position).applyQuaternion(rotation).add(center);
   }
 
-  // Tangent bearing and shorter great-circle distance to the actual exit point.
-  guidance(position: Vector3, viaRamp = false) {
+  exitDistance(position: Vector3) {
+    const up = this.bodyPoint(position, this.point).normalize();
+    const dot = this.exitDirection.dot(up);
+    const tangent = up.multiplyScalar(-dot).add(this.exitDirection);
+    return this.body.radius * Math.atan2(tangent.length(), dot);
+  }
+
+  apronGuidance(position: Vector3) {
     const { rotation } = this.ground.frame;
     const up = this.bodyPoint(position, this.point).normalize();
-    const aligned = viaRamp && this.port && Math.abs(this.toPort(position).x - streetRamp.x) < 1.76;
-    const target =
-      viaRamp && this.port
-        ? new Vector3(
-            streetRamp.x,
-            streetRamp.height,
-            streetRamp.z + (aligned ? -5 : streetRamp.depth / 2),
-          )
-            .applyQuaternion(this.frame.rotation)
-            .add(this.frame.center)
-            .normalize()
-        : this.exitDirection;
+    const aligned = Math.abs(this.toPort(position).x - streetRamp.x) < 1.76;
+    const target = new Vector3(
+      streetRamp.x,
+      streetRamp.height,
+      streetRamp.z + (aligned ? -5 : streetRamp.depth / 2),
+    )
+      .applyQuaternion(this.frame.rotation)
+      .add(this.frame.center)
+      .normalize();
     const tangent = target.clone().addScaledVector(up, -target.dot(up));
     const distance = this.body.radius * Math.atan2(tangent.length(), target.dot(up));
     tangent.applyQuaternion(rotation.clone().invert());

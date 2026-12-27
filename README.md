@@ -75,7 +75,7 @@ Press **Tab** to take off.
 | <kbd>Shift</kbd>            | Boost at full throttle             | <kbd>Tab</kbd>            | Confirm the displayed action |
 | <kbd>↑</kbd> / <kbd>↓</kbd> | Pitch nose down / up               | <kbd>X</kbd>              | Clear targets                |
 | <kbd>←</kbd> / <kbd>→</kbd> | Roll left / right                  | <kbd>G</kbd>              | Switch Sublight / Combat     |
-| <kbd>Q</kbd> / <kbd>E</kbd> | Yaw left / right                   | <kbd>B</kbd>              | Ship guide on foot           |
+| <kbd>Q</kbd> / <kbd>E</kbd> | Yaw left / right                   | <kbd>F</kbd>              | Exit or board a landed ship  |
 | <kbd>A</kbd> / <kbd>D</kbd> | Strafe left / right                | <kbd>N</kbd>              | Cycle hostile targets        |
 | <kbd>R</kbd> / <kbd>V</kbd> | Rise / descend                     | <kbd>1</kbd>–<kbd>4</kbd> | Select a weapon              |
 | <kbd>C</kbd>                | Chase → Cockpit → Rear → Cinematic | <kbd>Space</kbd>          | Hold to fire in Combat       |
@@ -106,15 +106,14 @@ lights marking your reserved pad. The HUD shows **Landed** on terrain, at spacep
 in orbital hangars. Press <kbd>Tab</kbd> to take off. Your pad stays reserved until you clear it.
 
 At any player berth or surface pad in Main, wait for **F · Exit ship**.
-At **Solara Orbital**, Survey Hangar 1 and both outside berths lead into the
-same passenger terminal. Follow the cyan markings, use **E** at the pressure
-door and press **B** for the route back to your ship.
+At **Solara Orbital**, all six pads connect to the hangar floor. Use **E** at
+the **Survey Hangar 1** directory for the route to the east lifts and Gate 01 Lounge.
 
 At **Port Helios**, look for the three numbered pads between the control tower and
 the shipyard crane. At **Pelagos Haven**, look for two pads beneath the glass
 conservatory, between the clinic and supply depot. After landing at either port,
 press <kbd>F</kbd> to leave the ship. From the
-[observation lounge](docs/flight-manual.md#walking-at-a-port), follow the cyan lights
+[pad directory](docs/flight-manual.md#walking-at-a-port), follow the cyan lights
 through the glass gallery to the terminal.
 
 - **Land on autopilot.** Select **Pelagos** itself and press <kbd>Enter</kbd>. Autopilot aims
@@ -125,9 +124,8 @@ through the glass gallery to the terminal.
 - **Walk after landing.** In solo Main, settle any of the 12 ships on terrain with dry, level
   ground around the ship. Check gravity, air and temperature before pressing
   **F**. Click a [suit](docs/flight-manual.md#surface-conditions) or press **H** to cycle
-  gear. Missing protection costs pilot health outside. Press **B** for directions back
-  and **F** near the hull to board and heal. Approach from either side,
-  the nose or the tail. The pilot finds a foothold and climbs into the cockpit.
+  gear. Missing protection costs pilot health outside. Press **F** near the hull to board and heal.
+  Approach from either side, the nose or the tail. The pilot finds a foothold and climbs into the cockpit.
   A pad is only needed for port services.
 - **Earn credits.** After landing at a port, open **Esc → Operations** to trade or take a freight contract.
   Spend your earnings on a new hull or equipment in the [shipyard](docs/milestones/milestone-9.md).
@@ -150,8 +148,7 @@ npm run server
    switch to Combat for PvP.
 4. To meet on foot, land near each other on dry ground or use separate pads at
    [Port Helios](docs/flight-manual.md#walking-at-a-port). Press **F** to exit.
-   Follow the **On foot** marker to the other pilot. Use **B** to find your ship
-   and **F** to board when prompted.
+   Follow the **On foot** marker to the other pilot. Press **F** near your ship to board.
 
 **PvP is enabled.** Menus release your controls while the server keeps running. For a saved
 online career and squadron access, leave the fleet option enabled. The server stores online
@@ -222,8 +219,8 @@ Plans for species without a model are provisional. A present clip still needs vi
   to jump. [Preview the gallop and jump](docs/verification/milestone-13/run-jump.mp4).
   Press **E** or click the [on-foot prompt](docs/milestones/milestone-13.md#on-foot-prompt)
   to talk, inspect the crate beside Pip, use a terminal or open a pressure door.
-  **B** guides you back. Visit the [port directory](docs/flight-manual.md#port-directory)
-  in each lounge for walking directions. The offline fleet resumes a parked visit and its route.
+  Staffed terminals have [port directories](docs/flight-manual.md#port-directory)
+  for walking directions. The offline fleet resumes a parked visit and its route.
   Compare [body profiles](docs/verification/milestone-13/crew-side.jpg),
   [match the crew to their portraits](docs/verification/milestone-13/crew-comparison.jpg)
   or [watch the lineups](docs/verification/milestone-13/crew-lineups.mp4). In **Characters & Interiors**,

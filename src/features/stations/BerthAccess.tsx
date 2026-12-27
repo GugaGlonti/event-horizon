@@ -1,17 +1,19 @@
 import { useMemo } from 'react';
 import { Matrix4 } from 'three';
-import { Concourse } from '@/engine/characters/concourse';
+import { apron, Concourse } from '@/engine/characters/concourse';
+import { cityFloor, pierFloor } from '@/engine/characters/nativeApron';
 import { streetLink } from '@/engine/characters/settlementWalk';
 import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
-import { orbitalSite, walkingBerth } from '@/engine/characters/walkingPorts';
+
 import { berthLink, junctionZ, passageHalf } from '@/engine/stations/berthLinks';
+
 import type { StationDefinition } from '@/engine/stations/stationTypes';
 import { gallery } from '@/engine/stations/terminalApron';
-import type { StarSystemDefinition } from '@/engine/world/worldTypes';
+
 import { concoursePanels } from '@/features/characters/ConcourseScene';
 import { createPanels, HangarPanels } from '@/features/characters/HangarPanels';
-import { type Panels, portPart } from '@/features/characters/portParts';
-import { type SignPanel, Signs, workshopParts } from '@/features/characters/Workshop';
+import type { Panels } from '@/features/characters/portParts';
+import { type SignPanel, Signs } from '@/features/characters/Workshop';
 
 const dark = '#20303e',
   steel = '#486277',
@@ -139,32 +141,29 @@ function passage(station: string, standard: boolean) {
   return { pieces, signs };
 }
 
-// All berths exist before a lease. Only the local pressure leaf and occupants
-// follow the active visit. Reuse the production boarding and reception parts.
-export function boardingPanels(
-  station: StationDefinition,
-  world: StarSystemDefinition,
-  owners?: string[],
-) {
+// Station architecture is built once, including entrances with no assigned flight spot.
+export function boardingPanels(station: StationDefinition, owners?: string[]) {
   const { pieces, panel: p } = createPanels();
   const signs: SignPanel[] = [];
   const record = (id: string) => {
     if (owners) while (owners.length < pieces.length) owners.push(id);
   };
-  const append = (items: Panels, x: number, y: number, z: number) => {
-    const at = new Matrix4().makeTranslation(x, y, z);
+  const append = (items: Panels, x: number, y: number, z: number, yaw = 0) => {
+    const at = new Matrix4().makeRotationY(yaw).setPosition(x, y, z);
     for (const item of items) {
       item.matrix.premultiply(at);
       pieces.push(item);
     }
   };
-  for (const [index, port] of station.ports.entries()) {
-    const place = walkingBerth(station.id, port.id, world);
-    if (!place) continue;
+  if (!station.walkways) return { pieces, signs };
+  const { design, entrances } = station.walkways;
+  const standard = design === 'exchange';
+  if (design === 'helios' || design === 'haven' || design === 'rime') return { pieces, signs }; // TerminalGates
+  for (const [index, port] of entrances.entries()) {
     const [x, y, z] = port.position;
     const level = y + surveyDeckY;
-    const standard = !!place.site.standard;
-    if (!index && station.type !== 'surface') {
+    const yaw = 2 * Math.atan2(port.orientation[1], port.orientation[3]);
+    if ((standard || design === 'foundry') && !index) {
       const span = passage(station.id, standard);
       append(span.pieces, x, level, z);
       record('BerthAccess/Transfer galleries');
@@ -173,81 +172,71 @@ export function boardingPanels(
         signs.push({ ...sign, at: [x + a, level + b, z + c] });
       }
     }
-    if (!standard && (!index || station.type === 'surface')) continue;
-    const deck = new Concourse(place.key, 'empty', place.pad, false, undefined, place.site);
-    append(portPart('Flight deck', place.key), x, level, z);
-    record(`portParts/Flight deck#${port.id}`);
-    const labels = owners ? ([] as string[]) : undefined;
-    if (deck.surface) deck.floor.push(...streetLink);
-    append(concoursePanels(deck, labels, port.id), x, y, z);
-    if (labels) owners?.push(...labels);
-    const base = deck.surface ? -6 : -9;
-    p(x, y + (base + surveyDeckY - 0.3) / 2, z, 16.75, surveyDeckY - 0.3 - base, 16.75, steel);
-    p(
-      x + 17.5,
-      y + (base + surveyDeckY - 0.2) / 2,
-      z - 4.6,
-      9.1,
-      surveyDeckY - 0.2 - base,
-      9.3,
-      dark,
-    );
-    p(x + 22, level + 1.66, z - 4.6, 0.1, 2.48, 9.25, steel);
-    if (!deck.surface) {
-      record(`BerthAccess/Reception#${port.id}`);
-      const workshop = owners ? ([] as string[]) : undefined;
-      append(workshopParts(workshop, orbitalSite(place.key) ? place.key : 'orbital'), x, level, z);
-      if (workshop)
-        owners?.push(...workshop.map((id) => `${id}${id.includes('#') ? ':' : '#'}${port.id}`));
-      p(x + 18, level + 1.66, z, 0.1, 2.5, 3.8, steel, false, Math.PI / 2);
-      signs.push({
-        title: 'SERVICE',
-        small: deck.berthName.toUpperCase(),
-        at: [x + 7.73, level + 1.84, z + 5.35],
-        width: 1.75,
-        color: gold,
-      });
-    } else {
-      for (const slab of [
-        ...deck.floor.filter((t) => t.grade && !streetLink.includes(t)),
-        ...streetLink,
-      ]) {
-        const { width, depth, grade, height } = slab;
-        for (const s of [-1, 0, 1])
+    if (standard || design === 'city') {
+      const bottom = standard ? -9 : 2;
+      for (const slab of standard ? pierFloor() : cityFloor())
+        p(
+          x + slab.x,
+          (bottom + level) / 2,
+          z + slab.z,
+          slab.width,
+          level - bottom,
+          slab.depth,
+          standard ? steel : '#505e6d',
+        );
+      record('BerthAccess/Station floor');
+      if (!standard) {
+        for (const slab of [...apron, ...streetLink]) {
+          const { width, depth, grade, height } = slab;
           p(
-            x + slab.x + s * (width / 2 - 0.23),
-            y + height + (s ? 0.015 : -0.09),
+            x + slab.x,
+            y + height - 0.09,
             z + slab.z,
-            s ? 0.06 : width,
-            s ? 0.018 : 0.18,
+            width,
+            0.18,
             depth * Math.hypot(1, grade),
-            s ? cyan : steel,
-            !!s,
+            steel,
+            false,
             0,
             Math.atan(grade),
           );
+        }
+        record(`BerthAccess/Street ramp#${port.id}`);
       }
+      continue;
     }
-    record(`BerthAccess/Reception#${port.id}`);
+    const deck = new Concourse(design, 'empty', port.id);
+    const labels = owners ? ([] as string[]) : undefined;
+    append(concoursePanels(deck, labels, port.id), x, y, z, yaw);
+    if (labels) owners?.push(...labels);
+    if (deck.plan.maintenance) {
+      const [a, b] = deck.plan.maintenance;
+      signs.push({
+        title: 'SERVICE',
+        small: deck.berthName.toUpperCase(),
+        at: [
+          x + a * Math.cos(yaw) + (b + 0.35) * Math.sin(yaw),
+          level + 1.06,
+          z - a * Math.sin(yaw) + (b + 0.35) * Math.cos(yaw),
+        ],
+        width: 1.31,
+        yaw,
+        color: gold,
+      });
+    }
   }
   return { pieces, signs };
 }
 
 export function boardingArea(id: string) {
-  return id === 'solara-orbital' ? 'pier' : id === 'kharon-orbital' ? 'dock' : 'berths';
+  return id === 'solara-orbital' ? 'hangar' : id === 'kharon-orbital' ? 'dock' : 'berths';
 }
 
-export function BerthAccess({
-  station,
-  world,
-}: {
-  station: StationDefinition;
-  world: StarSystemDefinition;
-}) {
+export function BerthAccess({ station }: { station: StationDefinition }) {
   const { pieces, signs, owners } = useMemo(() => {
     const owners = import.meta.env.DEV ? ([] as string[]) : undefined;
-    return { ...boardingPanels(station, world, owners), owners };
-  }, [station, world]);
+    return { ...boardingPanels(station, owners), owners };
+  }, [station]);
   return pieces.length ? (
     <group name={station.type === 'surface' ? 'lab:port' : `lab:${boardingArea(station.id)}`}>
       <HangarPanels items={pieces} deck owners={owners ?? null} />

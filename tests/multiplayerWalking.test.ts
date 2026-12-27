@@ -286,7 +286,7 @@ it.each([
   },
 );
 
-it('keeps pilots arriving through opposite Solara links relevant in the shared gallery', () => {
+it('keeps pilots arriving from different Solara pads relevant in the shared gallery', () => {
   const world = new MultiplayerWorld('solara');
   const pilots = [world.addPlayer('west', 'West'), world.addPlayer('east', 'East')];
   for (const p of pilots) {
@@ -296,14 +296,14 @@ it('keeps pilots arriving through opposite Solara links relevant in the shared g
   }
   advance(world, 1);
   for (const p of pilots) {
-    const c = p.walk?.site.station?.connection;
-    if (!p.walk || !c?.link) throw Error('Missing link');
+    const c = p.walk?.site.station?.mantaLifts;
+    if (!p.walk || !c) throw Error('Missing lifts');
     // Set up both authority controllers on the same stretch of supported floor,
     // a metre apart. The clients never supply a station-relative position.
     expect(
       p.walk.access.restore({
-        x: c.hub + 0.5 * c.link.side,
-        z: -40 - c.dz,
+        x: 130 - c.originX + Math.sign(c.originX) * 0.5,
+        z: -60 - c.originZ,
         yaw: 0,
         orbit: 0,
         pitch: 0.23,

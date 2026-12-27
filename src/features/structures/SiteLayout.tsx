@@ -1,7 +1,5 @@
 import { type ReactNode, useMemo, useState } from 'react';
 import { Concourse } from '@/engine/characters/concourse';
-import { supportAt, treadHeight } from '@/engine/characters/deck';
-import { walkingRoute } from '@/engine/characters/portDirectory';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
 import type { Box } from '@/engine/physics/capsule';
 import type { Scope } from '@/engine/realms/structureAreas';
@@ -17,7 +15,10 @@ export function SiteLayout({
   jump: (index: number) => void;
 }) {
   const port = walkingPorts[site.id];
-  const deck = useMemo(() => new Concourse(site.id, 'standard', port.ports[0]), [site, port]);
+  const deck = useMemo(
+    () => new Concourse(site.id, 'standard', port.ports[0], false, undefined, port),
+    [site, port],
+  );
   const solids = useMemo(() => deck.obstacles.map((b: Box, slot) => ({ ...b, slot })), [deck]);
   const levels = [...new Set(site.views.flatMap((v) => ('anchor' in v ? [v.level] : [])))];
   const [level, setLevel] = useState('anchor' in view ? view.level : 0);
@@ -25,7 +26,7 @@ export function SiteLayout({
     'anchor' in v && v.level === level ? [{ ...v, i }] : [],
   );
   const catwalk = site.id === 'foundry';
-  const split = catwalk ? 1 : 4;
+  const split = site.id === 'orbital' ? 38 : catwalk ? 1 : 4;
   const spans = deck.floor
     .map((t, slot) => ({ ...t, slot }))
     .filter((t) =>
@@ -38,11 +39,8 @@ export function SiteLayout({
   const width = Math.max(...spans.map((t) => t.x + t.width / 2)) - left + 6;
   const height = Math.max(...spans.map((t) => t.z + t.depth / 2)) - top + 6;
   const route = stops.find((s) => s.i === site.views.indexOf(view)) ?? stops.at(-1);
-  const patch = route && supportAt(deck, route.anchor.x, route.anchor.z);
-  const position = route && patch && { ...route.anchor, y: treadHeight(patch, route.anchor.z) };
-  const guide = position ? [position, ...walkingRoute(deck, 'ship', position)] : [];
   const scale = Math.max(width, height) / 105;
-  // Separate nearby radio desk anchors while keeping the route endpoint exact.
+  // Separate nearby radio desk anchors on the plan.
   const markers = stops.map(({ anchor: a }, index) => {
     let x = a.x;
     for (const near of stops.slice(0, index)) {
@@ -77,13 +75,20 @@ export function SiteLayout({
                 aria-pressed={l === level}
                 onClick={() => setLevel(l)}
               >
-                {l ? (catwalk ? 'Catwalk · +4.5 m' : 'Relay · +12 m') : 'Main deck'}
+                {l
+                  ? site.id === 'orbital'
+                    ? 'Observation galleries'
+                    : site.id === 'eclipse'
+                      ? 'Orrery pod'
+                      : catwalk
+                        ? 'Catwalk · +4.5 m'
+                        : 'Relay · +12 m'
+                  : 'Main deck'}
               </button>
             ))}
           </div>
           <p className="mb-3 text-[.9em] leading-5 text-[#91bab4]">
-            10 m grid · Gold obstacles · Cyan return guide from {route?.name}. Choose a stop to
-            walk.
+            10 m grid · Gold obstacles · Choose a stop to walk.
           </p>
         </>
       }
@@ -128,13 +133,6 @@ export function SiteLayout({
             />
           ),
       )}
-      <polyline
-        points={guide.map((p) => `${p.x},${p.z}`).join(' ')}
-        stroke="#7cf9f1"
-        strokeWidth={0.35 * scale}
-        strokeDasharray={scale}
-        fill="none"
-      />
     </WalkingPlan>
   );
 }

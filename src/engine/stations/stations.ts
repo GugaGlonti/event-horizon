@@ -1,13 +1,15 @@
 import type { Position3 } from '@/engine/world/worldTypes';
-import { linkSolids } from './berthLinks';
-import { eclipseId, eclipseSolids } from './eclipse';
-import { foundryId, foundrySolids } from './foundry';
-import { solaraId, solaraSolids, surveyBerth } from './solara';
+import { linkSolids, sideOffsets } from './berthLinks';
+import { eclipseId, eclipsePorts, eclipseSolids } from './eclipse';
+import { dockZ, foundryId, foundrySolids } from './foundry';
+import { mantaPads, mantaSolids } from './mantaHangar';
+import { solaraId } from './solara';
 import {
   type DockingPortDefinition,
   STATION_SERVICES,
   type StationBox,
   type StationDefinition,
+  stationWalkways,
 } from './stationTypes';
 
 type OrbitalType = Exclude<StationDefinition['type'], 'surface'>;
@@ -53,13 +55,18 @@ const orbitalLayouts: Record<OrbitalType, readonly StationBox[]> = {
 };
 
 // All external decks face local +Z, leaving a separate final corridor for each lease.
-function sideBerths(offset: number, z: number): DockingPortDefinition[] {
-  return [-offset, offset].map((x) => ({
+function sideBerths(
+  offsets: readonly [number, number],
+  z: number,
+  y = 0,
+  centerX = 0,
+): DockingPortDefinition[] {
+  return offsets.map((x) => ({
     id: x < 0 ? 'port-west' : 'port-east',
     name: x < 0 ? 'West Berth' : 'East Berth',
     kind: 'external',
-    position: [x, 0, z],
-    approach: [x, 0, z + 330],
+    position: [centerX + x, y, z],
+    approach: [centerX + x, y, z + 330],
     orientation: [0, 0, 0, 1],
   }));
 }
@@ -81,38 +88,65 @@ export function createOrbitalFacility(
   id: string,
   site: { name: string; type: OrbitalType; parentId: string; position: Position3 },
 ): StationDefinition {
+  if (id === eclipseId)
+    return {
+      id,
+      ...site,
+      orientation: [0, 0, 0, 1],
+      walkways: stationWalkways('eclipse', eclipsePorts),
+      guidance: eclipsePorts.map(({ id }) => ({
+        portId: id,
+        marks: true,
+        approach: true,
+        signal: true,
+      })),
+      ports: eclipsePorts,
+      boxes: eclipseSolids(),
+      services: STATION_SERVICES,
+    };
+  const z = id === foundryId ? dockZ : 110;
   const berth = {
     orbital: 'Transfer',
     industrial: 'Freight',
     research: 'Survey',
     trading: 'Visitor',
   }[site.type];
+  const ports: DockingPortDefinition[] = [
+    {
+      id: 'berth-1',
+      name: `${berth} Berth`,
+      kind: 'external',
+      position: [0, 0, z],
+      approach: [0, 0, z + 330],
+      orientation: [0, 0, 0, 1],
+    },
+    ...sideBerths(sideOffsets(id), z),
+  ];
   return {
     id,
     ...site,
     orientation: [0, 0, 0, 1],
-    ports: [
-      {
-        id: 'berth-1',
-        name: `${berth} Berth`,
-        kind: 'external',
-        position: [0, 0, 110],
-        approach: [0, 0, 440],
-        orientation: [0, 0, 0, 1],
-      },
-      ...sideBerths(140, 110),
-    ],
+    ports,
+    walkways: stationWalkways(id === foundryId ? 'foundry' : 'exchange', ports),
+    ...(id === foundryId
+      ? {
+          guidance: ports.map(({ id }, index) => ({
+            portId: id,
+            marks: true,
+            number: index + 1,
+            signal: true,
+          })),
+        }
+      : {}),
     boxes: [
-      ...linkSolids(id, 0, 110),
-      ...(id === eclipseId
-        ? eclipseSolids()
-        : id === foundryId
-          ? foundrySolids()
-          : ([
-              ...apron(140, 110),
-              ...orbitalLayouts[site.type],
-              { center: [0, -18, 54], size: [62, 18, 148], role: 'arm' },
-            ] satisfies StationBox[])),
+      ...linkSolids(id, 0, z),
+      ...(id === foundryId
+        ? foundrySolids()
+        : ([
+            ...apron(140, 110),
+            ...orbitalLayouts[site.type],
+            { center: [0, -18, 54], size: [62, 18, 148], role: 'arm' },
+          ] satisfies StationBox[])),
     ],
     services: STATION_SERVICES,
   };
@@ -125,35 +159,23 @@ export const SOLARA_STATION: StationDefinition = {
   parentId: 'pelagos',
   position: [-124800, 0, 164000],
   orientation: [0, 0, 0, 1],
-  ports: [
-    {
-      id: 'hangar-1',
-      name: 'Survey Hangar 1',
-      kind: 'hangar',
-      position: surveyBerth,
-      orientation: [0, 0, 0, 1],
-      approach: [0, -34, 440],
-    },
-    {
-      id: 'port-east',
-      name: 'East Berth',
-      kind: 'external',
-      position: [290, 0, 80],
-      orientation: [0, 0, 0, 1],
-      approach: [290, 0, 410],
-    },
-    {
-      id: 'port-west',
-      name: 'West Berth',
-      kind: 'external',
-      position: [-290, 0, 80],
-      orientation: [0, 0, 0, 1],
-      approach: [-290, 0, 410],
-    },
-  ],
-  boxes: [...solaraSolids(), ...linkSolids(solaraId, surveyBerth[1], surveyBerth[2])],
+  walkways: stationWalkways('orbital', mantaPads),
+  guidance: mantaPads.map(({ id }) => ({ portId: id, marks: true, signal: true })),
+  ports: mantaPads,
+  boxes: mantaSolids(),
   services: STATION_SERVICES,
 };
+const vesperPorts: DockingPortDefinition[] = [
+  {
+    id: 'freight-1',
+    name: 'Freight Berth',
+    kind: 'external',
+    position: [0, 0, 100],
+    orientation: [0, 0, 0, 1],
+    approach: [0, 0, 430],
+  },
+  ...sideBerths([-140, 140], 100),
+];
 export const VESPER_STATION: StationDefinition = {
   id: 'vesper-outpost',
   name: 'Vesper Outpost',
@@ -161,17 +183,8 @@ export const VESPER_STATION: StationDefinition = {
   parentId: 'nacre',
   position: [0, 20000, 737000],
   orientation: [0, 0, 0, 1],
-  ports: [
-    {
-      id: 'freight-1',
-      name: 'Freight Berth',
-      kind: 'external',
-      position: [0, 0, 100],
-      orientation: [0, 0, 0, 1],
-      approach: [0, 0, 430],
-    },
-    ...sideBerths(140, 100),
-  ],
+  ports: vesperPorts,
+  walkways: stationWalkways('exchange', vesperPorts),
   boxes: [
     ...apron(140, 100),
     ...linkSolids('vesper-outpost', 0, 100),

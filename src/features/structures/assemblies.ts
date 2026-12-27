@@ -6,7 +6,7 @@ import { joinKits } from '@/engine/stations/structureKit';
 import { structureTour } from '@/engine/stations/structureTour';
 
 export const productionExamples = [
-  ['boarding', 'Landing & Boarding Complex', ['08', '03', '20', '18']],
+  ['boarding', 'Landing & Guidance', ['08']],
   ['reception', 'Passenger Reception', ['01', '03', '02', '06', '22']],
   ['medical', 'Medical Centre', ['22', '02', '14', '06']],
   ['engineering', 'Engineering Workshop', ['13', '07', '15', '18']],
@@ -53,7 +53,9 @@ export const assemblies = [
     id,
     name,
     description:
-      'Choose a section to begin a walkthrough of the port components. Use the finish selector to compare installations.',
+      id === 'boarding'
+        ? 'Optional floor markings, approach lights, a number and a live occupancy signal. Use Kit 08 to inspect each piece.'
+        : 'Choose a section to begin a walkthrough of the port components. Use the finish selector to compare installations.',
     build: () =>
       joinKits(
         modules.map((key) => {

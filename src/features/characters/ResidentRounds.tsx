@@ -94,7 +94,8 @@ function Resident({
         route.start.x > 13 &&
         route.start.z < 0 &&
         (p?.x ?? 0) < 8.3 &&
-        !visit.station?.door.fraction) ||
+        visit.station?.door.installed &&
+        !visit.station.door.fraction) ||
       (street
         ? !p
         : outdoors?.roaming && (route.duty === 'courier' || !visit.residents.apronVisible))

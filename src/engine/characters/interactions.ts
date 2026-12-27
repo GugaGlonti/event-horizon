@@ -51,9 +51,9 @@ export class InteractionSelection {
       station?.contacts.filter(
         (target) => !shared || (target.id !== 'maintenance' && target.id !== 'power'),
       ) ?? [];
-    if (station && !station.surface) fixtures.push(freightCrate);
+    if (station?.crate) fixtures.push(freightCrate);
     this.fixtures = fixtures;
-    this.door = station
+    this.door = station?.door.installed
       ? {
           id: 'pressure-door',
           verb: 'open',
@@ -91,9 +91,10 @@ export class InteractionSelection {
     if (access.mode !== 'walking' || !walker?.grounded) return null;
     const { pose } = walker;
     const { obstacles } = access.deck;
-    if (!this.outdoors?.roaming && this.station && this.door) {
+    if (!this.outdoors?.roaming && this.station) {
       const door = this.station.door;
       if (
+        this.door &&
         door.inReach(pose.position) &&
         this.sight.visible(pose, this.door, obstacles, door.blocker)
       )

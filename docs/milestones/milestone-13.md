@@ -245,7 +245,7 @@ Pip, Socket and the radio portrait keep their own identities.
 
 ![Cinnamon pilot in a cobalt harness beside Silver Run](../verification/milestone-13/excursion-river.webp)
 
-Try these solo starts. Press **F** to exit or board, **B** for return guidance,
+Try these solo starts. Press **F** to exit or board,
 **E** to open a door and **Tab** to take off.
 
 - **Crowded room** adds a porter and five visitors to Pip and Socket. Socket walks
@@ -412,15 +412,15 @@ settling period. No captures or GPU timers ran during measurement.
 Walk through the pressure door to the observation lounge. Follow the short amber
 lane to the middle screen beneath **DIRECTORY**. Press **C** after walking towards
 it, then **E** to open the directory. **Tab** previews each route. **Enter** selects
-it. The arrow at upper right points to the next turn. **B** replaces the route
-with directions back to the parked P-8. [Controls and reload behavior](../flight-manual.md#port-directory)
+it. The arrow at upper right points to the next turn.
+[Controls and reload behavior](../flight-manual.md#port-directory)
 
 ![Port Helios directory with the path to Pip highlighted](../verification/milestone-13/directory-helios.webp)
 
-| Site                                                                   | Directory choices                  | Walkable approach                                                                          |
-| ---------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------ |
-| [Survey Hangar 1](../verification/milestone-13/directory-orbital.webp) | Pip, Socket, maintenance, P-8 lift | Return through the pressure door to the green workshop lane or the amber lift.             |
-| Port Helios, pads 1–3                                                  | Pip, public apron, P-8 lift        | Approach Pip beside the windows, descend the ramp or follow the corridor back to your pad. |
+| Site                                                                   | Directory choices                   | Walkable approach                                              |
+| ---------------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------- |
+| [Survey Hangar 1](../verification/milestone-13/directory-orbital.webp) | Pip, Socket, maintenance, Gate 01   | Follow the service aisle or take the east lifts to the lounge. |
+| Port Helios, pads 1–3                                                  | Pip, clinic, lighting, public apron | Find Pip on pad 2 or take the gallery to the terminal.         |
 
 ### Interaction checks
 
@@ -429,7 +429,7 @@ with directions back to the parked P-8. [Controls and reload behavior](../flight
   The latest action identifies the berth, actor, ship and target. A sequence number
   orders results within one visit. Selecting a route leaves the fleet balance alone.
   Arrival still requires a separate **E** to talk, inspect, open or board.
-- [Controller tests](../../tests/portDirectory.test.ts) follow all seven
+- [Controller tests](../../tests/portDirectory.test.ts) follow the directory
   [routes](../../src/engine/characters/portDirectory.ts) on the collision deck
   alongside the residents. [Offline tests](../../tests/offlineWalking.test.ts)
   cover stale and repeated selections, rapid reopen, loss of reach, save migration
@@ -449,7 +449,7 @@ with directions back to the parked P-8. [Controls and reload behavior](../flight
 - The [offline Main replay](../playtesting/README.md#offline-main-and-the-sealed-chamber)
   started from a fresh career at 1366 × 768 in Chrome 159. The chart approach
   assigned Helios pad 3. The pilot selected Pip at the directory, spoke to him,
-  reloaded in the lounge with the same destination, switched to return guidance,
+  reloaded in the lounge with the same destination,
   boarded and took off. A separate orbital Main run landed in Survey Hangar 1,
   reloaded on foot and returned to flight. Both used the development build.
 - In the lab, the open directory sampled 60 draws and 161,556 triangles at the
@@ -477,7 +477,7 @@ figures predate the directory. Matched flight-only and population measurements r
 The starter P-8 supports walking at seven surface pads and Survey Hangar 1 in
 offline Main. Open the pressure door, cross the lounge and use the directory
 to select a destination. Descend the amber ramp. The outer door opens automatically.
-Use **E** to interact, **B** for the return route and **E** at the lift to board.
+Use **E** to interact and **F** near the ship to board.
 See the [flight manual](../flight-manual.md#walking-at-a-port).
 
 | Destination            | Straight ahead                                                   | Left as you enter                                                           |
@@ -1121,7 +1121,7 @@ night and with the city's emergency guidance. Include blocked water and steep ex
 
 1. **13.5.1 · Land and walk anywhere safe (in progress).** Start with the P-8 in solo
    Main. Use the actual landing position and heading on every landable planet and moon.
-   Check the ground under the lift before opening the canopy. Walk, guide back, board
+   Check the ground under the lift before opening the canopy. Walk, return, board
    and take off in one continuous session. Save the parked hull and pilot together.
    A terrain visit must never create a berth reservation or unlock port services.
 2. **13.5.2 · Walk beyond the ship (complete in solo Main).** Stream detail and collision around the
@@ -1135,14 +1135,11 @@ night and with the city's emergency guidance. Include blocked water and steep ex
 
 In solo Main the pilot can walk as far as the terrain allows. The ship stays
 anchored to its landing site. The camera, detailed terrain, nearby scenery and
-ground collision follow the pilot. Press **B** for the direction and distance
-to the lift along the shortest arc around the planet. The guide does not route
-around water, steep ground or buildings. At Helios, Haven and Rime the green lane
-connects the public apron to the streets. When the ship occupies a berth, the guide
-leads back via that ramp. The Silver Run lab keeps its original riverbank layout.
+ground collision follow the pilot. At Helios, Haven and Rime the green lane
+connects the public apron to the streets. The Silver Run lab keeps its original riverbank layout.
 
 For the [Main replay](../playtesting/README.md#offline-main-and-the-sealed-chamber),
-target Pelagos itself, run beyond 95 m, reload, follow the guide back and take off.
+target Pelagos itself, run beyond 95 m, reload, return on foot and take off.
 Repeat with a rotated heading and on another world. Check that a flooded or obstructed
 lift leaves the pilot seated and that an invalid foot position restores the parked seat.
 
@@ -1155,7 +1152,7 @@ lift leaves the pilot seated and that an invalid foot position restores the park
   depart when the lift is blocked.
 - In headless Chromium, solo Main flew to Pelagos in development and to Lyra in the
   production preview. Both flights used the chart and autopilot. The pilot walked
-  away, reloaded with return guidance, boarded the same ship and took off. The
+  away, reloaded on foot, boarded the same ship and took off. The
   landing and walk used 1366 × 768 and the return used 1100 × 700 at DPR 1.
   [Lyra after reload](../verification/milestone-13/lyra-field-resumed.jpg) shows
   open ground. The first Pelagos approach ended on the painted survey area. A
@@ -1250,8 +1247,8 @@ laboratory. Shared exploration remains in Phase 4.
 
 #### Phase 4 fleet boarding
 
-All 12 player hulls support **F** to exit or board near the hull and **B** for the
-return guide in solo and multiplayer Main. This works on safe, dry terrain and at
+All 12 player hulls support **F** to exit or board near the hull in solo and
+multiplayer Main. This works on safe, dry terrain and at
 Survey Hangar 1, Port Helios, Pelagos Haven and Rime Survey. The character lab
 keeps its authored P-8 starts.
 

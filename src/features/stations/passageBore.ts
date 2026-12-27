@@ -33,7 +33,7 @@ export function passageBore(id: string, origin: Position3) {
         '#include <color_fragment>',
         `
   #include <color_fragment>
-  if(abs(vBore.z-${f(z)})<${f(passageHalf - 0.04)}){vec3 b=vBore;
+  if(abs(vBore.z-(${f(z)}))<${f(passageHalf - 0.04)}){vec3 b=vBore;
   ${tests}
   }`,
       );

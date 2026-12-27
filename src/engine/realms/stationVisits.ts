@@ -1,4 +1,7 @@
 import { type OrbitalSite, walkingPorts } from '@/engine/characters/walkingPorts';
+import { keel } from '@/engine/stations/eclipse';
+import { mantaPads } from '@/engine/stations/mantaHangar';
+import { mantaOrigin } from '@/engine/stations/mantaLounge';
 import type { RealmScenario } from './realmTypes';
 
 // Deck-local points shared by the inspection cameras and the disposable pilot
@@ -25,9 +28,27 @@ function visit(
   } as const satisfies RealmScenario;
 }
 
+const firstPad = mantaPads[0];
+if (!firstPad) throw Error('Missing Manta berth');
 export const stationVisits = {
-  orbital: visit('orbital', 'orbital-lounge', 'Gate 01', 18.8, -62, -0.25, -0.06),
-  eclipse: visit('eclipse', 'eclipse-orrery', 'Orrery', 24.8, -67.85, -Math.PI / 2, -0.12),
+  orbital: visit(
+    'orbital',
+    'orbital-lounge',
+    'Gate 01',
+    mantaOrigin[0] - firstPad.position[0],
+    mantaOrigin[2] - firstPad.position[2],
+    0,
+    -0.06,
+  ),
+  eclipse: visit(
+    'eclipse',
+    'eclipse-orrery',
+    'Orrery',
+    keel.roomX + 15.92,
+    keel.roomZ - keel.berth - 1.22,
+    -Math.PI / 2 + 0.16,
+    0.035,
+  ),
   foundry: visit('foundry', 'foundry-canteen', 'Shift canteen', 19.87, -58, -0.18, -0.02),
 };
 
@@ -49,7 +70,10 @@ export const stationStarts: readonly RealmScenario[] = [
     (['east', 'west'] as const).map(
       (side): RealmScenario => ({
         id: `${id}-${side}`,
-        name: `${walkingPorts[id].name} · ${side === 'east' ? 'East' : 'West'} Berth`,
+        name:
+          id === 'orbital'
+            ? `${walkingPorts.orbital.name} · ${mantaPads[side === 'east' ? 1 : 2]?.name}`
+            : `${walkingPorts[id].name} · ${side === 'east' ? 'East' : 'West'} Berth`,
         systemId: walkingPorts[id].system,
         time: 30,
         parked: true,

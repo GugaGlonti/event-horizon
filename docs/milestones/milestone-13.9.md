@@ -168,7 +168,7 @@ anything. Base, CAM++ and Whisper are available under **Production**.
 
 ### Voice casting library
 
-Open **Library** to search the 36 named characters and the resident voice.
+Open **Library** to search the 96 named characters and the resident voice.
 Characters without scripted dialogue use their existing roster sample for auditions.
 These samples stay in the lab. Characters with dialogue keep their existing scripts.
 

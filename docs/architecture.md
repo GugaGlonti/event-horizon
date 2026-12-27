@@ -137,7 +137,7 @@ In the solo lab and at offline Main terrain or supported port landings, `FlightS
 `ShipBoarding`. The deployed ship remains the combat player throughout the handoff.
 Each [boarding layout](../src/engine/characters/boardingLayout.ts) defines the cockpit,
 exit point and pedestrian collision for one fleet model. The same
-coordinates drive the transfer sweep, deck, directory, terrain checks and return guide.
+coordinates drive the transfer sweep, deck, directory and terrain checks.
 Stations own pad leases. Terrain visits use the rotating surface anchor.
 The same body sweep also handles walking
 in the current deck or ground frame. Flight commands and the walking keyboard are mutually exclusive. The
@@ -146,14 +146,14 @@ canopy and actor consume interpolated poses. Each
 in ship metres. The room and browser reconstruct the run and jumps from the hull,
 anchor and transfer progress. Repeated requests are ignored during transfer. An obstruction
 pauses the pilot until the route clears. The deck follows the port
-in the Pelagos frame. Its central platform retracts on departure and the workshop stays
-at the berth. A private instance of the production hull gets the seat opening and hinged
+in the Pelagos frame. Landing surfaces and consoles remain in station coordinates
+through takeoff. A private instance of the production hull gets the seat opening and hinged
 shell. Its shared asset stays unchanged.
 
 `engine/characters/surveyWorkshop.ts` defines the furniture, crew positions and contact
 volumes for both scene assembly and pedestrian collision. `WorkshopSelection` uses view
 direction, range and a clear sightline, with a bias toward the current subject. `InteractionSelection`
-combines those contacts with props, residents and the pressure door for **E**. **F** checks
+combines those contacts with props, residents and the Rime weather seal for **E**. **F** checks
 ship access independently so both prompts can appear together. The door takes priority. Other contacts
 compete by facing and distance, with fixed contacts ahead of passersby.
 
@@ -165,10 +165,15 @@ and reserves one interaction at a time. While a dialog owns focus the pilot can 
 but cannot walk, fly or engage autopilot. Pip and Socket own separate skeletons and
 mixers. Their poses use the explicit world clock. Conversations have no career effects.
 
-`Concourse` extends the deck with shared collision and drawing data for Survey Hangar 1
-and the surface pads at Helios, Haven and Rime Survey. Each visit owns its door, porter and visitor lanes. Socket's moving
-body is also his interaction anchor. The fixed tick reserves his position during dialogue.
-The lounge and supporting geometry stay resident for the visit.
+`StationDefinition.ports` defines landing, clearance and leases. A spot alone adds
+no rendered geometry, interaction targets or residents. Each station supplies its
+visible floor. Optional `guidance` selects individual Kit 08 markings and lights.
+The station's `walkways` pin entrances in station coordinates. `Concourse` uses
+the matching entrance's `NativeApron` plan for floor support, routes, obstacles
+and any staff or consoles. Without a matching entrance, the hull's lift and
+return point work within the clear landing footprint. Only Rime adds a weather
+seal at the pad. Socket's moving
+body is his interaction anchor. The fixed tick reserves his position during dialogue.
 
 `FlightSession` owns one `CrewRadio` and one `InteractionLog`. The latter spans
 visit replacements within the session. A future mission reads
@@ -274,8 +279,11 @@ geometry and texture on replacement or unmount. `HangarPanels` uses a per-instan
 flag for self-lit strips so each assembly can draw them with the painted panels
 in one call. Fiber owns the panel geometry and material.
 
-`walkingPorts` binds each allowed pad to one station, system and parent body.
-The local profile decoder, lease check and test scenarios use the same IDs.
+`walkingBerth` resolves a live station and spot in the active system catalogue.
+The lease and saved endpoint use the spot ID. Physical connections use the
+entrance at the same position and orientation, even if the spot is renamed.
+`walkingPorts` holds named layouts and lab starts. An independent station uses
+the system star as its reference for remote walking positions.
 `PublicWing` owns the static footprint, shutter blocker, aisle attendant and
 local reserve circuit. The renderer subscribes to discrete changes in demand and
 lighting with `useSyncExternalStore`. Crossing 18 m along the ramp requests the
@@ -340,13 +348,13 @@ edits only instance geometry. The cockpit camera switches to a headless triangle
 of that same actor. Exterior and walking views restore the complete skin. NPC liveries,
 career portraits and decoded production assets remain independent.
 
-The directory screen and its physical counter share a `surveyWorkshop` anchor. Like
+Where installed, the directory screen and counter share a station anchor. Like
 other targets it needs a visible, in-range pilot and a live berth. `guideTo` checks
 the current reservation by identity and resolves the chosen ID against the site's
 contacts before closing the panel. The latest result carries the berth, ship,
 actor, target, verb, outcome and a sequence scoped to that visit. The diagram and
 HUD both use `portDirectory.walkingRoute`. Guidance follows the working aisle,
-pressure door and ramp, reading the current position of a moving contact. It can
+gallery, lift or ramp, reading the current position of a moving contact. It can
 never move the pilot, open a door or initiate a transaction. Restore resolves only
 the selected ID after accepting the saved walking pose. A new reservation requires
 fresh input.
@@ -376,14 +384,11 @@ site has a 220 × 100 m apron. All have 100 m between pad centres. Retiring a
 visit releases the actors and the private hull instance. Connecting to multiplayer,
 changing ships and starting a course all require the pilot back in the seat.
 
-At Solara Orbital, `StationScene` owns the wheel, hangar and one set of survey
-fixtures, including the permanent boarding platform and workshop. The habitat
-transform in `engine/stations/solara.ts` inclines the wheel and arrays in both the
-meshes and the oriented collision boxes. All three berths retain their original
-station frames. `SolaraOrbital` owns the indexed batches and sign atlas and releases
-them on teardown. The lower passenger hall shares the `terminalHall` walking plan
-and return guidance with the Pelagos ports. Visits supply the moving door, lift,
-pilot and crew. Other clients do not create another copy of the workshop.
+At Solara Orbital, `StationScene` mounts one Manta hangar. The six pilot pads
+use the same platform edge data for walking and rendering. Survey Hangar 1
+houses the directory and workshop. Ramp and lift paths lead from the pads to the
+hangar floor and up to the galleries. The local visit owns the walker and crew.
+Remote walkers share the existing station geometry.
 
 At Port Helios and Pelagos Haven, `CityScene` owns the terminal and every gate.
 They follow the rotating city frame through approach, touchdown and departure.
@@ -391,6 +396,9 @@ The visit supplies moving doors, crew and interactive equipment. The port layout
 in `engine/stations/helios.ts` and `haven.ts` share gate dimensions and flight
 collision boxes from `terminalApron.ts`. Both use metres from the apron centre.
 `terminalHall` translates the hall and its fixtures into each pilot's pad frame.
+Near a spaceport, `PlanetTerrain` clips streamed terrain inside the foundation
+rendered by `StationScene`. The cut follows the same rotating tangent frame and
+ends inside the slab edge. The physics height field remains unchanged.
 Only the assigned gallery is open for the return trip. At Haven the pilot can walk
 between the trees on the public floor. The upper research balconies are scenery.
 

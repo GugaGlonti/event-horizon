@@ -24,7 +24,46 @@ export interface DockingPortDefinition {
   readonly orientation: Rotation4;
   readonly approach: Position3;
 }
+/** Optional station architecture. Walkway origins are fixed in the station frame.
+ * Adding, removing or reordering flight spots never builds or moves a walkway. */
+export interface StationWalkways {
+  readonly design:
+    | 'orbital'
+    | 'eclipse'
+    | 'foundry'
+    | 'helios'
+    | 'haven'
+    | 'rime'
+    | 'city'
+    | 'exchange';
+  readonly entrances: readonly Pick<DockingPortDefinition, 'id' | 'position' | 'orientation'>[];
+}
+
+export function stationWalkways(
+  design: StationWalkways['design'],
+  frames: StationWalkways['entrances'],
+): StationWalkways {
+  return {
+    design,
+    entrances: frames.map(({ id, position, orientation }) => ({
+      id,
+      position: [...position],
+      orientation: [...orientation],
+    })),
+  };
+}
+
+/** Visual options only. None of these pieces participates in touchdown or walking. */
+export interface LandingGuide {
+  readonly portId: string;
+  readonly marks?: boolean;
+  readonly approach?: boolean;
+  readonly signal?: boolean;
+  readonly number?: number;
+}
 export interface StationDefinition {
+  readonly walkways?: StationWalkways;
+  readonly guidance?: readonly LandingGuide[];
   /** Immutable city revision used to build this surface facility's collision set. */
   readonly cityState?: CityState;
   readonly id: string;

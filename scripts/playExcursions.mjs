@@ -159,8 +159,7 @@ export async function playExcursions({
     await key('f');
     await wait('pilot', 'walking');
     await capture(`${id}-exit`);
-    await key('b');
-    await wait('guide', true);
+    await wait('destination', null);
     if (id === 'pelagos-field') {
       await reach('a', 24, true);
       await capture('river');
@@ -175,14 +174,16 @@ export async function playExcursions({
     } else {
       await reach('s', -4.52);
       await reach('a', 8.62, true);
-      await wait('door', 0);
-      await capture(`${id}-door`);
-      await key('e');
-      await wait('door', 1);
-      await reach('a', 9.95);
-      await delay(3300);
-      assert.equal((await from(page)).door, 1);
-      await capture(`${id}-open`);
+      if (id === 'rime-wing') {
+        await wait('door', 0);
+        await capture(`${id}-door`);
+        await key('e');
+        await wait('door', 1);
+        await reach('a', 9.95);
+        await delay(3300);
+        assert.equal((await from(page)).door, 1);
+      }
+      await capture(`${id}-access`);
       if (directory || wings) {
         const orbital = id === 'crowded-room';
         const destination = orbital
@@ -192,7 +193,7 @@ export async function playExcursions({
               ? 'relay'
               : 'clinic'
             : 'pip';
-        await reach('a', 15.58);
+        await reach('a', orbital ? 13.88 : id === 'haven-wing' ? 14.68 : 15.58);
         await reach('s', -6.94);
         await key('c');
         await wait('target', 'directory');
@@ -201,9 +202,10 @@ export async function playExcursions({
         await wait('interaction', 'directory');
         const dialog = page.getByRole('dialog', { name: 'Port directory' });
         await dialog.waitFor();
+        assert.equal(await dialog.getByRole('button', { name: /return to ship/i }).count(), 0);
         await key('Escape');
         await wait('interaction', null);
-        await wait('destination', 'ship');
+        await wait('destination', null);
         await key('e');
         await wait('interaction', 'directory');
         await dialog.waitFor();
@@ -258,11 +260,9 @@ export async function playExcursions({
           await reach('a', 17.8);
           await reach('w', -3.68);
         } else {
-          await reach('d', 11.52, true);
-          await key('e');
-          await wait('door', 1);
-          await reach('d', 5.26);
-          await reach('w', 5.36, true);
+          await reach('a', 18.88);
+          await reach('s', -7.04);
+          await turn();
         }
         await wait('target', destination);
         await key('e');
@@ -305,23 +305,27 @@ export async function playExcursions({
           }
         }
         await key('b');
-        await wait('guide', true);
+        assert.equal((await from(page)).destination, destination);
         if (orbital) {
-          await reach('s', -1.34);
-          await reach('d', 3.65);
+          await reach('s', -4.68, false, 'back');
+          await turn();
+          await reach('d', 3.75, true);
+          await reach('w', -1.6);
         } else {
           if (wings) await reach('w', -5.06, true);
           else await reach('s', -4.48);
           await reach('d', 11.58, true);
-          await key('e');
-          await wait('door', 1);
+          if (id === 'rime-wing') {
+            await key('e');
+            await wait('door', 1);
+          }
           await reach('d', 3.75, true);
           await reach('w', -1.6);
         }
         report.checks.push({ id, destination, restored: orbital, result: result.lastInteraction });
       } else {
         await reach('a', 17.64, true);
-        await wait('room', 'Observation lounge');
+        await wait('room', id === 'crowded-room' ? 'Survey Hangar 1' : 'Terminal apron');
         await wait('door', 0);
         const room = await from(page);
         assert.equal(room.residents.length, id === 'crowded-room' ? 6 : 3);
@@ -341,8 +345,6 @@ export async function playExcursions({
         const rotated = id === 'crowded-room';
         const facing = rotated ? 'side' : 'forward';
         await reach(rotated ? 's' : 'd', 11.58, true, facing);
-        await key('e');
-        await wait('door', 1);
         await reach(rotated ? 's' : 'd', 3.75, true, facing);
         await reach(rotated ? 'd' : 'w', -1.6, false, facing);
       }

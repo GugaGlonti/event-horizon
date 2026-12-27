@@ -1,4 +1,5 @@
 import { daylightAt, weatherAt } from '@/engine/planetary/environment';
+import { eclipseLevel } from '@/engine/stations/eclipse';
 import type { WalkingPose } from './CharacterController';
 import type { Concourse } from './concourse';
 import type { BankWalk, WalkingPatch } from './fieldWalk';
@@ -168,7 +169,11 @@ export class ResidentPopulation {
       !!pilot &&
       this.interior.length > 0 &&
       !field?.roaming &&
-      pilot.position.z < (this.onConcourse ? -26 : -32);
+      (station?.radialPath
+        ? pilot.position.y > eclipseLevel - (this.onConcourse ? 12 : 7)
+        : station?.mantaLifts
+          ? pilot.position.y > 36
+          : pilot.position.z < (this.onConcourse ? -26 : -32));
     if (inside !== this.onConcourse) {
       this.onConcourse = inside;
       this.deckPath.others = this.deck;

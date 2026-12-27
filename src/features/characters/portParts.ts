@@ -1,14 +1,13 @@
 import { Matrix4 } from 'three';
-import { perimeter } from '@/engine/characters/peregrineBoarding';
 import type { PortSite } from '@/engine/characters/walkingPorts';
 import {
   type Installation,
   type PortModel,
   portModels,
   rampRise,
-  sampleRails,
 } from '@/engine/stations/portModules';
 import { serviceWalls } from '@/engine/stations/portServices';
+import { landingPaint, type Stripe } from '@/features/stations/landingPaint';
 import { createPanels } from './HangarPanels';
 
 const dark = '#142531',
@@ -29,50 +28,11 @@ const paints = {
 const sides = [-1, 1];
 type Panel = ReturnType<typeof createPanels>['panel'];
 
-function platform(p: Panel, paint: string, sample: boolean) {
-  p(0, -0.165, 0, 17, 0.29, 17, dark);
-  for (let i = -3; i <= 3; i++)
-    for (let j = -3; j <= 3; j++) {
-      const edge = Math.max(Math.abs(i), Math.abs(j)) === 3;
-      p(i * 2.42, -0.01, j * 2.42, 2.4, 0.02, 2.4, edge ? '#405562' : '#304451');
-    }
-  for (const s of sides) {
-    p(s * 4.68, 0.005, 0, 0.045, 0.009, 15.7, cyan, true);
-    p(0, 0.005, s * 5, 9.24, 0.009, 0.05, cyan, true);
-    for (let i = -5; i <= 5; i++) {
-      p(s * 4.91, 0.006, i * 0.82, 0.28, 0.009, 0.08, amber, true, -0.6 * s);
-      p(i * 1.4, 0.006, s * 7.75, 1.22, 0.009, 0.16, paint);
-    }
-    for (const z of [-5, 5]) p(s * 3.93, 0.01, z, 1.38, 0.009, 0.15, amber, true);
-    {
-      const z = 8.39 * s;
-      p(0, -0.46, z, 16.75, 0.34, 0.19, steel);
-      p(0, -0.425, z + s * 0.11, 12, 0.06, 0.025, amber, true);
-    }
-  }
-  for (const { center: c, half: h } of sample ? sampleRails : perimeter) {
-    const x = h.x > 1;
-    p(c.x, 0.16, c.z, h.x * 2, 0.32, h.z * 2, dark);
-    p(c.x, 0.42, c.z, h.x * 2, 0.16, h.z * 2, paint);
-    p(c.x, 1, c.z, h.x * 2, 0.1, h.z * 2, ivory);
-    p(c.x, 0.93, c.z, h.x * 2 + 0.01, 0.034, h.z * 2 + 0.01, cyan, true);
-    const n = Math.ceil(Math.max(h.x, h.z) * 0.84);
-    for (let i = 0; i <= n; i++) {
-      const t = 1.94 * (i / n - 0.5);
-      const u = c.x + (x ? h.x * t : 0),
-        v = c.z + (x ? 0 : h.z * t);
-      p(u, 0.53, v, 0.15, 1.06, 0.15, steel);
-      p(u, 0.54, v, 0.17, 0.13, 0.17, brass);
-    }
-  }
-}
-
 function counter(p: Panel, name: PortModel, paint: string) {
   const radio = name === 'Receiver',
-    medical = name === 'Intake desk',
-    desk = name === 'Directory';
-  const w = radio ? 3.4 : desk ? 3.8 : 4,
-    h = desk ? 0.54 : 0.74;
+    medical = name === 'Intake desk';
+  const w = radio ? 3.4 : 4,
+    h = 0.74;
   const accent = medical ? '#5effc3' : radio ? '#93ffac' : cyan;
   p(0, 0.1, 0, w - 0.24, 0.2, 0.86, dark);
   p(0, h / 2 + 0.055, 0, w - 0.08, h - 0.13, 0.99, medical ? '#208782' : paint);
@@ -126,11 +86,10 @@ function counter(p: Panel, name: PortModel, paint: string) {
   } else {
     for (let i = -3; i <= 3; i++)
       p(i * 0.258, h * 0.5, 0.51, 0.158, 0.09, 0.04, i === 0 ? amber : dark, i === 0);
-    if (!desk)
-      for (let i = -2; i <= 2; i++) {
-        p(i * 0.255, h + 0.265, -0.19, 0.2, 0.51, 0.33, dark);
-        p(i * 0.255, h + 0.29, -0.01, 0.108, 0.26, 0.04, i > 0 ? amber : accent, true);
-      }
+    for (let i = -2; i <= 2; i++) {
+      p(i * 0.255, h + 0.265, -0.19, 0.2, 0.51, 0.33, dark);
+      p(i * 0.255, h + 0.29, -0.01, 0.108, 0.26, 0.04, i > 0 ? amber : accent, true);
+    }
   }
 }
 
@@ -138,11 +97,38 @@ export function portPart(name: PortModel, site: PortSite, openRear = false) {
   const { panel: p, pieces } = createPanels(),
     paint = paints[site];
   switch (name) {
-    case 'Flight deck':
-      platform(p, paint, openRear);
+    case 'Landing marks':
+    case 'Approach lights':
+    case 'Occupancy signal':
+    case 'Pad number': {
+      const stripe =
+        (color: string): Stripe =>
+        (x, z, w, d, yaw) =>
+          p(x, 0.006, z, w, 0.012, d, color, true, yaw);
+      landingPaint(
+        {
+          marks: name === 'Landing marks',
+          approach: name === 'Approach lights',
+          signal: name === 'Occupancy signal',
+          number: name === 'Pad number' ? 1 : 0,
+        },
+        stripe(ivory),
+        stripe(amber),
+        stripe(cyan),
+      );
       break;
-    case 'Intake desk':
+    }
     case 'Directory':
+    case 'Repair station': {
+      const directory = name === 'Directory';
+      p(0, 0.075, 0, 1.48, 0.15, 0.76, dark);
+      p(0, 0.6, 0, 1.2, 1, 0.58, paint);
+      p(0, 1.06, 0, 1.48, 0.75, 0.62, steel);
+      p(0, 1.05, 0.32, 1.38, 0.65, 0.05, '#0b1923');
+      p(0, 0.69, 0.36, 1.48, 0.07, 0.14, directory ? cyan : '#73ffd2', true);
+      break;
+    }
+    case 'Intake desk':
     case 'Dispatch':
     case 'Grid console':
     case 'Receiver':
@@ -247,16 +233,6 @@ export function portPart(name: PortModel, site: PortSite, openRear = false) {
         p(i * 0.77, 0.19, 0.39, 0.72, 0.28, 0.031, dark);
         p(i * 0.77, 0.24, 0.42, 0.3, 0.04, 0.034, ivory);
       }
-      break;
-    case 'Repair station':
-      p(0, 0.685, -0.1, 1.28, 1.37, 0.62, dark);
-      p(0, 0.94, 0.18, 1.45, 0.82, 0.23, steel);
-      p(0, 0.48, 0.15, 1.48, 0.124, 0.56, paint);
-      for (const s of sides) {
-        p(s * 0.68, 0.95, 0.31, 0.033, 0.78, 0.07, cyan, true);
-        p(s * 0.32, 0.56, 0.342, 0.32, 0.034, 0.15, s > 0 ? amber : cyan, true);
-      }
-      for (let j = 0; j < 5; j++) p((j - 2) * 0.24, 0.25, 0.255, 0.1, 0.132, 0.041, brass);
       break;
     case 'Heated ramp': {
       const a = Math.atan(rampRise / 20),

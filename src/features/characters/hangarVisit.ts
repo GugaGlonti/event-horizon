@@ -134,12 +134,9 @@ export class HangarVisit {
   readonly station: Concourse | null;
   readonly deck: Concourse | BankWalk;
   destination: WalkingDestination | undefined;
-  get guide() {
-    return this.destination === 'ship';
-  }
 
   get entries() {
-    return this.station ? directoryEntries(this.station) : ['ship' as const];
+    return this.station ? directoryEntries(this.station) : [];
   }
 
   constructor(
@@ -215,7 +212,12 @@ export class HangarVisit {
     this.saved = main?.saved ?? saved ?? (anchor ? { anchor } : null);
     this.walkingFrame = main?.saved?.walkingFrame;
     this.walkingY =
-      this.walkingFrame || this.station?.site === 'foundry' ? main?.saved?.walkingY : undefined;
+      this.walkingFrame ||
+      this.station?.site === 'foundry' ||
+      this.station?.mantaLifts ||
+      this.station?.eclipseLift
+        ? main?.saved?.walkingY
+        : undefined;
     this.checkpointId = saved?.shipId;
   }
 
@@ -533,12 +535,15 @@ export class HangarVisit {
       !this.outdoors?.restoreGround(this.walkingFrame, anchor.x, anchor.z, this.walkingY)
     )
       return false;
-    return this.access.restore(anchor, this.walkingY);
+    // A cabin save follows the live car when the station clock has advanced.
+    const lift = this.station?.eclipseLift;
+    return this.access.restore(anchor, lift?.aboard(anchor) ? lift.floor.height : this.walkingY);
   }
 
   restore(sim: CombatSimulation, profile: FleetProfile) {
     if (this.restored || !this.saved) return;
     this.restored = true;
+    if (sim.stations) this.station?.eclipseLift?.sync(sim.stations.world.time);
     if (activeShip(profile).status === 'destroyed') return;
     const reason = this.unavailable(sim, profile);
     if (reason) {
@@ -571,9 +576,13 @@ export class HangarVisit {
     const walkingFrame =
       platform || (this.outdoors?.roaming ? patch?.frame.rotation.toArray() : undefined);
     // Platform recovery chooses a new tangent frame. Only retain a level
-    // hint in a stationary street frame or the multilevel refinery.
+    // hint in a stationary street frame or a multilevel station.
     const walkingY =
-      walker && ((walkingFrame && !platform && patch?.city) || this.station?.site === 'foundry')
+      walker &&
+      ((walkingFrame && !platform && patch?.city) ||
+        this.station?.site === 'foundry' ||
+        this.station?.mantaLifts ||
+        this.station?.eclipseLift)
         ? walker.pose.position.y - walker.pose.airborneHeight
         : undefined;
     if (this.field && sim.stations)

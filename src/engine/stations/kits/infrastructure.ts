@@ -1,4 +1,4 @@
-import { box, peregrine } from '@/engine/characters/boardingLayout';
+import { box } from '@/engine/characters/boardingLayout';
 import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
 import type { Mass, SiteMark } from '@/engine/stations/destination';
 import { helios } from '@/engine/stations/helios';
@@ -99,16 +99,7 @@ export function plan(variant = 0): KitPlan {
   );
   for (const [i, x] of padX.entries()) {
     const n = i + 1;
-    p.pieces.push({ model: 'Pad', at: [x, 0, padZ], explode: [0, 7, 9] });
-    marks.push(
-      {
-        id: `boarding-${n}`,
-        kind: 'boarding',
-        at: [x + peregrine.entryX, 0, padZ + peregrine.entryZ],
-      },
-      { id: `return-${n}`, kind: 'return', at: [x + 5, 0, padZ + peregrine.entryZ] },
-      { id: `route-${n}`, kind: 'route', at: [x, 0, padZ - 35] },
-    );
+    marks.push({ id: `route-${n}`, kind: 'route', at: [x, 0, padZ - 35] });
   }
   const towerZ = freight ? -57 : -83;
   for (const side of [-1, 1]) {

@@ -3,7 +3,7 @@ import { Concourse } from '@/engine/characters/concourse';
 import { surveyDeckY } from '@/engine/characters/peregrineBoarding';
 import { streetLink } from '@/engine/characters/settlementWalk';
 import type { PelagosTerminal } from '@/engine/stations/pelagosTerminals';
-import { boardingFit, installation, serviceFit } from '@/engine/stations/portModules';
+import { installation, serviceFit, streetFit } from '@/engine/stations/portModules';
 import type { rime } from '@/engine/stations/rime';
 import { concoursePanels } from './ConcourseScene';
 import { createPanels, HangarPanels } from './HangarPanels';
@@ -17,6 +17,11 @@ export function gates(port: PelagosTerminal | typeof rime, owners?: string[]) {
   site.floor.push(...streetLink);
   const { panel, pieces } = createPanels();
   const level = 8 + surveyDeckY;
+  const paint = port.site === 'rime' ? '#657487' : port.site === 'haven' ? '#466368' : '#505e6d';
+  for (const x of port.padX)
+    for (const slab of site.plan.floor)
+      panel(x + slab.x, (level + 2) / 2, slab.z, slab.width, level - 2, slab.depth, paint);
+  if (owners) while (owners.length < pieces.length) owners.push('TerminalGates/Terminal apron');
   for (const x of port.padX) {
     const local: string[] = [];
     const key = String(x);
@@ -26,7 +31,7 @@ export function gates(port: PelagosTerminal | typeof rime, owners?: string[]) {
       pieces.push(piece);
     }
     owners?.push(...local);
-    for (const part of boardingFit(port.site, x)) install(pieces, port.site, part, owners);
+    for (const part of streetFit(port.site, x)) install(pieces, port.site, part, owners);
     for (const slab of streetLink) {
       const length = slab.depth * Math.hypot(1, slab.grade);
       const pitch = Math.atan(slab.grade);

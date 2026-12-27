@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { generateCityLayout } from '@/engine/planetary/cityLayout';
 import { MAIN_REALM } from '@/engine/realms/realmWorlds';
-import { areasFor, sectionRange, selectedAreas } from '@/engine/realms/structureAreas';
+import { areasFor, selectedAreas } from '@/engine/realms/structureAreas';
 import { sites } from '@/engine/realms/structureSites';
 import { districtCircuit } from '@/features/planets/rendering/cityCircuits';
-import { solaraExterior } from '@/features/stations/solaraExterior';
-import { surveyHangar } from '@/features/stations/surveyHangar';
 
 describe.each(sites)('$id inspection hierarchy', (site) => {
   const areas = areasFor(site);
@@ -99,7 +97,8 @@ describe.each(sites)('$id inspection hierarchy', (site) => {
   } else {
     it('matches each flight shape with its construction section', () => {
       expect(site.views[0]).toHaveProperty('eye');
-      expect(site.views[1]).toHaveProperty('anchor');
+      if (site.id === 'orbital') expect(site.views.some((v) => 'anchor' in v)).toBe(true);
+      else expect(site.views[1]).toHaveProperty('anchor');
       expect(site.views[2]).toHaveProperty('eye');
       const boxes = areas[0]?.boxes ?? [];
       expect(boxes.length).toBeGreaterThan(0);
@@ -109,36 +108,12 @@ describe.each(sites)('$id inspection hierarchy', (site) => {
         expect(scope?.boxes, id).toContain(b);
         expect(scope?.parent).toBeTruthy();
       }
+      if (site.id === 'orbital')
+        expect(areas.find((a) => a.id === 'promenade')?.boxes.length).toBeGreaterThan(0);
     });
-    if (site.id !== 'orbital') return;
-    it('restricts a hangar to its terminal and excludes the external piers', () => {
-      expect(selectedAreas(areas, 'dock')).toEqual(
-        new Set(['dock', 'hangar', 'hall', 'lounge', 'pier']),
-      );
-      expect(selectedAreas(areas, 'hangar')).toEqual(new Set(['hangar', 'hall', 'lounge']));
-      const { hull, windows } = solaraExterior();
-      const { bay, lamps, glass } = surveyHangar();
-      for (const g of [hull, windows, bay, lamps]) {
-        const all = sectionRange(
-          g.userData.sections,
-          g.index?.count ?? 0,
-          selectedAreas(areas, 'all'),
-        );
-        expect(all).toEqual({ start: 0, count: g.index?.count });
-        const hangar = sectionRange(
-          g.userData.sections,
-          g.index?.count ?? 0,
-          selectedAreas(areas, 'hangar'),
-        );
-        if (g === hull || g === windows) expect(hangar).toBeNull();
-        else {
-          expect(hangar?.start).toBeGreaterThan(0);
-          expect(hangar?.count).toBeGreaterThan(0);
-        }
-        expect(g.drawRange).toEqual({ start: 0, count: Infinity });
-        g.dispose();
-      }
-      glass.dispose();
-    });
+    if (site.id === 'orbital')
+      it('isolates the hangar from both galleries and the exterior', () => {
+        expect(selectedAreas(areas, 'hangar')).toEqual(new Set(['hangar']));
+      });
   }
 });

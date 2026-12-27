@@ -1,15 +1,6 @@
-import { BoxGeometry, CylinderGeometry, RingGeometry } from 'three';
+import { BoxGeometry, CylinderGeometry } from 'three';
 import { plan, terminal, terminalLayouts } from '@/engine/stations/kits/infrastructure';
-import {
-  brass,
-  Fabricator,
-  graphite,
-  halfTurn,
-  ivory,
-  rubber,
-  sides,
-  silver,
-} from '../fabrication';
+import { brass, Fabricator, graphite, ivory, rubber, sides, silver } from '../fabrication';
 import type { KitSpec } from '../kitSpec';
 
 const { width, length, depth, padX } = terminal;
@@ -98,48 +89,6 @@ function apron(b: Fabricator) {
         b.block('amber', 0, x + side * 15, 0.015, i * 5 - 69, 0.4, 0.026, 0.81);
     }
   }
-  return b.finish();
-}
-
-function pad(b: Fabricator, freight: boolean) {
-  const band = (
-    r: number,
-    w: number,
-    y: number,
-    f: 'steel' | 'enamel' | 'guide' | 'amber',
-    c = 0,
-  ) => b.add(new RingGeometry(r - w / 2, r + w / 2, 120).rotateX(-halfTurn), f, c, 0, y, 0);
-  band(19.2, 3.8, 0.019, 'steel', slate);
-  band(21.3, 0.25, 0.021, 'enamel', safety);
-  band(20.64, 0.21, 0.024, 'guide');
-  band(17.91, 0.146, 0.024, 'amber');
-  band(16.6, 0.24, 0.022, 'enamel', ivory);
-  band(8.42, 0.25, 0.022, 'enamel', ivory);
-  band(8, 0.12, 0.021, 'guide');
-  for (let i = 0; i < 72; i++) {
-    const a = (2 * Math.PI * i) / 72;
-    const major = i % 3 === 0;
-    b.add(
-      new BoxGeometry(major ? 1.09 : 0.24, 0.009, major ? 1.58 : 0.76).rotateY(a),
-      major ? 'amber' : 'enamel',
-      ivory,
-      Math.sin(a) * 19.26,
-      0.025,
-      Math.cos(a) * 19.26,
-    );
-  }
-  for (const side of sides) {
-    b.block('enamel', ivory, side * 3, 0.022, 0, 1.06, 0.008, 8.9);
-    for (const q of sides) {
-      b.block('enamel', safety, side * 9.56, 0.024, q * 10.86, 3, 0.009, 0.47);
-      b.block('enamel', safety, side * 10.83, 0.024, q * 9.36, 0.47, 0.009, 2.53);
-      if (freight) {
-        b.block('steel', rubber, side * 18, 0.026, q * 18, 6, 0.037, 6, 0.016);
-        b.block('amber', 0, side * 18, 0.05, q * 18, 5.23, 0.019, 0.36);
-      }
-    }
-  }
-  b.block('enamel', ivory, 0, 0.022, 0, 4.94, 0.008, 1.04);
   return b.finish();
 }
 
@@ -438,10 +387,9 @@ export const kit: KitSpec = {
   name: terminal.name,
   plan,
   variants: terminalLayouts,
-  parts: ['Foundation', 'Pad', 'Curtain', 'Truss', 'Hangar', 'Tower'],
+  parts: ['Foundation', 'Curtain', 'Truss', 'Hangar', 'Tower'],
   views: {
     Foundation: [-2, 1.6, 10],
-    Pad: [1, 9, 6],
     Curtain: [-4, 2, 9],
     Truss: [-2, 4, 9],
     Hangar: [3, 2, 9],
@@ -463,7 +411,6 @@ export const kit: KitSpec = {
     return {
       Foundation: foundation(b, accent),
       Apron: apron(b),
-      Pad: pad(b, freight),
       Curtain: curtain(b, accent),
       Hangar: hangar(b, accent, freight),
       Tower: tower(b, accent, freight),

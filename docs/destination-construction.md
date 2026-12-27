@@ -70,15 +70,14 @@ A mass provides the far model and a StationBox, rotated by optional turn.
 Use visualOnly for decorative volume. Keep approach and departure volumes free.
 Model the walls of an open hangar individually. Supply actual pad records with
 site.ports when applicable. Positions and approach points are in the same local
-frame. The compiler prefixes port ids with the instance key. Use cap-independent
-walkable apron surfaces under hulls. For P-8 testing the ship origin is 1.397 m
-above the walking surface. Whole destination limits are 96 rooms, 384 sockets,
+frame. The compiler prefixes port ids with the instance key.
+Whole destination limits are 96 rooms, 384 sockets,
 512 flight boxes and 32 berths. Aim at 60 material batches and 100k triangles per
 kit before host passes. Spend detail on near silhouettes, thresholds and furnishings.
 
-Use marks for boarding, return, mission, conversation, camera, route, cover, eva
-and entrance positions. A mark records a location, not permission to perform an
-action. Use anchors for reservable staff workstations and usable furniture. Use live
+Use marks for mission, conversation, camera, route, cover, eva and entrance
+positions. Boarding and return marks are optional landmarks. The hull supplies
+the actual transfer points. Use anchors for reservable staff workstations and usable furniture. Use live
 residentPassage for short supported segments and lineOfSight for visual obstruction.
 Use existing production interactions and task rewards when a destination is migrated.
 No kit changes an interaction id, a save or a protocol. EVA, detention and weapons
@@ -184,10 +183,42 @@ District spaceport, Expedition campus, Habitation wheel and Passenger Gallery
 returned identical geometry and texture counts at each entrance. The lifetime
 replay also checks a single canvas and its removal on exit.
 
+## Adding a landing spot
+
+Add a record to the station's `ports` array. This example faces local −Z
+with a clear approach from +Z.
+
+```ts
+const quay: DockingPortDefinition = {
+  id: 'north-quay',
+  name: 'North quay',
+  kind: 'external',
+  position: [0, 0, 0],
+  orientation: [0, 0, 0, 1],
+  approach: [0, 0, 330],
+};
+```
+
+Keep the ID stable for leases and saved visits. Set `clearance` in metres
+as width, height and length if the standard dimensions for the kind differ
+from the available space. Place the spot over the station's own floor, with
+the ship reference 1.397 m above it. Without a walkway, the pilot can walk
+within that footprint and board again. No model or kit is required.
+
+To mark a spot, add a station property such as
+`guidance: [{ portId: quay.id, marks: true, signal: true }]`.
+Kit 08 also offers `approach: true` and `number: 1`. Each option is independent
+and visual only. Omit `guidance` for an unmarked station.
+
+For connections to a terminal, use `stationWalkways(design, entrances)` to
+record fixed entrance frames in the station's `walkways`. Match the position
+and orientation of a spot to an entrance. Author routes, fixtures and staff in
+the station plan. Moving a landing spot leaves those features in place.
+
 ## Production port assemblies
 
 The authored ports share component recipes with Structure Laboratory. Main
-retains its four station frames, berth transforms and collision authorities.
+retains its own station frames, berth transforms and collision authorities.
 The lab uses those builders under Cities and Space Stations. Assemblies provides
 smaller through routes with inspection collars, lit display bays and a choice of
 entry section. The through rail openings and open rear wall in those examples
@@ -195,7 +226,7 @@ keep the aisle clear. Main uses the secure side exit and closed service backs.
 
 | Assembly                      | Installed source and ownership                                                                                                                                            |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Landing & Boarding Complex    | Kit 08 deck, Kit 03 frame, Kit 20 Survey bridge and Kit 18 terminal spans. The hull and lift remain visit-owned.                                                          |
+| Landing & Guidance            | Kit 08 offers optional landing marks, approach lights, an occupancy signal and a pad number. The preview floor belongs to the lab.                                        |
 | Passenger Reception           | The two Pelagos ports share the Kit 01 vaulted gallery. Kits 02, 03 and 06 supply bays, pressure doors, directories and seats. Haven uses Kit 22 tideglass.               |
 | Medical Centre                | Kit 02 service shell and Kit 14 intake desk, scanner bed and imager. Haven and Helios each have one public clinic.                                                        |
 | Engineering Workshop          | Solara uses Kit 07 bench and repair console and Kit 13 case. Kit 15 grid control serves Helios. Haven dispatch uses Kit 12.                                               |
@@ -205,8 +236,7 @@ keep the aisle clear. Main uses the secure side exit and closed service backs.
 ### Adding a production placement
 
 1. Register the model with its actual kit in `engine/stations/portModules.ts`.
-   Use `boardingFit` once per surface berth, `receptionFit` in the secured lounge,
-   `serviceFit` once per terminal or `workshopFit` once in Survey Hangar 1. Give it
+   Use `streetFit` for a terminal's street access and `serviceFit` for its public rooms. Give it
    a stable key in that frame. Use metres from the finished floor, yaw in radians
    and a front facing +Z. Apply the pad offset once. The existing surface landing
    reference is 8 m above the station datum. The deck top remains 1.397 m below

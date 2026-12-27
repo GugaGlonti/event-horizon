@@ -54,11 +54,13 @@ function build(shop: Shop, p: KitPlan) {
       }
     } else if (model === 'Walk surface') {
       b.block('deck', 0x354552, 0, -0.12, 0, p.width, 0.24, p.length);
-      for (let i = -4; i <= 4; i++)
-        b.block('matte', 0x38525a, 0, 0.003, 1.32 * i, p.width, 0.006, 0.02);
-      for (const s of [-1, 1]) {
-        b.block('steel', 0x273c45, s * (p.width / 2 - 0.06), 0.32, 0, 0.12, 0.64, p.length);
-        b.block('guide', 0, s * 1.72, 0.007, 0, 0.043, 0.012, p.length);
+      if (p.id !== '08') {
+        for (let i = -4; i <= 4; i++)
+          b.block('matte', 0x38525a, 0, 0.003, 1.32 * i, p.width, 0.006, 0.02);
+        for (const s of [-1, 1]) {
+          b.block('steel', 0x273c45, s * (p.width / 2 - 0.06), 0.32, 0, 0.12, 0.64, p.length);
+          b.block('guide', 0, s * 1.72, 0.007, 0, 0.043, 0.012, p.length);
+        }
       }
     } else {
       for (const { matrix, color, lit } of portPart(model as PortModel, site, true)) {

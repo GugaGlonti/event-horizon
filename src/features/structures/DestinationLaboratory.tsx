@@ -722,7 +722,7 @@ function SiteScene({
                 ) : null}
                 <p className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap bg-black/75 px-3 py-1 text-[.85em] tracking-wide">
                   {walking
-                    ? 'WASD Walk · Shift Run · Arrows Look · E Interact · B Guide · C Recenter'
+                    ? 'WASD Walk · Shift Run · Arrows Look · E Interact · C Recenter'
                     : mode === 'Noclip'
                       ? `WASD Move · R / V Height · Shift ${speeds.fast} m/s · Arrows Look · Drag Orbit`
                       : 'Drag Orbit · Right drag Pan · Scroll Zoom'}{' '}

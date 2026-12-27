@@ -21,7 +21,7 @@ const jobs = {
   ],
   porter: [
     'Porter',
-    'Mind the pressure door. I’ll keep the aisle clear for you.',
+    'Welcome aboard. I’ll keep the aisle clear for you.',
     'I keep the crossing clear when ships arrive. I can tell who just landed by the way they walk in gravity.',
   ],
   attendant: [
@@ -41,18 +41,18 @@ export function residentDialogue(actor: ResidentContact, visit: HangarVisit) {
   const shift = route
     ? residentShift.format(route)
     : job === 'visitor'
-      ? 'No shift for me. I’m just passing the time in the lounge.'
+      ? 'No shift for me. I’m just passing the time by the landing pad.'
       : job === 'porter'
-        ? 'I’m on the door whenever a ship is in this berth. I take my breaks between arrivals.'
+        ? 'I’m on duty whenever a ship is in this berth. I take my breaks between arrivals.'
         : 'I stay by this entrance while the room is open. I check the aisle between deliveries.';
   const street = visit.outdoors?.roaming || visit.field;
   const local = street
     ? visit.station
-      ? 'Press B to find the ramp back to the apron. The green lane leads back to the pressure door.'
-      : 'The widest roads lead out of town. Press B and follow the guide to find your ship.'
+      ? 'The green lane connects the street to the public apron.'
+      : 'The widest roads lead out of town.'
     : visit.station?.surface
       ? 'The amber ramp takes you to the public apron. Follow the green lane past the building to reach the street.'
-      : 'Pip keeps an eye on the crate by the ship. For ship repairs, try the terminal just past Socket’s bench.';
+      : 'Look for the service terminal near your landing pad. The directory lists the places you can visit.';
   return {
     name: actor.name,
     voice: voiceFor(residentShift.speaker),

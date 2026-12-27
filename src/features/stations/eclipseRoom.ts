@@ -1,3 +1,4 @@
+import { orreryAxisHeight, orreryEndX, orreryMidX } from '@/engine/stations/eclipse';
 import { instruments } from './eclipseDesk';
 import {
   amber,
@@ -20,13 +21,14 @@ const wall = '#e9dcbd',
   bark = '#391f18',
   leather = '#9a4832';
 const sides = [-1, 1];
-function portal(k: EclipseBatch) {
+function portal(k: EclipseBatch, aft: boolean) {
+  const end = (x: number) => orreryEndX(x, aft);
   const { m, light, glass } = k;
-  k.source('Panoramic pressure window', '01');
+  k.source('Panoramic pressure window', aft ? '02' : '01');
   const q = (x: number, r: number, a: number): Point => [
-    x,
-    3.8 + r * Math.cos(a),
-    -0.91 + r * Math.sin(a),
+    end(x),
+    orreryAxisHeight + r * Math.cos(a),
+    r * Math.sin(a),
   ];
   const layers = [
     [17.02, 7.35, dark],
@@ -61,51 +63,73 @@ function portal(k: EclipseBatch) {
     }
     glass.face('#d1a888', q(18.6, 4.38, a), q(18.6, 4.38, b), q(18.6, 0, 0));
   }
-  m.box(dark, 18.3, 0.16, 0, 2.95, 0.32, 11.46);
-  m.box(brass, 16.79, 0.341, 0, 0.12, 0.08, 9.8);
+  for (const side of sides) {
+    const z = side * 4.94;
+    const y = orreryAxisHeight;
+    m.box(bronze, end(16.79), y, z, 0.41, 1.3, 0.51);
+    light.drum('#ffba54', end(16.43), z, y - 0.525, y + 0.525, 0.19, 0.19, 10);
+    for (const h of [-0.56, -0.33, 0.28, 0.51])
+      m.drum(brass, end(16.43), z, y + h, y + h + 0.055, 0.228, 0.228, 10);
+    for (const d of sides) m.box(iron, end(16.28), y, z + 0.114 * d, 0.04, 1.09, 0.042);
+  }
+  m.box(iron, end(17.79), -0.25, 0, 1.62, 0.5, 5.2);
+  m.box(dark, end(16.97), 0.04, 0, 0.42, 0.08, 11.46);
+  m.box(brass, end(16.79), 0.081, 0, 0.12, 0.08, 9.8);
   for (const d of sides)
-    for (let i = 0; i < 3; i++) light.box('#ff4520', 16.784, 0.18, d * (2 + i), 0.04, 0.073, 0.27);
+    for (let i = 0; i < 3; i++)
+      light.box('#ff4520', end(16.784), 0.045, d * (2 + i), 0.04, 0.073, 0.27);
 }
 function cabin(k: EclipseBatch) {
   const { m, light } = k;
   k.source('Pressure shell', 'observer');
-  m.box(iron, 0, -0.8, 0, 40, 1.56, 24);
-  m.box('#554c48', 0, -0.04, 0, 39.97, 0.08, 23.99);
-  m.box(iron, 0, 10.58, 0, 40, 1, 24);
+  // The bridge enters from the structural tube on the port side.
+  const length = 2 * (17 - orreryMidX);
+  m.box('#554c48', orreryMidX, -0.037, 0, length, 0.08, 12.4);
   for (const d of sides) {
-    if (d < 0) m.box(ivory, 0, 5, -11.8, 40, 10, 0.4);
-    m.box(wall, d * 11.44, 5, 11.88, 17.11, 10, 0.24);
-    m.box(brass, d * 2.9, 1.68, 11.82, 0.1, 3.36, 0.45);
-    m.box(dark, d * 19.72, 5, d === 1 ? 9.12 : 0, 0.51, 10, d === 1 ? 5.8 : 24);
-    m.box(iron, d * 3.1, 3.44, 8.94, 0.2, 6.88, 6.13);
-    m.box('#e9d8b8', d * 3.03, 2.14, 8.98, 0.16, 4.28, 5.92);
-    for (let j = 0; j < 4; j++) m.box(bronze, d * 2.923, 2.09, 6 + 1.92 * j, 0.114, 4.18, 0.104);
-    light.box(amber, d * 2.93, 0.44, 9, 0.03, 0.065, 5.7);
-    m.box(brass, d * 1.62, 0.008, 8.98, 0.035, 0.01, 6.05);
+    m.box(brass, d * 2.9, 1.68, -6.1, 0.14, 3.36, 0.45);
+    light.box(amber, d * 2.9, 1.88, -6.37, 0.1, 3.24, 0.08);
   }
-  m.box(ivory, 0, 7.11, 11.8, 6, 7.6, 0.4);
-  m.box(dark, 0, 4.49, 9.1, 6.01, 0.33, 6);
-  for (let i = 0; i < 4; i++) light.box(amber, 0, 4.27, 6.49 + i * 1.53, 3.3, 0.058, 0.094);
-  m.box(ivory, -3.22, 5, 0, 0.47, 10, 12.58);
-  m.box(bronze, -1.47, 5, -5.95, 3.14, 10, 0.31);
-  m.box(iron, 19.4, 5, -8.92, 1.2, 10, 6.4);
-  // The barrel is open on its starboard side at the gallery threshold.
+  m.box(ivory, 0, 6.35, -6.17, 6.06, 4.65, 0.42);
+  m.box(dark, 0, 4.2, -6.17, 6.12, 0.34, 0.65);
+  light.box(amber, 0, 4.16, -6.52, 5.6, 0.09, 0.06);
+
+  // The illuminated eclipse and chevrons face the incoming bridge.
+  k.source('Observation window direction', 'bridge');
+  m.box(brass, 0, 2.15, 5.94, 4.86, 2.5, 0.1);
+  m.box(dark, 0, 2.15, 5.86, 4.72, 2.36, 0.1);
+  const mark = (a: number, r: number): Point => [
+    -0.66 + r * Math.cos(a),
+    2.15 + r * Math.sin(a),
+    5.79,
+  ];
+  for (let i = 0; i < 48; i++) {
+    const a = (turn * i) / 48,
+      b = (turn * (i + 1)) / 48;
+    light.face(i < 20 ? hot : amber, mark(a, 0.81), mark(a, 0.9), mark(b, 0.9), mark(b, 0.81));
+  }
+  for (const x of [0.79, 1.42]) {
+    for (const sign of sides)
+      light.beam(amber, [x, 2.15 + sign * 0.47, 5.75], [x + 0.42, 2.15, 5.75], 0.13);
+  }
+  // The barrel is open on its port side at the gallery threshold.
   const at = (x: number, r: number, a: number): Point => [
     x,
-    4.06 + r * Math.cos(a),
+    orreryAxisHeight + r * Math.cos(a),
     r * Math.sin(a),
   ];
-  for (let i = 0; i < 6; i++) {
-    const x = 3 + i * 2.35;
+  for (let i = -8; i < 6; i++) {
+    const span = i < 0 ? 4.5 : 2.35;
+    const x = (i < 0 ? -3 : 3) + i * span;
     k.source('Quilted pressure bay', i);
-    for (let j = -15; j < 15; j++) {
-      const a = j * 0.16,
-        b = (j + 1) * 0.16;
+    const panels = i < 0 ? 9 : 12;
+    for (let j = -panels; j < panels; j++) {
+      const a = j * 0.2,
+        b = (j + 1) * 0.2;
       const c = i % 2 ? '#62584c' : '#bfae92';
-      const e = at(x + 1.17, 5.99, a + 0.08);
+      const e = at(x + span / 2, 5.99, a + 0.1);
       const A = at(x, 6.17, a),
-        B = at(x + 2.35, 6.17, a),
-        C = at(x + 2.35, 6.17, b),
+        B = at(x + span, 6.17, a),
+        C = at(x + span, 6.17, b),
         D = at(x, 6.17, b);
       m.face(c, A, B, e);
       m.face(c, B, C, e);
@@ -119,36 +143,57 @@ function cabin(k: EclipseBatch) {
       [-0.11, -0.08, 5.822, 5.822, bronze],
       [0.09, 0.12, 5.822, 5.822, brass],
     ] as const)
-      for (let j = -15; j < 15; j++) {
-        const a = j * 0.134,
-          b = (j + 1) * 0.134;
+      for (let j = -12; j < 12; j++) {
+        const a = j * 0.168,
+          b = (j + 1) * 0.168;
         m.face(c, at(x + x0, r, a), at(x + x1, s, a), at(x + x1, s, b), at(x + x0, r, b));
       }
   }
-  // Outer protection, glass-band service galleries and the book alcoves behind the door.
-  m.box(ivory, 0, 1.83, -5.98, 6, 3.62, 0.25);
-  m.box(wall, 0.02, 6, -3.04, 6.15, 7.25, 6);
-  m.box(ivory, 0.03, 7.51, 2.94, 6.15, 5, 6);
-  for (const d of sides) {
-    if (d < 0) m.box(iron, 7.84, 3.92, d * 8.92, 23.95, 7.82, 5.86);
-    if (d === 1) m.box(dark, 10.6, 3.11, 9, 14.9, 6.22, 5.94);
-    if (d < 0)
-      for (let i = 0; i < 12; i++) {
-        const x = -17.5 + i * 3.09;
-        m.box(bronze, x, 4.24, -12.1, 2.88, 3.64, 0.35);
-        light.box('#ce8039', x, 4.24, -12.31, 2.49, 3.11, 0.032);
-      }
+  // Continue the curved liner above the side entrance without crossing the window axis.
+  k.source('Bridge threshold', 'vault');
+  for (let i = -10; i < 10; i++) {
+    const a = (i * Math.PI) / 20;
+    const b = ((i + 1) * Math.PI) / 20;
+    m.face(wall, at(-3, 6.17, a), at(3, 6.17, a), at(3, 6.17, b), at(-3, 6.17, b));
   }
+  m.box(iron, 10, 4.21, -6.24, 14, 8.42, 0.44);
+  m.box(iron, -21, 4.21, -6.24, 36, 8.42, 0.44);
+  m.box(dark, orreryMidX, 4.21, 6.24, length, 8.42, 0.44);
+  k.source('Aft gallery', 'sidelights');
+  for (const d of sides) {
+    m.box(iron, -21, 1.56, d * 5.81, 36, 3.12, 0.86);
+    m.box(bronze, -21, 0.42, d * 5.32, 36, 0.84, 0.23);
+    for (const y of [0.86, 3.12]) m.box(brass, -21, y, d * 5.32, 36, 0.05, 0.26);
+    light.box(amber, -21, 0.32, d * 5.19, 36, 0.055, 0.04);
+    for (let i = 0; i < 8; i++) {
+      const x = -5.25 - i * 4.5;
+      m.box(brass, x, 2.4, d * 5.32, 0.41, 1.48, 0.24);
+      light.box(amber, x, 2.4, d * 5.18, 0.25, 1.27, 0.11);
+    }
+  }
+  k.source('Gallery deck', 'inlay');
+  const strip = (color: string, x: number, y: number, z: number, w: number, depth: number) => {
+    const p = (a: number, b: number): Point => [x + (a * w) / 2, y, z + (b * depth) / 2];
+    m.face(color, p(-1, -1), p(-1, 1), p(1, 1), p(1, -1));
+  };
   for (const d of sides) {
     for (const z of [1.71, 3.3, 3.48, 4.12]) {
-      m.box(z === 3.48 ? brass : iron, 9, 0.009, d * z, 17.8, 0.016, z === 3.48 ? 0.047 : 0.079);
+      strip(
+        z === 3.48 ? brass : iron,
+        orreryMidX,
+        0.017,
+        d * z,
+        length,
+        z === 3.48 ? 0.047 : 0.079,
+      );
     }
-    for (let i = 0; i < 32; i++) {
-      m.box(dark, 0.56 * i + 0.12, 0.013, 3.82 * d, 0.035, 0.02, 0.56);
+    for (let i = -69; i < 30; i++) {
+      strip(dark, 0.56 * i + 0.12, 0.023, 3.82 * d, 0.035, 0.56);
     }
   }
-  for (let i = 0; i < 18; i++) m.box('#332f31', i + 0.47, 0.005, 0, 0.016, 0.009, 9);
-  portal(k);
+  for (let i = -39; i < 17; i++) strip('#332f31', i + 0.47, 0.0095, 0, 0.016, 9);
+  portal(k, false);
+  portal(k, true);
 }
 function library(k: EclipseBatch) {
   const { m, light } = k;
@@ -186,15 +231,8 @@ function library(k: EclipseBatch) {
     }
   }
   for (const x of [4.1, 15.92]) m.box(ivory, x, 0.555, -4.81, 0.16, 1.1, 1.3);
-  for (const z of [-5.47, 3.79]) {
-    m.box(bronze, 16.79, 2.6, z, 0.41, 1.3, 0.51);
-    light.drum('#ffba54', 16.43, z, 2.075, 3.125, 0.19, 0.19, 12);
-    for (const h of [2.04, 2.27, 2.9, 3.12])
-      m.drum(brass, 16.43, z, h, h + 0.055, 0.228, 0.228, 12);
-    for (const d of sides) m.box(iron, 16.28, 2.6, z + 0.114 * d, 0.04, 1.09, 0.042);
-  }
   const books = ['#9d5736', '#563638', '#294348', '#634530', '#a37d4d', '#31433c'];
-  for (const x of [1.07, 6.75, 11.4, 15.02]) {
+  for (const x of [6.75, 11.4, 15.02]) {
     k.source('Reading shelf', x);
     m.box(bark, x, 2.44, -5.37, 2.12, 2.03, 0.15);
     for (const d of sides) m.box(wood, x + d * 1.075, 2.45, -5.2, 0.102, 2.03, 0.5);
@@ -209,7 +247,7 @@ function library(k: EclipseBatch) {
         const h = 0.31 + 0.185 * (0.5 + 0.5 * Math.cos(b * 4.2 + j + x));
         m.box(books[(b + 2 * j) % 6] ?? wood, xx, y + 0.044 + h / 2, -5.128, 0.137, h, 0.296);
         for (const d of sides)
-          m.box(brass, xx, y + 0.04 + h * 0.5 + d * 0.095, -4.975, 0.093, 0.017, 0.021);
+          m.pane(brass, xx, y + 0.04 + h * 0.5 + d * 0.095, -4.965, 0.093, 0.017);
       }
     }
     m.drum(bronze, x, -5.11, 3.416, 3.76, 0.17, 0.24, 12);

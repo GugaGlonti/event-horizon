@@ -504,9 +504,9 @@ describe('Sublight autopilot', () => {
         occupied,
       );
     guide();
-    expect(navigator.readout?.port).toMatch(/East|West/);
-    occupied.set('solara-orbital/port-east', 'guest2');
-    occupied.set('solara-orbital/port-west', 'guest3');
+    expect(navigator.readout?.port).toMatch(/Manta Pad 0[2-6]/);
+    for (const p of system.definition.stations?.find((s) => s.id === 'solara-orbital')?.ports ?? [])
+      occupied.set(`solara-orbital/${p.id}`, p.id);
     system.update(0.3);
     guide();
     expect(navigator.readout?.reason).toContain('free berth');
@@ -758,7 +758,7 @@ describe('Sublight autopilot', () => {
       if (!station || !port || !operations) throw new Error('Station fixture missing');
       const pose = portPose(authority.system, station, port);
       pilot.ship.controller.relocate(
-        pose.position.clone().addScaledVector(pose.up, -60),
+        pose.position.clone().addScaledVector(pose.up, id === 'solara' ? -160 : -60),
         pose.orientation,
         0,
         'travel',
@@ -774,7 +774,9 @@ describe('Sublight autopilot', () => {
         authority.step();
         const state = operations.state(pilot.id);
         if (state.phase === 'aligning') {
-          const current = portPose(authority.system, station, port);
+          const assigned = station.ports.find((p) => p.id === state.portId);
+          if (!assigned) throw Error('Missing assigned berth');
+          const current = portPose(authority.system, station, assigned);
           const offset = pilot.ship.position.clone().sub(current.position);
           const height = offset.dot(current.up);
           expect(height).toBeGreaterThan(0);
@@ -784,7 +786,8 @@ describe('Sublight autopilot', () => {
         if (state.phase === 'landed') break;
       }
       expect(heightOverDeck).toBeGreaterThan(25);
-      expect(operations.state(pilot.id)).toMatchObject({ phase: 'landed', portId: port.id });
+      expect(operations.state(pilot.id).phase).toBe('landed');
+      expect(station.ports.some((p) => p.id === operations.state(pilot.id).portId)).toBe(true);
       expect(pilot.ship.health.hull).toBe(100);
     },
   );

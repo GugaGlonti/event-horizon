@@ -1,7 +1,9 @@
 import { type DeckAnchor, ShipBoarding } from '@/engine/characters/peregrineBoarding';
 import { type PortSite, walkingPorts } from '@/engine/characters/walkingPorts';
 import type { UrbanPlan } from '@/engine/planetary/urbanPlan';
+import { eclipseRoom, eclipseShield, keel } from '@/engine/stations/eclipse';
 import type { Position3 } from '@/engine/world/worldTypes';
+import { mantaViews } from './mantaViews';
 import type { RealmScenario } from './realmTypes';
 import { rimeSurveyStarts } from './rimeSurvey';
 import { stationVisits } from './stationVisits';
@@ -39,7 +41,7 @@ function listeningPost(name: string, id: string, level = 0): Viewpoint {
 }
 function interior(name: string, site: keyof typeof stationVisits): Viewpoint {
   const { id, walkingStart } = stationVisits[site];
-  return { name, anchor: walkingStart, startId: id, level: 0 };
+  return { name, anchor: walkingStart, startId: id, level: site === 'eclipse' ? 1 : 0 };
 }
 const gallery = walk('Boarding gallery', 19.8, -23);
 // The same supported exit anchor and orbit as a fresh Peregrine disembarkation.
@@ -48,8 +50,14 @@ const pad: Viewpoint = {
   anchor: new ShipBoarding('preview').transfer.anchor,
   level: 0,
 };
-const lounge = walk('Observation lounge', 17.5, -5.7, Math.PI);
+const lounge = walk('Pad access', 17.5, -5.7, Math.PI);
 const apron = walk('Public apron', 18, 24, Math.PI);
+// Convert station-frame cameras to the same berth frame as the walkable deck.
+const eclipseView = (x: number, y: number, z: number): Position3 => [
+  x - keel.x,
+  y - keel.y,
+  z - keel.z,
+];
 export const sites: Site[] = [
   {
     id: 'helios',
@@ -117,15 +125,7 @@ export const sites: Site[] = [
     category: 'Space Stations',
     times: { Day: 6, Twilight: 3000, Night: 7000, Emergency: 7000 },
     views: [
-      view('Manta approach', [-44, 24, 1350], [0, 64, 21], 18.4),
-      interior('Gate 01', 'orbital'),
-      view('Passenger lounge', [18.2, -0.007, -60.6], [25, 2, -90], 56),
-      view('Hangar 1 Approach', [0, 14, 244], [0, 4, 0], 39),
-      view('Manta wings', [-450, 318, 419], [-60, 97, -152], 50),
-      { ...pad, name: 'Survey Hangar 1' },
-      walk('Workshop', 5, -3.9, Math.PI),
-      lounge,
-      gallery,
+      ...mantaViews,
     ],
   },
   {
@@ -133,29 +133,49 @@ export const sites: Site[] = [
     category: 'Space Stations',
     times: { Day: 30, Twilight: 3000, Night: 7000, Emergency: 7000 },
     views: [
-      view('Eclipse approach', [-827, 55, 401], [280, 39, -60], 21.3),
+      view('Eclipse approach', eclipseView(-827, 126, 576), eclipseView(280, -38, 0), 25.5),
       interior('Orrery', 'eclipse'),
-      view('Observation window', [24.1, 0.12, -67.23], [39.8, 1.94, -66.58], 47),
-      view('Occulting disc', [191, 155, -35], [770, 120, -66], 45),
-      view('Instrument spine', [276, 88, 209], [405, 30, -93], 59),
+      view(
+        'Observation window',
+        eclipseView(eclipseRoom[0] + 12.9, eclipseRoom[1] + 1.68, eclipseRoom[2] - 1.4),
+        eclipseView(eclipseShield.x, eclipseShield.y, eclipseShield.z),
+        47,
+      ),
+      view('Occulting disc', eclipseView(191, 5, 23), eclipseView(770, -30, -8), 45),
+      view('Instrument spine', eclipseView(276, 88, 319), eclipseView(405, -30, -8), 59),
       { ...pad, name: 'Survey berth' },
-      walk('Workshop', 5, -3.9, Math.PI),
-      lounge,
-      gallery,
+      walk('Workshop', -3.6, -13.1, 0),
+      walk('Pad access', 4.8, -12, Math.PI),
+      walk('Boarding gallery', 4, -75, 0.4),
+      view('Observation pod', eclipseView(-294, -5, 138), eclipseView(-149, -24, -4), 32),
+      view('Survey pads', [0, 133, 264], [0, 8, -keel.berth + 17], 21),
+      view('Lower keel', [0, 184, 448], [0, 53, -keel.berth], 22),
+      view('Radial deck', [0, 58, -keel.berth + 28.6], [0, 0, -keel.berth + 28.5], 116),
+      view('Parallel tubes', eclipseView(38, 112, 148), eclipseView(-88, -37, 13), 38),
+      view('Transfer bridge', eclipseView(-89, -32.6, 1), eclipseView(-89, -32, 44), 60),
+      view('Orrery table', eclipseView(-85, -32.36, 43.45), eclipseView(-72, -31.25, 44.4), 47),
+      view('Aft window', eclipseView(-118.5, -32.34, 44), eclipseView(-130, -30, 44), 59),
+      view('Aft exterior', eclipseView(-191, -10, 87), eclipseView(-120, -30, 42), 31),
+      view(
+        'Pod axis',
+        eclipseView(eclipseRoom[0] - 76, eclipseShield.y, eclipseRoom[2]),
+        eclipseView(eclipseRoom[0], eclipseShield.y, eclipseRoom[2]),
+        32,
+      ),
     ],
   },
   {
     id: 'foundry',
     category: 'Space Stations',
-    times: { Day: 30, Twilight: 3000, Night: 7000, Emergency: 7000 },
+    times: { Day: 340, Twilight: 3000, Night: 7000, Emergency: 7000 },
     views: [
-      view('Foundry approach', [-360, 32, 580], [20, 10, -168], 40),
+      view('Foundry approach', [-427, 47, 699], [6, 36, 16], 38),
       interior('Shift canteen', 'foundry'),
       view('Crane gallery', [19.87, 0.16, -56], [25.3, 1.74, -70], 53),
-      view('Ore crane', [52, 9, 83], [86, 15, -139], 48),
+      view('Ore crane', [-308, 49, 483], [95, 22, 107], 21.5),
       walk('Upper catwalk', 20.8, -88.5, -Math.PI / 2, 1),
       { ...pad, name: 'Freight berth' },
-      walk('Workshop', 5, -3.9, Math.PI),
+      walk('Workshop', 12.9, 3.8, -0.15),
       lounge,
       gallery,
     ],

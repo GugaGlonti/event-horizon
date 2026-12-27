@@ -412,7 +412,8 @@ try {
     await page.keyboard.press('f');
     await page.waitForFunction(() => window.eventHorizonLab.status().pilot === 'walking');
     await page.keyboard.press('b');
-    await page.waitForFunction(() => window.eventHorizonLab.status().guide);
+    assert.equal((await from(page)).destination, null);
+    await button(page, 'F · Board Peregrine').waitFor();
     report.checks.push({ walking: await from(page) });
     await leave(page);
 
@@ -749,8 +750,6 @@ try {
     }[process.env.MAIN_SITE ?? 'orbital'];
     assert(site, 'Unsupported MAIN_SITE');
     const regional = site === 'Pelagos Haven' || site === 'Rime Survey';
-    const destination =
-      site === 'Pelagos Haven' ? 'clinic' : site === 'Rime Survey' ? 'relay' : 'pip';
     const walking = page.getByText(/WASD Walk/);
     await enter(page, mainId);
     await page.getByText('Flight active', { exact: true }).waitFor();
@@ -787,9 +786,16 @@ try {
     if (site === 'Rime Survey') await button(page, 'Equip Expedition suit').click();
     const before = await read();
     assert(before.parked);
+    const destination =
+      site === 'Pelagos Haven'
+        ? 'clinic'
+        : site === 'Rime Survey'
+          ? 'relay'
+          : site === 'Port Helios' && before.parked.port !== 'pad-2'
+            ? 'apron'
+            : 'pip';
     await press('f');
     await walking.waitFor();
-    await press('b');
     await shot('on-foot');
     // Main offers no automation bridge. Read the pilot's visible range to the exit point.
     async function walk(key, metres, sign = 1, run = false) {
@@ -876,6 +882,7 @@ try {
         ? { cross: -73.5, x: 71 - padX, z: -84, dialog: 'Survey relay' }
         : { cross: -94, x: -115 - padX, z: -105.35, dialog: 'Clinic reception' };
     const door = async () => {
+      if (site !== 'Rime Survey') return;
       await button(page, 'E · Open pressure door').waitFor();
       await press('e');
       await button(page, 'Door open · Cross').waitFor();
@@ -910,7 +917,7 @@ try {
         await hold(
           page,
           's',
-          () => document.body.textContent.includes('Observation lounge'),
+          () => /Terminal apron|Approach shelter/.test(document.body.textContent),
           null,
           35000,
         );
@@ -956,17 +963,22 @@ try {
         await press('e');
         await page.getByRole('dialog', { name: service.dialog }).waitFor();
         await shot('desk');
+      } else if (destination === 'apron') {
+        // Only the central gate has a courier. Follow the street ramp guide here.
+        await stationLeg('x', 18);
+        await page.getByText(/Guide · .*Public apron/i).waitFor();
+        await shot('ramp-guide');
       } else {
         // The distance from the exit point varies with the line taken past the directory.
         await hold(page, 'a', () => document.body.textContent.includes('E · Talk to Pip'));
         await delay(350);
         await button(page, 'E · Talk to Pip').waitFor();
         await press('e');
-        await button(page, 'How do I get back?').click();
+        await button(page, 'Running late?').click();
         await delay(450);
         await shot('pip');
       }
-      await press('Escape');
+      if (destination !== 'apron') await press('Escape');
     }
     await menu(page, 'Flight');
     assert.equal(await page.getByRole('tab', { name: 'Multiplayer' }).count(), 0);
@@ -987,7 +999,6 @@ try {
       if (!regional) assert(saved.parked.anchor.x > 17);
       assert.equal(saved.parked.destination, destination);
       await page.getByText(/Guide · /).waitFor();
-      await press('b');
       if (regional) {
         const restored = saved.parked.anchor;
         for (const axis of ['x', 'z']) {
@@ -1009,7 +1020,6 @@ try {
       await walk('d', 8.55, -1);
       await door();
       if (regional) {
-        // The guide switches to boarding as soon as the ship is in reach.
         await page.keyboard.down('d');
         await page.getByText(/F · Board Peregrine/).waitFor();
         await delay(910);
@@ -1268,7 +1278,7 @@ try {
           return foot && (foot[axis] - end) * sign >= 0;
         },
         [axis, value, direction],
-        12000,
+        25000,
       );
       await delay(350);
     };
@@ -1374,7 +1384,11 @@ try {
       await walk('w', 'z', 2.93);
       await talk('socket', /How do I use it/i);
       if (!outside) await page.setViewportSize({ width: 980, height: 600 });
-      await walk('w', 'z', 5.38);
+      await walk('s', 'z', -4.48);
+      await walk('a', 'x', 18.88);
+      await walk('s', 'z', -7.03);
+      await page.keyboard.press('c');
+      await delay(400);
       await wait('target', 'maintenance');
       await page.keyboard.press('e');
       await wait('interaction', 'maintenance');
@@ -1418,8 +1432,12 @@ try {
         await page.keyboard.press('Escape');
         await wait('interaction', null);
       }
-      await walk('s', 'z', -1.34);
-      await walk('d', 'x', 3.44);
+      await hold(page, 's', () => window.eventHorizonLab.status().foot.z >= -4.7, null, 12000);
+      await delay(350);
+      await page.keyboard.press('c');
+      await delay(350);
+      await walk('d', 'x', 3.55);
+      await walk('w', 'z', -1.6);
       await page.keyboard.press('f');
       await wait('pilot', 'seated');
       const returned = await from(page);
@@ -2343,7 +2361,6 @@ try {
       await page.screenshot({ path: join(output, 'field-jump.jpg') });
       await board.waitFor();
     }
-    await press('b');
     const rangeReached = ([metres, sign]) => {
       const match = document.body.textContent.match(/Exit point · ([0-9.]+) m/);
       return match && (Number(match[1]) - metres) * sign >= 0;
@@ -2360,7 +2377,7 @@ try {
     assert.deepEqual(saved.parked.direction, before.parked.direction);
     assert.deepEqual(saved.parked.orientation, before.parked.orientation);
     assert.equal(saved.activeId, before.activeId);
-    assert.equal(saved.parked.destination, 'ship');
+    assert.equal(saved.parked.destination, undefined);
     assert(saved.parked.walkingFrame);
     if (body === 'Lyra') {
       assert.equal(saved.surfaceSuit, 'expedition');

@@ -119,6 +119,7 @@ describe('NPC speech playback', () => {
   it('places a single speaker relative to the pilot and close-up, without moving the shared listener', async () => {
     const { speech, context, mix } = fixture();
     const actor = new Concourse('orbital').pip;
+    if (!actor) throw Error('Missing Pip');
     const origin = actor.body.center;
     const floor = origin.y - actor.body.half.y;
     const pilot = new Vector3(origin.x - 1, floor, origin.z + 1);
@@ -164,7 +165,8 @@ describe('NPC speech playback', () => {
     const rime = new Concourse('rime');
     const socket = rime.wing?.side;
     if (socket?.verb !== 'talk') throw new Error('Missing relay mechanic');
-    expect(voiceRoom(helios, helios.pip)).toBe('lounge');
+    if (!helios.pip) throw Error('Missing courier');
+    expect(voiceRoom(helios, helios.pip)).toBe('outside');
     expect(voiceRoom(rime, socket)).toBe('workshop');
     expect(voiceRoom(null, socket)).toBe('outside');
     const { context, speech } = fixture();

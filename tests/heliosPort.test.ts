@@ -72,7 +72,7 @@ describe.each([helios, haven])('$name terminal', (terminal) => {
 
 describe.each([helios, haven])('$name passenger access', (terminal) => {
   const site = walkingPorts[terminal.site];
-  it.each(site.ports)('walks from %s to the public hall and back to the same lounge', (pad) => {
+  it.each(site.ports)('walks from %s to the public hall and back to the same apron', (pad) => {
     const deck = new Concourse(terminal.site, 'standard', pad);
     const walker = new CharacterController(deck, dogs['crew-pilot'], terminal.gate, -6.5, 0);
     const p = walker.pose.position;
@@ -105,18 +105,18 @@ describe.each([helios, haven])('$name passenger access', (terminal) => {
       expect(walkingRoute(deck, 'clinic', p).at(-1)?.label).toBe('Clinic reception');
       expect(walkingRoute(deck, 'supply', p).at(-1)?.label).toBe('Supply counter');
     }
-    for (const step of walkingRoute(deck, 'ship', p)) {
+    for (const step of walkingRoute(deck, 'apron', p)) {
       travel(step.x, step.z);
-      if (deck.room(p) === 'Observation lounge') break;
+      if (deck.room(p) === 'Terminal apron') break;
     }
-    expect(deck.room(p)).toBe('Observation lounge');
+    expect(deck.room(p)).toBe('Terminal apron');
     travel(terminal.gate, -14);
     travel(terminal.gate + 2.25, -10);
-    for (const step of walkingRoute(deck, 'ship', p)) {
+    for (const step of walkingRoute(deck, 'apron', p)) {
       travel(step.x, step.z);
-      if (deck.room(p) === 'Observation lounge') break;
+      if (deck.room(p) === 'Terminal apron') break;
     }
-    expect(deck.room(p)).toBe('Observation lounge');
+    expect(deck.room(p)).toBe('Terminal apron');
   });
 });
 

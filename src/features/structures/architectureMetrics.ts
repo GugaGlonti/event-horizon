@@ -48,22 +48,21 @@ const bespoke = new Set([
   'rimeRelay',
   'RimeFloor',
   'eclipseGeometry',
-  'mantaLounge',
+  'mantaBay',
+  'mantaSigns',
+  'mantaHull',
+  'mantaPromenade',
+  'mantaElevators',
+  'mantaArcade',
   'foundry',
   'foundryHall',
   'foundrySigns',
-  'solaraExterior',
-  'surveyHangar',
-  'solaraHall',
-  'solaraSigns',
   'Workshop',
 ]);
 const shared = new Set([
   'terminalGeometry',
-  'berthMarkings',
   'TerminalGates',
   'ConcourseScene',
-  'SurveyDeck',
   'TerminalScene',
   'StationScene',
   'BerthAccess',
@@ -102,7 +101,7 @@ export type SourceRange = { id: string; start: number };
 export function guideSections(station: string, sources: readonly SourceRange[]): SourceRange[] {
   const outside =
     station === walkingPorts.orbital.station
-      ? 'pier'
+      ? 'hangar'
       : station === walkingPorts.eclipse.station
         ? 'berths'
         : 'dock';

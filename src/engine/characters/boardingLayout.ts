@@ -57,10 +57,6 @@ const jumpBoxes = hullBoxes.map((part) => {
   return box(c.x, (bottom + top) / 2, c.z, 2 * h.x, top - bottom, 2 * h.z);
 });
 
-export function boardingLabel(layout: BoardingLayout) {
-  return layout.name;
-}
-
 export const peregrine: BoardingLayout = {
   model: 'peregrine',
   name: SHIP_MODELS.peregrine.name,

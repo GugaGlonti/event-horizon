@@ -68,9 +68,13 @@ function canopy(b: RimeBuilder, x: number, street: boolean) {
 export function approachShelters(b: RimeBuilder, x: number) {
   canopy(b, x + 18, false);
   canopy(b, x + 30, true);
-  b.box('ivory', x + 17.5, 3.019, -4.6, 9.245, 0.19, 9.41, 0.077);
-  b.box('snow', x + 17.5, 3.161, -4.6, 9.118, 0.203, 9.32, 0.081);
-  b.box('snow', x + 10.75, 3.064, -4.6, 4.552, 0.27, 3.477, 0.084);
+  b.box('ivory', x + 16, 3.019, -4.6, 12.25, 0.19, 9.41, 0.077);
+  b.box('snow', x + 16, 3.161, -4.6, 12.14, 0.203, 9.32, 0.081);
+  for (const z of [-7.42, -1.8]) {
+    b.box('glass', x + 10, 1.42, z, 0.18, 2.88, 3.62);
+    b.box('orange', x + 10, 0.35, z, 0.25, 0.7, 3.62);
+    b.box('steel', x + 10, 2.73, z, 0.24, 0.4, 3.62);
+  }
   if (!b.far) {
     b.box('glass', x + 22, 1.68, -4.6, 0.063, 2.32, 8.85);
     for (const u of [14.389, 21.184]) {

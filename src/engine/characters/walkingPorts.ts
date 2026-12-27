@@ -1,13 +1,16 @@
-import type { StarSystemDefinition } from '@/engine/world/worldTypes';
+import { standardBerths } from '@/engine/fleet/definitions';
+import { mantaPadIds } from '@/engine/stations/mantaHangar';
+import type { StationWalkways } from '@/engine/stations/stationTypes';
+import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
 
-// The same IDs bind the local save, station lease and the isolated flight starts.
+// Named architecture and isolated lab starts. Live leases use the current system catalogue.
 export const walkingPorts = {
   orbital: {
     station: 'solara-orbital',
     name: 'Solara Orbital',
     system: 'solara',
     body: 'pelagos',
-    ports: ['hangar-1', 'port-east', 'port-west'],
+    ports: mantaPadIds,
   },
   eclipse: {
     station: 'nivalis-orbital',
@@ -50,53 +53,64 @@ export type OrbitalSite = 'orbital' | 'eclipse' | 'foundry';
 export function orbitalSite(site: PortSite): site is OrbitalSite {
   return site === 'orbital' || site === 'eclipse' || site === 'foundry';
 }
-export type WalkablePad = (typeof walkingPorts)[PortSite]['ports'][number] | 'freight-1';
+export type WalkingDesign = StationWalkways['design'] | 'bare';
+export function namedSite(design: WalkingDesign): design is PortSite {
+  return Object.hasOwn(walkingPorts, design);
+}
+export type WalkablePad = string;
 export interface BoardingPort {
   station: string;
   body: string;
   name: string;
   system: string;
   ports: readonly string[];
-  standard?: 'surface' | 'orbital';
+  surface?: boolean;
+  entrance?: string;
+  spotName?: string;
+  clearance?: Position3;
 }
-export const padIds = [
-  'hangar-1',
-  'berth-1',
-  'freight-1',
-  'port-east',
-  'port-west',
-  'pad-1',
-  'pad-2',
-  'pad-3',
-] as const;
+
 export function walkingBerth(
   station: string,
   port: string,
   system?: StarSystemDefinition,
-): { key: PortSite; site: BoardingPort; pad: WalkablePad } | null {
-  const facility = system?.stations?.find((s) => s.id === station);
-  if (system && !facility?.ports.some((p) => p.id === port)) return null;
-  for (const key of Object.keys(walkingPorts) as PortSite[]) {
-    const site = walkingPorts[key];
-    if (site.station !== station) continue;
-    const pad = site.ports.find((id) => id === port);
-    if (pad) return { key, site, pad };
+): { key: WalkingDesign; site: BoardingPort; pad: WalkablePad } | null {
+  if (!system) {
+    // Character lab starts can be resolved before a world is mounted.
+    for (const key of Object.keys(walkingPorts) as PortSite[]) {
+      const site = walkingPorts[key];
+      if (site.station === station && site.ports.some((id) => id === port))
+        return { key, site, pad: port };
+    }
+    return null;
   }
-  const pad = padIds.find((id) => id === port);
-  if (!facility?.parentId || !system || !pad) return null;
-  const surface = !!facility.surfaceAnchor;
-  // Reuse a finish for standard reception modules. The actual catalogue
-  // entry owns identity, available berths, surface gravity and services.
+  const facility = system.stations?.find((s) => s.id === station);
+  const spot = facility?.ports.find((p) => p.id === port);
+  if (!facility || !spot) return null;
+  // Non-orbiting stations use the system origin for protocol 34's relative actor positions.
+  const body = facility.parentId ?? system.bodies.find((b) => b.kind === 'star')?.id;
+  if (!body) return null;
+  const { walkways } = facility;
+  // Match a physical entrance, never infer a building or staff from the lease ID.
+  const entrance = walkways?.entrances.find(
+    (e) =>
+      e.position.every((n, i) => n === spot.position[i]) &&
+      Math.abs(e.orientation.reduce((dot, n, i) => dot + n * (spot.orientation[i] ?? 0), 0)) >
+        1 - 1e-8,
+  );
   return {
-    key: surface ? 'helios' : 'orbital',
-    pad,
+    key: entrance && walkways ? walkways.design : 'bare',
+    pad: port,
     site: {
       station,
       system: system.id,
-      body: facility.parentId,
+      body,
       name: facility.name,
       ports: facility.ports.map((p) => p.id),
-      standard: surface ? 'surface' : 'orbital',
+      surface: !!facility.surfaceAnchor,
+      spotName: spot.name,
+      clearance: spot.clearance ?? standardBerths[spot.kind],
+      ...(entrance ? { entrance: entrance.id } : {}),
     },
   };
 }

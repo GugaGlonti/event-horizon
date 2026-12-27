@@ -81,21 +81,6 @@ function bank(b: RimeBuilder, x: number, z: number, length: number, width: numbe
 }
 
 function landing(b: RimeBuilder, x: number) {
-  b.box('steel', x, -0.568, 0, 17, 0.516, 17);
-  b.box('petrol', x, -1.03, 0, 16.3, 0.46, 16.3);
-  b.box(slate, x, -2.62, 0, 13.3, 3.54, 13.3);
-  for (const s of [-1, 1]) {
-    b.box('steel', x, -1.92, s * 6.86, 12.9, 0.54, 0.38);
-    b.box('brass', x, -0.58, s * 8.53, 16.85, 0.16, 0.13);
-    b.box('amber', x, -0.35, s * 8.53, 10.05, 0.11, 0.13);
-    if (!b.far)
-      for (const d of [-1, 1]) {
-        b.box('steel', x + s * 6.68, -2.58, d * 6.53, 1.52, 3.58, 1.52);
-        b.box('orange', x + s * 6.68, -3.47, d * 6.53, 1.63, 0.88, 1.63);
-        b.box('rubber', x + s * 6.68, -4, d * 6.53, 1.91, 0.68, 1.91);
-        b.box('white', x + s * 7.64, -0.34, d * 8.54, 0.95, 0.18, 0.1);
-      }
-  }
   for (let i = 0; i < 8; i++) {
     // The northeast inset falls directly across the public street link.
     // Keep that lamp flush so the continuous walking surface stays clear.

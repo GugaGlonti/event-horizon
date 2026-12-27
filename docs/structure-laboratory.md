@@ -24,10 +24,25 @@ tests. Each visit creates its own moving fixtures and occupancy state.
 **Cities** opens a citywide view of Port Helios, Pelagos Haven or Rime Survey.
 Choose **District / Facility → Spaceport — The Listening Post** at Rime to see the
 port and its walking bookmarks. **Space Stations** opens Solara Orbital, Nivalis
-Observatory or Kharon Refinery. At Solara, Docking & Hangars contains Survey Hangar 1
-and the external berths. The passenger terminal leads to Gate 01. The Manta wings,
-control tower and solar arrays have separate views.
-See [Orbital stations](orbital-stations.md) for the three walking routes.
+Observatory or Kharon Refinery. See [Orbital stations](orbital-stations.md)
+for the production walking routes.
+
+**Space Stations → Solara Orbital** opens the six-pad Manta directly.
+**Three-quarter**, **Above** and **Rear entrance**
+show the through passage. **Flight deck** shows the two rows of three pads.
+**Flight** starts on Pad 01. From **Ship platform**, take the short steps down,
+then walk to either side wall. Each pad has a pair of automatic lifts. The
+12 cars shuttle between the hangar and the glazed wings. Each car stops for
+eight seconds and takes eight seconds to travel 46 m. Wait for the doors to
+open, walk inside and leave through the opposite doors at the next stop.
+**West lifts** and **East lifts** start at deck level. **West landing** and
+**East landing** start upstairs. Press I to hide the controls. Use **Elevator arcade** and **Panoramic lifts** to watch the
+cars, or **Wing glazing** to look into the gallery from outside.
+
+Main, multiplayer and all labs share the same six boarding platforms and service terraces. The lab runs
+in a disposable solo session. Run
+`node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/manta manta`
+against a running development server to check the views and both walking levels.
 
 - The first view frames the selected area. Drag to orbit, right drag to pan and
   scroll to zoom. **Noclip** moves a free inspection camera with WASD, R/V, Shift
@@ -46,10 +61,10 @@ See [Orbital stations](orbital-stations.md) for the three walking routes.
   a dark background. Highlighted preserves foreground depth, dims the context
   and redraws that subset. It costs an extra pass. Visibility retains the camera.
   Walking always restores full context so physical walls and routes remain visible.
-  Layout uses actual deck supports, obstacles and the directory return route.
+  Layout uses actual deck supports and obstacles.
   Choose a numbered stop in the sidebar to return to a supported walking start.
-- Walkthrough uses the production pilot and keyboard. E interacts, B guides the
-  return and F boards near the ship. I hides the destination controls. Escape
+- Walkthrough uses the production pilot and keyboard. E interacts and F boards
+  near the ship. I hides the destination controls. Escape
   closes a conversation, restores controls or returns to the area overview.
   Walkthrough and Layout are available where the site has a boarding deck.
 - Lighting recreates the disposable visit at the selected bookmark. Surface
@@ -129,7 +144,7 @@ rows, fixtures, berths, decks, roads and generated lots have individual keys.
 A single gate's frame, railings and lights share its key even across material batches.
 The parent area sums its leaves without contributing another copy.
 
-Included sources are the terminal and station builders, fixed boarding decks,
+Included sources are the terminal and station builders, pad surfaces,
 signage, service installations, berth markings, approach beacons, city buildings,
 roads and paving. The observatory is a bespoke asset on a generated civic lot.
 The inventory omits terrain, weather, landscaping, sky, shadows, actors, visiting
@@ -194,6 +209,9 @@ triangle count. Its bounding box remains usable for Locate.
    exterior view gives eye, target and vertical field of view. A walking view
    supplies a supported deck anchor, facing, camera orbit, pitch and level.
    Prefer existing checked starts such as those in `rimeSurvey.ts`.
+   Register the current design as the sole lab entry for its site ID. Verify
+   the first view on a fresh launch and after switching away and back. The
+   standard station selector should open the design without a separate toggle.
 2. In `structureAreas.ts`, give each scope a stable ID within its site, a parent,
    construction provenance, ordered views and a subset of the station's collision
    boxes. Put parents before children and the overview first. Surface districts

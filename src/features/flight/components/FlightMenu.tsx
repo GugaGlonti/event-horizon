@@ -41,7 +41,6 @@ const controls = [
   ['1 / 2 / 3 / 4', 'Gun / missiles / railgun / flak'],
   ['A / D', 'Strafe left / right'],
   ['N', 'Cycle hostile targets'],
-  ['B', 'On foot, show or hide directions to your ship'],
   ['R / V', 'Raise / lower the ship'],
   ['TAB', 'Confirm the HUD action, including autopilot or takeoff.'],
   ['C', 'Cycle Chase, Cockpit, Rear and Cinematic. Press C again to exit Cinematic.'],
@@ -256,11 +255,11 @@ export function FlightMenu({
         </dl>
         <p className="mt-4 border-l-2 border-instrument/70 pl-3 text-[11px] leading-5 normal-case text-phosphor-dim">
           In solo Main, F exits any landed ship on safe ground or at a supported berth. H cycles
-          suits. Use WASD to walk, hold Shift to run and press Space to jump. Arrows look around, B
-          guides you back. F boards your ship and E interacts. Autopilot starts cruising from rest.
-          In Sublight, release W and S to hold the selected throttle. In Combat, hold W to
-          accelerate and S to brake, then reverse. Release both to slow to a stop. Thrust burns
-          fuel, and boost burns it faster. Refuel at a port.
+          suits. Use WASD to walk, hold Shift to run and press Space to jump. Arrows look around. F
+          boards your ship and E interacts. Autopilot starts cruising from rest. In Sublight,
+          release W and S to hold the selected throttle. In Combat, hold W to accelerate and S to
+          brake, then reverse. Release both to slow to a stop. Thrust burns fuel, and boost burns it
+          faster. Refuel at a port.
         </p>
       </>
     ),

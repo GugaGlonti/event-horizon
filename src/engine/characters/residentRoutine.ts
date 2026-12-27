@@ -1,5 +1,7 @@
 import { Vector3, type VectorLike } from '@/engine/math/linear';
+import { eclipseLevel, keel } from '@/engine/stations/eclipse';
 import type { Concourse } from './concourse';
+import { toBerth } from './eclipseApron';
 import { apronY } from './publicWing';
 import { surveyDeckY } from './surveyWorkshop';
 
@@ -90,26 +92,37 @@ export function stationRounds(site: Concourse, interior = false) {
   const lane = (duty: Duty, x: number, z: number, toX: number, toZ: number, y = surveyDeckY) =>
     round(`${site.id}/${duty}`, duty, new Vector3(x, y, z), new Vector3(toX, y, toZ));
   // The aft service lane stays outside the lift and the largest hull's tail.
-  const rounds = [lane('courier', -6.55, 5.98, 4.75, 5.98)];
+  const rounds = site.plan.courier ? [lane('courier', ...site.plan.courier)] : [];
+  if (interior && site.mantaLifts) {
+    const { originX: x, originZ: z } = site.mantaLifts;
+    return [
+      lane('watch', 124 - x, -64 - z, 124 - x, -40 - z, 40),
+      lane('inspector', 94 - x, -65 - z, 94 - x, 65 - z, 40),
+    ];
+  }
   if (interior && site.terminal && 'roomZ' in site.terminal) {
     const { gate, roomZ } = site.terminal;
     const { dx, dy, dz } = site.connection ?? { dx: 0, dy: 0, dz: 0 };
+    const position = (x: number, z: number) => {
+      if (site.radialPath) {
+        const p = toBerth(site.entrance, gate + x, keel.roomZ + z);
+        return new Vector3(p.x, eclipseLevel, p.z);
+      }
+      return new Vector3(gate + x - dx, surveyDeckY - dy, roomZ + z - dz);
+    };
     const visitor = (id: string, duty: Duty, x: number, z: number, toX: number, toZ: number) =>
-      round(
-        `${site.id}/${id}`,
-        duty,
-        new Vector3(gate + x - dx, surveyDeckY - dy, roomZ + z - dz),
-        new Vector3(gate + toX - dx, surveyDeckY - dy, roomZ + toZ - dz),
-      );
-    const lanes = [visitor('arrivals', 'courier', -0.8, 7, -0.8, -48 - roomZ)];
-    if (site.site === 'orbital')
-      lanes.push(
-        visitor('gate', 'watch', -1.6, 4, -1.6, -21),
-        visitor('panorama', 'inspector', 1, -1.5, 10, -1.5),
-        visitor('cafe', 'courier', -2.2, 6, -2.2, 15),
-        visitor('departures', 'watch', -4, -13, 9, -13),
-      );
-    else if (site.site === 'eclipse')
+      round(`${site.id}/${id}`, duty, position(x, z), position(toX, toZ));
+    const lanes = [
+      visitor(
+        'arrivals',
+        'courier',
+        -0.8,
+        site.radialPath ? -10 : 7,
+        -0.8,
+        site.radialPath ? -31 : -48 - roomZ,
+      ),
+    ];
+    if (site.site === 'eclipse')
       lanes.push(
         visitor('orrery', 'inspector', 4, -2.35, 14.7, -2.35),
         visitor('panorama', 'watch', 16, 3.1, 16, -3.3),
@@ -124,7 +137,7 @@ export function stationRounds(site: Concourse, interior = false) {
   }
   if (interior && site.site === 'rime') {
     rounds.length = 0;
-    const pad = site.pad === 'pad-1' ? -50 : 50;
+    const pad = site.entrance === 'pad-1' ? -50 : 50;
     for (const [id, x1, x2, z] of [
       ['arrivals', -69, -19, -74.85],
       ['depot', 5, 79, -75.5],
@@ -139,27 +152,28 @@ export function stationRounds(site: Concourse, interior = false) {
       );
     return rounds;
   }
+  if (interior || !site.plan.courier) return [];
   if (site.surface) {
     rounds.push(
       lane('inspector', 12.9, 22.4, 23.3, 22.4, apronY),
       lane('watch', 30, 29, 30, 48, apronY),
     );
-  } else {
+  } else if (site.mantaLifts) {
     rounds.push(
       lane('inspector', -6.4, -5.95, 6.45, -5.95),
-      lane('watch', 14.3, -2, 20.78, -2),
-      // The runner crosses both service lanes on the port side of the hull.
+      lane('watch', 12.2, -2, 18.5, -2),
+      // Turn before reaching the transverse lanes, clear of the pad railing.
       round(
         `${site.id}/runner`,
         'courier',
-        new Vector3(-6.19, surveyDeckY, -7.25),
-        new Vector3(-6.19, surveyDeckY, 7.25),
+        new Vector3(-6.19, surveyDeckY, -4.5),
+        new Vector3(-6.19, surveyDeckY, 4.5),
       ),
       round(
         `${site.id}/lounge`,
         'inspector',
         new Vector3(14.55, surveyDeckY, -5.7),
-        new Vector3(20.3, surveyDeckY, -5.7),
+        new Vector3(18, surveyDeckY, -5.7),
       ),
     );
   }

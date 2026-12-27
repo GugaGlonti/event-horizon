@@ -227,8 +227,9 @@ export function instruments(k: EclipseBatch) {
     m.box(dark, x, 1.72, 4.062, 2.48, 1.34, 0.039);
     for (let j = 0; j < 5; j++) {
       const xx = x - 1 + 0.5 * j;
-      shell(m, brass, [xx, 1.976, 4.076], [xx, 1.976, 4.019], 0.19, 0.19, 16, true);
-      shell(m, ivory, [xx, 1.976, 4.016], [xx, 1.976, 4.004], 0.153, 0.153, 16, true);
+      // Open-backed bezels sit flush against the cabinet.
+      shell(m, brass, [xx, 1.976, 4.044], [xx, 1.976, 4.004], 0.19, 0.153);
+      shell(m, ivory, [xx, 1.976, 4.004], [xx, 1.976, 4.003], 0.153, 0);
       m.beam(dark, [xx, 1.976, 3.994], [xx + 0.1 * Math.sin(i + j), 2.079, 3.994], 0.013);
       for (let n = 0; n < 11; n++) {
         const a = (n - 5) * 0.381;
@@ -240,7 +241,7 @@ export function instruments(k: EclipseBatch) {
         ]);
       }
       for (let b = 0; b < 3; b++)
-        light.box(b === i % 3 ? amber : '#90512e', xx, 1.235 + b * 0.152, 4.037, 0.31, 0.05, 0.024);
+        light.pane(b === i % 3 ? amber : '#90512e', xx, 1.235 + b * 0.152, 4.025, 0.31, 0.05, -1);
     }
   }
 }

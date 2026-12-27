@@ -1,6 +1,5 @@
 import { type ReactNode, useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
-import { boardingLabel } from '@/engine/characters/boardingLayout';
 import type { Concourse } from '@/engine/characters/concourse';
 import {
   destinations,
@@ -8,6 +7,7 @@ import {
   walkingRoute,
 } from '@/engine/characters/portDirectory';
 import { terminalPadX } from '@/engine/characters/terminalHall';
+import { armEdge, armYaw, eclipsePads, keel } from '@/engine/stations/eclipse';
 import { rime } from '@/engine/stations/rime';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import type { WorkshopFocus } from './hangarVisit';
@@ -25,7 +25,6 @@ const details = {
   pip: 'Courier',
   socket: 'Mechanic',
   maintenance: 'Repair and refuel',
-  ship: 'Return to ship',
   exchange: 'Shared lounge',
   apron: 'Outdoor walkway',
 };
@@ -37,10 +36,20 @@ type Projection = PlanProps & {
   children: ReactNode;
 };
 
+function directoryCenter(site: Concourse) {
+  if (!site.service) throw Error('Directory is not installed');
+  return site.service.center;
+}
+
+function directoryStart(site: Concourse) {
+  const { x, z } = directoryCenter(site);
+  return { x, z: z + 1.5 };
+}
+
 // Only the backdrop and projection vary. Plot the same berth-relative turns
 // and the same final standing point used by the walking HUD.
 function RouteMap({ site, selected, sx, sy, children }: Projection) {
-  const start = site.service.center;
+  const start = directoryStart(site);
   const path = [start, ...walkingRoute(site, selected, start)];
   const end = path.at(-1) ?? start;
   return (
@@ -79,7 +88,7 @@ function RouteMap({ site, selected, sx, sy, children }: Projection) {
 // The upper bridge and the two long boarding galleries have their own
 // schematic. Keep the route in the current berth frame, just like the HUD.
 function RimePlan({ site, selected }: PlanProps) {
-  const offset = rime.padX[site.pad === 'pad-1' ? 0 : 1];
+  const offset = rime.padX[site.entrance === 'pad-1' ? 0 : 1];
   const sx = (x: number) => 38 + (x + offset - rime.towerX) * 2;
   const sy = (z: number) => 34 + (z + 81) * 1.48;
   return (
@@ -113,7 +122,12 @@ function RimePlan({ site, selected }: PlanProps) {
         <text x="401" y="179" textAnchor="middle">
           PAD 02
         </text>
-        <text x={sx(site.service.center.x) - 5} y="129" textAnchor="end" className="fill-phosphor">
+        <text
+          x={sx(directoryCenter(site).x) - 5}
+          y="129"
+          textAnchor="end"
+          className="fill-phosphor"
+        >
           YOU
         </text>
         <text x="16" y="174" className="fill-instrument">
@@ -124,8 +138,55 @@ function RimePlan({ site, selected }: PlanProps) {
   );
 }
 
+function EclipsePlan({ site, selected }: PlanProps) {
+  const scale = 0.98;
+  const sx = (x: number) => 236 + x * scale;
+  const sy = (z: number) => 67 + (z + keel.berth) * scale;
+  const edge = armEdge.map(([z, w]) => [w, z] as const);
+  const outline = [
+    ...edge,
+    ...edge
+      .slice()
+      .reverse()
+      .map(([w, z]) => [-w, z]),
+  ]
+    .map((p) => p.join(','))
+    .join(' ');
+  return (
+    <RouteMap site={site} selected={selected} sx={sx} sy={sy}>
+      <g transform={`translate(236 67) scale(${scale})`} className="fill-line/20 stroke-line">
+        {eclipsePads.map((id) => (
+          <g
+            key={id}
+            transform={`rotate(${((armYaw(site.entrance) - armYaw(id)) * 180) / Math.PI})`}
+          >
+            <polygon points={outline} />
+            <rect x="-7" y={keel.berth - 7} width="14" height="14" strokeDasharray="5 2" />
+          </g>
+        ))}
+        <circle r={keel.lobby} />
+      </g>
+      <g className="fill-copy">
+        <text x="236" y="21" textAnchor="middle">
+          LIFT ↑ ORRERY
+        </text>
+        <text x="212" y="156" textAnchor="end">
+          {site.berthName.toUpperCase()}
+        </text>
+        <text x="264" y="137" className="fill-phosphor">
+          YOU
+        </text>
+        <text x="16" y="177" className="fill-instrument">
+          → {destinations[selected].toUpperCase()}
+        </text>
+      </g>
+    </RouteMap>
+  );
+}
+
 // The same local bends used for guidance, with the long outdoor ramp compressed.
 function DeckPlan({ site, selected }: PlanProps) {
+  if (site.radialPath) return <EclipsePlan site={site} selected={selected} />;
   if (
     site.site === 'rime' &&
     (selected === 'juniper' ||
@@ -202,7 +263,7 @@ function DeckPlan({ site, selected }: PlanProps) {
     const { x, sideX } = wing.location;
     const sx = (u: number) => 52 + (368 * (u - x)) / (sideX - x);
     const sy = (v: number) => 162 + v * 1.19;
-    const offset = terminalPadX(terminal, site.pad);
+    const offset = terminalPadX(terminal, site.entrance);
     return (
       <RouteMap site={site} selected={selected} sx={sx} sy={sy}>
         <g className="fill-line/20 stroke-line" strokeWidth="1.5">
@@ -237,7 +298,7 @@ function DeckPlan({ site, selected }: PlanProps) {
             </text>
           ))}
           <text
-            x={sx(site.service.center.x) - 4}
+            x={sx(directoryCenter(site).x) - 4}
             y="128"
             textAnchor="end"
             className="fill-phosphor"
@@ -248,41 +309,55 @@ function DeckPlan({ site, selected }: PlanProps) {
       </RouteMap>
     );
   }
-  const scaleX = (x: number) => 141 + x * 14;
-  const scaleZ = (z: number) => 101 + (site.surface && z > 0 ? z * 1.94 : z * 9);
+  const route = walkingRoute(site, selected, directoryStart(site));
+  const slabs = site.plan.floor;
+  const left = Math.min(...slabs.map((t) => t.x - t.width / 2), ...route.map((t) => t.x));
+  const right = Math.max(...slabs.map((t) => t.x + t.width / 2), ...route.map((t) => t.x));
+  const top = Math.min(...slabs.map((t) => t.z - t.depth / 2), ...route.map((t) => t.z));
+  const bottom = Math.max(...slabs.map((t) => t.z + t.depth / 2), ...route.map((t) => t.z));
+  const scaleX = (x: number) => 24 + ((x - left) * 424) / (right - left);
+  const scaleZ = (z: number) => 31 + ((z - top) * 119) / (bottom - top);
+  const service = directoryCenter(site);
   return (
     <RouteMap site={site} selected={selected} sx={scaleX} sy={scaleZ}>
-      <g className="fill-line/20 stroke-line" strokeWidth="1.5">
-        <path d="M22 40L38 24H240L260 44V148L240 166H191L172 136H56L22 108Z" />
-        <path d="M260 44H323V18H436L449 31V101H323V75H260Z" />
-        {site.surface && <path d="M368 101V139H302V162H458V139H420V101" />}
+      <g className="fill-line/30">
+        {slabs.map((t) => (
+          <rect
+            key={`${t.x}/${t.z}`}
+            x={scaleX(t.x - t.width / 2)}
+            y={scaleZ(t.z - t.depth / 2)}
+            width={scaleX(t.width) - scaleX(0)}
+            height={scaleZ(t.depth) - scaleZ(0) + 0.4}
+          />
+        ))}
+        {site.surface && (
+          <rect
+            x={scaleX(16.1)}
+            y={scaleZ(0)}
+            width={scaleX(19.9) - scaleX(16.1)}
+            height={scaleZ(23) - scaleZ(0)}
+          />
+        )}
       </g>
       <path
-        d="M122 44L131 57L142 84L173 101V108L143 102L148 118H96L101 102L71 108V101L102 84L113 57Z"
-        className="fill-line/50 stroke-subtle"
+        d="M0 -16L5 -3L19 6V10L6 8L10 15H-10L-6 8L-19 10V6L-5 -3Z"
+        transform={`translate(${scaleX(0)} ${scaleZ(0)})`}
+        className="fill-line stroke-subtle"
       />
-      <g className="fill-copy">
-        <text x="35" y="58">
-          {site.berthName.toUpperCase()}
-        </text>
-        <text x="266" y="34">
-          DOOR
-        </text>
-        <text x="331" y="90">
-          LOUNGE
-        </text>
-        <text x="22" y="168" className="fill-instrument">
-          →{' '}
-          {(selected === 'ship'
-            ? boardingLabel(site.layout)
-            : destinations[selected]
-          ).toUpperCase()}
-        </text>
-        <text x="331" y="34" className="fill-phosphor">
-          YOU
-        </text>
-      </g>
-      <path d="M277 46V73M285 46V73" className="stroke-subtle" strokeDasharray="3 3" />
+      <text x="22" y="19" className="fill-copy">
+        {site.berthName.toUpperCase()}
+      </text>
+      <text
+        x={scaleX(service.x) - 10}
+        y={scaleZ(service.z) - 4}
+        textAnchor="end"
+        className="fill-phosphor"
+      >
+        YOU
+      </text>
+      <text x="22" y="177" className="fill-instrument">
+        → {destinations[selected].toUpperCase()}
+      </text>
     </RouteMap>
   );
 }
@@ -295,10 +370,10 @@ export function PortDirectory({
   focus: WorkshopFocus;
 }) {
   const visit = session.visit;
-  const [selected, setSelected] = useState<WalkingDestination>(
-    visit?.destination ?? visit?.entries[0] ?? 'ship',
+  const [selected, setSelected] = useState<WalkingDestination | undefined>(
+    visit?.destination ?? visit?.entries[0],
   );
-  if (!visit?.station) return null;
+  if (!visit?.station || !selected) return null;
   return (
     <>
       <DeckPlan site={visit.station} selected={selected} />
@@ -314,9 +389,7 @@ export function PortDirectory({
             data-selected={id === selected}
           >
             <span className="text-instrument">0{i + 1}</span>
-            <span className="flex-1">
-              {id === 'ship' ? boardingLabel(visit.access.layout) : destinations[id]}
-            </span>
+            <span className="flex-1">{destinations[id]}</span>
             <span className="text-phosphor-dim">{details[id]}</span>
             <span aria-hidden="true" className={id === selected ? 'text-instrument' : 'text-line'}>
               →

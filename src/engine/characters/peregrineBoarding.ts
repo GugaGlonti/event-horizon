@@ -1,7 +1,7 @@
 import { MathUtils } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
 import { BoardingJump, nearShip } from './boardingJump';
-import { type BoardingLayout, box, peregrine } from './boardingLayout';
+import { type BoardingLayout, peregrine } from './boardingLayout';
 import {
   BodySweep,
   CharacterController,
@@ -11,33 +11,29 @@ import {
 } from './CharacterController';
 import { type Deck, supportAt, treadHeight } from './deck';
 import type { BankWalk } from './fieldWalk';
-import type { RimeLift } from './rimeLift';
 
-import { surveyDeckY, workshopObstacles } from './surveyWorkshop';
+import { deckSurface } from './nativeApron';
+import { surveyDeckY } from './surveyWorkshop';
 
 export { box } from './boardingLayout';
 export { surveyDeckY } from './surveyWorkshop';
 
 export const { entryX, seatZ, sillY } = peregrine;
-export const deckWidth = 17;
 export const crossingSeconds = 6.8;
 const end = crossingSeconds + 1;
 const pilot = dogs['crew-pilot'];
 
-export const perimeter = [
-  box(-8.4, surveyDeckY + 0.53, 0, 0.18, 1.06, 17),
-  ...[-1, 1].map((s) => box(0, surveyDeckY + 0.53, s * 8.4, 17, 1.06, 0.18)),
-  box(8.4, surveyDeckY + 0.53, -7.4, 0.18, 1.06, 2.2),
-  box(8.4, surveyDeckY + 0.53, 2.6, 0.18, 1.06, 11.8),
-];
-export const deckFixtures = [...perimeter, ...workshopObstacles];
-export const serviceDeck: Deck = {
+// Standalone hull checks require only a support plane.
+const previewDeck: Deck = {
   layout: peregrine,
-  id: 'solara-orbital/hangar-1',
-  floor: [{ x: 0, z: 0, height: surveyDeckY, width: deckWidth, depth: deckWidth, grade: 0 }],
-  obstacles: [...peregrine.hull, ...deckFixtures],
+  id: 'preview',
+  floor: [deckSurface(0, 0, 24, 24)],
+  obstacles: peregrine.hull,
 };
 
+interface PassengerLift {
+  carry(walker: CharacterController): void;
+}
 export type PilotMode = 'seated' | 'exiting' | 'walking' | 'entering';
 export interface DeckAnchor {
   x: number;
@@ -118,11 +114,17 @@ export class ShipBoarding {
   readonly deck: Deck;
   readonly landingY: number;
   private readonly field: BankWalk | null;
-  private readonly lift: RimeLift | null;
+  private readonly lift: PassengerLift | null;
   constructor(
     shipId: string,
     obstacles: readonly Box[] = [],
-    deck: (Deck & { readonly rimeLift?: RimeLift | null }) | BankWalk = serviceDeck,
+    deck:
+      | (Deck & {
+          readonly rimeLift?: PassengerLift | null;
+          readonly mantaLifts?: PassengerLift;
+          readonly eclipseLift?: PassengerLift;
+        })
+      | BankWalk = previewDeck,
   ) {
     this.layout = deck.layout ?? peregrine;
     const { entryX, entryZ, seatX, seatZ } = this.layout;
@@ -134,7 +136,10 @@ export class ShipBoarding {
       pitch: 0.23,
     };
     this.field = 'followWalker' in deck ? deck : null;
-    this.lift = ('followWalker' in deck ? deck.port?.rimeLift : deck.rimeLift) ?? null;
+    this.lift =
+      ('followWalker' in deck
+        ? deck.port?.rimeLift
+        : (deck.rimeLift ?? deck.mantaLifts ?? deck.eclipseLift)) ?? null;
     // The hull rests on the foundation, but paws land on the paving above it.
     this.landingY = this.field?.home.city
       ? (this.field.home.sample(entryX, entryZ)?.height ?? surveyDeckY)
@@ -164,7 +169,7 @@ export class ShipBoarding {
     const p = this.walker?.pose.position;
     if (!p) return Infinity;
     return this.field?.roaming
-      ? this.field.guidance(p).distance
+      ? this.field.exitDistance(p)
       : Math.hypot(p.x - this.layout.entryX, p.z - this.layout.entryZ);
   }
 

@@ -1,5 +1,5 @@
 import { BufferGeometry, CanvasTexture, Float32BufferAttribute, SRGBColorSpace } from 'three';
-import { foundryRoom } from '@/engine/stations/foundry';
+import { foundryRoom, oreBay } from '@/engine/stations/foundry';
 import { signCanvas } from './signCanvas';
 
 export function foundrySigns() {
@@ -12,7 +12,50 @@ export function foundrySigns() {
   c.textBaseline = 'middle';
   c.font = '900 506px sans-serif';
   c.fillStyle = '#efe1c5';
+  // Keep the clean interior numerals on their own half of the atlas.
+  c.save();
+  c.scale(0.5, 1);
   c.fillText('07', 512, 262, 961);
+  c.restore();
+  c.save();
+  c.translate(512, 0);
+  c.fillStyle = '#dbc3a4';
+  c.beginPath();
+  c.moveTo(24, 104);
+  c.lineTo(76, 51);
+  c.lineTo(191, 51);
+  c.lineTo(243, 104);
+  c.lineTo(243, 397);
+  c.lineTo(191, 449);
+  c.lineTo(76, 449);
+  c.lineTo(24, 397);
+  c.closePath();
+  c.rect(95, 119, 77, 262);
+  c.fill('evenodd');
+  c.beginPath();
+  c.moveTo(270, 51);
+  c.lineTo(490, 51);
+  c.lineTo(490, 116);
+  c.lineTo(365, 449);
+  c.lineTo(283, 449);
+  c.lineTo(413, 121);
+  c.lineTo(270, 121);
+  c.fill();
+  c.globalCompositeOperation = 'destination-out';
+  c.fillStyle = '#000';
+  c.fillRect(131, 48, 5, 404);
+  c.fillRect(340, 236, 132, 5);
+  // Fixed chips and narrow streaks expose the actual paint underneath.
+  let seed = 7;
+  const sample = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 1800; i++) {
+    c.globalAlpha = 0.16 + sample() * 0.69;
+    c.fillRect(12 + sample() * 482, 45 + sample() * 407, 1 + sample() * 5, 1 + sample() ** 6 * 19);
+  }
+  c.restore();
   c.fillStyle = '#ffe0af';
   c.fillRect(0, 512, 1024, 180);
   c.fillStyle = '#81261b';
@@ -42,6 +85,8 @@ export function foundrySigns() {
     v: number,
     dh: number,
     turn = 0,
+    uStart = 0,
+    uWidth = 1,
   ) {
     sources.push({ id, start: indices.length });
     const base = xyz.length / 3;
@@ -49,12 +94,33 @@ export function foundrySigns() {
       for (const i of [0, 1]) {
         const u = (i - 0.5) * w;
         xyz.push(x + u * Math.cos(turn), y + h * (j - 0.5), z - u * Math.sin(turn));
-        uv.push(i, 1 - (v + dh * (1 - j)) / 1024);
+        uv.push(uStart + i * uWidth, 1 - (v + dh * (1 - j)) / 1024);
       }
     indices.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
   }
-  plate('foundrySigns/Bay 07', -11.4, 33, 51.57, 46, 52, 0, 500);
-  plate('foundrySigns/Refinery', 83, 83, 50.4, 102, 12, 696, 126);
+  plate(
+    'foundrySigns/Bay 07',
+    oreBay.left - 32,
+    48,
+    oreBay.front - 0.92,
+    48,
+    42,
+    0,
+    500,
+    0,
+    0.5,
+    0.5,
+  );
+  plate(
+    'foundrySigns/Refinery',
+    (oreBay.left + oreBay.right) / 2 - 26,
+    oreBay.ceiling + 10,
+    oreBay.front + 0.9,
+    99,
+    11,
+    696,
+    126,
+  );
   const p = foundryRoom;
   plate(
     'foundryHall/Canteen sign',
@@ -79,6 +145,9 @@ export function foundrySigns() {
       0.716,
       0,
       500,
+      0,
+      0,
+      0.5,
     );
   const geometry = new BufferGeometry();
   geometry.setIndex(indices);

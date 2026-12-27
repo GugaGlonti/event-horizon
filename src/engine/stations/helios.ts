@@ -28,7 +28,7 @@ export function canopyHeight(x: number) {
 }
 
 export function heliosSolids(apronZ: number) {
-  const { parts, solid } = apronSolids(apronZ, helios.padX);
+  const { parts, solid } = apronSolids(apronZ, helios.padX, helios.site);
   const { tower, yard, front, back, halfWidth } = helios;
   solid(0, 0, (front + back) / 2, halfWidth * 2, 26, front - back);
   for (let x = -150; x < 160; x += 20) {

@@ -83,12 +83,12 @@ Connect to the same Main Universe room as a guest or with a persistent fleet.
 Land on clear ground near one another or take separate pads at the same
 spaceport. At any orbital station, each player berth holds one ship. You can
 meet in the public interior through the pressure galleries from separate berths.
-Your ship and boarding route stay assigned to you.
+Your berth stays reserved while you walk.
 
 Press **F** to exit. **WASD** moves, **Shift** runs,
 **Space** jumps and **H** cycles protective gear outdoors. The **On foot** marker
-follows the pilot even when they leave their ship behind. Use **B** to find your own
-ship, then press **F** near the hull to board. See [the controls and suit guide](flight-manual.md#walking-on-open-ground).
+follows the pilot even when they leave their ship behind. Press **F** near your own
+ship to board. See [the controls and suit guide](flight-manual.md#walking-on-open-ground).
 The nearest 12 pilots within 350 m get animated characters. The HUD shows up to ten
 nearby contacts. There is no walking radius around your own ship.
 

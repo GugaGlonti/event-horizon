@@ -32,7 +32,7 @@ night shift, and why Juniper still listens to a dead frequency.
 **Proposed release boundary.** Start with solo Main and a disposable development Test Realm.
 Keep multiplayer contracts, trade, squadrons, wing pilots and Daybreak working under protocol 34.
 Shared campaign progress, co-op cutscenes, a persistent online economy affected by story choices,
-Chapters II–V and modeling all 36 characters are later projects. Keep the chapter playable
+Chapters II–V and modeling the entire roster are later projects. Keep the chapter playable
 with the walking, boarding and conversation tools from Milestone 13. It requires neither
 open-space EVA nor ground combat.
 
@@ -662,7 +662,7 @@ gaze and reactions. Preserve captions and portraits if cinematic media fails.
    Keep effects behind validated mission transitions.
    Author a short route through each briefing plus optional questions. Reject missing choices,
    invalid moods and unanswered required branches.
-2. Reuse the [36 profiles and their WebPs](../../public/assets/characters/README.md) through
+2. Reuse the [96 profiles and their WebPs](../../public/assets/characters/README.md) through
    the existing fleet roster and `Portrait`. Switch from idle to neutral, happy, angry,
    serious or stressed speech, then back to idle. Use laughter sparingly. Load only current
    and imminent media. Supply matching stills for reduced motion and a text fallback.

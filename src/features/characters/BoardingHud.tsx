@@ -1,6 +1,5 @@
 import { useLayoutEffect } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
-import { boardingLabel } from '@/engine/characters/boardingLayout';
 import { destinations, walkingRoute } from '@/engine/characters/portDirectory';
 import {
   exposureRate,
@@ -17,14 +16,9 @@ function route(visit: HangarVisit) {
   const pose = visit.access.walker?.pose;
   if (!pose || !visit.destination) return '';
   if (visit.outdoors?.roaming) {
-    const { bearing, distance } = visit.outdoors.guidance(pose.position, true);
-    return guideArrow(
-      bearing - pose.orbit,
-      visit.station ? 'Apron ramp' : boardingLabel(visit.access.layout),
-      distance,
-    );
+    const { bearing, distance } = visit.outdoors.apronGuidance(pose.position);
+    return guideArrow(bearing - pose.orbit, 'Apron ramp', distance);
   }
-  if (visit.destination === 'ship' && visit.access.inReach) return 'Ship · In reach';
   const { x, z } = pose.position;
   if (visit.room === 'Street exit') {
     const tx = z > 28 ? 30 : 18;
@@ -34,12 +28,11 @@ function route(visit: HangarVisit) {
       Math.hypot(x - tx, z - 26),
     );
   }
-  const path = walkingRoute(visit.station, visit.destination, pose.position, visit.access.layout);
+  const path = walkingRoute(visit.station, visit.destination, pose.position);
   const next = path[0];
   if (!next) return '';
   const { x: tx, z: tz, label: name } = next;
   if (path.length === 1 && Math.hypot(tx - x, tz - z) < 0.6) {
-    if (visit.destination === 'ship') return name;
     if (visit.station?.site === visit.destination) return `${name} · Arrived`;
     return visit.destination === 'apron'
       ? 'Public apron · Arrived'
@@ -167,30 +160,23 @@ function Conditions({ session, visit }: { session: FlightSession; visit: HangarV
 function walkingHint(visit: HangarVisit) {
   const { station, room } = visit;
   if (visit.access.inReach) return 'Ship · In reach';
-  if (visit.outdoors?.roaming) return 'B · Find ship';
-  if (
-    station?.terminal &&
-    (room === station.terminal.name ||
-      room === `${station.terminal.name} terminal` ||
-      room === 'Boarding gallery')
-  )
-    return 'B · Guide to your gate';
-  if (room === 'Berth link' || room === 'Station exchange')
-    return 'Cyan · Station / B · Return to ship';
+  if (visit.outdoors?.roaming) return '';
+  if (station?.eclipseLift && room === 'Observatory lift')
+    return 'Automatic lift · Exit when the doors reopen';
+  if (station?.mantaLifts)
+    return room.startsWith('Lift ')
+      ? 'Stay inside · Exit through the opposite doors'
+      : 'Automatic lifts · Walk in when open';
+  if (room === 'Berth link' || room === 'Station exchange') return 'Cyan · Station';
   if (room === 'Street exit') return 'Follow green to streets';
   if (room === 'Public apron' && visit.outdoors) return 'Street exit · Follow green';
-  if (station?.wing && room === station.wing.name) return 'E · Interact / B · Return';
-  if (room === 'Public apron') return 'Ramp · Return to lounge';
-  if (room === 'Observation lounge') {
-    if (station?.port.standard === 'orbital') return 'Cyan · Station exchange';
-    if (station?.terminal && !station.surface) return `Cyan · ${station.terminal.name}`;
-    if (station?.terminal) return 'Cyan · Terminal / Amber · Apron';
-    return station?.surface ? 'Follow amber to apron' : 'Observation lounge · B to return';
-  }
-  if (room === 'Pressure corridor') return 'Pressure door · E';
-  if (visit.field)
-    return visit.offline || visit.shared ? 'B · Find ship' : 'Riverbank · A toward water';
-  return station?.surface ? 'Lounge · S then A' : 'Workshop · W / Lounge · S then A';
+  if (station?.wing && room === station.wing.name) return 'E · Interact';
+  if (room === 'Public apron') return 'Ramp · Return to pad';
+  if (room === 'Terminal apron' || room === 'Approach shelter')
+    return station?.terminal ? 'Terminal / Amber · Apron' : 'Follow amber to apron';
+  if (visit.field) return visit.offline || visit.shared ? '' : 'Riverbank · A toward water';
+  if (!station?.service) return '';
+  return station.surface ? 'Directory · Follow the apron' : 'Service / Directory · E to interact';
 }
 
 export function BoardingHud({ session }: { session: FlightSession }) {
@@ -267,7 +253,7 @@ export function BoardingHud({ session }: { session: FlightSession }) {
         {walking ? (
           <div className="bg-space/85 px-4 py-2 text-right leading-5">
             <p>{visit.destination ? route(visit) : hint}</p>
-            {visit.destination && !visit.guide && (
+            {visit.destination && (
               <p className="text-instrument">Guide · {destinations[visit.destination]}</p>
             )}
             <p className="text-instrument">
@@ -306,17 +292,11 @@ export function BoardingHud({ session }: { session: FlightSession }) {
               </InstrumentButton>
             )}
           </div>
-        ) : walking ? (
+        ) : walking &&
+          visit.station?.service &&
+          (visit.room === 'Terminal apron' || visit.room === 'Approach shelter') ? (
           <p hidden={!!session.radioView} className="bg-space/90 px-4 py-2 text-phosphor">
-            {visit.guide
-              ? 'Return guidance active · B to hide'
-              : visit.destination
-                ? 'B · Switch guide to ship'
-                : visit.field
-                  ? `${visit.room}  /  B · Guide to ship`
-                  : visit.room === 'Observation lounge'
-                    ? 'Directory · Face the counter and press E'
-                    : 'B · Guide to ship  /  E · Interact'}
+            Directory · Face the counter and press E
           </p>
         ) : null}
         <p
@@ -325,7 +305,7 @@ export function BoardingHud({ session }: { session: FlightSession }) {
           className="bg-space/85 px-3 py-2 text-xs"
         >
           {walking
-            ? 'WASD Walk · Shift Run · Space Jump · Arrows Orbit · B Return guide · C Recenter · Y Radio · M Map · '
+            ? 'WASD Walk · Shift Run · Space Jump · Arrows Orbit · E Interact · C Recenter · Y Radio · M Map · '
             : ''}
           Esc Pause
         </p>

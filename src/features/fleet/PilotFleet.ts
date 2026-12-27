@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { type Appearance, appearance, standard } from '@/engine/characters/appearance';
 import { fullHealth, type SuitId, suitIds } from '@/engine/characters/surfacePilot';
-import { padIds, walkingBerth } from '@/engine/characters/walkingPorts';
+import { walkingBerth } from '@/engine/characters/walkingPorts';
 import { recordBalance } from '@/engine/fleet/commerce';
 import { PATROL_REWARD, type ShipModelId } from '@/engine/fleet/definitions';
 import { applyFleetRequest, createFleet, type FleetContext } from '@/engine/fleet/fleetOperations';
@@ -57,7 +57,7 @@ const berthEndpoint = z.strictObject({
   shipId: z.string(),
   model: modelSchema.optional(),
   station: z.string().min(1).max(128),
-  port: z.enum(padIds),
+  port: z.string().min(1).max(80),
   destination: z.string().max(32).optional().catch(undefined),
   // Pre-roaming saves and pilots within the ship patch use the hull frame.
   walkingFrame: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),

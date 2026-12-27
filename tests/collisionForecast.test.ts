@@ -162,9 +162,9 @@ describe('collision forecast', () => {
     const inbound = approach(78);
     expect(inbound.warning?.name).toBe(station.name);
     expect(inbound.hazard?.id).toBe(station.id);
-    // Clearing the lintel alone leaves the ship on course for the habitat rim.
+    // The upper rim still intercepts a shallow climb.
     expect(approach(78, 4, inbound.hazard).warning?.name).toBe(station.name);
-    const evading = approach(78, 12, inbound.hazard);
+    const evading = approach(78, 7, inbound.hazard);
     expect(evading.warning).toBeNull();
     expect(evading.hazard).toEqual(inbound.hazard);
     expect(approach(78, 16, evading.hazard).hazard).toBeNull();

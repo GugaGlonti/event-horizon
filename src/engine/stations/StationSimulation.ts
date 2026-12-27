@@ -8,6 +8,7 @@ import type { FlightInput } from '@/engine/simulation/flightTypes';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { DOCKING_CONFIG } from './config';
 import {
+  berthSelectionDistance,
   dockingGuidancePoint,
   portPose,
   traceStation,
@@ -123,11 +124,12 @@ export class StationSimulation {
     if (!withinSpeed.length)
       return `Slow below ${DOCKING_CONFIG.requestMaxSpeed} m/s before engaging automatic landing.`;
     const berth = withinSpeed
-      .sort(
-        (a, b) =>
-          ship.position.distanceToSquared(a.pose.approach) -
-          ship.position.distanceToSquared(b.pose.approach),
-      )
+      .map(({ port, pose }) => ({
+        port,
+        pose,
+        distance: berthSelectionDistance(station, pose, ship.position),
+      }))
+      .sort((a, b) => a.distance - b.distance)
       .find(({ pose }) => {
         for (const other of this.ships.values()) {
           if (

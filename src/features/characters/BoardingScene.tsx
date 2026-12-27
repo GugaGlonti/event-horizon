@@ -13,6 +13,7 @@ import { productionAsset } from '@/features/assets/assetCatalogue';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useFlightStore } from '@/stores/flightStore';
+import { SeatCradle, TestBarrier } from './BoardingEquipment';
 import { canopyPanel, prepareCanopy } from './boardingCanopy';
 import { ConcourseScene } from './ConcourseScene';
 import type { HangarVisit } from './hangarVisit';
@@ -20,7 +21,6 @@ import { Pedestrians } from './Pedestrians';
 import { PublicWingScene } from './PublicWingScene';
 import { cockpitMask } from './pilotAppearance';
 import { StationRounds, StreetResidents } from './ResidentRounds';
-import { SeatCradle, SurveyDeck } from './SurveyDeck';
 import { surfaceSuit } from './surfaceSuit';
 import { WorkshopCrew } from './WorkshopCrew';
 import { WalkingCamera } from './walkingCamera';
@@ -238,7 +238,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
     if (subject) {
       const { x, z } = subject.body.center;
       if (subject.id === 'juniper' || subject.id === 'receiver' || subject.id === 'log') {
-        const shift = visit.station?.pad === 'pad-1' ? 50 : -50;
+        const shift = visit.station?.entrance === 'pad-1' ? 50 : -50;
         eye.set(radioView.eye[0] + shift, radioView.eye[1] - 1.397, radioView.eye[2]);
         target.set(radioView.target[0] + shift, radioView.target[1] - 1.397, radioView.target[2]);
       } else if (subject.id === 'night-shift') {
@@ -276,7 +276,10 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
       const aboard =
         visit.outdoors?.roaming &&
         visit.outdoors.current().city?.transit?.aboard(view.walk.position);
-      walkingCamera.track(view.walk, reduced, dt, view.walk.position.y, 1, aboard);
+      const inLift = (visit.station?.mantaLifts ?? visit.station?.eclipseLift)?.aboard(
+        view.walk.position,
+      );
+      walkingCamera.track(view.walk, reduced, dt, view.walk.position.y, 1, aboard || inLift);
     } else {
       target.copy(p.position);
       target.y += 0.43;
@@ -401,13 +404,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
           </>
         )}
         <group ref={deck}>
-          <SurveyDeck
-            permanent
-            layout={layout}
-            landingY={visit.access.landingY}
-            field={!!visit.field}
-            barrier={barrier}
-          />
+          <TestBarrier barrier={barrier} />
         </group>
       </group>
     </>

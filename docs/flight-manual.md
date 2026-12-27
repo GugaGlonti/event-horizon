@@ -24,7 +24,6 @@
 | A / D         | Strafe left/right in the ship’s local frame                    |
 | Space         | Hold to fire the selected weapon in Combat                     |
 | 1 / 2 / 3 / 4 | Select gun / homing missiles / railgun / flak scattergun       |
-| B             | Toggle directions back to the ship on foot                     |
 | R / V         | Raise / lower the ship                                         |
 | Tab or W      | Resume a held autopilot route                                  |
 | N             | Cycle nearby hostile targets in Combat                         |
@@ -422,8 +421,6 @@ You can walk straight into a settlement and follow its roads and paved lots.
 Steer around trunks, exposed roots, boulders and buildings. Water and steep slopes
 still block the way. Only marked public rooms have interiors.
 
-Press **B** for the direction and distance back to the ship. The arrow points along
-the shortest arc around the planet, so you may need to detour around obstacles.
 Once seated, **Tab** takes off.
 Your ship stays where you landed as the planet rotates. In solo Main, reopening
 the same system with browser storage available resumes the walk.
@@ -471,8 +468,9 @@ when running. Press **F** to board once your paws are back on the ground.
 
 In **solo or multiplayer Main**, all 12 fleet ships support walking at every
 player berth and surface pad. Wait for **F · Exit ship** after touchdown.
-Use **E** at the pressure door and check the directory. **B** guides you back
-to your own ship. Other pilots' berths stay reserved.
+Where a directory is available, press **E** for directions. At Rime, open the
+weather seal with **E** first. Return to your ship and press **F** to board.
+Other pilots' berths stay reserved.
 
 At Solara Orbital, Nivalis Observatory and Kharon Refinery, the east and west
 berths have enclosed walks to the same public rooms as the central berth.
@@ -493,7 +491,6 @@ optional flight cap with your offline fleet. The radio portrait stays independen
 | Space       | Jump once from the ground, carrying your current momentum       |
 | Arrows, C   | Look around, recenter behind the pilot                          |
 | E           | Talk, examine an object, open a pressure door or use a terminal |
-| B           | Guide back to the ship, press again to hide                     |
 | M, Esc      | Open the map, close a conversation or pause                     |
 
 Indoors and outdoors, the camera follows at 3.4 m and eases back to 3.8 m as you run.
@@ -507,30 +504,23 @@ a focused button. Move or turn the camera to return keyboard control to the pilo
 Press **E** or click the action at the bottom of the screen. If two people or objects
 are close together, turn the camera toward the one you want. **Esc** closes the panel.
 
-Try it at **Survey Hangar 1**. With the initial camera, walk left with **A** to the
-green lane. Stop by the red crate and choose **Inspect freight crate**. Close the
-panel and follow the lane with **W** to meet Pip and Socket. The terminal charges your offline
-fleet for the service you confirm. At any supported port, walk about three metres with
-**S**, then use **A** to reach the pressure door. Open it with **E** and wait for it
-to rise. At Helios, Pip waits by the lounge windows.
+At **Survey Hangar 1**, walk left with **A** from the initial camera to inspect
+the freight crate. Continue with **W** to meet Pip and Socket. Return with **S** and
+walk along the service aisle with **A** to reach the directory and maintenance
+console. Confirming a repair charges your offline fleet.
 
-At **Survey Hangar 1**, follow the cyan strips past the directory, through the glass
-gallery and into the lower passenger hall. From the windows you can see your ship
-and the open hangar entrance. Press **B** for directions back through Gate 01.
-Use the maintenance terminal beside the ship for repairs. The upper gallery,
-overhead crane and flight control cabin are scenery.
+For **Gate 01 Lounge**, follow the directory route down the ramp and across the
+hangar to the east lifts. Ride to the gallery and follow the guide into the lounge.
 
 At **Port Helios** and **Pelagos Haven**, follow the cyan lights past the directory
 and through the glass gallery to the terminal. At Haven, you can walk between
-the conservatory trees. Press **B** for directions back through your numbered gate.
-Take the amber ramp from the lounge to the public apron for clinic reception and
+the conservatory trees.
+Take the amber ramp from the pad to the public apron for clinic reception and
 Haven's supply counter.
 
 At **Port Helios**, **Pelagos Haven** and **Rime Survey**, turn onto the green
 lane marked **STREETS** and follow it down to the road. You can leave the city
-and keep walking. Your berth stays reserved. Press **B** to find the return ramp,
-then follow the guide through the lounge to the ship. If you landed on open
-ground, **B** points straight to your ship.
+and keep walking. Your berth stays reserved.
 
 ### Crew radio
 
@@ -589,18 +579,20 @@ still takes priority over conversation.
 
 ### Port directory
 
-In the observation lounge, follow the amber arrow to the middle of the three screens
-under **DIRECTORY**. Facing away from the screens? Walk toward the counter and tap
+Look for the compact **DIRECTORY** console at a staffed orbital hangar or a
+terminal gate at Helios, Haven or Rime. Smaller ports have no console.
+Facing away from the screen? Walk toward the console and tap
 **C** to bring it into view. Press **E** when **Port directory** appears. Use **Tab**
 to preview a route and **Enter** to follow it, or click a destination. **Esc** leaves
 your existing directions in place.
 
-- **Survey Hangar 1** offers Pip, Socket, maintenance and a route to your ship.
-- **Port Helios** offers Pip, clinic reception and the emergency lighting panel.
+- **Survey Hangar 1** offers Pip, Socket, maintenance and Gate 01 Lounge.
+- **Port Helios** offers clinic reception and the emergency lighting panel.
+  At pad 2 you can also find Pip by the ramp.
 - **Pelagos Haven** offers clinic reception and a supply counter.
 - **Rime Survey** offers a survey relay and a conversation with Socket in the workshop.
 
-Each surface directory also lists the apron and your ship. Walk down the amber ramp and
+Each surface directory also lists the apron. Walk down the amber ramp and
 continue straight across the apron. The outer door opens automatically. Walk straight
 to reception or the relay. The other contact is on the left as you enter. Face it
 and press **E**. These desks provide information. Deliveries and story rewards are
@@ -613,8 +605,7 @@ The city grid and landing guidance keep running independently.
 
 The arrow and distance at upper right point to the next turn. Press **E** at the pressure
 door and again when facing the person or terminal. The directory cannot authorize a
-purchase. A parked visit saves the destination. Press **B** to switch back to the ship,
-then **B** again to hide directions.
+purchase. A parked visit saves the destination.
 
 Your ship stays parked. Return to your ship, board with **F** and wait for the
 canopy to close. **Tab** can then take off or start the selected route. Board before

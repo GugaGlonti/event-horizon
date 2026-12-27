@@ -30,7 +30,7 @@ export const haven = {
 
 export function havenSolids(apronZ: number) {
   const { front, back, halfWidth, clinic, supply, vault, garden, shuttleX, shuttleZ } = haven;
-  const { parts, solid } = apronSolids(apronZ, haven.padX);
+  const { parts, solid } = apronSolids(apronZ, haven.padX, haven.site);
   solid(0, 0, (front + back) / 2, halfWidth * 2, vault.spring, front - back);
   solid(0, 21, front + 4, 169, 26, 8);
   // Follow the curved roof with bands along the span. Keep low passes

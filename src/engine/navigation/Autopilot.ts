@@ -12,7 +12,12 @@ import { createFlightInput, type FlightInput } from '@/engine/simulation/flightT
 import { performGameplayAction } from '@/engine/simulation/shipActions';
 import { safeSpeed, stoppingDistance } from '@/engine/simulation/sublightBraking';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
-import { portPose, traceStation, withinDockingApproach } from '@/engine/stations/stationGeometry';
+import {
+  berthSelectionDistance,
+  portPose,
+  traceStation,
+  withinDockingApproach,
+} from '@/engine/stations/stationGeometry';
 import { stationForTarget } from '@/engine/stations/stationTypes';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
@@ -831,7 +836,7 @@ export class Autopilot {
               entry.addScaledVector(up, Math.max(0, floor - entry.distanceTo(center)));
             }
           }
-          const range = entry.distanceTo(this.position);
+          const range = berthSelectionDistance(station, pose, this.position, entry);
           // A checked bend around the deck already accounts for the obstruction.
           // Don't change berths just because a neighbouring lane opens first.
           const following = (this.turn || this.arc) && port.id === this.portId;

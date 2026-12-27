@@ -1716,11 +1716,6 @@ export class FlightSession {
         }
         return;
       }
-      if (event.code === 'KeyB' && access.mode === 'walking') {
-        event.preventDefault();
-        if (!event.repeat) this.visit.destination = this.visit.guide ? undefined : 'ship';
-        return;
-      }
       if (this.developerTools && event.code === 'KeyO') {
         event.preventDefault();
         if (!event.repeat && !this.boardingBlocker) this.visit.toggleGate();

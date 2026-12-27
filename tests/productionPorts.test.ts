@@ -1,4 +1,4 @@
-import { Mesh } from 'three';
+import { Box3, Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { neutralWalk } from '@/engine/characters/CharacterController';
 import { haven } from '@/engine/stations/haven';
@@ -15,20 +15,47 @@ import { paintShop } from '@/features/structures/fabrication';
 import { kits } from '@/features/structures/registry';
 
 describe('production port components', () => {
-  it.each([helios, haven, rime])('$name owns one service and one deck per actual berth', (port) => {
-    const tags: string[] = [];
-    const parts = gates(port, tags);
-    expect(tags).toHaveLength(parts.length);
-    const ids = [...new Set(tags)];
-    expect(ids.filter((id) => id.startsWith('portParts/Flight deck#'))).toHaveLength(
-      port.padX.length,
-    );
-    expect(ids.filter((id) => /portParts\/(Intake desk|Receiver)#/.test(id))).toHaveLength(1);
-    expect(parts.every((part) => part.matrix.elements.every(Number.isFinite))).toBe(true);
-    for (const g of portInserts(port.site)) {
-      expect(g.getAttribute('position').count).toBeGreaterThan(0);
-      expect(g.userData.sources[0].start).toBe(0);
-      g.dispose();
+  it.each([helios, haven, rime])(
+    '$name owns its services independently of landing guidance',
+    (port) => {
+      const tags: string[] = [];
+      const parts = gates(port, tags);
+      expect(tags).toHaveLength(parts.length);
+      const ids = [...new Set(tags)];
+      expect(ids.filter((id) => id.startsWith('portParts/Landing marks#'))).toHaveLength(0);
+      expect(ids.filter((id) => /portParts\/(Intake desk|Receiver)#/.test(id))).toHaveLength(1);
+      expect(parts.every((part) => part.matrix.elements.every(Number.isFinite))).toBe(true);
+      for (const g of portInserts(port.site)) {
+        expect(g.getAttribute('position').count).toBeGreaterThan(0);
+        expect(g.userData.sources[0].start).toBe(0);
+        g.dispose();
+      }
+    },
+  );
+  it('keeps the production landing kit flush with its host floor and free of walking barriers', () => {
+    const sample = portSample('08');
+    expect(sample.obstacles).toHaveLength(0);
+    const shop = paintShop('Signature', 'Daylight', false);
+    try {
+      const spec = kits.find((k) => k.id === '08');
+      if (!spec) throw Error('Missing hangar kit');
+      const models = spec.models(shop, sample);
+      try {
+        for (const piece of sample.pieces) {
+          expect(piece.solid).toBeUndefined();
+          const model = models[piece.model];
+          if (!model) throw Error(piece.model);
+          const bounds = new Box3().setFromObject(model);
+          expect(bounds.max.y + piece.at[1]).toBeLessThan(0.02);
+        }
+      } finally {
+        for (const group of Object.values(models))
+          group.traverse((node) => {
+            if (node instanceof Mesh) node.geometry.dispose();
+          });
+      }
+    } finally {
+      shop.dispose();
     }
   });
   it('resolves every installed part in the running kit catalogue', () => {

@@ -138,7 +138,7 @@ describe('Production review and game publishing', () => {
     expect(before.rows.every((row) => row.state === 'Published')).toBe(true);
     await approve(await cast('pip.clocks', 92));
     const updated = await scan();
-    expect(updated.withdrawn.length).toBe(5);
+    expect(updated.withdrawn).toHaveLength(before.existing.length - 1);
     expect(updated.clips[0]?.caption.wordEnds).toBeUndefined();
     await expect(publish(home, game, 'pip', before.revision, 'pip.clocks')).rejects.toThrow(
       /changed/,
@@ -160,7 +160,7 @@ describe('Production review and game publishing', () => {
       before.existing.find((c) => c.line === 'pip.clocks')?.checksum,
     );
     expect(current?.caption.wordEnds?.length).toBe(current?.text.split(/\s+/).length);
-    expect(await verifyPublished(game)).toBe(6);
+    expect(await verifyPublished(game)).toBe(before.existing.length);
   });
   it('requires an ordered word boundary for each caption word inside the clip', () => {
     for (const ends of [[0.2], [0, 0.4], [0.4, 0.4], [0.5, 0.4], [0.2, 1.1], [0.2, NaN]]) {
@@ -201,7 +201,7 @@ describe('Production review and game publishing', () => {
     expect(after.filter((c) => c.line !== line.id)).toEqual(
       before.existing.filter((c) => c.line !== line.id),
     );
-    expect(await verifyPublished(game)).toBe(6);
+    expect(await verifyPublished(game)).toBe(before.existing.length);
   });
   it('selects by current mood reference and profile and avoids replacing unrelated voices', async () => {
     await cast();
@@ -214,7 +214,7 @@ describe('Production review and game publishing', () => {
     const profile = profiles.find((p) => p.id === 'quick-courier');
     if (!profile) throw new Error('Missing profile');
     vi.spyOn(profile, 'delivery', 'get').mockReturnValue('Very serious.');
-    expect((await scan()).rows.filter((r) => r.render)).toHaveLength(6);
+    expect((await scan()).rows.filter((r) => r.render)).toHaveLength(batch.items.length);
     expect((await scan('socket')).clips).toHaveLength(1);
   });
   it('rejects broken approvals, corrupted manifests, sample dialogue and variable shifts', async () => {

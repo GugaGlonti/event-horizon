@@ -39,7 +39,6 @@ import { urbanFlight } from '@/engine/planetary/urbanFlight';
 import { FLIGHT_CONFIG } from '@/engine/simulation/config';
 import { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
-import { receptionSolids } from '@/engine/stations/berthLinks';
 import { havenCity, havenSolids } from '@/engine/stations/haven';
 import { heliosCity, heliosSolids } from '@/engine/stations/helios';
 import { rime, rimeFlight } from '@/engine/stations/rime';
@@ -125,7 +124,7 @@ describe('expanded galaxy and shared cities', () => {
                 ? havenSolids(city.radius * 0.64)
                 : station.id === rime.id
                   ? rimeFlight(city.radius * 0.64)
-                  : station.ports.flatMap(({ position: [x, y, z] }) => receptionSolids(x, y, z));
+                  : [];
           expect(station.boxes.slice(0, -1)).toEqual([
             ...a.collisionBoxes,
             ...urbanFlight(city),

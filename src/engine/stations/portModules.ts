@@ -1,12 +1,15 @@
 import { box } from '@/engine/characters/boardingLayout';
-import { contacts, furniture, surveyDeckY } from '@/engine/characters/surveyWorkshop';
+import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
 import { apronY, type SurfaceSite, serviceLocations, serviceWalls } from './portServices';
 import { kitPlan, type Point, tread } from './structureKit';
 
 // The origin of a furnishing is its floor contact. Openings face +Z.
 // These are production variants, also inspectable as kit parts in the lab.
 export const portModels = {
-  'Flight deck': '08',
+  'Landing marks': '08',
+  'Approach lights': '08',
+  'Occupancy signal': '08',
+  'Pad number': '08',
   'Pressure frame': '03',
   'Pressure leaf': '03',
   'Observation bay': '02',
@@ -37,39 +40,14 @@ export function installation(
 ): Installation {
   return { model, key, at: [x, y, z], turn };
 }
-// Permanent assembly placements use the same local datum as the pad they
-// serve. Only the public fit-out belongs to the entire terminal.
-export function boardingFit(site: SurfaceSite, x: number) {
+// Street access is part of the terminal plan, independent of flight leases.
+export function streetFit(site: SurfaceSite, x: number) {
   const key = String(x);
-  const items = [
-    installation('Flight deck', key, x, 0, 0, 8 + surveyDeckY),
-    installation('Heated ramp', key, x + 18, 10, 0, 8 + apronY),
-  ];
+  const items = [installation('Heated ramp', key, x + 18, 10, 0, 8 + apronY)];
   if (site !== 'rime')
     for (const z of [33.5, 43.5])
       items.push(installation('Street shelter', `${key}-${z}`, x + 30, z, 0, 8 + apronY));
   return items;
-}
-export function receptionFit(
-  key: string,
-  c: { x: number; z: number },
-  gate: { x: number; z: number },
-) {
-  return [
-    installation('Directory', key, c.x, c.z, 0, surveyDeckY),
-    installation('Pressure frame', key, gate.x, gate.z, Math.PI / 2, surveyDeckY),
-    installation('Observation bay', key, 22, -4.6, 0, surveyDeckY),
-  ];
-}
-export function workshopFit() {
-  const fixtures = [
-    ['Tool bench', furniture.bench],
-    ['Parts case', furniture.crate],
-    ['Repair station', contacts[2].body],
-  ] as const;
-  return fixtures.map(([model, { center: c }]) =>
-    installation(model, 'survey', c.x, c.z, -Math.PI / 2),
-  );
 }
 export function serviceFit(site: SurfaceSite) {
   const { x, z, sideX, frontZ, sideZ } = serviceLocations(site);
@@ -95,10 +73,6 @@ export function serviceFit(site: SurfaceSite) {
   return items;
 }
 
-export const sampleRails = [-1, 1].flatMap((s) => [
-  box(s * 8.4, 0.53, 0, 0.18, 1.06, 17),
-  ...[-1, 1].map((t) => box(s * 5.25, 0.53, t * 8.4, 6.5, 1.06, 0.18)),
-]);
 export const rampRise = surveyDeckY - apronY;
 export const portVariant = 'Port installation';
 export function portSample(id: string) {
@@ -113,9 +87,11 @@ export function portSample(id: string) {
     p.pieces.push({ model, at: [x, 0, z], turn, explode: [x * 0.66, 1, 0] });
   };
   if (berth) {
-    add('Flight deck', 0, mid);
-    for (const { center: c, half: h } of sampleRails)
-      p.obstacles.push(box(c.x, c.y, c.z + mid, h.x * 2, h.y * 2, h.z * 2));
+    p.pieces.push({ model: 'Walk surface', at: [0, 0, mid], layer: 'deck', explode: [0, -1.5, 0] });
+    add('Landing marks', 0, mid);
+    add('Approach lights', 0, mid);
+    add('Occupancy signal', 0, mid);
+    add('Pad number', 0, mid);
   } else if (ramp) {
     p.spawn[1] = ((2 - p.spawn[2]) * p.rise) / p.length;
     add('Heated ramp', 0, mid);
@@ -176,6 +152,7 @@ export function portSample(id: string) {
         const side = i ? 1 : -1;
         add(name, side * 5, mid, (-side * Math.PI) / 2);
         const bed = name === 'Diagnostic bed';
+        const console = name === 'Directory' || name === 'Repair station';
         p.signs.push({
           text: name.toUpperCase(),
           at: [side * 5, 2.58, mid],
@@ -205,11 +182,11 @@ export function portSample(id: string) {
         p.obstacles.push(
           box(
             side * 5,
-            1,
+            console ? 0.72 : 1,
             mid,
-            bed ? 3.26 : 1.55,
-            2,
-            name === 'Waiting bank' ? 5.8 : bed ? 1.74 : 4,
+            console ? 0.86 : bed ? 3.26 : 1.55,
+            console ? 1.44 : 2,
+            name === 'Waiting bank' ? 5.8 : bed ? 1.74 : console ? 1.48 : 4,
           ),
         );
       }

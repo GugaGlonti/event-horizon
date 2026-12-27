@@ -20,7 +20,7 @@ The Structure Laboratory loads the same builders in a disposable visit. See the
    **E** opens each interaction. **Esc** returns to the room.
 4. Return by the same bridge. The east side of arrivals opens into the clinic,
    quarters, terrace, shelter, research room, field workshop and freight depot.
-   Follow the guide to your assigned gallery for the public apron, covered street
+   Use your assigned gallery for the public apron, covered street
    exit and ship. Use **F** within boarding range and **Tab** after seating.
 
 The café menu, receiver and log are local inspections. The owl uses a bespoke

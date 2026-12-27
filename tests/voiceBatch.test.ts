@@ -90,7 +90,7 @@ describe('Voice casting and unattended production', () => {
         }
       }
     }
-    expect(lines.filter((l) => l.speaker === 'pip')).toHaveLength(6);
+    expect(lines.filter((l) => l.speaker === 'pip')).toHaveLength(5);
   });
   it('protects every locked slot, approvals and exports while allowing other characters to change', async () => {
     const key = await pin();

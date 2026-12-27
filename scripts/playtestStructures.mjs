@@ -80,7 +80,8 @@ async function productionAssemblies() {
       await click('Layout');
       const starts = page.getByRole('complementary', { name: 'Tour starts' }).locator('button');
       const names = await starts.allTextContents();
-      assert(names.length >= 4);
+      if (id === 'boarding') assert.equal(names.length, 1);
+      else assert(names.length >= 4);
       await wait(400);
       if (!i) await shot(id);
       await starts.first().click();
@@ -99,7 +100,7 @@ async function productionAssemblies() {
       await page.keyboard.up('w');
       await capture(`${id}-walk${i}`);
       await press('Escape');
-      if (i) {
+      if (i && names.length > 1) {
         await starts.nth(1).click();
         await click('Walkthrough');
         await wait(600);

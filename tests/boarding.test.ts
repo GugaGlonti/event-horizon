@@ -8,7 +8,6 @@ import {
   entryX,
   PeregrineBoarding,
   seatZ,
-  serviceDeck,
   surveyDeckY,
 } from '@/engine/characters/peregrineBoarding';
 import { contacts, freightCrate, type WorkshopTarget } from '@/engine/characters/surveyWorkshop';
@@ -21,6 +20,7 @@ import { FlightSession } from '@/features/flight/FlightSession';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
+import { serviceDeck } from './boardingFixture';
 
 const mark = { x: entryX, z: seatZ, orbit: Math.PI, pitch: 0.23, yaw: -Math.PI / 2 };
 const ticks = (path: PeregrineBoarding, seconds: number, input = neutralWalk) => {
@@ -208,15 +208,19 @@ describe('P-8 boarding', () => {
   });
 
   it('validates support, under-wing space, gear and reach independently of the flight sphere', () => {
-    const path = new PeregrineBoarding('p8');
+    const path = new PeregrineBoarding('p8', [], serviceDeck);
     for (const [x, z] of [
       [0, -2.225],
       [1.88, 0.695],
-      [8.29, 1],
-      [9, 0],
+      [-11.5, 0], // guard rail on the port edge of the disc
+      [-12, 0], // beyond the disc
       [NaN, 0],
     ] as const)
       expect(path.restore({ ...mark, x, z })).toBe(false);
+    // The old square guard no longer blocks the walk across the disc.
+    expect(new PeregrineBoarding('p8', [], serviceDeck).restore({ ...mark, x: 8.29, z: 1 })).toBe(
+      true,
+    );
     expect(path.restore({ ...mark, x: 3.2, z: 6.1 })).toBe(true);
     expect(path.request()).toBe(false);
     expect(path.blocked).toMatch(/near the Peregrine/);
@@ -235,7 +239,7 @@ describe('Survey Hangar 1', () => {
     const lab = resolveRealm(CHARACTER_LAB_ID, true);
     const start = lab?.scenarios.find((item) => item.id === id);
     if (!lab || !start) throw new Error('Missing lab start');
-    session = new FlightSession(lab, start, 'solara', start.time, true, resume);
+    session = new FlightSession(lab, start, start.systemId, start.time, true, resume);
     detach = session.attach({ focus: vi.fn() } as unknown as HTMLElement);
     session.markReady();
     if (!session.visit) throw new Error('No hangar visit');
@@ -411,7 +415,7 @@ describe('Survey Hangar 1', () => {
   });
 
   it('checks a door sightline, consumes one opening and rejects stale and airborne actions at the ship', () => {
-    const visit = launch();
+    const visit = launch(false, 'rime-wing');
     expect(visit.access.restore({ ...mark, x: 8.6, z: -4.6 })).toBe(true);
     const walker = visit.access.walker;
     const door = visit.resolve();
@@ -575,11 +579,16 @@ describe('Survey Hangar 1', () => {
   });
 
   function terminal() {
-    const visit = approach(contacts[2]);
-    expect(session.interact(contacts[2])).toBe(true);
+    const visit = launch();
+    const target = visit.station?.contacts.find((c) => c.id === 'maintenance');
+    if (!target) throw Error('Missing repair counter');
+    const { x, z } = target.body.center;
+    expect(visit.access.restore({ ...mark, x, z: z + 1.4, orbit: 0 })).toBe(true);
+    advance(0.1);
+    expect(session.interact(target)).toBe(true);
     const quote = visit.focus?.quote;
     if (!quote) throw new Error('Missing maintenance quote');
-    return { visit, quote };
+    return { visit, quote, target };
   }
 
   it.each([contacts[0], contacts[1]])(
@@ -659,7 +668,7 @@ describe('Survey Hangar 1', () => {
   });
 
   it('rejects changed condition, insufficient funds, a cancelled quote and loss of berth', () => {
-    const { visit, quote } = terminal();
+    const { visit, quote, target } = terminal();
     session.combat.simulation.player.health.hull -= 2;
     expect(session.confirmMaintenance(quote, 'repair')).toBe(false);
     expect(visit.focus?.feedback).toMatch(/changed/);
@@ -669,7 +678,7 @@ describe('Survey Hangar 1', () => {
       profile.credits = 0;
     });
     const lowBalanceLedger = session.fleet.getSnapshot().profile?.career.ledger;
-    session.interact(contacts[2]);
+    session.interact(target);
     const low = visit.focus?.quote;
     if (!low) throw new Error('Missing low balance');
     expect(session.confirmMaintenance(low, 'fuel')).toBe(false);
@@ -678,7 +687,7 @@ describe('Survey Hangar 1', () => {
     if (!cancelled) throw new Error('No price');
     press('Escape');
     expect(session.confirmMaintenance(cancelled, 'fuel')).toBe(false);
-    session.interact(contacts[2]);
+    session.interact(target);
     const lost = visit.focus?.quote;
     if (!lost) throw new Error('No price');
     session.combat.simulation.stations?.occupancy.delete(serviceDeck.id);
@@ -800,7 +809,7 @@ describe('Survey Hangar 1', () => {
     expect(activeShip(save.profile).fuel).toBe(1);
     record = JSON.stringify({ ...save, port: 'hangar-2' });
     expect(readVisit()).toBeNull();
-    record = JSON.stringify({ ...save, anchor: { ...mark, x: 12 } });
+    record = JSON.stringify({ ...save, anchor: { ...mark, x: 510 } });
     const visit = launch(true);
     expect(visit.access.mode).toBe('seated');
     expect(visit.message).toMatch(/position unavailable/);

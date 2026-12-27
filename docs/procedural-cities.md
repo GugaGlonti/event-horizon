@@ -17,8 +17,8 @@ Day at the two Pelagos sites and Twilight on Rime reproduce the comparison setti
 
 In Main, take the public pedestrian exit from the terminal. Follow the wayfinding
 along the paved walk to the platform. At Helios climb the ramp to reach the train.
-The high street branches beyond the platform approach. Use the ship guide for the
-return. The street venues are furnished walking spaces. Purchases, repairs and
+The high street branches beyond the platform approach.
+The street venues are furnished walking spaces. Purchases, repairs and
 other transactions stay with the existing port services.
 
 To try a ride directly, select the line under District / Facility, then **Ride to

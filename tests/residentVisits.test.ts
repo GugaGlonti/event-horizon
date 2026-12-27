@@ -63,7 +63,9 @@ it('talks away from the ship without a berth, then releases the speaker on loss 
   expect(visit.access.restore({ x: 0, z: 0, pitch: 0.22, yaw: 0, orbit: 0 })).toBe(true);
   const pilot = required(visit.access.walker);
   visit.step(1 / 120, 4);
-  const actor = required(visit.residents.current().find((a) => a.position.length() < 9));
+  const actor = required(
+    visit.residents.current().find((a) => a.position.distanceTo(pilot.pose.position) < 12),
+  );
   const target = actor.contact;
   const foot = pilot.pose.position;
   foot.copy(actor.position);

@@ -104,13 +104,15 @@ one message per second. The last 40 lines are local to the live session.
 
 ## Models and character workflow
 
-The six existing character sets in public/assets/characters contain 36 authored profiles
-and 468 WebPs. Run `npm run assets:characters` to validate the folder links, format and
-animation flags and rebuild src/engine/fleet/roster.json. Keep profile IDs unique.
+The six factions in `public/assets/characters` each have 16 named characters, for a total of
+96 profiles and 1,248 WebPs. Run `npm run characters:sync` to validate the folder links,
+format and animation flags and rebuild `src/engine/fleet/roster.json` and the
+[character tracker](character-tracker.html). Keep profile IDs unique across factions.
 The flight UI uses stills in lists, a selected idle portrait and situational talking clips,
 with still fallbacks for reduced motion. In a development fleet lab the Pilot controls also
 preview expression, speech, idle and laughter. Species and economic allegiance are independent.
-The portraits are existing project art. The new pilot ID combines an animated portrait with a separate vector faction badge from Insignia.tsx. See the [source notes](../public/assets/characters/README.md).
+The pilot ID combines an animated portrait with a separate vector faction badge from
+`Insignia.tsx`. See the [source notes](../public/assets/characters/README.md).
 No new third-party art or independent relicensing of these portraits is included.
 
 Daybreak and Halberd are original procedural Blender models under the repository license.

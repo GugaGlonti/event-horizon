@@ -28,12 +28,7 @@ import {
   walkStride,
 } from '@/engine/characters/CharacterController';
 import { supportAt, treadHeight } from '@/engine/characters/deck';
-import {
-  AccessPose,
-  PeregrineBoarding,
-  serviceDeck,
-  surveyDeckY,
-} from '@/engine/characters/peregrineBoarding';
+import { AccessPose, PeregrineBoarding, surveyDeckY } from '@/engine/characters/peregrineBoarding';
 import { SHIP_MODELS } from '@/engine/fleet/definitions';
 import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
 import { resolveRealm, validateRealm } from '@/engine/realms/realmWorlds';
@@ -54,6 +49,7 @@ import { surfaceSuit } from '@/features/characters/surfaceSuit';
 import { workshopRig } from '@/features/characters/WorkshopCrew';
 import { walkingRig } from '@/features/characters/walkingRig';
 import { FlightSession } from '@/features/flight/FlightSession';
+import { serviceDeck } from './boardingFixture';
 
 async function load(id: string) {
   const entry = productionAsset(id);
@@ -278,7 +274,7 @@ describe('character stage', () => {
           expect(seat.position[axis]).toBeCloseTo(fit.offset[axis], 3);
         for (const shoe of fit.feet) expect(shoe).toBeCloseTo(surveyDeckY, 2);
       }
-      expect(fit.deck).toBe(-40);
+      expect(fit.deck).toBe(-48);
       expect(fit.feet.every((y) => Math.abs(y + 1.4) < 0.005)).toBe(true);
       expect(fit.gap).toBeCloseTo(4.603, 2);
       expect(fit.clearance).toBeGreaterThan(0.02);
@@ -378,6 +374,8 @@ describe('character flight fixtures', () => {
         expect(site.residents).toHaveLength(0);
         const populated = scenario.id === 'workshop-pair';
         for (const target of [site.pip, site.movingSocket]) {
+          expect(!!target).toBe(populated);
+          if (!target) continue;
           expect(site.contacts.includes(target)).toBe(populated);
           expect(site.obstacles.includes(target.body)).toBe(populated);
         }

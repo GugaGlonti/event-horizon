@@ -18,7 +18,6 @@ import {
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { RemoteFrame } from '@/features/multiplayer/remoteFrame';
 import { ConcourseScene } from './ConcourseScene';
-import { SurveyDeck } from './SurveyDeck';
 import { surfaceSuit } from './surfaceSuit';
 import { walkingRig } from './walkingRig';
 
@@ -77,8 +76,7 @@ function RemotePilot({
   reduced,
 }: Props & { ship: ShipState; asset: LoadedProductionAsset }) {
   const root = useRef<Group>(null),
-    actor = useRef<Group>(null),
-    barrier = useRef<Group>(null);
+    actor = useRef<Group>(null);
   const layout = boardingLayouts[ship.fit?.model ?? STARTER_MODEL];
   const site = useMemo(() => {
     const { stationId, portId } = ship.docking;
@@ -156,7 +154,6 @@ function RemotePilot({
     }
     if (site) {
       site.door.setFraction(walk.door);
-      if (barrier.current) barrier.current.visible = false;
     }
   }, -1.9);
   return (
@@ -164,18 +161,7 @@ function RemotePilot({
       <group ref={actor} dispose={null}>
         <primitive object={rig.scene} />
       </group>
-      {site && !ship.walk?.actor?.roaming && (
-        <>
-          <ConcourseScene site={site} />
-          <SurveyDeck
-            permanent
-            layout={layout}
-            landingY={surveyDeckY}
-            field={false}
-            barrier={barrier}
-          />
-        </>
-      )}
+      {site && !ship.walk?.actor?.roaming && <ConcourseScene site={site} />}
     </group>
   );
 }

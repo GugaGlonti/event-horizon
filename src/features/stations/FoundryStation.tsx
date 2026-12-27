@@ -1,12 +1,18 @@
 import { useEffect, useMemo } from 'react';
-import { DoubleSide, type MeshBasicMaterial, type MeshStandardMaterial } from 'three';
-import { foundryId, foundryRoom } from '@/engine/stations/foundry';
+import {
+  AdditiveBlending,
+  DoubleSide,
+  type MeshBasicMaterial,
+  type MeshStandardMaterial,
+} from 'three';
+import { dockZ, foundryId, foundryRoom } from '@/engine/stations/foundry';
 import { reserveVisualBytes } from '@/features/planets/rendering/visualBudget';
-import { foundryGeometry } from './foundryGeometry';
+import { fracturedOre, metalNoise, rockNoise, weatheredSteel } from './foundryFinish';
+import { foundryGeometry, yardLights } from './foundryGeometry';
 import { foundrySigns } from './foundrySigns';
 import { passageBore } from './passageBore';
 
-const bore = passageBore(foundryId, [0, 0, 110]);
+const bore = passageBore(foundryId, [0, 0, dockZ]);
 type Shader = Parameters<MeshStandardMaterial['onBeforeCompile']>[0];
 const glass: MeshBasicMaterial['onBeforeCompile'] = (shader) => {
   shader.fragmentShader = shader.fragmentShader.replace(
@@ -20,15 +26,7 @@ function finish(kind: 'rock' | 'steel' | 'room') {
     shader.vertexShader = `varying vec3 place,faceNormal,localView;\n${shader.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n place=position;faceNormal=normal;localView=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix)-position;')}`;
     shader.fragmentShader = `
  varying vec3 place,faceNormal,localView;
- float grain(vec2 p){
-   vec3 t=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
-   t+=dot(t,t.yzx+33.33);
-   return fract((t.x+t.y)*t.z);
- }
- float field(vec2 p){
-  vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(grain(i),grain(i+vec2(1.,0.)),f.x),mix(grain(i+vec2(0.,1.)),grain(i+1.),f.x),f.y);
- }
+ ${kind === 'rock' ? rockNoise : metalNoise}
  ${shader.fragmentShader.replace(
    '#include <opaque_fragment>',
    `
@@ -40,28 +38,9 @@ function finish(kind: 'rock' | 'steel' | 'room') {
  float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
  ${
    kind === 'rock'
-     ? `
- q=p.xy+vec2(.312,-.653)*p.z;
- vec3 facet=normalize(cross(dFdx(p),dFdy(p)));
- slope=mix(slope,clamp(dot(facet,normalize(vec3(.47,.87,.344))),0.,1.),.26);
- float stratum=field(q*.108)+.5*field(q*.316)+.25*field(q*.837)+.12*field(q*2.88);
- float veins=abs(fract(stratum*.72+p.y*.028+.012*p.x)-.5);
- float fracture=1.-smoothstep(.007,.068,veins);
- float ore=.06+.9*stratum;
- ore*=.77+.39*field(q*3.1)+.14*field(q*6.92);
- vec3 key=vec3(.085,.108,.142)+vec3(1.06,.92,.79)*slope;
- outgoingLight=albedo*key*ore*(1.-.52*fracture)+outgoingLight*.149+vec3(.033,.028,.024)*rim;
- `
+     ? fracturedOre
      : kind === 'steel'
-       ? `
- vec2 p1=abs(fract(q/vec2(6.7,3.8)+.5)-.5)*vec2(6.7,3.8);
- float px=length(fwidth(q));
- float panel=(1.-smoothstep(.018,.052+.33*px,min(p1.x,p1.y)))*(1.-smoothstep(.16,2.,px));
- float rust=.56+field(q*.14)*.48+field(q*1.63)*.27-.47*panel;
- float wash=exp(-abs(p.z-12.)*.012-abs(p.x-81.)*.015);
- vec3 key=vec3(.134,.133,.154)+vec3(1.1,.94,.892)*slope+vec3(.72,.58,.41)*wash+vec3(.75,.53,.27)*exp(-abs(p.y-7.)*.12-abs(p.x-42.)*.08);
- outgoingLight=albedo*rust*key+outgoingLight*.28+vec3(.058,.059,.055)*rim;
- `
+       ? weatheredSteel
        : `
  p-=vec3(${foundryRoom.x},${foundryRoom.y},${foundryRoom.z}.);
  float counter=exp(-.51*length(vec3(p.x+3.68,(p.y-1.42)*1.32,max(0.,abs(p.z-1.)-2.51))));
@@ -94,11 +73,21 @@ function finish(kind: 'rock' | 'steel' | 'room') {
 }
 const paints = { room: finish('room'), steel: finish('steel'), rock: finish('rock') };
 
+function lampHalo(shader: Shader) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <opaque_fragment>',
+    `
+    float r=length(gl_PointCoord-.5)*2.;
+    diffuseColor.a*=.47*exp(-5.*r)+.117*(1.-smoothstep(.0,1.,r));
+    #include <opaque_fragment>`,
+  );
+}
 export function FoundryStation() {
   const parts = useMemo(foundryGeometry, []);
+  const glow = useMemo(yardLights, []);
   const signs = useMemo(foundrySigns, []);
   useEffect(() => {
-    const list = [...Object.values(parts), signs.geometry];
+    const list = [...Object.values(parts), signs.geometry, glow];
     const bytes = list.reduce(
       (s, g) =>
         s +
@@ -112,9 +101,21 @@ export function FoundryStation() {
       signs.texture.dispose();
       release?.();
     };
-  }, [parts, signs]);
+  }, [parts, signs, glow]);
   return (
     <>
+      <points name="lab:exterior">
+        <primitive attach="geometry" object={glow} />
+        <pointsMaterial
+          transparent
+          size={36}
+          color="#ffac59"
+          depthWrite={false}
+          toneMapped={false}
+          blending={AdditiveBlending}
+          onBeforeCompile={lampHalo}
+        />
+      </points>
       {(['rock', 'steel', 'room'] as const).map((k) => (
         <mesh key={k} name={k === 'room' ? 'lab:hall' : 'lab:exterior'}>
           <primitive attach="geometry" object={parts[k]} />

@@ -35,6 +35,12 @@ async function choose(name, value) {
   await field(name).blur();
 }
 const bookmark = (label) => choose('Bookmark', { label });
+async function checkMantaDefault() {
+  await page.locator('[data-view="Three-quarter"]').waitFor();
+  assert.equal(await field('Station').inputValue(), 'orbital');
+  assert.equal(await page.getByRole('button', { name: 'Six-pad Manta' }).count(), 0);
+  assert.equal(await field('Bookmark').locator('option', { hasText: 'Six pads' }).count(), 1);
+}
 const shot = (name) => page.screenshot({ path: join(output, `${name}.jpg`), quality: 95 });
 const read = () => page.evaluate(() => window.eventHorizonLab?.status());
 async function ready(walk = false) {
@@ -201,9 +207,11 @@ try {
   ]);
   await page.waitForTimeout(500);
   await shot('assemblies');
-  await page.keyboard.press('ArrowRight');
-  await ready();
-  assert.deepEqual(await choices('City'), ['helios', 'haven', 'rime']);
+  if (process.argv[4] !== 'manta') {
+    await page.keyboard.press('ArrowRight');
+    await ready();
+    assert.deepEqual(await choices('City'), ['helios', 'haven', 'rime']);
+  }
   if (process.argv[4] === 'noclip') {
     await ready();
     await click('Noclip');
@@ -325,6 +333,80 @@ try {
       await capture(`${id}-north`, true);
       assert(!report.views[`${id}-north`].room.includes('Walk off'));
     }
+  } else if (process.argv[4] === 'manta') {
+    await tab('Space Stations');
+    await checkMantaDefault();
+    await capture('manta', false, true);
+    for (const name of [
+      'Above',
+      'Flight deck',
+      'Rear entrance',
+      'Elevator arcade',
+      'Wing glazing',
+    ]) {
+      await bookmark(name);
+      await capture(name);
+    }
+    for (const name of [
+      'Ship platform',
+      'West lifts',
+      'West windows',
+      'East lifts',
+      'East windows',
+      'Hangar overlook',
+    ]) {
+      await bookmark(name);
+      await page.locator(`[data-view="${name}"]`).waitFor();
+      await capture(name, true);
+      const { room, footY } = await read();
+      if (name.endsWith('lifts')) assert.equal(footY, -6);
+      if (name === 'West lifts') {
+        // Ride with normal walking controls. Allow the next car cycle if loading was slow.
+        await page.keyboard.down('Shift');
+        try {
+          for (const direction of ['w', 's']) {
+            const up = direction === 'w';
+            await page.keyboard.down(direction);
+            await page.waitForFunction(
+              () => window.eventHorizonLab?.status()?.room === 'Lift 01',
+              undefined,
+              { timeout: 45000 },
+            );
+            await page.waitForFunction((up) => {
+              const x = window.eventHorizonLab?.status()?.foot?.x;
+              return up ? x < -35 : x > -36;
+            }, up);
+            await page.keyboard.up(direction);
+            await page.waitForFunction((up) => {
+              const h = window.eventHorizonLab?.status()?.footY;
+              return up ? h >= 40 : h <= -6;
+            }, up);
+            await page.keyboard.down(direction);
+            await page.waitForFunction((up) => {
+              const x = window.eventHorizonLab?.status()?.foot?.x;
+              return up ? x < -45 : x > -31;
+            }, up);
+            await page.keyboard.up(direction);
+            await capture(up ? 'lift-arrival' : 'lift-return', true);
+            assert.equal((await read()).room, up ? 'West observation gallery' : 'Survey Hangar 1');
+          }
+        } finally {
+          for (const key of ['w', 's', 'Shift']) await page.keyboard.up(key);
+        }
+      }
+      if (name.endsWith('windows')) {
+        assert.equal(room, `${name.split(' ')[0]} observation gallery`);
+        assert.equal(footY, 40);
+      }
+    }
+    await choose('Station', 'eclipse');
+    await page.locator('[data-view="Eclipse approach"]').waitFor();
+    await choose('Station', 'orbital');
+    await checkMantaDefault();
+    await tab('Kits');
+    await tab('Space Stations');
+    await checkMantaDefault();
+    await ready();
   } else if (['stations', 'station-inspection'].includes(process.argv[4])) {
     await tab('Space Stations');
     const stationIds = ['orbital', 'eclipse', 'foundry'];
@@ -342,7 +424,7 @@ try {
         const count = async () => Number(await total.getAttribute('data-total'));
         const combined = await count();
         assert(combined > 0);
-        const area = { orbital: 'lounge', eclipse: 'observatory', foundry: 'hall' }[id];
+        const area = { orbital: 'promenade', eclipse: 'observatory', foundry: 'hall' }[id];
         await scope(area, 'Authored');
         const room = await count();
         assert(room > 0 && room < combined);
@@ -366,7 +448,10 @@ try {
         continue;
       }
       for (const [index, name] of ['exterior', 'walk', 'interior'].entries()) {
-        await choose('Bookmark', String(index));
+        if (id === 'orbital') {
+          if (index === 0) await checkMantaDefault();
+          else await bookmark(index === 1 ? 'East windows' : 'Flight deck');
+        } else await choose('Bookmark', String(index));
         await ready(index === 1);
         const before = (await read()).worldSeconds;
         await capture(`${id}-${name}`, index === 1, !!process.env.MEASURE_STATIONS);
@@ -445,14 +530,15 @@ try {
     await field('Station').waitFor();
     assert.deepEqual(await choices('Station'), ['orbital', 'eclipse', 'foundry']);
     await capture('orbital', false, true);
-    await scope('dock', 'Authored');
-    await capture('docking');
+    await checkMantaDefault();
+    await scope('promenade', 'Authored');
+    await capture('promenade');
     await scope('ring', 'Authored');
     await choose('Visibility', 'Isolated');
     await capture('ring');
     await scope('hangar', 'Authored');
     await compare('survey', true);
-    await bookmark('Survey Hangar 1');
+    await bookmark('Ship platform');
     await capture('hangar', true);
     await click('Lighting');
     await choose('Lighting', 'Emergency');

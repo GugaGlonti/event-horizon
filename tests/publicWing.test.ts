@@ -152,7 +152,7 @@ describe('Public rooms', () => {
     }
   });
   it('keeps the pressure door reachable at a run on return from the apron', () => {
-    const deck = new Concourse('haven');
+    const deck = new Concourse('rime');
     const porter = deck.residents[0];
     if (!porter) throw new Error('Missing porter');
     // The porter has just returned from the passing bay, facing away from it.

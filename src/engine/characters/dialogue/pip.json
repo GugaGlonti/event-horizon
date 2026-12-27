@@ -16,7 +16,7 @@
     "id": "pip.helios",
     "text": "You made it down to Helios! Watch for the amber lines. It gets dark out on that apron.",
     "mood": "happy",
-    "replies": ["pip.return"]
+    "replies": ["pip.delivery"]
   },
   "replies": [
     {
@@ -30,12 +30,6 @@
       "question": "Running late?",
       "text": "Depends which clock you ask. I’m going with the one that says I have five minutes.",
       "mood": "happy"
-    },
-    {
-      "id": "pip.return",
-      "question": "How do I get back?",
-      "text": "Take the ramp up here, then open the pressure door and follow the lights to your ship. Press B if you lose the trail.",
-      "mood": "serious"
     }
   ]
 }

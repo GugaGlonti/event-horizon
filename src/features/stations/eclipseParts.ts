@@ -12,6 +12,8 @@ export const ivory = '#d9c8a9',
   hot = '#ffefd5',
   rust = '#a44829';
 export const turn = 2 * Math.PI;
+// Shared by the physical rim, the graphite seams and the backlight.
+export const shieldPattern = { sectors: 96, stays: 8, lipOffset: 4, beaconOffset: 9 } as const;
 export class EclipseBatch {
   m = new PortBatch();
   light = new PortBatch();

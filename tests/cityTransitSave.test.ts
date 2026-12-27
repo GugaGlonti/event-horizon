@@ -139,7 +139,7 @@ it.each(journeys)(
     if (!anchor || !field || !access.restore(anchor) || !access.walker)
       throw Error('Missing street mark');
     const walker = access.walker;
-    const range = () => field.guidance(walker.pose.position).distance;
+    const range = () => field.exitDistance(walker.pose.position);
     for (let i = 0; i < 120 * 15 && range() < 103; i++)
       access.tick(1 / 120, { ...neutralWalk, forward: 1, run: true });
     for (let i = 0; i < 42; i++) access.tick(1 / 120, neutralWalk);

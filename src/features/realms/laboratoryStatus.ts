@@ -58,7 +58,6 @@ function status(session: FlightSession, inspection?: SurfaceInspection | null) {
               }
             : null,
           door: session.visit?.station?.door.fraction,
-          guide: session.visit?.guide,
           destination: session.visit?.destination ?? null,
           footY: session.visit?.access.walker?.pose.position.y,
           boundary: session.visit?.access.walker?.blocked,
@@ -74,7 +73,7 @@ function status(session: FlightSession, inspection?: SurfaceInspection | null) {
             x: position.x,
             z: position.z,
           })),
-          socketZ: session.visit?.station?.socket.center.z,
+          socketZ: session.visit?.station?.socket?.center.z,
           target: session.visit?.offer?.target.id ?? null,
           interaction: session.visit?.focus?.target.id ?? null,
           lastInteraction: session.interactions.latest ? { ...session.interactions.latest } : null,

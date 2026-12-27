@@ -15,8 +15,6 @@ import {
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Concourse } from '@/engine/characters/concourse';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
 import { type OrbitalSite, orbitalSite, walkingPorts } from '@/engine/characters/walkingPorts';
 import { type CityLayout, generateCityLayout } from '@/engine/planetary/cityLayout';
 import { cityPaving, PAVING_STRIDE } from '@/engine/planetary/cityPaving';
@@ -25,18 +23,14 @@ import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
 import { urbanPlan } from '@/engine/planetary/urbanPlan';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
 import type { Site } from '@/engine/realms/structureSites';
-import { mantaOrigin } from '@/engine/stations/mantaLounge';
 import { terminalAt } from '@/engine/stations/pelagosTerminals';
 import { spanCatalogue } from '@/engine/stations/portFrames';
 import { type PortModel, portModels, portVariant } from '@/engine/stations/portModules';
 import { rime } from '@/engine/stations/rime';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
 import { productionAsset } from '@/features/assets/assetCatalogue';
-import { concoursePanels } from '@/features/characters/ConcourseScene';
 import { portInserts } from '@/features/characters/PortInserts';
-import { deckPanels } from '@/features/characters/SurveyDeck';
 import { gates } from '@/features/characters/TerminalGates';
-import { workshopLabels, workshopParts } from '@/features/characters/Workshop';
 import { createBuildingGeometry } from '@/features/planets/rendering/buildingGeometry';
 import {
   cityConstruction,
@@ -54,7 +48,11 @@ import { foundryGeometry } from '@/features/stations/foundryGeometry';
 import { foundrySigns } from '@/features/stations/foundrySigns';
 import { havenGeometry } from '@/features/stations/havenGeometry';
 import { portGeometry } from '@/features/stations/heliosGeometry';
-import { mantaLoungeGeometry } from '@/features/stations/mantaLoungeGeometry';
+import { mantaInterior } from '@/features/stations/mantaBay';
+import { liftTransforms, movingParts } from '@/features/stations/mantaElevators';
+import { mantaHull, mantaLip } from '@/features/stations/mantaHull';
+import { mantaPromenade } from '@/features/stations/mantaPromenade';
+import { mantaSigns } from '@/features/stations/mantaSigns';
 import { decks } from '@/features/stations/RimeFloor';
 import { rimeApron } from '@/features/stations/rimeApron';
 import { RimeBuilder } from '@/features/stations/rimeBuilder';
@@ -63,9 +61,6 @@ import { rimeHall } from '@/features/stations/rimeHall';
 import { rimeRelay } from '@/features/stations/rimeRelay';
 import { rimeRooms } from '@/features/stations/rimeRooms';
 import { rimeVertical } from '@/features/stations/rimeVertical';
-import { solaraExterior } from '@/features/stations/solaraExterior';
-import { solaraSigns } from '@/features/stations/solaraSigns';
-import { surveyHangar } from '@/features/stations/surveyHangar';
 import { portSigns } from '@/features/stations/TerminalScene';
 import {
   constructionArea,
@@ -183,6 +178,12 @@ export function streetInventory(
 }
 export function installedSource(id: string, part: string): Source {
   const family = id.slice(0, id.indexOf('#')).split('/')[1];
+  if (id.startsWith('portParts/') && family) {
+    const key = portModels[family as PortModel];
+    const variant = kits.find((k) => k.id === key)?.variants.indexOf(portVariant) ?? -1;
+    if (variant < 0) throw Error(`Unregistered production variant ${family}`);
+    return kitSource(id, part, { id: key, variant }, 'Authored', family, 'portParts.ts');
+  }
   if (id.startsWith('portFrames/') && family) {
     const span = spanCatalogue.find(
       (span) => family === span.model || (span.id === '20' && family === 'Solara array'),
@@ -242,20 +243,7 @@ function installations(
     batches.set(id, group);
   });
   for (const [id, batch] of batches) {
-    if (!id.startsWith('portParts/')) {
-      panels(s, owner(id, area), batch, frame);
-      continue;
-    }
-    const family = id.slice(10).split('#')[0] as PortModel;
-    const key = portModels[family];
-    const variant = kits.find((k) => k.id === key)?.variants.indexOf(portVariant) ?? -1;
-    if (variant < 0) throw Error(`Unregistered production variant ${family}`);
-    panels(
-      s,
-      kitSource(id, area, { id: key, variant }, 'Authored', family, 'portParts.ts'),
-      batch,
-      frame,
-    );
+    panels(s, installedSource(id, area), batch, frame);
   }
 }
 function panels(s: Survey, source: Source, items: { matrix: Matrix4 }[], frame: Matrix4) {
@@ -310,7 +298,7 @@ async function landmark(s: Survey, sources: [Source, Matrix4][], id: string) {
     for (const m of models) m.geometry.dispose();
   }
 }
-function signs(s: Survey, batch: ReturnType<typeof solaraSigns>, frame: Matrix4, area: string) {
+function signs(s: Survey, batch: ReturnType<typeof mantaSigns>, frame: Matrix4, area: string) {
   try {
     read(s, batch.geometry, frame, area);
   } finally {
@@ -321,21 +309,22 @@ function signs(s: Survey, batch: ReturnType<typeof solaraSigns>, frame: Matrix4,
 // Build the same permanent meshes as StationScene. Moving craft and the
 // eclipse corona are presentation, and do not contribute architectural area.
 export function stationInventory(s: Survey, base: Matrix4, site: OrbitalSite) {
-  function batch(models: Record<string, BufferGeometry>, frame: Matrix4, area: string) {
-    try {
-      for (const g of Object.values(models)) read(s, g, frame, area);
-    } finally {
-      for (const g of Object.values(models)) g.dispose();
-    }
-  }
   if (site === 'orbital') {
-    batch(solaraExterior(), base, 'ring');
-    batch(surveyHangar(), base, 'hall');
-    batch(
-      mantaLoungeGeometry(),
-      new Matrix4().makeTranslation(...mantaOrigin).premultiply(base),
-      'lounge',
-    );
+    const promenade = mantaPromenade();
+    const lifts = movingParts();
+    const parts = { hull: mantaHull(), lip: mantaLip(), ...mantaInterior() };
+    try {
+      for (const g of Object.values(parts)) read(s, g, base, g === parts.hull ? 'ring' : 'hangar');
+      read(s, parts.lip, base.clone().multiply(new Matrix4().makeRotationY(Math.PI)), 'hangar');
+      for (const g of Object.values(promenade)) read(s, g, base, 'promenade');
+      liftTransforms(6, new Matrix4(), (key, _, matrix) =>
+        read(s, lifts[key], base.clone().multiply(matrix), 'promenade'),
+      );
+    } finally {
+      for (const g of Object.values(parts)) g.dispose();
+      for (const g of Object.values(promenade)) g.dispose();
+      for (const g of Object.values(lifts)) g.dispose();
+    }
   } else if (site === 'eclipse') {
     const models = eclipseGeometry();
     try {
@@ -355,20 +344,13 @@ export function stationInventory(s: Survey, base: Matrix4, site: OrbitalSite) {
       for (const g of Object.values(models)) g.dispose();
     }
   }
-  for (const g of portInserts(site)) {
-    try {
-      read(s, g, new Matrix4(), 'hangar');
-    } finally {
-      g.dispose();
-    }
-  }
   const pilot = walkingPorts[site];
   const world = resolveRealm('structure-lab', true)?.systems.find((v) => v.id === pilot.system);
   const station = world?.stations?.find((v) => v.id === pilot.station);
   if (!world || !station) throw Error('Missing inspection station');
   const area = boardingArea(station.id);
   const owners: string[] = [];
-  const boarding = boardingPanels(station, world, owners);
+  const boarding = boardingPanels(station, owners);
   installations(s, boarding.pieces, owners, base, area);
   for (const sign of boarding.signs) {
     const geometry = new PlaneGeometry(sign.width, sign.width * 0.375)
@@ -377,47 +359,12 @@ export function stationInventory(s: Survey, base: Matrix4, site: OrbitalSite) {
     s.add(owner('BerthAccess/Transfer galleries', area), geometry, base);
     geometry.dispose();
   }
-  const deck = new Matrix4().makeTranslation(0, surveyDeckY, 0);
-  const workshop = owner('Workshop/Ship service workshop', 'hangar');
-  const fit: string[] = [];
-  installations(s, workshopParts(fit, site), fit, deck, 'hangar');
-  for (const sign of workshopLabels) {
-    const g = new PlaneGeometry(sign.width, sign.width * 0.375)
-      .rotateY(sign.yaw ?? (sign.front ? Math.PI : -Math.PI / 2))
-      .translate(...sign.at);
-    s.add(workshop, g, deck);
-    g.dispose();
-  }
-  const lounge: string[] = [];
-  installations(
-    s,
-    concoursePanels(new Concourse(site, 'empty'), lounge),
-    lounge,
-    new Matrix4(),
-    'hangar',
-  );
-  const plates = deckPanels(undefined, site);
-  installations(
-    s,
-    plates,
-    plates.map(() => 'portParts/Flight deck#survey'),
-    deck,
-    'hangar',
-  );
 }
 async function orbital(s: Survey, base: Matrix4, site: OrbitalSite) {
   stationInventory(s, base, site);
   if (site === 'foundry') signs(s, foundrySigns(), base, 'exterior');
   if (site !== 'orbital') return;
-  signs(s, solaraSigns(), base, 'hangar');
-  await landmark(
-    s,
-    [-78, 78].map((x) => [
-      owner(`meridian-beacon/Approach beacon#${x}`, 'hangar'),
-      base.clone().multiply(new Matrix4().makeRotationY(Math.PI).setPosition(x, -40, 219)),
-    ]),
-    'meridian-beacon',
-  );
+  signs(s, mantaSigns(), base, 'hangar');
 }
 function port(s: Survey, base: Matrix4, station: StationDefinition, z: number) {
   const local = base.clone().multiply(new Matrix4().makeTranslation(0, 0, z));
@@ -645,11 +592,18 @@ export async function inventory(site: Site) {
   if (city) port(s, frame, station, pad.position[2]);
   else if (orbitalSite(site.id)) await orbital(s, frame, site.id);
   const guides = berthMarkings(station);
-  try {
-    read(s, guides.geometry, frame, city ? 'port' : 'hangar', city ? undefined : station.id);
-  } finally {
-    guides.geometry.dispose();
-  }
+  if (guides)
+    try {
+      read(
+        s,
+        guides.geometry,
+        frame,
+        city ? 'port' : 'hangar',
+        city || site.id === 'orbital' ? undefined : station.id,
+      );
+    } finally {
+      guides.geometry.dispose();
+    }
   if (city) await district(s, frame, city, station.cityState);
   return s.result();
 }

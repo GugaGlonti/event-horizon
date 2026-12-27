@@ -10,9 +10,11 @@ import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { snapshotSchema } from '@/engine/network/protocol';
+import { eclipseLevel } from '@/engine/stations/eclipse';
+import { walkingTrail } from './helpers/walkingTrail';
 
 describe.each(Object.values(orbitalHalls))('$name', ({ site, gate, roomZ, name }) => {
-  it('connects the ship to the room, retains the berth during reconnect grace, and guides the pilot back', () => {
+  it('connects the ship to the room, retains the berth during reconnect grace, and allows boarding after walking back', () => {
     const port = walkingPorts[site];
     const world = new MultiplayerWorld(port.system);
     const pilot = world.addPlayer('pilot', 'Pilot');
@@ -32,13 +34,16 @@ describe.each(Object.values(orbitalHalls))('$name', ({ site, gate, roomZ, name }
     expect(station.surface).toBe(false);
     const p = walker.pose.position;
     let seq = 0;
-    function travel(id: typeof site | 'ship') {
-      for (let tick = 0; tick < world.tickRate * 45; tick++) {
+    const trail = walkingTrail();
+    function travel(returning = false) {
+      for (let tick = 0; tick < world.tickRate * (site === 'eclipse' ? 95 : 45); tick++) {
         if (!station || !walker) throw Error('Missing walker');
-        const [step, ...rest] = walkingRoute(station, id, p);
-        if (!step) throw Error('Missing route');
-        const distance = Math.hypot(step.x - p.x, step.z - p.z);
-        if (!rest.length && distance < 0.24) {
+        if (!returning) trail.record(p);
+        const route = returning ? [] : walkingRoute(station, site, p);
+        const step = returning ? trail.next(p) : route[0];
+        if (!returning && !step) throw Error('Missing route');
+        const distance = step ? Math.hypot(step.x - p.x, step.z - p.z) : 0;
+        if (!step || (route.length === 1 && distance < 0.24)) {
           pilot.inputs.clear();
           advance(0.5);
           return;
@@ -48,17 +53,17 @@ describe.each(Object.values(orbitalHalls))('$name', ({ site, gate, roomZ, name }
         const heading = Math.atan2(p.x - step.x, p.z - step.z) - walker.pose.orbit;
         const walk = {
           ...neutralWalk,
-          forward: Math.cos(heading),
-          right: -Math.sin(heading),
+          forward: step === p ? 0 : Math.cos(heading),
+          right: step === p ? 0 : -Math.sin(heading),
           run: distance > 0.6,
         };
         if (!pilot.inputs.accept({ ...neutralInput(++seq), paused: false, walk }))
           throw Error('Rejected input');
         world.step();
       }
-      throw Error(`Stopped at ${p.toArray()} heading to ${id}`);
+      throw Error(`Stopped at ${p.toArray()} returning=${returning}`);
     }
-    travel(site);
+    travel();
     expect(station.room(p)).toBe(name);
     expect(station.sheltered(p)).toBe(true);
     expect(p.z).toBeCloseTo(roomZ, 0);
@@ -74,7 +79,7 @@ describe.each(Object.values(orbitalHalls))('$name', ({ site, gate, roomZ, name }
     expect(actor?.pose.position).toEqual(p.toArray());
     expect(actor?.body).toBe(port.body);
     expect(actor?.rotating).toBe(false);
-    travel('ship');
+    travel(true);
     expect(action('board')).toBe(true);
     advance(8);
     expect(pilot.walk?.access.mode).toBe('seated');
@@ -92,7 +97,7 @@ describe.each(Object.values(orbitalHalls))('$name', ({ site, gate, roomZ, name }
   });
 });
 
-it('crosses above and beneath the refinery bridge and descends via the ship guide', () => {
+it('crosses above and beneath the refinery bridge and descends toward maintenance', () => {
   const deck = new Concourse('foundry');
   const { gate, roomZ } = orbitalHalls.foundry;
   const walker = new CharacterController(deck, dogs['crew-pilot'], gate, roomZ);
@@ -100,7 +105,9 @@ it('crosses above and beneath the refinery bridge and descends via the ship guid
   function reach(x: number, z: number, guide = false) {
     for (let i = 0; i < 120 * 20; i++) {
       if (Math.hypot(p.x - gate - x, p.z - roomZ - z) < (guide ? 0.65 : 0.15)) return;
-      const target = guide ? walkingRoute(deck, 'ship', p)[0] : { x: gate + x, z: roomZ + z };
+      const target = guide
+        ? walkingRoute(deck, 'maintenance', p)[0]
+        : { x: gate + x, z: roomZ + z };
       if (!target) throw Error('Missing turn');
       const heading = Math.atan2(p.x - target.x, p.z - target.z) - walker.pose.orbit;
       walker.step(
@@ -125,12 +132,10 @@ it('crosses above and beneath the refinery bridge and descends via the ship guid
 });
 
 it.each([
-  ['orbital', 6.25, 9.3],
-  ['orbital', 9, -7],
-  ['orbital', -8, -5.5],
-  ['orbital', -3, 10],
   ['eclipse', 16, 2],
   ['eclipse', 16, -3],
+  ['eclipse', -37, 4],
+  ['eclipse', -37, -4],
   ['foundry', -4.2, -28],
 ] as const)('guides from a side aisle in %s at (%s,%s)', (site, x, z) => {
   const deck = new Concourse(site);
@@ -141,13 +146,13 @@ it.each([
     gate + x,
     roomZ + z,
     0,
-    surveyDeckY,
+    deck.eclipseLift ? eclipseLevel : surveyDeckY,
   );
   const p = walker.pose.position;
   expect(walker.canStand()).toBe(true);
   for (let i = 0; i < 120 * 19; i++) {
-    if (deck.room(p) === 'Boarding gallery') return;
-    const target = walkingRoute(deck, 'ship', p)[0];
+    if (deck.room(p) === (deck.eclipseLift ? 'Transfer bridge' : 'Boarding gallery')) return;
+    const target = walkingRoute(deck, 'maintenance', p)[0];
     if (!target) throw Error('Missing turn');
     const heading = Math.atan2(p.x - target.x, p.z - target.z) - walker.pose.orbit;
     walker.step(

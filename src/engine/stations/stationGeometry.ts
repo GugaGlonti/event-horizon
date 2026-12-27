@@ -3,6 +3,7 @@ import { sweepSphere } from '@/engine/physics/spheres';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { orbitalOffset, type SystemRuntime } from '@/engine/world/SystemRuntime';
 import { DOCKING_CONFIG } from './config';
+import { solaraId } from './solara';
 import type { DockingPortDefinition, PadStatus, StationDefinition } from './stationTypes';
 
 export function stationPose(world: SystemRuntime, station: StationDefinition) {
@@ -89,6 +90,23 @@ export function portPose(
     approach,
     exit,
   };
+}
+
+// The Manta's six lanes share one portal. Once past the outer markers,
+// rank by distance to the finite lane so a ship already lined up with an
+// aft pad doesn't divert across the hangar to the nearest forward marker.
+// This only orders candidates. Range and clearance still use the real poses.
+export function berthSelectionDistance(
+  station: StationDefinition,
+  pose: ReturnType<typeof portPose>,
+  from: Vector3,
+  entry = pose.approach,
+) {
+  if (station.id !== solaraId) return from.distanceTo(entry);
+  const lane = entry.clone().sub(pose.position);
+  const offset = from.clone().sub(pose.position);
+  const t = Math.max(0, Math.min(1, offset.dot(lane) / (lane.lengthSq() || 1)));
+  return offset.addScaledVector(lane, -t).length();
 }
 
 /** Allow a rolling handoff up to one corridor length before the entry marker. */

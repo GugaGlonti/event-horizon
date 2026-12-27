@@ -13,6 +13,8 @@ export interface Tread {
   height: number;
   grade: number;
   crossGrade?: number;
+  /** Local X direction for a level slab in a rotated berth frame. */
+  axis?: Box['axis'];
   /** Lower passage remains walkable under a raised gallery. */
   overhead?: boolean;
 }
@@ -33,8 +35,12 @@ export function supportAt(deck: Deck, x: number, z: number, referenceY?: number)
   let top: Tread | undefined;
   let height = -Infinity;
   for (const patch of deck.floor) {
-    if (Math.abs(x - patch.x) > patch.width / 2 || Math.abs(z - patch.z) > patch.depth / 2)
-      continue;
+    const dx = x - patch.x,
+      dz = z - patch.z;
+    const axis = patch.axis;
+    const u = axis ? dx * axis.x + dz * axis.z : dx;
+    const v = axis ? dz * axis.x - dx * axis.z : dz;
+    if (Math.abs(u) > patch.width / 2 || Math.abs(v) > patch.depth / 2) continue;
     const y = treadHeight(patch, z, x);
     if (patch.overhead && referenceY !== undefined && referenceY < y - 0.5) continue;
     if (y > height) {
@@ -81,19 +87,28 @@ export class DeckCamera {
 
   constructor(deck: Deck) {
     this.deck = deck;
-    this.slabs = deck.floor.map(({ x, z, height, width, depth, grade, crossGrade = 0 }) => ({
-      pivot: new Vector3(x, height, z),
-      inverse: new Quaternion().setFromAxisAngle(
-        crossGrade ? crossAxis : axis,
-        -Math.atan(crossGrade || grade),
-      ),
-      center: new Vector3(0, -deckThickness / 2, 0),
-      half: new Vector3(
-        (width * Math.hypot(1, crossGrade)) / 2,
-        deckThickness / 2,
-        (depth * Math.hypot(1, grade)) / 2,
-      ),
-    }));
+    this.slabs = deck.floor.map((patch) => {
+      const { x, z, height, width, depth, grade, crossGrade = 0 } = patch;
+      return {
+        patch,
+        pivot: new Vector3(x, height, z),
+        inverse: patch.axis
+          ? new Quaternion().setFromAxisAngle(
+              new Vector3(0, 1, 0),
+              Math.atan2(patch.axis.z, patch.axis.x),
+            )
+          : new Quaternion().setFromAxisAngle(
+              crossGrade ? crossAxis : axis,
+              -Math.atan(crossGrade || grade),
+            ),
+        center: new Vector3(0, -deckThickness / 2, 0),
+        half: new Vector3(
+          (width * Math.hypot(1, crossGrade)) / 2,
+          deckThickness / 2,
+          (depth * Math.hypot(1, grade)) / 2,
+        ),
+      };
+    });
   }
 
   private clearance(target: VectorLike, offset: Vector3) {
@@ -101,6 +116,7 @@ export class DeckCamera {
     for (const box of this.deck.obstacles) sweepCapsule(target, offset, 0.085, 0, box, this.hit);
     if (this.deck.floor.length)
       for (const slab of this.slabs) {
+        slab.pivot.y = slab.patch.height;
         this.start.subVectors(target, slab.pivot).applyQuaternion(slab.inverse);
         this.motion.copy(offset).applyQuaternion(slab.inverse);
         sweepCapsule(this.start, this.motion, 0.085, 0, slab, this.hit);

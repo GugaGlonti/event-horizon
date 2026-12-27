@@ -405,9 +405,9 @@ export function CharacterLaboratory({
                         Landed P-8
                       </InstrumentButton>
                       <p className="text-xs text-phosphor-dim">
-                        F to exit or board · E to interact. Follow the green lane to Pip, Socket and
-                        the terminal. S then A leads to the lounge. A Solara landing replaces this
-                        tab’s saved visit.
+                        F to exit or board · E to interact. Meet Pip and Socket by the crate. Walk
+                        with S then A to reach the directory and repair console. A Solara landing
+                        replaces this tab’s saved visit.
                       </p>
                     </div>
                   </section>

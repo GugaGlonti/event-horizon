@@ -28,15 +28,7 @@ export function solaraSpan(
   const bays = spanBays,
     pitch = length / bays;
   const cut =
-    key === 'sample'
-      ? -1
-      : junctionBay(
-          key === '01'
-            ? 'solara-orbital'
-            : key === 'eclipse'
-              ? 'nivalis-orbital'
-              : 'kharon-orbital',
-        );
+    key === 'sample' ? -1 : junctionBay(key === 'eclipse' ? 'nivalis-orbital' : 'kharon-orbital');
   const crossing = start + (cut + 0.5) * pitch;
   const sidesOfDoor =
     cut < 0

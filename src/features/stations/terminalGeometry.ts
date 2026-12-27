@@ -160,15 +160,7 @@ export function gates(m: PortBatch, light: PortBatch, glass: PortBatch, port: Pe
     for (const s of [-1, 1]) {
       m.box(steel, x + s * 3.1, 3.45, -8, 1.25, 5.2, 4.6);
       m.box(brass, x + s * 3.1, 4.75, -8, 1.35, 0.86, 4.75);
-      m.box(dark, px + s * 8, 4.1, 0, 1.1, 4, 16);
-      m.box(steel, px + s * 8, 5.75, 0, 1.25, 0.38, 16.3);
-      light.box(warm, px + s * 8, 5.38, 0, 1.17, 0.15, 16.15);
-      for (const end of [-1, 1]) {
-        m.box(steel, px + s * 8, 4.22, end * 8.15, 1.33, 4.3, 0.96);
-        light.box(warm, px + s * 8, 5.49, end * 8.67, 0.75, 0.49, 0.11);
-      }
     }
-    m.box(slate, px, 4.14, 0, 15, 4.27, 15);
   }
   for (const px of port.padX) {
     if (import.meta.env.DEV) component(`terminalGeometry/Gate#${px}`, m, light);

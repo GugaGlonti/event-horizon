@@ -768,7 +768,7 @@ export function shipModel(id: ShipModelId): ShipModel {
   return SHIP_MODELS[id];
 }
 
-const standardBerths = {
+export const standardBerths = {
   surface: [24, 12, 32],
   external: [18, 12, 28],
   hangar: [28, 16, 44],

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { surfaceDirection } from '@/engine/planetary/coordinates';
 import { skyAt } from '@/engine/planetary/telemetry';
+import { mantaViews } from '@/engine/realms/mantaViews';
 import { MAIN_REALM, resolveRealm, validateRealm } from '@/engine/realms/realmWorlds';
 import { areasFor } from '@/engine/realms/structureAreas';
 import { siteLights, siteScenario, sites } from '@/engine/realms/structureSites';
@@ -14,6 +15,11 @@ import { useFlightStore } from '@/stores/flightStore';
 
 const lab = resolveRealm('structure-lab', true);
 if (!lab) throw Error('Missing lab');
+it('opens the current station directly, with one selectable entry per site', () => {
+  expect(new Set(sites.map((s) => s.id)).size).toBe(sites.length);
+  expect(sites.find((s) => s.category === 'Space Stations')?.views[0]).toBe(mantaViews[0]);
+  expect(sites.find((s) => s.id === 'orbital')?.views[0]?.name).toBe('Three-quarter');
+});
 it('uses the spaceport trunk for the short tour', () => {
   const plans = assemblies.map((a) => a.build().sections.map((s) => s.plan.id));
   expect(plans[0]).toEqual(['08', '07', '03', '01', '02']);
@@ -68,6 +74,15 @@ describe.each(sites)('$id', (site) => {
     useCombatStore.setState(useCombatStore.getInitialState(), true);
     const scenario = siteScenario(site, start, 'Emergency');
     const session = new FlightSession(lab, scenario, scenario.systemId, scenario.time, true);
+    if (site.category === 'Space Stations') {
+      const mainStation = MAIN_REALM.systems
+        .find((s) => s.id === port.system)
+        ?.stations?.find((s) => s.id === port.station);
+      if (!mainStation) throw Error('Missing production station');
+      expect(session.renderWorld.definition.stations?.find((s) => s.id === port.station)).toBe(
+        mainStation,
+      );
+    }
     detach = session.attach({ focus: vi.fn() } as unknown as HTMLElement);
     session.markReady();
     return session;

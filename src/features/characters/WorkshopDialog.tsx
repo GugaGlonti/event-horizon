@@ -179,7 +179,7 @@ export function WorkshopDialog({
               </InstrumentButton>
             ))}
           <p className="border-t border-line pt-3 text-sm">
-            {site.layout.code} · Pad 0{site.pad.at(-1)} · B for directions after closing
+            {site.layout.code} · Pad 0{site.pad.at(-1)}
           </p>
         </div>
       ) : directory ? (

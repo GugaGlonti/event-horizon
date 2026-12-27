@@ -1,28 +1,13 @@
 import { type RefObject, useMemo } from 'react';
 import type { Group } from 'three';
 import type { BoardingLayout } from '@/engine/characters/boardingLayout';
-import { deckWidth } from '@/engine/characters/peregrineBoarding';
-import type { OrbitalSite } from '@/engine/characters/walkingPorts';
 import { createPanels, HangarPanels } from './HangarPanels';
 import { gate } from './hangarVisit';
-import { portPart } from './portParts';
 
 const amber = '#ffb343',
   mint = '#5ceac4',
   metal = '#425a68',
   dark = '#182e39';
-
-export function deckPanels(layout?: BoardingLayout, site: OrbitalSite = 'orbital') {
-  const pieces = portPart('Flight deck', site);
-  if (layout) {
-    const markings = createPanels();
-    markings.panel(4.62, 0.007, layout.seatZ, 0.88, 0.006, 0.046, mint, true);
-    for (const { center: c } of layout.struts)
-      markings.panel(c.x, 0.005, c.z, 0.7, 0.009, 0.62, dark);
-    pieces.push(...markings.pieces);
-  }
-  return pieces;
-}
 
 function barrierPanels() {
   const { pieces, panel } = createPanels();
@@ -50,35 +35,12 @@ function seatPanels() {
 
 type NodeRef = RefObject<Group | null>;
 
-export function SurveyDeck({
-  permanent = false,
-  field,
-  landingY,
-  layout,
-  barrier,
-}: {
-  field: boolean;
-  permanent?: boolean;
-  landingY: number;
-  layout: BoardingLayout;
-  barrier: NodeRef;
-}) {
-  const deckItems = useMemo(() => deckPanels(layout), [layout]);
-  const barrierItems = useMemo(barrierPanels, []);
+export function TestBarrier({ barrier }: { barrier: NodeRef }) {
+  const items = useMemo(barrierPanels, []);
   return (
-    <>
-      <group position-y={landingY}>
-        {!field && !permanent && (
-          <>
-            <HangarPanels items={deckItems} deck />
-            <gridHelper args={[deckWidth, 34, '#5e7d89', '#455f68']} position-y={-0.002} />
-          </>
-        )}
-      </group>
-      <group ref={barrier} visible={false}>
-        <HangarPanels items={barrierItems} deck />
-      </group>
-    </>
+    <group ref={barrier} visible={false}>
+      <HangarPanels items={items} deck />
+    </group>
   );
 }
 

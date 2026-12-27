@@ -134,9 +134,7 @@ function listeningPost() {
     solid((edge + x - 3) / 2, -68, x - 3 - edge, 0.22);
     edge = x + 3;
     hall.site.masses.push(
-      { id: `vestibule${i}`, at: [pad + 17.5, 1.1, -4.6], size: [9.2, 4.1, 9.4] },
-      { id: `lock${i}`, at: [pad + 10.75, 1, -4.6], size: [4.5, 4, 3.4] },
-
+      { id: `windbreak${i}`, at: [pad + 16, 1.55, -4.6], size: [12, 3.2, 9.3] },
       { id: `shelter${i}`, at: [pad + 18, -0.9, 10], size: [4.1, 7.2, 20] },
       { id: `street${i}`, at: [pad + 30, -2.8, 39], size: [4.2, 3.2, 22] },
     );

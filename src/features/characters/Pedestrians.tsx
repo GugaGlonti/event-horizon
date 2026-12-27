@@ -57,6 +57,7 @@ function Worker({
         player &&
         person !== site.wing?.attendant &&
         player.x < 8.3 &&
+        site.door.installed &&
         !site.door.fraction &&
         index > 0
       );

@@ -7,6 +7,7 @@ import { gardenDeck } from '@/engine/planetary/northGardens';
 import { skywayDeck, skywayZ } from '@/engine/planetary/skyway';
 import { type UrbanPlan, urbanPlan } from '@/engine/planetary/urbanPlan';
 import type { TransitLine } from '@/engine/planetary/urbanTransit';
+import { SOLARA_STATION } from '@/engine/stations/stations';
 import type { StationBox } from '@/engine/stations/stationTypes';
 import type { Position3 } from '@/engine/world/worldTypes';
 import { resolveRealm } from './realmWorlds';
@@ -41,57 +42,38 @@ function stationAreas(site: Site, boxes: readonly StationBox[]): Scope[] {
   const add = (id: string, parent: string | null, name: string, views: readonly Viewpoint[]) => {
     areas.push({ id, parent, name, views, boxes: [], status: 'Authored' });
   };
-  const manta = site.id === 'orbital';
   const survey = site.id === 'eclipse';
-  const landing = manta ? 'Survey Hangar 1' : survey ? 'Survey berth' : 'Freight berth';
+  const landing = survey ? 'Survey berth' : 'Freight berth';
   add('all', null, 'Entire Station', site.views);
-  add('dock', 'all', 'Docking & berths', [
-    view('Docking overview', manta ? [115, 111, 738] : [92, 70, 246], [0, 9, -14]),
-    ...(manta ? [find('Hangar 1 Approach')] : []),
-  ]);
+  add('dock', 'all', 'Docking & berths', [view('Docking overview', [92, 70, 246], [0, 9, -14])]);
   add('hangar', 'dock', landing, [
-    view('Berth exterior', manta ? [130, 85, 419] : [36, 32, 115], [
-      0,
-      manta ? 43 : 2,
-      manta ? 83 : -23,
-    ]),
-    ...(manta ? [find('Hangar 1 Approach')] : []),
+    view('Berth exterior', [36, 32, 115], [0, 2, -23]),
     find(landing),
     find('Workshop'),
-    find('Observation lounge'),
+    find('Pad access'),
     find('Boarding gallery'),
   ]);
-  if (manta) {
-    add('hall', 'hangar', 'Passenger terminal', [
-      view('Terminal glazing', [0, 6, 6], [0, 7, -66], 57),
-      find('Boarding gallery'),
-    ]);
-    add('lounge', 'hall', 'Gate 01 lounge', [room, entrance]);
-    add('pier', 'dock', 'External berths', [
-      view('Berth overview', [104, 189, 690], [0, 43, 5]),
-      view('East berth', [397, 52, 153], [290, 29, 6]),
-      view('West berth', [-397, 52, 153], [-290, 29, 6]),
-    ]);
-    add('ring', 'all', 'Manta wings', [find('Manta wings'), approach]);
-    add('command', 'all', 'Control tower', [
-      view('Tower overview', [99, 228, 169], [0, 184, -40], 36),
-    ]);
-    add('solar', 'all', 'Solar arrays', [
-      view('Array overview', [130, 277, -505], [0, 164, -170], 43),
-    ]);
-  } else if (survey) {
+  if (survey) {
     add('berths', 'dock', 'External berths', [
+      find('Survey pads'),
+      find('Lower keel'),
+      find('Radial deck'),
       view('Berth overview', [25, 109, 265], [0, -4, -27], 48),
     ]);
     add('observatory', 'all', 'Observation chamber', [
-      view('Observatory exterior', [60, 19, -15], [19.8, 1, -66], 38),
+      find('Parallel tubes'),
+      find('Transfer bridge'),
+      find('Orrery table'),
+      find('Aft window'),
+      find('Aft exterior'),
+      find('Pod axis'),
       room,
       entrance,
     ]);
     add('shield', 'all', 'Occulting disc', [find('Occulting disc'), approach]);
-    add('spine', 'all', 'Instrument spine', [find('Instrument spine')]);
+    add('spine', 'all', 'Instrument spine', [find('Instrument spine'), find('Observation pod')]);
     add('service', 'all', 'Service modules', [
-      view('Service overview', [-85, 110, 201], [31, -12, -110], 43),
+      view('Service overview', [558, 131, 404], [879, 92, 136], 39),
     ]);
   } else {
     add('exterior', 'all', 'Asteroid refinery', [approach, find('Ore crane')]);
@@ -181,6 +163,46 @@ function slopeView(city: SettlementDefinition, layout: CityLayout, pad: Position
 }
 
 export function areasFor(site: Site): Scope[] {
+  if (site.id === 'orbital') {
+    const { boxes } = SOLARA_STATION;
+    return [
+      {
+        id: 'all',
+        parent: null,
+        name: 'Six-pad Manta',
+        status: 'Authored',
+        views: site.views,
+        boxes,
+      },
+      {
+        id: 'ring',
+        parent: 'all',
+        name: 'Manta wings',
+        status: 'Authored',
+        views: site.views.slice(0, 3),
+        boxes: boxes.filter((b) => b.section === 'ring'),
+      },
+      {
+        id: 'hangar',
+        parent: 'all',
+        name: 'Survey Hangar 1',
+        status: 'Authored',
+        views: [...site.views.slice(3, 11), ...site.views.slice(17, 19)],
+        boxes: boxes.filter((b) => b.section === 'hangar'),
+      },
+      {
+        id: 'promenade',
+        parent: 'all',
+        name: 'Observation galleries',
+        status: 'Authored',
+        views: [
+          view('West gallery', [-82, 42, 123], [-118, 41, 140], 58),
+          ...site.views.slice(9),
+        ],
+        boxes: boxes.filter((b) => b.section === 'promenade'),
+      },
+    ];
+  }
   const port = walkingPorts[site.id];
   const system = resolveRealm('structure-lab', true)?.systems.find((v) => v.id === port.system);
   const station = system?.stations?.find((v) => v.id === port.station);

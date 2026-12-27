@@ -76,7 +76,6 @@ function shortcuts(session: FlightSession): Binding[] {
       return [
         ['F', 'Exit or board your ship'],
         ['E', 'Interact on foot'],
-        ['B', 'Toggle directions back to the ship'],
         ['O', visit.obstructed ? 'Raise the boarding gate' : 'Lower the boarding gate'],
       ];
     case 'flight-range':

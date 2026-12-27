@@ -2,19 +2,19 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import type { Group } from 'three';
 import { apronY, type Concourse, threshold } from '@/engine/characters/concourse';
+
 import { surveyDeckY as floor } from '@/engine/characters/peregrineBoarding';
 import { streetLink } from '@/engine/characters/settlementWalk';
-import { receptionFit } from '@/engine/stations/portModules';
+import { freightCrate } from '@/engine/characters/surveyWorkshop';
+import { installation } from '@/engine/stations/portModules';
 import { createPanels, HangarPanels } from './HangarPanels';
 import { install, portPart } from './portParts';
 import { Sign, type SignPanel, Signs } from './Workshop';
 
 const base = '#27384b',
   shell = '#455d71',
-  copper = '#cc633c',
   jade = '#73ffd2',
-  gold = '#ffbb53',
-  glass = '#b5e9ff';
+  gold = '#ffbb53';
 
 const streetLabels = [
   { title: 'STREETS', small: 'FOLLOW GREEN', color: jade, at: [31.89, apronY + 1.6, 26], width: 3 },
@@ -37,7 +37,7 @@ const streetLabels = [
 ] satisfies SignPanel[];
 
 const doorLabels = [
-  { title: 'LOUNGE', small: '01  /  OBSERVATION', color: jade, at: [-0.11, 1.16, 0], width: 1.52 },
+  { title: 'SHELTER', small: 'RIME  /  SURVEY', color: jade, at: [-0.11, 1.16, 0], width: 1.52 },
   {
     title: 'SHIP',
     small: 'RETURN   /   BERTH',
@@ -50,81 +50,10 @@ const doorLabels = [
 
 export function concoursePanels(site: Concourse, owners?: string[], key = 'survey') {
   const { pieces, panel } = createPanels();
-  for (const slab of site.floor.slice(1)) {
-    if (slab.z < -9.25) continue;
-    if (slab.grade || slab.z > 32 || streetLink.includes(slab)) continue;
-    panel(slab.x, slab.height - 0.1, slab.z, slab.width, 0.2, slab.depth, base);
-    if (slab.height === apronY) continue;
-    panel(slab.x, floor + 2.94, slab.z, slab.width, 0.12, slab.depth, base);
-    for (let i = 1; i < slab.width; i += 1) {
-      panel(slab.x - slab.width / 2 + i, floor + 0.002, slab.z, 0.018, 0.004, slab.depth, shell);
-    }
-  }
-  for (const { center: c, half: h } of site.walls) {
-    if (c.z > 0 || c.x === 22 || c.x === 10) continue;
-    panel(c.x, c.y, c.z, h.x * 2, h.y * 2, h.z * 2, shell);
-    panel(
-      c.x,
-      c.y + h.y - 0.14,
-      c.z,
-      h.x * 2 + 0.016,
-      0.04,
-      h.z * 2 + 0.016,
-      h.y < 1 ? gold : glass,
-      true,
-    );
-    panel(c.x, c.y - h.y + 0.22, c.z, h.x * 2 + 0.024, 0.24, h.z * 2 + 0.024, base);
-  }
-  for (const x of [9.25, 10.75, 12.25, 14.2, 16.3, 18.4, 20.5]) {
-    const corridor = x < 13;
-    if (corridor) {
-      for (const s of [-1, 1]) {
-        const edge = -4.6 + s * 1.52;
-        panel(x, floor + 2.42, edge, 0.24, 0.64, 0.26, '#d7c6ae', false, 0, 0);
-        panel(x, floor + 0.29, edge, 0.265, 0.58, 0.21, '#283544');
-        panel(x, floor + 0.624, edge, 0.26, 0.056, 0.218, gold, true);
-      }
-    }
-    panel(x, floor + 2.8, -4.6, 0.3, 0.16, corridor ? 3.3 : 9.1, base);
-    panel(x, floor + 2.705, -4.6, 0.145, 0.038, corridor ? 2.45 : 5.7, glass, true);
-    for (const z of corridor ? [-6.16, -3.04] : [-9.11]) {
-      if ((site.terminal || site.connection) && x === 20.5) continue;
-      panel(x, floor + 1.4, z, 0.24, 2.8, 0.13, copper);
-      panel(x, floor + 1.51, z, 0.09, 1.47, 0.14, glass, true);
-    }
-  }
-  for (const x of [13.35, 15.79, 18, 20.18, 21.64]) {
-    if (site.surface && x === 18) continue;
-    panel(x, floor + 1.4, -0.106, 0.19, 2.8, 0.09, copper);
-    panel(x, floor + 1.42, -0.17, 0.032, 2, 0.045, jade, true);
-  }
-  for (const x of [14.55, 20.98]) {
-    panel(x, floor + 1.3, -0.13, 1.81, 1.23, 0.07, base);
-    panel(x, floor + 1.31, -0.19, 1.62, 1.07, 0.06, '#193043');
-    for (let i = 0; i < 7; i++) {
-      panel(x - 0.18, floor + 1.61 - i * 0.097, -0.23, 0.8 - 0.025 * i, 0.026, 0.015, shell, true);
-      panel(
-        x + 0.5,
-        floor + 1.61 - i * 0.097,
-        -0.23,
-        0.16,
-        0.032,
-        0.016,
-        i === 2 ? gold : jade,
-        true,
-      );
-    }
-  }
-  for (const z of [-5.47, -3.73]) {
-    panel(12, floor + 0.007, z, 13.8, 0.009, 0.042, jade, true);
-  }
-  for (let i = 0; i < 12; i++) {
-    const x = 5.6 + i * 1.1;
-    for (const s of [-1, 1])
-      panel(x, floor + 0.008, -4.6 + 0.078 * s, 0.27, 0.008, 0.042, gold, true, 0.72 * s);
-  }
-  const c = site.service.center;
-  if (site.surface) {
+  if (!site.site) return pieces;
+  const c = site.service?.center;
+  const { plan } = site;
+  if (site.street) {
     if (site.floor.some((slab) => streetLink.includes(slab))) {
       for (const side of [-1, 1]) {
         panel(31.95, apronY + 0.8, 26 + side * 1.35, 0.09, 1.6, 0.09, shell);
@@ -133,21 +62,37 @@ export function concoursePanels(site: Concourse, owners?: string[], key = 'surve
       panel(31.95, apronY + 1.6, 26, 0.1, 0.96, 3.04, base);
       panel(30, apronY + 2.7, 49, 4, 1.2, 0.1, base);
     }
-    for (const x of [16.4, 19.6]) {
-      panel(x, floor + 0.012, -2.29, 0.048, 0.01, 4.6, gold, true);
-      panel(x, apronY + 0.014, 25.9, 0.05, 0.01, 11.8, gold, true);
-    }
-    for (const x of [11.65, 24.35]) {
-      panel(x, apronY + 0.035, 26, 0.2, 0.07, 12, copper);
-      for (const z of [20.4, 23.2, 26, 28.8, 31.6]) {
-        panel(x, apronY + 0.09, z, 0.22, 0.14, 0.64, gold, true);
-      }
-    }
-    for (const z of [21, 31]) panel(18, apronY + 0.02, z, 12, 0.02, 0.06, jade, true);
   }
-  if (owners)
-    while (owners.length < pieces.length) owners.push(`ConcourseScene/Boarding lounge#${key}`);
-  for (const item of receptionFit(key, c, threshold)) install(pieces, site.site, item, owners);
+  if (owners) while (owners.length < pieces.length) owners.push(`ConcourseScene/Walkway#${key}`);
+  if (c) install(pieces, site.site, installation('Directory', key, c.x, c.z, 0, floor), owners);
+  if (plan.maintenance)
+    install(
+      pieces,
+      site.site,
+      installation('Repair station', key, ...plan.maintenance, 0, floor),
+      owners,
+    );
+  if (site.crate)
+    install(
+      pieces,
+      site.site,
+      installation(
+        'Parts case',
+        key,
+        freightCrate.body.center.x,
+        freightCrate.body.center.z,
+        -Math.PI / 2,
+        floor,
+      ),
+      owners,
+    );
+  if (site.door.installed)
+    install(
+      pieces,
+      site.site,
+      installation('Pressure frame', key, threshold.x, threshold.z, Math.PI / 2, floor),
+      owners,
+    );
   return pieces;
 }
 
@@ -159,13 +104,14 @@ function ReturnLocks({ site }: { site: Concourse }) {
     const labels: SignPanel[] = [];
     if (!c) return labels;
     const y = floor - c.dy + 1.35;
-    const destination = site.port.standard
-      ? 'EXCHANGE'
-      : site.site === 'orbital'
-        ? 'GATE 01'
-        : site.site === 'foundry'
-          ? 'CANTEEN'
-          : 'OBSERVATORY';
+    const destination =
+      site.design === 'exchange'
+        ? 'EXCHANGE'
+        : site.site === 'orbital'
+          ? 'GATE 01'
+          : site.site === 'foundry'
+            ? 'CANTEEN'
+            : 'OBSERVATORY';
     for (const side of [-1, 1]) {
       if (c.link?.side === side) continue;
       labels.push({
@@ -202,7 +148,10 @@ function ReturnLocks({ site }: { site: Concourse }) {
 }
 
 export function ConcourseScene({ site, local = false }: { site: Concourse; local?: boolean }) {
-  const door = useMemo(() => portPart('Pressure leaf', site.site), [site.site]);
+  const door = useMemo(
+    () => (site.site && site.door.installed ? portPart('Pressure leaf', site.site) : []),
+    [site],
+  );
   const leaf = useRef<Group>(null);
   useFrame(() => {
     if (leaf.current) leaf.current.position.y = floor + 2.54 * site.door.fraction;
@@ -211,31 +160,27 @@ export function ConcourseScene({ site, local = false }: { site: Concourse; local
   return (
     <>
       {local && site.connection && <ReturnLocks site={site} />}
-      <group ref={leaf} position={[threshold.x, floor, threshold.z]}>
-        <group rotation-y={Math.PI / 2}>
-          <HangarPanels items={door} deck />
+      {site.door.installed && (
+        <group ref={leaf} position={[threshold.x, floor, threshold.z]}>
+          <group rotation-y={Math.PI / 2}>
+            <HangarPanels items={door} deck />
+          </group>
+          <Signs panels={doorLabels} />
         </group>
-        <Signs panels={doorLabels} />
-      </group>
-      <Sign
-        title="DIRECTORY"
-        small={`${site.port.name.toUpperCase()}   /   INFO`}
-        color={gold}
-        at={[site.service.center.x, floor + 2.08, -8.97]}
-        width={2.46}
-        yaw={0}
-      />
-      {site.surface && (
+      )}
+      {site.service && (
         <Sign
-          title="PUBLIC APRON"
-          small="CITY ACCESS"
-          color={jade}
-          at={[18, floor + 2.32, -0.14]}
-          width={2.56}
-          front
+          title="DIRECTORY"
+          small={`${site.port.name.toUpperCase()}   /   INFO`}
+          color={gold}
+          at={[site.service.center.x, floor + 1.06, site.service.center.z + 0.35]}
+          width={1.31}
+          yaw={0}
         />
       )}
-      {site.floor.some((slab) => streetLink.includes(slab)) && <Signs panels={streetLabels} />}
+      {site.wing && site.floor.some((slab) => streetLink.includes(slab)) && (
+        <Signs panels={streetLabels} />
+      )}
     </>
   );
 }

@@ -369,7 +369,7 @@ function addressPlan(city: SettlementDefinition): CityLayout {
   }
   // The roof and base of a generated hangar have identical footprints
   // and meet flush. Join their flight boxes after assigning every address
-  // so reception modules fit without changing lots or damage keys.
+  // so pad fixtures fit without changing lots or damage keys.
   if (!city.survey && collisionBoxes.length > 505) {
     for (const building of buildings) {
       if (building.template !== 'hangar') continue;

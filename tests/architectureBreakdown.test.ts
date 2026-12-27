@@ -20,8 +20,8 @@ import { urbanGeometry } from '@/features/planets/rendering/urbanGeometry';
 import { berthMarkings } from '@/features/stations/berthMarkings';
 import { havenGeometry } from '@/features/stations/havenGeometry';
 import { portGeometry } from '@/features/stations/heliosGeometry';
-import { solaraExterior } from '@/features/stations/solaraExterior';
-import { surveyHangar } from '@/features/stations/surveyHangar';
+import { mantaInterior } from '@/features/stations/mantaBay';
+import { mantaPromenade } from '@/features/stations/mantaPromenade';
 import {
   groundInventory,
   installedSource,
@@ -58,17 +58,25 @@ describe('Architectural inventory', () => {
       const berth = station?.ports[0];
       if (!station || !berth) throw Error('Missing berth');
       expect(berth.id).toBe(walkingPorts[site.id].ports[0]);
-      const { geometry } = berthMarkings(station);
+      const guides = berthMarkings(station);
+      if (!guides) throw Error('Missing orbital guides');
+      const { geometry } = guides;
       try {
         const sections = guideSections(station.id, geometry.userData.sources);
         const count = geometryCount(geometry);
-        expect(sectionRange(sections, count, selectedAreas(areas, 'dock'))).toEqual({
+        expect(
+          sectionRange(
+            sections,
+            count,
+            selectedAreas(areas, site.id === 'orbital' ? 'hangar' : 'dock'),
+          ),
+        ).toEqual({
           start: 0,
           count,
         });
         expect(sectionRange(sections, count, selectedAreas(areas, 'hangar'))).toEqual({
           start: 0,
-          count: sections[1]?.start,
+          count: site.id === 'orbital' ? count : sections[1]?.start,
         });
       } finally {
         geometry.dispose();
@@ -85,13 +93,16 @@ describe('Architectural inventory', () => {
         expect(row.triangles, row.id).toBeGreaterThan(0);
       }
       const room =
-        site.id === 'orbital' ? 'lounge' : site.id === 'eclipse' ? 'observatory' : 'hall';
-      const view = site.views[2];
+        site.id === 'orbital' ? 'promenade' : site.id === 'eclipse' ? 'observatory' : 'hall';
+      const view =
+        site.id === 'orbital'
+          ? site.views.find((v) => v.name === 'Pelagos gallery')
+          : site.views[2];
       if (!view || !('eye' in view)) throw Error('Missing room view');
       expect(
         scoped(rows, areas, room).some((r) => r.bounds.containsPoint(new Vector3(...view.eye))),
       ).toBe(true);
-      expect(rows.some((r) => r.kit?.id === '20')).toBe(true);
+      if (site.id !== 'orbital') expect(rows.some((r) => r.kit?.id === '20')).toBe(true);
     },
   );
   it('measures a pitched road and a rotated elevated deck in berth coordinates', () => {
@@ -248,11 +259,11 @@ describe('Architectural inventory', () => {
   });
   it('counts shared cells once, accepts another floor and avoids filling the empty envelope', () => {
     const s = new Survey(),
-      a = owner('surveyHangar/Hull', 'hangar');
+      a = owner('mantaPromenade/Hull', 'hangar');
     const deck = new PlaneGeometry(10, 10).rotateX(-Math.PI / 2);
     s.add(a, deck);
     s.add(a, deck, new Matrix4().makeTranslation(0, 40, 0));
-    s.add(owner('solaraHall/Overlay', 'hall'), deck);
+    s.add(owner('mantaBay/Overlay', 'hall'), deck);
     expect(s.result().map((x) => [x.coverage, x.triangles])).toEqual([
       [200, 4],
       [0, 2],
@@ -261,19 +272,19 @@ describe('Architectural inventory', () => {
     deck.dispose();
   });
   it('reconciles all three scope denominators including missing and unclassified contributions', () => {
-    const site = sites.find((s) => s.id === 'orbital');
-    if (!site) throw Error('Missing Solara');
+    const site = sites.find((s) => s.id === 'foundry');
+    if (!site) throw Error('Missing Foundry');
     const areas = areasFor(site);
     const s = new Survey(),
       g = new BoxGeometry();
-    s.add(owner('surveyHangar/Shell', 'hangar'), g);
-    s.add(owner('unregistered/Extension', 'hall'), g, new Matrix4().makeTranslation(10, 0, 0));
-    s.add(owner('SurveyDeck/Deck', 'hangar'), g, new Matrix4().makeTranslation(-10, 0, 0));
-    s.record(owner('solaraExterior/Wheel', 'ring')).coverage = null;
+    s.add(owner('mantaPromenade/Shell', 'hangar'), g);
+    s.add(owner('unregistered/Extension', 'dock'), g, new Matrix4().makeTranslation(10, 0, 0));
+    s.add(owner('StationScene/Deck', 'hangar'), g, new Matrix4().makeTranslation(-10, 0, 0));
+    s.record(owner('foundryExterior/Shell', 'exterior')).coverage = null;
     const rows = s.result();
     expect(rows[1]?.origin).toBe('Unclassified');
     expect(shares(scoped(rows, areas, 'all'), 'coverage').missing).toBe(1);
-    expect(scoped(rows, areas, 'hall')).toHaveLength(1);
+    expect(scoped(rows, areas, 'hangar')).toHaveLength(2);
     const dock = scoped(rows, areas, 'dock');
     expect(dock).toHaveLength(3);
     for (const metric of ['coverage', 'instances', 'triangles'] as const) {
@@ -298,7 +309,7 @@ describe('Architectural inventory', () => {
     expect(owner('rimeApron/Insulated gallery#1', 'port').origin).toBe('Bespoke Architecture');
     expect(owner('terminalGeometry/Boarding gallery#1', 'port').origin).toBe('Shared Assets');
   });
-  it.each([portGeometry, havenGeometry, solaraExterior, surveyHangar])(
+  it.each([portGeometry, havenGeometry, mantaInterior, mantaPromenade])(
     'partitions every index in %s into nonoverlapping sources',
     (builder) => {
       for (const g of Object.values(builder())) {

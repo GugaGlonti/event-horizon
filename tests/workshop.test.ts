@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { WalkingPose } from '@/engine/characters/CharacterController';
-import { PeregrineBoarding, serviceDeck, surveyDeckY } from '@/engine/characters/peregrineBoarding';
+import { PeregrineBoarding, surveyDeckY } from '@/engine/characters/peregrineBoarding';
 import {
   contacts,
   furniture,
   WorkshopSelection,
   workshopObstacles,
 } from '@/engine/characters/surveyWorkshop';
+import { serviceDeck } from './boardingFixture';
 
 const [pip, socket, terminal] = contacts;
 
@@ -42,7 +43,7 @@ describe('Workshop aisle', () => {
     for (const box of workshopObstacles) {
       const { x, z } = box.center;
       expect(x - box.half.x).toBeGreaterThan(5);
-      const path = new PeregrineBoarding('p8');
+      const path = new PeregrineBoarding('p8', [], serviceDeck);
       expect(path.restore({ x, z, orbit: 0, pitch: 0, yaw: 0 })).toBe(false);
     }
   });

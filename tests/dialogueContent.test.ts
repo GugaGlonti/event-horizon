@@ -22,7 +22,7 @@ describe('Editable dialogue', () => {
     expect(result.radio.replies[1 - before]).toBe(result.hangar.replies[0]);
     expect(result.hangar.replies[0]).toEqual(shared);
     expect(result.helios.greeting.id).toBe('pip.helios');
-    expect(result.helios.replies[0].id).toBe('pip.return');
+    expect(result.helios.replies[0]).toBe(result.radio.replies[before]);
   });
 
   it('rejects duplicate IDs, wrong speakers, invalid lines and broken reply links', () => {

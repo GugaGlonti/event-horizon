@@ -192,43 +192,42 @@ describe('Pressure corridor', () => {
     ticks(5, () => door.step(1 / 120, undefined));
     expect(door.fraction).toBe(0);
   });
-  it.each([true, false])(
-    'keeps the airlock solid and shared rooms reachable (surface %s)',
-    (helios) => {
-      const site = new Concourse(helios ? 'helios' : 'orbital', 'crowded');
-      const walker = new CharacterController(
-        site,
-        dogs['crew-pilot'],
-        8.62,
-        threshold.z,
-        -Math.PI / 2,
-      );
-      const walk = { ...neutralWalk, right: 1, run: true };
-      const p = walker.pose.position;
-      const go = (t: number) => {
-        site.step(t, 1 / 120, p, false);
-        walker.step(walk, 1 / 120);
-      };
+  it.each([true, false])('opens the Rime seal and leaves Helios clear (Helios %s)', (helios) => {
+    const site = new Concourse(helios ? 'helios' : 'rime', 'standard');
+    const walker = new CharacterController(
+      site,
+      dogs['crew-pilot'],
+      8.62,
+      threshold.z,
+      -Math.PI / 2,
+    );
+    const walk = { ...neutralWalk, right: 1, run: true };
+    const p = walker.pose.position;
+    const go = (t: number) => {
+      site.step(t, 1 / 120, p, false);
+      walker.step(walk, 1 / 120);
+    };
+    if (!helios) {
       ticks(2, go);
       expect(walker.blocked).toBe('solid');
       expect(p.x).toBeLessThan(10);
       expect(site.door.open(p)).toBe(true);
-      ticks(6, (t) => {
-        if (p.x < 18) go(t);
+    } else expect(site.door.inReach(new Vector3(10, surveyDeckY, threshold.z))).toBe(false);
+    ticks(6, (t) => {
+      if (p.x < 18) go(t);
+    });
+    expect(site.room(p)).toBe(helios ? 'Terminal apron' : 'Approach shelter');
+    expect(walker.grounded).toBe(true);
+    if (helios) {
+      walk.right = 0;
+      walk.forward = -1;
+      ticks(14, (t) => {
+        if (p.z < 24) go(t);
       });
-      expect(site.room(p)).toBe('Observation lounge');
-      expect(walker.grounded).toBe(true);
-      if (helios) {
-        walk.right = 0;
-        walk.forward = -1;
-        ticks(14, (t) => {
-          if (p.z < 24) go(t);
-        });
-        expect(site.room(p)).toBe('Public apron');
-        expect(p.y).toBeCloseTo(apronY);
-      }
-    },
-  );
+      expect(site.room(p)).toBe('Public apron');
+      expect(p.y).toBeCloseTo(apronY);
+    }
+  });
   it('bounds occupancy, repeats schedules, yields the doorway and reserves Socket', () => {
     const a = new Concourse('orbital', 'crowded'),
       b = new Concourse('orbital', 'crowded');
@@ -236,16 +235,17 @@ describe('Pressure corridor', () => {
       new Set([...a.residents, ...a.contacts.filter((c) => c.verb === 'talk')].map((r) => r.id))
         .size,
     ).toBe(8);
-    const near = new Vector3(10, surveyDeckY, threshold.z);
-    ticks(3, (t) => {
-      for (const site of [a, b]) site.step(19 + t, 1 / 120, near, false);
+    if (!a.plan.porter || !a.socket) throw Error('Missing workshop crew');
+    const near = new Vector3(a.plan.porter[0] - 2, surveyDeckY, a.plan.porter[1]);
+    ticks(7, (t) => {
+      for (const site of [a, b]) site.step(15 + t, 1 / 120, near, false);
     });
     expect(a.residents).toEqual(b.residents);
-    expect(a.residents[0]?.center.z).toBeCloseTo(-5.7);
+    expect(a.residents[0]?.center.z).toBeCloseTo(a.plan.porter[2]);
     expect(a.socket.center.z).toBeCloseTo(a.socket.to);
-    ticks(5, (t) => a.step(24 + t, 1 / 120, undefined, true));
+    ticks(7, (t) => a.step(24 + t, 1 / 120, undefined, true));
     expect(a.socket.center.z).toBeCloseTo(a.socket.to);
-    expect(a.residents[0]?.center.z).toBeCloseTo(threshold.z);
+    expect(a.residents[0]?.center.z).toBeCloseTo(a.plan.porter[1]);
     ticks(5, (t) => a.step(29 + t, 1 / 120, undefined, false));
     expect(a.socket.center.z).toBeCloseTo(a.socket.from);
     expect(a.contacts[1]?.body.center).toBe(a.socket.center);

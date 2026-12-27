@@ -14,12 +14,9 @@ function fixture(x: number, z: number, width: number, height: number, depth: num
   };
 }
 
-export const furniture = {
-  end: fixture(6.6, 6.72, 3.02, 2.4, 0.2),
-  wall: fixture(7.97, 2.38, 0.28, 2.42, 8.48),
-  crate: fixture(6.66, -0.87, 0.98, 0.78, 1.02),
-  bench: fixture(7.44, 2.93, 0.76, 0.39, 2.38),
-};
+export const mantaDirectory = [14, -8.6] as const;
+export const mantaMaintenance = [19, -8.6] as const;
+export const furniture = { crate: fixture(6.66, -0.87, 0.98, 0.78, 1.02) };
 
 export const contacts = [
   {
@@ -44,18 +41,17 @@ export const contacts = [
     label: 'Maintenance terminal',
     range: 1.82,
     height: 0.79,
-    body: fixture(6.81, 5.48, 0.86, 1.37, 1.48),
+    body: fixture(...mantaMaintenance, 1.48, 1.44, 0.86),
   },
 ] as const;
-// The lounge uses the same visibility and activation checks as the workshop.
-// It is a separate fixture so the bare service deck never acquires a remote counter.
+// Concourse places both terminals at the corresponding station anchors.
 export const directory = {
   id: 'directory',
   verb: 'browse',
   label: 'Port directory',
   range: 2.25,
   height: 0.77,
-  body: fixture(15.7, -8.49, 3.8, 0.54, 0.99),
+  body: fixture(...mantaDirectory, 1.48, 1.44, 0.86),
 } as const;
 export type WingTerminal = {
   id: 'clinic' | 'supply' | 'relay' | 'power' | 'log' | 'receiver' | 'night-shift';
@@ -91,7 +87,8 @@ export const freightCrate = {
 export type VisitTarget = WorkshopTarget | ResidentContact | typeof freightCrate;
 export type CrewId = Exclude<Extract<WorkshopTarget, { verb: 'talk' }>['id'], 'juniper'>;
 export const workshopObstacles = [
-  ...Object.values(furniture),
+  furniture.crate,
+  directory.body,
   ...contacts.map((contact) => contact.body),
 ];
 

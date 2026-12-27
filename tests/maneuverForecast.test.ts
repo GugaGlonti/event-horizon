@@ -138,7 +138,7 @@ describe('collision maneuver guidance', () => {
       const points = [
         new Vector3(0, 78, 400),
         new Vector3(0, middleY, 280),
-        new Vector3(0, middleY, 180),
+        new Vector3(0, middleY, 82),
       ].map((point, index) => ({
         position: point
           .applyQuaternion(orientation)
@@ -149,8 +149,9 @@ describe('collision maneuver guidance', () => {
       return new ManeuverClearance(environment, 5, [], 4).scan(points);
     };
     expect(scan(78).obstruction?.name).toBe(station.name);
-    // The inclined wheel extends over the old roof clearance path.
-    expect(scan(125).obstruction?.name).toBe(station.name);
+    // The round opening clears the centreline, with a solid upper shoulder.
+    expect(scan(100).obstruction?.name).toBe(station.name);
+    expect(scan(0).obstruction).toBeNull();
     const above = scan(161);
     expect(above.obstruction).toBeNull();
     expect(above.clearance).toBeGreaterThan(8);

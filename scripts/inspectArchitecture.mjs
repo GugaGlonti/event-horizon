@@ -40,7 +40,9 @@ export async function inspectArchitecture({
         result.total,
         Object.values(result.origins).reduce((a, b) => a + b, 0),
       );
-      if (!['residential', 'ring'].includes(name)) assert(result.origins['Modular Kits'] > 0);
+      if (['orbital', 'hangar', 'ring'].includes(name))
+        assert(result.origins['Bespoke Architecture'] > 0);
+      else if (name !== 'residential') assert(result.origins['Modular Kits'] > 0);
       assert(result.total > 0);
       measurements[metric] = result;
     }
@@ -83,7 +85,7 @@ export async function inspectArchitecture({
   const deckPixels = await occupied();
   await expand(deckName);
   await expand('Port installation');
-  await panel.locator('[data-placement^="portParts/Flight deck"]').first().click();
+  await panel.locator('[data-placement^="portParts/Landing marks"]').first().click();
   await capture('helios-deck');
   const one = await occupied();
   report.deckPixels = { one, all: deckPixels };
@@ -231,7 +233,7 @@ export async function inspectArchitecture({
   await choose('Measurement', 'triangles');
   await capture('hangar', false, true);
   await expand('Bespoke Architecture');
-  await family('Hangar shell');
+  await family('Pressure walls');
   for (const action of ['Highlight', 'Isolate', 'Hide']) {
     await click(action);
     await capture(`shell-${action.toLowerCase()}`, false, true);

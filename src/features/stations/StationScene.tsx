@@ -28,10 +28,6 @@ import { rime } from '@/engine/stations/rime';
 import { solaraId } from '@/engine/stations/solara';
 import { stationPose } from '@/engine/stations/stationGeometry';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
-import { productionAsset } from '@/features/assets/assetCatalogue';
-import { ProductionAsset } from '@/features/assets/ProductionAsset';
-import { useProductionAsset } from '@/features/assets/useProductionAsset';
-import { SurveyFixtures } from '@/features/characters/SurveyFixtures';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { DockingGuide } from '@/features/stations/DockingGuide';
 import { useSceneStore } from '@/stores/sceneStore';
@@ -39,7 +35,7 @@ import { BerthAccess } from './BerthAccess';
 import { berthMarkings } from './berthMarkings';
 import { EclipseStation } from './EclipseStation';
 import { FoundryStation } from './FoundryStation';
-import { SolaraOrbital } from './SolaraOrbital';
+import { SixPadManta } from './SixPadManta';
 import { stationFinish } from './stationFinish';
 
 const stationLivery = {
@@ -49,24 +45,6 @@ const stationLivery = {
   trading: '#9e9290',
   surface: '#8992a2',
 };
-
-const approachBeacon = productionAsset('meridian-beacon');
-
-function ApproachLights() {
-  const view = useProductionAsset(approachBeacon);
-  if (view.status !== 'ready') return null;
-  return [-78, 78].map((x) => (
-    <group
-      key={x}
-      name="lab:hangar"
-      userData={import.meta.env.DEV ? { owner: `meridian-beacon/Approach beacon#${x}` } : {}}
-      position={[x, -40, 219]}
-      rotation-y={Math.PI}
-    >
-      <ProductionAsset asset={view.asset} />
-    </group>
-  ));
-}
 
 function stationName(name: string) {
   const canvas = document.createElement('canvas');
@@ -84,15 +62,7 @@ function stationName(name: string) {
   return new CanvasTexture(canvas);
 }
 
-function Station({
-  station,
-  session,
-  showApproachLights,
-}: {
-  station: StationDefinition;
-  session: FlightSession;
-  showApproachLights: boolean;
-}) {
+function Station({ station, session }: { station: StationDefinition; session: FlightSession }) {
   const group = useRef<Group>(null),
     details = useRef<Group>(null),
     hull = useRef<InstancedMesh>(null);
@@ -179,7 +149,7 @@ function Station({
       resources.geometry.dispose();
       resources.material.dispose();
       resources.texture?.dispose();
-      resources.markings.geometry.dispose();
+      resources.markings?.geometry.dispose();
     };
   }, [station, resources, detail]);
   useFrame(({ camera, size }, dt) => {
@@ -213,7 +183,7 @@ function Station({
         projectedRadius(5, distance, focal) > (fixtures.current.visible ? 0.78 : 1);
     if (details.current) details.current.visible = opacity > 0;
     if (opacity > 0)
-      resources.markings.update(session.combat.simulation.stations?.occupancy, 'player');
+      resources.markings?.update(session.combat.simulation.stations?.occupancy, 'player');
     for (const material of detailsMaterials.current) material.opacity = opacity;
   });
   return (
@@ -225,20 +195,12 @@ function Station({
         args={[resources.geometry, resources.material, resources.boxes.length]}
         dispose={null}
       />
-      <group ref={fixtures}>
-        {site && station.ports[0] && (
-          <group name="lab:hangar">
-            <SurveyFixtures site={site} position={station.ports[0].position} />
-          </group>
-        )}
-        <BerthAccess station={station} world={session.renderWorld.definition} />
-      </group>
-      {showApproachLights && <ApproachLights />}
+      <group ref={fixtures}>{station.walkways && <BerthAccess station={station} />}</group>
       <group ref={details} visible={false}>
         {solara ? (
-          <SolaraOrbital />
+          <SixPadManta session={session} />
         ) : site === 'eclipse' ? (
-          <EclipseStation />
+          <EclipseStation session={session} />
         ) : site === 'foundry' ? (
           <FoundryStation />
         ) : (
@@ -246,7 +208,7 @@ function Station({
             <mesh
               position={
                 station.type === 'surface'
-                  ? [0, 2.25, (station.ports[0]?.position[2] ?? 0) - 41]
+                  ? [0, 2.25, (resources.boxes[0]?.center[2] ?? 0) - 41]
                   : station.id === 'vesper-outpost'
                     ? [0, 43, 1]
                     : [0, -26, 37]
@@ -258,9 +220,14 @@ function Station({
             </mesh>
           )
         )}
-        <mesh name={site ? 'lab:dock' : 'lab:port'} geometry={resources.markings.geometry}>
-          <meshBasicMaterial alphaHash vertexColors toneMapped={false} />
-        </mesh>
+        {resources.markings && (
+          <mesh
+            name={solara ? 'lab:hangar' : site ? 'lab:dock' : 'lab:port'}
+            geometry={resources.markings.geometry}
+          >
+            <meshBasicMaterial alphaHash vertexColors toneMapped={false} />
+          </mesh>
+        )}
       </group>
     </group>
   );
@@ -301,15 +268,9 @@ export function HangarLight({ session }: { session: FlightSession }) {
 }
 
 export function StationScene({ session }: { session: FlightSession }) {
-  const fixture = hangarFixture(session);
   const [nearby, setNearby] = useState<StationDefinition[]>([]);
-  const [showApproachLights, setShowApproachLights] = useState(false);
   useEffect(() => {
     const update = () => {
-      const distance = fixture
-        ? stationPose(session.renderWorld, fixture).position.distanceTo(session.viewerPosition)
-        : Infinity;
-      setShowApproachLights((present) => distance < (present ? 6500 : 5000));
       setNearby((old) => {
         const next = (session.renderWorld.definition.stations ?? []).filter(
           (station) =>
@@ -322,16 +283,11 @@ export function StationScene({ session }: { session: FlightSession }) {
     update();
     const timer = setInterval(update, 250);
     return () => clearInterval(timer);
-  }, [session, fixture]);
+  }, [session]);
   return (
     <>
       {nearby.map((station) => (
-        <Station
-          key={station.id}
-          station={station}
-          session={session}
-          showApproachLights={showApproachLights && station === fixture}
-        />
+        <Station key={station.id} station={station} session={session} />
       ))}
       <DockingGuide session={session} />
     </>

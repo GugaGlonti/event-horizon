@@ -1,11 +1,11 @@
 import type { Box } from '@/engine/physics/capsule';
 import { junctionZ, passageHalf } from '@/engine/stations/berthLinks';
-import { mantaBlockers, mantaOrigin } from '@/engine/stations/mantaLounge';
-import { surveyBerth, surveyHall } from '@/engine/stations/solara';
+import { keel, orreryEndX } from '@/engine/stations/eclipse';
+import { surveyHall } from '@/engine/stations/solara';
 import { box } from './boardingLayout';
 import type { Tread } from './deck';
+import { eclipseApron } from './eclipseApron';
 import { surveyDeckY } from './surveyWorkshop';
-import type { OrbitalSite } from './walkingPorts';
 import { walkingPorts } from './walkingPorts';
 
 const { gate, mouth, front, padX } = surveyHall;
@@ -13,23 +13,17 @@ const link = { gate, mouth, front, padX };
 // Berth coordinates. Only the pressure gallery is interchangeable. Each
 // destination has its own bounds and furnishings beyond its forward sill.
 export const orbitalHalls = {
-  orbital: {
-    ...link,
-    site: 'orbital',
-    name: 'Gate 01 Lounge',
-    roomZ: mantaOrigin[2] - surveyBerth[2],
-    left: -13,
-    right: 13,
-    back: -102,
-  },
   eclipse: {
     ...link,
     site: 'eclipse',
     name: 'Eclipse Observatory',
-    roomZ: -66,
-    left: -20,
+    roomZ: keel.roomZ - keel.berth,
+    gate: keel.roomX,
+    front: keel.roomZ - 6 - keel.berth,
+    mouth: 14 - keel.berth,
+    left: orreryEndX(20, true),
     right: 20,
-    back: -78,
+    back: keel.roomZ - keel.berth + 6,
   },
   foundry: {
     ...link,
@@ -41,9 +35,13 @@ export const orbitalHalls = {
     back: -114,
   },
 } as const;
-export type OrbitalHall = (typeof orbitalHalls)[OrbitalSite];
+export type OrbitalHall = (typeof orbitalHalls)[keyof typeof orbitalHalls];
 
 export function orbitalDeck({ site, roomZ, left, right, back }: OrbitalHall, branch?: number) {
+  if (site === 'eclipse') {
+    const { floor, walls } = eclipseApron('berth-1');
+    return { floorPlan: floor, walls };
+  }
   const floorPlan: Tread[] = [];
   const walls: Box[] = [];
   function floor(x: number, z: number, width: number, depth: number, y = 0, grade = 0) {
@@ -67,16 +65,12 @@ export function orbitalDeck({ site, roomZ, left, right, back }: OrbitalHall, bra
   const middle = (back + front) / 2 - roomZ;
   floor(0, galleryZ, 6, mouth - front);
   floor(center, middle, right - left, front - back);
-  if (site === 'orbital') {
-    for (const [x, z, width, depth, h, yaw] of mantaBlockers) wall(x, z, width, depth, h, 0, yaw);
-  } else wall(center, back - roomZ, right - left, 0.3);
+  wall(center, back - roomZ, right - left, 0.3);
   for (const end of [left, right]) {
     const sign = Math.sign(end);
     const edge = sign * 2.85;
-    if (site !== 'orbital') {
-      wall(end, middle, 0.24, front - back);
-      wall((edge + end) / 2, sill, Math.abs(edge - end), 0.3);
-    }
+    wall(end, middle, 0.24, front - back);
+    wall((edge + end) / 2, sill, Math.abs(edge - end), 0.3);
     if (sign === branch) {
       const cross = junctionZ(walkingPorts[site].station);
       for (const [a, b] of [
@@ -86,16 +80,6 @@ export function orbitalDeck({ site, roomZ, left, right, back }: OrbitalHall, bra
         wall(edge, (a + b) / 2 - roomZ, 0.25, b - a);
     } else wall(edge, galleryZ, 0.25, mouth - front);
     wall(sign * 2.25, mouth - roomZ, 1.5, 0.18);
-  }
-  if (site === 'eclipse') {
-    wall(-11.5, 0, 17, 24);
-    wall(18.4, 0, 3.2, 11.8, 0.4);
-    wall(-1.5, -8.9, 3, 6.2);
-    wall(10, -9, 20, 6);
-    wall(11.5, 9, 17, 6);
-    wall(10, 0.92, 4.7, 3.25, 1.05);
-    wall(10, -4.86, 12, 1.35, 1.45);
-    wall(11, 5, 16, 1.7, 4.5);
   }
   if (site === 'foundry') {
     wall(-4.3, 1, 3, 7, 1.15);

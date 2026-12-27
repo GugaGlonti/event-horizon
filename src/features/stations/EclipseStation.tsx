@@ -1,13 +1,27 @@
-import { useEffect, useMemo } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   AdditiveBlending,
   DoubleSide,
+  type Mesh,
   type MeshBasicMaterial,
   type MeshStandardMaterial,
 } from 'three';
-import { eclipseRoom, eclipseShield } from '@/engine/stations/eclipse';
+import {
+  eclipseCar,
+  eclipseDoor,
+  eclipseRoom,
+  keel,
+  orreryAxisHeight,
+  orreryMidX,
+} from '@/engine/stations/eclipse';
+import type { FlightSession } from '@/features/flight/FlightSession';
 import { reserveVisualBytes } from '@/features/planets/rendering/visualBudget';
+import { coronaFinish, shieldFinish, trussFinish } from './eclipseFinish';
 import { eclipseGeometry } from './eclipseGeometry';
+import { podFinish } from './eclipsePodFinish';
+
+const finishes = { shield: shieldFinish, truss: trussFinish, pod: podFinish };
 
 type Shader = Parameters<MeshStandardMaterial['onBeforeCompile']>[0];
 function local(shader: Shader) {
@@ -37,22 +51,39 @@ const metal = (shader: Shader) => {
   float catchLight=pow(max(0.,dot(normal,normalize(normalize(vViewPosition)+vec3(.35,.68,.5)))),18.);
   outgoingLight=outgoingLight*.082+surface*vec3(1.,.839,.65)*(lighting+.12*noise)*(.67+.33*brush)
     +(.084*edge+.22*catchLight)*vec3(1.,.8,.61);
-  if(abs(p.x-${eclipseShield.x}.)<3.51&&max(surface.r,surface.g)<.04)outgoingLight=surface*vec3(.69,.7,.72);
+  // Brushed metal on the vertical shaft and cylindrical gangways.
+  vec3 q = p - vec3(${keel.mastX}, ${keel.y}, ${keel.mastZ});
+  if ((abs(q.x) < 12. && abs(q.z) < 12. && q.y > 10. && q.y < 69.) ||
+      (q.z > 15. && q.z < 35. && abs(q.y)<3.4 && surface.r > .14)) {
+    vec3 eye = inverseTransformDirection(normalize(vViewPosition),viewMatrix);
+    vec3 refl=reflect(-eye,n);
+    float glint=pow(max(0.,dot(refl,normalize(vec3(.39,.24,.89)))),11.);
+    float strip=pow(max(0.,dot(n,normalize(vec3(-.64,.12,.76)))),28.);
+    outgoingLight=surface*vec3(1.,.92,.8)*(.09+pow(max(0.,dot(n,normalize(vec3(-.53,.61,.58)))),2.)*.86)
+        +mix(surface,vec3(1.,.78,.5),.46)*(.96*glint+.42*strip+.13*edge);
+  }
   #include <opaque_fragment>`,
   );
 };
 const interior = (shader: Shader) => {
   local(shader);
-  shader.fragmentShader = shader.fragmentShader.replace(
-    '#include <opaque_fragment>',
+  shader.fragmentShader =
     `
+ vec2 fixtureOffset(vec2 xz){
+   if(xz.x < -3.) return vec2(mod(xz.x+3.,4.5)-2.25,abs(xz.y)-5.18);
+   return vec2(mod(xz.x-1.955,4.7)-2.35,abs(xz.y)-4.96);
+ }
+ ` +
+    shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
  vec3 p=vEclipse-vec3(${eclipseRoom.join(',')});
  vec3 N=normalize(vFace);
  vec3 viewDir=normalize(vViewPosition);
  float fresnel=pow(1.-clamp(dot(normal,viewDir),0.,1.),3.);
  float distanceLamp=length(p-vec3(9.,2.,1.54));
  float lamp=1./(1.+distanceLamp*distanceLamp);
- vec3 aux=vec3(mod(p.x-1.955,4.7)-2.35,p.y-2.21,abs(p.z)-4.96);
+ vec3 aux=vec3(fixtureOffset(p.xz),p.y-2.21);
  float fixture=1./(.31+dot(aux,aux));
  float bounce=exp(-abs(p.y-.05)*2.)*(.54+.46*cos(4.3*p.z));
  float grain=fract(sin(dot(floor(p.xy*341.+p.z*129.),vec2(3.63,27.2)))*1437.4);
@@ -60,8 +91,8 @@ const interior = (shader: Shader) => {
  vec3 tint=vec3(.13,.116,.111)+warm*(.104+.49*fixture+1.85*lamp+.12*bounce);
  float shade=.42+.63*abs(dot(N,normalize(vec3(.4,.83,.3))));
  float occlusion=1.-.4*exp(-abs(p.y)*3.9)-.23*exp(-abs(abs(p.z)-4.21)*3.);
- float ring=length(p.yz-vec2(3.8,-.91));
- if(p.x>16.5){
+ float ring=length(p.yz-vec2(${orreryAxisHeight.toFixed(1)},0.));
+ if(abs(p.x-(${orreryMidX.toFixed(1)}))>${(16.5 - orreryMidX).toFixed(1)}){
    float ribLight=exp(-abs(ring-4.8)*1.32);
    float gasket=.62+.38*smoothstep(.003,.027,abs(fract(ring*6.)-.5));
    tint*=gasket*(1.+.83*ribLight);
@@ -81,30 +112,14 @@ const interior = (shader: Shader) => {
  if(p.y<.03&&abs(N.y)>.88){
    vec3 reflected=inverseTransformDirection(reflect(-viewDir,normal),viewMatrix);
    vec2 reflectedLamp=p.xz+reflected.xz*2.18/max(.04,reflected.y);
-   vec2 offset=vec2(mod(reflectedLamp.x-1.955,4.7)-2.35,abs(reflectedLamp.y)-4.96);
+   vec2 offset=fixtureOffset(reflectedLamp);
    float floorLamp=exp(-abs(offset.y)*.86-abs(offset.x)*1.85);
    float strip=.12*exp(-abs(abs(p.z)-3.36)*3.)+.067*exp(-abs(p.z-.72)*1.8);
    float foot=clamp(2.*abs(length((p.xz-vec2(10.,.92))*vec2(.65,1.))-1.48),0.,1.);
    outgoingLight=outgoingLight*(.42+.2*foot)+warm*(strip+.48*floorLamp)*(.39+.61*grain);
  }
  #include <opaque_fragment>`,
-  );
-};
-const halo: MeshBasicMaterial['onBeforeCompile'] = (shader) => {
-  local(shader);
-  shader.fragmentShader = shader.fragmentShader.replace(
-    '#include <color_fragment>',
-    `#include <color_fragment>
-  vec2 spot=(vEclipse.yz-vec2(${eclipseShield.y}.,${eclipseShield.z}.))/${eclipseShield.radius}.;
-  float t=atan(spot.x,spot.y);float r=length(spot)-1.0;
-  if(r<-.02||r>.48)discard;
-  float flare=pow(.5+.5*cos(t*17.+1.2*sin(34.*t)),3.);
-  float streak=.5+.24*sin(t*363.+4.*sin(18.*t))+.26*sin(t*733.);
-  float f=max(0.,r);
-  float glow=exp(-f*65.)*.7+exp(-f*(22.-8.*flare))*(.09+.38*streak+.14*flare);
-  diffuseColor.rgb=vec3(1.,.64,.31)*glow;
- `,
-  );
+    );
 };
 const windowFinish: MeshBasicMaterial['onBeforeCompile'] = (shader) => {
   shader.fragmentShader = shader.fragmentShader.replace(
@@ -112,8 +127,21 @@ const windowFinish: MeshBasicMaterial['onBeforeCompile'] = (shader) => {
     '#include <color_fragment>\n diffuseColor.a*=.043;',
   );
 };
-export function EclipseStation() {
+export function EclipseStation({ session }: { session: FlightSession }) {
   const pieces = useMemo(eclipseGeometry, []);
+  const meshes = useRef<(Mesh | null)[]>([]);
+  useFrame(() => {
+    const time = session.renderWorld.time;
+    for (let i = 0; i < pieces.length; i++) {
+      const piece = pieces[i];
+      const mesh = meshes.current[i];
+      if (!mesh || !piece?.motion) continue;
+      mesh.position.y =
+        piece.motion === 'lift'
+          ? eclipseCar(time) - keel.deck
+          : 4.1 * eclipseDoor(time, piece.motion === 'upper');
+    }
+  });
   useEffect(() => {
     let bytes = 0;
     for (const { geometry: g } of pieces) {
@@ -128,8 +156,14 @@ export function EclipseStation() {
   }, [pieces]);
   return (
     <>
-      {pieces.map(({ name, material, geometry }) => (
-        <mesh key={geometry.uuid} name={name}>
+      {pieces.map(({ name, material, geometry }, i) => (
+        <mesh
+          key={geometry.uuid}
+          name={name}
+          ref={(mesh) => {
+            meshes.current[i] = mesh;
+          }}
+        >
           <primitive attach="geometry" object={geometry} />
           {material === 'metal' || material === 'interior' ? (
             <meshStandardMaterial
@@ -140,6 +174,14 @@ export function EclipseStation() {
               roughness={0.43}
               onBeforeCompile={material === 'metal' ? metal : interior}
             />
+          ) : material === 'shield' || material === 'truss' || material === 'pod' ? (
+            <meshBasicMaterial
+              vertexColors
+              side={DoubleSide}
+              alphaHash
+              toneMapped={false}
+              onBeforeCompile={finishes[material]}
+            />
           ) : material === 'corona' ? (
             <meshBasicMaterial
               transparent
@@ -148,7 +190,7 @@ export function EclipseStation() {
               blending={AdditiveBlending}
               side={DoubleSide}
               toneMapped={false}
-              onBeforeCompile={halo}
+              onBeforeCompile={coronaFinish}
             />
           ) : material === 'glass' ? (
             <meshBasicMaterial

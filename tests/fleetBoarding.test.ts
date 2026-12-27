@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { boardingLayouts } from '@/engine/characters/boardingLayout';
 import { neutralWalk } from '@/engine/characters/CharacterController';
-import {
-  AccessPose,
-  deckFixtures,
-  ShipBoarding,
-  serviceDeck,
-  surveyDeckY,
-} from '@/engine/characters/peregrineBoarding';
+import { AccessPose, ShipBoarding, surveyDeckY } from '@/engine/characters/peregrineBoarding';
+import { deckFixtures, serviceDeck } from './boardingFixture';
 
 const fleet = Object.values(boardingLayouts).filter((layout) => layout.model !== 'peregrine');
 

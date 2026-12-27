@@ -175,14 +175,15 @@ describe('authoritative station operations', () => {
     expect(f.operations.state('a').portId).toBe(f.port.id);
   });
 
-  it('resolves every city to an accessible pad and every orbital to three berths', () => {
+  it('resolves every city to an accessible pad and every orbital to its individual berths', () => {
     for (const system of SYSTEMS) {
       const world = new MultiplayerWorld(system.id);
       const pilot = world.addPlayer('pilot', 'Pilot');
       const operations = world.simulation.stations;
       if (!operations) throw new Error('Station authority missing');
       for (const station of system.stations ?? []) {
-        if (!station.surfaceAnchor) expect(station.ports).toHaveLength(3);
+        if (!station.surfaceAnchor)
+          expect(station.ports).toHaveLength(station.id === 'solara-orbital' ? 6 : 3);
         for (const port of station.ports) {
           const pose = portPose(world.system, station, port);
           pilot.ship.controller.relocate(pose.approach, pose.orientation);
@@ -222,7 +223,9 @@ describe('authoritative station operations', () => {
       expect(f.a.ship.position.distanceTo(previous)).toBeLessThanOrEqual(
         DOCKING_CONFIG.requestMaxSpeed / 120 + 1e-6,
       );
-      if (f.a.ship.position.distanceTo(f.pose.approach) < 1) gateSpeed = f.a.ship.velocity.length();
+      // Guidance can cut the corner once the overhead point is visible.
+      if (previous.z >= f.pose.approach.z && f.a.ship.position.z <= f.pose.approach.z)
+        gateSpeed = f.a.ship.velocity.length();
       expect(f.a.ship.command.fire).toBe(false);
     }
     expect(gateSpeed).toBeGreaterThan(100);
@@ -397,7 +400,10 @@ describe('authoritative station operations', () => {
     expect(traceStation(f.world.system, point(0, -25, 50), point(0, -100, 50), 5)?.normal.y).toBe(
       1,
     );
-    expect(traceStation(f.world.system, point(0, 20, 600), point(0, 20, -600), 5)).not.toBeNull();
+    expect(traceStation(f.world.system, point(0, 20, 600), point(0, 20, -600), 5)).toBeNull();
+    expect(
+      traceStation(f.world.system, point(108, 20, 600), point(108, 20, -600), 5),
+    ).not.toBeNull();
   });
 });
 
@@ -506,7 +512,7 @@ it('holds a blocked takeoff path and releases controls only beyond the hangar mo
   f.operations.step(1);
   const held = f.a.ship.position.clone();
   expect(f.a.ship.velocity.length()).toBeGreaterThan(0);
-  f.move('b', held.clone().add(new Vector3(0, 0, 30)));
+  f.move('b', held.clone().addScaledVector(f.pose.exit.clone().sub(held).normalize(), 30));
   f.operations.step(1);
   f.operations.step(1);
   expect(f.a.ship.position.toArray()).toEqual(held.toArray());
@@ -515,7 +521,7 @@ it('holds a blocked takeoff path and releases controls only beyond the hangar mo
   for (let i = 0; i < 480; i++) f.operations.step(1 / 120);
   expect(f.operations.state('a').phase).toBe('none');
   expect(f.a.ship.position.z - stationPose(f.world.system, f.station).position.z).toBeGreaterThan(
-    250,
+    124 + DOCKING_CONFIG.departureClearance - 0.01,
   );
 });
 

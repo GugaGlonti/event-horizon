@@ -1,32 +1,25 @@
 import { useEffect, useMemo } from 'react';
-import { BoxGeometry, type BufferGeometry, type Group, Mesh } from 'three';
+import { type BufferGeometry, type Group, Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
-import { orbitalSite, type PortSite } from '@/engine/characters/walkingPorts';
 import { haven } from '@/engine/stations/haven';
 import { helios } from '@/engine/stations/helios';
 import { serviceFit } from '@/engine/stations/portModules';
+import type { SurfaceSite } from '@/engine/stations/portServices';
 import { rime } from '@/engine/stations/rime';
-import { surveyHall } from '@/engine/stations/solara';
 import { Fabricator, paintShop } from '@/features/structures/fabrication';
 import { bed, imager } from '@/features/structures/kits/medical';
 import { frame } from '@/features/structures/passengerParts';
 
 // Bake the original gallery frame and medical models at the public-room
 // clearances. One batch for each finish at the port, independent of occupancy.
-export function portInserts(site: PortSite) {
-  const orbital = orbitalSite(site);
-  const port = orbital ? surveyHall : { helios, haven, rime }[site];
-  const shop = paintShop(
-    orbital ? 'Solara Orbital' : site === 'haven' ? 'Pelagos Haven' : 'Port Helios',
-    'Daylight',
-    false,
-  );
-  const level = surveyDeckY + (orbital ? 0 : 8);
+export function portInserts(site: SurfaceSite) {
+  const port = { helios, haven, rime }[site];
+  const shop = paintShop(site === 'haven' ? 'Pelagos Haven' : 'Port Helios', 'Daylight', false);
+  const level = surveyDeckY + 8;
   const b = new Fabricator(shop);
   const shell: BufferGeometry[] = [],
-    lit: BufferGeometry[] = [],
-    glazing: BufferGeometry[] = [];
+    lit: BufferGeometry[] = [];
   const place = (
     g: Group,
     id: string,
@@ -48,37 +41,18 @@ export function portInserts(site: PortSite) {
   };
   try {
     for (const x of port.padX) {
-      // The port-facing wall of the observation bay has a continuous seal.
-      // Only surface lounges have an open exit to the apron ramp.
-      const pane = (w: number, d: number, u: number, z: number) => {
-        const g = new BoxGeometry(w, 2.44, d).toNonIndexed().translate(x + u, level + 1.68, z);
-        if (import.meta.env.DEV)
-          g.userData.owner = `ConcourseScene/Boarding lounge#${orbital ? 'survey' : x}`;
-        glazing.push(g);
-      };
-      pane(0.053, 9.3, 22, -4.6);
-      if (orbital) pane(3.8, 0.053, 18, 0);
-      place(
-        frame(b),
-        `passengerParts/Frame#${x}`,
-        x + port.gate,
-        port.front + 1.6,
-        1.04,
-        orbital ? 0.81 : 0.92,
-        1,
-      );
+      place(frame(b), `passengerParts/Frame#${x}`, x + port.gate, port.front + 1.6, 1.04, 0.92, 1);
     }
-    if (!orbital)
-      for (const {
-        model,
-        key,
-        at: [x, , z],
-      } of serviceFit(site)) {
-        if (model !== 'Diagnostic bed') continue;
-        place(bed(b, true), `medical/Scanner bed#${key}`, x, z, 0.69, 0.78, 0.94);
-        place(imager(b), `medical/Imager#${key}`, x, z - 0.65, 0.69, 0.78, 0.94);
-      }
-    return [shell, lit, glazing].map((parts) => {
+    for (const {
+      model,
+      key,
+      at: [x, , z],
+    } of serviceFit(site)) {
+      if (model !== 'Diagnostic bed') continue;
+      place(bed(b, true), `medical/Scanner bed#${key}`, x, z, 0.69, 0.78, 0.94);
+      place(imager(b), `medical/Imager#${key}`, x, z - 0.65, 0.69, 0.78, 0.94);
+    }
+    return [shell, lit].map((parts) => {
       const geo = mergeGeometries(parts);
       if (import.meta.env.DEV) {
         let start = 0;
@@ -91,12 +65,12 @@ export function portInserts(site: PortSite) {
       return geo;
     });
   } finally {
-    for (const part of [...shell, ...lit, ...glazing]) part.dispose();
+    for (const part of [...shell, ...lit]) part.dispose();
     shop.dispose();
   }
 }
 
-export function PortInserts({ site }: { site: PortSite }) {
+export function PortInserts({ site }: { site: SurfaceSite }) {
   const batches = useMemo(() => portInserts(site), [site]);
   useEffect(
     () => () => {
@@ -104,8 +78,8 @@ export function PortInserts({ site }: { site: PortSite }) {
     },
     [batches],
   );
-  const [shell, lit, glazing] = batches;
-  if (!shell || !lit || !glazing) throw Error('Missing port inserts');
+  const [shell, lit] = batches;
+  if (!shell || !lit) throw Error('Missing port inserts');
   return (
     <>
       <mesh>
@@ -115,17 +89,6 @@ export function PortInserts({ site }: { site: PortSite }) {
       <mesh>
         <primitive attach="geometry" object={lit} />
         <meshBasicMaterial vertexColors toneMapped={false} />
-      </mesh>
-      <mesh>
-        <primitive attach="geometry" object={glazing} />
-        <meshStandardMaterial
-          color="#80ccdf"
-          transparent
-          opacity={0.19}
-          depthWrite={false}
-          roughness={0.18}
-          metalness={0.24}
-        />
       </mesh>
     </>
   );

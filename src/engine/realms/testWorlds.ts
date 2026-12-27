@@ -873,7 +873,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
             location: {
               kind: 'berth',
               station: 'solara-orbital',
-              approach: [0, 58, 60],
+              approach: [0, 4, 370],
               pitch: -0.087,
             },
           },
@@ -885,8 +885,8 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
             location: {
               kind: 'berth',
               station: 'solara-orbital',
-              approach: [-4, -21, -299],
-              pitch: 0.006,
+              approach: [-4, -68, -214],
+              pitch: -0.16,
             },
           },
           {
@@ -897,7 +897,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
             location: {
               kind: 'berth',
               station: 'solara-orbital',
-              approach: [0, 170, 1960],
+              approach: [0, 29, 2090],
               pitch: -0.035,
             },
           },
