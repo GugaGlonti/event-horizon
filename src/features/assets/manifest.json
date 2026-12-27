@@ -2066,6 +2066,89 @@
       "rawBytes": 1891056
     },
     {
+      "id": "crew-bastion",
+      "name": "Bastion",
+      "role": "Treaty courier · Galápagos giant tortoise",
+      "category": "character",
+      "source": "assets-source/reptiles.py",
+      "sourceHash": "c71ee508d75a678953e05367099da438e2aa811e8b0493a08ae932c08458765d",
+      "file": "crew-bastion.697684df6162.glb",
+      "hash": "697684df6162e99a864359e46f772f539b8a6f1b09da4edf77f6133c222d2796",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.86838, 0.82444, 1.43464],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 37080,
+          "vertices": 19202,
+          "draws": 1,
+          "minimum": [-0.43419, -0.00031, -0.88168],
+          "maximum": [0.43419, 0.82413, 0.55296]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.4119085901766084, -0.16436085104942322],
+          "halfExtents": [0.43419039249420166, 0.4122204548330046, 0.7173181474208832]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3.6
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.83333
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.66667
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.73333
+        },
+        {
+          "name": "Retract",
+          "seconds": 2.16667
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 770568,
+      "rawBytes": 1907972
+    },
+    {
       "id": "crew-blende",
       "name": "Blende",
       "role": "Observatory technician · Pygmy slow loris",
@@ -2270,6 +2353,89 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 857408,
       "rawBytes": 1654240
+    },
+    {
+      "id": "crew-brindle",
+      "name": "Brindle",
+      "role": "Contraband courier · Frilled lizard",
+      "category": "character",
+      "source": "assets-source/reptiles.py",
+      "sourceHash": "c589bac399866cfd7e72a1a469b83a5c6184e88ebbbedb09032f2212115329e8",
+      "file": "crew-brindle.ccd394c4b72e.glb",
+      "hash": "ccd394c4b72e5a8724c3a7f17b9ed891811899fa3bd481558a94a1c0810c513b",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.60966, 0.62861, 1.31362],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 31112,
+          "vertices": 15852,
+          "draws": 1,
+          "minimum": [-0.30483, 0, -0.58409],
+          "maximum": [0.30483, 0.62861, 0.72953]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.3143056035041809, 0.07271775603294373],
+          "halfExtents": [0.3048282563686371, 0.3143056035041809, 0.6568091809749603]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3.6
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.83333
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.66667
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.8
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 739904,
+      "rawBytes": 1696136
     },
     {
       "id": "crew-bulkhead",
@@ -2819,6 +2985,93 @@
       "rawBytes": 2002628
     },
     {
+      "id": "crew-cowl",
+      "name": "Cowl",
+      "role": "Witness escort · Spectacled cobra",
+      "category": "character",
+      "source": "assets-source/reptiles.py",
+      "sourceHash": "9b03a47a0292b622808325a0c477302becfe639b61cd86f2902f450560315f2f",
+      "file": "crew-cowl.33ef106cc44c.glb",
+      "hash": "33ef106cc44c5289b25abeaf1e0ec22b8743e288ad1aa0e7ff83e8a1aa94d019",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.68974, 0.73071, 0.94797],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 27448,
+          "vertices": 13816,
+          "draws": 1,
+          "minimum": [-0.34789, 0.00012, -0.43246],
+          "maximum": [0.34185, 0.73083, 0.51551]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [-0.0030244439840316772, 0.36547527879156405, 0.041524291038513184],
+          "halfExtents": [0.34486986696720123, 0.36535360247216886, 0.473984956741333]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3.6
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.83333
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.66667
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Slither",
+          "seconds": 1.4
+        },
+        {
+          "name": "Coil",
+          "seconds": 2.1
+        },
+        {
+          "name": "Hood",
+          "seconds": 1.63333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 687528,
+      "rawBytes": 1549796
+    },
+    {
       "id": "crew-crosswind",
       "name": "Crosswind",
       "role": "Escort pilot · Peregrine falcon",
@@ -3039,6 +3292,168 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 1481452,
       "rawBytes": 2759420
+    },
+    {
+      "id": "crew-damson",
+      "name": "Damson",
+      "role": "Relief dispatcher · Crested gecko",
+      "category": "character",
+      "source": "assets-source/reptiles.py",
+      "sourceHash": "c57ea3fc350d0e8b83fa6ee9bf69ce6d01678d763e77496e1c9f8ce1c356c15a",
+      "file": "crew-damson.e4033616a9ae.glb",
+      "hash": "e4033616a9ae1d91a31b3fe86ae72cc0b5d4d68fb853c1c93c31767cf99c3ba0",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.38892, 0.42212, 0.81368],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 33596,
+          "vertices": 17584,
+          "draws": 1,
+          "minimum": [-0.19446, 0, -0.34525],
+          "maximum": [0.19446, 0.42212, 0.46843]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.21106001734733582, 0.06159020960330963],
+          "halfExtents": [0.19446134567260742, 0.21106001734733582, 0.406842902302742]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3.6
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.83333
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.66667
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.8
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 777876,
+      "rawBytes": 1837028
+    },
+    {
+      "id": "crew-ephemeris",
+      "name": "Ephemeris",
+      "role": "Occultation astronomer · Tuatara",
+      "category": "character",
+      "source": "assets-source/reptiles.py",
+      "sourceHash": "3841ca42bc808bce5e0f2f945c7d29a4056a4934b4d995ccc19a23cbdd1ed327",
+      "file": "crew-ephemeris.b98744fbf7c6.glb",
+      "hash": "b98744fbf7c64628a9db97529a55f8fbbe2cf8898a8fe07210a5a8940e655ced",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.55832, 0.57146, 1.21001],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 33120,
+          "vertices": 17122,
+          "draws": 1,
+          "minimum": [-0.27916, 0, -0.54192],
+          "maximum": [0.27916, 0.57146, 0.66809]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.28572878241539, 0.06308895349502563],
+          "halfExtents": [0.2791585326194763, 0.28572878241539, 0.6050041913986206]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3.6
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.83333
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.66667
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 741968,
+      "rawBytes": 1764064
     },
     {
       "id": "crew-fetch",
@@ -3467,6 +3882,89 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 980440,
       "rawBytes": 1794532
+    },
+    {
+      "id": "crew-glint",
+      "name": "Glint",
+      "role": "Station electrician · Leopard gecko",
+      "category": "character",
+      "source": "assets-source/reptiles.py",
+      "sourceHash": "288b68991b875482cdc502ab83c949881c0f049a3b57e0a1e55c1ebb73252871",
+      "file": "crew-glint.92901e038404.glb",
+      "hash": "92901e038404664f8276fa6f5e53ed4c322ca312fd58da8ceec893b4fadb0af9",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.4208, 0.45144, 0.77726],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 31852,
+          "vertices": 16672,
+          "draws": 1,
+          "minimum": [-0.2104, 0, -0.38737],
+          "maximum": [0.2104, 0.45144, 0.38989]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.22572001814842224, 0.0012610852718353271],
+          "halfExtents": [0.2104008048772812, 0.22572001814842224, 0.38862961530685425]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3.6
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.83333
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.66667
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.8
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 745900,
+      "rawBytes": 1753444
     },
     {
       "id": "crew-gravel",
@@ -3980,6 +4478,89 @@
       "rawBytes": 2817668
     },
     {
+      "id": "crew-keels",
+      "name": "Keels",
+      "role": "Dive supervisor · Hawksbill sea turtle",
+      "category": "character",
+      "source": "assets-source/reptiles.py",
+      "sourceHash": "bd55f1db2f4e7723defc4f2ef81f590dfd2e2f24fac8ceb6a8a24a085b8b3372",
+      "file": "crew-keels.ed9399d60637.glb",
+      "hash": "ed9399d606374722ee207016e2b91c67f9be573f0f60fabe52d5495cf8cb9c5a",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [1.0721, 0.53533, 1.10217],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 34296,
+          "vertices": 17674,
+          "draws": 1,
+          "minimum": [-0.53605, 0.00038, -0.65437],
+          "maximum": [0.53605, 0.53571, 0.4478]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.2680446484737331, -0.10328322649002075],
+          "halfExtents": [0.5360522866249084, 0.26766663997841533, 0.551082968711853]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3.6
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.83333
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.66667
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.73333
+        },
+        {
+          "name": "Swim",
+          "seconds": 1.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 691552,
+      "rawBytes": 1732188
+    },
+    {
       "id": "crew-keening",
       "name": "Keening",
       "role": "Search flight leader · Red-tailed hawk",
@@ -4091,6 +4672,85 @@
       "rawBytes": 2899572
     },
     {
+      "id": "crew-kiln",
+      "name": "Kiln",
+      "role": "Galley baker · Bearded dragon",
+      "category": "character",
+      "source": "assets-source/reptiles.py",
+      "sourceHash": "8ff6ad07d9521672dce4e0634eacb12b086a92f205061b02b17354dc95a2d35b",
+      "file": "crew-kiln.aecba0f85c43.glb",
+      "hash": "aecba0f85c43a26f1e3b2b2a118222bbc1065433acd80d34215866695c896481",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.51982, 0.62127, 1.09258],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 33036,
+          "vertices": 17066,
+          "draws": 1,
+          "minimum": [-0.25991, 0, -0.47056],
+          "maximum": [0.25991, 0.62127, 0.62202]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.3106350004673004, 0.07572649419307709],
+          "halfExtents": [0.25990620255470276, 0.3106350004673004, 0.546291247010231]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3.6
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.83333
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.66667
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 745676,
+      "rawBytes": 1759208
+    },
+    {
       "id": "crew-kite",
       "name": "Kite",
       "role": "Cartographer · Shiba Inu",
@@ -4200,6 +4860,85 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 983224,
       "rawBytes": 1772008
+    },
+    {
+      "id": "crew-knurl",
+      "name": "Knurl",
+      "role": "Demolition chief · Thorny devil",
+      "category": "character",
+      "source": "assets-source/reptiles.py",
+      "sourceHash": "2179c1cbc1f7b9303f25faece0698c6a5013c9f2b5c30078fd62001509448fcf",
+      "file": "crew-knurl.6b4a30657f2d.glb",
+      "hash": "6b4a30657f2d4d28b91fdc90d6b948a3685df1c163239ffca6b059ecddae33d8",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.5904, 0.63664, 1.23369],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 33316,
+          "vertices": 16970,
+          "draws": 1,
+          "minimum": [-0.2952, 0, -0.5272],
+          "maximum": [0.2952, 0.63664, 0.70649]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.31832000613212585, 0.08964675664901733],
+          "halfExtents": [0.2952021062374115, 0.31832000613212585, 0.61684250831604]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3.6
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.83333
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.66667
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 749328,
+      "rawBytes": 1752936
     },
     {
       "id": "crew-larkspur",
@@ -5585,6 +6324,89 @@
       "rawBytes": 1449092
     },
     {
+      "id": "crew-plimsoll",
+      "name": "Plimsoll",
+      "role": "Harbour pilot · Marine iguana",
+      "category": "character",
+      "source": "assets-source/reptiles.py",
+      "sourceHash": "2d37ce6136f05d7e9ff4394a8300429898fc2f86ddd1edd3bd7520ba9830b290",
+      "file": "crew-plimsoll.759ff221974a.glb",
+      "hash": "759ff221974a8ae6416fb2aa3e4e5711c42933d16c320c685640c15eb39c87ea",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.74442, 0.61114, 1.5485],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 30592,
+          "vertices": 15562,
+          "draws": 1,
+          "minimum": [-0.37221, 0, -0.65771],
+          "maximum": [0.37221, 0.61114, 0.89079]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.30557170510292053, 0.1165420413017273],
+          "halfExtents": [0.3722113370895386, 0.30557170510292053, 0.7742487192153931]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3.6
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.83333
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.66667
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Swim",
+          "seconds": 1.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 723824,
+      "rawBytes": 1652592
+    },
+    {
       "id": "crew-plumb",
       "name": "Plumb",
       "role": "Convoy navigator · Bornean orangutan",
@@ -5686,6 +6508,89 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 880676,
       "rawBytes": 1711512
+    },
+    {
+      "id": "crew-plumbline",
+      "name": "Plumbline",
+      "role": "Structural surveyor · Jackson’s chameleon",
+      "category": "character",
+      "source": "assets-source/reptiles.py",
+      "sourceHash": "5bf56f5cb3459f5d08f6c2a956cfe64206c91aabc1b2753a0ed38bfd57f9cfae",
+      "file": "crew-plumbline.e7008d8b2b08.glb",
+      "hash": "e7008d8b2b0809797ec0fc4fc445a21e0f38494bc913dd27b87e136bb9c30946",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.5134, 0.6029, 0.84937],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 33680,
+          "vertices": 17472,
+          "draws": 1,
+          "minimum": [-0.2567, 0, -0.47405],
+          "maximum": [0.2567, 0.6029, 0.37532]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.30145174264907837, -0.049365341663360596],
+          "halfExtents": [0.25669750571250916, 0.30145174264907837, 0.4246857464313507]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3.6
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.83333
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.66667
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.8
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 771600,
+      "rawBytes": 1828728
     },
     {
       "id": "crew-plummet",
@@ -7166,6 +8071,85 @@
       "rawBytes": 1911592
     },
     {
+      "id": "crew-shingle",
+      "name": "Shingle",
+      "role": "Scrapyard derby driver · Shingleback skink",
+      "category": "character",
+      "source": "assets-source/reptiles.py",
+      "sourceHash": "457cd47995e08b9c1e77bf8b5d8bff8ec0bca774cc21b7e59e39fc134db0dce7",
+      "file": "crew-shingle.f8757002a91f.glb",
+      "hash": "f8757002a91f1acfcdda4df950e0a590f5fe8d886a68ceff6bb7b79e443a52e3",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.60966, 0.53212, 0.95851],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 31428,
+          "vertices": 16010,
+          "draws": 1,
+          "minimum": [-0.30483, 0, -0.57275],
+          "maximum": [0.30483, 0.53212, 0.38576]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.26605892181396484, -0.09349633753299713],
+          "halfExtents": [0.3048282563686371, 0.26605892181396484, 0.47925780713558197]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3.6
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.83333
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.66667
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 717612,
+      "rawBytes": 1664932
+    },
+    {
       "id": "crew-shortstack",
       "name": "Shortstack",
       "role": "Orbital traffic controller · Pembroke Welsh corgi",
@@ -7275,6 +8259,172 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 1084892,
       "rawBytes": 2047180
+    },
+    {
+      "id": "crew-silt",
+      "name": "Silt",
+      "role": "Port magnate · Saltwater crocodile",
+      "category": "character",
+      "source": "assets-source/reptiles.py",
+      "sourceHash": "bcaad3dbeed197fd23eff087eccc6bcc6f47e7cf9f7b1bdd3d953d0683df8753",
+      "file": "crew-silt.a06394a9a472.glb",
+      "hash": "a06394a9a472c808e7e0f17ba63130b2ae9271f50ceff03c6e8604ec5b69a552",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.97458, 0.84531, 2.67508],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 32488,
+          "vertices": 16558,
+          "draws": 1,
+          "minimum": [-0.48729, -0.00035, -1.1402],
+          "maximum": [0.48729, 0.84496, 1.53488]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.42230641447531525, 0.19734102487564087],
+          "halfExtents": [0.4872928261756897, 0.4226564208365744, 1.337542474269867]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3.6
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.83333
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.66667
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Swim",
+          "seconds": 1.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 759160,
+      "rawBytes": 1744492
+    },
+    {
+      "id": "crew-skid",
+      "name": "Skid",
+      "role": "Tug racer · Asian water monitor",
+      "category": "character",
+      "source": "assets-source/reptiles.py",
+      "sourceHash": "fc3c6006e576eaa0656eedbba2ca6063e389390f8c2593506beb0362374eeafb",
+      "file": "crew-skid.ca47b04cb15d.glb",
+      "hash": "ca47b04cb15d78276d5b55fd1d55160c17fc44162d61ad52b68a5575209e106d",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.65458, 0.62903, 1.7527],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 31308,
+          "vertices": 16148,
+          "draws": 1,
+          "minimum": [-0.32729, 0, -0.68001],
+          "maximum": [0.32729, 0.62903, 1.07269]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.31451475620269775, 0.1963382363319397],
+          "halfExtents": [0.32728928327560425, 0.31451475620269775, 0.8763472437858582]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3.6
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.83333
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.66667
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Swim",
+          "seconds": 1.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 729552,
+      "rawBytes": 1704464
     },
     {
       "id": "crew-snooze",
@@ -8335,6 +9485,93 @@
       "rawBytes": 1636236
     },
     {
+      "id": "crew-torque",
+      "name": "Torque",
+      "role": "Power broker · Emerald tree boa",
+      "category": "character",
+      "source": "assets-source/reptiles.py",
+      "sourceHash": "9d64f1b71cdb665ecd7185d052d4ef711c8bb54c9251b1b5af5f231251631693",
+      "file": "crew-torque.1c96e1005118.glb",
+      "hash": "1c96e1005118a247fb50ef783f8f1631ede37a318000bde9425bc62d174fd687",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.7229, 0.8031, 1.03266],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 26104,
+          "vertices": 13140,
+          "draws": 1,
+          "minimum": [-0.36462, 0.00013, -0.49237],
+          "maximum": [0.35828, 0.80323, 0.54029]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [-0.0031698495149612427, 0.4016806344370707, 0.023963943123817444],
+          "halfExtents": [0.3614501804113388, 0.40155310827685753, 0.5163294523954391]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3.6
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.83333
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.66667
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Slither",
+          "seconds": 1.4
+        },
+        {
+          "name": "Coil",
+          "seconds": 2.1
+        },
+        {
+          "name": "Climb",
+          "seconds": 1.8
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 652196,
+      "rawBytes": 1475392
+    },
+    {
       "id": "crew-tumble",
       "name": "Tumble",
       "role": "Salvage poacher · Common squirrel monkey",
@@ -8975,6 +10212,89 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 1019252,
       "rawBytes": 1886324
+    },
+    {
+      "id": "crew-warden",
+      "name": "Warden",
+      "role": "Prison contractor · Alligator snapping turtle",
+      "category": "character",
+      "source": "assets-source/reptiles.py",
+      "sourceHash": "d0e63d0295d37584852bdc66222b390817870618bcd03027f443eed64f93a4f7",
+      "file": "crew-warden.48747c9abc9a.glb",
+      "hash": "48747c9abc9aacb9b6437fa5740b1790e1e770f52e6099ebf5e4f4538f313c6a",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.86214, 0.85956, 1.94472],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 40028,
+          "vertices": 20400,
+          "draws": 1,
+          "minimum": [-0.43107, -0.00031, -0.88499],
+          "maximum": [0.43107, 0.85925, 1.05973]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0, 0.42946873370965477, 0.08737215399742126],
+          "halfExtents": [0.43106672167778015, 0.42977835472265724, 0.9723617136478424]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 3.6
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.83333
+        },
+        {
+          "name": "Listen",
+          "seconds": 1.66667
+        },
+        {
+          "name": "Talk",
+          "seconds": 1.6
+        },
+        {
+          "name": "Happy",
+          "seconds": 1.6
+        },
+        {
+          "name": "Angry",
+          "seconds": 1.6
+        },
+        {
+          "name": "Serious",
+          "seconds": 1.6
+        },
+        {
+          "name": "Stressed",
+          "seconds": 1.6
+        },
+        {
+          "name": "Laugh",
+          "seconds": 1.6
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.73333
+        },
+        {
+          "name": "Swim",
+          "seconds": 1.4
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 894444,
+      "rawBytes": 2104196
     },
     {
       "id": "crew-whiteout",

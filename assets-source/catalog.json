@@ -1042,5 +1042,165 @@
     "sourceDependencies": ["assets-source/crew.py"],
     "generator": "birds",
     "lods": 1
+  },
+  {
+    "id": "crew-glint",
+    "name": "Glint",
+    "category": "character",
+    "role": "Station electrician · Leopard gecko",
+    "source": "assets-source/reptiles.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "reptiles",
+    "lods": 1
+  },
+  {
+    "id": "crew-bastion",
+    "name": "Bastion",
+    "category": "character",
+    "role": "Treaty courier · Galápagos giant tortoise",
+    "source": "assets-source/reptiles.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "reptiles",
+    "lods": 1
+  },
+  {
+    "id": "crew-skid",
+    "name": "Skid",
+    "category": "character",
+    "role": "Tug racer · Asian water monitor",
+    "source": "assets-source/reptiles.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "reptiles",
+    "lods": 1
+  },
+  {
+    "id": "crew-silt",
+    "name": "Silt",
+    "category": "character",
+    "role": "Port magnate · Saltwater crocodile",
+    "source": "assets-source/reptiles.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "reptiles",
+    "lods": 1
+  },
+  {
+    "id": "crew-plumbline",
+    "name": "Plumbline",
+    "category": "character",
+    "role": "Structural surveyor · Jackson’s chameleon",
+    "source": "assets-source/reptiles.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "reptiles",
+    "lods": 1
+  },
+  {
+    "id": "crew-keels",
+    "name": "Keels",
+    "category": "character",
+    "role": "Dive supervisor · Hawksbill sea turtle",
+    "source": "assets-source/reptiles.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "reptiles",
+    "lods": 1
+  },
+  {
+    "id": "crew-cowl",
+    "name": "Cowl",
+    "category": "character",
+    "role": "Witness escort · Spectacled cobra",
+    "source": "assets-source/reptiles.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "reptiles",
+    "lods": 1
+  },
+  {
+    "id": "crew-knurl",
+    "name": "Knurl",
+    "category": "character",
+    "role": "Demolition chief · Thorny devil",
+    "source": "assets-source/reptiles.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "reptiles",
+    "lods": 1
+  },
+  {
+    "id": "crew-ephemeris",
+    "name": "Ephemeris",
+    "category": "character",
+    "role": "Occultation astronomer · Tuatara",
+    "source": "assets-source/reptiles.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "reptiles",
+    "lods": 1
+  },
+  {
+    "id": "crew-plimsoll",
+    "name": "Plimsoll",
+    "category": "character",
+    "role": "Harbour pilot · Marine iguana",
+    "source": "assets-source/reptiles.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "reptiles",
+    "lods": 1
+  },
+  {
+    "id": "crew-damson",
+    "name": "Damson",
+    "category": "character",
+    "role": "Relief dispatcher · Crested gecko",
+    "source": "assets-source/reptiles.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "reptiles",
+    "lods": 1
+  },
+  {
+    "id": "crew-kiln",
+    "name": "Kiln",
+    "category": "character",
+    "role": "Galley baker · Bearded dragon",
+    "source": "assets-source/reptiles.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "reptiles",
+    "lods": 1
+  },
+  {
+    "id": "crew-shingle",
+    "name": "Shingle",
+    "category": "character",
+    "role": "Scrapyard derby driver · Shingleback skink",
+    "source": "assets-source/reptiles.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "reptiles",
+    "lods": 1
+  },
+  {
+    "id": "crew-brindle",
+    "name": "Brindle",
+    "category": "character",
+    "role": "Contraband courier · Frilled lizard",
+    "source": "assets-source/reptiles.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "reptiles",
+    "lods": 1
+  },
+  {
+    "id": "crew-warden",
+    "name": "Warden",
+    "category": "character",
+    "role": "Prison contractor · Alligator snapping turtle",
+    "source": "assets-source/reptiles.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "reptiles",
+    "lods": 1
+  },
+  {
+    "id": "crew-torque",
+    "name": "Torque",
+    "category": "character",
+    "role": "Power broker · Emerald tree boa",
+    "source": "assets-source/reptiles.py",
+    "sourceDependencies": ["assets-source/crew.py"],
+    "generator": "reptiles",
+    "lods": 1
   }
 ]
