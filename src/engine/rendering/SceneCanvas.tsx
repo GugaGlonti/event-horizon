@@ -1,6 +1,7 @@
-import { Canvas, type CanvasProps } from '@react-three/fiber';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { Canvas, type CanvasProps, useFrame } from '@react-three/fiber';
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { WebGLRenderer } from 'three';
+import { FpsReadout } from '@/components/ui/FpsReadout';
 import { SceneMessage } from '@/components/ui/SceneMessage';
 import { trackPhysicalLightingLookup } from './physicalLightingLookup';
 
@@ -13,6 +14,7 @@ interface SceneCanvasProps {
   stencil?: boolean;
   shadows?: CanvasProps['shadows'];
   pixelRatio?: number;
+  showFps?: boolean;
   frameloop?: CanvasProps['frameloop'];
 }
 
@@ -27,8 +29,10 @@ export function SceneCanvas({
   shadows = false,
   stencil = false,
   pixelRatio,
+  showFps = false,
   frameloop = 'always',
 }: SceneCanvasProps) {
+  const frames = useRef(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const node = canvas.current;
@@ -37,7 +41,7 @@ export function SceneCanvas({
     return () => node.removeEventListener('webglcontextlost', onContextLost);
   }, [onContextLost]);
 
-  return (
+  const scene = (
     <Canvas
       ref={canvas}
       shadows={shadows}
@@ -70,7 +74,41 @@ export function SceneCanvas({
       aria-describedby="scene-instructions"
     >
       <color attach="background" args={['#080b10']} />
+      {showFps && <CountFrames frames={frames} />}
       {children}
     </Canvas>
   );
+  return showFps ? (
+    <>
+      {scene}
+      <SceneFps frames={frames} />
+    </>
+  ) : (
+    scene
+  );
+}
+
+function CountFrames({ frames }: { frames: RefObject<number> }) {
+  useFrame(() => {
+    frames.current++;
+  });
+  return null;
+}
+
+function SceneFps({ frames }: { frames: RefObject<number> }) {
+  const [fps, setFps] = useState<number>();
+  useEffect(() => {
+    // Count primary frames only. An idle demand canvas must settle at zero
+    // without invalidating the scene to refresh the readout.
+    let start = performance.now();
+    frames.current = 0;
+    const timer = window.setInterval(() => {
+      const now = performance.now();
+      setFps(Math.round((1000 * frames.current) / (now - start)));
+      frames.current = 0;
+      start = now;
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [frames]);
+  return <FpsReadout fps={fps} />;
 }

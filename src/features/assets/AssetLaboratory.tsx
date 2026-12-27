@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { cloneElement, type ReactElement, useEffect, useId, useRef, useState } from 'react';
 import { CompressedTexture, PerspectiveCamera, type Texture, WebGLRenderer } from 'three';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
+import { FpsReadout } from '@/components/ui/FpsReadout';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { assetCategory } from '@/engine/assets/assetManifest';
 import { FrameCapture } from '@/engine/rendering/FrameCapture';
@@ -384,6 +385,7 @@ export function AssetLaboratory({ onLeave }: { onLeave: () => void }) {
       data-active-realm="asset-lab"
       className="grid h-svh min-h-0 grid-cols-[minmax(220px,265px)_1fr] bg-space font-mono text-phosphor"
     >
+      <FpsReadout fps={readout.fps} />
       <TestRealmPanel
         title="Production Assets"
         info="Select a model to inspect its materials and level of detail. Use Stress to compare multiple instances."
@@ -875,8 +877,7 @@ export function AssetLaboratory({ onLeave }: { onLeave: () => void }) {
           <br />
           {readout.triangles ?? 0} triangles · {readout.calls ?? 0} draws
           <br />
-          {readout.fps?.toFixed(1) ?? '—'} fps · {readout.textureMiB?.toFixed(2) ?? '—'} MiB
-          textures
+          {readout.textureMiB?.toFixed(2) ?? '—'} MiB textures
         </output>
       </section>
     </main>

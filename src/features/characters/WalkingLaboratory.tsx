@@ -392,7 +392,7 @@ export function WalkingLaboratory({
           {controls}
         </TestRealmPanel>
       )}
-      <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
+      <header className="flex items-center justify-between gap-3 border-b border-line px-5 pt-5 pb-2">
         <div>
           <p className="text-[11px] uppercase tracking-[.19em] text-phosphor-dim">
             Survey Hangar 1 / {productionAsset(dog).name}
@@ -416,6 +416,7 @@ export function WalkingLaboratory({
       <section className="relative min-h-0" aria-label="Walking deck">
         <SceneErrorBoundary key={revision} onError={failed}>
           <SceneCanvas
+            showFps
             label="Third-person course"
             cameraSettings={{ fov: 51, near: 0.018, far: 90 }}
             onContextLost={failed}

@@ -236,6 +236,7 @@ export function FlightHud({
   if (dead && !busy)
     return (
       <>
+        <FpsCounter />
         <CombatHud session={session} />
         {session.developerTools && <FlightTestPanel session={session} {...testSetup} destroyed />}
       </>
@@ -261,6 +262,7 @@ export function FlightHud({
   if (session.visit?.access.away)
     return (
       <>
+        <FpsCounter />
         {testPanel}
         {access}
         {announcement}
@@ -375,6 +377,7 @@ export function FlightHud({
         className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-space/15 via-space/5 to-transparent"
       />
       {testPanel}
+      {!busy && <FpsCounter />}
       {announcement}
       <CollisionGuidance ref={guidanceRef} />
       <HyperspaceLaneMap exploration={session.exploration} />
@@ -399,7 +402,6 @@ export function FlightHud({
                 : 'Kestrel flight systems / MK.VII'}
             </p>
           </div>
-          <FpsCounter />
         </div>
         <div className="hidden pt-1 text-right text-[11px] tracking-wider min-[1100px]:block">
           <p className="text-[10px] text-phosphor-dim">Sector 07 / charted reaches</p>

@@ -226,7 +226,7 @@ export function CharacterLaboratory({
           </p>
         )}
       </TestRealmPanel>
-      <header className="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
+      <header className="flex items-center justify-between gap-4 border-b border-line px-5 pt-5 pb-2">
         <div>
           <p className={caption}>Solara Orbital / Survey Hangar 1</p>
           <h1 className="text-xl">Character &amp; Interior Laboratory</h1>
@@ -237,6 +237,7 @@ export function CharacterLaboratory({
         <section className="relative min-h-0" aria-label="Wardrobe and stage">
           <SceneErrorBoundary key={revision} onError={() => setStatus('Renderer unavailable')}>
             <SceneCanvas
+              showFps
               shadows="percentage"
               label="Crew and cockpit scale review"
               cameraSettings={{ position: [0, 1, -4], fov: 39, near: 0.025, far: 65 }}
