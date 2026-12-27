@@ -132,18 +132,21 @@ export function RealmCard({
         focus-visible:after:border-2 focus-visible:after:border-focus
         ${main ? 'border-phosphor/80 bg-[#091712]' : 'border-line bg-[#08110f]'}`}
     >
-      <span className="relative block w-full bg-[#0e201c]" aria-hidden="true">
+      <span className="relative block w-full mask-b-from-50% bg-[#0e201c]" aria-hidden="true">
         <img
           src={`/assets/realms/${realm.id}.webp`}
           width="880"
           height="520"
           alt=""
           draggable={false}
-          className="h-[clamp(11rem,25svh,14rem)] w-full object-contain"
+          className="h-[clamp(11rem,25svh,14rem)] w-full object-cover"
         />
-        <span className="absolute inset-0 bg-[linear-gradient(180deg,transparent_72%,#08110f),repeating-linear-gradient(transparent_0_2px,#0002_2px_3px)]" />
+        <span className="absolute inset-0 bg-[repeating-linear-gradient(transparent_0_2px,#0002_2px_3px)]" />
         <span
-          className={`absolute inset-x-4.5 top-3.5 flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] ${main ? 'text-phosphor' : 'text-instrument'}`}
+          className={`absolute inset-x-0 top-0 flex h-[55%] items-baseline gap-2
+            bg-linear-to-b from-console/75 via-console/60 via-[1.75rem] to-transparent px-4.5 pt-3.5
+            text-[13px]/4 font-bold uppercase tracking-[0.12em] text-shadow-[0_1px_3px_black]
+            ${main ? 'text-phosphor' : 'text-instrument'}`}
         >
           <span
             className={`size-2 border ${main ? 'bg-current shadow-[0_0_8px_#6fff9a88]' : ''}`}
