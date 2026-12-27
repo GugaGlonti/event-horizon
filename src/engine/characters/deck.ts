@@ -19,13 +19,14 @@ export interface Deck {
   readonly pilot?: SurfacePilot;
   readonly conditions?: SurfaceConditions | undefined;
   readonly id: string;
-  sample?(x: number, z: number): Tread | undefined;
+  /** Last paw elevation disambiguates overlapping streets and overhead transit. */
+  sample?(x: number, z: number, referenceY?: number): Tread | undefined;
   readonly floor: readonly Tread[];
   readonly obstacles: readonly Box[];
 }
 
-export function supportAt(deck: Deck, x: number, z: number) {
-  if (deck.sample) return deck.sample(x, z);
+export function supportAt(deck: Deck, x: number, z: number, referenceY?: number) {
+  if (deck.sample) return deck.sample(x, z, referenceY);
   let top: Tread | undefined;
   let height = -Infinity;
   for (const patch of deck.floor) {
@@ -103,18 +104,22 @@ export class DeckCamera {
     return this.hit.time;
   }
 
-  follow(target: VectorLike, offset: Vector3, dt: number) {
+  follow(target: VectorLike, offset: Vector3, dt: number, enclosed = false) {
     const length = offset.length();
     const yaw = Math.atan2(offset.x, offset.z);
     const pitch = Math.atan2(offset.y, Math.hypot(offset.x, offset.z));
     const decay = Math.exp(-7 * dt);
     // Keep the same compass bearing for camera-relative input. Pitch over a
     // crate or below a lintel before shortening into the animal's silhouette.
-    const relaxed = Math.min(1.54 - pitch, Math.max(-0.12 - pitch, this.deflection * decay));
+    const relaxed = enclosed
+      ? 0
+      : Math.min(1.54 - pitch, Math.max(-0.12 - pitch, this.deflection * decay));
     this.point(offset, length, yaw, pitch + relaxed);
     let room = this.clearance(target, offset);
     let bend = relaxed;
-    if (room < 0.58) {
+    // A closing cabin door spans the entire floor-to-ceiling height. Keep
+    // the requested angle and shorten the arm instead of orbiting up the wall.
+    if (!enclosed && room < 0.58) {
       const sign = this.hit.normal.y < -0.5 ? -1 : 1;
       for (let i = 1; i <= 26; i++) {
         const angle = pitch + relaxed + sign * i * 0.06;

@@ -17,11 +17,18 @@ export class WalkingCamera extends DeckCamera {
     this.radius = 2.5;
   }
 
-  track(pose: WalkingPose, reduced: boolean, dt: number, bodyY = pose.position.y, scale = 1) {
+  track(
+    pose: WalkingPose,
+    reduced: boolean,
+    dt: number,
+    bodyY = pose.position.y,
+    scale = 1,
+    enclosed = false,
+  ) {
     const step = Math.min(dt, 0.1);
     const ease = reduced ? 1 : 1 - Math.exp(-9 * step);
     const run = reduced ? 0 : runWeight(pose.speed / scale);
-    const desired = walkDistance + (runDistance - walkDistance) * run;
+    const desired = enclosed ? 2.45 : walkDistance + (runDistance - walkDistance) * run;
     this.exitWeight *= 1 - ease;
     this.radius += (desired - this.radius) * ease;
 
@@ -38,7 +45,7 @@ export class WalkingCamera extends DeckCamera {
       .multiplyScalar(this.radius);
     // Sweep from the chest so a crate can't hide the pilot below the raised aim point.
     this.eye.y += lift;
-    this.follow(this.target, this.eye, step);
+    this.follow(this.target, this.eye, step, enclosed);
     this.target.y += lift;
   }
 }

@@ -127,9 +127,11 @@ class Footing {
     x: number,
     z: number,
     yaw: number,
-    previous?: Footing,
+    reference?: Footing | number,
     clearance = -Infinity,
   ) {
+    const previous = typeof reference === 'number' ? undefined : reference;
+    const supportY = typeof reference === 'number' ? reference : undefined;
     let sum = 0;
     let rise = 0;
     let roll = 0;
@@ -143,7 +145,7 @@ class Footing {
       const dz = fore * 0.22 * body.scale;
       const px = x + dx * cos - dz * sin;
       const pz = z - dx * sin - dz * cos;
-      const patch = supportAt(deck, px, pz);
+      const patch = supportAt(deck, px, pz, previous?.heights[i] ?? supportY);
       if (!patch) return false;
       const y = treadHeight(patch, pz);
       if (previous) {
@@ -246,7 +248,11 @@ export class CharacterController {
       return yaw + Math.atan2(Math.sin(change), Math.cos(change));
     };
     const yaw = heading(this.pose.yaw);
-    if (!this.candidate.sample(this.deck, this.body, target.x, target.z, yaw)) return false;
+    // The old footprint is expressed in a different tangent frame. Query
+    // support at the transformed ground level, preserving any jump offset.
+    const supportY = target.y - this.pose.airborneHeight;
+    if (!this.candidate.sample(this.deck, this.body, target.x, target.z, yaw, supportY))
+      return false;
     const height = this.candidate.y + this.pose.airborneHeight;
     if (Math.abs(height - target.y) > this.body.step) return false;
     // Check the destination in its own coordinates. Sweeping from the old
@@ -293,7 +299,7 @@ export class CharacterController {
   canStand() {
     const { position: p, yaw, incline } = this.pose;
     return (
-      this.ground.sample(this.deck, this.body, p.x, p.z, yaw) &&
+      this.ground.sample(this.deck, this.body, p.x, p.z, yaw, p.y) &&
       Math.abs(this.ground.y - p.y) < 0.001 &&
       !this.sweep(p.x, p.y, p.z, yaw, incline)
     );
