@@ -152,7 +152,7 @@ function Pilot({ session, profile }: Props) {
       </div>
       <div>
         <h3 className={heading}>Portrait library / {faces.length} pilots</h3>
-        <div className="grid grid-cols-9 gap-1 my-3">
+        <div className="my-3 grid grid-cols-8 gap-1 lg:grid-cols-16">
           {faces.map((id) => (
             <button
               type="button"
