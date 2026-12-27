@@ -10,6 +10,45 @@ Kit 01 is the reference. See `galleryPlan` in `src/engine/stations/passengerGall
 See [Destination construction](destination-construction.md) for kits 18–25, the
 Expedition campus and Habitation wheel, production adapters and scale guidance.
 
+## Inspecting a place
+
+**Kits** contains the individual modules. **Assemblies** contains Passenger terminal,
+Connected tour (nine kits), District spaceport (seventeen kits), Expedition campus
+and Habitation wheel plus the six [production examples](destination-construction.md#production-port-assemblies).
+Passenger terminal reuses the five sections from the hangar
+through the concourse of District spaceport. Add a connected layout by registering
+its pure assembly builder, stable unique ID, display name and route description in
+`src/features/structures/assemblies.ts`. Preserve the existing starts and connection
+tests. Each visit creates its own moving fixtures and occupancy state.
+
+**Cities** opens a citywide view of Port Helios, Pelagos Haven or Rime Survey.
+Choose **District / Facility → Spaceport — The Listening Post** at Rime to see the
+port and its walking bookmarks. **Space Stations** opens Solara Orbital. Docking
+& Hangars contains Survey Hangar 1 and the external berths. Survey Hangar 1 contains
+the passenger terminal. The list also includes the ring, command hub and solar arrays.
+
+- The first view frames the selected area. Drag to orbit, right drag to pan and
+  scroll to zoom. Flight moves a free inspection camera with WASD, R/V, Shift
+  and the arrow keys. The ship stays parked. Reset view returns to the bookmark.
+- In Context uses the production world. Isolated shows the chosen subset against
+  a dark background. Highlighted preserves foreground depth, dims the context
+  and redraws that subset. It costs an extra pass. Visibility retains the camera.
+  Walking always restores full context so physical walls and routes remain visible.
+  Layout uses actual deck supports, obstacles and the directory return route.
+  Choose a numbered stop in the sidebar to return to a supported walking start.
+- Walkthrough uses the production pilot and keyboard. E interacts, B guides the
+  return and F boards near the ship. I hides the destination controls. Escape
+  closes a conversation, restores controls or returns to the area overview.
+  Walkthrough and Layout are available where the site has a boarding deck.
+- Lighting recreates the disposable visit at the selected bookmark. Surface
+  settings use local times verified in `structureSites.test.ts`. Solara has a fixed
+  stellar bearing, so the lab simulates twilight and night by reducing incident
+  light. Emergency also dims the hangar lamp or selects the surface reserve circuit.
+- Diagnostics shows current render counts, resident blocks and terrain patches,
+  worker failures and live deck information. Exterior wireframes show the selected
+  flight volumes. The walking overlay follows moving collision boxes. Street meshes
+  have no individual station flight boxes.
+
 ## Architecture Breakdown
 
 In **Cities** or **Space Stations**, open **Architecture Breakdown** next to the
