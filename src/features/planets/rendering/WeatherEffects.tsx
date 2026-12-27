@@ -1,15 +1,17 @@
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useContext, useMemo, useRef } from 'react';
 import { BufferAttribute, type Group, type ShaderMaterial, Vector2, Vector3 } from 'three';
 import { tangentFrame } from '@/engine/planetary/coordinates';
 import { advanceBlend, smoothLod } from '@/engine/rendering/renderLod';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { SurfaceInspectionContext } from './surfaceInspection';
 
 /** Bounded camera-local particles; gameplay weather and winds come from shared simulation time. */
 export function WeatherEffects({ session }: { session: FlightSession }) {
   const root = useRef<Group>(null),
     material = useRef<ShaderMaterial>(null);
+  const inspection = useContext(SurfaceInspectionContext);
   const reducedMotion = useReducedMotion();
   const positions = useMemo(
     () =>
@@ -40,10 +42,11 @@ export function WeatherEffects({ session }: { session: FlightSession }) {
   useFrame(({ camera }, dt) => {
     if (!root.current || !material.current) return;
     const readout = session.planetaryReadout,
-      weather = session.viewerSky.weather;
+      weather = (inspection?.sky ?? session.viewerSky).weather;
+    const density = inspection?.density ?? readout.density;
     const amount =
       weather && weather.kind !== 'clear'
-        ? weather.intensity * Math.min(1, readout.density) * smoothLod(0.012, 0.12, readout.density)
+        ? weather.intensity * Math.min(1, density) * smoothLod(0.012, 0.12, density)
         : 0;
     intensity.current = advanceBlend(intensity.current, amount, dt, 1.1);
     root.current.visible = intensity.current > 0.001;
@@ -56,7 +59,10 @@ export function WeatherEffects({ session }: { session: FlightSession }) {
     root.current.position.copy(camera.position);
     const center = session.renderWorld.positions.get(readout.bodyId ?? '');
     if (center) {
-      scratch.copy(session.viewerPosition).sub(center).normalize();
+      scratch
+        .copy(inspection?.position ?? session.viewerPosition)
+        .sub(center)
+        .normalize();
       const frame = tangentFrame(scratch);
       root.current.quaternion.set(frame.x, frame.y, frame.z, frame.w);
     }

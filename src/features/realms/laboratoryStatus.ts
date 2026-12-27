@@ -1,6 +1,7 @@
 import { CHARACTER_LAB_ID, FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
 import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import type { SurfaceInspection } from '@/features/planets/rendering/surfaceInspection';
 import { visualMetrics } from '@/features/planets/rendering/visualBudget';
 import { useFlightStore } from '@/stores/flightStore';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
@@ -8,7 +9,7 @@ import { usePlanetaryStore } from '@/stores/planetaryStore';
 import { useRenderStatsStore } from '@/stores/renderStatsStore';
 import { useSceneStore } from '@/stores/sceneStore';
 
-function status(session: FlightSession) {
+function status(session: FlightSession, inspection?: SurfaceInspection | null) {
   const { world, jump } = session.exploration;
   const { controller, combat } = session;
   const { x, y, z } = session.position;
@@ -137,6 +138,11 @@ function status(session: FlightSession) {
       geometries: stats.geometries,
       textures: stats.textures,
       terrainPatches: stats.patches,
+      terrainDepth: renderDiagnostics.terrainDepth,
+      ...(inspection && {
+        cameraAltitude: inspection.altitude,
+        detailBlocks: [...inspection.blocks],
+      }),
       terrainCache: stats.cache,
       visualMiB: stats.visualMiB,
       cloudPixels: visualMetrics.cloudPixels,
@@ -161,9 +167,12 @@ function status(session: FlightSession) {
 export type LaboratoryStatus = ReturnType<typeof status>;
 
 /** Observations only. Playtests use the same keyboard and menu actions as a pilot. */
-export function exposeLaboratoryStatus(session: FlightSession) {
+export function exposeLaboratoryStatus(
+  session: FlightSession,
+  inspection?: SurfaceInspection | null,
+) {
   if (!session.developerTools) return;
-  const bridge = Object.freeze({ status: () => status(session) });
+  const bridge = Object.freeze({ status: () => status(session, inspection) });
   window.eventHorizonLab = bridge;
   return () => {
     if (window.eventHorizonLab === bridge) delete window.eventHorizonLab;

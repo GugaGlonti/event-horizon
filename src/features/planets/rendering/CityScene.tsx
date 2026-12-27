@@ -48,6 +48,7 @@ import { rime } from '@/engine/stations/rime';
 import { stationPose } from '@/engine/stations/stationGeometry';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { SurfaceInspectionContext } from '@/features/planets/rendering/surfaceInspection';
 import { RimeSurvey } from '@/features/stations/RimeSurvey';
 import { TerminalScene } from '@/features/stations/TerminalScene';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
@@ -110,6 +111,7 @@ function BuildingBatch({
   const palette = ENVIRONMENT_ART[art];
   const hangar = buildings[0]?.template === 'hangar';
   const site = geometry.hasAttribute('skin') ? urbanSite(city.id) : undefined;
+  const observer = useContext(SurfaceInspectionContext);
   const selectedMode = useSceneStore((state) => state.labDebugMode);
   const debug =
     import.meta.env.DEV &&
@@ -192,7 +194,9 @@ function BuildingBatch({
   useFrame(({ camera, size }) => {
     if (!mesh.current || !(camera instanceof PerspectiveCamera)) return;
     const distance =
-      session.renderWorld.positions.get(city.id)?.distanceTo(session.viewerPosition) ?? Infinity;
+      session.renderWorld.positions
+        .get(city.id)
+        ?.distanceTo(observer?.position ?? session.viewerPosition) ?? Infinity;
     appearance.scale.value = focalPixels(size.height, camera.projectionMatrix.elements[5]);
     {
       let changed = false;
@@ -424,6 +428,7 @@ function City({
   const [active, setActive] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [intact, setLayout] = useState<CityRenderLayout | null>(null);
+  const inspection = useContext(SurfaceInspectionContext);
   const [districts] = useState(() => new DistrictResidency());
   const roadPaint = useRef<MeshStandardMaterial>(null);
   const pavementPaint = useRef<MeshStandardMaterial>(null);
@@ -523,7 +528,9 @@ function City({
     let cancel: (() => void) | undefined;
     const schedule = () => {
       const world = session.renderWorld;
-      const distance = world.positions.get(city.id)?.distanceTo(session.viewerPosition) ?? Infinity;
+      const distance =
+        world.positions.get(city.id)?.distanceTo(inspection?.position ?? session.viewerPosition) ??
+        Infinity;
       if (cancel || distance > 170000) return;
       let failed = false;
       const requested = generation.request(
@@ -546,7 +553,7 @@ function City({
       clearInterval(timer);
       cancel?.();
     };
-  }, [city, session, generation, layout]);
+  }, [city, session, generation, layout, inspection]);
   useEffect(() => {
     if (!layout) return;
     let previous = performance.now();
@@ -556,13 +563,16 @@ function City({
       previous = now;
       const world = session.renderWorld,
         center = world.positions.get(city.id),
-        distance = center?.distanceTo(session.viewerPosition) ?? Infinity;
+        distance = center?.distanceTo(inspection?.position ?? session.viewerPosition) ?? Infinity;
       setActive((previous) => distance < (previous ? 114000 : 106000));
       let next: string[] = [];
       if (distance < 18000 && allowDetail && center) {
         bodyRotation(body, world.time, scratch.rotation).multiply(scratch.frame);
         scratch.inverse.copy(scratch.rotation).invert();
-        scratch.pilot.copy(session.viewerPosition).sub(center).applyQuaternion(scratch.inverse);
+        scratch.pilot
+          .copy(inspection?.focus ?? session.viewerPosition)
+          .sub(center)
+          .applyQuaternion(scratch.inverse);
         next = selectCityBlocks(layout, scratch.pilot.x, scratch.pilot.z);
         scratch.lead.subVectors(scratch.pilot, scratch.lastPilot);
         scratch.lastPilot.copy(scratch.pilot);
@@ -576,6 +586,7 @@ function City({
         }
       }
       const resident = districts.update(next, elapsed);
+      if (inspection && allowDetail) inspection.blocks = resident;
       setSelected((old) =>
         old.length === resident.length && old.every((key, i) => key === resident[i])
           ? old
@@ -584,8 +595,11 @@ function City({
     };
     update();
     const timer = setInterval(update, 125);
-    return () => clearInterval(timer);
-  }, [body, city, session, layout, scratch, allowDetail, districts]);
+    return () => {
+      clearInterval(timer);
+      if (inspection && allowDetail) inspection.blocks = [];
+    };
+  }, [body, city, session, layout, scratch, allowDetail, districts, inspection]);
   const groups = useMemo(() => {
     return BUILDING_TEMPLATES.map((template) => {
       const buildings = (layout?.buildings ?? []).filter(
@@ -663,7 +677,8 @@ function City({
       .multiplyScalar(body.radius + city.elevation)
       .applyQuaternion(scratch.rotation)
       .add(center);
-    object.visible = scratch.position.distanceTo(session.viewerPosition) < body.radius * 8;
+    object.visible =
+      scratch.position.distanceTo(inspection?.position ?? session.viewerPosition) < body.radius * 8;
     if (!object.visible) {
       object.position.set(0, 0, 0);
       return;
@@ -890,12 +905,14 @@ function SurfaceTraffic({
     }),
     [],
   );
+  const observer = useContext(SurfaceInspectionContext);
   useFrame(() => {
     if (!mesh.current) return;
     const station = session.renderWorld.definition.stations?.find((s) => s.id === stationId);
     if (!station) return;
     const pose = stationPose(session.renderWorld, station);
-    mesh.current.visible = pose.position.distanceTo(session.viewerPosition) > 14000;
+    mesh.current.visible =
+      pose.position.distanceTo(observer?.position ?? session.viewerPosition) > 14000;
     for (let i = 0; i < 3; i++) {
       const angle = session.renderWorld.time * 0.018 + seed + (i * Math.PI * 2) / 3;
       scratch.position.set(Math.cos(angle) * 1600, 850 + i * 110, Math.sin(angle) * 1600);
@@ -920,19 +937,22 @@ export function CityScene({
   generation: PlanetGeneration;
 }) {
   const world = session.renderWorld;
+  const observer = useContext(SurfaceInspectionContext);
   const nearestCity = useCallback(() => {
     let id: string | null = null,
       distance = 18000;
     for (const body of world.definition.bodies)
       for (const city of body.settlements ?? []) {
-        const next = world.positions.get(city.id)?.distanceTo(session.viewerPosition) ?? Infinity;
+        const next =
+          world.positions.get(city.id)?.distanceTo(observer?.position ?? session.viewerPosition) ??
+          Infinity;
         if (next < distance) {
           distance = next;
           id = city.id;
         }
       }
     return id;
-  }, [world, session]);
+  }, [world, session, observer]);
   const [detailedCity, setDetailedCity] = useState(nearestCity);
   useEffect(() => {
     const timer = setInterval(() => setDetailedCity(nearestCity()), 250);

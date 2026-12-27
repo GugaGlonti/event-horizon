@@ -46,10 +46,18 @@ async function ready(walk = false) {
       (!walk || (s.pilot === 'walking' && s.grounded && s.pilotAsset === 'ready'))
     );
   }, walk);
+  await page.getByText('Loading planetary terrain…', { exact: true }).waitFor({ state: 'hidden' });
   assert.equal(await page.locator('canvas').count(), 1);
 }
 async function capture(name, walk = false, measure = false) {
   await ready(walk);
+  if (process.argv[4] === 'cities') {
+    // A globe or a single face behind the city is not a ready terrain stream.
+    await page.waitForFunction(() => {
+      const r = window.eventHorizonLab?.status().rendering;
+      return r && r.terrainPatches > 6 && r.terrainDepth >= 6 && r.cityBlocks > 0;
+    });
+  }
   await page.waitForTimeout(measure ? 2600 : 1200);
   const metrics = measure
     ? await page.evaluate(async () => {
@@ -75,6 +83,17 @@ async function capture(name, walk = false, measure = false) {
   assert.equal(s.pilot, walk ? 'walking' : 'seated');
   const result = {
     ...metrics,
+    ...(process.argv[4] === 'cities' && {
+      terrainPatches: s.rendering.terrainPatches,
+      terrainDepth: s.rendering.terrainDepth,
+      terrainCache: s.rendering.terrainCache,
+      cityBlocks: s.rendering.cityBlocks,
+      cameraAltitude: s.rendering.cameraAltitude,
+      detailBlocks: s.rendering.detailBlocks,
+      visualMiB: s.rendering.visualMiB,
+      missingTiles: s.rendering.scenery.missing,
+      workerFailures,
+    }),
     draws,
     triangles,
     geometries,
@@ -257,10 +276,24 @@ try {
       await choose('City', id);
       await choose('Lighting', id === 'rime' ? 'Twilight' : 'Day');
       if (!rides) {
+        await capture(`${id}-overview`, false, true);
         await choose('Bookmark', '1');
         await capture(`${id}-flight`, false, true);
+        const overview = report.views[`${id}-overview`];
+        const flight = report.views[`${id}-flight`];
+        assert(overview.cameraAltitude > flight.cameraAltitude);
+        assert(flight.terrainDepth > overview.terrainDepth);
+        assert(flight.detailBlocks.length > 0 && flight.detailBlocks.length <= 16);
+        assert.notDeepEqual([...overview.detailBlocks].sort(), [...flight.detailBlocks].sort());
         await choose('Bookmark', '2');
         await capture(`${id}-street`, true, true);
+        const street = report.views[`${id}-street`];
+        assert.equal(street.cameraAltitude, undefined);
+        for (const view of [overview, flight, street]) {
+          assert(view.visualMiB <= 32 && view.terrainCache <= 384);
+          assert.equal(view.missingTiles, 0);
+          assert.equal(view.berth, overview.berth);
+        }
         continue;
       }
       await scope('transit', 'Hybrid');

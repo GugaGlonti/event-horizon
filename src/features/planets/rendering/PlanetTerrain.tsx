@@ -45,6 +45,7 @@ import { advanceBlend, focalPixels, smoothLod } from '@/engine/rendering/renderL
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { CloudNoise } from '@/features/planets/rendering/cloudNoise';
+import { SurfaceInspectionContext } from '@/features/planets/rendering/surfaceInspection';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useFlightStore } from '@/stores/flightStore';
 import { useSceneStore } from '@/stores/sceneStore';
@@ -59,7 +60,7 @@ import { createTerrainDetail, terrainFragment, terrainVertex } from './terrainMa
 import { useRegionalMap } from './useRegionalMap';
 import { useTerrainBrush } from './useTerrainBrush';
 import { valleyMistUniforms } from './valleyMist';
-import { reserveVisualBytes } from './visualBudget';
+import { PLANET_VISUAL_BYTES, reserveVisualBytes, visualMetrics } from './visualBudget';
 
 interface CachedPatch {
   patch: TerrainPatch;
@@ -124,6 +125,7 @@ export function PlanetTerrain({
   atlas: CubeTexture | null;
   star: CelestialDefinition | undefined;
 }) {
+  const inspection = useContext(SurfaceInspectionContext);
   const selectedMode = useSceneStore((state) => state.labDebugMode);
   const debug = import.meta.env.DEV
     ? (selectedMode ?? new URLSearchParams(location.search).get('environmentDebug'))
@@ -302,8 +304,23 @@ export function PlanetTerrain({
     };
     const receive = (patch: TerrainPatch, data: PatchMesh, ms: number) => {
       if (disposed) return;
-      // Keep drawn parents pinned while new coverage streams, with a hard transient ceiling.
-      if (cache.size >= MAX_CACHED_PATCHES) {
+      const bytes =
+        data.positions.byteLength +
+        data.coarse.byteLength +
+        data.normals.byteLength +
+        data.elevations.byteLength +
+        data.directions.byteLength +
+        data.cover.byteLength +
+        data.climate.byteLength +
+        data.wetness.byteLength +
+        data.indices.byteLength +
+        data.elevations.length;
+      // A city inspection can fill the shared graphics budget before the cache
+      // reaches its patch limit. Trade only obsolete, unpinned tiles for new detail.
+      if (
+        cache.size >= MAX_CACHED_PATCHES ||
+        (inspection && visualMetrics.bytes + bytes > PLANET_VISUAL_BYTES)
+      ) {
         const pinned = new Set(coverage.pinned);
         const unused = [...cache].find(
           ([key]) =>
@@ -314,18 +331,7 @@ export function PlanetTerrain({
         unused[1].release();
         cache.delete(unused[0]);
       }
-      const release = reserveVisualBytes(
-        data.positions.byteLength +
-          data.coarse.byteLength +
-          data.normals.byteLength +
-          data.elevations.byteLength +
-          data.directions.byteLength +
-          data.cover.byteLength +
-          data.climate.byteLength +
-          data.wetness.byteLength +
-          data.indices.byteLength +
-          data.elevations.length,
-      );
+      const release = reserveVisualBytes(bytes);
       if (!release) return;
       const geometry = new BufferGeometry();
       geometry.setAttribute('position', new BufferAttribute(data.positions.slice(), 3));
@@ -477,7 +483,7 @@ export function PlanetTerrain({
       renderDiagnostics.terrainDepth = renderDiagnostics.terrainTransitions = 0;
       terrainMetrics.patches = terrainMetrics.cache = terrainMetrics.generationMs = 0;
     };
-  }, [body, cache, coverage, generation, weight]);
+  }, [body, cache, coverage, generation, weight, inspection]);
   useEffect(() => () => material.dispose(), [material]);
   useEffect(() => {
     if (material.uniforms.uTerrainMap) material.uniforms.uTerrainMap.value = atlas;
@@ -537,7 +543,10 @@ export function PlanetTerrain({
       scratch.point.copy(scratch.localEye);
       if (camera instanceof PerspectiveCamera) {
         camera.getWorldDirection(scratch.direction).applyQuaternion(scratch.rotation);
-        scratch.pilot.copy(session.viewerPosition).sub(center).applyQuaternion(scratch.rotation);
+        scratch.pilot
+          .copy(inspection?.position ?? session.viewerPosition)
+          .sub(center)
+          .applyQuaternion(scratch.rotation);
         scratch.lead.subVectors(scratch.pilot, scratch.previousEye);
         const travel = scratch.lead.length();
         const approaching = travel > 14 && travel < interval * 6200;

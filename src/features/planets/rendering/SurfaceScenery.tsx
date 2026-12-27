@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { type RefObject, useEffect, useMemo, useRef } from 'react';
+import { type RefObject, useContext, useEffect, useMemo, useRef } from 'react';
 import {
   Frustum,
   type Group,
@@ -17,6 +17,7 @@ import { selectSceneryTiles } from '@/engine/planetary/sceneryCells';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import atlas from '@/features/assets/canopyAtlas.json';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { SurfaceInspectionContext } from '@/features/planets/rendering/surfaceInspection';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
 import type { PlanetGeneration } from './PlanetGeneration';
@@ -87,6 +88,7 @@ export function SurfaceScenery({
     [],
   );
 
+  const inspection = useContext(SurfaceInspectionContext);
   const selectedMode = useSceneStore((state) => state.labDebugMode);
   useEffect(() => {
     const parent = group.current;
@@ -167,7 +169,7 @@ export function SurfaceScenery({
     const patch = walking?.body === body ? walking.current() : null;
     batches.onFoot.value = Number(!!patch);
     batches.breeze.value = animate
-      ? world.time * (0.7 + (session.viewerSky.weather?.intensity ?? 0))
+      ? world.time * (0.7 + ((inspection?.sky ?? session.viewerSky).weather?.intensity ?? 0))
       : 0;
 
     scratch.rotation.copy(root.quaternion).invert();
@@ -182,7 +184,10 @@ export function SurfaceScenery({
     if (dt < 100) return;
     scratch.previous = now;
     scratch.eye.copy(batches.cameraLocal.value);
-    scratch.planetCenter.copy(session.viewerPosition).sub(center).applyQuaternion(scratch.rotation);
+    scratch.planetCenter
+      .copy(inspection?.position ?? session.viewerPosition)
+      .sub(center)
+      .applyQuaternion(scratch.rotation);
     const { x, y, z } = scratch.planetCenter;
     scratch.pilot.set(x, y, z);
     scratch.velocity.subVectors(scratch.pilot, scratch.lastPilot).multiplyScalar(1000 / dt);
@@ -193,7 +198,11 @@ export function SurfaceScenery({
     const readout = session.planetaryReadout;
     const altitude = Math.max(
       0,
-      readout.bodyId === body.id ? readout.altitude : scratch.pilot.length() - body.radius,
+      inspection?.bodyId === body.id
+        ? inspection.altitude
+        : readout.bodyId === body.id
+          ? readout.altitude
+          : scratch.pilot.length() - body.radius,
     );
     if (altitude < 18500) runtime.loadModels();
     // Woodland fades to the filtered terrain field before 3.4 km.

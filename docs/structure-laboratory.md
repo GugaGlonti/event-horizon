@@ -59,6 +59,23 @@ the passenger terminal. The list also includes the ring, command hub and solar a
   flight volumes. The walking overlay follows moving collision boxes. Street meshes
   have no individual station flight boxes.
 
+### Checking city surroundings
+
+The Cities tab waits for terrain coverage at the settlement on its rotating planet.
+The overview and free camera drive local terrain, vegetation, atmosphere and
+district detail while the visit keeps the original ship and berth. At altitude the
+camera prioritizes blocks along its sightline with a bounded look-ahead. Walkthrough
+uses the normal pilot position. The active city retains up to 16 detailed blocks.
+When the planetary graphics budget fills, unused terrain tiles can yield space
+to new camera detail while displayed tiles and transition parents stay pinned.
+
+Run `node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/city-context cities`
+on a fresh development server. Inspect all three overviews, aerial bookmarks and
+street starts. The replay checks that terrain loads beyond the globe, scenery
+tiles arrive, detailed blocks change and the berth stays the same. Compare
+`report.json` across runs at the same viewport and graphics settings. The reported
+visual MiB covers the tracked planetary allocations only.
+
 ## Architecture Breakdown
 
 In **Cities** or **Space Stations**, open **Architecture Breakdown** next to the

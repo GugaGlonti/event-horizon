@@ -41,6 +41,10 @@ import {
   sampleStarlight,
   stellarUniforms,
 } from '@/features/planets/rendering/stellarLighting';
+import {
+  SurfaceInspectionContext,
+  SurfaceReadyContext,
+} from '@/features/planets/rendering/surfaceInspection';
 import { usePlanetSurface } from '@/features/planets/rendering/usePlanetSurface';
 import { WeatherEffects } from '@/features/planets/rendering/WeatherEffects';
 import { FlightEnvironment } from '@/features/space/components/FlightEnvironment';
@@ -54,6 +58,7 @@ import { useSurvey } from './surveyAtlas';
 export function SystemScene({ session }: { session: FlightSession }) {
   const effects = useSceneStore((state) => state.graphics.effects);
   const world = session.renderWorld;
+  const inspection = useContext(SurfaceInspectionContext);
   const field = useContext(FlightLightingContext);
   const scenery = useRef<Group>(null);
   const beam = useRef<SpotLight>(null);
@@ -62,9 +67,10 @@ export function SystemScene({ session }: { session: FlightSession }) {
   const lights = useMemo(() => citySources(world.definition), [world]);
   const [generation] = useState(() => new PlanetGeneration());
   const [arrivalGate] = useState(() => new ArrivalVisualGate());
+  // Worker requests belong to the catalogue, even if a lab session replaces its runtime.
   const terrainBodies = useMemo(
     () => world.definition.bodies.filter((body) => body.terrain),
-    [world],
+    [world.definition.bodies],
   );
   const preview = useSurvey((request) =>
     request?.body.terrain && !terrainBodies.includes(request.body) ? request.body : null,
@@ -82,8 +88,9 @@ export function SystemScene({ session }: { session: FlightSession }) {
       let id: string | null = null;
       for (const body of terrainBodies) {
         const distance =
-          (world.positions.get(body.id)?.distanceTo(session.viewerPosition) ?? Infinity) /
-          body.radius;
+          (world.positions
+            .get(body.id)
+            ?.distanceTo(inspection?.position ?? session.viewerPosition) ?? Infinity) / body.radius;
         const retained = body.id === current && distance < 2.68;
         const score = retained ? distance * 0.9 : distance;
         if (score < ratio) {
@@ -93,7 +100,7 @@ export function SystemScene({ session }: { session: FlightSession }) {
       }
       return id;
     },
-    [world, terrainBodies, session],
+    [world, terrainBodies, session, inspection],
   );
   const [detailedBodyId, setDetailedBodyId] = useState(() => nearestTerrain());
   const [readyBodyId, setReadyBodyId] = useState<string | null>(null);
@@ -150,9 +157,17 @@ export function SystemScene({ session }: { session: FlightSession }) {
       ambient.current.intensity =
         world.definition.environment.ambient * worldLight * (star ? 0.57 : 1);
     const readout = session.planetaryReadout;
+    const sky = inspection?.sky ?? session.viewerSky;
     const localBody = readout.bodyId ? localBodies.get(readout.bodyId) : undefined;
     if (star)
-      sampleStarlight(world, star, session.viewerPosition, null, lighting, localBody ?? null);
+      sampleStarlight(
+        world,
+        star,
+        inspection?.position ?? session.viewerPosition,
+        null,
+        lighting,
+        localBody ?? null,
+      );
     if (
       import.meta.env.DEV &&
       session.realm.metadata.id === 'structure-lab' &&
@@ -186,14 +201,17 @@ export function SystemScene({ session }: { session: FlightSession }) {
     }
     const bodyCenter = readout.bodyId ? world.positions.get(readout.bodyId) : null;
     const localAir = localBody?.atmosphere;
-    const density = localAir ? Math.sqrt(readout.density) : 0;
+    const density = localAir ? Math.sqrt(inspection?.density ?? readout.density) : 0;
     atmosphereBlend.current = advanceBlend(atmosphereBlend.current, density, dt, 0.65);
-    const elevation = session.viewerSky.solarElevation ?? 90;
-    const proximity = 1 - smoothLod(28000, 95000, readout.altitude);
+    const elevation = sky.solarElevation ?? 90;
+    const proximity = 1 - smoothLod(28000, 95000, inspection?.altitude ?? readout.altitude);
     const nightWeight = (1 - smoothLod(-13, 10, elevation)) * proximity;
     // Match the ship, vegetation and buildings to the same sky. During an eclipse
     // use actual disc coverage at the ship, including above the night horizon.
-    if (bodyCenter) up.copy(session.viewerPosition).sub(bodyCenter).normalize();
+    if (bodyCenter)
+      up.copy(inspection?.position ?? session.viewerPosition)
+        .sub(bodyCenter)
+        .normalize();
     else up.set(0, 1, 0);
     const shadow = lighting.uLightData.value.z;
     const dark = Math.max(shadow, nightWeight * 0.65) * worldLight;
@@ -210,7 +228,11 @@ export function SystemScene({ session }: { session: FlightSession }) {
         if (position && source)
           cityLight = Math.max(
             cityLight,
-            citySpill(city.radius, source.w, position.distanceTo(session.viewerPosition)),
+            citySpill(
+              city.radius,
+              source.w,
+              position.distanceTo(inspection?.position ?? session.viewerPosition),
+            ),
           );
       }
     }
@@ -245,8 +267,7 @@ export function SystemScene({ session }: { session: FlightSession }) {
       light.current.color
         .copy(lighting.uStarlight.value)
         .lerp(sunset, (1 - smoothLod(0, 23, Math.abs(elevation))) * atmosphereBlend.current * 0.78);
-    const targetFog =
-      atmosphereBlend.current * (1.7e-5 + (session.viewerSky.weather?.intensity ?? 0) * 2.2e-5);
+    const targetFog = atmosphereBlend.current * (1.7e-5 + (sky.weather?.intensity ?? 0) * 2.2e-5);
     fog.density += (targetFog - fog.density) * (1 - Math.exp(-dt * 4));
     if (skyFill.current) {
       if (bodyCenter && star) {
@@ -398,6 +419,8 @@ function SystemBody({
   onHandoff: (outgoingId: string) => void;
   onReady: (id: string) => void;
 }) {
+  const inspection = useContext(SurfaceInspectionContext);
+  const onSurfaceReady = useContext(SurfaceReadyContext);
   const { coarse, fine } = useChartedSurface(body, detailed, generation);
   const weight = useRef(0);
   const aerial = useRef(0);
@@ -409,19 +432,25 @@ function SystemBody({
     }
     const retiring = requestedBodyId.current !== body.id;
     const distance =
-      session.renderWorld.positions.get(body.id)?.distanceTo(session.viewerPosition) ?? Infinity;
+      session.renderWorld.positions
+        .get(body.id)
+        ?.distanceTo(inspection?.position ?? session.viewerPosition) ?? Infinity;
     // Water and ground must see the same clearance, including above high plateaux.
     const clearance =
-      session.planetaryReadout.bodyId === body.id
-        ? session.planetaryReadout.altitude
-        : distance - body.radius;
+      inspection?.bodyId === body.id
+        ? inspection.altitude
+        : session.planetaryReadout.bodyId === body.id
+          ? session.planetaryReadout.altitude
+          : distance - body.radius;
     aerial.current = advanceBlend(aerial.current, aerialWeight(clearance, body.radius), dt, 0.34);
+    const previousWeight = weight.current;
     weight.current = advanceBlend(
       weight.current,
       terrainReady && !retiring ? 1 - smoothLod(2.23, 2.53, distance / body.radius) : 0,
       dt,
       0.6,
     );
+    if (previousWeight < 1 && weight.current === 1) onSurfaceReady?.(body.id);
     // Keep outgoing patches mounted until the globe owns every pixel again.
     if (retiring && weight.current === 0) onHandoff(body.id);
   }, -0.75);

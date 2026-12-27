@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { BufferAttribute, type Group, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Quaternion as Rotation } from '@/engine/math/linear';
@@ -8,6 +8,7 @@ import type { Viewpoint } from '@/engine/realms/structureSites';
 import { portPose, stationPose } from '@/engine/stations/stationGeometry';
 import type { StationBox } from '@/engine/stations/stationTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { SurfaceInspectionContext } from '@/features/planets/rendering/surfaceInspection';
 import type { NoclipSpeeds } from './useNoclipSpeed';
 
 // Run after both pilot cameras and before projected-size selection. The inspection
@@ -32,6 +33,7 @@ export function SiteCamera({
   boxes: readonly StationBox[];
 }) {
   const element = useThree((s) => s.gl.domElement);
+  const inspection = useContext(SurfaceInspectionContext);
   const station = session.renderWorld.definition.stations?.find(
     (s) => s.id === session.visit?.station?.port.station,
   );
@@ -125,6 +127,12 @@ export function SiteCamera({
       camera.updateProjectionMatrix();
     }
     camera.updateMatrixWorld();
+    inspection?.update(
+      session.renderWorld,
+      session.origin,
+      camera.position,
+      camera.getWorldDirection(delta),
+    );
   }, -1.9);
   return (
     <group ref={frame} name="lab:bounds">

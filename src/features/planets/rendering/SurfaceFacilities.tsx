@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useContext, useEffect, useMemo, useRef } from 'react';
 import {
   BoxGeometry,
   type BufferGeometry,
@@ -21,6 +21,7 @@ import type { LandingZoneDefinition } from '@/engine/planetary/planetTypes';
 import { range } from '@/engine/planetary/surfaceNoise';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { SurfaceInspectionContext } from '@/features/planets/rendering/surfaceInspection';
 
 function SurfacePad({
   body,
@@ -31,6 +32,7 @@ function SurfacePad({
   zone: LandingZoneDefinition;
   session: FlightSession;
 }) {
+  const inspection = useContext(SurfaceInspectionContext);
   const group = useRef<Group>(null);
   const deck = useRef<MeshStandardMaterial>(null);
   const lights = useRef<MeshStandardMaterial>(null);
@@ -115,7 +117,7 @@ function SurfacePad({
     const root = group.current;
     const center = session.renderWorld.positions.get(zone.id);
     if (!root || !center || !(camera instanceof PerspectiveCamera)) return;
-    const distance = Math.max(1, center.distanceTo(session.viewerPosition));
+    const distance = Math.max(1, center.distanceTo(inspection?.position ?? session.viewerPosition));
     const pixels = (radius * size.height * camera.projectionMatrix.elements[5]) / distance;
     const opacity = range(0.95, 3.2, pixels);
     root.visible = opacity > 0;

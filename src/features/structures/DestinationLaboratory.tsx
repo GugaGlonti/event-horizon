@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { prepareFlightSession } from '@/app/App';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
@@ -23,6 +23,11 @@ import { BoardingHud } from '@/features/characters/BoardingHud';
 import type { NavigationMarkerView } from '@/features/exploration/components/NavigationMarkers';
 import type { CollisionGuidanceView } from '@/features/flight/components/CollisionGuidance';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import {
+  SurfaceInspection,
+  SurfaceInspectionContext,
+  SurfaceReadyContext,
+} from '@/features/planets/rendering/surfaceInspection';
 import { exposeLaboratoryStatus } from '@/features/realms/laboratoryStatus';
 import SpaceScene from '@/features/space/components/SpaceScene';
 import { InspectionDetail } from '@/features/stations/inspectionDetail';
@@ -569,24 +574,43 @@ function SiteScene({
   const piloting = mode === 'Flight';
   const walking = !piloting && 'anchor' in view;
   const [scenario] = useState(() => siteScenario(site, piloting ? 'Flight' : view, light));
+  const [coveredBody, revealSurface] = useState<string>();
+  const [inspection] = useState(() =>
+    site.category === 'Cities' && !piloting && !walking
+      ? new SurfaceInspection(walkingPorts[site.id].body)
+      : null,
+  );
   useEffect(() => {
     if (!import.meta.env.DEV || !viewport.current) return;
     const realm = resolveRealm('structure-lab', true);
     if (!realm || realm.metadata.multiplayer) throw Error('Unavailable inspection realm');
-    const current = prepareFlightSession(realm, scenario, scenario.systemId);
-    // A retained cockpit preference hides the parked hull under the inspection camera.
-    if (!scenario.structureFlight) useFlightStore.setState({ cameraMode: 'chase' });
-    const detach = current.attach(viewport.current);
-    const remove = exposeLaboratoryStatus(current);
-    active.current = current;
-    setSession(current);
+    // Let Strict Mode / Suspense discard trial mounts before allocating a live
+    // session. Swapping sessions underneath an existing canvas strands terrain jobs.
+    let release: (() => void) | undefined;
+    const start = requestAnimationFrame(() => {
+      if (!viewport.current) return;
+      const current = prepareFlightSession(realm, scenario, scenario.systemId);
+      // A retained cockpit preference hides the parked hull under the inspection camera.
+      if (!scenario.structureFlight) useFlightStore.setState({ cameraMode: 'chase' });
+      const detach = current.attach(viewport.current);
+      // Nearest-body selection runs before the first camera frame.
+      inspection?.position.copy(current.viewerPosition);
+      inspection?.focus.copy(current.viewerPosition);
+      const remove = exposeLaboratoryStatus(current, inspection);
+      active.current = current;
+      setSession(current);
+      release = () => {
+        if (active.current === current) active.current = null;
+        remove?.();
+        detach();
+      };
+    });
     return () => {
-      active.current = null;
+      cancelAnimationFrame(start);
       held.clear();
-      remove?.();
-      detach();
+      release?.();
     };
-  }, [scenario, active, held]);
+  }, [scenario, active, held, inspection]);
   const diagnostics = mode === 'Diagnostics';
   return (
     <div
@@ -603,41 +627,53 @@ function SiteScene({
         <p role="alert">{error}</p>
       ) : (
         session && (
-          <>
-            <InspectionDetail.Provider value={detail}>
-              <SpaceScene
-                session={session}
-                markersRef={markers}
-                guidanceRef={guidance}
-                onReady={session.markReady}
-                onContextLost={() => {
-                  session.rendererFailed();
-                  setError('Graphics context lost. Reset to reload.');
-                }}
+          <SurfaceInspectionContext.Provider value={inspection}>
+            <SurfaceReadyContext.Provider
+              value={site.category === 'Cities' && !coveredBody ? revealSurface : null}
+            >
+              <InspectionDetail.Provider value={detail}>
+                <SpaceScene
+                  session={session}
+                  markersRef={markers}
+                  guidanceRef={guidance}
+                  onReady={session.markReady}
+                  onContextLost={() => {
+                    session.rendererFailed();
+                    setError('Graphics context lost. Reset to reload.');
+                  }}
+                >
+                  {(!!filter || visibility !== 'In Context') && (
+                    <SiteVisibility
+                      filter={filter}
+                      areas={areas}
+                      area={area}
+                      station={walkingPorts[site.id].station}
+                      visibility={visibility}
+                    />
+                  )}
+                  {!piloting && (
+                    <SiteCamera
+                      speeds={speeds}
+                      snapshot={snapshot}
+                      boxes={area.boxes}
+                      session={session}
+                      view={view}
+                      held={held}
+                      noclip={mode === 'Noclip'}
+                      diagnostics={diagnostics && bounds}
+                    />
+                  )}
+                </SpaceScene>
+              </InspectionDetail.Provider>
+            </SurfaceReadyContext.Provider>
+            {site.category === 'Cities' && coveredBody !== walkingPorts[site.id].body && (
+              <div
+                role="status"
+                className="absolute inset-0 z-10 grid place-items-center bg-[#06141a] text-[#9dd5c4]"
               >
-                {(!!filter || visibility !== 'In Context') && (
-                  <SiteVisibility
-                    filter={filter}
-                    areas={areas}
-                    area={area}
-                    station={walkingPorts[site.id].station}
-                    visibility={visibility}
-                  />
-                )}
-                {!piloting && (
-                  <SiteCamera
-                    speeds={speeds}
-                    snapshot={snapshot}
-                    boxes={area.boxes}
-                    session={session}
-                    view={view}
-                    held={held}
-                    noclip={mode === 'Noclip'}
-                    diagnostics={diagnostics && bounds}
-                  />
-                )}
-              </SpaceScene>
-            </InspectionDetail.Provider>
+                Loading planetary terrain…
+              </div>
+            )}
             {walking && <Pilot session={session} hidden={hidden} />}
             {!hidden && piloting && <ShipInstruments session={session} />}
             {!hidden && !piloting && (
@@ -655,7 +691,7 @@ function SiteScene({
                 </p>
               </>
             )}
-          </>
+          </SurfaceInspectionContext.Provider>
         )
       )}
     </div>
@@ -682,7 +718,8 @@ function Readout({
   const visit = session.visit;
   const deck = visit?.station;
   const station = session.renderWorld.definition.stations?.find((s) => s.id === deck?.port.station);
-  const sky = session.viewerSky;
+  const inspection = useContext(SurfaceInspectionContext);
+  const sky = inspection?.sky ?? session.viewerSky;
   const walker = visit?.access.walker;
   const transit = area.line && transitPose(area.line, session.renderWorld.time);
   return (
@@ -705,6 +742,7 @@ function Readout({
           <p>
             {stats.cityBlocks} city blocks · {stats.patches} patches
           </p>
+          {inspection && <p>Camera {inspection.altitude.toFixed(0)} m above surface</p>}
           <p>{stats.workerFailures} worker errors</p>
           <p>
             {area.boxes.length} flight bounds · {station?.ports.length} berths
