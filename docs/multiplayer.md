@@ -167,7 +167,10 @@ limited to 4096 bytes inbound. Joins accept bounded plain callsigns, not HTML or
 Each player has an eight-command queue, monotonic sequence checks, a bounded forward sequence gap
 and token-bucket limits (90 inputs/second, burst 30); Colyseus additionally caps total messages at
 120/second. Actions have a separate five/second bucket with burst ten. Old/duplicate/out-of-order
-commands are ignored. A pause replaces queued steering and fire with released controls. Active
+commands are ignored. When three or more commands are pending, an identical held
+cruise or walking input can replace the last queued copy. Its sequence is acknowledged
+only when the server consumes it. Changes of direction, route revisions, jumps and
+throttle shortcuts keep their order. A pause replaces queued steering and fire with released controls. Active
 commands time out after 250 ms. The ship brakes and unfinished docking releases its berth.
 For a connected pilot, the server retains the route for up to one second from the last command.
 Fresh input with the same revision resumes guidance at up to normal cruise. Pause, manual steering

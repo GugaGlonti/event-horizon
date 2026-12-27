@@ -86,6 +86,57 @@ describe('shared multiplayer rules', () => {
     expect(queue.step(1 / 30).fire).toBe(false);
     expect(queue.step(1 / 30).paused).toBe(true);
   });
+  it('absorbs repeated route bursts without acknowledging ahead of the tick or skipping steering', () => {
+    const queue = new InputQueue();
+    const route = (seq: number) => ({
+      ...neutralInput(seq),
+      paused: false,
+      autopilot: { kind: 'contact', id: 'pelagos', revision: 1 },
+    });
+    for (let seq = 1; seq <= 12; seq++) expect(queue.accept(route(seq))).toBe(true);
+    expect(queue.rejected).toBe(0);
+    expect(queue.ack).toBe(0);
+    const turn = route(13);
+    turn.flight.yaw = 1;
+    expect(queue.accept(turn)).toBe(true);
+    const next = route(14);
+    next.autopilot.revision++;
+    expect(queue.accept(next)).toBe(true);
+    expect(queue.step(1 / 30).seq).toBe(1);
+    expect(queue.step(1 / 30).seq).toBe(2);
+    expect(queue.step(1 / 30).seq).toBe(12);
+    expect(queue.ack).toBe(12);
+    expect(queue.step(1 / 30).flight.yaw).toBe(1);
+    expect(queue.step(1 / 30).autopilot?.revision).toBe(2);
+    expect(queue.accept(route(12))).toBe(false);
+  });
+
+  it('absorbs walking bursts while preserving jump, recenter and direction changes', () => {
+    const queue = new InputQueue();
+    const walk = {
+      forward: 1,
+      right: 0,
+      orbit: 0,
+      pitch: 0,
+      run: false,
+      jump: false,
+      recenter: false,
+    };
+    const step = (seq: number, patch: Partial<typeof walk> = {}) =>
+      queue.accept({ ...neutralInput(seq), paused: false, walk: { ...walk, ...patch } });
+    for (let seq = 1; seq <= 12; seq++) expect(step(seq)).toBe(true);
+    expect(step(13, { jump: true })).toBe(true);
+    expect(step(14, { forward: -1 })).toBe(true);
+    expect(step(15, { recenter: true })).toBe(true);
+    expect(step(16, { forward: 0 })).toBe(true);
+    for (let tick = 0; tick < 3; tick++) queue.step(1 / 30);
+    expect(queue.ack).toBe(12);
+    expect(queue.step(1 / 30).walk?.jump).toBe(true);
+    expect(queue.step(1 / 30).walk?.forward).toBe(-1);
+    expect(queue.step(1 / 30).walk?.recenter).toBe(true);
+    expect(queue.step(1 / 30).walk?.forward).toBe(0);
+  });
+
   it('restores boost and angular state and replays only unacknowledged flight inputs', () => {
     const authority = new FlightController(FLIGHT_CONFIG),
       local = new FlightController(FLIGHT_CONFIG);

@@ -19,6 +19,60 @@ export function neutralInput(seq = 0): NetworkInput {
     flightMode: DEFAULT_PLAYER_FLIGHT_MODE,
   };
 }
+
+function handsOff(input: NetworkInput) {
+  const f = input.flight;
+  return (
+    input.flightMode === 'travel' &&
+    !input.paused &&
+    !input.fire &&
+    !f.pitch &&
+    !f.yaw &&
+    !f.roll &&
+    !f.strafe &&
+    !f.lift &&
+    !f.boost &&
+    !f.brake &&
+    !f.reverse &&
+    !f.throttleAdjust &&
+    !f.throttlePreset
+  );
+}
+
+// Preserve changes of direction and one-shot actions, even inside a burst.
+function sameWalk(a: NetworkInput['walk'], b: NetworkInput['walk']) {
+  if (!a || !b) return a === b;
+  return (
+    !a.jump &&
+    !b.jump &&
+    !a.recenter &&
+    !b.recenter &&
+    a.run === b.run &&
+    a.forward === b.forward &&
+    a.right === b.right &&
+    a.orbit === b.orbit &&
+    a.pitch === b.pitch
+  );
+}
+
+// Repeated cruise or walking intentions can arrive together after a retransmission.
+// Held controls already persist between ticks.
+function repeatedInput(a: NetworkInput, b: NetworkInput) {
+  return (
+    handsOff(a) &&
+    handsOff(b) &&
+    sameWalk(a.walk, b.walk) &&
+    a.weapon === b.weapon &&
+    a.targetId === b.targetId &&
+    a.flight.throttle === b.flight.throttle &&
+    a.flight.throttleAdjust === b.flight.throttleAdjust &&
+    a.autopilot?.revision === b.autopilot?.revision &&
+    a.autopilot?.kind === b.autopilot?.kind &&
+    a.autopilot?.id === b.autopilot?.id &&
+    a.autopilot?.hold === b.autopilot?.hold
+  );
+}
+
 /** One command per fixed tick; packet arrival never advances physics. */
 export class InputQueue {
   ack = 0;
@@ -38,9 +92,15 @@ export class InputQueue {
     if (
       !parsed.success ||
       parsed.data.seq <= this.newest ||
-      parsed.data.seq > this.newest + INPUT_QUEUE_CONFIG.maxSequenceGap ||
-      (!parsed.data.paused && this.queue.length >= INPUT_QUEUE_CONFIG.maxPending)
+      parsed.data.seq > this.newest + INPUT_QUEUE_CONFIG.maxSequenceGap
     ) {
+      this.rejected++;
+      return false;
+    }
+    const tail = this.queue.at(-1);
+    // Leave two ticks of cushion for the next uneven delivery.
+    const replace = this.queue.length > 2 && tail && repeatedInput(tail, parsed.data);
+    if (!replace && !parsed.data.paused && this.queue.length >= INPUT_QUEUE_CONFIG.maxPending) {
       this.rejected++;
       return false;
     }
@@ -54,7 +114,8 @@ export class InputQueue {
         fire: false,
         targetId: null,
       });
-    } else this.queue.push(parsed.data);
+    } else if (replace) this.queue[this.queue.length - 1] = parsed.data;
+    else this.queue.push(parsed.data);
     return true;
   }
   // The timeout emits neutral controls just like a pause, but only a real pause
