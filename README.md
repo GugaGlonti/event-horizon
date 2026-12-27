@@ -186,8 +186,11 @@ Phase checklists and progress bars save locally in your browser.
   or [watch the lineups](docs/verification/milestone-13/crew-lineups.mp4). In **Characters & Interiors**,
   use **Dogs → Dog lineup** to browse the 16 named dogs or **Bears → Play motion study**
   to compare the four bears.
-  In development, open **Characters & Interiors → Sealed chamber** for the
-  [gravity and pressure test](docs/milestones/milestone-13.md#stage-6-review).
+  In development, open **Characters & Interiors → Sealed chamber** and press **E** for
+  [zero-gravity practice](docs/milestones/milestone-13.md#zero-gravity-practice).
+  Use **WASD** and **R/V** to reach the cyan hoop, then hold **Space** to brake.
+  From the blue ring, **B** clips the tether and **G** cuts gravity. Try the
+  [tether and airlock drills](docs/milestones/milestone-13.md#sealed-chamber-drills).
   Try **Worn P-8** for the [maintenance visit](docs/milestones/milestone-13.md#stage-4-review)
   or **Hangar approach** to fly in first. The [other lab starts](docs/milestones/milestone-13.md#stage-5-review)
   include a crowded room, Silver Run and Port Helios by day or night.

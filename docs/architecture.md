@@ -330,9 +330,21 @@ change a contact. Only the diagnostic readout goes back to React at 10 Hz.
 
 `GravityChamber` is exclusive to the sealed course. It converts the supported
 pose and point velocity into system coordinates once at release. The moving deck
-continues on its analytical path while the dog coasts. An artificial field slows
-the pilot relative to the deck. Contact requires a safe relative speed, four
-supported paws and clear body volumes. The sealed hatch has no exterior route.
+continues on its analytical path while the dog coasts. Timed drift returns the pilot
+automatically. In practice the chamber applies camera-relative pushes, vertical
+acceleration and roll. Braking matches the rotating deck point under the pilot.
+The rectangular safety boundary removes only outward relative motion. Recovery
+requires an upright pose, low relative speed, four supported paws and clear body
+volumes. Cutting gravity preserves inertial velocity. Restoring it ramps the field
+up over 1.2 seconds with separate braking near contact.
+
+`ChamberTether` limits the harness center in deck coordinates. A taut line removes
+outward radial motion, retains swing and accounts for reel speed. Recovery feeds
+out line up to the winch limit. The rendered cable has no collision authority.
+`ChamberAirlock` advances the empty cell pressure and inner shutter on the same
+fixed clock. The pump requires a sealed shutter. Opening requires equal cabin
+pressure and a supported pilot. The clearance strip stops the motor during travel.
+The outer bulkhead stays solid throughout. All three live only in the solo lab.
 
 `App` binds one `FlightSession` to each launch key. Returning to the selector and resetting a
 scenario both unmount the previous deck. The existing session teardown disconnects authority,

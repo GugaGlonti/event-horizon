@@ -1,5 +1,8 @@
 import { neutralWalk } from '@/engine/characters/CharacterController';
 
+import type { ChamberInput } from '@/engine/characters/GravityChamber';
+
+const chamberKeys = new Set(['KeyR', 'KeyV', 'KeyQ', 'KeyZ', 'KeyX']);
 const keys = new Set([
   'KeyW',
   'KeyS',
@@ -18,12 +21,23 @@ const keys = new Set([
 /** Attached only while the course owns input. A held key cannot re-arm on repeat. */
 export class WalkingKeyboard {
   private readonly held = new Set<string>();
-  private readonly input = { ...neutralWalk };
+  private readonly input: ChamberInput = { ...neutralWalk };
+  private readonly chamber: boolean;
+
+  constructor(chamber = false) {
+    this.chamber = chamber;
+  }
   private recenter = false;
   private jump = false;
 
   private down = (event: KeyboardEvent) => {
-    if (!keys.has(event.code) || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (
+      (!keys.has(event.code) && !(this.chamber && chamberKeys.has(event.code))) ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    )
+      return;
     if (event.target instanceof HTMLElement) {
       if (event.target.isContentEditable || event.target.matches('select,input,textarea')) return;
       const button = event.target.closest<HTMLElement>('button,a,summary');
@@ -41,7 +55,7 @@ export class WalkingKeyboard {
   private up = (event: KeyboardEvent) => {
     this.held.delete(event.code);
   };
-  private clear = () => {
+  clear = () => {
     this.held.clear();
     this.jump = false;
     this.recenter = false;
@@ -68,6 +82,12 @@ export class WalkingKeyboard {
     this.input.run = k.has('ShiftLeft') || k.has('ShiftRight');
     this.input.orbit = Number(k.has('ArrowLeft')) - Number(k.has('ArrowRight'));
     this.input.pitch = Number(k.has('ArrowUp')) - Number(k.has('ArrowDown'));
+    if (this.chamber) {
+      this.input.reel = Number(k.has('KeyX')) - Number(k.has('KeyZ'));
+      this.input.vertical = Number(k.has('KeyR')) - Number(k.has('KeyV'));
+      this.input.roll = k.has('KeyQ') ? (this.input.run ? -1 : 1) : 0;
+      this.input.brake = k.has('Space');
+    }
     this.input.jump = this.jump;
     this.jump = false;
     this.input.recenter = this.recenter;

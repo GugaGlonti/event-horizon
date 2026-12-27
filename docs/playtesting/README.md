@@ -96,10 +96,38 @@ In Moving station, stand still and watch the grid change
 from 0 to 1024 while local XYZ stays fixed.
 
 In **Sealed chamber**, press **H** to check the pressure interlock. From inside the
-blue ring press **E** to release. Watch the floor move through the lift, drift and
-recapture phases. Orbit with the arrows. Press **E** during drift for early recovery.
-Try **Esc** to pause in midair and **Reset course** to return to the floor. The
-tether fixture is a preview. The exterior hatch stays shut.
+blue ring use **E** for [zero-gravity practice](../milestones/milestone-13.md#zero-gravity-practice)
+or **T** for a timed drift with automatic recovery.
+
+1. Press **E**. Once the lift pulse ends, use **WASD** to push along the camera heading
+   or sideways. **R/V** moves up or down. Release the keys to coast. Use **Q** or **Shift+Q** to roll
+   clear of the floor, the arrows to look around and **C** to recenter.
+2. Hold **Space** to level out and match the moving deck. Look for low deck-relative
+   speed while world speed stays nonzero. Release **Space** to coast again.
+3. From the initial view, brake at hoop height, then push forward. Add a little **A**
+   to counter drift to the right. Brake inside the cyan hoop and stay there for one
+   second. Check for **Station keeping complete**.
+4. Press **E** to recover. Press it again while still clear of the floor to cancel
+   recovery. Try **Esc** to pause in midair and **Reset course** to return to the
+   starting ring.
+
+**Tether and gravity drill.** Reset the course. In the blue ring press **B** to clip
+in and **G** to cut gravity without a launch pulse. Stay still, then hold **Z** until
+the reel lifts you off the deck. Push sideways with **D** to swing. The line turns
+amber when taut. Hold **X** to pay out or press **B** to unclip and coast. Press
+**G** to restore gravity, tap **G** again during descent and check that downward
+momentum persists. Use **Space** to brake, then **G** to land. The reel pays out
+automatically during recovery and disconnects on touchdown.
+
+**Airlock drill.** Reset and try **I** with the cell at 0 kPa. Check the denial.
+Use **P** to fill the empty test cell. Press **P** again to reverse the pump.
+At 101 kPa, press **I** to open the inner shutter. Try **P**, **H** and **G**.
+All three requests should be denied. Walk forward across the amber stripes and
+press **I**. Check that the motor waits until you step clear. Once the shutter
+seals, use **P** to vent the cell. The cabin stays at 101 kPa. **H** tests the
+outer hatch throughout the cycle. It remains locked even at matched vacuum.
+Pause during pumping, then reset. Check both doors, an empty cell, a stowed
+tether and a supported pilot.
 
 A flight button leaves the stage and starts a fresh solo session. **Landed P-8** has full hull,
 **Worn P-8** has 48% hull and 40% fuel, and **Hangar approach** starts outside with no lease.

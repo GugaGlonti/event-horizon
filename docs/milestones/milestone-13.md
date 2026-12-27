@@ -4,7 +4,7 @@
 [walking courses](#stage-2-review), [P-8 boarding](#stage-3-review),
 [the first full hangar visit](#stage-4-review),
 [pilot fitting, station rooms and Pelagos walks](#stage-5-review) and
-[the sealed chamber](#stage-6-review).
+[zero-gravity practice](#zero-gravity-practice).
 In offline Main, [leave any of the 12 fleet ships](#phase-4-fleet-boarding) on dry terrain or
 [customize the pilot and walk at four ports](../flight-manual.md#walking-at-a-port).
 The [port directory](#stage-7-review) offers local walking directions. Cross the apron to [two clinics and a relay workshop](#stage-8-review).
@@ -337,9 +337,10 @@ or at Port Helios. Press **F** when the berth settles. Return to the P-8 and pre
 ### Gravity and pressure
 
 Choose **Characters & Interiors → Sealed chamber** in development. **H** checks the
-interlock. **E** releases the dog inside the blue ring. A half-second pulse lifts the
-dog clear of the deck. During drift the deck continues translating and rotating.
-**E** starts early recovery. Otherwise recovery starts 2.85 seconds after release.
+interlock. **T** now runs this timed test from inside the blue ring. A half-second
+pulse lifts the dog clear of the translating and rotating deck. **E** starts early
+recovery. Otherwise recovery starts 2.85 seconds after release. For manual control,
+start [zero-gravity practice](#zero-gravity-practice) with **E** from the deck.
 The field brakes relative to the deck before accepting paw contact.
 
 ![Four-legged pilot coasting in the sealed chamber](../verification/milestone-13/solo-coast.webp)
@@ -347,8 +348,8 @@ The field brakes relative to the deck before accepting paw contact.
 [Simulation tests](../../tests/gravityChamber.test.ts) compare world position,
 orientation and velocity at release, check unpowered drift through a render-origin
 crossing and reject fast or out-of-zone releases. The browser paused in drift,
-reversed, regained support and reset midair at 980 × 600. The preview tether is
-unconnected. There is no vacuum exit, free thruster control or multiplayer walking.
+reversed, regained support and reset midair at 980 × 600. At this stage the tether was a preview. The
+[sealed chamber drills](#sealed-chamber-drills) now include a working winch.
 
 ### Verification and remaining work
 
@@ -1409,12 +1410,60 @@ enclosed laboratory chamber. Main still requires a safe deck or ground exit.
 - At release, preserve inertial velocity including support translation, rotation at the foot
   position and relative motion. Integrate an unconstrained pose with quaternions. Reattach
   only on validated contact with appropriate relative speed and clearance.
-- Preview a tether anchor and airlock interlock as data. Leave suit resources, free thruster
+- Exercise a tether and pressure interlock in the lab. Leave suit resources, free thruster
   controls, exterior traversal, docking between vessels and boarding for Milestone 15.
 
 **Gate.** Release and recapture on a translating and rotating test frame. Check continuity
 of world pose and velocity, reversed transitions, pause and reset. Verify every unsupported
 vacuum exit in Main remains closed.
+
+#### Zero-gravity practice
+
+**13.8 complete.** Open **Characters & Interiors → Sealed chamber** in development.
+Press **E** inside the blue ring to release. [Watch the demo](../verification/milestone-13/zero-gravity.mp4)
+or try the [station-keeping drill](../playtesting/README.md#character-and-interior-testing).
+The chamber provides the force for **WASD** pushes, **R/V** elevation and **Q** or **Shift+Q**
+roll. Let go to coast or hold **Space** to brake and level relative to the deck.
+Stay within 0.85 m of the cyan hoop’s center at 0.22 m/s or less for one continuous
+second. The hoop is a projection. You can fly through it.
+
+Press **E** to recover or **G** to restore gravity. Resuming walking requires
+an upright pose, four supported paws, clear body volumes and low relative speed.
+
+#### Sealed chamber drills
+
+[Watch the safety drills](../verification/milestone-13/chamber-drills.mp4) or follow
+the [playtest instructions](../playtesting/README.md#character-and-interior-testing).
+
+- **Gravity.** From the blue ring, **G** cuts gravity without a launch impulse.
+  **R** lifts you clear. Press **G** in drift to ramp back to deck gravity over
+  1.2 seconds. A separate field brakes near contact. Cut gravity mid-descent to
+  feel the remaining momentum. **T** still starts the timed launch and return.
+- **Tether.** **B** clips or releases the harness. During drift, hold **Z** to reel
+  in and **X** to pay out between 2 and 5.5 m. The line turns amber at full stretch.
+  Sideways motion becomes a swing. On recovery the winch feeds out line and
+  disconnects at touchdown. Walking out of the ring before launch also disconnects it.
+- **Airlock.** **P** fills or vents an isolated test cell. **I** opens the inner
+  shutter only when the pilot has support and the cell matches cabin pressure.
+  The striped area stops shutter travel while occupied. An unsealed shutter blocks
+  the pump and release. **H** tests the permanent outer lock. Cabin pressure stays
+  at 101 kPa. Main retains its existing exit rules. Exterior traversal and suit
+  propulsion remain with Milestone 15.
+
+The [fixed-step checks](../../tests/gravityChamber.test.ts) exercise motion across
+the grid boundary, maximum and minimum tether reach, interrupted pumping, door
+clearance and recovery with all three rigs. The [chamber replay](../playtesting/README.md#offline-main-and-the-sealed-chamber)
+covers both release modes, station keeping, the winch, unsafe requests, reversed
+descent, pause and reset. [Offline Main tests](../../tests/offlineWalking.test.ts)
+retain the denials in open space and at unsupported berths.
+
+### 13.9 — NPC voice and dialogue framework
+
+**Phase 2 complete.** [Publish approved NPC recordings](milestone-13.9.md#publish-to-the-game) in the local voice lab. [Edit dialogue and voice profiles](milestone-13.9.md#edit-the-dialogue) in JSON.
+The [five-phase voice plan](milestone-13.9.md) reserves 4–6 weeks for
+editable dialogue files and voice profiles, then 6–8 weeks for local model trials and
+automated clip generation. Reuse a few sample lines for playback, spatial audio and
+optional live synthesis. Milestone 14 owns campaign writing and casting.
 
 ## Simulation and ownership
 

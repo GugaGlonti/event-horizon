@@ -345,6 +345,7 @@ export function walkingRig(
       reduced: boolean,
       bodyY = pose.position.y,
       floating = false,
+      drifting = false,
     ) {
       const airborne = pose.airborneHeight > 0;
       // A fresh jump or interaction can interrupt the landing crouch.
@@ -378,10 +379,17 @@ export function walkingRig(
         flight = 0;
         shortJump = false;
       }
-      leap = approach(leap, airborne ? 1 : pose.landing, dt / 0.11);
+      // Relax into the mid-jump tuck in weightlessness. Keep the walking
+      // support probes and stride clock independent of this visual blend.
+      const tuck = drifting ? clamp(pose.position.y / (0.25 * scale)) * 0.8 : 0;
+      leap = approach(leap, airborne ? 1 : Math.max(tuck, pose.landing), dt / 0.11);
       jump.time =
         jump.getClip().duration *
-        (airborne ? flight * touchdown : 1 - (1 - touchdown) * pose.landing);
+        (drifting
+          ? touchdown * 0.5
+          : airborne
+            ? flight * touchdown
+            : 1 - (1 - touchdown) * pose.landing);
       jump.weight = ease(leap);
 
       // Keep both gaits on the same distance clock. The envelopes also bound

@@ -3,9 +3,10 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { type Group, Vector3 } from 'three';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { cabinPressure, vacuumPressure } from '@/engine/characters/ChamberAirlock';
 import { CharacterController, dogs, WalkingPose } from '@/engine/characters/CharacterController';
 import { type Deck, DeckFrame } from '@/engine/characters/deck';
-import { GravityChamber } from '@/engine/characters/GravityChamber';
+import { GravityChamber, practiceMark } from '@/engine/characters/GravityChamber';
 import { WalkingKeyboard } from '@/engine/input/WalkingKeyboard';
 import { Vector3 as Logical, Quaternion } from '@/engine/math/linear';
 import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
@@ -17,6 +18,7 @@ import { RenderOrigin } from '@/engine/world/RenderOrigin';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { ChamberEquipment } from './ChamberEquipment';
 import { CourseDeck, CourseSky } from './CourseDeck';
 import { WalkingCamera } from './walkingCamera';
 import { walkingRig } from './walkingRig';
@@ -34,7 +36,7 @@ function session({ deck, dog }: CourseOptions) {
     0,
     deck === sealedChamber ? 1.52 : 4.7,
   );
-  const keys = new WalkingKeyboard();
+  const keys = new WalkingKeyboard(deck === sealedChamber);
   const chamber = deck === sealedChamber ? new GravityChamber(controller) : null;
   const fixed = new DeckFrame();
   return {
@@ -46,7 +48,9 @@ function session({ deck, dog }: CourseOptions) {
     tick(dt: number) {
       if (!chamber) return controller.step(keys.sample(), dt);
       sampleCourseFrame(deck, controller.pose.time + dt, fixed);
+      const detached = chamber.phase !== 'Supported';
       chamber.step(keys.sample(), dt, fixed);
+      if (detached && chamber.phase === 'Supported') keys.clear();
     },
     loop: new FixedStepLoop(fixedStep, maxFrameTime, maxSteps),
     pose: new WalkingPose(),
@@ -66,14 +70,36 @@ function readout(run: ReturnType<typeof session>) {
   sampleCourseFrame(c.deck, p.time, frame);
   frame.resolve(p.position, c.velocity, world, velocity);
   const v = p.speed / c.body.scale;
+  const detached = run.chamber && run.chamber.phase !== 'Supported';
   return {
     chamber: run.chamber && {
       phase: run.chamber.phase,
       message: run.chamber.message,
+      exercise: run.chamber.exercise,
+      hold: run.chamber.hold,
+      range: run.chamber.targetDistance,
+      rise: practiceMark.center.y - (p.position.y + c.body.height / 2),
+      roll: run.chamber.roll,
+      relative: c.velocity.toArray(),
+      assist: run.chamber.assist.length(),
+      tether: {
+        distance: run.chamber.tether.distance(c),
+        attached: run.chamber.tether.attached,
+        length: run.chamber.tether.length,
+        taut: run.chamber.tether.taut,
+      },
+      lock: {
+        pressure: run.chamber.airlock.pressure,
+        pump: run.chamber.airlock.pump,
+        inner: run.chamber.airlock.inner,
+        outerOpen: run.chamber.airlock.outerOpen,
+        notice: run.chamber.airlock.notice,
+      },
       gravity: run.chamber.artificialGravity.y,
     },
-    gait:
-      p.airborneHeight > 0
+    gait: detached
+      ? 'Deck relative'
+      : p.airborneHeight > 0
         ? 'Jump'
         : v > 2.2
           ? 'Run'
@@ -82,7 +108,7 @@ function readout(run: ReturnType<typeof session>) {
             : Math.abs(p.turn) > 0.1
               ? 'Turn'
               : 'Idle',
-    speed: p.speed,
+    speed: detached ? c.velocity.length() : p.speed,
     x: p.position.x,
     y: p.position.y,
     z: p.position.z,
@@ -105,6 +131,33 @@ function readout(run: ReturnType<typeof session>) {
   };
 }
 type Report = ReturnType<typeof readout>;
+
+function PracticeHint({ chamber }: { chamber: NonNullable<Report['chamber']> }) {
+  const { exercise, phase, range, rise, hold } = chamber;
+  if (exercise !== 'practice' || (phase !== 'Drift' && phase !== 'Lift')) return null;
+  if (hold === practiceMark.seconds) {
+    return (
+      <>
+        <br />
+        <span className="text-traffic">Station keeping complete</span>
+      </>
+    );
+  }
+  const height =
+    Math.abs(rise) < 0.25 ? 'Level' : `${rise > 0 ? '↑' : '↓'} ${Math.abs(rise).toFixed(1)} m`;
+  return (
+    <>
+      <br />
+      <span className="text-traffic">
+        Cyan hoop · {range.toFixed(1)} m · {height}
+      </span>
+      <br />
+      {hold > 0
+        ? `Hold steady · ${Math.floor((100 * hold) / practiceMark.seconds)}%`
+        : 'Brake inside the hoop for one second'}
+    </>
+  );
+}
 
 const WalkingScene = memo(function WalkingScene({
   deck,
@@ -136,10 +189,23 @@ const WalkingScene = memo(function WalkingScene({
     const stop = run.keys.listen();
     function command(event: KeyboardEvent) {
       if (!run.chamber || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.code === 'KeyE') {
+      if (
+        event.code === 'KeyG' ||
+        event.code === 'KeyE' ||
+        (event.code === 'KeyT' && run.chamber.phase === 'Supported')
+      ) {
         sampleCourseFrame(deck, run.controller.pose.time, run.fixed);
-        run.chamber.toggle(run.fixed);
+        if (event.code === 'KeyG') run.chamber.toggleGravity(run.fixed);
+        else run.chamber.toggle(run.fixed, event.code === 'KeyT' ? 'pulse' : 'practice');
+        if (run.chamber.phase !== 'Supported') {
+          run.keys.clear();
+          // Return Space to the brake after a keyboard or mouse reset.
+          if (event.target instanceof HTMLButtonElement) event.target.blur();
+        }
       }
+      if (event.code === 'KeyB') run.chamber.toggleTether();
+      if (event.code === 'KeyP') run.chamber.airlock.cycle();
+      if (event.code === 'KeyI') run.chamber.toggleInner();
       if (event.code === 'KeyH') run.chamber.checkHatch();
     }
     if (run.chamber) window.addEventListener('keydown', command);
@@ -184,12 +250,26 @@ const WalkingScene = memo(function WalkingScene({
         alpha,
       );
       dogGroup.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
+      // The walking rig is rooted at the paws. Rotate around the body centre
+      // while keeping the collision envelope and camera in chamber coordinates.
+      const half = controller.body.height / 2;
+      aim.set(0, -half, 0).applyQuaternion(dogGroup.quaternion);
+      dogGroup.position.add(aim);
+      dogGroup.position.y += half;
     }
     shadow.current.position.copy(pose.position);
     shadow.current.position.y = run.chamber ? 0 : pose.position.y - pose.airborneHeight;
     shadow.current.position.y += 0.009;
-    shadow.current.rotation.copy(dogGroup.rotation);
-    rig.update(pose, dogGroup.quaternion, reduced, dogGroup.position.y, !controller.grounded);
+    if (run.chamber) shadow.current.rotation.set(0, pose.yaw, 0);
+    else shadow.current.rotation.copy(dogGroup.rotation);
+    rig.update(
+      pose,
+      dogGroup.quaternion,
+      reduced,
+      dogGroup.position.y,
+      !controller.grounded,
+      !!run.chamber && run.chamber.phase !== 'Supported',
+    );
     const bodyY = run.chamber ? pose.position.y : dogGroup.position.y;
     walkingCamera.track(pose, reduced, dt, bodyY, controller.body.scale);
     const { eye, target } = walkingCamera;
@@ -210,6 +290,7 @@ const WalkingScene = memo(function WalkingScene({
       </group>
       <group ref={root}>
         <CourseDeck deck={deck} />
+        {run.chamber && <ChamberEquipment chamber={run.chamber} />}
         <group ref={actor} dispose={null}>
           {rig && <primitive object={rig.scene} />}
         </group>
@@ -297,9 +378,17 @@ export function WalkingLaboratory({
           <p className="self-start border-l-2 border-phosphor bg-space/85 px-3 py-2 leading-5">
             {deck === sealedChamber ? (
               <>
-                <span className="text-instrument">HATCH SEALED · 101 / 0 kPa</span>
+                <span className="text-instrument">
+                  {report?.chamber?.phase === 'Supported'
+                    ? 'DECK GRAVITY'
+                    : report?.chamber?.phase === 'Drift'
+                      ? 'ZERO GRAVITY'
+                      : 'FIELD TRANSITION'}{' '}
+                  · {report?.chamber?.phase}
+                </span>
                 <br />
                 {report?.chamber?.message}
+                {report?.chamber && <PracticeHint chamber={report.chamber} />}
               </>
             ) : (
               <>
@@ -327,7 +416,16 @@ export function WalkingLaboratory({
                 XYZ {report.x.toFixed(2)} {report.y.toFixed(2)} {report.z.toFixed(2)}
               </p>
               {report.chamber && (
-                <p>Field {report.chamber.gravity.toFixed(2)} m/s² · Tether standby</p>
+                <>
+                  <p>
+                    Field {report.chamber.gravity.toFixed(2)} m/s² · Assist{' '}
+                    {report.chamber.assist.toFixed(1)} m/s²
+                  </p>
+                  <p>
+                    Roll {Math.round((report.chamber.roll * 180) / Math.PI)}° · Anchor{' '}
+                    {report.chamber.tether.distance.toFixed(1)} m
+                  </p>
+                </>
               )}
               <p>World m/s {report.velocity}</p>
               <p>
@@ -340,6 +438,30 @@ export function WalkingLaboratory({
             </div>
           )}
         </div>
+        {report?.chamber && (
+          <div className="pointer-events-none absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 text-xs leading-5 tabular-nums">
+            <div className="border-l-2 border-instrument bg-space/90 px-3 py-2">
+              <p className="text-instrument">
+                AIRLOCK · Inner {report.chamber.lock.inner} / Outer locked
+              </p>
+              <p>
+                Cabin {cabinPressure} · Cell {Math.round(report.chamber.lock.pressure)} · Outside{' '}
+                {vacuumPressure} kPa
+              </p>
+              <p className="text-traffic">
+                {report.chamber.lock.pump} · {report.chamber.lock.notice}
+              </p>
+            </div>
+            <div className="border-r-2 border-traffic bg-space/90 px-3 py-2 text-right">
+              <p className={report.chamber.tether.taut ? 'text-instrument' : 'text-traffic'}>
+                TETHER ·{' '}
+                {report.chamber.tether.attached
+                  ? `${report.chamber.tether.taut ? 'Taut' : 'Slack'} · ${report.chamber.tether.distance.toFixed(2)} / ${report.chamber.tether.length.toFixed(2)} m`
+                  : 'Stowed'}
+              </p>
+            </div>
+          </div>
+        )}
         {(error || paused || !report) && (
           <div className="absolute inset-0 grid place-items-center bg-space/45">
             <p role="status" className="border border-line bg-console px-5 py-3 text-sm">
@@ -352,8 +474,12 @@ export function WalkingLaboratory({
         id="scene-instructions"
         className="border-t border-line px-4 py-3 text-center text-xs tracking-wide"
       >
-        {deck === sealedChamber && 'E Release / recover · H Test seal · '}WASD Move · Shift Run ·
-        Space Jump · ← → Orbit · ↑ ↓ Pitch · C Recenter · Esc Pause
+        {deck === sealedChamber && report?.chamber && report.chamber.phase !== 'Supported'
+          ? report.chamber.exercise === 'pulse'
+            ? 'Timed drift'
+            : 'Free drift'
+          : 'WASD Move · Shift Run · Space Jump'}
+        {' · '}Arrows Look · C Recenter · Esc Pause
       </p>
     </main>
   );

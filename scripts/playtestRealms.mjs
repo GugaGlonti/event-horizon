@@ -778,10 +778,163 @@ try {
     await button(page, 'Reset course').click();
     await phase('Supported');
     assert.equal((await read()).grounded, true);
+    await page.keyboard.press('t');
+    await phase('Drift');
+    assert.equal((await read()).chamber.exercise, 'pulse');
+    await phase('Supported');
+    await page.keyboard.press('e');
+    await phase('Drift');
+    await hold(
+      page,
+      'r',
+      () => JSON.parse(document.querySelector('[data-walk]').dataset.walk).y > 0.9,
+    );
+    const brake = () =>
+      hold(page, 'Space', () => {
+        const state = JSON.parse(document.querySelector('[data-walk]').dataset.walk);
+        return state.speed < 0.08 && Math.abs(state.chamber.roll) < 0.05;
+      });
+    await brake();
+    await hold(
+      page,
+      'q',
+      () => JSON.parse(document.querySelector('[data-walk]').dataset.walk).chamber.roll > 1,
+    );
+    await page.screenshot({ path: join(output, 'practice.jpg'), quality: 94 });
+    // Counter the rotating deck's apparent rightward drift on the final approach.
+    await page.keyboard.down('w');
+    await page.waitForFunction(
+      () => JSON.parse(document.querySelector('[data-walk]').dataset.walk).z < 0.25,
+    );
+    await hold(
+      page,
+      'a',
+      () => JSON.parse(document.querySelector('[data-walk]').dataset.walk).z < -1.95,
+    );
+    await page.keyboard.up('w');
+    await page.waitForFunction(
+      () => JSON.parse(document.querySelector('[data-walk]').dataset.walk).z < -2.55,
+    );
+    const practice = await read();
+    assert.equal(practice.chamber.phase, 'Drift');
+    assert.equal(practice.chamber.exercise, 'practice');
+    assert.equal(practice.chamber.assist, 0);
+    assert(practice.speed > 1 && practice.chamber.roll > 1);
+    await hold(
+      page,
+      'Space',
+      () => JSON.parse(document.querySelector('[data-walk]').dataset.walk).chamber.hold === 1,
+      undefined,
+      5000,
+    );
+    await page.getByText('Station keeping complete').waitFor();
+    const steady = await read();
+    assert(steady.speed < 0.08 && Math.abs(steady.chamber.roll) < 0.05);
+    await page.screenshot({ path: join(output, 'hold.jpg'), quality: 94 });
+    await hold(
+      page,
+      'v',
+      () =>
+        JSON.parse(document.querySelector('[data-walk]').dataset.walk).chamber.relative[1] < -0.3,
+    );
+    await page.keyboard.press('h');
+    await page.getByText(/vacuum outside/i).waitFor();
+    await page.keyboard.press('e');
+    await phase('Supported');
+    assert.equal((await read()).y, 0);
+    await button(page, 'Reset course').click();
+    await page.waitForFunction(() => {
+      const state = document.querySelector('[data-walk]')?.dataset.walk;
+      return state && JSON.parse(state).time < 1;
+    });
+    const press = (key) => page.keyboard.press(key);
+    const notice = (pattern) => page.getByText(pattern).waitFor({ timeout: 5000 });
+    await press('i');
+    await notice(/equalize with cabin first/i);
+    await press('p');
+    await notice(/filling/i);
+    await press('h');
+    await notice(/pressure changing/i);
+    await notice(/equalized/i);
+    await press('i');
+    await notice(/inner open · outer bulkhead/i);
+    await press('p');
+    await notice(/close inner door before pumping/i);
+    await press('g');
+    await notice(/close the inner door before release/i);
+    const interlocked = await read();
+    assert(interlocked.grounded && !interlocked.chamber.lock.outerOpen);
+    await page.screenshot({ path: join(output, 'interlock.jpg'), quality: 94 });
+    await press('i');
+    await notice(/inner sealed · ready to vent/i);
+    await press('p');
+    await notice(/venting/i);
+    await press('b');
+    await notice(/harness clipped/i);
+    await press('g');
+    await phase('Drift');
+    assert.equal((await read()).y, 0);
+    await hold(
+      page,
+      'z',
+      () =>
+        JSON.parse(document.querySelector('[data-walk]').dataset.walk).chamber.tether.length < 2.4,
+    );
+    const winch = await read();
+    assert(winch.y > 0.6 && winch.chamber.tether.attached);
+    await brake();
+    await hold(
+      page,
+      'd',
+      () => JSON.parse(document.querySelector('[data-walk]').dataset.walk).chamber.tether.taut,
+    );
+    await page.screenshot({ path: join(output, 'tether.jpg'), quality: 94 });
+    await press('Escape');
+    await delay(200);
+    const frozen = await read();
+    await delay(250);
+    assert.deepEqual(await read(), frozen);
+    await press('Escape');
+    await hold(
+      page,
+      'x',
+      () =>
+        JSON.parse(document.querySelector('[data-walk]').dataset.walk).chamber.tether.length > 3.5,
+    );
+    await brake();
+    await press('g');
+    await phase('Descent');
+    await press('g');
+    await phase('Drift');
+    assert.equal((await read()).chamber.gravity, 0);
+    await press('g');
+    await phase('Supported');
+    const landed = await read();
+    assert(landed.grounded && !landed.chamber.tether.attached);
+    assert.equal(landed.chamber.lock.pressure, 0);
+    await press('h');
+    await notice(/vacuum outside/i);
+    await button(page, 'Reset course').click();
+    await notice(/Test cell ready to fill/i);
+    await press('b');
+    await press('g');
+    await press('p');
+    await notice(/filling/i);
+    await press('Escape');
+    await delay(200);
+    const pumping = await read();
+    assert(pumping.chamber.tether.attached && pumping.chamber.lock.pressure > 0);
+    await delay(250);
+    assert.deepEqual(await read(), pumping);
+    await button(page, 'Reset course').click();
+    await phase('Supported');
+    const reset = await read();
+    assert(!reset.chamber.tether.attached && reset.chamber.lock.inner === 'Sealed');
+    assert.equal(reset.chamber.lock.pressure, 0);
     await button(page, 'Back to stage').click();
     await button(page, 'Return to realm selection').click();
     await verifyRealmExit(page);
-    report.checks.push({ paused, restored: true });
+    report.checks.push({ paused, practice, restored: true }, { interlocked, winch, landed });
   } else if (suite === 'excursions' || suite === 'directory' || suite === 'wings') {
     await playExcursions({
       page,

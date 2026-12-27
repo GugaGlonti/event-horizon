@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { BufferAttribute, Object3D, SRGBColorSpace } from 'three';
+import { shutterZone } from '@/engine/characters/ChamberAirlock';
+import { tetherAnchor } from '@/engine/characters/ChamberTether';
 import { type Deck, deckThickness } from '@/engine/characters/deck';
-
-import { thresholdSeal } from '@/engine/characters/GravityChamber';
+import { chamberLimits, practiceMark } from '@/engine/characters/GravityChamber';
 import { sealedChamber } from '@/engine/realms/walkingCourse';
 
 const amber = '#ffb958';
@@ -56,6 +57,45 @@ export function CourseSky() {
         <meshStandardMaterial color="#4477ac" roughness={1} fog={false} />
       </mesh>
     </>
+  );
+}
+
+function ShutterStripes() {
+  const vertices = useMemo(() => {
+    const points = [];
+    const width = (shutterZone.halfWidth * 2) / 19;
+    for (let i = 0; i < 19; i++) {
+      const x = i * width - shutterZone.halfWidth;
+      points.push(
+        x,
+        0,
+        0,
+        x + 0.14,
+        0,
+        0.22,
+        x + 0.3,
+        0,
+        0.22,
+        x,
+        0,
+        0,
+        x + 0.3,
+        0,
+        0.22,
+        x + 0.16,
+        0,
+        0,
+      );
+    }
+    return new Float32Array(points);
+  }, []);
+  return (
+    <mesh position={[0, 0.007, shutterZone.edge - 0.22]}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[vertices, 3]} />
+      </bufferGeometry>
+      <meshBasicMaterial color={amber} />
+    </mesh>
   );
 }
 
@@ -185,18 +225,43 @@ export function CourseDeck({ deck }: { deck: Deck }) {
       {deck === sealedChamber ? (
         <>
           <gridHelper args={[18, 36, '#527380', '#3a5567']} position-y={0.001} scale-x={14 / 18} />
-          <group position={[...thresholdSeal.tether]}>
+          <group position={practiceMark.center.toArray()}>
+            <mesh>
+              <torusGeometry args={[practiceMark.radius, 0.015, 8, 64]} />
+              <meshBasicMaterial color="#59eaff" />
+            </mesh>
+            {[0, 1, 2, 3].map((i) => (
+              <group key={i} rotation-z={(i * Math.PI) / 2}>
+                <Panel
+                  at={[0, practiceMark.radius, 0]}
+                  size={[0.04, 0.19, 0.04]}
+                  color="#deffff"
+                  lit
+                />
+                <mesh rotation-z={Math.PI / 4 - 0.23}>
+                  <torusGeometry args={[practiceMark.radius + 0.065, 0.024, 6, 12, 0.46]} />
+                  <meshBasicMaterial color="#59eaff" />
+                </mesh>
+              </group>
+            ))}
+            <mesh rotation-x={-Math.PI / 2} position-y={0.006 - practiceMark.center.y}>
+              <ringGeometry args={[practiceMark.radius - 0.025, practiceMark.radius, 64]} />
+              <meshBasicMaterial color="#59eaff" />
+            </mesh>
+          </group>
+          <group position={tetherAnchor.toArray()}>
             <mesh>
               <torusGeometry args={[0.21, 0.04, 10, 32]} />
               <meshBasicMaterial color={amber} />
             </mesh>
           </group>
-          {[1.95, 2, 2.38].map((radius) => (
+          {[chamberLimits.releaseRadius - 0.05, chamberLimits.releaseRadius, 2.38].map((radius) => (
             <mesh key={radius} rotation-x={-Math.PI / 2} position-y={0.005}>
               <ringGeometry args={[radius, radius + 0.025, 96]} />
               <meshBasicMaterial color={radius === 2.38 ? steel : blue} />
             </mesh>
           ))}
+          <ShutterStripes />
           <group position={[0, 1.66, -8.69]}>
             <Stencil label="VACUUM / LOCK" color={amber} />
           </group>

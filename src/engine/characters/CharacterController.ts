@@ -283,6 +283,13 @@ export class CharacterController {
     return true;
   }
 
+  /** Keep the launch velocity, but discard grounded input before free motion. */
+  releaseSupport() {
+    this.grounded = false;
+    this.drive = this.downhill = 0;
+    this.jumpHeld = false;
+  }
+
   canStand() {
     const { position: p, yaw, incline } = this.pose;
     return (

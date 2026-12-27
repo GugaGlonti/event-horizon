@@ -328,6 +328,8 @@ describe('walking keyboard ownership', () => {
       const stop = keys.listen();
       expect(press('KeyW')).toBe(true);
       expect(press('KeyE')).toBe(false);
+      expect(press('KeyX')).toBe(false);
+      expect(press('KeyR')).toBe(false);
       expect(press('Tab')).toBe(false);
       expect(press('Space')).toBe(true);
       expect(keys.sample().jump).toBe(true);
@@ -347,6 +349,34 @@ describe('walking keyboard ownership', () => {
       stop();
       expect(press('ArrowRight')).toBe(false);
       expect(keys.sample()).toEqual(neutralWalk);
+      const lab = new WalkingKeyboard(true);
+      const stopLab = lab.listen();
+      press('KeyR');
+      expect(press('KeyF')).toBe(false);
+      press('KeyQ');
+      expect(lab.sample().roll).toBe(1);
+      press('ShiftLeft');
+      press('KeyZ');
+      press('Space');
+      expect(lab.sample()).toMatchObject({
+        vertical: 1,
+        roll: -1,
+        brake: true,
+        jump: true,
+        reel: -1,
+      });
+      expect(lab.sample()).toMatchObject({ brake: true, jump: false });
+      target.dispatchEvent(new Event('blur'));
+      press('Space', true);
+      expect(lab.sample()).toMatchObject({
+        vertical: 0,
+        roll: 0,
+        brake: false,
+        jump: false,
+        reel: 0,
+      });
+      stopLab();
+      expect(press('KeyR')).toBe(false);
     } finally {
       vi.unstubAllGlobals();
     }
