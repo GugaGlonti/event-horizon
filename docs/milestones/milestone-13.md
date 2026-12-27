@@ -873,12 +873,13 @@ Milestone 13 remains open for art review and the remaining release checks.
 
 ## Proposed roadmap
 
-| Milestone                                      | What the player gains                                                                                                                           | Boundary                                                                                                    |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **13 · Characters & On-Foot Exploration**      | A customizable physical pilot, visible crews, walking, entering and leaving the player's ship, working terminals and face-to-face conversations | Supported hangars, station rooms and surface locations. Establish the movement and interaction rules first. |
-| **[14 · Story & Missions](milestone-14.md)**   | Character markers, authored conversations and cinematics, choices, checkpoints and the seven missions of A Small Favor                          | Reuse the same player, NPCs, rooms, interaction targets and animated radio portraits.                       |
-| **15 · Expanded Interiors, EVA & Boarding**    | Larger connected ship interiors, airlock traversal, free movement in vacuum and boarding other vessels                                          | Extend the frame transitions and boundary checks proven in 13.8.                                            |
-| **16 · Ground Combat & Advanced NPC Behavior** | On-foot encounters, combat reactions, tactics and more complex crew behavior                                                                    | Build on tested walking, perception, obstruction and ownership rules.                                       |
+| Milestone                                                      | What the player gains                                                                                                                           | Boundary                                                                                                    |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **13 · Characters & On-Foot Exploration**                      | A customizable physical pilot, visible crews, walking, entering and leaving the player's ship, working terminals and face-to-face conversations | Supported hangars, station rooms and surface locations. Establish the movement and interaction rules first. |
+| **[13.9 · NPC Voice & Dialogue Framework](milestone-13.9.md)** | Editable sample lines with voice playback in person and over the radio                                                                          | Test clip replacement and subtitle fallback. Write and cast the campaign in Milestone 14.                   |
+| **[14 · Story & Missions](milestone-14.md)**                   | Character markers, authored conversations and cinematics, choices, checkpoints and the seven missions of A Small Favor                          | Reuse the same player, NPCs, rooms, interaction targets and animated radio portraits.                       |
+| **15 · Expanded Interiors, EVA & Boarding**                    | Larger connected ship interiors, airlock traversal, free movement in vacuum and boarding other vessels                                          | Extend the frame transitions and boundary checks proven in 13.8.                                            |
+| **16 · Ground Combat & Advanced NPC Behavior**                 | On-foot encounters, combat reactions, tactics and more complex crew behavior                                                                    | Build on tested walking, perception, obstruction and ownership rules.                                       |
 
 Keep existing flight, trade, contracts and multiplayer available. Start walking in a disposable
 solo Test Realm, then enable verified ship and site combinations in offline Main. Multiplayer
@@ -1575,7 +1576,7 @@ adapter as well as the UI. Keep guided runs and fixture-assisted captures separa
 - [x] Publish a site and hull support matrix, controls, asset credits, actual measurements,
   failures and untested cases. Update the manual and architecture when the behavior ships.
 
-**Ready for Milestone 14** when a new pilot can complete the continuous hangar visit, walk
+**Ready for [13.9](milestone-13.9.md)** when a new pilot can complete the continuous hangar visit, walk
 from a supported surface pad to a reachable contact, return to the same ship after a reload
 and resume normal flight. Demonstrate that a new person or terminal can use a stable local
 anchor and the shared interaction rules without adding a mission-specific movement path.

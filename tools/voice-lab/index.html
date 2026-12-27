@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voice lab · Event Horizon</title>
+  <link rel="icon" href="/portrait/pip">
+  <link rel="stylesheet" href="/lab.css">
+  <script type="module" src="/lab.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <svg width="38" height="38" viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M3 16v6m6-12v18M15 4v30M21 12v14M27 8v22M33 15v8"/></svg>
+      <div><small>Event Horizon</small><h1>Voice lab</h1></div>
+      <span class="light">Local studio</span>
+      <nav aria-label="Studio mode">
+        <button type="button" id="casting" aria-pressed="true">Casting</button>
+        <button type="button" id="production" aria-pressed="false">Production</button>
+        <button type="button" id="experimental" aria-pressed="false">Experimental</button>
+        <button type="button" id="libraryButton" aria-haspopup="dialog">Library ↗</button>
+      </nav>
+    </header>
+    <div id="monitor" hidden>
+      <div class="bar"><span id="progress" role="status"></span>
+        <button type="button" id="pauseBatch">Pause after take</button>
+        <button type="button" id="resumeBatch">Resume</button>
+        <button type="button" id="discardBatch">Discard job</button>
+        <button type="button" id="results">Review batch</button>
+      </div>
+      <progress id="meter" aria-label="Batch progress"></progress>
+    </div>
+    <div class="columns">
+      <section>
+        <h2><b>01</b> Dialogue</h2>
+        <form id="form">
+          <div class="character">
+            <img id="portrait" alt="" width="76" height="76">
+            <label>Speaker<select id="speaker"></select></label>
+            <label>Line<select id="line"></select></label>
+          </div>
+          <p id="brief" hidden></p>
+          <div id="editor" hidden>
+          <div class="bar"><label for="text">Audition text</label><button type="button" class="link" id="reset">Restore script</button></div>
+          <textarea id="text" maxlength="360" rows="3" required></textarea>
+          <div class="bar"><small id="mood"></small><small id="count"></small></div>
+          <h2><b>02</b> Voice settings</h2>
+          <div class="pair models">
+            <label>Model<select id="model"></select></label>
+            <label id="preset">Voice<select id="voice"></select></label>
+          </div>
+          <div class="bar"><span id="size"></span><a id="card" href="https://huggingface.co/hexgrad/Kokoro-82M" target="_blank" rel="noreferrer">Model card ↗</a></div>
+          <div class="pair">
+            <label>Profile<select id="profile"></select></label>
+            <label>Pace <output id="rate" for="pace"></output><input type="range" min="0.6" max="1.6" step="0.01" value="1" id="pace"></label>
+          </div>
+          <div id="notes">
+            <p id="delivery"></p>
+            <p class="note">This model uses pace and pronunciation only. Choose VoiceDesign or CustomVoice 1.7B for acting direction.</p>
+          </div>
+          <div id="acting" hidden>
+            <label id="design" hidden>Voice description<textarea id="description" maxlength="320" rows="2">A young adult man with a warm, clear, mid-pitched American voice.</textarea></label>
+            <div class="bar"><label for="direction">Acting direction</label><button type="button" class="link" id="suggest">Use profile &amp; mood</button></div>
+            <textarea id="direction" maxlength="320" rows="2"></textarea>
+            <div class="pair">
+              <label>Takes per line<select id="amount"></select></label>
+              <label>Batch seed<input type="number" id="seed" placeholder="Random each run" min="0" max="99999999" step="1"></label>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" id="submit">Generate take</button>
+            <button type="submit" id="compare" title="One take per installed model" hidden>Compare installed</button>
+          </div>
+          <button type="button" id="cancel" class="link" hidden>Stop after this take</button>
+          <button type="button" class="link" id="candidates">Queue these auditions in the background →</button>
+          </div>
+        </form>
+        <div id="castingPanel">
+          <h2><b>02</b> Voice assignment <span id="castSummary"></span></h2>
+          <p class="note" id="castHelp"></p>
+          <div id="castList"></div>
+          <div class="bar" id="lockBar"><span id="lockState"></span><button type="button" id="lock"></button></div>
+          <p id="castWarning" role="status"></p>
+          <label>Assign next recording to<select id="slot"></select></label>
+          <p class="note">Mood references replace the main voice for matching lines. Pick recordings that sound like the same person.</p>
+          <div class="bar"><button type="button" id="designMore">Design a voice ↗</button><button type="button" id="toProduction">Open production →</button></div>
+        </div>
+        <div id="productionPanel" hidden>
+          <h2><b>02</b> Script <span id="coverage"></span></h2>
+          <p id="productionHint" class="note"></p>
+          <fieldset id="lineList" aria-label="Script recordings"></fieldset>
+          <p id="caption" class="quote"></p>
+          <p id="productionError" class="alert" role="alert"></p>
+          <div id="publishing">
+            <label class="check"><input type="checkbox" id="watch"> Automatically regenerate outdated lines</label>
+            <p class="note">One new take per changed line for this speaker while the server runs. You approve and publish each update.</p>
+            <p id="withdraw" class="alert"></p>
+            <div class="bar"><span id="ready"></span><button type="button" id="publish">Publish to game</button></div>
+          </div>
+          <form id="batchForm">
+            <div class="pair">
+              <label>Render<select id="scope"><option value="needed">Missing &amp; outdated</option><option value="outdated">Outdated only</option><option value="one">Current line</option><option value="all">All lines</option></select></label>
+              <label>Takes per line<input type="number" id="copies" value="2" required min="1" max="50"></label>
+            </div>
+            <details><summary>Batch settings</summary>
+              <div class="pair">
+                <label>Batch seed<input type="number" id="batchSeed" min="0" max="99999999" placeholder="Random each run"></label>
+                <label class="check"><input id="screen" type="checkbox" checked> Whisper review</label>
+              </div>
+              <p>Qwen Base BF16 uses your chosen reference at natural speed. CAM++ checks each voice. Leave the server running to continue after closing the tab.</p>
+            </details>
+            <button type="submit" id="startBatch">Start batch</button>
+          </form>
+          <div class="bar"><span id="approvals"></span><button type="button" class="link" id="export">Export approved WAVs ↗</button></div>
+        </div>
+        <div id="installs"></div>
+        <div role="status" id="status"></div>
+      </section>
+      <section>
+        <h2><b>03</b> <span id="takeHeading">Auditions</span> <span id="total"></span></h2>
+        <div class="bar controls">
+          <label><input id="filter" type="checkbox" checked> Current line</label>
+          <select aria-label="Take collection" id="subset"><option value="review">Production takes</option><option value="all">All takes</option><option value="batch">Last batch</option><option value="flagged">Batch flags</option><option value="cast">Cast voices</option><option value="approved">Approved</option></select>
+          <label><input id="blind" type="checkbox"> Hide voices</label>
+        </div>
+        <div id="takes"></div>
+        <button type="button" class="link" id="more" hidden>Load older takes</button>
+        <details><summary>Storage &amp; model notes</summary>
+          <p id="home"></p><p id="terms"></p>
+          <p>Experiments stay on this computer. Check rights for each model, voice and output before sharing. Review takes in groups of 50.</p>
+        </details>
+      </section>
+    </div>
+  </main>
+  <dialog id="library" aria-labelledby="libraryTitle">
+    <div class="bar"><h2 id="libraryTitle">Voice casting library</h2><button type="button" id="closeLibrary" autofocus>Close</button></div>
+    <p class="note">Lock a character to protect the main recording and all mood references. Unlock to change them.</p>
+    <div class="bar"><label for="findVoice" id="castCount">Characters</label><input id="findVoice" type="search" placeholder="Find a character" aria-label="Find a character"></div>
+    <div id="roster"></div>
+    <p id="libraryStatus" role="status"></p>
+    <h2>Compare recordings</h2>
+    <div class="pair">
+      <div><label>Voice A<select id="leftVoice"></select></label><audio id="leftAudio" controls preload="metadata" aria-label="Listen to voice A"><track kind="captions" label="Dialogue" srclang="en"></audio><p class="quote"></p></div>
+      <div><label>Voice B<select id="rightVoice"></select></label><audio id="rightAudio" controls preload="metadata" aria-label="Listen to voice B"><track kind="captions" label="Dialogue" srclang="en"></audio><p class="quote"></p></div>
+    </div>
+    <p id="similarity" role="status"></p>
+    <p class="note" id="scoreGuide"></p>
+  </dialog>
+  <template id="row">
+    <article>
+      <div class="bar"><strong></strong><a href="/" download>↓ WAV</a></div>
+      <div class="wave"><button type="button">▶</button><canvas width="840" height="100"></canvas><time></time></div>
+      <p class="quote"></p>
+      <details class="settings" hidden><summary></summary><p></p><button type="button" class="link">Load settings</button></details>
+      <small></small>
+      <details class="review" hidden><summary></summary><p></p></details>
+      <p class="identity" hidden></p>
+      <div class="decisions" hidden><button type="button" class="checkVoice">Check voice</button><button type="button" class="compareVoice">A/B</button><button type="button" class="cast"></button><button type="button" class="approve"></button></div>
+    </article>
+  </template>
+</body>
+</html>

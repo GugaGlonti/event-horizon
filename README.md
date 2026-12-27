@@ -208,7 +208,21 @@ Phase checklists and progress bars save locally in your browser.
   Try **Worn P-8** for the [maintenance visit](docs/milestones/milestone-13.md#stage-4-review)
   or **Hangar approach** to fly in first. The [other lab starts](docs/milestones/milestone-13.md#stage-5-review)
   include a crowded room, Silver Run and Port Helios by day or night.
-- **Next** — [14 · Story & Missions](docs/milestones/milestone-14.md). See the [editable campaign schedule](docs/milestones/milestone-14.md#chapter-i-schedule).
+- **In progress** — [13.9 · NPC Voice & Dialogue Framework](docs/milestones/milestone-13.9.md).
+  [Edit Pip’s dialogue, the resident shift reply and voice profiles](docs/milestones/milestone-13.9.md#edit-the-dialogue)
+  in JSON and preview with `npm run dialogue:check`. Start the [local voice lab](docs/milestones/milestone-13.9.md#local-voice-lab)
+  with `npm run voices` to compare NPC takes across Kokoro, KittenTTS and Piper.
+  Apple Silicon with macOS 15+ and Python 3.12 also supports Chatterbox Turbo,
+  Qwen3-TTS 0.6B and 1.7B. [Cast Pip and run an overnight batch](docs/milestones/milestone-13.9.md#cast-pip-and-run-a-batch)
+  with 1–50 takes per line, optional Whisper checks and approved WAV export.
+  The [voice casting library](docs/milestones/milestone-13.9.md#voice-casting-library)
+  locks character voices, compares auditions side by side and checks each batch
+  for voice changes and overlap with other characters.
+  **Production** can regenerate outdated lines automatically and
+  [publish approved audio](docs/milestones/milestone-13.9.md#publish-to-the-game)
+  under `public/assets/voices`. Run `npm run voices -- verify` to check the manifest.
+  Game playback follows in Phase 3.
+- **Then** — [14 · Story & Missions](docs/milestones/milestone-14.md). See the [editable campaign schedule](docs/milestones/milestone-14.md#chapter-i-schedule).
 - **Later** — [15 · Expanded Interiors, EVA & Boarding and 16 · Ground Combat & Advanced NPC Behavior](docs/milestones/milestone-13.md#proposed-roadmap).
 
 <details>

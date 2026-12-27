@@ -183,6 +183,37 @@ text in a DOM ref, independent of flight time and any future mission state.
 Portrait failure falls back to a still and then initials. Screen readers receive
 the full caption once per line.
 
+The [voice lab](milestones/milestone-13.9.md#local-voice-lab) reads these same lines and
+voice profiles in a separate loopback Node process. `scripts/voiceLab` owns verified
+model downloads, the local HTTP interface and cached takes. One short-lived child
+loads the selected synthesizer per uncached take. On supported Macs, Qwen3-TTS
+and Chatterbox use a shared Python 3.12 environment created under the external
+voice cache. Downloads check pinned snapshot files and wheel hashes. MLX workers
+run in offline mode and time-stretch the result to match the requested pace.
+The Node server owns one sequential batch and an atomic checkpoint in the voice
+cache. Closing the tab leaves the server working. The CLI can also submit a job.
+VoiceDesign and CustomVoice 1.7B take acting direction. Base receives the selected
+recording, its checksum and spoken transcript instead. A per-mood recording takes
+precedence over the main cast. The recipe includes the seed, take number and renderer.
+Resume validates the plan against the current script and cast and checks cached WAVs.
+The casting library pins references by speaker, mood, take key and WAV checksum.
+The server enforces locks during assignment, release, approval and export. Each
+batch loads the verified cast and compares every take with the main voice and
+the other characters’ references. CAM++ runs in a short-lived local Sherpa
+worker. Normalized vectors live in the external voice cache under `voiceprints`,
+keyed by extractor revision and recording checksum. The UI and export receive
+scores and flags. Changing the cast or scoring policy invalidates displayed
+scores independently of audio generation.
+Optional Whisper transcription runs offline in a separate process. The lab stores
+advisory flags with the take. Human selections live in the local library and approved
+exports go to separate folders. Production snapshots the validated JSON catalogue
+between jobs. A per-line review queue keeps completed renders separate from approvals.
+An optional server-side check submits only outdated lines to the same batch runner.
+Publishing revalidates the speaker's approvals and effective cast, stages content-named
+WAVs, then atomically switches the versioned manifest under `public/assets/voices`.
+The game needs only that asset directory. Voice generation remains independent of
+Colyseus and saved player state.
+
 `HangarVisit` owns the local `ResidentPopulation` for both offline and shared
 visits. A stable route ID determines the worker, uniform, shift and break time.
 The local solar clock uses the star direction and the body’s rotation. A

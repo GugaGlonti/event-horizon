@@ -4,7 +4,9 @@
 
 **Builds on [Milestone 13 — Characters & On-Foot Exploration](milestone-13.md).**
 Use the physical player, animated NPCs, walkable locations, parked ships and validated
-interactions from that milestone. See the [proposed roadmap](milestone-13.md#proposed-roadmap).
+interactions from that milestone. Build on the [13.9 framework](milestone-13.9.md#handoff-to-milestone-14).
+Write and revise the campaign dialogue here, choose the cast and produce the final audio.
+The sample lines and temporary voices from 13.9 can all change. See the [proposed roadmap](milestone-13.md#proposed-roadmap).
 
 A pilot sees Pip's marker at Port Helios, lands, walks over to him and hears his pitch.
 An hour later, a recording made eighteen years ago addresses that pilot by callsign.
@@ -655,8 +657,9 @@ desktop window. No story bundle may load ahead of the unsupported-device notice.
 and both choices before adding directed camera shots. Give local characters matching speech,
 gaze and reactions. Preserve captions and portraits if cinematic media fails.
 
-1. Give dialogue nodes stable IDs, speaker, text key, mood, optional audio cue, next node or
-   choices, and availability conditions. Keep effects behind validated mission transitions.
+1. Extend the [13.9 dialogue files](milestone-13.9.md) with mission nodes, next steps,
+   choices and availability conditions. Preserve line IDs, speakers, moods and optional audio cues.
+   Keep effects behind validated mission transitions.
    Author a short route through each briefing plus optional questions. Reject missing choices,
    invalid moods and unanswered required branches.
 2. Reuse the [36 profiles and their WebPs](../../public/assets/characters/README.md) through
@@ -671,8 +674,9 @@ gaze and reactions. Preserve captions and portraits if cinematic media fails.
    restore it on exit. Allow advance, replay line, pause and skip to the next unresolved
    choice. Require explicit confirmation. Save the pending node across reload. Escape opens
    the applicable pause flow and never selects a response.
-5. Use the existing gesture-unlocked mix with a bounded speech channel, subtitle timing,
-   separate speech level and modest music ducking. Silence on blur, release voices on abort
+5. Cast each speaker as their scenes are written. Use the 13.9 profile format and playback
+   system to test drafts. When dialogue changes, replace the affected clips and verify
+   subtitle timing, speech level and music ducking. Silence on blur, release voices on abort
    and never wait on audio for mission progress. Write timed captions first. Record original
    performances for the opening, decisive scenes and finale, with original music and effects.
    Track credits and usage rights. Dynamic names must work with audio off.
