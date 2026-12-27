@@ -181,3 +181,74 @@ loading cost, long-session memory usage or networked performance. Three cycles o
 District spaceport, Expedition campus, Habitation wheel and Passenger Gallery
 returned identical geometry and texture counts at each entrance. The lifetime
 replay also checks a single canvas and its removal on exit.
+
+## Production port assemblies
+
+The authored ports share component recipes with Structure Laboratory. Main
+retains its four station frames, berth transforms and collision authorities.
+The lab uses those builders under Cities and Space Stations. Assemblies provides
+smaller through routes with inspection collars, lit display bays and a choice of
+entry section. The through rail openings and open rear wall in those examples
+keep the aisle clear. Main uses the secure side exit and closed service backs.
+
+| Assembly                      | Installed source and ownership                                                                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Landing & Boarding Complex    | Kit 08 deck, Kit 03 frame, Kit 20 Survey bridge and Kit 18 terminal spans. The hull and lift remain visit-owned.                                                          |
+| Passenger Reception           | The two Pelagos ports share the Kit 01 vaulted gallery. Kits 02, 03 and 06 supply bays, pressure doors, directories and seats. Haven uses Kit 22 tideglass.               |
+| Medical Centre                | Kit 02 service shell and Kit 14 intake desk, scanner bed and imager. Haven and Helios each have one public clinic.                                                        |
+| Engineering Workshop          | Solara uses Kit 07 bench and repair console and Kit 13 case. Kit 15 grid control serves Helios. Haven dispatch uses Kit 12.                                               |
+| Communications & Relay Centre | Rime uses Kit 21 pressure spans and a Kit 17 receiver in the Field Workshop. The watch room, radio desk, Juniper and log retain their own bespoke geometry and contacts.  |
+| Public Access & Transit       | Kit 04 heated ramp and Kit 19 shelter or arcade meet the authored apron. Rime retains its insulated street connection. Generated streets and lots begin beyond this work. |
+
+### Adding a production placement
+
+1. Register the model with its actual kit in `engine/stations/portModules.ts`.
+   Use `boardingFit` once per surface berth, `receptionFit` in the secured lounge,
+   `serviceFit` once per terminal or `workshopFit` once in Survey Hangar 1. Give it
+   a stable key in that frame. Use metres from the finished floor, yaw in radians
+   and a front facing +Z. Apply the pad offset once. The existing surface landing
+   reference is 8 m above the station datum. The deck top remains 1.397 m below
+   the ship reference so the original struts, pilot lift and return probes align.
+   The supporting structure fills the gap under the raised deck.
+2. Keep the public coordinates in `portServices.ts`. Use the same values for
+   support, openings, interaction bodies, directory turns and camera starts.
+   For a new room add floor and wall coverage in the terminal plan or Rime plan.
+   Maintain the walking entrance even when a visitor comes from another pad.
+   Keep the approach clear and update the facility solids for external changes.
+   Unusable saved poses fall back to the same leased ship after lease validation.
+3. Build the actual part in `characters/portParts.ts` or bake an existing kit
+   mesh in `PortInserts.tsx`. Preserve the ranges through batching. For a structural
+   span register its envelope, aisle and end obstacles in `portFrames.ts`. Call
+   the same span builder from the production mesh and `structures/portSpans.ts`.
+   Identify ranges with `portFrames/<model>#<key>`. Update `installedSource` with
+   the original builder. Keep bespoke trim in its own named source. Only installed
+   geometry enters the inventory. Dynamic visitors, moving leaves and ship gear
+   are outside the static count.
+4. Add a representative layout to `productionExamples` in `structures/assemblies.ts`.
+   Define a valid spawn on every slope and check every starting section. Use
+   `portSample` or `spanPlan` for the appropriate variant. The sample controls
+   exercise the part locally. Transactions and mission dialogue belong to real
+   visits. Production spans retain their native paints under lab lighting.
+5. The simulation owns the public shutter and worker. Online, each station has a
+   single controller. Every occupied berth contributes pilot coordinates relative
+   to the same sill, including pilots in reconnect grace. The local snapshot
+   carries optional door progress and worker pose. The client cannot request a
+   pose or opening fraction. Separate pressure doors remain berth-specific.
+   Preserve the protocol 34 interaction allowlist and revalidate paid work at
+   the existing service boundary.
+
+Run the productionPorts, portDirectory, publicWing, multiplayerWalking,
+offlineWalking and architectureBreakdown tests. With the Playwright environment
+from the [playtesting guide](playtesting/README.md), exercise the following.
+
+```sh
+node scripts/playtestStructures.mjs http://127.0.0.1:43170 ports test-results/ports
+node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/sources architecture
+LOAD_SCENARIO=walking LOAD_SECONDS=10 npm run test:load -- 2
+```
+
+The ports replay compares renderer resources at identical starts across two
+cycles, enters an additional section of each example and checks teardown.
+The source replay includes kit isolation and return, display restoration,
+geometry attribution, scope changes and worker cleanup. Use solo-walk, wings,
+directory and hangar for Main and development visits.

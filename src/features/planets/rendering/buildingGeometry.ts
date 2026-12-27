@@ -9,6 +9,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type BuildingTemplate, buildingParts } from '@/engine/planetary/buildingTemplates';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
+import { urbanGeometry, urbanSite } from './urbanBuildings';
 export const BUILDING_TEMPLATES: readonly BuildingTemplate[] = [
   'slab',
   'arcade',
@@ -24,7 +25,10 @@ export function createBuildingGeometry(
   template: BuildingTemplate,
   style: SettlementDefinition['style'],
   proxy = false,
+  cityId?: string,
 ) {
+  const site = cityId && urbanSite(cityId);
+  if (site && template !== 'observatory') return urbanGeometry(template, site, proxy);
   const parts: BufferGeometry[] = [];
   for (const part of buildingParts(template)) {
     let original: BufferGeometry;
