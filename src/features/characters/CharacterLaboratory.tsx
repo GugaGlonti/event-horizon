@@ -32,6 +32,7 @@ const hints = {
   Berth: 'Survey Hangar 1 · measured gear gap in amber',
 };
 const metres = (value: number) => `${value.toFixed(3)} m`;
+type LineupPage = number | 'all';
 
 export function CharacterLaboratory({
   onLeave,
@@ -47,11 +48,13 @@ export function CharacterLaboratory({
   const [saved] = useState(readVisit);
   const reduced = useReducedMotion();
   const [course, setCourse] = useState<typeof walkingCourse>();
-  const [family, setFamily] = useState<Family>('dogs');
-  const [page, setPage] = useState(0);
+  const [{ family, page, crew }, setLineup] = useState<{
+    family: Family;
+    page: LineupPage;
+    crew: typeof baseCrew;
+  }>({ family: 'dogs', page: 0, crew: baseCrew });
   const { label, pages } = lineups[family];
-  const crew = pages[page] ?? baseCrew;
-  const reference = family !== 'dogs' || page !== 0;
+  const reference = crew !== baseCrew;
   const [view, setView] = useState<View>('Lineup');
   const [selected, setSelected] = useState(1);
   const actor = crew[selected];
@@ -77,11 +80,12 @@ export function CharacterLaboratory({
     window.addEventListener('keydown', onEscape);
     return () => window.removeEventListener('keydown', onEscape);
   }, [onLeave, course, editing, confirmed]);
-  const showLineup = (next: Family, index = 0) => {
-    const lineup = lineups[next].pages[index];
-    if (!lineup || (family === next && index === page)) return;
-    setFamily(next);
-    setPage(index);
+  const showLineup = (next: Family, index: LineupPage = 0) => {
+    if (family === next && index === page) return;
+    const groups = lineups[next].pages;
+    const lineup = index === 'all' ? groups.flat() : groups[index];
+    if (!lineup?.length) return;
+    setLineup({ family: next, page: index, crew: lineup });
     setSelected(lineup.length > 1 ? 1 : 0);
     setView('Lineup');
     setProposal(false);
@@ -331,13 +335,16 @@ export function CharacterLaboratory({
                 <select
                   className="mt-1 block h-9 w-full border border-line bg-space px-1 text-xs"
                   value={page}
-                  onChange={(event) => showLineup(family, Number(event.target.value))}
+                  onChange={({ currentTarget: { value } }) =>
+                    showLineup(family, value === 'all' ? value : Number(value))
+                  }
                 >
                   {pages.map((lineup, index) => (
                     <option key={lineup[0]?.id} value={index}>
                       {lineup.map((member) => member.name).join(' · ')}
                     </option>
                   ))}
+                  <option value="all">Whole lineup</option>
                 </select>
               </label>
               {family === 'bears' ? (
@@ -454,7 +461,7 @@ export function CharacterLaboratory({
               </section>
               <section>
                 <h2 className={caption}>02 / Actor</h2>
-                <div className="my-2 grid gap-1">
+                <div className="my-2 grid max-h-56 gap-1 overflow-y-auto p-1">
                   {crew.map((actor, i) => (
                     <InstrumentButton
                       key={actor.id}

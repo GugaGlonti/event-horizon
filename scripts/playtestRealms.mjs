@@ -1469,6 +1469,23 @@ try {
     }
     await button(page, 'Lineup').click();
     await animation.selectOption('Idle');
+    const checkWholeLineup = async (groups, family) => {
+      const pages = await groups.locator('option:not([value="all"])').allTextContents();
+      const names = pages.flatMap((page) => page.split(' · '));
+      await groups.selectOption({ label: 'Whole lineup' });
+      await page.getByText('Ready', { exact: true }).waitFor();
+      const actors = page.locator('aside section').filter({ hasText: '02 / Actor' });
+      const members = actors.getByRole('button').filter({ hasText: /[0-9] m$/ });
+      assert.deepEqual(await members.locator('span:first-child').allTextContents(), names);
+      await members.last().click();
+      await animation.selectOption('Talk');
+      await timeline.fill('430');
+      await capture(`${family}-whole`);
+      await button(page, 'Profile').click();
+      await capture(`${family}-last`);
+      await button(page, 'Lineup').click();
+      return pages;
+    };
     for (const [family, name, clip] of [
       ['Bear', 'Kettle', 'Study'],
       ['Feline', 'Miso', 'Pounce'],
@@ -1478,7 +1495,7 @@ try {
     ]) {
       await button(page, `${family}s`).click();
       const groups = page.getByRole('combobox', { name: `${family} lineup` });
-      const choices = await groups.locator('option').allTextContents();
+      const choices = await checkWholeLineup(groups, family);
       assert.equal(choices.length, 4);
       for (const [index, names] of choices.entries()) {
         await groups.selectOption(String(index));
@@ -1503,7 +1520,7 @@ try {
     await page.getByText('Ready', { exact: true }).waitFor();
     assert.equal(await animation.inputValue(), 'Idle');
     const dogLineup = page.getByRole('combobox', { name: 'Dog lineup' });
-    const lineups = await dogLineup.locator('option').count();
+    const lineups = (await checkWholeLineup(dogLineup, 'Dog')).length;
     assert.equal(lineups, 5);
     for (let group = 1; group < lineups; group++) {
       await dogLineup.selectOption(String(group));

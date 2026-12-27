@@ -41,7 +41,12 @@ import { walkingCourse } from '@/engine/realms/walkingCourse';
 import { bearIds, dogLineupIds, productionAsset } from '@/features/assets/assetCatalogue';
 import { characterPlayback } from '@/features/assets/characterPlayback';
 import { prepareCanopy } from '@/features/characters/boardingCanopy';
-import { families, groupClips, lineups } from '@/features/characters/characterLineups';
+import {
+  families,
+  groupClips,
+  lineups,
+  wholeLineupLayout,
+} from '@/features/characters/characterLineups';
 import { headroom, inspectFit } from '@/features/characters/fitReview';
 import { cockpitMask, dressPilot, standard } from '@/features/characters/pilotAppearance';
 import { portraitFrame } from '@/features/characters/portraitFrame';
@@ -872,6 +877,23 @@ describe('animal reference lineups', () => {
       for (const group of pages) {
         expect(group.length).toBeGreaterThanOrEqual(3);
         expect(group.length).toBeLessThanOrEqual(4);
+      }
+    }
+  });
+
+  it.each(families)('centres both rows of the whole %s lineup without overlapping slots', (key) => {
+    const roster = lineups[key].pages.flat();
+    const spacing = 1.55;
+    const { positions } = wholeLineupLayout(roster, spacing);
+    expect(positions).toHaveLength(roster.length);
+    const rows = [positions.filter(([, , z]) => z > 0), positions.filter(([, , z]) => z < 0)];
+    for (const row of rows) {
+      expect(row.length).toBeGreaterThanOrEqual(Math.floor(roster.length / 2));
+      expect(row.reduce((total, [x]) => total + x, 0)).toBeCloseTo(0);
+      let previous: number | undefined;
+      for (const [x] of row) {
+        if (previous !== undefined) expect(previous - x).toBeCloseTo(spacing);
+        previous = x;
       }
     }
   });

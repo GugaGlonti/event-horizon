@@ -13,10 +13,11 @@ import { createShadowDepthMaterial } from '@/engine/rendering/shadowDepth';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import {
+  acquireProductionAsset,
   type LoadedProductionAsset,
   useProductionAsset,
 } from '@/features/assets/useProductionAsset';
-import { crew, type Family } from './characterLineups';
+import { crew, type Family, wholeLineupLayout } from './characterLineups';
 import { inspectFit } from './fitReview';
 import { createInkOutline, illustratedCoat } from './illustratedCoat';
 import { type Appearance, dressPilot } from './pilotAppearance';
@@ -64,6 +65,7 @@ function Camera({
   jumping,
   family,
   spacing,
+  layout,
   model,
   playing,
   portrait,
@@ -74,6 +76,7 @@ function Camera({
   jumping: boolean;
   family: Family;
   spacing: number;
+  layout: ReturnType<typeof wholeLineupLayout> | undefined;
   model: Group | undefined;
   portrait: RefObject<Group | null>;
   roster: typeof crew;
@@ -95,6 +98,14 @@ function Camera({
     const target: [number, number, number] = [0, 0.39, 0];
     let radius = Math.max(1.95, 3.76 / aspect);
     let angle = 0;
+    if (layout) {
+      // Look down across both rows, leaving room for the nearer row in perspective.
+      target[1] = layout.height * 0.5;
+      const span = Math.max(layout.width / aspect, layout.height + layout.depth * 0.55);
+      radius = span * 1.4 + layout.depth * 0.5;
+      const lift = radius * 0.6;
+      return { target, angle, radius, lift, wide: radius + 1, rise: 0.35 };
+    }
     if (ursine) {
       const height = roster[actor]?.dimensions[1] ?? 2;
       const scale = height / 2.04;
@@ -183,7 +194,7 @@ function Camera({
     const scale = single ? (actor === 0 ? 0.62 : actor === 1 ? 1 : 0.82) : 1;
     const wide = Math.max(radius, (view === 'Portrait' ? 1.96 : 2.92) * scale);
     return { target, angle, radius, lift, wide, rise: 0.26 * scale };
-  }, [width, height, actor, view, ursine, roster, family, head, spacing]);
+  }, [width, height, actor, view, ursine, roster, family, head, spacing, layout]);
   const zoom = useRef(0);
   const [focus] = useState(() => new Vector3());
   const illustratedPortrait = view === 'Portrait' && roster[actor]?.id !== 'crew-pilot';
@@ -250,7 +261,7 @@ function Camera({
       enableDamping={false}
       maxPolarAngle={Math.PI / 2 + Math.atan2(framing.target[1] - 0.06, framing.radius)}
       minDistance={Math.min(0.45, framing.radius * 0.55)}
-      maxDistance={25}
+      maxDistance={layout ? Math.max(25, framing.radius * 1.5) : 25}
     />
   );
 }
@@ -369,6 +380,36 @@ function ScaleCheck({
   );
 }
 
+function useStageModels(roster: typeof crew) {
+  const gl = useThree((state) => state.gl);
+  const [loaded, setLoaded] = useState<{
+    roster: typeof crew;
+    models: ReturnType<typeof useProductionAsset>[];
+  }>();
+  useEffect(() => {
+    const leases = roster.map((entry) => acquireProductionAsset(gl, entry));
+    let active = true;
+    Promise.all(
+      leases.map(({ result }) =>
+        result.then(
+          (asset) => ({ status: 'ready' as const, asset }),
+          (error: unknown) => ({
+            status: 'error' as const,
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        ),
+      ),
+    ).then((models) => {
+      if (active) setLoaded({ roster, models });
+    });
+    return () => {
+      active = false;
+      for (const lease of leases) lease.release();
+    };
+  }, [gl, roster]);
+  return loaded?.roster === roster ? loaded.models : undefined;
+}
+
 export function CharacterStage({
   roster = crew,
   family = 'dogs',
@@ -408,7 +449,17 @@ export function CharacterStage({
       ...roster.map(({ dimensions: [width, , length] }) => Math.max(width, length * 0.56) + 0.14),
     );
   }, [family, roster, reference, ursine, view, clips]);
-  const shadowExtent = ursine ? 3.6 : reference ? Math.max(2.7, spacing * 2.2) : 1.6;
+  const layout = useMemo(
+    () => (view === 'Lineup' && roster.length > 4 ? wholeLineupLayout(roster, spacing) : undefined),
+    [roster, spacing, view],
+  );
+  const shadowExtent = layout
+    ? Math.hypot(layout.width, layout.depth) * 0.55
+    : ursine
+      ? 3.6
+      : reference
+        ? Math.max(2.7, spacing * 2.2)
+        : 1.6;
   const portrait = useRef<Group>(null);
   // One playhead for comparing the reference animals, including manual scrubs.
   const shared = useRef<number | undefined>(undefined);
@@ -419,11 +470,10 @@ export function CharacterStage({
     shared.current ??= samplePhase?.(phase) ?? phase;
     return shared.current;
   };
-  const first = useProductionAsset(roster[0]);
-  const original = useProductionAsset(roster[1]);
+  const models = useStageModels(roster);
+  const original = models?.[1];
   const middle = useMemo(() => {
-    if (reference) return original;
-    if (original.status !== 'ready') return original;
+    if (original?.status !== 'ready' || original.asset.entry.id !== 'crew-pilot') return original;
     const { asset } = original;
     const scene = clone(asset.gltf.scene);
     if (!(scene instanceof Group))
@@ -439,22 +489,17 @@ export function CharacterStage({
         });
       },
     };
-  }, [original, look, reference]);
+  }, [original, look]);
   useEffect(
     () => () => {
-      if ('dispose' in middle) middle.dispose();
+      if (middle && 'dispose' in middle) middle.dispose();
     },
     [middle],
   );
-  const third = useProductionAsset(roster[2]);
-  const fourth = useProductionAsset(roster[3]);
-  const models = useMemo(
-    () => [first, middle, third, fourth].slice(0, roster.length),
-    [first, middle, third, fourth, roster.length],
-  );
+  const modelAt = (index: number) => (index === 1 ? middle : models?.[index]);
   const review = view === 'Cockpit' || view === 'Berth';
   const ship = useProductionAsset(review ? productionAsset('meridian-peregrine') : undefined);
-  const active = models[selected];
+  const active = modelAt(selected);
   const fit = useMemo(
     () =>
       review && ship.status === 'ready' && active?.status === 'ready'
@@ -464,6 +509,7 @@ export function CharacterStage({
   );
   useEffect(() => onFit(fit), [fit, onFit]);
   useEffect(() => {
+    if (!models) return onStatus('Decoding models…');
     const leases = review ? [...models, ship] : models;
     const error = leases.find((item) => item.status === 'error');
     onStatus(
@@ -477,7 +523,7 @@ export function CharacterStage({
       ? [selected, selected]
       : view === 'Portrait' || view === 'Cockpit' || view === 'Profile'
         ? [selected]
-        : models.map((_, i) => i);
+        : roster.map((_, i) => i);
   return (
     <>
       <color attach="background" args={[view === 'Portrait' ? '#211a1b' : background]} />
@@ -485,13 +531,13 @@ export function CharacterStage({
         attach="fog"
         args={[
           background,
-          view === 'Berth' ? 18 : family === 'birds' ? 22 : reference ? 12 : 4,
-          view === 'Berth' ? 30 : family === 'birds' ? 38 : reference ? 24 : 12,
+          layout ? 36 : view === 'Berth' ? 18 : family === 'birds' ? 22 : reference ? 12 : 4,
+          layout ? 60 : view === 'Berth' ? 30 : family === 'birds' ? 38 : reference ? 24 : 12,
         ]}
       />
       <hemisphereLight args={[sky, '#a88e80', 1.15 * intensity]} />
       <directionalLight
-        position={[3, 5, -4]}
+        position={layout ? [6, 10, -8] : [3, 5, -4]}
         color={key}
         intensity={2.45 * intensity}
         castShadow={!review}
@@ -501,7 +547,7 @@ export function CharacterStage({
         shadow-camera-top={shadowExtent}
         shadow-camera-bottom={-shadowExtent}
         shadow-camera-near={reference ? 1 : 4}
-        shadow-camera-far={10}
+        shadow-camera-far={layout ? 26 : 10}
         shadow-normalBias={0.005}
         shadow-bias={-0.00035}
         shadow-radius={3}
@@ -513,7 +559,7 @@ export function CharacterStage({
         <ScaleCheck proposal={proposal} fit={fit} ship={ship.asset} berth={view === 'Berth'} />
       )}
       {actors.map((id, index) => {
-        const actor = models[id];
+        const actor = modelAt(id);
         if (actor?.status !== 'ready' || (view === 'Cockpit' && !fit)) return null;
         const x = ((actors.length - 1) / 2 - index) * spacing;
         const gait = actor.asset.entry.animations.some(({ name }) => name === 'Walk')
@@ -523,9 +569,11 @@ export function CharacterStage({
           view === 'Cockpit' ? 'Controls' : view === 'Twins' && index === 1 ? gait : clips[id];
         return (
           <group
-            key={actor.asset.entry.id + x}
+            key={view === 'Twins' && index === 1 ? 'twin' : actor.asset.entry.id}
             ref={view === 'Portrait' ? portrait : null}
-            position={view === 'Cockpit' && fit ? fit.offset : [x, 0, 0]}
+            position={
+              view === 'Cockpit' && fit ? fit.offset : (layout?.positions[index] ?? [x, 0, 0])
+            }
             rotation-y={
               view === 'Profile'
                 ? Math.PI / 2
@@ -586,6 +634,7 @@ export function CharacterStage({
         portrait={portrait}
         family={family}
         spacing={spacing}
+        layout={layout}
         model={active?.status === 'ready' ? active.asset.gltf.scene : undefined}
         roster={roster}
         view={view}

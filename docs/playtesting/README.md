@@ -83,7 +83,8 @@ across runs. Compare those separately from deterministic starting conditions.
 ## Character and interior testing
 
 Choose **Characters & Interiors** in the development launcher.
-Choose a faction and a lineup, then select an actor to see its available clips.
+Choose a faction, then select **Whole lineup** to see everyone in two rows or pick a
+smaller group. Select an actor to see its available clips.
 Try **Pounce** with Miso, **Grasp** with Bramble, **Fly** with Juniper and **Hood**
 with Cowl. Only actors with the selected clip join in. **Twins** uses **Slither**
 for snakes and **Walk** for the other actors.

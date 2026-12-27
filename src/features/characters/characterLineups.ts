@@ -43,3 +43,21 @@ export function groupClips(actors: AssetEntry[], name: string) {
     actor.animations.some((clip) => clip.name === name) ? name : 'Idle',
   );
 }
+
+// Keep both rows centred, including the extra flight pilot in the dog lineup.
+export function wholeLineupLayout(roster: AssetEntry[], spacing: number) {
+  const columns = Math.ceil(roster.length / 2);
+  const height = Math.max(...roster.map((actor) => actor.dimensions[1]));
+  const length = Math.max(...roster.map((actor) => actor.dimensions[2]));
+  const gap = Math.max(height * 2, length * 1.5, spacing * 1.6);
+  return {
+    height,
+    width: columns * spacing,
+    depth: gap + length,
+    positions: roster.map((_, i): [number, number, number] => {
+      const back = i < columns;
+      const count = back ? columns : roster.length - columns;
+      return [((count - 1) / 2 - (i % columns)) * spacing, 0, (back ? gap : -gap) / 2];
+    }),
+  };
+}
