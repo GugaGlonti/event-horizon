@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useRef, useSyncExternalStore } from 'react';
+import { type ReactNode, type Ref, type RefObject, useRef, useSyncExternalStore } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { InstrumentHeading } from '@/components/ui/InstrumentHeading';
 import { SegmentReadout } from '@/components/ui/SegmentReadout';
@@ -32,6 +32,7 @@ import { SpeedTrendIndicator } from '@/features/flight/components/SpeedTrendIndi
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { getCombatEntryProgress, getFuelRange } from '@/features/flight/flightInstruments';
 import { useCombatLighting } from '@/features/flight/useCombatLighting';
+import { useFlightCursor } from '@/features/flight/useFlightCursor';
 import { PlanetaryHud } from '@/features/planets/PlanetaryHud';
 import { FlightTestPanel, type FlightTestSetup } from '@/features/realms/FlightTestPanel';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -155,6 +156,7 @@ function CombatEntryProgress({ speed, startSpeed }: { speed: number; startSpeed:
 }
 
 export function FlightHud({
+  flightView,
   session,
   markersRef,
   guidanceRef,
@@ -162,6 +164,7 @@ export function FlightHud({
   laboratory,
   testSetup,
 }: {
+  flightView: RefObject<HTMLDivElement | null>;
   session: FlightSession;
   markersRef: Ref<NavigationMarkerView>;
   guidanceRef: Ref<CollisionGuidanceView>;
@@ -210,6 +213,16 @@ export function FlightHud({
   const deployed = fleet.profile ? activeShip(fleet.profile) : null;
   const deployedModel = session.currentModel;
   const message = useSyncExternalStore(session.comms.subscribe, session.comms.notice);
+  useFlightCursor(
+    flightView,
+    ready &&
+      phase === 'flying' &&
+      !pauseMenuOpen &&
+      !mapOpen &&
+      !dead &&
+      !session.radioView &&
+      !session.visit?.access.away,
+  );
   const announcement = message && ready && !pauseMenuOpen && !mapOpen && !busy && (
     <div
       role={message.kind === 'warning' ? 'alert' : 'status'}

@@ -1860,6 +1860,8 @@ try {
     await page.screenshot({ path: join(output, 'fullscreen-launcher.png') });
     await enter(page, 'transition-range');
     const canvas = page.locator('canvas').first();
+    const cursor = () => canvas.evaluate((node) => getComputedStyle(node).cursor);
+    await canvas.hover();
     const gestures = await canvas.evaluate((node) => {
       const options = { bubbles: true, cancelable: true };
       return {
@@ -1870,6 +1872,11 @@ try {
       };
     });
     assert.deepEqual(gestures, { contextMenu: false, middle: false, zoom: false, scroll: true });
+    await page.waitForFunction(
+      () => getComputedStyle(document.querySelector('canvas')).cursor === 'none',
+    );
+    await page.mouse.move(450, 320);
+    assert.notEqual(await cursor(), 'none');
     for (const active of [true, false]) {
       await fullscreen(active);
       const focused = () =>
@@ -1884,6 +1891,7 @@ try {
       await press('m');
       const close = button(page, 'Close map');
       await close.focus();
+      assert.notEqual(await cursor(), 'none');
       await press('Alt+Enter');
       await fullscreen(!active);
       await press('Alt+Enter');

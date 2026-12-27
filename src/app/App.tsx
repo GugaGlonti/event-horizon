@@ -107,6 +107,7 @@ export function App({
   const vignette = useSceneStore((state) => state.graphics.effects);
   const dead = useCombatStore((state) => state.readout.dead);
   const viewport = useRef<HTMLElement>(null);
+  const flightView = useRef<HTMLDivElement>(null);
   useFlightFocus(viewport);
   const markersRef = useRef<NavigationMarkerView>(null);
   const guidanceRef = useRef<CollisionGuidanceView>(null);
@@ -156,7 +157,7 @@ export function App({
       className="relative isolate h-svh min-h-[560px] w-full overflow-hidden bg-space outline-none"
     >
       <SceneErrorBoundary onError={stopRenderer}>
-        <div className="absolute inset-0 -z-2">
+        <div ref={flightView} className="absolute inset-0 -z-2">
           <Suspense
             fallback={
               <SceneMessage title="Preparing the flight deck…">
@@ -183,6 +184,7 @@ export function App({
           />
         )}
         <FlightHud
+          flightView={flightView}
           session={session}
           markersRef={markersRef}
           guidanceRef={guidanceRef}

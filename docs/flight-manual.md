@@ -52,6 +52,11 @@ boosting without moving focus or confirming a second action. Release Shift and p
 once to confirm. Tab and Shift + Tab cycle through focused HUD controls, maps and menus.
 Your browser and operating system can still handle shortcuts such as switching apps.
 
+The pointer hides after two seconds of inactivity over the flight view. Move the mouse or
+open a menu to bring it back. Over a 3D view, the game suppresses the browser's right-click
+menu, middle-click autoscroll and page zoom from pinch or Ctrl + wheel. Keyboard zoom
+shortcuts remain available. You can still select and copy text in fields and radio chat.
+
 ### Chase camera
 
 Hold the left mouse button and drag across the flight view to look around your ship.
