@@ -40,8 +40,9 @@ You start above Pelagos in the Solara system with 12,500 credits and a P-8 Pereg
 **Vesper** in **Galaxy**. Click **GO** or press <kbd>Enter</kbd>. Press <kbd>L</kbd> during the jump to hide the chart.
 You'll arrive at maximum Sublight boost (100,000 m/s). Double-tap <kbd>S</kbd> to slow to a stop.
 
-For a trip all the way to a port, press <kbd>M</kbd>, pick **Vesper** in **Galaxy**,
-**Rime** in **Local**, then **Rime Survey** in **Planet**. Press <kbd>Enter</kbd> to go.
+For a trip all the way to a port, press <kbd>M</kbd> and type **Rime Survey**.
+Press <kbd>Enter</kbd> to select the result. Check the flight plan, then press
+<kbd>Enter</kbd> again to go. Press <kbd>/</kbd> to return to search from any chart.
 The ship exits hyperspace on the Solara side of Rime and lands on a reserved pad at the port.
 
 ## Screenshots

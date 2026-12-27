@@ -33,8 +33,9 @@
 | C             | Cycle Chase → Cockpit → Rear → Cinematic → Chase               |
 | Left drag     | Orbit the ship in Chase view                                   |
 | G             | Request Sublight or Combat                                     |
-| M             | Open or close the navigation map                               |
-| Enter         | Start the displayed route in the map                           |
+| M             | Open the navigation map or close it outside search             |
+| /             | Focus destination search in the map                            |
+| Enter         | Select a search result or start the displayed route            |
 | X             | Clear navigation and combat targets                            |
 | Alt + Enter   | Enter or exit fullscreen                                       |
 | Esc           | Open or close the flight menu, or close a map                  |
@@ -77,11 +78,18 @@ during travel. Press **C** again in flight to return to Chase and restore the in
 
 ### Maps and targeting
 
-**M** opens the navigation map at your current system. Pick a system in **Galaxy** on the left
+**M** opens the navigation map with search focused. Type a name, location or type, such as
+**Rime Survey** or **Pelagos spaceport**. Search covers all charts in your realm and allows
+minor spelling mistakes. Use **↑** and **↓** to highlight a result, then **Enter** to select
+it. Check the destination and flight plan before pressing **Enter** again to go.
+Press **/** to return to search. While typing, **M** enters a letter and **Esc** dismisses
+the search results. Press **Esc** with an empty search to close the map.
+
+To browse the charts, pick a system in **Galaxy** on the left
 to display it in **Local** in the middle. **Planet** on the right clears until you pick a planet
 or moon. You can explore a distant system and rotate its globes without changing your flight
 target or autopilot route. The bottom of the map shows your destination and flight plan.
-Click **GO** or press **Enter** anywhere in the map to start the route. With the keyboard,
+Click **GO** or press **Enter** outside search to start the route. With the keyboard,
 use **Tab** to move between controls and **Space** to select the focused item.
 
 With only a distant system selected, you arrive near its default world and take control in
@@ -95,7 +103,7 @@ The **Land** plan covers ports, eligible planets and moons, and marked landing z
 Landmarks and worlds closed to landing show **Hold position**.
 The jump ETA excludes the local flight.
 
-**M** or **Esc** closes the map and returns to flight or the pause menu.
+Outside search, **M** or **Esc** closes the map and returns to flight or the pause menu.
 Opening the map during flight clears held controls and keeps keyboard focus
 inside the map. Your ship keeps its selected Sublight throttle and any active autopilot route.
 The header shows flight mode or autopilot, speed and distance flown since opening the map.
