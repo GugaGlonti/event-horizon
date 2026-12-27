@@ -64,12 +64,21 @@ export function RealmLauncher() {
       );
       return () => signal.abort();
     }
-    if (import.meta.env.DEV && selection.realmId === 'asset-lab') {
-      void import('@/features/assets/AssetLaboratory').then(
-        ({ AssetLaboratory }) => {
+    if (
+      import.meta.env.DEV &&
+      (selection.realmId === 'asset-lab' || selection.realmId === 'structure-lab')
+    ) {
+      const laboratory =
+        selection.realmId === 'structure-lab'
+          ? import('@/features/structures/StructureLaboratory').then(
+              (module) => module.StructureLaboratory,
+            )
+          : import('@/features/assets/AssetLaboratory').then((module) => module.AssetLaboratory);
+      void laboratory.then(
+        (Laboratory) => {
           if (!current()) return;
-          rememberRealm('asset-lab');
-          setState({ phase: 'inspection', Laboratory: AssetLaboratory });
+          rememberRealm(selection.realmId);
+          setState({ phase: 'inspection', Laboratory });
         },
         (error: unknown) => {
           if (current()) setState({ phase: 'selecting', error: String(error) });

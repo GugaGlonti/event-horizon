@@ -21,6 +21,7 @@ With a card focused, use Left/Right or Home/End to move between realms and Enter
 | ------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | Event Horizon — Main Universe   | Compatibility, full-distance travel, normal flight, landing and multiplayer                            | Existing ten-system galaxy, restored from the last visited system or started in Solara              |
 | Flight & Ship Laboratory        | Acceleration, throttle, brakes, cameras, ship detail and engine effects                                | Marked inertial course and Kestrel orbit-camera inspection                                          |
+| Structure Laboratory            | Inspect six modular parts, join passenger bays, compare finishes and check walking clearances          | Exploded bay, assembly, layout, walkthrough and free camera                                         |
 | Character & Interior Laboratory | Fit a dog pilot, walk, service the P-8 and visit Pelagos and Rime                                      | Stage, courses, seven orbital starts, Silver Run, Helios, Haven and Rime                            |
 | Planetary Laboratory            | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Eight Pelagos starts, a Lyra → Pelagos handoff, Concord, Cairn, Serein, Rime, Pyra and Nacre        |
 | Capital & Weather Laboratory    | City generation, district streaming, approach and weather                                              | Port Helios high approach, low flyover and active weather, plus Serein at day, dawn, dusk and night |
@@ -579,6 +580,38 @@ headers. These samples describe localhost behavior on this machine.
 | 8       | 7.75           | 11.71         | 495.5 / 4.9     | 50           | 35.4% | 182.5     | 0        |
 | 16      | 12.01          | 17.20         | 826.4 / 4.9     | 59           | 57.6% | 190.5     | 0        |
 
+
+## Structure Laboratory
+
+Run `npm run dev` and choose **Structure Laboratory** in the desktop realm picker.
+The gallery is a disposable local scene. Leaving discards the layout. Main and multiplayer
+stations keep their existing designs.
+
+1. In **Exploded**, drag to orbit and scroll to zoom. Select a part to inspect it and read
+   its measured width, height and depth. Select it again to return. **Assembled** shows
+   the complete 6 m wide, 4 m high, 4 m long sample bay.
+2. **Layout** shows the walkable gallery with the roof removed. Add or remove bays
+   (one to six) and change the right wall of each bay. The opposite wall stays glazed.
+   The observation lounge adds 4 m. Check **End gate** to put automatic doors before it.
+   The side airlocks stay sealed. **Collision** outlines the walking and camera obstacles.
+3. In **Walkthrough**, use WASD, Shift to run, Space to jump, the arrows to look and C
+   to recenter. Run through the optional gate in both directions. Check that the panels
+   open in time and close after you pass. **Fly** moves a free inspection camera with
+   WASD, arrows and R/V for height. It can pass through geometry.
+4. Compare Signature, Port Helios, Pelagos Haven and Solara Orbital in daylight, night,
+   emergency light and blackout. For a clear comparison, set Bay 02 to Seating and
+   enable the end gate. Switch finishes in place. H hides or restores the interface
+   in either immersive view. Escape returns to Layout. **Exit lab** returns to the picker.
+
+Orbit and zoom in **Exploded**, then switch from daylight to night and back. The framing
+should stay fixed. In the default Signature walkthrough, watch the pilot shadow cross the
+window shadows and check the deck reflections as you approach the gate.
+
+In short local Chromium samples (Apple M2 Pro, ANGLE Metal, 1600 × 900, DPR 1), average
+WebGL draws per animation frame fell from 349 to 224 while holding W in the default
+daylight walkthrough and from 353 to 165 standing still. The settled exploded view went
+from 48 to zero. Each sample lasted 2.2 seconds and counted all passes. These numbers
+measure draw submissions only. Frame time depends on the device and scene.
 
 ## Production Asset Laboratory
 

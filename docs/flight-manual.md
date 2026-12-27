@@ -901,7 +901,11 @@ The desktop launcher opens before the flight deck. **Event Horizon — Main Univ
 existing ten-system galaxy and resumes the last settled system on this browser. In a development
 build, **Test Realms** provides isolated flight, planetary, city/weather, pad landing, combat/debris,
 hyperspace/multiplayer and sandbox scenarios. Start, reset or benchmark a test from **Esc →
-Laboratory**. Leave any realm with **Esc → Return to realm selection**.
+Laboratory**. Leave a flight realm with **Esc → Return to realm selection**.
+
+To try a passenger corridor on foot, choose **[Structure Laboratory](playtesting/README.md#structure-laboratory)**
+from the development launcher. **Layout** lets you configure the bays and the end gate.
+Choose **Walkthrough** to enter, press **H** to hide the controls and use **Exit lab** to leave.
 
 See the [playtesting guide](playtesting/README.md) for scenario selection, scripted flight,
 rendering diagnostics, artifact exports and isolated multiplayer.

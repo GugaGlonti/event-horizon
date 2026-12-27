@@ -1454,6 +1454,28 @@ contrails. It exercised the reduced-motion shader path. Browser OS motion prefer
 capture and all-system flybys were outside its scope. No browser warnings/errors were captured.
 
 
+## Passenger gallery kit
+
+The desktop development launcher lazy-loads the Structure Laboratory through its inspection
+route. It owns a local scene and never starts a flight session. `engine/stations/passengerGallery`
+lays out metre-scale bays, shared ribs, seats and a terminal observation room. Its tread and
+obstacle arrays feed the character controller and deck camera. The two optional gate leaves
+use the same centres for collision and rendering. The fixed walking step updates them before
+moving the pilot.
+
+`features/structures` builds the parametric parts once per finish and lighting setup, merging
+geometry by material within each part. Scene instances share the source geometry and finishes.
+The catalogue photographs the parts with one temporary render target in the same WebGL
+context. Exploded, Assembled and Layout render on demand. Parts share a mipmapped 256 × 256
+texture for surface detail. The gallery shader computes window shadows and local pools of
+light from the bay geometry. Sunlit walks use a 256 × 256 shadow pass for the pilot alone.
+
+All deck panels sample one 512 × 288 mirrored view using the projection from its last
+capture. Refresh at most every other frame, targeting 30 Hz during camera movement and
+4 Hz at rest. Gate movement and aspect changes force an immediate capture. The lab owns
+and releases these targets, the studio environment, maps and pilot rig. Exterior scenery
+is a local lighting reference with no flight, station service or navigation data.
+
 ## Authored production assets
 
 Blender and glTF Transform run offline. The shared schema in `engine/assets` defines validated

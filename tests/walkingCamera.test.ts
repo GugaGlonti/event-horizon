@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dogs, runSpeed, WalkingPose, walkSpeed } from '@/engine/characters/CharacterController';
 import { Vector3 } from '@/engine/math/linear';
 import { movingCourse, sealedChamber, walkingCourse } from '@/engine/realms/walkingCourse';
+import { galleryWalls, passengerGallery } from '@/engine/stations/passengerGallery';
 import { WalkingCamera } from '@/features/characters/walkingCamera';
 
 function setup() {
@@ -43,12 +44,12 @@ describe('on-foot framing', () => {
     expect(camera.eye.x).toBeGreaterThan(3);
   });
 
-  it.each([walkingCourse, movingCourse, sealedChamber])(
+  it.each([walkingCourse, movingCourse, sealedChamber, passengerGallery(galleryWalls).deck])(
     'follows at both distances in clear space on $id',
     (deck) => {
       const camera = new WalkingCamera(deck);
       const pose = new WalkingPose();
-      pose.position.z = 4.7;
+      pose.position.z = deck.id === 'passenger-gallery' ? -6 : 4.7;
       camera.track(pose, false, 1 / 60);
       expect(camera.eye.distanceTo(camera.target)).toBeCloseTo(3.4);
       pose.speed = runSpeed;

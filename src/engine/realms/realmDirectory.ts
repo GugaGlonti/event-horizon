@@ -41,6 +41,17 @@ export const REALMS = [
     persistence: 'DISPOSABLE',
   },
   {
+    id: 'structure-lab',
+    name: 'Structure Laboratory',
+    category: 'TEST',
+    purpose: 'Inspect the passenger corridor kit, assemble bays and walk the gallery.',
+    type: 'Architecture and construction',
+    multiplayer: false,
+    hyperspace: false,
+    combat: false,
+    persistence: 'DISPOSABLE',
+  },
+  {
     id: CHARACTER_LAB_ID,
     name: 'Character & Interior Laboratory',
     category: 'TEST',
