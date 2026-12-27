@@ -2438,6 +2438,105 @@
       "rawBytes": 1696136
     },
     {
+      "id": "crew-brine",
+      "name": "Brine",
+      "role": "Dockside prizefighter · Kamchatka brown bear",
+      "category": "character",
+      "source": "assets-source/bear_crew.py",
+      "sourceHash": "a7522b483c7aba0372a2c9f0c63d7dd208a7cbada5e7578bfc69208ec9ca7c7b",
+      "file": "crew-brine.acee659c7c29.glb",
+      "hash": "acee659c7c297e77f8c82c3b73455fcbd20e2ae966686561fd256a38bf90a402",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [1.27482, 2.20165, 1.09711],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 36220,
+          "vertices": 18317,
+          "draws": 1,
+          "minimum": [-0.6376, 0, -0.54951],
+          "maximum": [0.63722, 2.20165, 0.5476]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [-0.00019407272338867188, 1.1008268594741821, -0.0009542107582092285],
+          "halfExtents": [0.6374104022979736, 1.1008268594741821, 0.5485576391220093]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1144196,
+      "rawBytes": 2274860
+    },
+    {
       "id": "crew-bulkhead",
       "name": "Bulkhead",
       "role": "Dockmaster · English bulldog",
@@ -2547,6 +2646,105 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 1058392,
       "rawBytes": 1927344
+    },
+    {
+      "id": "crew-button",
+      "name": "Button",
+      "role": "Instrument watchmaker · Asiatic black bear",
+      "category": "character",
+      "source": "assets-source/bear_crew.py",
+      "sourceHash": "6646204e1db29dc796365536b67d8d14345f32e71a9061a2357e38b76999b192",
+      "file": "crew-button.4006c0a42f16.glb",
+      "hash": "4006c0a42f162adedc5a682d72693bed8aeb02fd21de217e8524fe1431bb7747",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.81803, 1.63332, 0.72939],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 38280,
+          "vertices": 19385,
+          "draws": 1,
+          "minimum": [-0.40908, 0, -0.39374],
+          "maximum": [0.40895, 1.63332, 0.33565]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [-0.00006327033042907715, 0.8166620135307312, -0.029040873050689697],
+          "halfExtents": [0.4090149700641632, 0.8166620135307312, 0.3646954894065857]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1178444,
+      "rawBytes": 2373012
     },
     {
       "id": "crew-chisel",
@@ -3377,6 +3575,204 @@
       "rawBytes": 1837028
     },
     {
+      "id": "crew-dory",
+      "name": "Dory",
+      "role": "Harbor ferry captain · Kermode bear",
+      "category": "character",
+      "source": "assets-source/bear_crew.py",
+      "sourceHash": "c064fe6e2b2af382c5bb39f3fe7e52326ccea9948dfb18816b280b826ac936c9",
+      "file": "crew-dory.3992e33a673a.glb",
+      "hash": "3992e33a673ae192d6089bc0e2e5765c78a5a9bab5c9b5cf3534e2f5345f7b9b",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.94338, 1.94787, 0.88471],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 35600,
+          "vertices": 18017,
+          "draws": 1,
+          "minimum": [-0.47165, 0, -0.54722],
+          "maximum": [0.47173, 1.94787, 0.33749]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0.00003732740879058838, 0.9739366769790649, -0.10486774146556854],
+          "halfExtents": [0.4716898947954178, 0.9739366769790649, 0.44235701858997345]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1127932,
+      "rawBytes": 2247608
+    },
+    {
+      "id": "crew-ember",
+      "name": "Ember",
+      "role": "Forest ranger · Cinnamon bear",
+      "category": "character",
+      "source": "assets-source/bear_crew.py",
+      "sourceHash": "bfc7c3962ca60432014f8cda788e2f9ac7839f20eaafbad947160f30bba6ab4a",
+      "file": "crew-ember.80153e9427b7.glb",
+      "hash": "80153e9427b7701d74d41bfb8d882d1ed876937562de4136f5f7065fc508a8d0",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.94551, 1.85903, 0.85018],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 36580,
+          "vertices": 18495,
+          "draws": 1,
+          "minimum": [-0.47283, 0, -0.46222],
+          "maximum": [0.47268, 1.85903, 0.38796]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [-0.00007311999797821045, 0.9295159578323364, -0.03712671995162964],
+          "halfExtents": [0.47275756299495697, 0.9295159578323364, 0.4250911474227905]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1141616,
+      "rawBytes": 2290956
+    },
+    {
       "id": "crew-ephemeris",
       "name": "Ephemeris",
       "role": "Occultation astronomer · Tuatara",
@@ -3454,6 +3850,105 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 741968,
       "rawBytes": 1764064
+    },
+    {
+      "id": "crew-fennel",
+      "name": "Fennel",
+      "role": "Orbital gardener · Spectacled bear",
+      "category": "character",
+      "source": "assets-source/bear_crew.py",
+      "sourceHash": "cb0a653f0fa100686dd11aa2c921d877bead0a8733ae0cba66999120d3d4a761",
+      "file": "crew-fennel.e673263fb1da.glb",
+      "hash": "e673263fb1da56ad9b85c8ccf402db6abe15f4903f1c409f1adee49128351a44",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.90302, 1.76538, 0.81027],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 37308,
+          "vertices": 18885,
+          "draws": 1,
+          "minimum": [-0.45158, 0, -0.43974],
+          "maximum": [0.45144, 1.76538, 0.37053]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [-0.00006984174251556396, 0.8826910257339478, -0.03460812568664551],
+          "halfExtents": [0.4515100568532944, 0.8826910257339478, 0.40513595938682556]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1156840,
+      "rawBytes": 2326820
     },
     {
       "id": "crew-fetch",
@@ -4672,6 +5167,105 @@
       "rawBytes": 2899572
     },
     {
+      "id": "crew-kettle",
+      "name": "Kettle",
+      "role": "Night cook · Giant panda",
+      "category": "character",
+      "source": "assets-source/bear_crew.py",
+      "sourceHash": "ed6b908e80604a22be9500c17dc053d16f7b636cbcf574461959977c6c496401",
+      "file": "crew-kettle.bdf07e1e548e.glb",
+      "hash": "bdf07e1e548ea8c32d01286c0e5d1a6a2883c25a2727623d46b6f073ccc60620",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.83927, 1.66466, 0.74064],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 36112,
+          "vertices": 18269,
+          "draws": 1,
+          "minimum": [-0.4197, 0, -0.39627],
+          "maximum": [0.41957, 1.66466, 0.34437]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [-0.00006490945816040039, 0.8323282599449158, -0.025946512818336487],
+          "halfExtents": [0.4196387529373169, 0.8323282599449158, 0.3703194409608841]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1135408,
+      "rawBytes": 2269508
+    },
+    {
       "id": "crew-kiln",
       "name": "Kiln",
       "role": "Galley baker · Bearded dragon",
@@ -5359,6 +5953,105 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 1215804,
       "rawBytes": 2229032
+    },
+    {
+      "id": "crew-marzipan",
+      "name": "Marzipan",
+      "role": "School shuttle pilot · Qinling panda",
+      "category": "character",
+      "source": "assets-source/bear_crew.py",
+      "sourceHash": "36d464368886282a70d0b1198263e08b558b4f9e6b28d5fb9f9baa6bbbecd62b",
+      "file": "crew-marzipan.81e086f77914.glb",
+      "hash": "81e086f779143df572bc204fff082d13d7e3a7dfb4ae10018f1ee5e7f7ebb066",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.7944, 1.54971, 0.70174],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 37412,
+          "vertices": 18939,
+          "draws": 1,
+          "minimum": [-0.39708, 0, -0.37916],
+          "maximum": [0.39732, 1.54971, 0.32258]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0.00011673569679260254, 0.7748540639877319, -0.02829042077064514],
+          "halfExtents": [0.3971989154815674, 0.7748540639877319, 0.3508675992488861]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1159928,
+      "rawBytes": 2331496
     },
     {
       "id": "crew-masque",
@@ -6100,6 +6793,204 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 1220284,
       "rawBytes": 2223684
+    },
+    {
+      "id": "crew-pewter",
+      "name": "Pewter",
+      "role": "Port debt collector · Tibetan blue bear",
+      "category": "character",
+      "source": "assets-source/bear_crew.py",
+      "sourceHash": "4ff537c33ca2a4bb81604b7bf6817a139e5018ff4a221470605159d84cbb7eec",
+      "file": "crew-pewter.b15d464c5c8a.glb",
+      "hash": "b15d464c5c8a89d562688f5404e9554e86f791059c784418b15896b7096423be",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [1.248, 2.12691, 1.07889],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 37016,
+          "vertices": 18719,
+          "draws": 1,
+          "minimum": [-0.62419, 0, -0.57277],
+          "maximum": [0.62381, 2.12691, 0.50612]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [-0.00018998980522155762, 1.0634559392929077, -0.033326297998428345],
+          "halfExtents": [0.6240040957927704, 1.0634559392929077, 0.5394439995288849]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1160020,
+      "rawBytes": 2313692
+    },
+    {
+      "id": "crew-pike",
+      "name": "Pike",
+      "role": "Freight inspector · Syrian brown bear",
+      "category": "character",
+      "source": "assets-source/bear_crew.py",
+      "sourceHash": "029b6a78a6d362ace2c38bd593fe7eb2118eef66c66a9db736b099cc8818c94d",
+      "file": "crew-pike.7a243986aaf2.glb",
+      "hash": "7a243986aaf2289bc31b3d353c5684c7a16b7ab6a62ae80be03bbf26ee740b2e",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.9693, 2.0236, 0.92309],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 36766,
+          "vertices": 18612,
+          "draws": 1,
+          "minimum": [-0.48461, 0, -0.57815],
+          "maximum": [0.48469, 2.0236, 0.34494]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0.00003834068775177002, 1.0118008852005005, -0.11660891771316528],
+          "halfExtents": [0.4846483916044235, 1.0118008852005005, 0.4615445137023926]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1154188,
+      "rawBytes": 2303924
     },
     {
       "id": "crew-pilot",
@@ -8649,6 +9540,105 @@
       "rawBytes": 1430036
     },
     {
+      "id": "crew-sorrel",
+      "name": "Sorrel",
+      "role": "Mountain flight nurse · Himalayan brown bear",
+      "category": "character",
+      "source": "assets-source/bear_crew.py",
+      "sourceHash": "2e314c310497650de19df4b4e23fd0abc922b9acf0e86a035edd988a4fef2b73",
+      "file": "crew-sorrel.68ec29d72da1.glb",
+      "hash": "68ec29d72da1915c42f3b71c40f266acca5bad59cd1699c556f3a9616acfd5de",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.99522, 2.04868, 0.96505],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 35796,
+          "vertices": 18111,
+          "draws": 1,
+          "minimum": [-0.49757, 0, -0.61089],
+          "maximum": [0.49765, 2.04868, 0.35416]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [0.00003936886787414551, 1.024339199066162, -0.12836679816246033],
+          "halfExtents": [0.49760690331459045, 1.024339199066162, 0.4825252592563629]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1136768,
+      "rawBytes": 2258012
+    },
+    {
       "id": "crew-sounder",
       "name": "Sounder",
       "role": "Ice surveyor · Emperor penguin",
@@ -9570,6 +10560,204 @@
       "extensions": ["EXT_meshopt_compression"],
       "bytes": 652196,
       "rawBytes": 1475392
+    },
+    {
+      "id": "crew-trestle",
+      "name": "Trestle",
+      "role": "Bridge engineer · Kodiak bear",
+      "category": "character",
+      "source": "assets-source/bear_crew.py",
+      "sourceHash": "1a2ba2398db12e5c978aa6cb6b0c29ac6fa32e6f940f2e923e60fb6e97c74ca8",
+      "file": "crew-trestle.fd9d0d0c9110.glb",
+      "hash": "fd9d0d0c91107edc595dc03bf1d39061a060686e953036cdc0db1d9f8027a4a8",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [1.36501, 2.32647, 1.20564],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 35456,
+          "vertices": 17937,
+          "draws": 1,
+          "minimum": [-0.68271, 0, -0.64693],
+          "maximum": [0.6823, 2.32647, 0.55871]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [-0.00020778179168701172, 1.163234829902649, -0.04411092400550842],
+          "halfExtents": [0.682504415512085, 1.163234829902649, 0.6028232276439667]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1126724,
+      "rawBytes": 2240688
+    },
+    {
+      "id": "crew-truffle",
+      "name": "Truffle",
+      "role": "Bakery courier · Sloth bear",
+      "category": "character",
+      "source": "assets-source/bear_crew.py",
+      "sourceHash": "1f8ba89410377b00e2c46b0d9f1c93a7c294f76ae596ef6bda34598932cef587",
+      "file": "crew-truffle.17188b8010a7.glb",
+      "hash": "17188b8010a7e98b265059fc3eb890c8a04ba5498520874bb412f2aa815a63b6",
+      "license": "MIT",
+      "seed": 943,
+      "dimensions": [0.85521, 1.68409, 0.80923],
+      "lods": [
+        {
+          "node": "LOD0",
+          "triangles": 38166,
+          "vertices": 19314,
+          "draws": 1,
+          "minimum": [-0.42767, 0, -0.45832],
+          "maximum": [0.42754, 1.68409, 0.35091]
+        }
+      ],
+      "collision": [
+        {
+          "shape": "box",
+          "center": [-0.00006614625453948975, 0.8420461416244507, -0.05370593070983887],
+          "halfExtents": [0.42760656774044037, 0.8420461416244507, 0.404617577791214]
+        }
+      ],
+      "attachments": [],
+      "paint": [],
+      "animations": [
+        {
+          "name": "Idle",
+          "seconds": 4
+        },
+        {
+          "name": "Study",
+          "seconds": 12
+        },
+        {
+          "name": "Stand",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Sit",
+          "seconds": 1.2
+        },
+        {
+          "name": "Walk",
+          "seconds": 1.06667
+        },
+        {
+          "name": "Run",
+          "seconds": 2.4
+        },
+        {
+          "name": "Jump",
+          "seconds": 1.03333
+        },
+        {
+          "name": "Turn",
+          "seconds": 1.2
+        },
+        {
+          "name": "Listen",
+          "seconds": 2.86667
+        },
+        {
+          "name": "Talk",
+          "seconds": 2.4
+        },
+        {
+          "name": "Happy",
+          "seconds": 2.26667
+        },
+        {
+          "name": "Serious",
+          "seconds": 2.8
+        },
+        {
+          "name": "Stressed",
+          "seconds": 2.03333
+        },
+        {
+          "name": "Angry",
+          "seconds": 2.1
+        },
+        {
+          "name": "Laugh",
+          "seconds": 2.53333
+        }
+      ],
+      "textures": [],
+      "materials": ["Dyed twill"],
+      "extensions": ["EXT_meshopt_compression"],
+      "bytes": 1177896,
+      "rawBytes": 2365792
     },
     {
       "id": "crew-tumble",

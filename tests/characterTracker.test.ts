@@ -36,14 +36,14 @@ describe('Character tracker movement coverage', () => {
     expect(movementPlan('reptiles', 'bastion')).not.toContain('Jump');
   });
 
-  it('covers the shipped dog and bear sets without double-counting any clip', () => {
-    for (const id of ['pilot', 'pip', 'socket', 'north', 'hearth']) {
+  it('matches each planned motion to one production clip, including the pilot', () => {
+    for (const id of ['pilot', ...faces] as const) {
       const asset = productionAssets.find((a) => a.id === `crew-${id}`);
-      const plan = movementPlan(['hearth', 'north'].includes(id) ? 'bears' : 'dogs', id);
+      const faction = id === 'pilot' ? 'dogs' : roster[id].folder.split('/')[0];
+      if (!faction || !asset) throw new Error(`Missing character ${id}`);
+      const plan = movementPlan(faction, id);
       expect(new Set(plan).size).toBe(plan.length);
-      expect(plan).toEqual(
-        expect.arrayContaining(asset?.animations.map((a) => a.name) ?? ['missing']),
-      );
+      expect(asset.animations.map(({ name }) => name).sort(), id).toEqual([...plan].sort());
     }
   });
 });

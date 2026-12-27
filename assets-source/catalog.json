@@ -884,6 +884,126 @@
     "lods": 1
   },
   {
+    "id": "crew-kettle",
+    "name": "Kettle",
+    "category": "character",
+    "role": "Night cook · Giant panda",
+    "source": "assets-source/bear_crew.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/bears.py"],
+    "generator": "bear_crew",
+    "lods": 1
+  },
+  {
+    "id": "crew-fennel",
+    "name": "Fennel",
+    "category": "character",
+    "role": "Orbital gardener · Spectacled bear",
+    "source": "assets-source/bear_crew.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/bears.py"],
+    "generator": "bear_crew",
+    "lods": 1
+  },
+  {
+    "id": "crew-trestle",
+    "name": "Trestle",
+    "category": "character",
+    "role": "Bridge engineer · Kodiak bear",
+    "source": "assets-source/bear_crew.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/bears.py"],
+    "generator": "bear_crew",
+    "lods": 1
+  },
+  {
+    "id": "crew-truffle",
+    "name": "Truffle",
+    "category": "character",
+    "role": "Bakery courier · Sloth bear",
+    "source": "assets-source/bear_crew.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/bears.py"],
+    "generator": "bear_crew",
+    "lods": 1
+  },
+  {
+    "id": "crew-ember",
+    "name": "Ember",
+    "category": "character",
+    "role": "Forest ranger · Cinnamon bear",
+    "source": "assets-source/bear_crew.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/bears.py"],
+    "generator": "bear_crew",
+    "lods": 1
+  },
+  {
+    "id": "crew-dory",
+    "name": "Dory",
+    "category": "character",
+    "role": "Harbor ferry captain · Kermode bear",
+    "source": "assets-source/bear_crew.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/bears.py"],
+    "generator": "bear_crew",
+    "lods": 1
+  },
+  {
+    "id": "crew-sorrel",
+    "name": "Sorrel",
+    "category": "character",
+    "role": "Mountain flight nurse · Himalayan brown bear",
+    "source": "assets-source/bear_crew.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/bears.py"],
+    "generator": "bear_crew",
+    "lods": 1
+  },
+  {
+    "id": "crew-button",
+    "name": "Button",
+    "category": "character",
+    "role": "Instrument watchmaker · Asiatic black bear",
+    "source": "assets-source/bear_crew.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/bears.py"],
+    "generator": "bear_crew",
+    "lods": 1
+  },
+  {
+    "id": "crew-marzipan",
+    "name": "Marzipan",
+    "category": "character",
+    "role": "School shuttle pilot · Qinling panda",
+    "source": "assets-source/bear_crew.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/bears.py"],
+    "generator": "bear_crew",
+    "lods": 1
+  },
+  {
+    "id": "crew-brine",
+    "name": "Brine",
+    "category": "character",
+    "role": "Dockside prizefighter · Kamchatka brown bear",
+    "source": "assets-source/bear_crew.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/bears.py"],
+    "generator": "bear_crew",
+    "lods": 1
+  },
+  {
+    "id": "crew-pike",
+    "name": "Pike",
+    "category": "character",
+    "role": "Freight inspector · Syrian brown bear",
+    "source": "assets-source/bear_crew.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/bears.py"],
+    "generator": "bear_crew",
+    "lods": 1
+  },
+  {
+    "id": "crew-pewter",
+    "name": "Pewter",
+    "category": "character",
+    "role": "Port debt collector · Tibetan blue bear",
+    "source": "assets-source/bear_crew.py",
+    "sourceDependencies": ["assets-source/crew.py", "assets-source/bears.py"],
+    "generator": "bear_crew",
+    "lods": 1
+  },
+  {
     "id": "crew-juniper",
     "name": "Juniper",
     "category": "character",

@@ -859,15 +859,17 @@ it.each([1.08, 3])(
 );
 
 describe('animal reference lineups', () => {
-  it('includes every rigged dog and bear once, separately from the customizable pilot', () => {
+  it('includes the dogs and original bear study once, separately from the customizable pilot', () => {
     const ids = (faction: string) => {
       const file = readFileSync(`public/assets/characters/${faction}/manifest.json`, 'utf8');
       const roster: { characters: { id: string }[] } = JSON.parse(file);
       return roster.characters.map(({ id }) => `crew-${id}`).sort();
     };
     expect(dogLineupIds.flat().sort()).toEqual([...ids('dogs'), 'crew-pilot'].sort());
-    const rigged = new Set(productionAssets.map(({ id }) => id));
-    expect([...bearIds].sort()).toEqual(ids('bears').filter((id) => rigged.has(id)));
+    const study = new Set(
+      productionAssets.filter((a) => a.source === 'assets-source/bears.py').map(({ id }) => id),
+    );
+    expect([...bearIds].sort()).toEqual(ids('bears').filter((id) => study.has(id)));
     for (const group of [...dogLineupIds, bearIds]) {
       expect(group.length).toBeGreaterThanOrEqual(3);
       expect(group.length).toBeLessThanOrEqual(4);
