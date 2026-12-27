@@ -35,7 +35,7 @@ import { SiteCamera } from './SiteCamera';
 import { SiteLayout, StreetLayout } from './SiteLayout';
 import { SiteVisibility } from './SiteVisibility';
 
-const modes = ['Overview', 'Flight', 'Walkthrough', 'Layout', 'Lighting', 'Diagnostics'] as const;
+const modes = ['Overview', 'Noclip', 'Walkthrough', 'Layout', 'Lighting', 'Diagnostics'] as const;
 type Mode = (typeof modes)[number];
 const badges: Record<Construction, string> = {
   Authored: 'text-[#78efad]',
@@ -140,7 +140,7 @@ export default function DestinationLaboratory({
         return;
       }
       if (!active.current) return;
-      // Preserve native button activation and tab order. Flight is camera-only.
+      // Preserve native button activation and tab order. Noclip is camera-only.
       if (e.code === 'Tab' || e.code === 'KeyM' || e.code === 'KeyY' || e.code === 'KeyO') {
         e.stopPropagation();
         return;
@@ -150,7 +150,7 @@ export default function DestinationLaboratory({
         !(e.code === 'KeyF' && active.current.scenario?.walkingStart)
       ) {
         e.stopPropagation();
-        if (mode === 'Flight') {
+        if (mode === 'Noclip') {
           held.add(e.code);
           if (e.code.startsWith('Arrow')) e.preventDefault();
         }
@@ -200,13 +200,13 @@ export default function DestinationLaboratory({
     setIndex(i);
     if (mode !== 'Lighting' && mode !== 'Diagnostics')
       setMode(
-        area?.views[i] && 'anchor' in area.views[i] ? 'Walkthrough' : i ? 'Flight' : 'Overview',
+        area?.views[i] && 'anchor' in area.views[i] ? 'Walkthrough' : i ? 'Noclip' : 'Overview',
       );
   }
   function inspect(next: Mode) {
     if (next === 'Overview' || next === 'Walkthrough' || next === 'Layout') setCamera(null);
     if (next === 'Overview') setIndex(0);
-    if (next === 'Flight' && walking) setIndex(0);
+    if (next === 'Noclip' && walking) setIndex(0);
     if ((next === 'Layout' || next === 'Walkthrough') && walkArea && walkIndex >= 0) {
       if (walkArea.id !== area?.id) {
         apply(null);
@@ -583,7 +583,7 @@ function SiteScene({
                   session={session}
                   view={view}
                   held={held}
-                  flight={mode === 'Flight'}
+                  noclip={mode === 'Noclip'}
                   diagnostics={diagnostics && bounds}
                 />
               </SpaceScene>
@@ -597,8 +597,8 @@ function SiteScene({
                 <p className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap bg-black/75 px-3 py-1 text-[.85em] tracking-wide">
                   {walking
                     ? 'WASD Walk · Shift Run · Arrows Look · E Interact · B Guide · C Recenter'
-                    : mode === 'Flight'
-                      ? 'WASD Fly · R / V Height · Shift Fast · Arrows Look · Drag Orbit'
+                    : mode === 'Noclip'
+                      ? 'WASD Move · R / V Height · Shift Fast · Arrows Look · Drag Orbit'
                       : 'Drag Orbit · Right drag Pan · Scroll Zoom'}{' '}
                   · I Hide
                 </p>

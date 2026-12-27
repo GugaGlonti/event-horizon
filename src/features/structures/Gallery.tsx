@@ -90,7 +90,7 @@ export function Gallery({
         )}
       {diagnostics && assembly.graph && (
         <group>
-          {mode === 'Fly' &&
+          {mode === 'Noclip' &&
             assembly.graph.boxes.map((b) => (
               <mesh
                 key={b.buildingId ?? b.center.join(',')}
@@ -122,12 +122,12 @@ export function Gallery({
         </group>
       )}
       {diagnostics &&
-        !(assembly.graph && mode === 'Fly') &&
+        !(assembly.graph && mode === 'Noclip') &&
         run.deck.obstacles.map((b, i) => <ProxyBox key={`${String(i)},${b.half.y}`} box={b} />)}
       {diagnostics &&
-        !(assembly.graph && mode === 'Fly') &&
+        !(assembly.graph && mode === 'Noclip') &&
         run.deck.floor.map((t, i) => <Support key={`${t.x},${t.z},${String(i)}`} patch={t} />)}
-      {mode !== 'Fly' && mode !== 'Walkthrough' && (
+      {mode !== 'Noclip' && mode !== 'Walkthrough' && (
         <Framing root={root} layout={mode === 'Layout'} isolated={!!part} />
       )}
     </>
@@ -198,7 +198,7 @@ function Framing({
     </group>
   );
 }
-export function FlyCamera({
+export function NoclipCamera({
   x,
   y,
   z,

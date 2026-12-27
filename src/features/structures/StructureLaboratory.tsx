@@ -20,7 +20,7 @@ import { assemblies } from './assemblies';
 import { catalogue, type Thumbnails } from './catalogue';
 import type { InspectionReturn } from './DestinationLaboratory';
 import { type Lighting, lights, type Part, paintShop, type Style, styles } from './fabrication';
-import { FlyCamera, Gallery } from './Gallery';
+import { Gallery, NoclipCamera } from './Gallery';
 import { GalleryWalk } from './GalleryWalk';
 import { galleryFinish, rigLights, studio } from './galleryLighting';
 import { Inspection } from './Inspection';
@@ -42,7 +42,7 @@ const cameraSettings = {
   near: 0.025,
   far: 3600,
 };
-const modes = ['Exploded', 'Assembled', 'Layout', 'Walkthrough', 'Fly'] as const;
+const modes = ['Exploded', 'Assembled', 'Layout', 'Walkthrough', 'Noclip'] as const;
 type Mode = (typeof modes)[number];
 interface Options {
   mode: Mode;
@@ -86,7 +86,7 @@ function Stage({
     return { shop, kit: buildKitModels(shop, assembly), finish };
   }, [style, light, walk, grain, assembly]);
   const selected = assembly.sections[start];
-  const flight = mode === 'Fly';
+  const noclip = mode === 'Noclip';
   const illumination = useMemo(() => rigLights(light, style), [light, style]);
   useLayoutEffect(() => studio(gl, scene), [gl, scene]);
   useLayoutEffect(() => {
@@ -156,20 +156,20 @@ function Stage({
               />
             </mesh>
           )}
-          {(walk || flight) && (
+          {(walk || noclip) && (
             <Outlook
               shop={shop}
               environment={assembly.sections[0]?.plan.site?.environment}
               pad={spec === passenger && !linked}
             />
           )}
-          {(walk || flight) && (
-            <LabReadout run={run} assembly={assembly} stats={stats} flight={flight} />
+          {(walk || noclip) && (
+            <LabReadout run={run} assembly={assembly} stats={stats} noclip={noclip} />
           )}
           {walk ? (
             <GalleryWalk shadowPass={finish.shadow} gallery={run} shop={shop} onError={onError} />
-          ) : flight ? (
-            <FlyCamera
+          ) : noclip ? (
+            <NoclipCamera
               inside={!!assembly.districts || !!assembly.graph}
               turn={selected?.turn ?? 0}
               ring={assembly.graph?.ringCenter}
@@ -225,7 +225,7 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
   const [hidden, setHidden] = useState(false);
   const [error, setError] = useState('');
   const preview = mode === 'Exploded' || mode === 'Assembled';
-  const immersive = mode === 'Walkthrough' || mode === 'Fly';
+  const immersive = mode === 'Walkthrough' || mode === 'Noclip';
   const destinationTab = category === 'Cities' || category === 'Space Stations';
   function change(tab: Category) {
     if (tab === category) return;
@@ -306,17 +306,19 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
                 <TestRealmPanel
                   title={part ?? mode}
                   info={
-                    immersive
-                      ? 'Explore the assembly. Press E near a control.'
-                      : 'Inspect the assembly and its modular parts.'
+                    mode === 'Noclip'
+                      ? 'Move the camera freely through the assembly.'
+                      : immersive
+                        ? 'Explore the assembly. Press E near a control.'
+                        : 'Inspect the assembly and its modular parts.'
                   }
                   bindings={
                     immersive
                       ? [
-                          ['WASD', mode === 'Fly' ? 'Fly' : 'Walk'],
-                          ['Shift', mode === 'Fly' ? 'Fly faster' : 'Run'],
+                          ['WASD', mode === 'Noclip' ? 'Move camera' : 'Walk'],
+                          ['Shift', mode === 'Noclip' ? 'Move faster' : 'Run'],
                           ['Arrows', 'Look around'],
-                          mode === 'Fly'
+                          mode === 'Noclip'
                             ? ['R / V', 'Rise or descend']
                             : ['Space / C', 'Jump or recenter the camera'],
                           ...(mode === 'Walkthrough'
@@ -767,7 +769,7 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
                       className={`ml-auto ${button}`}
                       onClick={() => setDiagnostics(!diagnostics)}
                     >
-                      {assembly.graph && mode === 'Fly' ? 'Flight bounds' : 'Collision'}
+                      {assembly.graph && mode === 'Noclip' ? 'Flight bounds' : 'Collision'}
                     </button>
                   )}
                 </footer>

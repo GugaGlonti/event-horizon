@@ -119,7 +119,7 @@ The new plans are in `src/engine/stations/expedition.ts`.
 - **Habitation wheel** repeats one 45° sector eight times. The final socket must
   coincide with the first. Each sector retains independent seals, labels and
   interaction keys. Use Stats to follow the room change at a joint. The radial
-  construction computes the hub from all joint positions. The exterior Fly
+  construction computes the hub from all joint positions. The exterior Noclip
   camera frames the solar arrays, spokes and observation domes together.
 
 | Kit               | Layouts                                        | What to check                                                                            |
@@ -153,7 +153,7 @@ the entire compiled station, including names with embedded dashes.
 The campus and wheel exercise shared leases and equipment reservations in process.
 Each boarding visit has its own local deck. These examples do not grant mission
 rewards, write live saves or run networked transit.
-Fly is a free inspection camera. Flight bounds display the coarse collision boxes.
+Noclip is a free inspection camera. Flight bounds display the coarse collision boxes.
 Rime Survey compiles a separate production plan using these contracts. See the
 [migration notes](rime-survey.md#reuse-the-migration-pattern) for walking,
 clock synchronization and stable save identifiers.

@@ -326,7 +326,7 @@ try {
     }
     for (const [id, mode] of [
       ['asset-lab', 'Materials'],
-      ['structure-lab', 'Fly'],
+      ['structure-lab', 'Noclip'],
     ]) {
       await page.locator(`[data-realm-id="${id}"]`).click();
       await open();

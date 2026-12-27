@@ -106,7 +106,7 @@ async function productionAssemblies() {
         await capture(`${id}-inside`);
         await press('Escape');
       } else {
-        await click('Fly');
+        await click('Noclip');
         await wait(420);
         await capture(`${id}-fly`);
         await press('Escape');
@@ -171,7 +171,7 @@ async function tour() {
   await wait(250);
   await shot('lift-collision');
   await click('Collision');
-  await click('Fly');
+  await click('Noclip');
   await wait(300);
   await capture('fly');
   await press('Escape');
@@ -268,7 +268,7 @@ async function spaceport() {
   }
   await choose('port');
   await click('16 · Public Transportation');
-  await click('Fly');
+  await click('Noclip');
   await at('16 Public');
   await wait(450);
   await capture('platform');
@@ -328,7 +328,7 @@ async function construction() {
   await capture('checkpoint');
   await press('Escape');
   await click('18 · Large-scale Architecture & Infrastructure');
-  await click('Fly');
+  await click('Noclip');
   await wait(700);
   await capture('terminal');
   await click('Flight bounds');
@@ -348,7 +348,7 @@ async function construction() {
   await stop('w');
   await capture('arc2');
   await press('Escape');
-  await click('Fly');
+  await click('Noclip');
   await wait(450);
   await capture('orbital');
   await press('Escape');

@@ -662,7 +662,7 @@ then **Layout → Express lift → Walkthrough**. Stand fully on the platform an
 Allow 2.4 seconds for travel. The lift holds while the rider straddles the sill.
 
 Select **District spaceport** for the second tour. Choose a start in the scrolling list.
-**Walkthrough** puts the pilot at that section, while **Fly** starts just inside the entrance.
+**Walkthrough** puts the pilot at that section, while **Noclip** starts just inside the entrance.
 Choose **Grand interchange** to start facing the stairs. Hold Shift + W to visit Command,
 or use A and D along the illuminated crossway. The five exits run from A on the left
 to E on the right. Follow E through the bridge to the tram or start at **16**.
@@ -675,11 +675,11 @@ take the stairs at Orbital Exchange and keep going to enter the cutter at +3.2 m
 To take the loop instead, turn right at the exchange and follow the shelter, farm
 and marina back to the square. Take the east branch at Lookout Plaza for Security
 and press E at the bulkhead. For a view of the three pads, select the terminal
-in Layout, choose **Fly**, then toggle **Flight bounds**. **Stats** includes the
+in Layout, choose **Noclip**, then toggle **Flight bounds**. **Stats** includes the
 nearest destination mark. See the [destination guide](../destination-construction.md).
 
 In **Habitation wheel**, follow the curved outer gallery around all eight sectors.
-Check the sector identifiers in Stats. Switch to **Fly** for an overhead view.
+Check the sector identifiers in Stats. Switch to **Noclip** for an overhead view.
 
 For a quick fixture check, enter **11** or **12** on its own and press E to rest or sit.
 Press E again to leave. In **15** toggle main power at the first console and watch Stats.
@@ -713,7 +713,7 @@ For the original **01 · Passenger Gallery** checks, use the following sequence.
    The side airlocks stay sealed. **Collision** outlines the walking and camera obstacles.
 3. In **Walkthrough**, use WASD, Shift to run, Space to jump, the arrows to look and C
    to recenter. Run through the optional gate in both directions. Check that the panels
-   open in time and close after you pass. **Fly** moves a free inspection camera with
+   open in time and close after you pass. **Noclip** moves a free inspection camera with
    WASD, arrows and R/V for height. It can pass through geometry.
 4. Compare Signature, Port Helios, Pelagos Haven and Solara Orbital in daylight, night,
    emergency light and blackout. For a clear comparison, set Bay 02 to Seating and

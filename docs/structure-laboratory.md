@@ -28,7 +28,7 @@ port and its walking bookmarks. **Space Stations** opens Solara Orbital. Docking
 the passenger terminal. The list also includes the ring, command hub and solar arrays.
 
 - The first view frames the selected area. Drag to orbit, right drag to pan and
-  scroll to zoom. Flight moves a free inspection camera with WASD, R/V, Shift
+  scroll to zoom. **Noclip** moves a free inspection camera with WASD, R/V, Shift
   and the arrow keys. The ship stays parked. Reset view returns to the bookmark.
 - In Context uses the production world. Isolated shows the chosen subset against
   a dark background. Highlighted preserves foreground depth, dims the context
@@ -434,7 +434,7 @@ Every section has one start, including the interchange. Walkthrough keeps all so
 and controls live and culls distant room groups, with a shorter 16 m reflection range.
 The main view keeps 27 m of detail or a projected one-metre radius above 20 CSS pixels.
 Deeper rooms outside the view through a district entrance can be skipped. All parts stay
-available in Layout and Fly. The shared signs use one atlas with finish-specific branding.
+available in Layout and Noclip. The shared signs use one atlas with finish-specific branding.
 The lab disposes the atlas, sign material and owned geometry when the assembly changes.
 Room geometry is built up front. Visibility saves submissions without streaming out the
 CPU-side models. A distant opening can lose detail when a group leaves range.

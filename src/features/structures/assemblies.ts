@@ -33,7 +33,7 @@ export const assemblies = [
     name: 'District spaceport · 17 kits',
     build: spaceport,
     description:
-      'Choose a start, then Walkthrough or Fly. E operates controls. Step inside the tram and press E to ride.',
+      'Choose a start, then Walkthrough or Noclip. E operates controls. Step inside the tram and press E to ride.',
   },
   {
     id: 'campus',

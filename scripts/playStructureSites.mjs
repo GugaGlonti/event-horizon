@@ -184,11 +184,11 @@ try {
     await scope('port', 'Authored');
     await compare('helios');
     await bookmark('Pad 01 Approach');
-    await click('Flight');
+    await click('Noclip');
     await page.keyboard.down('w');
     await page.waitForTimeout(600);
     await page.keyboard.up('w');
-    await capture('flight');
+    await capture('noclip');
     await click('Walkthrough');
     await capture('helios-pad', true);
     await choose('City', 'haven');

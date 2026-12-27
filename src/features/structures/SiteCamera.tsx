@@ -16,7 +16,7 @@ export function SiteCamera({
   snapshot,
   view,
   held,
-  flight,
+  noclip,
   diagnostics,
   boxes,
 }: {
@@ -24,7 +24,7 @@ export function SiteCamera({
   view: Viewpoint;
   snapshot: React.RefObject<(() => Viewpoint) | null>;
   held: Set<string>;
-  flight: boolean;
+  noclip: boolean;
   diagnostics: boolean;
   boxes: readonly StationBox[];
 }) {
@@ -87,7 +87,7 @@ export function SiteCamera({
     root.position.copy(pose.position).sub(session.origin.position);
     const orbit = controls.current;
     if (!orbit || !('eye' in view)) return;
-    if (flight) {
+    if (noclip) {
       const axis = (a: string, b: string) => Number(held.has(a)) - Number(held.has(b));
       const step = Math.min(0.06, dt);
       const yaw = axis('ArrowLeft', 'ArrowRight') * step;

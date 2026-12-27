@@ -127,7 +127,7 @@ export function assemble(
     mirror = false,
     cameraY = 0,
   ) {
-    if (assembly.graph && (mode === 'Walkthrough' || mode === 'Fly')) {
+    if (assembly.graph && (mode === 'Walkthrough' || mode === 'Noclip')) {
       for (const s of slices) {
         const dx = cameraX - s.x,
           dz = cameraZ - s.front;
@@ -222,7 +222,7 @@ export function assemble(
       far.position.copy(group.position);
       far.rotation.y = turn;
       far.visible = false;
-      if (mode === 'Walkthrough' || mode === 'Fly') root.add(far);
+      if (mode === 'Walkthrough' || mode === 'Noclip') root.add(far);
     }
     const signs = built.signs?.groups[i];
     if (signs && mode !== 'Exploded') {

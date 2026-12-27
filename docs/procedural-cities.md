@@ -4,10 +4,10 @@
 
 In the desktop development launcher open **Structure Laboratory → Cities**. Keep
 **Entire City** selected for either of the first two named views after the overview.
-Switch between Flight and Walkthrough, or choose a public venue under District / Facility.
+Switch between Noclip and Walkthrough, or choose a public venue under District / Facility.
 Day at the two Pelagos sites and Twilight on Rime reproduce the comparison settings.
 
-| City          | Flight         | Walkthrough           | Enterable street venues                    | Line to North Gardens |
+| City          | Noclip         | Walkthrough           | Enterable street venues                    | Line to North Gardens |
 | ------------- | -------------- | --------------------- | ------------------------------------------ | --------------------- |
 | Port Helios   | Grand Capital  | Helios Central        | Sunroom patisserie, Meridian travel office | Helios Skyrail, 24 s  |
 | Pelagos Haven | Ocean Garden   | Haven Quay            | Sunrise Bakery, Reef Florist               | Haven Ferry, 36 s     |

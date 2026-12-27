@@ -8,12 +8,12 @@ export function LabReadout({
   assembly,
   run,
   stats,
-  flight,
+  noclip,
 }: {
   assembly: Assembly;
   run: StructureRun;
   stats: boolean;
-  flight: boolean;
+  noclip: boolean;
 }) {
   const { gl } = useThree();
   const time = useRef(0);
@@ -33,12 +33,12 @@ export function LabReadout({
       time.current = 0.125;
       const el = document.getElementById('lab-readout');
       if (el) {
-        const { x, y, z } = flight ? camera.position : run.pilot.pose.position;
+        const { x, y, z } = noclip ? camera.position : run.pilot.pose.position;
         const section = locatedSection(assembly, x, z, y);
-        const nearest = flight ? undefined : run.nearby();
+        const nearest = noclip ? undefined : run.nearby();
         const active = run.services.active;
-        const fixture = flight ? undefined : run.fixture();
-        const label = flight
+        const fixture = noclip ? undefined : run.fixture();
+        const label = noclip
           ? ''
           : run.services.message ||
             (active
