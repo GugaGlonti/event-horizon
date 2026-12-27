@@ -25,10 +25,10 @@ export function pilotShadow() {
     matrix,
     texture: target.texture,
     strength,
-    update(gl: WebGLRenderer, actor: Scene) {
+    update(gl: WebGLRenderer, actor: Scene, feet: number) {
       const { x, z } = actor.position;
-      camera.position.set(x - 6, 2.52, z - 3.36);
-      camera.lookAt(x, 0, z);
+      camera.position.set(x - 6, feet + 2.52, z - 3.36);
+      camera.lookAt(x, feet, z);
       camera.updateMatrixWorld();
       matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       const previous = gl.getRenderTarget(),

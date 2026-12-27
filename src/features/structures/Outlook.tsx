@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { BackSide, Mesh } from 'three';
+import type { ConstructionData } from '@/engine/stations/destination';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
@@ -22,6 +23,7 @@ varying vec3 vRay;
 uniform float night;
 uniform float orbit;
 uniform float tropical;
+uniform float field;
 float hash(vec2 p){
  vec3 a=fract(vec3(p.xyx)*.1031);
  a+=dot(a,a.yzx+33.33);
@@ -47,11 +49,14 @@ void main(){
  float star=step(.994,hash(floor(stars)))*(1.-smoothstep(.02,.29,length(fract(stars)-.5)));
  vec3 space=vec3(.003,.008,.024)+vec3(.41,.69,1.)*star;
  if(orbit>.5){
- float limb=dot(d,normalize(vec3(-.32,-1.,-.33)))-.435;
- float clouds=fbm(d.xz*12.+d.y*9.);
+ vec3 pole=normalize(vec3(-.32,-1.,-.33));
+ vec3 east=normalize(cross(pole,vec3(0.,0.,1.)));
+ float limb=dot(d,pole)-.435;
+ vec2 globe=vec2(dot(d,east),dot(d,cross(east,pole)));
+ float clouds=fbm(globe*10.+sin(globe.yx*12.)*.58);
  sky=space+vec3(.01,.35,1.75)*exp(-abs(limb)*66.);
  sky+=vec3(.21,.57,1.)*exp(-abs(limb)*280.);
- if(limb>0.)sky+=vec3(.004,.024,.094)+vec3(.13,.21,.37)*smoothstep(.44,.8,clouds)+vec3(1.4,.78,.26)*step(.73,fbm(vec2(p.x*135.,p.y*245.)))*smoothstep(.08,.38,limb);
+ if(limb>0.)sky+=vec3(.004,.024,.094)+vec3(.13,.21,.37)*smoothstep(.44,.8,clouds)+vec3(1.4,.78,.26)*step(.73,fbm(globe*184.))*smoothstep(.08,.38,limb);
  }else{
  float cloud=fbm(p*vec2(8.,22.));
  vec3 dusk=vec3(1.,.455,.17);
@@ -61,6 +66,8 @@ void main(){
  float halo=distance(d,sun);
  sky+=(glare*.26+1.24*exp(-halo*7.)+8.*exp(-halo*64.))*dusk*(1.-tropical*.85);
  sky+=vec3(1.5,1.05,.79)*(1.-smoothstep(.014,.019,halo))*(1.-tropical);
+ if(field>.5)sky=mix(sky,vec3(.69,.85,.98),.47);
+ if(field<-.5)sky=mix(sky,vec3(.99,.31,.095),.61);
  sky=mix(sky,space+vec3(.027,.058,.13)*(1.-abs(d.y)),night);
  for(int i=0;i<3;i++){
  float layer=float(i);
@@ -71,14 +78,18 @@ void main(){
  sky+=vec3(.18,.19,.16)*smoothstep(.159,.3,d.y+slope*.056);
  sky=mix(sky,vec3(.64,.56,.52),(.18-.056*layer)*glare);
  sky+=vec3(.19,.084,.023)*glare*glare*(1.-tropical);
+ if(field>.5)sky=mix(vec3(.124,.22,.33),vec3(.8,.92,1.),smoothstep(.3,.68,slope+.25*d.y))*(1.-layer*.18);
+ if(field<-.5)sky=mix(vec3(.06,.029,.035),vec3(.39,.115,.056),slope)*(1.-layer*.2);
  sky*=1.-night*.89;
  }
  }
  if(d.y<-.028){
- vec2 wave=vec2(p.x*126.,15./d.y);
- float ripples=mix(.5,noise(wave),smoothstep(.028,.12,-d.y));
+ vec2 wave=d.xz*(28./d.y);
+ float ripples=mix(.5,noise(wave),smoothstep(.075,.32,-d.y)*.65);
  sky=mix(vec3(.012,.178,.274),vec3(.08,.425,.56),ripples);
  sky+=vec3(1.,.72,.43)*smoothstep(.58,.87,ripples)*pow(max(0.,dot(normalize(d.xz),normalize(sun.xz))),18.)*2.4;
+ if(field>.5)sky=vec3(.59,.79,.96)*(.78+.36*ripples);
+ if(field<-.5)sky=mix(vec3(.048,.019,.016),vec3(2.5,.31,.025),smoothstep(.59,.75,ripples));
  sky*=1.-night*.91;
  }
  }
@@ -160,20 +171,29 @@ function LandingPad({ shop }: { shop: Shop }) {
   );
 }
 
-export function Outlook({ shop }: { shop: Shop }) {
-  const orbit = shop.style === 'Solara Orbital';
+export function Outlook({
+  shop,
+  pad = true,
+  environment,
+}: {
+  shop: Shop;
+  pad?: boolean;
+  environment: ConstructionData['environment'];
+}) {
+  const orbit = environment === 'orbit' || shop.style === 'Solara Orbital';
   const uniforms = useMemo(
     () => ({
       night: { value: shop.light === 'Daylight' ? 0 : 1 },
       orbit: { value: Number(orbit) },
+      field: { value: environment === 'ice' ? 1 : environment === 'volcanic' ? -1 : 0 },
       tropical: { value: Number(shop.style === 'Pelagos Haven') },
     }),
-    [shop, orbit],
+    [shop, orbit, environment],
   );
   return (
     <>
       <mesh renderOrder={2}>
-        <sphereGeometry args={[202, 40, 24]} />
+        <sphereGeometry args={[1850, 40, 24]} />
         <shaderMaterial
           side={BackSide}
           vertexShader={vertex}
@@ -181,7 +201,7 @@ export function Outlook({ shop }: { shop: Shop }) {
           uniforms={uniforms}
         />
       </mesh>
-      {!orbit && <LandingPad shop={shop} />}
+      {pad && !orbit && <LandingPad shop={shop} />}
     </>
   );
 }

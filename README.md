@@ -60,7 +60,10 @@ The ship exits hyperspace on the Solara side of Rime and lands on a reserved pad
 Visit [Rime Survey and the Listening Post](docs/rime-survey.md) in Vesper.
 
 In development, open the [Structure Laboratory](docs/playtesting/README.md#structure-laboratory)
-to assemble and walk a modular passenger gallery with four architectural finishes.
+to inspect 25 kits and five connected assemblies, including the
+[habitation wheel](docs/destination-construction.md#integrated-examples). Cities
+and Space Stations open the real ports and their surroundings in disposable sessions.
+Select a district or facility to isolate it, compare lighting or walk its public decks.
 
 ## Controls
 

@@ -44,7 +44,8 @@ export const REALMS = [
     id: 'structure-lab',
     name: 'Structure Laboratory',
     category: 'TEST',
-    purpose: 'Inspect the passenger corridor kit, assemble bays and walk the gallery.',
+    purpose:
+      'Inspect architectural kits, connected assemblies, authored cities and space stations.',
     type: 'Architecture and construction',
     multiplayer: false,
     hyperspace: false,

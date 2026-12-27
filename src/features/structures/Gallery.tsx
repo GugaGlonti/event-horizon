@@ -1,41 +1,22 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { type Group, type Mesh, PerspectiveCamera, Vector3 } from 'three';
+import { Box3, type Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { WalkingKeyboard } from '@/engine/input/WalkingKeyboard';
 import type { Box } from '@/engine/physics/capsule';
-import type { Gallery as Plan } from '@/engine/stations/passengerGallery';
+import { focalPixels } from '@/engine/rendering/renderLod';
+import type { Assembly, Point } from '@/engine/stations/structureKit';
+import type { StructureRun } from '@/engine/stations/structureWalk';
 import { halfTurn, type Shop } from './fabrication';
 import type { galleryFinish } from './galleryLighting';
-import { PartModel } from './Inspection';
-import type { Models } from './passengerParts';
-import { useOrbit } from './StudioFloor';
+import { assemble, type Built } from './kitAssembly';
 
-function Gate({ gallery, models }: { gallery: Plan; models: Models }) {
-  const left = useRef<Group>(null),
-    right = useRef<Group>(null);
-  useFrame(() => {
-    if (left.current && right.current) {
-      left.current.position.x = gallery.leaves[0].center.x;
-      right.current.position.x = gallery.leaves[1].center.x;
-    }
-  }, -2);
-  return (
-    <group position-z={gallery.end}>
-      <PartModel model={models.End} at={[0, 0, 0]} />
-      <group ref={left}>
-        <PartModel model={models.Leaf} at={[0, 0, 0]} />
-      </group>
-      <group ref={right}>
-        <PartModel model={models.Leaf} at={[0, 0, 0]} />
-      </group>
-    </group>
-  );
-}
+import { StudioFloor, useOrbit } from './StudioFloor';
+
 function ProxyBox({ box }: { box: Box }) {
   const ref = useRef<Mesh>(null);
   useFrame(() => ref.current?.position.copy(box.center), -2);
   return (
-    <mesh ref={ref} renderOrder={3}>
+    <mesh ref={ref} rotation-y={box.axis ? Math.atan2(-box.axis.z, box.axis.x) : 0} renderOrder={3}>
       <boxGeometry args={[box.half.x * 2, box.half.y * 2, box.half.z * 2]} />
       <meshBasicMaterial
         color="#68ffba"
@@ -49,115 +30,227 @@ function ProxyBox({ box }: { box: Box }) {
   );
 }
 export function Gallery({
-  gallery,
-  models,
+  assembly,
+  run,
+  built,
   shop,
-  cutaway,
-  diagnostics,
   finish,
+  diagnostics,
+  mode,
+  part,
 }: {
-  gallery: Plan;
-  models: Models;
+  assembly: Assembly;
+  run: StructureRun;
+  built: Built;
   shop: Shop;
-  cutaway: boolean;
-  diagnostics: boolean;
   finish: ReturnType<typeof galleryFinish>;
+  diagnostics: boolean;
+  mode: string;
+  part: string | null;
 }) {
-  const floor = useRef<Group>(null);
-  useFrame(({ camera, gl, scene }, dt) => {
-    if (floor.current && camera instanceof PerspectiveCamera)
-      finish.reflection?.capture(gl, scene, camera, floor.current, dt, gallery.leaves[1].center.x);
+  const { root, floor, moving, visibility, conveyors } = useMemo(
+    () => assemble(assembly, built, run, mode, part, shop),
+    [assembly, built, run, mode, part, shop],
+  );
+  useFrame(({ camera, gl, scene, size }, dt) => {
+    const focal = focalPixels(size.height, camera.projectionMatrix.elements[5]);
+    visibility(camera.position.x, camera.position.z, focal, true, camera.position.y);
+    for (const move of conveyors) move(dt);
+    let state = 0;
+    for (const update of moving) state += update();
+    if (camera instanceof PerspectiveCamera)
+      finish.reflection?.capture(
+        gl,
+        scene,
+        camera,
+        floor,
+        dt,
+        state,
+        run.pilot.pose.position.y - run.pilot.pose.airborneHeight,
+      );
+    visibility(camera.position.x, camera.position.z, focal, false, camera.position.y);
   }, -1);
+  const first = assembly.sections[0]?.plan;
   return (
     <>
-      <group ref={floor}>
-        {gallery.bays.map(({ z }) => (
-          <PartModel key={z} model={models.Deck} at={[0, 0, z]} />
-        ))}
-      </group>
-      {gallery.ribs.map((z) => (
-        <PartModel key={z} model={models.Frame} at={[0, 0, z]} />
-      ))}
-      {gallery.bays.map(({ wall, z }) => (
-        <group key={z} position-z={z}>
-          {!cutaway && <PartModel model={models.Ceiling} at={[0, 0, 0]} />}
-          <PartModel model={models.Glazing} at={[-2.95, 0, 0]} turn={halfTurn} />
-          <PartModel
-            model={wall === 'Seating' ? models.Lining : models[wall]}
-            at={[2.95, 0, 0]}
-            turn={-halfTurn}
-          />
-          {wall === 'Airlock' && <PartModel model={models.Arrows} at={[0, 0, 0]} />}
+      <primitive object={root} dispose={null} />
+      {first?.id === '01' &&
+        first.pieces.map(
+          ({ model, at: [x, y, z] }) =>
+            model === 'Seating' && (
+              <mesh
+                key={`${x},${z}`}
+                position={[x, y + 0.011, z]}
+                rotation-x={-halfTurn}
+                material={shop.materials.shadow}
+              >
+                <planeGeometry args={[1.96, 4.27]} />
+              </mesh>
+            ),
+        )}
+      {diagnostics && assembly.graph && (
+        <group>
+          {mode === 'Fly' &&
+            assembly.graph.boxes.map((b) => (
+              <mesh
+                key={b.buildingId ?? b.center.join(',')}
+                position={[...b.center]}
+                quaternion={b.orientation ? [...b.orientation] : [0, 0, 0, 1]}
+                renderOrder={4}
+              >
+                <boxGeometry args={[...b.size]} />
+                <meshBasicMaterial
+                  wireframe
+                  color="#ff9e38"
+                  depthTest={false}
+                  transparent
+                  opacity={0.8}
+                />
+              </mesh>
+            ))}
+          {assembly.graph.marks.map((m) => (
+            <mesh key={m.id} position={m.at} renderOrder={5}>
+              <octahedronGeometry args={[0.21]} />
+              <meshBasicMaterial
+                color={m.kind === 'route' ? '#ffde87' : '#5adcff'}
+                transparent
+                opacity={0.85}
+                depthTest={false}
+              />
+            </mesh>
+          ))}
         </group>
-      ))}
-      <PartModel model={models.Window} at={[0, 0, 2]} turn={Math.PI} />
-      <PartModel model={models.Window} at={[0, 0, gallery.end - 4]} />
-      {gallery.gated && <Gate gallery={gallery} models={models} />}
-      <group position-z={gallery.end - 2}>
-        {shop.style !== 'Solara Orbital' && <PartModel model={models.Halo} at={[0, 0, 0]} />}
-      </group>
-      {gallery.seats.map(({ x, z }) => (
-        <group key={`${x},${z}`} position={[x, 0, z]}>
-          <PartModel model={models.Seating} at={[0, 0, 0]} turn={-Math.sign(x) * halfTurn} />
-          <mesh position-y={0.011} rotation-x={-halfTurn} material={shop.materials.shadow}>
-            <planeGeometry args={[1.96, 4.27]} />
-          </mesh>
-        </group>
-      ))}
+      )}
       {diagnostics &&
-        gallery.deck.obstacles.map((box) => (
-          <ProxyBox
-            key={[box.center.x, box.center.y, box.center.z, box.half.x, box.half.z].join()}
-            box={box}
-          />
-        ))}
+        !(assembly.graph && mode === 'Fly') &&
+        run.deck.obstacles.map((b, i) => <ProxyBox key={`${String(i)},${b.half.y}`} box={b} />)}
+      {diagnostics &&
+        !(assembly.graph && mode === 'Fly') &&
+        run.deck.floor.map((t, i) => <Support key={`${t.x},${t.z},${String(i)}`} patch={t} />)}
+      {mode !== 'Fly' && mode !== 'Walkthrough' && (
+        <Framing root={root} layout={mode === 'Layout'} isolated={!!part} />
+      )}
     </>
   );
 }
-
-export function LayoutCamera({ gallery }: { gallery: Plan }) {
+function Support({ patch: t }: { patch: StructureRun['deck']['floor'][number] }) {
+  const ref = useRef<Mesh>(null);
+  useFrame(() => {
+    if (ref.current) ref.current.position.set(t.x, t.height + 0.018, t.z);
+  }, -1);
+  return (
+    <mesh
+      ref={ref}
+      position={[t.x, t.height + 0.018, t.z]}
+      rotation={[Math.atan(t.grade), (t as typeof t & { turn?: number }).turn ?? 0, 0, 'YXZ']}
+    >
+      <boxGeometry args={[t.width, 0.01, t.depth * Math.hypot(1, t.grade)]} />
+      <meshBasicMaterial wireframe color="#ffb445" depthTest={false} transparent opacity={0.75} />
+    </mesh>
+  );
+}
+function Framing({
+  root,
+  layout,
+  isolated,
+}: {
+  root: import('three').Group;
+  layout: boolean;
+  isolated: boolean;
+}) {
   const { camera, size } = useThree();
-  const z = gallery.end / 2 - 1;
+  const bounds = useMemo(() => new Box3().setFromObject(root), [root]);
+  const [x, y, z] = bounds.getCenter(new Vector3()).toArray();
+  const target = useMemo<Point>(() => [x, y, z], [x, y, z]);
+  const [width, height, depth] = bounds.getSize(new Vector3()).toArray();
   useLayoutEffect(() => {
     if (!(camera instanceof PerspectiveCamera)) return;
-    camera.fov = 35;
-    const distance =
-      Math.max(16, ((gallery.bays.length * 4 + 7) * size.height) / size.width) * 1.58;
+    camera.fov = 32;
+    const axis = new Vector3(
+      ...((layout ? [-0.82, 1, 0.28] : isolated ? [0.43, 0.34, 1] : [-0.66, 0.58, 1]) as Point),
+    ).normalize();
+    const right = new Vector3().crossVectors(camera.up, axis).normalize();
+    const up = new Vector3().crossVectors(axis, right);
+    const slope = Math.tan((camera.fov * Math.PI) / 360);
+    let distance = 1;
+    // Fit the near corners of both long galleries and tall towers.
+    for (const x of [-width / 2, width / 2])
+      for (const y of [-height / 2, height / 2])
+        for (const z of [-depth / 2, depth / 2]) {
+          const corner = new Vector3(x, y, z);
+          const radius = Math.max(
+            (Math.abs(corner.dot(right)) * size.height) / size.width,
+            Math.abs(corner.dot(up)),
+          );
+          distance = Math.max(distance, corner.dot(axis) + (radius * 1.1) / slope);
+        }
     camera.position
-      .set(-0.83, 0.77, 0.45)
-      .setLength(distance)
-      .add(new Vector3(0, 1.4, z));
-    camera.lookAt(0, 1.4, z);
+      .copy(axis)
+      .multiplyScalar(distance)
+      .add(new Vector3(...target));
+    camera.lookAt(...target);
     camera.updateProjectionMatrix();
-  }, [camera, z, size, gallery]);
-  const target = useMemo<[number, number, number]>(() => [0, 1.4, z], [z]);
+  }, [target, width, height, depth, size, camera, layout, isolated]);
   useOrbit(target);
-  return null;
+  return layout ? null : (
+    <group position={[x, bounds.min.y + 0.21, z]}>
+      <StudioFloor exploded={false} isolated dark={false} />
+    </group>
+  );
 }
-
-export function FlyCamera() {
+export function FlyCamera({
+  x,
+  y,
+  z,
+  inside,
+  turn,
+  span,
+  ring,
+}: {
+  x: number;
+  y: number;
+  z: number;
+  inside: boolean;
+  turn: number;
+  span: number;
+  ring: Point | undefined;
+}) {
   const { camera } = useThree();
   const keys = useMemo(() => new WalkingKeyboard(true), []);
   useEffect(() => keys.listen(), [keys]);
   useLayoutEffect(() => {
-    camera.position.set(-9, 6, 9);
-    camera.lookAt(0, 1.8, -5);
+    // A neighbouring district can fill the usual exterior inspection view.
+    if (ring) {
+      camera.position.set(
+        ring[0] + Math.cos(turn) * 53,
+        ring[1] + 58,
+        ring[2] - Math.sin(turn) * 53 + 48,
+      );
+      camera.lookAt(...ring);
+    } else if (span > 100) {
+      camera.position.set(x - 116, y + 108, z + 99);
+      camera.lookAt(x, y + 9, z - 87);
+    } else {
+      if (inside) camera.position.set(x + Math.sin(turn), y + 2.18, z + Math.cos(turn));
+      else camera.position.set(x - 9, y + 6, z + 9);
+      camera.lookAt(x - 5 * Math.sin(turn), y + 1.8, z - 5 * Math.cos(turn));
+    }
     if (camera instanceof PerspectiveCamera) {
       camera.fov = 57;
       camera.updateProjectionMatrix();
     }
-  }, [camera]);
+  }, [camera, x, y, z, inside, turn, span, ring]);
   useFrame((_, elapsed) => {
     const k = keys.sample(),
       dt = Math.min(0.1, elapsed);
-    const d = (k.run ? 13 : 4) * dt;
+    const d = (k.run ? (span > 100 ? 42 : 13) : 4) * dt;
     camera.rotation.reorder('YXZ');
     camera.rotation.y += k.orbit * dt * 1.6;
     camera.rotation.x = Math.max(-1.54, Math.min(1.54, camera.rotation.x + k.pitch * dt * 1.35));
     camera.translateZ(-k.forward * d);
     camera.translateX(k.right * d);
     camera.position.y += (k.vertical ?? 0) * d;
-    camera.position.clampScalar(-50, 50);
+    camera.position.clampScalar(-520, 520);
   }, -3);
   return null;
 }

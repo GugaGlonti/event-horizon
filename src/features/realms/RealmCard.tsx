@@ -16,8 +16,7 @@ export const cardCopy: Record<RealmId, { title: string; description: string }> =
   },
   'structure-lab': {
     title: 'Structure Laboratory',
-    description:
-      'Explore a modular passenger corridor, from individual parts to a walkable gallery.',
+    description: 'Inspect 25 kits, five assemblies, authored cities and space stations.',
   },
   'character-lab': {
     title: 'Characters & Interiors',

@@ -1558,17 +1558,42 @@ contrails. It exercised the reduced-motion shader path. Browser OS motion prefer
 capture and all-system flybys were outside its scope. No browser warnings/errors were captured.
 
 
-## Passenger gallery kit
+## Structure Laboratory and passenger gallery
 
 The desktop development launcher lazy-loads the Structure Laboratory through its inspection
-route. It owns a local scene and never starts a flight session. `engine/stations/passengerGallery`
-lays out metre-scale bays, shared ribs, seats and a terminal observation room. Its tread and
-obstacle arrays feed the character controller and deck camera. The two optional gate leaves
-use the same centres for collision and rendering. The fixed walking step updates them before
-moving the pilot.
+route. Kits and Assemblies own a local construction scene. Cities and Space Stations
+lazy-load the production SpaceScene with a disposable, offline Structure Laboratory
+FlightSession. This reuses the same systems, station components, city generation, boarding
+and visit interactions as Main. The lab selects a private berth and bypasses both Main
+persistence and the character lab checkpoint. Layout unmounts the world and reads the
+walking deck directly. Visibility is local to the inspection render. The
+[construction guide](structure-laboratory.md) covers kit ownership, connection planes,
+moving solids, level selection, camera clearance, material batches and verification.
+
+In `engine/stations`, `structureKit` snaps serializable plans together and owns shared
+bulkheads and end caps. `passengerGallery` supplies the editable first kit. `structureTour`
+composes the original nine-kit walk. `spaceport` joins kits 01–17 via `structureDistricts`,
+which assigns transverse lanes and owns a common interchange. Each visit creates its
+own utility switches and occupancy records through `structureServices`. `structureWalk`
+advances trams and lifts with the pilot on their live support, sweeps powered walkways
+against obstacles and checks the pilot's footprint before departure. It derives a disposable deck and
+camera obstacles, steps the drives before movement and selects local support relative to
+the pilot's grounded height. The default character and production deck rules stay independent.
+
+[Destination construction](destination-construction.md) extends the same deck compiler
+to repeated, oriented instances. `destination` resolves opposed sockets and compiles
+one graph of rooms, joins, marks, flight boxes and berths. `expedition` uses that graph
+for the campus and the eight-sector ring. `destinationAccess` exercises real lease,
+boarding and occupancy rules in isolated tests. The first production host is [Rime Survey](rime-survey.md).
+`constructionShell` supplies distant geometry from the same masses. Walking and flight
+inspection retire detailed GPU buffers by projected size, retaining CPU geometry,
+support, obstacles and all authoritative interactions.
 
 `features/structures` builds the parametric parts once per finish and lighting setup, merging
 geometry by material within each part. Scene instances share the source geometry and finishes.
+The district scene uses one signage atlas per assembly and projects detail size to restrict
+walking and reflection submissions. Inspection retains the full scene. The lab-only furniture
+poses use the crew rig while the controller holds a supported dismount point.
 The catalogue photographs the parts with one temporary render target in the same WebGL
 context. Exploded, Assembled and Layout render on demand. Parts share a mipmapped 256 × 256
 texture for surface detail. The gallery shader computes window shadows and local pools of

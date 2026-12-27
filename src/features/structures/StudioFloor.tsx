@@ -9,7 +9,7 @@ export function useOrbit(target: [number, number, number]) {
     const controls = new OrbitControls(camera, gl.domElement);
     controls.target.set(...target);
     controls.minDistance = 1;
-    controls.maxDistance = 90;
+    controls.maxDistance = 2300;
     controls.update();
     controls.addEventListener('change', invalidateOnMove);
     function invalidateOnMove() {

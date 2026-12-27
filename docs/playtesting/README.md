@@ -23,7 +23,7 @@ With a card focused, use Left/Right or Home/End to move between realms and Enter
 | ------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | Event Horizon — Main Universe   | Compatibility, full-distance travel, normal flight, landing and multiplayer                            | Existing ten-system galaxy, restored from the last visited system or started in Solara              |
 | Flight & Ship Laboratory        | Acceleration, throttle, brakes, cameras, ship detail and engine effects                                | Marked inertial course and Kestrel orbit-camera inspection                                          |
-| Structure Laboratory            | Inspect six modular parts, join passenger bays, compare finishes and check walking clearances          | Exploded bay, assembly, layout, walkthrough and free camera                                         |
+| Structure Laboratory            | Inspect 25 kits, 11 assemblies and four authored destinations                                          | Exploded bay, assembly, layout, walkthrough and free camera                                         |
 | Character & Interior Laboratory | Fit a dog pilot, walk, service the P-8 and visit Pelagos and Rime                                      | Stage, courses, seven orbital starts, Silver Run, Helios, Haven and Rime                            |
 | Planetary Laboratory            | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Eight Pelagos starts, a Lyra → Pelagos handoff, Concord, Cairn, Serein, Rime, Pyra and Nacre        |
 | Capital & Weather Laboratory    | City generation, district streaming, approach and weather                                              | Port Helios high approach, low flyover and active weather, plus Serein at day, dawn, dusk and night |
@@ -634,8 +634,75 @@ headers. These samples describe localhost behavior on this machine.
 ## Structure Laboratory
 
 Run `npm run dev` and choose **Structure Laboratory** in the desktop realm picker.
-The gallery is a disposable local scene. Leaving discards the layout. Main and multiplayer
+The lab is a disposable local scene. Leaving discards the layout. Main and multiplayer
 stations keep their existing designs.
+
+Choose a kit from the top selector. **Layout** switches between authored arrangements.
+**Collision** shows amber supports and green solids. In **Walkthrough**, press E at a
+nearby control. **Stats** adds WebGL draws, triangles, resident geometry and textures,
+and local X, Y and Z. It samples individual frames, so mirror refreshes affect the readings.
+**Kits** lists 01 through 25. **Assemblies** lists **Passenger terminal**, **Connected tour**,
+**District spaceport**, **Expedition campus** and **Habitation wheel**. Use Left/Right or
+Home/End in the tab strip. In **Cities** and **Space Stations**, choose a place, district
+or facility and bookmark. Inspect the same framing in all three visibility modes.
+See [Inspecting a place](../structure-laboratory.md#inspecting-a-place) for the controls
+and the construction status legend. Open [Architecture Breakdown](../structure-laboratory.md#architecture-breakdown)
+beside the status to compare source families, measurements, filters and placements.
+The architecture replay checks full scope totals, generated and merged geometry,
+a return from Kit 21, walkthrough safety, worker cancellation and compact windows.
+If a server predates registration, restart it and reload the desktop page. Browser replays
+assert the complete ordered list before starting.
+
+Select **Connected tour** and pick a highlighted start, then **Walkthrough**. Run forward
+with Shift + W. The first gallery gate opens automatically. Press E once at Lock A and
+again at Lock B. Wait for A to seal and the chamber to equalize before B opens.
+Climb the centre stair to the upper deck and continue through the hangar to the bridge.
+The route works in reverse. To test the lift directly, pick **04 · Vertical Access**,
+then **Layout → Express lift → Walkthrough**. Stand fully on the platform and press E.
+Allow 2.4 seconds for travel. The lift holds while the rider straddles the sill.
+
+Select **District spaceport** for the second tour. Choose a start in the scrolling list.
+**Walkthrough** puts the pilot at that section, while **Fly** starts just inside the entrance.
+Choose **Grand interchange** to start facing the stairs. Hold Shift + W to visit Command,
+or use A and D along the illuminated crossway. The five exits run from A on the left
+to E on the right. Follow E through the bridge to the tram or start at **16**.
+Step past the moving walkway into the car, then press E when fully aboard. The
+20 m ride takes 4.5 seconds. Walk out the far end to the residences. S takes you back
+to the car and E returns it. If the car is at the other dock, E calls it first.
+
+In **Expedition campus**, hold Shift + W from Terminal Square. Cross the boulevard,
+take the stairs at Orbital Exchange and keep going to enter the cutter at +3.2 m.
+To take the loop instead, turn right at the exchange and follow the shelter, farm
+and marina back to the square. Take the east branch at Lookout Plaza for Security
+and press E at the bulkhead. For a view of the three pads, select the terminal
+in Layout, choose **Fly**, then toggle **Flight bounds**. **Stats** includes the
+nearest destination mark. See the [destination guide](../destination-construction.md).
+
+In **Habitation wheel**, follow the curved outer gallery around all eight sectors.
+Check the sector identifiers in Stats. Switch to **Fly** for an overhead view.
+
+For a quick fixture check, enter **11** or **12** on its own and press E to rest or sit.
+Press E again to leave. In **15** toggle main power at the first console and watch Stats.
+The air and water feeds should follow. Lighting presets are independent of utility state.
+Returning to Layout resets the visit. Start a new walk to restore all supplies.
+
+The [kit guide](../structure-laboratory.md) lists the available demonstrations. For a
+repeatable browser check, set `PLAYWRIGHT_MODULE` as above and use the local Vite URL.
+Run the last command without concurrent captures or test workers.
+
+```sh
+node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/sites
+node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/breakdown architecture
+node scripts/playtestStructures.mjs http://127.0.0.1:43170 tour
+node scripts/playtestStructures.mjs http://127.0.0.1:43170 spaceport
+node scripts/playtestStructures.mjs http://127.0.0.1:43170 construction
+node scripts/playtestStructures.mjs http://127.0.0.1:43170 lifetime
+node scripts/playtestStructures.mjs http://127.0.0.1:43170 catalogue
+node scripts/playtestStructures.mjs http://127.0.0.1:43170 finishes
+node scripts/playtestStructures.mjs http://127.0.0.1:43170 performance
+```
+
+For the original **01 · Passenger Gallery** checks, use the following sequence.
 
 1. In **Exploded**, drag to orbit and scroll to zoom. Select a part to inspect it and read
    its measured width, height and depth. Select it again to return. **Assembled** shows

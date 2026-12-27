@@ -1,0 +1,286 @@
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { inspectArchitecture } from './inspectArchitecture.mjs';
+import { walkToRelay } from './walkToRelay.mjs';
+
+const [base = 'http://127.0.0.1:43170', output = 'test-results/sites'] = process.argv.slice(2);
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+await mkdir(output, { recursive: true });
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_EXECUTABLE || undefined,
+  args: ['--enable-webgl', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])],
+});
+const viewport = { width: 1600, height: 900 };
+const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
+page.setDefaultTimeout(25000);
+const errors = [];
+const report = { viewport, errors, views: {} };
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => {
+  if (m.type() === 'error' || /WebGL.*warning|Multiple instances|same key/i.test(m.text()))
+    errors.push(m.text().slice(0, 320));
+});
+const tab = (name) => page.getByRole('tab', { name, exact: true }).click();
+const click = (name) => page.getByRole('button', { name, exact: true }).click();
+const field = (name) => page.getByRole('combobox', { name, exact: true });
+const choices = (name) =>
+  field(name)
+    .locator('option')
+    .evaluateAll((nodes) => nodes.map((n) => n.value));
+async function choose(name, value) {
+  await field(name).selectOption(value);
+  await field(name).blur();
+}
+const bookmark = (label) => choose('Bookmark', { label });
+const shot = (name) => page.screenshot({ path: join(output, `${name}.jpg`), quality: 95 });
+const read = () => page.evaluate(() => window.eventHorizonLab?.status());
+async function ready(walk = false) {
+  await page.waitForFunction((walk) => {
+    const s = window.eventHorizonLab?.status();
+    return (
+      s?.realmId === 'structure-lab' &&
+      s.flightPhase === 'flying' &&
+      s.rendering.fps > 0 &&
+      s.surface.phase === 'landed' &&
+      (!walk || (s.pilot === 'walking' && s.grounded && s.pilotAsset === 'ready'))
+    );
+  }, walk);
+  assert.equal(await page.locator('canvas').count(), 1);
+}
+async function capture(name, walk = false, measure = false) {
+  await ready(walk);
+  await page.waitForTimeout(measure ? 2600 : 1200);
+  const metrics = measure
+    ? await page.evaluate(async () => {
+        const frame = () => new Promise((r) => requestAnimationFrame(r));
+        let last = await frame();
+        const start = last;
+        const times = [];
+        do {
+          const t = await frame();
+          times.push(t - last);
+          last = t;
+        } while (last - start < 3000);
+        times.sort((a, b) => a - b);
+        return {
+          fps: +((1000 * times.length) / (last - start)).toFixed(2),
+          p95: times[Math.ceil(times.length * 0.95) - 1],
+        };
+      })
+    : {};
+  const s = await read();
+  const { draws, triangles, geometries, textures, workerFailures } = s.rendering;
+  assert.equal(workerFailures, 0);
+  assert.equal(s.pilot, walk ? 'walking' : 'seated');
+  const result = {
+    ...metrics,
+    draws,
+    triangles,
+    geometries,
+    textures,
+    room: s.room,
+    berth: s.berth,
+  };
+  console.log(name, JSON.stringify(result));
+  report.views[name] = result;
+  await shot(name);
+  assert.deepEqual(errors, []);
+}
+async function scope(id, status) {
+  await choose('District / Facility', id);
+  assert.equal(await page.locator('[data-status]').getAttribute('data-status'), status);
+  assert.equal(await field('Bookmark').inputValue(), '0');
+  assert.equal(await field('Visibility').inputValue(), 'In Context');
+}
+async function compare(name, measure = false) {
+  assert.deepEqual(await choices('Visibility'), ['In Context', 'Isolated', 'Highlighted']);
+  for (const v of ['In Context', 'Isolated', 'Highlighted', 'In Context']) {
+    await choose('Visibility', v);
+    await capture(`${name}-${v.replace(' ', '').toLowerCase()}`, false, measure);
+  }
+  const draws = (v) => report.views[`${name}-${v}`].draws;
+  assert(draws('isolated') < draws('incontext'));
+  assert(draws('highlighted') > draws('incontext'));
+}
+try {
+  await page.goto(base);
+  const storage = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+
+  await page.locator('[data-realm-id="structure-lab"]').click();
+  await page.locator('aside img').nth(5).waitFor();
+  assert.deepEqual(await page.getByRole('tab').allTextContents(), [
+    'Kits',
+    'Assemblies',
+    'Cities',
+    'Space Stations',
+  ]);
+  assert.deepEqual(
+    await choices('Construction kit'),
+    Array.from({ length: 25 }, (_, i) => String(i + 1).padStart(2, '0')),
+  );
+  const before = await storage();
+  await shot('kits');
+  await page.getByRole('tab', { name: 'Kits', exact: true }).focus();
+  await page.keyboard.press('ArrowRight');
+  assert.deepEqual(await choices('Assembly'), [
+    'terminal',
+    'route',
+    'port',
+    'campus',
+    'wheel',
+    'boarding',
+    'reception',
+    'medical',
+    'engineering',
+    'relay',
+    'access',
+  ]);
+  await page.waitForTimeout(500);
+  await shot('assemblies');
+  await page.keyboard.press('ArrowRight');
+  await field('City').waitFor();
+  assert.deepEqual(await choices('City'), ['helios', 'haven', 'rime']);
+  if (process.argv[4] === 'cities' || process.argv[4] === 'rides') {
+    const rides = process.argv[4] === 'rides';
+    for (const id of ['helios', 'haven', 'rime']) {
+      await choose('City', id);
+      await choose('Lighting', id === 'rime' ? 'Twilight' : 'Day');
+      if (!rides) {
+        await choose('Bookmark', '1');
+        await capture(`${id}-flight`, false, true);
+        await choose('Bookmark', '2');
+        await capture(`${id}-street`, true, true);
+        continue;
+      }
+      await scope('transit', 'Hybrid');
+      await bookmark('Ride to North Gardens');
+      await ready(true);
+      const room = async (label, timeout = 14000) =>
+        page.waitForFunction((t) => window.eventHorizonLab?.status()?.room?.includes(t), label, {
+          timeout,
+        });
+      await room('Walk on');
+      await shot(`${id}-platform`);
+      await page.keyboard.down('w');
+      await room('Walk off');
+      await page.waitForTimeout(1310);
+      await page.keyboard.up('w');
+      await page.waitForTimeout(12800);
+      await capture(`${id}-cruise`, true);
+      assert(!report.views[`${id}-cruise`].room.includes('Walk'));
+      await room('Walk off', 54000);
+      await page.keyboard.down('s');
+      await room('Walk on');
+      await page.waitForTimeout(1150);
+      await page.keyboard.up('s');
+      await capture(`${id}-north`, true);
+      assert(!report.views[`${id}-north`].room.includes('Walk off'));
+    }
+  } else if (process.argv[4] === 'architecture') {
+    await inspectArchitecture({ page, report, tab, click, field, choose, scope, capture, shot });
+  } else {
+    await capture('helios', false, true);
+    await scope('port', 'Authored');
+    await compare('helios');
+    await bookmark('Pad 01 Approach');
+    await click('Flight');
+    await page.keyboard.down('w');
+    await page.waitForTimeout(600);
+    await page.keyboard.up('w');
+    await capture('flight');
+    await click('Walkthrough');
+    await capture('helios-pad', true);
+    await choose('City', 'haven');
+    await capture('haven');
+    await scope('port', 'Authored');
+    await compare('haven');
+    await bookmark('Winter garden');
+    await capture('garden', true);
+    await choose('City', 'rime');
+    await capture('city', false, true);
+    await scope('lots-habitat', 'Procedural');
+    await compare('residential');
+    assert(await page.getByRole('button', { name: 'Walkthrough', exact: true }).isDisabled());
+    await scope('port', 'Authored');
+    await choose('Lighting', 'Twilight');
+    await compare('post', true);
+    await click('Reset view');
+    await ready();
+    assert.equal(await field('District / Facility').inputValue(), 'port');
+    await bookmark('Pad 01 Approach');
+    await capture('approach', false, true);
+    await bookmark('Arrivals');
+    await capture('hall', true, true);
+    await click('Diagnostics');
+    await capture('diagnostics', true);
+    await click('Collision');
+    await click('Walkthrough');
+    report.route = await walkToRelay(page, output);
+    await click('Layout');
+    await page.locator('canvas').waitFor({ state: 'detached' });
+    assert(!(await read()));
+    await shot('layout');
+    await click('Relay · +12 m');
+    await shot('upper');
+    await page.getByRole('button', { name: /Relay Skybridge/ }).click();
+    await capture('bridge', true);
+    await bookmark('Juniper’s Room');
+    await capture('relay', true, true);
+    await bookmark('Night Shift Café');
+    await capture('cafe', true);
+    await page.keyboard.press('e');
+    await page.getByRole('dialog').waitFor();
+    await shot('order');
+    await page.keyboard.press('Escape');
+    await click('Lighting');
+    for (const light of ['Night', 'Emergency', 'Day']) {
+      await choose('Lighting', light);
+      await capture(light, true);
+      assert.equal((await read()).wing.emergency, light === 'Emergency');
+    }
+    await tab('Space Stations');
+    await field('Station').waitFor();
+    assert.deepEqual(await choices('Station'), ['orbital']);
+    await capture('orbital', false, true);
+    await scope('dock', 'Authored');
+    await capture('docking');
+    await scope('ring', 'Authored');
+    await choose('Visibility', 'Isolated');
+    await capture('ring');
+    await scope('hangar', 'Authored');
+    await compare('survey', true);
+    await bookmark('Survey Hangar 1');
+    await capture('hangar', true);
+    await click('Lighting');
+    await choose('Lighting', 'Emergency');
+    await capture('reserve', true);
+    await page.setViewportSize({ width: 1060, height: 630 });
+    for (let i = 0; i < 3; i++) {
+      await tab('Cities');
+      await capture(`city-${i}`);
+      await tab('Space Stations');
+      await capture(`station-${i}`);
+    }
+    for (const name of ['city', 'station']) {
+      const counts = [0, 1, 2].map((n) => report.views[`${name}-${n}`]);
+      for (const k of ['geometries', 'textures'])
+        assert(Math.max(...counts.map((c) => c[k])) - Math.min(...counts.map((c) => c[k])) <= 3);
+    }
+    await tab('Assemblies');
+    await page.waitForTimeout(1000);
+    assert(!(await read()));
+    await shot('compact');
+  }
+  await click('Exit lab');
+  await page.locator('canvas').waitFor({ state: 'detached' });
+  assert.equal(await storage(), before);
+  assert.deepEqual(errors, []);
+} catch (e) {
+  await shot('failure');
+  console.error(errors);
+  throw e;
+} finally {
+  await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2));
+  await browser.close();
+}
