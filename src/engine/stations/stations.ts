@@ -1,4 +1,7 @@
 import type { Position3 } from '@/engine/world/worldTypes';
+import { linkSolids } from './berthLinks';
+import { eclipseId, eclipseSolids } from './eclipse';
+import { foundryId, foundrySolids } from './foundry';
 import { solaraId, solaraSolids, surveyBerth } from './solara';
 import {
   type DockingPortDefinition,
@@ -100,9 +103,16 @@ export function createOrbitalFacility(
       ...sideBerths(140, 110),
     ],
     boxes: [
-      ...apron(140, 110),
-      ...orbitalLayouts[site.type],
-      { center: [0, -18, 54], size: [62, 18, 148], role: 'arm' },
+      ...linkSolids(id, 0, 110),
+      ...(id === eclipseId
+        ? eclipseSolids()
+        : id === foundryId
+          ? foundrySolids()
+          : ([
+              ...apron(140, 110),
+              ...orbitalLayouts[site.type],
+              { center: [0, -18, 54], size: [62, 18, 148], role: 'arm' },
+            ] satisfies StationBox[])),
     ],
     services: STATION_SERVICES,
   };
@@ -141,7 +151,7 @@ export const SOLARA_STATION: StationDefinition = {
       approach: [-290, 0, 410],
     },
   ],
-  boxes: solaraSolids(),
+  boxes: [...solaraSolids(), ...linkSolids(solaraId, surveyBerth[1], surveyBerth[2])],
   services: STATION_SERVICES,
 };
 export const VESPER_STATION: StationDefinition = {
@@ -164,6 +174,7 @@ export const VESPER_STATION: StationDefinition = {
   ],
   boxes: [
     ...apron(140, 100),
+    ...linkSolids('vesper-outpost', 0, 100),
     { center: [0, -18, 93], size: [64, 18, 90], role: 'hangar' },
     { center: [0, 0, -75], size: [150, 120, 150], role: 'hull' },
     { center: [0, -45, 45], size: [100, 20, 180], role: 'arm' },

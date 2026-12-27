@@ -12,6 +12,9 @@ export interface Tread {
   depth: number;
   height: number;
   grade: number;
+  crossGrade?: number;
+  /** Lower passage remains walkable under a raised gallery. */
+  overhead?: boolean;
 }
 
 export interface Deck {
@@ -32,7 +35,8 @@ export function supportAt(deck: Deck, x: number, z: number, referenceY?: number)
   for (const patch of deck.floor) {
     if (Math.abs(x - patch.x) > patch.width / 2 || Math.abs(z - patch.z) > patch.depth / 2)
       continue;
-    const y = treadHeight(patch, z);
+    const y = treadHeight(patch, z, x);
+    if (patch.overhead && referenceY !== undefined && referenceY < y - 0.5) continue;
     if (y > height) {
       top = patch;
       height = y;
@@ -41,8 +45,8 @@ export function supportAt(deck: Deck, x: number, z: number, referenceY?: number)
   return top;
 }
 
-export function treadHeight(patch: Tread, z: number) {
-  return patch.height - patch.grade * (z - patch.z);
+export function treadHeight(patch: Tread, z: number, x = patch.x) {
+  return patch.height + (patch.crossGrade ?? 0) * (x - patch.x) - patch.grade * (z - patch.z);
 }
 
 export class DeckFrame {
@@ -61,6 +65,7 @@ export class DeckFrame {
   private readonly rotated = new Vector3();
 }
 
+const crossAxis = new Vector3(0, 0, 1);
 const axis = new Vector3(1, 0, 0);
 export const deckThickness = 0.18;
 
@@ -76,11 +81,18 @@ export class DeckCamera {
 
   constructor(deck: Deck) {
     this.deck = deck;
-    this.slabs = deck.floor.map(({ x, z, height, width, depth, grade }) => ({
+    this.slabs = deck.floor.map(({ x, z, height, width, depth, grade, crossGrade = 0 }) => ({
       pivot: new Vector3(x, height, z),
-      inverse: new Quaternion().setFromAxisAngle(axis, -Math.atan(grade)),
+      inverse: new Quaternion().setFromAxisAngle(
+        crossGrade ? crossAxis : axis,
+        -Math.atan(crossGrade || grade),
+      ),
       center: new Vector3(0, -deckThickness / 2, 0),
-      half: new Vector3(width / 2, deckThickness / 2, (depth * Math.hypot(1, grade)) / 2),
+      half: new Vector3(
+        (width * Math.hypot(1, crossGrade)) / 2,
+        deckThickness / 2,
+        (depth * Math.hypot(1, grade)) / 2,
+      ),
     }));
   }
 

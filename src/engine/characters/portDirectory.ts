@@ -3,15 +3,22 @@ import { rime, rimeSite } from '@/engine/stations/rime';
 import { rimeRooms, roomFixtures, roomFront } from '@/engine/stations/rimeRooms';
 import { type BoardingLayout, boardingLabel, peregrine } from './boardingLayout';
 import { type Concourse, threshold } from './concourse';
+import { type OrbitalHall, orbitalHalls } from './orbitalWalk';
 import { bridgeDecks } from './rimeLift';
-import type { WorkshopTarget } from './surveyWorkshop';
+import { surveyDeckY, type WorkshopTarget } from './surveyWorkshop';
 import { terminalPadX } from './terminalHall';
+import type { OrbitalSite } from './walkingPorts';
 
 export type WalkingDestination =
   | Exclude<WorkshopTarget['id'], 'directory' | 'receiver' | 'log'>
+  | OrbitalSite
   | 'ship'
+  | 'exchange'
   | 'apron';
 export const destinations = {
+  orbital: orbitalHalls.orbital.name,
+  eclipse: orbitalHalls.eclipse.name,
+  foundry: orbitalHalls.foundry.name,
   juniper: 'Juniper',
   'night-shift': 'Night Shift',
   clinic: 'Clinic reception',
@@ -21,6 +28,7 @@ export const destinations = {
   pip: 'Pip',
   socket: 'Socket',
   maintenance: 'Maintenance',
+  exchange: 'Station exchange',
   apron: 'Public apron',
   ship: 'Ship',
 } as const satisfies Record<WalkingDestination, string>;
@@ -32,6 +40,8 @@ export function directoryEntries(site: Concourse): WalkingDestination[] {
       entries.push(contact.id);
   }
   if (site.surface) entries.push('apron');
+  else if (site.port.standard === 'orbital') entries.push('exchange');
+  else if (site.terminal && 'roomZ' in site.terminal) entries.push(site.terminal.site);
   entries.push('ship');
   return entries;
 }
@@ -47,7 +57,7 @@ const lane = { x: 5.14, z: threshold.z, label: 'Green lane' };
 const ramp = { x: 18, z: threshold.z, label: 'Apron ramp' };
 const aisle = { x: 15.7, z: threshold.z, label: 'Lounge aisle' };
 
-type Location = Pick<Waypoint, 'x' | 'z'>;
+type Location = Pick<Waypoint, 'x' | 'z'> & { y?: number };
 
 function mark(id: string) {
   const m = rimeSite.graph.marks.find((m) => m.id === id);
@@ -274,18 +284,106 @@ function terminalRoute(
   return path;
 }
 
+// Keep the pressure gate and return bend centred. In the refinery a pilot
+// on the overhead bridge must reach the stairs before following the same
+// ground-level arrow as a pilot walking underneath.
+function orbitalAisle(room: OrbitalHall, from: Location, toRoom: boolean) {
+  const x = from.x - room.gate,
+    z = from.z - room.roomZ;
+  const path: Waypoint[] = [];
+  const point = (x: number, z: number, label: string) => ({
+    x: room.gate + x,
+    z: room.roomZ + z,
+    label,
+  });
+  const center = (z: number) => point(0, z, 'Central aisle');
+  if (from.z >= room.mouth) {
+    if (from.x < 13) path.push(...loungeApproach(from));
+    if (Math.abs(x) > 0.42 || from.z > -5.8)
+      path.push({ x: room.gate, z: -6.3, label: 'Boarding gallery' });
+  } else if (from.z < room.front) {
+    if (room.site === 'foundry') {
+      const raised = (from.y ?? surveyDeckY) > surveyDeckY + 0.12;
+      if ((raised || (x < -3 && z > -21)) && z < -11.2) {
+        if (z < -21 && Math.abs(x + 4.2) > 0.42) path.push(point(-4.2, -22.5, 'Stairs'));
+        path.push(point(-4.2, -10.9, 'Stair exit'), center(-10.9));
+      } else if (Math.abs(x) > 0.6 && z < -7) path.push(center(z));
+    }
+    if (room.site === 'eclipse' && x > 6.5) {
+      const cross = z > 0.9 ? 3.35 : -1.85;
+      if (Math.abs(z - cross) > 0.4) path.push(point(x, cross, 'Orrery aisle'));
+      path.push(center(cross));
+    }
+    if (room.site === 'orbital' && Math.abs(x) > 1) {
+      // Cross at the gaps between bench backs. The curved salon has
+      // its own entrance on the berth side of the tables.
+      let cross = z;
+      if (Math.abs(x) > 6 && z > -19 && z < -2.5) cross = -12.3;
+      else if (Math.abs(x) > 7 && z > 14 && z < 21) cross = 21.8;
+      else if (x > 2 && z > 4 && z <= 14) cross = z > 8 ? 14.1 : 0;
+      if (Math.abs(z - cross) > 0.4) path.push(point(x, cross, 'Lounge aisle'));
+      path.push(center(cross));
+    }
+    if (!path.length && Math.abs(x) > 0.55) path.push(center(z));
+  } else if (Math.abs(x) > 0.8) {
+    path.push(center(Math.min(z, room.mouth - room.roomZ - 1.6)));
+  }
+  if (toRoom) path.push(point(0, 0, room.name));
+  return path;
+}
+
 // The dog walks to a standing mark in front of the subject. Only the subject's
 // live interaction anchor can offer an action, even when the mark is reached.
 export function walkingRoute(
   site: Concourse | null,
   id: WalkingDestination,
-  from: Pick<Waypoint, 'x' | 'z'>,
+  from: Location,
   layout = site?.layout ?? peregrine,
 ): Waypoint[] {
   const { entryX, entryZ } = layout;
   const exitPoint = { x: entryX, z: entryZ, label: boardingLabel(layout) };
   if (!site) return id === 'ship' ? [exitPoint] : [];
   const terminal = site.terminal;
+  const connection = site.connection;
+  if (connection && (connection.link || site.port.standard === 'orbital')) {
+    const { dx, dy, dz, junction, hub } = connection;
+    const hall = terminal && 'roomZ' in terminal ? terminal : null;
+    const inbound = hall ? id === hall.site : id === 'exchange';
+    const gate = 19.8;
+    const bend = { x: gate, z: -6.3, label: 'Boarding gallery' };
+    const path = [bend, { x: gate, z: junction, label: 'Berth link' }];
+    if (connection.link) path.push({ x: hub, z: junction, label: 'Central gallery' });
+    const target = {
+      x: hub,
+      z: hall ? hall.roomZ - dz : junction - 8,
+      label: hall?.name ?? destinations.exchange,
+    };
+    path.push(target);
+    if (inbound) {
+      if (from.z >= -9.25)
+        return [...(from.x < 13 ? loungeApproach(from) : []), ...along(path, from)];
+      if (hall && from.z < hall.front - dz)
+        return orbitalAisle(
+          hall,
+          { x: from.x + dx, z: from.z + dz, y: (from.y ?? surveyDeckY - dy) + dy },
+          true,
+        ).map((p) => ({ ...p, x: p.x - dx, z: p.z - dz }));
+      return along(path, from);
+    }
+    if (from.z < -9.25) {
+      const exit =
+        hall && from.z < hall.front - dz
+          ? orbitalAisle(
+              hall,
+              { x: from.x + dx, z: from.z + dz, y: (from.y ?? surveyDeckY - dy) + dy },
+              false,
+            ).map((p) => ({ ...p, x: p.x - dx, z: p.z - dz }))
+          : [];
+      return [...exit, ...along(path.reverse(), from), ...walkingRoute(site, id, bend, layout)];
+    }
+  }
+  if (terminal && 'roomZ' in terminal && id === terminal.site)
+    return orbitalAisle(terminal, from, true);
   const contact = site.contacts.find((c) => c.id === id);
   if (!contact && id !== 'ship' && id !== 'apron') return [];
   if (id === 'apron' && !site.surface) return [];
@@ -303,19 +401,7 @@ export function walkingRoute(
     const route = walkingRoute(site, id, exit, layout);
     if (!route.length) return [];
     route.unshift(exit);
-    if (from.z < terminal.front && Math.abs(from.x - terminal.gate) > 1)
-      route.unshift({ x: terminal.gate, z: terminal.front - 4, label: site.pad.toUpperCase() });
-    if (
-      from.z >= terminal.front &&
-      Math.abs(from.x - terminal.gate) > 1 &&
-      from.z > terminal.mouth - 8
-    )
-      route.unshift({
-        x: terminal.gate,
-        z: Math.min(from.z, terminal.mouth - 1.6),
-        label: 'Gallery exit',
-      });
-    return route;
+    return 'roomZ' in terminal ? [...orbitalAisle(terminal, from, false), ...route] : route;
   }
   const { x, z } = from;
   const path: Waypoint[] = [];

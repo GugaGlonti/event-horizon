@@ -124,7 +124,7 @@ function leg(scene: Object3D, fore: boolean, side: string) {
       const rise = Math.max(0, y - 0.04 * scale);
       // Correct along deck up, not the tilted spine. In particular a stair
       // must not push the planted foot backwards when the body pitches up.
-      let floor = treadHeight(patch, point.z);
+      let floor = treadHeight(patch, point.z, point.x);
       // Let the toes lead over a stair edge before the pad centre crosses.
       // Only authored decks have risers. Loaded pads stay on their own step.
       if (!deck.sample && rise > 0.001 * scale && pose.speed > 0) {
@@ -132,7 +132,7 @@ function leg(scene: Object3D, fore: boolean, side: string) {
         const z = point.z - Math.cos(pose.yaw) * toe;
         const ahead = supportAt(deck, point.x - Math.sin(pose.yaw) * toe, z);
         if (ahead && ahead !== patch) {
-          const step = treadHeight(ahead, z) - floor;
+          const step = treadHeight(ahead, z, point.x - Math.sin(pose.yaw) * toe) - floor;
           if (step > 0 && step <= 0.13 * scale) {
             const dx = Math.max(0, Math.abs(point.x - ahead.x) - ahead.width / 2);
             const dz = Math.max(0, Math.abs(point.z - ahead.z) - ahead.depth / 2);

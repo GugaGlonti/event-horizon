@@ -86,7 +86,6 @@ function Resident({
     const time = session.renderWorld.time;
     if (
       !group.parent?.visible ||
-      (!street && !visit.residents.activeRound(actor)) ||
       (!street &&
         !access.away &&
         group.parent.position.distanceToSquared(session.renderPosition) > 54 ** 2) ||
@@ -154,9 +153,9 @@ function Resident({
 }
 
 export function StationRounds(props: Props) {
-  return props.visit.residents.deck.map((actor) => (
-    <Resident key={actor.contact.id} actor={actor} {...props} />
-  ));
+  const { residents } = props.visit;
+  const shift = useSyncExternalStore(residents.subscribe, residents.deckShift, residents.deckShift);
+  return shift.map((actor) => <Resident key={actor.contact.id} actor={actor} {...props} />);
 }
 
 export function StreetResidents(props: Props) {

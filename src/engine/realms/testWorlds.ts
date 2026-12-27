@@ -672,7 +672,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
     }
     case 'structure-lab': {
       return {
-        systems: [source('solara'), source('vesper')],
+        systems: [source('solara'), source('vesper'), source('nivalis'), source('kharon')],
         startSystemId: 'solara',
         scenarios: [],
       };
@@ -687,7 +687,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
       return capitalLab();
     case CHARACTER_LAB_ID:
       return {
-        systems: [source('solara'), source('vesper')],
+        systems: [source('solara'), source('vesper'), source('nivalis'), source('kharon')],
         startSystemId: 'solara',
         scenarios: characterStarts,
       };
@@ -867,7 +867,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
           },
           {
             id: 'solara-ring',
-            name: 'Solara Orbital · habitation ring',
+            name: 'Solara Orbital · Manta wings',
             systemId: solara.id,
             time: 30,
             location: {

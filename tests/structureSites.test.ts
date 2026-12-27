@@ -123,7 +123,9 @@ describe.each(sites)('$id', (site) => {
         return;
       }
       expect(visit.access.walker?.pose.position.x).toBeCloseTo(bookmark.anchor.x, 1);
-      expect(Number((visit.access.walker?.pose.position.y ?? 0) > 6)).toBe(bookmark.level);
+      expect(
+        Number((visit.access.walker?.pose.position.y ?? 0) > (site.id === 'foundry' ? 3 : 6)),
+      ).toBe(bookmark.level);
     } else expect(visit.access.away).toBe(false);
   });
 });

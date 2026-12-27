@@ -1,4 +1,5 @@
 import { Box3, type BufferGeometry, Matrix4, Vector3 } from 'three';
+import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { type Scope, selectedAreas } from '@/engine/realms/structureAreas';
 import { view } from '@/engine/realms/structureSites';
 
@@ -46,6 +47,11 @@ const bespoke = new Set([
   'rimeRooms',
   'rimeRelay',
   'RimeFloor',
+  'eclipseGeometry',
+  'mantaLounge',
+  'foundry',
+  'foundryHall',
+  'foundrySigns',
   'solaraExterior',
   'surveyHangar',
   'solaraHall',
@@ -60,6 +66,7 @@ const shared = new Set([
   'SurveyDeck',
   'TerminalScene',
   'StationScene',
+  'BerthAccess',
   'meridian-beacon',
 ]);
 export function owner(id: string, area: string): Source {
@@ -90,6 +97,17 @@ export function kitSource(
   return { id, area, kit, family, file, origin: 'Modular Kits', placement };
 }
 export type SourceRange = { id: string; start: number };
+// The single non-indexed markings draw starts with the walkable berth, then
+// the two external berths. Share these sections between isolation and totals.
+export function guideSections(station: string, sources: readonly SourceRange[]): SourceRange[] {
+  const outside =
+    station === walkingPorts.orbital.station
+      ? 'pier'
+      : station === walkingPorts.eclipse.station
+        ? 'berths'
+        : 'dock';
+  return sources.map(({ start }, i) => ({ id: i === 0 ? 'hangar' : outside, start }));
+}
 export const solarOwner = 'urbanLandmark/Solar observatory#solar';
 
 // Deck tops and retaining walls share the structural subtree. Runway markings

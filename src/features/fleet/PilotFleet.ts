@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { type Appearance, appearance, standard } from '@/engine/characters/appearance';
 import { fullHealth, type SuitId, suitIds } from '@/engine/characters/surfacePilot';
-import { walkingBerth, walkingPorts } from '@/engine/characters/walkingPorts';
+import { padIds, walkingBerth } from '@/engine/characters/walkingPorts';
 import { recordBalance } from '@/engine/fleet/commerce';
 import { PATROL_REWARD, type ShipModelId } from '@/engine/fleet/definitions';
 import { applyFleetRequest, createFleet, type FleetContext } from '@/engine/fleet/fleetOperations';
@@ -16,6 +16,7 @@ import {
   modelSchema,
 } from '@/engine/fleet/fleetTypes';
 import { activeShip } from '@/engine/fleet/shipFit';
+import { SYSTEMS } from '@/engine/world/systems';
 
 interface FleetView {
   profile: FleetProfile | null;
@@ -55,8 +56,8 @@ const berthEndpoint = z.strictObject({
   pilotHealth: z.number().positive().max(fullHealth).optional().catch(undefined),
   shipId: z.string(),
   model: modelSchema.optional(),
-  station: z.enum(Object.values(walkingPorts).map((site) => site.station)),
-  port: z.enum(['hangar-1', 'pad-1', 'pad-2', 'pad-3']),
+  station: z.string().min(1).max(128),
+  port: z.enum(padIds),
   destination: z.string().max(32).optional().catch(undefined),
   // Pre-roaming saves and pilots within the ship patch use the hull frame.
   walkingFrame: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
@@ -93,7 +94,11 @@ function matches(profile: FleetProfile, point: ParkedPilot) {
   )
     return false;
   if (point.version === 2) return !ship.site;
-  const berth = walkingBerth(point.station, point.port);
+  const berth = walkingBerth(
+    point.station,
+    point.port,
+    SYSTEMS.find((s) => s.id === ship.site?.systemId),
+  );
   return (
     !!berth && ship.site?.systemId === berth.site.system && ship.site.stationId === point.station
   );

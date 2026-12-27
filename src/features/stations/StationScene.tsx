@@ -21,6 +21,8 @@ import {
   projectedRadius,
   smoothLod,
 } from '@/engine/rendering/renderLod';
+import { eclipseId } from '@/engine/stations/eclipse';
+import { foundryId } from '@/engine/stations/foundry';
 import { terminalAt } from '@/engine/stations/pelagosTerminals';
 import { rime } from '@/engine/stations/rime';
 import { solaraId } from '@/engine/stations/solara';
@@ -33,7 +35,10 @@ import { SurveyFixtures } from '@/features/characters/SurveyFixtures';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { DockingGuide } from '@/features/stations/DockingGuide';
 import { useSceneStore } from '@/stores/sceneStore';
+import { BerthAccess } from './BerthAccess';
 import { berthMarkings } from './berthMarkings';
+import { EclipseStation } from './EclipseStation';
+import { FoundryStation } from './FoundryStation';
 import { SolaraOrbital } from './SolaraOrbital';
 import { stationFinish } from './stationFinish';
 
@@ -94,6 +99,13 @@ function Station({
   const detail = useMemo(() => new DetailTransition(), []);
   const detailsMaterials = useRef<Material[]>([]);
   const solara = station.id === solaraId;
+  const site = solara
+    ? 'orbital'
+    : station.id === eclipseId
+      ? 'eclipse'
+      : station.id === foundryId
+        ? 'foundry'
+        : null;
   const fixtures = useRef<Group>(null);
   const extent = useMemo(
     () =>
@@ -106,22 +118,24 @@ function Station({
   );
   const resources = useMemo(() => {
     const texture =
-      station.id === rime.id || station.id === solaraId || terminalAt(station.id)
-        ? null
-        : stationName(station.name);
+      station.id === rime.id || site || terminalAt(station.id) ? null : stationName(station.name);
     return {
+      boxes:
+        station.type === 'surface'
+          ? station.boxes.slice(-1)
+          : station.boxes.filter((box) => !box.access),
       geometry: new RoundedBoxGeometry(1, 1, 1, 1, station.type === 'surface' ? 0.018 : 0.074),
       material: stationFinish(),
       texture,
       markings: berthMarkings(station),
     };
-  }, [station]);
+  }, [station, site]);
   useEffect(() => {
     if (hull.current) {
       const matrix = new Matrix4(),
         rotation = new Quaternion();
-      const boxes = station.type === 'surface' ? station.boxes.slice(-1) : station.boxes;
-      for (let i = 0; i < (station.type === 'surface' ? 1 : station.boxes.length); i++) {
+      const boxes = resources.boxes;
+      for (let i = 0; i < boxes.length; i++) {
         const box = boxes[i];
         if (!box) continue;
         matrix.compose(
@@ -190,13 +204,13 @@ function Station({
       traceRendering('station-detail', station.id);
     }
     const opacity = weight * smoothLod(0.54, 3.2, detailPixels) * coverage;
-    if (solara && hull.current) {
+    if (site && hull.current) {
       resources.material.opacity = coverage * (1 - opacity);
       hull.current.visible = opacity < 1;
-      if (fixtures.current)
-        fixtures.current.visible =
-          projectedRadius(5, distance, focal) > (fixtures.current.visible ? 0.78 : 1);
     }
+    if (fixtures.current)
+      fixtures.current.visible =
+        projectedRadius(5, distance, focal) > (fixtures.current.visible ? 0.78 : 1);
     if (details.current) details.current.visible = opacity > 0;
     if (opacity > 0)
       resources.markings.update(session.combat.simulation.stations?.occupancy, 'player');
@@ -205,25 +219,28 @@ function Station({
   return (
     <group ref={group} visible={false} name={`lab:station:${station.id}`}>
       <instancedMesh
-        name={solara ? 'lab:all' : 'lab:port'}
-        userData={import.meta.env.DEV && !solara ? { owner: 'StationScene/Apron foundation' } : {}}
+        name={site ? 'lab:all' : 'lab:port'}
+        userData={import.meta.env.DEV && !site ? { owner: 'StationScene/Apron foundation' } : {}}
         ref={hull}
-        args={[
-          resources.geometry,
-          resources.material,
-          station.type === 'surface' ? 1 : station.boxes.length,
-        ]}
+        args={[resources.geometry, resources.material, resources.boxes.length]}
         dispose={null}
       />
-      {solara && (
-        <group ref={fixtures} name="lab:hangar">
-          <SurveyFixtures />
-        </group>
-      )}
+      <group ref={fixtures}>
+        {site && station.ports[0] && (
+          <group name="lab:hangar">
+            <SurveyFixtures site={site} position={station.ports[0].position} />
+          </group>
+        )}
+        <BerthAccess station={station} world={session.renderWorld.definition} />
+      </group>
       {showApproachLights && <ApproachLights />}
       <group ref={details} visible={false}>
         {solara ? (
           <SolaraOrbital />
+        ) : site === 'eclipse' ? (
+          <EclipseStation />
+        ) : site === 'foundry' ? (
+          <FoundryStation />
         ) : (
           resources.texture && (
             <mesh
@@ -241,7 +258,7 @@ function Station({
             </mesh>
           )
         )}
-        <mesh name={solara ? 'lab:dock' : 'lab:port'} geometry={resources.markings.geometry}>
+        <mesh name={site ? 'lab:dock' : 'lab:port'} geometry={resources.markings.geometry}>
           <meshBasicMaterial alphaHash vertexColors toneMapped={false} />
         </mesh>
       </group>

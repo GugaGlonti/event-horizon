@@ -91,6 +91,37 @@ export function stationRounds(site: Concourse, interior = false) {
     round(`${site.id}/${duty}`, duty, new Vector3(x, y, z), new Vector3(toX, y, toZ));
   // The aft service lane stays outside the lift and the largest hull's tail.
   const rounds = [lane('courier', -6.55, 5.98, 4.75, 5.98)];
+  if (interior && site.terminal && 'roomZ' in site.terminal) {
+    const { gate, roomZ } = site.terminal;
+    const { dx, dy, dz } = site.connection ?? { dx: 0, dy: 0, dz: 0 };
+    const visitor = (id: string, duty: Duty, x: number, z: number, toX: number, toZ: number) =>
+      round(
+        `${site.id}/${id}`,
+        duty,
+        new Vector3(gate + x - dx, surveyDeckY - dy, roomZ + z - dz),
+        new Vector3(gate + toX - dx, surveyDeckY - dy, roomZ + toZ - dz),
+      );
+    const lanes = [visitor('arrivals', 'courier', -0.8, 7, -0.8, -48 - roomZ)];
+    if (site.site === 'orbital')
+      lanes.push(
+        visitor('gate', 'watch', -1.6, 4, -1.6, -21),
+        visitor('panorama', 'inspector', 1, -1.5, 10, -1.5),
+        visitor('cafe', 'courier', -2.2, 6, -2.2, 15),
+        visitor('departures', 'watch', -4, -13, 9, -13),
+      );
+    else if (site.site === 'eclipse')
+      lanes.push(
+        visitor('orrery', 'inspector', 4, -2.35, 14.7, -2.35),
+        visitor('panorama', 'watch', 16, 3.1, 16, -3.3),
+        visitor('readings', 'courier', 1, 3.1, 1, -4.4),
+      );
+    else
+      lanes.push(
+        visitor('counter', 'watch', 0.8, 6, 0.8, -6),
+        visitor('freight', 'courier', -0.5, -8, -0.5, -41),
+      );
+    return lanes;
+  }
   if (interior && site.site === 'rime') {
     rounds.length = 0;
     const pad = site.pad === 'pad-1' ? -50 : 50;

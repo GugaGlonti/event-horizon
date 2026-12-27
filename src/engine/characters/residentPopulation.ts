@@ -13,11 +13,13 @@ const visitors = ['Clover', 'Dune', 'Kip', 'Hazel', 'Orion'];
 export class ResidentPopulation {
   readonly station: Concourse | null;
   readonly field: BankWalk | null;
-  readonly deck: ResidentWalker[] = [];
+  private readonly berth: ResidentWalker[] = [];
+  private readonly interior: ResidentWalker[] = [];
   onConcourse = false;
-  activeRound(actor: ResidentWalker) {
-    return this.station?.site !== 'rime' || actor.route.start.z < -60 === this.onConcourse;
+  get deck() {
+    return this.onConcourse ? this.interior : this.berth;
   }
+  deckShift = () => this.deck;
   readonly staff: ResidentContact[] = [];
   private street: ResidentWalker[] = [];
   private routes: Round[] = [];
@@ -54,11 +56,11 @@ export class ResidentPopulation {
     this.deckPath.obstacles = station.obstacles;
     for (const route of stationRounds(station)) {
       if (station.surface && route.duty === 'watch' && !field?.port) continue;
-      this.deck.push(new ResidentWalker(route, 0, this.hour));
+      this.berth.push(new ResidentWalker(route, 0, this.hour));
     }
-    if (station.site === 'rime')
+    if (!station.surface || station.site === 'rime')
       for (const route of stationRounds(station, true))
-        this.deck.push(new ResidentWalker(route, 0, this.hour));
+        this.interior.push(new ResidentWalker(route, 0, this.hour));
     this.deckPath.others = this.deck;
     for (const [i, p] of station.residents.entries()) {
       const porter = p.id === 'porter';
@@ -160,8 +162,18 @@ export class ResidentPopulation {
     this.deckPath.player = field?.roaming ? undefined : pilot?.position;
     this.streetPath.player = pilot?.position;
     this.neighbourhood(time, pilot, speaker);
-    this.onConcourse =
-      !!pilot && station?.site === 'rime' && !field?.roaming && pilot.position.z < -33;
+    // Switch the rig set well inside the connecting gallery. Hysteresis
+    // keeps both the render subscription and the local traffic stable.
+    const inside =
+      !!pilot &&
+      this.interior.length > 0 &&
+      !field?.roaming &&
+      pilot.position.z < (this.onConcourse ? -26 : -32);
+    if (inside !== this.onConcourse) {
+      this.onConcourse = inside;
+      this.deckPath.others = this.deck;
+      for (const notify of this.listeners) notify();
+    }
     if (!field?.roaming && station) {
       for (const actor of this.staff) {
         if (this.onConcourse && actor.job !== 'attendant') continue;
@@ -171,7 +183,6 @@ export class ResidentPopulation {
     }
 
     for (const actor of this.deck) {
-      if (!this.activeRound(actor)) continue;
       if (field?.roaming && (!this.apronVisible || actor.route.duty === 'courier')) continue;
       actor.step(this.deckPath, dt, this.hour, this.night, actor.contact === speaker);
       if (!field?.roaming) contacts.push(actor.contact);

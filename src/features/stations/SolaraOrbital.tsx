@@ -1,12 +1,24 @@
 import { useEffect, useMemo } from 'react';
 import { DoubleSide, type MeshBasicMaterial } from 'three';
-import { habitatFrame } from '@/engine/stations/solara';
+import { mantaOrigin } from '@/engine/stations/mantaLounge';
+import { solaraId, surveyBerth } from '@/engine/stations/solara';
 import { reserveVisualBytes } from '@/features/planets/rendering/visualBudget';
+import { MantaLounge } from './MantaLounge';
+import { passageBore } from './passageBore';
 import { solaraExterior } from './solaraExterior';
 import { orbitalPaint, orbitalWindows } from './solaraFinish';
 import { solaraSigns } from './solaraSigns';
 import { surveyHangar } from './surveyHangar';
 
+const bore = passageBore(solaraId, surveyBerth);
+const paint: MeshBasicMaterial['onBeforeCompile'] = (shader, renderer) => {
+  orbitalPaint(shader, renderer);
+  bore(shader);
+};
+const windows: MeshBasicMaterial['onBeforeCompile'] = (shader, renderer) => {
+  orbitalWindows(shader, renderer);
+  bore(shader);
+};
 const lobbyGlass: MeshBasicMaterial['onBeforeCompile'] = (shader) => {
   // Keep the station's shared distance fade separate from the tint.
   shader.fragmentShader = shader.fragmentShader.replace(
@@ -37,30 +49,34 @@ export function SolaraOrbital() {
   }, [parts, signs]);
   return (
     <>
+      <group position={mantaOrigin}>
+        <MantaLounge />
+      </group>
       {[parts.hull, parts.bay].map((g) => (
-        <mesh key={g.uuid} {...(g === parts.hull ? habitatFrame : {})}>
+        <mesh key={g.uuid}>
           <primitive attach="geometry" object={g} />
           <meshStandardMaterial
             vertexColors
             alphaHash
             roughness={0.44}
             metalness={0.23}
-            onBeforeCompile={orbitalPaint}
+            onBeforeCompile={paint}
           />
         </mesh>
       ))}
-      <mesh {...habitatFrame}>
+      <mesh>
         <primitive attach="geometry" object={parts.windows} />
+        <meshBasicMaterial alphaHash vertexColors toneMapped={false} onBeforeCompile={windows} />
+      </mesh>
+      <mesh>
+        <primitive attach="geometry" object={parts.lamps} />
         <meshBasicMaterial
           alphaHash
           vertexColors
           toneMapped={false}
-          onBeforeCompile={orbitalWindows}
+          onBeforeCompile={bore}
+          customProgramCacheKey={() => solaraId}
         />
-      </mesh>
-      <mesh>
-        <primitive attach="geometry" object={parts.lamps} />
-        <meshBasicMaterial alphaHash vertexColors toneMapped={false} />
       </mesh>
       <mesh name="lab:hall">
         <primitive attach="geometry" object={parts.glass} />

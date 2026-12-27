@@ -3,6 +3,7 @@ import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { SOLARA_STATION } from '@/engine/stations/stations';
 import type { RealmScenario } from './realmTypes';
 import { rimeSurveyStarts } from './rimeSurvey';
+import { stationStarts } from './stationVisits';
 
 const port = SOLARA_STATION.ports.find(({ id }) => id === 'hangar-1');
 if (!port) throw new Error('Missing Survey Hangar 1.');
@@ -45,6 +46,7 @@ export const characterStarts = [
       }) as const,
   ),
   ...rimeSurveyStarts,
+  ...stationStarts,
   // Matched performances start on the same live approach as Hangar approach.
   { ...start, id: 'flight-baseline', name: 'P-8 flight only', trajectory: 'dock' },
   { ...start, id: 'empty-hangar', name: 'Quiet hangar', trajectory: 'dock' },

@@ -63,7 +63,7 @@ describe('Port directory', () => {
   it('only offers places on the current deck', () => {
     const orbital = new Concourse('orbital', 'crowded');
     const helios = new Concourse('helios');
-    expect(directoryEntries(orbital)).toEqual(['pip', 'socket', 'maintenance', 'ship']);
+    expect(directoryEntries(orbital)).toEqual(['pip', 'socket', 'maintenance', 'orbital', 'ship']);
     expect(directoryEntries(helios)).toEqual(['pip', 'clinic', 'power', 'apron', 'ship']);
     expect(walkingRoute(helios, 'socket', helios.service.center)).toEqual([]);
     expect(walkingRoute(orbital, 'apron', orbital.service.center)).toEqual([]);
@@ -88,6 +88,7 @@ describe('Port directory', () => {
         );
         follow(site, walker, id);
         if (id === 'ship') expect(Math.hypot(p.x - entryX, p.z - seatZ)).toBeLessThan(0.85);
+        else if (id === 'orbital') expect(site.room(p)).toBe('Gate 01 Lounge');
         else if (id === 'apron') expect(site.room(p)).toBe('Public apron');
         else contactReached(site, walker, id);
       },

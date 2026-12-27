@@ -2,15 +2,22 @@ import { Vector3, type VectorLike } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
 import { terminalAt } from '@/engine/stations/pelagosTerminals';
 import { rime, rimeDeck } from '@/engine/stations/rime';
-import { surveyHall } from '@/engine/stations/solara';
+import { berthAccess } from './berthAccess';
 import { type BoardingLayout, peregrine } from './boardingLayout';
 import type { Deck, Tread } from './deck';
+import { orbitalHalls } from './orbitalWalk';
 import { box, deckFixtures, serviceDeck, surveyDeckY as y } from './peregrineBoarding';
 import { apronY, PublicWing } from './publicWing';
 import { RimeLift } from './rimeLift';
 import { contacts, directory, type WorkshopTarget, workshopObstacles } from './surveyWorkshop';
 import { terminalHall } from './terminalHall';
-import { type PortSite, type WalkablePad, walkingPorts } from './walkingPorts';
+import {
+  type BoardingPort,
+  orbitalSite,
+  type PortSite,
+  type WalkablePad,
+  walkingPorts,
+} from './walkingPorts';
 
 export const threshold = { x: 10, z: -4.6 };
 const wall = (x: number, z: number, w: number, d: number, h = 2.9) => box(x, y + h / 2, z, w, h, d);
@@ -150,7 +157,8 @@ export class Concourse implements Deck {
   readonly id: string;
   readonly surface: boolean;
   readonly wing: PublicWing | null;
-  readonly port;
+  readonly port: BoardingPort;
+  readonly connection;
   readonly terminal;
   readonly site: PortSite;
   readonly service = directory.body;
@@ -165,30 +173,45 @@ export class Concourse implements Deck {
   constructor(
     site: PortSite,
     population: Population = 'standard',
-    pad: WalkablePad = site === 'orbital' ? 'hangar-1' : 'pad-2',
+    pad: WalkablePad = orbitalSite(site) ? walkingPorts[site].ports[0] : 'pad-2',
     emergency = false,
     layout: BoardingLayout = peregrine,
+    port: BoardingPort = walkingPorts[site],
   ) {
     this.layout = layout;
     this.population = population;
     this.site = site;
-    this.port = walkingPorts[site];
-    this.terminal =
-      site === 'orbital' ? surveyHall : site === 'rime' ? rime : terminalAt(this.port.station);
-    const supported: readonly WalkablePad[] = this.port.ports;
+    this.port = port;
+    this.terminal = port.standard
+      ? null
+      : orbitalSite(site)
+        ? orbitalHalls[site]
+        : site === 'rime'
+          ? rime
+          : terminalAt(this.port.station);
+    const supported: readonly string[] = this.port.ports;
     const index = supported.indexOf(pad);
     if (index < 0) throw new Error('Unsupported walking pad');
     this.pad = pad;
     this.id = `${this.port.station}/${pad}`;
     this.wing =
-      site === 'orbital' ? null : new PublicWing(site, emergency, this.terminal?.padX[index] ?? 0);
-    this.surface = !!this.wing;
-    this.floor = [...serviceDeck.floor, ...rooms, ...(this.wing ? apron : [])];
+      port.standard || orbitalSite(site)
+        ? null
+        : new PublicWing(site, emergency, this.terminal?.padX[index] ?? 0);
+    this.surface = !!this.wing || port.standard === 'surface';
+    this.connection = this.surface
+      ? null
+      : berthAccess(
+          port.station,
+          pad,
+          this.terminal && 'roomZ' in this.terminal ? this.terminal : null,
+        );
+    this.floor = [...serviceDeck.floor, ...rooms, ...(this.surface ? apron : [])];
     this.walls = [...hall, wall(14.55, 0, 3.1, 0.16), wall(20.95, 0, 2.1, 0.16)];
-    if (this.terminal) {
+    if (this.terminal || this.connection) {
       this.walls.push(
-        wall(15.6, this.terminal.mouth, 5.4, 0.16),
-        wall(21.7, this.terminal.mouth, 0.8, 0.16),
+        wall(15.6, this.terminal?.mouth ?? -9.25, 5.4, 0.16),
+        wall(21.7, this.terminal?.mouth ?? -9.25, 0.8, 0.16),
       );
     } else this.walls.push(wall(17.5, -9.25, 9.2, 0.16));
     if (!this.surface) this.walls.push(wall(18, 0, 3.8, 0.16, 0.46));
@@ -200,7 +223,7 @@ export class Concourse implements Deck {
           );
     }
     const quiet = !this.surface && (population === 'empty' || population === 'pair');
-    const empty = quiet && population === 'empty';
+    const empty = (quiet && population === 'empty') || !!this.connection?.link || !!port.standard;
     this.residents = quiet ? [] : [new Pedestrian('porter', 11.92, -4.6, -5.7, 0)];
     const count = this.surface ? 2 : population === 'crowded' ? 5 : 0;
     for (let i = 0; i < count; i++) {
@@ -234,7 +257,7 @@ export class Concourse implements Deck {
       site === 'helios'
         ? { ...contacts[0], body: wall(19.15, -3.48, 0.68, 0.51, 0.6) }
         : contacts[0];
-    if (site === 'helios') this.obstacles.push(this.pip.body);
+    if (this.wing && site === 'helios') this.obstacles.push(this.pip.body);
     const fixtures: WorkshopTarget[] = [];
     this.rimeLift = null;
     if (this.terminal?.site === 'rime') {
@@ -245,6 +268,9 @@ export class Concourse implements Deck {
       fixtures.push(...built.contacts);
       this.floor.push(...built.floor, ...this.rimeLift.floor);
       this.obstacles.push(...built.obstacles, ...this.rimeLift.obstacles);
+    } else if (this.connection) {
+      this.floor.push(...this.connection.floor);
+      this.obstacles.push(...this.connection.walls);
     } else if (this.terminal) {
       const terminal = terminalHall(this.terminal, pad);
       this.floor.push(...terminal.floorPlan);
@@ -253,17 +279,20 @@ export class Concourse implements Deck {
     if (this.wing) {
       this.obstacles.push(...this.wing.obstacles);
     }
-    this.contacts = this.wing
-      ? [
-          ...(site === 'helios' ? [this.pip] : []),
-          directory,
-          this.wing.front,
-          this.wing.side,
-          ...fixtures,
-        ]
-      : empty
-        ? [contacts[2], directory]
-        : [this.pip, this.movingSocket, contacts[2], directory];
+    this.contacts =
+      port.standard === 'surface'
+        ? [directory]
+        : this.wing
+          ? [
+              ...(this.wing && site === 'helios' ? [this.pip] : []),
+              directory,
+              this.wing.front,
+              this.wing.side,
+              ...fixtures,
+            ]
+          : empty
+            ? [contacts[2], directory]
+            : [this.pip, this.movingSocket, contacts[2], directory];
   }
 
   step(time: number, dt: number, p: VectorLike | undefined, reserved: boolean, speaker?: Box) {
@@ -277,7 +306,24 @@ export class Concourse implements Deck {
   }
   sheltered(p: VectorLike) {
     // The pressure door separates the open pad from the corridor and lounge.
-    return (!!this.terminal && p.z < this.terminal.mouth) || (p.x >= threshold.x && p.z <= 0);
+    return (
+      (!this.surface && p.z < -9.25) ||
+      (!!this.terminal && p.z < this.terminal.mouth) ||
+      (p.x >= threshold.x && p.z <= 0)
+    );
+  }
+
+  get berthName() {
+    if (this.pad === 'port-west') return 'West Berth';
+    if (this.pad === 'port-east') return 'East Berth';
+    if (this.pad === 'freight-1') return 'Freight Berth';
+    if (this.surface) return `Pad 0${this.pad.at(-1)}`;
+    return this.pad === 'hangar-1' ? 'Survey Hangar 1' : 'Berth 01';
+  }
+
+  get berthLabel() {
+    if (!this.surface) return `${this.port.name} / ${this.berthName}`;
+    return `${this.port.name} / 0${this.pad.at(-1)}`;
   }
 
   room(p: VectorLike | undefined) {
@@ -297,9 +343,19 @@ export class Concourse implements Deck {
       if (x < -48 && p.z < -78) return 'Relay access';
       if (x < -34 && x > -49 && p.z < -75) return 'Night Shift Café';
     }
+    if (p && this.connection && p.z < -9.25) {
+      const { hub, dz, junction } = this.connection;
+      if (Math.abs(p.x - hub) > 3 && p.z >= junction - 2) return 'Berth link';
+      if (!this.terminal) return 'Station exchange';
+      return p.z + dz >= this.terminal.front ? 'Boarding gallery' : this.terminal.name;
+    }
     if (p && this.terminal && p.z < this.terminal.mouth)
-      return p.z < this.terminal.front ? `${this.terminal.name} terminal` : 'Boarding gallery';
-    if (!p || p.x < 8.5) return this.surface ? `Pad 0${this.pad.at(-1)}` : 'Survey Hangar 1';
+      return p.z >= this.terminal.front
+        ? 'Boarding gallery'
+        : 'roomZ' in this.terminal
+          ? this.terminal.name
+          : `${this.terminal.name} terminal`;
+    if (!p || p.x < 8.5) return this.berthName;
     if (p.x < 13) return 'Pressure corridor';
 
     if (p.z > 0) return p.z < 20 ? 'Apron ramp' : 'Public apron';

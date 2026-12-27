@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { BoxGeometry, type BufferGeometry, type Group, Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
-import type { PortSite } from '@/engine/characters/walkingPorts';
+import { orbitalSite, type PortSite } from '@/engine/characters/walkingPorts';
 import { haven } from '@/engine/stations/haven';
 import { helios } from '@/engine/stations/helios';
 import { serviceFit } from '@/engine/stations/portModules';
@@ -15,13 +15,14 @@ import { frame } from '@/features/structures/passengerParts';
 // Bake the original gallery frame and medical models at the public-room
 // clearances. One batch for each finish at the port, independent of occupancy.
 export function portInserts(site: PortSite) {
-  const port = { helios, haven, rime, orbital: surveyHall }[site];
+  const orbital = orbitalSite(site);
+  const port = orbital ? surveyHall : { helios, haven, rime }[site];
   const shop = paintShop(
-    site === 'orbital' ? 'Solara Orbital' : site === 'haven' ? 'Pelagos Haven' : 'Port Helios',
+    orbital ? 'Solara Orbital' : site === 'haven' ? 'Pelagos Haven' : 'Port Helios',
     'Daylight',
     false,
   );
-  const level = surveyDeckY + (site === 'orbital' ? 0 : 8);
+  const level = surveyDeckY + (orbital ? 0 : 8);
   const b = new Fabricator(shop);
   const shell: BufferGeometry[] = [],
     lit: BufferGeometry[] = [],
@@ -52,22 +53,22 @@ export function portInserts(site: PortSite) {
       const pane = (w: number, d: number, u: number, z: number) => {
         const g = new BoxGeometry(w, 2.44, d).toNonIndexed().translate(x + u, level + 1.68, z);
         if (import.meta.env.DEV)
-          g.userData.owner = `ConcourseScene/Boarding lounge#${site === 'orbital' ? 'survey' : x}`;
+          g.userData.owner = `ConcourseScene/Boarding lounge#${orbital ? 'survey' : x}`;
         glazing.push(g);
       };
       pane(0.053, 9.3, 22, -4.6);
-      if (site === 'orbital') pane(3.8, 0.053, 18, 0);
+      if (orbital) pane(3.8, 0.053, 18, 0);
       place(
         frame(b),
         `passengerParts/Frame#${x}`,
         x + port.gate,
         port.front + 1.6,
         1.04,
-        site === 'orbital' ? 0.81 : 0.92,
+        orbital ? 0.81 : 0.92,
         1,
       );
     }
-    if (site !== 'orbital')
+    if (!orbital)
       for (const {
         model,
         key,

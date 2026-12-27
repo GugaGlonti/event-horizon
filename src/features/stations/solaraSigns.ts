@@ -13,9 +13,10 @@ export function solaraSigns() {
   c.textBaseline = 'middle';
   c.shadowBlur = 6;
   c.shadowColor = '#ff9817';
-  c.fillStyle = '#ffedcd';
-  c.font = '600 88px sans-serif';
+  c.fillStyle = '#ffcb65';
+  c.font = '500 88px sans-serif';
   c.fillText('S O L A R A   O R B I T A L', 512, 69, 990);
+  c.fillStyle = '#ffedcd';
   c.fillText('S U R V E Y   H A N G A R   1', 512, 197, 995);
   c.font = 'bold 65px sans-serif';
   c.fillText('W O R K S H O P', 344, 325, 640);
@@ -53,7 +54,7 @@ export function solaraSigns() {
       }
     indices.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
   }
-  label(0, 65, 243.15, 136, 18.3, 0, 0);
+  label(0, 64.5, 244.1, 154, 16.8, 0, 0);
   label(0, -15, lobbyZ + 1.35, 77, 6.6, 0, 128);
   label(-62.85, -9, 58, 47, 8.35, 0, 256, 677, 128, 'side');
   label(surveyHall.gate, -31.85, lobbyZ - 0.31, 5.75, 1, 0, 384, 660, 128, 'in');

@@ -254,3 +254,67 @@ it('holds the shared Haven shutter through reconnect and restores collision afte
   expect(wings.map((w) => w.fraction)).toEqual([0, 0]);
   expect(right.shutter.center.y).toBeLessThan(1);
 });
+
+it.each([
+  ['solara', 'solara-orbital', 'port-east'],
+  ['vesper', 'vesper-outpost', 'port-west'],
+  ['meridian', 'concord-capital-0-spaceport', 'pad-3'],
+  ['solara', 'lyra-outpost-0-spaceport', 'pad-1'],
+])(
+  'preserves new landing access and occupancy through reconnect at %s/%s/%s',
+  (system, id, port) => {
+    const world = new MultiplayerWorld(system);
+    const p = world.addPlayer('pilot', 'Pilot');
+    const observer = world.addPlayer('other', 'Observer');
+    const stations = world.simulation.stations;
+    expect(stations?.restorePadLanding(p.id, id, port)).toBe(true);
+    expect(world.pilotAction(p.id, exit)).toBe(true);
+    advance(world);
+    expect(p.walk?.access.mode).toBe('walking');
+    p.connected = false;
+    advance(world, 1);
+    expect(stations?.restorePadLanding(observer.id, id, port)).toBe(false);
+    p.connected = true;
+    const actor = snapshotSchema
+      .parse(world.snapshot(observer.id, 1e10))
+      .ships.find((s) => s.id === p.id)?.walk?.actor;
+    expect(actor?.grounded).toBe(true);
+    expect(stations?.occupancy.get(`${id}/${port}`)).toBe(p.id);
+    expect(world.pilotAction(p.id, board)).toBe(true);
+    advance(world);
+    expect(p.walk?.access.mode).toBe('seated');
+  },
+);
+
+it('keeps pilots arriving through opposite Solara links relevant in the shared gallery', () => {
+  const world = new MultiplayerWorld('solara');
+  const pilots = [world.addPlayer('west', 'West'), world.addPlayer('east', 'East')];
+  for (const p of pilots) {
+    expect(
+      world.simulation.stations?.restorePadLanding(p.id, 'solara-orbital', `port-${p.id}`),
+    ).toBe(true);
+  }
+  advance(world, 1);
+  for (const p of pilots) {
+    const c = p.walk?.site.station?.connection;
+    if (!p.walk || !c?.link) throw Error('Missing link');
+    // Set up both authority controllers on the same stretch of supported floor,
+    // a metre apart. The clients never supply a station-relative position.
+    expect(
+      p.walk.access.restore({
+        x: c.hub + 0.5 * c.link.side,
+        z: -40 - c.dz,
+        yaw: 0,
+        orbit: 0,
+        pitch: 0.23,
+      }),
+    ).toBe(true);
+  }
+  advance(world, 1);
+  for (const p of pilots) {
+    const near = snapshotSchema.parse(world.snapshot(p.id, 3));
+    expect(near.ships.filter((s) => s.walk?.actor?.grounded)).toHaveLength(2);
+    expect(world.pilotAction(p.id, board)).toBe(false);
+    expect(world.simulation.stations?.occupancy.get(`solara-orbital/port-${p.id}`)).toBe(p.id);
+  }
+});

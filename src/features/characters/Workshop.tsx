@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { BufferGeometry, CanvasTexture, Float32BufferAttribute, SRGBColorSpace } from 'three';
 import { contacts, furniture, surveyDeckY } from '@/engine/characters/surveyWorkshop';
+import { type OrbitalSite, walkingPorts } from '@/engine/characters/walkingPorts';
 import { workshopFit } from '@/engine/stations/portModules';
 import { createPanels, HangarPanels } from './HangarPanels';
 import { install } from './portParts';
@@ -12,7 +13,7 @@ const mint = '#70ffce',
   ink = '#182836';
 
 // The metalwork and the self-lit strips share an instance batch.
-export function workshopParts(owners?: string[]) {
+export function workshopParts(owners?: string[], site: OrbitalSite = 'orbital') {
   const { pieces, panel } = createPanels();
   const { end, wall } = furniture;
   for (const { center: c, half: h } of [wall, end])
@@ -53,7 +54,7 @@ export function workshopParts(owners?: string[]) {
   }
   for (let i = 0; i < 7; i++) panel(5.9, 0.006, 6.13 + i * 0.053, 1.84, 0.007, 0.019, amber, true);
   if (owners) while (owners.length < pieces.length) owners.push('Workshop/Ship service workshop');
-  for (const item of workshopFit()) install(pieces, 'orbital', item, owners);
+  for (const item of workshopFit()) install(pieces, site, item, owners);
   return pieces;
 }
 
@@ -158,43 +159,60 @@ export function Sign({
   return <Signs panels={panels} />;
 }
 
-export const workshopLabels: SignPanel[] = [
-  {
-    title: 'WORKSHOP',
-    small: '01  /  SOLARA ORBITAL',
-    color: mint,
-    at: [6.47, 1.54, 6.604],
-    width: 2.39,
-    front: true,
-  },
-  { title: 'PIP', small: '01  /  FREIGHT', color: '#f29daf', at: [7.764, 1.83, -0.09], width: 1.8 },
-  { title: 'SOCKET', small: '02  /  MECHANIC', color: amber, at: [7.764, 1.83, 2.91], width: 1.8 },
-  {
-    title: 'SERVICE',
-    small: '03  /  SELF SERVE',
-    color: mint,
-    at: [7.764, 1.83, 5.35],
-    width: 1.8,
-  },
-  {
-    title: 'SHIP',
-    small: 'BERTH 01   /   SERVICE',
-    color: mint,
-    at: [6.512, 0.96, 5.48],
-    width: 1.26,
-  },
-  { title: '↑ ↑', small: 'S-184', color: amber, at: [6.137, 0.45, -0.87], width: 0.5 },
-];
+export function workshopSigns(site: OrbitalSite): SignPanel[] {
+  return [
+    {
+      title: 'WORKSHOP',
+      small: `01  /  ${walkingPorts[site].name.toUpperCase()}`,
+      color: mint,
+      at: [6.47, 1.54, 6.604],
+      width: 2.39,
+      front: true,
+    },
+    {
+      title: 'PIP',
+      small: '01  /  FREIGHT',
+      color: '#f29daf',
+      at: [7.764, 1.83, -0.09],
+      width: 1.8,
+    },
+    {
+      title: 'SOCKET',
+      small: '02  /  MECHANIC',
+      color: amber,
+      at: [7.764, 1.83, 2.91],
+      width: 1.8,
+    },
+    {
+      title: 'SERVICE',
+      small: '03  /  SELF SERVE',
+      color: mint,
+      at: [7.764, 1.83, 5.35],
+      width: 1.8,
+    },
+    {
+      title: 'SHIP',
+      small: 'BERTH 01   /   SERVICE',
+      color: mint,
+      at: [6.512, 0.96, 5.48],
+      width: 1.26,
+    },
+    { title: '↑ ↑', small: 'S-184', color: amber, at: [6.137, 0.45, -0.87], width: 0.5 },
+  ];
+}
 
-export function Workshop() {
+export const workshopLabels = workshopSigns('orbital');
+
+export function Workshop({ site = 'orbital' }: { site?: OrbitalSite }) {
+  const labels = useMemo(() => workshopSigns(site), [site]);
   const { items, owners } = useMemo(() => {
     const owners = import.meta.env.DEV ? ([] as string[]) : undefined;
-    return { items: workshopParts(owners), owners };
-  }, []);
+    return { items: workshopParts(owners, site), owners };
+  }, [site]);
   return (
     <group position-y={surveyDeckY}>
       <HangarPanels items={items} owners={owners ?? null} />
-      <Signs panels={workshopLabels} />
+      <Signs panels={labels} />
     </group>
   );
 }

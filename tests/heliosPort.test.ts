@@ -8,7 +8,6 @@ import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { Vector3 } from '@/engine/math/linear';
 import { haven } from '@/engine/stations/haven';
 import { helios } from '@/engine/stations/helios';
-import { surveyHall } from '@/engine/stations/solara';
 import { portPose, stationPose, traceStation } from '@/engine/stations/stationGeometry';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
@@ -68,7 +67,7 @@ describe.each([helios, haven])('$name terminal', (terminal) => {
   });
 });
 
-describe.each([helios, haven, surveyHall])('$name passenger access', (terminal) => {
+describe.each([helios, haven])('$name passenger access', (terminal) => {
   const site = walkingPorts[terminal.site];
   it.each(site.ports)('walks from %s to the public hall and back to the same lounge', (pad) => {
     const deck = new Concourse(terminal.site, 'standard', pad);

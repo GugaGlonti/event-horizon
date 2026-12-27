@@ -13,6 +13,9 @@ import type { FlightSession } from '@/features/flight/FlightSession';
 import type { WorkshopFocus } from './hangarVisit';
 
 const details = {
+  orbital: 'Passenger lounge',
+  eclipse: 'Observation deck',
+  foundry: 'Dining hall',
   juniper: 'Night relay',
   'night-shift': 'Café menu',
   clinic: 'Receiving',
@@ -23,6 +26,7 @@ const details = {
   socket: 'Mechanic',
   maintenance: 'Repair and refuel',
   ship: 'Return to ship',
+  exchange: 'Shared lounge',
   apron: 'Outdoor walkway',
 };
 
@@ -42,7 +46,7 @@ function RouteMap({ site, selected, sx, sy, children }: Projection) {
   return (
     <svg
       viewBox="0 0 472 188"
-      className="w-full bg-space text-[12px] tracking-wider"
+      className="max-h-[25vh] w-full bg-space text-[12px] tracking-wider"
       aria-hidden="true"
     >
       <defs>
@@ -132,6 +136,64 @@ function DeckPlan({ site, selected }: PlanProps) {
     return <RimePlan site={site} selected={selected} />;
   const { wing, terminal } = site;
   if (
+    site.connection &&
+    (selected === 'exchange' || (site.connection.link && selected === site.site))
+  ) {
+    const { hub, junction, dz } = site.connection;
+    const end = terminal && 'roomZ' in terminal ? terminal.roomZ - dz : junction - 8;
+    const sx = (x: number) => 40 + ((x - Math.min(hub, 0)) * 380) / (Math.abs(hub - 19.8) + 40);
+    const sy = (z: number) => 165 + (z * 131) / Math.abs(end);
+    return (
+      <RouteMap site={site} selected={selected} sx={sx} sy={sy}>
+        <path
+          d={`M${sx(19.8)} 165 V${sy(junction)} H${sx(hub)} V${sy(end)}`}
+          fill="none"
+          strokeWidth="14"
+          className="stroke-line/40"
+        />
+        <text x="18" y="21" className="fill-copy">
+          {destinations[selected].toUpperCase()}
+        </text>
+        <text x="235" y="155" textAnchor="middle" className="fill-copy">
+          {site.berthName.toUpperCase()}
+        </text>
+      </RouteMap>
+    );
+  }
+  if (terminal && 'roomZ' in terminal && selected === terminal.site) {
+    const sx = (x: number) => 202 + (x - terminal.gate) * 5;
+    const sy = (z: number) => 160 + z * 1.25;
+    const top = sy(terminal.back),
+      bottom = sy(terminal.front);
+    return (
+      <RouteMap site={site} selected={selected} sx={sx} sy={sy}>
+        <g className="fill-line/20 stroke-line" strokeWidth="1.5">
+          <rect
+            x={sx(terminal.gate + terminal.left)}
+            y={top}
+            width={(terminal.right - terminal.left) * 5}
+            height={bottom - top}
+          />
+          <path d={`M188 ${bottom} V137 H151 V168 H219 V137 H216 V${bottom}`} />
+        </g>
+        <g className="fill-copy">
+          <text x="20" y="126">
+            BERTH 01
+          </text>
+          <text x="240" y="126">
+            GALLERY
+          </text>
+          <text x="240" y="160" className="fill-phosphor">
+            YOU
+          </text>
+          <text x="452" y="23" textAnchor="end">
+            {terminal.name.toUpperCase()}
+          </text>
+        </g>
+      </RouteMap>
+    );
+  }
+  if (
     wing &&
     terminal &&
     terminal.site !== 'rime' &&
@@ -201,7 +263,7 @@ function DeckPlan({ site, selected }: PlanProps) {
       />
       <g className="fill-copy">
         <text x="35" y="58">
-          {site.surface ? 'PAD' : 'BAY'} 0{site.surface ? site.pad.at(-1) : 1}
+          {site.berthName.toUpperCase()}
         </text>
         <text x="266" y="34">
           DOOR

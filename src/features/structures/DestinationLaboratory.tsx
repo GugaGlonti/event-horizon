@@ -211,10 +211,11 @@ export default function DestinationLaboratory({
   const piloting = mode === 'Flight';
   const walking = !piloting && 'anchor' in view;
   const walkArea =
-    area.id === 'all' || area.id === 'dock'
-      ? (areas.find((a) => a.id === (site.id === 'orbital' ? 'hangar' : 'high-street')) ??
-        areas.find((a) => a.id === 'port'))
-      : area;
+    area.id === 'dock'
+      ? areas.find((a) => a.id === 'hangar')
+      : area.id === 'all' && site.category === 'Cities'
+        ? (areas.find((a) => a.id === 'high-street') ?? areas.find((a) => a.id === 'port'))
+        : area;
   const walkIndex = walkArea?.views.findIndex((v) => 'anchor' in v) ?? -1;
   function changeArea(id: string) {
     setCamera(null);
@@ -309,7 +310,7 @@ export default function DestinationLaboratory({
               >
                 {areas.map((a) => (
                   <option value={a.id} key={a.id} className={badges[a.status]}>
-                    {a.parent === 'hangar'
+                    {a.parent === 'hangar' || a.parent === 'hall'
                       ? '　　↳ '
                       : a.parent && a.parent !== 'all'
                         ? '　↳ '
@@ -330,7 +331,11 @@ export default function DestinationLaboratory({
                 onChange={(e) => jump(Number(e.target.value))}
               >
                 {piloting ? (
-                  <option value={0}>{site.id === 'orbital' ? 'Survey Hangar 1' : 'Pad 01'}</option>
+                  <option value={0}>
+                    {site.category === 'Space Stations'
+                      ? areas.find((a) => a.id === 'hangar')?.name
+                      : 'Pad 01'}
+                  </option>
                 ) : (
                   area.views.map((v, i) => (
                     <option value={i} key={v.name}>
@@ -773,9 +778,15 @@ function Readout({
           <p>
             {stats.geometries} geometries · {stats.textures} textures
           </p>
-          <p>
-            {stats.cityBlocks} city blocks · {stats.patches} patches
-          </p>
+          {station?.surfaceAnchor ? (
+            <p>
+              {stats.cityBlocks} city blocks · {stats.patches} patches
+            </p>
+          ) : (
+            <p>
+              {area.name} · {Math.floor(session.renderWorld.time)} s
+            </p>
+          )}
           {inspection && <p>Camera {inspection.altitude.toFixed(0)} m above surface</p>}
           <p>{stats.workerFailures} worker errors</p>
           <p>

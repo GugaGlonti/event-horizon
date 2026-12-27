@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest';
+import { CharacterController, dogs, neutralWalk } from '@/engine/characters/CharacterController';
+import { Concourse } from '@/engine/characters/concourse';
+import { orbitalHalls } from '@/engine/characters/orbitalWalk';
+import { walkingRoute } from '@/engine/characters/portDirectory';
+import { ResidentPath } from '@/engine/characters/residentPath';
+import { ResidentPopulation } from '@/engine/characters/residentPopulation';
+import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
+import { walkingPorts } from '@/engine/characters/walkingPorts';
+import { neutralInput } from '@/engine/network/InputQueue';
+import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
+import { snapshotSchema } from '@/engine/network/protocol';
+
+describe.each(Object.values(orbitalHalls))('$name', ({ site, gate, roomZ, name }) => {
+  it('connects the ship to the room, retains the berth during reconnect grace, and guides the pilot back', () => {
+    const port = walkingPorts[site];
+    const world = new MultiplayerWorld(port.system);
+    const pilot = world.addPlayer('pilot', 'Pilot');
+    const stations = world.simulation.stations;
+    expect(stations?.restorePadLanding(pilot.id, port.station, port.ports[0])).toBe(true);
+    const action = (op: 'exit' | 'door' | 'board') =>
+      world.pilotAction(pilot.id, { kind: 'pilot', op });
+    const advance = (seconds: number) => {
+      for (let i = 0; i < world.tickRate * seconds; i++) world.step();
+    };
+    expect(action('exit')).toBe(true);
+    advance(8);
+    const station = pilot.walk?.site.station;
+    const walker = pilot.walk?.access.walker;
+    if (!station || !walker) throw Error('Missing walker');
+    expect(station.site).toBe(site);
+    expect(station.surface).toBe(false);
+    const p = walker.pose.position;
+    let seq = 0;
+    function travel(id: typeof site | 'ship') {
+      for (let tick = 0; tick < world.tickRate * 45; tick++) {
+        if (!station || !walker) throw Error('Missing walker');
+        const [step, ...rest] = walkingRoute(station, id, p);
+        if (!step) throw Error('Missing route');
+        const distance = Math.hypot(step.x - p.x, step.z - p.z);
+        if (!rest.length && distance < 0.24) {
+          pilot.inputs.clear();
+          advance(0.5);
+          return;
+        }
+        if (station.door.inReach(p) && station.door.fraction === 0)
+          expect(action('door')).toBe(true);
+        const heading = Math.atan2(p.x - step.x, p.z - step.z) - walker.pose.orbit;
+        const walk = {
+          ...neutralWalk,
+          forward: Math.cos(heading),
+          right: -Math.sin(heading),
+          run: distance > 0.6,
+        };
+        if (!pilot.inputs.accept({ ...neutralInput(++seq), paused: false, walk }))
+          throw Error('Rejected input');
+        world.step();
+      }
+      throw Error(`Stopped at ${p.toArray()} heading to ${id}`);
+    }
+    travel(site);
+    expect(station.room(p)).toBe(name);
+    expect(station.sheltered(p)).toBe(true);
+    expect(p.z).toBeCloseTo(roomZ, 0);
+    expect(p.x).toBeCloseTo(gate, 0);
+    expect(action('board')).toBe(false);
+    pilot.connected = false;
+    pilot.inputs.clear();
+    advance(2);
+    expect(stations?.occupancy.get(station.id)).toBe(pilot.id);
+    pilot.connected = true;
+    const restored = snapshotSchema.parse(world.snapshot(pilot.id, 1e7));
+    const actor = restored.ships.find((s) => s.id === pilot.id)?.walk?.actor;
+    expect(actor?.pose.position).toEqual(p.toArray());
+    expect(actor?.body).toBe(port.body);
+    expect(actor?.rotating).toBe(false);
+    travel('ship');
+    expect(action('board')).toBe(true);
+    advance(8);
+    expect(pilot.walk?.access.mode).toBe('seated');
+  }, 30000);
+  it('uses clear resident patrols and retires the distant workshop shift', () => {
+    const deck = new Concourse(site);
+    const residents = new ResidentPopulation(deck, null);
+    const walker = new CharacterController(deck, dogs['crew-pilot'], gate, roomZ);
+    residents.step(0, 1 / 120, walker.pose);
+    const rounds = residents.deck;
+    expect(rounds.length).toBeGreaterThanOrEqual(3);
+    const path = new ResidentPath();
+    path.obstacles = deck.obstacles;
+    for (const { route } of rounds) expect(path.clear(route.start, route.end), route.id).toBe(true);
+  });
+});
+
+it('crosses above and beneath the refinery bridge and descends via the ship guide', () => {
+  const deck = new Concourse('foundry');
+  const { gate, roomZ } = orbitalHalls.foundry;
+  const walker = new CharacterController(deck, dogs['crew-pilot'], gate, roomZ);
+  const p = walker.pose.position;
+  function reach(x: number, z: number, guide = false) {
+    for (let i = 0; i < 120 * 20; i++) {
+      if (Math.hypot(p.x - gate - x, p.z - roomZ - z) < (guide ? 0.65 : 0.15)) return;
+      const target = guide ? walkingRoute(deck, 'ship', p)[0] : { x: gate + x, z: roomZ + z };
+      if (!target) throw Error('Missing turn');
+      const heading = Math.atan2(p.x - target.x, p.z - target.z) - walker.pose.orbit;
+      walker.step(
+        { ...neutralWalk, forward: Math.cos(heading), right: -Math.sin(heading), run: true },
+        1 / 120,
+      );
+    }
+    throw Error(`Blocked at ${p.toArray()} heading to ${x},${z}`);
+  }
+  reach(0, -29);
+  expect(p.y).toBeCloseTo(surveyDeckY);
+  reach(0, -10.9);
+  reach(-4.2, -10.9);
+  reach(-4.2, -22.5);
+  reach(3, -22.5);
+  expect(p.y).toBeCloseTo(surveyDeckY + 4.5);
+  reach(-4.2, -22.5);
+  reach(-4.2, -43);
+  expect(p.y).toBeCloseTo(surveyDeckY + 4.5);
+  reach(0, 0, true);
+  expect(p.y).toBeCloseTo(surveyDeckY);
+});
+
+it.each([
+  ['orbital', 6.25, 9.3],
+  ['orbital', 9, -7],
+  ['orbital', -8, -5.5],
+  ['orbital', -3, 10],
+  ['eclipse', 16, 2],
+  ['eclipse', 16, -3],
+  ['foundry', -4.2, -28],
+] as const)('guides from a side aisle in %s at (%s,%s)', (site, x, z) => {
+  const deck = new Concourse(site);
+  const { gate, roomZ } = orbitalHalls[site];
+  const walker = new CharacterController(
+    deck,
+    dogs['crew-pilot'],
+    gate + x,
+    roomZ + z,
+    0,
+    surveyDeckY,
+  );
+  const p = walker.pose.position;
+  expect(walker.canStand()).toBe(true);
+  for (let i = 0; i < 120 * 19; i++) {
+    if (deck.room(p) === 'Boarding gallery') return;
+    const target = walkingRoute(deck, 'ship', p)[0];
+    if (!target) throw Error('Missing turn');
+    const heading = Math.atan2(p.x - target.x, p.z - target.z) - walker.pose.orbit;
+    walker.step(
+      { ...neutralWalk, forward: Math.cos(heading), right: -Math.sin(heading), run: true },
+      1 / 120,
+    );
+  }
+  throw Error(`Blocked at ${p.x - gate},${p.z - roomZ}`);
+});

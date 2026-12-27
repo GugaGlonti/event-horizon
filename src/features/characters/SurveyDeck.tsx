@@ -2,6 +2,7 @@ import { type RefObject, useMemo } from 'react';
 import type { Group } from 'three';
 import type { BoardingLayout } from '@/engine/characters/boardingLayout';
 import { deckWidth } from '@/engine/characters/peregrineBoarding';
+import type { OrbitalSite } from '@/engine/characters/walkingPorts';
 import { createPanels, HangarPanels } from './HangarPanels';
 import { gate } from './hangarVisit';
 import { portPart } from './portParts';
@@ -11,8 +12,8 @@ const amber = '#ffb343',
   metal = '#425a68',
   dark = '#182e39';
 
-export function deckPanels(layout?: BoardingLayout) {
-  const pieces = portPart('Flight deck', 'orbital');
+export function deckPanels(layout?: BoardingLayout, site: OrbitalSite = 'orbital') {
+  const pieces = portPart('Flight deck', site);
   if (layout) {
     const markings = createPanels();
     markings.panel(4.62, 0.007, layout.seatZ, 0.88, 0.006, 0.046, mint, true);

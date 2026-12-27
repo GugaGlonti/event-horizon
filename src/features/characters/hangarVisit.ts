@@ -182,6 +182,7 @@ export class HangarVisit {
             'shared' in profile
               ? profile.shared.deck.layout
               : boardingLayouts[activeShip(profile).model],
+            berth.site,
           )
         : null);
     this.outdoors =
@@ -213,7 +214,8 @@ export class HangarVisit {
     this.streetStart = !!(anchor && main?.location && !saved && scenario?.streetStart);
     this.saved = main?.saved ?? saved ?? (anchor ? { anchor } : null);
     this.walkingFrame = main?.saved?.walkingFrame;
-    this.walkingY = this.walkingFrame ? main?.saved?.walkingY : undefined;
+    this.walkingY =
+      this.walkingFrame || this.station?.site === 'foundry' ? main?.saved?.walkingY : undefined;
     this.checkpointId = saved?.shipId;
   }
 
@@ -505,7 +507,7 @@ export class HangarVisit {
     )
       return this.station?.surface
         ? `Access requires the occupied ${this.station.port.name} pad.`
-        : 'Access requires Survey Hangar 1.';
+        : `Access requires your occupied berth at ${this.station?.berthName ?? 'the station'}.`;
     return '';
   }
 
@@ -569,9 +571,9 @@ export class HangarVisit {
     const walkingFrame =
       platform || (this.outdoors?.roaming ? patch?.frame.rotation.toArray() : undefined);
     // Platform recovery chooses a new tangent frame. Only retain a level
-    // hint when restoring the original frame and a stationary street.
+    // hint in a stationary street frame or the multilevel refinery.
     const walkingY =
-      walkingFrame && !platform && walker && patch?.city
+      walker && ((walkingFrame && !platform && patch?.city) || this.station?.site === 'foundry')
         ? walker.pose.position.y - walker.pose.airborneHeight
         : undefined;
     if (this.field && sim.stations)
@@ -608,7 +610,7 @@ export class HangarVisit {
 
   checkpoint(sim: CombatSimulation, profile: FleetProfile) {
     if (this.offline || this.shared) return;
-    if (this.field || this.station?.surface) return;
+    if (this.station?.site !== 'orbital') return;
     const ship = activeShip(profile);
     const parked = !this.unavailable(sim, profile);
     if (!parked && !this.checkpointId) return;

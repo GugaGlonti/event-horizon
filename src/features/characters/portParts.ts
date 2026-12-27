@@ -18,7 +18,14 @@ const dark = '#142531',
   amber = '#ffb453',
   white = '#ffe5bc',
   cyan = '#68f0ed';
-const paints = { helios: '#b8542c', haven: '#197575', orbital: '#38738a', rime: '#d65b24' };
+const paints = {
+  helios: '#b8542c',
+  haven: '#197575',
+  orbital: '#38738a',
+  eclipse: '#497b99',
+  foundry: '#b45e35',
+  rime: '#d65b24',
+};
 const sides = [-1, 1];
 type Panel = ReturnType<typeof createPanels>['panel'];
 

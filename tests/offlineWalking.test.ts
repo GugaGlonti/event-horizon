@@ -3,7 +3,9 @@ import { standard } from '@/engine/characters/appearance';
 import { boardingLayouts } from '@/engine/characters/boardingLayout';
 import { neutralWalk } from '@/engine/characters/CharacterController';
 import { BankWalk, bank, bankFrame, landingFrame } from '@/engine/characters/fieldWalk';
+import { orbitalHalls } from '@/engine/characters/orbitalWalk';
 import { walkingRoute } from '@/engine/characters/portDirectory';
+import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { createFleet } from '@/engine/fleet/fleetOperations';
 import { activeShip } from '@/engine/fleet/shipFit';
@@ -70,11 +72,14 @@ describe('Solo Main pilot', () => {
   }
 
   describe.each(Object.values(boardingLayouts))('$name boarding', (layout) => {
+    function systemFor(berth?: string) {
+      return Object.values(walkingPorts).find((p) => p.station === berth)?.system ?? 'solara';
+    }
     function start(berth?: string) {
       const fleet = createFleet(() => crypto.randomUUID(), layout.model);
-      if (berth) activeShip(fleet).site = { systemId: 'solara', stationId: berth };
+      if (berth) activeShip(fleet).site = { systemId: systemFor(berth), stationId: berth };
       record = JSON.stringify(fleet);
-      launch();
+      launch(systemFor(berth));
       if (!berth) {
         const world = session.exploration.world;
         const body = world.definition.bodies.find((b) => b.id === 'pelagos');
@@ -90,56 +95,60 @@ describe('Solo Main pilot', () => {
       expect(visit.access.shipId).toBe(fleet.activeId);
       return visit;
     }
-    it.each(['solara-orbital', 'pelagos-capital-0-spaceport', undefined])(
-      'exits, restores, boards and takes off at %s',
-      (station) => {
-        const visit = start(station);
-        const origin = session.controller.surface.anchor;
-        expect(session.requestAccess(), session.boardingBlocker || visit.access.blocked).toBe(true);
-        advance(8);
-        expect(visit.access.mode).toBe('walking');
-        expect(visit.access.walker?.pose.position).toMatchObject({
-          x: layout.entryX,
-          z: layout.entryZ,
-        });
-        expect(visit.access.inReach).toBe(true);
-        expect(visit.select()).toBeNull();
-        expect(
-          walkingRoute(visit.station, 'ship', { x: 18, z: -4.6 }, layout).at(-1),
-        ).toMatchObject({ x: layout.entryX, z: layout.entryZ });
-        const saved = launch();
-        if (!saved) throw new Error('Missing walk restore');
-        expect(saved.access.layout).toBe(layout);
-        expect(saved.access.shipId).toBe(visit.access.shipId);
-        expect(saved.access.mode).toBe('walking');
-        // Leave the full boarding area, then approach facing the other way.
-        // The Silver Run tree stands directly ahead of the nose exits.
-        const lateral = layout.entryZ < -4;
-        const walkTicks = layout.model === 'peregrine' ? 560 : lateral ? 625 : 410;
-        const walk = (forward: number) => {
-          for (let tick = 0; tick < walkTicks; tick++)
-            saved.access.tick(1 / 120, {
-              ...neutralWalk,
-              ...(lateral ? { right: forward } : { forward }),
-            });
-          advance(0.3);
-        };
-        walk(-1);
-        expect(saved.access.distance).toBeGreaterThan(1.7);
-        expect(session.requestAccess()).toBe(false);
-        walk(1);
-        expect(saved.access.inReach).toBe(true);
-        expect(saved.select()).toBeNull();
-        expect(session.controller.surface.anchor).toEqual(origin);
-        expect(session.requestAccess(), saved.access.blocked).toBe(true);
-        advance(8);
-        expect(saved.access.mode).toBe('seated');
-        expect(session.combat.simulation.player.config.fit?.model).toBe(layout.model);
-        session.contextAction();
-        advance(0.2);
-        expect(session.controller.surface.phase).toBe('taking-off');
-      },
-    );
+    it.each([
+      'solara-orbital',
+      'kharon-orbital',
+      'nivalis-orbital',
+      'pelagos-capital-0-spaceport',
+      undefined,
+    ])('exits, restores, boards and takes off at %s', (station) => {
+      const visit = start(station);
+      const origin = session.controller.surface.anchor;
+      expect(session.requestAccess(), session.boardingBlocker || visit.access.blocked).toBe(true);
+      advance(8);
+      expect(visit.access.mode).toBe('walking');
+      expect(visit.access.walker?.pose.position).toMatchObject({
+        x: layout.entryX,
+        z: layout.entryZ,
+      });
+      expect(visit.access.inReach).toBe(true);
+      expect(visit.select()).toBeNull();
+      expect(walkingRoute(visit.station, 'ship', { x: 18, z: -4.6 }, layout).at(-1)).toMatchObject({
+        x: layout.entryX,
+        z: layout.entryZ,
+      });
+      const saved = launch(systemFor(station));
+      if (!saved) throw new Error('Missing walk restore');
+      expect(saved.access.layout).toBe(layout);
+      expect(saved.access.shipId).toBe(visit.access.shipId);
+      expect(saved.access.mode).toBe('walking');
+      // Leave the full boarding area, then approach facing the other way.
+      // The Silver Run tree stands directly ahead of the nose exits.
+      const lateral = layout.entryZ < -4;
+      const walkTicks = layout.model === 'peregrine' ? 560 : lateral ? 625 : 410;
+      const walk = (forward: number) => {
+        for (let tick = 0; tick < walkTicks; tick++)
+          saved.access.tick(1 / 120, {
+            ...neutralWalk,
+            ...(lateral ? { right: forward } : { forward }),
+          });
+        advance(0.3);
+      };
+      walk(-1);
+      expect(saved.access.distance).toBeGreaterThan(1.7);
+      expect(session.requestAccess()).toBe(false);
+      walk(1);
+      expect(saved.access.inReach).toBe(true);
+      expect(saved.select()).toBeNull();
+      expect(session.controller.surface.anchor).toEqual(origin);
+      expect(session.requestAccess(), saved.access.blocked).toBe(true);
+      advance(8);
+      expect(saved.access.mode).toBe('seated');
+      expect(session.combat.simulation.player.config.fit?.model).toBe(layout.model);
+      session.contextAction();
+      advance(0.2);
+      expect(session.controller.surface.phase).toBe('taking-off');
+    });
   });
   it('switches boarding paths on retrieval and locks the active hull during an excursion', () => {
     const fleet = createFleet(() => crypto.randomUUID(), 'peregrine', 250000);
@@ -679,6 +688,84 @@ describe('Solo Main pilot', () => {
     expect(restored.access.blocked).toBe('');
   });
 
+  it.each([
+    ['orbital', -78, 0],
+    ['eclipse', -66, 0],
+    ['foundry', -88.5, 0],
+    ['foundry', -88.5, 4.5],
+  ] as const)('resumes %s at z=%s on level %s with the original berth', (site, z, level) => {
+    const port = walkingPorts[site];
+    launch(port.system);
+    const sim = session.combat.simulation;
+    expect(sim.stations?.restorePadLanding(sim.player.id, port.station, port.ports[0])).toBe(true);
+    advance(0.2);
+    const visit = session.visit;
+    if (!visit?.station) throw Error('Missing berth visit');
+    const anchor = { x: orbitalHalls[site].gate, z, orbit: 0, yaw: 0, pitch: 0.23 };
+    expect(visit.access.restore(anchor, surveyDeckY + level)).toBe(true);
+    visit.destination = site;
+    advance(0.5);
+    const resumed = launch(port.system);
+    expect(resumed?.access.shipId).toBe(visit.access.shipId);
+    expect(resumed?.station?.id).toBe(visit.station.id);
+    expect(resumed?.room).toBe(orbitalHalls[site].name);
+    expect(resumed?.destination).toBe(site);
+    expect(resumed?.access.walker?.pose.position.y).toBeCloseTo(surveyDeckY + level);
+    expect(resumed?.access.walker?.canStand()).toBe(true);
+  });
+
+  it.each([
+    ['solara', 'solara-orbital', 'port-west'],
+    ['nivalis', 'nivalis-orbital', 'port-east'],
+    ['kharon', 'kharon-orbital', 'port-east'],
+    ['vesper', 'vesper-outpost', 'freight-1'],
+    ['ignis', 'ignis-orbital', 'port-west'],
+    ['solara', 'lyra-outpost-0-spaceport', 'pad-1'],
+    ['meridian', 'concord-capital-0-spaceport', 'pad-3'],
+  ])('saves the occupied berth and pilot at %s/%s/%s', (system, station, pad) => {
+    launch(system);
+    const sim = session.combat.simulation;
+    expect(sim.stations?.restorePadLanding(sim.player.id, station, pad)).toBe(true);
+    advance(0.2);
+    const visit = session.visit;
+    if (!visit?.station) throw Error('Missing visit');
+    visit.rig = 'ready';
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(visit.access.mode).toBe('walking');
+    const resumed = launch(system);
+    expect(resumed?.station?.id).toBe(`${station}/${pad}`);
+    expect(resumed?.access.mode).toBe('walking');
+    expect(resumed?.access.shipId).toBe(visit.access.shipId);
+    expect(session.requestAccess()).toBe(true);
+    advance(8);
+    expect(resumed?.access.mode).toBe('seated');
+    session.contextAction();
+    advance(0.5);
+    expect(session.controller.surface.phase).not.toBe('landed');
+  });
+
+  it('keeps the Solara ship when its old terminal seat is outside Gate 01', () => {
+    const profile = createFleet(() => crypto.randomUUID());
+    const station = walkingPorts.orbital.station;
+    activeShip(profile).site = { systemId: 'solara', stationId: station };
+    record = JSON.stringify({
+      ...profile,
+      parked: {
+        version: 1,
+        station,
+        shipId: profile.activeId,
+        port: 'hangar-1',
+        anchor: { x: -20, z: -68, orbit: 0, yaw: 0, pitch: 0.23 },
+      },
+    });
+    const visit = launch();
+    expect(visit?.station?.id).toBe('solara-orbital/hangar-1');
+    expect(visit?.access.shipId).toBe(profile.activeId);
+    expect(visit?.access.mode).toBe('seated');
+    expect(visit?.message).toContain('parked seat');
+  });
+
   it('recovers a retired apron clinic pose at the same parked ship', () => {
     const profile = createFleet(() => crypto.randomUUID());
     const station = 'pelagos-regional-2-spaceport';
@@ -811,7 +898,7 @@ describe('Solo Main pilot', () => {
     });
     expect(new PilotFleet(true, true).parked).toBeNull();
   });
-  it('keeps unsupported berths and open space closed and rejects cross-hull anchors', () => {
+  it('opens an external berth, keeps open space closed and rejects cross-hull anchors', () => {
     expect(launch()).toBeUndefined();
     expect(session.requestAccess()).toBe(false);
     const sim = session.combat.simulation;
@@ -819,7 +906,9 @@ describe('Solo Main pilot', () => {
       true,
     );
     advance(0.2);
-    expect(session.requestAccess()).toBe(false);
+    expect(session.visit?.station?.pad).toBe('port-east');
+    if (session.visit) session.visit.rig = 'ready';
+    expect(session.requestAccess()).toBe(true);
     const profile = session.fleet.getSnapshot().profile;
     record = JSON.stringify({
       ...profile,

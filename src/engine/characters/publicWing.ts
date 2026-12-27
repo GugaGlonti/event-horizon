@@ -1,8 +1,12 @@
 import { Vector3, type VectorLike } from '@/engine/math/linear';
 
-import { apronY, serviceLocations, serviceWalls } from '@/engine/stations/portServices';
+import {
+  apronY,
+  type SurfaceSite,
+  serviceLocations,
+  serviceWalls,
+} from '@/engine/stations/portServices';
 import { contacts, surveyDeckY, type WingTerminal, type WorkshopTarget } from './surveyWorkshop';
-import type { PortSite } from './walkingPorts';
 
 export { apronY };
 
@@ -162,7 +166,7 @@ export class PublicWing {
     if (!next) this.ready = false;
     for (const fn of this.listeners) fn();
   }
-  readonly site: Exclude<PortSite, 'orbital'>;
+  readonly site: SurfaceSite;
   private backup: boolean;
   readonly emergency = () => this.backup;
   switchLights() {
@@ -170,7 +174,7 @@ export class PublicWing {
     this.backup = !this.backup;
     for (const fn of this.listeners) fn();
   }
-  constructor(site: Exclude<PortSite, 'orbital'>, emergency: boolean, padX = 0) {
+  constructor(site: SurfaceSite, emergency: boolean, padX = 0) {
     this.site = site;
     this.backup = emergency;
     const industrial = site === 'rime';

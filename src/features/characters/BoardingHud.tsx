@@ -40,6 +40,7 @@ function route(visit: HangarVisit) {
   const { x: tx, z: tz, label: name } = next;
   if (path.length === 1 && Math.hypot(tx - x, tz - z) < 0.6) {
     if (visit.destination === 'ship') return name;
+    if (visit.station?.site === visit.destination) return `${name} · Arrived`;
     return visit.destination === 'apron'
       ? 'Public apron · Arrived'
       : visit.target?.id === visit.destination
@@ -169,15 +170,20 @@ function walkingHint(visit: HangarVisit) {
   if (visit.outdoors?.roaming) return 'B · Find ship';
   if (
     station?.terminal &&
-    (room === `${station.terminal.name} terminal` || room === 'Boarding gallery')
+    (room === station.terminal.name ||
+      room === `${station.terminal.name} terminal` ||
+      room === 'Boarding gallery')
   )
     return 'B · Guide to your gate';
+  if (room === 'Berth link' || room === 'Station exchange')
+    return 'Cyan · Station / B · Return to ship';
   if (room === 'Street exit') return 'Follow green to streets';
   if (room === 'Public apron' && visit.outdoors) return 'Street exit · Follow green';
   if (station?.wing && room === station.wing.name) return 'E · Interact / B · Return';
   if (room === 'Public apron') return 'Ramp · Return to lounge';
   if (room === 'Observation lounge') {
-    if (station?.site === 'orbital') return 'Cyan · Passenger terminal';
+    if (station?.port.standard === 'orbital') return 'Cyan · Station exchange';
+    if (station?.terminal && !station.surface) return `Cyan · ${station.terminal.name}`;
     if (station?.terminal) return 'Cyan · Terminal / Amber · Apron';
     return station?.surface ? 'Follow amber to apron' : 'Observation lounge · B to return';
   }
@@ -249,9 +255,7 @@ export function BoardingHud({ session }: { session: FlightSession }) {
               ? visit.offline || visit.shared
                 ? visit.field.body.name
                 : 'Pelagos / Field 01'
-              : visit.station?.surface
-                ? `${visit.station.port.name} / 0${visit.station.pad.at(-1)}`
-                : 'Solara Orbital / 01'}
+              : visit.station?.berthLabel}
           </p>
           <p>{visit.room}</p>
           <p className="text-instrument">

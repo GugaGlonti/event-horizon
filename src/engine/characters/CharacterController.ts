@@ -147,7 +147,7 @@ class Footing {
       const pz = z - dx * sin - dz * cos;
       const patch = supportAt(deck, px, pz, previous?.heights[i] ?? supportY);
       if (!patch) return false;
-      const y = treadHeight(patch, pz);
+      const y = treadHeight(patch, pz, px);
       if (previous) {
         const old = previous.heights[i] ?? 0;
         if (Math.abs(y - old) > body.step && clearance < Math.max(y, old)) return false;

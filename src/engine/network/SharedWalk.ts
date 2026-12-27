@@ -28,7 +28,7 @@ export function walkSite(sim: CombatSimulation, ship: CombatShip) {
   const lease = stations.leases.get(ship.id);
   if (lease) {
     const { stationId, portId } = lease;
-    const site = walkingBerth(stationId, portId);
+    const site = walkingBerth(stationId, portId, world.definition);
     if (
       !site ||
       !flightLocked ||
@@ -37,7 +37,7 @@ export function walkSite(sim: CombatSimulation, ship: CombatShip) {
       stations.occupancy.get(`${stationId}/${portId}`) !== ship.id
     )
       return null;
-    const station = new Concourse(site.key, 'standard', site.pad, false, layout);
+    const station = new Concourse(site.key, 'standard', site.pad, false, layout, site.site);
     const outdoors = station.surface ? portWalk(world, station) : null;
     if (station.surface && !outdoors) return null;
     return { station, field: null, outdoors, deck: outdoors ?? station };
@@ -139,6 +139,10 @@ export class SharedWalk {
           .bodyPoint(p, this.location)
           .applyQuaternion(bodyRotation(outdoors.body, this.world.time))
           .add(center);
+    }
+    if (p && this.access.mode === 'walking') {
+      this.location.copy(p).applyQuaternion(this.ship.orientation).add(this.ship.position);
+      return;
     }
     this.location.copy(this.ship.position);
   }

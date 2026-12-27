@@ -4,6 +4,7 @@ import type { UrbanPlan } from '@/engine/planetary/urbanPlan';
 import type { Position3 } from '@/engine/world/worldTypes';
 import type { RealmScenario } from './realmTypes';
 import { rimeSurveyStarts } from './rimeSurvey';
+import { stationVisits } from './stationVisits';
 
 export const siteLights = ['Day', 'Twilight', 'Night', 'Emergency'] as const;
 export type SiteLight = (typeof siteLights)[number];
@@ -27,6 +28,7 @@ export interface Site {
 export function view(name: string, eye: Position3, target: Position3, fov = 46): Viewpoint {
   return { name, eye, target, fov };
 }
+
 function walk(name: string, x: number, z: number, yaw = 0, level = 0): Viewpoint {
   return { name, anchor: { x, z, yaw, orbit: yaw, pitch: 0.13 }, level };
 }
@@ -34,6 +36,10 @@ function listeningPost(name: string, id: string, level = 0): Viewpoint {
   const start = rimeSurveyStarts.find((v) => v.id === `rime-survey-${id}`);
   if (!start?.walkingStart) throw Error(`Missing Rime anchor ${id}`);
   return { name, anchor: start.walkingStart, startId: start.id, level };
+}
+function interior(name: string, site: keyof typeof stationVisits): Viewpoint {
+  const { id, walkingStart } = stationVisits[site];
+  return { name, anchor: walkingStart, startId: id, level: 0 };
 }
 const gallery = walk('Boarding gallery', 19.8, -23);
 // The same supported exit anchor and orbit as a fresh Peregrine disembarkation.
@@ -109,16 +115,49 @@ export const sites: Site[] = [
   {
     id: 'orbital',
     category: 'Space Stations',
-    times: { Day: 30, Twilight: 3000, Night: 7000, Emergency: 7000 },
+    times: { Day: 6, Twilight: 3000, Night: 7000, Emergency: 7000 },
     views: [
-      view('Station Overview', [415, 369, 700], [0, 105, -166], 42),
+      view('Manta approach', [-44, 24, 1350], [0, 64, 21], 18.4),
+      interior('Gate 01', 'orbital'),
+      view('Passenger lounge', [18.2, -0.007, -60.6], [25, 2, -90], 56),
       view('Hangar 1 Approach', [0, 14, 244], [0, 4, 0], 39),
-      view('Habitation ring', [-410, 345, 127], [0, 126, -166]),
+      view('Manta wings', [-450, 318, 419], [-60, 97, -152], 50),
       { ...pad, name: 'Survey Hangar 1' },
       walk('Workshop', 5, -3.9, Math.PI),
       lounge,
       gallery,
-      walk('Passenger concourse', 19.8, -61, Math.PI / 2),
+    ],
+  },
+  {
+    id: 'eclipse',
+    category: 'Space Stations',
+    times: { Day: 30, Twilight: 3000, Night: 7000, Emergency: 7000 },
+    views: [
+      view('Eclipse approach', [-827, 55, 401], [280, 39, -60], 21.3),
+      interior('Orrery', 'eclipse'),
+      view('Observation window', [24.1, 0.12, -67.23], [39.8, 1.94, -66.58], 47),
+      view('Occulting disc', [191, 155, -35], [770, 120, -66], 45),
+      view('Instrument spine', [276, 88, 209], [405, 30, -93], 59),
+      { ...pad, name: 'Survey berth' },
+      walk('Workshop', 5, -3.9, Math.PI),
+      lounge,
+      gallery,
+    ],
+  },
+  {
+    id: 'foundry',
+    category: 'Space Stations',
+    times: { Day: 30, Twilight: 3000, Night: 7000, Emergency: 7000 },
+    views: [
+      view('Foundry approach', [-360, 32, 580], [20, 10, -168], 40),
+      interior('Shift canteen', 'foundry'),
+      view('Crane gallery', [19.87, 0.16, -56], [25.3, 1.74, -70], 53),
+      view('Ore crane', [52, 9, 83], [86, 15, -139], 48),
+      walk('Upper catwalk', 20.8, -88.5, -Math.PI / 2, 1),
+      { ...pad, name: 'Freight berth' },
+      walk('Workshop', 5, -3.9, Math.PI),
+      lounge,
+      gallery,
     ],
   },
 ];
@@ -149,7 +188,7 @@ export function siteScenario(
       : time,
     ...(bookmark && 'anchor' in bookmark && bookmark.street ? { streetStart: true as const } : {}),
     reserveLights: light === 'Emergency',
-    // Solara's station and parent have fixed offsets. Inspect reduced incident
+    // Orbital stations have fixed offsets from their parents. Inspect reduced
     // starlight without moving either body or changing the direction of the star.
     ...(site.category === 'Space Stations'
       ? { orbitalShade: light === 'Day' ? 0 : light === 'Twilight' ? 0.65 : 0.96 }

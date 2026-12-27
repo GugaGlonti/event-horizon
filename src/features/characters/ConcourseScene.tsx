@@ -51,7 +51,7 @@ const doorLabels = [
 export function concoursePanels(site: Concourse, owners?: string[], key = 'survey') {
   const { pieces, panel } = createPanels();
   for (const slab of site.floor.slice(1)) {
-    if (site.terminal && slab.z < site.terminal.mouth) continue;
+    if (slab.z < -9.25) continue;
     if (slab.grade || slab.z > 32 || streetLink.includes(slab)) continue;
     panel(slab.x, slab.height - 0.1, slab.z, slab.width, 0.2, slab.depth, base);
     if (slab.height === apronY) continue;
@@ -88,7 +88,7 @@ export function concoursePanels(site: Concourse, owners?: string[], key = 'surve
     panel(x, floor + 2.8, -4.6, 0.3, 0.16, corridor ? 3.3 : 9.1, base);
     panel(x, floor + 2.705, -4.6, 0.145, 0.038, corridor ? 2.45 : 5.7, glass, true);
     for (const z of corridor ? [-6.16, -3.04] : [-9.11]) {
-      if (site.terminal && x === 20.5) continue;
+      if ((site.terminal || site.connection) && x === 20.5) continue;
       panel(x, floor + 1.4, z, 0.24, 2.8, 0.13, copper);
       panel(x, floor + 1.51, z, 0.09, 1.47, 0.14, glass, true);
     }
@@ -151,17 +151,66 @@ export function concoursePanels(site: Concourse, owners?: string[], key = 'surve
   return pieces;
 }
 
-export function ConcourseScene({ site }: { site: Concourse }) {
-  const items = useMemo(() => (site.terminal ? null : concoursePanels(site)), [site]);
+// These restrictions are relative to the viewer's lease. Never mount
+// another pilot's return lock over our own passage in multiplayer.
+function ReturnLocks({ site }: { site: Concourse }) {
+  const signs = useMemo(() => {
+    const c = site.connection;
+    const labels: SignPanel[] = [];
+    if (!c) return labels;
+    const y = floor - c.dy + 1.35;
+    const destination = site.port.standard
+      ? 'EXCHANGE'
+      : site.site === 'orbital'
+        ? 'GATE 01'
+        : site.site === 'foundry'
+          ? 'CANTEEN'
+          : 'OBSERVATORY';
+    for (const side of [-1, 1]) {
+      if (c.link?.side === side) continue;
+      labels.push({
+        title: c.link ? (side === 1 ? `← ${destination}` : `${destination} →`) : 'RESERVED',
+        small: `${side === 1 ? 'EAST' : 'WEST'} BERTH${c.link ? '  /  RESERVED' : ''}`,
+        color: c.link ? jade : gold,
+        at: [c.hub + side * 2.7, y, c.junction],
+        yaw: (-side * Math.PI) / 2,
+        width: 2.55,
+      });
+    }
+    if (c.link)
+      labels.push({
+        title: 'RESERVED',
+        small: 'CENTRAL BERTH',
+        color: gold,
+        at: [c.hub, y, -9.41 - c.dz],
+        yaw: Math.PI,
+        width: 2.55,
+      });
+    return labels;
+  }, [site]);
+  return (
+    <>
+      <Signs panels={signs} />
+      {signs.map((label) => (
+        <mesh key={label.small} position={label.at} rotation-y={label.yaw ?? 0}>
+          <planeGeometry args={[3.5, 2.7]} />
+          <meshBasicMaterial color="#ea9136" transparent opacity={0.16} depthWrite={false} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+export function ConcourseScene({ site, local = false }: { site: Concourse; local?: boolean }) {
   const door = useMemo(() => portPart('Pressure leaf', site.site), [site.site]);
   const leaf = useRef<Group>(null);
   useFrame(() => {
     if (leaf.current) leaf.current.position.y = floor + 2.54 * site.door.fraction;
   });
-  const ramp = site.floor.find((s) => s.grade);
+
   return (
     <>
-      {items && <HangarPanels items={items} deck />}
+      {local && site.connection && <ReturnLocks site={site} />}
       <group ref={leaf} position={[threshold.x, floor, threshold.z]}>
         <group rotation-y={Math.PI / 2}>
           <HangarPanels items={door} deck />
@@ -186,56 +235,7 @@ export function ConcourseScene({ site }: { site: Concourse }) {
           front
         />
       )}
-      {site.floor.some((slab) => streetLink.includes(slab)) && (
-        <>
-          {!site.terminal &&
-            streetLink.map((slab) => (
-              <group
-                key={slab.z}
-                position={[slab.x, slab.height, slab.z]}
-                rotation-x={Math.atan(slab.grade)}
-              >
-                <mesh position-y={-0.09}>
-                  <boxGeometry args={[slab.width, 0.18, slab.depth * Math.hypot(1, slab.grade)]} />
-                  <meshStandardMaterial color="#364960" emissive="#162536" />
-                </mesh>
-                {[-1, 1].map((side) => (
-                  <mesh
-                    key={side}
-                    position={[
-                      slab.z === 26 ? 0 : side * 1.77,
-                      0.005,
-                      slab.z === 26 ? side * 1.77 : 0,
-                    ]}
-                  >
-                    <boxGeometry
-                      args={[
-                        slab.z === 26 ? slab.width : 0.08,
-                        0.01,
-                        slab.z === 26 ? 0.08 : slab.depth * Math.hypot(1, slab.grade),
-                      ]}
-                    />
-                    <meshBasicMaterial color={jade} />
-                  </mesh>
-                ))}
-              </group>
-            ))}
-          <Signs panels={streetLabels} />
-        </>
-      )}
-      {ramp && !site.terminal && (
-        <group position={[ramp.x, ramp.height, ramp.z]} rotation-x={Math.atan(ramp.grade)}>
-          <mesh position-y={-0.09}>
-            <boxGeometry args={[ramp.width, 0.18, ramp.depth * Math.hypot(1, ramp.grade)]} />
-            <meshStandardMaterial color="#364960" emissive="#162536" />
-          </mesh>
-          <gridHelper
-            args={[ramp.depth * Math.hypot(1, ramp.grade), 22, '#d7ab77', '#8da6b6']}
-            scale-x={0.18}
-            position-y={0.005}
-          />
-        </group>
-      )}
+      {site.floor.some((slab) => streetLink.includes(slab)) && <Signs panels={streetLabels} />}
     </>
   );
 }

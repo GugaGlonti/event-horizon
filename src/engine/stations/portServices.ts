@@ -1,10 +1,10 @@
 import { box } from '@/engine/characters/boardingLayout';
 import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
-import type { PortSite } from '@/engine/characters/walkingPorts';
+import type { OrbitalSite, PortSite } from '@/engine/characters/walkingPorts';
 import { haven } from './haven';
 import { roomFront, workshopReceiver } from './rimeRooms';
 
-export type SurfaceSite = Exclude<PortSite, 'orbital'>;
+export type SurfaceSite = Exclude<PortSite, OrbitalSite>;
 export const apronY = -5.76;
 export const serviceAisle = -94;
 export const serviceDepth = 11;

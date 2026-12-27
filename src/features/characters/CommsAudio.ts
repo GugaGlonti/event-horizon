@@ -183,7 +183,7 @@ export class CommsAudio {
       if (seal && (!this.active || this.notice()?.kind === 'station')) {
         this.play('seal', now);
       } else if (!this.active && site && now < this.arrivalUntil) {
-        const id = site === 'orbital' ? 'hangar' : 'port';
+        const id = site === 'orbital' && visit?.station?.pad === 'hangar-1' ? 'hangar' : 'port';
         if (!this.volume || this.clips.has(id) || now >= this.arrivalUntil - 5) {
           this.arrivalUntil = 0;
           this.play(id, now);

@@ -51,7 +51,7 @@ export class InteractionSelection {
       station?.contacts.filter(
         (target) => !shared || (target.id !== 'maintenance' && target.id !== 'power'),
       ) ?? [];
-    if (station?.site === 'orbital') fixtures.push(freightCrate);
+    if (station && !station.surface) fixtures.push(freightCrate);
     this.fixtures = fixtures;
     this.door = station
       ? {

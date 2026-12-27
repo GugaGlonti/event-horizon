@@ -1,5 +1,6 @@
 import { type ReactNode, useMemo, useState } from 'react';
 import { Concourse } from '@/engine/characters/concourse';
+import { supportAt, treadHeight } from '@/engine/characters/deck';
 import { walkingRoute } from '@/engine/characters/portDirectory';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
 import type { Box } from '@/engine/physics/capsule';
@@ -23,19 +24,23 @@ export function SiteLayout({
   const stops = site.views.flatMap((v, i) =>
     'anchor' in v && v.level === level ? [{ ...v, i }] : [],
   );
+  const catwalk = site.id === 'foundry';
+  const split = catwalk ? 1 : 4;
   const spans = deck.floor
     .map((t, slot) => ({ ...t, slot }))
     .filter((t) =>
       level
-        ? t.height + (t.depth * Math.abs(t.grade)) / 2 > 4
-        : t.height - (t.depth * Math.abs(t.grade)) / 2 < 5,
+        ? t.height + (t.depth * Math.abs(t.grade)) / 2 > split
+        : t.height - (t.depth * Math.abs(t.grade)) / 2 < split + 1,
     );
   const left = Math.min(...spans.map((t) => t.x - t.width / 2)) - 6;
   const top = Math.min(...spans.map((t) => t.z - t.depth / 2)) - 6;
   const width = Math.max(...spans.map((t) => t.x + t.width / 2)) - left + 6;
   const height = Math.max(...spans.map((t) => t.z + t.depth / 2)) - top + 6;
   const route = stops.find((s) => s.i === site.views.indexOf(view)) ?? stops.at(-1);
-  const guide = route ? [route.anchor, ...walkingRoute(deck, 'ship', route.anchor)] : [];
+  const patch = route && supportAt(deck, route.anchor.x, route.anchor.z);
+  const position = route && patch && { ...route.anchor, y: treadHeight(patch, route.anchor.z) };
+  const guide = position ? [position, ...walkingRoute(deck, 'ship', position)] : [];
   const scale = Math.max(width, height) / 105;
   // Separate nearby radio desk anchors while keeping the route endpoint exact.
   const markers = stops.map(({ anchor: a }, index) => {
@@ -72,7 +77,7 @@ export function SiteLayout({
                 aria-pressed={l === level}
                 onClick={() => setLevel(l)}
               >
-                {l ? 'Relay · +12 m' : 'Main deck'}
+                {l ? (catwalk ? 'Catwalk · +4.5 m' : 'Relay · +12 m') : 'Main deck'}
               </button>
             ))}
           </div>
@@ -102,7 +107,7 @@ export function SiteLayout({
       ))}
       {solids.map(
         ({ center: c, half: h, axis, slot }) =>
-          (level ? c.y + h.y > 8 : c.y - h.y < 4) && (
+          (level ? c.y + h.y > (catwalk ? 3 : 8) : c.y - h.y < split) && (
             <rect
               key={slot}
               transform={

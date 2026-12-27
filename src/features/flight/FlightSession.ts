@@ -49,6 +49,7 @@ import { CHARACTER_LAB_ID, FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
 import type { RealmDefinition, RealmScenario } from '@/engine/realms/realmTypes';
 import { MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { scenarioPose } from '@/engine/realms/scenarioPose';
+import { stationStarts } from '@/engine/realms/stationVisits';
 import {
   COLLISION_IMMINENT_SECONDS,
   type CollisionForecast,
@@ -736,10 +737,11 @@ export class FlightSession {
     if (import.meta.env.DEV && characterLab && local && scenario?.id !== 'flight-baseline') {
       const loc = scenario?.location;
       const berth =
-        realm.metadata.id === 'structure-lab' &&
+        (realm.metadata.id === 'structure-lab' ||
+          stationStarts.some((v) => v.id === scenario?.id)) &&
         loc?.kind === 'berth' &&
         loc.port &&
-        walkingBerth(loc.station, loc.port);
+        walkingBerth(loc.station, loc.port, this.exploration.world.definition);
       this.visit = new HangarVisit(
         local,
         saved,
@@ -895,7 +897,8 @@ export class FlightSession {
         return;
       }
     }
-    const location = lease && walkingBerth(lease.stationId, lease.portId);
+    const location =
+      lease && !lease.approach && walkingBerth(lease.stationId, lease.portId, world.definition);
     const berth = lease && !lease.approach ? `${lease.stationId}/${lease.portId}` : null;
     if (
       !flightLocked ||

@@ -35,88 +35,75 @@ function stationAreas(site: Site, boxes: readonly StationBox[]): Scope[] {
     if (!mark) throw Error(`Missing station view ${label}`);
     return mark;
   };
-  const dock = boxes.filter((b) => b.role === 'hangar' || (b.role === 'arm' && b.center[2] > 0));
-  const hangar = dock.filter((b) => Math.abs(b.center[0]) < 130);
-  const upper = boxes.filter((b) => !dock.includes(b));
-  const add = (
-    id: string,
-    parent: string | null,
-    name: string,
-    views: Viewpoint[],
-    bounds: readonly StationBox[],
-  ): Scope => ({ id, parent, name, views, boxes: bounds, status: 'Authored' });
-  return [
-    add('all', null, 'Entire Station', [find('Station Overview')], boxes),
-    add(
-      'dock',
-      'all',
-      'Docking & Hangars',
-      [view('Docking overview', [115, 111, 738], [0, 17, 30]), find('Hangar 1 Approach')],
-      dock,
-    ),
-    add(
-      'hangar',
-      'dock',
-      'Survey Hangar 1',
-      [
-        view('Hangar exterior', [130, 85, 419], [0, 43, 83]),
-        find('Hangar 1 Approach'),
-        find('Survey Hangar 1'),
-        find('Workshop'),
-        find('Observation lounge'),
-        find('Boarding gallery'),
-        find('Passenger concourse'),
-      ],
-      hangar,
-    ),
-    add(
-      'hall',
-      'hangar',
-      'Passenger terminal',
-      [
-        view('Terminal glazing', [0, 6, 6], [0, 7, -66], 57),
-        find('Boarding gallery'),
-        find('Passenger concourse'),
-      ],
-      hangar.filter((b) => b.center[2] < 30),
-    ),
-    add(
-      'pier',
-      'dock',
-      'External berths',
-      [
-        view('Berth overview', [104, 189, 690], [0, 43, 5]),
-        view('East berth', [397, 52, 153], [290, 29, 6]),
-        view('West berth', [-397, 52, 153], [-290, 29, 6]),
-      ],
-      dock.filter((b) => !hangar.includes(b)),
-    ),
-    add(
-      'ring',
-      'all',
-      'Habitation ring',
-      [view('Ring overview', [302, 744, 496], [0, 212, -156], 48), find('Habitation ring')],
-      upper.filter(
-        (b) => b.role === 'hull' && Math.abs(b.center[0]) + Math.abs(b.center[2] + 100) > 250,
-      ),
-    ),
-    add(
-      'command',
-      'all',
-      'Command hub',
-      [view('Command overview', [228, 332, 58], [0, 259, -173], 44)],
-      upper.filter(
-        (b) => b.role === 'hull' && Math.abs(b.center[0]) + Math.abs(b.center[2] + 100) <= 250,
-      ),
-    ),
-    add(
-      'solar',
-      'all',
-      'Solar arrays',
-      [view('Array overview', [280, 979, -156], [0, 302, -267], 50)],
-      upper.filter((b) => b.role === 'arm'),
-    ),
-  ];
+  const [approach, entrance, room] = site.views;
+  if (!approach || !entrance || !room) throw Error('Missing station approach or interior');
+  const areas: Scope[] = [];
+  const add = (id: string, parent: string | null, name: string, views: readonly Viewpoint[]) => {
+    areas.push({ id, parent, name, views, boxes: [], status: 'Authored' });
+  };
+  const manta = site.id === 'orbital';
+  const survey = site.id === 'eclipse';
+  const landing = manta ? 'Survey Hangar 1' : survey ? 'Survey berth' : 'Freight berth';
+  add('all', null, 'Entire Station', site.views);
+  add('dock', 'all', 'Docking & berths', [
+    view('Docking overview', manta ? [115, 111, 738] : [92, 70, 246], [0, 9, -14]),
+    ...(manta ? [find('Hangar 1 Approach')] : []),
+  ]);
+  add('hangar', 'dock', landing, [
+    view('Berth exterior', manta ? [130, 85, 419] : [36, 32, 115], [
+      0,
+      manta ? 43 : 2,
+      manta ? 83 : -23,
+    ]),
+    ...(manta ? [find('Hangar 1 Approach')] : []),
+    find(landing),
+    find('Workshop'),
+    find('Observation lounge'),
+    find('Boarding gallery'),
+  ]);
+  if (manta) {
+    add('hall', 'hangar', 'Passenger terminal', [
+      view('Terminal glazing', [0, 6, 6], [0, 7, -66], 57),
+      find('Boarding gallery'),
+    ]);
+    add('lounge', 'hall', 'Gate 01 lounge', [room, entrance]);
+    add('pier', 'dock', 'External berths', [
+      view('Berth overview', [104, 189, 690], [0, 43, 5]),
+      view('East berth', [397, 52, 153], [290, 29, 6]),
+      view('West berth', [-397, 52, 153], [-290, 29, 6]),
+    ]);
+    add('ring', 'all', 'Manta wings', [find('Manta wings'), approach]);
+    add('command', 'all', 'Control tower', [
+      view('Tower overview', [99, 228, 169], [0, 184, -40], 36),
+    ]);
+    add('solar', 'all', 'Solar arrays', [
+      view('Array overview', [130, 277, -505], [0, 164, -170], 43),
+    ]);
+  } else if (survey) {
+    add('berths', 'dock', 'External berths', [
+      view('Berth overview', [25, 109, 265], [0, -4, -27], 48),
+    ]);
+    add('observatory', 'all', 'Observation chamber', [
+      view('Observatory exterior', [60, 19, -15], [19.8, 1, -66], 38),
+      room,
+      entrance,
+    ]);
+    add('shield', 'all', 'Occulting disc', [find('Occulting disc'), approach]);
+    add('spine', 'all', 'Instrument spine', [find('Instrument spine')]);
+    add('service', 'all', 'Service modules', [
+      view('Service overview', [-85, 110, 201], [31, -12, -110], 43),
+    ]);
+  } else {
+    add('exterior', 'all', 'Asteroid refinery', [approach, find('Ore crane')]);
+    add('hall', 'all', 'Canteen & crane gallery', [room, entrance, find('Upper catwalk')]);
+  }
+  // Use the construction section on the real flight shape. Never infer which
+  // level or wing owns a box from its height or an axis-aligned footprint.
+  for (const area of areas) {
+    const ids = selectedAreas(areas, area.id);
+    area.boxes = area.id === 'all' ? boxes : boxes.filter((b) => ids.has(b.section ?? 'hangar'));
+  }
+  return areas;
 }
 
 function cityOverview(name: string, target: Position3, radius: number) {

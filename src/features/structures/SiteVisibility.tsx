@@ -18,7 +18,14 @@ import {
 } from '@/engine/realms/structureAreas';
 import { districtCircuit } from '@/features/planets/rendering/cityCircuits';
 import { type Filter, sourceMask } from './architectureMask';
-import { constructionArea, solarOwner, urbanArea } from './architectureMetrics';
+import {
+  constructionArea,
+  geometryCount,
+  guideSections,
+  type SourceRange,
+  solarOwner,
+  urbanArea,
+} from './architectureMetrics';
 
 // Bind membership only during an inspection draw. Neither cached materials nor
 // gameplay object visibility are changed between frames, even on a failed render.
@@ -28,6 +35,7 @@ function selection(areas: Scope[], area: Scope, station: string) {
   const siteTag = `lab:station:${station}`;
   const circuit = area.district ? districtCircuit(area.district) : 0;
   const hidden: Object3D[] = [];
+  const guides = new WeakMap<BufferGeometry, SourceRange[]>();
   const ranges = new Map<BufferGeometry, { start: number; count: number }>();
   const filters: { value: number }[] = [];
   const shade = new Scene();
@@ -60,9 +68,16 @@ function selection(areas: Scope[], area: Scope, station: string) {
         part === 'bounds' || (local && part !== 'environment' && (whole || members.has(part)));
       if (local && !whole && object instanceof Mesh) {
         const geometry: BufferGeometry = object.geometry;
-        const sections = geometry.userData.sections;
+        let sections: SourceRange[] | undefined = geometry.userData.sections;
+        if (!sections && part === 'dock' && geometry.userData.sources) {
+          sections = guides.get(geometry);
+          if (!sections) {
+            sections = guideSections(station, geometry.userData.sources);
+            guides.set(geometry, sections);
+          }
+        }
         if (sections) {
-          const range = sectionRange(sections, geometry.index?.count ?? 0, members);
+          const range = sectionRange(sections, geometryCount(geometry), members);
           show = !!range;
           if (range) {
             ranges.set(geometry, { ...geometry.drawRange });

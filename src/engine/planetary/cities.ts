@@ -1,4 +1,5 @@
 import { Vector3 } from '@/engine/math/linear';
+import { receptionSolids } from '@/engine/stations/berthLinks';
 import { havenCity, havenSolids } from '@/engine/stations/haven';
 import { heliosCity, heliosSolids } from '@/engine/stations/helios';
 import { rime, rimeFlight, rimePorts } from '@/engine/stations/rime';
@@ -183,7 +184,9 @@ export function settlementSpaceport(
         ? heliosSolids(city.radius * 0.64)
         : city.id === havenCity
           ? havenSolids(city.radius * 0.64)
-          : []),
+          : rime.id === `${city.id}-spaceport`
+            ? []
+            : ports.flatMap(({ position: [x, y, z] }) => receptionSolids(x, y, z))),
       { center: [0, 0, city.radius * 0.64], size: [ports.length * 110, 4, 100], role: 'hangar' },
     ],
     services: ['repair', 'shields'],

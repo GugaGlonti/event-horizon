@@ -13,33 +13,64 @@ const chalk = '#efe8da',
   warm = '#ffb74c',
   ice = '#c4f9ff';
 
-function shell(m: PortBatch, l: PortBatch) {
-  m.box(dark, 0, 13, -84, 170, 146, 128);
-  m.box(ink, 0, 32, -1, 170, 42, 38);
-  m.box('#505967', 0, -48, 70, 180, 16, 340);
-  m.box(steel, 0, 68.8, 70, 209, 33.6, 340);
-  m.box(ink, 0, 51.3, 70, 170, 2, 340);
-  for (const s of [-1, 1]) {
-    m.box(ink, 90 * s, -1, 244, 10, 73, 3);
-    m.box(steel, 90 * s, -1, 245, 8.4, 71, 2);
-    m.box(teal, 90 * s, -1, 246.2, 5.6, 70, 1);
-    for (let i = 0; i < 5; i++) {
-      m.box(steel, 90 * s, 14 * i - 31, 247, 9, 2, 1.4);
-      l.box(warm, 90 * s, 14 * i - 28, 247, 1.85, 3.8, 1.4);
+// Sweep concentric rounded profiles around the open flight mouth. The
+// deep inner returns meet the existing pressure frame at its front edge.
+function portal(m: PortBatch, l: PortBatch) {
+  function frame(width: number, top: number, bottom: number, r: number, z: number) {
+    const loop: Point[] = [];
+    for (const i of [0, 1, 2, 3]) {
+      const x = (i === 0 || i === 3 ? 1 : -1) * (width - r),
+        y = i < 2 ? top - r : bottom + r;
+      for (let j = 0; j <= 8; j++) {
+        const a = ((i + j / 8) * Math.PI) / 2;
+        loop.push([x + r * Math.cos(a), y + r * Math.sin(a), z]);
+      }
     }
-    m.box(chalk, 97 * s, 45, 244, 5, 36, 3);
-    m.box(teal, 90 * s, 50, 245, 5, 25, 2);
-    m.beam(chalk, [97 * s, 63, 244], [81 * s, 79, 244], 5, 3);
-    m.beam(steel, [81 * s, 46, 243], [71 * s, 56, 243], 2.7, 1);
-    for (let i = 0; i < 6; i++) m.box(steel, s * (14 * i + 7), 82.3, 243.6, 1.2, 7, 0.6);
-    m.box(orange, 98 * s, 2, 245, 1.24, 57, 0.8);
+    return loop;
   }
-  m.box(teal, 0, 65, 241, 174, 25, 4);
-  m.box(chalk, 0, 82, 241, 174, 9, 5);
-  m.box(ink, 0, 49, 241, 141, 8, 4);
-  l.box(warm, 0, 45, 242, 131, 0.65, 2.4);
-  m.box(chalk, 0, -49, 241, 203, 12, 4);
-  l.box('#ffdc95', 0, -42.2, 241, 197, 1, 3);
+  let previous = frame(109, 76, -53, 18, 229);
+  function reveal(paint: string, inner: Point[], batch = m) {
+    for (let i = 0; i < inner.length; i++) {
+      const j = (i + 1) % inner.length;
+      const a = previous[i],
+        b = previous[j],
+        c = inner[j],
+        d = inner[i];
+      if (a && b && c && d) batch.face(paint, a, b, c, d);
+    }
+    previous = inner;
+  }
+  reveal('#584d49', frame(109, 76, -53, 18, 243));
+  reveal('#bb9265', frame(108.6, 75.6, -52.6, 17.6, 244));
+  reveal('#252429', frame(107.2, 74.2, -51.2, 16.2, 244));
+  reveal('#392f2d', frame(106.5, 73.5, -50.5, 15.5, 243.5));
+  reveal('#292427', frame(105.4, 53.8, -49.4, 15, 243.5));
+  reveal('#bd8d55', frame(105, 53.4, -49, 14.6, 244));
+  reveal('#f4e3ce', frame(92, 47, -46, 17, 245));
+  reveal('#e1cdba', frame(87, 45, -43, 16, 245));
+  reveal('#7f5a3c', frame(86.2, 44.2, -42.2, 15.3, 244));
+  reveal('#ffbd56', frame(85.7, 43.7, -41.7, 14.8, 244), l);
+  reveal('#584235', frame(84, 42, -40, 13.4, 240));
+  reveal('#3d312a', frame(84, 42, -40, 13.4, 235));
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const y = 30 - 19 * i;
+      m.box('#634b3b', s * 96.8, y, 245, 18, 0.3, 0.2);
+      m.box('#af8c69', s * 102, y + 1.5, 245, 3.8, 1, 0.2);
+    }
+    for (let j = 0; j < 7; j++) {
+      const x = s * (6 + 10 * j);
+      m.box(ink, x, -48, 245, 8, 2, 0.75);
+      l.box(warm, x, -48, 245.5, 3.3, 0.52, 0.45);
+    }
+  }
+}
+
+function shell(m: PortBatch, l: PortBatch) {
+  m.box('#505967', 0, -46.4, 128, 180, 12.8, 224);
+  m.box(steel, 0, 61, 128, 209, 18, 224);
+  m.box(ink, 0, 51.3, 128, 170, 2, 224);
+  portal(m, l);
   m.box(dark, 0, 22, lobbyZ - 1.6, 170, 27, 6);
   // Overhead cable gantry, with a continuous light cove above the glass wall.
   for (const s of [-1, 1]) {
@@ -67,28 +98,12 @@ function shell(m: PortBatch, l: PortBatch) {
     l.box(warm, 9 * i, 26.2, 46, 3, 0.43, 1);
   }
   for (const s of [-1, 1]) {
-    m.box(steel, s * 95, 6, 70, 20, 92, 340);
-    m.box(dark, s * 85, 5, 70, 1, 90, 340);
-    m.box(ink, s * 95, -45, 70, 20, 19, 340);
-    m.box(teal, s * 91, -3, 241, 16, 79, 4);
-    m.box(chalk, s * 103, -6, 241, 9, 93, 5);
-    m.beam(chalk, [s * 103, 38, 241], [s * 103, 65, 241], 9, 5);
-    m.beam(chalk, [s * 105, 63, 241], [s * 85, 83, 241], 9, 5);
-    m.box(teal, s * 92, 48, 240.4, 14, 32, 4);
-    m.beam(teal, [s * 92, 42, 241], [s * 73, 61, 241], 17, 4.2);
-    m.beam(ink, [s * 84, 30, 242], [s * 64, 50, 242], 5, 4);
-    l.box(warm, s * 84, -4, 242.8, 0.7, 66, 2.1);
-    l.beam(warm, [s * 84, 29, 244], [s * 64, 49, 244], 0.88);
-    m.box(chalk, s * 97, -16, lobbyZ - 20, 14, 48, 28);
-    m.box(ink, s * 70, -14, lobbyZ - 15, 32, 54, 34);
+    m.box(steel, s * 95, 6, 128, 20, 92, 224);
+    m.box(dark, s * 85, 5, 128, 1, 90, 224);
+    m.box(ink, s * 95, -43, 128, 20, 16, 224);
     m.box(chalk, s * 55, -14, lobbyZ + 1, 5, 49, 5);
     for (let i = 0; i < 7; i++) {
       const z = 24 + i * 34;
-      m.box(teal, s * 105.3, 9, z, 1.3, 89, 17);
-      m.box(chalk, s * 104, 16, z, 6, 133, 4);
-      m.box(chalk, s * 53, 85.8, z, 107, 1.2, 4);
-      m.box(ink, s * 53, 86.5, z + 10, 29, 0.8, 10);
-      for (let j = 0; j < 5; j++) m.box(steel, s * (42 + j * 5.5), 87.2, z + 10, 2, 1.2, 9);
       m.box(i % 2 ? steel : '#667888', s * 82.6, -4, z, 4, 72, 5);
       m.beam(steel, [s * 83, 30, z], [s * 64, 49, z], 5, 5);
       m.box(steel, s * 32, 49, z, 65, 4.8, 5);
@@ -96,6 +111,7 @@ function shell(m: PortBatch, l: PortBatch) {
       l.box(warm, s * 79.65, 11, z, 0.55, 25, 1.6);
       l.box(warm, s * 79.65, -27, z, 0.55, 11, 1.6);
       l.beam(warm, [s * 79, 30, z], [s * 65, 44, z], 1, 2.3);
+      if (i === 6) continue;
       m.box(ink, s * 83, 11, z + 17, 3.8, 14, 27);
       for (let k = 0; k < 6; k++) m.box(steel, s * 80.9, 6 + k * 2, z + 17, 0.8, 0.6, 26);
       m.box(dark, s * 83, -20, z + 17, 3.6, 33, 27);
@@ -116,11 +132,6 @@ function shell(m: PortBatch, l: PortBatch) {
       l.box('#5befff', s * 32, -39.81, z, 1.34, 0.16, 6.65);
       l.box('#f5ffff', s * 32, -39.71, z, 0.43, 0.06, 5.96);
       m.box(yellow, s * 33.9, -39.96, z, 0.16, 0.04, 6.8);
-    }
-    for (let j = 0; j < 14; j++) {
-      const x = s * (4 + 7 * j);
-      m.box(ink, x, -49, 243.2, 5, 5, 1.2);
-      l.box(warm, x, -49, 244, 3.5, 0.77, 0.8);
     }
   }
   m.box(yellow, 0, 40, 78, 132, 5, 10);
@@ -236,10 +247,6 @@ export function surveyHangar() {
   }
   m.section('hangar');
   l.section('hangar');
-  if (import.meta.env.DEV) component('surveyHangar/Transfer shaft', m, l);
-  m.drum(steel, 0, -100, 76, 176, 67, 65, 48);
-  for (let k = 0; k < 6; k++)
-    m.drum(k % 2 ? teal : chalk, 0, -100, 87 + k * 13, 91 + k * 13, 68, 68, 48);
   if (import.meta.env.DEV) component('surveyHangar/Hangar shell', m, l);
   shell(m, l);
   if (import.meta.env.DEV) component('surveyHangar/Service equipment', m, l);

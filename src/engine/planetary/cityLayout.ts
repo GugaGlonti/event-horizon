@@ -367,6 +367,19 @@ function addressPlan(city: SettlementDefinition): CityLayout {
       }
     }
   }
+  // The roof and base of a generated hangar have identical footprints
+  // and meet flush. Join their flight boxes after assigning every address
+  // so reception modules fit without changing lots or damage keys.
+  if (!city.survey && collisionBoxes.length > 505) {
+    for (const building of buildings) {
+      if (building.template !== 'hangar') continue;
+      const i = collisionBoxes.findIndex((box) => box.buildingId === building.id);
+      if (i < 0 || !building.orientation) continue;
+      const { center, size, orientation, role, id: buildingId } = building;
+      collisionBoxes.splice(i, 2, { center, size, orientation, role, buildingId });
+      if (collisionBoxes.length <= 505) break;
+    }
+  }
   return {
     ...plan,
     seed: city.seed,

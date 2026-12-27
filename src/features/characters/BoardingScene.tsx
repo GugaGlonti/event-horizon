@@ -376,7 +376,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         {visit.station && (
           <>
             <WorkshopCrew session={session} visit={visit} reduced={reduced} attempt={attempt} />
-            <ConcourseScene site={visit.station} />
+            <ConcourseScene site={visit.station} local />
             {state.status === 'ready' && (
               <StationRounds
                 asset={state.asset}
@@ -402,7 +402,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         )}
         <group ref={deck}>
           <SurveyDeck
-            permanent={!!visit.station?.terminal}
+            permanent
             layout={layout}
             landingY={visit.access.landingY}
             field={!!visit.field}

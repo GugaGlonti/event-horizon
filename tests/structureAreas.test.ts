@@ -97,9 +97,25 @@ describe.each(sites)('$id inspection hierarchy', (site) => {
       expect(areas.some((a) => a.id === 'roads')).toBe(layout.roads.length > 0);
     });
   } else {
+    it('matches each flight shape with its construction section', () => {
+      expect(site.views[0]).toHaveProperty('eye');
+      expect(site.views[1]).toHaveProperty('anchor');
+      expect(site.views[2]).toHaveProperty('eye');
+      const boxes = areas[0]?.boxes ?? [];
+      expect(boxes.length).toBeGreaterThan(0);
+      for (const b of boxes) {
+        const id = b.section ?? 'hangar';
+        const scope = areas.find((a) => a.id === id);
+        expect(scope?.boxes, id).toContain(b);
+        expect(scope?.parent).toBeTruthy();
+      }
+    });
+    if (site.id !== 'orbital') return;
     it('restricts a hangar to its terminal and excludes the external piers', () => {
-      expect(selectedAreas(areas, 'dock')).toEqual(new Set(['dock', 'hangar', 'hall', 'pier']));
-      expect(selectedAreas(areas, 'hangar')).toEqual(new Set(['hangar', 'hall']));
+      expect(selectedAreas(areas, 'dock')).toEqual(
+        new Set(['dock', 'hangar', 'hall', 'lounge', 'pier']),
+      );
+      expect(selectedAreas(areas, 'hangar')).toEqual(new Set(['hangar', 'hall', 'lounge']));
       const { hull, windows } = solaraExterior();
       const { bay, lamps, glass } = surveyHangar();
       for (const g of [hull, windows, bay, lamps]) {

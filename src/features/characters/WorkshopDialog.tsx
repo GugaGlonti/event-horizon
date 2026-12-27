@@ -129,9 +129,7 @@ export function WorkshopDialog({
         </h2>
         <span className="text-sm text-instrument">
           {directory || terminal || item || dialogue
-            ? site?.surface
-              ? `${site.port.name} / 0${site.pad.at(-1)}`
-              : 'Solara / 01'
+            ? site?.berthLabel
             : (resident?.role ?? `${focus.quote?.credits.toLocaleString('en-US')} CR`)}
         </span>
       </header>

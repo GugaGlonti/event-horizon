@@ -82,9 +82,12 @@ function RemotePilot({
   const layout = boardingLayouts[ship.fit?.model ?? STARTER_MODEL];
   const site = useMemo(() => {
     const { stationId, portId } = ship.docking;
-    const berth = stationId && portId && walkingBerth(stationId, portId);
-    return berth ? new Concourse(berth.key, 'standard', berth.pad, false, layout) : null;
-  }, [ship, layout]);
+    const berth =
+      stationId && portId && walkingBerth(stationId, portId, session.renderWorld.definition);
+    return berth
+      ? new Concourse(berth.key, 'standard', berth.pad, false, layout, berth.site)
+      : null;
+  }, [ship, layout, session]);
   const rig = useMemo(
     () =>
       walkingRig(
@@ -165,7 +168,7 @@ function RemotePilot({
         <>
           <ConcourseScene site={site} />
           <SurveyDeck
-            permanent={!!site.terminal}
+            permanent
             layout={layout}
             landingY={surveyDeckY}
             field={false}

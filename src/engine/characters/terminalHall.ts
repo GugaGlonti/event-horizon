@@ -1,12 +1,12 @@
 import type { PelagosTerminal } from '@/engine/stations/pelagosTerminals';
 import { serviceAisle } from '@/engine/stations/portServices';
-import type { surveyHall } from '@/engine/stations/solara';
 import { box } from './boardingLayout';
 import type { Tread } from './deck';
+import { type OrbitalHall, orbitalDeck } from './orbitalWalk';
 import { surveyDeckY as floor } from './surveyWorkshop';
 import { type WalkablePad, walkingPorts } from './walkingPorts';
 
-export function terminalPadX(port: PelagosTerminal | typeof surveyHall, pad: WalkablePad) {
+export function terminalPadX(port: PelagosTerminal | OrbitalHall, pad: WalkablePad) {
   const pads: readonly WalkablePad[] = walkingPorts[port.site].ports;
   const x = port.padX[pads.indexOf(pad)];
   if (x === undefined) throw new Error('Missing terminal pad');
@@ -15,7 +15,8 @@ export function terminalPadX(port: PelagosTerminal | typeof surveyHall, pad: Wal
 
 // Every pilot reaches the same hall in their own berth frame. Only their
 // assigned gate gives access to a secure boarding corridor.
-export function terminalHall(port: PelagosTerminal | typeof surveyHall, pad: WalkablePad) {
+export function terminalHall(port: PelagosTerminal | OrbitalHall, pad: WalkablePad) {
+  if ('roomZ' in port) return orbitalDeck(port);
   const { gate, mouth, front, back, halfWidth, waitingRows, waitingZ } = port;
   const x = -terminalPadX(port, pad);
   const mid = (front + back) / 2;

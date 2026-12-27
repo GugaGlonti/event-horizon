@@ -1,154 +1,200 @@
-import { habitat, solarWing } from '@/engine/stations/solara';
+import { mantaOrigin } from '@/engine/stations/mantaLounge';
+import { mantaAerials, mantaArray, mantaGates } from '@/engine/stations/solara';
+import { CabinLights, mantaWing } from './mantaShell';
 import { placeSolaraArray } from './solaraFrames';
 import { component, type Point, PortBatch } from './terminalGeometry';
 
-const bone = '#ece7db',
-  silver = '#a7b3ba',
-  ink = '#192635',
-  teal = '#124958',
-  gold = '#de8939',
+const bone = '#fff1df',
+  silver = '#a7a3a0',
+  ink = '#292427',
+  teal = '#424144',
+  gold = '#c28e52',
   amber = '#ffc36b';
 
-// Revolve a continuous stepped cross section. Glazing faces both the courtyard and space.
-function wheel(m: PortBatch, light: PortBatch) {
-  const { z, y, radius, halfDepth } = habitat;
-  const point = (a: number, r: number, h: number): Point => [
-    (radius + r) * Math.cos(a),
-    y + h,
-    z + (radius + r) * Math.sin(a),
-  ];
-  const band = (
-    batch: PortBatch,
-    paint: string,
-    r: number,
-    h: number,
-    toR: number,
-    toH: number,
-  ) => {
-    for (let i = 0; i < 128; i++) {
-      const a = (i * Math.PI) / 64,
-        b = ((i + 1) * Math.PI) / 64;
-      batch.face(paint, point(a, r, h), point(a, toR, toH), point(b, toR, toH), point(b, r, h));
+function command(m: PortBatch, l: CabinLights) {
+  const z = 30;
+  m.drum(bone, 0, z, 116, 132, 48, 27, 48);
+  m.drum(ink, 0, z, 132, 133, 27, 28, 48);
+  m.drum(teal, 0, z, 133, 149, 25, 30, 48);
+  m.drum(ink, 0, z, 149, 151, 31, 33, 48);
+  m.drum(bone, 0, z, 151, 154, 33, 23, 48);
+  m.drum(silver, 0, z, 154, 156, 23, 13, 48);
+  for (let i = 0; i < 32; i++) {
+    const at = (k: number, r: number, y: number): Point => [
+      Math.sin((k * Math.PI) / 16) * r,
+      y,
+      z + Math.cos((k * Math.PI) / 16) * r,
+    ];
+    l.glazing(
+      at(i, 26, 134),
+      at(i + 1, 26, 134),
+      at(i + 1, 31.4, 149),
+      at(i, 31.4, 149),
+      i,
+      i + 1,
+      0,
+      2,
+    );
+    m.beam(i % 4 ? gold : bone, at(i, 26.4, 133), at(i, 31.9, 150), i % 4 ? 0.63 : 1.55);
+  }
+  for (const { x, top } of mantaAerials) {
+    m.drum(teal, x, z, 154, 158, 1.8, 1.4, 8);
+    m.drum(silver, x, z, 158, top, 0.64, 0.34, 8);
+    l.box('#ff5927', x, top, z, 0.88, 0.88, 0.88);
+  }
+}
+
+function solar(m: PortBatch, s: number) {
+  const p = mantaArray;
+  if (import.meta.env.DEV) m.source(`solaraExterior/Array mount#${s}`);
+  m.box(ink, p.x * s, 116, p.z, p.span, 4, 8);
+  m.box(silver, p.x * s, 118, p.z, p.span, 1, 7);
+  for (let i = 0; i < 4; i++) {
+    const x = s * (p.x + ((i - 1.5) * p.span) / 4);
+    m.box(teal, x, 99, p.z, 5, 42, 6);
+    for (const k of [-1, 1]) {
+      m.beam(silver, [x, 95, p.z], [x + k * 15, 115, p.z], 1.2);
+      m.beam(gold, [x + k * 15, 116, p.z], [x + k * 15, 148, p.z - 4], 1.1);
     }
-  };
-  band(m, bone, 16, 19, -16, 19);
-  band(m, silver, -16, -19, 16, -19);
-  for (const s of [-1, 1]) {
-    const edge = s * halfDepth;
-    const strip = (paint: string, r: number, h: number, d: number, t: number, batch = m) => {
-      if (s === 1) band(batch, paint, r, h, d, t);
-      else band(batch, paint, -d, t, -r, h);
-    };
-    strip(silver, 16, -19, 22, -14);
-    strip(teal, 22, -14, 22, -10);
-    strip(amber, 22, -10, 22, -3, light);
-    strip(teal, 22, -3, 22, 0);
-    strip(bone, 22, 0, 22, 1);
-    strip(amber, 22, 1, 22, 9, light);
-    strip(ink, 22, 9, 22, 11);
-    strip(bone, 22, 11, 22, 14);
-    strip(bone, 22, 14, 16, 19);
-    band(m, gold, s * 11 + 0.6, 19.15, s * 11 - 0.6, 19.15);
-    for (let i = 0; i < 32; i++) {
-      const a = (i * Math.PI) / 16;
-      const at = (d: number, h: number) => point(a, edge + s * d, h);
-      const rib = (r: number, h: number, d: number, t: number, w: number) => {
-        m.beam(i % 2 ? silver : bone, at(r, h), at(d, t), 2.6, w);
-      };
-      rib(0, -14, 0, 14, 5);
-      rib(0, 14, -6, 19, 5);
-      rib(0, -14, -6, -19, 5);
-      if (s === 1) m.beam(bone, point(a, -16, 19), point(a, 16, 19), 2.2, 5);
-      if (i % 2 === 0) {
-        const pod = (
-          batch: PortBatch,
-          color: string,
-          w: number,
-          h: number,
-          level: number,
-          d: number,
-        ) => {
-          batch.yawBox(color, point(a, edge + s * 4, level), w, h, d, -a - Math.PI / 2);
-        };
-        pod(m, teal, 22, 22, 0, 8);
-        for (const h of [-12, 0, 12]) {
-          pod(m, bone, 24, 3.7, h, 12);
-          pod(light, amber, 14, 0.7, h - 1, 12.4);
-        }
-        for (const h of [-6, 6]) pod(light, amber, 20, 6.8, h, 8.4);
+  }
+  for (let i = 0; i < 4; i++) {
+    const x = s * (p.x + ((i - 1.5) * p.span) / 4);
+    placeSolaraArray(m, [x, p.y, p.z], `${s}-${i}`, p);
+  }
+}
+
+function gate(m: PortBatch, l: PortBatch, s: number, outer: boolean) {
+  const { start, end, z } = mantaGates[outer ? 1 : 0];
+  const x = (s * (end + start)) / 2,
+    w = end - start;
+  if (import.meta.env.DEV)
+    component(`solaraExterior/Passenger coupler#${s === 1 ? 1 : 2}${outer ? 'B' : 'A'}`, m, l);
+  m.box(ink, x, -30, z, w, 10, 9);
+  for (const k of [-1, 1]) {
+    m.box(bone, x, -30 + k * 4, z, w, 2, 10);
+    m.box(teal, x, -30 + k * 3, z, w, 0.6, 10.2);
+    for (let i = start; i < end - 5; i += 5) {
+      const u = (i + 2.5) * s;
+      l.pane(i % 3 ? '#e79240' : '#ffc470', u, -30, z + 4.55 * k, 4.52, 4.1, k);
+      m.box(teal, u, -30, z + 4.6 * k, 4.67, 0.27, 0.25);
+      m.box(ink, u, -30, z + 4.6 * k, 0.32, 4.5, 0.23);
+    }
+  }
+  for (let u = start + 8; u < end; u += 10) {
+    m.box(silver, u * s, -30, z, 0.75, 10.3, 10.45);
+    l.box(amber, u * s, -35.28, z, 0.55, 0.44, 7);
+  }
+  m.box(ink, s * (end - 4), -30, z, 8, 13, 13);
+  m.box(bone, s * (end - 5), -30, z, 4.6, 13.4, 13.5);
+  for (const k of [-1, 1]) {
+    l.box(amber, s * (end - 1.7), -30, z + 6.6 * k, 0.6, 8, 0.35);
+    m.box(gold, s * (end - 5), -30, z + 6.8 * k, 1.6, 12, 0.45);
+  }
+  if (!outer && s > 0) {
+    const mid = (z + 5 - 60) / 2,
+      length = -65 - z;
+    for (const k of [-1, 1]) {
+      m.box(bone, mantaOrigin[0], -30 + k * 4, mid, 10, 2, length);
+      m.box(teal, mantaOrigin[0] + k * 4.8, -30, mid, 0.35, 6, length);
+      for (let j = z + 7.5; j < -62; j += 5) {
+        l.box(j % 3 ? '#ffc070' : '#ed8c46', mantaOrigin[0] + k * 5, -30, j, 0.27, 4.4, 4.4);
+        m.box(gold, mantaOrigin[0] + k * 5.16, -30, j, 0.23, 0.27, 4.5);
       }
     }
   }
-  for (const s of [-1, 1]) {
+  if (outer) {
+    m.box(teal, start * s, 33, z, 9, 138, 11);
     for (const k of [-1, 1]) {
-      m.box(teal, s * 181, 105, z + k * 13, 214, 17, 3);
-      m.box(teal, k * 13, 105, z + s * 181, 3, 17, 214);
-      light.box(amber, s * 181, 106, z + k * 14.6, 214, 5, 0.5);
-      light.box(amber, k * 14.6, 106, z + s * 181, 0.5, 5, 214);
-      m.box(silver, s * 181, 117, z + k * 10, 214, 1.3, 1.5);
-      m.box(silver, k * 10, 117, z + s * 181, 1.5, 1.3, 214);
+      m.box(bone, s * start, 33, z + k * 5, 7, 138, 1.5);
+      l.box(amber, s * start, 30, z + k * 6, 0.9, 121, 0.58);
+      m.beam(silver, [s * start, 54, z], [s * (start + k * 17), 99, z], 4, 6);
     }
-    m.box(bone, s * 181, 105, z, 214, 22, 25);
-    m.box(bone, 0, 105, z + s * 181, 25, 22, 214);
-    for (let i = 0; i < 8; i++) {
-      m.box(silver, s * (100 + 25 * i), 105, z, 3, 24, 30);
-      m.box(silver, 0, 105, z + s * (100 + 25 * i), 30, 24, 3);
-    }
+    for (let i = -26; i < 89; i += 14) m.box(ink, s * start, i, z, 12, 2, 12);
   }
 }
-function command(m: PortBatch, l: PortBatch) {
-  const z = habitat.z;
-  m.drum(silver, 0, z, 68, 88, 84, 94, 64);
-  for (const [y, r, h] of [
-    [88, 94, 21],
-    [109, 92, 20],
-    [129, 73, 22],
-    [151, 51, 18],
-    [169, 32, 14],
-  ] as const) {
-    m.drum(ink, 0, z, y, y + 3, r - 4, r, 64);
-    m.drum(bone, 0, z, y + 3, y + 5, r, r, 64);
-    l.drum(amber, 0, z, y + 5, y + h - 5, r - 3, r - 2, 64);
-    m.drum(teal, 0, z, y + h - 5, y + h - 3, r, r, 64);
-    m.drum(bone, 0, z, y + h - 3, y + h, r, r - 6, 64);
-    for (let k = 0; k < 16; k++) {
-      const a = (k * Math.PI) / 8;
-      m.box(silver, (r - 2) * Math.cos(a), y + h / 2, z + (r - 2) * Math.sin(a), 2.2, h - 4, 2.2);
+
+// The elevated transfer gallery links the inner passenger gates with each
+// outboard lift. Its sunshade is visible from both the lounge and the apron.
+function transfer(m: PortBatch, l: PortBatch, s: number) {
+  const z = mantaGates[0].z;
+  const outer = mantaGates[1];
+  if (import.meta.env.DEV) component(`solaraExterior/Transfer gallery#${s}`, m, l);
+  const pier = 94 * s;
+  m.box(ink, pier, 5, z, 10, 57, 9);
+  for (const k of [-1, 1]) {
+    m.box(bone, pier + k * 4, 5, z, 2, 57, 11);
+    l.box(amber, pier + k * 2, 5, z + 4.62, 0.45, 53, 0.28);
+  }
+  m.box(teal, pier, 33, (outer.z + z) / 2, 11, 11, outer.z - z);
+  for (const k of [-1, 1]) {
+    m.box(bone, pier, 33 + k * 5, (outer.z + z) / 2, 12, 2, outer.z - z);
+    for (let i = 0; i < 11; i++) {
+      l.box(i % 3 ? '#eda450' : '#ffce87', pier + k * 5.6, 33, z + 4 + i * 7, 0.38, 4, 6);
     }
   }
-  m.drum(bone, 0, z, 183, 192, 25, 12);
-  for (const x of [-35, -19, 0, 19, 35]) {
-    const base = Math.abs(x) > 30 ? 169 : 182,
-      top = x === 0 ? 241 : 205 - 0.4 * x;
-    m.drum(teal, x, z, base, base + 11, 5, 3);
-    m.drum(silver, x, z, base + 11, top, 1.9, 0.72, 8);
-    l.box('#ff3423', x, top, z, 2.3, 2.3, 2.3);
-    for (let h = base + 15; h < top - 4; h += 7) m.box(gold, x, h, z, 4, 1.4, 4);
-  }
-  for (const s of [-1, 1]) {
-    m.drum(silver, s * 61, z, 150, 157, 6, 6);
-    m.drum(bone, s * 61, z, 157, 164, 9, 6);
-    m.drum(bone, s * 61, z, 164, 166, 6, 2);
-  }
-}
-function solar(m: PortBatch, s: number) {
-  const p = solarWing;
-  m.box(silver, s * 93, 141, -166, 13, 11, 128);
-  m.box(ink, p.x * s, 144, p.z, p.span, 5, 6);
-  // Four panels on each side of the drive shaft, with a 4 m service gap.
-  const pitchX = p.span / 4,
-    pitchZ = p.depth / 2;
-  for (let i = 0; i < 4; i++)
-    for (let j = 0; j < 2; j++) {
-      const u = (i - 1.5) * pitchX,
-        v = (j - 0.5) * pitchZ;
-      placeSolaraArray(
-        m,
-        [s * p.x + u, p.y - v * Math.sin(p.pitch), p.z + v * Math.cos(p.pitch)],
-        `${s}-${i}-${j}`,
-      );
+  const span = outer.start - 94,
+    x = (s * (outer.start + 94)) / 2;
+  m.box(ink, x, 33, outer.z, span, 13, 12);
+  for (const k of [-1, 1]) {
+    m.box(bone, x, 33 + k * 5.7, outer.z, span, 2.1, 13);
+    m.box(gold, x, 33 + k * 4.4, outer.z, span, 0.52, 12.6);
+    for (let i = 0; i < 29; i++) {
+      const u = s * (97 + i * 5);
+      l.pane(i % 3 ? '#eda450' : '#ffce87', u, 33, outer.z + 6.04 * k, 4.5, 5, k);
     }
+    m.box(teal, x, 33, outer.z + 6.1 * k, span, 0.45, 0.28);
+  }
+  for (const u of [94, 133, 208]) {
+    m.box(teal, s * u, 35, outer.z, 15, 20, 16);
+    m.box(bone, s * u, 36, outer.z, 12, 20, 17);
+    m.box(ink, s * u, 36, outer.z, 9, 16, 17.4);
+    l.box(amber, s * u, 34, outer.z, 1.3, 11, 18);
+    m.box(ink, s * u, 56, outer.z, 8, 35, 8);
+    m.box(bone, s * u, 56, outer.z, 6, 36, 9);
+  }
+
+  // A double skin folds over the passenger bridge. No transparent sorting
+  // or individual light sources are required for its recessed soffit.
+  const at = (u: number, t: number, lower: boolean): Point => {
+    const f = (Math.abs(u) - 42) / 210;
+    const rise = Math.sin(f * Math.PI);
+    const y = 3 + 3 * rise + Math.sin(Math.PI * t) * rise * 6;
+    return [u, y - (lower ? 2.2 : 0), z + (16 + 6 * rise) * (1 - 2 * t)];
+  };
+  for (let i = 42; i < 252; i += 5) {
+    const a = s > 0 ? i : -i - 5,
+      b = a + 5;
+    for (let j = 0; j < 6; j++) {
+      const t = j / 6,
+        u = (j + 1) / 6;
+      m.face(bone, at(a, t, false), at(b, t, false), at(b, u, false), at(a, u, false));
+      m.face('#645249', at(a, u, true), at(b, u, true), at(b, t, true), at(a, t, true));
+    }
+    m.face('#da381d', at(a, 0, true), at(b, 0, true), at(b, 0, false), at(a, 0, false));
+    m.face(gold, at(a, 1, false), at(b, 1, false), at(b, 1, true), at(a, 1, true));
+    m.beam(bone, at(a, 0, false), at(b, 0, false), 0.9);
+    l.beam(amber, at(a, 0.06, true), at(b, 0.06, true), 0.46);
+  }
+  for (const u of [42, 252]) {
+    const a = u * s;
+    const b = u === 42 ? 1 : 0,
+      c = 1 - b;
+    const f = s > 0 ? b : c,
+      g = s > 0 ? c : b;
+    m.face(bone, at(a, f, true), at(a, g, true), at(a, g, false), at(a, f, false));
+  }
+  for (const u of [53, 139]) {
+    const top = at(u, 0, true)[1];
+    const x = u * s;
+    m.box(teal, x, (top - 25) / 2, z, 4, top + 25, 6);
+    for (const k of [-1, 1]) {
+      m.box(bone, x + 1.6 * k, (top - 25) / 2, z, 1.5, top + 25, 7);
+      m.beam(silver, [x, top - 12, z], [x + k * 9, top + 2, z], 1, 2);
+    }
+    l.box(amber, x, (top - 24) / 2, z + 3.1, 0.64, top + 18, 0.3);
+  }
 }
+
 export function pier(m: PortBatch, l: PortBatch, s: number) {
   const x = s * 290;
   m.box(ink, x, -19, 83, 74, 16, 80);
@@ -167,20 +213,15 @@ export function pier(m: PortBatch, l: PortBatch, s: number) {
       m.box(gold, x + side * 35, -8.4, 70 + i * 9, 2, 1, 4);
       l.box(amber, x + side * 34, -7.8, 70 + i * 9, 1, 0.4, 3);
     }
-    m.box(bone, s * 180, -12 + side * 9, 56, 158, 4.2, 25);
   }
-  m.box(teal, s * 180, -12, 56, 158, 16, 19);
-  for (let i = 0; i < 10; i++) {
-    const a = 102 + i * 15,
-      b = i % 2 ? 7 : -7;
-    m.beam(silver, [s * a, -12 + b, 67], [s * (a + 15), -12 - b, 67], 2, 2);
-    l.box(amber, s * a, -2, 68, 5, 1, 1);
-  }
-  m.box(teal, s * 245, 67, 62, 17, 150, 19);
+  // Suspend each existing landing apron from the wing, leaving the forward
+  // sightline through to the working passenger bridges clear.
+  m.box(teal, x, 58, 44, 12, 94, 13);
   for (const k of [-1, 1]) {
-    m.box(silver, s * 245 + k * 6, 67, 72, 2, 144, 2);
-    l.box(amber, s * 245 + k * 4, 68, 71.8, 1, 123, 1);
-    m.beam(silver, [s * 245, 104, 62], [s * (245 + k * 14), 139, 62], 5, 13);
+    m.box(bone, x + k * 5, 58, 44, 3, 94, 14);
+    m.box(gold, x, 58, 44 + 6.6 * k, 6, 92, 0.4);
+    l.box(amber, x, 58, 44 + 6.98 * k, 1.3, 92, 0.42);
+    m.beam(silver, [x, 65, 44], [x + k * 17, 105, 44], 4, 6);
     m.box(silver, x + k * 30, -17, 123.5, 12, 10, 2);
     l.box(amber, x + k * 30, -17, 125, 8, 2, 1.3);
     m.box(teal, x + k * 30, -17, 125, 1.3, 6, 1.5);
@@ -190,24 +231,25 @@ export function pier(m: PortBatch, l: PortBatch, s: number) {
     }
   }
 
-  for (let j = 0; j < 10; j++) m.box(bone, s * 245, j * 14, 62, 21, 2, 22);
+  for (let j = 0; j < 4; j++) m.box(ink, x, 20 + j * 18, 44, 15, 2, 16);
+  gate(m, l, s, false);
+  gate(m, l, s, true);
+  transfer(m, l, s);
 }
 export function solaraExterior() {
   const m = new PortBatch(),
-    l = new PortBatch();
+    l = new CabinLights();
   m.section('ring');
   l.section('ring');
-  if (import.meta.env.DEV) component('solaraExterior/Habitation ring', m, l);
-  wheel(m, l);
+  for (const s of [-1, 1]) mantaWing(m, l, s);
   m.section('command');
   l.section('command');
-  if (import.meta.env.DEV) component('solaraExterior/Command hub', m, l);
+  if (import.meta.env.DEV) component('solaraExterior/Control tower', m, l);
   command(m, l);
   m.section('solar');
   l.section('solar');
   for (const s of [-1, 1]) {
-    if (import.meta.env.DEV) m.source(`solaraExterior/Array mount#${s}`);
     solar(m, s);
   }
-  return { hull: m.build(true), windows: l.build() };
+  return { hull: m.build(true), windows: l.finish() };
 }

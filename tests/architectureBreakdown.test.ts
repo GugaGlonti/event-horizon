@@ -9,13 +9,15 @@ import {
   Vector3,
 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { orbitalSite, walkingPorts } from '@/engine/characters/walkingPorts';
 import { generateCityLayout } from '@/engine/planetary/cityLayout';
 import { yawRotation } from '@/engine/planetary/cityPlan';
 import { MAIN_REALM } from '@/engine/realms/realmWorlds';
-import { areasFor } from '@/engine/realms/structureAreas';
+import { areasFor, sectionRange, selectedAreas } from '@/engine/realms/structureAreas';
 import { sites } from '@/engine/realms/structureSites';
 import { instanceSelection } from '@/features/planets/rendering/inspectionInstances';
 import { urbanGeometry } from '@/features/planets/rendering/urbanGeometry';
+import { berthMarkings } from '@/features/stations/berthMarkings';
 import { havenGeometry } from '@/features/stations/havenGeometry';
 import { portGeometry } from '@/features/stations/heliosGeometry';
 import { solaraExterior } from '@/features/stations/solaraExterior';
@@ -23,12 +25,14 @@ import { surveyHangar } from '@/features/stations/surveyHangar';
 import {
   groundInventory,
   installedSource,
+  stationInventory,
   streetInventory,
 } from '@/features/structures/architectureInventory';
 import { slices, sourceMask } from '@/features/structures/architectureMask';
 import {
   constructionArea,
   geometryCount,
+  guideSections,
   kitSource,
   locate,
   origins,
@@ -42,6 +46,54 @@ import {
 } from '@/features/structures/architectureMetrics';
 
 describe('Architectural inventory', () => {
+  it.each(sites.filter((site) => site.category === 'Space Stations'))(
+    'assigns $id permanent architecture to its built sections in berth coordinates',
+    (site) => {
+      if (!orbitalSite(site.id)) throw Error('Missing orbital deck');
+      const areas = areasFor(site);
+      const survey = new Survey();
+      const station = MAIN_REALM.systems
+        .flatMap((s) => s.stations ?? [])
+        .find((s) => s.id === walkingPorts[site.id].station);
+      const berth = station?.ports[0];
+      if (!station || !berth) throw Error('Missing berth');
+      expect(berth.id).toBe(walkingPorts[site.id].ports[0]);
+      const { geometry } = berthMarkings(station);
+      try {
+        const sections = guideSections(station.id, geometry.userData.sources);
+        const count = geometryCount(geometry);
+        expect(sectionRange(sections, count, selectedAreas(areas, 'dock'))).toEqual({
+          start: 0,
+          count,
+        });
+        expect(sectionRange(sections, count, selectedAreas(areas, 'hangar'))).toEqual({
+          start: 0,
+          count: sections[1]?.start,
+        });
+      } finally {
+        geometry.dispose();
+      }
+      stationInventory(survey, new Matrix4().makeTranslation(...berth.position).invert(), site.id);
+      const rows = survey.result();
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) {
+        expect(row.origin, row.id).not.toBe('Unclassified');
+        expect(
+          areas.some((a) => a.id === row.area),
+          row.id,
+        ).toBe(true);
+        expect(row.triangles, row.id).toBeGreaterThan(0);
+      }
+      const room =
+        site.id === 'orbital' ? 'lounge' : site.id === 'eclipse' ? 'observatory' : 'hall';
+      const view = site.views[2];
+      if (!view || !('eye' in view)) throw Error('Missing room view');
+      expect(
+        scoped(rows, areas, room).some((r) => r.bounds.containsPoint(new Vector3(...view.eye))),
+      ).toBe(true);
+      expect(rows.some((r) => r.kit?.id === '20')).toBe(true);
+    },
+  );
   it('measures a pitched road and a rotated elevated deck in berth coordinates', () => {
     const rime = MAIN_REALM.systems
       .flatMap((s) => s.bodies.flatMap((b) => b.settlements ?? []))

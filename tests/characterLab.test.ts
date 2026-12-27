@@ -366,7 +366,7 @@ describe('character flight fixtures', () => {
     const lab = resolveRealm(CHARACTER_LAB_ID, true);
     if (!lab) throw new Error('No lab');
     expect(lab.metadata.multiplayer).toBe(false);
-    expect(lab.systems.map((s) => s.id)).toEqual(['solara', 'vesper']);
+    expect(lab.systems.map((s) => s.id)).toEqual(['solara', 'vesper', 'nivalis', 'kharon']);
     const ids = new Set();
     for (const scenario of lab.scenarios) {
       const session = new FlightSession(lab, scenario, scenario.systemId, scenario.time, true);
