@@ -1,42 +1,26 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
 export function useRealmScroll(count: number) {
-  const row = useRef<HTMLDivElement>(null);
+  const grid = useRef<HTMLDivElement>(null);
   const slider = useRef<HTMLInputElement>(null);
-  const [view, setView] = useState({ first: 1, last: 1, start: true, end: true });
+  const [view, setView] = useState({ start: true, end: true });
 
   useLayoutEffect(() => {
-    const strip = row.current;
+    const strip = grid.current;
     const range = slider.current;
     if (!strip || !range || !count) return;
-    // Equal-sized search results can replace every card without changing the count.
-    const cards = strip.getElementsByTagName('button');
     strip.scrollLeft = 0;
 
-    // Keep pixel-level motion in the native slider. React only needs the visible card numbers.
+    // Keep pixel-level motion in the native slider. React only needs the scroll limits.
     let previous: typeof view | undefined;
     const sync = () => {
       const limit = strip.scrollWidth - strip.clientWidth;
       const left = Math.max(0, Math.min(strip.scrollLeft, limit));
-      const right = left + strip.clientWidth;
-      let first = 1;
-      let last = count;
-      for (const card of cards) {
-        if (card.offsetLeft < left - 1) first++;
-        if (card.offsetLeft + card.offsetWidth > right + 1) last--;
-      }
-      first = Math.min(first, count);
-      last = Math.max(first, last);
       range.value = String(left);
       const start = left <= 1;
       const end = left >= limit - 1;
-      if (
-        first !== previous?.first ||
-        last !== previous.last ||
-        start !== previous.start ||
-        end !== previous.end
-      ) {
-        previous = { first, last, start, end };
+      if (start !== previous?.start || end !== previous.end) {
+        previous = { start, end };
         setView(previous);
       }
     };
@@ -71,7 +55,7 @@ export function useRealmScroll(count: number) {
   }, [count]);
 
   function step(direction: -1 | 1) {
-    const strip = row.current;
+    const strip = grid.current;
     if (!strip) return;
     const cards = Array.from(strip.querySelectorAll('button'));
     const target =
@@ -84,5 +68,5 @@ export function useRealmScroll(count: number) {
     });
   }
 
-  return { row, slider, view, step };
+  return { grid, slider, view, step };
 }

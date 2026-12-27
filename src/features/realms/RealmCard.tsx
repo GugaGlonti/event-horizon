@@ -73,22 +73,32 @@ export function RealmArrow({ back = false }: { back?: boolean }) {
   );
 }
 
-function navigate(event: KeyboardEvent<HTMLButtonElement>) {
+function navigate(event: KeyboardEvent<HTMLButtonElement>, columns: number) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const card = event.currentTarget;
-  let next: Element | null | undefined;
+  const grid = card.parentElement;
+  if (!grid) return;
+  const cards = Array.from(grid.children);
+  const index = cards.indexOf(card);
+  let next: Element | undefined;
   switch (event.key) {
     case 'ArrowLeft':
-      next = card.previousElementSibling;
+      if (index % columns !== 0) next = cards[index - 1];
       break;
     case 'ArrowRight':
-      next = card.nextElementSibling;
+      if ((index + 1) % columns !== 0) next = cards[index + 1];
+      break;
+    case 'ArrowUp':
+      next = cards[index - columns];
+      break;
+    case 'ArrowDown':
+      next = cards[index + columns];
       break;
     case 'Home':
-      next = card.parentElement?.firstElementChild;
+      next = cards[0];
       break;
     case 'End':
-      next = card.parentElement?.lastElementChild;
+      next = cards.at(-1);
       break;
     default:
       return;
@@ -99,12 +109,14 @@ function navigate(event: KeyboardEvent<HTMLButtonElement>) {
 
 export function RealmCard({
   realm,
+  columns,
   number,
   resume,
   recent,
   onEnter,
 }: {
   realm: RealmMetadata;
+  columns: number;
   number: string;
   resume: boolean;
   recent: boolean;
@@ -120,12 +132,11 @@ export function RealmCard({
       aria-label={`${action} ${main ? title : realm.name}`}
       aria-describedby={`details-${realm.id}`}
       onClick={onEnter}
-      onKeyDown={navigate}
+      onKeyDown={(event) => navigate(event, columns)}
       onFocus={(event) =>
         event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })
       }
-      className={`group relative flex min-h-[clamp(24.25rem,54svh,30rem)] flex-none
-        basis-[min(100%,max(16rem,30%))] cursor-pointer flex-col overflow-hidden border text-left
+      className={`group @container relative flex min-w-0 cursor-pointer flex-col overflow-hidden border text-left
         transition-colors hover:border-phosphor hover:bg-[#0f241a] motion-reduce:transition-none
         focus-visible:outline-none focus-visible:after:absolute focus-visible:after:inset-px
         focus-visible:after:border-2 focus-visible:after:border-focus
@@ -138,13 +149,13 @@ export function RealmCard({
           height="520"
           alt=""
           draggable={false}
-          className="h-[clamp(11rem,25svh,14rem)] w-full object-cover"
+          className="h-[clamp(4rem,27svh-6.75rem,10rem)] w-full object-cover @xs:h-[clamp(11rem,25svh,14rem)]"
         />
         <span className="absolute inset-0 bg-[repeating-linear-gradient(transparent_0_2px,#0002_2px_3px)]" />
         <span
           className={`absolute inset-x-0 top-0 flex h-[55%] items-baseline gap-2
-            bg-linear-to-b from-console/75 via-console/60 via-[1.75rem] to-transparent px-4.5 pt-3.5
-            text-[13px]/4 font-bold uppercase tracking-[0.12em] text-shadow-[0_1px_3px_black]
+            bg-linear-to-b from-console/75 via-console/60 via-[1.75rem] to-transparent px-3 pt-2.5 @xs:px-4.5 @xs:pt-3.5
+            text-xs/4 font-bold uppercase tracking-widest @xs:text-[13px] text-shadow-[0_1px_3px_black]
             ${main ? 'text-phosphor' : 'text-instrument'}`}
         >
           <span
@@ -155,23 +166,25 @@ export function RealmCard({
         </span>
       </span>
       <span
-        className={`mx-4.5 mt-2 text-[clamp(1.3125rem,2.4vw,1.625rem)] font-bold leading-tight tracking-tight ${main ? 'text-phosphor' : 'text-[#d6ffe0]'}`}
+        className={`mx-2.5 mt-1 text-[clamp(1rem,8cqw,1.375rem)] font-bold leading-tight tracking-tight
+          @xs:mx-4.5 @xs:mt-2 @xs:text-[1.625rem] ${main ? 'text-phosphor' : 'text-[#d6ffe0]'}`}
       >
         {title}
       </span>
       <span
         id={`details-${realm.id}`}
-        className="mx-4.5 mt-2 flex grow flex-col gap-4 pb-3 text-sm text-[#a1c9af]"
+        className="mx-2.5 mt-1.5 flex grow flex-col gap-2 pb-2.5 text-[13px]/4
+          @xs:mx-4.5 @xs:gap-4 @xs:pb-3 @xs:text-sm text-[#a1c9af]"
       >
         <span className="max-w-[38ch] text-pretty">{description}</span>
-        <span className="mt-auto text-[11px] uppercase tracking-wider text-phosphor-dim">
+        <span className="mt-auto text-[11px]/3.5 uppercase tracking-wide text-phosphor-dim">
           {realm.multiplayer ? 'Offline / Multiplayer' : 'Offline'} ·{' '}
           {main ? (resume ? 'Saved' : 'Saves system') : 'Disposable'}
           {!main && recent && ' · Recently visited'}
         </span>
       </span>
       <span
-        className={`flex min-h-12 w-full items-center justify-between border-t px-4.5 text-[13px]
+        className={`flex min-h-9 w-full items-center justify-between border-t px-3 text-[13px] @xs:min-h-12 @xs:px-4.5
           font-bold uppercase tracking-widest group-hover:border-phosphor group-hover:bg-phosphor
           group-hover:text-console group-focus-visible:bg-phosphor group-focus-visible:text-console
           ${main ? 'border-phosphor bg-phosphor text-console group-hover:bg-focus' : 'border-line text-phosphor'}`}

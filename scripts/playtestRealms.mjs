@@ -2113,7 +2113,7 @@ try {
     await button(page, 'Resume Main Universe').waitFor();
     await search.fill('missing realm');
     assert.equal(await cards.count(), 0);
-    assert(await button(page, 'Next realm').isDisabled());
+    assert.equal(await button(page, 'Next realm').count(), 0);
     await search.fill('');
     await page.evaluate(async () => {
       await document.fonts.ready;
@@ -2122,11 +2122,20 @@ try {
     const positions = await cards.evaluateAll((nodes) =>
       nodes.map((node) => node.getBoundingClientRect().top),
     );
-    assert.equal(new Set(positions).size, 1);
-    assert(await button(page, 'Previous realm').isDisabled());
+    const columns = Math.ceil(positions.length / 2);
+    assert.equal(new Set(positions).size, 2);
+    assert(positions.slice(0, columns).every((top) => top === positions[0]));
+    assert(positions[columns] > positions[0]);
+    assert(await cards.last().evaluate((card) => card.getBoundingClientRect().right <= innerWidth));
     await search.blur();
     await page.screenshot({ path: join(output, 'launcher.png'), fullPage: true });
-    // Swipes over a card scroll the row natively. A vertical wheel uses the carousel handler.
+    await cards.nth(1).press('ArrowDown');
+    assert(await cards.nth(columns + 1).evaluate((node) => node === document.activeElement));
+    await page.keyboard.press('ArrowUp');
+    assert(await cards.nth(1).evaluate((node) => node === document.activeElement));
+    // Narrow windows scroll both rows together.
+    await page.setViewportSize({ width: 960, height: 768 });
+    await page.getByRole('button', { name: 'Previous realm', disabled: true }).waitFor();
     await cards.first().hover();
     await page.mouse.wheel(120, 0);
     await page.getByRole('button', { name: 'Previous realm', disabled: false }).waitFor();
@@ -2144,6 +2153,7 @@ try {
     await page.keyboard.press('Home');
     assert(await cards.first().evaluate((node) => node === document.activeElement));
     await page.getByRole('button', { name: 'Previous realm', disabled: true }).waitFor();
+    await page.setViewportSize(options.viewport);
     await page.route(
       '**/src/app/App.tsx*',
       async (route) => {

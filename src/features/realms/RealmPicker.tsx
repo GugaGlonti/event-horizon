@@ -36,19 +36,18 @@ export function RealmPicker({
     ].some((text) => text.toLowerCase().includes(term));
   });
   const mainSaved = lastMainSystem();
-  const { row, slider, view, step } = useRealmScroll(matching.length);
+  const columns = Math.min(matching.length, Math.ceil(REALMS.length / 2));
+  const { grid, slider, view, step } = useRealmScroll(matching.length);
   const canScroll = matching.length > 1 && !(view.start && view.end);
-  const numbers =
-    view.first === view.last ? pad(view.first) : `${pad(view.first)}–${pad(view.last)}`;
   return (
     <main
       aria-label="Realm selection"
       className="flex min-h-svh items-center bg-space bg-[radial-gradient(ellipse_at_82%_0%,#14362e,transparent_58%)] font-mono text-phosphor"
     >
       <div
-        className={`mx-auto w-full min-w-0 px-[4vw] py-3 xl:px-12 ${testsEnabled ? 'max-w-[96rem]' : 'max-w-lg'}`}
+        className={`mx-auto w-full min-w-0 px-[3vw] py-3 [@media(max-height:680px)]:py-1.5 ${testsEnabled ? 'max-w-[110rem]' : 'max-w-lg'}`}
       >
-        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-3">
           <div>
             <p className="flex items-center gap-2.5 text-xs uppercase tracking-[0.28em] text-phosphor-dim">
               <svg
@@ -69,7 +68,7 @@ export function RealmPicker({
               </svg>
               Event Horizon
             </p>
-            <h1 className="mt-3 text-[clamp(2.375rem,5vw,3.5rem)] font-bold leading-none tracking-tight">
+            <h1 className="mt-2 text-[clamp(2.375rem,4vw,3.5rem)] font-bold leading-none tracking-tight">
               Select realm
             </h1>
           </div>
@@ -96,28 +95,32 @@ export function RealmPicker({
                     placeholder="Search realms"
                     value={query}
                     onChange={(event) => {
-                      if (row.current) row.current.scrollLeft = 0;
+                      if (grid.current) grid.current.scrollLeft = 0;
                       setQuery(event.target.value);
                     }}
                     className="w-[clamp(8rem,15vw,11.5rem)] text-sm text-focus outline-none placeholder:text-phosphor-dim"
                   />
                 </label>
-                <InstrumentButton
-                  aria-label="Previous realm"
-                  className="h-10 w-11"
-                  disabled={!canScroll || view.start}
-                  onClick={() => step(-1)}
-                >
-                  <RealmArrow back />
-                </InstrumentButton>
-                <InstrumentButton
-                  aria-label="Next realm"
-                  className="h-10 w-11"
-                  disabled={!canScroll || view.end}
-                  onClick={() => step(1)}
-                >
-                  <RealmArrow />
-                </InstrumentButton>
+                {canScroll && (
+                  <>
+                    <InstrumentButton
+                      aria-label="Previous realm"
+                      className="h-10 w-11"
+                      disabled={view.start}
+                      onClick={() => step(-1)}
+                    >
+                      <RealmArrow back />
+                    </InstrumentButton>
+                    <InstrumentButton
+                      aria-label="Next realm"
+                      className="h-10 w-11"
+                      disabled={view.end}
+                      onClick={() => step(1)}
+                    >
+                      <RealmArrow />
+                    </InstrumentButton>
+                  </>
+                )}
               </>
             )}
           </div>
@@ -131,8 +134,14 @@ export function RealmPicker({
           </p>
         )}
         <div
-          ref={row}
-          className={`relative mt-6 flex gap-4 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${testsEnabled ? '' : '[&>button]:basis-full'}`}
+          ref={grid}
+          className="relative mt-4 [@media(max-height:680px)]:mt-2 grid auto-rows-fr gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          style={{
+            gridTemplateColumns:
+              testsEnabled && columns
+                ? `repeat(${columns}, minmax(min(100%, 11.875rem), 24rem))`
+                : '1fr',
+          }}
         >
           {matching.map((realm) => {
             const systemId = realm.id === MAIN_REALM_ID ? mainSaved : undefined;
@@ -140,6 +149,7 @@ export function RealmPicker({
               <RealmCard
                 key={realm.id}
                 realm={realm}
+                columns={columns}
                 number={pad(REALMS.indexOf(realm) + 1)}
                 resume={Boolean(systemId)}
                 recent={recent.includes(realm.id)}
@@ -159,19 +169,23 @@ export function RealmPicker({
           )}
         </div>
         {testsEnabled ? (
-          <div className="mt-5 flex h-8 items-center gap-4 text-xs tracking-widest text-phosphor-dim">
+          <div
+            className={
+              canScroll
+                ? 'mt-2 flex h-6 items-center gap-4 text-xs tracking-widest text-phosphor-dim'
+                : 'sr-only'
+            }
+          >
             <span aria-live="polite">
-              <span className="text-phosphor">{matching.length ? numbers : '00'}</span> /{' '}
-              {pad(matching.length)}
+              {pad(matching.length)} {matching.length === 1 ? 'realm' : 'realms'}
             </span>
             <input
               ref={slider}
               type="range"
               aria-label="Scroll through realms"
-              aria-valuetext={`${numbers} of ${matching.length}`}
               disabled={!canScroll}
               onInput={(event) => {
-                if (row.current) row.current.scrollLeft = event.currentTarget.valueAsNumber;
+                if (grid.current) grid.current.scrollLeft = event.currentTarget.valueAsNumber;
               }}
               className="realm-scroll h-6 min-w-0 grow cursor-ew-resize appearance-none outline-focus disabled:invisible"
             />
