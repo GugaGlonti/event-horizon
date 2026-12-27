@@ -672,7 +672,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
     }
     case 'structure-lab': {
       return {
-        systems: [source('solara'), source('vesper'), source('nivalis'), source('kharon')],
+        systems: SYSTEMS,
         startSystemId: 'solara',
         scenarios: [],
       };

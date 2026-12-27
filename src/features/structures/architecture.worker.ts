@@ -1,9 +1,11 @@
-import type { Site } from '@/engine/realms/structureSites';
+import { sites } from '@/engine/realms/structureSites';
 import { inventory } from './architectureInventory';
 
-self.onmessage = async ({ data }: MessageEvent<Site>) => {
+self.onmessage = async ({ data }: MessageEvent<string>) => {
   try {
-    self.postMessage({ rows: await inventory(data) });
+    const site = sites.find((entry) => entry.id === data);
+    if (!site) throw Error(`Missing inspection site ${data}`);
+    self.postMessage({ rows: await inventory(site) });
   } catch (error) {
     self.postMessage({ error: String(error) });
   }

@@ -5,6 +5,8 @@ import { inspectArchitecture } from './inspectArchitecture.mjs';
 import { walkToRelay } from './walkToRelay.mjs';
 
 const [base = 'http://127.0.0.1:43170', output = 'test-results/sites'] = process.argv.slice(2);
+const suite = process.argv[4];
+const stationSuite = suite === 'stations' || suite === 'station-inspection';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({
@@ -16,6 +18,17 @@ const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
 page.setDefaultTimeout(25000);
 const errors = [];
 const report = { viewport, errors, views: {} };
+const stationSystems = {
+  orbital: 'solara',
+  eclipse: 'nivalis',
+  foundry: 'kharon',
+  'vesper-outpost': 'vesper',
+  'meridian-orbital': 'meridian',
+  'pelagia-orbital': 'pelagia',
+  'ignis-orbital': 'ignis',
+  'elysion-orbital': 'elysion',
+};
+const stationIds = Object.keys(stationSystems);
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => {
   if (m.type() === 'error' || /WebGL.*warning|Multiple instances|same key/i.test(m.text()))
@@ -207,7 +220,7 @@ try {
   ]);
   await page.waitForTimeout(500);
   await shot('assemblies');
-  if (process.argv[4] !== 'manta') {
+  if (!stationSuite && suite !== 'manta') {
     await page.keyboard.press('ArrowRight');
     await ready();
     assert.deepEqual(await choices('City'), ['helios', 'haven', 'rime']);
@@ -227,14 +240,14 @@ try {
     assert.equal(await field('Shift speed').count(), 0);
     await ready();
   } else if (process.argv[4] === 'flight') {
-    for (const id of ['helios', 'haven', 'rime', 'orbital', 'eclipse', 'foundry']) {
+    for (const id of ['helios', 'haven', 'rime', ...stationIds]) {
       if (id === 'orbital') {
         await page.setViewportSize({ width: 1060, height: 630 });
         await tab('Space Stations');
         await scope('hangar', 'Authored');
-      } else if (id === 'eclipse' || id === 'foundry') {
+      } else if (id in stationSystems) {
         await choose('Station', id);
-        await scope('hangar', 'Authored');
+        if (id === 'eclipse' || id === 'foundry') await scope('hangar', 'Authored');
       } else if (id !== 'helios') await choose('City', id);
       await ready();
       await choose('Bookmark', '1');
@@ -407,14 +420,14 @@ try {
     await tab('Space Stations');
     await checkMantaDefault();
     await ready();
-  } else if (['stations', 'station-inspection'].includes(process.argv[4])) {
+  } else if (stationSuite) {
     await tab('Space Stations');
-    const stationIds = ['orbital', 'eclipse', 'foundry'];
     assert.deepEqual(await choices('Station'), stationIds);
     for (const id of stationIds) {
       if (process.argv[5] && id !== process.argv[5]) continue;
       await choose('Station', id);
-      if (process.argv[4] === 'station-inspection') {
+      const authoredRoom = { orbital: 'promenade', eclipse: 'observatory', foundry: 'hall' }[id];
+      if (suite === 'station-inspection') {
         await ready();
         await click('Architecture Breakdown');
         const panel = page.getByRole('complementary', { name: 'Architecture Breakdown' });
@@ -424,8 +437,7 @@ try {
         const count = async () => Number(await total.getAttribute('data-total'));
         const combined = await count();
         assert(combined > 0);
-        const area = { orbital: 'promenade', eclipse: 'observatory', foundry: 'hall' }[id];
-        await scope(area, 'Authored');
+        await scope(authoredRoom ?? 'berths', 'Authored');
         const room = await count();
         assert(room > 0 && room < combined);
         await choose('Visibility', 'Isolated');
@@ -444,9 +456,11 @@ try {
           await shot('catwalk-layout');
           await click('Overview');
         }
-        await scope('traffic', 'Authored');
-        await choose('Visibility', 'Isolated');
-        await capture(`${id}-operations`);
+        if (authoredRoom) {
+          await scope('traffic', 'Authored');
+          await choose('Visibility', 'Isolated');
+          await capture(`${id}-operations`);
+        }
         console.log(id, { combined, room });
         continue;
       }
@@ -454,17 +468,17 @@ try {
         if (id === 'orbital') {
           if (index === 0) await checkMantaDefault();
           else await bookmark(index === 1 ? 'East windows' : 'Flight deck');
-        } else await choose('Bookmark', String(index));
+        } else if (authoredRoom) await choose('Bookmark', String(index));
+        else await choose('Bookmark', String([0, 3, 1][index]));
         await ready(index === 1);
         const before = (await read()).worldSeconds;
         await capture(`${id}-${name}`, index === 1, !!process.env.MEASURE_STATIONS);
         const current = await read();
         assert(current.worldSeconds > before);
-        assert.equal(
-          current.systemId,
-          { orbital: 'solara', eclipse: 'nivalis', foundry: 'kharon' }[id],
-        );
-        assert.equal((await read()).berth, id === 'orbital' ? 'hangar-1' : 'berth-1');
+        assert.equal(current.systemId, stationSystems[id]);
+        const berth =
+          id === 'orbital' ? 'hangar-1' : id === 'vesper-outpost' ? 'freight-1' : 'berth-1';
+        assert.equal(current.berth, berth);
       }
     }
   } else if (process.argv[4] === 'architecture') {
@@ -531,7 +545,7 @@ try {
     }
     await tab('Space Stations');
     await field('Station').waitFor();
-    assert.deepEqual(await choices('Station'), ['orbital', 'eclipse', 'foundry']);
+    assert.deepEqual(await choices('Station'), stationIds);
     await capture('orbital', false, true);
     await checkMantaDefault();
     await scope('promenade', 'Authored');

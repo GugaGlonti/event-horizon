@@ -1,7 +1,6 @@
 import { lazy, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { prepareFlightSession } from '@/app/App';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
-import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { transitPose } from '@/engine/planetary/urbanTransit';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
 import {
@@ -294,7 +293,7 @@ export default function DestinationLaboratory({
               >
                 {options.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {walkingPorts[s.id].name}
+                    {s.name}
                   </option>
                 ))}
               </select>
@@ -333,7 +332,7 @@ export default function DestinationLaboratory({
                 {piloting ? (
                   <option value={0}>
                     {site.category === 'Space Stations'
-                      ? areas.find((a) => a.id === 'hangar')?.name
+                      ? (areas.find((a) => a.id === 'hangar')?.name ?? site.station.ports[0]?.name)
                       : 'Pad 01'}
                   </option>
                 ) : (
@@ -614,9 +613,10 @@ function SiteScene({
   const walking = !piloting && 'anchor' in view;
   const [scenario] = useState(() => siteScenario(site, piloting ? 'Flight' : view, light));
   const [coveredBody, revealSurface] = useState<string>();
+  const body = site.station.parentId;
   const [inspection] = useState(() =>
-    site.category === 'Cities' && !piloting && !walking
-      ? new SurfaceInspection(walkingPorts[site.id].body)
+    site.category === 'Cities' && body && !piloting && !walking
+      ? new SurfaceInspection(body)
       : null,
   );
   useEffect(() => {
@@ -686,7 +686,7 @@ function SiteScene({
                       filter={filter}
                       areas={areas}
                       area={area}
-                      station={walkingPorts[site.id].station}
+                      station={site.station.id}
                       visibility={visibility}
                     />
                   )}
@@ -705,7 +705,7 @@ function SiteScene({
                 </SpaceScene>
               </InspectionDetail.Provider>
             </SurfaceReadyContext.Provider>
-            {site.category === 'Cities' && coveredBody !== walkingPorts[site.id].body && (
+            {site.category === 'Cities' && coveredBody !== body && (
               <div
                 role="status"
                 className="absolute inset-0 z-10 grid place-items-center bg-[#06141a] text-[#9dd5c4]"

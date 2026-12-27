@@ -126,10 +126,10 @@ and are recoverable from a room snapshot during reconnect.
    approaches. Include a blocked lane, recovery and a reconnect. For new visuals
    extend `civilianFleet` and `OrbitalOperations`. The departure display uses the
    real board rows. Solara arrival cues use the flight mix and comms controls.
-5. Register disposable starts in `stationVisits.ts`, inspection bookmarks and
-   event times in `structureSites.ts`, and membership in `structureAreas.ts`.
-   The lab reads the catalogue station directly. Keep inspection cameras and times in
-   the bookmarks. Use the same station definition for pilots and inspection.
+5. The Structure Laboratory lists new orbital stations from the Main catalogue
+   automatically. For a custom tour, add bookmarks and event times in
+   `structureSites.ts` and construction sections in `structureAreas.ts`. Use
+   `stationVisits.ts` for additional Character & Interior Laboratory starts.
    Verify isolation, walkthrough, flight and cleanup on repeated site changes.
 
 ## Reproducing the checks

@@ -1,7 +1,6 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { sites } from '@/engine/realms/structureSites';
 import TerrainInspection, {
   SurveyMetrics,
@@ -19,8 +18,8 @@ describe('Terrain & Foundations', () => {
         return;
       }
       const { body, city } = surveySite(site);
-      expect(body.id).toBe(walkingPorts[site.id].body);
-      expect(`${city.id}-spaceport`).toBe(walkingPorts[site.id].station);
+      expect(body.id).toBe(site.station.parentId);
+      expect(`${city.id}-spaceport`).toBe(site.station.id);
       const html = renderToStaticMarkup(
         createElement(TerrainInspection, {
           site,

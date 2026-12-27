@@ -23,10 +23,11 @@ tests. Each visit creates its own moving fixtures and occupancy state.
 
 **Cities** opens a citywide view of Port Helios, Pelagos Haven or Rime Survey.
 Choose **District / Facility → Spaceport — The Listening Post** at Rime to see the
-port and its walking bookmarks. **Space Stations** opens Solara Orbital, Nivalis
-Observatory or Kharon Refinery. At Nivalis and Kharon, choose **Station operations**
-for timed arrivals, docking and cargo loading. See [Orbital stations](orbital-stations.md)
-for the production walking routes and the live gate clocks.
+port and its walking bookmarks. **Space Stations** lists every orbital station from the
+Main Universe catalogue. Standard stations offer exterior and berth views, a walkthrough of
+the station exchange and a flight start at the first berth. At Solara, Nivalis and Kharon,
+choose **Station operations** for timed arrivals, docking and cargo loading. See
+[Orbital stations](orbital-stations.md) for the production walking routes and gate clocks.
 
 **Space Stations → Solara Orbital** opens the six-pad Manta directly.
 **Three-quarter**, **Above** and **Rear entrance**

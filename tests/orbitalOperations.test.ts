@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { siteScenario, sites } from '@/engine/realms/structureSites';
 import {
   foundryHoist,
@@ -16,8 +15,8 @@ const places = new Set(
     s.bodies.flatMap((b) => [b.name, ...(b.settlements ?? []).map((c) => c.name)]),
   ),
 );
-describe.each(sites.filter((s) => s.category === 'Space Stations'))('Operations at $id', (s) => {
-  const station = walkingPorts[s.id].station;
+describe.each(sites.filter((s) => orbitalGates(s.station.id).length))('Operations at $id', (s) => {
+  const station = s.station.id;
   it('uses catalogued calls and fits rendered vehicles in the authority envelopes', () => {
     const roster = orbitalGates(station)[0]?.services ?? [];
     expect(roster.length).toBeGreaterThan(0);

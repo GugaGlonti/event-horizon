@@ -1,10 +1,8 @@
 import { Vector3 } from 'three';
 import { expect, it } from 'vitest';
-import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { bodyRotation, surfaceDirection } from '@/engine/planetary/coordinates';
 import { skyAt } from '@/engine/planetary/telemetry';
 import { atmosphericDensity, surfaceHeight } from '@/engine/planetary/terrain';
-import { MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { sites } from '@/engine/realms/structureSites';
 import { RenderOrigin } from '@/engine/world/RenderOrigin';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
@@ -13,11 +11,10 @@ import { SurfaceInspection } from '@/features/planets/rendering/surfaceInspectio
 it.each(sites.filter((s) => s.category === 'Cities'))(
   'tracks the camera above $id through spin and render origin changes',
   (site) => {
-    const port = walkingPorts[site.id];
-    const system = MAIN_REALM.systems.find((s) => s.id === port.system);
-    const body = system?.bodies.find((b) => b.id === port.body);
-    const anchor = system?.stations?.find((s) => s.id === port.station)?.surfaceAnchor;
-    if (!system || !body || !anchor) throw Error('Missing city anchor');
+    const { station, system } = site;
+    const body = system.bodies.find((b) => b.id === station.parentId);
+    const anchor = station.surfaceAnchor;
+    if (!body || !anchor) throw Error('Missing city anchor');
     const local = surfaceDirection(anchor.latitude, anchor.longitude);
     const radius = body.radius + surfaceHeight(body, local);
     const inspection = new SurfaceInspection(body.id);

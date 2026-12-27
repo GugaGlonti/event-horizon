@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { walkingPorts } from '@/engine/characters/walkingPorts';
+import { orbitalSite } from '@/engine/characters/walkingPorts';
 import { generateCityLayout } from '@/engine/planetary/cityLayout';
-import { MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { areasFor, selectedAreas } from '@/engine/realms/structureAreas';
 import { sites } from '@/engine/realms/structureSites';
 import { districtCircuit } from '@/features/planets/rendering/cityCircuits';
@@ -27,11 +26,10 @@ describe.each(sites)('$id inspection hierarchy', (site) => {
   });
   if (site.category === 'Cities') {
     it('resolves every generated building to the same district in drawing and collision', () => {
-      const p = walkingPorts[site.id];
-      const c = MAIN_REALM.systems
-        .find((s) => s.id === p.system)
-        ?.bodies.find((b) => b.id === p.body)
-        ?.settlements?.find((c) => `${c.id}-spaceport` === p.station);
+      const { station, system } = site;
+      const c = system.bodies
+        .find((b) => b.id === station.parentId)
+        ?.settlements?.find((c) => `${c.id}-spaceport` === station.id);
       if (!c) throw Error('Missing settlement');
       const layout = generateCityLayout(c);
       const port = areas.find((a) => a.id === 'port');
@@ -94,7 +92,7 @@ describe.each(sites)('$id inspection hierarchy', (site) => {
       }
       expect(areas.some((a) => a.id === 'roads')).toBe(layout.roads.length > 0);
     });
-  } else {
+  } else if (orbitalSite(site.id)) {
     it('matches each flight shape with its construction section', () => {
       expect(site.views[0]).toHaveProperty('eye');
       if (site.id === 'orbital') expect(site.views.some((v) => 'anchor' in v)).toBe(true);
@@ -117,5 +115,14 @@ describe.each(sites)('$id inspection hierarchy', (site) => {
         expect(selectedAreas(areas, 'hangar')).toEqual(new Set(['hangar']));
         expect(areas.find((a) => a.id === 'traffic')?.views).toHaveLength(2);
       });
+  } else {
+    it('exposes station architecture, transfer structures and walking bookmarks', () => {
+      const { boxes } = site.station;
+      expect(areas[0]?.boxes).toBe(boxes);
+      expect(areas.find((a) => a.id === 'exterior')?.boxes).toEqual(boxes.filter((b) => !b.access));
+      const berths = areas.find((a) => a.id === 'berths');
+      expect(berths?.boxes).toEqual(boxes.filter((b) => b.access));
+      expect(berths?.views.some((v) => 'anchor' in v)).toBe(true);
+    });
   }
 });

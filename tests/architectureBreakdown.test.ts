@@ -25,6 +25,7 @@ import { mantaPromenade } from '@/features/stations/mantaPromenade';
 import {
   groundInventory,
   installedSource,
+  inventory,
   stationInventory,
   streetInventory,
 } from '@/features/structures/architectureInventory';
@@ -46,18 +47,16 @@ import {
 } from '@/features/structures/architectureMetrics';
 
 describe('Architectural inventory', () => {
-  it.each(sites.filter((site) => site.category === 'Space Stations'))(
+  it.each(sites.filter((site) => orbitalSite(site.id)))(
     'assigns $id permanent architecture to its built sections in berth coordinates',
     (site) => {
-      if (!orbitalSite(site.id)) throw Error('Missing orbital deck');
+      const { id, station } = site;
+      if (!orbitalSite(id)) throw Error('Missing orbital deck');
       const areas = areasFor(site);
       const survey = new Survey();
-      const station = MAIN_REALM.systems
-        .flatMap((s) => s.stations ?? [])
-        .find((s) => s.id === walkingPorts[site.id].station);
-      const berth = station?.ports[0];
-      if (!station || !berth) throw Error('Missing berth');
-      expect(berth.id).toBe(walkingPorts[site.id].ports[0]);
+      const berth = station.ports[0];
+      if (!berth) throw Error('Missing berth');
+      expect(berth.id).toBe(walkingPorts[id].ports[0]);
       const guides = berthMarkings(station);
       if (!guides) throw Error('Missing orbital guides');
       const { geometry } = guides;
@@ -81,7 +80,7 @@ describe('Architectural inventory', () => {
       } finally {
         geometry.dispose();
       }
-      stationInventory(survey, new Matrix4().makeTranslation(...berth.position).invert(), site.id);
+      stationInventory(survey, new Matrix4().makeTranslation(...berth.position).invert(), id);
       const rows = survey.result();
       expect(rows.length).toBeGreaterThan(0);
       for (const row of rows) {
@@ -104,6 +103,19 @@ describe('Architectural inventory', () => {
         scoped(rows, areas, room).some((r) => r.bounds.containsPoint(new Vector3(...view.eye))),
       ).toBe(true);
       if (site.id !== 'orbital') expect(rows.some((r) => r.kit?.id === '20')).toBe(true);
+    },
+  );
+  it.each(sites.filter((site) => site.station.walkways?.design === 'exchange'))(
+    'measures $id exterior and the transfer galleries',
+    async (site) => {
+      const rows = await inventory(site);
+      const areas = areasFor(site);
+      expect(scoped(rows, areas, 'exterior')[0]).toMatchObject({
+        id: 'StationScene/Orbital structure',
+        origin: 'Shared Assets',
+      });
+      expect(scoped(rows, areas, 'berths').length).toBeGreaterThan(0);
+      expect(rows.every((row) => row.triangles && row.origin !== 'Unclassified')).toBe(true);
     },
   );
   it('measures a pitched road and a rotated elevated deck in berth coordinates', () => {

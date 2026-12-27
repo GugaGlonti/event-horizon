@@ -1,4 +1,4 @@
-import { walkingPorts } from '@/engine/characters/walkingPorts';
+import { orbitalSite } from '@/engine/characters/walkingPorts';
 import { type CityLayout, generateCityLayout } from '@/engine/planetary/cityLayout';
 import { hasMarina, MARINA, type Street } from '@/engine/planetary/cityPlan';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
@@ -7,10 +7,8 @@ import { gardenDeck } from '@/engine/planetary/northGardens';
 import { skywayDeck, skywayZ } from '@/engine/planetary/skyway';
 import { type UrbanPlan, urbanPlan } from '@/engine/planetary/urbanPlan';
 import type { TransitLine } from '@/engine/planetary/urbanTransit';
-import { SOLARA_STATION } from '@/engine/stations/stations';
 import type { StationBox } from '@/engine/stations/stationTypes';
 import type { Position3 } from '@/engine/world/worldTypes';
-import { resolveRealm } from './realmWorlds';
 import { cityViews, type Site, type Viewpoint, view } from './structureSites';
 
 export type Construction = 'Authored' | 'Hybrid' | 'Procedural';
@@ -174,8 +172,9 @@ function slopeView(city: SettlementDefinition, layout: CityLayout, pad: Position
 }
 
 export function areasFor(site: Site): Scope[] {
+  const { station, system } = site;
+  const { boxes } = station;
   if (site.id === 'orbital') {
-    const { boxes } = SOLARA_STATION;
     return [
       {
         id: 'all',
@@ -222,15 +221,39 @@ export function areasFor(site: Site): Scope[] {
       },
     ];
   }
-  const port = walkingPorts[site.id];
-  const system = resolveRealm('structure-lab', true)?.systems.find((v) => v.id === port.system);
-  const station = system?.stations?.find((v) => v.id === port.station);
-  const pad = station?.ports[0];
-  if (!station || !pad) throw Error('Missing inspection berth');
-  const { boxes } = station;
-  if (!station.surfaceAnchor) return stationAreas(site, boxes);
-  const city = system?.bodies
-    .find((b) => b.id === port.body)
+  const pad = station.ports[0];
+  if (!pad) throw Error('Missing inspection berth');
+  if (!station.surfaceAnchor) {
+    if (orbitalSite(site.id)) return stationAreas(site, boxes);
+    return [
+      {
+        id: 'all',
+        name: 'Entire Station',
+        parent: null,
+        status: 'Authored',
+        views: site.views,
+        boxes,
+      },
+      {
+        id: 'exterior',
+        name: 'Exterior',
+        parent: 'all',
+        status: 'Authored',
+        views: site.views.filter((mark) => 'eye' in mark),
+        boxes: boxes.filter((box) => !box.access),
+      },
+      {
+        id: 'berths',
+        name: 'Berths & transfer galleries',
+        parent: 'all',
+        status: 'Authored',
+        views: site.views.slice(1),
+        boxes: boxes.filter((box) => box.access),
+      },
+    ];
+  }
+  const city = system.bodies
+    .find((b) => b.id === station.parentId)
     ?.settlements?.find((c) => `${c.id}-spaceport` === station.id);
   if (!city) throw Error('Missing settlement');
   const r = city.radius;
@@ -300,7 +323,7 @@ export function areasFor(site: Site): Scope[] {
     },
     {
       id: 'port',
-      name: site.id === 'rime' ? 'Spaceport — The Listening Post' : `Spaceport — ${port.name}`,
+      name: site.id === 'rime' ? 'Spaceport — The Listening Post' : `Spaceport — ${site.name}`,
       parent: 'all',
       status: 'Authored',
       views: site.views,

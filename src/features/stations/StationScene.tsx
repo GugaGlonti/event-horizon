@@ -13,7 +13,6 @@ import {
   Quaternion,
   Vector3,
 } from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
 import {
   DetailTransition,
@@ -37,7 +36,7 @@ import { EclipseStation } from './EclipseStation';
 import { FoundryStation } from './FoundryStation';
 import { OrbitalOperations } from './OrbitalOperations';
 import { SixPadManta } from './SixPadManta';
-import { stationFinish } from './stationFinish';
+import { orbitalStructureSource, stationBoxGeometry, stationFinish } from './stationFinish';
 
 const stationLivery = {
   orbital: '#829aac',
@@ -78,6 +77,7 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
         ? 'foundry'
         : null;
   const fixtures = useRef<Group>(null);
+  const surface = station.type === 'surface';
   const extent = useMemo(
     () =>
       station.boxes.reduce(
@@ -95,12 +95,12 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
         station.type === 'surface'
           ? station.boxes.slice(-1)
           : station.boxes.filter((box) => !box.access),
-      geometry: new RoundedBoxGeometry(1, 1, 1, 1, station.type === 'surface' ? 0.018 : 0.074),
+      geometry: stationBoxGeometry(surface),
       material: stationFinish(),
       texture,
       markings: berthMarkings(station),
     };
-  }, [station, site]);
+  }, [station, site, surface]);
   useEffect(() => {
     if (hull.current) {
       const matrix = new Matrix4(),
@@ -190,8 +190,12 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
   return (
     <group ref={group} visible={false} name={`lab:station:${station.id}`}>
       <instancedMesh
-        name={site ? 'lab:all' : 'lab:port'}
-        userData={import.meta.env.DEV && !site ? { owner: 'StationScene/Apron foundation' } : {}}
+        name={site ? 'lab:all' : surface ? 'lab:port' : 'lab:exterior'}
+        userData={
+          import.meta.env.DEV && !site
+            ? { owner: surface ? 'StationScene/Apron foundation' : orbitalStructureSource }
+            : {}
+        }
         ref={hull}
         args={[resources.geometry, resources.material, resources.boxes.length]}
         dispose={null}
@@ -208,6 +212,7 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
         ) : (
           resources.texture && (
             <mesh
+              name={surface ? 'lab:port' : 'lab:exterior'}
               position={
                 station.type === 'surface'
                   ? [0, 2.25, (resources.boxes[0]?.center[2] ?? 0) - 41]

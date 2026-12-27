@@ -1,4 +1,11 @@
 import { MeshStandardMaterial } from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+export const orbitalStructureSource = 'StationScene/Orbital structure';
+
+export function stationBoxGeometry(surface: boolean) {
+  return new RoundedBoxGeometry(1, 1, 1, 1, surface ? 0.018 : 0.074);
+}
 
 // Project in panel metres so the concourse, towers and deck share one instanced
 // material. Keep a little planet fill on the side facing away from the star.

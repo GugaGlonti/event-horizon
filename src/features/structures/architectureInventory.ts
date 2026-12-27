@@ -61,6 +61,7 @@ import { rimeHall } from '@/features/stations/rimeHall';
 import { rimeRelay } from '@/features/stations/rimeRelay';
 import { rimeRooms } from '@/features/stations/rimeRooms';
 import { rimeVertical } from '@/features/stations/rimeVertical';
+import { orbitalStructureSource, stationBoxGeometry } from '@/features/stations/stationFinish';
 import { portSigns } from '@/features/stations/TerminalScene';
 import {
   constructionArea,
@@ -348,6 +349,9 @@ export function stationInventory(s: Survey, base: Matrix4, site: OrbitalSite) {
   const world = resolveRealm('structure-lab', true)?.systems.find((v) => v.id === pilot.system);
   const station = world?.stations?.find((v) => v.id === pilot.station);
   if (!world || !station) throw Error('Missing inspection station');
+  boardingInventory(s, base, station);
+}
+function boardingInventory(s: Survey, base: Matrix4, station: StationDefinition) {
   const area = boardingArea(station.id);
   const owners: string[] = [];
   const boarding = boardingPanels(station, owners);
@@ -359,6 +363,30 @@ export function stationInventory(s: Survey, base: Matrix4, site: OrbitalSite) {
     s.add(owner('BerthAccess/Transfer galleries', area), geometry, base);
     geometry.dispose();
   }
+}
+function orbitalExterior(s: Survey, base: Matrix4, station: StationDefinition) {
+  const geometry = stationBoxGeometry(false);
+  const source = owner(orbitalStructureSource, 'exterior');
+  const matrix = new Matrix4(),
+    center = new Vector3(),
+    orientation = new Quaternion(),
+    size = new Vector3();
+  try {
+    for (const box of station.boxes) {
+      if (box.access) continue;
+      matrix
+        .compose(
+          center.fromArray(box.center),
+          orientation.fromArray(box.orientation ?? [0, 0, 0, 1]),
+          size.fromArray(box.size),
+        )
+        .premultiply(base);
+      s.add(source, geometry, matrix);
+    }
+  } finally {
+    geometry.dispose();
+  }
+  boardingInventory(s, base, station);
 }
 async function orbital(s: Survey, base: Matrix4, site: OrbitalSite) {
   stationInventory(s, base, site);
@@ -579,18 +607,17 @@ async function district(s: Survey, base: Matrix4, city: SettlementDefinition, st
 }
 
 export async function inventory(site: Site) {
-  const pilot = walkingPorts[site.id];
-  const system = resolveRealm('structure-lab', true)?.systems.find((v) => v.id === pilot.system);
-  const station = system?.stations?.find((v) => v.id === pilot.station);
-  const pad = station?.ports[0];
-  if (!station || !pad) throw Error('Missing inspection site');
-  const city = system?.bodies
-    .find((b) => b.id === pilot.body)
+  const { station, system } = site;
+  const pad = station.ports[0];
+  if (!pad) throw Error('Missing inspection berth');
+  const city = system.bodies
+    .find((b) => b.id === station.parentId)
     ?.settlements?.find((c) => `${c.id}-spaceport` === station.id);
   const frame = new Matrix4().makeTranslation(-pad.position[0], -pad.position[1], -pad.position[2]);
   const s = new Survey();
   if (city) port(s, frame, station, pad.position[2]);
   else if (orbitalSite(site.id)) await orbital(s, frame, site.id);
+  else orbitalExterior(s, frame, station);
   const guides = berthMarkings(station);
   if (guides)
     try {

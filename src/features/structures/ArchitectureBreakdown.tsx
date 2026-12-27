@@ -77,7 +77,7 @@ export function useInventory(site: Site, open: boolean, initial?: Placement[]) {
       w.terminate();
       setCache({ site, error: e.message || 'Worker unavailable' });
     };
-    w.postMessage(site);
+    w.postMessage(site.id);
     return () => {
       w.onmessage = null;
       w.onerror = null;

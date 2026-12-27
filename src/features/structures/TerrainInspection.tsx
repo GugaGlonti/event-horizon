@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { defaultGrowth, type GrowthOptions } from '@/engine/planetary/urbanGrowth';
-import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { type Site, sites } from '@/engine/realms/structureSites';
 import { FormationPanel } from './FormationPanel';
 import { layers, SurveyStage, type ViewAction } from './TerrainViewport';
@@ -19,10 +17,8 @@ const button =
 const field =
   'block w-full min-w-0 mt-1 border-b border-[#598880] bg-[#0f2a32] text-[#ffedcc] px-2 py-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-focus';
 export function surveySite(site: Site) {
-  const pilot = walkingPorts[site.id];
-  const system = resolveRealm('structure-lab', true)?.systems.find((s) => s.id === pilot.system);
-  const body = system?.bodies.find((b) => b.id === pilot.body);
-  const city = body?.settlements?.find((c) => `${c.id}-spaceport` === pilot.station);
+  const body = site.system.bodies.find((b) => b.id === site.station.parentId);
+  const city = body?.settlements?.find((c) => `${c.id}-spaceport` === site.station.id);
   if (!city || !body || site.category !== 'Cities') throw Error('Missing city survey');
   return { body, city };
 }
@@ -150,7 +146,7 @@ export default function TerrainInspection({ site, hidden, hide, select, close }:
                   .filter((s) => s.category === 'Cities')
                   .map((s) => (
                     <option key={s.id} value={s.id}>
-                      {walkingPorts[s.id].name}
+                      {s.name}
                     </option>
                   ))}
               </select>

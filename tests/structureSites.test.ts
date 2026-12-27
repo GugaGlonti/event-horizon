@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { surfaceDirection } from '@/engine/planetary/coordinates';
 import { skyAt } from '@/engine/planetary/telemetry';
 import { mantaViews } from '@/engine/realms/mantaViews';
@@ -19,6 +18,17 @@ it('opens the current station directly, with one selectable entry per site', () 
   expect(new Set(sites.map((s) => s.id)).size).toBe(sites.length);
   expect(sites.find((s) => s.category === 'Space Stations')?.views[0]).toBe(mantaViews[0]);
   expect(sites.find((s) => s.id === 'orbital')?.views[0]?.name).toBe('Three-quarter');
+});
+it('lists every Main orbital station exactly once under Space Stations', () => {
+  const expected = MAIN_REALM.systems.flatMap((system) =>
+    (system.stations ?? []).filter((station) => station.type !== 'surface').map(({ id }) => id),
+  );
+  const listed = sites.filter((site) => site.category === 'Space Stations');
+  expect(listed.map((site) => site.station.id).sort()).toEqual(expected.sort());
+  for (const { station, system } of listed) {
+    expect(lab.systems).toContain(system);
+    expect(system.stations).toContain(station);
+  }
 });
 it('uses the spaceport trunk for the short tour', () => {
   const plans = assemblies.map((a) => a.build().sections.map((s) => s.plan.id));
@@ -46,14 +56,14 @@ describe.each(sites)('$id', (site) => {
     detach();
     vi.unstubAllGlobals();
   });
-  const port = walkingPorts[site.id];
+  const { station, system } = site;
+  const berth = station.ports[0];
+  if (!berth) throw Error(`Missing berth at ${site.name}`);
   it('uses the actual local sun for surface lighting', () => {
-    const system = lab.systems.find((s) => s.id === port.system);
-    const body = system?.bodies.find((b) => b.id === port.body);
-    const station = system?.stations?.find((v) => v.id === port.station);
-    if (!system || !body || !station) throw Error('missing destination');
     const a = station.surfaceAnchor;
     if (!a) return;
+    const body = system.bodies.find((b) => b.id === station.parentId);
+    if (!body) throw Error('missing destination');
     const altitude = (time: number) =>
       skyAt(new SystemRuntime(system, time), body, surfaceDirection(a.latitude, a.longitude))
         .solarElevation;
@@ -76,10 +86,10 @@ describe.each(sites)('$id', (site) => {
     const session = new FlightSession(lab, scenario, scenario.systemId, scenario.time, true);
     if (site.category === 'Space Stations') {
       const mainStation = MAIN_REALM.systems
-        .find((s) => s.id === port.system)
-        ?.stations?.find((s) => s.id === port.station);
+        .find((s) => s.id === system.id)
+        ?.stations?.find((s) => s.id === station.id);
       if (!mainStation) throw Error('Missing production station');
-      expect(session.renderWorld.definition.stations?.find((s) => s.id === port.station)).toBe(
+      expect(session.renderWorld.definition.stations?.find((s) => s.id === station.id)).toBe(
         mainStation,
       );
     }
@@ -94,7 +104,7 @@ describe.each(sites)('$id', (site) => {
   it('flies the disposable Peregrine out of its leased berth with the ship keyboard', () => {
     const session = launch('Flight');
     const leases = session.combat.simulation.stations?.leases;
-    expect(leases?.get('player')?.portId).toBe(port.ports[0]);
+    expect(leases?.get('player')?.portId).toBe(berth.id);
     expect(session.visit?.access.mode).toBe('seated');
     expect(session.combat.simulation.player.config.fit?.model).toBe('peregrine');
     press('Tab');
@@ -124,7 +134,7 @@ describe.each(sites)('$id', (site) => {
     if (!visit) throw Error('missing visit');
     visit.rig = 'ready';
     session.advance(0.1);
-    expect(session.combat.simulation.stations?.leases.get('player')?.portId).toBe(port.ports[0]);
+    expect(session.combat.simulation.stations?.leases.get('player')?.portId).toBe(berth.id);
     expect(session.fleet.offlineLook).toBeUndefined();
     if (visit.station?.surface) {
       expect(visit.station.wing?.emergency()).toBe(true);

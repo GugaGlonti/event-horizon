@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo, useState } from 'react';
 import { Concourse } from '@/engine/characters/concourse';
-import { walkingPorts } from '@/engine/characters/walkingPorts';
+import { walkingBerth } from '@/engine/characters/walkingPorts';
 import type { Box } from '@/engine/physics/capsule';
 import type { Scope } from '@/engine/realms/structureAreas';
 import type { Site, Viewpoint } from '@/engine/realms/structureSites';
@@ -14,11 +14,13 @@ export function SiteLayout({
   view: Viewpoint;
   jump: (index: number) => void;
 }) {
-  const port = walkingPorts[site.id];
-  const deck = useMemo(
-    () => new Concourse(site.id, 'standard', port.ports[0], false, undefined, port),
-    [site, port],
-  );
+  const { station, system } = site;
+  const deck = useMemo(() => {
+    const berth = station.ports[0];
+    const location = berth && walkingBerth(station.id, berth.id, system);
+    if (!location) throw Error(`Missing walking deck at ${station.name}`);
+    return new Concourse(location.key, 'standard', location.pad, false, undefined, location.site);
+  }, [station, system]);
   const solids = useMemo(() => deck.obstacles.map((b: Box, slot) => ({ ...b, slot })), [deck]);
   const levels = [...new Set(site.views.flatMap((v) => ('anchor' in v ? [v.level] : [])))];
   const [level, setLevel] = useState('anchor' in view ? view.level : 0);
@@ -51,7 +53,7 @@ export function SiteLayout({
   });
   return (
     <WalkingPlan
-      title={`${port.name} walking plan`}
+      title={`${site.name} walking plan`}
       frame={[left, top, width, height]}
       stops={stops.map(({ i, name, anchor }, n) => ({
         i,
@@ -64,7 +66,7 @@ export function SiteLayout({
       legend={
         <>
           <h2 className="text-[#ffedcc] uppercase tracking-widest">
-            {port.name} · {deck.pad}
+            {site.name} · {deck.pad}
           </h2>
           <div className="my-3 flex gap-2">
             {levels.map((l) => (

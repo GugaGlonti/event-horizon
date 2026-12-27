@@ -663,8 +663,8 @@ or facility and bookmark. Inspect the same framing in all three visibility modes
 Use **Noclip** to move through geometry. Set **Shift speed** in the bottom bar,
 then hold Shift while moving. Choose **Flight** to start a disposable
 Peregrine at the port. Press Tab to take off, W to accelerate and C for the cockpit.
-Reset ship starts over at the berth. The flight replay checks all four departures,
-the switch back to Noclip and storage isolation.
+Reset ship starts over at the berth. The flight replay checks departures from every
+selectable station and the three city ports, the switch back to Noclip and storage isolation.
 See [Inspecting a place](../structure-laboratory.md#inspecting-a-place) for the controls
 and the construction status legend. Open [Architecture Breakdown](../structure-laboratory.md#architecture-breakdown)
 beside the status to compare source families, measurements, filters and placements.

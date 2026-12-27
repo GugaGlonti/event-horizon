@@ -1,9 +1,13 @@
+import { berthAccess } from '@/engine/characters/berthAccess';
 import { type DeckAnchor, ShipBoarding } from '@/engine/characters/peregrineBoarding';
 import { type PortSite, walkingPorts } from '@/engine/characters/walkingPorts';
 import type { UrbanPlan } from '@/engine/planetary/urbanPlan';
 import { eclipseLevel, eclipseRoom, eclipseShield, keel } from '@/engine/stations/eclipse';
 import { orbitalGates } from '@/engine/stations/orbitalTraffic';
-import type { Position3 } from '@/engine/world/worldTypes';
+import { stationExtent } from '@/engine/stations/stationGeometry';
+import type { StationDefinition } from '@/engine/stations/stationTypes';
+import { SYSTEMS } from '@/engine/world/systems';
+import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
 import { mantaViews } from './mantaViews';
 import type { RealmScenario } from './realmTypes';
 import { rimeSurveyStarts } from './rimeSurvey';
@@ -21,11 +25,16 @@ export type Viewpoint = { name: string; eventTime?: number } & (
       departure?: { period: number; offset: number };
     }
 );
-export interface Site {
-  id: PortSite;
+interface SiteBookmarks {
   category: 'Cities' | 'Space Stations';
   times: Record<SiteLight, number>;
   views: readonly Viewpoint[];
+}
+export interface Site extends SiteBookmarks {
+  id: string;
+  name: string;
+  system: StarSystemDefinition;
+  station: StationDefinition;
 }
 // Local metres in the first berth frame, like the walking deck and the ship.
 export function view(name: string, eye: Position3, target: Position3, fov = 46): Viewpoint {
@@ -74,7 +83,7 @@ const eclipseView = (x: number, y: number, z: number): Position3 => [
   y - keel.y,
   z - keel.z,
 ];
-export const sites: Site[] = [
+const authoredBookmarks: (SiteBookmarks & { id: PortSite })[] = [
   {
     id: 'helios',
     category: 'Cities',
@@ -229,13 +238,60 @@ export const sites: Site[] = [
   },
 ];
 
+const authoredSites: Site[] = authoredBookmarks.map((site) => {
+  const port = walkingPorts[site.id];
+  const system = SYSTEMS.find((entry) => entry.id === port.system);
+  const station = system?.stations?.find((entry) => entry.id === port.station);
+  if (!system || !station) throw Error(`Missing inspection site ${site.id}`);
+  return { ...site, name: port.name, system, station };
+});
+
+function orbitalBookmarks(station: StationDefinition): Viewpoint[] {
+  const berth = station.ports[0];
+  if (!berth) throw Error(`Missing inspection berth at ${station.name}`);
+  const radius = Math.max(50, stationExtent(station));
+  const [x, y, z] = berth.position;
+  const marks: Viewpoint[] = [
+    view('Station overview', [radius * 1.65 - x, radius - y, radius * 2.2 - z], [-x, -y, -z]),
+    view('Berth approach', [55, 55, 190], [0, -2, -15]),
+    { ...pad, name: berth.name },
+  ];
+  if (station.walkways?.design === 'exchange') {
+    const { hub, junction } = berthAccess(station.id, berth.id, null);
+    marks.push(walk('Station exchange', hub, junction - 8));
+  }
+  return marks;
+}
+
+const authoredStations = new Set(authoredSites.map(({ station }) => station.id));
+export const sites: Site[] = [
+  ...authoredSites,
+  ...SYSTEMS.flatMap((system) =>
+    (system.stations ?? [])
+      .filter((station) => station.type !== 'surface' && !authoredStations.has(station.id))
+      .map(
+        (station): Site => ({
+          id: station.id,
+          name: station.name,
+          system,
+          station,
+          category: 'Space Stations',
+          times: { Day: 30, Twilight: 30, Night: 30, Emergency: 30 },
+          views: orbitalBookmarks(station),
+        }),
+      ),
+  ),
+];
+
 export function siteScenario(
   site: Site,
   start: Viewpoint | 'Flight',
   light: SiteLight,
 ): RealmScenario {
   const bookmark = start === 'Flight' ? null : start;
-  const port = walkingPorts[site.id];
+  const { station } = site;
+  const berth = station.ports[0];
+  if (!berth) throw Error(`Missing inspection berth at ${site.name}`);
   const departure = bookmark && 'anchor' in bookmark && bookmark.departure;
   const time = bookmark?.eventTime ?? site.times[light];
   return {
@@ -243,10 +299,10 @@ export function siteScenario(
       ? ('anchor' in bookmark && bookmark.startId) ||
         `structure-${site.id}-${Math.max(0, site.views.indexOf(bookmark))}`
       : `structure-${site.id}-flight`,
-    name: bookmark?.name ?? `${port.name} departure`,
+    name: bookmark?.name ?? `${site.name} departure`,
     ...(!bookmark ? { structureFlight: true as const } : {}),
-    systemId: port.system,
-    location: { kind: 'berth', station: port.station, port: port.ports[0] },
+    systemId: site.system.id,
+    location: { kind: 'berth', station: station.id, port: berth.id },
     parked: true,
     fleetModel: 'peregrine',
     time: departure

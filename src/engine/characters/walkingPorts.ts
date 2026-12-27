@@ -50,7 +50,7 @@ export const walkingPorts = {
 } as const;
 export type PortSite = keyof typeof walkingPorts;
 export type OrbitalSite = 'orbital' | 'eclipse' | 'foundry';
-export function orbitalSite(site: PortSite): site is OrbitalSite {
+export function orbitalSite(site: string): site is OrbitalSite {
   return site === 'orbital' || site === 'eclipse' || site === 'foundry';
 }
 export type WalkingDesign = StationWalkways['design'] | 'bare';
