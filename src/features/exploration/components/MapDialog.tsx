@@ -62,7 +62,7 @@ export function MapDialog({
   }, [view]);
 
   return (
-    <div className="phosphor-glow pointer-events-auto absolute inset-0 z-40 grid place-items-center bg-[#020603e8] p-3 xl:p-6 font-mono uppercase text-phosphor">
+    <div className="phosphor-glow pointer-events-auto absolute inset-0 z-40 grid place-items-center bg-[#020603]/25 p-3 xl:p-6 font-mono uppercase text-phosphor">
       <section
         ref={panel}
         role="dialog"
