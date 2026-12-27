@@ -172,14 +172,14 @@ export class WalkingPatch {
       d = this.heights[k + side + 1] ?? 0;
     const gx = dx + dz <= 1 ? b - a : d - c;
     const gz = dx + dz <= 1 ? c - a : d - b;
-    const walkable = dry && Math.hypot(gx, gz) <= Math.tan(Math.PI / 6);
+    const gentle = Math.hypot(gx, gz) <= Math.tan(Math.PI / 6);
     const p = this.patch;
     p.x = x;
     p.z = z;
     p.grade = -gz;
     p.height = dx + dz <= 1 ? a + dx * gx + dz * gz : d + (dx - 1) * gx + (dz - 1) * gz;
-    if (paved && this.city) return this.city.support(p, walkable, referenceY);
-    return walkable ? p : undefined;
+    if (paved && this.city) return this.city.support(p, dry, gentle, referenceY);
+    return dry && gentle ? p : undefined;
   }
 }
 
@@ -321,6 +321,10 @@ export class BankWalk implements Deck {
       }
     }
     if (floor && this.roaming && this.nearHull(this.ground, x, floor.height, z)) return;
+    // A jump can clear a curb, but never start a descent off a viaduct
+    // into the valley. Compare successive paw levels, not the airborne body.
+    if (floor && referenceY !== undefined && this.ground.city && floor.height < referenceY - 0.65)
+      return;
     return floor;
   }
 
@@ -419,12 +423,12 @@ export class BankWalk implements Deck {
 
   // A radial frame's rotation contains both its centre direction and heading.
   // Never let a restored remote patch overlap the hull without its collision.
-  restoreGround(rotation: readonly number[], x: number, z: number) {
+  restoreGround(rotation: readonly number[], x: number, z: number, supportY?: number) {
     const q = new Quaternion().fromArray(rotation);
     if (!this.canRoam || rotation.length !== 4 || !(Math.abs(q.lengthSq() - 1) < 1e-8))
       return false;
     const ground = this.trail(q.normalize());
-    const floor = ground.sample(x, z);
+    const floor = ground.sample(x, z, true, supportY);
     if (!floor || this.nearHull(ground, x, floor.height, z)) return false;
     this.ground = ground;
     this.refresh();

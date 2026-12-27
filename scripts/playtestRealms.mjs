@@ -823,7 +823,7 @@ try {
     const stationLeg = async (axis, goal, reversed = false) => {
       const origin = exit[axis];
       const across = axis === 'x' ? 'z' : 'x';
-      for (let attempt = 0; attempt < 5; attempt++) {
+      for (let attempt = 0; attempt < 8; attempt++) {
         const p = await position();
         const delta = goal - p[axis];
         if (Math.abs(delta) < 0.28) return;
@@ -831,6 +831,15 @@ try {
         const k = axis === 'x' ? (positive ? 'a' : 'd') : positive ? 'w' : 's';
         const other = p[across] - exit[across];
         const run = Math.abs(delta) > 6;
+        // A near-axis range changes by less than one HUD digit at the
+        // turn. Aim short of it at running speed, then walk into the turn.
+        // Leave the pilot facing down the new leg for camera recentering.
+        if (run && axis === 'z' && Math.abs(delta) < 14) {
+          const short = goal - Math.sign(delta) * 2.4;
+          const range = Math.hypot(short - origin, other);
+          await walk(k, range, range > Math.hypot(p[axis] - origin, other) ? 1 : -1, true);
+          continue;
+        }
         // Release just before the turn to allow for braking after key-up.
         const stop = goal - Math.sign(delta) * (run ? 0.51 : 0.13);
         const range = Math.hypot(stop - origin, other);
@@ -847,7 +856,11 @@ try {
         } else if (Math.abs(range - initial) < 0.21) {
           // A short correction can be below the 0.1 m resolution of the HUD.
           await page.keyboard.down(k);
-          await delay(Math.min(2100, Math.abs(delta) * 580 + 120));
+          // A reversal spends the first quarter turn rotating in place.
+          const yaw = axis === 'x' ? (-Math.sign(delta) * Math.PI) / 2 : delta > 0 ? Math.PI : 0;
+          const turn = Math.acos(Math.cos(p.yaw - yaw));
+          const lost = (turn - Math.sin(Math.min(turn, Math.PI / 2))) / 5.5;
+          await delay(Math.min(2400, Math.abs(delta) * 880 + lost * 1000));
           await page.keyboard.up(k);
           await delay(400);
         } else await walk(k, range, range > initial ? 1 : -1, run);
@@ -957,6 +970,7 @@ try {
     }
     await menu(page, 'Flight');
     assert.equal(await page.getByRole('tab', { name: 'Multiplayer' }).count(), 0);
+    const checkpoint = (await read()).parked.anchor;
     await press('Escape');
     await page.reload();
     await enter(page, mainId);
@@ -975,8 +989,17 @@ try {
       await page.getByText(/Guide · /).waitFor();
       await press('b');
       if (regional) {
-        assert(Math.abs(saved.parked.anchor.x - service.x) < 0.66);
-        assert(Math.abs(saved.parked.anchor.z - service.z) < 0.66);
+        const restored = saved.parked.anchor;
+        for (const axis of ['x', 'z']) {
+          assert(
+            Math.abs(restored[axis] - checkpoint[axis]) < 0.01,
+            JSON.stringify({ checkpoint, restored }),
+          );
+          assert(
+            Math.abs(restored[axis] - service[axis]) < 0.66,
+            JSON.stringify({ service, restored }),
+          );
+        }
         await stationLeg('z', service.cross, true);
         await press('c');
         await delay(450);

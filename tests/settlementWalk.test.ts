@@ -12,10 +12,11 @@ import { nearbyRounds, ResidentPose } from '@/engine/characters/residentRoutine'
 import { streetRounds } from '@/engine/characters/streetResidents';
 import { recommendedSuit, suits } from '@/engine/characters/surfacePilot';
 import { Vector3 } from '@/engine/math/linear';
-import { gardenRows } from '@/engine/planetary/cityGardens';
+import { GARDEN_STRIDE, gardenRows } from '@/engine/planetary/cityGardens';
 import { generateCityLayout } from '@/engine/planetary/cityLayout';
 import { streetEnd } from '@/engine/planetary/cityPlan';
 import { surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
+import { gateway } from '@/engine/planetary/growthNetwork';
 import { buildSceneryCell } from '@/engine/planetary/scenery';
 import { sceneryCellAt, walkingCells } from '@/engine/planetary/sceneryCells';
 import { terrainNormal } from '@/engine/planetary/terrain';
@@ -24,7 +25,7 @@ import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
 
 function required<T>(value: T | undefined | null) {
-  if (!value) throw new Error('Missing settlement walk fixture');
+  if (value == null) throw new Error('Missing settlement walk fixture');
   return value;
 }
 const system = required(SYSTEMS[0]);
@@ -33,8 +34,8 @@ const city = required(body.settlements?.find((c) => c.id === 'pelagos-capital-0'
 const world = new SystemRuntime(system);
 const up = surfaceDirection(city.latitude, city.longitude);
 const spin = tangentFrame(up);
-const direction = (x: number, z: number) =>
-  new Vector3(x, body.radius + city.elevation, z).applyQuaternion(spin).normalize();
+const direction = (x: number, z: number, y = 0) =>
+  new Vector3(x, body.radius + city.elevation + y, z).applyQuaternion(spin).normalize();
 const run = { ...neutralWalk, forward: 1, run: true };
 
 describe('walking among solid scenery', () => {
@@ -115,7 +116,10 @@ it('crosses the eastern street entrance in every catalogued settlement', () => {
           settlement.id,
         ).toBeGreaterThan(0);
         expect(local.x, settlement.id).toBeLessThan(edge - 54);
-        expect(local.y - planet.radius - settlement.elevation, settlement.id).toBeCloseTo(0.3, 2);
+        expect(local.y - planet.radius - settlement.elevation, settlement.id).toBeCloseTo(
+          (settlement.survey ? gateway(settlement, 0)[2] : 0) + 0.3,
+          2,
+        );
         checked++;
       }
     }
@@ -125,11 +129,21 @@ it('crosses the eastern street entrance in every catalogued settlement', () => {
 
 describe('walking into Port Helios from open terrain', () => {
   it('uses the same planted avenue as the city renderer', () => {
-    const rows = gardenRows(city, generateCityLayout(city));
-    const tree = direction(required(rows[0]), required(rows[1]));
+    const rows = gardenRows(city, generateCityLayout(city), body);
     const field = new BankWalk(body, bankFrame(body), world);
-    expect(field.restoreGround(tangentFrame(tree).toArray(), 0, 0)).toBe(true);
-    const trunk = required(field.current().solids.find((o) => o.id === `${city.id}/tree/0`));
+    // A landscaped bank may be too steep for feet. Pick a planted trunk
+    // whose ground alone would allow the pilot to stand at its centre.
+    let slot: number | undefined;
+    for (let i = 0; i < rows.length; i += GARDEN_STRIDE) {
+      const tree = direction(required(rows[i]), required(rows[i + 1]), required(rows[i + 5]));
+      if (!field.restoreGround(tangentFrame(tree).toArray(), 0, 0)) continue;
+      if (![-0.22, 0.22].every((z) => [-0.09, 0.09].every((x) => field.sample(x, z)))) continue;
+      slot = i / GARDEN_STRIDE;
+      break;
+    }
+    const trunk = required(
+      field.current().solids.find((o) => o.id === `${city.id}/tree/${required(slot)}`),
+    );
     expect(Math.hypot(trunk.center.x, trunk.center.z)).toBeLessThan(0.01);
     const path = new PeregrineBoarding('p8', [], field);
     expect(path.restore({ x: 0, z: 0, pitch: 0.23, orbit: 0, yaw: 0 })).toBe(false);

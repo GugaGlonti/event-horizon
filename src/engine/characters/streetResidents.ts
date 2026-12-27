@@ -44,7 +44,7 @@ export function streetRounds(
     if (Math.abs(x - origin.x) > half + 70 || Math.abs(z - origin.z) > half + 70) return;
     const a = new Vector3(x - ax * half, height, z - az * half);
     const b = new Vector3(x + ax * half, endHeight, z + az * half);
-    if (urban?.profile === 'haven') {
+    if (urban) {
       // The passing lanes used by ResidentPath must also have solid footing.
       const segments = Math.ceil(2 * half);
       for (let i = 0; i <= segments; i++) {
@@ -100,7 +100,9 @@ export function streetRounds(
     size: [length, rise, width],
     axis,
     index,
+    grade,
   } of roads) {
+    if (Math.abs(grade) > Math.tan(Math.PI / 6)) continue;
     const along = (origin.x - x) * axis.x + (origin.z - z) * axis.z;
     const across = (origin.z - z) * axis.x - (origin.x - x) * axis.z;
     if (Math.abs(across) > width / 2 + 70 || Math.abs(along) > length / 2 + 70) continue;
@@ -122,7 +124,7 @@ export function streetRounds(
           -axis.z,
           axis.x,
           width * 0.34,
-          y + rise / 2,
+          y + rise / 2 + grade * d,
         );
       }
       const lanes = width > 8 ? 2 : 1;
@@ -133,10 +135,13 @@ export function streetRounds(
         const direction = j ? -1 : 1;
         const half = span / 2 - (count > 1 ? 2 : 1);
         const base = `road/${index}/${i}/${j}`;
-        const height =
-          apron && Math.abs(cx) < apron.halfWidth && Math.abs(cz - apron.centerZ) < apron.halfLength
-            ? apron.height
-            : y + rise / 2;
+        const height = y + rise / 2 + grade * mid;
+        const delta = grade * half * direction;
+        const onApron =
+          apron &&
+          Math.abs(cx) < apron.halfWidth &&
+          Math.abs(cz - apron.centerZ) < apron.halfLength &&
+          Math.abs(height - apron.height) < 0.2;
         const put = (duty: Duty, shift: Shift) =>
           add(
             `${base}/${duty}`,
@@ -147,7 +152,8 @@ export function streetRounds(
             direction * axis.x,
             direction * axis.z,
             half,
-            height,
+            onApron ? apron.height : height - delta,
+            onApron ? apron.height : height + delta,
           );
         if (j === 0) put('courier', 'all');
         else {
@@ -157,9 +163,10 @@ export function streetRounds(
       }
     }
   }
-  // Continue the four main avenues on foot across the graded civic square.
+  // Only ring layouts have a level civic square. In a surveyed city the
+  // crossing routes above already follow the actual sloping streets.
   const extent = city.radius * 0.09;
-  if (Math.hypot(origin.x, origin.z) < extent + 80) {
+  if (!city.survey && Math.hypot(origin.x, origin.z) < extent + 80) {
     for (let i = 0; i < 4; i++) {
       const ax = Math.cos((i * Math.PI) / 2),
         az = Math.sin((i * Math.PI) / 2);
@@ -180,16 +187,27 @@ export function streetRounds(
   }
   // The public ramps end between road strips. A short crosswalk here keeps
   // the terminal connected to the district on both regional and capital plans.
+  const port = streets.port;
+  const walk = urban?.decks.find((d) => d.id === 'port');
   for (const pad of pads) {
     const [x, , z] = pad.position;
     for (let i = 0; i < 3; i++) {
-      const cz = z + 71 + i * 21;
-      const height = apron && Math.abs(cz - apron.centerZ) < apron.halfLength ? apron.height : 0;
+      const lane = i === 0 && port ? walk : undefined;
+      const cz = lane?.center[2] ?? z + 71 + i * 21;
+      if (port && Math.abs(cz - port.center[2]) + 1.36 > port.depth / 2) continue;
+      // Keep the entire route on the slab, including a resident passing
+      // the player along the very last berth's outer lane.
+      const cx = lane ? Math.min(x + 30, lane.center[0] + lane.width / 2 - 15) : x + 30;
+      const height =
+        lane?.center[1] ??
+        (apron && Math.abs(cz - apron.centerZ) < apron.halfLength
+          ? apron.height
+          : (port?.center[1] ?? 0));
       add(
         `crossing/${pad.id}/${i}`,
         i === 1 ? 'inspector' : 'courier',
         i === 1 ? 'day' : 'all',
-        x + 30,
+        cx,
         cz,
         1,
         0,

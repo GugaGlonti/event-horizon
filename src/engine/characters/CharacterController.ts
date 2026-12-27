@@ -228,10 +228,11 @@ export class CharacterController {
   private drive = 0;
   private downhill = 0;
 
-  constructor(deck: Deck, body: Body, x = 0, z = 0, yaw = 0) {
+  constructor(deck: Deck, body: Body, x = 0, z = 0, yaw = 0, supportY?: number) {
     this.deck = deck;
     this.body = body;
-    if (!this.ground.sample(deck, body, x, z, yaw)) throw new RangeError('Unsupported start');
+    if (!this.ground.sample(deck, body, x, z, yaw, supportY))
+      throw new RangeError('Unsupported start');
     this.pose.yaw = yaw;
     this.pose.position.set(x, this.ground.y, z);
     this.pose.incline = this.ground.incline;

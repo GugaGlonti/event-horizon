@@ -563,8 +563,11 @@ describe('Solo Main pilot', () => {
       expect(access.distance).toBeGreaterThan(104);
       expect(visit.outdoors.roaming).toBe(true);
       expect(visit.outdoors.current().city).toBeDefined();
+      const streetY = access.walker?.pose.position.y;
       const restored = launch(site.system);
       if (!restored?.outdoors) throw new Error('Missing street restore');
+      expect(session.fleet.parked?.walkingY).toBe(streetY);
+      expect(restored.access.walker?.pose.position.y).toBe(streetY);
       expect(restored.station?.pad).toBe(pad);
       expect(restored.outdoors.roaming).toBe(true);
       expect(restored.access.distance).toBeCloseTo(access.distance, 1);

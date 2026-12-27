@@ -254,20 +254,24 @@ export class ShipBoarding {
     return true;
   }
 
-  private place(anchor: DeckAnchor) {
+  private place(anchor: DeckAnchor, supportY?: number) {
     if (
       !Number.isFinite(anchor.x + anchor.z + anchor.yaw + anchor.pitch + anchor.orbit) ||
       anchor.pitch < -0.12 ||
       anchor.pitch > 1.05 ||
-      !supportAt(this.deck, anchor.x, anchor.z)
+      !supportAt(this.deck, anchor.x, anchor.z, supportY)
     )
       return false;
     let walker: CharacterController;
     try {
-      walker = new CharacterController(this.deck, pilot, anchor.x, anchor.z, anchor.yaw);
+      walker = new CharacterController(this.deck, pilot, anchor.x, anchor.z, anchor.yaw, supportY);
     } catch {
       return false;
     }
+    // A saved level disambiguates support only. Never accept an arbitrary
+    // height, or resume on a different floor after the survey changes.
+    if (supportY !== undefined && !(Math.abs(walker.pose.position.y - supportY) <= pilot.step))
+      return false;
     walker.pose.orbit = anchor.orbit;
     walker.pose.pitch = anchor.pitch;
     walker.previous.interpolate(walker.pose, walker.pose, 0);
@@ -292,8 +296,8 @@ export class ShipBoarding {
     return true;
   }
 
-  restore(anchor: DeckAnchor) {
-    if (this.away || !this.place(anchor)) return false;
+  restore(anchor: DeckAnchor, supportY?: number) {
+    if (this.away || !this.place(anchor, supportY)) return false;
     this.mode = 'walking';
     this.progress = this.previous = end;
     return true;

@@ -60,6 +60,8 @@ const berthEndpoint = z.strictObject({
   destination: z.string().max(32).optional().catch(undefined),
   // Pre-roaming saves and pilots within the ship patch use the hull frame.
   walkingFrame: z.tuple([z.number(), z.number(), z.number(), z.number()]).optional(),
+  // Select the same supported level where two city routes overlap.
+  walkingY: z.number().optional(),
   anchor: z
     .strictObject({
       x: z.number(),

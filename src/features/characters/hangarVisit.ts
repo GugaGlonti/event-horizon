@@ -122,6 +122,7 @@ export class HangarVisit {
   private stopKeys: (() => void) | undefined;
   private readonly saved: Pick<ParkedPilot, 'anchor' | 'destination' | 'pilotHealth'> | null;
   private readonly walkingFrame: readonly number[] | undefined;
+  private readonly walkingY: number | undefined;
   readonly offline: boolean;
   private restored = false;
   private readonly streetStart: boolean;
@@ -212,6 +213,7 @@ export class HangarVisit {
     this.streetStart = !!(anchor && main?.location && !saved && scenario?.streetStart);
     this.saved = main?.saved ?? saved ?? (anchor ? { anchor } : null);
     this.walkingFrame = main?.saved?.walkingFrame;
+    this.walkingY = this.walkingFrame ? main?.saved?.walkingY : undefined;
     this.checkpointId = saved?.shipId;
   }
 
@@ -524,9 +526,12 @@ export class HangarVisit {
       const local = this.outdoors?.restoreStreet(anchor);
       return !!local && this.access.restore(local);
     }
-    if (this.walkingFrame && !this.outdoors?.restoreGround(this.walkingFrame, anchor.x, anchor.z))
+    if (
+      this.walkingFrame &&
+      !this.outdoors?.restoreGround(this.walkingFrame, anchor.x, anchor.z, this.walkingY)
+    )
       return false;
-    return this.access.restore(anchor);
+    return this.access.restore(anchor, this.walkingY);
   }
 
   restore(sim: CombatSimulation, profile: FleetProfile) {
@@ -563,6 +568,12 @@ export class HangarVisit {
     if (platform && anchor) anchor.x = anchor.z = 0;
     const walkingFrame =
       platform || (this.outdoors?.roaming ? patch?.frame.rotation.toArray() : undefined);
+    // Platform recovery chooses a new tangent frame. Only retain a level
+    // hint when restoring the original frame and a stationary street.
+    const walkingY =
+      walkingFrame && !platform && walker && patch?.city
+        ? walker.pose.position.y - walker.pose.airborneHeight
+        : undefined;
     if (this.field && sim.stations)
       return {
         version: 2,
@@ -575,6 +586,7 @@ export class HangarVisit {
         body: this.field.body.id,
         direction: [...this.field.direction],
         walkingFrame,
+        walkingY,
         orientation: [...this.field.orientation],
         destination: this.destination,
         anchor,
@@ -588,6 +600,7 @@ export class HangarVisit {
       station: this.station.port.station,
       port: this.station.pad,
       walkingFrame,
+      walkingY,
       destination: this.destination,
       anchor,
     };

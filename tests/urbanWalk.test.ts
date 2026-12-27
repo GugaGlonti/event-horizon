@@ -28,6 +28,92 @@ function street(site: (typeof cities)[number], berth = 0) {
 }
 
 describe('City walking', () => {
+  it.each(cities)('keeps the %s retaining walls below the far end of the apron', (site) => {
+    const field = street(site);
+    field.restoreStreet({ x: 30, z: 75, yaw: 0, orbit: 0, pitch: 0.16 });
+    const streets = field.current().city?.streets;
+    const pad = streets?.pads[0]?.position,
+      port = streets?.port;
+    if (!pad || !port) throw Error('Missing port slab');
+    const mark = field.restoreStreet({
+      x: 20,
+      z: port.center[2] - port.depth / 2 - pad[2] + 1,
+      yaw: 0,
+      orbit: 0,
+      pitch: 0.16,
+    });
+    const visit = new ShipBoarding('preview', [], field);
+    if (!mark || !visit.restore(mark) || !visit.walker) throw Error('Blocked at port foundation');
+    expect(visit.walker.canStand()).toBe(true);
+    const p = visit.walker.pose.position;
+    const wall = field.current().solids.find((o) => o.id.endsWith('/foundation/port'));
+    if (!wall) throw Error('Missing retaining wall');
+    expect(wall.center.y + wall.half.y).toBeLessThan(p.y);
+  });
+  it.each(cities)('keeps walkers and resident posts on the same long %s grade', (site) => {
+    const field = street(site);
+    field.restoreStreet({ x: 30, z: 75, yaw: 0, orbit: 0, pitch: 0.16 });
+    const streets = field.current().city?.streets;
+    const pad = streets?.pads[0]?.position;
+    const road = streets?.roads.find(
+      (r) => Math.abs(r.grade) > 0.045 && r.size[0] > 78 && (site !== 'rime' || r.center[1] < -35),
+    );
+    if (!road || !pad) throw Error('Missing graded street');
+    const {
+      center: [x, y, z],
+      size,
+      axis,
+      grade,
+      index,
+    } = road;
+    const yaw = Math.atan2(-axis.x, -axis.z);
+    const mark = field.restoreStreet({
+      x: x - axis.x * 25 - pad[0],
+      z: z - axis.z * 25 - pad[2],
+      yaw,
+      orbit: yaw,
+      pitch: 0.16,
+    });
+    const visit = new ShipBoarding('preview', [], field);
+    if (!mark || !visit.restore(mark) || !visit.walker) throw Error('Missing upper landing');
+    const checkHeight = (point: Vector3) => {
+      const current = field.current().city?.streets;
+      if (!current) throw Error('Lost street');
+      const p = point.clone().applyQuaternion(current.inverse.clone().invert()).add(current.origin);
+      const d = (p.x - x) * axis.x + (p.z - z) * axis.z;
+      expect(p.y).toBeCloseTo(y + size[1] / 2 + grade * d, 2);
+      return d;
+    };
+    const route = streetRounds(field).find((r) => r.id.includes(`/road/${index}/`));
+    if (!route) throw Error('No matching resident route');
+    checkHeight(route.start);
+    checkHeight(route.end);
+    const from = checkHeight(visit.walker.pose.position);
+    for (let i = 0; i < 120 * 13; i++)
+      visit.tick(1 / 120, { ...neutralWalk, run: true, forward: 1 });
+    expect(checkHeight(visit.walker.pose.position) - from).toBeGreaterThan(52);
+  });
+  it('stays supported on the graded Rime shoulder after jumping off the curb', () => {
+    const field = street('rime');
+    const mark = field.restoreStreet({ x: 30, z: 116, yaw: Math.PI, orbit: Math.PI, pitch: 0.16 });
+    const visit = new ShipBoarding('preview', [], field);
+    if (!mark || !visit.restore(mark) || !visit.walker) throw Error('Missing Rime platform');
+    const top = field.current().city?.streets.port;
+    if (!top) throw Error('Missing port platform');
+    for (let i = 0; i < 120 * 4; i++)
+      visit.tick(1 / 120, { ...neutralWalk, run: true, forward: 1, jump: i === 105 || i === 220 });
+    const frame = field.current().city?.streets;
+    if (!frame) throw Error('Lost port');
+    const p = visit.walker.pose.position
+      .clone()
+      .applyQuaternion(frame.inverse.clone().invert())
+      .add(frame.origin);
+    const shoulder = p.z - top.center[2] - top.depth / 2;
+    expect(shoulder).toBeGreaterThan(-0.5);
+    // A graded verge may continue the walk, but not a cliff down to ice.
+    expect(top.center[1] - p.y).toBeLessThan(0.65 + Math.max(0, shoulder) * Math.tan(Math.PI / 6));
+    expect(visit.walker.pose.airborneHeight).toBe(0);
+  });
   it.each(cities)('supports local rounds and entry through each %s shop door', (site) => {
     const field = street(site);
     field.restoreStreet({ x: 30, z: 75, yaw: 0, orbit: 0, pitch: 0.16 });
