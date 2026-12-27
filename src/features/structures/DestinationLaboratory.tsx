@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { prepareFlightSession } from '@/app/App';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
@@ -35,6 +35,7 @@ import { ShipInstruments } from './ShipInstruments';
 import { SiteCamera } from './SiteCamera';
 import { SiteLayout, StreetLayout } from './SiteLayout';
 import { SiteVisibility } from './SiteVisibility';
+import type { NoclipSpeeds } from './useNoclipSpeed';
 
 const modes = [
   'Overview',
@@ -70,6 +71,8 @@ export type InspectionReturn = {
   data: Placement[];
 };
 interface Props {
+  speeds: NoclipSpeeds;
+  speedSelector: ReactNode;
   previous: InspectionReturn | null;
   clearPrevious: () => void;
   inspectKit: (id: string, variant: number, prev: InspectionReturn) => void;
@@ -82,6 +85,8 @@ interface Props {
 }
 
 export default function DestinationLaboratory({
+  speeds,
+  speedSelector,
   category,
   previous,
   clearPrevious,
@@ -418,6 +423,7 @@ export default function DestinationLaboratory({
               ].join('/')}
             >
               <SiteScene
+                speeds={speeds}
                 site={site}
                 areas={areas}
                 area={area}
@@ -475,7 +481,7 @@ export default function DestinationLaboratory({
         )}
       </div>
       {!hidden && (
-        <footer className="flex items-center gap-[.3vw] py-2">
+        <footer className="flex flex-wrap items-center gap-[.3vw] py-2">
           {modes.map((m) => (
             <button
               type="button"
@@ -488,6 +494,7 @@ export default function DestinationLaboratory({
               {m}
             </button>
           ))}
+          {mode === 'Noclip' && speedSelector}
           {diagnostic && (
             <button
               type="button"
@@ -514,6 +521,7 @@ export default function DestinationLaboratory({
 }
 
 function SiteScene({
+  speeds,
   filter,
   snapshot,
   site,
@@ -528,6 +536,7 @@ function SiteScene({
   held,
   bounds,
 }: {
+  speeds: NoclipSpeeds;
   filter: Filter | null;
   snapshot: React.RefObject<(() => Viewpoint) | null>;
   site: Site;
@@ -617,6 +626,7 @@ function SiteScene({
                 )}
                 {!piloting && (
                   <SiteCamera
+                    speeds={speeds}
                     snapshot={snapshot}
                     boxes={area.boxes}
                     session={session}
@@ -639,7 +649,7 @@ function SiteScene({
                   {walking
                     ? 'WASD Walk · Shift Run · Arrows Look · E Interact · B Guide · C Recenter'
                     : mode === 'Noclip'
-                      ? 'WASD Move · R / V Height · Shift Fast · Arrows Look · Drag Orbit'
+                      ? `WASD Move · R / V Height · Shift ${speeds.fast} m/s · Arrows Look · Drag Orbit`
                       : 'Drag Orbit · Right drag Pan · Scroll Zoom'}{' '}
                   · I Hide
                 </p>

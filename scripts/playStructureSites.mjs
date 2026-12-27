@@ -103,6 +103,34 @@ async function compare(name, measure = false) {
   assert(draws('isolated') < draws('incontext'));
   assert(draws('highlighted') > draws('incontext'));
 }
+async function checkNoclipSpeed(name, height) {
+  const selector = field('Shift speed');
+  const lift = async (shift) => {
+    const start = await height();
+    if (shift) await page.keyboard.down(shift);
+    await page.keyboard.down('r');
+    await page.waitForTimeout(650);
+    await page.keyboard.up('r');
+    if (shift) await page.keyboard.up(shift);
+    await page.waitForTimeout(300);
+    return (await height()) - start;
+  };
+  const normal = await lift();
+  const before = await height();
+  await selector.selectOption('25');
+  await page.waitForTimeout(300);
+  assert(Math.abs((await height()) - before) < 0.1, 'Speed change moved the camera');
+  const boosted = await lift(name === 'kit' ? 'ShiftLeft' : 'ShiftRight');
+  const released = await lift();
+  assert(normal > 0 && released > 0 && boosted > 5 * Math.max(normal, released));
+  assert.equal(
+    await page.locator('footer').evaluate((el) => el.scrollWidth <= el.clientWidth),
+    true,
+  );
+  await shot(`${name}-noclip`);
+  report.views[name] = { normal, boosted, released };
+  console.log(name, report.views[name]);
+}
 try {
   await page.goto(base);
   const storage = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
@@ -121,6 +149,20 @@ try {
   );
   const before = await storage();
   await shot('kits');
+  if (process.argv[4] === 'noclip') {
+    report.viewport = { width: 1060, height: 630 };
+    await page.setViewportSize(report.viewport);
+    await click('Noclip');
+    await click('Stats');
+    await page.getByText(/Y [-.0-9]+ m · Z/).waitFor();
+    assert.equal(await field('Shift speed').inputValue(), '0');
+    await checkNoclipSpeed('kit', async () => {
+      const stats = await page.locator('#lab-readout').textContent();
+      return Number(stats.match(/Y ([-.0-9]+) m/)?.[1]);
+    });
+    await page.keyboard.press('Escape');
+    assert.equal(await field('Shift speed').count(), 0);
+  }
   await page.getByRole('tab', { name: 'Kits', exact: true }).focus();
   await page.keyboard.press('ArrowRight');
   assert.deepEqual(await choices('Assembly'), [
@@ -141,7 +183,21 @@ try {
   await page.keyboard.press('ArrowRight');
   await field('City').waitFor();
   assert.deepEqual(await choices('City'), ['helios', 'haven', 'rime']);
-  if (process.argv[4] === 'flight') {
+  if (process.argv[4] === 'noclip') {
+    await ready();
+    await click('Noclip');
+    assert.equal(await field('Shift speed').inputValue(), '25');
+    await field('Shift speed').selectOption('0');
+    await page.getByText(/Shift 115 m\/s/).waitFor();
+    if (Number.isFinite((await read()).rendering.cameraAltitude))
+      await checkNoclipSpeed('city', async () => (await read()).rendering.cameraAltitude);
+    else await field('Shift speed').selectOption('25');
+    await page.getByText(/Shift 575 m\/s/).waitFor();
+    assert.equal((await read()).surface.phase, 'landed');
+    await click('Flight');
+    assert.equal(await field('Shift speed').count(), 0);
+    await ready();
+  } else if (process.argv[4] === 'flight') {
     for (const id of ['helios', 'haven', 'rime', 'orbital']) {
       if (id === 'orbital') {
         await page.setViewportSize({ width: 1060, height: 630 });

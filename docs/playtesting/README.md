@@ -645,7 +645,8 @@ and local X, Y and Z. It samples individual frames, so mirror refreshes affect t
 **District spaceport**, **Expedition campus** and **Habitation wheel**. Use Left/Right or
 Home/End in the tab strip. In **Cities** and **Space Stations**, choose a place, district
 or facility and bookmark. Inspect the same framing in all three visibility modes.
-Use **Noclip** to move through geometry. Choose **Flight** to start a disposable
+Use **Noclip** to move through geometry. Set **Shift speed** in the bottom bar,
+then hold Shift while moving. Choose **Flight** to start a disposable
 Peregrine at the port. Press Tab to take off, W to accelerate and C for the cockpit.
 Reset ship starts over at the berth. The flight replay checks all four departures,
 the switch back to Noclip and storage isolation.
@@ -696,6 +697,7 @@ Run the last command without concurrent captures or test workers.
 
 ```sh
 node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/sites
+node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/shift-speed noclip
 node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/structure-flight flight
 node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/breakdown architecture
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 tour

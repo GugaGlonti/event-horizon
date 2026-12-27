@@ -8,6 +8,7 @@ import type { Viewpoint } from '@/engine/realms/structureSites';
 import { portPose, stationPose } from '@/engine/stations/stationGeometry';
 import type { StationBox } from '@/engine/stations/stationTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import type { NoclipSpeeds } from './useNoclipSpeed';
 
 // Run after both pilot cameras and before projected-size selection. The inspection
 // camera and its controls stay local even when the floating origin changes.
@@ -17,6 +18,7 @@ export function SiteCamera({
   view,
   held,
   noclip,
+  speeds,
   diagnostics,
   boxes,
 }: {
@@ -25,6 +27,7 @@ export function SiteCamera({
   snapshot: React.RefObject<(() => Viewpoint) | null>;
   held: Set<string>;
   noclip: boolean;
+  speeds: NoclipSpeeds;
   diagnostics: boolean;
   boxes: readonly StationBox[];
 }) {
@@ -100,9 +103,8 @@ export function SiteCamera({
       }
       delta.set(axis('KeyD', 'KeyA'), 0, axis('KeyS', 'KeyW')).applyQuaternion(local.quaternion);
       delta.y += axis('KeyR', 'KeyV');
-      delta
-        .normalize()
-        .multiplyScalar(step * (held.has('ShiftLeft') || held.has('ShiftRight') ? 115 : 23));
+      const fast = held.has('ShiftLeft') || held.has('ShiftRight');
+      delta.normalize().multiplyScalar(step * (fast ? speeds.fast : speeds.normal));
       local.position.add(delta);
       orbit.target.add(delta);
     }

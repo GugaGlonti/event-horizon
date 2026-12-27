@@ -33,6 +33,7 @@ import type { Models } from './passengerParts';
 import { plateFinish } from './plateFinish';
 import { variantParts } from './portVariants';
 import { kits, passenger } from './registry';
+import { type NoclipSpeeds, useNoclipSpeed } from './useNoclipSpeed';
 
 const DestinationLaboratory = lazy(() => import('./DestinationLaboratory'));
 
@@ -45,6 +46,7 @@ const cameraSettings = {
 const modes = ['Exploded', 'Assembled', 'Layout', 'Walkthrough', 'Noclip'] as const;
 type Mode = (typeof modes)[number];
 interface Options {
+  speeds: NoclipSpeeds;
   mode: Mode;
   part: string | null;
   spec: KitSpec;
@@ -60,6 +62,7 @@ interface Options {
   onImages: (images: Thumbnails) => void;
 }
 function Stage({
+  speeds,
   mode,
   spec,
   linked,
@@ -170,6 +173,7 @@ function Stage({
             <GalleryWalk shadowPass={finish.shadow} gallery={run} shop={shop} onError={onError} />
           ) : noclip ? (
             <NoclipCamera
+              speeds={speeds}
               inside={!!assembly.districts || !!assembly.graph}
               turn={selected?.turn ?? 0}
               ring={assembly.graph?.ringCenter}
@@ -245,6 +249,10 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
     return single.site ? destination('sample', [instance('sample', single)]) : joinKits([single]);
   }, [destinationTab, example, spec, walls, gated, variant]);
   const plan = assembly?.sections[0]?.plan;
+  const { speeds, selector } = useNoclipSpeed(
+    destinationTab,
+    assembly?.sections[start]?.plan.width ?? 0,
+  );
   const parts = linked || !plan ? [] : variantParts(spec, plan);
   const available = linked ? modes.slice(2) : modes;
   const show = !hidden;
@@ -281,6 +289,8 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
           <Suspense fallback={<p className="m-auto">Preparing destination…</p>}>
             <DestinationLaboratory
               key={category}
+              speeds={speeds}
+              speedSelector={selector}
               previous={back?.category === category ? back : null}
               clearPrevious={() => setBack(null)}
               inspectKit={(id, v, prev) => {
@@ -316,7 +326,7 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
                     immersive
                       ? [
                           ['WASD', mode === 'Noclip' ? 'Move camera' : 'Walk'],
-                          ['Shift', mode === 'Noclip' ? 'Move faster' : 'Run'],
+                          ['Shift', mode === 'Noclip' ? `Move faster · ${speeds.fast} m/s` : 'Run'],
                           ['Arrows', 'Look around'],
                           mode === 'Noclip'
                             ? ['R / V', 'Rise or descend']
@@ -496,6 +506,7 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
                       }
                     >
                       <Stage
+                        speeds={speeds}
                         mode={mode}
                         spec={spec}
                         linked={linked}
@@ -728,7 +739,7 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
               )}
               {show && (
                 <footer
-                  className={`z-10 flex min-h-14 items-center gap-[.9vw] border-[#84c8b7] ${immersive ? 'absolute inset-x-0 bottom-0 bg-[#06141c]/90 px-[1.65vw]' : 'border-t'}`}
+                  className={`z-10 flex min-h-14 flex-wrap items-center gap-[.9vw] border-[#84c8b7] ${immersive ? 'absolute inset-x-0 bottom-0 bg-[#06141c]/90 px-[1.65vw]' : 'border-t'}`}
                 >
                   {available.map((m) => (
                     <button
@@ -744,6 +755,7 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
                       {m}
                     </button>
                   ))}
+                  {mode === 'Noclip' && selector}
                   {immersive && (
                     <button
                       type="button"

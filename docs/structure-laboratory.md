@@ -30,6 +30,10 @@ the passenger terminal. The list also includes the ring, command hub and solar a
 - The first view frames the selected area. Drag to orbit, right drag to pan and
   scroll to zoom. **Noclip** moves a free inspection camera with WASD, R/V, Shift
   and the arrow keys. The ship stays parked. Reset view returns to the bookmark.
+  In any Noclip view, choose **Shift speed** in the bottom bar. Auto keeps the
+  original speed for the scene. The other choices multiply normal movement by
+  2, 5, 10, 25 or 50 while either Shift key is held. The menu shows metres per
+  second and remembers the multiplier across tabs until you exit the lab.
 - **Flight** starts a fresh P-8 Peregrine on Pad 01 or in Survey Hangar 1. Press
   Tab or click Take off. Once clear, use W/S for throttle, R/V for lift, A/D to
   strafe, Q/E to yaw and the arrows to pitch and roll. C cycles ship cameras.

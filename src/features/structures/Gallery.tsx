@@ -9,8 +9,8 @@ import type { StructureRun } from '@/engine/stations/structureWalk';
 import { halfTurn, type Shop } from './fabrication';
 import type { galleryFinish } from './galleryLighting';
 import { assemble, type Built } from './kitAssembly';
-
 import { StudioFloor, useOrbit } from './StudioFloor';
+import type { NoclipSpeeds } from './useNoclipSpeed';
 
 function ProxyBox({ box }: { box: Box }) {
   const ref = useRef<Mesh>(null);
@@ -199,6 +199,7 @@ function Framing({
   );
 }
 export function NoclipCamera({
+  speeds,
   x,
   y,
   z,
@@ -210,6 +211,7 @@ export function NoclipCamera({
   x: number;
   y: number;
   z: number;
+  speeds: NoclipSpeeds;
   inside: boolean;
   turn: number;
   span: number;
@@ -243,7 +245,7 @@ export function NoclipCamera({
   useFrame((_, elapsed) => {
     const k = keys.sample(),
       dt = Math.min(0.1, elapsed);
-    const d = (k.run ? (span > 100 ? 42 : 13) : 4) * dt;
+    const d = (k.run ? speeds.fast : speeds.normal) * dt;
     camera.rotation.reorder('YXZ');
     camera.rotation.y += k.orbit * dt * 1.6;
     camera.rotation.x = Math.max(-1.54, Math.min(1.54, camera.rotation.x + k.pitch * dt * 1.35));
