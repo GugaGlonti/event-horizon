@@ -39,6 +39,15 @@ Repeat the image conversion with `Striker_Red.png` and `Insurgent_Red.png`. The 
 only Node built-ins. The license, model buffers and textures ship locally; no runtime asset services
 or external decoder downloads are needed.
 
+## Temporary crew voices
+
+The 18 sample recordings in `public/assets/voices` use the project's dialogue
+and synthetic Qwen3-TTS 1.7B VoiceDesign references. The local Voice Lab rendered
+the lines with Qwen3-TTS 1.7B Base via MLX, using seed 139304. The test cast used
+Pip audition 2, Socket 1, Miso 3 and Juniper 1. These samples are for playback
+review. Final casting remains open. See the [voice lab](docs/milestones/milestone-13.9.md)
+for the regeneration and publishing workflow.
+
 ## Spacecraft sound
 
 The machinery, weapon, airflow and hyperdrive source clips were generated for Event Horizon with
