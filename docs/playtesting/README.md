@@ -723,6 +723,15 @@ a return from Kit 21, walkthrough safety, worker cancellation and compact window
 If a server predates registration, restart it and reload the desktop page. Browser replays
 assert the complete ordered list before starting.
 
+In [Kit 26 · Elevators](../structure-laboratory.md#kit-26--elevators), select
+**Layout → Express → Explore on foot**. Press **3** and wait for the landing to
+open, then **1** to return. The `elevators` replay also tests an adjacent exit,
+manual operation and the compact desktop layout. The `station-elevators` replay
+opens each station preset, checks the parts catalogue and rides the automatic
+car to the upper landing at Solara Orbital, Nivalis Observatory and Rime Survey.
+The `kit-lifts` replay isolates the Vertical Access car and both Cargo finishes,
+then rides each lift up and down using **E**.
+
 Select **Connected tour** and pick a highlighted start, then **Explore on foot**. Run forward
 with Shift + W. The first gallery gate opens automatically. Press E once at Lock A and
 again at Lock B. Wait for A to seal and the chamber to equalize before B opens.
@@ -770,6 +779,9 @@ node scripts/playtestStructures.mjs http://127.0.0.1:43170 sidebar
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 assets
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 usage
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 tour
+node scripts/playtestStructures.mjs http://127.0.0.1:43170 elevators
+node scripts/playtestStructures.mjs http://127.0.0.1:43170 station-elevators
+node scripts/playtestStructures.mjs http://127.0.0.1:43170 kit-lifts
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 spaceport
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 construction
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 lifetime

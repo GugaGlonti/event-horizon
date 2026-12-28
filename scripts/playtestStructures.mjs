@@ -11,6 +11,9 @@ if (
     'usage',
     'sidebar',
     'ports',
+    'elevators',
+    'station-elevators',
+    'kit-lifts',
     'tour',
     'spaceport',
     'construction',
@@ -21,7 +24,7 @@ if (
   ].includes(suite)
 )
   throw Error(
-    'Set PLAYWRIGHT_MODULE and select assets, usage, sidebar, ports, tour, spaceport, construction, lifetime, catalogue, finishes or performance.',
+    'Set PLAYWRIGHT_MODULE and select assets, usage, sidebar, ports, elevators, station-elevators, kit-lifts, tour, spaceport, construction, lifetime, catalogue, finishes or performance.',
   );
 const ids = Array.from({ length: 26 }, (_, i) => String(i + 1).padStart(2, '0'));
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
@@ -351,6 +354,160 @@ async function productionAssemblies() {
   await click('Exit lab');
   await page.locator('canvas').waitFor({ state: 'detached' });
   await enter();
+}
+async function elevators() {
+  await choose('26');
+  await page
+    .getByRole('complementary', { name: 'Parts catalogue' })
+    .locator('img')
+    .nth(5)
+    .waitFor();
+  await shot('elevator-parts');
+  await click('Assembled');
+  await wait(350);
+  await shot('elevator-assembled');
+  await click('Layout');
+  await click('Express');
+  await select('Floor spacing', '6');
+  await select('Upper exit', 'Opposite');
+  await shot('elevator-layout');
+  await click('Explore on foot');
+  await click('Stats');
+  const atFloor = (n) =>
+    page.waitForFunction(
+      (floor) => document.querySelector('#lab-readout')?.textContent.includes(`Floor ${floor} · E`),
+      n,
+      { timeout: 30000 },
+    );
+  await atFloor(1);
+  await wait(900);
+  await press('3');
+  await atFloor(3);
+  assert.match(await readout(), /Y 12\.00 m/);
+  report(await readout());
+  await shot('elevator-upper');
+  await press('1');
+  await atFloor(1);
+  report(await readout());
+  await press('Escape');
+  await page.setViewportSize({ width: 1060, height: 630 });
+  await click('Industrial');
+  await select('Operation', 'Manual');
+  await select('Floors', '2');
+  await shot('elevator-small');
+  await click('Explore on foot');
+  await atFloor(1);
+  await wait(900);
+  await press('e');
+  await atFloor(2);
+  assert.match(await readout(), /Y 8\.00 m/);
+  report(await readout());
+  await capture('elevator-industrial');
+  await press('Escape');
+  await select('Elevator start', 'Top landing');
+  await click('Explore on foot');
+  await page.waitForFunction(() =>
+    document.querySelector('#lab-readout')?.textContent.includes('Call elevator'),
+  );
+  await wait(600);
+  await press('e');
+  await page.waitForFunction(() =>
+    document.querySelector('#lab-readout')?.textContent.includes('Step inside'),
+  );
+  await page.keyboard.down('w');
+  await atFloor(2);
+  await wait(850);
+  await page.keyboard.up('w');
+  await press('e');
+  await atFloor(1);
+  assert.match(await readout(), /Y 0\.00 m/);
+  report(await readout());
+}
+async function kitLifts() {
+  await choose('26');
+  await click('Layout');
+  const atHeight = (height) =>
+    page.waitForFunction(
+      (y) => document.querySelector('#lab-readout')?.textContent.includes(`Y ${y} m`),
+      height,
+    );
+  for (const [name, id, rise] of [
+    ['Vertical Access', 'vertical', '3.20'],
+    ['Cargo', 'cargo', '2.80'],
+    ['Cargo', 'cold', '2.80'],
+  ]) {
+    await click(name);
+    if (id === 'cold') await select('Cargo layout', 'Cold storage');
+    await page
+      .getByText('E · Call, ride or reverse the lift.', { exact: true })
+      .scrollIntoViewIfNeeded();
+    await shot(`elevator-${id}-layout`);
+    assert.equal(await page.getByLabel('Operation', { exact: true }).count(), 0);
+    await click('Assembled');
+    await page
+      .getByRole('complementary', { name: 'Parts catalogue' })
+      .locator('img')
+      .nth(3)
+      .waitFor();
+    await wait(300);
+    await shot(`elevator-${id}`);
+    await click('Exploded');
+    await wait(300);
+    await shot(`elevator-${id}-exploded`);
+    await click('Lift');
+    await wait(300);
+    await shot(`elevator-${id}-lift`);
+    await click('Explore on foot');
+    if (id === 'vertical') await click('Stats');
+    await atHeight('0.00');
+    await wait(650);
+    await press('e');
+    await atHeight(rise);
+    report([id, await readout()]);
+    await shot(`elevator-${id}-upper`);
+    await press('e');
+    await atHeight('0.00');
+    await press('Escape');
+  }
+}
+async function stationElevators() {
+  await choose('26');
+  await click('Layout');
+  for (const [site, id, rise] of [
+    ['Solara Orbital', 'solara', '46.00'],
+    ['Nivalis Observatory', 'nivalis', '89.40'],
+    ['Rime Survey', 'rime', '12.00'],
+  ]) {
+    await click(site);
+    assert.equal(await page.getByLabel('Operation', { exact: true }).inputValue(), 'Auto');
+    assert.equal(await page.getByLabel('Floor spacing', { exact: true }).count(), 0);
+    await shot(`elevator-${id}-layout`);
+    await click('Assembled');
+    await page
+      .getByRole('complementary', { name: 'Parts catalogue' })
+      .locator('img')
+      .nth(4)
+      .waitFor();
+    await wait(400);
+    await shot(`elevator-${id}`);
+    await click('Explore on foot');
+    if (id === 'solara') await click('Stats');
+    await page.waitForFunction(() =>
+      document.querySelector('#lab-readout')?.textContent.includes('Floor 1 · Automatic'),
+    );
+    await wait(750);
+    await shot(`elevator-${id}-cabin`);
+    await page.waitForFunction(
+      () => document.querySelector('#lab-readout')?.textContent.includes('Floor 2 · Automatic'),
+      null,
+      { timeout: 45000 },
+    );
+    const text = await readout();
+    assert(text.includes(`Y ${rise} m`), text);
+    report([site, text]);
+    await shot(`elevator-${id}-upper`);
+    await press('Escape');
+  }
 }
 async function tour() {
   await choose('route');
@@ -765,6 +922,9 @@ try {
   if (suite === 'sidebar') await sidebar();
   if (suite === 'ports') await productionAssemblies();
   if (suite === 'tour') await tour();
+  if (suite === 'elevators') await elevators();
+  if (suite === 'station-elevators') await stationElevators();
+  if (suite === 'kit-lifts') await kitLifts();
   if (suite === 'construction') await construction();
   if (suite === 'lifetime') await lifetime();
   if (suite === 'spaceport') await spaceport();
