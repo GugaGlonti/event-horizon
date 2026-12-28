@@ -8,6 +8,7 @@ import {
 } from '@/engine/planetary/cityState';
 import { surfaceDirection } from '@/engine/planetary/coordinates';
 import { daylightAt } from '@/engine/planetary/environment';
+import { FixtureBank } from '@/engine/rendering/fixtureLighting';
 import { stationPose } from '@/engine/stations/stationGeometry';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
@@ -117,7 +118,19 @@ describe('Port Helios power', () => {
     expect(gridSupply(layout, state)).toBe(1);
   });
   it('keeps bounded, repeatable lamp positions with independent approach lights', () => {
-    const lamps = cityLights(city, layout);
+    const bank = new FixtureBank(city.id);
+    const lamps = cityLights(city, layout, bank);
+    // Each street source must refer to an emitted point with the same circuit.
+    const records = new Set<string>();
+    for (let i = 0; i < lamps.length; i += LIGHT_STRIDE) records.add(lamps.slice(i, i + 4).join());
+    expect(bank.lamps.length).toBeGreaterThan(0);
+    expect(bank.lamps.length).toBeLessThan(lamps.length / LIGHT_STRIDE);
+    expect(
+      bank.lamps.every(
+        ({ at, circuit }) =>
+          circuit !== undefined && records.has(new Float32Array([...at, circuit]).join()),
+      ),
+    ).toBe(true);
     expect(lamps.length / LIGHT_STRIDE).toBeLessThanOrEqual(MAX_CITY_LIGHTS);
     expect(lamps.every(Number.isFinite)).toBe(true);
     expect(lamps.some((value, i) => i % LIGHT_STRIDE === 3 && value === -5)).toBe(true);

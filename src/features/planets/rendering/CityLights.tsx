@@ -5,14 +5,18 @@ import {
   BufferGeometry,
   InterleavedBuffer,
   InterleavedBufferAttribute,
+  type Points,
   type ShaderMaterial,
 } from 'three';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
+import { FixtureBank } from '@/engine/rendering/fixtureLighting';
+import type { SurfaceLight } from '@/engine/rendering/surfaceLighting';
+import { useFixtureBank } from '@/engine/rendering/useFixtureBank';
 import { cityCircuits, cityLights, LIGHT_STRIDE } from './cityCircuits';
 import type { CityRenderLayout } from './planetGenerationJobs';
 import { reserveVisualBytes } from './visualBudget';
-
 export interface GridLighting {
+  incident: SurfaceLight;
   supply: { value: number };
   time: { value: number };
   night: { value: number };
@@ -31,13 +35,16 @@ export function CityLights({
   const ref = useRef<ShaderMaterial>(null);
   const resident = useRef(false);
   const lamps = useMemo(() => {
-    const values = cityLights(city, layout);
+    const bank = new FixtureBank(city.id);
+    const values = cityLights(city, layout, bank);
     const buffer = new InterleavedBuffer(values, LIGHT_STRIDE);
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new InterleavedBufferAttribute(buffer, 3, 0));
     geometry.setAttribute('aLamp', new InterleavedBufferAttribute(buffer, 2, 3));
-    return { geometry, bytes: values.byteLength };
+    return { bank, geometry, bytes: values.byteLength };
   }, [city, layout]);
+  const frame = useRef<Points>(null);
+  useFixtureBank(lamps.bank, frame);
   const uniforms = useMemo(
     () => ({ uSupply: grid.supply, uNight: grid.night, uTime: grid.time, uScale: { value: 1 } }),
     [grid],
@@ -53,6 +60,8 @@ export function CityLights({
   useFrame(({ size, gl }) => {
     const u = ref.current?.uniforms;
     if (!u?.uSupply || !u.uNight || !u.uScale || !u.uTime) return;
+    lamps.bank.supply = grid.supply.value;
+    lamps.bank.brightness = resident.current ? grid.night.value : 0;
     u.uNight.value = grid.night.value;
     u.uSupply.value = grid.supply.value;
     u.uTime.value = grid.time.value;
@@ -60,7 +69,7 @@ export function CityLights({
     if (ref.current) ref.current.visible = resident.current && grid.night.value > 0;
   });
   return (
-    <points renderOrder={-4}>
+    <points ref={frame} renderOrder={-4}>
       <primitive object={lamps.geometry} attach="geometry" />
       <shaderMaterial
         ref={ref}

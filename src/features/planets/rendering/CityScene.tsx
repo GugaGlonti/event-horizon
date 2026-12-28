@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import {
+  BoxGeometry,
   type BufferGeometry,
   CircleGeometry,
   Color,
@@ -38,12 +39,14 @@ import {
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
 import { foundationRadius } from '@/engine/planetary/foundations';
 import { urbanPlan } from '@/engine/planetary/urbanPlan';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { traceRendering } from '@/engine/rendering/renderDiagnostics';
 import {
   focalPixels,
   projectedRadius,
   smoothLod as smoothRange,
 } from '@/engine/rendering/renderLod';
+import { lightSurface } from '@/engine/rendering/surfaceLighting';
 import { terminalAt } from '@/engine/stations/pelagosTerminals';
 import { rime } from '@/engine/stations/rime';
 import { stationPose } from '@/engine/stations/stationGeometry';
@@ -66,6 +69,7 @@ import { cityInRange, DistrictResidency, occupiedDistricts } from './districtRes
 import { instanceSelection } from './inspectionInstances';
 import type { PlanetGeneration } from './PlanetGeneration';
 import type { CityRenderLayout } from './planetGenerationJobs';
+import { createAnchorLighting } from './stellarLighting';
 import { UrbanDistrict } from './UrbanDistrict';
 import { UrbanTransit } from './UrbanTransit';
 import { urbanSite } from './urbanBuildings';
@@ -241,6 +245,7 @@ function BuildingBatch({
         roughness={0.85}
         metalness={0.08}
         onBeforeCompile={(shader) => {
+          lightSurface(shader, grid.incident);
           if (inspection) {
             mask?.compile(shader);
             shader.uniforms.uInspectionDistrict = district.filter;
@@ -394,9 +399,9 @@ vec3 trim=mix(lamp,vec3(.09,.84,1.),tower*.84);
 if(vCircuit>3.5 && vCircuit<4.5)trim=mix(trim,vec3(1.,.12,.26),uFaction);
 float crown=wall*smoothstep(.885,.9,storey)*(1.-smoothstep(.918,.935,storey));
 float lit=uCityNight*power;
-totalEmissiveRadiance+=lamp*windows*(.012+lit*1.65);
+totalEmissiveRadiance+=lamp*windows*(.012*power+lit*1.65);
 totalEmissiveRadiance+=mix(vec3(.17,.61,.90),trim,uCityNight)*crown*(.15+.64*tower)*power;
-totalEmissiveRadiance+=(diffuseColor.rgb*vec3(.19,.26,.34)+glass*pane*.4)*(1.-uCityNight*.94);
+
 totalEmissiveRadiance+=lit*trim*(gallery*.09+spine*.09+helipad*.7);
 totalEmissiveRadiance+=uCityNight*(1.-power)*vec3(.4,.032,.006)*crown*.22;`,
             );
@@ -454,15 +459,26 @@ function City({
   }, [city]);
   const animate = useRotationEnabled();
   const source = useContext(CityGlow).get(city);
+  // The footprint batch already carries the intact building transforms. Inset the
+  // opaque proxy to leave façades and roof trim outside their own occluder.
+  const blockShadow = useMemo(() => new BoxGeometry(0.86, 0.95, 0.86), []);
+  useEffect(() => () => blockShadow.dispose(), [blockShadow]);
   const daylight = useMemo(() => ({ value: 1 }), []);
+  const roofLight = useMemo(() => new Color(), []);
+  const viewer = useContext(FlightLightingContext);
+  const anchor = useMemo(
+    () => createAnchorLighting(session.renderWorld, body.id, viewer),
+    [session, body, viewer],
+  );
   const grid = useMemo<GridLighting>(
     () => ({
+      incident: anchor.light,
       supply: { value: 1 },
       night: { value: 0 },
       time: { value: 0 },
       faction: { value: 0 },
     }),
-    [],
+    [anchor],
   );
   const inspectCity = import.meta.env.DEV && session.realm.metadata.id === 'structure-lab';
   const basin = city.id === 'pelagos-regional-2' ? city.radius * 0.64 : undefined;
@@ -532,8 +548,11 @@ function City({
   );
   const lots = inspectCity && layout ? layout.paving.sources : null;
   const structure = useMemo(
-    () => (surveyed && active && intact ? cityConstruction(city, intact, inspectCity) : null),
-    [active, city, intact, inspectCity, surveyed],
+    () =>
+      surveyed && active && intact
+        ? cityConstruction(city, intact, inspectCity, grid.incident)
+        : null,
+    [active, city, intact, inspectCity, surveyed, grid],
   );
   useEffect(() => {
     if (!structure) return;
@@ -719,18 +738,39 @@ function City({
     const star = world.definition.bodies.find((b) => b.kind === 'star'),
       sun = star && world.positions.get(star.id);
     if (sun) daylight.value = scratch.sun.copy(sun).sub(center).normalize().dot(scratch.up);
+    const wing =
+      station && session.visit?.station?.port.station === station.id
+        ? session.visit.station.wing
+        : undefined;
     const reserve =
-      import.meta.env.DEV &&
-      session.realm.metadata.id === 'structure-lab' &&
-      station &&
-      session.visit?.station?.port.station === station.id &&
-      session.visit.station.wing?.emergency();
+      wing?.emergency() ??
+      (import.meta.env.DEV &&
+        session.realm.metadata.id === 'structure-lab' &&
+        session.scenario?.reserveLights &&
+        station);
     grid.supply.value = reserve
       ? 0
       : available * (drill ? gridDrill(world.time - (session.scenarioTime ?? 0)) : 1);
     grid.faction.value = Number(state?.owner === 'Vesper');
     grid.time.value = animate ? world.time : 0;
     grid.night.value = 1 - smoothRange(-0.095, 0.185, daylight.value);
+    anchor.update(
+      world,
+      scratch.position,
+      viewer,
+      session.exploration.jump.coverage,
+      0,
+      animate,
+      grid.supply.value * grid.night.value,
+    );
+    // The orbital meshes project horizontal roofs. Use the same attenuated ray as their batches.
+    const incident = anchor.light;
+    const cosine = Math.max(0, scratch.up.dot(incident.uStarDirection.value));
+    roofLight
+      .copy(incident.uStarColor.value)
+      .multiplyScalar((cosine * incident.uStarIntensity.value) / Math.PI)
+      .add(incident.uSkyFill.value);
+    if (footprint.current?.uniforms.uRoof) footprint.current.uniforms.uRoof.value = roofLight;
     if (source) updateGlow(source, city, grid.night.value, grid.supply.value);
     if (footprint.current?.uniforms.uSupply)
       footprint.current.uniforms.uSupply.value = grid.supply.value;
@@ -773,7 +813,9 @@ function City({
   }, frameOrder);
   return (
     <group ref={root} name={`lab:station:${city.id}-spaceport`}>
-      {city.survey && layout && <CityFootprint layout={layout} grid={grid} city={city} />}
+      {city.survey && layout && (
+        <CityFootprint layout={layout} grid={grid} city={city} roofLight={roofLight} />
+      )}
       {outline && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}>
           <primitive object={outline} attach="geometry" />
@@ -783,6 +825,7 @@ function City({
             depthWrite={false}
             uniforms={{
               uDay: { value: 1 },
+              uRoof: { value: roofLight },
               uOrbit: { value: 0 },
               uGrid: { value: city.radius / 200 },
               uSupply: { value: 1 },
@@ -793,14 +836,14 @@ function City({
           #include <logdepthbuf_vertex>
           }`}
             fragmentShader={`#include <logdepthbuf_pars_fragment>
-          uniform float uDay,uGrid,uOrbit,uSupply;varying vec2 vUv;void main(){
+          uniform vec3 uRoof; uniform float uDay,uGrid,uOrbit,uSupply;varying vec2 vUv;void main(){
           #include <logdepthbuf_fragment>
           vec2 p=(vUv-.5)*uGrid;
           vec2 lanes=vec2(length(vUv-.5)*12.,atan(p.y,p.x)*2.54648);
           vec2 f=fract(lanes);float streets=step(.88,f.x)+step(.91,f.y);
           float blocks=step(.3,fract(sin(dot(floor(lanes),vec2(12.4,71.9)))*43217.));
           float night=1.-smoothstep(-.15,.2,uDay),edge=1.-smoothstep(.4,.5,length(vUv-.5));
-          vec3 paint=mix(vec3(.29,.34,.29),vec3(1.,.63,.25),night);
+          vec3 paint=mix(uRoof*vec3(.29,.34,.29),vec3(1.,.63,.25),night);
           float mass=mix(.29 + streets*.13 + blocks*.13,(streets*.47+blocks*.13)*uSupply,night);
           gl_FragColor=vec4(paint,uOrbit*edge*mass);
           #include <tonemapping_fragment>
@@ -909,6 +952,7 @@ function City({
       )}
       {active && layout && (
         <instancedMesh
+          userData={{ starRadius: city.radius, starCaster: 2, starProxy: blockShadow }}
           ref={shadows}
           frustumCulled={false}
           args={[undefined, undefined, layout.buildings.length]}
@@ -918,6 +962,10 @@ function City({
             ref={shadowPaint}
             transparent
             depthWrite={false}
+            onBeforeCompile={(shader) => {
+              shader.uniforms.uStarProjection = grid.incident.uStarProjection;
+              shader.uniforms.uStarMap = grid.incident.uStarMap;
+            }}
             vertexShader={cityShadowVertex}
             fragmentShader={cityShadowFragment}
             uniforms={{

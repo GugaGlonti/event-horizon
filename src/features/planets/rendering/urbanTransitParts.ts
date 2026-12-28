@@ -48,7 +48,7 @@ function shellFinish() {
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
-      outgoingLight = mix(outgoingLight + diffuseColor.rgb * vec3(.145,.112,.095),
+      outgoingLight = mix(outgoingLight,
                           diffuseColor.rgb * 2.45, lit);
       #include <opaque_fragment>`,
       );

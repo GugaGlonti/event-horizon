@@ -10,6 +10,7 @@ import { transitPose } from '@/engine/planetary/urbanTransit';
 import { havenChannels, urbanWater } from '@/engine/planetary/urbanWater';
 import { areasFor } from '@/engine/realms/structureAreas';
 import { siteScenario, sites } from '@/engine/realms/structureSites';
+import { createSurfaceLight } from '@/engine/rendering/surfaceLighting';
 import { SYSTEMS } from '@/engine/world/systems';
 import { streetFinish } from '@/features/planets/rendering/streetFinish';
 import { urbanGeometry } from '@/features/planets/rendering/urbanGeometry';
@@ -57,6 +58,7 @@ describe('Shared urban ground and architecture', () => {
             expect(triangles).toBeLessThan(near ? 115000 : 50000);
             if (near) {
               const { map } = streetFinish(p, meshes, {
+                incident: createSurfaceLight(),
                 night: { value: 0 },
                 supply: { value: 1 },
                 faction: { value: 0 },

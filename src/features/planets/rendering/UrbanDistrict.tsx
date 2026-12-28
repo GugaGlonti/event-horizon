@@ -1,11 +1,21 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { DoubleSide, type Group, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from 'three';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  BoxGeometry,
+  DoubleSide,
+  type Group,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Vector3,
+} from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { UrbanPlan } from '@/engine/planetary/urbanPlan';
 import { focalPixels, projectedRadius } from '@/engine/rendering/renderLod';
+import { lightSurface } from '@/engine/rendering/surfaceLighting';
 import type { GridLighting } from './CityLights';
 import { streetFinish } from './streetFinish';
 import { urbanGeometry } from './urbanGeometry';
+import { reserveVisualBytes } from './visualBudget';
 
 export function UrbanDistrict({
   plan,
@@ -19,6 +29,34 @@ export function UrbanDistrict({
   const ref = useRef<Group>(null);
   const [near, detail] = useState(false);
   const pos = useMemo(() => new Vector3(), []);
+  const [blockers] = useState<{ starCaster?: number; starProxy?: import('three').BufferGeometry }>(
+    {},
+  );
+  useLayoutEffect(() => {
+    const solids = plan.solids.filter((v) => v.size[1] > 0.6);
+    if (!solids.length) return;
+    // 24 xyz vertices and 36 indices per box. Reserve before creating the proxy.
+    const release = reserveVisualBytes(
+      solids.length * (24 * 12 + 36 * (solids.length * 24 >= 65535 ? 4 : 2)),
+    );
+    if (!release) return;
+    const volumes = solids.map((v) => {
+      const g = new BoxGeometry(...v.size).rotateY(v.yaw).translate(...v.center);
+      g.deleteAttribute('normal');
+      g.deleteAttribute('uv');
+      return g;
+    });
+    const merged = mergeGeometries(volumes);
+    for (const g of volumes) g.dispose();
+    blockers.starProxy = merged;
+    blockers.starCaster = 2;
+    return () => {
+      delete blockers.starProxy;
+      delete blockers.starCaster;
+      release();
+      merged.dispose();
+    };
+  }, [plan, blockers]);
   const materials = useMemo(() => {
     const base = { vertexColors: true, side: DoubleSide };
     const shell = new MeshStandardMaterial({ ...base, roughness: 0.58, metalness: 0.14 });
@@ -69,9 +107,12 @@ export function UrbanDistrict({
       normal=normalize(normal+mat3(viewMatrix)*tilt);`,
           );
     };
+    shell.onBeforeCompile = (shader) => lightSurface(shader, grid.incident);
+    glass.onBeforeCompile = shell.onBeforeCompile;
     return [shell, light, glass, water] as const;
   }, [grid]);
   const shapes = useMemo(() => urbanGeometry(plan, near, landmark), [plan, near, landmark]);
+  const firstSolid = shapes.find((g) => g.userData.urbanMaterial === 0);
   const sheen = useMemo(
     () => (near ? streetFinish(plan, shapes, grid) : null),
     [plan, near, shapes, grid],
@@ -109,21 +150,14 @@ export function UrbanDistrict({
     if (near ? pixels < 4 : pixels > 6) detail(!near);
     const night = grid.night.value,
       power = grid.supply.value;
-    materials[0].emissive.setRGB(
-      0.026 + night * 0.025,
-      0.026 + night * 0.012,
-      0.029 + night * 0.012,
-    );
-    pavement?.emissive.copy(materials[0].emissive);
     materials[1].color.setScalar(0.32 + power * (0.86 + 0.25 * night));
-    materials[2].emissive.setRGB(0.028, 0.057, 0.086);
-    materials[3].emissive.setRGB(0.008, 0.1, 0.108).multiplyScalar(1 - 0.8 * night);
   });
   return (
     <group name="lab:high-street" ref={ref} dispose={null}>
       {shapes.map((g) => (
         <mesh
           key={g.uuid}
+          userData={g === firstSolid ? blockers : {}}
           geometry={g}
           material={
             g.userData.urbanMaterial === 0 && pavement

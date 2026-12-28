@@ -1,6 +1,12 @@
 import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { BufferGeometry, Float32BufferAttribute, type Mesh, type ShaderMaterial } from 'three';
+import {
+  BufferGeometry,
+  type Color,
+  Float32BufferAttribute,
+  type Mesh,
+  type ShaderMaterial,
+} from 'three';
 import { PAVING_STRIDE } from '@/engine/planetary/cityPaving';
 import { hasMarina, MARINA } from '@/engine/planetary/cityPlan';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
@@ -127,10 +133,12 @@ export function cityFootprint(layout: CityRenderLayout, city: SettlementDefiniti
 
 export function CityFootprint({
   layout,
+  roofLight,
   grid,
   city,
 }: {
   layout: CityRenderLayout;
+  roofLight: Color;
   grid: GridLighting;
   city: SettlementDefinition;
 }) {
@@ -154,6 +162,7 @@ export function CityFootprint({
     if (!object?.parent || !u?.uOrbit || !u.uSupply || !u.uNight) return;
     const orbit = smoothLod(32000, 85000, object.parent.position.distanceTo(camera.position));
     object.visible = admitted.current && orbit > 0;
+    if (u.uRoof) u.uRoof.value = roofLight;
     u.uOrbit.value = orbit;
     u.uSupply.value = grid.supply.value;
     u.uNight.value = grid.night.value;
@@ -167,6 +176,7 @@ export function CityFootprint({
         depthWrite={false}
         uniforms={{
           uSupply: { value: 1 },
+          uRoof: { value: roofLight },
           uNight: { value: 0 },
           uOrbit: { value: 0 },
           uBasin: { value: hasMarina(city) ? city.radius : 0 },
@@ -184,6 +194,7 @@ export function CityFootprint({
         fragmentShader={`#include <logdepthbuf_pars_fragment>
       ${cityCircuits}
       varying vec2 vSite,vTangent;
+      uniform vec3 uRoof;
       uniform float uNight,uOrbit,uBasin;
       void main(){
         #include <logdepthbuf_fragment>
@@ -192,7 +203,7 @@ export function CityFootprint({
         vec3 day=vec3(.21,.23,.22)+building*vec3(.22,.19,.14)-street*.1;
         float lit=circuitPower(vSite.y)*(street*.94+building*.7);
         vec3 lamps=districtLight(vSite.y)*1.6;
-        gl_FragColor=vec4(mix(day,lamps,uNight),uOrbit*mix(.36+.36*building+.12*street,lit,uNight));
+        gl_FragColor=vec4(mix(day*uRoof,lamps,uNight),uOrbit*mix(.36+.36*building+.12*street,lit,uNight));
         if(vSite.x<-.5){
           float r=length(vTangent);
           float edge=min(r-uBasin*${MARINA.inner},uBasin*${MARINA.outer}-r);
@@ -200,7 +211,7 @@ export function CityFootprint({
           vec3 water=mix(vec3(.012,.088,.15),vec3(.034,.307,.36),shallows);
           water*=.93+.055*sin(dot(vTangent,vec2(.041,.032)));
           vec3 lights=vec3(.03,.38,.48)*uNight*uSupply*pow(shallows,4.);
-          gl_FragColor=vec4(water*(1.-uNight*.9)+lights,uOrbit*.83);
+          gl_FragColor=vec4(water*uRoof+lights,uOrbit*.83);
         }
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

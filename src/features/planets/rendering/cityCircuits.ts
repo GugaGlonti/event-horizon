@@ -1,6 +1,7 @@
 import type { CityLayout } from '@/engine/planetary/cityLayout';
 import { type CityState, destroyed } from '@/engine/planetary/cityState';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
+import type { FixtureBank } from '@/engine/rendering/fixtureLighting';
 import { smoothLod } from '@/engine/rendering/renderLod';
 import { terminalAt } from '@/engine/stations/pelagosTerminals';
 import { rime } from '@/engine/stations/rime';
@@ -59,9 +60,11 @@ vec3 districtLight(float district){
 // circuit denotes independent safety power. Keep the lamp budget per city.
 export const LIGHT_STRIDE = 5;
 export const MAX_CITY_LIGHTS = 4096;
+const districtPaint = ['#ff8540', '#ff8540', '#ffc786', '#6febff', '#ffe4b1'];
 export function cityLights(
   city: SettlementDefinition,
   { roads, buildings }: Pick<CityLayout, 'roads' | 'buildings'>,
+  fixtures?: FixtureBank,
 ) {
   const data: number[] = [];
   function lamp(x: number, y: number, z: number, circuit: number, span: number) {
@@ -153,13 +156,19 @@ export function cityLights(
         pz = z - along * 2 * s * c;
       if (port?.site === 'haven' && Math.abs(px) < 148 && Math.abs(pz - city.radius * 0.64) < 216)
         continue;
-      lamp(
-        px,
-        y + along * grade + 4.82,
-        pz,
-        districtCircuit(district ?? 'habitat'),
-        width > 20 ? 23 : 14,
-      );
+      const circuit = districtCircuit(district ?? 'habitat');
+      const height = y + along * grade + 4.82;
+      if (data.length < MAX_CITY_LIGHTS * LIGHT_STRIDE)
+        fixtures?.add({
+          id: `street/${data.length}`,
+          at: [px, height, pz],
+          aim: [0, -1, 0],
+          circuit,
+          paint: districtPaint[circuit] ?? '#5eb8ff',
+          range: 15,
+          output: 1.55,
+        });
+      lamp(px, height, pz, circuit, width > 20 ? 23 : 14);
     }
   }
   return new Float32Array(data);

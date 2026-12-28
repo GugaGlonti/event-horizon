@@ -1,4 +1,5 @@
 import type { MeshStandardMaterial } from 'three';
+import { lightSurface } from '@/engine/rendering/surfaceLighting';
 
 import type { GridLighting } from './CityLights';
 import { clipHaven } from './havenWater';
@@ -11,6 +12,7 @@ export function finishCityGround(
   surveyed = false,
 ): MeshStandardMaterial['onBeforeCompile'] {
   return (shader) => {
+    lightSurface(shader, grid.incident);
     if (havenPad !== undefined) clipHaven(shader, road, havenPad, surveyed);
     shader.uniforms.uNight = grid.night;
     shader.uniforms.uSupply = grid.supply;
@@ -141,7 +143,7 @@ export function finishCityGround(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
       float dark=uNight*uSupply;
-      totalEmissiveRadiance+=diffuseColor.rgb*(.14-.125*uNight)+vec3(1.,.47,.128)*lights*(.08*uSupply+dark*1.1)
+      surfaceSpill+=vec3(1.,.47,.128)*lights*(.08*uSupply+dark*1.1)
         +vec3(.07,.55,1.)*runway*(.2+uNight);`,
       );
   };
@@ -154,6 +156,8 @@ export const cityShadowVertex = /* glsl */ `
 #include <logdepthbuf_pars_vertex>
 uniform vec3 uLocalSun;
 uniform float uSurveyed;
+uniform mat4 uStarProjection;
+varying vec3 vShadowClip;
 varying vec2 vOffset,vRay,vHalf;
 void main(){
   vec3 size=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
@@ -168,6 +172,7 @@ void main(){
   vOffset=vRay*.5+vec2(position.x,-position.y)*(2.*vHalf+abs(vRay)+24.);
   vec2 spot=instanceMatrix[3].xz+yaw*vOffset;
   float datum=mix(.39,instanceMatrix[3].y-size.y*.5+.034,uSurveyed);
+  vShadowClip=(uStarProjection*modelMatrix*vec4(spot.x,datum,spot.y,1.)).xyz;
   gl_Position=projectionMatrix*modelViewMatrix*vec4(spot.x,datum,spot.y,1.);
   #include <logdepthbuf_vertex>
 }`;
@@ -175,6 +180,8 @@ export const cityShadowFragment = /* glsl */ `
 #include <logdepthbuf_pars_fragment>
 uniform vec3 uLocalSun;
 uniform float uFade;
+uniform vec4 uStarMap;
+varying vec3 vShadowClip;
 varying vec2 vOffset,vRay,vHalf;
 void main(){
   #include <logdepthbuf_fragment>
@@ -185,6 +192,7 @@ void main(){
   float outside=max(max(axial.x,axial.y),slant);
   float shade=1.-smoothstep(-3.,9.,outside);
   float contact=1.-smoothstep(-4.,11.,max(abs(vOffset.x)-vHalf.x,abs(vOffset.y)-vHalf.y));
-  gl_FragColor=vec4(.013,.029,.053,uFade*max(.48*contact,shade*.46*smoothstep(.03,.34,uLocalSun.y)));
+  float fallback=uStarMap.x==0.?1.:smoothstep(.76,.985,max(max(abs(vShadowClip.x),abs(vShadowClip.y)),2.*abs(vShadowClip.z)));
+  gl_FragColor=vec4(.013,.029,.053,uFade*max(mix(.12,.48,fallback)*contact,shade*fallback*.46*smoothstep(.03,.34,uLocalSun.y)));
   #include <colorspace_fragment>
 }`;

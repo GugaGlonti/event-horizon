@@ -55,8 +55,8 @@ reflection*=1.+(floorSeed-.52)*.64*nearFade;
 reflection+=vec3(.131,.082,.041)*blind;
 float frames=rooms*uprights;
 float mullion=max(transom*lobby,glazingBar*rooms*.67);
-float sideLight=clamp(.65+.35*dot(vFacadeNormal.xz,vec2(.75,.66)),.2,1.);
-reflection*=sideLight*(.72+.28*fract(grid.y)*nearFade);
+
+reflection*=(.72+.28*fract(grid.y)*nearFade);
 reflection*=1.-mullion*.74;
 float awning=1.-smoothstep(.07,.38,1.-fract(grid.y));
 reflection*=1.-awning*nearFade*.37;
@@ -85,12 +85,12 @@ float nearLight=(.52+.42*fract(grid.y)+.18*floorSeed)*skyline*(1.-mullion*.87);
 float warm=windows*occupied*mix(.68,nearLight,nearFade);
 vec3 lantern=mix(vec3(1.,.452,.124),districtLight(vCircuit),.16);
 if(vCircuit>3.5 && vCircuit<4.5)lantern=mix(lantern,vec3(1.,.136,.064),uFaction*.78);
-float rim=pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),3.);
+
 float glint=panelLine(level,storey,.025);
 float crown=rooms*glint*smoothstep(.78,.93,heightRatio);
 totalEmissiveRadiance+=power*lantern*(warm*(${rime ? '.165' : '.048'}+dusk*1.89)+luminous*(.51+1.67*dusk)+crown*.62+lobby*.052+thin*lobby*(1.-mullion)*(.075+.08*floorSeed));
 totalEmissiveRadiance+=vec3(1.,.089,.015)*(1.-power)*luminous*.11;
-totalEmissiveRadiance+=(base*vec3(.29,.295,.316)+windows*(.33*reflection+rim*vec3(.18,.28,.37)))*(1.-.938*dusk);
+
 `,
       );
 }

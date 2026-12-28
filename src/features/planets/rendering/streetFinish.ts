@@ -6,6 +6,7 @@ import {
   Vector2,
 } from 'three';
 import type { UrbanPlan } from '@/engine/planetary/urbanPlan';
+import { lightSurface } from '@/engine/rendering/surfaceLighting';
 import type { GridLighting } from './CityLights';
 
 // One bounded irradiance mask, in city metres. Project the actual luminous
@@ -86,6 +87,7 @@ export function streetFinish(plan: UrbanPlan, geometry: BufferGeometry[], grid: 
   map.minFilter = map.magFilter = LinearFilter;
   map.needsUpdate = true;
   const finish: MeshStandardMaterial['onBeforeCompile'] = (shader) => {
+    lightSurface(shader, grid.incident);
     shader.uniforms.uStreet = { value: map };
     shader.uniforms.uWalkOrigin = { value: new Vector2(cx, cz) };
     shader.uniforms.uNight = grid.night;
@@ -112,8 +114,8 @@ export function streetFinish(plan: UrbanPlan, geometry: BufferGeometry[], grid: 
      float contact=1.-smoothstep(.04,1.7,vStreet.z);
      diffuseColor.rgb*=1.-.55*bounce.a*contact-.06*contact;
      diffuseColor.rgb*=1.+foot*((grit-.5)*.084-.095*joint);
-     totalEmissiveRadiance+=bounce.rgb*uGrid*(.068+uNight*.22)*contact;
-     totalEmissiveRadiance+=vec3(.09,.065,.044)*foot*(.1+grit*.24)*fade;
+     surfaceSpill+=bounce.rgb*uGrid*(.068+uNight*.22)*contact;
+
    `,
       );
   };

@@ -17,6 +17,7 @@ import { approachPaving } from '@/engine/planetary/cityPaving';
 import type { Street } from '@/engine/planetary/cityPlan';
 import { foundationSupport, roadSupport } from '@/engine/planetary/citySupports';
 import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
+import { lightSurface, type SurfaceLight } from '@/engine/rendering/surfaceLighting';
 
 import { Fabricator, paintShop } from '@/features/structures/fabrication';
 import { retainingPanel } from '@/features/structures/kits/infrastructure';
@@ -103,6 +104,7 @@ export function cityConstruction(
   city: SettlementDefinition,
   layout: Pick<CityLayout, 'roads' | 'foundations'>,
   inspection = false,
+  light?: SurfaceLight,
 ) {
   const root = new Group();
   root.name = 'lab:roads';
@@ -343,6 +345,7 @@ export function cityConstruction(
         roughness: 0.78,
       });
       mat.onBeforeCompile = (shader) => {
+        if (light) lightSurface(shader, light);
         if (maritime) clipHaven(shader, true, city.radius * 0.64, true);
         mask?.compile(shader);
       };
