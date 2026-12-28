@@ -528,9 +528,8 @@ See the [flight manual](../flight-manual.md#walking-at-a-port).
   respectively in headless Chrome 159 on Apple M2 Pro, 1366 × 768, DPR 1. These
   are individual frames. The visit still needs isolated frame pacing and heap runs.
 
-The clinic, supply and relay displays are informational. Campaign deliveries,
-transmission playback, mission rewards, additional named cast and city-wide outages
-remain future work. Only the apron rooms stream. The arrival deck and lounge stay
+The clinic, supply and relay displays are informational. They have no effect on story
+progress or rewards. Only the apron rooms stream. The arrival deck and lounge stay
 resident for the visit. Stage 8 did not cover other hulls, free surface walks or multiplayer walking.
 
 ## Stage 9 review
@@ -918,7 +917,7 @@ The character stage supplies no collision or support correction for these poses.
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | **13 · Characters & On-Foot Exploration**                      | A customizable physical pilot, visible crews, walking, entering and leaving the player's ship, working terminals and face-to-face conversations | Supported hangars, station rooms and surface locations. Establish the movement and interaction rules first. |
 | **[13.9 · NPC Voice & Dialogue Framework](milestone-13.9.md)** | Editable sample lines with voice playback in person and over the radio                                                                          | Test clip replacement and subtitle fallback. Write and cast the campaign in Milestone 14.                   |
-| **[14 · Story & Missions](milestone-14.md)**                   | Character markers, authored conversations and cinematics, choices, checkpoints and the seven missions of A Small Favor                          | Reuse the same player, NPCs, rooms, interaction targets and animated radio portraits.                       |
+| **[14 · Story & Missions](milestone-14.md)**                   | Mission discovery, authored conversations, cinematics, choices, checkpoints and persistent outcomes                                             | Reuse the same player, NPCs, rooms, interaction targets and animated radio portraits.                       |
 | **15 · Expanded Interiors, EVA & Boarding**                    | Larger connected ship interiors, airlock traversal, free movement in vacuum and boarding other vessels                                          | Extend the frame transitions and boundary checks proven in 13.8.                                            |
 | **16 · Ground Combat & Advanced NPC Behavior**                 | On-foot encounters, combat reactions, tactics and more complex crew behavior                                                                    | Build on tested walking, perception, obstruction and ownership rules.                                       |
 
@@ -1109,9 +1108,9 @@ for a walk. Keep the existing settlement goals alongside the four phases below.
 - Make the walking player the high-detail streaming focus. Keep the parked ship's authoritative
   pose independent of visual residency. Restore its model and access geometry before allowing
   entry. Protect the current supporting surface during terrain or city detail changes.
-- Prove routes for the [campaign sites](milestone-14.md#site-catalogue). Record which ports,
-  workshop, clinic, terminal and relay anchors exist. Finish missing story-specific dressing
-  and actors in 14.3. Never enable a mission at an unreachable location.
+- Document walkable routes and available interaction anchors for the planned
+  [site catalogue](milestone-14.md#site-catalogue). Verify each selected route in 14.3
+  before enabling a mission at that location.
 
 **Gate.** Walk a dry riverbank, a slope boundary and a city apron. Cross a terrain seam,
 return after body rotation and verify the ship stays put relative to the ground. Repeat at

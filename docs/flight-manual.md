@@ -401,7 +401,7 @@ Autopilot requests clearance and lands. The chart and flight warning use the sam
 City pads use the same landing limits, exclusive leases and services as orbital pads.
 Weather and winds derive from shared seeds and simulation time. Nearby non-firing couriers cross
 the local area and depart at its edge. Pelagos and the other inhabited worlds rotate through sunrise and sunset. Radio contacts use portraits. At selected ports you can also [meet crew on foot](#walking-at-a-port).
-[Story & Missions](milestones/milestone-14.md) describes the planned campaign.
+[Story & Missions](milestones/milestone-14.md) describes the planned mission system.
 City architecture is stylized, roads are selective, and weather/scattering are approximate. See the
 [expansion guide and explicit verification limits](galaxy-expansion.md). Guests remain in memory.
 
