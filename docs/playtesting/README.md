@@ -157,23 +157,21 @@ A flight button leaves the stage and starts a fresh solo session. **Landed P-8**
 **Worn P-8** has 48% hull and 40% fuel, and **Hangar approach** starts outside with no lease.
 Use **Test controls** to switch between starts or choose **Back to stage** to return to the character viewer.
 
-At **Survey Hangar 1**, press **F** to exit once the P-8 settles. **O** toggles the
+At **Manta Pad 01**, press **F** to exit once the P-8 settles. **O** toggles the
 test gate when the jump path is clear. Close it as the canopy opens. Wait for the pilot
 to stop and check that another **F** does nothing. Raise the gate to resume the jump.
 Walk with the course controls and press **F** near the hull to board. **M** opens the local map. GO stays
 disabled while away. **Tab** takes off once the canopy has closed.
 
 From **Hangar approach**, open **M**, select **Solara Orbital** and choose **GO**. Wait
-for the berth to settle. After exiting, walk left with **A** to the green lane. Click
-**E · Inspect freight crate**, check the cargo description and close with **Esc**.
-Walk with **W** toward the workshop sign. Stop at each arrow or orbit to face a contact. Press **E**
-to talk to Pip by the crate or Socket by the tools. Use **Tab** and **Enter** to ask a
-question. **Esc** leaves the conversation. The green terminal at the end of the lane
-quotes repair and refuelling. Confirm one price to pay from the disposable fleet. Return
-along the lane with **S**, then **D** toward the ship if the camera is unchanged.
+for the berth to settle. Select **Worn P-8** for a paid **Repair Ship** test
+from the cockpit. Verify the balance, hull and fittings after confirming.
+Exit, select Gate 01 Lounge on the minimap and check the route to the east lifts.
+The **Solara Orbital · Gate 01** start opens in the lounge. Inspect the freight
+case and face the crew to talk with **E**. **Esc** leaves the conversation.
 
-Reload in the same tab, reopen **Characters & Interiors** and choose **Resume parked visit**.
-A fresh Survey Hangar 1 landing replaces the previous orbital visit. Taking off there
+Reload in the same tab, reopen **Assets → Characters** and choose **Resume parked visit**.
+A fresh Manta Pad 01 landing replaces the previous orbital visit. Taking off there
 clears it. The field and all surface pad lab starts have no resume record. A blocked model load
 leaves the pilot seated. **F** retries the load. With tab storage disabled, boarding still
 works and resume is unavailable.
@@ -255,10 +253,10 @@ skip the approach.
 ### Crew performance
 
 Use the default Vite mode and run each sample separately. The four starts share the
-P-8 approach to Survey Hangar 1. **P-8 flight only** omits the visit. **Quiet hangar**
-keeps boarding, the terminal and directory without residents. **Workshop duo**
-adds Pip and Socket. **Hangar approach** (`shift`) also includes the porter and
-five workers on rounds, for eight NPCs in all.
+P-8 approach to Manta Pad 01. **P-8 flight only** omits the visit. **Quiet hangar**
+keeps boarding and the minimap without residents. **Lounge duo**
+adds Pip and Socket. **Hangar approach** (`shift`) uses the same cast. Roaming
+residents are deferred.
 
 ```sh
 for sample in flight seat solo pair shift
@@ -289,10 +287,9 @@ In each start, press **F** to leave the P-8. The following directions assume the
 
 - **Pelagos field** — Hold **A** to descend toward Silver Run. Hold **Shift** to run.
   Keep moving at the water's edge to check the stop. Return uphill with **D**.
-- **Crowded room** — Walk about three metres with **S**, then **A** along the
-  open service aisle. Check that the visitors leave a clear path to the directory.
-  Walk back with **D** and use **W** to reach the ship.
-- **Port Helios · day** and **Port Helios · night** — Cross the pad to the directory.
+- **Lounge visit** — Select Gate 01 Lounge on the minimap. Check that the guide
+  points to the steps, then select Return to ship.
+- **Port Helios · day** and **Port Helios · night** — Cross the pad to the gallery.
   Align with the amber ramp and hold **W** to descend to the public apron.
   Retrace the ramp with **S** and return to the ship.
 
@@ -305,21 +302,17 @@ flight case. This skips stills and the wardrobe, settles for five seconds and re
 60 foreground seconds from the parked seat at 1920 × 1080 CSS, DPR 1.5. The exported
 file is named for the scenario and ends in `-profile.json`.
 
-### Port directory
+### Walking minimap
 
-Run `npm run verify:realms -- http://127.0.0.1:43170 directory test-results/directory`.
-Use `EXCURSION=crowded-room` or `EXCURSION=helios-apron` to isolate one route. Start
-from the P-8, walk to the edge of the pad and face the directory.
-The replay dismisses and reopens the directory, moves keyboard focus through the
-destinations and checks the chosen route. The orbital run selects maintenance at
-980 × 600, reloads the parked visit and walks back to the terminal. The surface run
-finds Pip. Each returns to the parked ship and takes off. The directory replay uses
-the existing character lab starts and the read-only status bridge.
+Run `npm run verify:realms -- http://127.0.0.1:43170 minimap test-results/minimap`.
+The orbital run selects Gate 01 Lounge at a narrow desktop size, reloads the route
+and chooses Return to ship. The Helios run checks crew portraits and walks to Socket.
+Both runs board the same ship and take off.
 
 ### Clinics and relay workshop
 
 Choose **Pelagos Haven**, **Rime Survey** or **Helios · emergency**. Leave the P-8,
-cross the lounge and use the directory. Continue along the glass gallery into
+pick the clinic or relay on the minimap. Continue along the glass gallery into
 the terminal. At Haven use the west arcade for Clinic and the east for Supply.
 At Helios visit the clinic at the west end and emergency power at the east end.
 Restore normal lighting, then return to the clinic. At Rime turn east for the
@@ -356,34 +349,34 @@ Run the [walking load test](../multiplayer.md#local-walking-load-check) separate
 
 `npm test -- tests/multiplayerWalking.test.ts tests/multiplayer.integration.test.ts`
 checks all 12 boarding routes, terrain frame changes, suit protection, disconnect exposure,
-the four port sites and a real socket reconnect at Survey Hangar 1.
+the four port sites and a real socket reconnect at Manta Pad 01.
 
 ### Offline Main and the sealed chamber
 
 For the 12 solo hulls, run `npm test -- tests/offlineWalking.test.ts tests/characterLab.test.ts tests/fleetBoarding.test.ts`.
-The matrix covers Survey Hangar 1, Port Helios and an open Pelagos landing. Each
+The matrix covers Manta Pad 01, Port Helios and an open Pelagos landing. Each
 pilot exits, reloads, walks out of boarding range, returns, boards and takes off.
 The rig checks load the production GLBs for canopy and gear measurements.
-To check the change of ship by hand, retrieve a different hull in Survey Hangar 1.
+To check the change of ship by hand, retrieve a different hull in Manta Pad 01.
 Exit with **F** and check the ship code. When both prompts appear,
 **E** should talk to Pip and **F** should board. Confirm the new hull is still active
 after reloading. The lab scenarios below retain the P-8.
 
 Use a fresh Playwright browser context for each of the following. The Main runs
 use the ordinary map, the visible boarding prompts and a new local fleet. They read
-the resulting save to check identity and reload. The Helios run chooses Pip at the directory,
-speaks to him, reloads in the lounge and checks the guide before returning to the pad.
+the resulting save to check identity and reload. The Helios run chooses Public apron on the minimap,
+reloads and checks the guide before returning to the pad.
 The `field-walk` replay targets Pelagos itself and uses autopilot to land on terrain.
 It runs at least 95 m from the ship, crosses multiple terrain patches and reloads
 on foot. It checks the original ship anchor and heading, the separate walking frame
-and the absence of a directory destination. It then runs back, boards and takes off
+and the absence of a route destination. It then runs back, boards and takes off
 at a smaller desktop size. Set `FIELD_BODY=Lyra` to repeat
 the approach on a moon. The Lyra run checks predicted vacuum and cold damage,
 clicks Pressure, exits, waits for HP loss and presses H to equip Expedition.
 It checks the low-gravity jump, then verifies that gear and remaining HP survive
 the run and reload. An unsafe landing holds above the surface and never offers exit.
 
-Set `STREET_WALK=1` to include the street route before visiting the directory.
+Set `STREET_WALK=1` to include the street route before choosing a destination.
 In solo Main, follow the amber ramp to the public apron, turn
 onto the green lane and follow **STREETS**. Continue until the exit point is over
 100 m away. Reload, reselect Main and retrace your steps to the ramp.
@@ -404,7 +397,7 @@ BOARDING_CYCLES=10 npm run verify:realms -- http://127.0.0.1:43170 characters te
 CREW_HEAP=1 npm run verify:realms -- http://127.0.0.1:43170 pilot-lifetime test-results/lifetime
 ```
 
-Run `pilot-lifetime` in default Vite mode. It alternates Crowded room and Flight Range
+Run `pilot-lifetime` in default Vite mode. It alternates Lounge visit and Flight Range
 five times, checks canvas and worker cleanup, then forces a WebGL context loss on foot
 and resumes the parked visit. The browser must support `WEBGL_lose_context`.
 The optional `CREW_HEAP=1` flag counts live objects in the first crowded room and
@@ -834,7 +827,7 @@ and shows the berth under **Arrival / Land**. Wait for **Berth secured**. Repeat
 multiplayer guest and hold **W** through the approach. A new movement command after clearance
 should cancel an pad approach before touchdown.
 
-Both flights reached Survey Hangar 1 in desktop Chrome on loopback with no console errors,
+Both flights reached Manta Pad 01 in desktop Chrome on loopback with no console errors,
 starting at 1366 × 768 and resizing to 1000 × 700 during flight. The Pelagos capital and
 Cairn outpost checks use simulated starts above the pads in `tests/explorationInput.test.ts`.
 
@@ -880,7 +873,7 @@ the paid repair and a continuous arrival. Use `solo-walk` for the Main save and 
 
 In **Capital & Weather Laboratory**, start **Port Helios · terminal and shipyard**
 (`capital-terminal`). Look for all three numbered pads and their glass galleries.
-Select **Port Helios → GO** on the map. Watch the pad, directory and ramp as the
+Select **Port Helios → GO** on the map. Watch the pad, gallery and ramp as the
 ship settles, then press **Tab** to take off. The structures should stay in place
 as the pad lights change.
 

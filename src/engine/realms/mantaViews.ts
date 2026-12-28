@@ -37,16 +37,21 @@ function tracking(index: number, elapsed: number, view: ReturnType<typeof camera
   return { ...service(index, elapsed, view), followGate: { index, until } };
 }
 
+export const lowerHangarViews: readonly Viewpoint[] = [
+  camera('Paired aprons', [14, -8, 0], [49, -43, 0], 52),
+  camera('Wall walkway', [67, -39, 82], [60, -45, 28], 62),
+];
+
 export const mantaViews: readonly Viewpoint[] = [
   camera('Three-quarter', [670, 460, 1160], [48, 0, 0], 18.6),
   camera('Front elevation', [0, 0, 1470], [0, 0, 0], 20.8),
   camera('Above', [0, 1450, 1], [0, 0, 0], 21),
   camera('Hangar entrance', [0, 72, 507], [0, -6, 0], 38),
   camera('Flight deck', [0, 40, 104], [0, -45, 17], 76),
-  camera('Six pads', [0, 82, 1], [0, -48, 0], 72),
+  camera('Twelve pads', [0, 77, 1], [0, -48, 0], 75),
   camera('Rear entrance', [0, 62, -523], [0, 0, 0], 39),
-  camera('Pad 01', [-14, -29, -26], [-43, -42, -58], 53),
-  walk('Ship platform', -35, -64.6, -Math.PI / 2),
+  camera('Pad 01', [-17, -23, -38], [-45, -43, -69], 50),
+  walk('Ship platform', -35, -76.1, -Math.PI / 2),
   walk('West lifts', -66, -63.75, Math.PI / 2, 0, -0.12),
   walk('East lifts', 66, -56.25, -Math.PI / 2, 0, -0.12),
   walk('West landing', -88, -56.25, -Math.PI / 2, 1, -0.12),
@@ -79,6 +84,7 @@ export const mantaViews: readonly Viewpoint[] = [
   service(0, -9, camera('Gate 01 · bridge', [72, 3, -10], [74, 1, -30], 53)),
   service(0, 40, camera('Gate 01 · pushback', [27, 13, -4], [62, 0, -46], 57)),
   service(0, -10, camera('Gallery · arriving liner', [85.2, 0, -19.2], [62, 2, -35], 76)),
+  ...lowerHangarViews,
   tracking(0, -14, camera('Gate 01 · follow arrival', [25, 10, -3], [62, 0, -30], 35)),
   tracking(0, 47, camera('Gate 01 · follow departure', [24, 6, -14], [62, 0, -30], 39)),
   tracking(1, -13, camera('Gate 02 · follow arrival', [-28, -2, -17], [-62, 0, -30], 37)),

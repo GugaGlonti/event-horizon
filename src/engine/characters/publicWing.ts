@@ -6,8 +6,10 @@ import {
   serviceLocations,
   serviceWalls,
 } from '@/engine/stations/portServices';
+import { antennaNotesStand } from '@/engine/stations/rimeRooms';
+import { surveyDeckY } from './deck';
 import { roamingResidentsEnabled } from './residentConfig';
-import { contacts, surveyDeckY, type WingTerminal, type WorkshopTarget } from './surveyWorkshop';
+import type { WingTerminal } from './walkingTargets';
 
 export { apronY };
 
@@ -132,7 +134,7 @@ export class ServiceShutter {
 }
 export class PublicWing {
   readonly front: WingTerminal;
-  readonly side: WorkshopTarget;
+  readonly side: WingTerminal;
   readonly name: string;
   readonly location;
   readonly shutter;
@@ -203,7 +205,20 @@ export class PublicWing {
       body: industrial ? fixture(x, frontZ, 3.41, 2.22, 1.02) : fixture(x, frontZ, 4, 0.74, 1.12),
     };
     this.side = industrial
-      ? { ...contacts[1], body: fixture(sideX, sideZ, 0.91, 0.71, 0.66) }
+      ? {
+          id: 'antenna',
+          label: 'Antenna service notes',
+          verb: 'read',
+          height: antennaNotesStand.height,
+          range: 1.94,
+          body: fixture(
+            sideX,
+            sideZ,
+            antennaNotesStand.width,
+            antennaNotesStand.height,
+            antennaNotesStand.depth,
+          ),
+        }
       : {
           id: site === 'haven' ? 'supply' : 'power',
           label: site === 'haven' ? 'Supply counter' : 'Emergency lighting',

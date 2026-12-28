@@ -1,14 +1,15 @@
 import { expect, it } from 'vitest';
 import { CharacterController, dogs, neutralWalk } from '@/engine/characters/CharacterController';
 import { Concourse } from '@/engine/characters/concourse';
-import { walkingRoute } from '@/engine/characters/portDirectory';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
+import { surveyDeckY } from '@/engine/characters/deck';
+import { walkingRoute } from '@/engine/characters/walkingRoutes';
 import { Vector3 } from '@/engine/math/linear';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { REALMS } from '@/engine/realms/realmDirectory';
 import { resolveRealm, validateRealm } from '@/engine/realms/realmWorlds';
 import { siteScenario, sites } from '@/engine/realms/structureSites';
-import { mantaDepth, mantaProfile } from '@/engine/stations/mantaHangar';
+import { mantaDepth, mantaPads, mantaProfile } from '@/engine/stations/mantaHangar';
+import { mantaPlatform } from '@/engine/stations/mantaPlatform';
 import { StationSimulation } from '@/engine/stations/StationSimulation';
 import { portPose, stationPose, traceStation } from '@/engine/stations/stationGeometry';
 import { SOLARA_STATION as mantaStation } from '@/engine/stations/stations';
@@ -41,7 +42,7 @@ it('uses one Solara station for Main, multiplayer and all laboratory starts', ()
     }
   }
   expect(mantaStation.boxes.length).toBeLessThanOrEqual(512);
-  expect(mantaStation.ports).toHaveLength(6);
+  expect(mantaStation.ports).toHaveLength(12);
   expect(mantaStation.ports.every((p) => p.kind === 'hangar')).toBe(true);
 });
 
@@ -90,7 +91,7 @@ it('assigns the aligned Manta lane when requesting an unspecified berth inside t
   }
 });
 
-it('clears each departure with all six berths occupied', () => {
+it('clears each departure with all twelve berths occupied', () => {
   const world = new SystemRuntime(solara, 6);
   const pilots = new MultiplayerWorld('solara');
   const ops = new StationSimulation(world, pilots.simulation.ships);
@@ -99,10 +100,93 @@ it('clears each departure with all six berths occupied', () => {
     pilots.addPlayer(id, `Test ${id}`);
     expect(ops.restorePadLanding(id, mantaStation.id, p.id)).toBe(true);
   }
-  expect(ops.occupancy.size).toBe(6);
+  expect(ops.occupancy.size).toBe(12);
   for (const [i, p] of mantaStation.ports.entries())
     expect(ops.takeoff(String(i)), p.id).toBeNull();
 });
+
+it('pairs each lobby with two outboard stairs and keeps the wall walks clear', () => {
+  const keys = new Set(mantaPads.map((p) => `${p.lift.side}/${p.lift.bank}`));
+  expect(keys.size).toBe(6);
+  for (const key of keys) {
+    const pair = mantaPads.filter((p) => `${p.lift.side}/${p.lift.bank}` === key);
+    expect(pair).toHaveLength(2);
+    const [a, b] = pair;
+    if (!a || !b) throw Error('Missing paired disc');
+    expect((a.position[2] + b.position[2]) / 2).toBe(a.lift.bank);
+    for (const pad of pair) {
+      const step = mantaPlatform(pad.id).stair(1);
+      expect(Math.sign(step.x)).toBe(pad.lift.side);
+      expect(pad.position[2] + step.z).toBeCloseTo(pad.lift.z);
+      expect(Math.abs(pad.position[0] + step.x)).toBeLessThan(66);
+    }
+  }
+});
+
+it.each([-1, 1])(
+  'walks the uninterrupted outer aisle on side %i',
+  (side) => {
+    const deck = new Concourse('orbital', 'empty', 'hangar-1');
+    const lift = deck.mantaLifts;
+    if (!lift) throw Error('Missing wall walk');
+    const walker = new CharacterController(
+      deck,
+      dogs['crew-pilot'],
+      side * 69 - lift.originX,
+      86 - lift.originZ,
+    );
+    for (let i = 0; i < 120 * 65 && walker.pose.position.z + lift.originZ > -86; i++) {
+      walker.step({ ...neutralWalk, forward: 1, run: true }, 1 / 120);
+    }
+    expect(walker.pose.position.z + lift.originZ).toBeLessThanOrEqual(-86);
+    expect(walker.pose.position.y).toBeCloseTo(-6);
+  },
+  20000,
+);
+
+it.each(mantaPads)(
+  'walks from pad $number to its numbered lift and back',
+  (pad) => {
+    const deck = new Concourse('orbital', 'empty', pad.id);
+    const walker = new CharacterController(deck, dogs['crew-pilot'], 6, -4.6);
+    const { stair } = mantaPlatform(pad.id);
+    const [x, , z] = pad.position;
+    const aisle = pad.lift.side * 69 - x;
+
+    const liftZ = pad.lift.z - z;
+    const p = walker.pose.position;
+    function reach(x: number, z: number) {
+      for (let i = 0; i < 120 * 30; i++) {
+        if (Math.hypot(p.x - x, p.z - z) < 0.16) return;
+        const heading = Math.atan2(p.x - x, p.z - z) - walker.pose.orbit;
+        walker.step(
+          { ...neutralWalk, forward: Math.cos(heading), right: -Math.sin(heading), run: true },
+          1 / 120,
+        );
+      }
+      throw Error(`Blocked at ${p.toArray()} on the way to ${x}, ${z}`);
+    }
+    expect(p.y).toBeCloseTo(surveyDeckY);
+    const way = [
+      ...(pad.lift.side < 0
+        ? ([
+            [5, -6],
+            [-6, -6],
+            [-8, 0],
+          ] as const)
+        : ([[8, 0]] as const)),
+      ...[0, 0.25, 0.5, 0.75, 1].map((t) => [stair(t).x, stair(t).z] as const),
+      [aisle, liftZ] as const,
+    ];
+    for (const [x, z] of way) reach(x, z);
+    expect(p.y).toBeCloseTo(-6);
+    expect(p.x + pad.position[0]).toBeCloseTo(pad.lift.side * 69, 0);
+    for (const [x, z] of way.reverse()) reach(x, z);
+    reach(6, -4.6);
+    expect(p.y).toBeCloseTo(surveyDeckY);
+  },
+  15000,
+);
 
 it('bakes finite inspectable batches with an 840 m full span', () => {
   const hull = mantaHull();
@@ -130,6 +214,9 @@ it.each([-1, 1])(
   (side) => {
     const deck = new Concourse('orbital', 'standard', 'hangar-1');
     const walker = new CharacterController(deck, dogs['crew-pilot'], 6, -4.6);
+    const berth = mantaPads[0];
+    if (!berth) throw Error('Missing berth');
+    const [ox, , oz] = berth.position;
     let time = 0;
     const p = walker.pose.position;
     const tick = () => {
@@ -137,10 +224,10 @@ it.each([-1, 1])(
       deck.step(time, 1 / 120, p, false);
       deck.mantaLifts?.carry(walker);
     };
-    function reach(x: number, z: number, guide?: 'orbital' | 'maintenance') {
+    function reach(x: number, z: number, guide?: 'orbital' | 'ship') {
       for (let i = 0; i < 120 * (guide ? 180 : 50); i++) {
-        if (Math.hypot(p.x - 41 - x, p.z - 60 - z) < 0.18) return;
-        const target = guide ? walkingRoute(deck, guide, p)[0] : { x: x + 41, z: z + 60 };
+        if (Math.hypot(p.x + ox - x, p.z + oz - z) < 0.18) return;
+        const target = guide ? walkingRoute(deck, guide, p)[0] : { x: x - ox, z: z - oz };
         if (!target) throw Error('Missing turn');
         const heading = Math.atan2(p.x - target.x, p.z - target.z) - walker.pose.orbit;
         tick();
@@ -158,13 +245,16 @@ it.each([-1, 1])(
       reach(130, -60, 'orbital');
       expect(deck.room(p)).toBe('Gate 01 Lounge');
     } else {
-      reach(-23, -64.6);
-      reach(-23, -43);
-      reach(-23, -32);
+      reach(ox + 5, oz - 6);
+      reach(ox - 6, oz - 6);
+      reach(ox - 8, oz);
+      for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+        const turn = mantaPlatform(berth.id).stair(t);
+        reach(ox + turn.x, oz + turn.z);
+      }
+      reach(side * 69, berth.lift.z);
       expect(p.y).toBeCloseTo(-6);
-      reach(side * 69, -32);
-      reach(side * 69, -56.25);
-      reach(side * 92, -56.25);
+      reach(side * 92, berth.lift.z);
     }
     expect(p.y).toBeCloseTo(40);
     reach(side * 146, -52);
@@ -173,13 +263,11 @@ it.each([-1, 1])(
       tick();
       walker.step({ ...neutralWalk, forward: 1, run: true }, 1 / 120);
     }
-    expect(p.z - 60).toBeLessThan(-55);
-    expect(p.z - 60).toBeGreaterThan(0.65 - mantaDepth(p.x - 41, 6));
+    expect(p.z + oz).toBeLessThan(-55);
+    expect(p.z + oz).toBeGreaterThan(0.65 - mantaDepth(p.x + ox, 6));
     expect(p.y).toBeCloseTo(40);
-    const desk = deck.plan.maintenance;
-    if (!desk) throw Error('Missing maintenance desk');
-    reach(desk[0] - 41, desk[1] + 1.35 - 60, 'maintenance');
+    reach(deck.layout.entryX + ox, deck.layout.entryZ + oz, 'ship');
     expect(p.y).toBeCloseTo(surveyDeckY);
   },
-  20000,
+  60000,
 );

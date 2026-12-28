@@ -1,9 +1,7 @@
 import {
   armEdge,
   armYaw,
-  eclipseDirectory,
   eclipseLevel,
-  eclipseMaintenance,
   eclipsePads,
   keel,
   liftGallery,
@@ -13,8 +11,8 @@ import {
   orrerySide,
 } from '@/engine/stations/eclipse';
 import { box } from './boardingLayout';
+import { surveyDeckY } from './deck';
 import type { NativeApron } from './nativeApron';
-import { surveyDeckY } from './surveyWorkshop';
 
 type Point = { x: number; z: number };
 const { berth, lobby, roomZ } = keel;
@@ -97,14 +95,6 @@ export function eclipseApron(pad: string): NativeApron {
         [end, r] = b;
       for (const d of [-1, 1]) wall(at(d * (w - 0.38), z), at(d * (r - 0.38), end), 1.04);
     }
-    if (id === 'berth-1' && id !== pad)
-      for (const [x, z] of [eclipseDirectory, eclipseMaintenance]) {
-        const p = at(x, berth + z);
-        walls.push({
-          ...box(p.x, surveyDeckY + 0.72, p.z, 1.48, 1.44, 0.86),
-          axis: { x: c, z: -s },
-        });
-      }
   }
   const p = (a: number) => point(lobby * Math.sin(a), lobby * Math.cos(a));
   for (let i = -18; i < 18; i++)
@@ -164,8 +154,6 @@ export function eclipseApron(pad: string): NativeApron {
     walls,
     ...(pad === 'berth-1'
       ? {
-          directory: [...eclipseDirectory],
-          maintenance: [...eclipseMaintenance],
           porter: [-8, -10, 7],
           courier: [-7, 10, 7, 10],
         }

@@ -52,7 +52,7 @@ export function residentDialogue(actor: ResidentContact, visit: HangarVisit) {
       : 'The widest roads lead out of town.'
     : visit.station?.surface
       ? 'The amber ramp takes you to the public apron. Follow the green lane past the building to reach the street.'
-      : 'Look for the service terminal near your landing pad. The directory lists the places you can visit.';
+      : 'Pick a destination on your minimap to follow the route.';
   return {
     name: actor.name,
     voice: voiceFor(residentShift.speaker),

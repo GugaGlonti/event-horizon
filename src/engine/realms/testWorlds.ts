@@ -879,7 +879,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
           },
           {
             id: 'survey-deck',
-            name: 'Survey Hangar 1 · flight deck',
+            name: 'Manta Pad 01 · flight deck',
             systemId: solara.id,
             time: 30,
             location: {

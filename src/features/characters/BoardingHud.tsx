@@ -1,6 +1,5 @@
 import { useLayoutEffect } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
-import { destinations, walkingRoute } from '@/engine/characters/portDirectory';
 import {
   exposureRate,
   fullHealth,
@@ -8,33 +7,24 @@ import {
   suitIds,
   suits,
 } from '@/engine/characters/surfacePilot';
+import { PortraitName } from '@/features/fleet/Portrait';
 import { RepairShip } from '@/features/fleet/RepairShip';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import type { HangarVisit } from './hangarVisit';
-import { WorkshopDialog } from './WorkshopDialog';
+import { InteractionDialog } from './InteractionDialog';
+import { DestinationName, minimapRoute, WalkingMinimap } from './WalkingMinimap';
 
 function route(visit: HangarVisit) {
   const pose = visit.access.walker?.pose;
   if (!pose || !visit.destination) return '';
-  if (visit.outdoors?.roaming) {
-    const { bearing, distance } = visit.outdoors.apronGuidance(pose.position);
-    return guideArrow(bearing - pose.orbit, 'Apron ramp', distance);
-  }
   const { x, z } = pose.position;
-  if (visit.room === 'Street exit') {
-    const tx = z > 28 ? 30 : 18;
-    return guideArrow(
-      Math.atan2(x - tx, z - 26) - pose.orbit,
-      'Public apron',
-      Math.hypot(x - tx, z - 26),
-    );
-  }
-  const path = walkingRoute(visit.station, visit.destination, pose.position);
+  const path = minimapRoute(visit);
   const next = path[0];
   if (!next) return '';
   const { x: tx, z: tz, label: name } = next;
   if (path.length === 1 && Math.hypot(tx - x, tz - z) < 0.6) {
-    if (visit.station?.site === visit.destination) return `${name} · Arrived`;
+    if (visit.destination === 'ship' || visit.station?.site === visit.destination)
+      return `${name} · Arrived`;
     return visit.destination === 'apron'
       ? 'Public apron · Arrived'
       : visit.target?.id === visit.destination
@@ -176,8 +166,7 @@ function walkingHint(visit: HangarVisit) {
   if (room === 'Terminal apron' || room === 'Approach shelter')
     return station?.terminal ? 'Terminal / Amber · Apron' : 'Follow amber to apron';
   if (visit.field) return visit.offline || visit.shared ? '' : 'Riverbank · A toward water';
-  if (!station?.service) return '';
-  return station.surface ? 'Directory · Follow the apron' : 'Service / Directory · E to interact';
+  return '';
 }
 
 export function BoardingHud({ session }: { session: FlightSession }) {
@@ -193,7 +182,15 @@ export function BoardingHud({ session }: { session: FlightSession }) {
   if (!visit) return null;
   const { access, focus } = visit;
   const local = visit.outdoors?.conditions;
-  if (focus) return <WorkshopDialog session={session} focus={focus} />;
+  if (focus)
+    return (
+      <>
+        <div className="absolute right-6 top-6">
+          <WalkingMinimap session={session} visit={visit} />
+        </div>
+        <InteractionDialog session={session} focus={focus} />
+      </>
+    );
   const hint = walkingHint(visit);
   const walking = access.mode === 'walking';
   const canBoard = access.inReach;
@@ -254,9 +251,12 @@ export function BoardingHud({ session }: { session: FlightSession }) {
         </div>
         {walking ? (
           <div className="bg-space/85 px-4 py-2 text-right leading-5">
+            <WalkingMinimap session={session} visit={visit} />
             <p>{visit.destination ? route(visit) : hint}</p>
             {visit.destination && (
-              <p className="text-instrument">Guide · {destinations[visit.destination]}</p>
+              <p className="text-instrument">
+                Guide · <DestinationName id={visit.destination} />
+              </p>
             )}
             <p className="text-instrument">
               {access.layout.code} · Exit point · {range(access.distance)}
@@ -290,16 +290,16 @@ export function BoardingHud({ session }: { session: FlightSession }) {
                 disabled={offer.available !== 'ready'}
                 onClick={() => session.activate(offer)}
               >
-                {offer.prompt}
+                {offer.target.verb === 'talk' && offer.available === 'ready' ? (
+                  <PortraitName face={offer.target.id} size={22}>
+                    {offer.prompt}
+                  </PortraitName>
+                ) : (
+                  offer.prompt
+                )}
               </InstrumentButton>
             )}
           </div>
-        ) : walking &&
-          visit.station?.service &&
-          (visit.room === 'Terminal apron' || visit.room === 'Approach shelter') ? (
-          <p hidden={!!session.radioView} className="bg-space/90 px-4 py-2 text-phosphor">
-            Directory · Face the counter and press E
-          </p>
         ) : null}
         <p
           hidden={!!session.radioView || session.realm.metadata.id === 'structure-lab'}

@@ -1,7 +1,8 @@
 import { box } from '@/engine/characters/boardingLayout';
+import { surveyDeckY } from '@/engine/characters/deck';
 import { bridgeDecks } from '@/engine/characters/rimeLift';
-import { surveyDeckY, type WorkshopTarget } from '@/engine/characters/surveyWorkshop';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
+import type { StationTarget } from '@/engine/characters/walkingTargets';
 import { destination, instance, type SiteMark } from './destination';
 import { plan as frontier } from './kits/frontier';
 import { terminal } from './kits/infrastructure';
@@ -162,11 +163,10 @@ function listeningPost() {
     ],
     masses: [],
     marks: [
-      { id: 'juniper', kind: 'conversation', at: [0.78, 1.41, -5.9] },
       { id: 'receiver', kind: 'mission', at: [1.16, 1.2, -7.11] },
       { id: 'log', kind: 'mission', at: [1.16, 1, -4.58] },
       { id: 'view', kind: 'camera', at: [-0.32, 2.34, -1.42] },
-      { id: 'watch', kind: 'route', at: [-0.73, 0, -5.9] },
+      { id: 'watch', kind: 'route', at: [-0.36, 0, -7.11] },
     ],
   };
   radio.floor.push(tread(0, 0, 0, 21.4, 21.4));
@@ -174,7 +174,7 @@ function listeningPost() {
     box(2.28, 0.49, -5.65, 2.1, 0.98, 5.5),
     box(1.32, 0.49, -7.9, 1.88, 0.98, 1.15),
     box(3.27, 1.98, -5.65, 0.85, 2.02, 5.5),
-    box(0.77, 0.92, -5.9, 1.04, 1.84, 0.93),
+    box(0.77, 0.44, -5.9, 1.04, 0.88, 0.25),
   );
   for (let i = 0; i < 32; i++) {
     const a = ((i + 0.5) * Math.PI) / 16;
@@ -227,7 +227,7 @@ export function rimeDeck(padX: number) {
   }
   const other = (padX > 0 ? -padSpacing : padSpacing) + rime.gate;
   obstacles.push(box(other, surveyDeckY + 1.6, rime.mouth, 3, 3.2, 0.25));
-  const contacts: WorkshopTarget[] = [];
+  const contacts: StationTarget[] = [];
   for (const mark of rimeSite.graph.marks) {
     const [x, y, z] = mark.at;
     const at = (h: number) =>
@@ -239,20 +239,6 @@ export function rimeDeck(padX: number) {
         h,
         0.05,
       );
-    if (mark.id === 'relay/juniper') {
-      const body = obstacles.find(
-        (b) => Math.abs(b.center.x - (x - padX)) < 0.035 && Math.abs(b.center.z - z) < 0.035,
-      );
-      if (!body) throw Error('Missing relay perch');
-      contacts.push({
-        id: 'juniper',
-        verb: 'talk',
-        label: 'Talk to Juniper',
-        height: y - rime.upper,
-        range: 2.55,
-        body,
-      });
-    }
     if (mark.id === 'relay/receiver' || mark.id === 'relay/log') {
       const log = mark.id === 'relay/log';
       contacts.push({

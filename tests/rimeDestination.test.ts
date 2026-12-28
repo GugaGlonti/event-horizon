@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CharacterController, dogs } from '@/engine/characters/CharacterController';
 import { Concourse } from '@/engine/characters/concourse';
 import { stationRounds } from '@/engine/characters/residentRoutine';
-import { WorkshopSelection } from '@/engine/characters/surveyWorkshop';
+import { TargetSelection } from '@/engine/characters/walkingTargets';
 import { route } from '@/engine/stations/destination';
 import { radioFrame, rime, rimeSite } from '@/engine/stations/rime';
 import { portPose, traceStation } from '@/engine/stations/stationGeometry';
@@ -67,7 +67,6 @@ describe('The listening post', () => {
     });
     for (const [id, x, z] of [
       ['receiver', -0.36, -7.11],
-      ['juniper', -0.73, -5.9],
       ['log', -0.36, -4.58],
       ['night-shift', -40.8, -77.7],
     ] as const) {
@@ -79,7 +78,7 @@ describe('The listening post', () => {
         expect(pilot.canStand()).toBe(true);
         pilot.pose.orbit = orbit;
         expect(
-          new WorkshopSelection().select(pilot.pose, site.obstacles, null, site.contacts)?.id,
+          new TargetSelection().select(pilot.pose, site.obstacles, null, site.contacts)?.id,
         ).toBe(id);
       });
     }

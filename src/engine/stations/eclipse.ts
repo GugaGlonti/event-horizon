@@ -26,8 +26,6 @@ export const keel = {
   shoulder: 98,
   tip: 113,
 } as const;
-export const eclipseDirectory = [-7.2, -18] as const;
-export const eclipseMaintenance = [-3.6, -18] as const;
 export const eclipseShield = { x: 770, y: -30, z: mastZ, radius: 190 } as const;
 // Height of the common hull, rib and glazing axis above the walkable deck.
 export const orreryAxisHeight = 4;
@@ -186,9 +184,6 @@ export function eclipseSolids(): StationBox[] {
       h = deck - thickness / 2,
       t: number = thickness,
     ) => box(armPoint(yaw, x, z, h), [w, t, d], 'arm', port.orientation);
-    if (port.id === 'berth-1')
-      for (const [x, z] of [eclipseDirectory, eclipseMaintenance])
-        solid(x, berth + z, 1.48, 0.86, deck + 0.72, 1.44);
     // Keep the 8.5 m flight sphere clear on the centreline through departure.
     solid(0, 18, 28, 12);
     solid(0, 50.5, 22.4, 53);

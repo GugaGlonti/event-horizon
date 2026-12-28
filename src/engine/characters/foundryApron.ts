@@ -1,7 +1,7 @@
 import { gallery } from '@/engine/stations/terminalApron';
 import { box } from './boardingLayout';
+import { surveyDeckY } from './deck';
 import type { NativeApron } from './nativeApron';
-import { surveyDeckY } from './surveyWorkshop';
 
 // The landing table, starboard service aisle and guard lines are also used by
 // the Foundry mesh. The forward opening mates to each berth's own gallery.
@@ -40,8 +40,6 @@ export function foundryApron(pad: string): NativeApron {
     ],
     ...(pad === 'berth-1'
       ? {
-          directory: [16, 0],
-          maintenance: [11, 0],
           porter: [-10, -11, 8],
           courier: [-7, 11, 10, 11],
         }

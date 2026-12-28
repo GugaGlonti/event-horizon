@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { AnimationMixer, type Group, SkinnedMesh } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { dogs, walkStride } from '@/engine/characters/CharacterController';
-import type { WorkshopTarget } from '@/engine/characters/surveyWorkshop';
+import type { StationTarget } from '@/engine/characters/walkingTargets';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { poseTransition } from '@/features/assets/poseTransition';
 import {
@@ -11,17 +11,18 @@ import {
   useProductionAsset,
 } from '@/features/assets/useProductionAsset';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { stationClips } from './crewBindings';
 import type { HangarVisit } from './hangarVisit';
 import { lightCoat } from './walkingRig';
 
-type Actor = Extract<WorkshopTarget, { verb: 'talk' }>;
+type Actor = Extract<StationTarget, { verb: 'talk' }>;
 type Props = { session: FlightSession; visit: HangarVisit; reduced: boolean; attempt: number };
 
-export function workshopRig(asset: LoadedProductionAsset, pip: boolean) {
+export function crewRig(asset: LoadedProductionAsset, pip: boolean) {
   const scene = clone(asset.gltf.scene);
   const mixer = new AnimationMixer(scene);
   const head = scene.getObjectByName('Head');
-  const clips = ['Idle', 'Listen', pip ? 'Happy' : 'Talk', 'Serious', 'Walk'].map((name) =>
+  const clips = stationClips(pip).map((name) =>
     asset.gltf.animations.find((item) => item.name === name),
   );
   if (!head || clips.some((clip) => !clip)) return null;
@@ -99,19 +100,14 @@ export function workshopRig(asset: LoadedProductionAsset, pip: boolean) {
 
 function Resident({ actor, session, visit, reduced, attempt }: Props & { actor: Actor }) {
   const pip = actor.id === 'pip';
-  const state = useProductionAsset(
-    productionAsset(pip ? 'crew-pip' : 'crew-socket'),
-    false,
-    attempt,
-  );
+  const state = useProductionAsset(productionAsset(`crew-${actor.id}`), false, attempt);
   const rig = useMemo(
-    () => (state.status === 'ready' ? workshopRig(state.asset, pip) : null),
+    () => (state.status === 'ready' ? crewRig(state.asset, pip) : null),
     [state, pip],
   );
   const root = useRef<Group>(null);
   const { x, z } = actor.body.center;
   useEffect(() => {
-    if (actor.id === 'juniper') return;
     visit.crew[actor.id] = rig ? 'ready' : state.status === 'loading' ? 'loading' : 'failed';
     return () => {
       visit.crew[actor.id] = 'loading';
@@ -175,11 +171,9 @@ function Resident({ actor, session, visit, reduced, attempt }: Props & { actor: 
   ) : null;
 }
 
-export function WorkshopCrew({ inside = false, ...props }: Props & { inside?: boolean }) {
+export function StationCrew(props: Props) {
   const site = props.visit.station;
   return site?.contacts.map((actor) =>
-    actor.verb === 'talk' && actor.id !== 'juniper' && (site.wing?.side === actor) === inside ? (
-      <Resident key={actor.id} actor={actor} {...props} />
-    ) : null,
+    actor.verb === 'talk' ? <Resident key={actor.id} actor={actor} {...props} /> : null,
   );
 }

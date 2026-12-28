@@ -3,9 +3,9 @@ import { boardingLayouts } from '@/engine/characters/boardingLayout';
 import { neutralWalk } from '@/engine/characters/CharacterController';
 import { Concourse } from '@/engine/characters/concourse';
 import { ShipBoarding } from '@/engine/characters/peregrineBoarding';
-import { directoryEntries } from '@/engine/characters/portDirectory';
 import { stationRounds } from '@/engine/characters/residentRoutine';
 import { walkingBerth } from '@/engine/characters/walkingPorts';
+import { walkingDestinations } from '@/engine/characters/walkingRoutes';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { snapshotSchema } from '@/engine/network/protocol';
@@ -58,7 +58,7 @@ it('requires no station model, guide, workshop or population to board any hull',
     expect(deck.residents).toEqual([]);
     expect(stationRounds(deck)).toEqual([]);
     expect(stationRounds(deck, true)).toEqual([]);
-    expect(directoryEntries(deck)).toEqual([]);
+    expect(walkingDestinations(deck)).toEqual([]);
     const access = new ShipBoarding('ship', [], deck);
     for (const mode of ['walking', 'seated']) {
       expect(access.request(), hull.model).toBe(true);

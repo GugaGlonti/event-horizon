@@ -183,7 +183,7 @@ describe('authoritative station operations', () => {
       if (!operations) throw new Error('Station authority missing');
       for (const station of system.stations ?? []) {
         if (!station.surfaceAnchor)
-          expect(station.ports).toHaveLength(station.id === 'solara-orbital' ? 6 : 3);
+          expect(station.ports).toHaveLength(station.id === 'solara-orbital' ? 12 : 3);
         for (const port of station.ports) {
           const pose = portPose(world.system, station, port);
           pilot.ship.controller.relocate(pose.approach, pose.orientation);
@@ -520,7 +520,9 @@ it('holds a blocked takeoff path and releases controls only beyond the hangar mo
   f.move('b', f.pose.approach.clone().add(new Vector3(80, 0, 0)));
   for (let i = 0; i < 480; i++) f.operations.step(1 / 120);
   expect(f.operations.state('a').phase).toBe('none');
-  expect(f.a.ship.position.z - stationPose(f.world.system, f.station).position.z).toBeGreaterThan(
+  const center = stationPose(f.world.system, f.station).position;
+  const side = Math.sign(f.pose.exit.z - center.z);
+  expect(side * (f.a.ship.position.z - center.z)).toBeGreaterThan(
     124 + DOCKING_CONFIG.departureClearance - 0.01,
   );
 });

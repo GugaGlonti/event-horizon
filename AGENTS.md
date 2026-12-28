@@ -56,7 +56,7 @@ Universe.
   Use the fixed loop in the development walking courses. Keep the walking keyboard
   separate from flight.
 - `src/features/characters`: inspection stage, walking presentation, cloned rigs and paw placement.
-  Enable boarding for every fleet hull in solo and multiplayer Main at Survey Hangar 1 and all pads at Port Helios,
+  Enable boarding for every fleet hull in solo and multiplayer Main at all Solara Orbital pads and at Port Helios,
   Pelagos Haven and Rime Survey. Use walkingPorts for system, body, station and pad scope.
   Use boardingLayouts for each model’s seat, lift, collision and return marker.
   All Main hulls can use dry terrain on landable bodies. Validate the rotating
@@ -64,7 +64,7 @@ Universe.
   and render origin. Keep the ship anchor independent of the walking frame and verify
   long-distance resume and return with the Lyra test and the `field-walk` replay.
   Keep public wing support and collision resident. Retire room detail only behind a closed
-  shutter. Check the clinics, workshop, light switch and room revisit with the `wings` suite.
+  shutter. Check the clinics, lounge, light switch and room revisit with the `wings` suite.
   Keep the Silver Run start, blocked lift test and sealed chamber in the solo character lab.
   Keep the original combat ship, berth lease or body anchor and fixed clock. Save lab
   orbital endpoints with the disposable fleet in tab storage. Save Main endpoints and
@@ -74,10 +74,10 @@ Universe.
   `characters` browser replay after locomotion, boarding or rig changes. Use `hangar` for the
   continuous visit and paid repair. Keep the rig strides aligned with CharacterController and
   the NLA strips at frame zero. Use the `crew-profile` suite for matched hangar comparisons.
-  Keep workshop geometry and contact anchors together in
-  `surveyWorkshop.ts`. Revalidate terminal quotes and use the existing fleet transaction.
-  Use the same interaction anchors for the port directory and walking directions.
-  Exercise both sites with the `directory` replay after changing the counter or routes.
+  Keep Gate 01 freight anchors in station coordinates in `mantaLounge.ts`.
+  Revalidate cockpit repairs against the occupied berth and use the existing fleet transaction.
+  Derive the walking minimap and directions from live deck and contact geometry.
+  Exercise both sites with the `minimap` replay after changing routes.
   Run `solo-walk` for offline Main and repeat with `MAIN_SITE=helios`, `haven` or `rime`. Use `chamber`
   for inertial release, pause, recovery and pressure checks. Never open a vacuum exit in Main.
 - `src/engine/combat`: shared command-driven ships, damage, weapons, targeting, AI, pure encounter

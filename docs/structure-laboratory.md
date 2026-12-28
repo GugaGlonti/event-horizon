@@ -131,11 +131,22 @@ the station exchange and a flight start at the first berth. At Solara, Nivalis a
 choose **Station operations** for timed arrivals, docking and cargo loading. See
 [Orbital stations](orbital-stations.md) for the production walking routes and gate clocks.
 
-**Space Stations → Solara Orbital** opens the six-pad Manta directly.
+**Space Stations → Solara Orbital** opens the twelve-pad Manta directly.
 **Three-quarter**, **Above** and **Rear entrance**
-show the through passage. **Flight deck** shows the two rows of three pads.
-**Flight** starts on Pad 01. From **Ship platform**, take the short steps down,
-then walk to either side wall. Each pad has a pair of automatic lifts. The
+show the through passage. **Flight deck** and **Twelve pads** show the two rows of six pads.
+**Paired aprons** looks down on the curved steps from Pads 09 and 10 to their lifts.
+**Wall walkway** looks along the east pedestrian route toward the opposite opening.
+For public transport, select **Station operations → Upper platforms** in context.
+Each **Gate 01–04 · boarding** view opens on an active service. The **Gallery · arriving liner**,
+**Gate 01 · bridge** and **Gate 01 · pushback** views start just before those events.
+These four upper gates are separate from the numbered pilot pads below.
+**Gate 01 · follow arrival** and **Gate 02 · follow arrival** track the liner and
+commuter through the opening to touchdown. **Gate 01 · follow departure** follows
+vertical liftoff, footpad retraction and a level thruster pivot. **Gate 01 · outbound** looks back
+toward the station as the ship accelerates. Orbit and zoom work while tracking.
+
+**Flight** starts on Pad 01. From **Ship platform**, follow the curved steps to the west wall.
+The teal stripe runs past all three lift banks on each side. Each pad is paired with an elevator of the same number. The
 12 cars shuttle between the hangar and the glazed wings. Each car stops for
 eight seconds and takes eight seconds to travel 46 m. Wait for the doors to
 open, walk inside and leave through the opposite doors at the next stop.
@@ -143,7 +154,8 @@ open, walk inside and leave through the opposite doors at the next stop.
 **East landing** start upstairs. Press I to hide the controls. Use **Elevator arcade** and **Panoramic lifts** to watch the
 cars, or **Wing glazing** to look into the gallery from outside.
 
-Main, multiplayer and all labs share the same six boarding platforms and service terraces. The lab runs
+Main, multiplayer and all labs share the same twelve boarding platforms. Pad 01 has a
+service terrace. The lab runs
 in a disposable solo session. Run
 `node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/manta manta`
 against a running development server to check the views and both walking levels.

@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { standard } from '@/engine/characters/appearance';
 import { boardingLayouts } from '@/engine/characters/boardingLayout';
 import { neutralWalk } from '@/engine/characters/CharacterController';
+import { surveyDeckY } from '@/engine/characters/deck';
 import { BankWalk, bank, bankFrame, landingFrame } from '@/engine/characters/fieldWalk';
 import { orbitalHalls } from '@/engine/characters/orbitalWalk';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { createFleet } from '@/engine/fleet/fleetOperations';
 import { activeShip } from '@/engine/fleet/shipFit';
@@ -604,7 +604,7 @@ describe('Solo Main pilot', () => {
   );
 
   it.each(['pad-1', 'pad-2', 'pad-3'])(
-    'restores %s against its own rotating lease with the courier at the central gate only',
+    'restores %s against its own rotating lease after walking to Pip in Arrivals',
     (pad) => {
       expect(launch()).toBeUndefined();
       const sim = session.combat.simulation;
@@ -614,97 +614,57 @@ describe('Solo Main pilot', () => {
       advance(0.2);
       const visit = session.visit;
       if (!visit?.station) throw new Error('Missing port');
-      expect(
-        visit.access.restore({ x: 18, z: -4.6, pitch: 0.23, orbit: Math.PI, yaw: Math.PI }),
-      ).toBe(true);
+      const pip = visit.station.contacts.find((actor) => actor.id === 'pip');
+      if (!pip) throw new Error('Missing courier');
+      const { x, z } = pip.body.center;
+      expect(visit.access.restore({ x, z: z + 1.5, pitch: 0.23, orbit: 0, yaw: 0 })).toBe(true);
       const restored = launch();
       if (!restored) throw new Error('Missing restore');
-      expect(restored.room).toBe('Terminal apron');
+      expect(restored.room).toBe('Port Helios terminal');
       expect(session.fleet.parked?.port).toBe(pad);
+      expect(restored.entries).toEqual(expect.arrayContaining(['pip', 'socket', 'juniper']));
       restored.crew.pip = 'ready';
       advance(0.2);
-      if (pad === 'pad-2') {
-        expect(restored.target?.id).toBe('pip');
-        if (!restored.target) throw new Error('Missing courier');
-        expect(session.interact(restored.target)).toBe(true);
-        session.dismissInteraction();
-      } else {
-        expect(restored.entries).not.toContain('pip');
-        expect(restored.target?.id).not.toBe('pip');
-      }
+      expect(restored.target?.id).toBe('pip');
+      if (!restored.target) throw new Error('Missing courier');
+      expect(session.interact(restored.target)).toBe(true);
+      session.dismissInteraction();
       session.combat.simulation.stations?.remove('player');
       advance(0.2);
       expect(restored.access.away).toBe(false);
       expect(session.requestAccess()).toBe(false);
     },
   );
-  it('binds a guide selection to one live directory reservation and restores only the route', () => {
+  it('only allows live walking routes and restores the route with the pilot', () => {
     const profile = createFleet(() => crypto.randomUUID());
     activeShip(profile).site = { systemId: 'solara', stationId: 'solara-orbital' };
     record = JSON.stringify(profile);
     const visit = launch();
-    if (!visit?.station?.service) throw new Error('Missing hangar directory');
+    if (!visit?.station) throw Error('Missing station');
+    expect(session.guideTo(visit, 'orbital')).toBe(false);
     expect(
       visit.access.restore({
-        x: visit.station.service.center.x,
-        z: -7,
+        x: visit.access.layout.entryX,
+        z: visit.access.layout.entryZ,
         orbit: 0,
         yaw: 0,
         pitch: 0.23,
       }),
     ).toBe(true);
     advance(0.1);
-    const desk = visit.target;
-    if (desk?.id !== 'directory') throw new Error('Missing directory');
-    expect(session.interact(desk)).toBe(true);
-    const first = visit.focus;
-    if (!first) throw new Error('Missing focus');
-    expect(session.guideTo(first, 'apron')).toBe(false);
-    session.dismissInteraction();
-    const press = () =>
-      window.dispatchEvent(
-        Object.assign(new Event('keydown', { cancelable: true }), { code: 'KeyE' }),
-      );
-    press();
-    const next = visit.focus;
-    if (!next) throw new Error('Missing new focus');
-    expect(first).not.toBe(next);
-    expect(session.guideTo(first, 'socket')).toBe(false);
-    expect(session.guideTo(next, 'socket')).toBe(true);
-    expect(session.guideTo(next, 'pip')).toBe(false);
-    window.dispatchEvent(Object.assign(new Event('keydown'), { code: 'KeyB' }));
-    expect(visit.destination).toBe('socket');
-    expect(visit.result).toMatchObject({
-      sequence: 2,
-      berth: visit.deck.id,
-      shipId: profile.activeId,
-      actor: 'crew-pilot',
-      target: 'directory',
-      verb: 'browse',
-      destination: 'socket',
-      outcome: 'accepted',
-    });
+    expect(session.guideTo(visit, 'apron')).toBe(false);
+    expect(session.guideTo(visit, 'orbital')).toBe(true);
     expect(visit.focus).toBeNull();
     const restored = launch();
     if (!restored) throw new Error('Missing restore');
-    expect(restored.destination).toBe('socket');
+    expect(restored.destination).toBe('orbital');
     expect(restored.focus).toBeNull();
     expect(restored.result).toBeNull();
     expect(session.fleet.getSnapshot().profile?.credits).toBe(profile.credits);
-    expect(session.guideTo(next, 'pip')).toBe(false);
-    press();
-    const reopened = restored.focus;
-    const walker = restored.access.walker;
-    if (!reopened || !walker) throw new Error('No directory after reload');
-    walker.pose.position.z = -4;
-    expect(session.guideTo(reopened, 'pip')).toBe(false);
-    advance(0.1);
-    expect(restored.focus).toBeNull();
-    expect(restored.result?.outcome).toBe('cancelled');
-    expect(restored.destination).toBe('socket');
-    press();
-    expect(restored.result?.target).toBe('directory');
-    expect(restored.access.blocked).toBe('');
+    expect(session.guideTo(visit, 'ship')).toBe(false);
+    expect(session.guideTo(restored, 'ship')).toBe(true);
+    expect(session.guideTo(restored)).toBe(true);
+    expect(restored.destination).toBeUndefined();
   });
 
   it.each([
@@ -813,7 +773,7 @@ describe('Solo Main pilot', () => {
     expect(visit?.message).toContain('parked seat');
   });
 
-  it('drops a mismatched directory entry without discarding the saved ship or the foot position', () => {
+  it('drops a retired walking route without discarding the saved ship or the foot position', () => {
     const profile = createFleet(() => crypto.randomUUID());
     activeShip(profile).site = { systemId: 'solara', stationId: 'pelagos-capital-0-spaceport' };
     record = JSON.stringify({
@@ -831,7 +791,7 @@ describe('Solo Main pilot', () => {
     expect(visit?.access.mode).toBe('walking');
     expect(visit?.access.shipId).toBe(profile.activeId);
     expect(visit?.destination).toBeUndefined();
-    expect(visit?.entries).toEqual(['clinic', 'power', 'apron']);
+    expect(visit?.entries).toEqual(['pip', 'socket', 'juniper', 'clinic', 'power', 'apron']);
   });
 
   it.each([

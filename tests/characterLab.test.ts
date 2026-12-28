@@ -45,8 +45,8 @@ import {
 import { headroom, inspectFit } from '@/features/characters/fitReview';
 import { cockpitMask, dressPilot, standard } from '@/features/characters/pilotAppearance';
 import { portraitFrame } from '@/features/characters/portraitFrame';
+import { crewRig } from '@/features/characters/StationCrew';
 import { surfaceSuit } from '@/features/characters/surfaceSuit';
-import { workshopRig } from '@/features/characters/WorkshopCrew';
 import { walkingRig } from '@/features/characters/walkingRig';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { serviceDeck } from './boardingFixture';
@@ -379,7 +379,7 @@ describe('character flight fixtures', () => {
           expect(site.contacts.includes(target)).toBe(populated);
           expect(site.obstacles.includes(target.body)).toBe(populated);
         }
-        expect(site.contacts.some((t) => t.id === 'maintenance')).toBe(true);
+        expect(site.contacts).toHaveLength(populated ? 2 : 0);
       }
       ids.add(session.fleet.getSnapshot().profile?.activeId);
       expect(player.config.fit?.model).toBe('peregrine');
@@ -761,7 +761,7 @@ describe('canine animation transitions', () => {
   });
 
   it('keeps an interrupted reply continuous when dialogue closes', async () => {
-    const rig = workshopRig(await load('crew-pip'), true);
+    const rig = crewRig(await load('crew-pip'), true);
     const head = rig?.scene.getObjectByName('Head');
     if (!rig || !head) throw new Error('Missing speaker');
     try {

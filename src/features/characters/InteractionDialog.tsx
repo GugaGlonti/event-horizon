@@ -1,76 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { localDialogue } from '@/engine/characters/crewDialogue';
-import type { MaintenanceQuote } from '@/engine/characters/maintenance';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import type { WorkshopFocus } from './hangarVisit';
-import { PortDirectory } from './PortDirectory';
+import type { InteractionFocus } from './hangarVisit';
 import { residentDialogue } from './residentDialogue';
 import { SpokenCaption } from './SpokenCaption';
 
-function Services({
-  session,
-  quote,
-  feedback,
-}: {
-  session: FlightSession;
-  quote: MaintenanceQuote;
-  feedback: string;
-}) {
-  return (
-    <>
-      <p className="mb-3 text-xs tracking-widest text-instrument">
-        {session.visit?.access.layout.name} · BERTH 01
-      </p>
-      <div className="mb-4 grid grid-cols-2 gap-3">
-        {(['repair', 'fuel'] as const).map((service) => {
-          const repair = service === 'repair';
-          const price = repair ? quote.repair : quote.fuelPrice;
-          return (
-            <div key={service} className="border border-line p-3">
-              <div className="flex items-center justify-between text-copy">
-                {repair ? 'Hull' : 'Fuel'}{' '}
-                <span className="text-xl">
-                  {Math.round(100 * (repair ? quote.hull : quote.fuel))}%
-                </span>
-              </div>
-              <div className="mt-1 mb-3 h-1 bg-line">
-                <div
-                  className="h-full bg-phosphor"
-                  style={{ width: `${(repair ? quote.hull : quote.fuel) * 100}%` }}
-                />
-              </div>
-              <InstrumentButton
-                className="w-full"
-                disabled={!price || price > quote.credits}
-                onClick={() => session.confirmMaintenance(quote, service)}
-              >
-                {price === null
-                  ? 'Unavailable'
-                  : !price
-                    ? 'No service needed'
-                    : `Confirm ${repair ? 'repair' : 'refuel'} · ${price} CR`}
-              </InstrumentButton>
-              {!!price && price > quote.credits && (
-                <p className="mt-1 text-xs text-instrument">Insufficient credits</p>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <p aria-live="polite" className="text-sm text-instrument">
-        {feedback || 'Repair includes all worn fittings. Confirm a price to pay.'}
-      </p>
-    </>
-  );
-}
-
-export function WorkshopDialog({
+export function InteractionDialog({
   session,
   focus,
 }: {
   session: FlightSession;
-  focus: WorkshopFocus;
+  focus: InteractionFocus;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef<HTMLButtonElement>(null);
@@ -80,7 +21,6 @@ export function WorkshopDialog({
     close.current?.focus();
     return () => node?.close();
   }, []);
-  const id = focus.target.id;
   const resident =
     focus.target.verb === 'chat' && session.visit
       ? residentDialogue(focus.target, session.visit)
@@ -92,7 +32,6 @@ export function WorkshopDialog({
   const [revealed, setRevealed] = useState<number | null>(null);
   const cue = session.speech.current;
   const reveal = () => setRevealed(cue?.serial ?? null);
-  const directory = id === 'directory';
   const item = focus.target.verb === 'examine' ? focus.target : null;
   const terminal = focus.target.verb === 'read' ? focus.target : null;
   const site = session.visit?.station;
@@ -109,28 +48,24 @@ export function WorkshopDialog({
           else session.replayCrew(focus);
         }
       }}
-      aria-labelledby="workshop-title"
+      aria-labelledby="interaction-title"
       onCancel={(event) => {
         event.preventDefault();
         session.dismissInteraction(focus);
       }}
-      className={`pointer-events-auto fixed max-h-[94vh] overflow-y-auto border border-phosphor/60 bg-console/95 p-5 font-mono text-phosphor shadow-xl backdrop:bg-space/10 ${dialogue || resident ? 'inset-x-0 top-auto bottom-6 mx-auto w-[min(42rem,90vw)]' : 'inset-y-0 right-[5%] left-auto my-auto w-[min(32rem,50vw)]'}`}
+      className={`pointer-events-auto fixed max-h-[94vh] overflow-y-auto border border-phosphor/60 bg-console/95 p-5 font-mono text-phosphor shadow-xl backdrop:bg-space/10 ${dialogue || resident ? 'inset-x-0 top-auto bottom-6 mx-auto w-[min(42rem,90vw)]' : 'inset-0 m-auto w-[min(32rem,50vw)]'}`}
     >
       <header className="mb-3 flex items-baseline justify-between gap-5 border-b border-line pb-2 uppercase tracking-[0.16em]">
         <h2
-          id={dialogue ? undefined : 'workshop-title'}
+          id={dialogue ? undefined : 'interaction-title'}
           className={dialogue ? 'text-xs text-instrument' : 'text-xl'}
         >
-          {item?.title ??
-            terminal?.label ??
-            resident?.name ??
-            (dialogue ? 'In person' : null) ??
-            (directory ? 'Port directory' : 'Maintenance')}
+          {item?.title ?? terminal?.label ?? resident?.name ?? 'In person'}
         </h2>
         <span className="text-sm text-instrument">
-          {directory || terminal || item || dialogue
-            ? site?.berthLabel
-            : (resident?.role ?? `${focus.quote?.credits.toLocaleString('en-US')} CR`)}
+          {dialogue && site?.site === 'helios'
+            ? 'Port Helios / Arrivals'
+            : (resident?.role ?? site?.berthLabel)}
         </span>
       </header>
       {item ? (
@@ -160,11 +95,13 @@ export function WorkshopDialog({
                   'The night counter is open. Coffee, hot chocolate and spiced buns are on the menu. Take the illuminated stairs beyond the counter for the listening post.',
                 log: 'Eighteen years of timestamps, one entry for every night watch. A note in the margin reads “Check the time twice. Leave their channel open.”',
                 receiver:
-                  'The green trace trembles in the static. Juniper has left one channel tuned to the last frequency of a missing survey crew.',
+                  'The green trace trembles in the static. One channel is still tuned to the last frequency of a missing survey crew.',
                 supply:
                   'Haven dispatch receives sealed medical cases and grid components. The west pavilion handles clinic intake.',
                 relay:
-                  'Rime Survey · Vesper system. Follow the blue floor strips through Arrivals to the stairs beside Night Shift Café. Juniper keeps watch beneath the dish. Ask Socket beside the service stand about the ridge antenna.',
+                  'Rime Survey · Vesper system. Follow the blue floor strips through Arrivals to the stairs beside Night Shift Café for the night relay. The field workshop has service notes for the ridge antenna.',
+                antenna:
+                  'The blue coil catches the signal from the dishes on the ridge. Check the amber scope on the back wall if the ice pulls it out of tune.',
                 power:
                   'Test the local reserve circuit for the public apron and clinic. The marked exit and automatic doors stay powered. City power is independent.',
               }[terminal.id]
@@ -182,8 +119,6 @@ export function WorkshopDialog({
             {site.layout.code} · Pad 0{site.pad.at(-1)}
           </p>
         </div>
-      ) : directory ? (
-        <PortDirectory session={session} focus={focus} />
       ) : resident ? (
         <p className="min-h-12 text-base leading-6 text-copy" aria-live="polite">
           {resident[focus.question ?? 'greeting']}
@@ -197,9 +132,7 @@ export function WorkshopDialog({
           revealed={!!cue && revealed === cue.serial}
           onReveal={reveal}
         />
-      ) : (
-        focus.quote && <Services session={session} quote={focus.quote} feedback={focus.feedback} />
-      )}
+      ) : null}
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
         {resident &&
           (['work', 'shift', 'local'] as const).map((question) => (

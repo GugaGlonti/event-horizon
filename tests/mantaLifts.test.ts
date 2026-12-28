@@ -4,7 +4,7 @@ import { Concourse } from '@/engine/characters/concourse';
 import { DeckCamera } from '@/engine/characters/deck';
 import { ShipBoarding } from '@/engine/characters/peregrineBoarding';
 import { Vector3 } from '@/engine/math/linear';
-import { mantaPadIds, mantaPads } from '@/engine/stations/mantaHangar';
+import { mantaPads } from '@/engine/stations/mantaHangar';
 import {
   apronGate,
   carY,
@@ -25,12 +25,10 @@ it('interlocks the two landings for the entire cycle', () => {
 });
 
 it.each(mantaLifts)('boards lift $id from both sides with the same pilot', (lift) => {
-  // Exercise every pad-relative frame with both of the cars nearest to it.
-  const index = Math.floor((lift.z + 90) / 60) * 2 + Number(lift.side > 0);
-  const pad = mantaPads[index];
+  const pad = mantaPads.find((candidate) => candidate.number === lift.id);
   if (!pad) throw Error('Missing boarding pad');
   const [x, , z] = pad.position;
-  const deck = new Concourse('orbital', 'empty', mantaPadIds[index]);
+  const deck = new Concourse('orbital', 'empty', pad.id);
   const boarding = new ShipBoarding('ship', [], deck);
   const yaw = (-lift.side * Math.PI) / 2;
   let time = 1 - lift.offset;
@@ -70,11 +68,20 @@ it.each([false, true])('clears both sides of closing doors at the upper stop = %
   for (const inside of [false, true]) {
     const deck = new Concourse('orbital', 'empty', 'hangar-1');
     const time = (upper ? liftLeg : 0) - lift.offset;
-    deck.mantaLifts?.sync(time + 6);
+    if (!deck.mantaLifts) throw Error('Missing lift bank');
+    deck.mantaLifts.sync(time + 6);
     const boarding = new ShipBoarding('ship', [], deck);
     const gate = upper ? wingGate : apronGate;
     const x = gate + (upper === inside ? -0.08 : 0.08);
-    expect(boarding.restore({ x: 41 - x, z: 60 + lift.z, orbit: 0, yaw: 0, pitch: 0 })).toBe(true);
+    expect(
+      boarding.restore({
+        x: 41 - x,
+        z: lift.z - deck.mantaLifts.originZ,
+        orbit: 0,
+        yaw: 0,
+        pitch: 0,
+      }),
+    ).toBe(true);
     for (let i = 1; i <= 360; i++) {
       deck.mantaLifts?.sync(time + 6 + i / 120);
       boarding.tick(1 / 120, { ...neutralWalk, jump: i === 130 });
@@ -94,7 +101,11 @@ it('keeps the orbit camera inside the handrails when turning in the car', () => 
   const lift = mantaLifts[0];
   if (!lift || !deck.mantaLifts) throw Error('Missing cabin');
   deck.mantaLifts.sync(12 - lift.offset);
-  const target = new Vector3(41 - (apronGate + wingGate) / 2, 17.43, 60 + lift.z);
+  const target = new Vector3(
+    41 - (apronGate + wingGate) / 2,
+    17.43,
+    lift.z - deck.mantaLifts.originZ,
+  );
   const camera = new DeckCamera(deck);
   for (let i = 0; i < 120; i++) {
     const turn = (Math.PI * i) / 60;

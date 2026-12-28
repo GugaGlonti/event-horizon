@@ -137,7 +137,7 @@ In the solo lab and at offline Main terrain or supported port landings, `FlightS
 `ShipBoarding`. The deployed ship remains the combat player throughout the handoff.
 Each [boarding layout](../src/engine/characters/boardingLayout.ts) defines the cockpit,
 exit point and pedestrian collision for one fleet model. The same
-coordinates drive the transfer sweep, deck, directory and terrain checks.
+coordinates drive the transfer sweep, deck, guidance and terrain checks.
 Stations own pad leases. Terrain visits use the rotating surface anchor.
 The same body sweep also handles walking
 in the current deck or ground frame. Flight commands and the walking keyboard are mutually exclusive. The
@@ -348,29 +348,16 @@ edits only instance geometry. The cockpit camera switches to a headless triangle
 of that same actor. Exterior and walking views restore the complete skin. NPC liveries,
 career portraits and decoded production assets remain independent.
 
-Where installed, the directory screen and counter share a station anchor. Like
-other targets it needs a visible, in-range pilot and a live berth. `guideTo` checks
-the current reservation by identity and resolves the chosen ID against the site's
-contacts before closing the panel. The latest result carries the berth, ship,
-actor, target, verb, outcome and a sequence scoped to that visit. The diagram and
-HUD both use `portDirectory.walkingRoute`. Guidance follows the working aisle,
-gallery, lift or ramp, reading the current position of a moving contact. It can
-never move the pilot, open a door or initiate a transaction. Restore resolves only
-the selected ID after accepting the saved walking pose. A new reservation requires
-fresh input.
+The walking minimap draws the active deck or surface patch at instrument cadence.
+It projects support, collision, contact and ship positions into the pilot’s current
+frame. `guideTo` validates the visit, walking mode and available destinations.
+`walkingRoutes.ts` derives the route from the current position. Only the destination
+ID survives an offline save, subject to validation on restore.
 
 Cockpit repairs use fleet service prices and the live dock context. Each confirmation
 consumes the displayed quote and rechecks the occupied berth, seated pilot, ship,
 condition, balance and revision. The fleet handles payment, ledger and ship condition.
 In multiplayer the server retains authority over services and occupancy.
-
-The maintenance terminal uses fleet service prices and the live dock context. Each
-confirmation consumes its displayed quote, rechecks reach and occupancy, checkpoints the
-live ship and validates its condition, ownership, balance and revision. Only a matching
-repair or fuel request can reach the existing fleet transaction from the workshop.
-The fleet handles payment, ledger and ship condition. Closing a panel or restoring a
-visit discards pending confirmations. The lab exposes the current target and latest
-interaction result through its read-only status.
 
 In solo Main any deployed fleet ship can start a terrain visit after settling without a lease.
 The version 2 local endpoint carries the system, body, ship ID, model, body-local unit
@@ -380,7 +367,7 @@ Older saves use the ship frame. Recompute the ground from the catalogue and chec
 the ship, exit point and walking position before restore. An invalid walking position
 returns the pilot to the parked seat. Takeoff clears the endpoint.
 Version 1 port visits continue to require a settled, occupied lease in
-Survey Hangar 1, Port Helios, Pelagos Haven or Rime Survey. Retrieving a stored hull
+Manta Pad 01, Port Helios, Pelagos Haven or Rime Survey. Retrieving a stored hull
 updates the seated pilot and berth in the fleet transaction. Both save versions check
 the ship ID and model when present. The optional `walkingFrame`
 also restores a pilot outside the concourse while the original lease stays occupied.
@@ -389,9 +376,9 @@ site has a 220 × 100 m apron. All have 100 m between pad centres. Retiring a
 visit releases the actors and the private hull instance. Connecting to multiplayer,
 changing ships and starting a course all require the pilot back in the seat.
 
-At Solara Orbital, `StationScene` mounts one Manta hangar. The six pilot pads
-use the same platform edge data for walking and rendering. Survey Hangar 1
-houses the directory and workshop. Ramp and lift paths lead from the pads to the
+At Solara Orbital, `StationScene` mounts one Manta hangar. The twelve pilot pads
+use the same platform edge data for walking and rendering. The Gate 01 lounge
+houses the freight staff and case at shared station coordinates. Ramp and lift paths lead from the pads to the
 hangar floor and up to the galleries. The local visit owns the walker and crew.
 Remote walkers share the existing station geometry.
 
@@ -413,7 +400,7 @@ fleet schema. The controller checks the actual berth, ground and body clearance
 again on restore. Old saves get the standard fitting. The online fleet receives
 none of the extension.
 
-At Survey Hangar 1 the lab checkpoints a versioned fleet and stable pilot endpoint in one tab-local
+At Manta Pad 01 the lab checkpoints a versioned fleet and stable pilot endpoint in one tab-local
 `sessionStorage` record. Only **Resume parked visit** loads it. Restore requires a new
 reservation for the saved station and port, then valid paw support and clear body volumes.
 Interrupted boarding restores the last stable endpoint. Loss uses the existing

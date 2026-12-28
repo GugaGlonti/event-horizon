@@ -23,6 +23,8 @@ export interface DockingPortDefinition {
   readonly position: Position3;
   readonly orientation: Rotation4;
   readonly approach: Position3;
+  /** Optional takeoff route marker in the station frame. */
+  readonly departure?: Position3;
 }
 /** Optional station architecture. Walkway origins are fixed in the station frame.
  * Adding, removing or reordering flight spots never builds or moves a walkway. */

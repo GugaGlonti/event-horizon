@@ -227,9 +227,9 @@ keep the aisle clear. Main uses the secure side exit and closed service backs.
 | Assembly                      | Installed source and ownership                                                                                                                                            |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Landing & Guidance            | Kit 08 offers optional landing marks, approach lights, an occupancy signal and a pad number. The preview floor belongs to the lab.                                        |
-| Passenger Reception           | The two Pelagos ports share the Kit 01 vaulted gallery. Kits 02, 03 and 06 supply bays, pressure doors, directories and seats. Haven uses Kit 22 tideglass.               |
+| Passenger Reception           | The two Pelagos ports share the Kit 01 vaulted gallery. Kits 02, 03 and 06 supply bays, pressure doors and seats. Haven uses Kit 22 tideglass.                            |
 | Medical Centre                | Kit 02 service shell and Kit 14 intake desk, scanner bed and imager. Haven and Helios each have one public clinic.                                                        |
-| Engineering Workshop          | Solara uses Kit 07 bench and repair console and Kit 13 case. Kit 15 grid control serves Helios. Haven dispatch uses Kit 12.                                               |
+| Engineering Workshop          | Gate 01 Lounge uses the Kit 13 case. Kit 15 grid control serves Helios. Haven dispatch uses Kit 12.                                                                       |
 | Communications & Relay Centre | Rime uses Kit 21 pressure spans and a Kit 17 receiver in the Field Workshop. The watch room, radio desk, Juniper and log retain their own bespoke geometry and contacts.  |
 | Public Access & Transit       | Kit 04 heated ramp and Kit 19 shelter or arcade meet the authored apron. Rime retains its insulated street connection. Generated streets and lots begin beyond this work. |
 
@@ -243,7 +243,7 @@ keep the aisle clear. Main uses the secure side exit and closed service backs.
    the ship reference so the original struts, pilot lift and return probes align.
    The supporting structure fills the gap under the raised deck.
 2. Keep the public coordinates in `portServices.ts`. Use the same values for
-   support, openings, interaction bodies, directory turns and camera starts.
+   support, openings, interaction bodies, walking routes and camera starts.
    For a new room add floor and wall coverage in the terminal plan or Rime plan.
    Maintain the walking entrance even when a visitor comes from another pad.
    Keep the approach clear and update the facility solids for external changes.
@@ -269,7 +269,7 @@ keep the aisle clear. Main uses the secure side exit and closed service backs.
    Preserve the protocol 34 interaction allowlist and revalidate paid work at
    the existing service boundary.
 
-Run the productionPorts, portDirectory, publicWing, multiplayerWalking,
+Run the productionPorts, walkingRoutes, publicWing, multiplayerWalking,
 offlineWalking and architectureBreakdown tests. With the Playwright environment
 from the [playtesting guide](playtesting/README.md), exercise the following.
 
@@ -283,4 +283,4 @@ The ports replay compares renderer resources at identical starts across two
 cycles, enters an additional section of each example and checks teardown.
 The source replay includes kit isolation and return, display restoration,
 geometry attribution, scope changes and worker cleanup. Use solo-walk, wings,
-directory and hangar for Main and development visits.
+minimap and hangar for Main and development visits.

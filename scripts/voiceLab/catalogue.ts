@@ -18,6 +18,8 @@ function catalogue(pip: typeof pipDialogue, shift: typeof residentShift, voices:
     pip.helios,
     localDialogue('socket', 'orbital'),
     localDialogue('socket', 'rime'),
+    localDialogue('socket', 'helios'),
+    localDialogue('juniper', 'helios'),
   ];
   const script = contacts.flatMap(({ speaker, greeting, replies }) =>
     [greeting, ...replies].map(({ id, text, mood }) => ({

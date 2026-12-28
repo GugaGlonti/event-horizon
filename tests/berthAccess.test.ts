@@ -2,12 +2,11 @@ import { expect, it } from 'vitest';
 import { boardingLayouts } from '@/engine/characters/boardingLayout';
 import { neutralWalk } from '@/engine/characters/CharacterController';
 import { Concourse } from '@/engine/characters/concourse';
-import { supportAt } from '@/engine/characters/deck';
+import { supportAt, surveyDeckY } from '@/engine/characters/deck';
 import { portWalk } from '@/engine/characters/fieldWalk';
 import { ShipBoarding } from '@/engine/characters/peregrineBoarding';
-import { type WalkingDestination, walkingRoute } from '@/engine/characters/portDirectory';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
 import { walkingBerth } from '@/engine/characters/walkingPorts';
+import { type WalkingDestination, walkingRoute } from '@/engine/characters/walkingRoutes';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import { eclipseRoom } from '@/engine/stations/eclipse';
 import { sweepLocalBox } from '@/engine/stations/stationGeometry';
@@ -171,11 +170,6 @@ it('places staff, approach points and landing gear on the supported floor of the
       const [a, b, c] = deck.plan.porter;
       for (let i = 0; i <= 16; i++) points.push(new Vector3(a, 0, b + ((c - b) * i) / 16));
     }
-    for (const contact of deck.contacts)
-      if (contact.id === 'maintenance' || contact.id === 'directory') {
-        const { x, z } = contact.body.center;
-        points.push(new Vector3(x, 0, z + 1.5));
-      }
     for (const p of points)
       expect(supportAt(deck, p.x, p.z)?.height, deck.id).toBeCloseTo(surveyDeckY, 4);
   }

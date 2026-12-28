@@ -10,7 +10,7 @@ import {
   seatZ,
   surveyDeckY,
 } from '@/engine/characters/peregrineBoarding';
-import { contacts, freightCrate, type WorkshopTarget } from '@/engine/characters/surveyWorkshop';
+import type { CrewId } from '@/engine/characters/walkingTargets';
 import { activeShip } from '@/engine/fleet/shipFit';
 import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
@@ -227,7 +227,7 @@ describe('P-8 boarding', () => {
   });
 });
 
-describe('Survey Hangar 1', () => {
+describe('Manta Pad 01', () => {
   let session: FlightSession;
   let detach = () => {};
   let record: string | null;
@@ -274,21 +274,17 @@ describe('Survey Hangar 1', () => {
     detach();
     vi.unstubAllGlobals();
   });
-  function approach(target: WorkshopTarget) {
+  function approach(id: CrewId) {
     const visit = launch();
     visit.crew.pip = visit.crew.socket = 'ready';
-    expect(session.requestAccess()).toBe(true);
-    advance(8);
-    const walk = (code: string, axis: 'x' | 'z', until: number) => {
-      press(code);
-      for (let i = 0; i < 100 && (visit.access.walker?.pose.position[axis] ?? 0) < until; i++)
-        advance(0.1);
-      window.dispatchEvent(Object.assign(new Event('keyup'), { code }));
-      advance(0.2);
-    };
-    walk('KeyA', 'x', 5.09);
-    walk('KeyW', 'z', target.body.center.z - 0.11);
-    expect(visit.target?.id).toBe(target.id);
+    const actor = visit.station?.contacts.find((c) => c.id === id);
+    if (!actor) throw Error('Missing crew');
+    const { x, y, z } = actor.body.center;
+    expect(
+      visit.access.restore({ ...mark, x: x - 1.4, z, orbit: -Math.PI / 2 }, y - actor.body.half.y),
+    ).toBe(true);
+    advance(0.1);
+    expect(visit.target?.id).toBe(id);
     return visit;
   }
 
@@ -333,10 +329,14 @@ describe('Survey Hangar 1', () => {
     });
   });
 
-  it('binds E and clicks to one offer even when a prop and a speaker overlap', () => {
+  it('binds E and clicks to a single live freight inspection in the lounge', () => {
     const visit = launch();
-    visit.crew.pip = 'ready';
-    expect(visit.access.restore({ ...mark, x: 5.2, z: -0.15, orbit: 0 })).toBe(true);
+    const freightCrate = visit.station?.crate;
+    if (!freightCrate) throw Error('Missing crate');
+    const { x, y, z } = freightCrate.body.center;
+    expect(
+      visit.access.restore({ ...mark, x, z: z + 1.4, orbit: 0 }, y - freightCrate.body.half.y),
+    ).toBe(true);
     const pilot = visit.access.walker;
     const crate = visit.resolve();
     if (!pilot || !crate) throw new Error('Missing inspection');
@@ -346,8 +346,7 @@ describe('Survey Hangar 1', () => {
     expect(visit.resolve()).toBe(crate);
     visit.presented = crate;
     pilot.pose.orbit = Math.PI;
-    const pip = visit.resolve();
-    expect(pip?.target).toBe(contacts[0]);
+    expect(visit.resolve()?.target).not.toBe(freightCrate);
     press('KeyE');
     expect(visit.focus).toBeNull();
     expect(session.activate(crate)).toBe(false);
@@ -372,21 +371,16 @@ describe('Survey Hangar 1', () => {
     expect(visit.entries).not.toContain('freight-crate');
   });
 
-  it('offers F to board and E to talk together without redirecting either key', () => {
+  it('offers boarding and the minimap without workshop prompts beside the ship', () => {
     const visit = launch();
-    visit.crew.pip = 'ready';
-    expect(visit.access.restore({ ...mark, x: 4.49, z: 0.44, orbit: -Math.PI / 2 })).toBe(true);
-    expect(visit.resolve()?.target.id).toBe('pip');
+    expect(visit.access.restore(mark)).toBe(true);
+    expect(visit.resolve()).toBeNull();
     const hud = () => renderToStaticMarkup(createElement(BoardingHud, { session }));
     expect(hud()).toContain('F · Board Peregrine');
-    expect(hud()).toContain('E · Talk to Pip');
+    expect(hud()).toContain('Walking minimap');
+    expect(hud()).not.toContain('Repair Ship');
     press('KeyE');
-    expect(visit.focus?.target.id).toBe('pip');
-    advance(0.3);
-    press('KeyF');
-    expect(visit.focus?.target.id).toBe('pip');
-    expect(visit.access.mode).toBe('walking');
-    press('Escape');
+    expect(visit.focus).toBeNull();
     press('KeyF');
     expect(visit.access.mode).toBe('entering');
     advance(0.3);
@@ -462,7 +456,7 @@ describe('Survey Hangar 1', () => {
   });
 
   it('rejects a stale crew reply and a prompt held across a reload', () => {
-    const visit = approach(contacts[0]);
+    const visit = approach('pip');
     const pip = visit.resolve();
     if (!pip) throw new Error('Missing speaker');
     expect(session.activate(pip)).toBe(true);
@@ -483,7 +477,7 @@ describe('Survey Hangar 1', () => {
   });
 
   it('keeps radio calls separate from physical meetings with the same speaker', () => {
-    const visit = approach(contacts[0]);
+    const visit = approach('pip');
     const profile = session.fleet.getSnapshot().profile;
     const before = structuredClone(profile);
     press('KeyY');
@@ -513,7 +507,7 @@ describe('Survey Hangar 1', () => {
     const original = session.speech.current;
     session.replayCrew(meeting);
     expect(session.speech.current).not.toBe(original);
-    expect(session.speech.current?.path.space).toBe('hangar');
+    expect(session.speech.current?.path.space).toBe('lounge');
     expect(session.speech.current?.line.id).toBe(shared);
     press('Escape');
     expect(session.speech.current).toBeNull();
@@ -584,8 +578,8 @@ describe('Survey Hangar 1', () => {
     return quote;
   }
 
-  it.each([contacts[0], contacts[1]])(
-    'reserves $id until dismissal, blur or loss of contact',
+  it.each(['pip', 'socket'] as const)(
+    'reserves %s until dismissal, blur or loss of contact',
     (anchor) => {
       const visit = approach(anchor);
       const target = visit.target;
@@ -594,7 +588,7 @@ describe('Survey Hangar 1', () => {
       const player = visit.access.walker;
       if (!player) throw new Error('Pilot missing');
       const start = player.pose.position.clone();
-      expect(session.interact(contacts[2])).toBe(false);
+      expect(session.interact({ ...target })).toBe(false);
       visit.crew[target.id] = 'failed';
       expect(session.interact(target)).toBe(false);
       visit.crew[target.id] = 'ready';
@@ -706,7 +700,7 @@ describe('Survey Hangar 1', () => {
     expect(visit.unavailable(session.combat.simulation, copy)).toMatch(/fitted hull/);
     stations.occupancy.set(serviceDeck.id, 'other');
     expect(session.requestAccess()).toBe(false);
-    expect(visit.message).toMatch(/Hangar 1/);
+    expect(visit.message).toMatch(/Manta Pad 01/);
     launch(false, 'hangar-approach');
     expect(session.requestAccess()).toBe(false);
     expect(session.boardingBlocker).toMatch(/settle/);

@@ -19,6 +19,7 @@ import { productionAsset } from '@/features/assets/assetCatalogue';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import { LabSelector, TestRealmPanel } from '@/features/realms/TestRealmPanel';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { ActorName } from './ActorName';
 import { ChamberEquipment } from './ChamberEquipment';
 import { CourseDeck, CourseSky } from './CourseDeck';
 import { WalkingCamera } from './walkingCamera';
@@ -395,7 +396,7 @@ export function WalkingLaboratory({
       <header className="flex items-center justify-between gap-3 border-b border-line px-5 pt-5 pb-2">
         <div>
           <p className="text-[11px] uppercase tracking-[.19em] text-phosphor-dim">
-            Survey Hangar 1 / {productionAsset(dog).name}
+            Manta Pad 01 / <ActorName actor={productionAsset(dog)} />
           </p>
           <h1 className="text-xl">
             {deck === sealedChamber

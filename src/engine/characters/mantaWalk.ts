@@ -1,6 +1,6 @@
 import type { Box } from '@/engine/physics/capsule';
 import { mantaBay, mantaPads } from '@/engine/stations/mantaHangar';
-import { discRadius } from '@/engine/stations/mantaPlatform';
+import { mantaPlatform } from '@/engine/stations/mantaPlatform';
 import {
   apronGate,
   cabinHalf,
@@ -10,16 +10,13 @@ import {
   galleryX,
   mantaLifts,
   promenadeY,
-  rampRun,
-  rampX,
-  rampZ,
 } from '@/engine/stations/mantaPromenade';
 import { box } from './boardingLayout';
 import type { Tread } from './deck';
+import { surveyDeckY } from './deck';
 import { originY } from './mantaLifts';
-import { surveyDeckY } from './surveyWorkshop';
 
-export function mantaWalk(originX: number, originZ: number) {
+export function mantaWalk(pad: string, originX: number, originZ: number) {
   const floor: Tread[] = [],
     walls: Box[] = [];
   const base = mantaBay.deck,
@@ -36,36 +33,72 @@ export function mantaWalk(originX: number, originZ: number) {
   for (const s of [-1, 1]) {
     wall(0, base + 1, s * 92, 148, 2.1, 0.2);
   }
-  // The resident ship has the staffed upper terrace. Other ramps are
-  // reserved for their own pilots and are closed at the bottom.
-  tread(
-    originX + rampX,
-    (top + base) / 2,
-    originZ + rampZ + rampRun / 2,
-    3,
-    rampRun,
-    (top - base) / rampRun,
-  );
-  for (const s of [-1, 1])
-    wall(originX + rampX + s * 1.5, base + 3, originZ + rampZ + rampRun / 2, 0.16, 7, rampRun);
+  // The walking surface follows the same flared stair sections as the mesh.
+  // Limit access to the resident berth, keeping other ships' stairs solid.
   for (const {
+    id,
+    lift,
     position: [x, , z],
   } of mantaPads) {
+    const { radius, stair, run } = mantaPlatform(id);
+    const count = id === pad ? 12 : 4;
+    for (let i = 0; i < count; i++) {
+      const a = stair(i / count),
+        b = stair((i + 1) / count);
+      const mid = stair((i + 0.5) / count);
+      if (id === pad) {
+        floor.push({
+          x: x + mid.x - originX,
+          z: z + mid.z - originZ,
+          width: run / count + 0.002,
+          depth: 2 * mid.half + 0.5,
+          height: top - originY + ((base - top) * (i + 0.5)) / count,
+          grade: 0,
+          crossGrade: (lift.side * (base - top)) / run,
+        });
+        for (const s of [-1, 1]) {
+          const u = a.z + s * a.half,
+            v = b.z + s * b.half;
+          const len = Math.hypot(b.x - a.x, v - u);
+          walls.push({
+            ...box(
+              x + mid.x - originX,
+              base + 3 - originY,
+              z + (u + v) / 2 - originZ,
+              len + 0.04,
+              7,
+              0.14,
+            ),
+            axis: { x: (b.x - a.x) / len, z: (v - u) / len },
+          });
+        }
+      } else {
+        const len = Math.hypot(b.x - a.x, b.z - a.z);
+        walls.push({
+          ...box(
+            x + mid.x - originX,
+            base + 2 - originY,
+            z + (a.z + b.z) / 2 - originZ,
+            len + 1.6,
+            5,
+            2 * mid.half,
+          ),
+          axis: { x: (b.x - a.x) / len, z: (b.z - a.z) / len },
+        });
+      }
+    }
     for (let i = 0; i < 4; i++) {
       const a = (i * Math.PI) / 4;
       const body = box(
         x - originX,
         base + 2 - originY,
         z - originZ,
-        2 * discRadius * Math.cos(Math.PI / 8),
+        2 * radius * Math.cos(Math.PI / 8),
         4,
-        2 * discRadius * Math.sin(Math.PI / 8),
+        2 * radius * Math.sin(Math.PI / 8),
       );
       walls.push({ ...body, axis: { x: Math.cos(a), z: Math.sin(a) } });
     }
-    wall(x + 14, base + 2, z - 5, 16, 4, 10);
-    if (x !== originX || z !== originZ)
-      wall(x + rampX, base + 2, z + rampZ + rampRun / 2, 3, 5, rampRun);
   }
   for (const s of [-1, 1]) {
     // Leave openings only where there is an actual shaft and a supported landing.

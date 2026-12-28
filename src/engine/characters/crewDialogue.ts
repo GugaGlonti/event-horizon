@@ -1,7 +1,7 @@
 import type { Face } from '@/engine/fleet/career';
 import { pipDialogue, type SpeechMood, voiceFor } from './dialogueContent';
-import type { CrewId } from './surveyWorkshop';
 import type { PortSite } from './walkingPorts';
+import type { CrewId } from './walkingTargets';
 
 export type { SpeechMood };
 
@@ -96,8 +96,6 @@ const radio = [
 
 export const radioContacts = radio.map((contact) => withVoice(contact));
 
-// Reuse the recorded introduction until the chapter-specific lines are available.
-const nightWatch = withVoice({ ...radio[3], replies: [radio[3].replies[1]] } as const);
 const local = {
   pip: withVoice(pipDialogue.hangar),
   socket: withVoice({
@@ -110,6 +108,24 @@ const local = {
     replies: [service],
   }),
   helios: withVoice(pipDialogue.helios),
+  heliosSocket: withVoice({
+    speaker: 'socket',
+    greeting: {
+      id: 'socket.helios',
+      text: 'Just checking in at Helios. How did your ship handle the descent?',
+      mood: 'neutral',
+    },
+    replies: [radio[1].replies[1]],
+  }),
+  heliosJuniper: withVoice({
+    speaker: 'juniper',
+    greeting: {
+      id: 'juniper.helios',
+      text: 'I take the late check-ins from here. The terminal gets quiet between arrivals.',
+      mood: 'neutral',
+    },
+    replies: [radio[3].replies[1]],
+  }),
   rime: withVoice({
     speaker: 'socket',
     greeting: {
@@ -128,9 +144,10 @@ const local = {
   }),
 };
 
-export function localDialogue(actor: CrewId | 'juniper', site: PortSite | undefined) {
-  if (actor === 'juniper') return nightWatch;
+export function localDialogue(actor: CrewId, site: PortSite | undefined) {
+  if (actor === 'juniper') return local.heliosJuniper;
   if (actor === 'pip' && site === 'helios') return local.helios;
+  if (actor === 'socket' && site === 'helios') return local.heliosSocket;
   if (actor === 'socket' && site === 'rime') return local.rime;
   return local[actor];
 }

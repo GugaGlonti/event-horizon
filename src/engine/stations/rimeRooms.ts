@@ -37,6 +37,7 @@ function fixture(item: RoomItem, x: number, z: number, rearFacing = false) {
 }
 // The service installation owns this receiver and its single interaction volume.
 export const workshopReceiver = fixture('bench', 71, -85.68);
+export const antennaNotesStand = { x: 74, z: -82.6, width: 0.91, height: 0.71, depth: 0.66 };
 export const roomFixtures = [
   fixture('exam', -27.45, -82.41),
   fixture('exam', -18.55, -82.41),

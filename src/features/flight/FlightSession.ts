@@ -6,16 +6,10 @@ import { CrewRadio, type RadioView } from '@/engine/characters/crewRadio';
 import { BankWalk, landingFrame } from '@/engine/characters/fieldWalk';
 import { InteractionLog } from '@/engine/characters/interactionLog';
 import type { InteractionOffer } from '@/engine/characters/interactions';
-import {
-  type MaintenanceQuote,
-  type MaintenanceService,
-  maintenanceQuote,
-  validateService,
-} from '@/engine/characters/maintenance';
-import type { WalkingDestination } from '@/engine/characters/portDirectory';
 import { type SuitId, suitIds } from '@/engine/characters/surfacePilot';
-import type { VisitTarget } from '@/engine/characters/surveyWorkshop';
 import { walkingBerth } from '@/engine/characters/walkingPorts';
+import type { WalkingDestination } from '@/engine/characters/walkingRoutes';
+import type { VisitTarget } from '@/engine/characters/walkingTargets';
 import { raid } from '@/engine/combat/capital';
 import type { CombatEffect, CombatShip } from '@/engine/combat/combatTypes';
 import { PLAYER_SHIP } from '@/engine/combat/config';
@@ -25,7 +19,7 @@ import { battleCredit, visit } from '@/engine/fleet/commerce';
 import { shipModel } from '@/engine/fleet/definitions';
 import { applyOwnedShip, checkpointShip, fleetContext } from '@/engine/fleet/fleetOperations';
 import type { FleetCommand } from '@/engine/fleet/fleetTypes';
-import { type ServiceQuote, serviceQuote, validateService as validateRepair } from '@/engine/fleet/serviceQuote';
+import { type ServiceQuote, serviceQuote, validateService } from '@/engine/fleet/serviceQuote';
 import { activeShip, fitFor } from '@/engine/fleet/shipFit';
 import { FlightInputManager } from '@/engine/input/FlightInputManager';
 import { Quaternion as LogicalRotation, Vector3 as LogicalVector } from '@/engine/math/linear';
@@ -73,7 +67,7 @@ import { RenderOrigin } from '@/engine/world/RenderOrigin';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { CommsAudio } from '@/features/characters/CommsAudio';
 import { DialogueAudio, type SpokenLine } from '@/features/characters/DialogueAudio';
-import { HangarVisit, readVisit, type WorkshopFocus } from '@/features/characters/hangarVisit';
+import { HangarVisit, type InteractionFocus, readVisit } from '@/features/characters/hangarVisit';
 import { type VoiceSpace, voiceRoom } from '@/features/characters/voiceAcoustics';
 import { CombatSession } from '@/features/combat/CombatSession';
 import { ExplorationSession } from '@/features/exploration/ExplorationSession';
@@ -1433,10 +1427,7 @@ export class FlightSession {
       return false;
     const { target } = offer;
     if (target.verb === 'open') return visit.consume(offer) && this.transfer(visit, 'door');
-    if (target.id === 'maintenance') this.checkpointFleet();
-    const profile = this.fleet.getSnapshot().profile;
-    const opened =
-      (!!profile || !!visit.shared) && visit.open(target, profile, this.fleetContext.dock, offer);
+    const opened = visit.open(offer);
     if (opened) {
       this.endSpeech(true);
       if (visit.focus) this.replayCrew(visit.focus);
@@ -1444,7 +1435,7 @@ export class FlightSession {
     return opened;
   };
 
-  private activeFocus(focus: WorkshopFocus) {
+  private activeFocus(focus: InteractionFocus) {
     const visit = this.visit;
     if (!visit || visit.focus !== focus) return false;
     if (
@@ -1461,7 +1452,7 @@ export class FlightSession {
     return true;
   }
 
-  replayCrew = (focus: WorkshopFocus) => {
+  replayCrew = (focus: InteractionFocus) => {
     if (focus.target.verb !== 'talk' || !this.activeFocus(focus)) return;
     const dialogue = localDialogue(focus.target.id, this.visit?.station?.site);
     this.speak(
@@ -1472,19 +1463,19 @@ export class FlightSession {
     );
   };
 
-  askCrew = (focus: WorkshopFocus) => {
+  askCrew = (focus: InteractionFocus) => {
     if (focus.target.verb !== 'talk' || focus.reply || !this.activeFocus(focus)) return false;
     if (!this.visit?.answer(focus)) return false;
     this.replayCrew(focus);
     return true;
   };
 
-  askResident = (focus: WorkshopFocus, question: NonNullable<WorkshopFocus['question']>) => {
+  askResident = (focus: InteractionFocus, question: NonNullable<InteractionFocus['question']>) => {
     if (focus.target.verb === 'chat' && this.activeFocus(focus))
       this.visit?.answer(focus, question);
   };
 
-  switchApronLights = (focus: WorkshopFocus) => {
+  switchApronLights = (focus: InteractionFocus) => {
     const visit = this.visit;
     const wing = visit?.station?.wing;
     if (
@@ -1503,39 +1494,19 @@ export class FlightSession {
     return true;
   };
 
-  guideTo = (focus: WorkshopFocus, destination: WalkingDestination) => {
-    const visit = this.visit;
-    if (!visit || !this.activeFocus(focus) || !visit.choose(focus, destination)) return false;
-    this.syncPilotKeys();
-    this.checkpointFleet();
-    return true;
-  };
-
-  confirmMaintenance = (quote: MaintenanceQuote, service: MaintenanceService) => {
-    const visit = this.visit;
-    const focus = visit?.focus;
+  guideTo = (visit: HangarVisit, destination?: WalkingDestination) => {
     if (
-      !visit ||
-      !focus ||
-      focus.target.id !== 'maintenance' ||
-      focus.quote !== quote ||
-      (service !== 'repair' && service !== 'fuel')
+      visit !== this.visit ||
+      visit.focus ||
+      visit.access.mode !== 'walking' ||
+      !this.pilotActive ||
+      this.boardingBlocker ||
+      (destination && !visit.entries.includes(destination))
     )
       return false;
-    if (!this.activeFocus(focus)) return false;
-    // Consume this exact confirmation before publishing any fleet update. Checkpoint
-    // first so a new hit or fuel change invalidates even a same-revision quote.
-    focus.quote = null;
+    visit.destination = destination;
     this.checkpointFleet();
-    const profile = this.fleet.getSnapshot().profile;
-    if (!profile) return false;
-    const reason = validateService(quote, service, profile, this.fleetContext.dock);
-    const ok = !reason && this.commitFleetCommand({ kind: 'service', service });
-    const updated = this.fleet.getSnapshot();
-    focus.feedback = reason || updated.message;
-    if (updated.profile) focus.quote = maintenanceQuote(updated.profile, this.fleetContext.dock);
-    visit.record(service, ok ? 'accepted' : 'rejected');
-    return ok;
+    return true;
   };
 
   private repairOffer: ServiceQuote | null = null;
@@ -1570,7 +1541,7 @@ export class FlightSession {
     this.checkpointFleet();
     const { profile, pending } = this.fleet.getSnapshot();
     if (!profile || pending) return false;
-    const reason = validateRepair(quote, profile, this.fleetContext.dock);
+    const reason = validateService(quote, profile, this.fleetContext.dock);
     if (reason) {
       useFlightStore.getState().setNotice(reason);
       return false;

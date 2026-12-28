@@ -447,6 +447,13 @@ export class BankWalk implements Deck {
     return this.body.radius * Math.atan2(tangent.length(), dot);
   }
 
+  exitBearing(position: Vector3) {
+    const up = this.bodyPoint(position, this.point).normalize();
+    const tangent = up.multiplyScalar(-this.exitDirection.dot(up)).add(this.exitDirection);
+    tangent.applyQuaternion(this.ground.frame.rotation.clone().invert());
+    return Math.atan2(-tangent.x, -tangent.z);
+  }
+
   apronGuidance(position: Vector3) {
     const { rotation } = this.ground.frame;
     const up = this.bodyPoint(position, this.point).normalize();

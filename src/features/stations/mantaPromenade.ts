@@ -1,13 +1,9 @@
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
-import { mantaBay, mantaPads } from '@/engine/stations/mantaHangar';
+import { mantaBay } from '@/engine/stations/mantaHangar';
 import {
   galleryBays,
   galleryEdge,
   galleryTrees,
   promenadeY,
-  rampRun,
-  rampX,
-  rampZ,
   galleryRoof as roof,
 } from '@/engine/stations/mantaPromenade';
 import { tree } from './havenGarden';
@@ -20,29 +16,6 @@ const bone = '#f3dfc5',
   amber = '#ffb453',
   light = '#ffefc2';
 const y = promenadeY;
-function boardingRamp(m: PortBatch, l: PortBatch, pad: (typeof mantaPads)[number]) {
-  component('mantaPromenade/Platform steps', m, l);
-  const [x0, padY, z0] = pad.position;
-  const top = padY + surveyDeckY;
-  const X = x0 + rampX,
-    Z = z0 + rampZ;
-  const count = 48,
-    rise = (top - mantaBay.deck) / count;
-  for (let i = 0; i < count; i++) {
-    const z = Z + ((i + 0.5) * rampRun) / count,
-      h = top - (i + 0.5) * rise;
-    m.box(bone, X, h - 0.1, z, 3, 0.2, rampRun / count);
-    m.box(bronze, X, h - 0.013, z - 0.1, 3, 0.03, 0.046);
-  }
-  for (const x of [X - 1.5, X + 1.5]) {
-    for (const h of [-0.3, 0.14, 0.97])
-      m.beam(iron, [x, top + h, Z], [x, mantaBay.deck + h, Z + rampRun], h < 0 ? 0.6 : 0.11);
-    l.beam('#93ffff', [x, top + 1.05, Z], [x, mantaBay.deck + 1.05, Z + rampRun], 0.07);
-    for (let j = 0; j <= 6; j++)
-      m.box(bronze, x, top + 0.53 - ((top - mantaBay.deck) * j) / 6, Z + j * 2, 0.09, 1.06, 0.09);
-  }
-}
-
 function seats(m: PortBatch, l: PortBatch, x: number, z: number) {
   component('mantaPromenade/Window seating', m, l);
   const end = Math.sign(z);
@@ -106,7 +79,6 @@ export function mantaPromenade() {
   const m = new PortBatch(),
     l = new PortBatch(),
     g = new PortBatch();
-  for (const pad of mantaPads) boardingRamp(m, l, pad);
   for (const side of [-1, 1]) {
     arcade(m, l, g, side);
     planting(m, l, side);

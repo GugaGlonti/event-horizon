@@ -1,4 +1,6 @@
 import { mantaBay, mantaPads } from '@/engine/stations/mantaHangar';
+import { mantaPlatform } from '@/engine/stations/mantaPlatform';
+import { boardingSteps, pairedAprons } from './mantaAprons';
 import { upperPlatforms } from './mantaGates';
 import { radial } from './mantaHull';
 import { landingDisc } from './mantaPlatform';
@@ -140,25 +142,17 @@ export function mantaInterior() {
       const z = i * 8 - 85;
       m.box(ink, s * 14, deck + 0.04, z, 1.18, 0.06, 7.8);
       l.box(light, s * 14, deck + 0.09, z, 0.52, 0.06, 4.7);
-      l.box(gold, s * 64, deck + 0.08, z, 0.54, 0.07, 2.4);
     }
   }
   for (let i = 0; i < 16; i++) l.box('#ffbc52', 0, deck + 0.07, -88 + i * 12, 0.79, 0.06, 6);
+  pairedAprons(m, l);
   for (const pad of mantaPads) {
+    boardingSteps(m, l, pad);
     landingDisc(m, l, pad);
     component(`mantaBay/Landing platform#${pad.id}`, m, l);
     const [x, , z] = pad.position;
-    m.drum('#494448', x, z, deck, deck + 0.08, 25.9, 25.9, 96);
-    for (let j = 0; j < 32; j++) {
-      const a = (j * Math.PI) / 16;
-      const at = (d: number, h: number): [number, number, number] => [
-        x + Math.sin(a) * d,
-        deck + h,
-        z + Math.cos(a) * d,
-      ];
-      m.yawBox(bronze, at(23.6, 0.11), 0.47, 0.034, j % 8 === 0 ? 3.8 : 1.45, a);
-      if (j % 8 === 0) l.yawBox(light, at(24, 0.14), 0.32, 0.036, 2.4, a);
-    }
+    const ring = mantaPlatform(pad.id).radius + 0.64;
+    m.drum('#494448', x, z, deck, deck + 0.08, ring, ring, 48);
   }
   return { bay: m.build(true), lamps: l.build() };
 }

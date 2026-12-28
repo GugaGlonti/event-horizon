@@ -7,7 +7,6 @@ import {
   Vector3,
 } from 'three';
 import type { RimeBuilder, RimeMaterial } from './rimeBuilder';
-import { june } from './rimeOwl';
 import { signCanvas } from './signCanvas';
 
 type Pt = [number, number, number];
@@ -234,7 +233,6 @@ function furniture(b: RimeBuilder) {
   b.ball('brass', 0.322, 0.83, perch, 0.058, 0.058, 0.058);
   b.line('brass', [0.602, 0.83, perch], [0.965, 0.83, perch], 0.052, 18);
   if (import.meta.env.DEV) b.source('');
-  june(b, 0.78, perch);
 }
 
 function wave(i: number) {

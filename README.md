@@ -110,14 +110,16 @@ lights marking your reserved pad. The HUD shows **Landed** on terrain, at spacep
 in orbital hangars. Press <kbd>Tab</kbd> to take off. Your pad stays reserved until you clear it.
 
 At any player berth or surface pad in Main, wait for **F · Exit ship**.
-At **Solara Orbital**, all six pads connect to the hangar floor. Use **E** at
-the **Survey Hangar 1** directory for the route to the east lifts and Gate 01 Lounge.
+While seated at a service berth, select **Repair Ship** to review the price and
+confirm repairs to the hull and installed fittings. At **Solara Orbital**, all twelve
+pads lead to the hangar floor. On foot, choose **Gate 01 Lounge** on the minimap
+for directions to the east lifts, freight crew and crate.
 
 At **Port Helios**, look for the three numbered pads between the control tower and
 the shipyard crane. At **Pelagos Haven**, look for two pads beneath the glass
 conservatory, between the clinic and supply depot. After landing at either port,
-press <kbd>F</kbd> to leave the ship. From the
-[pad directory](docs/flight-manual.md#walking-at-a-port), follow the cyan lights
+press <kbd>F</kbd> to leave the ship. Use the
+[walking minimap](docs/flight-manual.md#walking-minimap) and follow the cyan lights
 through the glass gallery to the terminal.
 
 - **Land on autopilot.** Select **Pelagos** itself and press <kbd>Enter</kbd>. Autopilot aims
@@ -222,9 +224,8 @@ Plans for species without a model are provisional. A present clip still needs vi
   **F** exits or boards your ship. On foot, use **WASD** to walk, hold **Shift** to run and press **Space**
   to jump. [Preview the gallop and jump](docs/verification/milestone-13/run-jump.mp4).
   Press **E** or click the [on-foot prompt](docs/milestones/milestone-13.md#on-foot-prompt)
-  to talk, inspect the crate beside Pip, use a terminal or open a pressure door.
-  Staffed terminals have [port directories](docs/flight-manual.md#port-directory)
-  for walking directions. The offline fleet resumes a parked visit and its route.
+  to talk, inspect the freight crate, use a terminal or open a pressure door.
+  Choose walking directions on the [minimap](docs/flight-manual.md#walking-minimap). The offline fleet resumes a parked visit and its route.
   Compare [body profiles](docs/verification/milestone-13/crew-side.jpg),
   [match the crew to their portraits](docs/verification/milestone-13/crew-comparison.jpg)
   or [watch the lineups](docs/verification/milestone-13/crew-lineups.mp4). In **Characters & Interiors**,
@@ -253,9 +254,9 @@ Plans for species without a model are provisional. A present clip still needs vi
   under `public/assets/voices`. Run `npm run voices -- verify` to check the manifest.
   Choose **Publish this line** in Production and press **7**
   during that exchange to replay the new voice. Publishing with local Whisper adds
-  word timing. The 18 sample recordings include animated portraits and
+  word timing. The sample recordings include animated portraits and
   [timed subtitles](docs/flight-manual.md#crew-radio). Press **Y** then **5** for Pip
-  or approach Pip in Survey Hangar 1 and press **E**. **Esc → Audio** controls speech.
+  or approach Pip in Helios Arrivals and press **E**. **Esc → Audio** controls speech.
   [Compare the same line on the radio and in the hangar](docs/verification/milestone-13/voice-acoustics.mp4).
   Local voices follow the speaker with room reflections. Radio calls stay centered
   and use a narrow frequency range with mild distortion. Emergency warnings pause

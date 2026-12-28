@@ -118,16 +118,6 @@ export function portPart(name: PortModel, site: PortSite, openRear = false) {
       );
       break;
     }
-    case 'Directory':
-    case 'Repair station': {
-      const directory = name === 'Directory';
-      p(0, 0.075, 0, 1.48, 0.15, 0.76, dark);
-      p(0, 0.6, 0, 1.2, 1, 0.58, paint);
-      p(0, 1.06, 0, 1.48, 0.75, 0.62, steel);
-      p(0, 1.05, 0.32, 1.38, 0.65, 0.05, '#0b1923');
-      p(0, 0.69, 0.36, 1.48, 0.07, 0.14, directory ? cyan : '#73ffd2', true);
-      break;
-    }
     case 'Intake desk':
     case 'Dispatch':
     case 'Grid console':

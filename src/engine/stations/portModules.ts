@@ -14,7 +14,6 @@ export const portModels = {
   'Pressure leaf': '03',
   'Observation bay': '02',
   'Service suite': '02',
-  Directory: '06',
   'Waiting bank': '06',
   'Diagnostic bed': '14',
   'Intake desk': '14',
@@ -23,7 +22,6 @@ export const portModels = {
   'Grid console': '15',
   'Parts case': '13',
   'Tool bench': '07',
-  'Repair station': '07',
   'Heated ramp': '04',
   'Street shelter': '19',
   Arcade: '19',
@@ -149,10 +147,9 @@ export function portSample(id: string) {
         (k) => portModels[k as PortModel] === id,
       ) as PortModel[];
       for (const [i, name] of names.entries()) {
-        const side = i ? 1 : -1;
+        const side = i || name === 'Waiting bank' ? 1 : -1;
         add(name, side * 5, mid, (-side * Math.PI) / 2);
         const bed = name === 'Diagnostic bed';
-        const console = name === 'Directory' || name === 'Repair station';
         p.signs.push({
           text: name.toUpperCase(),
           at: [side * 5, 2.58, mid],
@@ -182,11 +179,11 @@ export function portSample(id: string) {
         p.obstacles.push(
           box(
             side * 5,
-            console ? 0.72 : 1,
+            1,
             mid,
-            console ? 0.86 : bed ? 3.26 : 1.55,
-            console ? 1.44 : 2,
-            name === 'Waiting bank' ? 5.8 : bed ? 1.74 : console ? 1.48 : 4,
+            bed ? 3.26 : 1.55,
+            2,
+            name === 'Waiting bank' ? 5.8 : bed ? 1.74 : 4,
           ),
         );
       }

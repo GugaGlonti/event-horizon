@@ -43,11 +43,11 @@ export async function walkToRelay(page, output) {
   await leg('d', 'x', -52, -1);
   await faceForward();
   await leg('w', 'x', -57.9, -1);
-  await leg('a', 'z', -40.22, 1, false);
+  await leg('a', 'z', -38.95, 1, false);
   await faceForward();
-  assert.equal((await read()).target, 'juniper');
+  assert.equal((await read()).target, 'receiver');
   await page.keyboard.press('e');
-  await page.getByRole('button', { name: /Why keep watch/i }).click({ timeout: 5000 });
+  await page.getByRole('dialog', { name: 'Listen to the receiver' }).waitFor({ timeout: 5000 });
   await delay(1200);
   await page.screenshot({ path: join(output, 'watch.jpg'), quality: 94 });
   await page.keyboard.press('Escape');

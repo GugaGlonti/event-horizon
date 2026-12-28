@@ -7,7 +7,7 @@ import {
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
+import { surveyDeckY } from '@/engine/characters/deck';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
 import { landingPaint, type Stripe } from './landingPaint';
 

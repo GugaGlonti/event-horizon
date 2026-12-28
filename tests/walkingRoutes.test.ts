@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { CharacterController, dogs, neutralWalk } from '@/engine/characters/CharacterController';
 import { Concourse } from '@/engine/characters/concourse';
-import {
-  directoryEntries,
-  type WalkingDestination,
-  walkingRoute,
-} from '@/engine/characters/portDirectory';
-import { WorkshopSelection } from '@/engine/characters/surveyWorkshop';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
+import {
+  type WalkingDestination,
+  walkingDestinations,
+  walkingRoute,
+} from '@/engine/characters/walkingRoutes';
+import { TargetSelection } from '@/engine/characters/walkingTargets';
+import { helios } from '@/engine/stations/helios';
 
 function follow(site: Concourse, walker: CharacterController, id: WalkingDestination) {
   const p = walker.pose.position;
@@ -61,37 +62,46 @@ function contactReached(site: Concourse, walker: CharacterController, id: Walkin
   const p = walker.pose.position;
   const { x, z } = subject.body.center;
   walker.pose.orbit = Math.atan2(p.x - x, p.z - z);
-  expect(new WorkshopSelection().select(walker.pose, site.obstacles, null, site.contacts)).toBe(
+  expect(new TargetSelection().select(walker.pose, site.obstacles, null, site.contacts)).toBe(
     subject,
   );
 }
-function desk(site: Concourse) {
-  if (!site.service) throw Error('Missing directory');
-  return site.service.center;
+function entry(site: Concourse) {
+  return { x: site.layout.entryX, z: site.layout.entryZ };
 }
-describe('Port directory', () => {
+describe('Walking minimap', () => {
   it('only offers places on the current deck', () => {
     const orbital = new Concourse('orbital', 'crowded');
     const helios = new Concourse('helios');
-    expect(directoryEntries(orbital)).toEqual(['pip', 'socket', 'maintenance', 'orbital']);
-    expect(directoryEntries(helios)).toEqual(['pip', 'clinic', 'power', 'apron']);
-    expect(walkingRoute(helios, 'socket', desk(helios))).toEqual([]);
-    expect(walkingRoute(orbital, 'apron', desk(orbital))).toEqual([]);
-    expect(walkingRoute(null, 'pip', desk(helios))).toEqual([]);
+    expect(walkingDestinations(orbital)).toEqual(['orbital', 'ship']);
+    expect(walkingDestinations(helios)).toEqual([
+      'pip',
+      'socket',
+      'juniper',
+      'clinic',
+      'power',
+      'apron',
+    ]);
+    expect(walkingRoute(orbital, 'socket', entry(orbital))).toEqual([]);
+    expect(walkingRoute(orbital, 'apron', entry(orbital))).toEqual([]);
+    expect(walkingRoute(null, 'pip', entry(helios))).toEqual([]);
   });
   for (const key of ['orbital', 'helios', 'haven', 'rime'] as const) {
-    it.each(directoryEntries(new Concourse(key, key === 'orbital' ? 'crowded' : 'standard')))(
+    it.each(walkingDestinations(new Concourse(key, key === 'orbital' ? 'crowded' : 'standard')))(
       `walks the ${key} route to %s using the actual collision deck`,
       (id) => {
         const site = new Concourse(key, key === 'orbital' ? 'crowded' : 'standard');
-        const walker = new CharacterController(site, dogs['crew-pilot'], desk(site).x, -7, 0);
-        const selection = new WorkshopSelection();
-        const p = walker.pose.position;
-        expect(selection.select(walker.pose, site.obstacles, null, site.contacts)?.id).toBe(
-          'directory',
+        const walker = new CharacterController(
+          site,
+          dogs['crew-pilot'],
+          site.layout.entryX,
+          site.layout.entryZ,
+          0,
         );
+        const p = walker.pose.position;
         follow(site, walker, id);
-        if (id === 'orbital') expect(site.room(p)).toBe('Gate 01 Lounge');
+        if (id === 'ship') expect(p.x).toBeCloseTo(site.layout.entryX, 0);
+        else if (id === 'orbital') expect(site.room(p)).toBe('Gate 01 Lounge');
         else if (id === 'apron') expect(site.room(p)).toBe('Public apron');
         else contactReached(site, walker, id);
       },
@@ -99,19 +109,63 @@ describe('Port directory', () => {
     );
   }
 
+  it('places each Main crew member once in station coordinates, independently of the pad', () => {
+    const crew = ['pip', 'socket', 'juniper'];
+    const stationPositions = walkingPorts.helios.ports.map((pad, index) => {
+      const site = new Concourse('helios', 'standard', pad);
+      const offset = helios.padX[index] ?? 0;
+      const actors = site.contacts.filter((actor) => actor.verb === 'talk');
+      expect(actors.map((actor) => actor.id)).toEqual(crew);
+      return actors.map(({ body: { center } }) => [center.x + offset, center.y, center.z]);
+    });
+    expect(stationPositions).toEqual(Array(3).fill(stationPositions[0]));
+    for (const site of ['orbital', 'eclipse', 'foundry', 'haven', 'rime'] as const) {
+      for (const pad of walkingPorts[site].ports) {
+        expect(
+          new Concourse(site, 'standard', pad).contacts.some((actor) => actor.verb === 'talk'),
+        ).toBe(false);
+      }
+    }
+  });
+
+  it.each(walkingPorts.helios.ports)(
+    'walks to all three crew from %s',
+    (pad) => {
+      const site = new Concourse('helios', 'standard', pad);
+      for (const actor of ['pip', 'socket', 'juniper'] as const) {
+        const walker = new CharacterController(
+          site,
+          dogs['crew-pilot'],
+          site.layout.entryX,
+          site.layout.entryZ,
+          0,
+        );
+        follow(site, walker, actor);
+        contactReached(site, walker, actor);
+        follow(site, walker, 'apron');
+      }
+    },
+    30000,
+  );
+
   it.each(['pad-1', 'pad-2'] as const)(
-    'guides from %s to Juniper and the public apron',
+    'guides from %s to the night relay receiver and public apron',
     (pad) => {
       const site = new Concourse('rime', 'standard', pad);
-      const entries = directoryEntries(site);
-      expect(entries).toContain('juniper');
+      const entries = walkingDestinations(site);
+      expect(entries).toContain('receiver');
       expect(entries).toContain('night-shift');
       expect(entries).not.toContain('log');
-      expect(entries).not.toContain('receiver');
-      const walker = new CharacterController(site, dogs['crew-pilot'], desk(site).x, -7, 0);
+      const walker = new CharacterController(
+        site,
+        dogs['crew-pilot'],
+        site.layout.entryX,
+        site.layout.entryZ,
+        0,
+      );
       const p = walker.pose.position;
-      follow(site, walker, 'juniper');
-      expect(site.room(p)).toContain('Juniper');
+      follow(site, walker, 'receiver');
+      expect(site.room(p)).toBe('Night relay');
       expect(p.y).toBeGreaterThan(10);
       if (pad === 'pad-1') {
         follow(site, walker, 'night-shift');
@@ -146,13 +200,18 @@ describe('Port directory', () => {
           const site = new Concourse(key, 'standard', pad);
           const wing = site.wing;
           if (!wing) throw Error('Missing services');
-          const walker = new CharacterController(site, dogs['crew-pilot'], desk(site).x, -7, 0);
+          const walker = new CharacterController(
+            site,
+            dogs['crew-pilot'],
+            site.layout.entryX,
+            site.layout.entryZ,
+            0,
+          );
           const p = walker.pose.position;
           for (const target of first === 'front'
             ? [wing.front, wing.side]
             : [wing.side, wing.front]) {
-            if (target.id === 'directory' || target.id === 'log' || target.id === 'receiver')
-              throw Error('Unexpected service');
+            if (target.id === 'log' || target.id === 'receiver') throw Error('Unexpected service');
             follow(site, walker, target.id);
             contactReached(site, walker, target.id);
             expect(site.room(p)).toBe(
@@ -174,7 +233,7 @@ describe('Port directory', () => {
   it('guides from the Rime skybridge to the workshop and back to the night relay', () => {
     const site = new Concourse('rime', 'standard', 'pad-2');
     const walker = new CharacterController(site, dogs['crew-pilot'], -148, -62, 0);
-    for (const id of ['socket', 'juniper'] as const) {
+    for (const id of ['antenna', 'receiver'] as const) {
       follow(site, walker, id);
       contactReached(site, walker, id);
     }
@@ -228,20 +287,18 @@ describe('Open orbital pads', () => {
     for (const pad of walkingPorts[key].ports) {
       it(`walks from ${key}/${pad} to each available service and gallery without a pressure door`, () => {
         const site = new Concourse(key, 'standard', pad);
-        const { x, z } = site.service?.center ?? {
-          x: site.layout.entryX,
-          z: site.layout.entryZ - 1.6,
-        };
-        expect(!!site.service).toBe(pad === 'berth-1');
         expect(site.door.open({ x: 10, y: -1.397, z: -4.6 })).toBe(false);
-        for (const id of directoryEntries(site)) {
-          const walker = new CharacterController(site, dogs['crew-pilot'], x, z + 1.6, 0);
-          if (site.service)
-            expect(
-              new WorkshopSelection().select(walker.pose, site.obstacles, null, site.contacts)?.id,
-            ).toBe('directory');
+        for (const id of walkingDestinations(site)) {
+          const walker = new CharacterController(
+            site,
+            dogs['crew-pilot'],
+            site.layout.entryX,
+            site.layout.entryZ,
+            0,
+          );
           follow(site, walker, id);
           if (id === key) expect(site.room(walker.pose.position)).toBe(site.terminal?.name);
+          else if (id === 'ship') expect(walker.pose.position.x).toBeCloseTo(site.layout.entryX, 0);
           else contactReached(site, walker, id);
         }
       }, 30000);
@@ -259,7 +316,7 @@ it('guides an Eclipse visitor back from either neighbouring arm without crossing
       -129,
       0,
     );
-    follow(deck, walker, 'maintenance');
-    contactReached(deck, walker, 'maintenance');
+    follow(deck, walker, 'ship');
+    expect(walker.pose.position.x).toBeCloseTo(deck.layout.entryX, 0);
   }
 }, 30000);

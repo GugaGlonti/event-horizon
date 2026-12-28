@@ -504,9 +504,11 @@ describe('Sublight autopilot', () => {
         occupied,
       );
     guide();
-    expect(navigator.readout?.port).toMatch(/Manta Pad 0[2-6]/);
-    for (const p of system.definition.stations?.find((s) => s.id === 'solara-orbital')?.ports ?? [])
-      occupied.set(`solara-orbital/${p.id}`, p.id);
+    const station = system.definition.stations?.find((s) => s.id === 'solara-orbital');
+    const chosen = station?.ports.find((port) => port.name === navigator.readout?.port);
+    if (!station || !chosen) throw Error('Missing selected berth');
+    expect(occupied.has(`${station.id}/${chosen.id}`)).toBe(false);
+    for (const port of station.ports) occupied.set(`${station.id}/${port.id}`, port.id);
     system.update(0.3);
     guide();
     expect(navigator.readout?.reason).toContain('free berth');

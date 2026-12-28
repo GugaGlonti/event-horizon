@@ -118,8 +118,8 @@ describe('NPC speech playback', () => {
   });
   it('places a single speaker relative to the pilot and close-up, without moving the shared listener', async () => {
     const { speech, context, mix } = fixture();
-    const actor = new Concourse('orbital').pip;
-    if (!actor) throw Error('Missing Pip');
+    const actor = new Concourse('helios').contacts.find((actor) => actor.id === 'pip');
+    if (actor?.verb !== 'talk') throw Error('Missing Pip');
     const origin = actor.body.center;
     const floor = origin.y - actor.body.half.y;
     const pilot = new Vector3(origin.x - 1, floor, origin.z + 1);
@@ -162,13 +162,12 @@ describe('NPC speech playback', () => {
   });
   it('uses the actual station contact and shelter, with shorter tails inside surface buildings', async () => {
     const helios = new Concourse('helios');
-    const rime = new Concourse('rime');
-    const socket = rime.wing?.side;
-    if (socket?.verb !== 'talk') throw new Error('Missing relay mechanic');
-    if (!helios.pip) throw Error('Missing courier');
-    expect(voiceRoom(helios, helios.pip)).toBe('outside');
-    expect(voiceRoom(rime, socket)).toBe('workshop');
-    expect(voiceRoom(null, socket)).toBe('outside');
+    const crew = helios.contacts.filter((actor) => actor.verb === 'talk');
+    expect(crew).toHaveLength(3);
+    for (const actor of crew) {
+      expect(voiceRoom(helios, actor)).toBe('lounge');
+      expect(voiceRoom(null, actor)).toBe('outside');
+    }
     const { context, speech } = fixture();
     for (const space of ['lounge', 'workshop', 'outside', 'radio'] as const) {
       speech.play('pip', line, 1, space);

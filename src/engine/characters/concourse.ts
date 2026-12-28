@@ -1,8 +1,9 @@
 import { Vector3, type VectorLike } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
 import { eclipseLevel, keel, liftGallery } from '@/engine/stations/eclipse';
+import { heliosCrew } from '@/engine/stations/helios';
 import { mantaPads } from '@/engine/stations/mantaHangar';
-import { mantaOrigin } from '@/engine/stations/mantaLounge';
+import { gateFreight, mantaOrigin } from '@/engine/stations/mantaLounge';
 import { apronGate, mantaLifts, wingGate } from '@/engine/stations/mantaPromenade';
 import { terminalAt } from '@/engine/stations/pelagosTerminals';
 import { rime, rimeDeck } from '@/engine/stations/rime';
@@ -21,9 +22,9 @@ import { orbitalHalls } from './orbitalWalk';
 import { box, surveyDeckY as y } from './peregrineBoarding';
 import { apronY, PublicWing } from './publicWing';
 import { roamingResidentsEnabled } from './residentConfig';
+import { ResidentContact } from './residentTraffic';
 import { RimeLift } from './rimeLift';
-import { contacts, directory, freightCrate, type WorkshopTarget } from './surveyWorkshop';
-import { terminalHall } from './terminalHall';
+import { terminalHall, terminalPadX } from './terminalHall';
 import {
   type BoardingPort,
   namedSite,
@@ -33,6 +34,7 @@ import {
   type WalkingDesign,
   walkingPorts,
 } from './walkingPorts';
+import { crewContact, crewProfiles, freightCrate, type StationTarget } from './walkingTargets';
 
 export const threshold = { x: 10, z: -4.6 };
 const wall = (x: number, z: number, w: number, d: number, h = 2.9) => box(x, y + h / 2, z, w, h, d);
@@ -92,7 +94,7 @@ export class PressureDoor {
 }
 
 // Each link has its own passing space. The porter vacates the centre of the
-// corridor near the pilot. Only Socket shares the workshop interaction lane.
+// corridor near the pilot.
 export class Pedestrian {
   readonly center: Vector3;
   readonly body: Box;
@@ -106,12 +108,12 @@ export class Pedestrian {
   yielding = false;
   private wait = 0;
   private retreat: number | undefined;
-  constructor(id: string, x: number, from: number, to: number, delay: number) {
+  constructor(id: string, x: number, from: number, to: number, delay: number, floor = y) {
     this.id = id;
     this.from = from;
     this.to = to;
     this.delay = delay;
-    this.center = new Vector3(x, y + 0.36, from);
+    this.center = new Vector3(x, floor + 0.36, from);
     this.body = { center: this.center, half: new Vector3(0.33, 0.36, 0.51) };
   }
   step(time: number, dt: number, p: VectorLike | undefined, reserved: boolean) {
@@ -193,7 +195,9 @@ export class Concourse implements Deck {
   readonly door: PressureDoor;
   readonly plan: NativeApron;
   readonly radialPath?: ReturnType<typeof eclipsePath>;
-  readonly crate: boolean;
+  readonly crate?: ReturnType<typeof freightCrate>;
+  readonly workers: Pedestrian[] = [];
+  readonly staff: ResidentContact[] = [];
   readonly floor;
   readonly walls;
   readonly obstacles;
@@ -205,16 +209,15 @@ export class Concourse implements Deck {
   readonly terminal;
   readonly site: PortSite | undefined;
   readonly design: WalkingDesign;
-  readonly service?: Box;
   readonly entrance: string;
   readonly street: boolean;
   readonly residents: Pedestrian[];
   readonly population: Population;
   readonly socket?: Pedestrian;
-  readonly pip?: (typeof contacts)[0];
+  readonly pip?: ReturnType<typeof crewContact<'pip'>>;
 
-  readonly movingSocket?: (typeof contacts)[1];
-  readonly contacts: readonly WorkshopTarget[];
+  readonly movingSocket?: ReturnType<typeof crewContact<'socket'>>;
+  readonly contacts: readonly StationTarget[];
   readonly pad: WalkablePad;
   constructor(
     design: WalkingDesign,
@@ -225,6 +228,7 @@ export class Concourse implements Deck {
     emergency = false,
     layout: BoardingLayout = peregrine,
     port: BoardingPort | undefined = namedSite(design) ? walkingPorts[design] : undefined,
+    demoCrew = false,
   ) {
     if (!port) throw Error('Missing station for walking');
     this.design = design;
@@ -297,32 +301,16 @@ export class Concourse implements Deck {
         ),
       );
     }
-    this.crate = manta && !!plan.maintenance;
     this.obstacles = [...layout.hull, ...this.walls, ...this.residents.map((r) => r.body)];
     if (this.door.installed) this.obstacles.push(this.door.blocker);
-    if (this.crate) this.obstacles.push(freightCrate.body);
-    const fixtures: WorkshopTarget[] = [];
-    if (plan.maintenance) {
-      const [mx, mz] = plan.maintenance;
-      if (population !== 'empty') {
-        this.socket = manta
-          ? new Pedestrian('socket', 6.36, 3.05, 4.15, 0)
-          : new Pedestrian('socket', mx - 1.9, mz, mz + 1.1, 0);
-        this.movingSocket = { ...contacts[1], body: this.socket.body };
-        this.pip = manta
-          ? contacts[0]
-          : { ...contacts[0], body: wall(mx + 1.9, mz + 0.2, 0.68, 0.51, 0.6) };
-        fixtures.push(this.pip, this.movingSocket);
+    const fixtures: StationTarget[] = [];
+    if (this.terminal?.site === 'helios') {
+      const padX = terminalPadX(this.terminal, entrance);
+      for (const id of ['pip', 'socket', 'juniper'] as const) {
+        const { x, z } = heliosCrew[id];
+        const [width, height, depth] = crewProfiles[id].size;
+        fixtures.push(crewContact(id, wall(x - padX, z, width, depth, height)));
       }
-      fixtures.push({ ...contacts[2], body: wall(mx, mz, 1.48, 0.86, 1.44) });
-    }
-    if (this.wing && site === 'helios' && plan.porter && population !== 'empty') {
-      this.pip = { ...contacts[0], body: wall(19.15, -3.48, 0.68, 0.51, 0.6) };
-      fixtures.push(this.pip);
-    }
-    if (plan.directory) {
-      this.service = wall(...plan.directory, 1.48, 0.86, 1.44);
-      fixtures.push({ ...directory, body: this.service });
     }
     this.obstacles.push(...fixtures.map((f) => f.body));
     if (this.wing) fixtures.push(this.wing.front, this.wing.side);
@@ -330,9 +318,33 @@ export class Concourse implements Deck {
     if (manta) {
       const berth = mantaPads[index];
       if (!berth || berth.id !== entrance) throw Error('Missing Manta pad');
-      const [x, , z] = berth.position;
+      const [x, height, z] = berth.position;
+      const floor = mantaOrigin[1] - height;
+      const [cx, cz] = gateFreight.case;
+      this.crate = freightCrate(box(cx - x, floor + 0.39, cz - z, 0.98, 0.78, 1.02));
+      this.obstacles.push(this.crate.body);
+      if (population === 'standard' || population === 'crowded') {
+        for (const post of gateFreight.staff) {
+          const worker = new Pedestrian(post.id, post.x - x, post.z - z, post.z - z, 0, floor);
+          worker.yaw = Math.PI;
+          this.workers.push(worker);
+          this.staff.push(
+            new ResidentContact(`${port.station}/${post.id}`, post.name, post.id, worker.body),
+          );
+          this.obstacles.push(worker.body);
+        }
+      }
+      if (demoCrew && population !== 'empty') {
+        const [px, pz] = gateFreight.pair;
+        this.socket = new Pedestrian('socket', px - x, pz - z + 2.6, pz - z + 3.7, 0, floor);
+        this.movingSocket = crewContact('socket', this.socket.body);
+        const size = crewProfiles.pip.size;
+        this.pip = crewContact('pip', box(px - x, floor + size[1] / 2, pz - z, ...size));
+        fixtures.push(this.pip, this.movingSocket);
+        this.obstacles.push(this.pip.body, this.movingSocket.body);
+      }
       this.mantaLifts = new MantaLifts(x, z);
-      const path = mantaWalk(x, z);
+      const path = mantaWalk(berth.id, x, z);
       this.floor.push(...path.floor, ...this.mantaLifts.floor);
       this.obstacles.push(...path.walls, ...this.mantaLifts.obstacles);
     } else if (site === 'eclipse') {
@@ -401,7 +413,7 @@ export class Concourse implements Deck {
     if (this.pad === 'port-east') return 'East Berth';
     if (this.pad === 'freight-1') return 'Freight Berth';
     if (this.surface) return `Pad 0${this.pad.at(-1)}`;
-    return this.pad === 'hangar-1' ? 'Survey Hangar 1' : 'Berth 01';
+    return this.port.spotName ?? 'Berth 01';
   }
 
   get berthLabel() {
@@ -437,7 +449,7 @@ export class Concourse implements Deck {
     }
     if (p && this.site === 'rime' && p.z < rime.mouth) {
       const x = p.x + (this.entrance === 'pad-1' ? -50 : 50);
-      if (x < -101) return 'Juniper · Night relay';
+      if (x < -101) return 'Night relay';
       if (x < -90) return 'Relay skybridge';
       if (x > 90) return 'Freight depot';
       if (x < -48 && p.z < -78) return 'Relay access';

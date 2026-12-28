@@ -107,6 +107,8 @@ describe('resident navigation', () => {
     const people = new ResidentPopulation(site, null);
     people.step(10, 1 / 120, new WalkingPose());
     expect(people.contacts).toHaveLength(0);
+    expect(new Set(site.staff.map((c) => c.id)).size).toBe(2);
+    expect(new Set(site.staff.map((c) => c.name)).size).toBe(2);
   });
 });
 

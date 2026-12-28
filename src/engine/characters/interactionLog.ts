@@ -1,6 +1,5 @@
 import type { DialogueId, RadioContact } from './crewDialogue';
 import type { InteractionTarget } from './interactions';
-import type { WalkingDestination } from './portDirectory';
 
 export interface InteractionLocation {
   readonly systemId: string;
@@ -12,8 +11,7 @@ export interface InteractionLocation {
 interface Interaction extends InteractionLocation {
   readonly channel: 'on-foot' | 'radio';
   readonly target: InteractionTarget['id'] | 'lift' | RadioContact['speaker'];
-  readonly verb: InteractionTarget['verb'] | 'board' | 'lighting' | 'repair' | 'fuel';
-  readonly destination?: WalkingDestination | undefined;
+  readonly verb: InteractionTarget['verb'] | 'board' | 'lighting';
   readonly lineId?: DialogueId | undefined;
   readonly outcome: 'requested' | 'closed' | 'cancelled' | 'accepted' | 'rejected';
 }

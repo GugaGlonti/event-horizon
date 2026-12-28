@@ -203,11 +203,10 @@ export function foundrySolids(): StationBox[] {
   section = 'dock';
   for (const x of [0, ...foundrySides]) part(x, -18, -12, x === 0 ? 51 : 56, 18, 108, 'hangar');
   for (const x of [0, ...foundrySides]) {
-    // The flanks of the raised table and the service counters lie outside
+    // The flanks of the raised table lie outside
     // the flying hull's central clearance channel.
     for (const sign of [-1, 1]) part(x + sign * 11, -4.7, dockZ + 0.75, 4, 9.2, 28.5, 'arm');
     part(x + 17.5, -4.7, dockZ - 2.125, 9, 9.2, 14.25, 'arm');
-    if (x === 0) part(x + 13.8, -0.5, dockZ, 8.3, 1.9, 1.2, 'arm');
     part(x, 21, -38, 25, 60, 8);
     part(x, 55, -3, 46, 9, 90);
     for (const edge of x === 0 ? [x - 14] : [x - 14, x + 23])

@@ -249,6 +249,7 @@ export function validateSystem(system: StarSystemDefinition): void {
         !port.name.trim() ||
         !tuple(port.position, 3) ||
         !tuple(port.approach, 3) ||
+        (port.departure !== undefined && !tuple(port.departure, 3)) ||
         !tuple(port.orientation, 4) ||
         Math.abs(Math.hypot(...port.orientation) - 1) > 0.001 ||
         !['external', 'hangar', 'surface'].includes(port.kind) ||

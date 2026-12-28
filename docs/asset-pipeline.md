@@ -288,7 +288,7 @@ dependencies and shared Blender scripts. Editing a separate recipe leaves unrela
 valid. Format the catalogue and generated manifest with the project's Biome formatter before
 checking in generated output.
 
-Solara Orbital uses the same six-pad Manta hull and hangar in every realm. Factory hulls remain available through the normal shipyard and realm workflows.
+Solara Orbital uses the same twelve-pad Manta hull and hangar in every realm. Factory hulls remain available through the normal shipyard and realm workflows.
 See the [spacecraft authoring guide](milestones/milestone-9.md) for dealership and flight integration.
 
 ## Verification and limits

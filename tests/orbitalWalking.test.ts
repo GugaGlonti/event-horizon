@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { CharacterController, dogs, neutralWalk } from '@/engine/characters/CharacterController';
 import { Concourse } from '@/engine/characters/concourse';
+import { surveyDeckY } from '@/engine/characters/deck';
 import { toBerth, toHub } from '@/engine/characters/eclipseApron';
 import { orbitalHalls } from '@/engine/characters/orbitalWalk';
-import { walkingRoute } from '@/engine/characters/portDirectory';
 import { ResidentPath } from '@/engine/characters/residentPath';
 import { ResidentPopulation } from '@/engine/characters/residentPopulation';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
+import { walkingRoute } from '@/engine/characters/walkingRoutes';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { snapshotSchema } from '@/engine/network/protocol';
@@ -98,7 +98,7 @@ describe.each(Object.values(orbitalHalls))('$name', ({ site, gate, roomZ, name }
   });
 });
 
-it('crosses above and beneath the refinery bridge and descends toward maintenance', () => {
+it('crosses above and beneath the refinery bridge and descends toward the ship', () => {
   const deck = new Concourse('foundry');
   const { gate, roomZ } = orbitalHalls.foundry;
   const walker = new CharacterController(deck, dogs['crew-pilot'], gate, roomZ);
@@ -106,9 +106,7 @@ it('crosses above and beneath the refinery bridge and descends toward maintenanc
   function reach(x: number, z: number, guide = false) {
     for (let i = 0; i < 120 * 20; i++) {
       if (Math.hypot(p.x - gate - x, p.z - roomZ - z) < (guide ? 0.65 : 0.15)) return;
-      const target = guide
-        ? walkingRoute(deck, 'maintenance', p)[0]
-        : { x: gate + x, z: roomZ + z };
+      const target = guide ? walkingRoute(deck, 'ship', p)[0] : { x: gate + x, z: roomZ + z };
       if (!target) throw Error('Missing turn');
       const heading = Math.atan2(p.x - target.x, p.z - target.z) - walker.pose.orbit;
       walker.step(
@@ -153,7 +151,7 @@ it.each([
   expect(walker.canStand()).toBe(true);
   for (let i = 0; i < 120 * 19; i++) {
     if (deck.room(p) === (deck.eclipseLift ? 'Transfer bridge' : 'Boarding gallery')) return;
-    const target = walkingRoute(deck, 'maintenance', p)[0];
+    const target = walkingRoute(deck, 'ship', p)[0];
     if (!target) throw Error('Missing turn');
     const heading = Math.atan2(p.x - target.x, p.z - target.z) - walker.pose.orbit;
     walker.step(

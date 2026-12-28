@@ -22,13 +22,20 @@ export const helios = {
   padX: [-padSpacing, 0, padSpacing],
 } as const;
 
+// Arrivals hall, in the same station frame as the galleries and waiting rows.
+export const heliosCrew = {
+  pip: { name: 'Pip', x: -52, z: -98 },
+  socket: { name: 'Socket', x: 0, z: -98 },
+  juniper: { name: 'Juniper', x: 52, z: -98 },
+} as const;
+
 export function canopyHeight(x: number) {
   const u = Math.abs(x) / 160;
   return 35 - 6 * Math.sin(Math.PI * u) ** 2 + 13 * u ** 5;
 }
 
 export function heliosSolids(apronZ: number) {
-  const { parts, solid } = apronSolids(apronZ, helios.padX, helios.site);
+  const { parts, solid } = apronSolids(apronZ, helios.padX);
   const { tower, yard, front, back, halfWidth } = helios;
   solid(0, 0, (front + back) / 2, halfWidth * 2, 26, front - back);
   for (let x = -150; x < 160; x += 20) {

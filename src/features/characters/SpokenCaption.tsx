@@ -109,7 +109,7 @@ export function SpokenCaption({ face, line, cue, radio = false, revealed, onReve
       <div className="min-w-0 flex-1">
         <div className="mb-2 flex flex-wrap items-baseline gap-x-3">
           <h3
-            id={radio ? undefined : 'workshop-title'}
+            id={radio ? undefined : 'interaction-title'}
             className="text-2xl tracking-[0.14em] text-instrument uppercase"
           >
             {person.name}

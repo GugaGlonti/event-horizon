@@ -1,5 +1,6 @@
 import { BufferGeometry, CanvasTexture, Float32BufferAttribute, SRGBColorSpace } from 'three';
 import { mantaBay, mantaDepth, mantaPads } from '@/engine/stations/mantaHangar';
+import { mantaPlatform } from '@/engine/stations/mantaPlatform';
 import { apronGate, mantaLifts, promenadeY, wingGate } from '@/engine/stations/mantaPromenade';
 import { radial } from './mantaHull';
 import { signCanvas } from './signCanvas';
@@ -70,14 +71,16 @@ export function mantaSigns() {
     }
   }
   c.shadowBlur = 0;
-  c.font = 'bold 206px sans-serif';
+  c.font = 'bold 158px sans-serif';
   for (const [i, pad] of mantaPads.entries()) {
     const [x, , z] = pad.position;
-    c.fillText(`0${i + 1}`, 170.67 + 341.33 * i, 648, 326);
-    label(`Deck number#${pad.id}`, 2, i, 6, 1, (u, v) => [
-      x + 17 * (u - 0.5),
+    c.fillText(pad.number, ((i + 0.5) * 2048) / 12, 644, 166);
+    const { radius } = mantaPlatform(pad.id);
+    const numberX = x - pad.lift.side * (radius + 9.9);
+    label(`Deck number#${pad.id}`, 2, i, 12, 1, (u, v) => [
+      numberX + 6.8 * (u - 0.5),
       mantaBay.deck + 0.2,
-      z + 17.5 - 10 * (v - 0.5),
+      z - 5.2 * (v - 0.5),
     ]);
   }
   const geometry = new BufferGeometry();

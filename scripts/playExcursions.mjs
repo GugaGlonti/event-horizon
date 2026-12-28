@@ -92,7 +92,7 @@ export async function playExcursions({
         .map((k) => [k, localStorage.getItem(k)]),
     );
   const before = await main();
-  const directory = report.suite === 'directory';
+  const minimap = report.suite === 'minimap';
   const select = process.env.EXCURSION;
   const flights = wings
     ? [
@@ -102,15 +102,15 @@ export async function playExcursions({
       ]
     : [
         ['pelagos-field', 'Pelagos field'],
-        ['crowded-room', 'Crowded room'],
+        ['crowded-room', 'Lounge visit'],
         ['helios-apron', 'Port Helios · day'],
         ['helios-night', 'Port Helios · night'],
       ];
   if (select && !flights.some(([id]) => id === select) && !(select === 'wardrobe' && !profile))
     throw new Error('Unknown excursion or unsupported profile');
-  if (directory && select && !['crowded-room', 'helios-apron'].includes(select))
-    throw new Error('Pick crowded-room or helios-apron for the directory');
-  if (!wings && !directory && !profile && (!select || select === 'wardrobe')) {
+  if (minimap && select && !['crowded-room', 'helios-apron'].includes(select))
+    throw new Error('Pick crowded-room or helios-apron for the minimap');
+  if (!wings && !minimap && !profile && (!select || select === 'wardrobe')) {
     await lab();
     await button(page, 'Customize pilot').click();
     for (const name of ['Cinnamon', 'Socks', 'Short', 'Cobalt', 'Jade', 'Flight cap']) {
@@ -137,7 +137,7 @@ export async function playExcursions({
   }
   for (const [id, title] of flights) {
     if (select && id !== select) continue;
-    if (directory && !['crowded-room', 'helios-apron'].includes(id)) continue;
+    if (minimap && !['crowded-room', 'helios-apron'].includes(id)) continue;
     await lab();
     await button(page, title).click();
     await ready(page, 'character-lab', id);
@@ -158,8 +158,23 @@ export async function playExcursions({
     }
     await key('f');
     await wait('pilot', 'walking');
+    const crewMap = minimap && id === 'helios-apron';
+    await page.getByRole('region', { name: 'Walking minimap' }).waitFor();
     await capture(`${id}-exit`);
     await wait('destination', null);
+    if (crewMap) {
+      const routes = page.getByLabel('Walking route');
+      assert.equal(await routes.locator('option img').count(), 3);
+      await routes.click();
+      await key('Escape');
+      assert.equal((await from(page)).flightPhase, 'flying');
+      await routes.selectOption('socket');
+      await wait('destination', 'socket');
+      if (await routes.locator('selectedcontent').count())
+        await routes.locator('selectedcontent img[alt="Socket"]').waitFor();
+      await routes.selectOption('');
+      await wait('destination', null);
+    }
     if (id === 'pelagos-field') {
       await reach('a', 24, true);
       await capture('river');
@@ -171,6 +186,26 @@ export async function playExcursions({
       assert(bank.foot.x > 29 && bank.foot.x < 32 && bank.footY < -4);
       assert(bank.grounded);
       await reach('d', 3.9, true);
+    } else if (id === 'crowded-room') {
+      assert.equal(await button(page, 'Helios crew map').count(), 0);
+      await page.setViewportSize({ width: 980, height: 600 });
+      await page.getByLabel('Walking route').selectOption('orbital');
+      await wait('destination', 'orbital');
+      await reach('s', -4.48);
+      await capture('orbital-minimap');
+      await page.setViewportSize({ width: 1366, height: 768 });
+      if (minimap) {
+        await page.reload();
+        await lab();
+        await button(page, 'Resume parked visit').click();
+        await ready(page, 'character-lab', 'landed-p8');
+        await wait('pilotAsset', 'ready');
+        await wait('destination', 'orbital');
+      }
+      await page.getByLabel('Walking route').selectOption('ship');
+      await wait('destination', 'ship');
+      await reach('w', -1.6);
+      report.checks.push({ id, destination: 'ship', restored: minimap });
     } else {
       await reach('s', -4.52);
       await reach('a', 8.62, true);
@@ -184,64 +219,36 @@ export async function playExcursions({
         assert.equal((await from(page)).door, 1);
       }
       await capture(`${id}-access`);
-      if (directory || wings) {
-        const orbital = id === 'crowded-room';
-        const destination = orbital
-          ? 'maintenance'
-          : wings
-            ? id === 'rime-wing'
-              ? 'relay'
-              : 'clinic'
-            : 'pip';
-        await reach('a', orbital ? 13.88 : id === 'haven-wing' ? 14.68 : 15.58);
-        await reach('s', -6.94);
-        await key('c');
-        await wait('target', 'directory');
-        await capture(`${id}-counter`);
-        await key('e');
-        await wait('interaction', 'directory');
-        const dialog = page.getByRole('dialog', { name: 'Port directory' });
-        await dialog.waitFor();
-        assert.equal(await dialog.getByRole('button', { name: /return to ship/i }).count(), 0);
-        await key('Escape');
-        await wait('interaction', null);
-        await wait('destination', null);
-        await key('e');
-        await wait('interaction', 'directory');
-        await dialog.waitFor();
-        if (orbital) await page.setViewportSize({ width: 980, height: 600 });
-        const label = destination === 'relay' ? 'survey relay' : destination;
-        const choice = dialog.getByRole('button', { name: new RegExp(label, 'i') });
-        const choices = await dialog.getByRole('button').count();
-        for (let i = 0; i < choices; i++) {
-          await key('Shift+Tab');
-          if (await choice.evaluate((node) => node === document.activeElement)) break;
-        }
-        assert(await choice.evaluate((node) => node === document.activeElement));
-        assert(await dialog.evaluate((node) => node.scrollHeight <= node.clientHeight));
-        await capture(`${id}-directory`);
-        await key('Enter');
+      if (minimap || wings) {
+        const destination = wings ? (id === 'rime-wing' ? 'relay' : 'clinic') : 'socket';
+        if (crewMap) {
+          for (const [name, target] of [
+            ['Pip', 'pip'],
+            ['Juniper', 'juniper'],
+            ['Socket', 'socket'],
+          ]) {
+            await button(page, 'Helios crew map').click();
+            const pins = page.getByRole('group', { name: 'Crew map pins' });
+            const pin = pins.getByRole('button', { name: `Walk to ${name}` });
+            const portrait = pin.getByRole('img', { name });
+            await portrait.evaluate((image) => image.decode());
+            assert((await portrait.getAttribute('src')).includes(`/${target}/`));
+            if (target === 'pip') {
+              assert.equal(await pins.getByRole('button').count(), 3);
+              await capture('helios-crew-pins');
+            }
+            if (target === 'socket') {
+              await key('Shift+Tab');
+              assert(await pin.evaluate((node) => node === document.activeElement));
+              await key('Enter');
+            } else await portrait.click();
+            await wait('destination', target);
+          }
+        } else await page.getByLabel('Walking route').selectOption(destination);
         await wait('destination', destination);
         const result = await from(page);
         assert.equal(result.interaction, null);
-        assert.equal(result.lastInteraction.destination, destination);
-        assert.equal(result.lastInteraction.outcome, 'accepted');
         assert.equal(result.credits, start.credits);
-        if (orbital) {
-          await page.setViewportSize({ width: 1366, height: 768 });
-          await page.reload();
-          await lab();
-          await button(page, 'Resume parked visit').click();
-          await ready(page, 'character-lab', 'landed-p8');
-          await wait('pilotAsset', 'ready');
-          await wait('destination', destination);
-          assert.equal((await from(page)).interaction, null);
-        }
-        // The camera now faces the directory, reversing both movement axes.
-        await hold(page, 's', () => window.eventHorizonLab.status().foot.z >= -4.68, null, 8000);
-        await delay(400);
-        await key('c');
-        await delay(350);
         await capture(`${id}-guide`);
         const route = wingRoutes[id];
         const polar = id === 'rime-wing';
@@ -256,13 +263,28 @@ export async function playExcursions({
           await capture(`${id}-inside`);
           await reach('s', polar ? -83.91 : -105.23);
           await turn();
-        } else if (!orbital) {
-          await reach('a', 17.8);
-          await reach('w', -3.68);
         } else {
-          await reach('a', 18.88);
-          await reach('s', -7.04);
+          await across(galleryX);
+          await reach('s', -93.8, true);
+          await across(0);
+          await reach('s', -96.5);
           await turn();
+        }
+        if (crewMap) {
+          const minimap = page.getByRole('region', { name: 'Walking minimap' });
+          const portrait = minimap.getByRole('img', { name: 'Socket' });
+          await portrait.evaluate((image) => image.decode());
+          assert.equal(await minimap.getByRole('img').count(), 1);
+          await page.getByLabel('Walking route').selectOption('');
+          await wait('destination', null);
+          await portrait.click();
+          await wait('destination', 'socket');
+          await button(page, 'E · Talk to Socket').locator('img').waitFor();
+          await page
+            .getByText(/^Guide ·/i)
+            .locator('img')
+            .waitFor();
+          await capture('helios-minimap-socket');
         }
         await wait('target', destination);
         await key('e');
@@ -306,47 +328,31 @@ export async function playExcursions({
         }
         await key('b');
         assert.equal((await from(page)).destination, destination);
-        if (orbital) {
-          await reach('s', -4.68, false, 'back');
+        if (crewMap) {
+          await reach('s', -94.3, false, 'back');
           await turn();
-          await reach('d', 3.75, true);
-          await reach('w', -1.6);
-        } else {
-          if (wings) await reach('w', -5.06, true);
-          else await reach('s', -4.48);
-          await reach('d', 11.58, true);
-          if (id === 'rime-wing') {
-            await key('e');
-            await wait('door', 1);
-          }
-          await reach('d', 3.75, true);
-          await reach('w', -1.6);
+          await across(galleryX);
         }
-        report.checks.push({ id, destination, restored: orbital, result: result.lastInteraction });
+        await reach('w', -5.06, true);
+        await reach('d', 11.58, true);
+        if (id === 'rime-wing') {
+          await key('e');
+          await wait('door', 1);
+        }
+        await reach('d', 3.75, true);
+        await reach('w', -1.6);
+        report.checks.push({ id, destination });
       } else {
         await reach('a', 17.64, true);
-        await wait('room', id === 'crowded-room' ? 'Survey Hangar 1' : 'Terminal apron');
-        await wait('door', 0);
-        const room = await from(page);
-        assert.equal(room.residents.length, id === 'crowded-room' ? 6 : 3);
-        await capture(`${id}-lounge`);
-        if (id === 'crowded-room') {
-          await key('c');
-          await delay(250);
-          await capture('outlook');
-        }
-        if (id !== 'crowded-room') {
-          await reach('w', 24, true);
-          await wait('room', 'Public apron');
-          assert.equal((await from(page)).footY, -5.76);
-          await capture(`${id}-apron`);
-          await reach('s', -4.24, true);
-        }
-        const rotated = id === 'crowded-room';
-        const facing = rotated ? 'side' : 'forward';
-        await reach(rotated ? 's' : 'd', 11.58, true, facing);
-        await reach(rotated ? 's' : 'd', 3.75, true, facing);
-        await reach(rotated ? 'd' : 'w', -1.6, false, facing);
+        await wait('room', 'Terminal apron');
+        await capture(`${id}-access`);
+        await reach('w', 24, true);
+        await wait('room', 'Public apron');
+        assert.equal((await from(page)).footY, -5.76);
+        await capture(`${id}-apron`);
+        await reach('s', -4.24, true);
+        await reach('d', 3.75, true);
+        await reach('w', -1.6);
       }
     }
     const finish = await from(page);
@@ -354,7 +360,7 @@ export async function playExcursions({
     assert.equal(finish.leases, start.leases);
     await key('f');
     await wait('pilot', 'seated');
-    if (id === 'crowded-room' && !directory) {
+    if (id === 'crowded-room' && !minimap) {
       await wait('camera', 'cockpit');
       await capture('cockpit-return');
     }

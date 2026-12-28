@@ -1,15 +1,13 @@
 import type { Box } from '@/engine/physics/capsule';
-import { apronDirectory, padSpacing } from '@/engine/stations/terminalApron';
+import { padSpacing } from '@/engine/stations/terminalApron';
 import type { Tread } from './deck';
-import { surveyDeckY } from './surveyWorkshop';
+import { surveyDeckY } from './deck';
 import type { PortSite } from './walkingPorts';
 
 /** Optional station facilities in a walkway's local frame. */
 export interface NativeApron {
   floor: Tread[];
   walls: Box[];
-  directory?: [x: number, z: number];
-  maintenance?: [x: number, z: number];
   porter?: [x: number, fromZ: number, toZ: number];
   courier?: [x: number, z: number, toX: number, toZ: number];
 }
@@ -37,7 +35,6 @@ export function terminalApron(site: PortSite, staffed: boolean): NativeApron {
   return {
     floor: cityFloor(),
     walls: [],
-    directory: apronDirectory(site === 'haven'),
     ...(staffed
       ? {
           porter: site === 'rime' ? [11.92, -4.6, -5.7] : [21, -3.6, -1.2],

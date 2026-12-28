@@ -116,6 +116,8 @@ it('keeps both shared and presented decks free of roaming residents', () => {
   const visit = new HangarVisit({ activeId: player.id, shared }, null, undefined, undefined);
   for (let i = 0; i < 300; i++) visit.present(walk.snapshot(), i / 30, 1 / 30);
   expect(walk.site.station?.residents).toEqual([]);
+  expect(walk.site.station?.staff).toHaveLength(2);
+  expect(shared.station?.staff).toEqual(walk.site.station?.staff);
   expect(visit.residents.contacts).toEqual([]);
   expect(visit.target?.verb).not.toBe('chat');
   expect(visit.access.inReach).toBe(true);

@@ -85,7 +85,7 @@ export function Pedestrians({ inside = false, ...props }: Props & { inside?: boo
     return props.site.wing ? (
       <Worker person={props.site.wing.attendant} index={4} asset={state.asset} {...props} />
     ) : null;
-  return props.site.residents.map((p, i) => (
+  return [...props.site.residents, ...props.site.workers].map((p, i) => (
     <Worker key={p.id} person={p} index={i} asset={state.asset} {...props} />
   ));
 }

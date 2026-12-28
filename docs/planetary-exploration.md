@@ -2,7 +2,7 @@
 
 Milestones 6–7 extend the existing offline and authoritative multiplayer flight simulation. There is
 one coordinate convention, controller, damage model, navigation computer and hyperspace transaction.
-Pelagos is the reference landable rocky world. Solara Orbital has six internal pads in a
+Pelagos is the reference landable rocky world. Solara Orbital has twelve internal pads in a
 through hangar. Vesper Outpost has one industrial berth. All solid worlds/moons now have terrain and landing
 capability; see the [galaxy expansion guide](galaxy-expansion.md) for climates, cities, surface ports,
 traffic, planetary maps and current verification.

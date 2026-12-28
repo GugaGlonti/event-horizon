@@ -1,11 +1,11 @@
 import { useFrame } from '@react-three/fiber';
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { Group } from 'three';
+import { surveyDeckY } from '@/engine/characters/deck';
 import type { PublicWing } from '@/engine/characters/publicWing';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
 import { HangarPanels } from './HangarPanels';
 import { portPart } from './portParts';
-import { type SignPanel, Signs } from './Workshop';
+import { type SignPanel, Signs } from './StationSigns';
 
 function Staff({ wing, children }: { wing: PublicWing; children: ReactNode }) {
   useLayoutEffect(() => {

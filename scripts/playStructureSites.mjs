@@ -51,8 +51,8 @@ const bookmark = (label) => choose('Bookmark', { label });
 async function checkMantaDefault() {
   await page.locator('[data-view="Three-quarter"]').waitFor();
   assert.equal(await field('Station').inputValue(), 'orbital');
-  assert.equal(await page.getByRole('button', { name: 'Six-pad Manta' }).count(), 0);
-  assert.equal(await field('Bookmark').locator('option', { hasText: 'Six pads' }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: 'Twelve-pad Manta' }).count(), 0);
+  assert.equal(await field('Bookmark').locator('option', { hasText: 'Twelve pads' }).count(), 1);
 }
 const shot = (name) => page.screenshot({ path: join(output, `${name}.jpg`), quality: 95 });
 const read = () => page.evaluate(() => window.eventHorizonLab?.status());
@@ -68,7 +68,10 @@ async function ready(walk = false) {
     );
   }, walk);
   await page.getByText('Loading planetary terrain…', { exact: true }).waitFor({ state: 'hidden' });
-  assert.equal(await page.locator('canvas').count(), 1);
+  assert.equal(
+    await page.locator('canvas:not([aria-label="Local terrain and deck plan"])').count(),
+    1,
+  );
 }
 async function capture(name, walk = false, measure = false) {
   await ready(walk);
@@ -245,6 +248,7 @@ try {
       await page.keyboard.press('f');
       await capture(`${id}-walking`, true);
       assert.equal((await read()).berth, port);
+      await page.getByRole('region', { name: 'Walking minimap' }).waitFor();
       const start = (await read()).foot;
       await page.keyboard.down('w');
       await page.waitForFunction(({ x, z }) => {
@@ -427,6 +431,7 @@ try {
     for (const name of [
       'Above',
       'Flight deck',
+      'Twelve pads',
       'Rear entrance',
       'Elevator arcade',
       'Wing glazing',
@@ -475,7 +480,7 @@ try {
             }, up);
             await page.keyboard.up(direction);
             await capture(up ? 'lift-arrival' : 'lift-return', true);
-            assert.equal((await read()).room, up ? 'West observation gallery' : 'Survey Hangar 1');
+            assert.equal((await read()).room, up ? 'West observation gallery' : 'Manta Pad 01');
           }
         } finally {
           for (const key of ['w', 's', 'Shift']) await page.keyboard.up(key);
@@ -603,7 +608,7 @@ try {
     await shot('upper');
     await page.getByRole('button', { name: /Relay Skybridge/ }).click();
     await capture('bridge', true);
-    await bookmark('Juniper’s Room');
+    await bookmark('Night Relay');
     await capture('relay', true, true);
     await bookmark('Night Shift Café');
     await capture('cafe', true);

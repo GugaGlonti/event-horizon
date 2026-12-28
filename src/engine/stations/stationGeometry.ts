@@ -73,13 +73,14 @@ export function portPose(
   const position = offset.clone().add(pose.position);
   const overhead = position.clone().addScaledVector(up, DOCKING_CONFIG.overheadHeight);
   // Preserve the authored departure axis. Only the inbound lane needs raising.
-  const exit = new Vector3()
+  const approach = new Vector3()
     .fromArray(port.approach)
     .applyQuaternion(pose.orientation)
     .add(pose.position);
-  const approach = exit
-    .clone()
-    .addScaledVector(up, Math.max(0, up.dot(overhead.clone().sub(exit))));
+  const exit = port.departure
+    ? new Vector3().fromArray(port.departure).applyQuaternion(pose.orientation).add(pose.position)
+    : approach.clone();
+  approach.addScaledVector(up, Math.max(0, up.dot(overhead.clone().sub(approach))));
   return {
     angularVelocity: pose.angularVelocity,
     velocity: pose.velocity.add(new Vector3().crossVectors(pose.angularVelocity, offset)),

@@ -104,7 +104,6 @@ async function capture(page, name) {
         : 'body * { visibility: hidden !important } canvas[data-engine] { visibility: visible !important }',
   });
   const action = {
-    relay: 'Talk to Juniper',
     cafe: 'Night Shift Café',
     receiver: 'Listen to the receiver',
     log: 'Read the watch log',
@@ -115,9 +114,6 @@ async function capture(page, name) {
     await page.keyboard.press('e');
     const panel = page.getByRole('dialog');
     await panel.waitFor({ timeout: 5000 });
-    if (name === 'relay') {
-      await panel.getByRole('button', { name: /Why keep watch/i }).click();
-    }
     await delay(700);
     await page.screenshot({ path: join(output, `${name}-interaction.jpg`), quality: 94 });
     await page.keyboard.press('Escape');

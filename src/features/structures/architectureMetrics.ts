@@ -60,7 +60,7 @@ const bespoke = new Set([
   'foundry',
   'foundryHall',
   'foundrySigns',
-  'Workshop',
+  'StationSigns',
 ]);
 const shared = new Set([
   'terminalGeometry',

@@ -1,46 +1,53 @@
 import { armYaw, eclipseLevel, keel, liftGallery } from '@/engine/stations/eclipse';
+import { heliosCrew } from '@/engine/stations/helios';
+import { mantaPads } from '@/engine/stations/mantaHangar';
 import { mantaOrigin } from '@/engine/stations/mantaLounge';
+import { aisleX, mantaPlatform } from '@/engine/stations/mantaPlatform';
 import { apronGate, mantaLifts, wingGate } from '@/engine/stations/mantaPromenade';
 import { serviceAisle, serviceDepth, serviceWidth } from '@/engine/stations/portServices';
 import { rime, rimeSite } from '@/engine/stations/rime';
 import { rimeRooms, roomFixtures, roomFront } from '@/engine/stations/rimeRooms';
 import { type Concourse, threshold } from './concourse';
+import { surveyDeckY } from './deck';
 import { lobbyArc, toBerth, toHub } from './eclipseApron';
 import { type OrbitalHall, orbitalHalls } from './orbitalWalk';
 import { bridgeDecks } from './rimeLift';
-import { surveyDeckY, type WorkshopTarget } from './surveyWorkshop';
 import { terminalPadX } from './terminalHall';
 import type { OrbitalSite } from './walkingPorts';
+import type { StationTarget } from './walkingTargets';
 
 export type WalkingDestination =
-  | Exclude<WorkshopTarget['id'], 'directory' | 'receiver' | 'log'>
+  | Exclude<StationTarget['id'], 'log'>
   | OrbitalSite
+  | 'ship'
   | 'exchange'
   | 'apron';
 export const destinations = {
   orbital: 'Gate 01 Lounge',
   eclipse: orbitalHalls.eclipse.name,
   foundry: orbitalHalls.foundry.name,
-  juniper: 'Juniper',
+  juniper: heliosCrew.juniper.name,
   'night-shift': 'Night Shift',
   clinic: 'Clinic reception',
   supply: 'Supply counter',
   relay: 'Survey relay',
+  receiver: 'Night relay receiver',
+  antenna: 'Antenna service notes',
   power: 'Emergency lighting',
-  pip: 'Pip',
-  socket: 'Socket',
-  maintenance: 'Maintenance',
+  pip: heliosCrew.pip.name,
+  socket: heliosCrew.socket.name,
+  ship: 'Return to ship',
   exchange: 'Station exchange',
   apron: 'Public apron',
 } as const satisfies Record<WalkingDestination, string>;
 
-export function directoryEntries(site: Concourse): WalkingDestination[] {
+export function walkingDestinations(site: Concourse): WalkingDestination[] {
   const entries: WalkingDestination[] = [];
   for (const contact of site.contacts) {
-    if (contact.id !== 'directory' && contact.id !== 'receiver' && contact.id !== 'log')
-      entries.push(contact.id);
+    if (contact.id !== 'log' && !site.mantaLifts) entries.push(contact.id);
   }
-  if (site.mantaLifts) entries.push('orbital');
+  if (site.mantaLifts) entries.push('orbital', 'ship');
+  else if (site.radialPath || site.connection) entries.push('ship');
   if (site.street) entries.push('apron');
   else if (site.design === 'exchange') entries.push('exchange');
   else if (site.terminal && 'roomZ' in site.terminal) entries.push(site.terminal.site);
@@ -124,7 +131,7 @@ function skybridge(pad: number, up: boolean) {
     point(span.x, landing.z, 'Skybridge bend'),
     point(span.x, rime.towerZ, 'Skybridge bend'),
     point(rime.towerX, rime.towerZ, 'Night relay'),
-    point(watch.x, watch.z, destinations.juniper),
+    point(watch.x, watch.z, destinations.receiver),
   ];
   return up ? path : path.reverse();
 }
@@ -207,7 +214,11 @@ function terminalRoute(site: Surface, id: WalkingDestination, from: Location) {
   const aisleZ = polar ? arrivals.z : serviceAisle;
   const { x, z, sideX } = wing.location;
   const service = id === wing.front.id || id === wing.side.id;
-  const outbound = service || id === 'night-shift' || id === 'juniper';
+  const crew =
+    terminal.site === 'helios'
+      ? site.contacts.find((actor) => actor.verb === 'talk' && actor.id === id)
+      : undefined;
+  const outbound = service || !!crew || id === 'night-shift' || id === 'receiver';
   const gate = {
     x: terminal.gate,
     z: threshold.z,
@@ -238,7 +249,7 @@ function terminalRoute(site: Surface, id: WalkingDestination, from: Location) {
     Math.abs(from.x - doorX) < serviceWidth / 2
   )
     return [destination];
-  if (bridge && id === 'juniper') return along(skybridge(pad, true), from);
+  if (bridge && id === 'receiver') return along(skybridge(pad, true), from);
 
   const path: Waypoint[] = [];
   if (inGallery) {
@@ -276,9 +287,13 @@ function terminalRoute(site: Surface, id: WalkingDestination, from: Location) {
   } else if (id === 'night-shift') {
     turn(counter.x - pad, 'Night Shift aisle');
     path.push({ x: counter.x - pad, z: -77.4, label: destinations[id] });
-  } else if (id === 'juniper') {
+  } else if (id === 'receiver') {
     turn(stairs.x - pad, 'Relay stairs');
     path.push(...skybridge(pad, true).slice(1));
+  } else if (crew) {
+    const { x, z } = crew.body.center;
+    turn(x, 'Arrivals hall');
+    path.push({ x, z: z + 1.5, label: destinations[id] });
   } else {
     if (!inGallery) turn(gate.x, hall.label);
     path.push(gate, ...walkingRoute(site, id, gate));
@@ -340,7 +355,7 @@ export function walkingRoute(
     const room = { ...toBerth(site.entrance, 0, keel.roomZ), label: destinations.eclipse };
     const bridge = { ...toBerth(site.entrance, 0, keel.roomZ - 8), label: 'Transfer bridge' };
     const contact = site.contacts.find((c) => c.id === id);
-    if (!inbound && !contact) return [];
+    if (!inbound && !contact && id !== 'ship') return [];
     const y = from.y ?? surveyDeckY;
     if (
       y >= eclipseLevel - 0.01 &&
@@ -402,9 +417,13 @@ export function walkingRoute(
       return [...along(path, position), room];
     }
     if (position.z < -24) prefix.push(...along([...path].reverse(), position));
+    if (id === 'ship') {
+      if (from.z < -12.4) prefix.push(lane);
+      if (from.z < entryZ - 0.5) prefix.push({ ...lane, z: entryZ });
+      return [...prefix, { x: site.layout.entryX, z: entryZ, label: site.berthName }];
+    }
     if (!contact) return [];
     const c = contact.body.center;
-    if (!prefix.length && from.z > -10) prefix.push(lane);
     return [...prefix, { x: c.x, z: c.z + 1.5, label: destinations[id] }];
   }
   if (site.mantaLifts) {
@@ -419,23 +438,29 @@ export function walkingRoute(
     });
     const height = from.y ?? surveyDeckY;
     const gallery = id === 'orbital';
-    const onPad = height >= surveyDeckY - 0.01 && height < 0;
-    if (onPad && id === 'maintenance' && site.plan.maintenance) {
-      const [mx, mz] = site.plan.maintenance;
-      const stand = { x: mx, z: mz + 1.35, label: destinations.maintenance };
-      if (from.x >= 13 && from.z < -5.4) return [stand];
-      return [...along([lane, { ...ramp, x: mx }, stand], from)];
-    }
-    const foot = { ...ramp, z: 18, label: site.berthName };
-    const east = mark(69, originZ + 18, 'East aisle');
+    const onPad = height >= surveyDeckY - 0.06 && height < 0;
+    const pad = mantaPads.find(({ id }) => id === site.entrance);
+    if (!pad) return [];
+    const { stair } = mantaPlatform(pad.id);
+    const { bank, side: wall, z: liftZ } = pad.lift;
+    const steps = [0, 0.25, 0.5, 0.75, 1].map((t) => ({ ...stair(t), label: 'Pad steps' }));
+    const foot = mark(wall * aisleX, liftZ, site.berthName);
+    const exit = mark(side * aisleX, bank, 'Pad aisle');
     const target = mark(mantaOrigin[0], mantaOrigin[2], destinations.orbital);
-    const exit = mark(side * 69, originZ + 18, 'Pad aisle');
+    const around = (x: number, z: number) => ({ x, z, label: 'Boarding lane' });
+    const deck =
+      wall < 0 ? [around(5, -6), around(-6, -6), around(-8, 0)] : [around(5, -4.6), around(8, 0)];
+    // The Gate 01 lounge is on the east wall. Cross between the paired
+    // discs at their common centreline and join the matching lift lobby.
+    const crossing = [mark(-aisleX, bank, 'West aisle'), mark(aisleX, bank, 'East aisle')];
     // Keep the destination on the cabin centre while moving. Both ends
     // have real door colliders, so only lead through the door at its stop.
     if (Math.abs(x) > apronGate) {
-      const lift = mantaLifts
+      const nearest = mantaLifts
         .filter((l) => l.side === side)
         .reduce((a, b) => (Math.abs(a.z - z) < Math.abs(b.z - z) ? a : b));
+      const lift =
+        !gallery && side === pad.lift.side && Math.abs(x) >= wingGate ? pad.lift : nearest;
       const inside = mark(side * 76.5, lift.z, `Lift ${lift.id}`);
       const landing = mark(side * 89, lift.z, 'Gallery landing');
       if (gallery && side > 0) {
@@ -446,37 +471,37 @@ export function walkingRoute(
         return [target];
       }
       if (Math.abs(x) >= wingGate) {
-        if (Math.abs(z - lift.z) > 0.6) return [landing, inside];
+        if (Math.abs(z - lift.z) > 0.6) {
+          if (Math.abs(x) < 90) return [mark(side * 91, z, 'Gallery aisle'), landing, inside];
+          return [mark(side * 91, lift.z, 'Gallery aisle'), landing, inside];
+        }
         return [inside, exit, foot];
       }
       if (height > -5.99) return [inside, exit, foot];
       return [mark(side * 69, lift.z, 'Hangar aisle'), exit, foot];
     }
     if (gallery) {
-      const approach = mark(69, originZ + 3.75, 'East lifts');
-      const car = mark(76.5, originZ + 3.75, 'Board lift');
-      if (onPad) return [...along([lane, ramp, foot], from), east, approach, car];
-      if (height > -5.99) return [foot, east, approach, car];
-      if (x > 68) return along([east, approach, car], from);
-      if (x < -64 && Math.abs(from.z - foot.z) > 0.45) return [exit, east, approach, car];
-      return [east, approach, car];
+      const lift = mantaLifts.find((l) => l.side > 0 && l.z === liftZ);
+      if (!lift) return [];
+      const car = mark(76.5, lift.z, `Lift ${lift.id}`);
+      const path = [...deck, ...steps, foot];
+      if (wall < 0) path.push(...crossing, mark(aisleX, liftZ, 'East lifts'));
+      path.push(car);
+      if (!onPad && height <= -5.99 && x > 65)
+        return along(
+          [mark(aisleX, bank, 'East aisle'), mark(aisleX, liftZ, 'East lifts'), car],
+          from,
+        );
+      return along(path, from);
     }
-    if (!onPad) {
-      const route = walkingRoute(site, id, ramp);
-      if (height > -5.99) return [ramp, ...route];
-      if (Math.abs(x) > 64 && Math.abs(from.z - foot.z) > 0.45) return [exit, foot, ramp, ...route];
-      if (Math.abs(from.x - foot.x) > 0.42) return [foot, ramp, ...route];
-      return [ramp, ...route];
+    if (id === 'ship') {
+      const stand = { x: site.layout.entryX, z: site.layout.entryZ, label: site.berthName };
+      if (onPad && Math.hypot(from.x - stand.x, from.z - stand.z) < 3) return [stand];
+      const route = [foot, ...steps.reverse(), ...deck.reverse(), stand];
+      if (height <= -5.99 && wall < 0) route.unshift(...crossing.reverse());
+      return along(route, from);
     }
-  }
-  // The consoles face out onto the pad. Go around the end of the row
-  // before turning into the transfer gallery.
-  if (site.plan.directory?.[1] === 0 && from.z > 0.5) {
-    const gallery = id === site.site;
-    if (gallery && from.x < 19.35) {
-      const turn = { x: 19.8, z: 2.4, label: 'Gallery entrance' };
-      return [turn, ...walkingRoute(site, id, turn)];
-    }
+    return [];
   }
   const terminal = site.terminal;
   const connection = site.connection;
@@ -525,14 +550,20 @@ export function walkingRoute(
   if (terminal && 'roomZ' in terminal && id === terminal.site)
     return orbitalAisle(terminal, from, true);
   const contact = site.contacts.find((c) => c.id === id);
-  if (!contact && id !== 'apron') return [];
+  if (id === 'ship' && connection && site.onApron(from)) {
+    const route = [{ x: site.layout.entryX, z: site.layout.entryZ, label: site.berthName }];
+    if (from.x > 6) route.unshift(lane);
+    return route;
+  }
+  if (!contact && id !== 'apron' && id !== 'ship') return [];
   if (id === 'apron' && !site.surface) return [];
   if (
     hasServiceWing(site) &&
     (from.z < site.terminal.mouth ||
       contact === site.wing.front ||
       contact === site.wing.side ||
-      id === 'juniper' ||
+      id === 'receiver' ||
+      (site.site === 'helios' && contact?.verb === 'talk') ||
       id === 'night-shift')
   )
     return terminalRoute(site, id, from);
@@ -549,26 +580,14 @@ export function walkingRoute(
   if (!site.surface && !site.mantaLifts && contact) {
     const c = contact.body.center;
     const goal = { x: c.x, z: c.z + 1.5, label: destinations[id] };
-    // Approach the consoles from their open face, past the end of the row.
-    if (site.plan.maintenance && c.z >= 0 && z < goal.z - 0.4) {
-      const row = site.plan.maintenance[0] - 3.6;
-      if (z < c.z - 0.9 && Math.abs(x - row) > 0.32)
-        path.push({ x: row, z: lane.z, label: 'Service aisle' });
-      path.push({ x: row, z: goal.z, label: 'Service aisle' });
-    }
     return [...path, goal];
   }
-  const outbound = site.surface && (id === 'pip' || id === 'apron');
+  const outbound = site.surface && id === 'apron';
 
   if (outbound) {
-    if (id !== 'apron' || z <= 0 || x < 10) path.push(...apronApproach(from));
-    if (id === 'apron') {
-      if ((z < -0.5 && Math.abs(x - ramp.x) > 0.26) || x < 13) path.push(ramp);
-      path.push({ x: 18, z: 23, label: destinations.apron });
-    } else if (contact) {
-      const { x, z } = contact.body.center;
-      path.push({ x: x - 1.25, z, label: destinations.pip });
-    }
+    if (z <= 0 || x < 10) path.push(...apronApproach(from));
+    if ((z < -0.5 && Math.abs(x - ramp.x) > 0.26) || x < 13) path.push(ramp);
+    path.push({ x: 18, z: 23, label: destinations.apron });
   } else {
     if (site.surface && z > 0 && x > 10) path.push(...apronApproach(from));
     else if (x >= 13 && (z < -5.3 || (z > -3.9 && z <= 0))) path.push(aisle);

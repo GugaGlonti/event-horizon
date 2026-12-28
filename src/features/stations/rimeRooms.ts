@@ -1,4 +1,5 @@
 import {
+  antennaNotesStand,
   type RimeRoom,
   roomBack,
   roomFixtures,
@@ -313,6 +314,11 @@ export function rimeRooms(b: RimeBuilder) {
     if (import.meta.env.DEV) b.source(`rimeRooms/${item.item}#${item.x},${item.z}`);
     furnish(b, item);
   }
+  if (import.meta.env.DEV) b.source('rimeRooms/Antenna service notes');
+  const { x, z, width, height, depth } = antennaNotesStand;
+  crate(b, x, height / 2, z, width, height, depth);
+  b.box('ivory', x, height + 0.014, z, 0.29, 0.028, 0.36, 0.006);
+  for (const dz of [-0.08, 0, 0.08]) b.box('petrol', x, height + 0.03, z + dz, 0.21, 0.004, 0.012);
   if (import.meta.env.DEV) b.source('rimeRooms/Supply yard');
   supplyYard(b);
 }

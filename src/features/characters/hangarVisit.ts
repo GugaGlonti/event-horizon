@@ -5,16 +5,14 @@ import { type DialogueId, localDialogue } from '@/engine/characters/crewDialogue
 import { BankWalk, portWalk } from '@/engine/characters/fieldWalk';
 import { InteractionLog, type InteractionResult } from '@/engine/characters/interactionLog';
 import { type InteractionOffer, InteractionSelection } from '@/engine/characters/interactions';
-import { type MaintenanceQuote, maintenanceQuote } from '@/engine/characters/maintenance';
 import { type DeckAnchor, ShipBoarding } from '@/engine/characters/peregrineBoarding';
-import { directoryEntries, type WalkingDestination } from '@/engine/characters/portDirectory';
 import { roamingResidentsEnabled } from '@/engine/characters/residentConfig';
 import { ResidentPopulation } from '@/engine/characters/residentPopulation';
 import { fullHealth, recommendedSuit, type SuitId } from '@/engine/characters/surfacePilot';
-import type { CrewId, VisitTarget } from '@/engine/characters/surveyWorkshop';
 import { walkingBerth } from '@/engine/characters/walkingPorts';
+import { type WalkingDestination, walkingDestinations } from '@/engine/characters/walkingRoutes';
+import type { CrewId, VisitTarget } from '@/engine/characters/walkingTargets';
 import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
-import type { FleetContext } from '@/engine/fleet/fleetOperations';
 import { type FleetProfile, fleetProfileSchema } from '@/engine/fleet/fleetTypes';
 import { activeShip } from '@/engine/fleet/shipFit';
 import { WalkingKeyboard } from '@/engine/input/WalkingKeyboard';
@@ -37,6 +35,7 @@ const savedVisit = z.strictObject({
   port: z.literal('hangar-1'),
   shipId: z.string(),
   profile: fleetProfileSchema,
+  walkingY: z.number().optional(),
   destination: z.string().max(32).optional().catch(undefined),
   anchor: z
     .strictObject({
@@ -74,9 +73,8 @@ export const gate: Box = {
   half: new Vector3(0.06, 0.42, 0.63),
 };
 
-export interface WorkshopFocus {
+export interface InteractionFocus {
   readonly target: VisitTarget;
-  quote: MaintenanceQuote | null;
   feedback: string;
   reply: boolean;
   question?: 'shift' | 'work' | 'local';
@@ -89,8 +87,8 @@ export class HangarVisit {
   private lastWalk: WalkState | undefined;
   blend = 1;
 
-  readonly crew: Record<CrewId | 'juniper', 'loading' | 'ready' | 'failed'> = {
-    juniper: 'ready',
+  readonly crew: Record<CrewId, 'loading' | 'ready' | 'failed'> = {
+    juniper: 'loading',
     pip: 'loading',
     socket: 'loading',
   };
@@ -102,7 +100,7 @@ export class HangarVisit {
   get target() {
     return this.selection.panel;
   }
-  focus: WorkshopFocus | null = null;
+  focus: InteractionFocus | null = null;
   private readonly log: InteractionLog;
   result: InteractionResult | null = null;
 
@@ -132,7 +130,7 @@ export class HangarVisit {
   destination: WalkingDestination | undefined;
 
   get entries() {
-    return this.station ? directoryEntries(this.station) : [];
+    return this.station ? walkingDestinations(this.station) : [];
   }
 
   constructor(
@@ -176,6 +174,7 @@ export class HangarVisit {
               ? profile.shared.deck.layout
               : boardingLayouts[activeShip(profile).model],
             berth.site,
+            import.meta.env.DEV && !!scenario && (!main || scenario.id === 'orbital-lounge'),
           )
         : null);
     this.outdoors =
@@ -214,7 +213,9 @@ export class HangarVisit {
       this.station?.site === 'foundry' ||
       this.station?.mantaLifts ||
       this.station?.eclipseLift
-        ? (main?.saved?.walkingY ?? (anchor && !saved ? scenario?.walkingStartY : undefined))
+        ? (main?.saved?.walkingY ??
+          saved?.walkingY ??
+          (anchor && !saved ? scenario?.walkingStartY : undefined))
         : undefined;
     this.checkpointId = saved?.shipId;
   }
@@ -295,24 +296,11 @@ export class HangarVisit {
     return true;
   }
 
-  open(
-    target: VisitTarget,
-    profile: FleetProfile | null,
-    dock: FleetContext['dock'],
-    offer = this.resolve(),
-  ) {
-    if (
-      this.focus ||
-      offer?.target !== target ||
-      (target.verb !== 'chat' && target.verb !== 'examine' && !dock) ||
-      (target.id === 'maintenance' && !profile) ||
-      !this.consume(offer)
-    )
-      return false;
+  open(offer: InteractionOffer) {
+    const { target } = offer;
+    if (this.focus || target.verb === 'open' || !this.consume(offer)) return false;
     this.focus = {
       target,
-      quote:
-        target.id === 'maintenance' && profile && dock ? maintenanceQuote(profile, dock) : null,
       feedback: '',
       reply: false,
     };
@@ -321,7 +309,7 @@ export class HangarVisit {
     return true;
   }
 
-  answer(focus: WorkshopFocus, question?: NonNullable<WorkshopFocus['question']>) {
+  answer(focus: InteractionFocus, question?: NonNullable<InteractionFocus['question']>) {
     if (this.focus !== focus) return false;
     const { target } = focus;
     let lineId: DialogueId;
@@ -362,22 +350,7 @@ export class HangarVisit {
       target,
       verb,
       outcome,
-      destination: verb === 'browse' && outcome === 'accepted' ? this.destination : undefined,
     });
-  }
-
-  choose(focus: WorkshopFocus, destination: WalkingDestination) {
-    if (
-      this.focus !== focus ||
-      focus.target.id !== 'directory' ||
-      !this.entries.includes(destination) ||
-      !this.reachable(focus.target)
-    )
-      return false;
-    this.destination = destination;
-    this.record('browse', 'accepted');
-    this.focus = null;
-    return true;
   }
 
   dismiss(cancelled = false) {
@@ -637,6 +610,7 @@ export class HangarVisit {
         profile,
         destination: parked ? this.destination : undefined,
         anchor: parked ? this.access.stableAnchor() : null,
+        walkingY: parked ? this.access.walker?.pose.position.y : undefined,
       };
       sessionStorage.setItem(key, JSON.stringify(snapshot));
       this.checkpointId = ship.id;

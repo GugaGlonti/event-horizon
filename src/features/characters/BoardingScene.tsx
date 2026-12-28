@@ -22,8 +22,8 @@ import { Pedestrians } from './Pedestrians';
 import { PublicWingScene } from './PublicWingScene';
 import { cockpitMask } from './pilotAppearance';
 import { StationRounds, StreetResidents } from './ResidentRounds';
+import { StationCrew } from './StationCrew';
 import { surfaceSuit } from './surfaceSuit';
-import { WorkshopCrew } from './WorkshopCrew';
 import { WalkingCamera } from './walkingCamera';
 import { walkingRig } from './walkingRig';
 
@@ -81,7 +81,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
   const seat = useRef<Group>(null),
     barrier = useRef<Group>(null);
   const shade = useRef<Group>(null);
-  // The workshop stays on its station after departure. Keep rotating sites
+  // The interior stays on its station after departure. Keep rotating sites
   // in the parent body frame without inheriting the ship's takeoff transform.
   const berth = useMemo(() => {
     const world = session.renderWorld;
@@ -238,7 +238,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
     const subject = visit.focus?.target;
     if (subject) {
       const { x, z } = subject.body.center;
-      if (subject.id === 'juniper' || subject.id === 'receiver' || subject.id === 'log') {
+      if (subject.id === 'receiver' || subject.id === 'log') {
         const shift = visit.station?.entrance === 'pad-1' ? 50 : -50;
         eye.set(radioView.eye[0] + shift, radioView.eye[1] - 1.397, radioView.eye[2]);
         target.set(radioView.target[0] + shift, radioView.target[1] - 1.397, radioView.target[2]);
@@ -255,13 +255,6 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
       } else if (subject.verb === 'read') {
         target.set(x - 1, p.position.y + 0.93, z);
         eye.set(x - 1.4, p.position.y + 1.6, z + 4.4);
-      } else if (subject.id === 'directory') {
-        // Frame the pilot and sign to the left of the directory, even at 980 × 600.
-        target.set(x + 1.83, p.position.y + 0.87, z);
-        eye.set(x + 1.56, p.position.y + 1.65, z + 4.92);
-      } else if (subject.id === 'maintenance') {
-        target.set(x, p.position.y + 0.84, z + 0.94);
-        eye.set(x - 2.45, p.position.y + 1.23, z - 0.68);
       } else {
         const pip = subject.id === 'pip';
         target.set(x - 0.1, p.position.y + subject.height - 0.23, z);
@@ -379,7 +372,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         {visit.outdoors && <SeatCradle seat={seat} layout={layout} />}
         {visit.station && (
           <>
-            <WorkshopCrew session={session} visit={visit} reduced={reduced} attempt={attempt} />
+            <StationCrew session={session} visit={visit} reduced={reduced} attempt={attempt} />
             <ConcourseScene site={visit.station} local />
             {roamingResidentsEnabled && state.status === 'ready' && (
               <StationRounds
@@ -391,19 +384,14 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
             )}
             {visit.station.wing && (
               <PublicWingScene wing={visit.station.wing}>
-                <WorkshopCrew
-                  session={session}
-                  visit={visit}
-                  reduced={reduced}
-                  attempt={attempt}
-                  inside
-                />
                 {roamingResidentsEnabled && (
                   <Pedestrians site={visit.station} session={session} reduced={reduced} inside />
                 )}
               </PublicWingScene>
             )}
-            <Pedestrians site={visit.station} session={session} reduced={reduced} />
+            {(visit.station.residents.length > 0 || visit.station.workers.length > 0) && (
+              <Pedestrians site={visit.station} session={session} reduced={reduced} />
+            )}
           </>
         )}
         <group ref={deck}>

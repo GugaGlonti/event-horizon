@@ -9,6 +9,7 @@ import { type UrbanPlan, urbanPlan } from '@/engine/planetary/urbanPlan';
 import type { TransitLine } from '@/engine/planetary/urbanTransit';
 import type { StationBox } from '@/engine/stations/stationTypes';
 import type { Position3 } from '@/engine/world/worldTypes';
+import { lowerHangarViews } from './mantaViews';
 import { cityViews, type Site, type Viewpoint, view } from './structureSites';
 
 export type Construction = 'Authored' | 'Hybrid' | 'Procedural';
@@ -47,7 +48,7 @@ function stationAreas(site: Site, boxes: readonly StationBox[]): Scope[] {
   add('hangar', 'dock', landing, [
     view('Berth exterior', [36, 32, 115], [0, 2, -23]),
     find(landing),
-    find('Workshop'),
+    find('Berth walkway'),
     find('Pad access'),
     find('Boarding gallery'),
   ]);
@@ -179,7 +180,7 @@ export function areasFor(site: Site): Scope[] {
       {
         id: 'all',
         parent: null,
-        name: 'Six-pad Manta',
+        name: 'Twelve-pad Manta',
         status: 'Authored',
         views: site.views,
         boxes,
@@ -195,9 +196,9 @@ export function areasFor(site: Site): Scope[] {
       {
         id: 'hangar',
         parent: 'all',
-        name: 'Survey Hangar 1',
+        name: 'Manta Pad 01',
         status: 'Authored',
-        views: [...site.views.slice(3, 11), ...site.views.slice(17, 19)],
+        views: [...site.views.slice(3, 11), ...site.views.slice(17, 19), ...lowerHangarViews],
         boxes: boxes.filter((b) => b.section === 'hangar'),
       },
       {
@@ -215,7 +216,9 @@ export function areasFor(site: Site): Scope[] {
         status: 'Authored',
         views: [
           view('West gallery', [-82, 42, 123], [-118, 41, 140], 58),
-          ...site.views.slice(9).filter((v) => v.eventTime === undefined),
+          ...site.views
+            .slice(9)
+            .filter((v) => v.eventTime === undefined && !lowerHangarViews.includes(v)),
         ],
         boxes: boxes.filter((b) => b.section === 'promenade'),
       },

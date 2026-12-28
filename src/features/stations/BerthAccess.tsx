@@ -1,19 +1,19 @@
 import { useMemo } from 'react';
 import { Matrix4 } from 'three';
 import { apron, Concourse } from '@/engine/characters/concourse';
+import { surveyDeckY } from '@/engine/characters/deck';
 import { cityFloor, pierFloor } from '@/engine/characters/nativeApron';
 import { streetLink } from '@/engine/characters/settlementWalk';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
 
 import { berthLink, junctionZ, passageHalf } from '@/engine/stations/berthLinks';
-
+import { gateFreight, mantaOrigin } from '@/engine/stations/mantaLounge';
+import { installation } from '@/engine/stations/portModules';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
 import { gallery } from '@/engine/stations/terminalApron';
-
 import { concoursePanels } from '@/features/characters/ConcourseScene';
 import { createPanels, HangarPanels } from '@/features/characters/HangarPanels';
-import type { Panels } from '@/features/characters/portParts';
-import { type SignPanel, Signs } from '@/features/characters/Workshop';
+import { install, type Panels } from '@/features/characters/portParts';
+import { type SignPanel, Signs } from '@/features/characters/StationSigns';
 
 const dark = '#20303e',
   steel = '#486277',
@@ -157,6 +157,15 @@ export function boardingPanels(station: StationDefinition, owners?: string[]) {
   };
   if (!station.walkways) return { pieces, signs };
   const { design, entrances } = station.walkways;
+  if (design === 'orbital') {
+    install(
+      pieces,
+      'orbital',
+      installation('Parts case', 'gate-01', ...gateFreight.case, -Math.PI / 2, mantaOrigin[1]),
+      owners,
+    );
+    return { pieces, signs };
+  }
   const standard = design === 'exchange';
   if (design === 'helios' || design === 'haven' || design === 'rime') return { pieces, signs }; // TerminalGates
   for (const [index, port] of entrances.entries()) {
@@ -209,21 +218,6 @@ export function boardingPanels(station: StationDefinition, owners?: string[]) {
     const labels = owners ? ([] as string[]) : undefined;
     append(concoursePanels(deck, labels, port.id), x, y, z, yaw);
     if (labels) owners?.push(...labels);
-    if (deck.plan.maintenance) {
-      const [a, b] = deck.plan.maintenance;
-      signs.push({
-        title: 'SERVICE',
-        small: deck.berthName.toUpperCase(),
-        at: [
-          x + a * Math.cos(yaw) + (b + 0.35) * Math.sin(yaw),
-          level + 1.06,
-          z - a * Math.sin(yaw) + (b + 0.35) * Math.cos(yaw),
-        ],
-        width: 1.31,
-        yaw,
-        color: gold,
-      });
-    }
   }
   return { pieces, signs };
 }

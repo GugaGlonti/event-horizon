@@ -1,7 +1,7 @@
 import { Box3, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Triangle, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { surveyDeckY } from '@/engine/characters/deck';
 import { foundryApron } from '@/engine/characters/foundryApron';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
 import { Contact, sweepCapsule } from '@/engine/physics/capsule';
 import {
   craneRails,
@@ -162,8 +162,6 @@ describe('Kharon Refinery', () => {
           points.push([u, v], [u, w]);
         }
         if (apron.courier) paths.push(apron.courier);
-        for (const target of [apron.directory, apron.maintenance])
-          if (target) points.push([target[0], target[1] + 2]);
         for (const [x, z, endX, endZ] of paths) {
           const start = { x, y: surveyDeckY + 0.6, z };
           const delta = { x: endX - x, y: 0, z: endZ - z };

@@ -9,24 +9,23 @@ The Structure Laboratory loads the same builders in a disposable visit. See the
 
 1. Travel to **Vesper → Rime → Rime Survey**. Keep the assigned pad. Equip the
    Expedition suit before leaving the ship with **F**. Rime's open apron is cold.
-2. Enter the pressure corridor. Use **E** at the directory and select **Juniper**.
+2. Enter the pressure corridor. Use **E** at the directory and select **Night relay receiver**.
    Follow the glazed gallery from the lounge to arrivals. The opposite gallery
-   serves the other lease. For **Survey relay** and Socket, head east into the
-   **Field Workshop** on the arrivals level.
+   serves the other lease. For **Survey relay** and **Antenna service notes**,
+   head east into the **Field Workshop** on the arrivals level.
 3. Head west past **Night Shift**. Use **E** at the counter for the menu. Take
    the two illuminated flights or enter the glass lift at the lower end of its
    cycle. Step out on the opposite side upstairs. Follow the bent bridge to the
-   circular watch room. Face the owl, the notebook and the receiver separately.
+   circular watch room. Face the notebook and the receiver separately.
    **E** opens each interaction. **Esc** returns to the room.
 4. Return by the same bridge. The east side of arrivals opens into the clinic,
    quarters, terrace, shelter, research room, field workshop and freight depot.
    Use your assigned gallery for the public apron, covered street
    exit and ship. Use **F** within boarding range and **Tab** after seating.
 
-The café menu, receiver and log are local inspections. The owl uses a bespoke
-static model and Juniper's existing portrait, voice and dialogue. No new campaign
-flags, mission rewards, purchases, healing, lodging or persistent room state are
-created. The environment uses real daylight, weather, grid power and reserve
+The café menu, receiver and log are local inspections. Juniper has moved to
+**Port Helios Arrivals**, where any berth's directory can guide you to her.
+The Rime environment uses real daylight, weather, grid power and reserve
 lighting. Distant ice relief and settlement silhouettes are scenery. The
 existing terrain and city remain authoritative. Reflections and the local spill
 from fixtures are approximations.
@@ -123,4 +122,4 @@ p95 input acknowledgement. It measures the walking host, not network capacity.
 For the continuous keyboard route up the stairs and across both bridge corners,
 run `RIME_TOUR=1 RIME_SCENES=hall node scripts/playRime.mjs http://127.0.0.1:43177 test-results/rime-walk`.
 The harness checks the 12 m rise, grounding, ship and berth at the waypoints and
-opens Juniper’s conversation. Keep frame sampling separate from video recording.
+opens the night relay receiver. Keep frame sampling separate from video recording.

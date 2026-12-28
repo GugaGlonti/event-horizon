@@ -2,7 +2,7 @@ import type { Concourse } from './concourse';
 import type { BankWalk } from './fieldWalk';
 import type { ShipBoarding } from './peregrineBoarding';
 import type { ResidentContact } from './residentTraffic';
-import { type CrewId, freightCrate, type VisitTarget, WorkshopSelection } from './surveyWorkshop';
+import { type CrewId, TargetSelection, type VisitTarget } from './walkingTargets';
 
 type Availability = 'ready' | 'loading' | 'failed';
 type Door = {
@@ -26,7 +26,7 @@ export interface InteractionOffer {
 }
 
 export class InteractionSelection {
-  private readonly sight = new WorkshopSelection();
+  private readonly sight = new TargetSelection();
   private readonly fixtures: readonly VisitTarget[];
   private readonly door: Door | null;
   private current: InteractionOffer | null = null;
@@ -48,10 +48,9 @@ export class InteractionSelection {
     this.residents = residents;
     this.crew = crew;
     const fixtures: VisitTarget[] =
-      station?.contacts.filter(
-        (target) => !shared || (target.id !== 'maintenance' && target.id !== 'power'),
-      ) ?? [];
-    if (station?.crate) fixtures.push(freightCrate);
+      station?.contacts.filter((target) => !shared || target.id !== 'power') ?? [];
+    if (station?.crate) fixtures.push(station.crate);
+    if (station) fixtures.push(...station.staff);
     this.fixtures = fixtures;
     this.door = station?.door.installed
       ? {
@@ -79,7 +78,7 @@ export class InteractionSelection {
   }
 
   private availability(target: InteractionTarget): Availability {
-    if (target.verb === 'talk') return target.id === 'juniper' ? 'ready' : this.crew[target.id];
+    if (target.verb === 'talk') return this.crew[target.id];
     const wing = this.station?.wing;
     if (wing && !wing.ready && (target === wing.front || target === wing.side)) return 'loading';
     return 'ready';
@@ -142,7 +141,7 @@ export class InteractionSelection {
       !!walker?.grounded &&
       this.availability(target) === 'ready' &&
       (target.verb === 'chat'
-        ? this.residents.includes(target) &&
+        ? (this.residents.includes(target) || this.fixtures.includes(target)) &&
           (this.outdoors?.roaming || !this.station?.door.inReach(walker.pose.position))
         : !this.outdoors?.roaming && this.fixtures.includes(target)) &&
       this.sight.visible(walker.pose, target, access.deck.obstacles)

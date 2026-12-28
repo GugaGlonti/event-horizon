@@ -15,21 +15,25 @@ Bay 07 and the upper gates handle scheduled traffic.
 
 In Main, travel to the system and select the station on the map. After landing
 at any assigned berth, press **F** to disembark.
-Follow the cyan guide from the directory. At Kharon, the stairs climb 4.5 m to the gallery.
+Choose the public room on the walking minimap. At Kharon, the stairs climb 4.5 m to the gallery.
 Return to the same ship, board with **F** and depart with **Tab**.
 The public side of each pressure boundary stays sealed against vacuum. The
-outside passenger bridges and industrial equipment are inaccessible to walkers.
+passenger bridges and industrial equipment are inaccessible to walkers.
 
-Solara has six internal pads in a single through hangar. The first three keep
-the identifiers `hangar-1`, `port-east` and `port-west` for saved ships. Pads 04–06
-use `hangar-4` through `hangar-6`. The two glazed galleries share twelve lifts
-with the hangar. Use the east lifts for Gate 01. The four passenger gates and
-their bridges have independent schedules and never occupy a pilot pad.
+Solara has six pairs of landing pads in a single through hangar. Curved steps
+lead from the outer edge of each pad to its matching numbered lift. A teal
+stripe connects the three twin lift lobbies along each wall. The original six berth identifiers remain
+valid for saved ships. Ships depart through the nearer entrance. Use the east
+lifts for Gate 01. Two upper platforms per wall sit between the lift banks,
+36 m above the lower pad centres. Gates 01 and 03 serve the east gallery.
+Gates 02 and 04 serve the west. The 40 m liners and 32 m commuters use the
+nearest mouth, connect to a retractable passenger bridge, then push back
+and turn outside the station. These four gates have independent clocks and
+do not accept pilot leases.
 
 At Nivalis, three open arms radiate at 120° intervals from the elevator under
 the structural tube. Each ship lands 86 m from the centre, facing the lobby.
-Follow the amber chevrons to the entrance facing Survey Berth. The directory
-and maintenance station are on that arm only. Enter the automatic lift when
+Follow the amber chevrons to the entrance facing Survey Berth. Enter the automatic lift when
 the door opens. Ride up, turn around and exit through the same side. Cross
 the glazed bridge and turn left into the orrery. Its tube runs parallel to
 the structural tube, 52 m away. The forward window looks down the straight
@@ -114,7 +118,7 @@ and are recoverable from a room snapshot during reconnect.
    the existing catalogue in `stations.ts`. Preserve leased port IDs. Verify every
    automated approach and departure and keep static boxes below the 512 limit.
 2. Connect `walkingPorts`, the berth-local `orbitalWalk` floors and obstacles,
-   directory targets, residents and recovery. Share the deck and service anchors
+   walking destinations, residents and recovery. Share the deck and service anchors
    with `BerthAccess`. Validate support for saved poses before restoration.
 3. Build the station in `src/features/stations` and compose it in `StationScene`.
    Use the same dimensions, local frame and inspection sections. Attribute
@@ -144,7 +148,7 @@ MEASURE_STATIONS=1 node scripts/playStructureSites.mjs http://127.0.0.1:5173 /tm
 node scripts/playStructureSites.mjs http://127.0.0.1:5173 /tmp/station-inspection station-inspection
 npm run verify:realms -- http://127.0.0.1:5173 solo-walk
 npm run verify:realms -- http://127.0.0.1:5173 hangar
-npm run verify:realms -- http://127.0.0.1:5173 directory
+npm run verify:realms -- http://127.0.0.1:5173 minimap
 ```
 
 The orbital traffic tests sample complete cycles without a wall-clock wait.
@@ -167,9 +171,9 @@ or a ramp to the street. Only Rime has a sliding weather seal at the pad.
 
 `berthLinks.ts` defines the transfer path for side berths at Foundry
 and the standard exchanges. Eclipse uses the radial frame in `eclipseApron.ts`. The public interior stays in one place while each
-visitor walks in their parked ship's frame. On Manta the six pads share the
-hangar floor, ramps and lifts. Every orbital berth has maintenance. Pip and
-Socket work at the first berth of each flagship station.
+visitor walks in their parked ship's frame. On Manta the twelve pads share the
+hangar floor, ramps and lifts. Select Repair Ship from the cockpit at a service berth. In Main,
+Pip and Socket work in the Port Helios Arrivals hall alongside Juniper.
 
 When adding a berth layout, check its actual offset, elevation, orientation,
 gallery openings and flight clearance. Register any new pad ID for save

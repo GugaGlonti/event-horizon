@@ -1,3 +1,5 @@
+import { mantaLifts } from './mantaLiftLayout';
+import { mantaPlatform, padOffset, padSlots, padX } from './mantaPlatform';
 import { mantaGates, mantaSpan, upperDeck } from './solara';
 import type { DockingPortDefinition, StationBox } from './stationTypes';
 
@@ -28,29 +30,34 @@ export function mantaDepth(x: number, y: number) {
   return height ? depth * Math.max(0, 1 - (Math.abs(y) / height) ** 2.6) ** (1 / 2.6) : 0;
 }
 
-export const mantaPadIds = [
-  'hangar-1',
-  'port-east',
-  'port-west',
-  'hangar-4',
-  'hangar-5',
-  'hangar-6',
-] as const;
-export const mantaPads: readonly DockingPortDefinition[] = mantaPadIds.map((id, i) => {
-  const x = i % 2 ? 41 : -41;
+export const mantaPadIds = padSlots.map(([id]) => id);
+
+export const mantaPads = padSlots.map(([id, number], i) => {
+  const lift = mantaLifts[number - 1];
+  if (!lift) throw Error('Missing Manta lift');
+  const x = lift.side * padX;
+  const z = lift.bank + lift.direction * padOffset;
   const y = mantaBay.deck + 6;
+  const depth = Math.abs(z);
+  const numberText = String(number).padStart(2, '0');
   return {
     id,
-    name: i === 0 ? 'Survey Hangar 1' : `Manta Pad 0${i + 1}`,
+    number: numberText,
+    lift,
+    name: `Manta Pad ${numberText}`,
     kind: 'hangar',
-    position: [x, y, (Math.floor(i / 2) - 1) * 60],
+    position: [x, y, z],
     orientation: [0, 0, 0, 1],
-    // Climb and converge toward the centreline. A straight, level departure
-    // from either aft row would pass through the ships nearer the opening.
-    // Reserve the Pelagos-facing approach for pilots. Offset the staging
-    // points so nearest-port selection is unique even with all pads free.
-    approach: [i === 0 ? 0 : Math.sign(x) * 15, 55, 310 - 10 * i],
-  };
+    clearance: [16, 8, 16],
+    // Arrivals use the Pelagos-facing approach. Departures climb through
+    // the nearer opening, above any occupied pads in front of them.
+    approach: [i === 0 ? 0 : lift.side * (10 + i * 1.3), 55, 310 - i * 4],
+    departure: [
+      lift.side * (depth > 20 ? 34 : 18),
+      y + (190 - depth) * (depth > 20 ? 1.06 : 0.91),
+      Math.sign(z) * 190,
+    ],
+  } as const satisfies DockingPortDefinition & { number: string; lift: typeof lift };
 });
 
 export function mantaSolids() {
@@ -119,11 +126,11 @@ export function mantaSolids() {
     id,
     position: [x, y, z],
   } of mantaPads) {
-    // The flight sphere settles above the structural deck. Keep the
-    // service spur and its consoles outside the clear landing cylinder.
-    solid(x + 16, y - 3.7, z - 5, 12, 4.6, 10);
-    if (id === 'hangar-1') solid(x + 16.5, y - 0.65, z - 8.6, 8, 1.5, 1.2);
-    solid(x + 18, y - 4, z + 6, 3.4, 4, 12);
+    const { stair, run } = mantaPlatform(id);
+    // Keep the five metre flight sphere clear above the apron. The
+    // raised support and rails are resolved by the walking deck.
+    const mid = stair(0.5);
+    solid(x + mid.x, y - 4.4, z + mid.z, run, 3.2, 2 * Math.abs(mid.z) + 6.3);
   }
   for (const { side, z } of mantaGates) {
     // Broad shelf with a rounded nose and a tapering, recessed corbel.

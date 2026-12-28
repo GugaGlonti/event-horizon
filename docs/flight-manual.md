@@ -468,7 +468,7 @@ when running. Press **F** to board once your paws are back on the ground.
 
 In **solo or multiplayer Main**, all 12 fleet ships support walking at every
 player berth and surface pad. Wait for **F · Exit ship** after touchdown.
-Where a directory is available, press **E** for directions. At Rime, open the
+Choose a destination on the walking minimap for directions. At Rime, open the
 weather seal with **E** first. Return to your ship and press **F** to board.
 Other pilots' berths stay reserved.
 
@@ -508,15 +508,12 @@ While seated at a berth that offers repairs, choose **Repair Ship**. Review the
 price and confirm to repair the hull and installed fittings. Refuelling is separate.
 If you are already outside, return to the ship and press **F** to board first.
 
-At **Survey Hangar 1**, walk left with **A** from the initial camera to inspect
-the freight crate. Continue with **W** to meet Pip and Socket. Return with **S** and
-walk along the service aisle with **A** to reach the directory and maintenance
-console. Confirming a repair charges your offline fleet.
+At **Solara Orbital**, select **Gate 01 Lounge** from any pad. Follow the route
+down the steps and across the hangar to the east lifts. Ride to the gallery.
+Bram and Clover work beside the freight case inside the lounge. Choose
+**Return to ship** for directions back to your own pad.
 
-For **Gate 01 Lounge**, follow the directory route down the ramp and across the
-hangar to the east lifts. Ride to the gallery and follow the guide into the lounge.
-
-At **Port Helios** and **Pelagos Haven**, follow the cyan lights past the directory
+At **Port Helios** and **Pelagos Haven**, follow the cyan lights
 and through the glass gallery to the terminal. At Haven, you can walk between
 the conservatory trees.
 Take the amber ramp from the pad to the public apron for clinic reception and
@@ -540,9 +537,9 @@ You can keep steering or walking during a call.
 | 8     | End the call and choose another contact |
 | Y     | Close the radio                         |
 
-Pip and Socket also speak in person. Approach them and press **E**. With headphones,
-listen for the speaker's direction and the reflections in the hangar. Calls stay
-centered and have a filtered radio sound. [Hear both versions](verification/milestone-13/voice-acoustics.mp4).
+Pip, Socket and Juniper also speak in person in **Port Helios Arrivals**. Approach
+them and press **E**. With headphones, listen for the speaker's direction and the
+reflections in the hall. Calls stay centered and have a filtered radio sound.
 
 When a warning cuts in, the talking portrait and subtitle pause with the voice.
 Keep the call open to pick up where you left off. Closing the call cancels the
@@ -560,47 +557,32 @@ Use **Esc → Audio → NPC voices** to mute speech or adjust **Voice volume**.
 This includes the ship, suit and PA. Collision and fuel chimes have their own switch.
 After [publishing a replacement](milestones/milestone-13.9.md#publish-to-the-game),
 press **7** during that line to hear the new take in the running local game.
-A missing recording still shows the dialogue. Residents on rounds use text.
+A missing recording still shows the dialogue.
 
 The subtitle stays visible after the portrait finishes speaking. Reduced motion
 shows the whole line immediately. The radio closes when you open the map, pause,
 start a transfer, switch to Combat or begin an in-person conversation.
 These are private NPC calls. Player messages remain under **Operations → Squadron**.
 
-### Talking to residents
+### Walking minimap
 
-Walk within a couple of metres and turn the camera toward a passerby. When
-**E · Talk to** shows their name, press **E** or click the prompt. Ask about
-work, local directions or their schedule. The time beside the speaker’s job
-is local. Surface shifts follow the sun. The orbital hangar uses station time.
+The upper-right map follows you on foot. The arrow shows the view direction.
+The blue diamond marks the boarding point or its bearing beyond the map.
+At Port Helios, Pip, Socket and Juniper appear as round portraits when nearby.
+Select a portrait or a destination under the map to see the next turn and distance. Select **Choose route** to clear directions.
 
-Press **Esc** or choose **Leave** to finish. Your pilot stands still while
-you talk. Other residents continue their rounds and can walk around you both.
-Exposure continues outside, so check your suit before stopping for a chat.
-Near your ship you can see both **F · Board** and **E · Talk**. Press **E** to talk,
-then close the conversation before pressing **F** to board. A nearby pressure door
-still takes priority over conversation.
-
-### Port directory
-
-Look for the compact **DIRECTORY** console at a staffed orbital hangar or a
-terminal gate at Helios, Haven or Rime. Smaller ports have no console.
-Facing away from the screen? Walk toward the console and tap
-**C** to bring it into view. Press **E** when **Port directory** appears. Use **Tab**
-to preview a route and **Enter** to follow it, or click a destination. **Esc** leaves
-your existing directions in place.
-
-- **Survey Hangar 1** offers Pip, Socket, maintenance and Gate 01 Lounge.
-- **Port Helios** offers clinic reception and the emergency lighting panel.
-  At pad 2 you can also find Pip by the ramp.
+- **Solara Orbital** offers Gate 01 Lounge and a route back to your ship.
+- **Port Helios** offers routes to Pip in west Arrivals, Socket in central
+  Arrivals and Juniper in east Arrivals from all three pads. Open **Helios crew map**
+  under the minimap. Hover over a portrait or use **Tab** to preview the route in
+  amber. Click the portrait or press **Enter** for directions. **Esc** keeps your
+  current route. The route menu also lists clinic reception and emergency lighting.
 - **Pelagos Haven** offers clinic reception and a supply counter.
-- **Rime Survey** offers a survey relay and a conversation with Socket in the workshop.
+- **Rime Survey** offers a survey relay, antenna service notes in the workshop
+  and the night relay receiver in the upstairs watch room.
 
-Each surface directory also lists the apron. Walk down the amber ramp and
-continue straight across the apron. The outer door opens automatically. Walk straight
-to reception or the relay. The other contact is on the left as you enter. Face it
-and press **E**. These desks provide information. Deliveries and story rewards are
-planned for the campaign.
+Follow the boarding gallery from your pad to Arrivals. Use a walking route
+to find the correct room or contact, then face it and press **E**. Each of these surface ports also lists the public apron, reached by the amber ramp.
 
 At Helios, open the power panel and select **Test reserve lights**. Follow the
 amber exit strips. Reopen the panel and select **Restore normal lights** when done.
@@ -608,8 +590,7 @@ The test applies to the apron and clinic for this visit. A reload resets the cir
 The city grid and landing guidance keep running independently.
 
 The arrow and distance at upper right point to the next turn. Press **E** at the pressure
-door and again when facing the person or terminal. The directory cannot authorize a
-purchase. A parked visit saves the destination.
+door and again when facing the person or terminal. An offline parked visit saves the destination.
 
 Your ship stays parked. Return to your ship, board with **F** and wait for the
 canopy to close. **Tab** can then take off or start the selected route. Board before

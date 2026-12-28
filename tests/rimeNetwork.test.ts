@@ -1,8 +1,8 @@
 import { Client, type Room } from '@colyseus/sdk';
 import { expect, it, vi } from 'vitest';
 import { neutralWalk } from '@/engine/characters/CharacterController';
+import { surveyDeckY } from '@/engine/characters/deck';
 import { rimeLiftHeight, rimeLiftX, rimeLiftZ } from '@/engine/characters/rimeLift';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';

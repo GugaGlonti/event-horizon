@@ -1,8 +1,8 @@
 import { box } from '@/engine/characters/boardingLayout';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
+import { surveyDeckY } from '@/engine/characters/deck';
 import type { OrbitalSite, PortSite } from '@/engine/characters/walkingPorts';
 import { haven } from './haven';
-import { roomFront, workshopReceiver } from './rimeRooms';
+import { antennaNotesStand, roomFront, workshopReceiver } from './rimeRooms';
 
 export type SurfaceSite = Exclude<PortSite, OrbitalSite>;
 export const apronY = -5.76;
@@ -14,8 +14,14 @@ export function serviceLocations(site: SurfaceSite, padX = 0) {
   const rime = site === 'rime';
   const x = (site === 'haven' ? haven.clinic : rime ? workshopReceiver.x : -104) - padX;
   const z = rime ? roomFront : -99;
-  const sideX = (site === 'haven' ? haven.supply : rime ? 74 : 125) - padX;
-  return { x, z, sideX, frontZ: rime ? workshopReceiver.z : z - 8, sideZ: rime ? -82.6 : z - 8 };
+  const sideX = (site === 'haven' ? haven.supply : rime ? antennaNotesStand.x : 125) - padX;
+  return {
+    x,
+    z,
+    sideX,
+    frontZ: rime ? workshopReceiver.z : z - 8,
+    sideZ: rime ? antennaNotesStand.z : z - 8,
+  };
 }
 
 export function serviceWalls(x: number, z: number, opening = 3.2) {

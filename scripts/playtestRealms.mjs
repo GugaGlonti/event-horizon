@@ -21,7 +21,7 @@ const suites = [
   'residents',
   'radio',
   'excursions',
-  'directory',
+  'minimap',
   'wings',
   'chamber',
   'pilot-lifetime',
@@ -437,7 +437,7 @@ try {
       flight: ['P-8 flight only', 'flight-baseline'],
       seat: ['Quiet hangar', 'empty-hangar'],
       solo: ['Quiet hangar', 'empty-hangar'],
-      pair: ['Workshop duo', 'workshop-pair'],
+      pair: ['Lounge duo', 'workshop-pair'],
       shift: ['Hangar approach', 'hangar-approach'],
     };
     assert(Object.hasOwn(cases, sample), 'Unknown CREW_SAMPLE');
@@ -454,12 +454,14 @@ try {
     else await wait('pilotAsset', 'ready');
     await delay(5000);
     const start = await from(page);
-    if (sample === 'pair' || sample === 'shift')
-      assert.deepEqual(start.crew, { pip: 'ready', socket: 'ready' });
-    if (sample === 'shift') {
-      assert.equal(start.residents.length, 1);
-      assert.equal(new Set(start.rounds.map((r) => r.id)).size, 5);
-    } else if (sample !== 'flight') assert.deepEqual(start.residents, []);
+    if (sample === 'pair' || sample === 'shift') {
+      assert.equal(start.crew.pip, 'ready');
+      assert.equal(start.crew.socket, 'ready');
+    }
+    if (sample !== 'flight') {
+      assert.deepEqual(start.residents, []);
+      assert.deepEqual(start.rounds, []);
+    }
     await menu(page);
     await button(page, 'Record 60 seconds').click();
     await wait('flightPhase', 'flying');
@@ -672,7 +674,7 @@ try {
     };
     const client = await page.context().newCDPSession(page);
     for (let i = 0; i < 5; i++) {
-      await stage('Crowded room');
+      await stage('Lounge visit');
       await delay(1200);
       const { geometries, textures } = (await from(page)).rendering;
       const live =
@@ -767,13 +769,7 @@ try {
     const before = await read();
     assert(before.parked);
     const destination =
-      site === 'Pelagos Haven'
-        ? 'clinic'
-        : site === 'Rime Survey'
-          ? 'relay'
-          : site === 'Port Helios' && before.parked.port !== 'pad-2'
-            ? 'apron'
-            : 'pip';
+      site === 'Pelagos Haven' ? 'clinic' : site === 'Rime Survey' ? 'relay' : 'apron';
     await press('f');
     await walking.waitFor();
     await shot('on-foot');
@@ -911,27 +907,12 @@ try {
         await walk('d', 12.7, -1);
         report.checks.push({ site, street: true, port: away.port, reloaded: true });
       } else {
-        // The centre desk faces the aisle between the two visitor lanes.
         await walk('a', 12.6);
       }
-      await walk('s', 13.4);
-      await press('c');
-      await button(page, 'E · Port directory').waitFor();
-      await press('e');
-      const desk = page.getByRole('dialog', { name: 'Port directory' });
-      await desk.waitFor();
-      await delay(350);
-      await shot('directory');
-      await desk
-        .getByRole('button', {
-          name: destination === 'relay' ? /Survey relay/i : new RegExp(destination, 'i'),
-        })
-        .click();
+      await page.getByLabel('Walking route').selectOption(destination);
       await page.getByText(/Guide · /).waitFor();
+      await shot('minimap');
       assert.equal((await read()).parked.destination, destination);
-      await walk('s', 12.7, -1);
-      await press('c');
-      await delay(350);
       if (regional) {
         await stationLeg('x', 19.8);
         await stationLeg('z', service.cross);
@@ -943,20 +924,10 @@ try {
         await press('e');
         await page.getByRole('dialog', { name: service.dialog }).waitFor();
         await shot('desk');
-      } else if (destination === 'apron') {
-        // Only the central gate has a courier. Follow the street ramp guide here.
+      } else {
         await stationLeg('x', 18);
         await page.getByText(/Guide · .*Public apron/i).waitFor();
         await shot('ramp-guide');
-      } else {
-        // The distance from the exit point varies with the line taken past the directory.
-        await hold(page, 'a', () => document.body.textContent.includes('E · Talk to Pip'));
-        await delay(350);
-        await button(page, 'E · Talk to Pip').waitFor();
-        await press('e');
-        await button(page, 'Running late?').click();
-        await delay(450);
-        await shot('pip');
       }
       if (destination !== 'apron') await press('Escape');
     }
@@ -1216,7 +1187,7 @@ try {
     await button(page, 'Return to realm selection').click();
     await verifyRealmExit(page);
     report.checks.push({ paused, practice, restored: true }, { interlocked, winch, landed });
-  } else if (suite === 'excursions' || suite === 'directory' || suite === 'wings') {
+  } else if (suite === 'excursions' || suite === 'minimap' || suite === 'wings') {
     await playExcursions({
       page,
       button,
@@ -1298,25 +1269,100 @@ try {
         await button(page, 'Record 60 seconds').click();
         await wait('flightPhase', 'flying');
       }
+      if (!outside) {
+        await page.setViewportSize({ width: 980, height: 600 });
+        await button(page, 'Repair Ship').click();
+        const pay = page.getByRole('button', { name: /Confirm repair/i });
+        const amount = Number((await pay.textContent()).match(/(\d+) CR/)[1]);
+        assert(amount > 0);
+        await capture('quote');
+        await pay.click();
+        await wait('ledgerSequence', ship.ledgerSequence + 1);
+        const paid = await from(page);
+        assert.equal(paid.credits, ship.credits - amount);
+        assert.equal(paid.hull, 100);
+        assert.equal(paid.fuel, ship.fuel);
+        await capture('receipt');
+        await page.setViewportSize(options.viewport);
+        await page.reload();
+        await start('Resume parked visit', 'landed-p8');
+        await wait('pilot', 'seated');
+        const restored = await from(page);
+        for (const field of [
+          'shipId',
+          'berth',
+          'leases',
+          'credits',
+          'ledgerSequence',
+          'hull',
+          'fuel',
+        ])
+          assert.equal(restored[field], paid[field], field);
+        report.checks.push({ amount, credits: paid.credits, restored: true });
+      }
       await page.keyboard.press('f');
       await wait('pilot', 'walking');
+      await page.getByRole('region', { name: 'Walking minimap' }).waitFor();
+      assert.equal(await button(page, 'Repair Ship').count(), 0);
+      await page.getByLabel('Walking route').selectOption('orbital');
+      await wait('destination', 'orbital');
       await capture('deck');
-      if (outside) {
-        await walk('w', 'z', 1.45);
-        await capture('under-wing');
-        await walk('a', 'x', 5.09);
-        await walk('s', 'z', 0.42);
-      } else {
-        await walk('a', 'x', 5.09);
-        await wait('target', 'freight-crate');
-        await button(page, 'E · Inspect freight crate').click();
-        const crate = page.getByRole('dialog', { name: 'Freight crate' });
-        await crate.getByText(/clocks tick/).waitFor();
-        await capture('crate');
-        await page.keyboard.press('Escape');
-        await crate.waitFor({ state: 'hidden' });
-        await walk('w', 'z', 0.32);
-      }
+      await walk('w', 'z', 1.45);
+      await capture('under-wing');
+      await walk('s', 'z', -1.28);
+      await page.getByLabel('Walking route').selectOption('ship');
+      await wait('destination', 'ship');
+      const before = await from(page);
+      await page.keyboard.press('f');
+      await wait('pilot', 'seated');
+      const returned = await from(page);
+      assert.equal(returned.camera, ship.camera);
+      assert.equal(returned.shipId, ship.shipId);
+      assert.equal(returned.leases, 1);
+      assert.equal(returned.surface.phase, 'landed');
+      await page.keyboard.press('Tab');
+      await page.waitForFunction(
+        () => window.eventHorizonLab.status().surface.phase === 'taking-off',
+      );
+      assert.equal((await from(page)).leases, 1);
+      await wait('leases', 0, 30000);
+      assert.equal((await from(page)).surface.phase, 'flying');
+      if (outside) assert(await canvas.evaluate((node) => node.isConnected));
+      if (profileHangar) await exportVisit(page, 'visit-profile.json');
+      await canvas.dispose();
+      report.checks.push({
+        label,
+        leaseReleased: true,
+        continuous: outside,
+        draws: before.rendering.draws,
+        triangles: before.rendering.triangles,
+      });
+      await leave(page);
+      assert.deepEqual(await mainStorage(), initial);
+    }
+    if (!profileHangar) {
+      await start('Solara Orbital · Gate 01', 'orbital-lounge');
+      await wait('pilot', 'walking');
+      await prepareSpeech(page);
+      const capture = async (name) => page.screenshot({ path: join(output, `lounge-${name}.jpg`) });
+      const origin = (await from(page)).foot;
+      await capture('arrival');
+      const move = async (key, axis, offset) => {
+        const sign = key === 'a' || key === 'w' ? -1 : 1;
+        await hold(
+          page,
+          key,
+          ([axis, end, sign]) => {
+            const { foot } = window.eventHorizonLab.status();
+            return foot && (foot[axis] - end) * sign >= 0;
+          },
+          [axis, origin[axis] + offset, sign],
+          15000,
+        );
+        await delay(350);
+      };
+      await move('a', 'x', -2.52);
+      await move('w', 'z', -1.72);
       const talk = async (who, question) => {
         await wait('target', who);
         await page.keyboard.press('e');
@@ -1354,96 +1400,28 @@ try {
         }
         await dialog
           .locator('[data-speech-caption]')
-          .filter({ hasText: who === 'pip' ? sharedReply.text : /back aboard/ })
+          .filter({ hasText: who === 'pip' ? sharedReply.text : /worn fittings/ })
           .waitFor();
         await page.keyboard.press('Escape');
         await wait('interaction', null);
         await dialog.waitFor({ state: 'hidden' });
       };
+      await talk('socket', /How do I repair/i);
+      await move('w', 'z', -4.9);
       await talk('pip', sharedReply.question);
-      await walk('w', 'z', 2.93);
-      await talk('socket', /How do I use it/i);
-      if (!outside) await page.setViewportSize({ width: 980, height: 600 });
-      await walk('s', 'z', -4.48);
-      await walk('a', 'x', 18.88);
-      await walk('s', 'z', -7.03);
-      await page.keyboard.press('c');
-      await delay(400);
-      await wait('target', 'maintenance');
-      await page.keyboard.press('e');
-      await wait('interaction', 'maintenance');
-      const terminal = page.getByRole('dialog', { name: 'Maintenance', exact: true });
-      await terminal.waitFor();
-      await capture('terminal');
-      const before = await from(page);
-      assert.equal(before.credits, ship.credits);
-      assert.equal(before.ledgerSequence, ship.ledgerSequence);
-      assert.equal(before.ships, 1);
-      if (!outside) {
-        const pay = terminal.getByRole('button', { name: /Confirm repair/i });
-        const amount = Number((await pay.textContent()).match(/(\d+) CR/)[1]);
-        assert(amount > 0);
-        await pay.click();
-        await wait('ledgerSequence', ship.ledgerSequence + 1);
-        await capture('receipt');
-        const paid = await from(page);
-        assert.equal(paid.credits, ship.credits - amount);
-        assert.equal(paid.hull, 100);
-        assert.equal(paid.fuel, ship.fuel);
-        assert.equal(paid.lastInteraction.outcome, 'accepted');
-        await page.setViewportSize(options.viewport);
-        await page.reload();
-        await start('Resume parked visit', 'landed-p8');
-        await wait('pilot', 'walking');
-        const restored = await from(page);
-        for (const field of [
-          'shipId',
-          'berth',
-          'leases',
-          'credits',
-          'ledgerSequence',
-          'hull',
-          'fuel',
-        ])
-          assert.equal(restored[field], paid[field], field);
-        assert.equal(restored.interaction, null);
-        report.checks.push({ amount, credits: paid.credits, restored: true });
-      } else {
-        await page.keyboard.press('Escape');
-        await wait('interaction', null);
-      }
-      await hold(page, 's', () => window.eventHorizonLab.status().foot.z >= -4.7, null, 12000);
-      await delay(350);
-      await page.keyboard.press('c');
-      await delay(350);
-      await walk('d', 'x', 3.55);
-      await walk('w', 'z', -1.6);
-      await page.keyboard.press('f');
-      await wait('pilot', 'seated');
-      const returned = await from(page);
-      assert.equal(returned.camera, ship.camera);
-      assert.equal(returned.shipId, ship.shipId);
-      assert.equal(returned.leases, 1);
-      assert.equal(returned.surface.phase, 'landed');
-      await page.keyboard.press('Tab');
-      await page.waitForFunction(
-        () => window.eventHorizonLab.status().surface.phase === 'taking-off',
-      );
-      assert.equal((await from(page)).leases, 1);
-      await wait('leases', 0, 30000);
-      assert.equal((await from(page)).surface.phase, 'flying');
-      if (outside) assert(await canvas.evaluate((node) => node.isConnected));
-      if (profileHangar) await exportVisit(page, 'visit-profile.json');
-      await canvas.dispose();
-      report.checks.push({
-        label,
-        leaseReleased: true,
-        continuous: outside,
-        draws: before.rendering.draws,
-        triangles: before.rendering.triangles,
-      });
+      await move('s', 'z', -2.35);
+      await move('d', 'x', 3.88);
+      await move('w', 'z', -3.54);
+      await wait('target', 'freight-crate');
+      await button(page, 'E · Inspect freight crate').click();
+      await page
+        .getByRole('dialog', { name: 'Freight crate' })
+        .getByText(/clocks tick/)
+        .waitFor();
+      await capture('case');
+      await page.keyboard.press('Escape');
+      report.checks.push({ room: 'Gate 01 Lounge', crew: ['pip', 'socket'], crate: true });
       await leave(page);
-      assert.deepEqual(await mainStorage(), initial);
     }
   } else if (suite === 'characters') {
     const id = 'character-lab';

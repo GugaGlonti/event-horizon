@@ -229,7 +229,7 @@ describe('Pressure corridor', () => {
     }
   });
   it('preserves the lab workshop crew and reserves Socket during an interaction', () => {
-    const a = new Concourse('orbital', 'crowded');
+    const a = new Concourse('orbital', 'crowded', undefined, false, undefined, undefined, true);
     expect(a.residents).toEqual([]);
     expect(
       a.contacts.filter((contact) => contact.verb === 'talk').map((contact) => contact.id),

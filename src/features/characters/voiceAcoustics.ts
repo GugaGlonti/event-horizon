@@ -1,8 +1,8 @@
 import type { Concourse } from '@/engine/characters/concourse';
-import type { WorkshopTarget } from '@/engine/characters/surveyWorkshop';
+import type { StationTarget } from '@/engine/characters/walkingTargets';
 import { Vector3, type VectorLike } from '@/engine/math/linear';
 
-type Speaker = Extract<WorkshopTarget, { verb: 'talk' }>;
+type Speaker = Extract<StationTarget, { verb: 'talk' }>;
 const rooms = {
   // First wall return, time to decay by 60 dB, wet level and high frequency damping.
   pa: { delay: 0.058, decay: 1.65, level: 0.55, cutoff: 3100 },
@@ -15,9 +15,10 @@ export type VoiceSpace = VoiceRoom | 'outside' | 'radio' | 'suit';
 
 export function voiceRoom(station: Concourse | null | undefined, speaker: Speaker): VoiceSpace {
   if (!station) return 'outside';
+  if (station.mantaLifts) return 'lounge';
   if (!station.surface) return 'hangar';
   if (!station.sheltered(speaker.body.center)) return 'outside';
-  return station.wing?.side === speaker ? 'workshop' : 'lounge';
+  return 'lounge';
 }
 
 // The pilot hears from ear height. Use the conversation camera's horizontal

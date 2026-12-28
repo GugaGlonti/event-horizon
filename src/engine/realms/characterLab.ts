@@ -6,7 +6,7 @@ import { rimeSurveyStarts } from './rimeSurvey';
 import { stationStarts } from './stationVisits';
 
 const port = SOLARA_STATION.ports.find(({ id }) => id === 'hangar-1');
-if (!port) throw new Error('Missing Survey Hangar 1.');
+if (!port) throw new Error('Missing Manta Pad 01.');
 export const surveyPort = port;
 
 const start = {
@@ -20,7 +20,7 @@ export const characterStarts = [
   { ...start, id: 'hangar-approach', name: 'Hangar approach', trajectory: 'dock' },
   { ...start, id: 'landed-p8', name: 'Landed P-8', parked: true },
   { ...start, id: 'worn-p8', name: 'Worn P-8', parked: true, fleetCondition: 'worn' },
-  { ...start, id: 'crowded-room', name: 'Crowded room', parked: true },
+  { ...start, id: 'crowded-room', name: 'Lounge visit', parked: true },
   { ...start, id: 'pelagos-field', name: 'Pelagos field', location: bank },
   ...[false, true].map(
     (night) =>
@@ -50,5 +50,5 @@ export const characterStarts = [
   // Matched performances start on the same live approach as Hangar approach.
   { ...start, id: 'flight-baseline', name: 'P-8 flight only', trajectory: 'dock' },
   { ...start, id: 'empty-hangar', name: 'Quiet hangar', trajectory: 'dock' },
-  { ...start, id: 'workshop-pair', name: 'Workshop duo', trajectory: 'dock' },
+  { ...start, id: 'workshop-pair', name: 'Lounge duo', trajectory: 'dock' },
 ] as const satisfies readonly RealmScenario[];

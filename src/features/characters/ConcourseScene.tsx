@@ -5,11 +5,10 @@ import { apronY, type Concourse, threshold } from '@/engine/characters/concourse
 
 import { surveyDeckY as floor } from '@/engine/characters/peregrineBoarding';
 import { streetLink } from '@/engine/characters/settlementWalk';
-import { freightCrate } from '@/engine/characters/surveyWorkshop';
 import { installation } from '@/engine/stations/portModules';
 import { createPanels, HangarPanels } from './HangarPanels';
 import { install, portPart } from './portParts';
-import { Sign, type SignPanel, Signs } from './Workshop';
+import { type SignPanel, Signs } from './StationSigns';
 
 const base = '#27384b',
   shell = '#455d71',
@@ -51,8 +50,6 @@ const doorLabels = [
 export function concoursePanels(site: Concourse, owners?: string[], key = 'survey') {
   const { pieces, panel } = createPanels();
   if (!site.site) return pieces;
-  const c = site.service?.center;
-  const { plan } = site;
   if (site.street) {
     if (site.floor.some((slab) => streetLink.includes(slab))) {
       for (const side of [-1, 1]) {
@@ -64,28 +61,6 @@ export function concoursePanels(site: Concourse, owners?: string[], key = 'surve
     }
   }
   if (owners) while (owners.length < pieces.length) owners.push(`ConcourseScene/Walkway#${key}`);
-  if (c) install(pieces, site.site, installation('Directory', key, c.x, c.z, 0, floor), owners);
-  if (plan.maintenance)
-    install(
-      pieces,
-      site.site,
-      installation('Repair station', key, ...plan.maintenance, 0, floor),
-      owners,
-    );
-  if (site.crate)
-    install(
-      pieces,
-      site.site,
-      installation(
-        'Parts case',
-        key,
-        freightCrate.body.center.x,
-        freightCrate.body.center.z,
-        -Math.PI / 2,
-        floor,
-      ),
-      owners,
-    );
   if (site.door.installed)
     install(
       pieces,
@@ -167,16 +142,6 @@ export function ConcourseScene({ site, local = false }: { site: Concourse; local
           </group>
           <Signs panels={doorLabels} />
         </group>
-      )}
-      {site.service && (
-        <Sign
-          title="DIRECTORY"
-          small={`${site.port.name.toUpperCase()}   /   INFO`}
-          color={gold}
-          at={[site.service.center.x, floor + 1.06, site.service.center.z + 0.35]}
-          width={1.31}
-          yaw={0}
-        />
       )}
       {site.wing && site.floor.some((slab) => streetLink.includes(slab)) && (
         <Signs panels={streetLabels} />

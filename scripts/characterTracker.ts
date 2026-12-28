@@ -32,7 +32,7 @@ async function model(id: string) {
 const ports = (Object.keys(walkingPorts) as PortSite[]).map((site) => {
   const deck = new Concourse(site);
   return {
-    name: site === 'orbital' ? 'Survey Hangar 1' : deck.port.name,
+    name: deck.port.name,
     conversations: deck.contacts.flatMap((c) =>
       c.verb === 'talk' ? [localDialogue(c.id, site)] : [],
     ),
