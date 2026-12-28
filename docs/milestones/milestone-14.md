@@ -1,12 +1,18 @@
 # Milestone 14 — Story & Missions
 
-**Status — Planned. Story content is open.**
+**Status — Planned. The opening cinematic is in draft.**
 
 ## Campaign
 
-The story will be written from scratch. The premise, player role, cast, locations, structure,
-missions, choices and ending are all undecided. Existing characters, world locations and
-sample dialogue are available for reuse. None are assigned to the campaign.
+The [story folder](../story/README.md) holds the screenplay, staging notes and
+[reference-only storyboards](../story/README.md#using-the-storyboards) for each mission.
+[Chapter I · Mission 01](../story/mission-01/README.md) opens in a snowbound
+forest where a search party is digging up graves. The [current draft](../story/mission-01/scripts/opening-06.md)
+and [21 reference sheets](../story/mission-01/README.md) cover a proposed escape on foot,
+a rear-cannon fight and a confession in hyperspace. In [The Descent](../story/mission-01/README.md#the-descent)
+the player takes the helm for the first time. The draft ends at blackout after the crash.
+See the [continuity notes](../story/mission-01/continuity.md)
+for character motives and open staging decisions.
 
 ## Technical scope
 
