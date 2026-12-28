@@ -40,7 +40,7 @@ function MapCharts({ session, view }: { session: FlightSession; view: MapView })
     targetId: selection ? selection.contactId : activeTarget,
     onSelect: (id: string | null) => {
       if (!preview) exploration.selectTarget(id);
-      setSelection({ systemId: selected?.id ?? null, contactId: id });
+      setSelection({ systemId: system.id, contactId: id });
     },
   };
   return (

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { PortraitName } from '@/features/fleet/Portrait';
 import type { ExplorationSession } from '../ExplorationSession';
 import { type MapDestination, mapDestinations, searchDestinations } from '../mapContacts';
 import { CapitalName } from './CapitalName';
@@ -89,7 +90,7 @@ export function MapSearch({
           aria-activedescendant={active ? `map-result-${index}` : undefined}
           autoComplete="off"
           spellCheck={false}
-          placeholder="Search destinations by name, location or type"
+          placeholder="Search destinations or crew by name, location or type"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -129,7 +130,7 @@ export function MapSearch({
               <button
                 type="button"
                 role="option"
-                key={`${result.systemId}:${result.contactId}`}
+                key={`${result.systemId}:${result.contactId}:${result.crew ?? ''}`}
                 id={`map-result-${i}`}
                 ref={i === index ? option : null}
                 aria-selected={i === index}
@@ -141,7 +142,15 @@ export function MapSearch({
                 className="grid grid-cols-3 items-center gap-3 w-full cursor-pointer border-l-2 border-transparent px-3 py-2 text-left uppercase hover:bg-phosphor/10 aria-selected:border-instrument aria-selected:bg-instrument/10 aria-selected:text-instrument"
               >
                 <span className="block text-sm">
-                  {result.capital ? <CapitalName name={result.name} /> : result.name}
+                  {result.crew ? (
+                    <PortraitName face={result.crew} size={24}>
+                      {result.name}
+                    </PortraitName>
+                  ) : result.capital ? (
+                    <CapitalName name={result.name} />
+                  ) : (
+                    result.name
+                  )}
                 </span>
                 <span className="text-xs text-phosphor-dim">{result.path}</span>
                 <span className="text-right text-xs text-phosphor-dim">{result.label}</span>

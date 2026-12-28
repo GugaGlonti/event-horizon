@@ -1,6 +1,20 @@
 import { type NavigationContact, navigationContacts } from '@/engine/navigation/contacts';
+import { heliosCity, heliosCrew, heliosStation } from '@/engine/stations/helios';
 import { stationForTarget } from '@/engine/stations/stationTypes';
 import type { StarSystemDefinition } from '@/engine/world/worldTypes';
+
+export const arrivalsCrew = (Object.keys(heliosCrew) as (keyof typeof heliosCrew)[]).map(
+  (face) => ({ face, name: heliosCrew[face].name }),
+);
+
+// Scoped realms can keep the planet without its port. Only chart fixed, reachable crew.
+export function crewLocation(system: StarSystemDefinition) {
+  const port = system.stations?.find((s) => s.id === heliosStation && s.surfaceAnchor);
+  if (!port) return;
+  const body = system.bodies.find((b) => b.id === port.parentId);
+  const city = body?.settlements?.find((s) => s.id === heliosCity);
+  if (body && city) return { body, city, crew: arrivalsCrew };
+}
 
 export function bodyLabel(body: Pick<NavigationContact, 'kind' | 'stationType'>) {
   if (body.kind === 'capital') return 'Capital';
@@ -34,6 +48,7 @@ export interface MapDestination {
 
 interface SearchEntry extends MapDestination {
   name: string;
+  crew?: keyof typeof heliosCrew;
   capital: boolean;
   label: string;
   path: string;
@@ -47,6 +62,7 @@ export function mapDestinations(
   const entries: SearchEntry[] = [];
   for (const system of galaxy ? systems : [current]) {
     const systemId = system.id;
+    const arrivals = crewLocation(system);
     if (galaxy) {
       entries.push({
         systemId,
@@ -64,14 +80,30 @@ export function mapDestinations(
       if (contact.surface && contact.kind === 'station') continue;
       const parent = system.bodies.find((body) => body.id === contact.parentId);
       const port = contact.surface && stationForTarget(system.stations, contact.id);
+      const path =
+        parent && parent.kind !== 'star' ? `${system.name} → ${parent.name}` : system.name;
       entries.push({
         systemId,
         contactId: contact.id,
         name: contact.name,
         capital: contact.kind === 'capital',
         label: port ? `${bodyLabel(contact)} / Spaceport` : bodyLabel(contact),
-        path: parent && parent.kind !== 'star' ? `${system.name} → ${parent.name}` : system.name,
+        path,
       });
+      // Crew share their port's flight target. Only index them in charts with the actual port.
+      if (arrivals?.city.id === contact.id) {
+        for (const { face, name } of arrivals.crew) {
+          entries.push({
+            systemId,
+            contactId: contact.id,
+            crew: face,
+            name,
+            capital: false,
+            label: 'Crew / Arrivals',
+            path: `${path} → ${contact.name}`,
+          });
+        }
+      }
     }
   }
   return entries;

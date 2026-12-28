@@ -128,6 +128,11 @@ After selecting a city, click **GO** to land at its spaceport. For manual flight
 destination, close the map with **M** or **Esc** to keep the target locked.
 Dashed amber rings mark restricted sites.
 
+Select a portrait beside **Solara** on the galaxy chart to see Pip, Socket and
+Juniper in **System Data**. Their portraits beside **Pelagos** on the local
+chart and in the contact list select the planet. On its globe, select a portrait
+beside the **Port Helios** star to highlight the port and see who’s in Arrivals.
+
 The local chart displays every celestial body, approximate player position, and surface distances.
 Moon orbits are enlarged for legibility. The flight HUD shows the target's name/type, surface distance, course alignment, and
 camera-relative markers. Put a contact inside the shared reticle in Travel or Combat and press

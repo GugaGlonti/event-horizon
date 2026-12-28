@@ -9,10 +9,12 @@ import {
   useState,
 } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import type { Face } from '@/engine/fleet/career';
 import { surfaceArc, surfaceCircle, surfaceDirection } from '@/engine/planetary/coordinates';
 import { planetaryRivers } from '@/engine/planetary/rivers';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
+import { Portrait } from '@/features/fleet/Portrait';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { type GlobeCenter, GlobeProjection, placeGlobePin } from '../globeProjection';
 import { SurveySphere } from '../rendering/SurveySphere';
@@ -22,6 +24,7 @@ export interface GlobeLocation extends GlobeCenter {
   name: string;
   symbol: string;
   spaceport: string | null;
+  crew: readonly { face: Face; name: string; x: number; y: number }[] | null;
 }
 
 function tracksFor(body: CelestialDefinition) {
@@ -111,7 +114,7 @@ export function PlanetGlobe({
         occupied.push({ x: pilot.x * r, y: pilot.y * r });
       }
     }
-    for (const { direction, button, leader } of pins) {
+    for (const { direction, button, leader, location } of pins) {
       const pin = button.current,
         line = leader.current;
       if (!pin || !line) continue;
@@ -123,10 +126,17 @@ export function PlanetGlobe({
       }
       const x = p.x * r,
         y = p.y * r;
-      const slot = placeGlobePin(x, y, occupied, r);
+      const slot = placeGlobePin(x, y, occupied, r, location.crew ?? undefined);
       occupied.push(slot);
+      if (location.crew) {
+        const side = slot.side ?? 1;
+        pin.style.setProperty('--crew-side', String(side));
+        for (const offset of location.crew) {
+          occupied.push({ x: slot.x + side * offset.x, y: slot.y + offset.y });
+        }
+      }
       position(pin, slot.x, slot.y);
-      pin.toggleAttribute('data-below', slot.y > r * 0.65);
+      pin.toggleAttribute('data-below', location.crew ? slot.y > -r * 0.65 : slot.y > r * 0.65);
       line.style.visibility = slot.x === x && slot.y === y ? 'hidden' : 'visible';
       line.setAttribute('x1', String(x + r));
       line.setAttribute('y1', String(y + r));
@@ -281,6 +291,11 @@ export function PlanetGlobe({
             ref={button}
             type="button"
             aria-label={`Chart ${location.name}`}
+            aria-description={
+              location.crew
+                ? `Crew in Arrivals: ${location.crew.map(({ name }) => name).join(', ')}`
+                : undefined
+            }
             aria-pressed={selected === location}
             data-restricted={restricted || undefined}
             className="group absolute top-1/2 left-1/2 grid size-6 -translate-1/2 cursor-pointer place-items-center text-base text-phosphor hover:z-20 hover:text-white focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-focus disabled:hidden aria-pressed:z-10 aria-pressed:text-instrument"
@@ -291,7 +306,17 @@ export function PlanetGlobe({
             <span className="grid size-5 place-items-center rounded-full border border-current bg-console/90 leading-none group-data-restricted:outline group-data-restricted:outline-offset-2 group-data-restricted:outline-dashed group-data-restricted:outline-instrument group-aria-pressed:ring-2 group-aria-pressed:ring-instrument/60">
               {location.symbol}
             </span>
-            <span className="pointer-events-none absolute top-full mt-1 hidden w-max bg-console px-2 py-1 text-[11px] uppercase group-hover:block group-focus-visible:block group-data-below:top-auto group-data-below:bottom-full">
+            {location.crew?.map(({ face, name, x, y }) => (
+              <span
+                key={face}
+                title={name}
+                style={{ left: `calc(50% + ${x}px * var(--crew-side))`, top: `calc(50% + ${y}px)` }}
+                className="absolute size-[26px] -translate-1/2 overflow-hidden rounded-full border border-current bg-console shadow-sm shadow-black hover:z-10 hover:ring-2 group-aria-pressed:ring-1 group-aria-pressed:ring-instrument"
+              >
+                <Portrait face={face} size={24} />
+              </span>
+            ))}
+            <span className="pointer-events-none absolute top-full mt-1 hidden w-max bg-console px-2 py-1 text-[11px] uppercase group-hover:block group-focus-visible:block group-data-below:top-auto group-data-below:bottom-full group-data-below:mb-1 group-has-[img]:border group-has-[img]:border-current">
               {location.name}
             </span>
           </button>

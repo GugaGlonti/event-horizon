@@ -145,6 +145,36 @@ export async function playExcursions({
     const start = await from(page);
     assert.equal(start.blocked, '');
     assert.equal(start.surface.phase, 'landed');
+    const crewMap = minimap && id === 'helios-apron';
+    if (crewMap) {
+      await key('m');
+      await button(page, 'Target Pelagos').click();
+      const chart = page.getByRole('complementary', { name: 'Planetary destinations' });
+      const port = chart.getByRole('button', {
+        name: /Port Helios.*Crew in Arrivals.*Pip.*Socket.*Juniper/i,
+      });
+      const marker = button(page, 'Chart Port Helios');
+      await marker.waitFor();
+      assert.deepEqual(
+        await marker.locator('img').evaluateAll((images) => images.map((image) => image.alt)),
+        ['Pip', 'Socket', 'Juniper'],
+      );
+      for (const name of ['Pip', 'Socket', 'Juniper']) {
+        const portrait = marker.getByRole('img', { name });
+        await portrait.evaluate((image) => image.decode());
+      }
+      await marker.getByRole('img', { name: 'Juniper' }).click();
+      assert.equal(await port.getAttribute('aria-pressed'), 'true');
+      await port.scrollIntoViewIfNeeded();
+      for (const name of ['Pip', 'Socket', 'Juniper']) {
+        const portrait = port.getByText(name, { exact: true }).locator('img');
+        await portrait.evaluate((image) => image.decode());
+        assert.equal(await portrait.getAttribute('alt'), name);
+      }
+      await capture('helios-crew-cluster');
+      assert.equal(await chart.getByText('Miso').count(), 0);
+      await key('Escape');
+    }
     if (id === 'crowded-room') {
       await key('c');
       await wait('camera', 'cockpit');
@@ -158,7 +188,6 @@ export async function playExcursions({
     }
     await key('f');
     await wait('pilot', 'walking');
-    const crewMap = minimap && id === 'helios-apron';
     await page.getByRole('region', { name: 'Walking minimap' }).waitFor();
     await capture(`${id}-exit`);
     await wait('destination', null);

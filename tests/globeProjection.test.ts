@@ -2,7 +2,12 @@ import { Vector3 as ThreeVector } from 'three';
 import { describe, expect, it } from 'vitest';
 import { surfaceDirection } from '@/engine/planetary/coordinates';
 import { SYSTEMS } from '@/features/exploration/data/systems';
-import { GlobeProjection, placeGlobePin, surveyBody } from '@/features/exploration/globeProjection';
+import {
+  GlobeProjection,
+  globePortraitOffset,
+  placeGlobePin,
+  surveyBody,
+} from '@/features/exploration/globeProjection';
 
 describe('body-fixed survey globe', () => {
   it('waits for a world selection when browsing a system without a ship position', () => {
@@ -71,5 +76,22 @@ describe('body-fixed survey globe', () => {
       occupied.push(pin);
     }
     expect(placeGlobePin(-20, 10, occupied, 115)).toEqual({ x: -20, y: 10 });
+  });
+
+  it('reserves all three portrait positions and flips the cluster at the limb', () => {
+    const crew = [0, 1, 2].map(globePortraitOffset);
+    const port = placeGlobePin(0, 0, [], 115, crew);
+    expect(port).toEqual({ x: 0, y: 0, side: 1 });
+    const occupied = [port, ...crew];
+    for (const face of crew) {
+      const nearby = placeGlobePin(face.x, face.y, occupied, 115);
+      for (const other of occupied) {
+        expect(Math.hypot(nearby.x - other.x, nearby.y - other.y)).toBeGreaterThanOrEqual(24);
+        if (other !== face)
+          expect(Math.hypot(face.x - other.x, face.y - other.y)).toBeGreaterThanOrEqual(24);
+      }
+      expect(placeGlobePin(0, 0, [face], 115, crew).side).toBe(-1);
+    }
+    expect(placeGlobePin(110, 0, [], 115, crew)).toEqual({ x: 110, y: 0, side: -1 });
   });
 });

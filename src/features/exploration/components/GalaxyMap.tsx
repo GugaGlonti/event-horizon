@@ -7,7 +7,9 @@ import { MapHeading } from '@/features/exploration/components/MapHeading';
 import { GALAXY_CHART_VIEW_BOX, galaxyChartRoute } from '@/features/exploration/hyperspaceLane';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
+import { crewLocation } from '../mapContacts';
 import { CapitalName } from './CapitalName';
+import { crewDescription, MapCrew, SystemCrew } from './MapCrew';
 
 const chartStars = Array.from({ length: 90 }, (_, index) => ({
   x: (index * 137 + 59) % 1000,
@@ -27,6 +29,11 @@ export function GalaxyMap({
   const systems = session.exploration.systems;
   const current = useExplorationStore((state) => state.systemId);
   const selectedId = selected?.id;
+  const crewBySystem = useMemo(
+    () => new Map(systems.map((system) => [system.id, crewLocation(system)])),
+    [systems],
+  );
+  const selectedCrew = selected && crewBySystem.get(selected.id);
   const error = useExplorationStore((state) => state.error);
   const sound = useExplorationStore((state) => state.soundEnabled);
   const currentSystem = systems.find((system) => system.id === current);
@@ -62,7 +69,7 @@ export function GalaxyMap({
       />
       <div
         data-map-view="galaxy"
-        className="relative overflow-hidden border border-line crt-grid bg-[#030905]"
+        className="relative overflow-hidden border border-line crt-grid bg-[#030905] [container-type:size]"
       >
         <svg
           viewBox={GALAXY_CHART_VIEW_BOX}
@@ -119,6 +126,7 @@ export function GalaxyMap({
             key={system.id}
             type="button"
             aria-label={`Select ${system.name}`}
+            aria-description={crewBySystem.get(system.id) ? crewDescription : undefined}
             aria-pressed={selectedId === system.id}
             onClick={() => onSelect(system.id)}
             style={{
@@ -126,7 +134,7 @@ export function GalaxyMap({
               top: `${system.chartPosition[1]}%`,
             }}
             aria-current={current === system.id ? 'location' : undefined}
-            className="absolute grid size-7 -translate-1/2 cursor-pointer place-items-center border border-phosphor/50 bg-console text-phosphor hover:z-10 hover:border-phosphor focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[current=location]:bg-phosphor aria-[current=location]:text-console aria-pressed:border-instrument aria-pressed:bg-instrument aria-pressed:text-console xl:size-8"
+            className="absolute grid size-7 -translate-1/2 cursor-pointer place-items-center border border-phosphor/50 bg-console text-phosphor hover:z-10 hover:border-phosphor focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-[current=location]:aria-[pressed=false]:bg-phosphor aria-[current=location]:text-console aria-pressed:border-instrument aria-pressed:bg-instrument aria-pressed:text-console xl:size-8"
           >
             <svg
               viewBox="0 0 40 40"
@@ -142,6 +150,7 @@ export function GalaxyMap({
             <span className="pointer-events-none absolute top-full mt-0.5 whitespace-nowrap bg-console/85 px-0.5 text-[10px] tracking-wide text-phosphor in-aria-pressed:text-instrument xl:text-[11px]">
               {system.name}
             </span>
+            {crewBySystem.get(system.id) && <MapCrew placement="galaxy" />}
           </button>
         ))}
       </div>
@@ -191,6 +200,7 @@ export function GalaxyMap({
               </div>
             </dl>
           )}
+          {selectedCrew && <SystemCrew location={selectedCrew} />}
           <p className="leading-relaxed normal-case text-phosphor-dim">
             {selected?.description ?? 'Select a system to see its planets, moons and stations.'}
           </p>

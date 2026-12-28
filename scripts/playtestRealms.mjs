@@ -2643,14 +2643,34 @@ try {
     await page.keyboard.type('Pelgaos');
     await page.getByRole('option', { selected: true, name: /^Pelagos Solara/i }).click();
     await page.getByText('Solara → Pelagos', { exact: true }).waitFor();
-    await button(page, 'Target Pelagos').click();
-    await button(page, 'Select Solara').click();
+    const galaxyCrew = button(page, 'Select Solara');
+    const localCrew = button(page, 'Chart target Pelagos');
+    const listCrew = button(page, 'Target Pelagos');
+    const roster = page.getByRole('region', { name: 'Crew in system' });
+    for (const group of [galaxyCrew, localCrew, listCrew, roster]) {
+      const names = await group.locator('img').evaluateAll(async (images) => {
+        await Promise.all(images.map((image) => image.decode()));
+        return images.map((image) => image.alt);
+      });
+      assert.deepEqual(names, ['Pip', 'Socket', 'Juniper']);
+    }
+    await listCrew.getByRole('img', { name: 'Pip' }).click();
+    await galaxyCrew.getByRole('img', { name: 'Socket' }).click();
+    assert.equal(await listCrew.getAttribute('aria-pressed'), 'false');
+    await localCrew.getByRole('img', { name: 'Juniper' }).click();
+    assert.equal(await listCrew.getAttribute('aria-pressed'), 'true');
+    await galaxyCrew.click();
     const go = button(page, 'GO');
     assert.equal(await go.count(), 1);
     assert(await go.isDisabled());
     await page.keyboard.press('Enter');
     await button(page, 'Select Vesper').focus();
     await page.keyboard.press('Space');
+    assert.equal(await roster.count(), 0);
+    assert.equal(
+      await page.getByRole('region', { name: 'Local system chart' }).locator('img').count(),
+      0,
+    );
     assert(await go.isEnabled());
     await page.getByText('Hyperspace → Manual flight', { exact: true }).waitFor();
     const emptySurvey = page.getByText('No planet selected', { exact: true });

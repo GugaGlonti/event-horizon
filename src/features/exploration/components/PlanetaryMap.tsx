@@ -3,31 +3,41 @@ import { Vector3 } from '@/engine/math/linear';
 import { surfaceNavigation } from '@/engine/navigation/surfaceNavigation';
 import { bodyRotation, surfaceCoordinates } from '@/engine/planetary/coordinates';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
+import { PortraitName } from '@/features/fleet/Portrait';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useExplorationStore } from '@/stores/explorationStore';
-import { type GlobeCenter, surveyBody } from '../globeProjection';
+import { type GlobeCenter, globePortraitOffset, surveyBody } from '../globeProjection';
+import { arrivalsCrew, crewLocation } from '../mapContacts';
 import { CapitalName } from './CapitalName';
 import { formatBearing, formatDistance, type SystemChartProps } from './LocalSystemMap';
 import { MapHeading } from './MapHeading';
 import { type GlobeLocation, PlanetGlobe } from './PlanetGlobe';
 
-function surfaceLocations(body: CelestialDefinition) {
+const arrivals = arrivalsCrew.map((member, index) => ({
+  ...member,
+  ...globePortraitOffset(index),
+}));
+
+function surfaceLocations(body: CelestialDefinition, crewCityId?: string) {
   return [
     ...(body.settlements ?? []).map((city) => ({
       ...city,
       symbol: city.kind === 'capital' ? '★' : '◆',
       label: `${city.kind} / ${city.purpose}`,
       spaceport: `${city.id}-spaceport`,
+      crew: city.id === crewCityId ? arrivals : null,
     })),
     ...(body.landingZones ?? []).map((zone) => ({
       ...zone,
       label: 'Landing zone',
+      crew: null,
       spaceport: null,
       symbol: '◇',
     })),
     ...(body.pointsOfInterest ?? []).map((poi) => ({
       ...poi,
       label: poi.lake ? 'Inland lake' : 'Natural landmark',
+      crew: null,
       spaceport: null,
       symbol: '◇',
     })),
@@ -46,7 +56,11 @@ export function PlanetaryMap({
   const world = session.exploration.world;
   const nearbyId = followShip ? session.planetaryReadout.bodyId : undefined;
   const body = useMemo(() => surveyBody(system, targetId, nearbyId), [system, targetId, nearbyId]);
-  const locations = useMemo(() => (body ? surfaceLocations(body) : []), [body]);
+  const locations = useMemo(() => {
+    if (!body) return [];
+    const location = crewLocation(system);
+    return surfaceLocations(body, location?.body.id === body.id ? location.city.id : undefined);
+  }, [body, system]);
   const face = useRef<((point: GlobeCenter) => void) | null>(null);
   const destinations = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -179,6 +193,16 @@ export function PlanetaryMap({
               {'description' in location && location.description && (
                 <span className="mt-1 block text-[11px] text-phosphor-dim">
                   {location.description}
+                </span>
+              )}
+              {location.crew && (
+                <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs normal-case tracking-normal text-phosphor">
+                  <span className="text-[11px] text-phosphor-dim">Crew in Arrivals</span>
+                  {location.crew.map(({ face, name }) => (
+                    <PortraitName key={face} face={face} size={22}>
+                      {name}
+                    </PortraitName>
+                  ))}
                 </span>
               )}
             </button>

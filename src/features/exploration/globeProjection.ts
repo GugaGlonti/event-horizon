@@ -71,23 +71,34 @@ export class GlobeProjection {
   }
 }
 
+// One portrait by the star, then pairs staggered above and below it.
+export function globePortraitOffset(index: number) {
+  return { x: 30 + 22 * Math.ceil(index / 2), y: index === 0 ? 0 : index % 2 ? -13 : 13 };
+}
+
 /** Keep true anchors on the sphere and fan out only overlapping hit targets, in CSS pixels. */
 export function placeGlobePin(
   x: number,
   y: number,
   occupied: readonly { x: number; y: number }[],
   radius: number,
+  portraits: readonly { x: number; y: number }[] = [],
 ) {
   const spacing = 26;
+  const free = (px: number, py: number) =>
+    Math.hypot(px, py) <= radius + 1 &&
+    occupied.every((p) => Math.hypot(px - p.x, py - p.y) >= spacing - 0.1);
   for (let ring = 0; ring <= 4; ring++) {
     const count = Math.max(1, ring * 8);
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2;
       const px = x + Math.cos(angle) * spacing * ring;
       const py = y + Math.sin(angle) * spacing * ring;
-      if (Math.hypot(px, py) > radius + 1) continue;
-      if (occupied.every((p) => Math.hypot(px - p.x, py - p.y) >= spacing - 0.1))
-        return { x: px, y: py };
+      if (!free(px, py)) continue;
+      if (!portraits.length) return { x: px, y: py };
+      // Flip the entire cluster at the limb before moving the port.
+      if (portraits.every((p) => free(px + p.x, py + p.y))) return { x: px, y: py, side: 1 };
+      if (portraits.every((p) => free(px - p.x, py + p.y))) return { x: px, y: py, side: -1 };
     }
   }
   return { x, y };

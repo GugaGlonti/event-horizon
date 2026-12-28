@@ -5,7 +5,8 @@ import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
 import { MapHeading } from '@/features/exploration/components/MapHeading';
 import { useExplorationStore } from '@/stores/explorationStore';
-import { bodyLabel } from '../mapContacts';
+import { bodyLabel, crewLocation } from '../mapContacts';
+import { crewDescription, MapCrew } from './MapCrew';
 
 export function formatDistance(metres: number) {
   return metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${Math.round(metres)} m`;
@@ -21,6 +22,7 @@ export interface SystemChartProps {
 }
 
 export function LocalSystemMap({ system, preview, targetId, onSelect }: SystemChartProps) {
+  const crewBodyId = useMemo(() => crewLocation(system)?.body.id, [system]);
   const contacts = useMemo(
     () => navigationContacts(system).filter((contact) => !contact.surface),
     [system],
@@ -114,6 +116,7 @@ export function LocalSystemMap({ system, preview, targetId, onSelect }: SystemCh
                 key={body.id}
                 type="button"
                 aria-label={`Chart ${preview ? 'preview' : 'target'} ${body.name}`}
+                aria-description={body.id === crewBodyId ? crewDescription : undefined}
                 aria-pressed={targetId === body.id}
                 onClick={() => onSelect(body.id)}
                 style={{
@@ -130,6 +133,7 @@ export function LocalSystemMap({ system, preview, targetId, onSelect }: SystemCh
                 >
                   {body.name}
                 </span>
+                {body.id === crewBodyId && <MapCrew placement="local" />}
               </button>
             );
           })}
@@ -172,11 +176,12 @@ export function LocalSystemMap({ system, preview, targetId, onSelect }: SystemCh
               key={body.id}
               type="button"
               aria-label={`${preview ? 'Preview' : 'Target'} ${body.name}`}
+              aria-description={body.id === crewBodyId ? crewDescription : undefined}
               aria-pressed={targetId === body.id}
               onClick={() => onSelect(body.id)}
               className="flex cursor-pointer items-center justify-between gap-3 border border-line px-3 py-2 text-left hover:border-phosphor/60 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-phosphor aria-pressed:bg-phosphor/10"
             >
-              <span className="flex flex-wrap items-baseline gap-x-3">
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="text-xs text-phosphor">{body.name}</span>
                 <span className="font-mono text-[11px] uppercase tracking-wider text-phosphor-dim">
                   {bodyLabel(body)}
@@ -184,6 +189,7 @@ export function LocalSystemMap({ system, preview, targetId, onSelect }: SystemCh
                     ? ` / ${system.bodies.find((parent) => parent.id === body.parentId)?.name}`
                     : ''}
                 </span>
+                {body.id === crewBodyId && <MapCrew placement="list" />}
               </span>
               {live && (
                 <span className="whitespace-nowrap font-mono text-[12px] text-instrument">

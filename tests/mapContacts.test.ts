@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { arrivalTarget } from '@/engine/navigation/contacts';
 import { stationForTarget } from '@/engine/stations/stationTypes';
 import { SYSTEMS } from '@/engine/world/systems';
-import { mapDestinations, searchDestinations } from '@/features/exploration/mapContacts';
+import {
+  crewLocation,
+  mapDestinations,
+  searchDestinations,
+} from '@/features/exploration/mapContacts';
 
 function systemById(id: string) {
   const match = SYSTEMS.find((system) => system.id === id);
@@ -13,6 +17,29 @@ function systemById(id: string) {
 const solara = systemById('solara');
 const destinations = mapDestinations(SYSTEMS, solara, true);
 const search = (query: string) => searchDestinations(destinations, query);
+
+describe('crew on the navigation charts', () => {
+  it('only marks the system and planet containing the fixed Arrivals posts', () => {
+    expect(SYSTEMS.filter(crewLocation).map((system) => system.id)).toEqual(['solara']);
+    expect(crewLocation(solara)).toMatchObject({
+      body: { id: 'pelagos' },
+      city: { name: 'Port Helios' },
+      crew: [
+        { face: 'pip', name: 'Pip' },
+        { face: 'socket', name: 'Socket' },
+        { face: 'juniper', name: 'Juniper' },
+      ],
+    });
+  });
+
+  it('omits the crew when a scoped catalogue lacks the port or its host settlement', () => {
+    expect(crewLocation({ ...solara, stations: [] })).toBeUndefined();
+    const bodies = solara.bodies.map((body) =>
+      body.id === 'pelagos' ? { ...body, settlements: [] } : body,
+    );
+    expect(crewLocation({ ...solara, bodies })).toBeUndefined();
+  });
+});
 
 describe('navigation map search', () => {
   it('ranks exact names before nearby destinations and distinguishes namesakes', () => {
@@ -57,6 +84,36 @@ describe('navigation map search', () => {
     expect(searchDestinations(local, 'orbital')[0]?.name).toBe('Solara Orbital');
     expect(searchDestinations(local, 'landing zone')[0]?.name).toBe('Pelagos Survey Base');
     expect(searchDestinations(local, 'silver run')[0]?.path).toBe('Solara → Pelagos');
+  });
+
+  it('finds each named Arrivals crew member and selects the existing port for landing', () => {
+    const port = search('Port Helios')[0];
+    expect(search('crew').map((entry) => entry.name)).toEqual(['Juniper', 'Pip', 'Socket']);
+    for (const name of ['Pip', 'Socket', 'Juniper']) {
+      expect(search(name)[0]).toMatchObject({
+        name,
+        crew: name.toLowerCase(),
+        systemId: 'solara',
+        contactId: port?.contactId,
+        path: 'Solara → Pelagos → Port Helios',
+      });
+    }
+    expect(search('junip')[0]?.name).toBe('Juniper');
+    expect(search('Helios sockte')[0]?.name).toBe('Socket');
+    expect(search('Miso').some((entry) => entry.crew)).toBe(false);
+  });
+
+  it('scopes crew to reachable ports in local and remote charts', () => {
+    const vesper = systemById('vesper');
+    const local = mapDestinations(SYSTEMS, vesper, false);
+    const remote = mapDestinations(SYSTEMS, vesper, true);
+    const noPorts = mapDestinations([], { ...solara, stations: [] }, false);
+    expect(searchDestinations(local, 'Pip')).toEqual([]);
+    expect(searchDestinations(noPorts, 'Pip')).toEqual([]);
+    expect(searchDestinations(remote, 'Pip')[0]).toMatchObject({
+      systemId: 'solara',
+      contactId: 'pelagos-capital-0',
+    });
   });
 
   it('offers only valid arrival contacts in the charted remote systems', () => {
