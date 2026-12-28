@@ -84,6 +84,12 @@ travel and arrivals read the current realm's catalogue. Bodyless flight ranges u
 origin. The collision, combat and renderer paths consume the same fixed asteroid definitions.
 Scenario configuration produces a disposable catalogue copy for editable sandbox obstacles.
 
+In development, `RealmLauncher` sends Test Realm links and history navigation through the
+same cancellable launch path as the picker. Each lazy asset catalogue validates its own
+selection and publishes the active IDs. Inspection cameras save local poses and orbit targets
+in tab storage on page hide and teardown. The URL carries no camera or pilot coordinates.
+The Main Universe and unsupported devices bypass Test Realm link handling.
+
 In development, **Assets → Characters** lazy-loads the inspection stage. The stage acquires renderer-local production assets. Each actor uses its own
 skeleton and animation mixer over shared mesh data. A one-time measurement poses isolated copies
 of the GLBs. These measurements and mockups stay in presentation. Choosing a flight start

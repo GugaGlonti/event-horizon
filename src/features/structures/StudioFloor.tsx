@@ -1,15 +1,19 @@
 import { useThree } from '@react-three/fiber';
-import { useLayoutEffect, useMemo } from 'react';
+import { useContext, useLayoutEffect, useMemo } from 'react';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { InspectionKey, rememberCamera } from '@/features/assets/inspectionCamera';
 import { halfTurn } from './fabrication';
 
 export function useOrbit(target: [number, number, number]) {
-  const { camera, gl, invalidate } = useThree();
+  const { camera, gl, invalidate, size } = useThree();
+  const key = useContext(InspectionKey);
   useLayoutEffect(() => {
+    if (!size.width || !size.height) return;
     const controls = new OrbitControls(camera, gl.domElement);
     controls.target.set(...target);
     controls.minDistance = 1;
     controls.maxDistance = 2300;
+    const release = rememberCamera(key, camera, controls.target);
     controls.update();
     controls.addEventListener('change', invalidateOnMove);
     function invalidateOnMove() {
@@ -18,9 +22,10 @@ export function useOrbit(target: [number, number, number]) {
     invalidate();
     return () => {
       controls.removeEventListener('change', invalidateOnMove);
+      release();
       controls.dispose();
     };
-  }, [target, camera, gl, invalidate]);
+  }, [target, camera, gl, invalidate, size, key]);
 }
 
 export function Guide({

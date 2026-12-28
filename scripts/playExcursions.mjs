@@ -126,7 +126,7 @@ export async function playExcursions({
     await capture('seat');
     await button(page, 'Save pilot').click();
     await page.reload();
-    await lab();
+    await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Customize pilot').click();
     assert.deepEqual(
       await page.locator('select').evaluateAll((nodes) => nodes.map((n) => n.value)),
@@ -226,9 +226,7 @@ export async function playExcursions({
       await page.setViewportSize({ width: 1366, height: 768 });
       if (minimap) {
         await page.reload();
-        await lab();
-        await button(page, 'Resume parked visit').click();
-        await ready(page, 'character-lab', 'landed-p8');
+        await ready(page, 'character-lab', id);
         await wait('pilotAsset', 'ready');
         await wait('destination', 'orbital');
       }

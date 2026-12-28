@@ -1,12 +1,14 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
-import { type SuitId, suits } from '@/engine/characters/surfacePilot';
+import { type SuitId, suitIds, suits } from '@/engine/characters/surfacePilot';
 import { characterStarts } from '@/engine/realms/characterLab';
 import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
 import { movingCourse, sealedChamber, walkingCourse } from '@/engine/realms/walkingCourse';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
+import { option, useAssetLink, useAssetParams } from '@/features/assets/assetLinks';
 import { categoryButton } from '@/features/assets/assetStyles';
+import { InspectionKey, resetCamera } from '@/features/assets/inspectionCamera';
 import { UsageButton } from '@/features/assets/UsagePanel';
 import {
   actorKey,
@@ -50,6 +52,42 @@ const hints = {
 const metres = (value: number) => `${value.toFixed(3)} m`;
 type LineupPage = number | 'all';
 
+const courses = [walkingCourse, movingCourse, sealedChamber];
+
+function linkedStage(params: URLSearchParams) {
+  const id = params.get('actor');
+  const family =
+    families.find((f) =>
+      lineups[f].pages.some((group) => group.some((member) => member.id === id)),
+    ) ?? 'dogs';
+  const pages = lineups[family].pages;
+  const page =
+    params.get('lineup') === 'all'
+      ? 'all'
+      : Math.max(
+          0,
+          pages.findIndex((group) => group.some((member) => member.id === id)),
+        );
+  const crew = page === 'all' ? pages.flat() : (pages[page] ?? baseCrew);
+  const i = crew.findIndex((member) => member.id === id);
+  const selected = i < 0 ? Math.min(1, crew.length - 1) : i;
+  const actor = crew[selected];
+  const view = option(views, params.get('mode'));
+  const clip = actor?.animations.find((a) => a.name === params.get('clip'))?.name;
+  return {
+    lineup: { family, page, crew },
+    selected,
+    view: crew !== baseCrew && (view === 'Berth' || view === 'Cockpit') ? 'Lineup' : view,
+    clips:
+      clip && crew !== baseCrew
+        ? groupClips(crew, clip)
+        : crew.map((member, index) =>
+            index === selected && clip ? clip : member.id === 'crew-socket' ? 'Listen' : 'Idle',
+          ),
+    course: crew === baseCrew ? courses.find((d) => d.id === params.get('course')) : undefined,
+  } as const;
+}
+
 export function CharacterLaboratory({
   onLeave,
   onStart,
@@ -63,32 +101,38 @@ export function CharacterLaboratory({
   onLeave: () => void;
   onStart: (id: string, resumeVisit?: boolean) => void;
 }) {
+  const params = useAssetParams('characters');
+  const [initial] = useState(() => linkedStage(params));
   const [confirmed, setConfirmed] = useState(readAppearance);
   const look = draft ?? confirmed ?? standard;
   const editing = !!draft;
-  const [tab, setTab] = useState<CrewTab>(editing ? 'Wardrobe' : 'Characters');
+  const [tab, setTab] = useState<CrewTab>(() =>
+    editing ? 'Wardrobe' : (option(crewTabs, params.get('category')) ?? 'Characters'),
+  );
   const [catalogue, toggle] = useState(true);
-  const [suit, setSuit] = useState<SuitId>('flight');
+  const [suit, setSuit] = useState<SuitId>(() => option(suitIds, params.get('suit')) ?? 'flight');
   const [hint, setHint] = useState(!confirmed);
   const [saved] = useState(readVisit);
   const reduced = useReducedMotion();
-  const [course, setCourse] = useState<typeof walkingCourse>();
+  const [course, setCourse] = useState<typeof walkingCourse | undefined>(initial.course);
   const [{ family, page, crew }, setLineup] = useState<{
     family: Family;
     page: LineupPage;
     crew: typeof baseCrew;
-  }>({ family: 'dogs', page: 0, crew: baseCrew });
+  }>(initial.lineup);
   const { label, pages } = lineups[family];
   const reference = crew !== baseCrew;
-  const [view, setView] = useState<View>(editing ? 'Profile' : 'Lineup');
-  const [selected, setSelected] = useState(1);
+  const [view, setView] = useState<View>(editing ? 'Profile' : (initial.view ?? 'Lineup'));
+  const [selected, setSelected] = useState(initial.selected);
   const actor = crew[selected];
-  const [clips, setClips] = useState(['Idle', 'Idle', 'Listen']);
+  const [clips, setClips] = useState(initial.clips);
   const timeline = useRef<HTMLInputElement>(null);
   const seek = useRef<number | null>(null);
   const [motion, setMotion] = useState<boolean>();
   const playing = motion ?? !reduced;
-  const [lighting, setLighting] = useState<keyof typeof lights>('Hangar');
+  const [lighting, setLighting] = useState<keyof typeof lights>(
+    () => option(Object.keys(lights) as (keyof typeof lights)[], params.get('light')) ?? 'Hangar',
+  );
   const [proposal, setProposal] = useState(false);
   const [revision, setRevision] = useState(0);
   const [fit, setFit] = useState<ReturnType<typeof inspectFit>>();
@@ -121,7 +165,19 @@ export function CharacterLaboratory({
   const keepReferencePose = () => {
     if (reference && timeline.current) seek.current = timeline.current.valueAsNumber / 1000;
   };
+  const cameraKey = `actor/${actor?.id}/${view}/${view === 'Lineup' ? page : ''}`;
+  useAssetLink('characters', {
+    actor: actor?.id,
+    mode: view,
+    clip: clips[selected],
+    course: course?.id,
+    category: tab === 'Characters' ? undefined : tab,
+    lineup: page === 'all' ? 'all' : undefined,
+    suit: suit === 'flight' ? undefined : suit,
+    light: lighting === 'Hangar' ? undefined : lighting,
+  });
   const resetStage = () => {
+    resetCamera(cameraKey);
     seek.current = null;
     setFit(undefined);
     setStatus('Reloading…');
@@ -143,7 +199,7 @@ export function CharacterLaboratory({
     );
   const chooseScenario = (id: string) => {
     if (id === 'stage') return returnToStage();
-    const deck = [walkingCourse, movingCourse, sealedChamber].find((item) => item.id === id);
+    const deck = courses.find((item) => item.id === id);
     if (deck) {
       if (reference) showLineup('dogs');
       setCourse(deck);
@@ -156,8 +212,7 @@ export function CharacterLaboratory({
     const roster = groups[i];
     if (!roster) return;
     showLineup(next.family, i);
-    if (next.course)
-      setCourse([walkingCourse, movingCourse, sealedChamber].find((d) => d.id === next.course));
+    if (next.course) setCourse(courses.find((d) => d.id === next.course));
     setSelected(roster.findIndex((m) => m.id === next.actor));
     setView(next.view ?? 'Profile');
     setProposal(false);
@@ -345,27 +400,29 @@ export function CharacterLaboratory({
               cameraSettings={{ position: [0, 1, -4], fov: 39, near: 0.025, far: 65 }}
               onContextLost={() => setStatus('Renderer lost')}
             >
-              <CharacterStage
-                family={family}
-                suit={suit}
-                roster={crew}
-                view={view}
-                look={look}
-                selected={selected}
-                lighting={lighting}
-                playing={playing}
-                samplePhase={(phase) => {
-                  // Keep the thumb in sync even after an actor or clip change.
-                  const value = seek.current ?? phase;
-                  seek.current = null;
-                  if (timeline.current) timeline.current.value = String(Math.round(value * 1000));
-                  return value;
-                }}
-                proposal={proposal}
-                clips={clips}
-                onFit={setFit}
-                onStatus={setStatus}
-              />
+              <InspectionKey.Provider value={cameraKey}>
+                <CharacterStage
+                  family={family}
+                  suit={suit}
+                  roster={crew}
+                  view={view}
+                  look={look}
+                  selected={selected}
+                  lighting={lighting}
+                  playing={playing}
+                  samplePhase={(phase) => {
+                    // Keep the thumb in sync even after an actor or clip change.
+                    const value = seek.current ?? phase;
+                    seek.current = null;
+                    if (timeline.current) timeline.current.value = String(Math.round(value * 1000));
+                    return value;
+                  }}
+                  proposal={proposal}
+                  clips={clips}
+                  onFit={setFit}
+                  onStatus={setStatus}
+                />
+              </InspectionKey.Provider>
             </SceneCanvas>
           </SceneErrorBoundary>
           <div className="pointer-events-none absolute inset-x-4 top-4 flex flex-wrap justify-between gap-2 text-xs">

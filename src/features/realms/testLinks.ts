@@ -1,0 +1,99 @@
+import { CHARACTER_LAB_ID, realmMetadata } from '@/engine/realms/realmDirectory';
+import type { RealmSelection, ScenarioSetup } from '@/engine/realms/realmTypes';
+
+const setupBounds = {
+  time: [0, 1000000],
+  altitude: [30, 500000],
+  heading: [-180, 180],
+  asteroids: [0, 8],
+} as const;
+const setupKeys = Object.keys(setupBounds) as (keyof ScenarioSetup)[];
+
+function inRange(key: keyof ScenarioSetup, value: number) {
+  const [min, max] = setupBounds[key];
+  return (
+    Number.isFinite(value) &&
+    value >= min &&
+    value <= max &&
+    (key !== 'asteroids' || Number.isInteger(value))
+  );
+}
+
+export function validSetup(setup: ScenarioSetup | undefined) {
+  return setupKeys.every((key) => setup?.[key] === undefined || inRange(key, setup[key]));
+}
+
+// Only own these fields. Preserve diagnostics, unrelated query parameters and the fragment.
+const fields = [
+  'realm',
+  'scenario',
+  'tab',
+  'usage',
+  'category',
+  'asset',
+  'variant',
+  'part',
+  'mode',
+  'section',
+  'style',
+  'light',
+  'scope',
+  'bookmark',
+  'visibility',
+  'layer',
+  'port',
+  'hull',
+  'actor',
+  'clip',
+  'lineup',
+  'course',
+  'suit',
+  'material',
+  'lod',
+  'count',
+  'order',
+] as const;
+export type LinkFields = ScenarioSetup &
+  Partial<Record<(typeof fields)[number], string | number | undefined | null>>;
+
+export function readTestLink(params: URLSearchParams): RealmSelection | undefined {
+  const name = params.get('realm');
+  const realm = realmMetadata(name === 'assets' ? 'structure-lab' : (name ?? ''));
+  if (realm?.category !== 'TEST') return;
+  const realmId = realm.id;
+  const scenarioId = params.get('scenario');
+  if (realmId === 'structure-lab' || !scenarioId) return { realmId };
+  const setup: Partial<Record<keyof ScenarioSetup, number>> = {};
+  for (const key of setupKeys) {
+    const raw = params.get(key);
+    if (!raw?.trim()) continue;
+    const value = Number(raw);
+    if (inRange(key, value)) setup[key] = value;
+  }
+  return { realmId, scenarioId, ...(Object.keys(setup).length ? { setup } : {}) };
+}
+
+export function testFields({ realmId, scenarioId, setup }: RealmSelection): LinkFields | undefined {
+  if (realmMetadata(realmId)?.category !== 'TEST') return;
+  if (realmId === 'structure-lab' || (realmId === CHARACTER_LAB_ID && !scenarioId))
+    return { realm: 'assets', tab: realmId === CHARACTER_LAB_ID ? 'characters' : 'architecture' };
+  return { realm: realmId, scenario: scenarioId, ...setup };
+}
+
+export function testUrl(url: URL, next: LinkFields) {
+  const result = new URL(url);
+  for (const key of [...fields, ...setupKeys]) {
+    const value = next[key];
+    if (value == null || (value === '' && key !== 'usage')) result.searchParams.delete(key);
+    else result.searchParams.set(key, String(value));
+  }
+  return result;
+}
+
+export function writeTestLink(next: LinkFields, replace = false) {
+  if (!import.meta.env.DEV) return;
+  const url = testUrl(new URL(location.href), next);
+  if (url.href === location.href) return;
+  if (replace) history.replaceState(history.state, '', url);
+  else history.pushState(null, '', url);
+}

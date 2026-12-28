@@ -1,11 +1,13 @@
 import { type ComponentType, useCallback, useEffect, useRef, useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { SceneMessage } from '@/components/ui/SceneMessage';
-import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
+import { CHARACTER_LAB_ID, MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
 import type { RealmSelection, ScenarioSetup } from '@/engine/realms/realmTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { restoreInspection } from '@/features/realms/inspectionStorage';
 import { RealmPicker } from '@/features/realms/RealmPicker';
 import { rememberRealm } from '@/features/realms/realmStorage';
+import { readTestLink, testFields, validSetup, writeTestLink } from '@/features/realms/testLinks';
 import { useGameGestures } from '@/hooks/useGameGestures';
 
 export interface RealmGameProps {
@@ -39,16 +41,56 @@ type LaunchState =
 
 export function RealmLauncher() {
   useGameGestures();
-  const [state, setState] = useState<LaunchState>({ phase: 'selecting' });
+  const [state, setState] = useState<LaunchState>(() => {
+    const selection = import.meta.env.DEV && readTestLink(new URLSearchParams(location.search));
+    if (!selection) return { phase: 'selecting' };
+    // Only reloading a previously opened visit can resume this tab’s saved pilot.
+    const resumeVisit =
+      selection.realmId === CHARACTER_LAB_ID &&
+      history.state?.parkedScenario === selection.scenarioId;
+    return { phase: 'preparing', selection: { ...selection, resumeVisit }, token: 0 };
+  });
   const generation = useRef(0);
   const select = useCallback((selection: RealmSelection) => {
+    if (import.meta.env.DEV) {
+      const fields = testFields(selection);
+      if (fields) writeTestLink(fields);
+    }
     const token = ++generation.current;
     setState({ phase: 'preparing', selection, token });
   }, []);
   const leave = useCallback(() => {
     generation.current++;
+    if (import.meta.env.DEV && readTestLink(new URLSearchParams(location.search)))
+      writeTestLink({});
     setState({ phase: 'selecting' });
   }, []);
+  const main =
+    state.phase === 'preparing'
+      ? state.selection.realmId === MAIN_REALM_ID
+      : (state.phase === 'loading' || state.phase === 'active') &&
+        !state.props.session.developerTools;
+  useEffect(() => {
+    if (!import.meta.env.DEV || main) return;
+    const selecting = state.phase === 'selecting';
+    function navigate() {
+      const selection = readTestLink(new URLSearchParams(location.search));
+      if (!selection && selecting) return;
+      const token = ++generation.current;
+      setState(selection ? { phase: 'preparing', selection, token } : { phase: 'selecting' });
+    }
+    window.addEventListener('popstate', navigate);
+    return () => window.removeEventListener('popstate', navigate);
+  }, [state.phase, main]);
+  useEffect(() => {
+    if (
+      import.meta.env.DEV &&
+      state.phase === 'selecting' &&
+      state.error &&
+      readTestLink(new URLSearchParams(location.search))
+    )
+      writeTestLink({}, true);
+  }, [state]);
   useEffect(() => {
     if (state.phase !== 'preparing') return;
     const { selection, token } = state;
@@ -136,6 +178,11 @@ export function RealmLauncher() {
             onLeave: leave,
             onReady: () => {
               if (generation.current !== token) return;
+              if (import.meta.env.DEV && realm.metadata.category === 'TEST' && scenario) {
+                writeTestLink({ realm: realm.metadata.id, scenario: scenario.id, ...setup }, true);
+                if (realm.metadata.id === CHARACTER_LAB_ID && scenario.parked)
+                  history.replaceState({ ...history.state, parkedScenario: scenario.id }, '');
+              }
               rememberRealm(realm.metadata.id);
               setState((previous) =>
                 previous.phase === 'loading' && previous.token === token
@@ -161,17 +208,12 @@ export function RealmLauncher() {
                 }
               : {}),
             onScenario: (scenarioId, setup) => {
-              const { time, altitude, heading } = setup ?? {};
-              const between = (value: number | undefined, min: number, max: number) =>
-                value === undefined || (Number.isFinite(value) && value >= min && value <= max);
               if (
                 generation.current === token &&
                 import.meta.env.DEV &&
                 realm.metadata.category === 'TEST' &&
                 realm.scenarios.some((entry) => entry.id === scenarioId) &&
-                between(time, 0, 1000000) &&
-                between(altitude, 30, 500000) &&
-                between(heading, -180, 180)
+                validSetup(setup)
               )
                 select({
                   realmId: realm.metadata.id,
@@ -180,6 +222,7 @@ export function RealmLauncher() {
                 });
             },
           };
+          if (import.meta.env.DEV && scenario?.inspection) restoreInspection(props.session);
           setState({ phase: 'loading', Game: App, props, token });
         },
       )

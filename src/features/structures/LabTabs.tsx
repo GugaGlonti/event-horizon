@@ -1,6 +1,6 @@
 import { categoryButton } from '@/features/assets/assetStyles';
 
-const tabs = [
+export const tabs = [
   'Kits',
   'Assemblies',
   'Interiors',

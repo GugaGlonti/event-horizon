@@ -1,6 +1,14 @@
 import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { type ComponentRef, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ComponentRef,
+  type RefObject,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Group, type Mesh, PerspectiveCamera, SkinnedMesh, Vector3 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import {
@@ -12,6 +20,7 @@ import {
 import type { SuitId } from '@/engine/characters/surfacePilot';
 import { createShadowDepthMaterial } from '@/engine/rendering/shadowDepth';
 import { productionAsset } from '@/features/assets/assetCatalogue';
+import { InspectionKey, rememberCamera } from '@/features/assets/inspectionCamera';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
 import {
   acquireProductionAsset,
@@ -93,6 +102,7 @@ function Camera({
         : undefined,
     [model, view, family, ursine],
   );
+  const cameraKey = useContext(InspectionKey);
   const orbit = useRef<ComponentRef<typeof OrbitControls>>(null);
   const camera = useThree((state) => state.camera);
   const { width, height } = useThree((state) => state.size);
@@ -201,6 +211,7 @@ function Camera({
   const zoom = useRef(0);
   const [focus] = useState(() => new Vector3());
   const illustratedPortrait = view === 'Portrait' && roster[actor]?.id !== 'crew-pilot';
+  const ready = !!model;
   useEffect(() => {
     const { target, angle, radius, lift } = framing;
     // Back up while narrowing the field of view to keep the near ear and
@@ -218,7 +229,12 @@ function Camera({
     );
     orbit.current?.target.set(...target);
     camera.lookAt(...target);
-  }, [camera, framing, illustratedPortrait]);
+    if (cameraKey && ready && orbit.current) {
+      const release = rememberCamera(cameraKey, camera, orbit.current.target, zoom);
+      orbit.current.update();
+      return release;
+    }
+  }, [camera, framing, illustratedPortrait, cameraKey, ready]);
   useFrame((_, dt) => {
     const controls = orbit.current;
     if (controls && illustratedPortrait) {

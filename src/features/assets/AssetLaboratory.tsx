@@ -1,6 +1,16 @@
 import { OrbitControls } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
-import { cloneElement, type ReactElement, useEffect, useId, useRef, useState } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import {
+  type ComponentRef,
+  cloneElement,
+  type ReactElement,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { CompressedTexture, PerspectiveCamera, type Texture, WebGLRenderer } from 'three';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { FpsReadout } from '@/components/ui/FpsReadout';
@@ -11,11 +21,24 @@ import { LabSelector, panelInput, TestRealmPanel } from '@/features/realms/TestR
 import { CatalogueList, CatalogueToggle } from '@/features/structures/LabCatalogue';
 import { ProductionPreview } from './AssetPreview';
 import { productionAsset, productionAssets } from './assetCatalogue';
+import { option, useAssetLink, useAssetParams } from './assetLinks';
 import { categoryButton } from './assetStyles';
+import { InspectionKey, rememberCamera, resetCamera } from './inspectionCamera';
 import { type InspectionMaterial, ProductionAsset } from './ProductionAsset';
 import { UsageButton, useUsage } from './UsagePanel';
 import { clipKey, modelKey, type ProductionTarget, productionCategories } from './usage';
 import { useProductionAsset } from './useProductionAsset';
+
+const fovKey = 'event-horizon:assets:fov:v1:';
+function modelFov(id: string) {
+  try {
+    const angle = Number(sessionStorage.getItem(fovKey + id));
+    if (angle >= 25 && angle <= 90) return angle;
+  } catch {
+    // Keep the default lens.
+  }
+  return 49;
+}
 
 const initial = 'meridian-peregrine';
 const modes = ['Showroom', 'LOD', 'Materials', 'Stress'] as const;
@@ -132,7 +155,17 @@ function Metrics({
 
 function CameraControl({ radius, fov, sweep }: { radius: number; fov: number; sweep: boolean }) {
   const elapsed = useRef(0);
-  const sweeping = useRef(false);
+  const camera = useThree((s) => s.camera);
+  const key = useContext(InspectionKey);
+  const orbit = useRef<ComponentRef<typeof OrbitControls>>(null);
+  useLayoutEffect(() => {
+    if (sweep || !orbit.current) return;
+    camera.position.set(radius * 1.6, radius * 0.85, -radius * 2.7);
+    orbit.current.target.set(0, 0, 0);
+    const release = rememberCamera(key, camera, orbit.current.target);
+    orbit.current.update();
+    return release;
+  }, [camera, key, radius, sweep]);
   useFrame(({ camera }, dt) => {
     if (!(camera instanceof PerspectiveCamera)) return;
     if (camera.fov !== fov) {
@@ -140,10 +173,6 @@ function CameraControl({ radius, fov, sweep }: { radius: number; fov: number; sw
       camera.updateProjectionMatrix();
     }
     if (!sweep) {
-      if (sweeping.current) {
-        camera.position.set(radius * 1.6, radius * 0.85, -radius * 2.7);
-        camera.lookAt(0, 0, 0);
-      }
       elapsed.current = 0;
     } else {
       elapsed.current += dt;
@@ -152,10 +181,10 @@ function CameraControl({ radius, fov, sweep }: { radius: number; fov: number; sw
       camera.position.set(Math.sin(angle) * distance, distance * 0.25, -Math.cos(angle) * distance);
       camera.lookAt(0, 0, 0);
     }
-    sweeping.current = sweep;
   }, -0.5);
   return sweep ? null : (
     <OrbitControls
+      ref={orbit}
       makeDefault
       enableDamping
       minDistance={radius * 0.12}
@@ -372,8 +401,16 @@ export function AssetLaboratory({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onLeave]);
-  const [mode, setMode] = useState<(typeof modes)[number]>('Showroom');
-  const [id, setId] = useState(target?.id ?? initial);
+  const params = useAssetParams('models');
+  const [id, setId] = useState(
+    () =>
+      target?.id ?? productionAssets.find((item) => item.id === params.get('asset'))?.id ?? initial,
+  );
+  const entry = productionAsset(id);
+  const [mode, setMode] = useState<(typeof modes)[number]>(() => {
+    const linked = option(modes, params.get('mode'));
+    return !linked || (linked === 'Stress' && entry.category === 'character') ? 'Showroom' : linked;
+  });
   const [revision, setRevision] = useState(0);
   function chooseMode(next: (typeof modes)[number]) {
     setMode(next);
@@ -383,11 +420,18 @@ export function AssetLaboratory({
     setReport('');
     setCapture(0);
   }
-  const entry = productionAsset(id);
-  const [lighting, setLighting] = useState<keyof typeof settings>('Studio');
+  const [lighting, setLighting] = useState<keyof typeof settings>(
+    () =>
+      option(Object.keys(settings) as (keyof typeof settings)[], params.get('light')) ?? 'Studio',
+  );
   const [backdrop, setBackdrop] = useState('');
-  const [lod, setLod] = useState<number | 'auto'>('auto');
-  const [inspection, setInspection] = useState<InspectionMaterial>('pbr');
+  const [lod, setLod] = useState<number | 'auto'>(() => {
+    const i = Number(params.get('lod'));
+    return params.has('lod') && entry.lods[i] ? i : 'auto';
+  });
+  const [inspection, setInspection] = useState<InspectionMaterial>(
+    () => option(finishes, params.get('material')) ?? 'pbr',
+  );
   const [paint, setPaint] = useState('');
   const [paintRegion, setPaintRegion] = useState('');
   const [sockets, setSockets] = useState(false);
@@ -396,22 +440,46 @@ export function AssetLaboratory({
   const [raw, setRaw] = useState(false);
   const [interior, setInterior] = useState(false);
   const [compare, setCompare] = useState(false);
-  const [fov, setFov] = useState(49);
+  const [fov, setFov] = useState(() => modelFov(id));
   const [detail, setDetail] = useState(1);
-  const [count, setCount] = useState(24);
+  const [count, setCount] = useState(() => {
+    const value = Number(params.get('count'));
+    return Number.isInteger(value) && value >= 1 && value <= 128 ? value : 24;
+  });
   const [instanced, setInstanced] = useState(true);
   const [alternate, setAlternate] = useState('');
   const [animatedCount, setAnimatedCount] = useState(0);
   const [mixedLod, setMixedLod] = useState(false);
-  const [animation, setAnimation] = useState(target?.clip ?? '');
+  const [animation, setAnimation] = useState(
+    () => target?.clip ?? entry.animations.find((a) => a.name === params.get('clip'))?.name ?? '',
+  );
   const [intensity, setIntensity] = useState(1);
   const [capture, setCapture] = useState(0);
   const [report, setReport] = useState('');
   const [readout, setReadout] = useState<Readout>({ status: 'Loading asset' });
+  useAssetLink('models', {
+    asset: id,
+    mode,
+    clip: animation,
+    light: lighting === 'Studio' ? undefined : lighting,
+    material: inspection === 'pbr' ? undefined : inspection,
+    lod: lod === 'auto' ? undefined : lod,
+    count: mode === 'Stress' ? count : undefined,
+  });
+  const cameraKey = mode === 'Stress' ? `stress/${id}/${count}` : `model/${id}`;
+  function changeFov(value: number) {
+    setFov(value);
+    try {
+      sessionStorage.setItem(fovKey + id, String(value));
+    } catch {
+      // Session storage is optional.
+    }
+  }
   const choose = (next: string) => {
     if (productionAsset(next).category === 'character' && mode === 'Stress') chooseMode('Showroom');
     if (next === id) return;
     setId(next);
+    setFov(modelFov(next));
     if (next === alternate) setAlternate('');
     setCapture(0);
     setReadout({ status: 'Loading asset' });
@@ -462,6 +530,9 @@ export function AssetLaboratory({
             value={mode}
             onChange={(next) => chooseMode(next as (typeof modes)[number])}
             onReset={() => {
+              resetCamera(cameraKey);
+              changeFov(49);
+              setSweep(false);
               setReport('');
               setCapture(0);
               setReadout({ status: 'Loading asset' });
@@ -787,7 +858,7 @@ export function AssetLaboratory({
                   min="25"
                   max="90"
                   value={fov}
-                  onChange={(event) => setFov(Number(event.target.value))}
+                  onChange={(event) => changeFov(Number(event.target.value))}
                 />
               </Field>
             )}
@@ -922,36 +993,38 @@ export function AssetLaboratory({
               label="Interactive production asset viewport"
               onContextLost={() => setReadout({ status: 'WebGL context lost' })}
             >
-              <Stage
-                {...{
-                  id,
-                  mode,
-                  lighting,
-                  backdrop,
-                  lod,
-                  inspection,
-                  paint,
-                  paintRegion,
-                  sockets,
-                  collision,
-                  raw,
-                  sweep,
-                  fov,
-                  detail,
-                  count,
-                  instanced,
-                  alternate,
-                  animatedCount,
-                  mixedLod,
-                  animation,
-                  intensity,
-                  compare,
-                  interior,
-                  capture,
-                  onCapture: setReport,
-                  onReadout: setReadout,
-                }}
-              />
+              <InspectionKey.Provider value={cameraKey}>
+                <Stage
+                  {...{
+                    id,
+                    mode,
+                    lighting,
+                    backdrop,
+                    lod,
+                    inspection,
+                    paint,
+                    paintRegion,
+                    sockets,
+                    collision,
+                    raw,
+                    sweep,
+                    fov,
+                    detail,
+                    count,
+                    instanced,
+                    alternate,
+                    animatedCount,
+                    mixedLod,
+                    animation,
+                    intensity,
+                    compare,
+                    interior,
+                    capture,
+                    onCapture: setReport,
+                    onReadout: setReadout,
+                  }}
+                />
+              </InspectionKey.Provider>
             </SceneCanvas>
           </SceneErrorBoundary>
           <p id="scene-instructions" className="sr-only">

@@ -538,7 +538,11 @@ export class FlightSession {
       this.developerTools &&
       (realm.metadata.id === CHARACTER_LAB_ID || realm.metadata.id === 'structure-lab');
     const saved =
-      import.meta.env.DEV && characterLab && resumeVisit && scenario?.id === 'landed-p8'
+      import.meta.env.DEV &&
+      characterLab &&
+      resumeVisit &&
+      scenario &&
+      ['landed-p8', 'worn-p8', 'crowded-room'].includes(scenario.id)
         ? readVisit()
         : null;
     this.fleet = new PilotFleet(
@@ -554,7 +558,11 @@ export class FlightSession {
         activeShip(profile).site = { systemId: scenario.systemId, stationId };
       });
     }
-    if ((realm.metadata.id === FLEET_LAB_ID || characterLab) && scenario?.fleetCondition) {
+    if (
+      !saved &&
+      (realm.metadata.id === FLEET_LAB_ID || characterLab) &&
+      scenario?.fleetCondition
+    ) {
       this.fleet.checkpoint((profile) => {
         const craft = activeShip(profile);
         if (scenario.fleetCondition === 'destroyed') {

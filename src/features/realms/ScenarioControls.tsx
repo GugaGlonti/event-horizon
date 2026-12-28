@@ -4,6 +4,7 @@ import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
 import type { RealmScenario, ScenarioSetup } from '@/engine/realms/realmTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
+import { saveInspection } from './inspectionStorage';
 import { panelInput } from './TestRealmPanel';
 
 const menuInput =
@@ -221,6 +222,10 @@ export function InspectionControls({
     session.inspection ? Math.round((session.inspection.angle * 180) / Math.PI) : 45,
   );
   const [fov, setFov] = useState(session.inspection?.fov ?? 55);
+  function inspect(angle: number | null, distance?: number, fov?: number) {
+    session.setInspection(angle, distance, fov);
+    saveInspection(session);
+  }
   return (
     <fieldset
       className={
@@ -249,7 +254,7 @@ export function InspectionControls({
           onChange={(event) => {
             const next = Number(event.target.value);
             setAngle(next);
-            session.setInspection(next, distance, fov);
+            inspect(next, distance, fov);
           }}
         />
       </label>
@@ -269,7 +274,7 @@ export function InspectionControls({
           onChange={(event) => {
             const next = Number(event.target.value);
             setDistance(next);
-            session.setInspection(angle, next, fov);
+            inspect(angle, next, fov);
           }}
         />
       </label>
@@ -289,16 +294,14 @@ export function InspectionControls({
           onChange={(event) => {
             const next = Number(event.target.value);
             setFov(next);
-            session.setInspection(angle, distance, next);
+            inspect(angle, distance, next);
           }}
         />
       </label>
-      <InstrumentButton onClick={() => session.setInspection(angle, distance, fov)}>
+      <InstrumentButton onClick={() => inspect(angle, distance, fov)}>
         Inspect hull
       </InstrumentButton>
-      <InstrumentButton onClick={() => session.setInspection(null)}>
-        Restore flight camera
-      </InstrumentButton>
+      <InstrumentButton onClick={() => inspect(null)}>Restore flight camera</InstrumentButton>
     </fieldset>
   );
 }

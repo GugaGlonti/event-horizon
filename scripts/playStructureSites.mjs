@@ -193,7 +193,19 @@ async function checkNoclipSpeed(name, height) {
 }
 try {
   await page.goto(base);
-  const storage = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
+  // The inspector intentionally keeps a separate orbit per bookmark for this tab.
+  // Check all persistent storage and every other session key for accidental writes.
+  const storage = () =>
+    page.evaluate(() =>
+      JSON.stringify([
+        localStorage,
+        Object.fromEntries(
+          Object.entries(sessionStorage).filter(
+            ([key]) => !key.startsWith('event-horizon:assets:camera:v1:'),
+          ),
+        ),
+      ]),
+    );
 
   await page.locator('[data-realm-id="structure-lab"]').click();
   await page.locator('[aria-label="Parts catalogue"] img').nth(5).waitFor();

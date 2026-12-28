@@ -1,6 +1,7 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import type { Appearance } from '@/engine/characters/appearance';
+import { assetTabs, InitialAssetLink, option } from './assetLinks';
 import { Statistics } from './Statistics';
 import { UsageButton, UsageProvider } from './UsagePanel';
 import type { AssetTarget } from './usage';
@@ -30,7 +31,11 @@ export function AssetsRealm({
   onLeave: () => void;
   onStart: (id: string, resume?: boolean) => void;
 }) {
-  const [tab, select] = useState<Tab>(characters ? tabs[1] : tabs[0]);
+  const initial = useRef(true);
+  const [tab, select] = useState<Tab>(() => {
+    const linked = option(assetTabs, new URLSearchParams(globalThis.location?.search).get('tab'));
+    return (linked && tabs[assetTabs.indexOf(linked)]) ?? (characters ? tabs[1] : tabs[0]);
+  });
   const [draft, setDraft] = useState<Appearance>();
   const [target, setTarget] = useState<Exclude<AssetTarget, { type: 'visit' }>>();
   const [inspection, setInspection] = useState(0);
@@ -117,31 +122,33 @@ export function AssetsRealm({
               </p>
             }
           >
-            {tab === tabs[0] && (
-              <Structures
-                target={
-                  target?.type === 'stage' || target?.type === 'production' ? undefined : target
-                }
-                onLeave={onLeave}
-              />
-            )}
-            {tab === tabs[1] && (
-              <Characters
-                draft={draft}
-                setDraft={setDraft}
-                target={target?.type === 'stage' ? target : undefined}
-                onStart={onStart}
-                onLeave={onLeave}
-              />
-            )}
-            {tab === tabs[2] && (
-              <Production
-                key={inspection}
-                target={target?.type === 'production' ? target : undefined}
-                onLeave={onLeave}
-              />
-            )}
-            <Statistics active={tab === tabs[3]} onLeave={onLeave} />
+            <InitialAssetLink.Provider value={initial}>
+              {tab === tabs[0] && (
+                <Structures
+                  target={
+                    target?.type === 'stage' || target?.type === 'production' ? undefined : target
+                  }
+                  onLeave={onLeave}
+                />
+              )}
+              {tab === tabs[1] && (
+                <Characters
+                  draft={draft}
+                  setDraft={setDraft}
+                  target={target?.type === 'stage' ? target : undefined}
+                  onStart={onStart}
+                  onLeave={onLeave}
+                />
+              )}
+              {tab === tabs[2] && (
+                <Production
+                  key={inspection}
+                  target={target?.type === 'production' ? target : undefined}
+                  onLeave={onLeave}
+                />
+              )}
+              <Statistics active={tab === tabs[3]} onLeave={onLeave} />
+            </InitialAssetLink.Provider>
           </Suspense>
         </div>
       </div>

@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useContext, useEffect, useRef, useState 
 import { characterStarts } from '@/engine/realms/characterLab';
 import { sites } from '@/engine/realms/structureSites';
 import { assemblies } from '@/features/structures/assemblies';
+import { UsageSelection } from './assetLinks';
 import {
   type AssetTarget,
   type Category,
@@ -98,7 +99,9 @@ export function UsageProvider({
   children: ReactNode;
   navigate: (target: AssetTarget) => void;
 }) {
-  const [selected, open] = useState<string | null>(null);
+  const [selected, open] = useState(() =>
+    new URLSearchParams(globalThis.location?.search).get('usage'),
+  );
   const [data, setData] = useState<{ index?: UsageIndex; error?: string }>({});
   const loaded = !!(data.index || data.error);
   useEffect(() => {
@@ -125,7 +128,7 @@ export function UsageProvider({
     <UsageContext.Provider
       value={{ index: data.index, open, error: data.error, retry: () => setData({}), navigate }}
     >
-      {children}
+      <UsageSelection.Provider value={selected}>{children}</UsageSelection.Provider>
       {selected !== null && (
         <UsageDialog
           initial={selected}
@@ -206,7 +209,7 @@ function UsageDialog({
 
 function UsageBrowser({ index, initial, go }: { index: UsageIndex; initial: string; go: Go }) {
   const [kind, setKind] = useState<Filter>(index.get(initial)?.kind ?? 'All assets');
-  const [key, select] = useState(initial);
+  const { open: select } = useUsage();
   const [query, search] = useState('');
   const [unused, filter] = useState(false);
   const [order, sort] = useState('Most used');
@@ -226,7 +229,7 @@ function UsageBrowser({ index, initial, go }: { index: UsageIndex; initial: stri
             ? uses(a) - uses(b)
             : uses(b) - uses(a),
   );
-  const selected = rows.find((r) => r.key === key) ?? rows[0];
+  const selected = rows.find((r) => r.key === initial) ?? rows[0];
   const list = useRef<HTMLDivElement>(null);
   const selectedIndex = selected ? rows.indexOf(selected) : -1;
   useEffect(() => {

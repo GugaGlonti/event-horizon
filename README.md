@@ -59,7 +59,11 @@ The ship exits hyperspace on the Solara side of Rime and lands on a reserved pad
 
 Visit [Rime Survey and the Listening Post](docs/rime-survey.md) in Vesper.
 
-In development, open the [Assets Realm](docs/playtesting/README.md#assets-realm).
+In development, bookmark or refresh a [Test Realm](docs/playtesting/README.md#test-realm-links)
+to reopen the selected scenario or asset. Inspection cameras stay in the current tab.
+Main Universe still opens through the realm picker.
+
+In the [Assets Realm](docs/playtesting/README.md#assets-realm),
 **Usage & Statistics** shows unused models, variant coverage and reuse across destinations.
 Choose **Characters** for actor lineups, animations, wardrobe, equipment and walking
 scenarios. Open **3D Models** for the production showroom, LODs, materials and stress tests.

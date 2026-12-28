@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { sites } from '@/engine/realms/structureSites';
 import { AssetPreview } from './AssetPreview';
+import { option, useAssetLink, useAssetParams } from './assetLinks';
 import {
   type Metric,
   opportunity,
@@ -48,12 +49,20 @@ const format = (n: number) => n.toLocaleString('en-US');
 
 export function Statistics({ active, onLeave }: { active: boolean; onLeave: () => void }) {
   const { index, error, retry } = useUsage();
-  const [section, show] = useState<Section>('Overview');
-  const [category, choose] = useState<Category>('Kits');
+  const params = useAssetParams('statistics');
+  const [section, show] = useState<Section>(
+    () => option(sections, params.get('section')) ?? 'Overview',
+  );
+  const [category, choose] = useState<Category>(
+    () => option([...groups, 'Assemblies'] as const, params.get('category')) ?? 'Kits',
+  );
   const [query, search] = useState('');
-  const [order, sort] = useState<Ranking>('Most used');
+  const [order, sort] = useState<Ranking>(
+    () => option(rankings, params.get('order')) ?? 'Most used',
+  );
   const [systems, group] = useState(false);
   const [limit, more] = useState(40);
+  useAssetLink('statistics', active ? { section, category, order } : null);
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!active) return;

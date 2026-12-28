@@ -16,6 +16,7 @@ const [base = 'http://127.0.0.1:43170', suite = 'smoke', output = 'test-results/
 const suites = [
   'controls',
   'panels',
+  'links',
   'smoke',
   'characters',
   'residents',
@@ -256,7 +257,97 @@ async function jump(page, destination) {
 
 try {
   const page = await openPage();
-  if (suite === 'panels') {
+  if (suite === 'links') {
+    const params = () => new URL(page.url()).searchParams;
+    const tab = (name) => page.getByRole('tab', { name, exact: true }).click();
+    const kit = page.locator('[aria-label="Construction kit"] button[value="04"]');
+    await page.locator('[data-realm-id="structure-lab"]').click();
+    await kit.click();
+    await page.locator('[aria-label="Parts catalogue"] img').first().waitFor();
+    assert.equal(params().get('asset'), '04');
+    const link = page.url();
+    const canvas = page.locator('canvas').first();
+    const box = await canvas.boundingBox();
+    assert(box);
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const centre = () =>
+      page.screenshot({ clip: { x: x - 110, y: y - 110, width: 220, height: 220 } });
+    const original = await centre();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 92, y + 50, { steps: 9 });
+    await page.mouse.up();
+    await page.mouse.wheel(0, -180);
+    await delay(350);
+    const moved = await centre();
+    assert(!original.equals(moved));
+    assert.equal(page.url(), link);
+    await page.reload();
+    await page.locator('[aria-label="Parts catalogue"] img').first().waitFor();
+    assert.equal(await kit.getAttribute('aria-pressed'), 'true');
+    assert(moved.equals(await centre()), 'Static kit camera should survive reload');
+    await button(page, 'Search Assets').click();
+    const results = page.locator('dialog button[data-placements]');
+    await results.nth(1).click();
+    const usage = params().get('usage');
+    assert(usage);
+    await page.reload();
+    await results.first().waitFor();
+    assert.equal(params().get('usage'), usage);
+    await button(page, 'Close · Esc').click();
+    assert(!params().has('usage'));
+    await tab('3D Models');
+    const model = page.locator(
+      '[aria-label="Production catalogue"] button[value="aster-wayfarer"]',
+    );
+    await model.click();
+    await page.reload();
+    assert.equal(await model.getAttribute('aria-pressed'), 'true');
+    await tab('Characters');
+    await page.getByText('Ready', { exact: true }).waitFor();
+    await button(page, 'Profile').click();
+    await page.getByRole('combobox', { name: 'Animation', exact: true }).selectOption('Walk');
+    await page.reload();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    assert.equal(await button(page, 'Profile').getAttribute('aria-pressed'), 'true');
+    assert.equal(
+      await page.getByRole('combobox', { name: 'Animation', exact: true }).inputValue(),
+      'Walk',
+    );
+    await page.goBack();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    assert.equal(params().get('clip'), 'Idle');
+    await page.goForward();
+    await page.getByText('Ready', { exact: true }).waitFor();
+    assert.equal(params().get('clip'), 'Walk');
+    await leave(page);
+    assert(!params().has('realm'));
+    report.checks.push({ assets: true, camera: true, history: true });
+    await page.setViewportSize({ width: 980, height: 600 });
+    for (const id of labs) {
+      await enter(page, id);
+      const scenario = (await from(page)).scenarioId;
+      assert.equal(params().get('realm'), id);
+      assert.equal(params().get('scenario'), scenario);
+      await page.reload();
+      await ready(page, id, scenario);
+      await leave(page);
+    }
+    await page.goto(new URL('?realm=sandbox&scenario=field&asteroids=2&time=0', base).href);
+    await ready(page, 'sandbox', 'field');
+    assert.equal((await from(page)).asteroidCount, 2);
+    assert.equal(await page.evaluate((key) => localStorage.getItem(key), mainProfile), null);
+    await leave(page);
+    await page.goto(new URL('?realm=sandbox&scenario=missing', base).href);
+    await page.getByRole('alert').waitFor();
+    assert(!params().has('realm'));
+    await enter(page, mainId);
+    assert(!params().has('realm'));
+    await page.reload();
+    await page.getByRole('main', { name: 'Realm selection' }).waitFor();
+    report.checks.push({ setup: true, fallback: true, main: true });
+  } else if (suite === 'panels') {
     const panel = page.getByRole('complementary', { name: 'Test realm controls' });
     const picker = panel.getByRole('combobox', { name: 'Scenario', exact: true });
     const reset = button(panel, 'Reset scenario');
@@ -1296,7 +1387,7 @@ try {
         await capture('receipt');
         await page.setViewportSize(options.viewport);
         await page.reload();
-        await start('Resume parked visit', 'landed-p8');
+        await ready(page, id, 'worn-p8');
         await wait('pilot', 'seated');
         const restored = await from(page);
         for (const field of [
@@ -1775,8 +1866,6 @@ try {
     await delay(400);
     const onFoot = await pilot('walking');
     await page.reload();
-    await enterStage();
-    await button(page, 'Resume parked visit').click();
     await ready(page, id, 'landed-p8');
     assert.deepEqual((await pilot('walking')).foot, onFoot.foot);
     await page.keyboard.press('f');

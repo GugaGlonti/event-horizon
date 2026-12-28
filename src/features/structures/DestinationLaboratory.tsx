@@ -18,6 +18,8 @@ import {
   sites,
   type Viewpoint,
 } from '@/engine/realms/structureSites';
+import { option, useAssetLink, useAssetParams } from '@/features/assets/assetLinks';
+import { resetCamera } from '@/features/assets/inspectionCamera';
 import { BoardingHud } from '@/features/characters/BoardingHud';
 import type { NavigationMarkerView } from '@/features/exploration/components/NavigationMarkers';
 import type { CollisionGuidanceView } from '@/features/flight/components/CollisionGuidance';
@@ -112,10 +114,13 @@ export default function DestinationLaboratory({
   const site = options.find((s) => s.id === selected) ?? options[0];
   if (!site) throw Error('Missing lab site');
   const areas = useMemo(() => areasFor(site), [site]);
-  const [scope, setScope] = useState(previous?.scope ?? 'all');
+  const params = useAssetParams('architecture', category);
+  const [scope, setScope] = useState(
+    () => previous?.scope ?? areas.find((a) => a.id === params.get('scope'))?.id ?? 'all',
+  );
   const [catalogue, setCatalogue] = useState(previous?.choice?.key !== 'usage');
   const [panel, setPanel] = useState(!!previous);
-  const [terrain, setTerrain] = useState(false);
+  const [terrain, setTerrain] = useState(() => category === 'Cities' && params.has('layer'));
   const [metric, setMetric] = useState<Metric>(previous?.metric ?? 'coverage');
   const [choice, choose] = useState<Choice | null>(previous?.choice ?? null);
   const [filter, apply] = useState<Filter | null>(previous?.filter ?? null);
@@ -128,20 +133,26 @@ export default function DestinationLaboratory({
   const pending = useRef(
     !previous?.data && previous?.choice?.key === 'usage' ? previous.choice : null,
   );
-  useEffect(() => {
-    if (!pending.current) return;
-    if (choice !== pending.current || !filter) pending.current = null;
-    else if (inventory.data) {
-      const first = inventory.data.find((p) => p.id === choice.ids[0]);
-      if (first) setCamera(locate(first));
-      pending.current = null;
-    }
-  }, [choice, filter, inventory.data]);
   const area = areas.find((a) => a.id === scope) ?? areas[0];
-  const [visibility, setVisibility] = useState<Visibility>(previous?.visibility ?? 'In Context');
-  const [index, setIndex] = useState(previous?.index ?? 0);
-  const [mode, setMode] = useState<Mode>(previous?.mode ?? 'Overview');
-  const [light, setLight] = useState<SiteLight>(previous?.light ?? 'Day');
+  const [visibility, setVisibility] = useState<Visibility>(
+    () => previous?.visibility ?? option(visibilityModes, params.get('visibility')) ?? 'In Context',
+  );
+  const [index, setIndex] = useState(
+    () =>
+      previous?.index ??
+      Math.max(0, area?.views.findIndex((v) => v.name === params.get('bookmark')) ?? 0),
+  );
+  const [mode, setMode] = useState<Mode>(() => {
+    if (previous) return previous.mode;
+    const linked = option(modes, params.get('mode'));
+    const bookmark = area?.views[index];
+    if ((linked === 'Walkthrough' || linked === 'Layout') && (!bookmark || !('anchor' in bookmark)))
+      return 'Overview';
+    return linked ?? 'Overview';
+  });
+  const [light, setLight] = useState<SiteLight>(
+    () => previous?.light ?? option(siteLights, params.get('light')) ?? 'Day',
+  );
   const [revision, setRevision] = useState(0);
   const [bounds, setBounds] = useState(true);
   const inputModality = useLabSelect();
@@ -212,8 +223,35 @@ export default function DestinationLaboratory({
     };
   }, [held, hidden, mode, onLeave, setHidden, terrain]);
 
+  const view = area?.views[index];
+  useAssetLink(
+    'architecture',
+    terrain
+      ? null
+      : {
+          category,
+          asset: site.id,
+          mode,
+          scope: area?.id,
+          bookmark: view?.name,
+          light: light === 'Day' ? undefined : light,
+          visibility: visibility === 'In Context' ? undefined : visibility,
+        },
+  );
+  const cameraKey = `site/${site.id}/${area?.id}/${view?.name}`;
+  useEffect(() => {
+    if (!pending.current) return;
+    if (choice !== pending.current || !filter) pending.current = null;
+    else if (inventory.data) {
+      const first = inventory.data.find((p) => p.id === choice.ids[0]);
+      if (first) {
+        resetCamera(cameraKey);
+        setCamera(locate(first));
+      }
+      pending.current = null;
+    }
+  }, [choice, filter, inventory.data, cameraKey]);
   if (!area) throw Error('Missing inspection area');
-  const view = area.views[index];
   if (!view) throw Error('Missing viewpoint');
   const piloting = mode === 'Flight';
   const walking = !piloting && 'anchor' in view;
@@ -349,6 +387,7 @@ export default function DestinationLaboratory({
               type="button"
               className={button}
               onClick={() => {
+                resetCamera(cameraKey);
                 setCamera(null);
                 setRevision((r) => r + 1);
               }}
@@ -485,6 +524,7 @@ export default function DestinationLaboratory({
               ].join('/')}
             >
               <SiteScene
+                cameraKey={cameraKey}
                 speeds={speeds}
                 site={site}
                 areas={areas}
@@ -520,6 +560,7 @@ export default function DestinationLaboratory({
             locate={(item) => {
               setIndex(0);
               setMode('Overview');
+              resetCamera(`site/${site.id}/${area.id}/${area.views[0]?.name}`);
               setCamera(locate(item));
               apply({ action: 'Isolate', ids: new Set([item.id]), name: item.family });
             }}
@@ -583,6 +624,7 @@ export default function DestinationLaboratory({
 }
 
 export function SiteScene({
+  cameraKey,
   landing,
   speeds,
   filter,
@@ -599,6 +641,7 @@ export function SiteScene({
   held,
   bounds,
 }: {
+  cameraKey: string;
   landing?: LandingDisplay;
   speeds: NoclipSpeeds;
   filter: Filter | null;
@@ -728,6 +771,7 @@ export function SiteScene({
                   )}
                   {!piloting && (
                     <SiteCamera
+                      cameraKey={cameraKey}
                       speeds={speeds}
                       snapshot={snapshot}
                       portFrame={!!landing}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { defaultGrowth, type GrowthOptions } from '@/engine/planetary/urbanGrowth';
 import { type Site, sites } from '@/engine/realms/structureSites';
+import { option, useAssetLink, useAssetParams } from '@/features/assets/assetLinks';
 import { FormationPanel } from './FormationPanel';
 import { layers, SurveyStage, type ViewAction } from './TerrainViewport';
 import {
@@ -125,7 +126,11 @@ type Props = {
   close: (architecture: boolean) => void;
 };
 export default function TerrainInspection({ site, hidden, hide, select, close }: Props) {
-  const [mode, setMode] = useState<TerrainMode>('complete');
+  const params = useAssetParams('architecture', 'Cities');
+  const [mode, setMode] = useState<TerrainMode>(
+    () => option(terrainModes, params.get('layer')) ?? 'complete',
+  );
+  useAssetLink('architecture', { category: 'Cities', asset: site.id, layer: mode });
   return (
     <>
       {!hidden && (
@@ -224,7 +229,13 @@ function TerrainPreview({
       <div className="flex min-h-0 flex-1 border-y border-[#466e71]">
         <div className="relative flex min-w-0 flex-1">
           {result && (
-            <SurveyStage survey={result.survey} mode={mode} hidden={hidden} action={action} />
+            <SurveyStage
+              siteId={site.id}
+              survey={result.survey}
+              mode={mode}
+              hidden={hidden}
+              action={action}
+            />
           )}
           {(pending || error) && (
             <p

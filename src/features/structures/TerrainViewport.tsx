@@ -4,6 +4,7 @@ import { PerspectiveCamera } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
+import { rememberCamera } from '@/features/assets/inspectionCamera';
 import { type buildTerrainSurvey, type TerrainMode, terrainLegend } from './terrainSurvey';
 
 type Survey = ReturnType<typeof buildTerrainSurvey>;
@@ -35,12 +36,13 @@ type Readouts = {
 const cameraSettings = { fov: 36, near: 0.8, far: 130000 };
 
 function SurveyCamera({
+  siteId,
   radius,
   elevation,
   action,
   scale,
   north,
-}: { radius: number; elevation: number } & Readouts) {
+}: { siteId: string; radius: number; elevation: number } & Readouts) {
   const { camera, gl, invalidate, size } = useThree();
   const aspect = useRef(1);
   useLayoutEffect(() => {
@@ -85,25 +87,31 @@ function SurveyCamera({
       refresh();
     };
     action.current('oblique');
+    const release = rememberCamera(`terrain/${siteId}`, camera, orbit.target);
+    orbit.update();
+    refresh();
     orbit.addEventListener('change', refresh);
     const observer = new ResizeObserver(refresh);
     observer.observe(gl.domElement);
     return () => {
+      release();
       action.current = null;
       observer.disconnect();
       orbit.removeEventListener('change', refresh);
       orbit.dispose();
     };
-  }, [camera, gl, radius, elevation, action, scale, north, invalidate]);
+  }, [camera, gl, radius, elevation, action, scale, north, invalidate, siteId]);
   return null;
 }
 
 export function SurveyStage({
+  siteId,
   survey,
   mode,
   hidden,
   action,
 }: {
+  siteId: string;
   survey: Survey;
   mode: TerrainMode;
   hidden: boolean;
@@ -133,6 +141,7 @@ export function SurveyStage({
             <hemisphereLight args={['#fff0da', '#acc5da', 1.58]} />
             <directionalLight color="#ffedd6" intensity={1.85} position={[-6, 8, 4]} />
             <SurveyCamera
+              siteId={siteId}
               radius={survey.radius}
               elevation={elevation}
               action={action}

@@ -36,6 +36,32 @@ With a card focused, use Left/Right or Home/End to move between realms and Enter
 The `panels` browser suite exercises the selectors and resets across all Test Realms.
 The `controls` suite checks the Main HUD, arena encounters, on-foot controls and chamber shortcuts.
 
+## Test Realm links
+
+In development, the address bar follows your Test Realm selection. Refresh to see a change,
+bookmark the URL or share it with another developer running the same checkout. Back and
+Forward revisit earlier selections. Exit the lab to clear its parameters. The Main Universe
+keeps its normal launcher and saves. Production ignores Test Realm links.
+
+- [3D showroom](http://127.0.0.1:43170/?realm=assets&tab=models&asset=aster-wayfarer)
+- [Eclipse approach](http://127.0.0.1:43170/?realm=assets&tab=architecture&category=Space+Stations&asset=eclipse)
+- [Pip walking in profile](http://127.0.0.1:43170/?realm=assets&tab=characters&actor=crew-pip&mode=Profile&clip=Walk)
+- [Two sandbox asteroids](http://127.0.0.1:43170/?realm=sandbox&scenario=field&asteroids=2)
+
+Flight links repeat the **applied** scenario, including any time, altitude, heading or debris
+overrides. They start offline. Current flight progress, multiplayer connections and unsaved
+edits stay out of the link. If an asset disappears, the catalogue falls back to a valid
+selection. An unavailable scenario returns to the picker.
+
+Inspection cameras are saved separately in tab storage. Return to a model, part, character
+view, station or city bookmark, terrain survey or landing spot to restore its framing.
+Use **Reset scenario**, **Reset stage**, **Reset view** or **Reset spot** for the default
+framing. In Flight & Ship Laboratory, **Restore flight camera** clears the hull inspection.
+If storage is blocked, the URL still restores the selection.
+
+The `links` browser suite checks refresh across the flight labs, asset history, a rotated
+and zoomed kit, invalid scenarios and Main isolation.
+
 ## Set up and fly
 
 Expand **Test controls** at the top of any Test Realm to switch scenarios, reset the active
@@ -169,7 +195,9 @@ Exit, select Gate 01 Lounge on the minimap and check the route to the east lifts
 The **Solara Orbital · Gate 01** start opens in the lounge. Inspect the freight
 case and face the crew to talk with **E**. **Esc** leaves the conversation.
 
-Reload in the same tab, reopen **Assets → Characters** and choose **Resume parked visit**.
+Reload **Landed P-8**, **Worn P-8** or **Lounge visit** in the same tab to resume a saved
+Manta Pad 01 visit automatically. After leaving the lab, open **Assets → Characters**
+and choose **Resume parked visit**.
 A fresh Manta Pad 01 landing replaces the previous orbital visit. Taking off there
 clears it. The field and all surface pad lab starts have no resume record. A blocked model load
 leaves the pilot seated. **F** retries the load. With tab storage disabled, boarding still

@@ -8,6 +8,7 @@ import type { Viewpoint } from '@/engine/realms/structureSites';
 import { orbitalGates, trackedService } from '@/engine/stations/orbitalTraffic';
 import { portPose, stationPose } from '@/engine/stations/stationGeometry';
 import type { StationBox } from '@/engine/stations/stationTypes';
+import { rememberCamera } from '@/features/assets/inspectionCamera';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { SurfaceInspectionContext } from '@/features/planets/rendering/surfaceInspection';
 import type { NoclipSpeeds } from './useNoclipSpeed';
@@ -15,6 +16,7 @@ import type { NoclipSpeeds } from './useNoclipSpeed';
 // Run after both pilot cameras and before projected-size selection. The inspection
 // camera and its controls stay local even when the floating origin changes.
 export function SiteCamera({
+  cameraKey,
   session,
   snapshot,
   view,
@@ -25,6 +27,7 @@ export function SiteCamera({
   boxes,
   portFrame = false,
 }: {
+  cameraKey: string;
   portFrame?: boolean;
   session: FlightSession;
   view: Viewpoint;
@@ -55,6 +58,7 @@ export function SiteCamera({
     orbit.minDistance = 1.5;
     orbit.maxDistance = Math.max(1850, local.position.distanceTo(orbit.target) * 1.6);
     orbit.maxPolarAngle = station?.surfaceAnchor ? Math.PI * 0.499 : Math.PI;
+    const release = rememberCamera(cameraKey, local, orbit.target);
     orbit.update();
     controls.current = orbit;
     snapshot.current = () => ({
@@ -63,11 +67,12 @@ export function SiteCamera({
       target: orbit.target.toArray(),
     });
     return () => {
+      release();
       snapshot.current = null;
       orbit.dispose();
       controls.current = null;
     };
-  }, [view, element, local, station, snapshot]);
+  }, [view, element, local, station, snapshot, cameraKey]);
   useFrame(({ camera }, dt) => {
     const root = frame.current;
     if (!station || !port || !root || !(camera instanceof PerspectiveCamera)) return;

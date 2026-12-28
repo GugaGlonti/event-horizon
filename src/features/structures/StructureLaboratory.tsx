@@ -25,6 +25,8 @@ import { portVariant } from '@/engine/stations/portModules';
 import { place } from '@/engine/stations/structureFrame';
 import { type Assembly, joinKits } from '@/engine/stations/structureKit';
 import { structureWalk } from '@/engine/stations/structureWalk';
+import { indexIn, option, useAssetLink, useAssetParams } from '@/features/assets/assetLinks';
+import { InspectionKey, resetCamera } from '@/features/assets/inspectionCamera';
 import { UsageButton } from '@/features/assets/UsagePanel';
 import { interiorKits, propKits } from '@/features/assets/usage';
 import { LabSelector, panelInput, TestRealmPanel } from '@/features/realms/TestRealmPanel';
@@ -41,7 +43,7 @@ import { buildKitModels } from './kitAssembly';
 import type { KitSpec } from './kitSpec';
 import { CatalogueList, CatalogueToggle, LabCatalogue } from './LabCatalogue';
 import { LabReadout } from './LabReadout';
-import { type Category, LabTabs } from './LabTabs';
+import { type Category, LabTabs, tabs } from './LabTabs';
 import { Outlook } from './Outlook';
 import type { Models } from './passengerParts';
 import { plateFinish } from './plateFinish';
@@ -254,31 +256,60 @@ export function StructureLaboratory({
   onLeave: () => void;
   target: UsageTarget | undefined;
 }) {
-  const [category, setCategory] = useState<Category>('Kits');
+  const params = useAssetParams('architecture');
+  const [category, setCategory] = useState<Category>(
+    () => option(tabs, params.get('category')) ?? 'Kits',
+  );
+  const [initial] = useState(() => {
+    const id = params.get('asset');
+    const choices = subset(category);
+    const kit = kits.find((k) => k.id === id && (!choices || choices.some((c) => c.kit === id)));
+    const variant = kit ? indexIn(kit.variants, params.get('variant')) : 0;
+    const linked = category === 'Assemblies';
+    return {
+      kit: kit?.id ?? choices?.[0]?.kit ?? '01',
+      variant,
+      tour: assemblies.find((a) => a.id === id)?.id ?? 'terminal',
+      mode:
+        option(linked ? modes.slice(2) : modes, params.get('mode')) ??
+        (linked ? 'Layout' : 'Exploded'),
+      site: id || undefined,
+    };
+  });
   const [back, setBack] = useState<InspectionReturn | null>(null);
   const [jump, setJump] = useState(0);
-  const [initialSpot, setInitialSpot] = useState('');
-  const [kit, setKit] = useState('01');
-  const [tour, setTour] = useState('terminal');
-  const [city, setCity] = useState('helios');
-  const [host, setHost] = useState('landing-studio');
-  const [station, setStation] = useState('orbital');
-  const [mode, setMode] = useState<Mode>('Exploded');
+  const [initialSpot, setInitialSpot] = useState(params.get('port') ?? '');
+  const [kit, setKit] = useState(initial.kit);
+  const [tour, setTour] = useState(initial.tour);
+  const [city, setCity] = useState((category === 'Cities' && initial.site) || 'helios');
+  const [host, setHost] = useState(
+    (category === 'Landing Spots' && initial.site) || 'landing-studio',
+  );
+  const [station, setStation] = useState(
+    (category === 'Space Stations' && initial.site) || 'orbital',
+  );
+  const [mode, setMode] = useState<Mode>(initial.mode);
   const [revision, setRevision] = useState(0);
   function chooseMode(next: Mode) {
     setPart(null);
     setMode(next);
   }
-  const [style, setStyle] = useState<Style>('Signature');
-  const [light, setLight] = useState<Lighting>('Daylight');
+  const [style, setStyle] = useState<Style>(
+    () => option(styles, params.get('style')) ?? 'Signature',
+  );
+  const [light, setLight] = useState<Lighting>(
+    () => option(lights, params.get('light')) ?? 'Daylight',
+  );
   const [images, setImages] = useState<Thumbnails>({});
-  const [part, setPart] = useState<string | null>(null);
+  const [requestedPart, setPart] = useState(params.get('part'));
   const filter = subset(category);
   const selected = category === 'Assemblies' ? tour : kit;
   const selectKit = category === 'Assemblies' ? setTour : setKit;
-  const [variant, setVariant] = useState(0);
-  const [elevator, setElevator] = useState(() => optionsFor(0));
-  const [start, setStart] = useState(0);
+  const [variant, setVariant] = useState(initial.variant);
+  const [elevator, setElevator] = useState(() =>
+    optionsFor(initial.kit === '26' ? initial.variant : 0),
+  );
+  const [section, setStart] = useState(() => Number(params.get('section')));
   const [stats, setStats] = useState(false);
   const example = assemblies.find((a) => a.id === selected);
   const wheel = selected === 'wheel';
@@ -384,11 +415,31 @@ export function StructureLaboratory({
     return single.site ? destination('sample', [instance('sample', single)]) : joinKits([single]);
   }, [destinationTab, example, spec, walls, gated, variant, elevator]);
   const plan = assembly?.sections[0]?.plan;
+  const start = assembly?.sections[section] ? section : 0;
   const { speeds, selector } = useNoclipSpeed(
     destinationTab,
     assembly?.sections[start]?.plan.width ?? 0,
   );
   const parts = linked || !plan ? [] : variantParts(spec, plan);
+  const part = preview && requestedPart && parts.includes(requestedPart) ? requestedPart : null;
+  const cameraKey = linked
+    ? `assembly/${tour}/${mode}/${mode === 'Noclip' ? start : 0}`
+    : `kit/${kit}/${variant}/${mode}/${part ?? ''}`;
+  useAssetLink(
+    'architecture',
+    destinationTab
+      ? null
+      : {
+          category,
+          asset: selected,
+          mode,
+          part,
+          section: linked ? start : undefined,
+          variant: linked ? undefined : variant,
+          style: style === 'Signature' ? undefined : style,
+          light: light === 'Daylight' ? undefined : light,
+        },
+  );
   const available = linked ? modes.slice(2) : modes;
   const follow = useEffectEvent(navigate);
   useLayoutEffect(() => {
@@ -528,7 +579,7 @@ export function StructureLaboratory({
                     onChange={(next) => chooseMode(next as Mode)}
                     onReset={() => {
                       setError('');
-                      setPart(null);
+                      resetCamera(cameraKey);
                       setRevision((value) => value + 1);
                     }}
                   >
@@ -706,21 +757,23 @@ export function StructureLaboratory({
                         setError('Graphics context lost. Reopen the laboratory.')
                       }
                     >
-                      <Stage
-                        speeds={speeds}
-                        mode={mode}
-                        spec={spec}
-                        linked={linked}
-                        start={start}
-                        stats={stats}
-                        assembly={assembly}
-                        part={part}
-                        style={style}
-                        light={light}
-                        diagnostics={diagnostics}
-                        onImages={setImages}
-                        onError={setError}
-                      />
+                      <InspectionKey.Provider value={cameraKey}>
+                        <Stage
+                          speeds={speeds}
+                          mode={mode}
+                          spec={spec}
+                          linked={linked}
+                          start={start}
+                          stats={stats}
+                          assembly={assembly}
+                          part={part}
+                          style={style}
+                          light={light}
+                          diagnostics={diagnostics}
+                          onImages={setImages}
+                          onError={setError}
+                        />
+                      </InspectionKey.Provider>
                     </SceneCanvas>
                   </SceneErrorBoundary>
                   <p id="scene-instructions" className="sr-only">

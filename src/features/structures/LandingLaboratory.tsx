@@ -27,6 +27,8 @@ import {
 import { portVariant } from '@/engine/stations/portModules';
 import type { DockingPortDefinition, LandingGuide } from '@/engine/stations/stationTypes';
 import type { Position3 } from '@/engine/world/worldTypes';
+import { indexIn, option, useAssetLink, useAssetParams } from '@/features/assets/assetLinks';
+import { resetCamera } from '@/features/assets/inspectionCamera';
 import { UsageButton } from '@/features/assets/UsagePanel';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { guidanceParts } from '@/features/stations/landingPaint';
@@ -45,6 +47,7 @@ const field =
   'w-full block bg-[#0b212a] border-b border-[#598880] text-[#ffedcc] px-2 py-1.5 focus-visible:outline-2 focus-visible:outline-focus';
 const title = 'uppercase text-[#9dc9c1] tracking-[.14em] text-[.89em]';
 const section = 'space-y-2 border-t border-[#29484b] py-3';
+const landingModes = ['Inspect', 'Boarding', 'Approach'] as const;
 const models = Object.keys(SHIP_MODELS) as ShipModelId[];
 const number = (n: number) => String(Number(n.toFixed(2)));
 const triple = (v: Position3) => v.map(number).join('  ·  ');
@@ -145,9 +148,12 @@ type Props = {
   speeds: NoclipSpeeds;
 };
 export default function LandingLaboratory(props: Props) {
-  const site = landingSites.find((s) => s.id === props.host);
+  const params = useAssetParams('architecture', 'Landing Spots');
+  const site = landingSites.find((s) => s.id === props.host) ?? landingSites[0];
   if (!site) throw Error('Missing landing site');
-  const [model, setModel] = useState<ShipModelId>(STARTER_MODEL);
+  const [model, setModel] = useState<ShipModelId>(
+    () => option(models, params.get('hull')) ?? STARTER_MODEL,
+  );
   const [spot, setSpot] = useState(props.initialSpot);
   const port = site.station.ports.find((p) => p.id === spot) ?? site.station.ports[0];
   if (!port) throw Error('Missing landing spot');
@@ -183,13 +189,20 @@ function Workbench({
   setModel: (id: ShipModelId) => void;
   setSpot: (id: string) => void;
 }) {
+  const params = useAssetParams('architecture', 'Landing Spots');
+  const [linked] = useState(
+    () => params.get('asset') === site.id && params.get('port') === original.id,
+  );
   const [port, setPort] = useState(original);
   const [catalogue, setCatalogue] = useState(true);
-  const [mode, setMode] = useState<LandingMode>('Inspect');
+  const [mode, setMode] = useState<LandingMode>(
+    () => (linked && option(landingModes, params.get('mode'))) || 'Inspect',
+  );
   const [editing, setEditing] = useState(false);
-  const [light, setLight] = useState<SiteLight>('Day');
+  const [light, setLight] = useState<SiteLight>(
+    () => (linked && option(siteLights, params.get('light'))) || 'Day',
+  );
   const [layersOn, setLayers] = useState(defaultLayers);
-  const [camera, setCamera] = useState(0);
   const [revision, restart] = useState(0);
   const active = useRef<FlightSession | null>(null);
   const inputModality = useLabSelect();
@@ -232,6 +245,17 @@ function Workbench({
       ),
     ] as const;
   }, [port, bounds]);
+  const [camera, setCamera] = useState(() => (linked ? indexIn(views, params.get('bookmark')) : 0));
+  const cameraKey = `pad/${site.id}/${original.id}/${camera}`;
+  useAssetLink('architecture', {
+    category: 'Landing Spots',
+    asset: site.id,
+    port: original.id,
+    mode,
+    hull: model,
+    light: light === 'Day' ? undefined : light,
+    bookmark: camera,
+  });
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || active.current?.visit?.focus)
@@ -256,6 +280,8 @@ function Workbench({
     return () => document.removeEventListener('keydown', key);
   }, [inspect, hidden, setHidden, onLeave, editing]);
   function reset() {
+    resetCamera(cameraKey);
+    resetCamera(`pad/${site.id}/${original.id}/0`);
     setPort(original);
     setEditing(false);
     setGuide(defaults);
@@ -345,6 +371,7 @@ function Workbench({
           {run ? (
             <SceneErrorBoundary key={[model, mode, revision, light].join('/')}>
               <SiteScene
+                cameraKey={cameraKey}
                 landing={{ run, guide, ...layersOn }}
                 site={site}
                 speeds={speeds}
@@ -499,7 +526,7 @@ function Workbench({
       </div>
       {!hidden && (
         <footer className="flex items-center gap-2 py-2 text-[.94em]">
-          {(['Inspect', 'Boarding', 'Approach'] as const).map((m) => (
+          {landingModes.map((m) => (
             <button
               type="button"
               key={m}

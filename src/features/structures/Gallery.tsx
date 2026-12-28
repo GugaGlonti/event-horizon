@@ -1,11 +1,12 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Box3, type Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { WalkingKeyboard } from '@/engine/input/WalkingKeyboard';
 import type { Box } from '@/engine/physics/capsule';
 import { focalPixels } from '@/engine/rendering/renderLod';
 import type { Assembly, Point } from '@/engine/stations/structureKit';
 import type { StructureRun } from '@/engine/stations/structureWalk';
+import { InspectionKey, rememberCamera } from '@/features/assets/inspectionCamera';
 import { halfTurn, type Shop } from './fabrication';
 import type { galleryFinish } from './galleryLighting';
 import { assemble, type Built } from './kitAssembly';
@@ -219,6 +220,7 @@ export function NoclipCamera({
   ring: Point | undefined;
 }) {
   const { camera } = useThree();
+  const key = useContext(InspectionKey);
   const keys = useMemo(() => new WalkingKeyboard(true), []);
   useEffect(() => keys.listen(), [keys]);
   useLayoutEffect(() => {
@@ -242,7 +244,8 @@ export function NoclipCamera({
       camera.fov = 57;
       camera.updateProjectionMatrix();
     }
-  }, [camera, x, y, z, inside, turn, span, ring]);
+    return rememberCamera(key, camera);
+  }, [camera, x, y, z, inside, turn, span, ring, key]);
   useFrame((_, elapsed) => {
     const k = keys.sample(),
       dt = Math.min(0.1, elapsed);
