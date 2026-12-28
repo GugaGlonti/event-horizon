@@ -108,7 +108,9 @@ export function guideSections(station: string, sources: readonly SourceRange[]):
       : station === walkingPorts.eclipse.station
         ? 'berths'
         : 'dock';
-  return sources.map(({ start }, i) => ({ id: i === 0 ? 'hangar' : outside, start }));
+  const first = sources[0]?.id.split('#')[1];
+  const next = sources.find((s) => s.id.split('#')[1] !== first);
+  return [{ id: 'hangar', start: 0 }, ...(next ? [{ id: outside, start: next.start }] : [])];
 }
 export const solarOwner = 'urbanLandmark/Solar observatory#solar';
 
@@ -242,6 +244,10 @@ class Shell {
 
 const identity = new Matrix4();
 export class Survey {
+  readonly sourcesOnly: boolean;
+  constructor(sourcesOnly = false) {
+    this.sourcesOnly = sourcesOnly;
+  }
   private shell = new Shell();
   private entries = new Map<string, Placement>();
   private a = new Vector3();
@@ -253,12 +259,20 @@ export class Survey {
   record(source: Source) {
     let entry = this.entries.get(source.id);
     if (!entry) {
-      entry = { ...source, bounds: new Box3(), triangles: 0, coverage: 0 };
+      entry = {
+        ...source,
+        bounds: new Box3(),
+        triangles: this.sourcesOnly ? null : 0,
+        coverage: this.sourcesOnly ? null : 0,
+      };
       this.entries.set(source.id, entry);
     } else if (
       entry.area !== source.area ||
       entry.origin !== source.origin ||
-      entry.family !== source.family
+      entry.family !== source.family ||
+      entry.instances !== source.instances ||
+      entry.kit?.id !== source.kit?.id ||
+      entry.kit?.variant !== source.kit?.variant
     ) {
       throw Error(`Conflicting architecture owners for ${source.id}`);
     }
@@ -267,6 +281,7 @@ export class Survey {
   add(source: Source, g: BufferGeometry, matrix = identity, start = 0, end = geometryCount(g)) {
     if (start === end) return;
     const entry = this.record(source);
+    if (this.sourcesOnly) return;
     const points = g.getAttribute('position'),
       indices = g.index;
     if (!points || start < 0 || end > geometryCount(g) || start % 3 || end % 3)

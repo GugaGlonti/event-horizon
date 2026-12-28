@@ -20,6 +20,9 @@ const pairs = [
   ['Garden court', ['habitat', 'lowrise']],
   ['Works', ['industrial', 'reactor']],
 ] as const;
+export function frontage(template: string) {
+  return pairs.find(([, templates]) => templates.some((t) => t === template))?.[0];
+}
 const pavement = 'Pavement';
 const width = 62,
   length = 118,

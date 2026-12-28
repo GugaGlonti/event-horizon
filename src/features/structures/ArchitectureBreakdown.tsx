@@ -138,7 +138,12 @@ export function ArchitectureBreakdown({
         ? '18'
         : null;
   const select = (key: string, label: string, items: Placement[]) => {
-    if (items.length === 1 && items[0] && label !== items[0].family)
+    if (
+      items.length === 1 &&
+      items[0] &&
+      label !== items[0].family &&
+      !label.startsWith(`${items[0].family} · `)
+    )
       label = `${items[0].family} · ${label}`;
     choose({ key, label, ids: items.map((p) => p.id) });
     setDetail(false);
@@ -204,7 +209,9 @@ export function ArchitectureBreakdown({
             </span>
             <span className="flex justify-between gap-1 text-[.91em] text-[#9ebbbd]">
               <span>
-                {metric === 'instances' ? families(items) : `${number(items.length)} placed`}
+                {metric === 'instances'
+                  ? families(items)
+                  : `${number(shares(items, 'instances').total)} placed`}
               </span>
               <span>
                 {value}
@@ -251,7 +258,11 @@ export function ArchitectureBreakdown({
               {metric === 'coverage' ? '≈ ' : ''}
               {number(total)} {unit[metric]}
             </strong>
-            <span>{metric === 'instances' ? families(rows) : `${number(rows.length)} placed`}</span>
+            <span>
+              {metric === 'instances'
+                ? families(rows)
+                : `${number(shares(rows, 'instances').total)} placed`}
+            </span>
           </div>
           <div
             className="mt-2 mb-1 flex h-2.5 shrink-0 overflow-hidden bg-[#2b4449]"
@@ -286,7 +297,7 @@ export function ArchitectureBreakdown({
               <p>
                 One placement per named assembly or independent fixture. Full builder triangles
                 count every placement once. Imported assets use LOD0. Missing geometry has no
-                coverage estimate. Excludes actors, temporary equipment, moving mechanisms,
+                coverage estimate. Excludes actors, temporary equipment, visit-only mechanisms,
                 landscaping, terrain and effects. The scene streams detail normally.
               </p>
               <p className="pt-2">

@@ -109,7 +109,7 @@ function urbanSource(id: string, cityId: string, area: string): Source {
       area,
       { id: family, variant, ...(transit ? { adapted: true } : {}) },
       'Authored',
-      transit ? 'Platform plates' : (kits.find((k) => k.id === family)?.name ?? family),
+      transit ? 'Platform plates' : family === '06' ? 'Waiting bank' : 'Street shelter',
       file,
     );
   }
@@ -291,6 +291,10 @@ function panels(s: Survey, source: Source, items: { matrix: Matrix4 }[], frame: 
 async function landmark(s: Survey, sources: [Source, Matrix4][], id: string) {
   const asset = productionAsset(id),
     lod = asset.lods[0];
+  if (s.sourcesOnly) {
+    for (const [source] of sources) s.record({ ...source, file: asset.source, modelId: asset.id });
+    return;
+  }
   if (!lod) throw Error('Missing reference LOD');
   const plain = new MeshBasicMaterial();
   const models: Mesh[] = [];
@@ -311,7 +315,7 @@ async function landmark(s: Survey, sources: [Source, Matrix4][], id: string) {
     const complete =
       models.reduce((sum, m) => sum + geometryCount(m.geometry) / 3, 0) === lod.triangles;
     for (const [original, frame] of sources) {
-      const source = { ...original, file: asset.source };
+      const source = { ...original, file: asset.source, modelId: asset.id };
       if (complete) {
         for (const mesh of models)
           s.add(source, mesh.geometry, new Matrix4().multiplyMatrices(frame, mesh.matrixWorld));
@@ -649,7 +653,7 @@ async function district(s: Survey, base: Matrix4, city: SettlementDefinition, st
   }
 }
 
-export async function inventory(site: Site) {
+export async function inventory(site: Site, sourcesOnly = false) {
   const { station, system } = site;
   const pad = station.ports[0];
   if (!pad) throw Error('Missing inspection berth');
@@ -657,7 +661,7 @@ export async function inventory(site: Site) {
     .find((b) => b.id === station.parentId)
     ?.settlements?.find((c) => `${c.id}-spaceport` === station.id);
   const frame = new Matrix4().makeTranslation(-pad.position[0], -pad.position[1], -pad.position[2]);
-  const s = new Survey();
+  const s = new Survey(sourcesOnly);
   if (city) port(s, frame, station, pad.position[2]);
   else if (orbitalSite(site.id)) await orbital(s, frame, site.id);
   else orbitalExterior(s, frame, station);

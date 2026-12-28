@@ -1,5 +1,12 @@
 import type { LandingGuide } from '@/engine/stations/stationTypes';
 
+export const guidanceParts = {
+  marks: 'Landing marks',
+  approach: 'Approach lights',
+  number: 'Pad number',
+  signal: 'Occupancy signal',
+} as const;
+
 export type Stripe = (x: number, z: number, width: number, depth: number, yaw?: number) => void;
 
 export function landingPaint(
@@ -7,6 +14,7 @@ export function landingPaint(
   paint: Stripe,
   approach: Stripe,
   signal: Stripe,
+  number: Stripe = paint,
 ) {
   for (const side of [-1, 1]) {
     if (guide.marks)
@@ -28,14 +36,14 @@ export function landingPaint(
         [64, 0],
         [8, 1],
       ] as const)
-        if (mask & bit) paint(x, -6.8 + dz, 0.94, 0.14);
+        if (mask & bit) number(x, -6.8 + dz, 0.94, 0.14);
       for (const [bit, dx, dz] of [
         [2, 1, -1],
         [4, 1, 1],
         [16, -1, 1],
         [32, -1, -1],
       ] as const)
-        if (mask & bit) paint(x + dx * 0.46, -6.8 + dz * 0.5, 0.14, 0.84);
+        if (mask & bit) number(x + dx * 0.46, -6.8 + dz * 0.5, 0.14, 0.84);
     }
   }
   if (guide.signal) for (const side of [-1, 1]) signal(side * 5.5, 0, 0.18, 2.4);

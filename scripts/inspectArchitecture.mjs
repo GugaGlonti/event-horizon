@@ -42,7 +42,11 @@ export async function inspectArchitecture({
       );
       if (['orbital', 'hangar', 'ring'].includes(name))
         assert(result.origins['Bespoke Architecture'] > 0);
-      else if (name !== 'residential') assert(result.origins['Modular Kits'] > 0);
+      else if (name === 'supports') {
+        // Rime's current foundations have no raised kit fascia. The synthetic
+        // raised quay in architectureBreakdown.test.ts covers that case.
+        assert.equal(result.origins['Procedural Architecture'], result.total);
+      } else if (name !== 'residential') assert(result.origins['Modular Kits'] > 0);
       assert(result.total > 0);
       measurements[metric] = result;
     }
@@ -72,7 +76,8 @@ export async function inspectArchitecture({
         );
         const ctx = new OffscreenCanvas(img.width, img.height).getContext('2d');
         ctx.drawImage(img, 0, 0);
-        const { data } = ctx.getImageData(0, 0, img.width, img.height - 60);
+        // Fractional CSS bounds can capture a one-pixel strip of the sidebar.
+        const { data } = ctx.getImageData(2, 2, img.width - 4, img.height - 62);
         let count = 0;
         for (let i = 0; i < data.length; i += 4)
           if (data[i] !== data[0] || data[i + 1] !== data[1] || data[i + 2] !== data[2]) count++;
