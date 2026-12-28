@@ -7,7 +7,13 @@ import pip from '../src/engine/characters/dialogue/pip.json' with { type: 'json'
 import { compareNetworkLighting, observeHullPrograms } from './compareNetworkLighting.mjs';
 import { engageDocking } from './engageDocking.mjs';
 import { playMainEndurance } from './mainRealmEndurance.mjs';
+import { measureExposure } from './measureExposure.mjs';
+import { playArtificialLighting } from './playArtificialLighting.mjs';
+import { playDynamicShadows } from './playDynamicShadows.mjs';
 import { playExcursions } from './playExcursions.mjs';
+import { playExposure } from './playExposure.mjs';
+import { playGalaxyLighting } from './playGalaxyLighting.mjs';
+import { playIndirectLighting } from './playIndirectLighting.mjs';
 import { driveBoostRoute, playPlanetaryRoutes } from './playtestPlanetaryRoutes.mjs';
 
 const sharedReply = pip.replies.find((reply) => reply.id === pip.hangar.replies[0]);
@@ -36,6 +42,12 @@ const suites = [
   'terrain',
   'landscapes',
   'lighting',
+  'galaxy-lighting',
+  'exposure-benchmark',
+  'atmosphere-exposure',
+  'indirect-lighting',
+  'artificial-lighting',
+  'dynamic-shadows',
   'planetary-course',
   'context-loss',
   'gameplay',
@@ -92,6 +104,7 @@ const isBenchmark =
   suite === 'crew-profile' ||
   profileExcursions ||
   suite === 'benchmark' ||
+  suite === 'exposure-benchmark' ||
   suite === 'lighting' ||
   profileHangar;
 const options = {
@@ -2021,6 +2034,18 @@ try {
     await leave(page);
     assert.deepEqual(await storage(), initial);
     report.checks.push({ full, worn: worn.hull, initialStoragePreserved: true });
+  } else if (suite === 'exposure-benchmark') {
+    await measureExposure(page, base, report, { ready, button });
+  } else if (suite === 'atmosphere-exposure') {
+    await playExposure(page, base, output, report, { enter, leave, menu, ready, button });
+  } else if (suite === 'indirect-lighting') {
+    await playIndirectLighting(page, base, output, report);
+  } else if (suite === 'artificial-lighting') {
+    await playArtificialLighting(page, base, output, report);
+  } else if (suite === 'dynamic-shadows') {
+    await playDynamicShadows(page, base, output, report);
+  } else if (suite === 'galaxy-lighting') {
+    await playGalaxyLighting(page, base, output, report);
   } else if (suite === 'lighting') {
     const lab = 'capital-lab';
     await enter(page, lab);
@@ -2932,6 +2957,9 @@ try {
           { timeout: 35000 },
         );
         await page.waitForTimeout(1500);
+        const tunnel = (await from(page)).rendering;
+        assert.equal(tunnel.exposure, 1);
+        assert.equal(tunnel.fogDensity, 0);
         await page.screenshot({ path: join(output, 'tunnel.jpg'), quality: 94, scale: 'css' });
       }
       await page.waitForFunction(
@@ -2946,12 +2974,16 @@ try {
         id,
         { timeout: 45000 },
       );
-      const { speed } = await from(page);
+      const { speed, rendering } = await from(page);
+      assert.equal(rendering.fogDensity, 0);
+      assert.ok(rendering.exposure >= 1 && rendering.exposure <= 1.32);
       assert(Math.abs(speed - 100_000) < 1, 'Expected maximum Sublight boost after arrival');
       await page.locator('meter[aria-label="Throttle"][value="1"]').waitFor({ state: 'attached' });
       await page.locator('meter[aria-label="Boost"][value="1"]').waitFor({ state: 'attached' });
       report.checks.push({
         arrival: id,
+        exposure: rendering.exposure,
+        fogDensity: rendering.fogDensity,
         speed,
         milliseconds: Math.round(performance.now() - start),
       });
@@ -3305,6 +3337,21 @@ try {
       assert.deepEqual(flightResources, []);
       report.checks.push({ device, desktopNotice: true, flightResources });
     }
+  }
+  if (
+    [
+      'atmosphere-exposure',
+      'indirect-lighting',
+      'artificial-lighting',
+      'dynamic-shadows',
+      'galaxy-lighting',
+      'hangar',
+    ].includes(suite)
+  ) {
+    assert.deepEqual(
+      report.warnings.filter((message) => message.includes('GL_INVALID_')),
+      [],
+    );
   }
   assert.deepEqual(errors, []);
   console.log(`${suite}: ${report.checks.length} recorded checks passed`);

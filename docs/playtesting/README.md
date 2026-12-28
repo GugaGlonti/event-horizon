@@ -999,6 +999,56 @@ start in **Assets → Characters** or use the Main flight replay.
 
 ### Night flight
 
+Run `npm run verify:realms -- "$url" galaxy-lighting test-results/lighting-13.10/galaxy`
+at the replay's 1280 × 720 viewport. It flies through Pelagos's shadow, then samples
+Solara Orbital and Port Helios and scrolls through their distance transitions in both
+directions. In **Assets → Architecture → Lighting**, choose **Three-quarter** on Solara or
+**Grand Capital** on Helios. Lock exposure at 1× and select Final, Direct, Indirect, Local,
+Emission or Visibility. Scroll out to 110 km. Press **I** to hide the inspector.
+The channels isolate shaded surfaces. Glass, signs, sky and other overlays can stay visible.
+Visibility combines stellar disc coverage and local occlusion. The station Night preset leaves 4% incident
+light. For totality use **Planetary Laboratory → Pelagos · cross the planetary shadow**
+and hold **W + Shift** until the star returns.
+See the [comparison record](../benchmarks/lighting-13.10.1.md) and
+[remaining test matrix](../milestones/milestone-13.10.md#test-realms).
+
+Run `npm run verify:realms -- "$url" dynamic-shadows test-results/lighting-13.10/shadows`
+to compare Solara Orbital **Elevator arcade** and Port Helios **Control tower** in
+the Assets Realm. Select **Lighting**, Day, lock exposure at 1× and toggle **Local shadows**.
+Look at the wall below the platforms and the pavement under the walkway. Direct light
+should fall while Emission stays steady. Inspect the map size, fallback reason and depth
+draws in the panel. The replay also runs a detached WebGL door and rebase check and
+loads **Silver Run** in the Planetary Laboratory. See the [shadow measurements](../benchmarks/lighting-13.10.2.md).
+
+In **Lighting**, lock exposure at 1× and toggle **Fixture spill** on the Night preset.
+Try Solara Orbital → Pad 01 and Port Helios → Boarding gallery or Arrivals. Compare the
+deck and pilot with the independent cyan guide. The **Local** view also includes older
+painted lighting and the landing spotlight. Run
+`npm run verify:realms -- "$url" artificial-lighting test-results/artificial-lighting`
+for the paired pixel checks, shutter probe and warmed hall walk. Run
+`EXCURSION=helios-emergency npm run verify:realms -- "$url" wings test-results/wing-power`
+to switch power back on and revisit the clinic. See the [fixture measurements](../benchmarks/lighting-13.10.3.md).
+
+To inspect sky and ground light, select **Indirect** in the Lighting view with exposure
+locked at 1×. Compare **Local** and **Final** at Solara Orbital → Pad 01 and Port Helios →
+Arrivals. Run `npm run verify:realms -- "$url" indirect-lighting test-results/indirect-lighting`
+for the fixed hull and shutter tests, Lyra and Pelagos starts, both layer comparisons and
+the walk through the Helios Clinic shutter. The [indirect lighting record](../benchmarks/lighting-13.10.4.md)
+includes the matching Overview bookmarks and timing conditions.
+
+The **Lighting** readout shows exposure, shelter and cloud shade. Select **Final** and
+clear **Lock exposure at 1×** to see adaptation. Isolated layers display at 1×.
+Run `npm run verify:realms -- "$url" atmosphere-exposure test-results/atmosphere-exposure`
+to fire on a practice target, dock and board in both cameras, pause on foot, sample
+twilight, descend through a storm, climb out and check the inspector. The cockpit
+visit emulates reduced motion. The `travel` suite checks tunnel and arrival exposure.
+
+Run `npm run verify:realms -- "$url" exposure-benchmark test-results/helios-timing`
+for separate 60-second stationary and walking samples at Arrivals. Set
+`EXPOSURE_SITE=solara` for the P-8 approach, landing, visit and takeoff. Use separate
+output directories and keep other browser tests stopped. The [exposure report](../benchmarks/lighting-13.10.5.md)
+describes the timing limits and before-and-after views.
+
 See the [Port Helios flight record](../milestones/milestone-10.1.md) for before-and-after views and
 timing conditions. Run `npm run verify:realms -- "$url" lighting test-results/lighting`
 to fly the night approach, take off, cross Western Ridge at dawn, observe the grid drill
