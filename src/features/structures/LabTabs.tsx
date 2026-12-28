@@ -1,6 +1,6 @@
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 
-const tabs = ['Kits', 'Assemblies', 'Cities', 'Space Stations'] as const;
+const tabs = ['Kits', 'Assemblies', 'Cities', 'Space Stations', 'Landing Spots'] as const;
 export type Category = (typeof tabs)[number];
 
 export function LabTabs({
@@ -14,7 +14,7 @@ export function LabTabs({
 }) {
   return (
     <header className="flex items-center justify-between gap-2 border-b border-[#598880] py-1">
-      <h1 className="font-bold tracking-[.18em] text-[#ffedcc] uppercase max-[940px]:tracking-normal">
+      <h1 className="font-bold tracking-[.18em] text-[#ffedcc] uppercase max-[1100px]:tracking-normal max-[900px]:max-w-24">
         Structure Laboratory
       </h1>
       <div role="tablist" aria-label="Structure categories" className="flex gap-[.6vw]">
@@ -27,7 +27,7 @@ export function LabTabs({
             aria-selected={category === tab}
             aria-controls="structure-content"
             tabIndex={category === tab ? 0 : -1}
-            className="cursor-pointer whitespace-nowrap border-b-2 border-transparent px-[1vw] py-2 tracking-widest uppercase hover:text-white focus-visible:outline-2 focus-visible:outline-focus aria-selected:border-[#ffc053] aria-selected:bg-[#382410]/70 aria-selected:text-[#ffc053]"
+            className="cursor-pointer whitespace-nowrap border-b-2 border-transparent px-[1vw] py-2 tracking-widest max-[1100px]:tracking-normal max-[1100px]:px-1 uppercase hover:text-white focus-visible:outline-2 focus-visible:outline-focus aria-selected:border-[#ffc053] aria-selected:bg-[#382410]/70 aria-selected:text-[#ffc053]"
             onKeyDown={(event) => {
               const next = (
                 {

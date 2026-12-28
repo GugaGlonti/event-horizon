@@ -35,6 +35,7 @@ import { variantParts } from './portVariants';
 import { kits, passenger } from './registry';
 import { type NoclipSpeeds, useNoclipSpeed } from './useNoclipSpeed';
 
+const LandingLaboratory = lazy(() => import('./LandingLaboratory'));
 const DestinationLaboratory = lazy(() => import('./DestinationLaboratory'));
 
 const cameraSettings = {
@@ -200,6 +201,7 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
   const [kit, setKit] = useState('01');
   const [tour, setTour] = useState('terminal');
   const [city, setCity] = useState('helios');
+  const [host, setHost] = useState('landing-studio');
   const [station, setStation] = useState('orbital');
   const [mode, setMode] = useState<Mode>('Exploded');
   const [revision, setRevision] = useState(0);
@@ -230,9 +232,14 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
   const [error, setError] = useState('');
   const preview = mode === 'Exploded' || mode === 'Assembled';
   const immersive = mode === 'Walkthrough' || mode === 'Noclip';
-  const destinationTab = category === 'Cities' || category === 'Space Stations';
+  const landingTab = category === 'Landing Spots';
+  const destinationTab = landingTab || category === 'Cities' || category === 'Space Stations';
   function change(tab: Category) {
     if (tab === category) return;
+    if (tab === 'Landing Spots') {
+      if (category === 'Cities') setHost(city);
+      if (category === 'Space Stations') setHost(station);
+    }
     if (back && tab !== back.category) setBack(null);
     setPart(null);
     setStart(0);
@@ -285,7 +292,23 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
         aria-label={category}
         className="relative flex min-h-0 flex-1 flex-col"
       >
-        {destinationTab ? (
+        {landingTab ? (
+          <Suspense fallback={<p className="m-auto">Preparing landing spots…</p>}>
+            <LandingLaboratory
+              host={host}
+              setHost={setHost}
+              hidden={hidden}
+              setHidden={setHidden}
+              speeds={speeds}
+              onLeave={onLeave}
+              openSite={(site) => {
+                if (site.category === 'Cities') setCity(site.id);
+                else setStation(site.id);
+                change(site.category);
+              }}
+            />
+          </Suspense>
+        ) : destinationTab ? (
           <Suspense fallback={<p className="m-auto">Preparing destination…</p>}>
             <DestinationLaboratory
               key={category}
@@ -293,6 +316,10 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
               speedSelector={selector}
               previous={back?.category === category ? back : null}
               clearPrevious={() => setBack(null)}
+              inspectLanding={(site) => {
+                setHost(site.id);
+                change('Landing Spots');
+              }}
               inspectKit={(id, v, prev) => {
                 change('Kits');
                 setKit(id);

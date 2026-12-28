@@ -1,0 +1,530 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
+import { walkingBerth } from '@/engine/characters/walkingPorts';
+import {
+  portFits,
+  SHIP_MODELS,
+  type ShipModelId,
+  STARTER_MODEL,
+  standardBerths,
+} from '@/engine/fleet/definitions';
+import {
+  blankStation,
+  type LandingMode,
+  landingRun,
+  landingSites,
+  placeSpot,
+} from '@/engine/realms/landingLab';
+import { resolveRealm } from '@/engine/realms/realmWorlds';
+import {
+  type Site,
+  type SiteLight,
+  siteLights,
+  sites,
+  type Viewpoint,
+  view,
+} from '@/engine/realms/structureSites';
+import type { DockingPortDefinition, LandingGuide } from '@/engine/stations/stationTypes';
+import type { Position3 } from '@/engine/world/worldTypes';
+import type { FlightSession } from '@/features/flight/FlightSession';
+import { SiteScene } from './DestinationLaboratory';
+import { inbound } from './LandingOverlay';
+import { useLabSelect } from './useLabSelect';
+import type { NoclipSpeeds } from './useNoclipSpeed';
+
+const control =
+  'cursor-pointer px-3 py-1.5 border border-[#426565] text-[#c8eee5] uppercase tracking-wide hover:bg-[#19353b] focus-visible:outline-2 focus-visible:outline-focus aria-pressed:bg-[#382410] aria-pressed:text-[#ffc053] aria-pressed:border-[#ffc053]';
+const field =
+  'w-full block bg-[#0b212a] border-b border-[#598880] text-[#ffedcc] px-2 py-1.5 focus-visible:outline-2 focus-visible:outline-focus';
+const title = 'uppercase text-[#9dc9c1] tracking-[.14em] text-[.89em]';
+const section = 'space-y-2 border-t border-[#29484b] py-3';
+const models = Object.keys(SHIP_MODELS) as ShipModelId[];
+const number = (n: number) => String(Number(n.toFixed(2)));
+const triple = (v: Position3) => v.map(number).join('  ·  ');
+const heading = (p: DockingPortDefinition) =>
+  (Math.atan2(p.orientation[1], p.orientation[3]) * 360) / Math.PI;
+const defaultLayers = { clearance: false, path: false, support: false };
+const layers = [
+  ['clearance', 'Clearance', '#ffbb52'],
+  ['path', 'Approach path', '#79d6ff'],
+  ['support', 'Walkable surfaces', '#55ffba'],
+] as const;
+const parts = [
+  ['marks', 'Marks'],
+  ['signal', 'Signal'],
+  ['approach', 'Lights'],
+  ['number', 'Number'],
+] as const;
+
+function Placement({
+  port,
+  apply,
+}: {
+  port: DockingPortDefinition;
+  apply: (port: DockingPortDefinition) => void;
+}) {
+  const [error, setError] = useState('');
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const read = (key: string) => Number(data.get(key));
+        const xyz = (prefix: string): Position3 => [
+          read(`${prefix}X`),
+          read(`${prefix}Y`),
+          read(`${prefix}Z`),
+        ];
+        try {
+          apply(placeSpot(port, xyz('Position'), read('Yaw'), xyz('Approach')));
+          setError('');
+        } catch (e) {
+          setError(String(e));
+        }
+      }}
+    >
+      {(['Position', 'Approach'] as const).map((label) => (
+        <fieldset key={label}>
+          <legend>{label} · X Y Z (m)</legend>
+          <div className="grid grid-cols-3 gap-1">
+            {['X', 'Y', 'Z'].map((axis, i) => (
+              <input
+                key={axis}
+                aria-label={`${label} ${axis}`}
+                name={label + axis}
+                type="number"
+                step="any"
+                required
+                className={`${field} min-w-0 px-1!`}
+                defaultValue={(label === 'Position' ? port.position : port.approach)[i]}
+              />
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <label className="block">
+        Yaw (°)
+        <input
+          className={field}
+          type="number"
+          step="any"
+          min="-360"
+          max="360"
+          name="Yaw"
+          required
+          defaultValue={heading(port)}
+        />
+      </label>
+      <p className="text-[#9db3b5]">
+        Only the spot moves. Walking stays within the footprint away from an entrance.
+      </p>
+      {error && <p role="alert">{error}</p>}
+      <button type="submit" className={control}>
+        Apply placement
+      </button>
+    </form>
+  );
+}
+
+type Props = {
+  host: string;
+  setHost: (id: string) => void;
+  openSite: (site: Site) => void;
+  hidden: boolean;
+  setHidden: (value: boolean) => void;
+  onLeave: () => void;
+  speeds: NoclipSpeeds;
+};
+export default function LandingLaboratory(props: Props) {
+  const site = landingSites.find((s) => s.id === props.host);
+  if (!site) throw Error('Missing landing site');
+  const [model, setModel] = useState<ShipModelId>(STARTER_MODEL);
+  const [spot, setSpot] = useState('');
+  const port = site.station.ports.find((p) => p.id === spot) ?? site.station.ports[0];
+  if (!port) throw Error('Missing landing spot');
+  return (
+    <Workbench
+      {...props}
+      key={`${site.id}/${port.id}`}
+      site={site}
+      original={port}
+      model={model}
+      setModel={setModel}
+      setSpot={setSpot}
+    />
+  );
+}
+
+function Workbench({
+  site,
+  original,
+  model,
+  setModel,
+  setSpot,
+  setHost,
+  openSite,
+  onLeave,
+  speeds,
+  hidden,
+  setHidden,
+}: Props & {
+  site: Site;
+  original: DockingPortDefinition;
+  model: ShipModelId;
+  setModel: (id: ShipModelId) => void;
+  setSpot: (id: string) => void;
+}) {
+  const [port, setPort] = useState(original);
+  const [mode, setMode] = useState<LandingMode>('Inspect');
+  const [editing, setEditing] = useState(false);
+  const [light, setLight] = useState<SiteLight>('Day');
+  const [layersOn, setLayers] = useState(defaultLayers);
+  const [camera, setCamera] = useState(0);
+  const [revision, restart] = useState(0);
+  const active = useRef<FlightSession | null>(null);
+  const inputModality = useLabSelect();
+  const snapshot = useRef<(() => Viewpoint) | null>(null);
+  const [held] = useState(() => new Set<string>());
+  const selected = site.station.ports.indexOf(original);
+  const [defaults] = useState<LandingGuide>(
+    () => site.station.guidance?.find((g) => g.portId === original.id) ?? { portId: original.id },
+  );
+  // A station may number its bays independently of the stable lease IDs.
+  const padNumber = defaults.number ?? Number(original.name.match(/\d+$/)?.[0] ?? selected + 1);
+  const [guide, setGuide] = useState(defaults);
+  const studio = site.station === blankStation;
+  const inspect = mode === 'Inspect';
+  const ship = SHIP_MODELS[model];
+  const bounds = port.clearance ?? standardBerths[port.kind];
+  const fits = portFits(model, port.kind, port.clearance);
+  const prepared = useMemo(() => {
+    const lab = resolveRealm('structure-lab', true);
+    if (!lab) throw Error('Lab unavailable');
+    try {
+      const run = landingRun(lab, site, port, model, mode, light);
+      const system = run.realm.systems.find((s) => s.id === site.system.id);
+      return { run, connected: !!walkingBerth(run.station.id, port.id, system)?.site.entrance };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : String(e) };
+    }
+  }, [site, port, model, mode, light]);
+  const views = useMemo(() => {
+    const a = inbound(port);
+    return [
+      view('Orbit', [9, 6.6, 11], [0, -0.35, 0], 39),
+      view('Top', [0, Math.max(bounds[0], bounds[2]) * 1.5, 0.001], [0, 0, 0], 44),
+      view('Side', [19, 1.3, 0], [0, 0, 0], 36),
+      view(
+        'Lane',
+        [a.x + 0.33 * a.length(), a.y + Math.max(14, 0.35 * a.length()), a.z + 0.4 * a.length()],
+        [a.x * 0.5, a.y * 0.5, a.z * 0.5],
+        49,
+      ),
+    ] as const;
+  }, [port, bounds]);
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || active.current?.visit?.focus)
+        return;
+      if (e.target instanceof HTMLElement && e.target.matches('input,select,textarea')) {
+        e.stopPropagation();
+        return;
+      }
+      if (e.code === 'Escape' || e.code === 'KeyI') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.repeat) return;
+        if (hidden || e.code === 'KeyI') setHidden(!hidden);
+        else if (editing) setEditing(false);
+        else if (!inspect) setMode('Inspect');
+        else onLeave();
+        return;
+      }
+      if (inspect || ['KeyM', 'KeyY', 'KeyO'].includes(e.code)) e.stopPropagation();
+    }
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [inspect, hidden, setHidden, onLeave, editing]);
+  function reset() {
+    setPort(original);
+    setEditing(false);
+    setGuide(defaults);
+    setLayers(defaultLayers);
+    setCamera(0);
+    setMode('Inspect');
+    restart((n) => n + 1);
+  }
+  const run = prepared.run;
+  return (
+    <>
+      {!hidden && (
+        <header className="grid grid-cols-[1.65fr_1.13fr_1.3fr_.75fr_auto] items-end gap-3 py-2 text-[.93em]">
+          <label>
+            Environment
+            <select
+              {...inputModality}
+              aria-label="Environment"
+              className={field}
+              value={site.id}
+              onChange={(e) => {
+                setSpot('');
+                setHost(e.target.value);
+              }}
+            >
+              <option value={blankStation.id}>Empty spot</option>
+              {(['Space Stations', 'Cities'] as const).map((category) => (
+                <optgroup key={category} label={category}>
+                  {landingSites
+                    .filter((s) => s.category === category && s.station !== blankStation)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} · {s.system.name}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <label>
+            Landing spot
+            <select
+              {...inputModality}
+              aria-label="Landing spot"
+              className={field}
+              value={port.id}
+              onChange={(e) => setSpot(e.target.value)}
+            >
+              {site.station.ports.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Hull
+            <select
+              {...inputModality}
+              aria-label="Hull"
+              className={field}
+              value={model}
+              onChange={(e) => {
+                setModel(e.target.value as ShipModelId);
+                setMode('Inspect');
+              }}
+            >
+              {models.map((id) => (
+                <option key={id} value={id}>
+                  {SHIP_MODELS[id].name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Lighting
+            <select
+              {...inputModality}
+              aria-label="Lighting"
+              className={field}
+              value={light}
+              onChange={(e) => setLight(e.target.value as SiteLight)}
+            >
+              {siteLights.map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
+          </label>
+          <button className={control} type="button" onClick={reset}>
+            Reset spot
+          </button>
+        </header>
+      )}
+      <div className="flex flex-1 min-h-0 gap-4">
+        <div className="relative flex-1 min-w-0 overflow-hidden bg-[#081a20]">
+          {run ? (
+            <SceneErrorBoundary key={[model, mode, revision, light].join('/')}>
+              <SiteScene
+                landing={{ run, guide, ...layersOn }}
+                site={site}
+                speeds={speeds}
+                areas={[]}
+                visibility="In Context"
+                filter={null}
+                snapshot={snapshot}
+                view={views[camera] ?? views[0]}
+                mode={inspect ? 'Overview' : 'Flight'}
+                hidden={hidden}
+                active={active}
+                held={held}
+                light={light}
+                bounds={false}
+              />
+            </SceneErrorBoundary>
+          ) : (
+            <p className="p-6 text-instrument" role="alert">
+              {prepared.error}
+            </p>
+          )}
+          {!hidden && inspect && (
+            <div className="absolute left-3 top-3 flex bg-[#06141c]/90 text-[.9em]">
+              {views.map((v, i) => (
+                <button
+                  type="button"
+                  key={v.name}
+                  className={control}
+                  aria-pressed={i === camera}
+                  onClick={() => setCamera(i)}
+                >
+                  {v.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {!hidden && inspect && (
+          <aside
+            aria-label="Spot inspection"
+            className="w-[clamp(225px,23vw,370px)] overflow-y-auto pr-2 text-[.94em]"
+          >
+            <div className="flex items-center justify-between pt-2">
+              <h2 className={title}>Hull clearance</h2>
+              <span className={fits ? 'text-[#79efab]' : 'text-instrument'}>
+                {fits ? '● FITS' : '× TOO LARGE'}
+              </span>
+            </div>
+            <table className="w-full my-2 text-right tabular-nums">
+              <thead className="text-[#90aea9]">
+                <tr>
+                  <th className="text-left font-normal">Metres</th>
+                  {['W', 'H', 'L'].map((t) => (
+                    <th key={t}>{t}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {(
+                  [
+                    ['Hull', ship.dimensions],
+                    ['Spot', bounds],
+                  ] as const
+                ).map(([label, dims]) => (
+                  <tr key={label}>
+                    <th className="text-left font-normal">{label}</th>
+                    {dims.map((n, i) => (
+                      <td key={['W', 'H', 'L'][i]}>{number(n)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className={section}>
+              <h3 className={title}>Overlays</h3>
+              {layers.map(([k, label, color]) => (
+                <label key={k} className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="accent-[#ffc053]"
+                    checked={layersOn[k]}
+                    onChange={() => setLayers({ ...layersOn, [k]: !layersOn[k] })}
+                  />
+                  {label}
+                  <span className="ml-auto w-5 border-t-2" style={{ borderColor: color }} />
+                </label>
+              ))}
+            </div>
+            <div className={section}>
+              <h3 className={title}>Kit 08 · Optional guidance</h3>
+              <div className="grid grid-cols-2 gap-2">
+                {parts.map(([k, label]) => (
+                  <label key={k} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      className="accent-[#ffc053]"
+                      type="checkbox"
+                      checked={!!guide[k]}
+                      onChange={() =>
+                        setGuide({
+                          ...guide,
+                          [k]: k === 'number' ? (guide.number ? 0 : padNumber) : !guide[k],
+                        })
+                      }
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div className={section}>
+              <div className="flex items-center justify-between">
+                <h3 className={title}>Station frame</h3>
+                <button
+                  type="button"
+                  className={`${control} py-0!`}
+                  onClick={() => setEditing(!editing)}
+                >
+                  {editing ? 'Cancel' : 'Edit'}
+                </button>
+              </div>
+              {editing ? (
+                <Placement
+                  port={port}
+                  apply={(next) => {
+                    setPort(next);
+                    setEditing(false);
+                    restart((n) => n + 1);
+                  }}
+                />
+              ) : (
+                <div className="space-y-1 tabular-nums">
+                  <p>XYZ · {triple(port.position)} m</p>
+                  <p>Yaw · {number(heading(port))}°</p>
+                  <p>Approach · {triple(port.approach)} m</p>
+                  <p className="text-[#94bbb7]">
+                    {prepared.connected ? 'Station walkways connected' : 'Footprint only'}
+                    {port !== original ? ' · Draft' : ''}
+                  </p>
+                </div>
+              )}
+            </div>
+            {sites.includes(site) && (
+              <button type="button" className={control} onClick={() => openSite(site)}>
+                Open {site.category === 'Cities' ? 'city' : 'station'} ↗
+              </button>
+            )}
+          </aside>
+        )}
+      </div>
+      {!hidden && (
+        <footer className="flex items-center gap-2 py-2 text-[.94em]">
+          {(['Inspect', 'Boarding', 'Approach'] as const).map((m) => (
+            <button
+              type="button"
+              key={m}
+              disabled={!run && m !== 'Inspect'}
+              className={control}
+              aria-pressed={mode === m}
+              onClick={(event) => {
+                if (m !== 'Inspect') event.currentTarget.blur();
+                setEditing(false);
+                setMode(m);
+                restart((n) => n + 1);
+              }}
+            >
+              {m === 'Inspect' ? m : m === 'Boarding' ? 'Test boarding' : 'Test landing'}
+            </button>
+          ))}
+          <span className="ml-auto text-[#97bab7]">
+            {inspect
+              ? studio
+                ? '1 m grid · Lab only'
+                : 'Lab only · Changes reset on spot switch'
+              : 'F Exit / Board · WASD Walk · Tab Take off · Esc Inspect'}
+          </span>
+          <button type="button" className={control} onClick={() => setHidden(true)}>
+            I · Hide
+          </button>
+        </footer>
+      )}
+    </>
+  );
+}

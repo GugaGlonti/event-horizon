@@ -89,7 +89,12 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
   );
   const resources = useMemo(() => {
     const texture =
-      station.id === rime.id || site || terminalAt(station.id) ? null : stationName(station.name);
+      station.id === rime.id ||
+      site ||
+      terminalAt(station.id) ||
+      station.boxes.every((box) => box.access)
+        ? null
+        : stationName(station.name);
     return {
       boxes:
         station.type === 'surface'

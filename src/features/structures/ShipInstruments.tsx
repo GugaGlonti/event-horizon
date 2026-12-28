@@ -1,4 +1,5 @@
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { STARTER_MODEL, shipModel } from '@/engine/fleet/definitions';
 import { CollisionReadout } from '@/features/flight/components/CollisionReadout';
 import { ContextActionControl } from '@/features/flight/components/ContextActionControl';
 import { isNavigationContextAction } from '@/features/flight/contextAction';
@@ -25,7 +26,9 @@ export function ShipInstruments({ session }: { session: FlightSession }) {
   return (
     <div className="pointer-events-none absolute inset-0 text-xs">
       <div className="absolute top-3 left-3 border-l-2 border-instrument bg-black/75 px-3 py-2 uppercase tracking-wider tabular-nums">
-        <p className="text-instrument">P-8 Peregrine · {camera}</p>
+        <p className="text-instrument">
+          {shipModel(session.scenario?.fleetModel ?? STARTER_MODEL).name} · {camera}
+        </p>
         <p>
           {surface?.phase === 'landed' ? 'Landed' : `${Math.round(telemetry.speed)} m/s`} ·{' '}
           {Math.round(telemetry.fuel * 100)}% fuel

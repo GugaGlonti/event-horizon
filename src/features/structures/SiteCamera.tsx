@@ -22,7 +22,9 @@ export function SiteCamera({
   speeds,
   diagnostics,
   boxes,
+  portFrame = false,
 }: {
+  portFrame?: boolean;
   session: FlightSession;
   view: Viewpoint;
   snapshot: React.RefObject<(() => Viewpoint) | null>;
@@ -84,9 +86,10 @@ export function SiteCamera({
       root.quaternion.set(spin.x, spin.y, spin.z, spin.w);
       return;
     }
-    const pose = walk
-      ? portPose(session.renderWorld, station, port)
-      : stationPose(session.renderWorld, station);
+    const pose =
+      walk || portFrame
+        ? portPose(session.renderWorld, station, port)
+        : stationPose(session.renderWorld, station);
     const q = pose.orientation;
     root.quaternion.set(q.x, q.y, q.z, q.w);
     root.position.copy(pose.position).sub(session.origin.position);
@@ -111,10 +114,12 @@ export function SiteCamera({
       orbit.target.add(delta);
     }
     orbit.update();
-    delta.fromArray(port.position);
+    if (portFrame) delta.set(0, 0, 0);
+    else delta.fromArray(port.position);
     // Keep an eye above the port deck unless inspecting a lower valley or
     // foundation. Orbital bookmarks also need their full starting altitude.
-    if (station.surfaceAnchor)
+    if (portFrame) local.position.y = Math.max(-1.15, local.position.y);
+    else if (station.surfaceAnchor)
       local.position.y = Math.max(Math.min(-delta.y, orbit.target.y) + 2, local.position.y);
     local.position.clampLength(
       0,

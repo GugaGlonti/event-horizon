@@ -182,6 +182,7 @@ try {
     'Assemblies',
     'Cities',
     'Space Stations',
+    'Landing Spots',
   ]);
   assert.deepEqual(
     await choices('Construction kit'),

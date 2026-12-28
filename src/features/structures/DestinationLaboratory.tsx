@@ -35,10 +35,12 @@ import { useRenderStatsStore } from '@/stores/renderStatsStore';
 import { ArchitectureBreakdown, type Choice, useInventory } from './ArchitectureBreakdown';
 import type { Filter } from './architectureMask';
 import { locate, type Metric, type Placement } from './architectureMetrics';
+import { type LandingDisplay, LandingOverlay } from './LandingOverlay';
 import { ShipInstruments } from './ShipInstruments';
 import { SiteCamera } from './SiteCamera';
 import { SiteLayout, StreetLayout } from './SiteLayout';
 import { SiteVisibility } from './SiteVisibility';
+import { useLabSelect } from './useLabSelect';
 import type { NoclipSpeeds } from './useNoclipSpeed';
 
 const TerrainInspection = lazy(() => import('./TerrainInspection'));
@@ -80,6 +82,7 @@ interface Props {
   speedSelector: ReactNode;
   previous: InspectionReturn | null;
   clearPrevious: () => void;
+  inspectLanding: (site: Site) => void;
   inspectKit: (id: string, variant: number, prev: InspectionReturn) => void;
   category: Site['category'];
   selected: string;
@@ -96,6 +99,7 @@ export default function DestinationLaboratory({
   previous,
   clearPrevious,
   inspectKit,
+  inspectLanding,
   selected,
   select,
   hidden,
@@ -125,18 +129,7 @@ export default function DestinationLaboratory({
   const [light, setLight] = useState<SiteLight>(previous?.light ?? 'Day');
   const [revision, setRevision] = useState(0);
   const [bounds, setBounds] = useState(true);
-  const pointer = useRef(false);
-  const inputModality = {
-    onPointerDown: () => {
-      pointer.current = true;
-    },
-    onKeyDown: () => {
-      pointer.current = false;
-    },
-    onChangeCapture: (event: React.ChangeEvent<HTMLSelectElement>) => {
-      if (pointer.current) event.currentTarget.blur();
-    },
-  };
+  const inputModality = useLabSelect();
   const active = useRef<FlightSession | null>(null);
   const [held] = useState(() => new Set<string>());
   useEffect(() => {
@@ -409,6 +402,13 @@ export default function DestinationLaboratory({
             >
               Architecture Breakdown {panel ? '▴' : '▾'}
             </button>
+            <button
+              type="button"
+              className={`${button} !py-0.5`}
+              onClick={() => inspectLanding(site)}
+            >
+              Inspect landing spots ▸
+            </button>
             {category === 'Cities' && (
               <button
                 type="button"
@@ -563,7 +563,8 @@ export default function DestinationLaboratory({
   );
 }
 
-function SiteScene({
+export function SiteScene({
+  landing,
   speeds,
   filter,
   snapshot,
@@ -579,12 +580,13 @@ function SiteScene({
   held,
   bounds,
 }: {
+  landing?: LandingDisplay;
   speeds: NoclipSpeeds;
   filter: Filter | null;
   snapshot: React.RefObject<(() => Viewpoint) | null>;
   site: Site;
   areas: Scope[];
-  area: Scope;
+  area?: Scope;
   visibility: Visibility;
   view: Viewpoint;
   light: SiteLight;
@@ -611,7 +613,10 @@ function SiteScene({
   const [error, setError] = useState('');
   const piloting = mode === 'Flight';
   const walking = !piloting && 'anchor' in view;
-  const [scenario] = useState(() => siteScenario(site, piloting ? 'Flight' : view, light));
+  const [scenario] = useState(
+    () => landing?.run.scenario ?? siteScenario(site, piloting ? 'Flight' : view, light),
+  );
+  const run = landing?.run;
   const [coveredBody, revealSurface] = useState<string>();
   const body = site.station.parentId;
   const [inspection] = useState(() =>
@@ -621,7 +626,7 @@ function SiteScene({
   );
   useEffect(() => {
     if (!import.meta.env.DEV || !viewport.current) return;
-    const realm = resolveRealm('structure-lab', true);
+    const realm = run?.realm ?? resolveRealm('structure-lab', true);
     if (!realm || realm.metadata.multiplayer) throw Error('Unavailable inspection realm');
     // Let Strict Mode / Suspense discard trial mounts before allocating a live
     // session. Swapping sessions underneath an existing canvas strands terrain jobs.
@@ -632,6 +637,18 @@ function SiteScene({
       // A retained cockpit preference hides the parked hull under the inspection camera.
       if (!scenario.structureFlight) useFlightStore.setState({ cameraMode: 'chase' });
       const detach = current.attach(viewport.current);
+      if (run) {
+        const { player, stations } = current.combat.simulation;
+        const { station, port } = run;
+        const failure =
+          run.mode === 'Approach' ? stations?.request(player.id, station.id, port.id) : null;
+        const lease = stations?.leases.get(player.id);
+        if (failure || lease?.stationId !== station.id || lease.portId !== port.id) {
+          detach();
+          setError(failure || 'The selected spot could not be reserved.');
+          return;
+        }
+      }
       // Nearest-body selection runs before the first camera frame.
       inspection?.position.copy(current.viewerPosition);
       inspection?.focus.copy(current.viewerPosition);
@@ -649,7 +666,7 @@ function SiteScene({
       held.clear();
       release?.();
     };
-  }, [scenario, active, held, inspection]);
+  }, [scenario, active, held, inspection, run]);
   const diagnostics = mode === 'Diagnostics';
   return (
     <div
@@ -681,7 +698,7 @@ function SiteScene({
                     setError('Graphics context lost. Reset to reload.');
                   }}
                 >
-                  {(!!filter || visibility !== 'In Context') && (
+                  {area && (!!filter || visibility !== 'In Context') && (
                     <SiteVisibility
                       filter={filter}
                       areas={areas}
@@ -694,7 +711,8 @@ function SiteScene({
                     <SiteCamera
                       speeds={speeds}
                       snapshot={snapshot}
-                      boxes={area.boxes}
+                      portFrame={!!landing}
+                      boxes={area?.boxes ?? []}
                       session={session}
                       view={view}
                       held={held}
@@ -702,6 +720,7 @@ function SiteScene({
                       diagnostics={diagnostics && bounds}
                     />
                   )}
+                  {landing && <LandingOverlay display={landing} session={session} />}
                 </SpaceScene>
               </InspectionDetail.Provider>
             </SurfaceReadyContext.Provider>
@@ -713,11 +732,12 @@ function SiteScene({
                 Loading planetary terrain…
               </div>
             )}
+            {landing && piloting && <LandingPilot session={session} hidden={hidden} />}
             {walking && <Pilot session={session} hidden={hidden} />}
-            {!hidden && piloting && <ShipInstruments session={session} />}
+            {!landing && !hidden && piloting && <ShipInstruments session={session} />}
             {!hidden && !piloting && (
               <>
-                {diagnostics || mode === 'Lighting' ? (
+                {area && (diagnostics || mode === 'Lighting') ? (
                   <Readout area={area} session={session} diagnostics={diagnostics} light={light} />
                 ) : null}
                 <p className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap bg-black/75 px-3 py-1 text-[.85em] tracking-wide">
@@ -735,6 +755,12 @@ function SiteScene({
       )}
     </div>
   );
+}
+function LandingPilot({ session, hidden }: { session: FlightSession; hidden: boolean }) {
+  useFlightStore((s) => s.telemetry);
+  if (session.visit?.access.away || session.controller.surface.phase === 'landed')
+    return <Pilot session={session} hidden={hidden} />;
+  return hidden ? null : <ShipInstruments session={session} />;
 }
 function Pilot({ session, hidden }: { session: FlightSession; hidden: boolean }) {
   // Match FlightHud's telemetry subscription for the production prompts.
