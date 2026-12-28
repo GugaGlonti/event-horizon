@@ -67,6 +67,22 @@ function mockQueue() {
 }
 
 describe('planetary environment ownership', () => {
+  it('uses spare cache for a walking handoff without rendering speculative tiles', () => {
+    const queue = mockQueue();
+    const stream = new SceneryStream(body, queue);
+    const near = tile(1), next = tile(2), beyond = tile(3);
+    stream.update([near], 100, [next]);
+    expect(queue.jobs).toHaveLength(1);
+    queue.finish(0);
+    expect(stream.update([near], 200, [next])).toHaveLength(1);
+    queue.finish(1);
+    expect(stream.update([near], 300, [next,beyond])).toHaveLength(1);
+    expect(stream.update([next], 400).some((item) => item.tile === next && item.fade > 0)).toBe(true);
+    expect(queue.jobs[2]?.cancelled).toBe(true);
+    expect(stream.pending).toBe(0);
+    stream.dispose();
+  });
+
   it('uses the exact same regional and local identities, appearance and terrain anchors', () => {
     const region = sceneryCellAt(body.radius, lowlands, true);
     const regional = buildSceneryTile(body, { ...region, lod: 'regional' });

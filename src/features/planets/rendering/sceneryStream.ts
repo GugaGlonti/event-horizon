@@ -50,10 +50,11 @@ export class SceneryStream {
     this.generation = generation;
   }
 
-  update(tiles: readonly SceneryTile[], now: number): ReadySceneryTile[] {
+  update(tiles: readonly SceneryTile[], now: number, upcoming: readonly SceneryTile[] = []): ReadySceneryTile[] {
     const dt = Math.min(140, Math.max(0, now - this.lastTick));
     this.lastTick = now;
     const keys = new Set(tiles.map(sceneryTileKey));
+    const reserve = new Set(upcoming.map(sceneryTileKey));
     const residents = { regional: 0, local: 0 };
     for (const [key, entry] of this.entries) {
       entry.wanted = keys.has(key);
@@ -80,6 +81,7 @@ export class SceneryStream {
 
     for (const [key, entry] of this.entries) {
       if (entry.wanted) continue;
+      if (reserve.has(key) && !entry.renderable) continue;
       if (entry.cancel) {
         entry.cancel();
         entry.cancel = undefined;
@@ -125,6 +127,18 @@ export class SceneryStream {
     for (const { key, entry, priority } of queued) {
       if (this.pending >= JOB_LIMIT) break;
       this.request(key, entry, 1.15 + priority * 0.045);
+    }
+    // Warm at most one cell per tick, only with idle workers and spare cache.
+    // These records never publish, fade in or displace a required tile.
+    if (!this.pending && !queued.length) {
+      for (const tile of upcoming) {
+        const key = sceneryTileKey(tile);
+        if (residents[tile.lod] >= SCENERY_CELL_LIMIT || this.entries.has(key)) continue;
+        const entry = { tile, lastWanted: now, wanted: false, fade: 0, renderable: false };
+        this.entries.set(key, entry);
+        this.request(key, entry, 4);
+        break;
+      }
     }
     return ready;
   }

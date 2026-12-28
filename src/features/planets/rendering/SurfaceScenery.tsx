@@ -13,7 +13,7 @@ import type { WalkingPatch } from '@/engine/characters/fieldWalk';
 import { Vector3 as LogicalVector } from '@/engine/math/linear';
 import { bodyRotation, tangentFrame } from '@/engine/planetary/coordinates';
 import { environmentArt } from '@/engine/planetary/environmentArt';
-import { selectSceneryTiles } from '@/engine/planetary/sceneryCells';
+import { type SceneryTile, selectSceneryTiles } from '@/engine/planetary/sceneryCells';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import atlas from '@/features/assets/canopyAtlas.json';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -75,6 +75,7 @@ export function SurfaceScenery({
       predicted: new Vector3(),
       lastBuild: new Vector3(Infinity, Infinity, Infinity),
       projected: 0,
+      upcoming: [] as SceneryTile[],
       lastRevision: -1,
       lastAssetRevision: -1,
       wasPublishing: false,
@@ -209,6 +210,7 @@ export function SurfaceScenery({
     // Lead a descending pilot by one second and allow for nearby uphill cells.
     const radialSpeed = scratch.pilot.dot(scratch.velocity) / Math.max(1, scratch.pilot.length());
     const limit = style === 'meadow' || style === 'orchard' ? 4100 : 9500;
+    scratch.upcoming.length = 0;
     const wanted =
       altitude + Math.min(0, radialSpeed) < limit
         ? selectSceneryTiles(
@@ -218,9 +220,10 @@ export function SurfaceScenery({
             scratch.look,
             altitude,
             stream.latencyMs,
+            scratch.upcoming,
           )
         : [];
-    const ready = stream.update(wanted, now);
+    const ready = stream.update(wanted, now, scratch.upcoming);
     const quality = useSceneStore.getState().graphics;
     const projected = size.height * 0.5 * camera.projectionMatrix.elements[5];
     const publishing = batches.isPublishing(now);

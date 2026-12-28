@@ -88,6 +88,7 @@ export function selectSceneryTiles(
   look: Readonly<Vector3>,
   altitude: number,
   latencyMs = 0,
+  upcoming?: SceneryTile[],
 ) {
   const up = new Vector3().copy(eye).normalize();
   const tangent = (vector: Readonly<Vector3>) =>
@@ -121,13 +122,18 @@ export function selectSceneryTiles(
       regional,
       3,
     );
-    const ahead = nearbyCells(body.radius, toward(lead), regional, limit);
+    // Retain the next two candidates for walking-speed changes in rank. They
+    // are speculative worker input only, outside the visible selection.
+    const extra = upcoming && velocity.lengthSq() < 15 ** 2 ? 2 : 0;
+    const ahead = nearbyCells(body.radius, toward(lead), regional, limit + extra);
     const cells = new Map(current.map((cell) => [sceneryCellKey(cell), cell]));
     for (const cell of [...nearCorridor, ...farCorridor, ...ahead]) {
-      if (cells.size === limit) break;
+      if (cells.size === limit + extra) break;
       cells.set(sceneryCellKey(cell), cell);
     }
-    return [...cells.values()].map((cell) => ({ ...cell, lod }));
+    const ordered = [...cells.values()].map((cell) => ({ ...cell, lod }));
+    if (extra) upcoming?.push(...ordered.splice(limit));
+    return ordered;
   };
   return [
     ...orderedTiles('regional', 9, SCENERY_REGION_LIMIT, 2650),
