@@ -652,6 +652,12 @@ Run `npm run dev` and choose **Structure Laboratory** in the desktop realm picke
 The lab is a disposable local scene. Leaving discards the layout. Main and multiplayer
 stations keep their existing designs.
 
+Open [Landing Spots](../structure-laboratory.md#landing-spots) to inspect a bare spot
+or select a city or orbital station, berth and fleet hull. The `landing` replay
+checks placement and reset on an empty grid, flies a Manta approach and tests
+walking, reboarding and takeoff at both Manta and Helios. It also checks canvas
+cleanup and storage isolation.
+
 Choose a kit from the top selector. **Layout** switches between authored arrangements.
 **Collision** shows amber supports and green solids. In **Walkthrough**, press E at a
 nearby control. **Stats** adds WebGL draws, triangles, resident geometry and textures,
@@ -714,6 +720,7 @@ Run the last command without concurrent captures or test workers.
 node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/sites
 node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/shift-speed noclip
 node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/structure-flight flight
+node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/landing-spots landing
 node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/breakdown architecture
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 tour
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 spaceport

@@ -10,6 +10,37 @@ Kit 01 is the reference. See `galleryPlan` in `src/engine/stations/passengerGall
 See [Destination construction](destination-construction.md) for kits 18–25, the
 Expedition campus and Habitation wheel, production adapters and scale guidance.
 
+## Landing Spots
+
+Select **Landing Spots** from Kits for an empty one-metre inspection grid.
+From **Space Stations** or **Cities**, select a destination and click
+**Inspect landing spots** to keep its architecture and surroundings. The
+**Environment** list also includes smaller ports without district bookmarks.
+
+1. Choose a **Landing spot** and **Hull**. The fit check compares the hull's
+   width, height and length with the declared clearance. Use **Top** for the
+   footprint, **Side** for height and **Lane** for the approach. Drag to orbit,
+   right-drag to pan and scroll to zoom.
+2. Toggle the clearance box, approach path and walkable surfaces separately.
+   The blue path shows the entry, overhead and touchdown points. The autopilot
+   rounds the descent between them. The green outlines show support patches.
+   Collision, shutters and lifts still determine where you can walk.
+3. Switch Kit 08 marks, occupancy signal, approach lights or numbering on or
+   off. These controls affect only the selected spot's optional guidance.
+   Paint and structures built into the host stay visible.
+4. Choose **Edit** to try a position, yaw or approach point in station coordinates.
+   Enter metres and degrees. The spot must sit over a floor for a natural exit.
+   If a change moves the ship away from an authored entrance, the lab reports
+   **Footprint only**. The station, staff and walkways remain in place.
+5. **Test landing** starts at the approach and requests that exact berth through
+   the normal landing controller. **Test boarding** starts parked. Wait for
+   **F · Exit ship**, walk with WASD, and press F near the ship to reboard.
+   Tab takes off. Escape returns to inspection.
+
+**Reset spot** restores the original placement and guidance. Changing spots or
+leaving the tab discards the draft. The lab uses a disposable fleet and never
+edits the Main catalogue or opens a multiplayer room.
+
 ## Inspecting a place
 
 **Kits** contains the individual modules. **Assemblies** contains Passenger terminal,

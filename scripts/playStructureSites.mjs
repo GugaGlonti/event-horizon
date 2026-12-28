@@ -226,7 +226,80 @@ try {
     await ready();
     assert.deepEqual(await choices('City'), ['helios', 'haven', 'rime']);
   }
-  if (process.argv[4] === 'noclip') {
+  if (suite === 'landing') {
+    await ready();
+    await page.getByRole('button', { name: /Inspect landing spots/i }).click();
+    await ready();
+    assert.equal(await field('Environment').inputValue(), 'helios');
+    assert.equal((await choices('Hull')).length, 12);
+    await choose('Landing spot', 'pad-3');
+    await capture('helios-3');
+    assert.equal((await read()).berth, 'pad-3');
+    await page.getByLabel('Walkable surfaces').check();
+    await click('Top');
+    await capture('helios-support');
+    await click('Test boarding');
+    await ready();
+    const roundTrip = async (id, port) => {
+      await page.getByRole('button', { name: 'F · Exit ship' }).waitFor();
+      await page.keyboard.press('f');
+      await capture(`${id}-walking`, true);
+      assert.equal((await read()).berth, port);
+      const start = (await read()).foot;
+      await page.keyboard.down('w');
+      await page.waitForFunction(({ x, z }) => {
+        const foot = window.eventHorizonLab?.status().foot;
+        return foot && Math.hypot(foot.x - x, foot.z - z) > 0.1;
+      }, start);
+      await page.keyboard.up('w');
+      await page.keyboard.press('f');
+      await page.waitForFunction(() => window.eventHorizonLab?.status().pilot === 'seated');
+      assert.equal((await read()).berth, port);
+      await page.keyboard.press('Tab');
+      await page.waitForFunction(() => window.eventHorizonLab?.status().surface.phase !== 'landed');
+      await page.keyboard.press('Escape');
+      await ready();
+    };
+    await roundTrip('helios', 'pad-3');
+    await choose('Environment', 'landing-studio');
+    await ready();
+    await page.setViewportSize({ width: 980, height: 600 });
+    for (const name of ['Marks', 'Signal', 'Lights', 'Number']) {
+      const box = page.getByRole('checkbox', { name, exact: true });
+      assert.equal(await box.isChecked(), false);
+      await box.check();
+    }
+    await click('Edit');
+    await page.getByLabel('Yaw (°)').fill('90');
+    await click('Apply placement');
+    await capture('empty-edited');
+    await click('Reset spot');
+    await ready();
+    assert.equal(await page.getByLabel('Marks', { exact: true }).isChecked(), false);
+    await choose('Environment', 'orbital');
+    await ready();
+    await choose('Landing spot', 'hangar-5');
+    await ready();
+    await choose('Hull', 'osprey');
+    await capture('manta-osprey');
+    assert.equal((await read()).model, 'osprey');
+    await click('Test landing');
+    await page.waitForFunction(
+      () =>
+        window.eventHorizonLab?.status().scenarioId === 'landing-approach' &&
+        window.eventHorizonLab.status().padStatus === 'aligning',
+    );
+    await shot('manta-inbound');
+    await page.waitForFunction(
+      () => window.eventHorizonLab?.status().surface.phase === 'landed',
+      null,
+      { timeout: 90000 },
+    );
+    await roundTrip('manta', 'hangar-5');
+    await click('Open station ↗');
+    await ready();
+    assert.equal(await field('Station').inputValue(), 'orbital');
+  } else if (process.argv[4] === 'noclip') {
     await ready();
     await click('Noclip');
     assert.equal(await field('Shift speed').inputValue(), '25');

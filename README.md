@@ -65,7 +65,9 @@ to inspect 25 kits and five connected assemblies, including the
 and Space Stations open the real ports and their surroundings in disposable sessions.
 Select a district or facility to isolate it, compare lighting or walk its public decks.
 Choose **Noclip** for a free camera or **Flight** to pilot a Peregrine from the port.
-Press **Tab** to take off.
+Press **Tab** to take off. [Landing Spots](docs/structure-laboratory.md#landing-spots)
+lets you test an approach, exit and reboarding with any fleet hull, on the real port
+or on an empty inspection grid.
 
 ## Controls
 
