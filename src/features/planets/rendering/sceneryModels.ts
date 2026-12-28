@@ -16,34 +16,7 @@ import {
   type LoadedProductionAsset,
 } from '@/features/assets/useProductionAsset';
 
-type ModelIds = Partial<Record<SceneryKind, string>>;
-const undergrowth: ModelIds = {
-  shrub: 'willow-scrub',
-  deadwood: 'fallen-alder',
-  tuft: 'fescue',
-  flowers: 'ridge-flowers',
-};
-export const sceneryModels: Record<EnvironmentArt, ModelIds> = {
-  meadow: {
-    broadleaf: 'river-alder',
-    conifer: 'ridge-fir',
-    rock: 'moraine-boulders',
-    ...undergrowth,
-  },
-  orchard: {
-    broadleaf: 'copper-hornbeam',
-    conifer: 'ridge-fir',
-    rock: 'moraine-boulders',
-    ...undergrowth,
-  },
-  coast: { broadleaf: 'reef-palm', conifer: 'ridge-fir', rock: 'moraine-boulders', ...undergrowth },
-  bloom: { broadleaf: 'lantern-bloom', rock: 'moraine-boulders', ...undergrowth },
-  mesa: { rock: 'red-scree' },
-  glacier: { rock: 'moraine-boulders', crystal: 'blue-seracs' },
-  ember: { rock: 'basalt-outcrop' },
-  regolith: { rock: 'moraine-boulders' },
-};
-
+import { sceneryModels } from './sceneryCatalogue';
 export type SceneryModel = readonly [BufferGeometry, BufferGeometry, BufferGeometry];
 
 /** Consolidate glTF primitives for one instanced draw per family and tier. */

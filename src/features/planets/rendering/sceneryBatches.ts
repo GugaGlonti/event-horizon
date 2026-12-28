@@ -21,9 +21,10 @@ import { type SceneryInstance, type SceneryKind, sceneryFrame } from '@/engine/p
 import { range } from '@/engine/planetary/surfaceNoise';
 import { canopyImpostor } from './canopyImpostor';
 import type { resolveGraphics } from './celestialQuality';
+import { sceneryModels } from './sceneryCatalogue';
 import { createSceneryGeometry } from './sceneryGeometry';
 import { SCENERY_FAMILIES, sceneryCoverage } from './sceneryLod';
-import { type SceneryModel, sceneryModels } from './sceneryModels';
+import type { SceneryModel } from './sceneryModels';
 import { createSceneryShade, SCENERY_SHADE_LIMIT } from './sceneryShade';
 import type { ReadySceneryTile } from './sceneryStream';
 import { valleyMist, type valleyMistUniforms } from './valleyMist';
