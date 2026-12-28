@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { box } from '@/engine/characters/boardingLayout';
 import { WalkingPose } from '@/engine/characters/CharacterController';
 import { Concourse } from '@/engine/characters/concourse';
 import { BankWalk, bankFrame } from '@/engine/characters/fieldWalk';
@@ -13,7 +12,6 @@ import { surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { SYSTEMS } from '@/engine/world/systems';
 import { HangarVisit } from '@/features/characters/hangarVisit';
-import { residentDialogue } from '@/features/characters/residentDialogue';
 
 function required<T>(value: T | null | undefined) {
   if (!value) throw new Error('Missing visit fixture');
@@ -55,40 +53,20 @@ it('keeps the active speaker through a shift change and a rotated city patch', (
   }
 });
 
-it('talks away from the ship without a berth, then releases the speaker on loss of range', () => {
+it('keeps street traffic deferred when walking into a developed district', () => {
   const field = new BankWalk(body, bankFrame(body), world);
   const profile = createFleet(() => crypto.randomUUID());
   const visit = new HangarVisit(profile, null, undefined, body, { saved: null, field });
   expect(field.restoreGround(tangentFrame(radial(480)).toArray(), 0, 0)).toBe(true);
   expect(visit.access.restore({ x: 0, z: 0, pitch: 0.22, yaw: 0, orbit: 0 })).toBe(true);
-  const pilot = required(visit.access.walker);
-  visit.step(1 / 120, 4);
-  const actor = required(
-    visit.residents.current().find((a) => a.position.distanceTo(pilot.pose.position) < 12),
-  );
-  const target = actor.contact;
-  const foot = pilot.pose.position;
-  foot.copy(actor.position);
-  foot.z += 1.55;
-  pilot.pose.orbit = 0;
-  expect(visit.select()).toBe(target);
-  expect(visit.open(target, profile, null)).toBe(true);
-  expect(visit.open(target, profile, null)).toBe(false);
-  const start = actor.position.clone();
+  expect(field.current().city).toBeDefined();
   for (let i = 0; i < 180; i++) visit.step(1 / 120, 4 + i / 120);
-  expect(target.activity).toBe('converse');
-  expect(actor.position.distanceTo(start)).toBeLessThan(0.01);
-  expect(residentDialogue(target, visit).shift.match(/\d\d:\d\d/g)).toHaveLength(3);
-  foot.z += 5;
-  visit.step(1 / 120, 6);
-  expect(visit.focus).toBeNull();
-  expect(visit.result).toMatchObject({ target: target.id, verb: 'chat', outcome: 'cancelled' });
-  visit.step(1 / 120, 6.1);
-  expect(target.activity).not.toBe('converse');
-  expect(visit.open(target, profile, null)).toBe(false);
+  expect(visit.residents.current()).toEqual([]);
+  expect(visit.residents.contacts).toEqual([]);
+  expect(visit.target).toBeNull();
 });
 
-it('rejects a wall between the pilot and a worker and closes a reserved conversation', () => {
+it('keeps orbital service lanes free of resident spawns and conversation prompts', () => {
   const profile = createFleet(() => crypto.randomUUID());
   const location = required(walkingBerth('solara-orbital', 'hangar-1'));
   const visit = new HangarVisit(profile, null, undefined, body, { saved: null, world, location });
@@ -96,28 +74,15 @@ it('rejects a wall between the pilot and a worker and closes a reserved conversa
   expect(visit.access.restore({ x: 3.8, z: 4.35, pitch: 0.22, yaw: Math.PI, orbit: Math.PI })).toBe(
     true,
   );
-  for (let i = 0; i < 1200 && visit.target?.verb !== 'chat'; i++) visit.step(1 / 120, i / 120);
-  const target = required(visit.target);
-  if (target.verb !== 'chat') throw Error('Missing courier');
-  const p = required(visit.access.walker).pose.position;
-  site.obstacles.push(
-    box(
-      (p.x + target.body.center.x) / 2,
-      p.y + 0.6,
-      (p.z + target.body.center.z) / 2,
-      0.12,
-      2,
-      0.12,
-    ),
-  );
-  expect(visit.open(target, profile, null)).toBe(false);
-  site.obstacles.pop();
-  expect(visit.open(target, profile, null)).toBe(true);
-  visit.dismiss();
-  expect(visit.result).toMatchObject({ outcome: 'closed', target: target.id });
+  for (let i = 0; i < 1200; i++) visit.step(1 / 120, i / 120);
+  expect(site.residents).toEqual([]);
+  expect(visit.residents.deck).toEqual([]);
+  expect(visit.residents.contacts).toEqual([]);
+  expect(visit.target?.verb).not.toBe('chat');
+  expect(visit.entries).toContain('orbital');
 });
 
-it('keeps all eight orbital identities clear over multiple crossings', () => {
+it('keeps the dormant orbital routes clear over multiple crossings', () => {
   const site = new Concourse('orbital');
   const pop = new ResidentPopulation(site, null);
   const pilot = new WalkingPose();
@@ -131,12 +96,12 @@ it('keeps all eight orbital identities clear over multiple crossings', () => {
       }
   }
   expect(min).toBeGreaterThanOrEqual(0.96);
-  expect(new Set(pop.contacts.map((c) => c.id)).size + 2).toBe(8);
+  expect(new Set(pop.contacts.map((c) => c.id)).size).toBe(pop.deck.length);
   for (const a of pop.deck)
     expect(a.pose.travel).toBeGreaterThan(a.route.start.distanceTo(a.route.end) * 2);
 });
 
-it('releases the local speaker when a shared pilot returns to the seat', () => {
+it('keeps both shared and presented decks free of roaming residents', () => {
   const room = new MultiplayerWorld('solara');
   const player = room.addPlayer('pilot', 'Pilot');
   const sim = room.simulation;
@@ -149,18 +114,9 @@ it('releases the local speaker when a shared pilot returns to the seat', () => {
   pilot.pose.orbit = Math.PI;
   const shared = required(walkSite(sim, player.ship));
   const visit = new HangarVisit({ activeId: player.id, shared }, null, undefined, undefined);
-  for (let i = 0; i < 300 && !visit.target; i++) visit.present(walk.snapshot(), i / 30, 1 / 30);
-  const target = required(visit.target);
-  expect(target.verb).toBe('chat');
+  for (let i = 0; i < 300; i++) visit.present(walk.snapshot(), i / 30, 1 / 30);
+  expect(walk.site.station?.residents).toEqual([]);
+  expect(visit.residents.contacts).toEqual([]);
+  expect(visit.target?.verb).not.toBe('chat');
   expect(visit.access.inReach).toBe(true);
-  expect(visit.open(target, null, null)).toBe(true);
-  visit.present(walk.snapshot(), 11, 1 / 30);
-  expect(visit.focus?.target).toBe(target);
-  const state = walk.snapshot();
-  delete state.actor;
-  state.mode = 'seated';
-  state.progress = 0;
-  visit.present(state, 12, 1 / 30);
-  expect(visit.focus).toBeNull();
-  expect(visit.result?.outcome).toBe('cancelled');
 });

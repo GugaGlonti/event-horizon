@@ -106,9 +106,7 @@ describe('resident navigation', () => {
     const site = new Concourse('orbital', 'crowded');
     const people = new ResidentPopulation(site, null);
     people.step(10, 1 / 120, new WalkingPose());
-    expect(people.contacts).toHaveLength(6);
-    expect(new Set(people.contacts.map((c) => c.id)).size).toBe(6);
-    expect(new Set(people.contacts.map((c) => c.name)).size).toBe(6);
+    expect(people.contacts).toHaveLength(0);
   });
 });
 

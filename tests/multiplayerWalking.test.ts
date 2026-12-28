@@ -216,7 +216,7 @@ it('holds the shared Haven shutter through reconnect and restores collision afte
       world.step();
     }
   };
-  // The doorway and its worker are never writable through walking inputs.
+  // The doorway and the legacy attendant field are server-owned.
   expect(guest.inputs.accept({ ...neutralInput(1), walk: { ...neutralWalk, shutter: 1 } })).toBe(
     false,
   );
@@ -232,10 +232,7 @@ it('holds the shared Haven shutter through reconnect and restores collision afte
   expect(left.fraction).toBe(1);
   expect(Math.abs(b.pose.position.z - right.location.z)).toBeLessThan(0.25);
   expect(b.canStand()).toBe(true);
-  expect(left.attendant.yielding).toBe(true);
-  expect(left.attendant.offset).toBeCloseTo(right.attendant.offset);
-  expect(left.attendant.travel).toBe(right.attendant.travel);
-  expect(Math.abs(right.attendant.offset)).toBeGreaterThan(2.5);
+  expect(right.obstacles).not.toContain(right.attendant.body);
   expect(world.pilotAction(guest.id, board)).toBe(false);
   guest.connected = true;
   guest.inputs.clear();
@@ -243,7 +240,7 @@ it('holds the shared Haven shutter through reconnect and restores collision afte
   const resumedWalk = resumed.ships.find((s) => s.id === guest.id)?.walk;
   expect(resumedWalk?.actor?.pose.position).toEqual(b.pose.position.toArray());
   expect(resumedWalk?.shutter).toBe(1);
-  expect(resumedWalk?.attendant?.offset).toBeCloseTo(right.attendant.offset);
+  expect(resumedWalk?.attendant).toBeUndefined();
   expect(resumed.ships.find((s) => s.id === 'visitor0')?.walk?.attendant).toBeUndefined();
   expect(world.simulation.stations?.occupancy.get(`${station}/${ports[1]}`)).toBe(guest.id);
   // Walk off the sill with ordinary movement rather than relocating the pilot.

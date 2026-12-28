@@ -1,9 +1,9 @@
 import { Vector3, type VectorLike } from '@/engine/math/linear';
 import { eclipseLevel, keel } from '@/engine/stations/eclipse';
 import type { Concourse } from './concourse';
+import { surveyDeckY } from './deck';
 import { toBerth } from './eclipseApron';
 import { apronY } from './publicWing';
-import { surveyDeckY } from './surveyWorkshop';
 
 export const residentLimit = 8;
 export type Duty = 'courier' | 'inspector' | 'watch';
@@ -157,24 +157,6 @@ export function stationRounds(site: Concourse, interior = false) {
     rounds.push(
       lane('inspector', 12.9, 22.4, 23.3, 22.4, apronY),
       lane('watch', 30, 29, 30, 48, apronY),
-    );
-  } else if (site.mantaLifts) {
-    rounds.push(
-      lane('inspector', -6.4, -5.95, 6.45, -5.95),
-      lane('watch', 12.2, -2, 18.5, -2),
-      // Turn before reaching the transverse lanes, clear of the pad railing.
-      round(
-        `${site.id}/runner`,
-        'courier',
-        new Vector3(-6.19, surveyDeckY, -4.5),
-        new Vector3(-6.19, surveyDeckY, 4.5),
-      ),
-      round(
-        `${site.id}/lounge`,
-        'inspector',
-        new Vector3(14.55, surveyDeckY, -5.7),
-        new Vector3(18, surveyDeckY, -5.7),
-      ),
     );
   }
   return rounds;

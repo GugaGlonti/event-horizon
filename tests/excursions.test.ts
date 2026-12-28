@@ -228,24 +228,17 @@ describe('Pressure corridor', () => {
       expect(p.y).toBeCloseTo(apronY);
     }
   });
-  it('bounds occupancy, repeats schedules, yields the doorway and reserves Socket', () => {
-    const a = new Concourse('orbital', 'crowded'),
-      b = new Concourse('orbital', 'crowded');
+  it('preserves the lab workshop crew and reserves Socket during an interaction', () => {
+    const a = new Concourse('orbital', 'crowded');
+    expect(a.residents).toEqual([]);
     expect(
-      new Set([...a.residents, ...a.contacts.filter((c) => c.verb === 'talk')].map((r) => r.id))
-        .size,
-    ).toBe(8);
-    if (!a.plan.porter || !a.socket) throw Error('Missing workshop crew');
-    const near = new Vector3(a.plan.porter[0] - 2, surveyDeckY, a.plan.porter[1]);
-    ticks(7, (t) => {
-      for (const site of [a, b]) site.step(15 + t, 1 / 120, near, false);
-    });
-    expect(a.residents).toEqual(b.residents);
-    expect(a.residents[0]?.center.z).toBeCloseTo(a.plan.porter[2]);
+      a.contacts.filter((contact) => contact.verb === 'talk').map((contact) => contact.id),
+    ).toEqual(['pip', 'socket']);
+    if (!a.socket) throw Error('Missing workshop crew');
+    ticks(7, (t) => a.step(15 + t, 1 / 120, undefined, false));
     expect(a.socket.center.z).toBeCloseTo(a.socket.to);
     ticks(7, (t) => a.step(24 + t, 1 / 120, undefined, true));
     expect(a.socket.center.z).toBeCloseTo(a.socket.to);
-    expect(a.residents[0]?.center.z).toBeCloseTo(a.plan.porter[1]);
     ticks(5, (t) => a.step(29 + t, 1 / 120, undefined, false));
     expect(a.socket.center.z).toBeCloseTo(a.socket.from);
     expect(a.contacts[1]?.body.center).toBe(a.socket.center);

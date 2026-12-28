@@ -273,13 +273,11 @@ same lane before boarding. All five depart. The exported profile contains frame
 percentiles and peaks. The replay file adds elapsed time and sampled counts at each
 stop. These totals include the flight scene and station. See the [results and limits](../milestones/milestone-13.md#stage-9-review).
 
-### Resident conversations
+### Roaming resident removal
 
 Run `npm run verify:realms -- http://127.0.0.1:43170 residents test-results/residents`.
-The replay exits the landed P-8 and waits beside the aft service lane for the
-courier. It asks all three questions, checks that the courier holds position,
-dismisses with Escape and waits for movement to resume. The lab publishes
-read-only resident IDs, names, activities and deck positions for this check.
+The replay exits the landed P-8, checks the aft service lane for resident
+spawns and conversation prompts, then boards the original ship.
 
 ### Pilot fitting and excursions
 

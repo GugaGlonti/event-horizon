@@ -4,6 +4,7 @@ import { type Group, PerspectiveCamera, Vector3 } from 'three';
 import { standard } from '@/engine/characters/appearance';
 import { WalkingPose } from '@/engine/characters/CharacterController';
 import { AccessPose } from '@/engine/characters/peregrineBoarding';
+import { roamingResidentsEnabled } from '@/engine/characters/residentConfig';
 import { STARTER_MODEL } from '@/engine/fleet/definitions';
 import { Vector3 as Logical, Quaternion as LogicalRotation } from '@/engine/math/linear';
 import { bodyRotation } from '@/engine/planetary/coordinates';
@@ -360,7 +361,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
   return (
     <>
       <group ref={root}>
-        {state.status === 'ready' && visit.outdoors && (
+        {roamingResidentsEnabled && state.status === 'ready' && visit.outdoors && (
           <StreetResidents asset={state.asset} session={session} visit={visit} reduced={reduced} />
         )}
         {!visit.outdoors && <SeatCradle seat={seat} layout={layout} />}
@@ -380,7 +381,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
           <>
             <WorkshopCrew session={session} visit={visit} reduced={reduced} attempt={attempt} />
             <ConcourseScene site={visit.station} local />
-            {state.status === 'ready' && (
+            {roamingResidentsEnabled && state.status === 'ready' && (
               <StationRounds
                 asset={state.asset}
                 session={session}
@@ -397,7 +398,9 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
                   attempt={attempt}
                   inside
                 />
-                <Pedestrians site={visit.station} session={session} reduced={reduced} inside />
+                {roamingResidentsEnabled && (
+                  <Pedestrians site={visit.station} session={session} reduced={reduced} inside />
+                )}
               </PublicWingScene>
             )}
             <Pedestrians site={visit.station} session={session} reduced={reduced} />

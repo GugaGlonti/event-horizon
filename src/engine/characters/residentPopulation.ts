@@ -143,6 +143,7 @@ export class ResidentPopulation {
   }
   step(time: number, dt: number, pilot?: WalkingPose, speaker?: ResidentContact) {
     const { field, station, contacts } = this;
+    if (!field && !station) return;
     const patch = field?.current();
     if (time < this.day || time - this.day >= 1 || patch !== this.patch) {
       this.day = time;

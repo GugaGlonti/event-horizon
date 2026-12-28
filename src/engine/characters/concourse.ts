@@ -20,6 +20,7 @@ import { cityFloor, deckSurface, type NativeApron, pierFloor, terminalApron } fr
 import { orbitalHalls } from './orbitalWalk';
 import { box, surveyDeckY as y } from './peregrineBoarding';
 import { apronY, PublicWing } from './publicWing';
+import { roamingResidentsEnabled } from './residentConfig';
 import { RimeLift } from './rimeLift';
 import { contacts, directory, freightCrate, type WorkshopTarget } from './surveyWorkshop';
 import { terminalHall } from './terminalHall';
@@ -280,7 +281,7 @@ export class Concourse implements Deck {
             box(x, y + 0.35 - ((i + 0.5) * (y - apronY)) / 10, 1 + i * 2, 0.14, 1.22, 2),
           );
     }
-    const quiet = population === 'empty' || population === 'pair';
+    const quiet = !roamingResidentsEnabled || population === 'empty' || population === 'pair';
     this.residents = quiet || !plan.porter ? [] : [new Pedestrian('porter', ...plan.porter, 0)];
     // Visitors wait near the sheltered side of the ramp, clear of the return lane.
     const count = quiet || !plan.porter ? 0 : population === 'crowded' ? 5 : this.wing ? 2 : 0;

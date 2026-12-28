@@ -3,6 +3,7 @@ import { neutralWalk, type WalkingInput } from '@/engine/characters/CharacterCon
 import { Concourse } from '@/engine/characters/concourse';
 import { BankWalk, landingFrame, portWalk } from '@/engine/characters/fieldWalk';
 import { AccessPose, ShipBoarding } from '@/engine/characters/peregrineBoarding';
+import { roamingResidentsEnabled } from '@/engine/characters/residentConfig';
 import { fullHealth, type SuitId } from '@/engine/characters/surfacePilot';
 import { walkingBerth } from '@/engine/characters/walkingPorts';
 import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
@@ -169,6 +170,7 @@ export class SharedWalk {
     // remote ship records, or keep staff data on the wire outside the room.
     const p = access.walker?.pose.position;
     if (
+      roamingResidentsEnabled &&
       local &&
       wing &&
       p &&

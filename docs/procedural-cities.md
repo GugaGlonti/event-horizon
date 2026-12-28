@@ -82,9 +82,7 @@ car. An offline save in a car or doorway resolves to the nearest safe platform
 because the old world clock need not survive a reload.
 
 Venue interiors and cabins count as shelter. Overhangs outside remain exposed.
-Street rounds use existing residents and surveyed posts. Non-watch residents
-return to their post in a squall and resume when conditions improve. The system
-does not simulate a citywide population. The three surveyed cities use distinct route plans.
+Roaming residents are deferred. The three surveyed cities have distinct street layouts.
 Rime uses stepped compounds on graded ground and a lower glacier network.
 Other residential floors and the research links are exterior scenery. There is
 no private-floor generator, live zoning editor or player-controlled boat.

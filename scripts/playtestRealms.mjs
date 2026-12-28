@@ -647,42 +647,19 @@ try {
     await page.waitForFunction(() => window.eventHorizonLab.status().pilotAsset === 'ready');
     await page.keyboard.press('f');
     await page.waitForFunction(() => window.eventHorizonLab.status().pilot === 'walking');
-    // Stand within boarding range while waiting for the courier.
+    // Visit the aft service lane where a courier used to walk.
     await hold(page, 'a', () => window.eventHorizonLab.status().foot.x >= 3.65);
     await hold(page, 'w', () => window.eventHorizonLab.status().foot.z >= 4.1);
     await delay(350);
     await page.keyboard.press('c');
-    const courier = (await from(page)).rounds.find((r) => r.id.endsWith('/courier'));
-    assert(courier);
-    await button(page, `E · Talk to ${courier.name}`).waitFor({ timeout: 32000 });
+    const visit = await from(page);
+    assert.deepEqual(visit.rounds, []);
+    assert.deepEqual(visit.residents, []);
+    assert.equal(await page.getByRole('button', { name: /E · Talk to/ }).count(), 0);
     assert(await button(page, 'F · Board Peregrine').isVisible());
-    await page.screenshot({ path: join(output, 'ship-and-courier.jpg'), quality: 94 });
-    await page.keyboard.press('e');
-    const dialogue = page.getByRole('dialog', { name: courier.name });
-    await dialogue.waitFor();
-    const current = async () => (await from(page)).rounds.find((r) => r.id === courier.id);
-    const start = await current();
-    await button(page, 'What do you do?').click();
-    await dialogue.getByText(/parcels/i).waitFor();
-    await button(page, 'Directions?').click();
-    await dialogue.getByText(/Socket/).waitFor();
-    await button(page, 'Your schedule?').click();
-    await dialogue.getByText(/\d\d:\d\d.*\d\d:\d\d.*\d\d:\d\d/).waitFor();
-    await delay(1200);
-    const speaking = await current();
-    assert.equal(speaking.activity, 'converse');
-    assert.equal(speaking.x, start.x);
-    assert.equal(speaking.z, start.z);
-    await page.screenshot({ path: join(output, 'conversation.jpg'), quality: 94 });
-    await page.keyboard.press('Escape');
-    await dialogue.waitFor({ state: 'hidden' });
-    await page.waitForFunction(
-      ({ id, x }) =>
-        window.eventHorizonLab.status().rounds.some((r) => r.id === id && Math.abs(r.x - x) > 0.3),
-      speaking,
-    );
-    assert.equal((await from(page)).lastInteraction.outcome, 'closed');
-    report.checks.push({ speaker: courier.id, resumed: true });
+    await page.keyboard.press('f');
+    await page.waitForFunction(() => window.eventHorizonLab.status().pilot === 'seated');
+    report.checks.push({ roamingResidents: 0, boarded: true });
     await leave(page);
   } else if (suite === 'pilot-lifetime') {
     const id = 'character-lab';

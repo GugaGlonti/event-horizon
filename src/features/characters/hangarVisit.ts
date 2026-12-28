@@ -8,6 +8,7 @@ import { type InteractionOffer, InteractionSelection } from '@/engine/characters
 import { type MaintenanceQuote, maintenanceQuote } from '@/engine/characters/maintenance';
 import { type DeckAnchor, ShipBoarding } from '@/engine/characters/peregrineBoarding';
 import { directoryEntries, type WalkingDestination } from '@/engine/characters/portDirectory';
+import { roamingResidentsEnabled } from '@/engine/characters/residentConfig';
 import { ResidentPopulation } from '@/engine/characters/residentPopulation';
 import { fullHealth, recommendedSuit, type SuitId } from '@/engine/characters/surfacePilot';
 import type { CrewId, VisitTarget } from '@/engine/characters/surveyWorkshop';
@@ -186,7 +187,9 @@ export class HangarVisit {
     const deck = this.outdoors ?? this.station;
     if (!deck) throw new Error('Missing lab deck');
     this.deck = deck;
-    this.residents = new ResidentPopulation(this.station, this.outdoors);
+    this.residents = roamingResidentsEnabled
+      ? new ResidentPopulation(this.station, this.outdoors)
+      : new ResidentPopulation(null, null);
 
     this.access = new ShipBoarding(profile.activeId, this.obstacles, this.deck);
     this.selection = new InteractionSelection(
@@ -268,7 +271,7 @@ export class HangarVisit {
     );
     station?.door.setFraction(state.door);
     station?.wing?.setFraction(state.shutter ?? 0);
-    if (state.attendant) station?.wing?.attendant.apply(state.attendant);
+    if (roamingResidentsEnabled && state.attendant) station?.wing?.attendant.apply(state.attendant);
     if (subject && !this.reachable(subject)) this.dismiss(true);
     if (!this.focus) this.resolve();
   }

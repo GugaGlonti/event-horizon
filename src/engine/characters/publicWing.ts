@@ -6,6 +6,7 @@ import {
   serviceLocations,
   serviceWalls,
 } from '@/engine/stations/portServices';
+import { roamingResidentsEnabled } from './residentConfig';
 import { contacts, surveyDeckY, type WingTerminal, type WorkshopTarget } from './surveyWorkshop';
 
 export { apronY };
@@ -104,8 +105,7 @@ class Attendant {
   }
 }
 
-// The room owns one instance per station. The offline version uses a
-// berth-local worker with the same door-relative sensing and clearance.
+// The room owns one shutter per station. Solo visits use the same door logic.
 export class ServiceShutter {
   fraction = 0;
   private hold = 0;
@@ -117,10 +117,11 @@ export class ServiceShutter {
   observe(wing: PublicWing, p?: VectorLike) {
     if (!p) return;
     this.occupied ||= wing.atDoor(p);
-    this.attendant.observe(p.x - wing.location.x, p.z - wing.location.z);
+    if (roamingResidentsEnabled)
+      this.attendant.observe(p.x - wing.location.x, p.z - wing.location.z);
   }
   advance(time: number, dt: number, ready: boolean, reserved = false) {
-    this.attendant.step(time, dt, reserved);
+    if (roamingResidentsEnabled) this.attendant.step(time, dt, reserved);
     this.hold = this.occupied ? 1.6 : Math.max(0, this.hold - dt);
     // Mount detail before opening, but never reinstate a solid shutter
     // around a pilot on the sill if the renderer temporarily unmounts.
@@ -217,7 +218,7 @@ export class PublicWing {
       this.front.body,
       this.side.body,
       this.shutter,
-      this.attendant.body,
+      ...(roamingResidentsEnabled ? [this.attendant.body] : []),
     ];
   }
   step(time: number, dt: number, p?: VectorLike, reserved = false) {
@@ -229,7 +230,7 @@ export class PublicWing {
       Math.min(Math.abs(p.x - x), Math.abs(p.x - sideX)) < reach;
     this.request(near || this.fraction > 0);
     if (this.sharedDoor) {
-      this.attendant.apply(this.sharedDoor.attendant);
+      if (roamingResidentsEnabled) this.attendant.apply(this.sharedDoor.attendant);
       this.setFraction(this.sharedDoor.fraction);
     } else {
       this.localDoor.observe(this, p);
