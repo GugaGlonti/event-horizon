@@ -222,7 +222,7 @@ and checks that the interaction sequence stays unchanged.
 SPEECH_MODE=playing npm run verify:realms -- http://127.0.0.1:43170 hangar test-results/hangar-voice
 ```
 
-The radio replay also checks the Survey Hangar 1 welcome and cuts it off by
+The radio replay also checks the Manta Pad 01 welcome and cuts it off by
 opening a call. To exercise a suit interruption, run the following in a fresh
 browser profile.
 

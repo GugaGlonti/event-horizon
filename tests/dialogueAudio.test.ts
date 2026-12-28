@@ -324,7 +324,7 @@ describe('emergency interruptions', () => {
     comms.enabled = true;
     comms.volume = 0.8;
     comms.update(undefined, 0);
-    await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledTimes(8));
+    await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledTimes(7));
     speech.play('pip', line, 0.8, 'hangar');
     await vi.waitFor(() => expect(speech.current?.state).toBe('playing'));
     const cue = speech.current;
@@ -442,7 +442,7 @@ describe('emergency interruptions', () => {
     comms.shieldsDown = true;
     comms.update(undefined, 1);
     expect(comms.notice()?.text).toMatch(/Shields/);
-    await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledTimes(8));
+    await vi.waitFor(() => expect(context.decodeAudioData).toHaveBeenCalledTimes(7));
     comms.update(undefined, 2);
     expect(context.sources).toHaveLength(0);
     const [, options] = request.mock.calls[0] as [string, RequestInit?];

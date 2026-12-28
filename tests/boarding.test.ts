@@ -298,7 +298,7 @@ describe('Survey Hangar 1', () => {
     const { comms } = session;
     comms.enabled = true;
     comms.update(visit, 1);
-    expect(comms.notice()?.text).toMatch(/Survey Hangar One/);
+    expect(comms.notice()?.text).toMatch(/arriving pilots/);
     comms.busy = true;
     comms.update(visit, 2);
     expect(comms.notice()).toBeNull();
@@ -309,7 +309,7 @@ describe('Survey Hangar 1', () => {
     expect(comms.notice()).toBeNull();
     comms.update(undefined, 12);
     comms.update(visit, 13);
-    expect(comms.notice()?.text).toMatch(/Survey/);
+    expect(comms.notice()?.text).toMatch(/arriving pilots/);
     comms.update(undefined, 14);
     expect(comms.notice()).toBeNull();
   });

@@ -24,7 +24,6 @@ const messages = {
   shields: warning('Shields down!', 3),
   fuel: warning('Insufficient fuel for this route.', 2),
   seal: { text: 'Suit sealed. Life support online.', priority: 1, channel: 'Suit', kind: 'suit' },
-  hangar: announcement('Welcome to Survey Hangar One. Please keep the service lane clear.'),
   port: announcement(
     'Attention, arriving pilots. Check your protective gear before leaving the terminal.',
   ),
@@ -210,7 +209,7 @@ export class CommsAudio {
       if (seal && (!this.active || this.notice()?.kind === 'station')) {
         this.play('seal', now);
       } else if (!this.active && site && now < this.arrivalUntil) {
-        const id = site === 'orbital' && visit?.station?.pad === 'hangar-1' ? 'hangar' : 'port';
+        const id = 'port';
         if (!this.volume || this.clips.has(id) || now >= this.arrivalUntil - 5) {
           this.arrivalUntil = 0;
           this.play(id, now);

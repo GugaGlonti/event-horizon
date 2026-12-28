@@ -50,9 +50,9 @@ for the regeneration and publishing workflow.
 
 ## Flight computer, suit and station announcements
 
-The eight original system prompts in `public/assets/comms` were rendered locally
+The seven system prompts in `public/assets/comms` were rendered locally
 through the Voice Lab with Qwen3-TTS 1.7B CustomVoice BF16 via MLX. Serena reads
-the computer and suit prompts. Ryan reads both station announcements. The seed
+the computer and suit prompts. Ryan reads the station announcement. The seed
 was 139401 except for the surface port announcement, which used 139407.
 The four Solara gate calls use the same local Ryan preset and seed 139401.
 The game applies the loudspeaker and helmet effects during playback.

@@ -574,7 +574,7 @@ try {
     await page.keyboard.press('f');
     await page.waitForFunction(() => window.eventHorizonLab.status().pilot === 'walking');
     const pa = page.locator('[data-comms="station"]');
-    await pa.filter({ hasText: /Survey Hangar One/ }).waitFor();
+    await pa.filter({ hasText: /arriving pilots/ }).waitFor();
     await capture('announcement');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.keyboard.press('y');
