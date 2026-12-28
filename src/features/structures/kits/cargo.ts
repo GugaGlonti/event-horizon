@@ -7,6 +7,7 @@ import {
   graphite,
   halfTurn,
   ivory,
+  liftFabricator,
   rubber,
   sides,
   silver,
@@ -215,17 +216,17 @@ function shaft(b: Fabricator, accent: number) {
     for (const z of [-1.88, 1.88]) {
       b.block('steel', gunmetal, s * 1.86, 2.88, z, 0.171, 5.76, 0.24);
       b.block('enamel', accent, s * 1.86, 1.395, z, 0.178, 2.79, 0.253);
-      b.rod('steel', brass, s * 1.79, 2.82, z, 0.061, 5.64);
+      b.rod('steel', brass, s * 1.85, 2.82, z, 0.061, 5.64);
       b.block('amber', 0, s * 1.86, 2.71, z + 0.13, 0.066, 4.89, 0.025);
     }
     b.block('glass', 0, s * 1.86, 2.54, 0, 0.044, 5.08, 3.54);
     for (const h of [0.19, 1.09, rise + 0.19, rise + 1.09, 5.28]) {
       b.block('steel', b.shop.trim, s * 1.86, h, 0, 0.166, 0.152, 3.81);
-      b.block('steel', silver, s * 1.773, h, 0, 0.022, 0.048, 3.59);
+      b.block('steel', silver, s * 1.8, h, 0, 0.022, 0.048, 3.59);
     }
     b.block('steel', brass, s * 1.23, 5.62, 2, 0.084, 0.44, 0.088);
-    b.block('steel', rubber, s * 1.737, 1.377, 1.727, 0.226, 0.59, 0.19, 0.04);
-    b.block('access', 0, s * 1.737, 1.43, 1.839, 0.119, 0.201, 0.043);
+    b.block('steel', rubber, s * 1.737, 1.377, 2.09, 0.226, 0.59, 0.19, 0.04);
+    b.block('access', 0, s * 1.737, 1.43, 2.202, 0.119, 0.201, 0.043);
   }
   b.arch('enamel', ivory, 3.93, 5.84, 0.55, 0.175, 1.886, 0.244, 0.017, 5.07);
   b.arch('enamel', ivory, 3.93, 5.84, 0.55, 0.175, -1.886, 0.244, 0.017, 5.07);
@@ -238,11 +239,11 @@ function shaft(b: Fabricator, accent: number) {
 }
 
 function lift(b: Fabricator, accent: number) {
-  b.block('deck', graphite, 0, -0.116, 0, liftWidth, 0.232, liftDepth);
+  b.block('deck', graphite, 0, -0.116, 0, liftWidth - 0.1, 0.232, liftDepth - 0.06);
   for (const s of sides) {
-    b.block('enamel', accent, s * 1.55, 0.006, 0, 0.314, 0.012, 3.96);
-    b.block('guide', 0, s * 1.31, 0.008, 0, 0.073, 0.014, 3.96);
-    b.block('steel', rubber, 0, 0.009, s * 1.818, 3.59, 0.015, 0.312);
+    b.block('enamel', accent, s * 1.55, 0.006, 0, 0.314, 0.012, 3.93);
+    b.block('guide', 0, s * 1.31, 0.008, 0, 0.073, 0.014, 3.93);
+    b.block('steel', rubber, 0, 0.009, s * 1.8, 3.49, 0.015, 0.312);
     for (let i = 0; i < 16; i++)
       b.add(
         new BoxGeometry(0.1, 0.007, 0.32).rotateY(-0.535),
@@ -250,7 +251,7 @@ function lift(b: Fabricator, accent: number) {
         hazard,
         i * 0.218 - 1.64,
         0.02,
-        s * 1.818,
+        s * 1.8,
       );
     b.block('steel', gunmetal, s * 1.69, 0.048, 0, 0.12, 0.099, 3.48);
     for (const z of [-1.29, 1.29]) b.block('lamp', 0, s * 1.69, 0.107, z, 0.079, 0.019, 0.44);
@@ -316,6 +317,23 @@ function cooler(b: Fabricator) {
   return b.finish();
 }
 
+function cargoAccent({ shop }: Fabricator, cold: boolean) {
+  return shop.style === 'Port Helios'
+    ? shop.trim
+    : shop.style === 'Pelagos Haven'
+      ? 0x71b5a5
+      : shop.style === 'Solara Orbital'
+        ? brass
+        : cold
+          ? 0x5ba5ba
+          : hazard;
+}
+
+export function cargoLiftModels(b: Fabricator, cold: boolean) {
+  const accent = cargoAccent(b, cold);
+  return { Lift: lift(b, accent), Shaft: shaft(b, accent) };
+}
+
 export const kit: KitSpec = {
   id: depot.id,
   name: depot.name,
@@ -333,16 +351,7 @@ export const kit: KitSpec = {
   models(shop, p) {
     const b = new Fabricator(shop);
     const cold = p.pieces.some((item) => item.model === 'Cooler');
-    const accent =
-      shop.style === 'Port Helios'
-        ? shop.trim
-        : shop.style === 'Pelagos Haven'
-          ? 0x71b5a5
-          : shop.style === 'Solara Orbital'
-            ? brass
-            : cold
-              ? 0x5ba5ba
-              : hazard;
+    const accent = cargoAccent(b, cold);
     return {
       Apron: apron(b, p),
       Warehouse: warehouse(b, accent),
@@ -350,8 +359,7 @@ export const kit: KitSpec = {
       Racks: racks(b, accent, cold),
       Container: container(b, accent),
       Conveyor: conveyor(b, p.belts[0]?.depth ?? 12, accent),
-      Lift: lift(b, accent),
-      Shaft: shaft(b, accent),
+      ...cargoLiftModels(liftFabricator(shop), cold),
       'Loading dock': dock(b, accent),
       Controls: controls(b, accent),
       ...(cold && { Cooler: cooler(b) }),

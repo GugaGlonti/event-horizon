@@ -8,6 +8,7 @@ import {
 import { type Deck, type Tread, treadHeight } from '@/engine/characters/deck';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
+import { ElevatorController, elevatorDoorClear } from './elevator';
 import { localX, localZ, orientedBox, place, rotate } from './structureFrame';
 import {
   type Assembly,
@@ -67,6 +68,8 @@ interface Actuator {
   target: boolean;
   moving: { box: { center: Vector3; half: Box['half'] }; start: Point; delta: Point }[];
   platform?: Surface;
+  elevator?: ElevatorController;
+  gates?: { index: number; center: Vector3; start: Point; delta: Point; half: Box['half'] }[];
   slab?: Box & { center: Vector3; half: Box['half'] };
 }
 const identity = new Quaternion();
@@ -101,6 +104,12 @@ export function structureWalk(assembly: Assembly, start = 0, externalFeet?: () =
         target: false,
         moving: [],
       };
+      if (source.platform) {
+        drive.elevator = new ElevatorController(source.platform, source.seconds, (t) => {
+          change(drive, t);
+          return drive.progress === t;
+        });
+      }
       if (source.interlock && source.pressureKPa !== undefined) {
         drive.chamber = chambers.get(source.interlock) ?? { kPa: source.pressureKPa };
         chambers.set(source.interlock, drive.chamber);
@@ -132,8 +141,23 @@ export function structureWalk(assembly: Assembly, start = 0, externalFeet?: () =
         half: new Vector3(...piece.solid).multiplyScalar(0.5),
       };
       obstacles.push(solid);
-      if (drive && piece.travel)
-        drive.moving.push({ box: solid, start: at, delta: rotate(piece.travel, turn) });
+      if (drive && piece.travel) {
+        if (piece.landing !== undefined && drive.elevator) {
+          // A cleared leaf is hidden inside its pocket. Park the barrier in
+          // the header so a wide split door cannot block the aisle beside it.
+          const delta: Point = [0, piece.solid[1], 0];
+          drive.gates ??= [];
+          drive.gates.push({
+            index: piece.landing,
+            center: solid.center,
+            start: at,
+            delta,
+            half: solid.half,
+          });
+          const t = Number(elevatorDoorClear(drive.elevator.opening(piece.landing)));
+          solid.center.set(at[0] + delta[0] * t, at[1] + delta[1] * t, at[2] + delta[2] * t);
+        } else drive.moving.push({ box: solid, start: at, delta: rotate(piece.travel, turn) });
+      }
     }
   }
   const moving = drives.flatMap((d) => (d.platform ? [d.platform] : []));
@@ -170,8 +194,9 @@ export function structureWalk(assembly: Assembly, start = 0, externalFeet?: () =
     }
   const cameraDeck: Deck = { id: deck.id, floor: flat, obstacles: [...obstacles, ...cameraOnly] };
   const [sx, , sz] = place([x, h, z], section);
-  const pilot = new CharacterController(deck, body, sx, sz, section.turn ?? 0);
-  pilot.pose.orbit = pilot.previous.orbit = section.turn ?? 0;
+  const yaw = (section.turn ?? 0) + (section.plan.spawnYaw ?? 0);
+  const pilot = new CharacterController(deck, body, sx, sz, yaw);
+  pilot.pose.orbit = pilot.previous.orbit = yaw;
   const p = pilot.pose.position;
   const offset = new Vector3();
   const sweep = new BodySweep();
@@ -187,11 +212,36 @@ export function structureWalk(assembly: Assembly, start = 0, externalFeet?: () =
           Math.abs(localZ(p.x - x, p.z - z, d.turn) - d.source.tram.dz),
         ),
       );
-    const vertical = Math.min(
-      Math.abs(p.y - y),
-      Math.abs(p.y - y - (d.source.platform?.rise ?? 0)),
-    );
-    return Math.hypot(p.x - x, p.z - z, vertical);
+    if (d.elevator && d.platform) {
+      const { width, depth, rise } = d.elevator.platform;
+      const radius = Math.hypot(p.x - x, p.z - z);
+      if (radius > d.source.range) return Infinity;
+      if (aboard(d.platform) && Math.abs(feet - d.platform.height) < 0.025) return radius;
+
+      // A landing switch is reachable only from its own doorway. Use closed
+      // leaf positions so the call zone stays fixed as the doors retract.
+      const spacing = rise / d.elevator.last;
+      const level = Math.round((feet - y) / spacing);
+      if (level < 0 || level > d.elevator.last || Math.abs(feet - y - level * spacing) > 0.025)
+        return Infinity;
+      const u = localX(p.x - x, p.z - z, d.turn);
+      const v = localZ(p.x - x, p.z - z, d.turn);
+      if (!d.gates) {
+        // Open platforms have opposite approaches at their two stops.
+        return Math.abs(u) <= width / 2 && (level ? -v : v) >= depth / 2 - 0.22 ? radius : Infinity;
+      }
+      for (const { index, start, half } of d.gates) {
+        if (index !== level) continue;
+        const gx = localX(start[0] - x, start[2] - z, d.turn);
+        const gz = localZ(start[0] - x, start[2] - z, d.turn);
+        if (half.x < half.z) {
+          if (Math.sign(gx) * u >= width / 2 - 0.22 && Math.abs(v - gz) <= half.z) return radius;
+        } else if (Math.sign(gz) * v >= depth / 2 - 0.22 && Math.abs(u - gx) <= half.x)
+          return radius;
+      }
+      return Infinity;
+    }
+    return Math.hypot(p.x - x, p.z - z, p.y - y);
   }
   function nearby() {
     let nearest: Actuator | undefined,
@@ -328,9 +378,32 @@ export function structureWalk(assembly: Assembly, start = 0, externalFeet?: () =
     if (dz && rider) riding = next > 0 && next < 1 ? d : undefined;
     d.progress = next;
   }
-  function step(input: WalkingInput, dt: number, use = false) {
+  function updateElevator(d: Actuator, elevator: ElevatorController, dt: number) {
+    let blocked = false;
+    if (d.gates) {
+      for (const { index, start, half } of d.gates) {
+        if (index !== elevator.floor || Math.abs(feet - start[1]) > half.y + 0.1) continue;
+        const dx = p.x - start[0],
+          dz = p.z - start[2];
+        if (
+          Math.abs(localX(dx, dz, d.turn)) < half.x + 0.72 &&
+          Math.abs(localZ(dx, dz, d.turn)) < half.z + 0.72
+        )
+          blocked = true;
+      }
+    }
+    elevator.step(dt, blocked, d.progress, d.target);
+    if (d.gates) {
+      for (const { index, center, start, delta } of d.gates) {
+        const t = Number(elevatorDoorClear(elevator.opening(index)));
+        center.set(start[0] + delta[0] * t, start[1] + delta[1] * t, start[2] + delta[2] * t);
+      }
+    }
+  }
+  function step(input: WalkingInput, dt: number, use = false, floor?: number) {
     services.tick(dt);
-    const selected = use && !riding && pilot.grounded ? nearby() : undefined;
+    const selected =
+      (use || floor !== undefined) && !riding && pilot.grounded ? nearby() : undefined;
     const fixture =
       use && pilot.grounded && !riding
         ? services.near(p, selected ? distance(selected) : Infinity)
@@ -344,6 +417,15 @@ export function structureWalk(assembly: Assembly, start = 0, externalFeet?: () =
       if (kind === 'switch' && d.source.needs?.some((u) => !services.powered(u))) d.target = false;
       if (kind === 'auto') d.target = distance(d) < range;
       else if (active === d) {
+        if (d.elevator && d.platform && d.source.platform?.doorSeconds) {
+          const lift = d.elevator;
+          const inside = aboard(d.platform) && Math.abs(feet - d.platform.height) < 0.025;
+          const here = Math.round(((feet - d.origin[1]) * lift.last) / d.source.platform.rise);
+          if (inside) lift.request(floor ?? lift.next);
+          else if (use) lift.request(here);
+          continue;
+        }
+        if (!use) continue;
         const missing = d.source.needs?.find((u) => !services.powered(u));
         if (missing) {
           services.say(`${missing} offline`);
@@ -380,6 +462,10 @@ export function structureWalk(assembly: Assembly, start = 0, externalFeet?: () =
           continue;
         }
         d.chamber.kPa = d.source.pressureKPa;
+      }
+      if (d.elevator) {
+        updateElevator(d, d.elevator, dt);
+        continue;
       }
       const next = d.target
         ? Math.min(1, d.progress + dt / seconds)
@@ -433,6 +519,25 @@ export function structureWalk(assembly: Assembly, start = 0, externalFeet?: () =
     services,
     get riding() {
       return riding;
+    },
+    elevatorPrompt() {
+      const d = nearby();
+      if (!d?.elevator || !d.platform || !d.source.platform?.doorSeconds) return '';
+      const lift = d.elevator;
+      const aboardCar = aboard(d.platform) && Math.abs(feet - d.platform.height) < 0.025;
+      const level = `Floor ${lift.floor + 1}`;
+      if (lift.held) return 'Clear the doorway';
+      if (lift.target !== lift.floor) {
+        const direction = lift.target > lift.floor ? '↑' : '↓';
+        const motion = lift.door ? 'Closing' : direction;
+        return `${motion} · Floor ${lift.target + 1}`;
+      }
+      if (lift.door < 1) return `${level} · Opening`;
+      if (lift.platform.dwell) return `${level} · Automatic → ${lift.next + 1}`;
+      if (aboardCar) return `${level} · E → ${lift.next + 1} · 1–${lift.last + 1} Choose floor`;
+      return Math.abs(feet - d.platform.height) < 0.025
+        ? `${level} · Step inside`
+        : 'E · Call elevator';
     },
     fixture() {
       const d = nearby();

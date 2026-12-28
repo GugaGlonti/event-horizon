@@ -1,9 +1,10 @@
-import { type BufferGeometry, Group, Mesh } from 'three';
+import { type BufferGeometry, Group, type Material, Mesh, Vector4 } from 'three';
 import { projectedRadius } from '@/engine/rendering/renderLod';
 import { localX, localZ } from '@/engine/stations/structureFrame';
 import type { Assembly, Seam } from '@/engine/stations/structureKit';
 import { portal } from '@/engine/stations/structureKit';
 import type { StructureRun } from '@/engine/stations/structureWalk';
+import { doorPocket } from '@/features/stations/elevatorDoor';
 import { detailRange, junction, retire, silhouette } from './constructionShell';
 import { brass, Fabricator, graphite, ivory, type Shop, sides } from './fabrication';
 import { kits } from './registry';
@@ -36,6 +37,7 @@ function collar(shop: Shop, s: Seam) {
 export function buildKitModels(shop: Shop, assembly: Assembly) {
   const geometry = new Set<BufferGeometry>();
   function own(model: Group) {
+    if (shop.external.has(model)) return model;
     model.traverse((o) => {
       if (o instanceof Mesh) geometry.add(o.geometry);
     });
@@ -200,13 +202,17 @@ export function assemble(
       if (slice.deck) slice.deck.visible = visible;
     }
   }
+  const doors: Material[] = [];
+  const dispose = () => {
+    for (const material of doors) material.dispose();
+  };
   const moving: (() => number)[] = [];
   const conveyors: ((dt: number) => void)[] = [];
   if (part) {
     const model = built.batches[0]?.[part];
     if (!model) throw Error(`Unknown part ${part}`);
     root.add(model.clone());
-    return { root, floor, moving, visibility, conveyors };
+    return { root, floor, moving, visibility, conveyors, dispose };
   }
   const inspect = mode === 'Exploded' || mode === 'Assembled';
   for (const [i, { plan, x: base, y, z, turn = 0 }] of assembly.sections.entries()) {
@@ -285,8 +291,30 @@ export function assemble(
       const drive = run.bindings.get(item);
       if (!inspect && drive && item.travel) {
         const [tx, ty, tz] = item.travel;
+        // A shared catalogue model can serve several floors with independent
+        // openings. Only the door materials need per-instance uniforms.
+        let pocket: Vector4 | undefined;
+        let extent = 0;
+        if (item.landing !== undefined && item.solid) {
+          const plane = new Vector4(Math.sign(tx), Math.sign(ty), 0, 0);
+          pocket = plane;
+          extent = tx ? item.solid[0] / 2 : item.solid[1];
+          model.traverse((node) => {
+            if (!(node instanceof Mesh)) return;
+            const source: Material = node.material;
+            const material = source.clone();
+            material.onBeforeCompile = doorPocket(plane, source.onBeforeCompile);
+            material.customProgramCacheKey = () => `pocket/${source.customProgramCacheKey()}`;
+            node.material = material;
+            doors.push(material);
+          });
+        }
         moving.push(() => {
-          const t = drive.progress;
+          const t =
+            item.landing === undefined
+              ? drive.progress
+              : (drive.elevator?.opening(item.landing) ?? 0);
+          if (pocket) pocket.w = extent - t * (Math.abs(tx) + ty);
           model.position.set(x + t * tx, h + t * ty, d + t * tz);
           return t;
         });
@@ -312,5 +340,5 @@ export function assemble(
       });
       root.add(model);
     });
-  return { root, floor, moving, visibility, conveyors };
+  return { root, floor, moving, visibility, conveyors, dispose };
 }

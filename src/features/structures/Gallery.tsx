@@ -48,10 +48,11 @@ export function Gallery({
   mode: string;
   part: string | null;
 }) {
-  const { root, floor, moving, visibility, conveyors } = useMemo(
+  const { root, floor, moving, visibility, conveyors, dispose } = useMemo(
     () => assemble(assembly, built, run, mode, part, shop),
     [assembly, built, run, mode, part, shop],
   );
+  useEffect(() => dispose, [dispose]);
   useFrame(({ camera, gl, scene, size }, dt) => {
     const focal = focalPixels(size.height, camera.projectionMatrix.elements[5]);
     visibility(camera.position.x, camera.position.z, focal, true, camera.position.y);

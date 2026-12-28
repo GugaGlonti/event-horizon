@@ -4,6 +4,7 @@ import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
 import { destination, instance } from '@/engine/stations/destination';
+import { plan as elevatorPlan, optionsFor } from '@/engine/stations/kits/elevators';
 import {
   bayCenters,
   galleryPlan,
@@ -19,6 +20,7 @@ import { LabSelector, panelInput, TestRealmPanel } from '@/features/realms/TestR
 import { assemblies } from './assemblies';
 import { catalogue, type Thumbnails } from './catalogue';
 import type { InspectionReturn } from './DestinationLaboratory';
+import { ElevatorControls } from './ElevatorControls';
 import { type Lighting, lights, type Part, paintShop, type Style, styles } from './fabrication';
 import { Gallery, NoclipCamera } from './Gallery';
 import { GalleryWalk } from './GalleryWalk';
@@ -216,6 +218,7 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
   const selected = category === 'Kits' ? kit : tour;
   const selectKit = category === 'Kits' ? setKit : setTour;
   const [variant, setVariant] = useState(0);
+  const [elevator, setElevator] = useState(() => optionsFor(0));
   const [start, setStart] = useState(0);
   const [stats, setStats] = useState(false);
   const example = assemblies.find((a) => a.id === selected);
@@ -252,9 +255,14 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
   const assembly = useMemo<Assembly | null>(() => {
     if (destinationTab) return null;
     if (example) return example.build();
-    const single = spec === passenger ? galleryPlan(walls, gated) : spec.plan(variant);
+    const single =
+      spec === passenger
+        ? galleryPlan(walls, gated)
+        : spec.id === '26'
+          ? elevatorPlan(variant, elevator)
+          : spec.plan(variant);
     return single.site ? destination('sample', [instance('sample', single)]) : joinKits([single]);
-  }, [destinationTab, example, spec, walls, gated, variant]);
+  }, [destinationTab, example, spec, walls, gated, variant, elevator]);
   const plan = assembly?.sections[0]?.plan;
   const { speeds, selector } = useNoclipSpeed(
     destinationTab,
@@ -324,6 +332,7 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
                 change('Kits');
                 setKit(id);
                 setVariant(v);
+                if (id === '26') setElevator(optionsFor(v));
                 setMode('Exploded');
                 setBack(prev);
               }}
@@ -470,6 +479,7 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
                       const id = e.target.value;
                       if (id === selected) return;
                       selectKit(id);
+                      if (id === '26') setElevator(optionsFor(0));
                       setPart(null);
                       setVariant(0);
                       setStart(0);
@@ -643,16 +653,27 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
                           {plan.width} × {plan.height} × {plan.length} m
                         </p>
                         {spec.variants.map((v, i) => (
-                          <button
-                            type="button"
-                            className={`${button} text-left`}
-                            key={v}
-                            aria-pressed={i === variant}
-                            onClick={() => setVariant(i)}
-                          >
-                            {v}
-                          </button>
+                          <div key={v} className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              className={`${button} flex-1 text-left`}
+                              aria-pressed={i === variant}
+                              onClick={() => {
+                                setVariant(i);
+                                if (spec.id === '26') setElevator(optionsFor(i));
+                              }}
+                            >
+                              {v}
+                            </button>
+                          </div>
                         ))}
+                        {spec.id === '26' && (
+                          <ElevatorControls
+                            name={plan.name}
+                            options={elevator}
+                            change={setElevator}
+                          />
+                        )}
                         <p>
                           {plan.pieces.length} components · {plan.floor.length}{' '}
                           {plan.floor.length === 1 ? 'support' : 'supports'}

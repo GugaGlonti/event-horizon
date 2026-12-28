@@ -107,7 +107,7 @@ Biome and Vitest to your own files. The lead verifies the integrated browser.
 
 ## Integrated examples
 
-The lab selector lists 25 kits and four walks. Connected tour and District spaceport
+The lab selector lists 26 kits and four walks. Connected tour and District spaceport
 keep their original layouts. See [browser controls and commands](playtesting/README.md#structure-laboratory).
 The new plans are in `src/engine/stations/expedition.ts`.
 

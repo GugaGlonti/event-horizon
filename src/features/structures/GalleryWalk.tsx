@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { type Mesh, PerspectiveCamera, type Scene } from 'three';
+import { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
 import { dogs, WalkingPose } from '@/engine/characters/CharacterController';
 import { WalkingKeyboard } from '@/engine/input/WalkingKeyboard';
 import { FLIGHT_STEP_CONFIG } from '@/engine/simulation/config';
@@ -20,24 +21,61 @@ function walk(gallery: StructureRun) {
   const { fixedStep, maxFrameTime, maxSteps } = FLIGHT_STEP_CONFIG;
   const keys = new WalkingKeyboard();
   const controller = gallery.pilot;
+  const lift = gallery.drives.find((d) => d.source.platform?.doorSeconds)?.elevator;
+  const mix = lift ? new FlightAudioMix() : null;
+  let arrival = lift?.floor;
   let use = false;
+  let floor: number | undefined;
   return {
     keys,
+    clear() {
+      use = false;
+      floor = undefined;
+      mix?.dispose();
+    },
     interact(e: KeyboardEvent) {
       if (
-        e.code === 'KeyE' &&
         !e.repeat &&
         !e.metaKey &&
         !e.ctrlKey &&
         !e.altKey &&
         !(e.target instanceof HTMLSelectElement)
-      )
-        use = true;
+      ) {
+        if (!mix?.context) mix?.unlock();
+        if (e.code === 'KeyE') use = true;
+        if (/^(Digit|Numpad)[1-4]$/.test(e.code)) floor = Number(e.code.at(-1)) - 1;
+      }
     },
     controller,
     loop: new FixedStepLoop(fixedStep, maxFrameTime, maxSteps),
     tick(dt: number) {
-      gallery.step(keys.sample(), dt, use);
+      gallery.step(keys.sample(), dt, use, floor);
+      if (lift && lift.floor !== arrival) {
+        arrival = lift.floor;
+        const context = mix?.context;
+        if (
+          context?.state === 'running' &&
+          mix?.alerts &&
+          document.hasFocus() &&
+          !document.hidden
+        ) {
+          const tone = context.createOscillator();
+          const gain = context.createGain();
+          const now = context.currentTime;
+          tone.frequency.value = 660;
+          gain.gain.setValueAtTime(0, now);
+          gain.gain.linearRampToValueAtTime(0.055, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+          tone.connect(gain).connect(mix.alerts);
+          tone.onended = () => {
+            tone.disconnect();
+            gain.disconnect();
+          };
+          tone.start(now);
+          tone.stop(now + 0.61);
+        }
+      }
+      floor = undefined;
       use = false;
     },
     walkingCamera: new WalkingCamera(gallery.cameraDeck),
@@ -89,9 +127,14 @@ export function GalleryWalk({
     if (!rig) return;
     const stop = run.keys.listen();
     window.addEventListener('keydown', run.interact);
+    window.addEventListener('blur', run.clear);
+    document.addEventListener('visibilitychange', run.clear);
     return () => {
       stop();
       window.removeEventListener('keydown', run.interact);
+      window.removeEventListener('blur', run.clear);
+      document.removeEventListener('visibilitychange', run.clear);
+      run.clear();
     };
   }, [rig, run]);
   useEffect(() => () => rig?.dispose(), [rig]);

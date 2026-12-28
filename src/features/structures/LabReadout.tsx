@@ -41,6 +41,7 @@ export function LabReadout({
         const label = noclip
           ? ''
           : run.services.message ||
+            run.elevatorPrompt() ||
             (active
               ? `${active.result ?? (active.kind === 'sleep' ? 'Resting' : active.kind === 'sit' ? 'Seated' : active.label)} · E to leave`
               : run.riding

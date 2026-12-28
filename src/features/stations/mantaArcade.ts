@@ -193,89 +193,100 @@ export function arcade(m: PortBatch, l: PortBatch, g: PortBatch, s: number) {
   }
   for (const lift of mantaLifts) {
     if (lift.side !== s) continue;
-    const z = lift.z;
-    component(`mantaArcade/Lift shaft#${lift.id}`, m, l, g);
-    m.box(dark, s * (wingGate + 0.15), (deck + sill) / 2, z, 0.3, sill - deck, 5.3);
-    // Shadowed joints on the moving passenger's far wall provide a sense of speed.
-    for (let i = 0; i < 12; i++) {
-      const y = deck + ((i + 0.5) * (sill - deck)) / 12;
-      m.box(i % 2 ? '#625249' : '#584942', s * 79.46, y, z, 0.06, 3.78, 3.5);
-      for (const d of [-1, 1]) {
-        m.box(bronze, s * 79.38, y, z + d * 1.35, 0.1, 3.79, 0.16);
-        l.box(amber, s * 79.32, y, z + d * 1.35, 0.04, i % 3 === 0 ? 2.8 : 0.65, 0.075);
-      }
-      for (let j = 0; j < 3; j++) m.box('#292229', s * 79.41, y + 0.12 * j, z, 0.05, 0.058, 0.98);
-    }
-    for (const dir of [-1, 1]) {
-      const Z = z + dir * cabinHalf;
-      m.box(iron, s * 76.5, -21, Z, 6, 54, 0.18);
-      m.box(bronze, s * 74, -21, Z - dir * 0.16, 0.28, 54, 0.21);
-      m.box('#937f70', s * 79.42, -25, z + dir * 1.95, 0.22, 46, 0.14);
-      l.box(amber, s * 79.26, -25, z + dir * 1.95, 0.09, 45, 0.04);
-      m.box('#875941', s * 81.75, 2, Z, 4.5, 8, 0.24);
-      m.box(bronze, s * 81.75, sill + 0.16, Z - dir * 0.16, 4.5, 0.32, 0.11);
-      l.box(light, s * 81.75, 2.91, Z - dir * 0.16, 4.5, 0.1, 0.11);
-      for (let j = 0; j < 8; j++)
-        m.box('#554239', s * (79.8 + j * 0.56), 0.52, Z - dir * 0.12, 0.12, 4.72, 0.1);
-      m.box(dark, s * 73.26, -19, Z - dir * 0.13, 0.26, 46, 0.18);
-      for (let i = 0; i < 13; i++)
-        l.box(amber, s * 73.08, -39 + i * 3.2, Z - dir * 0.12, 0.05, 0.36, 0.13);
-    }
-    m.box('#986748', s * 81.75, sill - 0.18, z, 4.5, 0.36, 5.3);
-    for (const v of [-1, 1]) {
-      m.box(bronze, s * 84.22, 2, z + v * 2.52, 0.47, 8, 0.35);
-      l.box(amber, s * 84.48, 1.22, z + v * 2.52, 0.06, 5.9, 0.09);
-    }
-    m.box(ivory, s * 84.2, 4.27, z, 0.45, 3.48, 4.85);
-    m.box(dark, s * 84.46, 3.64, z, 0.16, 1.98, 4.9);
-    m.box(bronze, s * 84.36, 5.55, z, 0.2, 0.1, 5.15);
-    fillets(m, s, 84.57, z - 2.45, z + 2.45, 2.65, 4.63, 0.47);
-    l.box(light, s * 84.26, 2.51, z, 0.45, 0.07, 4.85);
-    fillets(m, s, 84.5, z - 2.47, z + 2.47, sill, 2.48, 0.9, false);
-    m.box(ivory, s * 81.75, top, z, 4.5, 0.44, 5.3);
-    fillets(m, s, front - 0.46, z - cabinHalf, z + cabinHalf, deck, top - 1.6, 2.45, false);
-    g.face(
-      '#91aebb',
-      at(front, deck + 4, z - cabinHalf),
-      at(front, deck + 4, z + cabinHalf),
-      at(front, top - 1.6, z + cabinHalf),
-      at(front, top - 1.6, z - cabinHalf),
-    );
-    for (const upper of [false, true]) {
-      const x = upper ? wingGate : front,
-        y = upper ? sill : deck,
-        dir = upper ? 1 : -1;
-      m.box(ivory, s * x, y + 4.97, z, 0.68, 2, 5.28);
-      m.box(dark, s * (x + dir * 0.38), y + 4.97, z, 0.16, 1.84, 4.94);
-      for (let j = 0; j < 6; j++)
-        m.box(
-          '#875e39',
-          s * (x + dir * 0.466),
-          y + 4.43 + j * 0.216,
-          z + dir * s * 1.8,
-          0.01,
-          0.1,
-          0.18,
-        );
-      fillets(m, s, x + dir * 0.47, z - 2.47, z + 2.47, y + 4.05, y + 5.88, 0.5);
-      if (upper) m.box(ivory, s * x, y + 6.94, z, 0.5, 2.2, 5.3);
-      for (const d of [-1, 1]) {
-        m.box(
-          ivory,
-          s * x,
-          y + 2,
-          z + (d * (doorHalf + cabinHalf)) / 2,
-          0.54,
-          4,
-          cabinHalf - doorHalf,
-        );
-        m.box(bronze, s * (x + dir * 0.31), y + 2, z + d * (doorHalf + 0.13), 0.24, 4, 0.26);
-        l.box(light, s * (x + dir * 0.46), y + 2, z + d * (doorHalf + 0.16), 0.09, 3.8, 0.072);
-      }
-      l.box(light, s * (x + dir * 0.24), y + 3.99, z, 0.14, 0.12, 3.48);
-      m.box(bronze, s * (x + dir * 0.3), y + 0.025, z, 0.6, 0.05, 3.45);
-    }
+    mantaShaft(m, l, g, lift);
   }
   // Seam at the top of the glazed recess.
   m.face(ivory, at(83.8, top, -98), at(91, 6.99, -98), at(91, 6.99, 98), at(83.8, top, 98));
+}
+
+export function mantaShaft(
+  m: PortBatch,
+  l: PortBatch,
+  g: PortBatch,
+  lift: (typeof mantaLifts)[number],
+  includeDeck = true,
+) {
+  const { side: s, z } = lift;
+  const at = (x: number, y: number, z: number): Point => [s * x, y, z];
+  component(`mantaArcade/Lift shaft#${lift.id}`, m, l, g);
+  m.box(dark, s * (wingGate + 0.15), (deck + sill) / 2, z, 0.3, sill - deck, 5.3);
+  // Shadowed joints on the moving passenger's far wall provide a sense of speed.
+  for (let i = 0; i < 12; i++) {
+    const y = deck + ((i + 0.5) * (sill - deck)) / 12;
+    m.box(i % 2 ? '#625249' : '#584942', s * 79.46, y, z, 0.06, 3.78, 3.5);
+    for (const d of [-1, 1]) {
+      m.box(bronze, s * 79.38, y, z + d * 1.35, 0.1, 3.79, 0.16);
+      l.box(amber, s * 79.32, y, z + d * 1.35, 0.04, i % 3 === 0 ? 2.8 : 0.65, 0.075);
+    }
+    for (let j = 0; j < 3; j++) m.box('#292229', s * 79.41, y + 0.12 * j, z, 0.05, 0.058, 0.98);
+  }
+  for (const dir of [-1, 1]) {
+    const Z = z + dir * cabinHalf;
+    m.box(iron, s * 76.5, -21, Z, 6, 54, 0.18);
+    m.box(bronze, s * 74, -21, Z - dir * 0.04, 0.28, 54, 0.12);
+    m.box('#937f70', s * 79.42, -25, z + dir * 1.95, 0.22, 46, 0.14);
+    l.box(amber, s * 79.35, -25, z + dir * 1.95, 0.09, 45, 0.04);
+    m.box('#875941', s * 81.75, 2, Z, 4.5, 8, 0.24);
+    m.box(bronze, s * 81.75, sill + 0.16, Z - dir * 0.16, 4.5, 0.32, 0.11);
+    l.box(light, s * 81.75, 2.91, Z - dir * 0.16, 4.5, 0.1, 0.11);
+    for (let j = 0; j < 8; j++)
+      m.box('#554239', s * (79.8 + j * 0.56), 0.52, Z - dir * 0.12, 0.12, 4.72, 0.1);
+    m.box(dark, s * 73.26, -19, Z - dir * 0.13, 0.26, 46, 0.18);
+    for (let i = 0; i < 13; i++)
+      l.box(amber, s * 73.08, -39 + i * 3.2, Z - dir * 0.12, 0.05, 0.36, 0.13);
+  }
+  if (includeDeck) m.box('#986748', s * 81.75, sill - 0.18, z, 4.5, 0.36, 5.3);
+  for (const v of [-1, 1]) {
+    m.box(bronze, s * 84.22, 2, z + v * 2.52, 0.47, 8, 0.35);
+    l.box(amber, s * 84.48, 1.22, z + v * 2.52, 0.06, 5.9, 0.09);
+  }
+  m.box(ivory, s * 84.2, 4.27, z, 0.45, 3.48, 4.85);
+  m.box(dark, s * 84.46, 3.64, z, 0.16, 1.98, 4.9);
+  m.box(bronze, s * 84.36, 5.55, z, 0.2, 0.1, 5.15);
+  fillets(m, s, 84.57, z - 2.45, z + 2.45, 2.65, 4.63, 0.47);
+  l.box(light, s * 84.26, 2.51, z, 0.45, 0.07, 4.85);
+  fillets(m, s, 84.5, z - 2.47, z + 2.47, sill, 2.48, 0.9, false);
+  m.box(ivory, s * 81.75, top, z, 4.5, 0.44, 5.3);
+  fillets(m, s, front - 0.46, z - cabinHalf, z + cabinHalf, deck, top - 1.6, 2.45, false);
+  g.face(
+    '#91aebb',
+    at(front, deck + 4, z - cabinHalf),
+    at(front, deck + 4, z + cabinHalf),
+    at(front, top - 1.6, z + cabinHalf),
+    at(front, top - 1.6, z - cabinHalf),
+  );
+  for (const upper of [false, true]) {
+    const x = upper ? wingGate : front,
+      y = upper ? sill : deck,
+      dir = upper ? 1 : -1;
+    m.box(ivory, s * (x + dir * 0.1), y + 4.97, z, 0.48, 2, 5.28);
+    m.box(dark, s * (x + dir * 0.38), y + 4.97, z, 0.16, 1.84, 4.94);
+    for (let j = 0; j < 6; j++)
+      m.box(
+        '#875e39',
+        s * (x + dir * 0.466),
+        y + 4.43 + j * 0.216,
+        z + dir * s * 1.8,
+        0.01,
+        0.1,
+        0.18,
+      );
+    fillets(m, s, x + dir * 0.47, z - 2.47, z + 2.47, y + 4.05, y + 5.88, 0.5);
+    if (upper) m.box(ivory, s * (x + dir * 0.1), y + 6.94, z, 0.3, 2.2, 5.3);
+    for (const d of [-1, 1]) {
+      m.box(
+        ivory,
+        s * (x + dir * 0.06),
+        y + 2,
+        z + (d * (doorHalf + cabinHalf)) / 2,
+        0.42,
+        4,
+        cabinHalf - doorHalf,
+      );
+      m.box(bronze, s * (x + dir * 0.31), y + 2, z + d * (doorHalf + 0.13), 0.24, 4, 0.26);
+      l.box(light, s * (x + dir * 0.46), y + 2, z + d * (doorHalf + 0.16), 0.09, 3.8, 0.072);
+    }
+    l.box(light, s * (x + dir * 0.24), y + 3.99, z, 0.14, 0.12, 3.48);
+    m.box(bronze, s * (x + dir * 0.2), y - 0.022, z, 0.8, 0.05, 3.45);
+  }
 }

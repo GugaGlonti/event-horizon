@@ -1,5 +1,6 @@
 import { box } from '@/engine/characters/boardingLayout';
 import { type KitPlan, kitPlan, tread } from '@/engine/stations/structureKit';
+import { addElevator } from '../elevator';
 
 export const rise = 3.2,
   lane = 3.2,
@@ -11,6 +12,36 @@ export const liftX = lane,
 export const galleryWidth = 14.4,
   galleryHeight = 7.2;
 export const variants = ['Grand staircase', 'Central ramp', 'Express lift'] as const;
+
+export const verticalLift = {
+  id: 'car',
+  label: 'Panorama lift',
+  range: 2.65,
+  seconds: 2.4,
+  platform: { width: lane, depth: lane, rise },
+};
+
+export function addVerticalLift(p: KitPlan, x: number, z: number) {
+  p.pieces.push({ model: 'Shaft', at: [x, 0, z], explode: [4, 0, 1] });
+  addElevator(
+    p,
+    { ...verticalLift, platform: { ...verticalLift.platform }, at: [x, 0, z] },
+    {
+      model: 'Lift',
+      solid: [2.98, 0.242, 2.966],
+      solidOffset: [0, 2.526, 0],
+      explode: [2, 1.2, 4],
+    },
+  );
+  const back = z - lane / 2 - 0.07;
+  p.obstacles.push(
+    box(x, 1.45, back, lane, 2.9, 0.13),
+    box(x, 4.74, z + lane / 2 + 0.14, lane, 4.14, 0.3),
+    box(x, rise + 2.945, back - 0.07, lane, 0.51, 0.3),
+  );
+  for (const s of [-1, 1])
+    p.obstacles.push(box(x + s * (lane / 2 - 0.075), 3.4, z, 0.404, 6.8, lane));
+}
 
 export function plan(variant = 0): KitPlan {
   if (!variants[variant]) throw new RangeError('Unknown vertical access layout');
@@ -47,31 +78,12 @@ export function plan(variant = 0): KitPlan {
       layer: 'deck',
       explode: [2.6, 0.6, -1],
     },
-    { model: 'Shaft', at: [liftX, 0, liftZ], explode: [4, 0, 1] },
-    {
-      model: 'Lift',
-      at: [liftX, 0, liftZ],
-      layer: 'deck',
-      drive: 'car',
-      travel: [0, rise, 0],
-      solid: [2.98, 0.242, 2.966],
-      solidOffset: [0, 2.526, 0],
-      explode: [2, 1.2, 4],
-    },
     { model: 'Glazing', at: [0, 0, -8], explode: [4, 0, 0] },
     { model: 'Glazing', at: [0, 0, -8], turn: Math.PI, explode: [-3, 0, -2] },
     { model: 'Crown', at: [0, rise, -12.94], explode: [0, 1.3, -1] },
     { model: 'Canopy', at: [0, 0, -8], layer: 'roof', explode: [0, 3, -5] },
   );
-  p.drives.push({
-    id: 'car',
-    kind: 'lift',
-    label: 'Panorama lift',
-    range: 2.65,
-    seconds: 2.4,
-    at: [liftX, 0, liftZ],
-    platform: { width: lane, depth: lane, rise },
-  });
+  addVerticalLift(p, liftX, liftZ);
 
   // The mezzanine has a solid soffit for low-level jump and camera sweeps.
   p.obstacles.push(
@@ -80,15 +92,11 @@ export function plan(variant = 0): KitPlan {
     box(0, rise / 2, -17.9, p.width, rise, 0.2),
     box(-1.6, rise / 2, -12.94, 6.4, rise - 0.1, 0.12),
     box(0, 6.92, -8, p.width, 0.56, 20),
-    box(liftX, 1.45, -6.27, lane, 2.9, 0.13),
-    box(liftX, 4.76, -2.94, lane, 4.1, 0.22),
-    box(liftX, rise + 2.945, -6.27, lane, 0.474, 0.236),
     box(0, rise + 3.03, -12.94, lane, 0.46, 0.22),
   );
   for (const s of [-1, 1]) {
     const x = liftX + (s * lane) / 2;
     p.obstacles.push(
-      box(x - s * 0.075, 3.4, liftZ, 0.404, 6.8, lane),
       box(1.47 * s, rise + 1.4, -12.94, 0.271, 2.8, 0.22),
       box(x, rise + 0.53, -13 + bridgeLength / 2, 0.14, 1.06, bridgeLength),
     );

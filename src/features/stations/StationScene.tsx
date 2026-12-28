@@ -34,8 +34,8 @@ import { BerthAccess } from './BerthAccess';
 import { berthMarkings } from './berthMarkings';
 import { EclipseStation } from './EclipseStation';
 import { FoundryStation } from './FoundryStation';
+import { MantaStation } from './MantaStation';
 import { OrbitalOperations } from './OrbitalOperations';
-import { SixPadManta } from './SixPadManta';
 import { orbitalStructureSource, stationBoxGeometry, stationFinish } from './stationFinish';
 
 const stationLivery = {
@@ -209,7 +209,7 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
       {site && <OrbitalOperations stationId={station.id} session={session} />}
       <group ref={details} visible={false}>
         {solara ? (
-          <SixPadManta session={session} />
+          <MantaStation session={session} />
         ) : site === 'eclipse' ? (
           <EclipseStation session={session} />
         ) : site === 'foundry' ? (

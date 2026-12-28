@@ -24,6 +24,9 @@ export type Source = {
   family: string;
   file: string;
   placement: 'Authored' | 'Procedural';
+  /** Repeated moving parts with one shared draw and selection ID. */
+  instances?: number;
+  modelId?: string;
   kit?: { id: string; variant: number; adapted?: boolean };
 };
 export type Placement = Source & {
@@ -139,7 +142,7 @@ export function shares(items: readonly Placement[], metric: Metric) {
   let total = 0,
     missing = 0;
   for (const item of items) {
-    const size = metric === 'instances' ? 1 : item[metric];
+    const size = metric === 'instances' ? (item.instances ?? 1) : item[metric];
     if (size === null) missing++;
     else total += size;
   }

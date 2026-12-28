@@ -1,5 +1,6 @@
 import { box } from '@/engine/characters/boardingLayout';
 import { type KitPlan, kitPlan, tread } from '@/engine/stations/structureKit';
+import { addElevator } from '../elevator';
 
 export const depot = {
   id: '13',
@@ -19,6 +20,36 @@ export const depot = {
 } as const;
 
 export const cargoLayouts = ['Dispatch warehouse', 'Cold storage'] as const;
+
+export const cargoLift = {
+  id: 'lift',
+  label: 'Cargo lift',
+  range: 2.85,
+  seconds: 2.35,
+  platform: { width: depot.liftWidth, depth: depot.liftDepth, rise: depot.rise },
+};
+
+export function addCargoLift(p: KitPlan, x: number, z: number) {
+  const { width, depth } = cargoLift.platform;
+  addElevator(
+    p,
+    { ...cargoLift, platform: { ...cargoLift.platform }, at: [x, 0, z] },
+    { model: 'Lift', explode: [1, 1.2, 4] },
+  );
+  p.pieces.push({ model: 'Shaft', at: [x, 0, z], explode: [2, 1.3, 1.4] });
+  p.signs.push({ text: cargoLift.label, at: [x, 5.2, z + depth / 2 + 0.21], width: 2.65 });
+  p.obstacles.push(
+    box(x, 5.2, z + depth / 2, 3, 0.72, 0.39),
+    box(x, 5.75, z + 1.886, 3.93, 0.22, 0.29),
+    box(x, 5.75, z - 1.886, 3.93, 0.22, 0.29),
+    box(x, 1.23, z - depth / 2 - 0.06, width, 2.46, 0.12),
+  );
+  for (const s of [-1, 1])
+    p.obstacles.push(
+      box(x + s * 1.86, 2.9, z, 0.18, 5.8, depth),
+      box(x + s * 1.737, 1.377, z + 2.1, 0.23, 0.6, 0.23),
+    );
+}
 
 export function plan(variant = 0): KitPlan {
   if (variant !== 0 && variant !== 1) throw new RangeError('Unknown cargo layout');
@@ -51,26 +82,16 @@ export function plan(variant = 0): KitPlan {
     tread(7.65, 0, liftZ, 2.7, liftDepth),
     tread(liftX, rise, -11, liftWidth, 8),
   );
-  p.drives.push(
-    {
-      id: 'freight',
-      kind: 'switch',
-      label: cold ? 'Transfer cold crate' : 'Dispatch pallet',
-      needs: cold ? ['power', 'air'] : ['power'],
-      at: [-1.6, 0, -1],
-      range: 1.9,
-      seconds: stroke / speed,
-    },
-    {
-      id: 'lift',
-      kind: 'lift',
-      label: 'Cargo lift',
-      at: [liftX, 0, liftZ],
-      range: 2.85,
-      seconds: 2.35,
-      platform: { width: liftWidth, depth: liftDepth, rise },
-    },
-  );
+  p.drives.push({
+    id: 'freight',
+    kind: 'switch',
+    label: cold ? 'Transfer cold crate' : 'Dispatch pallet',
+    needs: cold ? ['power', 'air'] : ['power'],
+    at: [-1.6, 0, -1],
+    range: 1.9,
+    seconds: stroke / speed,
+  });
+  addCargoLift(p, liftX, liftZ);
   p.anchors.push(
     {
       id: 'manifest',
@@ -94,7 +115,6 @@ export function plan(variant = 0): KitPlan {
   p.belts.push({ at: [beltX, 0, beltZ], width: beltWidth, depth, speed });
   p.signs.push(
     { text: cold ? 'Cold storage 13' : 'Dispatch 13', at: [0, 3.8, -7.77], width: 3.55 },
-    { text: 'Cargo lift', at: [liftX, 5.2, -2.79], width: 2.65 },
     { text: 'Conveyor', at: [beltX, 3.05, -1.81], width: 2.65 },
     { text: 'Manifest', at: [2.68, 1.9, -0.812], width: 1.58 },
   );
@@ -112,15 +132,6 @@ export function plan(variant = 0): KitPlan {
       drive: 'freight',
       travel: [0, 0, -stroke],
       explode: [-3, 3, 2],
-    },
-    { model: 'Shaft', at: [liftX, 0, liftZ], explode: [2, 1.3, 1.4] },
-    {
-      model: 'Lift',
-      at: [liftX, 0, liftZ],
-      layer: 'deck',
-      drive: 'lift',
-      travel: [0, rise, 0],
-      explode: [1, 1.2, 4],
     },
     { model: 'Loading dock', at: [liftX, rise, -11], layer: 'deck', explode: [2, 1, -3] },
     {
@@ -160,9 +171,7 @@ export function plan(variant = 0): KitPlan {
     box(7.55, 2.89, -8, 2.32, 5.78, 16.19),
     box(freightX, 0.28, beltZ, 2.42, 0.56, depth),
     box(beltX, 3.05, -2, 2.98, 0.72, 0.36),
-    box(liftX, 5.2, -3, 3, 0.72, 0.39),
     box(liftX, rise - 0.17, -11, liftWidth, 0.34, 8),
-    box(liftX, 1.23, -7.06, liftWidth, 2.46, 0.12),
     box(liftX, rise + 0.56, -14.94, liftWidth, 1.12, 0.12),
     box(2.68, 1.05, -1, 1.65, 2.1, 0.48),
     box(-2.51, 0.7, -1, 0.78, 1.4, 0.76),
@@ -172,7 +181,6 @@ export function plan(variant = 0): KitPlan {
       box(s * 8.83, height / 2, -8, 0.34, height, length),
       box(beltX + s * 1.32, 1.65, -2, 0.11, 2.35, 0.11),
       box(beltX + s * 1.24, 0.285, beltZ, 0.25, 0.57, depth),
-      box(liftX + s * 1.86, 2.61, liftZ, 0.18, 5.22, liftDepth),
       box(liftX + s * 1.73, 1.25, -14.85, 0.137, 2.5, 0.18),
       box(liftX + s * 1.73, rise + 0.56, -11, 0.14, 1.12, 8),
     );

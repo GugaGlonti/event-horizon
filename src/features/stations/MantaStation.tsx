@@ -1,8 +1,11 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { DoubleSide, type InstancedMesh, Matrix4 } from 'three';
+import { DoubleSide, type InstancedMesh, Matrix4, Vector4 } from 'three';
+import { doorHalf } from '@/engine/stations/mantaPromenade';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { reserveVisualBytes } from '@/features/planets/rendering/visualBudget';
+import { doorPocket } from './elevatorDoor';
+import { stationElevatorFinish } from './elevatorFinish';
 import { mantaInterior } from './mantaBay';
 import { counts, liftTransforms, type MovingPart, movingParts } from './mantaElevators';
 import { mantaHull, mantaLip } from './mantaHull';
@@ -16,8 +19,9 @@ const glassTint: import('three').MeshBasicMaterial['onBeforeCompile'] = (shader)
     '#include <color_fragment>\n diffuseColor.a*=.16;',
   );
 };
+const slidingFinish = doorPocket(new Vector4(0, 0, 0, doorHalf), stationElevatorFinish);
 const movingKeys = Object.keys(counts) as MovingPart[];
-export function SixPadManta({ session }: { session: FlightSession }) {
+export function MantaStation({ session }: { session: FlightSession }) {
   const refs = useRef<Partial<Record<MovingPart, InstancedMesh | null>>>({});
   const animation = useMemo(() => {
     const matrix = new Matrix4();
@@ -38,7 +42,7 @@ export function SixPadManta({ session }: { session: FlightSession }) {
       lip: mantaLip(),
       ...mantaInterior(),
       ...mantaPromenade(),
-      ...movingParts(),
+      ...movingParts(true),
     }),
     [],
   );
@@ -84,7 +88,18 @@ export function SixPadManta({ session }: { session: FlightSession }) {
               refs.current[key] = mesh;
             }}
           >
-            <meshBasicMaterial alphaHash vertexColors side={DoubleSide} toneMapped={false} />
+            {key === 'indicator' || key === 'carLight' ? (
+              <meshBasicMaterial alphaHash vertexColors side={DoubleSide} toneMapped={false} />
+            ) : (
+              <meshStandardMaterial
+                alphaHash
+                vertexColors
+                side={DoubleSide}
+                metalness={0.28}
+                roughness={0.36}
+                onBeforeCompile={key === 'door' ? slidingFinish : stationElevatorFinish}
+              />
+            )}
           </instancedMesh>
         ))}
         <mesh>

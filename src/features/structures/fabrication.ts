@@ -8,6 +8,7 @@ import {
   DoubleSide,
   ExtrudeGeometry,
   Group,
+  type Material,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -118,13 +119,25 @@ export function paintShop(style: Style, light: Lighting, textures = true) {
       depthWrite: false,
     }),
   };
+  // Some station builders own complete batches, including their sign atlases.
+  const extraMaterials = new Set<Material>();
+  const external = new Map<Group, () => void>();
   return {
+    external,
+    ownMaterial<T extends Material>(material: T) {
+      extraMaterials.add(material);
+      return material;
+    },
     materials,
     emission,
     style,
     light,
     trim: style === 'Port Helios' ? 0xd8630b : style === 'Solara Orbital' ? 0x202536 : 0x075055,
     dispose() {
+      for (const release of external.values()) release();
+      external.clear();
+      for (const m of extraMaterials) m.dispose();
+      extraMaterials.clear();
       for (const m of Object.values(materials)) {
         m.map?.dispose();
         m.dispose();
@@ -274,4 +287,20 @@ export class Fabricator {
     this.batches.clear();
     return group;
   }
+}
+
+// The lift's low-power sill markers and buttons stay visible on reserve power.
+// Keep other kits in the same assembly on their own lighting circuits.
+export function liftFabricator(shop: Shop) {
+  if (shop.light !== 'Blackout') return new Fabricator(shop);
+  return new Fabricator({
+    ...shop,
+    emission: {
+      ...shop.emission,
+      core: new Color('#764431'),
+      guide: new Color('#23646e'),
+      white: new Color('#586165'),
+      access: new Color('#24693d'),
+    },
+  });
 }

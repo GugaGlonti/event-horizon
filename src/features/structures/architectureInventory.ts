@@ -15,6 +15,7 @@ import {
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { rimeLiftX, rimeLiftZ, rimeSchedule } from '@/engine/characters/rimeLift';
 import { type OrbitalSite, orbitalSite, walkingPorts } from '@/engine/characters/walkingPorts';
 import { type CityLayout, generateCityLayout } from '@/engine/planetary/cityLayout';
 import { cityPaving, PAVING_STRIDE } from '@/engine/planetary/cityPaving';
@@ -49,7 +50,7 @@ import { foundrySigns } from '@/features/stations/foundrySigns';
 import { havenGeometry } from '@/features/stations/havenGeometry';
 import { portGeometry } from '@/features/stations/heliosGeometry';
 import { mantaInterior } from '@/features/stations/mantaBay';
-import { liftTransforms, movingParts } from '@/features/stations/mantaElevators';
+import { counts, liftTransforms, movingParts } from '@/features/stations/mantaElevators';
 import { mantaHull, mantaLip } from '@/features/stations/mantaHull';
 import { mantaPromenade } from '@/features/stations/mantaPromenade';
 import { mantaSigns } from '@/features/stations/mantaSigns';
@@ -60,7 +61,7 @@ import { rimeExterior } from '@/features/stations/rimeExterior';
 import { rimeHall } from '@/features/stations/rimeHall';
 import { rimeRelay } from '@/features/stations/rimeRelay';
 import { rimeRooms } from '@/features/stations/rimeRooms';
-import { rimeVertical } from '@/features/stations/rimeVertical';
+import { rimeCar, rimeGate, rimeVertical } from '@/features/stations/rimeVertical';
 import { orbitalStructureSource, stationBoxGeometry } from '@/features/stations/stationFinish';
 import { portSigns } from '@/features/stations/TerminalScene';
 import {
@@ -200,6 +201,35 @@ export function installedSource(id: string, part: string): Source {
       '22': 'havenTideglass.ts',
     }[span.id];
     return kitSource(id, part, { id: span.id, variant }, 'Authored', family, file);
+  }
+  const lift = (name: string, model: string, instances = 1): Source => ({
+    ...kitSource(
+      id,
+      part,
+      { id: '26', variant: variantIndex('26', name) },
+      'Authored',
+      model,
+      id.split('/')[0] ?? '',
+    ),
+    instances,
+  });
+  if (id.startsWith('mantaArcade/Lift shaft#')) return lift('Solara Orbital', 'Shaft');
+  if (id === 'mantaElevators/Panoramic cabin') return lift('Solara Orbital', 'Cabin', counts.car);
+  if (id === 'mantaElevators/Sliding leaf')
+    return lift('Solara Orbital', 'Sliding leaf', counts.door);
+  if (id === 'mantaElevators/Floor indicator')
+    return lift('Solara Orbital', 'Indicator', counts.indicator);
+  if (id === 'rimeVertical/Lift shaft') return lift('Rime Survey', 'Shaft');
+  if (id === 'rimeVertical/Cabin') return lift('Rime Survey', 'Cabin');
+  if (id === 'rimeVertical/Gate') return lift('Rime Survey', 'Gate', 2);
+  if (id.startsWith('eclipseGeometry/Observatory lift#')) {
+    const model = new Map([
+      ['guides', 'Shaft'],
+      ['cabin', 'Cabin'],
+      ['lower', 'Lower door'],
+      ['upper', 'Upper door'],
+    ]).get(id.split('#')[1] ?? '');
+    if (model) return lift('Nivalis Observatory', model);
   }
   const kit = id.startsWith('passengerParts/') ? '01' : id.startsWith('medical/') ? '14' : null;
   return kit && family
@@ -424,6 +454,19 @@ function port(s: Survey, base: Matrix4, station: StationDefinition, z: number) {
       model(b);
       b.measure((g) => read(s, g, model === rimeRelay ? tower : main, 'port'));
     }
+    const car = new RimeBuilder();
+    rimeCar(car);
+    car.measure((g) => read(s, g, main, 'port'));
+    const gate = new RimeBuilder();
+    rimeGate(gate);
+    const lower = main.clone().multiply(new Matrix4().makeTranslation(rimeLiftX + 2, 0, rimeLiftZ));
+    const upper = main
+      .clone()
+      .multiply(new Matrix4().makeTranslation(rimeLiftX - 2, rimeSchedule.top, rimeLiftZ));
+    gate.measure((g) => {
+      read(s, g, lower, 'port');
+      read(s, g, upper, 'port');
+    });
     const floor = decks();
     read(s, floor, main, 'port');
     floor.dispose();

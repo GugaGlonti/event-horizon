@@ -10,6 +10,77 @@ Kit 01 is the reference. See `galleryPlan` in `src/engine/stations/passengerGall
 See [Destination construction](destination-construction.md) for kits 18–25, the
 Expedition campus and Habitation wheel, production adapters and scale guidance.
 
+## Kit 26 · Elevators
+
+Choose **Kits → 26 · Elevators → Layout**. Select Panoramic, Passenger,
+Industrial, Freight, Platform or Express to load its defaults. Set two to four
+floors, a 4–6 m square cabin, 6–10 m floor spacing, time per floor and acceleration.
+The upper doors can face the entrance, open opposite it or open on the right.
+**Exploded** separates the cabin, guides, enclosure, shutters, landings and drive.
+**Collision** shows the moving tread, overhead clearance and landing barriers.
+
+**Explore on foot** starts inside the car on floor 1 by default. Choose **Top landing**
+to start outside the upper door. In Manual, stand in front of the opening on
+your floor and press **E** to call the car. Side walls and closed shaft panels
+block access to the controls. Inside, **E** rides to the next floor in the indicated
+direction. Press a floor number to go directly there. Try **Express → 3 → 1**.
+In Auto, these six configurable presets wait five seconds at each floor and reverse at the ends.
+The lab holds a closing door open while you straddle the sill. Split doors
+and shutters allow passage once they are more than 94% open. The illuminated panel follows
+the car and a chime sounds on arrival after keyboard input.
+
+### Station presets
+
+Choose a station in **Layout** to load a single lift on the lab's test landings.
+**Assembled** and **Exploded** let you inspect the original cabin, shaft and
+door parts separately. **Explore on foot** starts with the lower doors open.
+The dimensions, exit direction and travel times are fixed to match each site.
+
+| Preset              | Cabin     | Rise     | Travel | Stop including doors | Upper exit               |
+| ------------------- | --------- | -------- | ------ | -------------------- | ------------------------ |
+| Solara Orbital      | 5.2 × 6 m | 46 m     | 8 s    | 8 s                  | Opposite, split doors    |
+| Nivalis Observatory | 6 × 6 m   | 89.397 m | 7 s    | 7 s                  | Same side, vertical door |
+| Rime Survey         | 4 × 4 m   | 12 m     | 6 s    | 8 s                  | Opposite, glass gate     |
+
+Each preset defaults to **Auto**. For a return trip on demand, select
+**Top landing** and **Manual**, press **E** to call the car, walk inside and
+press **1**. The lab runs its own cycle independently of live station traffic.
+
+Select **Cabin** and cycle through **Lighting** to inspect the brass and lacquer
+in Solara or the ivory panels and compass inlay in Nivalis. **Emergency** switches
+the lamps to red. **Blackout** leaves dim markers for orientation.
+
+### Vertical Access and Cargo presets
+
+Select **Vertical Access** or **Cargo** in **Layout** to inspect the two-stop
+lifts from Kits 04 and 13 on the same test landings. In **Exploded** or
+**Assembled**, click **Lift** or **Shaft** to isolate that part.
+
+| Preset                          | Platform    | Rise  | Travel |
+| ------------------------------- | ----------- | ----- | ------ |
+| Vertical Access · Panorama lift | 3.2 × 3.2 m | 3.2 m | 2.4 s  |
+| Cargo · Open platform           | 3.6 × 4 m   | 2.8 m | 2.35 s |
+
+Both use their original reversible switch. Press **E** to ride, press it
+again during travel to reverse, or choose **Top landing** and press **E** to
+call the lift. The **Cargo layout** selector switches between **Dispatch
+warehouse** and **Cold storage**. Use **Signature** to compare their colors.
+
+### Reusing an elevator
+
+Use `addElevator` in `src/engine/stations/elevator.ts` to place a car in a kit.
+It binds the car mesh, moving tread and camera slab to one drive. Give each
+shutter the same drive ID, its zero-based `landing`, a solid and an opening
+translation. See `kits/elevators.ts` for the shaft cutout, doors and landing
+supports. The Vertical Access and Cargo kits use the two-stop switch with
+their original car models, collision and travel times.
+
+Solara Orbital, Nivalis Observatory and Rime Survey use `ElevatorSchedule` to
+sample the car and doors at absolute world time. Each keeps its own geometry,
+berth transforms, gate motion and sill clearance. The shared `ElevatorRider`
+applies that clearance and carries a jumping pilot relative to the cabin.
+The lab controls affect only the disposable walkthrough.
+
 ## Landing Spots
 
 Select **Landing Spots** from Kits for an empty one-metre inspection grid.
@@ -181,14 +252,14 @@ Included sources are the terminal and station builders, pad surfaces,
 signage, service installations, berth markings, approach beacons, city buildings,
 roads and paving. The observatory is a bespoke asset on a generated civic lot.
 The inventory omits terrain, weather, landscaping, sky, shadows, actors, visiting
-ships, inspection helpers, moving shutters and lift mechanisms, and visit-only
-dressing. Permanent furnishings inside a larger named installation may be grouped
+ships, inspection helpers, visit-only shutters and dressing. Permanent elevator
+components use the station variants of Kit 26. Permanent furnishings inside a larger named installation may be grouped
 with that installation. Detail replacing a proxy keeps the original placement ID.
 
 | Measurement            | Definition                                                                                                                                                                                                                                                                                                       |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Architectural coverage | Estimated cubic metres occupied by an approximately one-metre-thick sampled shell. Transform each triangle into berth space, project onto its dominant plane and sample at metre cell centres. Use a centroid sample for small triangles missed by the grid. Store the union of occupied cells.                  |
-| Instance count         | Number of distinct placed component IDs, independent of material splits, batches, streamed tiers and drawing passes. The additional family count groups placement names.                                                                                                                                         |
+| Instance count         | Distinct component IDs weighted by their installed copies for shared moving batches. Material splits, streamed tiers and drawing passes never multiply the count. The family count groups placement names.                                                                                                       |
 | Triangle count         | Full reference builder index count divided by three, or vertex count divided by three for unindexed geometry. Apply once per placement. Use detailed city templates, near Rime models and LOD0 imported geometry. Exclude proxy tiers, repeated passes and fades. Frame submissions are separate in Diagnostics. |
 
 The first contributing surface owns a cell, in stable builder order, with the

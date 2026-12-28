@@ -15,6 +15,7 @@ import {
   graphite,
   halfTurn,
   ivory,
+  liftFabricator,
   rubber,
   type Shop,
   sides,
@@ -171,8 +172,8 @@ function skywalk(b: Fabricator) {
 
 function car(b: Fabricator) {
   const { shell, rail, tread, reveal } = finishes(b.shop);
-  b.block('steel', graphite, 0, -0.162, 0, 3.04, 0.277, 3.186, 0.042);
-  b.block('deck', tread, 0, -0.025, 0, 2.996, 0.05, 3.18);
+  b.block('steel', graphite, 0, -0.162, 0, 2.92, 0.277, 3.16, 0.042);
+  b.block('deck', tread, 0, -0.025, 0, 2.92, 0.05, 3.16);
   b.ring('steel', rail, 0, -0.012, 0, 1.125, 0.027);
   b.ring('guide', 0, 0, 0.002, 0, 1.052, 0.014);
   for (const s of sides) {
@@ -185,7 +186,7 @@ function car(b: Fabricator) {
       b.block('steel', rail, x, 1.05, z, 0.161, 0.135, 0.153);
     }
     // The car clears the lower entrance header while rising on its guides.
-    b.block('enamel', shell, x, 2.526, 0, 0.253, 0.255, 2.96, 0.053);
+    b.block('enamel', shell, x, 2.526, 0, 0.158, 0.255, 2.96, 0.053);
     b.block('enamel', shell, 0, 2.526, s * 1.32, 2.61, 0.251, 0.18, 0.048);
   }
   b.ring('steel', rail, 0, 2.492, 0, 1.015, 0.057);
@@ -210,13 +211,13 @@ function shaft(b: Fabricator) {
     b.block('amber', 0, s * 1.54, 3.42, 0, 0.036, 6.84, 0.063);
     b.block('glass', 0, 0, 3.05 + s * 1.6, s * 1.676, 3.1, 2.9, 0.05);
     const y = s === 1 ? 0 : rise;
-    b.block('enamel', reveal, 1.463, y + 1.128, s * 1.614, 0.32, 0.678, 0.195, 0.055);
-    b.block('steel', rubber, 1.463, y + 1.128, s * 1.714, 0.273, 0.559, 0.062, 0.026);
-    b.rod('access', 0, 1.463, y + 1.109, s * 1.754, 0.076, 0.027, halfTurn);
+    b.block('enamel', reveal, 1.463, y + 1.128, s * 1.697, 0.32, 0.678, 0.195, 0.055);
+    b.block('steel', rubber, 1.463, y + 1.128, s * 1.8, 0.273, 0.559, 0.062, 0.026);
+    b.rod('access', 0, 1.463, y + 1.109, s * 1.84, 0.076, 0.027, halfTurn);
   }
   for (const [z, y] of [
-    [1.672, 0],
-    [-1.672, rise],
+    [1.74, 0],
+    [-1.74, rise],
   ] as const) {
     b.block('enamel', shell, 0, y + 2.945, z, lane, 0.469, 0.246, 0.086);
     b.block('steel', fascia, 0, y + 2.945, z, 2.697, 0.367, 0.26, 0.055);
@@ -316,6 +317,10 @@ function canopy(b: Fabricator) {
   }
   return b.finish();
 }
+export function verticalLiftModels(b: Fabricator) {
+  return { Lift: car(b), Shaft: shaft(b) };
+}
+
 export const kit: KitSpec = {
   id: '04',
   name: 'Vertical Access',
@@ -335,8 +340,7 @@ export const kit: KitSpec = {
     return {
       Stairs: flight(b, true),
       Ramp: flight(b, false),
-      Lift: car(b),
-      Shaft: shaft(b),
+      ...verticalLiftModels(liftFabricator(shop)),
       Skywalk: skywalk(b),
       Mezzanine: landing(b, true),
       Atrium: landing(b, false),

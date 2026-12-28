@@ -106,7 +106,8 @@ export function withPortVariant(spec: KitSpec): KitSpec {
   };
 }
 export function variantParts(spec: KitSpec, p: KitPlan) {
-  return urbanVariant(p.name) ||
+  return (p.id === '26' && p.name !== spec.name) ||
+    urbanVariant(p.name) ||
     p.name === portVariant ||
     spanCatalogue.some((span) => span.name === p.name)
     ? [...new Set(p.pieces.map((piece) => piece.model))]

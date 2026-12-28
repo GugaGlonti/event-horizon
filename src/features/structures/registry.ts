@@ -4,6 +4,7 @@ import type { KitSpec } from './kitSpec';
 import { kit as cargo } from './kits/cargo';
 import { kit as command } from './kits/command';
 import { kit as doors } from './kits/doors';
+import { kit as elevators } from './kits/elevators';
 import { kit as exterior } from './kits/exterior';
 import { kit as frontier } from './kits/frontier';
 import { kit as habitation } from './kits/habitation';
@@ -62,4 +63,5 @@ export const kits: KitSpec[] = [
   resources,
   shipboard,
   security,
+  elevators,
 ].map(withPortVariant);
