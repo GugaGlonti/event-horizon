@@ -7,7 +7,9 @@ import {
 } from 'three';
 import { seededRandom } from '@/engine/planetary/seededRandom';
 import { surfaceNoise } from '@/engine/planetary/surfaceNoise';
+import { deckOcclusion } from '@/engine/rendering/indirectShader';
 import { lodDither } from '@/engine/rendering/renderLod';
+import { starShadowGLSL } from '@/engine/rendering/starShadow';
 import { aerialMaterial } from './aerialMaterial';
 import { atmosphereScattering } from './atmosphereMaterial';
 import { celestialNoise } from './celestialNoise';
@@ -149,7 +151,9 @@ void main(){
 
 export const terrainFragment = /* glsl */ `
 #include <logdepthbuf_pars_fragment>
+${starShadowGLSL}
 uniform float uEnvironmentDebug,uTerrainWeight,uPatchDepth;
+${deckOcclusion}
 uniform bool uApronActive;
 uniform mat4 uApron;
 ${lodDither}
@@ -219,6 +223,7 @@ vec3 microNormal(vec3 normal, float height, vec3 dx, vec3 dy) {
 
 void main(){
   #include <logdepthbuf_fragment>
+  if (behindDeck(vPosition-cameraPosition)) discard;
   if (uApronActive && all(lessThan(abs((uApron * vec4(vPosition,1.)).xyz),vec3(1.)))) discard;
   if (uTerrainWeight < 1. && lodNoise() >= uTerrainWeight) discard;
   vec3 normal=normalize(vNormal),up=normalize(vRadial);
@@ -402,19 +407,24 @@ void main(){
   roughness = clamp(roughness + (regional.r-.5)*.15,.18,.97);
   vec3 halfway=normalize(uLight-normalize(viewDelta));
   float specular=pow(max(0.,dot(normal,halfway)), mix(116.,9.,roughness))*(1.-roughness)*.22;
-  float shade = shipOcclusion(vPosition,up);
+  vec2 localStar=starShadow(vPosition,facing);
+  float shade = shipOcclusion(vPosition,up)*(1.-localStar.y*uStarMap.w);
   float skyExposure = .48 + .52*max(0.,dot(normal,up));
-  vec3 fill=(vec3(.038) + uShade*(.084+skyLight*.31) + uRayleigh*.17)*skyExposure*(1.-shade*.35);
+  // Only an atmosphere scatters sunlight. Airless terrain keeps its
+  // neutral dark floor, contact occlusion and light from the parent disc.
+  float air=step(.00001,dot(uRayleigh,vec3(1.)));
+  vec3 fill=(vec3(.023)+air*(uShade*(.084+skyLight*.31)+uRayleigh*.17))*skyExposure*(1.-shade*.35);
   // Scattered night sky and warm grazing light retain contrast in shadow.
   float dusk=1.-smoothstep(.015,.23,abs(sunHeight));
   float dark=1.-smoothstep(-.05,.24,sunHeight);
-  fill+=uAerial*dark*(vec3(.062,.119,.205)+vec3(.29,.084,.013)*dusk)
+  fill+=air*uAerial*dark*(vec3(.062,.119,.205)+vec3(.29,.084,.013)*dusk)
     *clamp(1.+flank*1.6+(facing-sunHeight)*.75,.45,1.6);
   vec3 sunColor = mix(vec3(1.23,.62,.40),vec3(.98,1.04,1.05),smoothstep(-.025,.40,sunHeight));
   float crest=solarDisc(sunHeight,vElevation/uRadius)*dusk;
   // Raking light reveals the high snowline while the lowland is still in shadow.
-  fill=mix(fill,fill*vec3(.69,.78,1.08)+reflectedLight(up,normal),dark);
-  day=(day+crest*max(0.,facing+.075)*.77*eclipse*uLightData.x)*(1.-shade)*vSky.a;
+  fill=mix(fill,fill*vec3(.69,.78,1.08),air*dark);
+  fill+=reflectedLight(up,normal)*(1.-shade*.35);
+  day=(day+crest*max(0.,facing+.075)*.77*eclipse*uLightData.x)*(1.-shade)*vSky.a*localStar.x;
   sunColor=mix(sunColor,vec3(1.95,.58,.18),crest*.82);
   color=color*(fill+day*mix(uStarlight,vec3(1.),.35)*sunColor*1.20) + specular*day*uStarlight;
   if(TERRAIN_TYPE>2.5&&TERRAIN_TYPE<3.5){

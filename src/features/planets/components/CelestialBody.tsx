@@ -21,6 +21,8 @@ import { bodyRotation } from '@/engine/planetary/coordinates';
 import { weatherPhase } from '@/engine/planetary/environment';
 import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
 import { inlandLakes } from '@/engine/planetary/inlandWater';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
+import { deckInputs } from '@/engine/rendering/indirectShader';
 import { PLANET_SURFACE_ORDER, planetSurfaceStencil } from '@/engine/rendering/planetDepth';
 import {
   advanceBlend,
@@ -144,9 +146,11 @@ export function CelestialBody({
     [body],
   );
   const rivers = useMemo(() => riverRibbons(body), [body]);
+  const viewer = useContext(FlightLightingContext);
   const uniforms = useMemo(
     () => ({
       ...air,
+      ...deckInputs(viewer ?? undefined),
       ...cloudInputs(),
       uWeatherBands: { value: new Vector4() },
       ...mist.uniforms,
@@ -206,6 +210,7 @@ export function CelestialBody({
     [
       body,
       cloudNoise,
+      viewer,
       lights,
       art,
       atlas,

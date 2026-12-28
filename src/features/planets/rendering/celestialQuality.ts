@@ -82,6 +82,7 @@ export function resolveGraphics(options: GraphicsOptions) {
     objectDensity: [0.4, 0.64, 0.88, 1][options.objects] ?? 0.88,
     detail: options.materials >= 2 ? 1 : 0,
     waterDetail: options.water >= 2 ? 1 : 0,
+    fixtureLevel: options.effects,
     effects: options.effects > 0,
     ringDust: options.effects >= 2,
   };

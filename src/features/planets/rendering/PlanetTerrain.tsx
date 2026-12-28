@@ -40,9 +40,12 @@ import {
   terrainRoots,
   terrainSplitKeys,
 } from '@/engine/planetary/terrainLod';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
+import { deckInputs } from '@/engine/rendering/indirectShader';
 import { PLANET_SURFACE_ORDER, planetSurfaceStencil } from '@/engine/rendering/planetDepth';
 import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
 import { advanceBlend, focalPixels, smoothLod } from '@/engine/rendering/renderLod';
+import { shadowInputs } from '@/engine/rendering/starShadow';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { CloudNoise } from '@/features/planets/rendering/cloudNoise';
@@ -128,6 +131,7 @@ export function PlanetTerrain({
   star: CelestialDefinition | undefined;
 }) {
   const inspection = useContext(SurfaceInspectionContext);
+  const viewerLight = useContext(FlightLightingContext);
   const system = session.renderWorld.definition;
   const aprons = useMemo(() => apronCoverage(system, body), [system, body]);
   const selectedMode = useSceneStore((state) => state.labDebugMode);
@@ -175,6 +179,8 @@ export function PlanetTerrain({
         vertexShader: terrainVertex,
         fragmentShader: terrainFragment,
         uniforms: {
+          ...shadowInputs(viewerLight ?? undefined),
+          ...deckInputs(viewerLight ?? undefined),
           ...region.uniforms,
           ...(field
             ? {
@@ -234,6 +240,7 @@ export function PlanetTerrain({
     [
       body,
       field,
+      viewerLight,
       region.uniforms,
       cloudNoise,
       detail,
@@ -322,6 +329,9 @@ export function PlanetTerrain({
         data.wetness.byteLength +
         data.indices.byteLength +
         data.elevations.length;
+      // Preserve the six roots and initial refinement before spending memory on shadows.
+      if (cache.size < 24 && visualMetrics.bytes + bytes > PLANET_VISUAL_BYTES)
+        viewerLight?.yieldToTerrain?.(patch.level === 0);
       // A city inspection can fill the shared graphics budget before the cache
       // reaches its patch limit. Trade only obsolete, unpinned tiles for new detail.
       if (
@@ -490,7 +500,7 @@ export function PlanetTerrain({
       renderDiagnostics.terrainDepth = renderDiagnostics.terrainTransitions = 0;
       terrainMetrics.patches = terrainMetrics.cache = terrainMetrics.generationMs = 0;
     };
-  }, [body, cache, coverage, generation, weight, inspection]);
+  }, [body, cache, coverage, generation, weight, inspection, viewerLight]);
   useEffect(() => () => material.dispose(), [material]);
   useEffect(() => {
     if (material.uniforms.uTerrainMap) material.uniforms.uTerrainMap.value = atlas;

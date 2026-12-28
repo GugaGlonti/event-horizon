@@ -180,6 +180,7 @@ function createBatch(
   };
   material.customProgramCacheKey = () => `scenery/${wind}/${Number(authored)}/${Boolean(mist)}`;
   const mesh = new InstancedMesh(geometry, material, capacity);
+  if (kind === 'rock' && !impostor) mesh.userData.starCaster = 5;
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   mesh.count = 0;
   mesh.visible = false;

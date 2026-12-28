@@ -8,7 +8,7 @@ export function stationBoxGeometry(surface: boolean) {
 }
 
 // Project in panel metres so the concourse, towers and deck share one instanced
-// material. Keep a little planet fill on the side facing away from the star.
+// material.
 export function stationFinish() {
   const material = new MeshStandardMaterial({
     metalness: 0.42,
@@ -75,8 +75,6 @@ export function stationFinish() {
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-        vec3 fill=vec3(.39,.54,.73)*(.54+.24*vBayNormal.y+.14*vBayNormal.x);
-        totalEmissiveRadiance+=diffuseColor.rgb*fill;
         totalEmissiveRadiance+=mix(vec3(.32,1.14,1.63),vec3(1.48,.76,.26),step(.89,hash))*lit;
         totalEmissiveRadiance+=vec3(.09,.44,.68)*bayBand(edge.x-3.,.57,px)*step(30.,span.x)*step(8.,edge.y);`,
       );

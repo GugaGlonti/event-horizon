@@ -1,3 +1,4 @@
+import { deckOcclusion } from '@/engine/rendering/indirectShader';
 import { lodDither } from '@/engine/rendering/renderLod';
 import { atmosphereScattering } from './atmosphereMaterial';
 import { celestialNoise } from './celestialNoise';
@@ -100,6 +101,7 @@ export const surfaceFragment = /* glsl */ `
 export const oceanFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform vec2 uAnimation;
+  ${deckOcclusion}
   uniform vec3 uWater, uShallows, uLight, uStarlight;
   ${urbanIrradiance}
   uniform float uRadius, uWaterRadius, uSeaRadius, uUseSurfaceMap, uFineSurface, uReliefRatio, uWaterDetail;
@@ -136,7 +138,7 @@ export const oceanFragment = /* glsl */ `
     vec3 ray = normalize(delta);
     vec2 hit = sphereInterval(uAirEye,ray,uWaterRadius);
     float t = hit.x > 0. ? hit.x : hit.y;
-    if (hit.y <= hit.x || t <= 0.) discard;
+    if (hit.y <= hit.x || t <= 0. || behindDeck(ray*(t*uRadius))) discard;
     #if defined(USE_LOGARITHMIC_DEPTH_BUFFER)
       // Match the r182 camera-depth branch used by the terrain shader.
       gl_FragDepth = log2(1. + vViewDepth * t / length(delta)) * logDepthBufFC * .5;

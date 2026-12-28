@@ -1,10 +1,21 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { type Group, PerspectiveCamera, Vector3 } from 'three';
 import { STARTER_MODEL, shipModel } from '@/engine/fleet/definitions';
 import { FrameCapture } from '@/engine/rendering/FrameCapture';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
 import { createShadowDepthMaterial } from '@/engine/rendering/shadowDepth';
+import { StarShadowPass } from '@/engine/rendering/starShadow';
 import { SUBLIGHT_CONFIG, sublightBoostFraction } from '@/engine/simulation/config';
 import { stationPose as rimePose } from '@/engine/stations/stationGeometry';
 import { productionAsset } from '@/features/assets/assetCatalogue';
@@ -30,7 +41,7 @@ import { useBackgroundFlight } from '@/features/flight/useBackgroundFlight';
 import { useCombatLighting } from '@/features/flight/useCombatLighting';
 import { adaptiveGraphicsStep } from '@/features/planets/rendering/celestialQuality';
 import { terrainMetrics } from '@/features/planets/rendering/PlanetTerrain';
-import { visualMetrics } from '@/features/planets/rendering/visualBudget';
+import { reserveVisualBytes, visualMetrics } from '@/features/planets/rendering/visualBudget';
 import { ReferenceCourse } from '@/features/realms/ReferenceCourse';
 import { Starfield } from '@/features/space/components/Starfield';
 import { authoredSpacecraft } from '@/features/spacecraft/authoredSpacecraft';
@@ -129,6 +140,60 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   const camera = useThree((state) => state.camera);
   const [cameraController] = useState(() => new FlightCamera());
   const [shadowDepth] = useState(createShadowDepthMaterial);
+  const scene = useThree((state) => state.scene);
+  const field = useContext(FlightLightingContext);
+  const frameTime = useRef(0);
+  const samples = useSceneStore((state) => state.graphics.shadowSamples);
+  const localShadows = useMemo(() => (field ? new StarShadowPass(field) : null), [field]);
+  useLayoutEffect(() => {
+    if (!field || !localShadows) return;
+    const pass = localShadows;
+    pass.configure(samples === 4 ? 3 : samples, reserveVisualBytes);
+    const previous = scene.onBeforeRender;
+    // Three has propagated the current frame's matrices here, including moving doors
+    // and inspection cameras. The dedicated depth scene never runs this hook.
+    field.yieldToTerrain = (root) => pass.yieldToTerrain(reserveVisualBytes, root);
+    scene.onBeforeRender = function (...args) {
+      previous.apply(this, args);
+      const [gl, , eye] = args;
+      if (gl.getRenderTarget() || eye !== camera) return;
+      const skip =
+        session.exploration.jump.coverage >= 1
+          ? 'tunnel'
+          : field.uStarVisibility.value <= 0
+            ? 'eclipse'
+            : import.meta.env.DEV && field.bypassShadows.value
+              ? 'disabled'
+              : '';
+      field.fixtures.update(
+        eye.position,
+        useSceneStore.getState().graphics.fixtureLevel,
+        frameTime.current,
+        session.renderWorld,
+        skip === 'tunnel' || (import.meta.env.DEV && field.bypassFixtures.value),
+      );
+      if (import.meta.env.DEV) {
+        Object.assign(renderDiagnostics.fixtures, field.fixtures.stats);
+        renderDiagnostics.fixtures.programs = gl.info.programs?.length ?? 0;
+      }
+      pass.render(
+        gl,
+        scene,
+        eye.position,
+        session.origin.position,
+        field.uStarDirection.value,
+        skip,
+        session.renderWorld,
+      );
+      if (import.meta.env.DEV) Object.assign(renderDiagnostics.starShadow, pass.stats);
+    };
+    return () => {
+      field.yieldToTerrain = null;
+      scene.onBeforeRender = previous;
+      field.fixtures.clear();
+      pass.dispose();
+    };
+  }, [scene, field, localShadows, samples, session, camera]);
   useEffect(() => () => shadowDepth.dispose(), [shadowDepth]);
   const cameraMode = useFlightStore((state) => state.cameraMode);
   const reducedMotion = useReducedMotion();
@@ -139,6 +204,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   const inspecting = useSceneStore((state) => state.labInspection);
 
   useFrame((state, delta) => {
+    frameTime.current = delta;
     if (session.visit !== visit) setVisit(session.visit);
     if (!firstFrame.current && state.gl.info.render.frame > 0 && exterior.status !== 'loading') {
       firstFrame.current = true;
@@ -146,9 +212,29 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     }
     // WebGLRenderer resets info on the main render after the weather and tunnel passes.
     const cloudDraw = Number(visualMetrics.cloudPixels > 0);
-    const frameCalls = state.gl.info.render.calls + cloudDraw + tunnelDraws.current.calls;
+    const sceneDraws = state.gl.info.render.calls + cloudDraw + tunnelDraws.current.calls;
+    localShadows?.setSceneDraws(sceneDraws);
+    const frameCalls = sceneDraws + (localShadows?.stats.draws ?? 0);
     const frameTriangles =
-      state.gl.info.render.triangles + cloudDraw * 2 + tunnelDraws.current.triangles;
+      state.gl.info.render.triangles +
+      cloudDraw * 2 +
+      tunnelDraws.current.triangles +
+      (localShadows?.stats.triangles ?? 0);
+    // Publish the last completed frame without waiting for the HUD sample.
+    if (import.meta.env.DEV) {
+      const frame = renderDiagnostics.frame;
+      frame.main = state.gl.info.render.calls;
+      frame.other = cloudDraw + tunnelDraws.current.calls;
+      frame.shadow = localShadows?.stats.draws ?? 0;
+      frame.calls = frameCalls;
+      frame.mainTriangles = state.gl.info.render.triangles;
+      frame.otherTriangles = cloudDraw * 2 + tunnelDraws.current.triangles;
+      frame.shadowTriangles = localShadows?.stats.triangles ?? 0;
+      frame.triangles = frameTriangles;
+      frame.visualBytes = visualMetrics.bytes;
+      frame.missing = visualMetrics.scenery.missing;
+      frame.failures = visualMetrics.workerFailures;
+    }
     const request = useRenderStatsStore.getState().captureRequest;
     if (request !== captureRequest.current) {
       captureRequest.current = request;

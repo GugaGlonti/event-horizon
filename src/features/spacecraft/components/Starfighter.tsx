@@ -105,6 +105,7 @@ export function Starfighter({
           geometry={model.geometry}
           material={model.material}
           dispose={null}
+          userData={shadowDepth ? { starCaster: 3, starPlayer: true } : {}}
           castShadow={Boolean(shadowDepth)}
           receiveShadow={Boolean(shadowDepth)}
           customDepthMaterial={shadowDepth}

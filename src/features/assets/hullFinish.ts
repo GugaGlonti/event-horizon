@@ -4,7 +4,7 @@ type Shader = Parameters<MeshStandardMaterial['onBeforeCompile']>[0];
 
 // The GLB exporter quantizes each material mesh separately. Recover metre
 // spacing from its scale and keep the detailing attached to the local part.
-export function finishHull(shader: Shader) {
+export function finishHull(shader: Shader, preview: boolean) {
   shader.vertexShader = shader.vertexShader
     .replace(
       '#include <common>',
@@ -43,8 +43,9 @@ export function finishHull(shader: Shader) {
       diffuseColor.rgb*=1.-nearPlate*max(max(joint*.56,screw*.75),vent*(.47+.4*fin));
       diffuseColor.rgb+=nearPlate*vec3(.09,.11,.13)*(1.-smoothstep(.002,.016,abs(inset.y-.021)));
     `,
-    )
-    .replace(
+    );
+  if (preview)
+    shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `
       vec3 reflection=reflect(-normalize(vViewPosition),normal);

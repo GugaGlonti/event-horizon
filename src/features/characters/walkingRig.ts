@@ -11,6 +11,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { jumpImpulse, runWeight, type WalkingPose } from '@/engine/characters/CharacterController';
 import { type Deck, supportAt, treadHeight } from '@/engine/characters/deck';
 import type { AccessPose } from '@/engine/characters/peregrineBoarding';
+import { lightSurface, type SurfaceLight } from '@/engine/rendering/surfaceLighting';
 import { poseTransition } from '@/features/assets/poseTransition';
 import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset';
 import { boardingMotion } from './boardingMotion';
@@ -179,13 +180,14 @@ function leg(scene: Object3D, fore: boolean, side: string) {
   };
 }
 
-export function lightCoat(scene: Object3D) {
-  // Use a local fill for the coat under the wing without lighting the whole station.
+export function lightCoat(scene: Object3D, light?: SurfaceLight | null) {
+  // The standalone character studio still supplies its own exhibition lighting.
   const materials: MeshStandardMaterial[] = [];
   scene.traverse((part) => {
     if (!(part instanceof SkinnedMesh) || !(part.material instanceof MeshStandardMaterial)) return;
     const coat = part.material.clone();
     coat.onBeforeCompile = (shader) => {
+      if (light) return lightSurface(shader, light);
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         'outgoingLight += diffuseColor.rgb * 0.32;\n#include <opaque_fragment>',
@@ -236,6 +238,7 @@ export function walkingRig(
   scale: number,
   hangarFill = false,
   look: Appearance | null = asset.entry.id === 'crew-pilot' ? readAppearance() : null,
+  light?: SurfaceLight | null,
 ) {
   const scene = clone(asset.gltf.scene);
   const release = look ? dressPilot(scene, look) : null;
@@ -265,7 +268,7 @@ export function walkingRig(
     leg(scene, false, 'L'),
     leg(scene, false, 'R'),
   ];
-  const materials = hangarFill ? lightCoat(scene) : [];
+  const materials = hangarFill ? lightCoat(scene, light) : [];
   const pelvis = node(scene, 'Seat');
   const motion = sit ? boardingMotion(scene) : null;
   const climb = sit ? action('Climb') : null;

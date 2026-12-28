@@ -21,7 +21,7 @@ import {
 } from 'three';
 import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
 import { FlightLightingContext } from '@/engine/rendering/flightLighting';
-import { traceRendering } from '@/engine/rendering/renderDiagnostics';
+import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
 import { advanceBlend, smoothLod } from '@/engine/rendering/renderLod';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -29,6 +29,8 @@ import { CelestialBody } from '@/features/planets/components/CelestialBody';
 import { CityScene } from '@/features/planets/rendering/CityScene';
 import { CityGlow, citySources, citySpill } from '@/features/planets/rendering/cityGlow';
 import { CloudNoise, useSystemCloudNoise } from '@/features/planets/rendering/cloudNoise';
+import { sampleHemisphere } from '@/features/planets/rendering/indirectLighting';
+import { LocalAtmosphere, localExtinction } from '@/features/planets/rendering/localAtmosphere';
 import { PlanetGeneration } from '@/features/planets/rendering/PlanetGeneration';
 import { PlanetTerrain } from '@/features/planets/rendering/PlanetTerrain';
 import { aerialWeight } from '@/features/planets/rendering/regionalSurface';
@@ -38,6 +40,8 @@ import { SurfaceScenery } from '@/features/planets/rendering/SurfaceScenery';
 import { SurfaceWash } from '@/features/planets/rendering/SurfaceWash';
 import {
   adaptExposure,
+  exposureDarkness,
+  publishStarlight,
   sampleStarlight,
   stellarUniforms,
 } from '@/features/planets/rendering/stellarLighting';
@@ -49,8 +53,10 @@ import { usePlanetSurface } from '@/features/planets/rendering/usePlanetSurface'
 import { WeatherEffects } from '@/features/planets/rendering/WeatherEffects';
 import { FlightEnvironment } from '@/features/space/components/FlightEnvironment';
 import { SpaceBackdrop } from '@/features/space/components/SpaceBackdrop';
-import { HangarLight, StationScene } from '@/features/stations/StationScene';
+import { StationScene } from '@/features/stations/StationScene';
 
+import { useRotationEnabled } from '@/hooks/useRotationEnabled';
+import { useFlightStore } from '@/stores/flightStore';
 import { useSceneStore } from '@/stores/sceneStore';
 import { ArrivalVisualGate } from './arrivalVisualGate';
 import { useSurvey } from './surveyAtlas';
@@ -152,7 +158,12 @@ export function SystemScene({ session }: { session: FlightSession }) {
     };
   }, [renderer]);
   const sunset = useMemo(() => new Color('#ff9958'), []);
+  const animate = useRotationEnabled();
+  const air = useMemo(() => new LocalAtmosphere(), []);
   const atmosphereBlend = useRef(0);
+  // Owned by this system scene, independent of the renderer shared by the
+  // outgoing scene, the tunnel, the walking camera and the inspection pass.
+  const exposure = useRef(1);
   useFrame(({ gl, scene, camera }, dt) => {
     generation.publishMetrics();
     const worldLight = 1 - session.exploration.jump.coverage;
@@ -161,7 +172,8 @@ export function SystemScene({ session }: { session: FlightSession }) {
         world.definition.environment.ambient * worldLight * (star ? 0.57 : 1);
     const readout = session.planetaryReadout;
     const sky = inspection?.sky ?? session.viewerSky;
-    const localBody = readout.bodyId ? localBodies.get(readout.bodyId) : undefined;
+    const bodyId = inspection?.bodyId ?? readout.bodyId;
+    const localBody = bodyId ? localBodies.get(bodyId) : undefined;
     if (star)
       sampleStarlight(
         world,
@@ -171,18 +183,16 @@ export function SystemScene({ session }: { session: FlightSession }) {
         lighting,
         localBody ?? null,
       );
-    if (
-      import.meta.env.DEV &&
-      session.realm.metadata.id === 'structure-lab' &&
-      session.scenario?.orbitalShade &&
-      star
-    ) {
-      const incident = lighting.uLightData.value;
-      incident.x *= 1 - session.scenario.orbitalShade;
-      incident.z = Math.max(incident.z, session.scenario.orbitalShade);
+    const shade =
+      import.meta.env.DEV && session.realm.metadata.id === 'structure-lab'
+        ? (session.scenario?.orbitalShade ?? 0)
+        : 0;
+    if (field) publishStarlight(field, lighting, 2.1 * worldLight, shade);
+    if (field && import.meta.env.DEV) {
+      renderDiagnostics.starVisibility = field.uStarVisibility.value;
+      renderDiagnostics.reflector = field.uReflector.value.w;
     }
-    if (light.current)
-      light.current.intensity = 2.1 * (star ? lighting.uLightData.value.x : 1) * worldLight;
+
     const jump = session.exploration.jump;
     // Keep lights, simulation, workers and the destination readiness render alive.
     // Only the source geometry is redundant while the tunnel is completely opaque.
@@ -202,10 +212,12 @@ export function SystemScene({ session }: { session: FlightSession }) {
       session.exploration.markArrivalReady(world.definition.id);
       traceRendering('destination-ready', world.definition.id);
     }
-    const bodyCenter = readout.bodyId ? world.positions.get(readout.bodyId) : null;
+    const bodyCenter = bodyId ? world.positions.get(bodyId) : null;
     const localAir = localBody?.atmosphere;
-    const density = localAir ? Math.sqrt(inspection?.density ?? readout.density) : 0;
-    atmosphereBlend.current = advanceBlend(atmosphereBlend.current, density, dt, 0.65);
+    const density = localAir ? (inspection?.density ?? readout.density) : 0;
+    const step = useFlightStore.getState().phase === 'paused' ? 0 : Math.min(0.1, dt);
+    atmosphereBlend.current =
+      density > 0 ? advanceBlend(atmosphereBlend.current, Math.sqrt(density), step, 0.65) : 0;
     const elevation = sky.solarElevation ?? 90;
     const proximity = 1 - smoothLod(28000, 95000, inspection?.altitude ?? readout.altitude);
     const nightWeight = (1 - smoothLod(-13, 10, elevation)) * proximity;
@@ -216,7 +228,20 @@ export function SystemScene({ session }: { session: FlightSession }) {
         .sub(bodyCenter)
         .normalize();
     else up.set(0, 1, 0);
-    const shadow = lighting.uLightData.value.z;
+    const altitude =
+      bodyCenter && localBody
+        ? bodyCenter.distanceTo(inspection?.position ?? session.viewerPosition) - localBody.radius
+        : 0;
+    // Terrain projects cloud banks along the body-centred sunlight ray.
+    if (star && bodyCenter)
+      direction
+        .copy(world.positions.get(star.id) ?? bodyCenter)
+        .sub(bodyCenter)
+        .normalize();
+    air.sample(localBody, world.time, up, direction, altitude, animate);
+    if (field) field.uStarIntensity.value *= 1 - air.shade;
+    if (light.current) light.current.intensity = field?.uStarIntensity.value ?? 2.1 * worldLight;
+    const shadow = field ? 1 - field.uStarVisibility.value : lighting.uLightData.value.z;
     const dark = Math.max(shadow, nightWeight * 0.65) * worldLight;
     const bounce = lighting.uBounce.value;
     const moon = Math.min(
@@ -245,7 +270,25 @@ export function SystemScene({ session }: { session: FlightSession }) {
           smoothLod(20, 240, Math.min(session.stationReadout.captureDistance, readout.zoneDistance))
         : 0;
     if (field) {
-      field.uFlightLight.value.set(dark, moon, cityLight, padLight);
+      if (star) {
+        sampleHemisphere(
+          field,
+          localBody,
+          up,
+          inspection?.altitude ?? readout.altitude,
+          inspection?.density ?? readout.density,
+          air.storm,
+          cityLight,
+        );
+        field.uFillUp.value.w = worldLight;
+      } else field.uFillUp.value.w = 0;
+      if (import.meta.env.DEV) {
+        const sky = field.uSkyFill.value,
+          ground = field.uGroundFill.value;
+        renderDiagnostics.skyFill = star ? Math.max(sky.r, sky.g, sky.b) : 0;
+        renderDiagnostics.groundFill = star ? Math.max(ground.r, ground.g, ground.b) : 0;
+      }
+      field.uFlightLight.value.set(dark, padLight);
       field.uFlightUp.value.copy(up);
     }
     if (ambient.current) ambient.current.intensity *= 1 - 0.56 * dark;
@@ -265,19 +308,49 @@ export function SystemScene({ session }: { session: FlightSession }) {
         ? 0
         : 950 * dark * (1 - smoothLod(115, 270, readout.altitude));
     }
-    gl.toneMappingExposure = adaptExposure(gl.toneMappingExposure, nightWeight * worldLight, dt);
+    // The last main draw sampled these values after the door and camera
+    // matrices settled. Never depend on which fixtures won a shader slot.
+    const shelter = field?.fixtures.shelter ?? 0;
+    const lamps = field?.fixtures.illumination ?? 0;
+    const fill = field?.uSkyFill.value;
+    const darkness =
+      star && field && fill
+        ? exposureDarkness(
+            field.uStarIntensity.value,
+            nightWeight,
+            Math.max(fill.r, fill.g, fill.b),
+            field.uReflector.value.w,
+            shelter,
+            lamps,
+            cityLight,
+          )
+        : 0;
+    // The tunnel has its own pulse. Fade out the source gain under the mask
+    // and begin at neutral on the first covered destination frame.
+    if (worldLight <= 0) exposure.current = 1;
+    else if (worldLight === 1) exposure.current = adaptExposure(exposure.current, darkness, step);
+    const locked = import.meta.env.DEV && (field?.fixedExposure.value || field?.uLightView.value);
+    gl.toneMappingExposure = locked ? 1 : 1 + (exposure.current - 1) * worldLight;
     if (light.current)
       light.current.color
         .copy(lighting.uStarlight.value)
         .lerp(sunset, (1 - smoothLod(0, 23, Math.abs(elevation))) * atmosphereBlend.current * 0.78);
-    const targetFog = atmosphereBlend.current * (1.7e-5 + (sky.weather?.intensity ?? 0) * 2.2e-5);
-    fog.density += (targetFog - fog.density) * (1 - Math.exp(-dt * 4));
+    if (field && light.current) field.uStarColor.value.copy(light.current.color);
+    const targetFog = localExtinction(density, air.storm, air.shade, shelter) * worldLight;
+    fog.density =
+      targetFog > 0 ? fog.density + (targetFog - fog.density) * -Math.expm1(-step * 5) : 0;
+    if (!density || !worldLight) fog.color.setScalar(0);
+    if (import.meta.env.DEV) {
+      renderDiagnostics.starIntensity = field?.uStarIntensity.value ?? 0;
+      renderDiagnostics.exposure = gl.toneMappingExposure;
+      renderDiagnostics.exposureTarget = locked ? 1 : 1 + 0.32 * darkness * worldLight;
+      renderDiagnostics.shelter = shelter;
+      renderDiagnostics.lampLevel = lamps;
+      renderDiagnostics.cloudShade = air.shade;
+      renderDiagnostics.fogDensity = fog.density;
+    }
     if (skyFill.current) {
       if (bodyCenter && star) {
-        direction
-          .copy(world.positions.get(star.id) ?? bodyCenter)
-          .sub(bodyCenter)
-          .normalize();
         skyFill.current.position.copy(up);
         const sunlight = Math.max(0, up.dot(direction));
         if (localAir && localBody) {
@@ -290,17 +363,29 @@ export function SystemScene({ session }: { session: FlightSession }) {
             .set(palette.construction)
             .multiplyScalar(0.44)
             .lerp(pavement, cityLight * 0.63);
-          fog.color.set(localAir.color).lerp(night, 1 - Math.max(0.13, sunlight * 0.77));
+          if (density > 0 && worldLight > 0) {
+            const daylight = smoothLod(-0.14, 0.42, up.dot(direction));
+            const flux = Math.min(1, lighting.uLightData.value.x) * (1 - air.shade);
+            fog.color
+              .set(localAir.color)
+              .lerp(sunset, (1 - smoothLod(0, 17, Math.abs(elevation))) * 0.55)
+              .lerp(night, 1 - daylight * (0.15 + 0.66 * flux));
+          }
         }
         skyFill.current.intensity =
           atmosphereBlend.current *
-          (0.095 + sunlight * 0.76 + nightWeight * (0.13 + 0.44 * moon + 0.22 * cityLight)) *
+          (0.095 +
+            sunlight * (1 - air.shade) * 0.76 +
+            nightWeight * (0.13 + 0.44 * moon + 0.22 * cityLight)) *
           worldLight;
-      } else skyFill.current.intensity *= Math.exp(-dt * 4);
+      } else skyFill.current.intensity = 0;
     }
     if (!light.current) return;
     if (star) direction.copy(lighting.uLight.value);
-    else direction.set(0.7, 0.9, 0.5).normalize();
+    else {
+      direction.set(0.7, 0.9, 0.5).normalize();
+      field?.uStarDirection.value.copy(direction);
+    }
     light.current.position.copy(session.renderViewer).addScaledVector(direction, 1000);
     light.current.target.position.copy(session.renderViewer);
     light.current.target.updateMatrixWorld();
@@ -324,7 +409,7 @@ export function SystemScene({ session }: { session: FlightSession }) {
         intensity={0}
       />
       <hemisphereLight ref={skyFill} color="#c7dbea" groundColor="#737660" intensity={0} />
-      <HangarLight session={session} />
+
       {preview && terrainBodies.length > 0 && (
         <RemoteSurvey key={preview.id} body={preview} generation={generation} />
       )}

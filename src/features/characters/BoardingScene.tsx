@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { type RefObject, useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { type Group, PerspectiveCamera, Vector3 } from 'three';
 import { standard } from '@/engine/characters/appearance';
 import { WalkingPose } from '@/engine/characters/CharacterController';
@@ -8,6 +8,7 @@ import { roamingResidentsEnabled } from '@/engine/characters/residentConfig';
 import { STARTER_MODEL } from '@/engine/fleet/definitions';
 import { Vector3 as Logical, Quaternion as LogicalRotation } from '@/engine/math/linear';
 import { bodyRotation } from '@/engine/planetary/coordinates';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { radioView } from '@/engine/stations/rime';
 import { portPose } from '@/engine/stations/stationGeometry';
 import { productionAsset } from '@/features/assets/assetCatalogue';
@@ -37,6 +38,7 @@ type Props = {
 };
 
 export function BoardingScene({ session, visit, ship, failed, reduced, attempt }: Props) {
+  const light = useContext(FlightLightingContext);
   const state = useProductionAsset(productionAsset('crew-pilot'), false, attempt);
   const look = visit.shared ? standard : session.fleet.offlineLook;
   const pilot = useMemo(() => {
@@ -50,11 +52,12 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         import.meta.env.DEV && session.developerTools && session.scenario?.walkingStart
           ? { ...standard, ...look, coat: 'Cinnamon', ears: 'Short' }
           : look,
+        light,
       );
     } catch {
       return null;
     }
-  }, [state, visit, look, session]);
+  }, [state, visit, look, session, light]);
   const suit = useRef<ReturnType<typeof surfaceSuit> | null>(null);
   useLayoutEffect(() => {
     if (!pilot || !look || !visit.outdoors?.conditions) return;

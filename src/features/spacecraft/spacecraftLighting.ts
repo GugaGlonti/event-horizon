@@ -114,9 +114,10 @@ export function illuminateHull(
             toLamp / max(length(toLamp), 0.001)));
           hullSpill += uHullTint * falloff * facing;
         }
-        totalEmissiveRadiance += uHullTint * hullRim * 0.13 + hullSpill * 0.65;`,
-      )
-      .replace(
+        ${field ? 'surfaceSpill += hullSpill * 0.65;' : 'totalEmissiveRadiance += uHullTint * hullRim * 0.13 + hullSpill * 0.65;'}`,
+      );
+    if (!field)
+      shader.fragmentShader = shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `outgoingLight+=diffuseColor.rgb * (0.28 + hullRim * 0.18);
       #include <opaque_fragment>`,

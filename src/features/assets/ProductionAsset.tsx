@@ -85,13 +85,13 @@ function surfaceMaterial(
       emissive: 'outgoingLight = totalEmissiveRadiance;',
       normal: 'outgoingLight = normal * .5 + .5;',
     }[inspection];
-    if (display || flight)
+    if (display || (flight && !field))
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <opaque_fragment>',
         `${display || 'outgoingLight += diffuseColor.rgb * (.16 + .14 * pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.));'}
       #include <opaque_fragment>`,
       );
-    if (hull) finishHull(shader);
+    if (hull) finishHull(shader, !field);
     if (field) shadeFlightHull(shader, field);
     surfaceEffect?.apply(shader, base.name);
   };
@@ -160,6 +160,15 @@ function assemble(
         materials.push(material);
       }
       child.material = material;
+      if (
+        shadow &&
+        asset.entry.category === 'spacecraft' &&
+        !interior &&
+        !/indicator|ion|glass|window|lamp|emiss/i.test(base.name)
+      ) {
+        child.userData.starCaster = 3;
+        child.userData.starPlayer = true;
+      }
       child.castShadow = Boolean(shadow);
       child.receiveShadow = Boolean(shadow);
       if (shadow) child.customDepthMaterial = shadow;

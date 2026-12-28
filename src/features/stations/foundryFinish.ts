@@ -43,20 +43,18 @@ export const fracturedOre = `
  vec3 tx=cross(dy,facet),ty=cross(facet,dx);
  vec3 grad=(tx*dot(dFdx(heights),weights)+ty*dot(dFdy(heights),weights))/max(.000001,dot(dx,tx));
  vec3 relief=normalize(base-1.24*grad);
- vec3 sun=normalize(vec3(.58,.87,.29));
- float light=max(0.,dot(relief,sun));
- float exposure=.22+.78*smoothstep(-.46,.21,dot(base,sun));
+ normal=normalize(vStationBasis*relief);
  float seam=smoothstep(.58,.85,mass*.61+grit*.39);
  vec3 mineral=mix(vec3(.72,.84,.96),vec3(1.19,.73,.47),seam);
  float fleck=smoothstep(.62,.85,chips+.17*grit-.08);
  float ore=(.43+.75*grit+.53*joint+fleck*.59)*(1.-.73*crack);
- vec3 key=vec3(.052,.073,.092)+vec3(1.17,1.12,1.09)*light*exposure;
+ diffuseColor.rgb=albedo*mineral*ore;
  // Warm bounce along the steel collar and down the cut.
  vec2 arch=vec2(abs(p.x-${(left + right - 52) / 2}.)-${(right - left + 76) / 2}.,p.y-${ceiling + 17}.);
  float clearance=length(max(arch,0.))+min(max(arch.x,arch.y),0.);
  float spill=exp(-.066*abs(clearance)-.029*abs(p.z-${front}.));
- key+=vec3(.67,.293,.074)*spill*smoothstep(-22.,4.,p.y);
- outgoingLight=albedo*mineral*key*ore+outgoingLight*.077+vec3(.024,.022,.021)*rim*light;
+ surfaceSpill+=diffuseColor.rgb*vec3(.67,.293,.074)*spill*smoothstep(-22.,4.,p.y);
+
 `;
 
 export const metalNoise = `
@@ -123,7 +121,7 @@ export const weatheredSteel = `
    paint*=.86+.25*smoothstep(.24,.83,dirt);
  }
  float wash=exp(-abs(p.z-12.)*.012-abs(p.x-81.)*.015);
- vec3 key=vec3(.14,.143,.174)+vec3(1.2,1.03,.96)*slope+vec3(.72,.58,.41)*wash;
+ vec3 key=vec3(.72,.58,.41)*wash;
  key+=vec3(.75,.53,.27)*exp(-abs(p.y-7.)*.12-abs(p.x-42.)*.08);
  float inside=(1.-smoothstep(27.,60.,p.z))*(1.-smoothstep(96.,109.,abs(p.x-${(left + right) / 2}.)))*step(7.,p.y)*step(p.y,${ceiling}.);
  vec2 bulbs=mod(p.xz-vec2(3.,-112.)+vec2(14.5,7.5),vec2(29.,15.))-vec2(14.5,7.5);
@@ -139,10 +137,8 @@ export const weatheredSteel = `
  key+=vec3(5.1,2.36,.74)*edgeGlow;
 
  key+=vec3(1.,.51,.19)*exp(-.26*length(vec2(posts.x,p.y+35.)))*apron;
- vec3 ray=reflect(-normalize(localView),n);
- float sheen=pow(max(0.,dot(ray,normalize(vec3(.6,.81,.41)))),16.);
- float shine=(.17+.28*wear+.15*grit)*(1.-rust*.82)*(1.-soot*.83);
- outgoingLight=paint*key+outgoingLight*.18*(1.-under*.7)+vec3(1.,.876,.72)*shine*(.22*rim+sheen)*metal;
+ diffuseColor.rgb=paint*(1.-inside*.78)*(1.-under*.69);
+ surfaceSpill+=paint*key;
 `;
 
 // Moving gantries use metre geometry. Ships and bins use normalized meshes,
@@ -162,18 +158,14 @@ export const yardFinish: MeshStandardMaterial['onBeforeCompile'] = (shader) => {
     local +
     metalNoise +
     shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
+      '#include <color_fragment>',
       `
+    #include <color_fragment>
     vec3 an=abs(yardN);
     vec2 q=an.z>max(an.x,an.y)?yardP.xy:(an.y>an.x?yardP.xz:yardP.zy);
     vec3 albedo=diffuseColor.rgb;
     ${patina}
-    vec3 faceLight=inverseTransformDirection(normal,viewMatrix);
-    float wrap=max(0.,dot(faceLight,normalize(vec3(-.72,.8,.44))));
-    float body=smoothstep(.04,.18,albedo.r-albedo.g)*(1.-smoothstep(.14,.28,albedo.g));
-    float bounce=smoothstep(-.4,.58,faceLight.y);
-    vec3 fill=vec3(.27,.26,.29)+vec3(.67,.58,.54)*wrap+vec3(.16,.18,.21)*bounce;
-    outgoingLight=outgoingLight*.32+paint*fill*(1.-.32*body);
-    #include <opaque_fragment>`,
+    diffuseColor.rgb=paint;
+    `,
     );
 };

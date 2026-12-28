@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useContext, useMemo, useRef } from 'react';
 import { BufferAttribute, type Group, type ShaderMaterial, Vector2, Vector3 } from 'three';
 import { tangentFrame } from '@/engine/planetary/coordinates';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { advanceBlend, smoothLod } from '@/engine/rendering/renderLod';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -11,6 +12,7 @@ import { SurfaceInspectionContext } from './surfaceInspection';
 export function WeatherEffects({ session }: { session: FlightSession }) {
   const root = useRef<Group>(null),
     material = useRef<ShaderMaterial>(null);
+  const field = useContext(FlightLightingContext);
   const inspection = useContext(SurfaceInspectionContext);
   const reducedMotion = useReducedMotion();
   const positions = useMemo(
@@ -48,7 +50,9 @@ export function WeatherEffects({ session }: { session: FlightSession }) {
       weather && weather.kind !== 'clear'
         ? weather.intensity * Math.min(1, density) * smoothLod(0.012, 0.12, density)
         : 0;
-    intensity.current = advanceBlend(intensity.current, amount, dt, 1.1);
+    const outside = 1 - (field?.fixtures.shelter ?? 0);
+    intensity.current =
+      density > 0 ? advanceBlend(intensity.current, amount * outside, dt, 0.65) : 0;
     root.current.visible = intensity.current > 0.001;
     if (!root.current.visible) return;
     if (weather && weather.kind !== 'clear') {

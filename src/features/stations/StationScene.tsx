@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   CanvasTexture,
   Color,
@@ -7,12 +7,13 @@ import {
   type InstancedMesh,
   type Material,
   Matrix4,
-  type Mesh,
+  Mesh,
+  MeshStandardMaterial,
   PerspectiveCamera,
-  type PointLight,
   Quaternion,
   Vector3,
 } from 'three';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
 import {
   DetailTransition,
@@ -20,6 +21,7 @@ import {
   projectedRadius,
   smoothLod,
 } from '@/engine/rendering/renderLod';
+import { lightSurface } from '@/engine/rendering/surfaceLighting';
 import { eclipseId } from '@/engine/stations/eclipse';
 import { foundryId } from '@/engine/stations/foundry';
 import { terminalAt } from '@/engine/stations/pelagosTerminals';
@@ -28,7 +30,9 @@ import { solaraId } from '@/engine/stations/solara';
 import { stationPose } from '@/engine/stations/stationGeometry';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { createAnchorLighting } from '@/features/planets/rendering/stellarLighting';
 import { DockingGuide } from '@/features/stations/DockingGuide';
+import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
 import { BerthAccess } from './BerthAccess';
 import { berthMarkings } from './berthMarkings';
@@ -63,6 +67,12 @@ function stationName(name: string) {
 }
 
 function Station({ station, session }: { station: StationDefinition; session: FlightSession }) {
+  const viewer = useContext(FlightLightingContext);
+  const animate = useRotationEnabled();
+  const anchor = useMemo(
+    () => createAnchorLighting(session.renderWorld, station.parentId, viewer),
+    [session, station, viewer],
+  );
   const group = useRef<Group>(null),
     details = useRef<Group>(null),
     hull = useRef<InstancedMesh>(null);
@@ -106,6 +116,39 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
       markings: berthMarkings(station),
     };
   }, [station, site, surface]);
+  // Both representations share one anchor even while the viewer crosses a penumbra.
+  useLayoutEffect(() => {
+    const restore: (() => void)[] = [];
+    const bound = new Set<MeshStandardMaterial>();
+    function bind(material: MeshStandardMaterial) {
+      if (bound.has(material)) return;
+      bound.add(material);
+      const finish = material.onBeforeCompile;
+      const key = material.customProgramCacheKey;
+      const name = material.customProgramCacheKey();
+      material.onBeforeCompile = (shader, renderer) => {
+        finish.call(material, shader, renderer);
+        lightSurface(shader, anchor.light);
+      };
+      material.customProgramCacheKey = () => `surface/${name}`;
+      material.needsUpdate = true;
+      restore.push(() => {
+        material.onBeforeCompile = finish;
+        material.customProgramCacheKey = key;
+      });
+    }
+    bind(resources.material);
+    details.current?.traverse((node) => {
+      if (!(node instanceof Mesh)) return;
+      const material = node.material;
+      if (Array.isArray(material)) {
+        for (const part of material) if (part instanceof MeshStandardMaterial) bind(part);
+      } else if (material instanceof MeshStandardMaterial) bind(material);
+    });
+    return () => {
+      for (const reset of restore) reset();
+    };
+  }, [resources, anchor]);
   useEffect(() => {
     if (hull.current) {
       const matrix = new Matrix4(),
@@ -169,6 +212,17 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
     const pixels = projectedRadius(extent, distance, focal);
     const coverage = smoothLod(0.54, 2.25, pixels);
     object.visible = coverage > 0;
+    if (object.visible)
+      anchor.update(
+        session.renderWorld,
+        pose.position,
+        viewer,
+        session.exploration.jump.coverage,
+        import.meta.env.DEV && session.realm.metadata.id === 'structure-lab'
+          ? session.scenario?.orbitalShade
+          : 0,
+        animate,
+      );
     resources.material.opacity = coverage;
 
     const detailPixels =
@@ -196,11 +250,12 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
     <group ref={group} visible={false} name={`lab:station:${station.id}`}>
       <instancedMesh
         name={site ? 'lab:all' : surface ? 'lab:port' : 'lab:exterior'}
-        userData={
-          import.meta.env.DEV && !site
+        userData={{
+          starCaster: site || terminalAt(station.id) ? 0 : 3,
+          ...(import.meta.env.DEV && !site
             ? { owner: surface ? 'StationScene/Apron foundation' : orbitalStructureSource }
-            : {}
-        }
+            : {}),
+        }}
         ref={hull}
         args={[resources.geometry, resources.material, resources.boxes.length]}
         dispose={null}
@@ -244,41 +299,6 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
     </group>
   );
 }
-function hangarFixture(session: FlightSession) {
-  return session.renderWorld.definition.stations?.find((station) => station.id === solaraId);
-}
-
-// Keep the light list stable when the opaque tunnel hides station geometry.
-// Changing the point-light count synchronously links a new player hull shader.
-export function HangarLight({ session }: { session: FlightSession }) {
-  const fixture = hangarFixture(session);
-  const reserve =
-    import.meta.env.DEV &&
-    session.realm.metadata.id === 'structure-lab' &&
-    session.scenario?.reserveLights;
-  const hangarLight = useRef<PointLight>(null);
-  const lampOffset = useMemo(() => new Vector3(), []);
-  useFrame((_, dt) => {
-    const light = hangarLight.current;
-    if (!light || !fixture) return;
-    const pose = stationPose(session.renderWorld, fixture);
-    lampOffset.set(0, 45, 110).applyQuaternion(pose.orientation).add(pose.position);
-    light.position.copy(lampOffset).sub(session.origin.position);
-    const distance = lampOffset.distanceTo(session.viewerPosition);
-    const target = (reserve ? 3800 : 18000) * (1 - smoothLod(155, 640, distance));
-    light.intensity += (target - light.intensity) * (1 - Math.exp(-dt * 4));
-  });
-  return fixture ? (
-    <pointLight
-      ref={hangarLight}
-      color={reserve ? '#ff8b38' : '#b4dcef'}
-      intensity={0}
-      distance={180}
-      decay={2}
-    />
-  ) : null;
-}
-
 export function StationScene({ session }: { session: FlightSession }) {
   const [nearby, setNearby] = useState<StationDefinition[]>([]);
   useEffect(() => {

@@ -1,14 +1,23 @@
 import { createContext } from 'react';
-import { type MeshStandardMaterial, Vector3, Vector4 } from 'three';
+import { type MeshStandardMaterial, Vector2, Vector3, Vector4 } from 'three';
+import { FixtureField } from './fixtureLighting';
+import { createSurfaceLight, lightSurface } from './surfaceLighting';
 
 /** One set per flight canvas. Values change in place without invalidating GLB batches. */
 export function createFlightLighting() {
+  const sample = createSurfaceLight();
   return {
+    ...sample,
+    fixtures: new FixtureField(sample),
+    bypassFixtures: { value: false },
+    yieldToTerrain: null as null | ((root: boolean) => void),
+    bypassShadows: { value: false },
+    fixedExposure: { value: false },
     // Camera-space direction and pulse of the tunnel key, followed by coverage.
     uTunnelKey: { value: new Vector4(0, 0, 0, 0) },
     uFlightUp: { value: new Vector3(0, 1, 0) },
-    // Shadow, incident moonlight, powered city spill and approach lighting.
-    uFlightLight: { value: new Vector4(0, 0, 0, 0) },
+    // Darkness and approach lighting. The common surface handles sky and ground.
+    uFlightLight: { value: new Vector2() },
   };
 }
 export type FlightLighting = ReturnType<typeof createFlightLighting>;
@@ -25,7 +34,8 @@ export function shadeFlightHull(shader: Shader, field: FlightLighting) {
       '#include <common>',
       `#include <common>
     uniform vec3 uFlightUp;
-    uniform vec4 uFlightLight,uTunnelKey;`,
+    uniform vec2 uFlightLight;
+    uniform vec4 uTunnelKey;`,
     )
     .replace(
       '#include <opaque_fragment>',
@@ -35,13 +45,10 @@ export function shadeFlightHull(shader: Shader, field: FlightLighting) {
     float edge=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);
     // Keep direct/specular response separate from the baked-in showroom fill.
     vec3 paint=totalDiffuse+totalSpecular;
-    vec3 fill=max(vec3(0.),outgoingLight-totalEmissiveRadiance-paint);
-    vec3 dayPaint=paint*.74+fill*.235;
-    vec3 nightPaint=(paint+fill)*vec3(.023,.042,.083);
-    vec3 skyTint=vec3(.16,.39,.78)*(.012+.048*uFlightLight.y);
-    nightPaint+=skyTint*(diffuseColor.rgb+metalnessFactor*.36)*max(0.,slope);
-    nightPaint+=vec3(.015,.056,.125)*edge;
-    vec3 ground=vec3(1.,.345,.066)*uFlightLight.z+vec3(.08,.64,1.)*uFlightLight.w;
+
+    vec3 dayPaint=paint*.74;
+    vec3 nightPaint=paint;
+    vec3 ground=vec3(.08,.64,1.)*uFlightLight.y;
     nightPaint+=ground*(.014+.087*max(0.,-slope)+.052*edge)*(.28+diffuseColor.rgb);
     vec3 coating=mix(dayPaint,nightPaint,uFlightLight.x);
     if(uTunnelKey.w>0.){
@@ -60,4 +67,5 @@ export function shadeFlightHull(shader: Shader, field: FlightLighting) {
     outgoingLight=totalEmissiveRadiance+coating;
     #include <opaque_fragment>`,
     );
+  lightSurface(shader, field);
 }

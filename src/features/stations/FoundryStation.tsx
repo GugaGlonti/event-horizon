@@ -23,18 +23,25 @@ const glass: MeshBasicMaterial['onBeforeCompile'] = (shader) => {
 function finish(kind: 'rock' | 'steel' | 'room') {
   return (shader: Shader) => {
     if (kind === 'steel') bore(shader);
-    shader.vertexShader = `varying vec3 place,faceNormal,localView;\n${shader.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n place=position;faceNormal=normal;localView=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix)-position;')}`;
-    shader.fragmentShader = `
+    const basis = kind === 'rock' ? 'varying mat3 vStationBasis;\n' : '';
+    if (basis)
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n vStationBasis=normalMatrix;',
+      );
+    shader.vertexShader = `${basis}varying vec3 place,faceNormal,localView;\n${shader.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n place=position;faceNormal=normal;localView=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix)-position;')}`;
+    shader.fragmentShader = `${basis}
  varying vec3 place,faceNormal,localView;
  ${kind === 'rock' ? rockNoise : metalNoise}
  ${shader.fragmentShader.replace(
-   '#include <opaque_fragment>',
+   kind === 'room' ? '#include <opaque_fragment>' : '#include <normal_fragment_maps>',
    `
+ ${kind === 'room' ? '' : '#include <normal_fragment_maps>'}
  vec3 p=place,n=normalize(faceNormal)*(gl_FrontFacing?1.:-1.);
  vec3 an=abs(n);
  vec2 q=an.z>max(an.x,an.y)?p.xy:(an.y>an.x?p.xz:p.zy);
  vec3 albedo=diffuseColor.rgb;
- float slope=clamp(dot(n,normalize(vec3(.47,.87,.344))),0.,1.);
+
  float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
  ${
    kind === 'rock'
@@ -46,7 +53,7 @@ function finish(kind: 'rock' | 'steel' | 'room') {
  float counter=exp(-.51*length(vec3(p.x+3.68,(p.y-1.42)*1.32,max(0.,abs(p.z-1.)-2.51))));
  float lamps=exp(-.19*abs(p.x)-.19*abs(mod(p.z,6.)-3.));
  float yard=exp(-.17*abs(p.x-4.8)-.129*abs(p.y-2.4));
- vec3 key=vec3(.045,.044,.055)+vec3(.51,.319,.18)*(lamps+.16*slope)+vec3(.164,.209,.31)*yard;
+ vec3 key=vec3(.045,.044,.055)+vec3(.51,.319,.18)*lamps+vec3(.164,.209,.31)*yard;
  float polish=.68+.41*field(q*1.61)+.18*grain(floor(q*119.));
  vec3 reflected=vec3(1.,.52,.203)*(lamps*.48+counter*1.13)+vec3(.24,.42,.71)*yard;
  float seam=smoothstep(.04,.1,abs(mod(p.z+3.,6.)-3.));
@@ -64,10 +71,11 @@ function finish(kind: 'rock' | 'steel' | 'room') {
    key*=occlusion;
    sheen+=varnish*(vec3(.87,.46,.16)*exp(-d*.95)+vec3(.08,.14,.21)*yard*abs(eye.x));
  }
- outgoingLight=albedo*(key+vec3(.78,.45,.171)*counter)*polish*(.8+.2*seam)+outgoingLight*.055+sheen;
+ surfaceSpill=albedo*(key+vec3(.78,.45,.171)*counter)*polish*(.8+.2*seam)+sheen;
+ outgoingLight*=.055;
  `
  }
- #include <opaque_fragment>`,
+ ${kind === 'room' ? '#include <opaque_fragment>' : ''}`,
  )}`;
   };
 }
@@ -117,7 +125,11 @@ export function FoundryStation() {
         />
       </points>
       {(['rock', 'steel', 'room'] as const).map((k) => (
-        <mesh key={k} name={k === 'room' ? 'lab:hall' : 'lab:exterior'}>
+        <mesh
+          key={k}
+          userData={{ starCaster: k === 'room' ? 0 : 2 }}
+          name={k === 'room' ? 'lab:hall' : 'lab:exterior'}
+        >
           <primitive attach="geometry" object={parts[k]} />
           <meshStandardMaterial
             side={DoubleSide}
