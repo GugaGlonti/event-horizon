@@ -70,7 +70,8 @@ export function validateRealm(realm: RealmDefinition) {
       ids.has(scenario.id) ||
       !scenario.name.trim() ||
       (characterLab &&
-        (scenario.fleetModel !== 'peregrine' ||
+        (!scenario.fleetModel ||
+          (realm.metadata.id === CHARACTER_LAB_ID && scenario.fleetModel !== 'peregrine') ||
           (scenario.fleetCondition && (scenario.fleetCondition !== 'worn' || !scenario.parked)))) ||
       (scenario.fleetCondition && !scenario.fleetModel) ||
       (scenario.fleetModel !== undefined &&
