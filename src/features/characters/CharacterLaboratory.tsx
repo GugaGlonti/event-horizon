@@ -1,13 +1,29 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { type SuitId, suits } from '@/engine/characters/surfacePilot';
 import { characterStarts } from '@/engine/realms/characterLab';
 import { CHARACTER_LAB_ID } from '@/engine/realms/realmDirectory';
 import { movingCourse, sealedChamber, walkingCourse } from '@/engine/realms/walkingCourse';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
+import { categoryButton } from '@/features/assets/assetStyles';
+import { UsageButton } from '@/features/assets/UsagePanel';
+import {
+  actorKey,
+  clipKey,
+  familyId,
+  fittingKey,
+  rigKey,
+  type StageTarget,
+  suitKey,
+} from '@/features/assets/usage';
+import { PortraitSelect } from '@/features/fleet/Portrait';
 import { LabSelector, panelInput, TestRealmPanel } from '@/features/realms/TestRealmPanel';
+import { CatalogueToggle } from '@/features/structures/LabCatalogue';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { ActorName } from './ActorName';
 import { CharacterStage, lights, type View, views } from './CharacterStage';
+import { CrewCatalogue, type CrewTab, crewTabs } from './CrewCatalogue';
 import {
   crew as baseCrew,
   crewIds,
@@ -18,7 +34,7 @@ import {
 } from './characterLineups';
 import type { inspectFit } from './fitReview';
 import { readVisit } from './hangarVisit';
-import { readAppearance, standard } from './pilotAppearance';
+import { type Appearance, readAppearance, standard } from './pilotAppearance';
 import { WalkingLaboratory } from './WalkingLaboratory';
 import { Wardrobe } from './Wardrobe';
 
@@ -29,7 +45,7 @@ const hints = {
   Portrait: 'Expression study · selected actor',
   Twins: 'Same rig · selected clip on left, locomotion on right',
   Cockpit: 'P-8 cutaway · canopy in cyan, paw pads in amber',
-  Berth: 'Survey Hangar 1 · measured gear gap in amber',
+  Berth: 'Manta Pad 01 · measured gear gap in amber',
 };
 const metres = (value: number) => `${value.toFixed(3)} m`;
 type LineupPage = number | 'all';
@@ -37,13 +53,22 @@ type LineupPage = number | 'all';
 export function CharacterLaboratory({
   onLeave,
   onStart,
+  target,
+  draft,
+  setDraft,
 }: {
+  draft: Appearance | undefined;
+  setDraft: (value: Appearance | undefined) => void;
+  target: StageTarget | undefined;
   onLeave: () => void;
   onStart: (id: string, resumeVisit?: boolean) => void;
 }) {
   const [confirmed, setConfirmed] = useState(readAppearance);
-  const [look, setLook] = useState(confirmed ?? standard);
-  const [editing, setEditing] = useState(false);
+  const look = draft ?? confirmed ?? standard;
+  const editing = !!draft;
+  const [tab, setTab] = useState<CrewTab>(editing ? 'Wardrobe' : 'Characters');
+  const [catalogue, toggle] = useState(true);
+  const [suit, setSuit] = useState<SuitId>('flight');
   const [hint, setHint] = useState(!confirmed);
   const [saved] = useState(readVisit);
   const reduced = useReducedMotion();
@@ -55,7 +80,7 @@ export function CharacterLaboratory({
   }>({ family: 'dogs', page: 0, crew: baseCrew });
   const { label, pages } = lineups[family];
   const reference = crew !== baseCrew;
-  const [view, setView] = useState<View>('Lineup');
+  const [view, setView] = useState<View>(editing ? 'Profile' : 'Lineup');
   const [selected, setSelected] = useState(1);
   const actor = crew[selected];
   const [clips, setClips] = useState(['Idle', 'Idle', 'Listen']);
@@ -73,13 +98,12 @@ export function CharacterLaboratory({
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       if (editing) {
-        setLook(confirmed ?? standard);
-        setEditing(false);
+        setDraft(undefined);
       } else onLeave();
     };
     window.addEventListener('keydown', onEscape);
     return () => window.removeEventListener('keydown', onEscape);
-  }, [onLeave, course, editing, confirmed]);
+  }, [onLeave, course, editing, setDraft]);
   const showLineup = (next: Family, index: LineupPage = 0) => {
     if (family === next && index === page) return;
     const groups = lineups[next].pages;
@@ -126,6 +150,36 @@ export function CharacterLaboratory({
     } else if (id === 'resume' && saved) onStart('landed-p8', true);
     else if (characterStarts.some((start) => start.id === id)) onStart(id);
   };
+  const inspect = (next: StageTarget) => {
+    const groups = lineups[next.family].pages;
+    const i = groups.findIndex((group) => group.some((m) => m.id === next.actor));
+    const roster = groups[i];
+    if (!roster) return;
+    showLineup(next.family, i);
+    if (next.course)
+      setCourse([walkingCourse, movingCourse, sealedChamber].find((d) => d.id === next.course));
+    setSelected(roster.findIndex((m) => m.id === next.actor));
+    setView(next.view ?? 'Profile');
+    setProposal(false);
+    if (next.suit && editing) {
+      setSuit(next.suit);
+      return;
+    }
+    setSuit(next.suit ?? (next.fitting ? suit : 'flight'));
+
+    const fitting = next.fitting;
+
+    setDraft(fitting ? { ...look, [fitting.field]: fitting.value } : undefined);
+    setTab(
+      next.clip ? 'Animations' : next.suit ? 'Equipment' : fitting ? 'Wardrobe' : 'Characters',
+    );
+    setClips(roster.map((m) => (m.id === next.actor && next.clip ? next.clip : 'Idle')));
+    seek.current = 0;
+  };
+  const follow = useEffectEvent(inspect);
+  useLayoutEffect(() => {
+    if (target) follow(target);
+  }, [target]);
   const scenarios = (
     <>
       <option value="stage">Character stage</option>
@@ -158,89 +212,131 @@ export function CharacterLaboratory({
   return (
     <main
       data-active-realm={CHARACTER_LAB_ID}
-      className="grid h-svh grid-rows-[auto_minmax(0,1fr)] bg-space font-mono text-phosphor"
+      className="grid h-full grid-rows-[auto_minmax(0,1fr)] bg-space px-[1.65vw] font-mono text-phosphor"
     >
-      <TestRealmPanel
-        title="Characters & Interiors"
-        info="Select a pilot to review animations and fittings. Choose a course for walking drills or a parked ship for boarding tests."
-        bindings={[
-          ['Drag', 'Orbit the model'],
-          ['Scroll', 'Adjust camera distance'],
-          ['Esc', editing ? 'Cancel fitting changes' : 'Return to realm selection'],
-        ]}
+      <nav
+        aria-label="Character categories"
+        className="flex justify-center gap-[.6vw] border-b border-[#598880] py-1"
       >
-        <fieldset className="space-y-3" disabled={editing}>
-          <LabSelector value="stage" onChange={chooseScenario} onReset={resetStage}>
-            {scenarios}
-          </LabSelector>
-          <div className="grid grid-cols-2 gap-2 text-phosphor-dim">
-            <label>
-              View
-              <select
-                className={panelInput}
-                value={view}
-                onChange={(event) => chooseView(event.currentTarget.value as View)}
-              >
-                {views
-                  .filter((v) => !reference || (v !== 'Cockpit' && v !== 'Berth'))
-                  .map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-              </select>
-            </label>
-            <label>
-              Actor
-              <select
-                className={panelInput}
-                value={selected}
-                onChange={(event) => {
-                  keepReferencePose();
-                  setSelected(Number(event.currentTarget.value));
-                }}
-              >
-                {crew.map((member, index) => (
-                  <option key={member.id} value={index}>
-                    {member.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {view !== 'Cockpit' && (
-              <>
-                <label>
-                  Animation
-                  <select
-                    className={panelInput}
-                    value={clips[selected]}
-                    onChange={(event) => chooseClip(event.currentTarget.value)}
-                  >
-                    {actor?.animations.map(({ name }) => (
-                      <option key={name}>{name}</option>
+        {crewTabs.map((name) => (
+          <button
+            type="button"
+            key={name}
+            disabled={editing && name !== 'Wardrobe' && name !== 'Equipment'}
+            aria-pressed={tab === name}
+            className={categoryButton}
+            onClick={() => {
+              toggle(true);
+              if (name === 'Wardrobe' || name === 'Equipment') {
+                if (!editing)
+                  inspect({
+                    type: 'stage',
+                    family: 'dogs',
+                    actor: 'crew-pilot',
+                    suit: name === 'Wardrobe' ? 'flight' : suit,
+                  });
+              }
+              setTab(name);
+              if (name === 'Animations' && view === 'Cockpit') setView('Profile');
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </nav>
+      <div className="relative flex min-h-0 gap-2">
+        <TestRealmPanel
+          title="Characters"
+          info="Select a pilot to review animations and fittings. Choose a course for walking drills or a parked ship for boarding tests."
+          bindings={[
+            ['Drag', 'Orbit the model'],
+            ['Scroll', 'Adjust camera distance'],
+            ['Esc', editing ? 'Cancel fitting changes' : 'Return to realm selection'],
+          ]}
+        >
+          <fieldset className="space-y-3" disabled={editing}>
+            <LabSelector value="stage" onChange={chooseScenario} onReset={resetStage}>
+              {scenarios}
+            </LabSelector>
+            <div className="grid grid-cols-2 gap-2 text-phosphor-dim">
+              <label>
+                View
+                <select
+                  className={panelInput}
+                  value={view}
+                  onChange={(event) => chooseView(event.currentTarget.value as View)}
+                >
+                  {views
+                    .filter((v) => !reference || (v !== 'Cockpit' && v !== 'Berth'))
+                    .map((v) => (
+                      <option key={v}>{v}</option>
                     ))}
-                  </select>
-                </label>
-                <InstrumentButton className="self-end" onClick={() => setMotion(!playing)}>
-                  {playing ? 'Pause animation' : 'Play animation'}
-                </InstrumentButton>
-              </>
-            )}
-          </div>
-        </fieldset>
-        {editing && (
-          <p className="text-instrument">
-            Finish or cancel fitting changes before switching scenarios.
-          </p>
+                </select>
+              </label>
+              <label htmlFor="lab-actor">
+                Actor
+                <PortraitSelect
+                  id="lab-actor"
+                  className={panelInput}
+                  value={selected}
+                  onChange={(event) => {
+                    keepReferencePose();
+                    setSelected(Number(event.currentTarget.value));
+                  }}
+                >
+                  {crew.map((member, index) => (
+                    <option key={member.id} value={index}>
+                      <ActorName actor={member} />
+                    </option>
+                  ))}
+                </PortraitSelect>
+              </label>
+              {view !== 'Cockpit' && (
+                <>
+                  <label>
+                    Animation
+                    <select
+                      className={panelInput}
+                      value={clips[selected]}
+                      onChange={(event) => chooseClip(event.currentTarget.value)}
+                    >
+                      {actor?.animations.map(({ name }) => (
+                        <option key={name}>{name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <InstrumentButton className="self-end" onClick={() => setMotion(!playing)}>
+                    {playing ? 'Pause animation' : 'Play animation'}
+                  </InstrumentButton>
+                </>
+              )}
+            </div>
+          </fieldset>
+          {editing && (
+            <p className="text-instrument">
+              Finish or cancel fitting changes before switching scenarios.
+            </p>
+          )}
+        </TestRealmPanel>
+        {catalogue && actor && (
+          <aside
+            aria-label="Character catalogue"
+            className="flex min-h-0 w-[clamp(210px,21vw,340px)] shrink-0 flex-col border-r border-line pr-2.5"
+          >
+            <CrewCatalogue
+              key={tab}
+              tab={tab}
+              actor={actor}
+              clip={clips[selected] ?? 'Idle'}
+              selectClip={chooseClip}
+              start={chooseScenario}
+              inspect={inspect}
+              look={look}
+              suit={suit}
+            />
+          </aside>
         )}
-      </TestRealmPanel>
-      <header className="flex items-center justify-between gap-4 border-b border-line px-5 pt-5 pb-2">
-        <div>
-          <p className={caption}>Solara Orbital / Survey Hangar 1</p>
-          <h1 className="text-xl">Character &amp; Interior Laboratory</h1>
-        </div>
-        <InstrumentButton onClick={onLeave}>Return to realm selection</InstrumentButton>
-      </header>
-      <div className="grid min-h-0 grid-rows-[minmax(0,1fr)] grid-cols-[minmax(0,1fr)_clamp(15.5rem,25vw,19rem)]">
-        <section className="relative min-h-0" aria-label="Wardrobe and stage">
+        <section className="relative min-w-0 flex-1" aria-label="Wardrobe and stage">
           <SceneErrorBoundary key={revision} onError={() => setStatus('Renderer unavailable')}>
             <SceneCanvas
               showFps
@@ -251,6 +347,7 @@ export function CharacterLaboratory({
             >
               <CharacterStage
                 family={family}
+                suit={suit}
                 roster={crew}
                 view={view}
                 look={look}
@@ -300,25 +397,45 @@ export function CharacterLaboratory({
             <span id="scene-instructions" className="sr-only">
               Drag to orbit · Scroll to zoom
             </span>
+            <div className="mr-auto flex items-center gap-2 bg-space/85 p-1">
+              <CatalogueToggle open={catalogue} toggle={() => toggle(!catalogue)}>
+                {actor?.name ?? 'Actor'}
+              </CatalogueToggle>
+              {actor && <UsageButton item={actorKey(actor.id)} compact />}
+            </div>
             <InstrumentButton onClick={resetStage}>Reset stage</InstrumentButton>
           </div>
         </section>
-        <aside className="space-y-4 overflow-auto border-l border-line bg-console p-4 text-sm">
+        <aside className="w-[clamp(16rem,24vw,21rem)] shrink-0 space-y-4 overflow-auto border-l border-line bg-console p-3 text-sm [scrollbar-width:thin]">
+          {tab === 'Equipment' && (
+            <div className="flex items-center justify-between gap-2 text-xs text-instrument">
+              {suits[suit].name} · preview <UsageButton item={suitKey(suit)} compact />
+            </div>
+          )}
           {editing ? (
             <Wardrobe
+              counter={(field, value) => <UsageButton item={fittingKey(field, value)} compact />}
               look={look}
-              change={setLook}
+              change={setDraft}
               preview={(seated) => setView(seated ? 'Cockpit' : 'Profile')}
               done={(save) => {
                 if (save) {
                   setConfirmed(look);
                   setHint(false);
-                } else setLook(confirmed ?? standard);
-                setEditing(false);
+                }
+                setDraft(undefined);
               }}
             />
           ) : (
             <>
+              <div className="flex items-center gap-2 text-xs">
+                {label}s <UsageButton item={familyId(family)} compact />{' '}
+                {actor && (
+                  <>
+                    Rig <UsageButton item={rigKey(actor.id)} compact />
+                  </>
+                )}
+              </div>
               <fieldset className="grid grid-cols-2 gap-1" aria-label="Reference animals">
                 {families.map((key) => (
                   <InstrumentButton
@@ -379,7 +496,9 @@ export function CharacterLaboratory({
                         setView('Profile');
                         setProposal(false);
                         setClips(['Idle', 'Idle', 'Listen']);
-                        setEditing(true);
+                        setSuit('flight');
+                        setTab('Wardrobe');
+                        setDraft(look);
                       }}
                     >
                       Customize pilot
@@ -394,7 +513,7 @@ export function CharacterLaboratory({
                     )}
                   </section>
                   <section>
-                    <h2 className={caption}>Survey Hangar 1 · P-8</h2>
+                    <h2 className={caption}>Manta Pad 01 · P-8</h2>
                     <div className="mt-2 grid gap-1">
                       {saved && (
                         <InstrumentButton primary onClick={() => onStart('landed-p8', true)}>
@@ -405,17 +524,17 @@ export function CharacterLaboratory({
                         Landed P-8
                       </InstrumentButton>
                       <p className="text-xs text-phosphor-dim">
-                        F to exit or board · E to interact. Meet Pip and Socket by the crate. Walk
-                        with S then A to reach the directory and repair console. A Solara landing
-                        replaces this tab’s saved visit.
+                        F to exit or board · E to interact. Follow the minimap to meet Pip and
+                        Socket in the Gate 01 lounge. A Solara landing replaces this tab’s saved
+                        visit.
                       </p>
                     </div>
                   </section>
                   <section className="border-t border-line pt-3">
                     <h2 className={caption}>Other solo starts</h2>
                     <p className="my-2 text-xs text-phosphor-dim">
-                      Worn P-8 · paid repair. Crowded room · full crew. Compare the same approach in
-                      P-8 flight only, Quiet hangar and Workshop duo.
+                      Worn P-8 · paid repair. Lounge visit · Pip and Socket. Compare the same
+                      approach in P-8 flight only, Quiet hangar and Lounge duo.
                     </p>
                     <div className="grid gap-1">
                       {characterStarts
@@ -428,7 +547,7 @@ export function CharacterLaboratory({
                     </div>
                   </section>
                   <section>
-                    <h2 className={caption}>On foot · {actor?.name}</h2>
+                    <h2 className={caption}>On foot · {actor && <ActorName actor={actor} />}</h2>
                     <div className="mt-2 grid gap-1">
                       <InstrumentButton primary onClick={() => setCourse(walkingCourse)}>
                         Collision course
@@ -463,18 +582,20 @@ export function CharacterLaboratory({
                 <h2 className={caption}>02 / Actor</h2>
                 <div className="my-2 grid max-h-56 gap-1 overflow-y-auto p-1">
                   {crew.map((actor, i) => (
-                    <InstrumentButton
-                      key={actor.id}
-                      className="justify-between"
-                      aria-pressed={selected === i}
-                      onClick={() => {
-                        keepReferencePose();
-                        setSelected(i);
-                      }}
-                    >
-                      <span>{actor.name}</span>
-                      <span>{metres(actor.dimensions[1])}</span>
-                    </InstrumentButton>
+                    <div key={actor.id} className="flex items-center gap-1">
+                      <InstrumentButton
+                        className="min-w-0 flex-1 justify-between"
+                        aria-pressed={selected === i}
+                        onClick={() => {
+                          keepReferencePose();
+                          setSelected(i);
+                        }}
+                      >
+                        <ActorName actor={actor} />
+                        <span>{metres(actor.dimensions[1])}</span>
+                      </InstrumentButton>
+                      <UsageButton item={actorKey(actor.id)} compact />
+                    </div>
                   ))}
                 </div>
                 <p className="text-xs text-instrument">{actor?.role}</p>
@@ -492,6 +613,9 @@ export function CharacterLaboratory({
                         ))}
                       </select>
                     </label>
+                    {actor && (
+                      <UsageButton item={clipKey(actor.id, clips[selected] ?? 'Idle')} compact />
+                    )}
                     <InstrumentButton onClick={() => setMotion(!playing)}>
                       {playing ? 'Pause' : 'Play'}
                     </InstrumentButton>

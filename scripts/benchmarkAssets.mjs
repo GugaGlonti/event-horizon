@@ -74,7 +74,8 @@ try {
   const url = new URL(base);
   if (full) url.searchParams.set('verifyDpr', '1.5');
   await page.goto(url.href);
-  await page.locator('[data-realm-id="asset-lab"]').click();
+  await page.locator('[data-realm-id="structure-lab"]').click();
+  await page.getByRole('tab', { name: '3D Models' }).click();
   await waitAsset('Meridian P-8 Peregrine');
   assert.equal(requests.length, 1, 'Only the initial model may load on entry');
   report.renderer = await page.evaluate(() => {
@@ -180,7 +181,7 @@ try {
     report.cases.mixedFleet = { scene: await stats(), frames: await capture() };
     await page.screenshot({ path: join(output, 'mixed-fleet-stress.jpg'), quality: 93 });
   }
-  await button('Return to realm selection').click();
+  await button('Exit lab').click();
   await page.getByRole('heading', { name: 'Select realm' }).waitFor();
   assert.equal(await page.locator('canvas').count(), 0, 'Canvas survived realm exit');
   await page.locator('[data-realm-id="event-horizon"]').click();

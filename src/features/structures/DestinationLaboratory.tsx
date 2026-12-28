@@ -35,11 +35,13 @@ import { useRenderStatsStore } from '@/stores/renderStatsStore';
 import { ArchitectureBreakdown, type Choice, useInventory } from './ArchitectureBreakdown';
 import type { Filter } from './architectureMask';
 import { locate, type Metric, type Placement } from './architectureMetrics';
+import { CatalogueList, CatalogueToggle, LabCatalogue } from './LabCatalogue';
 import { type LandingDisplay, LandingOverlay } from './LandingOverlay';
 import { ShipInstruments } from './ShipInstruments';
 import { SiteCamera } from './SiteCamera';
 import { SiteLayout, StreetLayout } from './SiteLayout';
 import { SiteVisibility } from './SiteVisibility';
+import { siteKey } from './structureUsage';
 import { useLabSelect } from './useLabSelect';
 import type { NoclipSpeeds } from './useNoclipSpeed';
 
@@ -75,7 +77,7 @@ export type InspectionReturn = {
   filter: Filter | null;
   choice: Choice | null;
   camera: Viewpoint | null;
-  data: Placement[];
+  data?: Placement[];
 };
 interface Props {
   speeds: NoclipSpeeds;
@@ -111,6 +113,7 @@ export default function DestinationLaboratory({
   if (!site) throw Error('Missing lab site');
   const areas = useMemo(() => areasFor(site), [site]);
   const [scope, setScope] = useState(previous?.scope ?? 'all');
+  const [catalogue, setCatalogue] = useState(previous?.choice?.key !== 'usage');
   const [panel, setPanel] = useState(!!previous);
   const [terrain, setTerrain] = useState(false);
   const [metric, setMetric] = useState<Metric>(previous?.metric ?? 'coverage');
@@ -122,6 +125,18 @@ export default function DestinationLaboratory({
   useEffect(() => {
     if (previous) clearPrevious();
   }, [previous, clearPrevious]);
+  const pending = useRef(
+    !previous?.data && previous?.choice?.key === 'usage' ? previous.choice : null,
+  );
+  useEffect(() => {
+    if (!pending.current) return;
+    if (choice !== pending.current || !filter) pending.current = null;
+    else if (inventory.data) {
+      const first = inventory.data.find((p) => p.id === choice.ids[0]);
+      if (first) setCamera(locate(first));
+      pending.current = null;
+    }
+  }, [choice, filter, inventory.data]);
   const area = areas.find((a) => a.id === scope) ?? areas[0];
   const [visibility, setVisibility] = useState<Visibility>(previous?.visibility ?? 'In Context');
   const [index, setIndex] = useState(previous?.index ?? 0);
@@ -271,47 +286,10 @@ export default function DestinationLaboratory({
     <>
       {!hidden && (
         <header className="py-2">
-          <div className="grid items-end gap-[.9vw] text-[.9em] text-[#95c0b9] grid-cols-[1fr_1.8fr_1.35fr_.94fr_.82fr_auto]">
-            <label>
-              {category === 'Cities' ? 'City' : 'Station'}
-              <select
-                {...inputModality}
-                className={field}
-                aria-label={category === 'Cities' ? 'City' : 'Station'}
-                value={site.id}
-                onChange={(e) => {
-                  select(e.target.value);
-                  changeArea('all');
-                }}
-              >
-                {options.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              District / Facility
-              <select
-                {...inputModality}
-                className={field}
-                aria-label="District / Facility"
-                value={area.id}
-                onChange={(e) => changeArea(e.target.value)}
-              >
-                {areas.map((a) => (
-                  <option value={a.id} key={a.id} className={badges[a.status]}>
-                    {a.parent === 'hangar' || a.parent === 'hall'
-                      ? '　　↳ '
-                      : a.parent && a.parent !== 'all'
-                        ? '　↳ '
-                        : ''}
-                    {a.name} · {a.status}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="grid items-end gap-[.9vw] text-[.9em] text-[#95c0b9] grid-cols-[1.7fr_1.35fr_.94fr_.82fr_auto]">
+            <CatalogueToggle open={catalogue} toggle={() => setCatalogue(!catalogue)}>
+              {site.name}
+            </CatalogueToggle>
             <label>
               {piloting ? 'Departure' : 'Bookmark'}
               <select
@@ -440,6 +418,47 @@ export default function DestinationLaboratory({
         </header>
       )}
       <div className="flex min-h-0 flex-1">
+        {!hidden && catalogue && (
+          <LabCatalogue>
+            <CatalogueList
+              label={category === 'Cities' ? 'City' : 'Station'}
+              pictures
+              entries={options.map((s) => ({
+                id: s.id,
+                name: s.name,
+                detail: s.system.name,
+                usage: siteKey(s.id),
+              }))}
+              value={site.id}
+              select={(id) => {
+                select(id);
+                changeArea('all');
+              }}
+            />
+            <CatalogueList
+              key={site.id}
+              label="District / Facility"
+              entries={areas.map((a) => ({
+                id: a.id,
+                usage: siteKey(site.id, a.id),
+                name: a.name,
+                indent:
+                  a.parent === 'hangar' || a.parent === 'hall'
+                    ? 2
+                    : a.parent && a.parent !== 'all'
+                      ? 1
+                      : 0,
+                marker: (
+                  <span className={badges[a.status]} title={a.status}>
+                    ●<span className="sr-only">{a.status}</span>
+                  </span>
+                ),
+              }))}
+              value={area.id}
+              select={changeArea}
+            />
+          </LabCatalogue>
+        )}
         <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
           {layout && area.street ? (
             <StreetLayout
@@ -534,7 +553,7 @@ export default function DestinationLaboratory({
               aria-pressed={mode === m}
               onClick={() => inspect(m)}
             >
-              {m}
+              {m === 'Walkthrough' ? 'Explore on foot' : m}
             </button>
           ))}
           {mode === 'Noclip' && speedSelector}
@@ -848,7 +867,7 @@ function Readout({
             </p>
           )}
           <p>
-            {visit?.entries.length} directory routes · {deck?.pad}
+            {visit?.entries.length} walking routes · {deck?.pad}
           </p>
           {walker && (
             <p>

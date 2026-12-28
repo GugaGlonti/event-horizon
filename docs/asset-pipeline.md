@@ -263,8 +263,13 @@ in Alder Bend. Test the fallback with the atlas request blocked before adopting 
 
 ## Runtime and laboratories
 
-The Production Asset Laboratory is a development-only Test Realm reached from the existing
-desktop selector. Its showroom uses the same SceneCanvas and PBR asset path as flight. Orbit and
+Choose **Assets → 3D Models** in the desktop development launcher. Click a model or clip
+counter for its Main assignments, placements and lab examples. **Usage & Statistics**
+ranks the full production catalogue or one category at a time. The character stage shares
+the same character and animation records. For [counting rules](playtesting/README.md#assets-realm),
+see the playtesting guide.
+
+The showroom uses the same SceneCanvas and PBR asset path as flight. Orbit and
 zoom, pick a lighting palette and background, compare material channels, tint the paint, inspect
 the cockpit and see socket axes, collision bounds and named clips. Use the LOD tab to force a level,
 change FOV or detail, and fly the repeatable camera approach. The Stress tab compares GPU

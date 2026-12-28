@@ -10,16 +10,13 @@ export const cardCopy: Record<RealmId, { title: string; description: string }> =
     title: 'Flight & Ship',
     description: 'Fly a measured course or inspect the Kestrel up close.',
   },
-  'asset-lab': {
-    title: 'Production Assets',
-    description: 'Inspect models, materials and moving parts at different distances.',
-  },
   'structure-lab': {
-    title: 'Structure Laboratory',
-    description: 'Inspect 25 kits, five assemblies, authored cities and space stations.',
+    title: 'Assets',
+    description:
+      'Inspect structures, characters, interiors and production models. Compare usage and reuse.',
   },
   'character-lab': {
-    title: 'Characters & Interiors',
+    title: 'Characters',
     description: 'Customize a dog pilot, meet the hangar crew and walk on Pelagos.',
   },
   'fleet-lab': {

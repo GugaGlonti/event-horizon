@@ -1,5 +1,14 @@
 import { useThree } from '@react-three/fiber';
-import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import {
+  Fragment,
+  lazy,
+  Suspense,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
@@ -16,6 +25,8 @@ import { portVariant } from '@/engine/stations/portModules';
 import { place } from '@/engine/stations/structureFrame';
 import { type Assembly, joinKits } from '@/engine/stations/structureKit';
 import { structureWalk } from '@/engine/stations/structureWalk';
+import { UsageButton } from '@/features/assets/UsagePanel';
+import { interiorKits, propKits } from '@/features/assets/usage';
 import { LabSelector, panelInput, TestRealmPanel } from '@/features/realms/TestRealmPanel';
 import { assemblies } from './assemblies';
 import { catalogue, type Thumbnails } from './catalogue';
@@ -28,6 +39,7 @@ import { galleryFinish, rigLights, studio } from './galleryLighting';
 import { Inspection } from './Inspection';
 import { buildKitModels } from './kitAssembly';
 import type { KitSpec } from './kitSpec';
+import { CatalogueList, CatalogueToggle, LabCatalogue } from './LabCatalogue';
 import { LabReadout } from './LabReadout';
 import { type Category, LabTabs } from './LabTabs';
 import { Outlook } from './Outlook';
@@ -35,11 +47,49 @@ import type { Models } from './passengerParts';
 import { plateFinish } from './plateFinish';
 import { variantParts } from './portVariants';
 import { kits, passenger } from './registry';
+import { assemblyKey, kitKey, type UsageTarget } from './structureUsage';
 import { type NoclipSpeeds, useNoclipSpeed } from './useNoclipSpeed';
 
 const LandingLaboratory = lazy(() => import('./LandingLaboratory'));
 const DestinationLaboratory = lazy(() => import('./DestinationLaboratory'));
 
+// Filtered views of the same kit variants and parts. Only the selected plan builds a scene.
+const interiors = kits
+  .filter((k) => interiorKits.includes(k.id))
+  .flatMap((k) =>
+    k.variants.map((name, variant) => ({
+      id: kitKey(k.id, variant),
+      usage: kitKey(k.id, variant),
+      name,
+      detail: k.name,
+      previewId: k.id,
+      variant,
+      kit: k.id,
+    })),
+  );
+const furniture = kits
+  .filter((k) => propKits.includes(k.id))
+  .flatMap((k) =>
+    k.variants.flatMap((name, variant) =>
+      variantParts(k, k.plan(variant)).map((part) => ({
+        id: kitKey(k.id, variant, part),
+        usage: kitKey(k.id, variant, part),
+        name: part,
+        detail: `${k.id} · ${name}`,
+        previewId: k.id,
+        variant,
+        kit: k.id,
+        part,
+      })),
+    ),
+  );
+function subset(tab: Category) {
+  return tab === 'Interiors' ? interiors : tab === 'Furniture & Props' ? furniture : undefined;
+}
+
+function revealSection(node: HTMLButtonElement | null) {
+  node?.scrollIntoView({ block: 'nearest' });
+}
 const cameraSettings = {
   position: [0, 5, 20] as [number, number, number],
   fov: 27,
@@ -197,9 +247,17 @@ const button =
 const field =
   'cursor-pointer bg-[#06141c] px-2 py-1.5 text-inherit uppercase tracking-wider border-b border-[#598880] focus-visible:outline-2 focus-visible:outline-focus';
 
-export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
+export function StructureLaboratory({
+  onLeave,
+  target,
+}: {
+  onLeave: () => void;
+  target: UsageTarget | undefined;
+}) {
   const [category, setCategory] = useState<Category>('Kits');
   const [back, setBack] = useState<InspectionReturn | null>(null);
+  const [jump, setJump] = useState(0);
+  const [initialSpot, setInitialSpot] = useState('');
   const [kit, setKit] = useState('01');
   const [tour, setTour] = useState('terminal');
   const [city, setCity] = useState('helios');
@@ -215,8 +273,9 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
   const [light, setLight] = useState<Lighting>('Daylight');
   const [images, setImages] = useState<Thumbnails>({});
   const [part, setPart] = useState<string | null>(null);
-  const selected = category === 'Kits' ? kit : tour;
-  const selectKit = category === 'Kits' ? setKit : setTour;
+  const filter = subset(category);
+  const selected = category === 'Assemblies' ? tour : kit;
+  const selectKit = category === 'Assemblies' ? setTour : setKit;
   const [variant, setVariant] = useState(0);
   const [elevator, setElevator] = useState(() => optionsFor(0));
   const [start, setStart] = useState(0);
@@ -235,10 +294,28 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
   const [error, setError] = useState('');
   const preview = mode === 'Exploded' || mode === 'Assembled';
   const immersive = mode === 'Walkthrough' || mode === 'Noclip';
+  const [catalogue, setCatalogue] = useState(true);
+  const [overlay, setOverlay] = useState(false);
+  const browse = immersive ? overlay : catalogue;
   const landingTab = category === 'Landing Spots';
   const destinationTab = landingTab || category === 'Cities' || category === 'Space Stations';
+  function inspectSubset(tab: Category, id?: string) {
+    const choices = subset(tab);
+    if (!choices) return;
+    const choice = choices.find((row) => row.id === id) ?? choices[0];
+    if (!choice) return;
+    if (choice.kit !== kit || choice.variant !== variant) setImages({});
+    setKit(choice.kit);
+    setVariant(choice.variant);
+    setPart('part' in choice && typeof choice.part === 'string' ? choice.part : null);
+    setStart(0);
+    setMode('Exploded');
+    setCatalogue(true);
+    setError('');
+  }
   function change(tab: Category) {
     if (tab === category) return;
+    setInitialSpot('');
     if (tab === 'Landing Spots') {
       if (category === 'Cities') setHost(city);
       if (category === 'Space Stations') setHost(station);
@@ -250,7 +327,50 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
     setError('');
     setHidden(false);
     if (tab === 'Assemblies' && preview) setMode('Layout');
+    inspectSubset(tab);
     setCategory(tab);
+  }
+  function navigate(target: UsageTarget) {
+    setBack(null);
+    setStart(0);
+    setPart(null);
+    setError('');
+    setJump((n) => n + 1);
+    if (target.type === 'kit') {
+      change(target.catalogue ?? 'Kits');
+      if (target.id !== kit || target.variant !== variant) setImages({});
+      setKit(target.id);
+      setVariant(target.variant);
+      if (target.id === '26') setElevator(optionsFor(target.variant));
+      setPart(target.part ?? null);
+      setMode(target.walk ? 'Walkthrough' : 'Exploded');
+    } else if (target.type === 'assembly') {
+      change('Assemblies');
+      setTour(target.id);
+      setMode('Layout');
+      setStart(target.section);
+    } else if (target.type === 'pad') {
+      change('Landing Spots');
+      setHost(target.site.id);
+      setInitialSpot(target.port);
+    } else {
+      const { site, ids, label } = target;
+      change(site.category);
+      if (site.category === 'Cities') setCity(site.id);
+      else setStation(site.id);
+      setBack({
+        category: site.category,
+        scope: 'all',
+        index: 0,
+        mode: 'Overview',
+        light: 'Day',
+        visibility: 'In Context',
+        metric: 'instances',
+        camera: null,
+        choice: { key: 'usage', label, ids },
+        filter: { name: label, action: 'Highlight', ids: new Set(ids) },
+      });
+    }
   }
   const assembly = useMemo<Assembly | null>(() => {
     if (destinationTab) return null;
@@ -270,6 +390,10 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
   );
   const parts = linked || !plan ? [] : variantParts(spec, plan);
   const available = linked ? modes.slice(2) : modes;
+  const follow = useEffectEvent(navigate);
+  useLayoutEffect(() => {
+    if (target) follow(target);
+  }, [target]);
   const show = !hidden;
   useEffect(() => {
     if (destinationTab) return;
@@ -291,9 +415,12 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
     return () => window.removeEventListener('keydown', handle);
   }, [destinationTab, part, mode, immersive, onLeave, linked]);
   if (!destinationTab && (!plan || !assembly)) throw Error('Missing lab plan');
-  return (
-    <main className="relative flex h-svh flex-col overflow-hidden bg-[#06141c] px-[1.65vw] font-mono text-[clamp(11px,1vw,16px)] text-[#acf1dd]">
-      {show && <LabTabs category={category} change={change} onLeave={onLeave} />}
+  const content = (
+    <main
+      data-hide-assets={hidden || undefined}
+      className="relative flex h-full flex-col overflow-hidden bg-[#06141c] px-[1.65vw] font-mono text-[clamp(11px,1vw,16px)] text-[#acf1dd]"
+    >
+      {show && <LabTabs category={category} change={change} />}
       <div
         id="structure-content"
         role="tabpanel"
@@ -303,6 +430,8 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
         {landingTab ? (
           <Suspense fallback={<p className="m-auto">Preparing landing spots…</p>}>
             <LandingLaboratory
+              key={jump}
+              initialSpot={initialSpot}
               host={host}
               setHost={setHost}
               hidden={hidden}
@@ -319,7 +448,7 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
         ) : destinationTab ? (
           <Suspense fallback={<p className="m-auto">Preparing destination…</p>}>
             <DestinationLaboratory
-              key={category}
+              key={category + jump}
               speeds={speeds}
               speedSelector={selector}
               previous={back?.category === category ? back : null}
@@ -404,7 +533,9 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
                     }}
                   >
                     {available.map((name) => (
-                      <option key={name}>{name}</option>
+                      <option key={name} value={name}>
+                        {name === 'Walkthrough' ? 'Explore on foot' : name}
+                      </option>
                     ))}
                   </LabSelector>
                   <div className="grid grid-cols-2 gap-2 text-phosphor-dim">
@@ -461,45 +592,30 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
                 <header
                   className={`z-10 flex min-h-14 items-center gap-[1.5vw] border-[#84c8b7] ${immersive ? 'absolute inset-x-0 top-0 bg-gradient-to-b from-black/95 to-transparent px-[1.65vw] pt-4 pb-6' : 'border-b'}`}
                 >
-                  {back && (
-                    <button
-                      type="button"
-                      className={`${button} text-[#ffc980]`}
-                      onClick={() => change(back.category)}
+                  <div className="flex min-w-0 max-w-[calc(50%-100px)] items-center gap-2">
+                    <CatalogueToggle
+                      open={browse}
+                      toggle={() => (immersive ? setOverlay(!overlay) : setCatalogue(!catalogue))}
                     >
-                      ← Return to {back.category}
-                    </button>
-                  )}
-                  <select
-                    aria-label={linked ? 'Assembly' : 'Construction kit'}
-                    title={linked ? tourName : spec.name}
-                    className={`${field} max-w-[32vw] ${!linked && spec.name.length > 26 ? '!tracking-normal !text-[clamp(9px,.73vw,15px)]' : ''}`}
-                    value={selected}
-                    onChange={(e) => {
-                      const id = e.target.value;
-                      if (id === selected) return;
-                      selectKit(id);
-                      if (id === '26') setElevator(optionsFor(0));
-                      setPart(null);
-                      setVariant(0);
-                      setStart(0);
-                      setImages({});
-                      setError('');
-                      if (!e.target.matches(':focus-visible')) e.target.blur();
-                    }}
-                  >
-                    {linked
-                      ? assemblies.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                          </option>
-                        ))
-                      : kits.map((k) => (
-                          <option key={k.id} value={k.id}>
-                            {k.id} · {k.name}
-                          </option>
-                        ))}
-                  </select>
+                      {linked
+                        ? tourName
+                        : `${spec.id} · ${spec.name} / ${part ?? spec.variants[variant]}`}
+                    </CatalogueToggle>
+                    <UsageButton
+                      item={
+                        linked ? assemblyKey(selected) : kitKey(spec.id, variant, part ?? undefined)
+                      }
+                    />
+                    {back && (
+                      <button
+                        type="button"
+                        className={`${button} shrink-0 text-[#ffc980]`}
+                        onClick={() => change(back.category)}
+                      >
+                        ← Return to {back.category}
+                      </button>
+                    )}
+                  </div>
                   <select
                     aria-label="Finish"
                     className={`ml-auto ${field}`}
@@ -531,6 +647,54 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
               <div
                 className={immersive ? 'absolute inset-0 flex' : 'flex min-h-0 flex-1 py-[1.6vh]'}
               >
+                {show && browse && (
+                  <LabCatalogue overlay={immersive}>
+                    {filter ? (
+                      <CatalogueList
+                        key={category}
+                        label={category}
+                        search={
+                          category === 'Interiors' ? 'Search interiors' : 'Search furniture & props'
+                        }
+                        pictures
+                        entries={filter}
+                        value={kitKey(
+                          kit,
+                          variant,
+                          category === 'Furniture & Props' ? (part ?? undefined) : undefined,
+                        )}
+                        select={(id) => inspectSubset(category, id)}
+                      />
+                    ) : (
+                      <CatalogueList
+                        key={category}
+                        label={linked ? 'Assembly' : 'Construction kit'}
+                        search={linked ? 'Search assemblies' : 'Search kits'}
+                        pictures
+                        entries={
+                          linked
+                            ? assemblies.map((a) => ({ ...a, usage: assemblyKey(a.id) }))
+                            : kits.map((k) => ({
+                                id: k.id,
+                                usage: k.id,
+                                name: k.name,
+                                detail: `Kit ${k.id} · ${k.variants.length} variants`,
+                              }))
+                        }
+                        value={selected}
+                        select={(id) => {
+                          selectKit(id);
+                          setPart(null);
+                          if (!linked) setVariant(0);
+                          if (id === '26') setElevator(optionsFor(0));
+                          setStart(0);
+                          setImages({});
+                          setError('');
+                        }}
+                      />
+                    )}
+                  </LabCatalogue>
+                )}
                 <div className="relative min-w-0 flex-1">
                   <SceneErrorBoundary key={revision}>
                     <SceneCanvas
@@ -577,26 +741,30 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
                 {preview && (
                   <aside
                     aria-label="Parts catalogue"
-                    className="grid w-[36%] grid-cols-2 grid-rows-3 gap-[1vw] border-l border-[#84c8b7] pl-[1vw]"
+                    className={`grid ${browse ? 'w-[28%]' : 'w-[36%]'} grid-cols-2 grid-rows-3 gap-[1vw] border-l border-[#84c8b7] pl-[1vw]`}
                   >
                     {parts.map((p) => (
-                      <button
-                        type="button"
-                        key={p}
-                        aria-pressed={part === p}
-                        onClick={() => setPart(p === part ? null : p)}
-                        className="flex min-h-0 cursor-pointer flex-col items-center justify-center gap-1 border border-transparent pb-2 tracking-[.16em] uppercase hover:border-[#84c8b7]/50 hover:bg-[#14303a]/50 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-[#ffc053] aria-pressed:text-[#ffc053]"
-                      >
-                        {images[p] && (
-                          <img
-                            alt=""
-                            draggable={false}
-                            src={images[p].image}
-                            className="min-h-0 w-full flex-1 scale-110 object-contain"
-                          />
-                        )}
-                        {p}
-                      </button>
+                      <div key={p} className="relative flex min-h-0 flex-col">
+                        <button
+                          type="button"
+                          aria-pressed={part === p}
+                          onClick={() => setPart(p === part ? null : p)}
+                          className="flex min-h-0 flex-1 cursor-pointer flex-col items-center justify-center gap-1 border border-transparent pb-2 tracking-[.16em] uppercase hover:border-[#84c8b7]/50 hover:bg-[#14303a]/50 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-[#ffc053] aria-pressed:text-[#ffc053]"
+                        >
+                          {images[p] && (
+                            <img
+                              alt=""
+                              draggable={false}
+                              src={images[p].image}
+                              className="min-h-0 w-full flex-1 object-contain"
+                            />
+                          )}
+                          {p}
+                        </button>
+                        <span className="absolute top-0 right-0">
+                          <UsageButton item={kitKey(spec.id, variant, p)} compact />
+                        </span>
+                      </div>
                     ))}
                   </aside>
                 )}
@@ -627,22 +795,28 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
                                   {lane.label}
                                 </h3>
                               ))}
-                            <button
-                              type="button"
-                              className={`${button} text-left`}
-                              aria-pressed={i === start}
-                              onClick={() => setStart(i)}
-                            >
-                              {k.id === 'cross' ? '◆' : wheel ? key : k.id} ·{' '}
-                              {wheel
-                                ? 'Habitat sector'
-                                : k.name === portVariant
-                                  ? k.pieces
-                                      .filter((p) => !p.layer)
-                                      .map((p) => p.model)
-                                      .join(' / ')
-                                  : k.name}
-                            </button>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                className={`${button} flex-1 text-left`}
+                                aria-pressed={i === start}
+                                ref={i === start ? revealSection : undefined}
+                                onClick={() => setStart(i)}
+                              >
+                                {k.id === 'cross' ? '◆' : wheel ? key : k.id} ·{' '}
+                                {wheel
+                                  ? 'Habitat sector'
+                                  : k.name === portVariant
+                                    ? k.pieces
+                                        .filter((p) => !p.layer)
+                                        .map((p) => p.model)
+                                        .join(' / ')
+                                    : k.name}
+                              </button>
+                              {kits.some((s) => s.id === k.id) && (
+                                <UsageButton item={k.id} compact />
+                              )}
+                            </div>
                           </Fragment>
                         ))}
                       </>
@@ -665,6 +839,7 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
                             >
                               {v}
                             </button>
+                            <UsageButton item={kitKey(spec.id, i)} compact />
                           </div>
                         ))}
                         {spec.id === '26' && (
@@ -683,24 +858,28 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
                           .map((a) => (
                             <p key={a.id}>E · {a.label}</p>
                           ))}
-                        {plan.drives.map((d) => (
-                          <p key={d.id}>
-                            {d.kind === 'auto' ? 'Auto' : 'E'} · {d.label}
-                          </p>
-                        ))}
+                        {spec.id !== '26' &&
+                          plan.drives.map((d) => (
+                            <p key={d.id}>
+                              {d.kind === 'auto' ? 'Auto' : 'E'} · {d.label}
+                            </p>
+                          ))}
                       </>
                     ) : (
                       <>
                         <h2 className="tracking-widest text-[#ffedcc]">Passenger gallery</h2>
-                        {registered?.variants.slice(1).map((name, i) => (
-                          <button
-                            key={name}
-                            type="button"
-                            className={button}
-                            onClick={() => setVariant(i + 1)}
-                          >
-                            {name}
-                          </button>
+                        {registered?.variants.map((name, i) => (
+                          <div key={name} className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              aria-pressed={i === variant}
+                              className={`${button} flex-1 text-left`}
+                              onClick={() => setVariant(i)}
+                            >
+                              {name}
+                            </button>
+                            <UsageButton item={kitKey(spec.id, i)} compact />
+                          </div>
                         ))}
                         <p>
                           {walls.length} bays + observation
@@ -800,7 +979,7 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
                         e.currentTarget.blur();
                       }}
                     >
-                      {m}
+                      {m === 'Walkthrough' ? 'Explore on foot' : m}
                     </button>
                   ))}
                   {mode === 'Noclip' && selector}
@@ -840,4 +1019,5 @@ export function StructureLaboratory({ onLeave }: { onLeave: () => void }) {
       </div>
     </main>
   );
+  return content;
 }

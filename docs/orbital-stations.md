@@ -40,7 +40,7 @@ the structural tube, 52 m away. The forward window looks down the straight
 instrument truss to the eclipse disc. Turn right from the bridge to reach
 the matching aft window.
 
-In Structure Laboratory, **Parallel tubes** shows both hulls, **Transfer bridge**
+In **Assets → Architecture**, **Parallel tubes** shows both hulls, **Transfer bridge**
 shows the crossing, **Orrery** starts on foot by the window, and **Observation
 window** frames the disc. **Aft window** and **Aft exterior** show the opposite
 end. **Pod axis** looks through both panes along the centre of the hull.
@@ -50,14 +50,18 @@ two wings. The aft section of the orrery has matching windows across the gap.
 Use **Lower keel**, **Survey pads** and **Radial deck**
 to inspect the elevator attachment, entrance and overhead layout.
 
-For an isolated start use **Character & Interior Laboratory**. The room starts
+For an isolated start use **Assets → Characters → Walking Scenarios**. The room starts
 are `orbital-lounge`, `eclipse-orrery` and `foundry-canteen`. The two additional
 parked starts are `eclipse-berth` and `foundry-berth`. The original Solara
 `solara-ring` scenario ID now frames the Manta wings in Pad Landing Laboratory.
 
-**Structure Laboratory → Space Stations** opens Solara's [six-pad Manta](structure-laboratory.md#inspecting-a-place)
+**Assets → Architecture → Space Stations** opens Solara's [twelve-pad Manta](structure-laboratory.md#inspecting-a-place)
 directly. Choose **Ship platform** to walk or **Flight deck** to inspect the hangar.
-For Gate 01 and its scheduled liners, open `orbital-lounge` in Character & Interior Laboratory.
+Choose **Station operations → Upper platforms** for the whole hangar.
+Each **Gate · boarding** view starts with the bridge connected. Watch the
+Gate 01 bridge extend or choose **Gate 01 · pushback** to see it retract.
+The **Gallery · arriving liner** camera sits behind the east gallery glass.
+For the departure board, open `orbital-lounge` in **Assets → Characters → Walking Scenarios**.
 
 At any of the three stations, choose **District / Facility → Station operations**
 and keep **In Context** for views from inside the building. These bookmarks

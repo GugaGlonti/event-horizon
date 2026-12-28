@@ -5,12 +5,16 @@ import { CompressedTexture, PerspectiveCamera, type Texture, WebGLRenderer } fro
 import { SceneErrorBoundary } from '@/app/SceneErrorBoundary';
 import { FpsReadout } from '@/components/ui/FpsReadout';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
-import { assetCategory } from '@/engine/assets/assetManifest';
 import { FrameCapture } from '@/engine/rendering/FrameCapture';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
 import { LabSelector, panelInput, TestRealmPanel } from '@/features/realms/TestRealmPanel';
+import { CatalogueList, CatalogueToggle } from '@/features/structures/LabCatalogue';
+import { ProductionPreview } from './AssetPreview';
 import { productionAsset, productionAssets } from './assetCatalogue';
+import { categoryButton } from './assetStyles';
 import { type InspectionMaterial, ProductionAsset } from './ProductionAsset';
+import { UsageButton, useUsage } from './UsagePanel';
+import { clipKey, modelKey, type ProductionTarget, productionCategories } from './usage';
 import { useProductionAsset } from './useProductionAsset';
 
 const initial = 'meridian-peregrine';
@@ -334,14 +338,50 @@ function Stage(options: StageOptions) {
   );
 }
 
-export function AssetLaboratory({ onLeave }: { onLeave: () => void }) {
+const modelCategories = [
+  'spacecraft',
+  'capital',
+  'equipment',
+  'building',
+  'station',
+  'environment',
+  'character',
+] as const;
+const entries = productionAssets.map((asset) => ({
+  id: asset.id,
+  category: asset.category,
+  name: asset.name,
+  detail: productionCategories[asset.category],
+  usage: modelKey(asset),
+  marker: <ProductionPreview id={asset.id} />,
+}));
+
+export function AssetLaboratory({
+  onLeave,
+  target,
+}: {
+  onLeave: () => void;
+  target: ProductionTarget | undefined;
+}) {
+  const { index, navigate } = useUsage();
+  const [catalogue, toggle] = useState(true);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onLeave();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onLeave]);
   const [mode, setMode] = useState<(typeof modes)[number]>('Showroom');
-  const [id, setId] = useState(initial);
+  const [id, setId] = useState(target?.id ?? initial);
   const [revision, setRevision] = useState(0);
   function chooseMode(next: (typeof modes)[number]) {
     setMode(next);
     setSweep(false);
     setCompare(false);
+    if (next !== 'Materials' && next !== 'Stress') setRaw(false);
+    setReport('');
+    setCapture(0);
   }
   const entry = productionAsset(id);
   const [lighting, setLighting] = useState<keyof typeof settings>('Studio');
@@ -363,14 +403,18 @@ export function AssetLaboratory({ onLeave }: { onLeave: () => void }) {
   const [alternate, setAlternate] = useState('');
   const [animatedCount, setAnimatedCount] = useState(0);
   const [mixedLod, setMixedLod] = useState(false);
-  const [animation, setAnimation] = useState('');
+  const [animation, setAnimation] = useState(target?.clip ?? '');
   const [intensity, setIntensity] = useState(1);
   const [capture, setCapture] = useState(0);
   const [report, setReport] = useState('');
   const [readout, setReadout] = useState<Readout>({ status: 'Loading asset' });
   const choose = (next: string) => {
     if (productionAsset(next).category === 'character' && mode === 'Stress') chooseMode('Showroom');
+    if (next === id) return;
     setId(next);
+    if (next === alternate) setAlternate('');
+    setCapture(0);
+    setReadout({ status: 'Loading asset' });
     setPaintRegion('');
     setAnimation('');
     setInterior(false);
@@ -381,101 +425,250 @@ export function AssetLaboratory({ onLeave }: { onLeave: () => void }) {
     Math.max(...entry.dimensions) * 0.5 * (mode === 'Stress' ? Math.sqrt(count) * 1.15 : 1);
   return (
     <main
-      aria-label="Production Asset Laboratory"
-      data-active-realm="asset-lab"
-      className="grid h-svh min-h-0 grid-cols-[minmax(220px,265px)_1fr] bg-space font-mono text-phosphor"
+      aria-label="3D Models"
+      className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] bg-space px-[1.65vw] font-mono text-phosphor"
     >
       <FpsReadout fps={readout.fps} />
-      <TestRealmPanel
-        title="Production Assets"
-        info="Select a model to inspect its materials and level of detail. Use Stress to compare multiple instances."
-        bindings={[
-          ['Drag', 'Orbit the model'],
-          ['Scroll', 'Adjust camera distance'],
-        ]}
+      <nav
+        aria-label="Model categories"
+        className="flex justify-center gap-[.6vw] border-b border-[#598880] py-1"
       >
-        <LabSelector
-          value={mode}
-          onChange={(next) => chooseMode(next as (typeof modes)[number])}
-          onReset={() => {
-            setReport('');
-            setCapture(0);
-            setReadout({ status: 'Loading asset' });
-            setRevision((value) => value + 1);
-          }}
-        >
-          {modes.map((name) => (
-            <option key={name} disabled={name === 'Stress' && entry.category === 'character'}>
-              {name}
-            </option>
-          ))}
-        </LabSelector>
-        <label className="block text-phosphor-dim">
-          Asset
-          <select
-            className={panelInput}
-            value={id}
-            onChange={(event) => choose(event.currentTarget.value)}
+        {modelCategories.map((category) => (
+          <button
+            type="button"
+            className={categoryButton}
+            key={category}
+            aria-pressed={entry.category === category}
+            onClick={() => {
+              const first = productionAssets.find((a) => a.category === category);
+              if (first && entry.category !== category) choose(first.id);
+              toggle(true);
+            }}
           >
-            {assetCategory.options.map((category) => (
-              <optgroup key={category} label={category}>
+            {productionCategories[category]}
+          </button>
+        ))}
+      </nav>
+      <div className="relative flex min-h-0 gap-2">
+        <TestRealmPanel
+          title="3D Models"
+          info="Select a model to inspect its materials and level of detail. Use Stress to compare multiple instances."
+          bindings={[
+            ['Drag', 'Orbit the model'],
+            ['Scroll', 'Adjust camera distance'],
+          ]}
+        >
+          <LabSelector
+            value={mode}
+            onChange={(next) => chooseMode(next as (typeof modes)[number])}
+            onReset={() => {
+              setReport('');
+              setCapture(0);
+              setReadout({ status: 'Loading asset' });
+              setRevision((value) => value + 1);
+            }}
+          >
+            {modes.map((name) => (
+              <option key={name} disabled={name === 'Stress' && entry.category === 'character'}>
+                {name}
+              </option>
+            ))}
+          </LabSelector>
+          <label className="block text-phosphor-dim">
+            Asset
+            <select
+              className={panelInput}
+              value={id}
+              onChange={(event) => choose(event.currentTarget.value)}
+            >
+              {modelCategories.map((category) => (
+                <optgroup key={category} label={productionCategories[category]}>
+                  {productionAssets
+                    .filter((asset) => asset.category === category)
+                    .map((asset) => (
+                      <option key={asset.id} value={asset.id}>
+                        {asset.name}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <div className="grid grid-cols-2 gap-2 text-phosphor-dim">
+            <label>
+              Lighting
+              <select
+                className={panelInput}
+                value={lighting}
+                onChange={(event) =>
+                  setLighting(event.currentTarget.value as keyof typeof settings)
+                }
+              >
+                {Object.keys(settings).map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+            </label>
+            {mode === 'Materials' ? (
+              <label>
+                Material channel
+                <select
+                  className={panelInput}
+                  value={inspection}
+                  onChange={(event) =>
+                    setInspection(event.currentTarget.value as InspectionMaterial)
+                  }
+                >
+                  {finishes.map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </select>
+              </label>
+            ) : mode === 'Stress' ? (
+              <InstrumentButton
+                className="self-end"
+                aria-pressed={instanced}
+                onClick={() => setInstanced(!instanced)}
+              >
+                Instancing
+              </InstrumentButton>
+            ) : (
+              <label>
+                Level of detail
+                <select
+                  className={panelInput}
+                  value={lod}
+                  onChange={(event) =>
+                    setLod(
+                      event.currentTarget.value === 'auto'
+                        ? 'auto'
+                        : Number(event.currentTarget.value),
+                    )
+                  }
+                >
+                  <option value="auto">Automatic</option>
+                  {entry.lods.map((level, index) => (
+                    <option key={level.node} value={index}>
+                      {level.node}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          {mode === 'Stress' && (
+            <label className="block text-phosphor-dim">
+              Asset count
+              <input
+                type="number"
+                min={1}
+                max={128}
+                value={count}
+                className={panelInput}
+                onChange={(event) =>
+                  setCount(Math.min(128, Math.max(1, Math.floor(Number(event.target.value)))))
+                }
+              />
+            </label>
+          )}
+          {mode === 'LOD' && (
+            <InstrumentButton aria-pressed={sweep} onClick={() => setSweep(!sweep)}>
+              Repeat approach and departure
+            </InstrumentButton>
+          )}
+          {mode === 'Materials' && (
+            <InstrumentButton aria-pressed={compare} onClick={() => setCompare(!compare)}>
+              Compare with factory PBR
+            </InstrumentButton>
+          )}
+        </TestRealmPanel>
+        {catalogue && (
+          <aside
+            aria-label="Production catalogue"
+            className="flex min-h-0 w-[clamp(210px,21vw,340px)] shrink-0 flex-col gap-2 border-r border-line pt-2 pr-2.5"
+          >
+            <CatalogueList
+              key={entry.category}
+              label={productionCategories[entry.category]}
+              search="Search models"
+              pictures
+              entries={entries.filter((e) => e.category === entry.category)}
+              value={id}
+              select={choose}
+            />
+          </aside>
+        )}
+        <aside
+          aria-label="Model controls"
+          className="order-last w-[clamp(240px,21vw,330px)] shrink-0 overflow-auto border-l border-line bg-console px-4 py-3 [scrollbar-width:thin]"
+        >
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="text-sm text-instrument">{entry.name}</h2>
+            <UsageButton item={modelKey(entry)} compact />
+          </div>
+          <p className="mb-3 text-xs text-phosphor-dim">{entry.role}</p>
+          <div className="grid gap-3">
+            <Field name="Category">
+              <select
+                className={inputClass}
+                value={entry.category}
+                onChange={(event) => {
+                  const first = productionAssets.find(
+                    (asset) => asset.category === event.target.value,
+                  );
+                  if (first) choose(first.id);
+                }}
+              >
+                {modelCategories.map((category) => (
+                  <option key={category} value={category}>
+                    {productionCategories[category]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field name="Asset">
+              <select
+                className={inputClass}
+                value={id}
+                onChange={(event) => choose(event.target.value)}
+              >
                 {productionAssets
-                  .filter((asset) => asset.category === category)
+                  .filter((asset) => asset.category === entry.category)
                   .map((asset) => (
                     <option key={asset.id} value={asset.id}>
                       {asset.name}
                     </option>
                   ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-        <div className="grid grid-cols-2 gap-2 text-phosphor-dim">
-          <label>
-            Lighting
-            <select
-              className={panelInput}
-              value={lighting}
-              onChange={(event) => setLighting(event.currentTarget.value as keyof typeof settings)}
-            >
-              {Object.keys(settings).map((name) => (
-                <option key={name}>{name}</option>
-              ))}
-            </select>
-          </label>
-          {mode === 'Materials' ? (
-            <label>
-              Material channel
+              </select>
+            </Field>
+            <Field name="Lighting">
               <select
-                className={panelInput}
-                value={inspection}
-                onChange={(event) => setInspection(event.currentTarget.value as InspectionMaterial)}
+                className={inputClass}
+                value={lighting}
+                onChange={(event) => setLighting(event.target.value as keyof typeof settings)}
               >
-                {finishes.map((name) => (
-                  <option key={name}>{name}</option>
+                {Object.keys(settings).map((preset) => (
+                  <option key={preset}>{preset}</option>
                 ))}
               </select>
-            </label>
-          ) : mode === 'Stress' ? (
-            <InstrumentButton
-              className="self-end"
-              aria-pressed={instanced}
-              onClick={() => setInstanced(!instanced)}
-            >
-              Instancing
-            </InstrumentButton>
-          ) : (
-            <label>
-              Level of detail
+            </Field>
+            <Field name="Background">
               <select
-                className={panelInput}
+                className={inputClass}
+                value={backdrop}
+                onChange={(event) => setBackdrop(event.target.value)}
+              >
+                <option value="">Lighting preset</option>
+                <option value="#0b1017">Dark</option>
+                <option value="#939da5">Neutral</option>
+              </select>
+            </Field>
+            <Field name="Level of detail">
+              <select
+                className={inputClass}
                 value={lod}
                 onChange={(event) =>
-                  setLod(
-                    event.currentTarget.value === 'auto'
-                      ? 'auto'
-                      : Number(event.currentTarget.value),
-                  )
+                  setLod(event.target.value === 'auto' ? 'auto' : Number(event.target.value))
                 }
               >
                 <option value="auto">Automatic</option>
@@ -485,401 +678,337 @@ export function AssetLaboratory({ onLeave }: { onLeave: () => void }) {
                   </option>
                 ))}
               </select>
-            </label>
-          )}
-        </div>
-        {mode === 'Stress' && (
-          <label className="block text-phosphor-dim">
-            Asset count
-            <input
-              type="number"
-              min={1}
-              max={128}
-              value={count}
-              className={panelInput}
-              onChange={(event) =>
-                setCount(Math.min(128, Math.max(1, Math.floor(Number(event.target.value)))))
-              }
-            />
-          </label>
-        )}
-        {mode === 'LOD' && (
-          <InstrumentButton aria-pressed={sweep} onClick={() => setSweep(!sweep)}>
-            Repeat approach and departure
-          </InstrumentButton>
-        )}
-        {mode === 'Materials' && (
-          <InstrumentButton aria-pressed={compare} onClick={() => setCompare(!compare)}>
-            Compare with factory PBR
-          </InstrumentButton>
-        )}
-      </TestRealmPanel>
-      <aside className="overflow-auto border-r border-line bg-console px-4 py-4">
-        <InstrumentButton onClick={onLeave}>Return to realm selection</InstrumentButton>
-        <h1 className="mt-4 text-base font-semibold">Production Asset Laboratory</h1>
-        <nav aria-label="Laboratories" className="my-3 flex flex-wrap gap-1">
-          {modes.map((item) => (
-            <InstrumentButton
-              key={item}
-              disabled={item === 'Stress' && entry.category === 'character'}
-              aria-pressed={mode === item}
-              onClick={() => chooseMode(item)}
-            >
-              {item}
-            </InstrumentButton>
-          ))}
-        </nav>
-        <div className="grid gap-3">
-          <Field name="Category">
-            <select
-              className={inputClass}
-              value={entry.category}
-              onChange={(event) => {
-                const first = productionAssets.find(
-                  (asset) => asset.category === event.target.value,
-                );
-                if (first) choose(first.id);
-              }}
-            >
-              {assetCategory.options.map((category) => (
-                <option key={category}>{category}</option>
-              ))}
-            </select>
-          </Field>
-          <Field name="Asset">
-            <select
-              className={inputClass}
-              value={id}
-              onChange={(event) => choose(event.target.value)}
-            >
-              {productionAssets
-                .filter((asset) => asset.category === entry.category)
-                .map((asset) => (
-                  <option key={asset.id} value={asset.id}>
-                    {asset.name}
-                  </option>
-                ))}
-            </select>
-          </Field>
-          <Field name="Lighting">
-            <select
-              className={inputClass}
-              value={lighting}
-              onChange={(event) => setLighting(event.target.value as keyof typeof settings)}
-            >
-              {Object.keys(settings).map((preset) => (
-                <option key={preset}>{preset}</option>
-              ))}
-            </select>
-          </Field>
-          <Field name="Background">
-            <select
-              className={inputClass}
-              value={backdrop}
-              onChange={(event) => setBackdrop(event.target.value)}
-            >
-              <option value="">Lighting preset</option>
-              <option value="#0b1017">Dark</option>
-              <option value="#939da5">Neutral</option>
-            </select>
-          </Field>
-          <Field name="Level of detail">
-            <select
-              className={inputClass}
-              value={lod}
-              onChange={(event) =>
-                setLod(event.target.value === 'auto' ? 'auto' : Number(event.target.value))
-              }
-            >
-              <option value="auto">Automatic</option>
-              {entry.lods.map((level, index) => (
-                <option key={level.node} value={index}>
-                  {level.node}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field name="Material channel">
-            <select
-              className={inputClass}
-              value={inspection}
-              onChange={(event) => setInspection(event.target.value as InspectionMaterial)}
-            >
-              {finishes.map((finish) => (
-                <option key={finish}>{finish}</option>
-              ))}
-            </select>
-          </Field>
-          <Field name="Paint color">
-            <select
-              className={inputClass}
-              value={paint}
-              onChange={(event) => setPaint(event.target.value)}
-            >
-              <option value="">Manufacturer</option>
-              <option value="#b23e19">Oxide</option>
-              <option value="#198d86">Marine</option>
-              <option value="#949493">Neutral</option>
-            </select>
-          </Field>
-          {entry.paint.length > 0 && (
-            <Field name="Paint region">
+            </Field>
+            <Field name="Material channel">
               <select
                 className={inputClass}
-                value={paintRegion}
-                onChange={(event) => setPaintRegion(event.target.value)}
+                value={inspection}
+                onChange={(event) => setInspection(event.target.value as InspectionMaterial)}
               >
-                <option value="">All customizable regions</option>
-                {entry.paint.map((region) => (
-                  <option key={region}>{region}</option>
+                {finishes.map((finish) => (
+                  <option key={finish}>{finish}</option>
                 ))}
               </select>
             </Field>
-          )}
-          <Field name="Animation">
-            <select
-              className={inputClass}
-              value={animation}
-              onChange={(event) => setAnimation(event.target.value)}
-            >
-              <option value="">Stopped</option>
-              {entry.animations.map((clip) => (
-                <option key={clip.name}>{clip.name}</option>
-              ))}
-            </select>
-          </Field>
-          <label className="text-xs">
-            <input
-              type="checkbox"
-              checked={sockets}
-              onChange={(event) => setSockets(event.target.checked)}
-            />{' '}
-            Attachment points
-          </label>
-          <label className="text-xs">
-            <input
-              type="checkbox"
-              checked={collision}
-              onChange={(event) => setCollision(event.target.checked)}
-            />{' '}
-            Collision proxies
-          </label>
-          {entry.category === 'spacecraft' && (
-            <label className="text-xs">
-              <input
-                type="checkbox"
-                checked={interior}
-                onChange={(event) => setInterior(event.target.checked)}
-              />{' '}
-              Cockpit interior
-            </label>
-          )}
-          {(mode === 'Materials' || mode === 'Stress') && (
-            <label className="text-xs">
-              <input
-                type="checkbox"
-                checked={raw}
-                onChange={(event) => setRaw(event.target.checked)}
-              />{' '}
-              Raw export from benchmark workspace
-            </label>
-          )}
-          {mode === 'Materials' && (
-            <label className="text-xs">
-              <input
-                type="checkbox"
-                checked={compare}
-                onChange={(event) => setCompare(event.target.checked)}
-              />{' '}
-              Compare with factory PBR
-            </label>
-          )}
-          {mode !== 'Showroom' && (
-            <Field name="Field of view">
-              <input
-                className="w-full"
-                type="range"
-                min="25"
-                max="90"
-                value={fov}
-                onChange={(event) => setFov(Number(event.target.value))}
-              />
+            <Field name="Paint color">
+              <select
+                className={inputClass}
+                value={paint}
+                onChange={(event) => setPaint(event.target.value)}
+              >
+                <option value="">Manufacturer</option>
+                <option value="#b23e19">Oxide</option>
+                <option value="#198d86">Marine</option>
+                <option value="#949493">Neutral</option>
+              </select>
             </Field>
-          )}
-          {mode === 'LOD' && (
-            <>
-              <label className="text-xs">
-                <input
-                  type="checkbox"
-                  checked={sweep}
-                  onChange={(event) => setSweep(event.target.checked)}
-                />{' '}
-                Repeat approach and departure
-              </label>
-              <Field name="Projected detail">
+            {entry.paint.length > 0 && (
+              <Field name="Paint region">
                 <select
                   className={inputClass}
-                  value={detail}
-                  onChange={(event) => setDetail(Number(event.target.value))}
+                  value={paintRegion}
+                  onChange={(event) => setPaintRegion(event.target.value)}
                 >
-                  <option value=".6">Low</option>
-                  <option value="1">Standard</option>
-                  <option value="1.5">High</option>
+                  <option value="">All customizable regions</option>
+                  {entry.paint.map((region) => (
+                    <option key={region}>{region}</option>
+                  ))}
                 </select>
               </Field>
-            </>
-          )}
-          {mode === 'Stress' && (
-            <>
-              <Field name="Asset count">
-                <input
-                  className={inputClass}
-                  type="number"
-                  min="1"
-                  max="128"
-                  value={count}
-                  onChange={(event) =>
-                    setCount(Math.min(128, Math.max(1, Math.floor(Number(event.target.value)))))
-                  }
-                />
-              </Field>
-              <label className="text-xs">
-                <input
-                  type="checkbox"
-                  checked={instanced}
-                  onChange={(event) => setInstanced(event.target.checked)}
-                />{' '}
-                GPU instancing
-              </label>
-              <Field name="Comparison asset">
-                <select
-                  className={inputClass}
-                  value={alternate}
-                  onChange={(event) => setAlternate(event.target.value)}
-                >
-                  <option value="">Single asset</option>
-                  {productionAssets
-                    .filter((asset) => asset.id !== id)
-                    .map((asset) => (
-                      <option key={asset.id} value={asset.id}>
-                        {asset.name}
-                      </option>
+            )}
+            <div className="flex items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <Field name="Animation">
+                  <select
+                    className={inputClass}
+                    value={animation}
+                    onChange={(event) => setAnimation(event.target.value)}
+                  >
+                    <option value="">Stopped</option>
+                    {entry.animations.map((clip) => (
+                      <option key={clip.name}>{clip.name}</option>
                     ))}
-                </select>
-              </Field>
-              <Field name="Animated copies">
-                <input
-                  className={inputClass}
-                  type="number"
-                  min="0"
-                  max="8"
-                  value={animatedCount}
-                  onChange={(event) =>
-                    setAnimatedCount(
-                      Math.min(8, Math.max(0, Math.floor(Number(event.target.value)))),
-                    )
-                  }
-                />
-              </Field>
+                  </select>
+                </Field>
+              </div>
+              {animation && <UsageButton item={clipKey(id, animation)} compact />}
+            </div>
+            <label className="text-xs">
+              <input
+                type="checkbox"
+                checked={sockets}
+                onChange={(event) => setSockets(event.target.checked)}
+              />{' '}
+              Attachment points
+            </label>
+            <label className="text-xs">
+              <input
+                type="checkbox"
+                checked={collision}
+                onChange={(event) => setCollision(event.target.checked)}
+              />{' '}
+              Collision proxies
+            </label>
+            {entry.category === 'spacecraft' && (
               <label className="text-xs">
                 <input
                   type="checkbox"
-                  checked={mixedLod}
-                  onChange={(event) => setMixedLod(event.target.checked)}
+                  checked={interior}
+                  onChange={(event) => setInterior(event.target.checked)}
                 />{' '}
-                Include a distant LOD sample
+                Cockpit interior
               </label>
-              <Field name="Lighting intensity">
+            )}
+            {(mode === 'Materials' || mode === 'Stress') && (
+              <label className="text-xs">
+                <input
+                  type="checkbox"
+                  checked={raw}
+                  onChange={(event) => setRaw(event.target.checked)}
+                />{' '}
+                Raw export from benchmark workspace
+              </label>
+            )}
+            {mode === 'Materials' && (
+              <label className="text-xs">
+                <input
+                  type="checkbox"
+                  checked={compare}
+                  onChange={(event) => setCompare(event.target.checked)}
+                />{' '}
+                Compare with factory PBR
+              </label>
+            )}
+            {mode !== 'Showroom' && (
+              <Field name="Field of view">
                 <input
                   className="w-full"
                   type="range"
-                  min=".25"
-                  max="2"
-                  step=".25"
-                  value={intensity}
-                  onChange={(event) => setIntensity(Number(event.target.value))}
+                  min="25"
+                  max="90"
+                  value={fov}
+                  onChange={(event) => setFov(Number(event.target.value))}
                 />
               </Field>
-            </>
-          )}
-          <InstrumentButton
-            onClick={() => {
-              setReport('');
-              setCapture((value) => value + 1);
-            }}
-          >
-            Record 60-second frame sample
-          </InstrumentButton>
-          <output
-            aria-label="Frame capture"
-            className="select-text break-all text-xs text-phosphor-dim"
-          >
-            {report}
-          </output>
-        </div>
-      </aside>
-      <section className="relative min-w-0" aria-label="Asset viewport">
-        <SceneErrorBoundary key={revision}>
-          <SceneCanvas
-            key={`${id}:${mode}:${mode === 'Stress' ? count : 1}`}
-            cameraSettings={{
-              position: [extent * 1.6, extent * 0.85, -extent * 2.7],
-              fov,
-              near: 0.025,
-              far: extent * 1400,
-            }}
-            label="Interactive production asset viewport"
-            onContextLost={() => setReadout({ status: 'WebGL context lost' })}
-          >
-            <Stage
-              {...{
-                id,
-                mode,
-                lighting,
-                backdrop,
-                lod,
-                inspection,
-                paint,
-                paintRegion,
-                sockets,
-                collision,
-                raw,
-                sweep,
-                fov,
-                detail,
-                count,
-                instanced,
-                alternate,
-                animatedCount,
-                mixedLod,
-                animation,
-                intensity,
-                compare,
-                interior,
-                capture,
-                onCapture: setReport,
-                onReadout: setReadout,
+            )}
+            {mode === 'LOD' && (
+              <>
+                <label className="text-xs">
+                  <input
+                    type="checkbox"
+                    checked={sweep}
+                    onChange={(event) => setSweep(event.target.checked)}
+                  />{' '}
+                  Repeat approach and departure
+                </label>
+                <Field name="Projected detail">
+                  <select
+                    className={inputClass}
+                    value={detail}
+                    onChange={(event) => setDetail(Number(event.target.value))}
+                  >
+                    <option value=".6">Low</option>
+                    <option value="1">Standard</option>
+                    <option value="1.5">High</option>
+                  </select>
+                </Field>
+              </>
+            )}
+            {mode === 'Stress' && (
+              <>
+                <Field name="Asset count">
+                  <input
+                    className={inputClass}
+                    type="number"
+                    min="1"
+                    max="128"
+                    value={count}
+                    onChange={(event) =>
+                      setCount(Math.min(128, Math.max(1, Math.floor(Number(event.target.value)))))
+                    }
+                  />
+                </Field>
+                <label className="text-xs">
+                  <input
+                    type="checkbox"
+                    checked={instanced}
+                    onChange={(event) => setInstanced(event.target.checked)}
+                  />{' '}
+                  GPU instancing
+                </label>
+                <Field name="Comparison asset">
+                  <select
+                    className={inputClass}
+                    value={alternate}
+                    onChange={(event) => setAlternate(event.target.value)}
+                  >
+                    <option value="">Single asset</option>
+                    {productionAssets
+                      .filter((asset) => asset.id !== id)
+                      .map((asset) => (
+                        <option key={asset.id} value={asset.id}>
+                          {asset.name}
+                        </option>
+                      ))}
+                  </select>
+                </Field>
+                {alternate && (
+                  <div className="flex justify-between text-xs">
+                    Comparison usage{' '}
+                    <UsageButton item={modelKey(productionAsset(alternate))} compact />
+                  </div>
+                )}
+                <Field name="Animated copies">
+                  <input
+                    className={inputClass}
+                    type="number"
+                    min="0"
+                    max="8"
+                    value={animatedCount}
+                    onChange={(event) =>
+                      setAnimatedCount(
+                        Math.min(8, Math.max(0, Math.floor(Number(event.target.value)))),
+                      )
+                    }
+                  />
+                </Field>
+                <label className="text-xs">
+                  <input
+                    type="checkbox"
+                    checked={mixedLod}
+                    onChange={(event) => setMixedLod(event.target.checked)}
+                  />{' '}
+                  Include a distant LOD sample
+                </label>
+                <Field name="Lighting intensity">
+                  <input
+                    className="w-full"
+                    type="range"
+                    min=".25"
+                    max="2"
+                    step=".25"
+                    value={intensity}
+                    onChange={(event) => setIntensity(Number(event.target.value))}
+                  />
+                </Field>
+              </>
+            )}
+            <InstrumentButton
+              onClick={() => {
+                setReport('');
+                setCapture((value) => value + 1);
               }}
-            />
-          </SceneCanvas>
-        </SceneErrorBoundary>
-        <p id="scene-instructions" className="sr-only">
-          Drag to orbit · Scroll to zoom
-        </p>
-        <output
-          aria-label="Asset statistics"
-          data-readout={JSON.stringify(readout)}
-          className="pointer-events-none absolute right-4 top-4 bg-console/85 p-3 text-xs"
-        >
-          <strong>{readout.status}</strong>
-          <br />
-          {entry.dimensions.map((value) => value.toFixed(2)).join(' × ')} m
-          <br />
-          {readout.triangles ?? 0} triangles · {readout.calls ?? 0} draws
-          <br />
-          {readout.textureMiB?.toFixed(2) ?? '—'} MiB textures
-        </output>
-      </section>
+            >
+              Record 60-second frame sample
+            </InstrumentButton>
+            <output
+              aria-label="Frame capture"
+              className="select-text break-all text-xs text-phosphor-dim"
+            >
+              {report}
+            </output>
+          </div>
+        </aside>
+        <section className="relative min-w-0 flex-1" aria-label="Asset viewport">
+          <SceneErrorBoundary key={revision}>
+            <SceneCanvas
+              key={`${id}:${mode}:${mode === 'Stress' ? count : 1}`}
+              cameraSettings={{
+                position: [extent * 1.6, extent * 0.85, -extent * 2.7],
+                fov,
+                near: 0.025,
+                far: extent * 1400,
+              }}
+              label="Interactive production asset viewport"
+              onContextLost={() => setReadout({ status: 'WebGL context lost' })}
+            >
+              <Stage
+                {...{
+                  id,
+                  mode,
+                  lighting,
+                  backdrop,
+                  lod,
+                  inspection,
+                  paint,
+                  paintRegion,
+                  sockets,
+                  collision,
+                  raw,
+                  sweep,
+                  fov,
+                  detail,
+                  count,
+                  instanced,
+                  alternate,
+                  animatedCount,
+                  mixedLod,
+                  animation,
+                  intensity,
+                  compare,
+                  interior,
+                  capture,
+                  onCapture: setReport,
+                  onReadout: setReadout,
+                }}
+              />
+            </SceneCanvas>
+          </SceneErrorBoundary>
+          <p id="scene-instructions" className="sr-only">
+            Drag to orbit · Scroll to zoom
+          </p>
+          <output
+            aria-label="Asset statistics"
+            data-readout={JSON.stringify(readout)}
+            className="pointer-events-none absolute right-4 top-4 bg-console/85 p-3 text-xs"
+          >
+            <strong>{readout.status}</strong>
+            <br />
+            {entry.dimensions.map((value) => value.toFixed(2)).join(' × ')} m
+            <br />
+            {readout.triangles ?? 0} triangles · {readout.calls ?? 0} draws
+            <br />
+            {readout.textureMiB?.toFixed(2) ?? '—'} MiB textures
+          </output>
+          <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="max-w-[72%] bg-space/85 p-1">
+              <CatalogueToggle open={catalogue} toggle={() => toggle(!catalogue)}>
+                {entry.name}
+              </CatalogueToggle>
+            </div>
+            {entry.category === 'character' && (
+              <InstrumentButton
+                onClick={() => {
+                  const stage = index?.get(
+                    animation ? clipKey(id, animation) : modelKey(entry),
+                  )?.stage;
+                  if (stage) navigate(stage);
+                }}
+                disabled={!index}
+              >
+                Character stage ↗
+              </InstrumentButton>
+            )}
+          </div>
+        </section>
+      </div>
+      <nav
+        aria-label="Production modes"
+        className="flex justify-start gap-[.6vw] border-t border-[#598880] py-1"
+      >
+        {modes.map((item) => (
+          <button
+            type="button"
+            className={categoryButton}
+            key={item}
+            disabled={item === 'Stress' && entry.category === 'character'}
+            aria-pressed={mode === item}
+            onClick={() => chooseMode(item)}
+          >
+            {item}
+          </button>
+        ))}
+      </nav>
     </main>
   );
 }

@@ -22,7 +22,9 @@ export function RealmPicker({
   const [query, setQuery] = useState('');
   const [recent] = useState(recentRealms);
   const term = query.trim().toLowerCase();
-  const matching = REALMS.filter((realm) => {
+  // Character walks retain their isolated simulation ID behind the Assets entry.
+  const cards = REALMS.filter((realm) => realm.id !== 'character-lab');
+  const matching = cards.filter((realm) => {
     if (!realmAvailable(realm, testsEnabled)) return false;
     const { title, description } = cardCopy[realm.id];
     return [
@@ -36,7 +38,7 @@ export function RealmPicker({
     ].some((text) => text.toLowerCase().includes(term));
   });
   const mainSaved = lastMainSystem();
-  const columns = Math.min(matching.length, Math.ceil(REALMS.length / 2));
+  const columns = Math.min(matching.length, Math.ceil(cards.length / 2));
   const { grid, slider, view, step } = useRealmScroll(matching.length);
   const canScroll = matching.length > 1 && !(view.start && view.end);
   return (
@@ -150,9 +152,12 @@ export function RealmPicker({
                 key={realm.id}
                 realm={realm}
                 columns={columns}
-                number={pad(REALMS.indexOf(realm) + 1)}
+                number={pad(cards.indexOf(realm) + 1)}
                 resume={Boolean(systemId)}
-                recent={recent.includes(realm.id)}
+                recent={
+                  recent.includes(realm.id) ||
+                  (realm.id === 'structure-lab' && recent.includes('character-lab'))
+                }
                 onEnter={() =>
                   onSelect(systemId ? { realmId: realm.id, systemId } : { realmId: realm.id })
                 }

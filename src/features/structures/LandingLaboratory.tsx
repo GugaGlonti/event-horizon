@@ -24,14 +24,21 @@ import {
   type Viewpoint,
   view,
 } from '@/engine/realms/structureSites';
+import { portVariant } from '@/engine/stations/portModules';
 import type { DockingPortDefinition, LandingGuide } from '@/engine/stations/stationTypes';
 import type { Position3 } from '@/engine/world/worldTypes';
+import { UsageButton } from '@/features/assets/UsagePanel';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { guidanceParts } from '@/features/stations/landingPaint';
 import { SiteScene } from './DestinationLaboratory';
+import { CatalogueList, CatalogueToggle, LabCatalogue } from './LabCatalogue';
 import { inbound } from './LandingOverlay';
+import { kits } from './registry';
+import { kitKey, padKey } from './structureUsage';
 import { useLabSelect } from './useLabSelect';
 import type { NoclipSpeeds } from './useNoclipSpeed';
 
+const guideVariant = kits.find((k) => k.id === '08')?.variants.indexOf(portVariant);
 const control =
   'cursor-pointer px-3 py-1.5 border border-[#426565] text-[#c8eee5] uppercase tracking-wide hover:bg-[#19353b] focus-visible:outline-2 focus-visible:outline-focus aria-pressed:bg-[#382410] aria-pressed:text-[#ffc053] aria-pressed:border-[#ffc053]';
 const field =
@@ -128,6 +135,7 @@ function Placement({
 }
 
 type Props = {
+  initialSpot: string;
   host: string;
   setHost: (id: string) => void;
   openSite: (site: Site) => void;
@@ -140,7 +148,7 @@ export default function LandingLaboratory(props: Props) {
   const site = landingSites.find((s) => s.id === props.host);
   if (!site) throw Error('Missing landing site');
   const [model, setModel] = useState<ShipModelId>(STARTER_MODEL);
-  const [spot, setSpot] = useState('');
+  const [spot, setSpot] = useState(props.initialSpot);
   const port = site.station.ports.find((p) => p.id === spot) ?? site.station.ports[0];
   if (!port) throw Error('Missing landing spot');
   return (
@@ -176,6 +184,7 @@ function Workbench({
   setSpot: (id: string) => void;
 }) {
   const [port, setPort] = useState(original);
+  const [catalogue, setCatalogue] = useState(true);
   const [mode, setMode] = useState<LandingMode>('Inspect');
   const [editing, setEditing] = useState(false);
   const [light, setLight] = useState<SiteLight>('Day');
@@ -259,49 +268,10 @@ function Workbench({
   return (
     <>
       {!hidden && (
-        <header className="grid grid-cols-[1.65fr_1.13fr_1.3fr_.75fr_auto] items-end gap-3 py-2 text-[.93em]">
-          <label>
-            Environment
-            <select
-              {...inputModality}
-              aria-label="Environment"
-              className={field}
-              value={site.id}
-              onChange={(e) => {
-                setSpot('');
-                setHost(e.target.value);
-              }}
-            >
-              <option value={blankStation.id}>Empty spot</option>
-              {(['Space Stations', 'Cities'] as const).map((category) => (
-                <optgroup key={category} label={category}>
-                  {landingSites
-                    .filter((s) => s.category === category && s.station !== blankStation)
-                    .map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} · {s.system.name}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          <label>
-            Landing spot
-            <select
-              {...inputModality}
-              aria-label="Landing spot"
-              className={field}
-              value={port.id}
-              onChange={(e) => setSpot(e.target.value)}
-            >
-              {site.station.ports.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
+        <header className="grid grid-cols-[2.4fr_1.3fr_.75fr_auto] items-end gap-3 py-2 text-[.93em]">
+          <CatalogueToggle open={catalogue} toggle={() => setCatalogue(!catalogue)}>
+            {`${site.name} · ${port.name}`}
+          </CatalogueToggle>
           <label>
             Hull
             <select
@@ -341,6 +311,36 @@ function Workbench({
         </header>
       )}
       <div className="flex flex-1 min-h-0 gap-4">
+        {!hidden && catalogue && (
+          <LabCatalogue>
+            <CatalogueList
+              label="Environment"
+              search="Search environments"
+              pictures
+              entries={landingSites.map((s) => ({
+                id: s.id,
+                name: s.name,
+                usage: s.station === blankStation ? undefined : padKey(s.id),
+                detail: s.station === blankStation ? 'Lab' : `${s.category} · ${s.system.name}`,
+              }))}
+              value={site.id}
+              select={(id) => {
+                setSpot('');
+                setHost(id);
+              }}
+            />
+            <CatalogueList
+              label="Landing spot"
+              entries={site.station.ports.map((p) => ({
+                id: p.id,
+                name: p.name,
+                usage: studio ? undefined : padKey(site.id, p.id),
+              }))}
+              value={port.id}
+              select={setSpot}
+            />
+          </LabCatalogue>
+        )}
         <div className="relative flex-1 min-w-0 overflow-hidden bg-[#081a20]">
           {run ? (
             <SceneErrorBoundary key={[model, mode, revision, light].join('/')}>
@@ -437,20 +437,23 @@ function Workbench({
               <h3 className={title}>Kit 08 · Optional guidance</h3>
               <div className="grid grid-cols-2 gap-2">
                 {parts.map(([k, label]) => (
-                  <label key={k} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      className="accent-[#ffc053]"
-                      type="checkbox"
-                      checked={!!guide[k]}
-                      onChange={() =>
-                        setGuide({
-                          ...guide,
-                          [k]: k === 'number' ? (guide.number ? 0 : padNumber) : !guide[k],
-                        })
-                      }
-                    />
-                    {label}
-                  </label>
+                  <div key={k} className="flex items-center justify-between gap-1">
+                    <label className="flex items-center gap-1 cursor-pointer">
+                      <input
+                        className="accent-[#ffc053]"
+                        type="checkbox"
+                        checked={!!guide[k]}
+                        onChange={() =>
+                          setGuide({
+                            ...guide,
+                            [k]: k === 'number' ? (guide.number ? 0 : padNumber) : !guide[k],
+                          })
+                        }
+                      />
+                      {label}
+                    </label>
+                    <UsageButton item={kitKey('08', guideVariant, guidanceParts[k])} compact />
+                  </div>
                 ))}
               </div>
             </div>

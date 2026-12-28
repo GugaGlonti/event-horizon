@@ -1,6 +1,6 @@
 # Terrain, growth and foundations
 
-Use **Structure Laboratory → Cities → Terrain & Foundations**. The survey replaces the
+Use **Assets → Architecture → Cities → Terrain & Foundations**. The survey replaces the
 live visit while it is open. Drag to orbit, right drag to pan, scroll to zoom and use
 Top view to compare outlines. The eight layers show the unbuilt surface, graded ground,
 cut and fill, foundation supports, streets, water, planting and a combined massing model.
@@ -181,7 +181,7 @@ The local street and foundation cores still set final heights. Keep the
 terrain query independent of the renderer and bump the surface revision
 when changing this profile.
 
-In the Structure Laboratory select **Cities → Pelagos Haven → Entire City**.
+In **Assets → Architecture** select **Cities → Pelagos Haven → Entire City**.
 Compare **Canal ascent**, **Western hills**, **Northern approach**,
 **Research terraces** and **Civic slope** in Noclip. Check both the upper
 street and the lower towpath. Longitudinal grade alone misses deep cuttings.

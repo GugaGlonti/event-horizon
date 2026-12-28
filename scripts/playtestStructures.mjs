@@ -7,6 +7,9 @@ const [base = 'http://127.0.0.1:43170', suite = 'tour', output = 'test-results/s
 if (
   !process.env.PLAYWRIGHT_MODULE ||
   ![
+    'assets',
+    'usage',
+    'sidebar',
     'ports',
     'tour',
     'spaceport',
@@ -18,9 +21,9 @@ if (
   ].includes(suite)
 )
   throw Error(
-    'Set PLAYWRIGHT_MODULE and select ports, tour, spaceport, construction, lifetime, catalogue, finishes or performance.',
+    'Set PLAYWRIGHT_MODULE and select assets, usage, sidebar, ports, tour, spaceport, construction, lifetime, catalogue, finishes or performance.',
   );
-const ids = Array.from({ length: 25 }, (_, i) => String(i + 1).padStart(2, '0'));
+const ids = Array.from({ length: 26 }, (_, i) => String(i + 1).padStart(2, '0'));
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({
@@ -45,8 +48,15 @@ const select = (name, value) => page.getByLabel(name, { exact: true }).selectOpt
 const choose = async (value) => {
   const kit = ids.includes(value);
   await page.getByRole('tab', { name: kit ? 'Kits' : 'Assemblies', exact: true }).click();
-  await select(kit ? 'Construction kit' : 'Assembly', value);
-  await page.evaluate(() => document.activeElement?.blur());
+  const toggle = page.getByRole('button', { name: 'Catalogue', exact: true });
+  const collapsed = (await toggle.getAttribute('aria-expanded')) === 'false';
+  if (collapsed) await toggle.click();
+  const list = page.getByRole('region', {
+    name: kit ? 'Construction kit' : 'Assembly',
+    exact: true,
+  });
+  await list.locator(`button[value="${value}"]`).click();
+  if (collapsed) await toggle.click();
 };
 const readout = () => page.locator('#lab-readout').textContent();
 const press = (key) => page.keyboard.press(key);
@@ -63,14 +73,236 @@ const report = (x) => {
 };
 async function enter() {
   await page.locator('[data-realm-id="structure-lab"]').click();
-  await page.locator('aside img').nth(5).waitFor();
+  await page
+    .getByRole('complementary', { name: 'Parts catalogue' })
+    .locator('img')
+    .nth(5)
+    .waitFor();
   assert.deepEqual(
     await page
       .getByLabel('Construction kit', { exact: true })
-      .locator('option')
+      .locator('button[value]')
       .evaluateAll((nodes) => nodes.map((node) => node.value)),
     ids,
   );
+}
+async function assets() {
+  const tab = (name) => page.getByRole('tab', { name, exact: true }).click();
+  const panel = page.getByRole('dialog', { name: 'Asset usage' });
+  const stat = () => tab('Usage & Statistics');
+  const stage = () => tab('Characters');
+  const counter = (key) => page.locator(`[data-usage="${key}"]`).first().click();
+  const ready = () => page.getByText('Ready', { exact: true }).waitFor();
+  await stat();
+  await page.getByText('Asset utilization', { exact: true }).waitFor();
+  await shot('assets-overview');
+  await click('Rankings');
+  await select('Rank assets', 'Most concentrated');
+  await shot('assets-rankings');
+  await click('Distribution');
+  await shot('assets-distribution');
+  await page.getByRole('button', { name: /^08 · .* · Port Helios · [0-9]+$/ }).click();
+  await page.getByText('Highlight active · Restore').waitFor();
+  await stat();
+  await click('Group by system');
+  await page.setViewportSize({ width: 1060, height: 630 });
+  await shot('assets-systems');
+  await click('Reuse Opportunities');
+  await select('Asset category', 'Characters');
+  await select('Rank assets', 'Never used');
+  await shot('assets-opportunities');
+  await page.getByRole('button', { name: 'Where used', exact: true }).first().click();
+  await panel.getByText('No Main assignments or placements.').waitFor();
+  await panel.getByRole('button', { name: 'Inspect ↗' }).click();
+  await ready();
+  await shot('assets-reference');
+  await stat();
+  assert.equal(await page.getByLabel('Asset category').inputValue(), 'Characters');
+  await click('Rankings');
+  await select('Asset category', 'Animations');
+  await page.getByLabel('Search statistics').fill('Pip / Happy');
+  await click('Inspect');
+  await ready();
+  await page.locator('[data-usage="clip/crew-pip/Happy"]').first().waitFor();
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await shot('assets-clip');
+  await counter('actor/crew-pip');
+  await panel.getByText('Port Helios', { exact: false }).first().waitFor();
+  await shot('assets-role');
+  await press('Escape');
+  await click('Equipment');
+  await ready();
+  await page.locator('button[value="suit/expedition"]').click();
+  await ready();
+  await wait(350);
+  await shot('assets-suit');
+  await click('Wardrobe');
+  await page.locator('button[value="look/coat/Cinnamon"]').click();
+  await page.getByRole('button', { name: 'Save pilot' }).waitFor();
+  await shot('assets-fitting');
+  await stat();
+  await stage();
+  await ready();
+  assert.equal(await page.getByRole('combobox', { name: /^coat$/i }).inputValue(), 'Cinnamon');
+  await click('Cancel');
+  await tab('Architecture');
+  await tab('Furniture & Props');
+  await page.getByLabel('Search furniture & props').fill('Intake desk');
+  await page.locator('[aria-label="Structure catalogue"] button[value]').first().click();
+  await page.getByRole('button', { name: 'Intake desk', exact: true }).waitFor();
+  await shot('assets-prop');
+  await tab('Interiors');
+  await page.getByLabel('Search interiors').waitFor();
+  await click('Explore on foot');
+  await page.getByRole('button', { name: 'Explore on foot', pressed: true }).waitFor();
+  await tab('3D Models');
+  const model = page.getByLabel('Asset', { exact: true });
+  await page.getByLabel('Asset statistics').getByText('Meridian P-8 Peregrine').waitFor();
+  await shot('assets-model');
+  await counter('model/meridian-peregrine');
+  await panel.getByText(/^Fleet · /).waitFor();
+  await panel.getByText('Lab examples · 2').waitFor();
+  await press('Escape');
+  await click('Capital Ships');
+  assert.equal(await page.getByLabel('Category', { exact: true }).inputValue(), 'capital');
+  await page.setViewportSize({ width: 1060, height: 630 });
+  await click('Materials');
+  await page.getByLabel('Asset statistics').getByText('DD-19 Halberd').waitFor();
+  await shot('assets-model-small');
+  await click('Search Assets');
+  await select('Usage category', 'Production models');
+  await page.getByLabel('Search usage').fill('crew-pip');
+  await panel.getByRole('button', { name: '3D Models ↗' }).click();
+  assert.equal(await model.inputValue(), 'crew-pip');
+  await counter('actor/crew-pip');
+  await panel.getByText('Port Helios', { exact: false }).first().waitFor();
+  await panel.getByRole('button', { name: 'Inspect ↗' }).click();
+  await ready();
+  await stat();
+  await click('Distribution');
+  await select('Asset category', 'Spacecraft');
+  await page.getByRole('button', { name: /Peregrine · Assignments · 1/ }).click();
+  await panel.getByText(/^Fleet · /).waitFor();
+  await press('Escape');
+  await click('Reuse Opportunities');
+  await select('Asset category', 'Equipment');
+  await select('Rank assets', 'Never used');
+  await click('Inspect');
+  assert.equal(await model.inputValue(), 'foundry-drive');
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await stage();
+  await ready();
+  await shot('assets-stage');
+  await click('Walking Scenarios');
+  await counter('scenario/survey-course');
+  await panel.getByText('3 lab roles · Selectable actors').waitFor();
+  await panel.getByRole('button', { name: 'Start ↗' }).click();
+  await page.locator('[data-walk]').waitFor();
+  await shot('assets-course');
+  await click('Back to stage');
+  await ready();
+  await click('Return to realm selection');
+  assert.equal(
+    await page.locator('[data-realm-id="character-lab"], [data-realm-id="asset-lab"]').count(),
+    0,
+  );
+  await page.getByRole('button', { name: 'Enter Assets Realm' }).waitFor();
+  await shot('assets-launcher');
+}
+
+async function usage() {
+  const panel = page.getByRole('dialog', { name: 'Asset usage' });
+  const counter = (id) => page.locator(`[data-usage="${id}"]`).first();
+  await page.waitForFunction(() =>
+    document.querySelector('[data-usage="08"]')?.textContent.startsWith('×'),
+  );
+  await shot('usage-kits');
+  await counter('08').click();
+  await panel.getByText('08 · Hangars & Landing Pads', { exact: true }).first().waitFor();
+  await click('Unused');
+  assert((await panel.locator('[data-placements="0"]').count()) > 0);
+  assert.equal(await panel.locator('[data-placements]:not([data-placements="0"])').count(), 0);
+  await click('Unused');
+  await select('Usage category', 'Parts');
+  await select('Sort usage', 'Least used');
+  await page.getByLabel('Search usage').fill('Approach lights');
+  await panel.locator('summary').first().click();
+  await page.setViewportSize({ width: 1060, height: 630 });
+  await shot('usage-parts');
+  await panel.getByRole('button', { name: 'Spot ↗' }).first().click();
+  await page
+    .locator('[aria-label="Environment"] button[value="eclipse"][aria-pressed=true]')
+    .waitFor();
+  await shot('usage-pad');
+  await page.getByRole('button', { name: /Usage of 08 .*Approach lights/ }).click();
+  await panel.locator('summary').first().click();
+  await panel
+    .getByRole('button', { name: /^Approach lights / })
+    .first()
+    .click();
+  await page.getByText('Highlight active · Restore').waitFor();
+  await wait(1200);
+  await shot('usage-highlight');
+  await click('Open Kit 08');
+  await page.getByRole('button', { name: 'Approach lights', exact: true }).waitFor();
+  await counter('08').click();
+  await panel.getByRole('button', { name: /^Landing & Guidance/ }).click();
+  await page.getByRole('complementary', { name: 'Tour starts' }).waitFor();
+  await counter('assembly/boarding').click();
+  await shot('usage-assembly');
+  await press('Escape');
+  await panel.waitFor({ state: 'hidden' });
+  await page.getByRole('complementary', { name: 'Tour starts' }).waitFor();
+}
+
+async function sidebar() {
+  const kits = page.getByRole('region', { name: 'Construction kit' });
+  const selected = () => kits.locator('[aria-pressed=true]').getAttribute('value');
+  const search = page.getByRole('searchbox', { name: 'Search kits' });
+  const canvas = page.locator('canvas');
+  assert.equal(await kits.locator('img').count(), ids.length);
+  await shot('sidebar');
+  await page.setViewportSize({ width: 1060, height: 630 });
+  await search.fill('elevators');
+  assert.equal(await kits.locator('button[value]').count(), 1);
+  await search.press('Enter');
+  assert.equal(await selected(), '26');
+  await search.press('Escape');
+  assert.equal(await kits.locator('button[value]').count(), ids.length);
+  await kits.locator('[aria-pressed=true]').press('Home');
+  await press('ArrowDown');
+  assert.equal(await selected(), '26');
+  await press('Enter');
+  assert.equal(await selected(), '02');
+  await page
+    .getByRole('complementary', { name: 'Parts catalogue' })
+    .locator('img')
+    .nth(5)
+    .waitFor();
+  await shot('sidebar-compact');
+  const width = (await canvas.boundingBox()).width;
+  await click('Catalogue');
+  await kits.waitFor({ state: 'hidden' });
+  await page.waitForFunction((w) => document.querySelector('canvas').clientWidth > w, width);
+  await click('Catalogue');
+  assert.equal(await selected(), '02');
+  await choose('wheel');
+  await shot('sidebar-assembly');
+  await click('Explore on foot');
+  await click('Catalogue');
+  await page.getByRole('searchbox').pressSequentially('he');
+  assert.equal(await page.getByRole('searchbox').inputValue(), 'he');
+  await press('Escape');
+  await press('Escape');
+  await press('h');
+  await page
+    .getByRole('complementary', { name: 'Structure catalogue' })
+    .waitFor({ state: 'hidden' });
+  await press('h');
+  await choose('route');
+  await press('Escape');
+  await page.getByRole('complementary', { name: 'Tour starts' }).waitFor();
+  assert.equal(await canvas.count(), 1);
 }
 async function productionAssemblies() {
   const retained = new Map();
@@ -78,14 +310,16 @@ async function productionAssemblies() {
     for (const id of ['boarding', 'reception', 'medical', 'engineering', 'relay', 'access']) {
       await choose(id);
       await click('Layout');
-      const starts = page.getByRole('complementary', { name: 'Tour starts' }).locator('button');
+      const starts = page
+        .getByRole('complementary', { name: 'Tour starts' })
+        .locator('button[aria-pressed]');
       const names = await starts.allTextContents();
       if (id === 'boarding') assert.equal(names.length, 1);
       else assert(names.length >= 4);
       await wait(400);
       if (!i) await shot(id);
       await starts.first().click();
-      await click('Walkthrough');
+      await click('Explore on foot');
       if (!i && id === 'boarding') await click('Stats');
       await wait(800);
       const text = await readout();
@@ -102,7 +336,7 @@ async function productionAssemblies() {
       await press('Escape');
       if (i && names.length > 1) {
         await starts.nth(1).click();
-        await click('Walkthrough');
+        await click('Explore on foot');
         await wait(600);
         await capture(`${id}-inside`);
         await press('Escape');
@@ -122,7 +356,7 @@ async function tour() {
   await choose('route');
   await wait(440);
   await shot('route');
-  await click('Walkthrough');
+  await click('Explore on foot');
   await click('Stats');
   await wait(1000);
   await page.keyboard.down('Shift');
@@ -156,7 +390,7 @@ async function tour() {
   await press('Escape');
   await choose('04');
   await click('Express lift');
-  await click('Walkthrough');
+  await click('Explore on foot');
   await wait(680);
   await press('e');
   await page.waitForFunction(() =>
@@ -180,7 +414,11 @@ async function tour() {
   await enter();
   await page.setViewportSize({ width: 1060, height: 630 });
   await choose('08');
-  await page.locator('aside img').nth(5).waitFor();
+  await page
+    .getByRole('complementary', { name: 'Parts catalogue' })
+    .locator('img')
+    .nth(5)
+    .waitFor();
   await shot('compact');
   const headers = page.locator('header');
   assert.equal(await headers.count(), 2);
@@ -206,7 +444,7 @@ async function spaceport() {
   await wait(650);
   await shot('districts');
   await click('hub · Grand interchange');
-  await click('Walkthrough');
+  await click('Explore on foot');
   await click('Stats');
   await at('Grand interchange');
   await wait(900);
@@ -239,7 +477,7 @@ async function spaceport() {
   await page.keyboard.up('Shift');
   await press('Escape');
   await click('04 · Vertical Access');
-  await click('Walkthrough');
+  await click('Explore on foot');
   await at('04 Vertical');
   await wait(1100);
   await page.keyboard.down('Shift');
@@ -257,7 +495,7 @@ async function spaceport() {
     ['15', 'power −'],
   ]) {
     await choose(id);
-    await click('Walkthrough');
+    await click('Explore on foot');
     await wait(800);
     await press('e');
     await at(expected);
@@ -293,7 +531,7 @@ async function construction() {
   };
   const start = async (name) => {
     if (name) await click(name);
-    await click('Walkthrough');
+    await click('Explore on foot');
     await wait(1250);
   };
   const run = async (key) => {
@@ -357,7 +595,7 @@ async function construction() {
   await enter();
 }
 async function lifetime() {
-  await click('Walkthrough');
+  await click('Explore on foot');
   await click('Stats');
   await wait(1000);
   const retained = new Map();
@@ -385,7 +623,7 @@ async function catalogue() {
     const parts = page.getByRole('complementary', { name: 'Parts catalogue' });
     await parts.locator('img').nth(5).waitFor();
     await shot(`exploded-${id}`);
-    const cards = parts.locator('button');
+    const cards = parts.locator('button[aria-pressed]');
     assert.equal(await cards.count(), 6);
     for (let i = 0; i < 6; i++) {
       await cards.nth(i).click();
@@ -401,13 +639,13 @@ async function catalogue() {
     if (id !== '01') {
       const variants = await page
         .getByRole('complementary', { name: 'Kit layout' })
-        .locator('button')
+        .locator('button[aria-pressed]')
         .allTextContents();
       assert(variants.length >= 2);
       report([id, variants]);
       for (const variant of variants) {
         await click(variant);
-        await click('Walkthrough');
+        await click('Explore on foot');
         await wait(550);
         await capture(`${id}-${variant}`);
         await press('Escape');
@@ -417,7 +655,7 @@ async function catalogue() {
   }
 }
 async function finishes() {
-  await click('Walkthrough');
+  await click('Explore on foot');
   await click('Stats');
   await wait(1000);
   for (const id of [...ids, '01']) {
@@ -485,7 +723,7 @@ async function performanceRun() {
   await sample('exploded idle');
   await click('Assembled');
   await wait(400);
-  await click('Walkthrough');
+  await click('Explore on foot');
   await wait(1400);
   await sample('walk idle');
   for (const id of [...ids, 'campus', 'wheel', 'route']) {
@@ -510,7 +748,7 @@ async function performanceRun() {
       await choose(route);
     }
     await click(name);
-    await click('Walkthrough');
+    await click('Explore on foot');
     await wait(1000);
     await page.keyboard.down('w');
     await sample(`${route} ${name}`);
@@ -522,6 +760,9 @@ try {
   await page.goto(base);
   await enter();
   await page.mouse.move(8, 8);
+  if (suite === 'assets') await assets();
+  if (suite === 'usage') await usage();
+  if (suite === 'sidebar') await sidebar();
   if (suite === 'ports') await productionAssemblies();
   if (suite === 'tour') await tour();
   if (suite === 'construction') await construction();
@@ -531,6 +772,9 @@ try {
   if (suite === 'finishes') await finishes();
   if (suite === 'performance') await performanceRun();
   assert.deepEqual(errors, []);
+} catch (error) {
+  await shot(`${suite}-failure`);
+  throw error;
 } finally {
   await writeFile(join(output, `${suite}.json`), JSON.stringify({ logs, errors }, null, 2));
   await browser.close();

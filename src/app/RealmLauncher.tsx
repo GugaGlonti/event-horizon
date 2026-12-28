@@ -22,13 +22,14 @@ type LaunchState =
   | { phase: 'selecting'; error?: string }
   | { phase: 'preparing'; selection: RealmSelection; token: number }
   | {
-      phase: 'characters';
+      phase: 'assets';
+      characters: boolean;
       Laboratory: ComponentType<{
+        characters: boolean;
         onLeave: () => void;
         onStart: (scenarioId: string, resumeVisit?: boolean) => void;
       }>;
     }
-  | { phase: 'inspection'; Laboratory: ComponentType<{ onLeave: () => void }> }
   | {
       phase: 'loading' | 'active';
       Game: ComponentType<RealmGameProps>;
@@ -53,34 +54,20 @@ export function RealmLauncher() {
     const { selection, token } = state;
     const signal = new AbortController();
     const current = () => !signal.signal.aborted && generation.current === token;
-    if (import.meta.env.DEV && selection.realmId === CHARACTER_LAB_ID && !selection.scenarioId) {
-      void import('@/features/characters/CharacterLaboratory').then(
-        ({ CharacterLaboratory }) => {
-          if (!current()) return;
-          rememberRealm(CHARACTER_LAB_ID);
-          setState({ phase: 'characters', Laboratory: CharacterLaboratory });
-        },
-        (error: unknown) => {
-          if (current()) setState({ phase: 'selecting', error: String(error) });
-        },
-      );
-      return () => signal.abort();
-    }
     if (
       import.meta.env.DEV &&
-      (selection.realmId === 'asset-lab' || selection.realmId === 'structure-lab')
+      (selection.realmId === CHARACTER_LAB_ID || selection.realmId === 'structure-lab') &&
+      !selection.scenarioId
     ) {
-      const laboratory =
-        selection.realmId === 'structure-lab'
-          ? import('@/features/structures/StructureLaboratory').then(
-              (module) => module.StructureLaboratory,
-            )
-          : import('@/features/assets/AssetLaboratory').then((module) => module.AssetLaboratory);
-      void laboratory.then(
-        (Laboratory) => {
+      void import('@/features/assets/AssetsRealm').then(
+        ({ AssetsRealm }) => {
           if (!current()) return;
-          rememberRealm(selection.realmId);
-          setState({ phase: 'inspection', Laboratory });
+          rememberRealm('structure-lab');
+          setState({
+            phase: 'assets',
+            characters: selection.realmId === CHARACTER_LAB_ID,
+            Laboratory: AssetsRealm,
+          });
         },
         (error: unknown) => {
           if (current()) setState({ phase: 'selecting', error: String(error) });
@@ -222,16 +209,16 @@ export function RealmLauncher() {
   if (state.phase === 'selecting')
     return <RealmPicker testsEnabled={import.meta.env.DEV} onSelect={select} error={state.error} />;
   if (state.phase === 'preparing') return <LoadingRealm cancel={leave} />;
-  if (state.phase === 'characters')
+  if (state.phase === 'assets')
     return (
       <state.Laboratory
+        characters={state.characters}
         onLeave={leave}
         onStart={(scenarioId, resumeVisit = false) =>
           select({ realmId: CHARACTER_LAB_ID, scenarioId, resumeVisit })
         }
       />
     );
-  if (state.phase === 'inspection') return <state.Laboratory onLeave={leave} />;
   const { Game, props, token } = state;
   return (
     <>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Box3, Vector3 } from 'three';
 import type { Scope } from '@/engine/realms/structureAreas';
 import type { Site } from '@/engine/realms/structureSites';
+import { UsageButton } from '@/features/assets/UsagePanel';
 import type { Filter } from './architectureMask';
 import {
   type Metric,
@@ -12,6 +13,7 @@ import {
   shares,
 } from './architectureMetrics';
 import { kits } from './registry';
+import { sourceKey } from './structureUsage';
 
 const colors = ['#79ebb0', '#ffae69', '#7dc6ff', '#b3bec6', '#facc76'];
 const unit = { coverage: 'm³', instances: 'instances', triangles: 'triangles' };
@@ -350,6 +352,7 @@ export function ArchitectureBreakdown({
                     {action}
                   </button>
                 ))}
+                {item && <UsageButton item={sourceKey(item)} />}
                 {item && (
                   <button type="button" className={button} onClick={() => locate(item)}>
                     Locate

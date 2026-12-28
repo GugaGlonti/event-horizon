@@ -7,6 +7,8 @@ export async function inspectArchitecture({
   tab,
   click,
   field,
+  catalogue,
+  selected,
   choose,
   scope,
   capture,
@@ -97,12 +99,12 @@ export async function inspectArchitecture({
   assert(one > 0 && one < deckPixels * 0.75);
   await click('Inspect source');
   await click('Open Kit 08');
-  await page.locator('aside img').first().waitFor();
-  assert.equal(await field('Construction kit').inputValue(), '08');
+  await page.locator('[aria-label="Parts catalogue"] img').first().waitFor();
+  assert.equal(await selected('Construction kit'), '08');
   await shot('kit08');
   await click('← Return to Cities');
   await total.waitFor();
-  assert.equal(await field('District / Facility').inputValue(), 'port');
+  assert.equal(await selected('District / Facility'), 'port');
   await choose('City', 'haven');
   await summary('haven');
   await capture('haven');
@@ -152,12 +154,12 @@ export async function inspectArchitecture({
   await click('Inspect source');
   await capture('link');
   await click('View Kit 21 reference');
-  await page.locator('aside img').nth(5).waitFor();
-  assert.equal(await field('Construction kit').inputValue(), '21');
+  await page.locator('[aria-label="Parts catalogue"] img').nth(5).waitFor();
+  assert.equal(await selected('Construction kit'), '21');
   await shot('kit21');
   await click('← Return to Cities');
   await capture('returned');
-  assert.equal(await field('District / Facility').inputValue(), 'port');
+  assert.equal(await selected('District / Facility'), 'port');
   assert.equal(await field('Lighting').inputValue(), 'Twilight');
   assert.equal(await total.getAttribute('data-total'), String(report.scopes.post.coverage.total));
   await restore();
@@ -185,15 +187,15 @@ export async function inspectArchitecture({
   await page.getByRole('img', { name: /street plan/ }).waitFor();
   await shot('street-layout');
   await click('Overview');
-  const venue = await field('District / Facility')
-    .locator('option[value^="venue-"]')
+  const venue = await catalogue('District / Facility')
+    .locator('button[value^="venue-"]')
     .first()
     .getAttribute('value');
   await scope(venue, 'Authored');
   await choose('Visibility', 'Isolated');
   await capture('venue');
   assert((await occupied()) > 0);
-  await click('Walkthrough');
+  await click('Explore on foot');
   await capture('venue-entry', true);
   await scope('transit', 'Hybrid');
   await summary('transit');
@@ -204,8 +206,13 @@ export async function inspectArchitecture({
   await choose('Visibility', 'Isolated');
   await capture('supports');
   assert((await occupied()) > 0);
-  await expand('Modular Kits');
-  assert(await panel.locator('[data-family^="18 ·"]').count());
+  const supports = page.locator('[data-usage="site/rime/foundations"]');
+  assert.equal(
+    await supports.textContent(),
+    `×${report.scopes.supports.instances.total.toLocaleString('en-US')}`,
+  );
+  await expand('Procedural Architecture');
+  assert(await panel.locator('[data-family="Lot paving"]').count());
   await scope('decks', 'Procedural');
   await choose('Measurement', 'instances');
   const decks = Number(await total.getAttribute('data-total'));

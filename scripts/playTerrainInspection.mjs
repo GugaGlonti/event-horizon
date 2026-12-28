@@ -61,7 +61,7 @@ const measurement = () =>
 try {
   await page.goto(url);
   await page.locator('[data-realm-id="structure-lab"]').click();
-  await page.locator('aside img').nth(5).waitFor();
+  await page.locator('[aria-label="Parts catalogue"] img').nth(5).waitFor();
   const before = await storage();
   await tab('Cities');
   await page.waitForFunction(() => window.eventHorizonLab?.status()?.flightPhase === 'flying');

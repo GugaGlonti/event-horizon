@@ -4,12 +4,12 @@ See [Terrain, growth and foundations](terrain-growth.md) for city recipes, engin
 
 ## Exploring the three production cities
 
-In the desktop development launcher open **Structure Laboratory → Cities**. Keep
+In the desktop development launcher open **Assets → Architecture → Cities**. Keep
 **Entire City** selected for either of the first two named views after the overview.
-Switch between Noclip and Walkthrough, or choose a public venue under District / Facility.
+Switch between Noclip and Explore on foot, or choose a public venue under District / Facility.
 Day at the two Pelagos sites and Twilight on Rime reproduce the comparison settings.
 
-| City          | Noclip         | Walkthrough           | Enterable street venues                    | Line to North Gardens |
+| City          | Noclip         | Explore on foot       | Enterable street venues                    | Line to North Gardens |
 | ------------- | -------------- | --------------------- | ------------------------------------------ | --------------------- |
 | Port Helios   | Grand Capital  | Helios Central        | Sunroom patisserie, Meridian travel office | Helios Skyrail, 24 s  |
 | Pelagos Haven | Ocean Garden   | Haven Quay            | Sunrise Bakery, Reef Florist               | Haven Ferry, 36 s     |

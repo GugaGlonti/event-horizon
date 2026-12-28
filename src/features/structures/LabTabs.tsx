@@ -1,23 +1,26 @@
-import { InstrumentButton } from '@/components/ui/InstrumentButton';
+import { categoryButton } from '@/features/assets/assetStyles';
 
-const tabs = ['Kits', 'Assemblies', 'Cities', 'Space Stations', 'Landing Spots'] as const;
+const tabs = [
+  'Kits',
+  'Assemblies',
+  'Interiors',
+  'Furniture & Props',
+  'Cities',
+  'Space Stations',
+  'Landing Spots',
+] as const;
 export type Category = (typeof tabs)[number];
 
 export function LabTabs({
   category,
   change,
-  onLeave,
 }: {
   category: Category;
   change: (tab: Category) => void;
-  onLeave: () => void;
 }) {
   return (
-    <header className="flex items-center justify-between gap-2 border-b border-[#598880] py-1">
-      <h1 className="font-bold tracking-[.18em] text-[#ffedcc] uppercase max-[1100px]:tracking-normal max-[900px]:max-w-24">
-        Structure Laboratory
-      </h1>
-      <div role="tablist" aria-label="Structure categories" className="flex gap-[.6vw]">
+    <header className="flex items-center justify-center gap-2 border-b border-[#598880] py-1">
+      <div role="tablist" aria-label="Architecture categories" className="flex gap-[.6vw]">
         {tabs.map((tab, i) => (
           <button
             type="button"
@@ -27,7 +30,7 @@ export function LabTabs({
             aria-selected={category === tab}
             aria-controls="structure-content"
             tabIndex={category === tab ? 0 : -1}
-            className="cursor-pointer whitespace-nowrap border-b-2 border-transparent px-[1vw] py-2 tracking-widest max-[1100px]:tracking-normal max-[1100px]:px-1 uppercase hover:text-white focus-visible:outline-2 focus-visible:outline-focus aria-selected:border-[#ffc053] aria-selected:bg-[#382410]/70 aria-selected:text-[#ffc053]"
+            className={categoryButton}
             onKeyDown={(event) => {
               const next = (
                 {
@@ -49,9 +52,6 @@ export function LabTabs({
           </button>
         ))}
       </div>
-      <InstrumentButton variant="hud" onClick={onLeave}>
-        Exit lab
-      </InstrumentButton>
     </header>
   );
 }

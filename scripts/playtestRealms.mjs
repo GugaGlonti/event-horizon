@@ -328,10 +328,11 @@ try {
       await leave(page);
     }
     for (const [id, mode] of [
-      ['asset-lab', 'Materials'],
+      ['production', 'Materials'],
       ['structure-lab', 'Noclip'],
     ]) {
-      await page.locator(`[data-realm-id="${id}"]`).click();
+      await page.locator('[data-realm-id="structure-lab"]').click();
+      if (id === 'production') await page.getByRole('tab', { name: '3D Models' }).click();
       await open();
       await picker.selectOption(mode);
       await panel.getByLabel('Lighting').selectOption({ index: 1 });
@@ -342,11 +343,12 @@ try {
       await page.locator('canvas').first().waitFor();
       assert.equal(await picker.inputValue(), mode);
       await shot(id);
-      await button(page, id === 'asset-lab' ? 'Return to realm selection' : 'Exit lab').click();
+      await button(page, 'Exit lab').click();
       await verifyRealmExit(page);
       report.checks.push({ id, mode });
     }
-    await page.locator('[data-realm-id="character-lab"]').click();
+    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.getByRole('tab', { name: 'Characters' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await open();
     await panel.getByRole('combobox', { name: 'View', exact: true }).selectOption('Profile');
@@ -402,7 +404,8 @@ try {
     report.checks.push({ patrol: await from(page) });
     await leave(page);
 
-    await page.locator('[data-realm-id="character-lab"]').click();
+    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.getByRole('tab', { name: 'Characters' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Landed P-8').click();
     await ready(page, 'character-lab', 'landed-p8');
@@ -420,7 +423,8 @@ try {
     report.checks.push({ walking: await from(page) });
     await leave(page);
 
-    await page.locator('[data-realm-id="character-lab"]').click();
+    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.getByRole('tab', { name: 'Characters' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Sealed chamber').click();
     await page.locator('[data-walk]').waitFor();
@@ -442,7 +446,8 @@ try {
     };
     assert(Object.hasOwn(cases, sample), 'Unknown CREW_SAMPLE');
     const [label, id] = cases[sample];
-    await page.locator('[data-realm-id="character-lab"]').click();
+    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.getByRole('tab', { name: 'Characters' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, label).click();
     await ready(page, 'character-lab', id);
@@ -502,7 +507,8 @@ try {
     await exportVisit(page, `${sample}-profile.json`);
     await leave(page);
   } else if (suite === 'radio') {
-    await page.locator('[data-realm-id="character-lab"]').click();
+    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.getByRole('tab', { name: 'Characters' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Landed P-8').click();
     await ready(page, 'character-lab', 'landed-p8');
@@ -615,7 +621,8 @@ try {
     await page.route('**/birds/juniper/animations/talk-neutral.webp', (route) =>
       route.fulfill({ contentType: 'image/webp', body: 'invalid clip' }),
     );
-    await page.locator('[data-realm-id="character-lab"]').click();
+    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.getByRole('tab', { name: 'Characters' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Hangar approach').click();
     await ready(page, 'character-lab', 'hangar-approach');
@@ -642,7 +649,8 @@ try {
     await leave(page);
     report.checks.push({ inFlight: true, stillFallback: true });
   } else if (suite === 'residents') {
-    await page.locator('[data-realm-id="character-lab"]').click();
+    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.getByRole('tab', { name: 'Characters' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Landed P-8').click();
     await ready(page, 'character-lab', 'landed-p8');
@@ -666,7 +674,8 @@ try {
   } else if (suite === 'pilot-lifetime') {
     const id = 'character-lab';
     const stage = async (label) => {
-      await page.locator('[data-realm-id="character-lab"]').click();
+      await page.locator('[data-realm-id="structure-lab"]').click();
+      await page.getByRole('tab', { name: 'Characters' }).click();
       await page.getByText('Ready', { exact: true }).waitFor();
       await button(page, label).click();
       await ready(page, id);
@@ -993,7 +1002,8 @@ try {
     });
     await leave(page);
   } else if (suite === 'chamber') {
-    await page.locator('[data-realm-id="character-lab"]').click();
+    await page.locator('[data-realm-id="structure-lab"]').click();
+    await page.getByRole('tab', { name: 'Characters' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
     await button(page, 'Sealed chamber').click();
     const read = async () =>
@@ -1204,7 +1214,8 @@ try {
   } else if (suite === 'hangar') {
     const id = 'character-lab';
     const start = async (label, scenarioId) => {
-      await page.locator('[data-realm-id="character-lab"]').click();
+      await page.locator('[data-realm-id="structure-lab"]').click();
+      await page.getByRole('tab', { name: 'Characters' }).click();
       await page.getByText('Ready', { exact: true }).waitFor();
       await button(page, label).click();
       await ready(page, id, scenarioId);
@@ -1426,7 +1437,8 @@ try {
   } else if (suite === 'characters') {
     const id = 'character-lab';
     const enterStage = async () => {
-      await page.locator('[data-realm-id="character-lab"]').click();
+      await page.locator('[data-realm-id="structure-lab"]').click();
+      await page.getByRole('tab', { name: 'Characters' }).click();
       await page.getByText('Ready', { exact: true }).waitFor();
     };
     const capture = async (label) => {
@@ -1475,7 +1487,10 @@ try {
       await page.getByText('Ready', { exact: true }).waitFor();
       const actors = page.locator('aside section').filter({ hasText: '02 / Actor' });
       const members = actors.getByRole('button').filter({ hasText: /[0-9] m$/ });
-      assert.deepEqual(await members.locator('span:first-child').allTextContents(), names);
+      assert.deepEqual(
+        (await members.allTextContents()).map((text) => text.replace(/[0-9.]+ m$/, '').trim()),
+        names,
+      );
       await members.last().click();
       await animation.selectOption('Talk');
       await timeline.fill('430');

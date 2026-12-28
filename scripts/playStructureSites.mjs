@@ -37,21 +37,38 @@ page.on('console', (m) => {
 const tab = (name) => page.getByRole('tab', { name, exact: true }).click();
 const click = (name) => page.getByRole('button', { name, exact: true }).click();
 const field = (name) => page.getByRole('combobox', { name, exact: true });
+const catalogue = (name) => page.getByRole('region', { name, exact: true });
+const selected = (name) =>
+  catalogue(name).locator('button[aria-pressed=true]').getAttribute('value');
+const lists = new Set([
+  'Construction kit',
+  'Assembly',
+  'Station',
+  'City',
+  'District / Facility',
+  'Environment',
+  'Landing spot',
+]);
 async function choices(name) {
-  // A lazy destination can remount its selector as the scene loads.
-  const options = field(name).locator('option');
+  const options = lists.has(name)
+    ? catalogue(name).locator('button[value]')
+    : field(name).locator('option');
   await options.first().waitFor({ state: 'attached' });
   return options.evaluateAll((nodes) => nodes.map((n) => n.value));
 }
 async function choose(name, value) {
+  if (lists.has(name)) {
+    await catalogue(name).locator(`button[value="${value}"]`).click();
+    assert.equal(await selected(name), value);
+    return;
+  }
   await field(name).selectOption(value);
   await field(name).blur();
 }
 const bookmark = (label) => choose('Bookmark', { label });
 async function checkMantaDefault() {
   await page.locator('[data-view="Three-quarter"]').waitFor();
-  assert.equal(await field('Station').inputValue(), 'orbital');
-  assert.equal(await page.getByRole('button', { name: 'Twelve-pad Manta' }).count(), 0);
+  assert.equal(await selected('Station'), 'orbital');
   assert.equal(await field('Bookmark').locator('option', { hasText: 'Twelve pads' }).count(), 1);
 }
 const shot = (name) => page.screenshot({ path: join(output, `${name}.jpg`), quality: 95 });
@@ -179,17 +196,25 @@ try {
   const storage = () => page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
 
   await page.locator('[data-realm-id="structure-lab"]').click();
-  await page.locator('aside img').nth(5).waitFor();
-  assert.deepEqual(await page.getByRole('tab').allTextContents(), [
-    'Kits',
-    'Assemblies',
-    'Cities',
-    'Space Stations',
-    'Landing Spots',
-  ]);
+  await page.locator('[aria-label="Parts catalogue"] img').nth(5).waitFor();
+  assert.deepEqual(
+    await page
+      .getByRole('tablist', { name: 'Architecture categories' })
+      .getByRole('tab')
+      .allTextContents(),
+    [
+      'Kits',
+      'Assemblies',
+      'Interiors',
+      'Furniture & Props',
+      'Cities',
+      'Space Stations',
+      'Landing Spots',
+    ],
+  );
   assert.deepEqual(
     await choices('Construction kit'),
-    Array.from({ length: 25 }, (_, i) => String(i + 1).padStart(2, '0')),
+    Array.from({ length: 26 }, (_, i) => String(i + 1).padStart(2, '0')),
   );
   const before = await storage();
   await shot('kits');
@@ -225,7 +250,10 @@ try {
   await page.waitForTimeout(500);
   await shot('assemblies');
   if (!stationSuite && suite !== 'manta') {
-    await page.keyboard.press('ArrowRight');
+    for (const name of ['Interiors', 'Furniture & Props', 'Cities']) {
+      await page.keyboard.press('ArrowRight');
+      await page.getByRole('tab', { name, exact: true, selected: true }).waitFor();
+    }
     await ready();
     assert.deepEqual(await choices('City'), ['helios', 'haven', 'rime']);
   }
@@ -233,7 +261,7 @@ try {
     await ready();
     await page.getByRole('button', { name: /Inspect landing spots/i }).click();
     await ready();
-    assert.equal(await field('Environment').inputValue(), 'helios');
+    assert.equal(await selected('Environment'), 'helios');
     assert.equal((await choices('Hull')).length, 12);
     await choose('Landing spot', 'pad-3');
     await capture('helios-3');
@@ -302,7 +330,7 @@ try {
     await roundTrip('manta', 'hangar-5');
     await click('Open station ↗');
     await ready();
-    assert.equal(await field('Station').inputValue(), 'orbital');
+    assert.equal(await selected('Station'), 'orbital');
   } else if (process.argv[4] === 'noclip') {
     await ready();
     await click('Noclip');
@@ -524,7 +552,7 @@ try {
         await click('Architecture Breakdown');
         await click('Diagnostics');
         await capture(`${id}-diagnostics`);
-        await click('Walkthrough');
+        await click('Explore on foot');
         await capture(`${id}-room-walk`, true);
         if (id === 'foundry') {
           await bookmark('Upper catwalk');
@@ -561,7 +589,19 @@ try {
       }
     }
   } else if (process.argv[4] === 'architecture') {
-    await inspectArchitecture({ page, report, tab, click, field, choose, scope, capture, shot });
+    await inspectArchitecture({
+      page,
+      report,
+      tab,
+      click,
+      field,
+      catalogue,
+      selected,
+      choose,
+      scope,
+      capture,
+      shot,
+    });
   } else {
     await capture('helios', false, true);
     await scope('port', 'Authored');
@@ -572,7 +612,7 @@ try {
     await page.waitForTimeout(600);
     await page.keyboard.up('w');
     await capture('noclip');
-    await click('Walkthrough');
+    await click('Explore on foot');
     await capture('helios-pad', true);
     await choose('City', 'haven');
     await capture('haven');
@@ -584,13 +624,13 @@ try {
     await capture('city', false, true);
     await scope('lots-habitat', 'Procedural');
     await compare('residential');
-    assert(await page.getByRole('button', { name: 'Walkthrough', exact: true }).isDisabled());
+    assert(await page.getByRole('button', { name: 'Explore on foot', exact: true }).isDisabled());
     await scope('port', 'Authored');
     await choose('Lighting', 'Twilight');
     await compare('post', true);
     await click('Reset view');
     await ready();
-    assert.equal(await field('District / Facility').inputValue(), 'port');
+    assert.equal(await selected('District / Facility'), 'port');
     await bookmark('Pad 01 Approach');
     await capture('approach', false, true);
     await bookmark('Arrivals');
@@ -598,7 +638,7 @@ try {
     await click('Diagnostics');
     await capture('diagnostics', true);
     await click('Collision');
-    await click('Walkthrough');
+    await click('Explore on foot');
     report.route = await walkToRelay(page, output);
     await click('Layout');
     await page.locator('canvas').waitFor({ state: 'detached' });
@@ -623,7 +663,7 @@ try {
       assert.equal((await read()).wing.emergency, light === 'Emergency');
     }
     await tab('Space Stations');
-    await field('Station').waitFor();
+    await catalogue('Station').waitFor();
     assert.deepEqual(await choices('Station'), stationIds);
     await capture('orbital', false, true);
     await checkMantaDefault();

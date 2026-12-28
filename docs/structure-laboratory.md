@@ -2,13 +2,67 @@
 
 See [Procedural cities](procedural-cities.md) for the production skyline variants, street bookmarks and ride starts.
 
-The desktop lab keeps layout changes and visits in memory.
+Open [Assets → Architecture](playtesting/README.md#assets-realm) in the desktop development
+launcher. Layout changes and visits stay in memory. The **Usage & Statistics** tab compares usage
+across the catalogue. Choose **Characters** to inspect a crew member or fitting.
 [Rime Survey](rime-survey.md) uses the shared compiler with its own production layout.
 Kit 01 is the reference. See `galleryPlan` in `src/engine/stations/passengerGallery.ts`,
 `src/features/structures/passengerParts.ts` and `tests/structureKit.test.ts`.
 
 See [Destination construction](destination-construction.md) for kits 18–25, the
 Expedition campus and Habitation wheel, production adapters and scale guidance.
+
+## Browsing the catalogue
+
+Open **Interiors** to browse room variants or **Furniture & Props** to inspect individual
+parts. Both lists share the kit catalogue's counts. Choose **Explore on foot** in a layout
+or supported destination. Dedicated walking starts live under **Characters → Walking Scenarios**.
+
+Use **Catalogue** at the top left to show or hide the sidebar. In Kits and
+Assemblies, Explore on foot and Noclip start with the catalogue tucked away.
+Open it to switch models while exploring.
+
+Search kits, assemblies or landing environments by name. Kit numbers also work.
+Press **Enter** in search to load the first match, or **↓** to browse the results.
+In a list, **↑** and **↓** move focus, **Home** and **End** jump to the ends,
+and **Enter** selects the focused item. **Esc** clears a search.
+
+In Cities and Space Stations, choose a destination above the district and
+facility list. The coloured dots follow the construction legend in the toolbar.
+In Landing Spots, pick an environment above its list of berths.
+The pictures show example views. Smaller ports without a picture use text rows.
+To refresh a preview, save a 192 × 128 WebP of the lab view in
+`src/features/structures/previews/` using the kit, assembly or site ID as its filename.
+
+## Usage counters
+
+Select **Search Assets** from any tab or click a counter to see where a component appears.
+The sidebar counts the whole kit. The header counts the selected variant or part.
+Use **Layout** to compare variants, or **Exploded** to compare individual parts.
+Search the usage list, sort by count or location, or select **Unused** to find
+entries with zero permanent placements. The total above the list covers the whole
+category even during a search. A dash means the inventory is pending or unavailable.
+
+- **Main** counts distinct permanent placements in the Cities and Space Stations
+  catalogues. **Sites** counts distinct destinations. A location can contain many
+  copies. Generated lots count even while their detail is unloaded.
+- **Lab** counts indirect uses in assembly examples. A kit or variant counts once
+  per section. A part counts once per occurrence within those sections. Click an
+  assembly reference to highlight the section in Layout.
+- **Assemblies** shows shared part placements (↗). The complete example layouts
+  exist only in the lab. If several sections share a part, a given installation
+  in Main counts once for that assembly.
+- **Landing Spots** and **Environments** count the installed guidance options on
+  each berth or across the host. A bare berth has zero. The empty studio and draft
+  toggles never add to Main. **Sources** groups non-kit architecture by builder and family.
+- Open a location, then select **Highlight** for all matches or choose one placement
+  to focus it in Architecture Breakdown. **Spot** opens that exact berth. The
+  camera starts at the first match. Repeated moving parts with one selection ID
+  highlight together and show the number of copies.
+
+For example, find **Approach lights** in **Parts** and expand Nivalis Observatory.
+The three berths each have a light installation. Choose **Spot** to inspect one
+or follow its placement to see the lights in context.
 
 ## Kit 26 · Elevators
 
@@ -179,10 +233,10 @@ against a running development server to check the views and both walking levels.
   Walking always restores full context so physical walls and routes remain visible.
   Layout uses actual deck supports and obstacles.
   Choose a numbered stop in the sidebar to return to a supported walking start.
-- Walkthrough uses the production pilot and keyboard. E interacts and F boards
+- Explore on foot uses the production pilot and keyboard. E interacts and F boards
   near the ship. I hides the destination controls. Escape
   closes a conversation, restores controls or returns to the area overview.
-  Walkthrough and Layout are available where the site has a boarding deck.
+  Explore on foot and Layout are available where the site has a boarding deck.
 - Lighting recreates the disposable visit at the selected bookmark. Surface
   settings use local times verified in `structureSites.test.ts`. Solara has a fixed
   stellar bearing, so the lab simulates twilight and night by reducing incident
@@ -209,7 +263,7 @@ rules, support ownership and the browser checks.
 The Cities tab waits for terrain coverage at the settlement on its rotating planet.
 The overview and free camera drive local terrain, vegetation, atmosphere and
 district detail while the visit keeps the original ship and berth. At altitude the
-camera prioritizes blocks along its sightline with a bounded look-ahead. Walkthrough
+camera prioritizes blocks along its sightline with a bounded look-ahead. Explore on foot
 uses the normal pilot position. The active city retains up to 16 detailed blocks.
 When the planetary graphics budget fills, unused terrain tiles can yield space
 to new camera detail while displayed tiles and transition parents stay pinned.
@@ -605,7 +659,7 @@ independently down each branch.
 | D        |    20 | Market → Lounge                     |
 | E        |    40 | Exterior bridge → Tram → Residences |
 
-Every section has one start, including the interchange. Walkthrough keeps all solids
+Every section has one start, including the interchange. Explore on foot keeps all solids
 and controls live and culls distant room groups, with a shorter 16 m reflection range.
 The main view keeps 27 m of detail or a projected one-metre radius above 20 CSS pixels.
 Deeper rooms outside the view through a district entrance can be skipped. All parts stay
@@ -636,8 +690,8 @@ economy transactions, medical effects, or persistent player changes.
 
 ### Verification and costs
 
-Run the seven [desktop replays](playtesting/README.md#structure-laboratory). The selector
-check requires all 25 ids and four connected layouts. The spaceport replay starts at the
+Run the [desktop replays](playtesting/README.md#structure-laboratory). The selector
+check requires all 26 kit IDs. The spaceport replay starts at the
 interchange, crosses the bridge, rides in both directions, restarts on the stairs, reaches
 the upper control deck and checks rest, seating, power and flight inspection. The tests in
 `tests/spaceport.test.ts` also walk through the locks from the berth and return from every

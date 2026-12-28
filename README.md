@@ -59,11 +59,16 @@ The ship exits hyperspace on the Solara side of Rime and lands on a reserved pad
 
 Visit [Rime Survey and the Listening Post](docs/rime-survey.md) in Vesper.
 
-In development, open the [Structure Laboratory](docs/playtesting/README.md#structure-laboratory)
-to inspect 25 kits and five connected assemblies, including the
+In development, open the [Assets Realm](docs/playtesting/README.md#assets-realm).
+**Usage & Statistics** shows unused models, variant coverage and reuse across destinations.
+Choose **Characters** for actor lineups, animations, wardrobe, equipment and walking
+scenarios. Open **3D Models** for the production showroom, LODs, materials and stress tests.
+**Architecture** includes interiors, furniture and props, 26 kits and 11 assemblies including the
 [habitation wheel](docs/destination-construction.md#integrated-examples). Cities
 and Space Stations open the real ports and their surroundings in disposable sessions.
 Select a district or facility to isolate it, compare lighting or walk its public decks.
+Open [Search Assets](docs/structure-laboratory.md#usage-counters) to find unused parts, compare
+placements and highlight an installation at its destination.
 Choose **Noclip** for a free camera or **Flight** to pilot a Peregrine from the port.
 Press **Tab** to take off. [Landing Spots](docs/structure-laboratory.md#landing-spots)
 lets you test an approach, exit and reboarding with any fleet hull, on the real port
@@ -228,7 +233,7 @@ Plans for species without a model are provisional. A present clip still needs vi
   Choose walking directions on the [minimap](docs/flight-manual.md#walking-minimap). The offline fleet resumes a parked visit and its route.
   Compare [body profiles](docs/verification/milestone-13/crew-side.jpg),
   [match the crew to their portraits](docs/verification/milestone-13/crew-comparison.jpg)
-  or [watch the lineups](docs/verification/milestone-13/crew-lineups.mp4). In **Characters & Interiors**,
+  or [watch the lineups](docs/verification/milestone-13/crew-lineups.mp4). In **Assets → Characters**,
   choose any of the six factions and switch lineups to inspect the whole crew.
   **Bears → Play motion study** compares four bears at a time.
   In development, open **Characters & Interiors → Sealed chamber** and press **E** for

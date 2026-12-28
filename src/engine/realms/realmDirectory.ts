@@ -19,11 +19,11 @@ export const REALMS = [
   },
   {
     id: 'structure-lab',
-    name: 'Structure Laboratory',
+    name: 'Assets Realm',
     category: 'TEST',
     purpose:
-      'Inspect architectural kits, connected assemblies, authored cities and space stations.',
-    type: 'Architecture and construction',
+      'Inspect structures, interiors, cities, stations, animations, pilot fittings and production assets. Compare materials, LODs and reuse or run walking scenarios.',
+    type: 'Architecture · Characters · 3D Models · Usage & Statistics',
     multiplayer: false,
     hyperspace: false,
     combat: false,
@@ -48,17 +48,6 @@ export const REALMS = [
     purpose:
       'Repeat manoeuvres on a measured course or inspect the Kestrel from a fixed viewpoint.',
     type: 'Flight and visual lab',
-    multiplayer: false,
-    hyperspace: false,
-    combat: false,
-    persistence: 'DISPOSABLE',
-  },
-  {
-    id: 'asset-lab',
-    name: 'Production Asset Laboratory',
-    category: 'TEST',
-    purpose: 'Inspect Blender assets, materials, mechanisms, LOD handoffs and instancing.',
-    type: 'Asset showroom and benchmark',
     multiplayer: false,
     hyperspace: false,
     combat: false,

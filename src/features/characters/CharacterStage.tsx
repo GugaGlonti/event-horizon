@@ -9,6 +9,7 @@ import {
   walkSpeed,
   walkStride,
 } from '@/engine/characters/CharacterController';
+import type { SuitId } from '@/engine/characters/surfacePilot';
 import { createShadowDepthMaterial } from '@/engine/rendering/shadowDepth';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { ProductionAsset } from '@/features/assets/ProductionAsset';
@@ -22,6 +23,7 @@ import { inspectFit } from './fitReview';
 import { createInkOutline, illustratedCoat } from './illustratedCoat';
 import { type Appearance, dressPilot } from './pilotAppearance';
 import { portraitFrame } from './portraitFrame';
+import { surfaceSuit } from './surfaceSuit';
 
 export const views = ['Lineup', 'Profile', 'Portrait', 'Twins', 'Cockpit', 'Berth'] as const;
 export type View = (typeof views)[number];
@@ -35,6 +37,7 @@ interface Options {
   roster?: typeof crew;
   family?: Family;
   look: Appearance;
+  suit?: SuitId;
   view: View;
   selected: number;
   clips: string[];
@@ -414,6 +417,7 @@ export function CharacterStage({
   roster = crew,
   family = 'dogs',
   look,
+  suit,
   view,
   selected,
   clips,
@@ -479,17 +483,20 @@ export function CharacterStage({
     if (!(scene instanceof Group))
       return { status: 'error' as const, error: 'Pilot group unavailable' };
     const release = dressPilot(scene, look);
+    const gear = suit && suit !== 'flight' ? surfaceSuit(scene) : undefined;
+    gear?.update(suit);
     return {
       status: 'ready' as const,
       asset: { ...asset, gltf: { ...asset.gltf, scene } },
       dispose() {
+        gear?.dispose();
         release();
         scene.traverse((part) => {
           if (part instanceof SkinnedMesh) part.skeleton.dispose();
         });
       },
     };
-  }, [original, look]);
+  }, [original, look, suit]);
   useEffect(
     () => () => {
       if (middle && 'dispose' in middle) middle.dispose();

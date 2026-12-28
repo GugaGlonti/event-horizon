@@ -21,18 +21,17 @@ Scroll horizontally over the cards, use the mouse wheel or drag the bar beneath 
 Search matches all available realms, including Main. Click anywhere on a card to enter.
 With a card focused, use Left/Right or Home/End to move between realms and Enter to launch.
 
-| Realm                           | Use it to test                                                                                         | Starting scenarios                                                                                  |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Event Horizon — Main Universe   | Compatibility, full-distance travel, normal flight, landing and multiplayer                            | Existing ten-system galaxy, restored from the last visited system or started in Solara              |
-| Flight & Ship Laboratory        | Acceleration, throttle, brakes, cameras, ship detail and engine effects                                | Marked inertial course and Kestrel orbit-camera inspection                                          |
-| Structure Laboratory            | Inspect 25 kits, 11 assemblies and four authored destinations                                          | Exploded bay, layout, walkthrough, Noclip and ship flight                                           |
-| Character & Interior Laboratory | Fit a dog pilot, walk, service the P-8 and visit Pelagos and Rime                                      | Stage, courses, seven orbital starts, Silver Run, Helios, Haven and Rime                            |
-| Planetary Laboratory            | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Eight Pelagos starts, a Lyra → Pelagos handoff, Concord, Cairn, Serein, Rime, Pyra and Nacre        |
-| Capital & Weather Laboratory    | City generation, district streaming, approach and weather                                              | Port Helios high approach, low flyover and active weather, plus Serein at day, dawn, dusk and night |
-| Pad Landing Laboratory          | Assisted approach, pad reservations, geometry clearance and takeoff                                    | Solara Orbital hangar, Vesper external berth and a Pelagos surface pad                              |
-| Combat & Debris Arena           | Practice, production AI patrols, collidable asteroid traversal and combat rendering                    | Open space with selectable hostile count and a fixed debris field                                   |
-| Hyperspace & Multiplayer Range  | Masked destination handoff, failure recovery, rings, reconnect, contention, PvP and cooperative combat | Solara, Vesper and Aether with shortened chart distances, plus a Nacre ring start                   |
-| Experimental Sandbox            | Bounded experiments with debris and existing planetary and station layouts                             | Up to eight collidable rocks, Pelagos with custom altitude and heading, or Solara Orbital           |
+| Realm                          | Use it to test                                                                                         | Starting scenarios                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Event Horizon — Main Universe  | Compatibility, full-distance travel, normal flight, landing and multiplayer                            | Existing ten-system galaxy, restored from the last visited system or started in Solara              |
+| Flight & Ship Laboratory       | Acceleration, throttle, brakes, cameras, ship detail and engine effects                                | Marked inertial course and Kestrel orbit-camera inspection                                          |
+| Assets Realm                   | Inspect architecture, characters, production models and usage                                          | Construction scenes, character stage, walking scenarios, 3D showroom and statistics                 |
+| Planetary Laboratory           | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Eight Pelagos starts, a Lyra → Pelagos handoff, Concord, Cairn, Serein, Rime, Pyra and Nacre        |
+| Capital & Weather Laboratory   | City generation, district streaming, approach and weather                                              | Port Helios high approach, low flyover and active weather, plus Serein at day, dawn, dusk and night |
+| Pad Landing Laboratory         | Assisted approach, pad reservations, geometry clearance and takeoff                                    | Solara Orbital hangar, Vesper external berth and a Pelagos surface pad                              |
+| Combat & Debris Arena          | Practice, production AI patrols, collidable asteroid traversal and combat rendering                    | Open space with selectable hostile count and a fixed debris field                                   |
+| Hyperspace & Multiplayer Range | Masked destination handoff, failure recovery, rings, reconnect, contention, PvP and cooperative combat | Solara, Vesper and Aether with shortened chart distances, plus a Nacre ring start                   |
+| Experimental Sandbox           | Bounded experiments with debris and existing planetary and station layouts                             | Up to eight collidable rocks, Pelagos with custom altitude and heading, or Solara Orbital           |
 
 The `panels` browser suite exercises the selectors and resets across all Test Realms.
 The `controls` suite checks the Main HUD, arena encounters, on-foot controls and chamber shortcuts.
@@ -43,7 +42,7 @@ Expand **Test controls** at the top of any Test Realm to switch scenarios, reset
 one and check the shortcuts for the current exercise. Click the tab again or click outside
 to close it. The panel stays out of Main.
 
-In the asset and structure labs the scenario selector changes viewing modes immediately.
+In **Assets → 3D Models** and **Assets → Architecture**, the scenario selector changes viewing modes immediately.
 Reset reloads the view with the current model or gallery settings. On the character stage
 and walking courses the selector switches directly between the stage, drills and ship starts.
 
@@ -84,7 +83,7 @@ across runs. Compare those separately from deterministic starting conditions.
 
 ## Character and interior testing
 
-Choose **Characters & Interiors** in the development launcher.
+Choose **Assets → Characters** in the development launcher.
 Choose a faction, then select **Whole lineup** to see everyone in two rows or pick a
 smaller group. Select an actor to see its available clips.
 Try **Pounce** with Miso, **Grasp** with Bramble, **Fly** with Juniper and **Hood**
@@ -242,8 +241,8 @@ through the final pause. Ask Pip in person and compare the same reading. Run
 
 ### All-berth walking
 
-Open **Character & Interior Laboratory**. Test the internal pad starts for Solara Orbital and the East Berth and West Berth
-starts for Nivalis Observatory and Kharon Refinery. Select the public room from the directory and
+Open **Assets → Characters**. Test the internal pad starts for Solara Orbital and the East Berth and West Berth
+starts for Nivalis Observatory and Kharon Refinery. Select the public room on the minimap and
 follow the marked turn. Return to the original ship and board with **F**.
 Check **Vesper Outpost · West Berth** for a standard exchange
 and **Lyra outpost · Pad 1** for a surface ramp. Equip an expedition suit for
@@ -637,9 +636,58 @@ headers. These samples describe localhost behavior on this machine.
 | 16      | 12.01          | 17.20         | 826.4 / 4.9     | 59           | 57.6% | 190.5     | 0        |
 
 
+## Assets Realm
+
+Choose **Assets** in the desktop development launcher. Use the top row to switch inspectors.
+
+| Tab                | Sections                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| Architecture       | Kits, Assemblies, Interiors, Furniture & Props, Cities, Space Stations, Landing Spots |
+| Characters         | Characters, Animations, Wardrobe, Equipment, Walking Scenarios                        |
+| 3D Models          | Spacecraft, Capital Ships, Equipment, Buildings, Stations, Environment, Characters    |
+| Usage & Statistics | Overview, Rankings, Reuse Opportunities, Distribution                                 |
+
+**Interiors** and **Furniture & Props** open the same variants and parts as **Kits**.
+Choose **Explore on foot** to enter a supported layout or destination.
+Under **Characters**, preview animations on the selected rig. Use **Wardrobe** for
+fittings and **Equipment** to preview suits. **Save pilot** saves the fitting for this tab.
+**Walking Scenarios** lists courses and disposable visits. Its **Lab** counters show
+selectable actors for a course or character roles in a start. The flight baseline has none.
+
+Use **Search Assets** from any tab or click a counter to see assignments, places and
+lab examples. Character models and animations share records between the character stage
+and **3D Models**. Open either inspector from the same usage details.
+
+In **Usage & Statistics**, choose a category in **Overview** to open its rankings.
+Use **Reuse Opportunities** to find models without NPC roles, unused clips, parts seen
+only in assemblies and assets concentrated in one place. **Where used** lists their
+references. **Inspect** opens the corresponding inspector. **Distribution** groups
+placements by destination or system and lists configuration assignments separately.
+
+- **Production models** includes each manifest model once. Fleet hulls, landing gear
+  clips, capital vessels, mounted equipment and terrain palette slots count their
+  configuration bindings. Architectural models count installations in surveyed sites.
+  Live traffic, streamed copies, showroom previews and stress samples add no uses.
+  **Model clips** lists mechanical animations. **Animations** covers character clips.
+- **Main** includes placements and gameplay assignments. Character models and their
+  embedded rigs have separate rows. An animation belongs to one rig. Its count tracks
+  bindings in character roles, independent of how often the animation plays.
+- A fitting counts its selector binding, any default assignment and each worker using it.
+  Suit counts include the selector and air and temperature combinations that recommend it.
+  Player preferences and preview clicks never affect the numbers.
+- **Utilization** is the fraction of catalogue entries used in Main. **Reuse** is the
+  fraction of those used entries placed at two or more sites. Global configuration
+  references have no site. Interior variants and props overlap the structure catalogue.
+  Read each category independently.
+- **Least used** starts at one. **Never used** includes all entries with zero Main uses.
+  **Lab only** narrows that list to assets with lab references. **Most concentrated**
+  compares the largest site's share among assets with at least two placements.
+  See [structure counters](../structure-laboratory.md#usage-counters) for the distinction
+  between installed parts and complete example layouts.
+
 ## Structure Laboratory
 
-Run `npm run dev` and choose **Structure Laboratory** in the desktop realm picker.
+Run `npm run dev` and choose **Assets → Architecture** in the desktop realm picker.
 The lab is a disposable local scene. Leaving discards the layout. Main and multiplayer
 stations keep their existing designs.
 
@@ -649,11 +697,16 @@ checks placement and reset on an empty grid, flies a Manta approach and tests
 walking, reboarding and takeoff at both Manta and Helios. It also checks canvas
 cleanup and storage isolation.
 
-Choose a kit from the top selector. **Layout** switches between authored arrangements.
-**Collision** shows amber supports and green solids. In **Walkthrough**, press E at a
+Choose a kit in the left **Catalogue**. Search by name or kit number, then press
+Enter to load the first match. The `sidebar` replay checks keyboard browsing, filtering,
+collapsing the catalogue and keeping walkthrough controls separate from search.
+The [usage replay](../structure-laboratory.md#usage-counters) checks the unused
+filter, part search, berth links, highlighting and the return to a kit and assembly.
+**Layout** switches between authored arrangements.
+**Collision** shows amber supports and green solids. In **Explore on foot**, press E at a
 nearby control. **Stats** adds WebGL draws, triangles, resident geometry and textures,
 and local X, Y and Z. It samples individual frames, so mirror refreshes affect the readings.
-**Kits** lists 01 through 25. **Assemblies** lists **Passenger terminal**, **Connected tour**,
+**Kits** lists 01 through 26. **Assemblies** lists **Passenger terminal**, **Connected tour**,
 **District spaceport**, **Expedition campus** and **Habitation wheel**. Use Left/Right or
 Home/End in the tab strip. In **Cities** and **Space Stations**, choose a place, district
 or facility and bookmark. Inspect the same framing in all three visibility modes.
@@ -670,16 +723,16 @@ a return from Kit 21, walkthrough safety, worker cancellation and compact window
 If a server predates registration, restart it and reload the desktop page. Browser replays
 assert the complete ordered list before starting.
 
-Select **Connected tour** and pick a highlighted start, then **Walkthrough**. Run forward
+Select **Connected tour** and pick a highlighted start, then **Explore on foot**. Run forward
 with Shift + W. The first gallery gate opens automatically. Press E once at Lock A and
 again at Lock B. Wait for A to seal and the chamber to equalize before B opens.
 Climb the centre stair to the upper deck and continue through the hangar to the bridge.
 The route works in reverse. To test the lift directly, pick **04 · Vertical Access**,
-then **Layout → Express lift → Walkthrough**. Stand fully on the platform and press E.
+then **Layout → Express lift → Explore on foot**. Stand fully on the platform and press E.
 Allow 2.4 seconds for travel. The lift holds while the rider straddles the sill.
 
 Select **District spaceport** for the second tour. Choose a start in the scrolling list.
-**Walkthrough** puts the pilot at that section, while **Noclip** starts just inside the entrance.
+**Explore on foot** puts the pilot at that section, while **Noclip** starts just inside the entrance.
 Choose **Grand interchange** to start facing the stairs. Hold Shift + W to visit Command,
 or use A and D along the illuminated crossway. The five exits run from A on the left
 to E on the right. Follow E through the bridge to the tram or start at **16**.
@@ -713,6 +766,9 @@ node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/shift-sp
 node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/structure-flight flight
 node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/landing-spots landing
 node scripts/playStructureSites.mjs http://127.0.0.1:43170 test-results/breakdown architecture
+node scripts/playtestStructures.mjs http://127.0.0.1:43170 sidebar
+node scripts/playtestStructures.mjs http://127.0.0.1:43170 assets
+node scripts/playtestStructures.mjs http://127.0.0.1:43170 usage
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 tour
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 spaceport
 node scripts/playtestStructures.mjs http://127.0.0.1:43170 construction
@@ -731,7 +787,7 @@ For the original **01 · Passenger Gallery** checks, use the following sequence.
    (one to six) and change the right wall of each bay. The opposite wall stays glazed.
    The observation lounge adds 4 m. Check **End gate** to put automatic doors before it.
    The side airlocks stay sealed. **Collision** outlines the walking and camera obstacles.
-3. In **Walkthrough**, use WASD, Shift to run, Space to jump, the arrows to look and C
+3. In **Explore on foot**, use WASD, Shift to run, Space to jump, the arrows to look and C
    to recenter. Run through the optional gate in both directions. Check that the panels
    open in time and close after you pass. **Noclip** moves a free inspection camera with
    WASD, arrows and R/V for height. It can pass through geometry.
@@ -752,7 +808,7 @@ measure draw submissions only. Frame time depends on the device and scene.
 
 ## Production Asset Laboratory
 
-Enter the development realm from the desktop selector. Use Showroom for the reference catalogue,
+Open **Assets → 3D Models** and select a category. Use Showroom for the reference catalogue,
 LOD for forced tiers and the repeatable camera sweep, Materials for PBR channel inspection, and
 Stress for instanced versus individual draw measurements. Run the asset benchmark after
 `npm run assets:generate -- meridian-peregrine` to compare a fresh raw GLB with the production file.
@@ -854,19 +910,19 @@ remain unmeasured by this check.
 ### Orbital arrivals and walking routes
 
 See [Orbital stations](../orbital-stations.md) for all three production visits,
-the five additional Character & Interior Laboratory starts, timed Station operations
+the five additional Assets → Characters starts, timed Station operations
 bookmarks and the station inspection replays.
 
-### Solara Orbital and Survey Hangar 1
+### Solara Orbital and Manta Pad 01
 
 In **Pad Landing Laboratory**, choose **Solara Orbital · Manta wings** (`solara-ring`).
-Check both hangar openings, the six internal pads, the glazed wings and the moving liners. Use the map to
-select **Solara Orbital → GO**. The deck, workshop and glass gallery should remain
-visible through touchdown and **Tab** departure. **Survey Hangar 1 · flight deck**
+Check both hangar openings, the twelve internal pads, the glazed wings and the moving liners. Use the map to
+select **Solara Orbital → GO**. The deck, steps and glass gallery should remain
+visible through touchdown and **Tab** departure. **Manta Pad 01 · flight deck**
 (`survey-deck`) starts inside the entrance for a closer look in chase and cockpit views.
 
-In **Character & Interior Laboratory → Landed P-8**, exit with **F** and use the
-directory to reach Gate 01 via the east lifts. The `hangar` replay checks
+In **Assets → Characters → Walking Scenarios → Landed P-8**, exit with **F** and use the
+minimap to reach Gate 01 via the east lifts. The `hangar` replay checks
 the paid repair and a continuous arrival. Use `solo-walk` for the Main save and resume.
 
 ### Port Helios terminal
@@ -877,7 +933,7 @@ Select **Port Helios → GO** on the map. Watch the pad, gallery and ramp as the
 ship settles, then press **Tab** to take off. The structures should stay in place
 as the pad lights change.
 
-On foot in **Character & Interior Laboratory → Port Helios · day**, follow
+On foot in **Assets → Characters → Walking Scenarios → Port Helios · day**, follow
 the cyan lights from the pad into the terminal.
 Cross the hall and return through your assigned gate.
 The other two boarding galleries should be closed at the hall.
@@ -889,7 +945,7 @@ In **Capital & Weather Laboratory**, compare **Pelagos Haven · conservatory**
 Both pads should be visible before touchdown. The medical shuttle stands beside
 Pad 01. Check that the glass galleries and gate structures remain during takeoff.
 
-In **Character & Interior Laboratory → Pelagos Haven**, follow the cyan lines
+In **Assets → Characters → Walking Scenarios → Pelagos Haven**, follow the cyan lines
 from the pad into the garden. Walk past the planters. The west arcade leads to the clinic and the east arcade to
 the supply desk. Use `MAIN_SITE=haven` with the `solo-walk` replay for a Main visit.
 
@@ -897,7 +953,7 @@ the supply desk. Use `MAIN_SITE=haven` with the `solo-walk` replay for a Main vi
 
 See the [walking route and browser checks](../rime-survey.md) for both berths,
 the glazed lift, the relay and the lighting comparisons. Choose a Rime Survey
-start in **Character & Interior Laboratory** or use the Main flight replay.
+start in **Assets → Characters** or use the Main flight replay.
 
 ### Night flight
 

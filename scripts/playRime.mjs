@@ -46,7 +46,8 @@ async function capture(page, name) {
   });
   page.setDefaultTimeout(35000);
   await page.goto(base);
-  await page.locator('[data-realm-id="character-lab"]').click();
+  await page.locator('[data-realm-id="structure-lab"]').click();
+  await page.getByRole('tab', { name: 'Characters' }).click();
   await page.getByText('Ready', { exact: true }).waitFor();
   await page.getByRole('button', { name: `Rime Survey · ${label}`, exact: true }).click();
   await page.waitForFunction((wanted) => {

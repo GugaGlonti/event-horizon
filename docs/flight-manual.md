@@ -746,7 +746,7 @@ authority stores fleets at `data/fleet.sqlite`. Set `SERVER_FLEET_DB` to use ano
 
 The development **Spacecraft & Shipyard Laboratory** supplies disposable test fleets,
 standardized flight and Pelagos scenarios for each hull, and optional loopback multiplayer.
-Use the **Production Asset Laboratory** to inspect hulls, paint, LODs, weapons and landing gear.
+Open **Assets → 3D Models** to inspect hulls, paint, LODs, weapons and landing gear.
 See the [spacecraft guide and milestone verification](milestones/milestone-9.md).
 
 The starter Kestrel uses the original Blender P-8 Peregrine. Owned ships use their model's
@@ -937,9 +937,9 @@ build, **Test Realms** provides isolated flight, planetary, city/weather, pad la
 hyperspace/multiplayer and sandbox scenarios. Start, reset or benchmark a test from **Esc →
 Laboratory**. Leave a flight realm with **Esc → Return to realm selection**.
 
-To try a passenger corridor on foot, choose **[Structure Laboratory](playtesting/README.md#structure-laboratory)**
+To try a passenger corridor on foot, choose **[Assets → Architecture](playtesting/README.md#structure-laboratory)**
 from the development launcher. **Layout** lets you configure the bays and the end gate.
-Choose **Walkthrough** to enter, press **H** to hide the controls and use **Exit lab** to leave.
+Choose **Explore on foot** to enter, press **H** to hide the controls and use **Exit lab** to leave.
 
 See the [playtesting guide](playtesting/README.md) for scenario selection, scripted flight,
 rendering diagnostics, artifact exports and isolated multiplayer.
@@ -981,7 +981,7 @@ time per rotation. See [night flight comparisons, timing and limitations](milest
 ## Blender asset pipeline
 
 Milestone 8.9 adds an original Blender reference collection, compressed GLBs, typed manifests,
-automated validation, and the development-only Production Asset Laboratory. Playing and building
+automated validation, and the development-only Assets Realm. Playing and building
 the game use the checked-in assets. Use `npm run assets:doctor` and the
 [asset authoring guide](asset-pipeline.md) to create and inspect new models.
 

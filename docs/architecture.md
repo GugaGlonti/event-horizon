@@ -84,8 +84,7 @@ travel and arrivals read the current realm's catalogue. Bodyless flight ranges u
 origin. The collision, combat and renderer paths consume the same fixed asteroid definitions.
 Scenario configuration produces a disposable catalogue copy for editable sandbox obstacles.
 
-In development, the Character & Interior Laboratory opens a separate inspection stage through
-`RealmLauncher`. The stage acquires renderer-local production assets. Each actor uses its own
+In development, **Assets → Characters** lazy-loads the inspection stage. The stage acquires renderer-local production assets. Each actor uses its own
 skeleton and animation mixer over shared mesh data. A one-time measurement poses isolated copies
 of the GLBs. These measurements and mockups stay in presentation. Choosing a flight start
 unmounts the stage, creates a disposable pilot and uses the ordinary station clearance and
@@ -1562,8 +1561,15 @@ capture and all-system flybys were outside its scope. No browser warnings/errors
 
 ## Structure Laboratory and passenger gallery
 
-The desktop development launcher lazy-loads the Structure Laboratory through its inspection
-route. Kits and Assemblies own a local construction scene. Cities and Space Stations
+The desktop development launcher exposes a single Assets card. Its shared shell loads
+one inspector at a time. The existing `structure-lab` and `character-lab` identifiers
+keep flight starts, checkpoints and replay scopes separate. Returning from a character
+start opens the character stage. The **3D Models** tab mounts the production inspector
+on demand. A worker combines the architectural survey, character bindings and production
+manifest into a shared index for **Search Assets** and **Usage & Statistics**. Model and
+clip keys are shared across inspectors. Terrain slots come from the same catalogue used by
+the scenery renderer. Interiors and furniture filter the kit inventory by variant or part.
+Kits and Assemblies own a local construction scene. Cities and Space Stations
 lazy-load the production SpaceScene with a disposable, offline Structure Laboratory
 FlightSession. This reuses the same systems, station components, city generation, boarding
 and visit interactions as Main. The lab selects a private berth and bypasses both Main
@@ -1575,6 +1581,15 @@ Layout unmounts the world and reads the
 walking deck directly. Visibility is local to the inspection render. The
 [construction guide](structure-laboratory.md) covers kit ownership, connection planes,
 moving solids, level selection, camera clearance, material batches and verification.
+
+The Assets realm runs one usage worker per visit. It reads the same
+source IDs as Architecture Breakdown without sampling shell coverage or loading
+landmark binaries. It joins placements to registered variants and assembly plans,
+then joins character lineups, clip bindings, fitting options, suit recommendations and
+concourse roles. It creates one Main concourse per named destination and indexes test
+starts separately. It returns a reverse index and terminates. The lab owns the index across tabs
+and cancels unfinished work on exit. Following a location asks the destination's
+existing inspector for precise bounds and a reversible highlight.
 
 In `engine/stations`, `structureKit` snaps serializable plans together and owns shared
 bulkheads and end caps. `passengerGallery` supplies the editable first kit. `structureTour`
