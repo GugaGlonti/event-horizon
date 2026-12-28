@@ -266,7 +266,7 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
         {solara ? (
           <MantaStation session={session} />
         ) : site === 'eclipse' ? (
-          <EclipseStation session={session} />
+          <EclipseStation incident={anchor.light} />
         ) : site === 'foundry' ? (
           <FoundryStation />
         ) : (

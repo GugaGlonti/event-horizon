@@ -1,99 +1,115 @@
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import type { Position3 } from '@/engine/world/worldTypes';
-import { ElevatorSchedule } from './elevator';
-import { solarWing } from './solara';
 import type { DockingPortDefinition, StationBox } from './stationTypes';
 
 export const eclipseId = 'nivalis-orbital';
 
-// +Z points from the elevator to the tip of each arm. The berth, flight
-// corridor, painted marks and walking frame use the same yaw.
+// Station +X points along the truss, -Z out of the three arrival gates.
+// All occupied floors meet the gear at the same height.
 const mastX = -89,
-  mastZ = -8,
-  berth = 86;
-export const keel = {
+  mastZ = -8;
+export const arrivals = {
+  gates: [-22, 0, 22],
+  halfWidth: 25.8,
+  halfDoor: 2.12,
+  front: -24,
+  rear: -18,
+  landing: 50,
+  shoulder: 59,
+  tip: 74,
+} as const;
+const berth = arrivals.front - arrivals.landing;
+export const eclipseDeck = {
   mastX,
   mastZ,
   berth,
   x: mastX,
-  y: -122,
+  y: -34 + 1.397,
   z: mastZ + berth,
   deck: -1.397,
-  thickness: 1.65,
-  lobby: 15.6,
+  thickness: 0.89,
   roomX: 0,
   roomZ: 52,
-  shoulder: 98,
-  tip: 113,
 } as const;
 export const eclipseShield = { x: 770, y: -30, z: mastZ, radius: 190 } as const;
 // Height of the common hull, rib and glazing axis above the walkable deck.
 export const orreryAxisHeight = 4;
-// Half extents of the accessible liners. The structural deck wraps around
-// the lift head, leaving the central shaft open all the way to the pads.
-export const liftGallery = { end: 38, side: 12.4, core: 3.2 } as const;
+export const structuralPod = { end: 38, side: 12.4 } as const;
 export const orrerySide = 5.38;
 export const eclipseRoom = [
-  mastX + keel.roomX,
+  mastX + eclipseDeck.roomX,
   eclipseShield.y - orreryAxisHeight,
-  mastZ + keel.roomZ,
+  mastZ + eclipseDeck.roomZ,
 ] as const;
 // The bridge enters forward of the midpoint of the 62 m orrery hull.
 export const orreryMidX = -11;
 export function orreryEndX(x: number, aft: boolean) {
   return aft ? 2 * orreryMidX - x : x;
 }
-export const eclipseLevel = eclipseRoom[1] - keel.y;
-export const eclipseGates = [eclipseShield.y + 60, eclipseShield.y - 60] as const;
-export const eclipseDock = eclipseShield.z + 210;
 export const eclipsePads = ['berth-1', 'port-west', 'port-east'] as const;
-export function armYaw(pad: string) {
-  return (pad === 'port-west' ? -1 : pad === 'port-east' ? 1 : 0) * ((2 * Math.PI) / 3);
+export function armSide(pad: string) {
+  return pad === 'port-west' ? -1 : pad === 'port-east' ? 1 : 0;
 }
-export function armPoint(yaw: number, x: number, z: number, height = 0): Position3 {
-  const c = Math.cos(yaw),
-    s = Math.sin(yaw);
-  return [mastX + c * x + s * z, keel.y + height, mastZ - s * x + c * z];
+export function armYaw(pad: string) {
+  return (-armSide(pad) * Math.PI) / 6;
+}
+export function armRoot(pad: string) {
+  return armSide(pad) * arrivals.gates[2];
+}
+// Arm coordinates measure reach from the lip of the gallery and lateral
+// offset to the pilot's right. The first transverse edge sits flush on the lip.
+export function armPlan(pad: string, x: number, reach: number) {
+  const a = armYaw(pad),
+    c = Math.cos(a),
+    s = Math.sin(a);
+  const t = reach === 0 ? (-s * x) / c : reach;
+  return { x: armRoot(pad) + c * x - s * t, z: arrivals.front - s * x - c * t };
+}
+export function armPoint(pad: string, x: number, reach: number, height = 0): Position3 {
+  const p = armPlan(pad, x, reach);
+  return [mastX + p.x, eclipseDeck.y + height, mastZ + p.z];
 }
 export const eclipsePorts: DockingPortDefinition[] = eclipsePads.map((id, i) => {
   const yaw = armYaw(id);
   return {
     id,
-    name: i === 0 ? 'Survey Berth' : i === 1 ? 'West Berth' : 'East Berth',
+    name: ['Survey Berth', 'West Berth', 'East Berth'][i] ?? id,
     kind: 'external',
-    position: armPoint(yaw, 0, berth),
-    approach: armPoint(yaw, 0, berth + 330),
+    position: armPoint(id, 0, arrivals.landing),
+    approach: armPoint(id, 0, arrivals.landing + 330),
     orientation: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)],
   };
 });
-
-// One half-outline. The rounded root meets the neighbouring arm at 60°.
 export const armEdge = [
-  [10.75, 10.75 * Math.sqrt(3)],
-  [13, 17.38],
-  [15.5, 16.11],
-  [18, 14.9],
-  [21, 13.69],
-  [24, 12.8],
-  [27, 12.35],
-  [keel.shoulder, 10.2],
-  [keel.tip, 0.22],
+  [0, 2.65],
+  [8, 3.8],
+  [34, 6.1],
+  [42, 6.6],
+  [arrivals.shoulder, 6.6],
+  [arrivals.tip, 0.12],
 ] as const;
-export const eclipseCupola = [-180, -25, 0] as const;
-export const eclipseReflector = [-122, -30, -8] as const;
-export const reflectorRadius = 41;
+export function armWidth(reach: number) {
+  for (let i = 1; i < armEdge.length; i++) {
+    const a = armEdge[i - 1],
+      b = armEdge[i];
+    if (a && b && reach <= b[0]) return a[1] + ((b[1] - a[1]) * (reach - a[0])) / (b[0] - a[0]);
+  }
+  return 0;
+}
+// The level passage follows the structural tube axis.
+export const eclipseCupola = [-180, eclipseShield.y, mastZ] as const;
+export const listeningDome = {
+  x: eclipseCupola[0] - mastX,
+  radius: 25.45,
+  panes: 20,
+  passage: 3.85,
+  plotter: 4.7,
+} as const;
+export const eclipseFlangeX = mastX - 44;
 // Site coordinates in metres, shared by every truss bay and flight envelope.
 export function eclipseAxis(x: number): Position3 {
   return [x, eclipseShield.y, eclipseShield.z];
 }
-export const eclipseArrays: readonly Position3[] = [
-  [385, -24, -162],
-  [449, -24, -162],
-  [385, -42, -122],
-  [449, -42, -122],
-  [28, 22, -85],
-  [28, 4, -45],
-];
 export function eclipseSolids(): StationBox[] {
   const parts: StationBox[] = [];
   let section = 'shield';
@@ -131,76 +147,46 @@ export function eclipseSolids(): StationBox[] {
     ]);
   }
   box([x - 9, y, z], [81, 52, 52]);
-  section = 'service';
-  for (const height of eclipseGates) {
-    box([x, height, eclipseDock - 24], [27, 27, 48], 'hangar');
-    box([x, height, eclipseDock - 57], [21, 21, 30], 'arm');
-  }
-  box([x, y, eclipseDock - 18], [18, 120, 14], 'arm');
   section = 'spine';
   strut(eclipseAxis(-46), eclipseAxis(739), 22);
-  for (const c of eclipseArrays)
-    box(c, [62, 2, 41], 'arm', [
-      Math.sin(solarWing.pitch / 2),
-      0,
-      0,
-      Math.cos(solarWing.pitch / 2),
-    ]);
-  strut(eclipseAxis(417), [417, -33, -142], 6);
-  strut(eclipseAxis(28), [28, 13, -65], 5);
   box(eclipseAxis(mastX), [90, 30, 30]);
-  strut(eclipseAxis(170), [170, -4, -93], 5);
-  box([170, 22, -93], [6, 55, 6], 'arm');
-  box([170, 73, -93], [3, 86, 66], 'arm');
   const [cx, cy, cz] = eclipseCupola;
   box(eclipseCupola, [53, 26, 53]);
   box([cx, cy + 20, cz], [10, 15, 10], 'arm');
   box([cx, cy - 16, cz], [10, 7, 10], 'arm');
-  strut(eclipseCupola, eclipseReflector, 17);
-  const [rx, ry, rz] = eclipseReflector;
-  for (let i = -3; i <= 3; i++) {
-    const height = (2 * reflectorRadius) / 7;
-    const radius = Math.max(0, Math.abs(i) - 0.5) * height;
-    box(
-      [rx - 11, ry + i * height, rz],
-      [24, height, 2 * Math.sqrt(reflectorRadius ** 2 - radius ** 2)],
-    );
-  }
+  // The transfer neck and its flared joint are the only solids between the pods.
+  strut(eclipseCupola, eclipseAxis(eclipseFlangeX), 17);
+  box(eclipseAxis(eclipseFlangeX - 2), [4, 29.4, 29.4], 'arm');
 
   section = 'observatory';
   box([eclipseRoom[0] + orreryMidX, y, eclipseRoom[2]], [63, 17, 17]);
-  box([mastX, y - 2, mastZ + keel.roomZ / 2], [9, 9, keel.roomZ], 'arm');
-  const { y: level, thickness, deck, shoulder, tip } = keel;
-  box([mastX, level + 3.8, mastZ], [27, 14, 27], 'hangar');
+  box([mastX, y - 2, mastZ + eclipseDeck.roomZ / 2], [9, 9, eclipseDeck.roomZ], 'arm');
   section = 'berths';
-  strut([mastX, y - 11, mastZ], [mastX, level + 9, mastZ], 12);
+  const { front, rear, halfWidth, landing, shoulder, tip } = arrivals;
+  const { deck, thickness } = eclipseDeck;
+  box(
+    [mastX, eclipseRoom[1] + 2.1, mastZ + (front + rear) / 2],
+    [2 * halfWidth, 6, rear - front],
+    'hangar',
+  );
+  for (const x of arrivals.gates)
+    box([mastX + x, eclipseRoom[1] + 2, mastZ - 16], [4.8, 5.6, 5], 'arm');
   for (const port of eclipsePorts) {
-    const yaw = armYaw(port.id);
-    const solid = (
-      x: number,
-      z: number,
-      w: number,
-      d: number,
-      h = deck - thickness / 2,
-      t: number = thickness,
-    ) => box(armPoint(yaw, x, z, h), [w, t, d], 'arm', port.orientation);
-    // Keep the 8.5 m flight sphere clear on the centreline through departure.
-    solid(0, 18, 28, 12);
-    solid(0, 50.5, 22.4, 53);
-    for (const d of [-1, 1]) solid(d * 9.7, (77 + shoulder) / 2, 1.6, shoulder - 77);
-    solid(0, (77 + shoulder) / 2, 17.8, shoulder - 77, -9 - thickness / 2);
-    solid(0, (shoulder + tip) / 2, 10, tip - shoulder, -9 - thickness / 2);
+    // The thin landing surface is recessed in the flight proxy so the
+    // 8.5 m clearance sphere can sweep the whole outer approach.
+    const strip = (a: number, b: number, w: number, h: number = deck) =>
+      box(
+        armPoint(port.id, 0, (a + b) / 2, h - thickness / 2),
+        [w, thickness, b - a],
+        'arm',
+        port.orientation,
+      );
+    strip(0, 8, 6.4);
+    strip(8, 25, 9);
+    strip(25, landing - 9, 11.9);
+    strip(landing - 9, shoulder, 13.2, -9);
+    strip(shoulder, tip - 6, 9, -9);
+    strip(tip - 6, tip, 3, -9);
   }
   return parts;
-}
-
-// Both landings face the orrery. Leave a second at each end for the doors.
-export const liftHalf = 3;
-export const liftStop = 7;
-export const eclipseSchedule = new ElevatorSchedule(keel.deck, eclipseLevel, liftStop, 7, 1, 0);
-export function eclipseCar(time: number) {
-  return eclipseSchedule.height(time);
-}
-export function eclipseDoor(time: number, upper: boolean) {
-  return eclipseSchedule.door(time, upper);
 }

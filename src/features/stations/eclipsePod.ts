@@ -1,8 +1,9 @@
-import { eclipseCupola, eclipseReflector, reflectorRadius } from '@/engine/stations/eclipse';
+import { eclipseCupola, eclipseFlangeX, listeningDome } from '@/engine/stations/eclipse';
 import {
   amber,
   brass,
   bronze,
+  coupling,
   dark,
   type EclipseBatch,
   iron,
@@ -12,10 +13,8 @@ import {
 } from './eclipseParts';
 import type { Point } from './terminalGeometry';
 
-export const windows = 20,
-  petals = 6;
+export const windows = listeningDome.panes;
 const [X, Y, Z] = eclipseCupola;
-const [rx, ry, rz] = eclipseReflector;
 const nickel = '#b7ac99';
 const at = (a: number, h: number, r: number): Point => [
   X + r * Math.cos(a),
@@ -23,57 +22,52 @@ const at = (a: number, h: number, r: number): Point => [
   Z + r * Math.sin(a),
 ];
 
-// Each reflector opens toward the pod. A rolled edge follows the scalloped
-// aperture, with narrow gaps between the six individually braced petals.
-function dishes(k: EclipseBatch) {
+function receiverCollar(k: EclipseBatch) {
   const { m } = k;
-  const point = (angle: number, t: number, u: number): Point => {
-    const a = angle + u * (turn / petals) * (0.48 - 0.036 * t);
-    const r = 13 + (reflectorRadius - 13) * t - 3.8 * t * u * u;
-    const depth = 2 * t + 18 * t * t + 2.6 * t * u * u;
-    return [rx - depth, ry + r * Math.cos(a), rz + r * Math.sin(a)];
-  };
-  for (let i = 0; i < petals; i++) {
-    k.source('Copper reflector', i);
-    const angle = ((i + 0.28) * turn) / petals;
-    for (let j = 0; j < 8; j++) {
-      const u = j / 4 - 1,
-        v = u + 0.25;
-      for (let l = 0; l < 5; l++) {
-        const a = l / 5,
-          b = (l + 1) / 5;
-        // Pure red marks the formed copper for the panel finish.
-        m.face(
-          '#ff0000',
-          point(angle, a, u),
-          point(angle, a, v),
-          point(angle, b, v),
-          point(angle, b, u),
-        );
-        if (j % 4 === 0) m.beam(bronze, point(angle, a, u), point(angle, b, u), 0.48);
-        if (j === 7) m.beam(bronze, point(angle, a, v), point(angle, b, v), 0.52);
-      }
-      m.beam(brass, point(angle, 1, u), point(angle, 1, v), 0.62);
-    }
-    m.beam(iron, [rx, ry, rz], point(angle, 0.84, 0), 1.1);
-  }
   k.source('Receiver collar', 'coupling');
-  const centre = (t: number): Point => [X + (rx - X) * t, Y + (ry - Y) * t, Z + (rz - Z) * t];
-  shell(m, iron, centre(0.33), centre(1), 7.5, 8, 24);
-  for (const [x, r, color] of [
-    [-134, 14.6, dark],
-    [-135, 13.4, brass],
-    [-136, 12.9, iron],
-    [-137, 10.1, bronze],
-  ] as const) {
-    shell(m, color, [x, ry, rz], [x + 1.1, ry, rz], r, r, 24, true);
-  }
-  for (let i = 0; i < 20; i++) {
-    const a = (turn * i) / 20;
-    m.box(brass, -136.18, ry + 11.6 * Math.cos(a), rz + 11.6 * Math.sin(a), 0.6, 0.72, 0.72);
-  }
-  for (const t of [0.5, 0.63, 0.79, 0.92]) {
-    shell(m, t === 0.63 ? brass : dark, centre(t - 0.018), centre(t + 0.018), 8.35, 8.35, 24);
+  // The pressure sleeve surrounds the walkable bore and ends outside the glazing.
+  const flange = eclipseFlangeX;
+  const centre = (x: number): Point => [x, Y, Z];
+  coupling(m, centre, 20, [
+    [X + 25, 5.75, iron],
+    [X + 26.48, 6.96, bronze],
+    [X + 26.48, 8.82, nickel],
+    [X + 26.74, 9.35, iron],
+    [X + 27.1, 9.35, brass],
+    [X + 27.65, 8.86, nickel],
+    [X + 28.6, 8.86, iron],
+    [X + 29.7, 7.12, bronze],
+    [flange - 14.7, 7.12, dark],
+    [flange - 14.7, 7.64, brass],
+    [flange - 13.65, 7.64, bronze],
+    [flange - 13.65, 7.12, iron],
+    [flange - 10.1, 7.12, nickel],
+    [flange - 9.15, 8.2, brass],
+    [flange - 8.2, 8.2, dark],
+    [flange - 7.9, 7.94, dark],
+    [flange - 6.35, 7.94, nickel],
+    [flange - 4.35, 10.02, bronze],
+    [flange - 3.8, 10.02, iron],
+    [flange - 3.8, 12.83, nickel],
+    [flange - 3.38, 13.35, brass],
+    [flange - 2.38, 13.35, dark],
+    [flange - 2.38, 14.2, iron],
+    [flange - 1.72, 14.67, iron],
+    [flange - 0.34, 14.67, brass],
+    [flange + 0.17, 13.96, dark],
+    [flange + 0.17, 6, dark],
+  ]);
+  for (let i = 0; i < 18; i++) {
+    const angle = (i * turn) / 18;
+    const polar = (x: number, r: number): Point => {
+      const [, y, z] = centre(x);
+      return [x, y + r * Math.cos(angle), z + r * Math.sin(angle)];
+    };
+    m.box(brass, ...polar(flange - 4.04, 11.58), 0.8, 0.83, 0.83);
+    if (i % 3 !== 0) continue;
+    m.beam(nickel, polar(flange - 6.96, 7.82), polar(flange - 3.98, 10.97), 0.85, 0.64);
+    m.beam(bronze, polar(X + 28.3, 8.5), polar(flange - 9.1, 7.74), 0.72);
+    m.box(brass, ...polar(X + 28.75, 8.44), 0.72, 0.96, 0.96);
   }
 }
 
@@ -120,8 +114,8 @@ export function observationPod(k: EclipseBatch) {
     [-5, 25.25, iron],
     [-4.7, 26.35, nickel],
     [-4.15, 26.35, brass],
-    [-3.9, 25.45, '#000'],
-    [3.9, 25.45, brass],
+    [-3.9, listeningDome.radius, '#8fbdc8'],
+    [3.9, listeningDome.radius, brass],
     [4.15, 26.35, nickel],
     [4.72, 26.35, iron],
     [5.1, 25.3, ivory],
@@ -138,10 +132,14 @@ export function observationPod(k: EclipseBatch) {
       const next = profile[j + 1];
       if (!next) break;
       const [y, s] = next;
-      m.face(c, at(a, h, r), at(a, y, s), at(b, y, s), at(b, h, r));
+      // One full bay is the neck. The other nineteen are two-sided glass.
+      const pane = h === -3.9;
+      if (pane && (i === 0 || i === 2 * windows - 1)) continue;
+      const batch = pane ? k.glass : m;
+      batch.face(c, at(a, h, r), at(a, y, s), at(b, y, s), at(b, h, r));
     }
-    if (i % 2 === 0) m.beam(bronze, at(a, -4, 25.62), at(a, 4, 25.62), 0.82);
+    if (i % 2 === 1) m.beam(bronze, at(a, -4, 25.42), at(a, 4, 25.42), 0.56);
   }
   instruments(k);
-  dishes(k);
+  receiverCollar(k);
 }

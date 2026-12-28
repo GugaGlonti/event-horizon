@@ -1,6 +1,6 @@
 import { Vector3, type VectorLike } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
-import { eclipseLevel, keel, liftGallery } from '@/engine/stations/eclipse';
+import { arrivals, eclipseDeck, listeningDome, structuralPod } from '@/engine/stations/eclipse';
 import { heliosCrew } from '@/engine/stations/helios';
 import { mantaPads } from '@/engine/stations/mantaHangar';
 import { gateFreight, mantaOrigin } from '@/engine/stations/mantaLounge';
@@ -11,8 +11,7 @@ import { rime, rimeDeck } from '@/engine/stations/rime';
 import { berthAccess } from './berthAccess';
 import { type BoardingLayout, peregrine } from './boardingLayout';
 import type { Deck, Tread } from './deck';
-import { eclipseApron, eclipsePath, toHub } from './eclipseApron';
-import { EclipseLift } from './eclipseLift';
+import { eclipseApron, toHub } from './eclipseApron';
 import { foundryApron } from './foundryApron';
 import { mantaApron } from './mantaApron';
 import { MantaLifts } from './mantaLifts';
@@ -188,13 +187,11 @@ function walkway(
 }
 
 export class Concourse implements Deck {
-  readonly eclipseLift?: EclipseLift;
   readonly mantaLifts?: MantaLifts;
   readonly rimeLift: RimeLift | null;
   readonly layout: BoardingLayout;
   readonly door: PressureDoor;
   readonly plan: NativeApron;
-  readonly radialPath?: ReturnType<typeof eclipsePath>;
   readonly crate?: ReturnType<typeof freightCrate>;
   readonly workers: Pedestrian[] = [];
   readonly staff: ResidentContact[] = [];
@@ -270,7 +267,6 @@ export class Concourse implements Deck {
           );
     const plan = walkway(design, entrance, index, port);
     this.plan = plan;
-    if (site === 'eclipse') this.radialPath = eclipsePath(entrance);
     this.floor = [...plan.floor, ...(this.street ? apron : [])];
     this.walls = [...plan.walls];
     // Only the insulated Rime shelter has a sliding weather seal.
@@ -347,10 +343,6 @@ export class Concourse implements Deck {
       const path = mantaWalk(berth.id, x, z);
       this.floor.push(...path.floor, ...this.mantaLifts.floor);
       this.obstacles.push(...path.walls, ...this.mantaLifts.obstacles);
-    } else if (site === 'eclipse') {
-      this.eclipseLift = new EclipseLift(entrance);
-      this.floor.push(this.eclipseLift.floor);
-      this.obstacles.push(...this.eclipseLift.obstacles);
     } else if (this.terminal?.site === 'rime') {
       const padX = this.terminal.padX[index];
       if (padX === undefined) throw Error('Missing Rime pad');
@@ -362,7 +354,7 @@ export class Concourse implements Deck {
     } else if (this.connection) {
       this.floor.push(...this.connection.floor);
       this.obstacles.push(...this.connection.walls);
-    } else if (this.terminal) {
+    } else if (this.terminal && site !== 'eclipse') {
       const terminal = terminalHall(this.terminal, entrance);
       this.floor.push(...terminal.floorPlan);
       this.obstacles.push(...terminal.walls);
@@ -376,7 +368,6 @@ export class Concourse implements Deck {
   step(time: number, dt: number, p: VectorLike | undefined, reserved: boolean, speaker?: Box) {
     this.rimeLift?.sync(time);
     this.mantaLifts?.sync(time);
-    this.eclipseLift?.sync(time);
     this.door.step(dt, p);
     this.wing?.step(time, dt, p, !!speaker && this.wing.attendant.body === speaker);
     if (this.socket) {
@@ -385,8 +376,10 @@ export class Concourse implements Deck {
     for (const resident of this.residents) resident.step(time, dt, p, resident.body === speaker);
   }
   onApron(p: Pick<VectorLike, 'x' | 'z'> & { y?: number }) {
-    if (this.radialPath)
-      return (p.y ?? y) < eclipseLevel - 1 && Math.hypot(p.x, p.z + keel.berth) >= keel.lobby;
+    if (this.site === 'eclipse') {
+      const hub = toHub(this.entrance, p);
+      return hub.z < arrivals.front && hub.x > listeningDome.x + listeningDome.radius;
+    }
     if (this.mantaLifts) return true;
     if (p.z >= -9.25) return true;
     return (
@@ -455,13 +448,14 @@ export class Concourse implements Deck {
       if (x < -48 && p.z < -78) return 'Relay access';
       if (x < -34 && x > -49 && p.z < -75) return 'Night Shift Café';
     }
-    if (p && this.radialPath && this.terminal) {
-      if (this.onApron(p)) return this.berthName;
-      if (this.eclipseLift?.aboard(p)) return 'Observatory lift';
-      if (p.y < eclipseLevel - 1) return 'Boarding gallery';
+    if (p && this.site === 'eclipse' && this.terminal) {
       const hub = toHub(this.entrance, p);
-      if (hub.z < liftGallery.side && Math.abs(hub.x) > 2.6) return 'Lift gallery';
-      return hub.z < keel.roomZ - 6 ? 'Transfer bridge' : this.terminal.name;
+      if (this.onApron(p)) return this.berthName;
+      if (hub.z < -structuralPod.side && hub.x > -structuralPod.end) return 'Arrivals gallery';
+      if (hub.x < listeningDome.x + listeningDome.radius) return 'Listening dome';
+      if (hub.x < -structuralPod.end) return 'Receiver passage';
+      if (hub.z < structuralPod.side) return 'Structural pod';
+      return hub.z < eclipseDeck.roomZ - 6 ? 'Transfer bridge' : this.terminal.name;
     }
     if (p && this.connection && !this.onApron(p)) {
       const { hub, dz, junction } = this.connection;

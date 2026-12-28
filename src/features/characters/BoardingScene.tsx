@@ -273,9 +273,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
       const aboard =
         visit.outdoors?.roaming &&
         visit.outdoors.current().city?.transit?.aboard(view.walk.position);
-      const inLift = (visit.station?.mantaLifts ?? visit.station?.eclipseLift)?.aboard(
-        view.walk.position,
-      );
+      const inLift = visit.station?.mantaLifts?.aboard(view.walk.position);
       walkingCamera.track(view.walk, reduced, dt, view.walk.position.y, 1, aboard || inLift);
     } else {
       target.copy(p.position);

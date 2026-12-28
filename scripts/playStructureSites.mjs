@@ -575,7 +575,7 @@ try {
           await shot('catwalk-layout');
           await click('Overview');
         }
-        if (authoredRoom) {
+        if (authoredRoom && id !== 'eclipse') {
           await scope('traffic', 'Authored');
           await choose('Visibility', 'Isolated');
           await capture(`${id}-operations`);
@@ -598,6 +598,24 @@ try {
         const berth =
           id === 'orbital' ? 'hangar-1' : id === 'vesper-outpost' ? 'freight-1' : 'berth-1';
         assert.equal(current.berth, berth);
+      }
+      if (id === 'eclipse') {
+        for (const [name, room] of [
+          ['W deck', null],
+          ['Instrument spine', null],
+          ['Pad access', 'Survey Berth'],
+          ['Arrivals gallery', 'Arrivals gallery'],
+          ['Structural pod', 'Structural pod'],
+          ['Orrery', 'Eclipse Observatory'],
+        ]) {
+          await bookmark(name);
+          await capture(`eclipse-${name.toLowerCase().replaceAll(' ', '-')}`, !!room);
+          if (room) {
+            const state = await read();
+            assert.equal(state.room, room);
+            assert(Math.abs(state.footY + 1.397) < 0.01);
+          }
+        }
       }
     }
   } else if (process.argv[4] === 'architecture') {

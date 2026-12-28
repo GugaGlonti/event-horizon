@@ -31,24 +31,38 @@ nearest mouth, connect to a retractable passenger bridge, then push back
 and turn outside the station. These four gates have independent clocks and
 do not accept pilot leases.
 
-At Nivalis, three open arms radiate at 120° intervals from the elevator under
-the structural tube. Each ship lands 86 m from the centre, facing the lobby.
-Follow the amber chevrons to the entrance facing Survey Berth. Enter the automatic lift when
-the door opens. Ride up, turn around and exit through the same side. Cross
-the glazed bridge and turn left into the orrery. Its tube runs parallel to
-the structural tube, 52 m away. The forward window looks down the straight
-instrument truss to the eclipse disc. Turn right from the bridge to reach
-the matching aft window.
+At Nivalis, three open landing arms fan out from a glazed arrivals gallery
+on the same floor as both pods. With the disc on your right, Survey Berth 01
+points straight out, West 03 angles 30° left and East 02 angles 30° right.
+Walk aft from any ship into the gallery. The middle entrance lines up with
+the dashed path through the structural pod and across the glazed bridge.
+Turn left to reach the orrery or right for the plate archive and aft window.
+The parallel pods are 52 m apart.
+
+The orrery's forward window looks along the straight instrument truss to
+the eclipse disc. Use **Instrument spine** for the full truss, **Spine detail**
+for the exposed pipes and coupling rings, and **Rim detail** for the disc.
+Nivalis has no scheduled service ships.
+
+The structural pod has a galley, mess table and crew lounge on the way to
+the Listening Dome. Walk through the arched passage next to the galley to
+reach the receiver desk and follow the loop around the signal plotter.
+The opposite wing houses the flight consoles, star chart and optics bench.
+The dome, passage and both pods share one continuous deck. The
+furniture and instrument displays are scenery. The walking guide uses their
+footprints to route around them.
 
 In **Assets → Architecture**, **Parallel tubes** shows both hulls, **Transfer bridge**
 shows the crossing, **Orrery** starts on foot by the window, and **Observation
 window** frames the disc. **Aft window** and **Aft exterior** show the opposite
 end. **Pod axis** looks through both panes along the centre of the hull.
-**Lift gallery** and **Orrery gallery** start on foot beside the side windows.
-Turn left or right after leaving the upper lift to visit the structural tube’s
+**Structural pod** and **Orrery gallery** start on foot beside the side windows.
+**Dome walk** starts on foot inside the saucer. Use **Dome glazing** for
+the view in through the windows and **Dome passage** for the entry from the galley.
+Turn left or right after entering the structural pod to explore its
 two wings. The aft section of the orrery has matching windows across the gap.
-Use **Lower keel**, **Survey pads** and **Radial deck**
-to inspect the elevator attachment, entrance and overhead layout.
+Use **W deck** for the overhead layout, **Arrival gates** for the three entrances
+and **Arrivals gallery** to start on foot at the central entrance.
 
 For an isolated start use **Assets → Characters → Walking Scenarios**. The room starts
 are `orbital-lounge`, `eclipse-orrery` and `foundry-canteen`. The two additional
@@ -63,7 +77,7 @@ Gate 01 bridge extend or choose **Gate 01 · pushback** to see it retract.
 The **Gallery · arriving liner** camera sits behind the east gallery glass.
 For the departure board, open `orbital-lounge` in **Assets → Characters → Walking Scenarios**.
 
-At any of the three stations, choose **District / Facility → Station operations**
+At Solara and Kharon, choose **District / Facility → Station operations**
 and keep **In Context** for views from inside the building. These bookmarks
 start a disposable scene at an event-specific world time. The simulation then
 runs at normal speed. Choose an ordinary bookmark for a lighting comparison.
@@ -71,7 +85,6 @@ runs at normal speed. Choose an ordinary bookmark for a lighting comparison.
 | Station | Watch from inside        | Outside view     | What to watch for                                               |
 | ------- | ------------------------ | ---------------- | --------------------------------------------------------------- |
 | Solara  | Gallery · arriving liner | Gate 01 · bridge | A civilian liner docks beside the east gallery                  |
-| Nivalis | Orrery · supply run      | Shield · docking | Winter Stores passes the shield and approaches S1               |
 | Kharon  | Canteen · loading        | Gantry · loading | The crane transfers eight loads to the freighter before release |
 
 ## How a visit works
@@ -87,7 +100,6 @@ has the following contact intervals across the station.
 | Station | Gates | Time between arrivals | Gate period | Turnaround |
 | ------- | ----: | --------------------- | ----------: | ---------: |
 | Solara  |     4 | 44, 56, 48, 52 s      |       200 s |       42 s |
-| Nivalis |     2 | 420, 480 s            |       900 s |      152 s |
 | Kharon  |     3 | 102, 121, 137 s       |       360 s |      128 s |
 
 `OrbitalTrafficControl` owns elapsed delay and a hold mask per station. The
@@ -174,7 +186,7 @@ Generated ports share a chamfered apron with an opening to the station exchange
 or a ramp to the street. Only Rime has a sliding weather seal at the pad.
 
 `berthLinks.ts` defines the transfer path for side berths at Foundry
-and the standard exchanges. Eclipse uses the radial frame in `eclipseApron.ts`. The public interior stays in one place while each
+and the standard exchanges. Eclipse uses the three berth transforms in `eclipseApron.ts`. The public interior stays in one place while each
 visitor walks in their parked ship's frame. On Manta the twelve pads share the
 hangar floor, ramps and lifts. Select Repair Ship from the cockpit at a service berth. In Main,
 Pip and Socket work in the Port Helios Arrivals hall alongside Juniper.

@@ -475,7 +475,6 @@ async function stationElevators() {
   await click('Layout');
   for (const [site, id, rise] of [
     ['Solara Orbital', 'solara', '46.00'],
-    ['Nivalis Observatory', 'nivalis', '89.40'],
     ['Rime Survey', 'rime', '12.00'],
   ]) {
     await click(site);

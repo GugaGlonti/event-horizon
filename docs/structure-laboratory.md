@@ -93,7 +93,6 @@ The dimensions, exit direction and travel times are fixed to match each site.
 | Preset              | Cabin     | Rise     | Travel | Stop including doors | Upper exit               |
 | ------------------- | --------- | -------- | ------ | -------------------- | ------------------------ |
 | Solara Orbital      | 5.2 × 6 m | 46 m     | 8 s    | 8 s                  | Opposite, split doors    |
-| Nivalis Observatory | 6 × 6 m   | 89.397 m | 7 s    | 7 s                  | Same side, vertical door |
 | Rime Survey         | 4 × 4 m   | 12 m     | 6 s    | 8 s                  | Opposite, glass gate     |
 
 Each preset defaults to **Auto**. For a return trip on demand, select
@@ -101,7 +100,7 @@ Each preset defaults to **Auto**. For a return trip on demand, select
 press **1**. The lab runs its own cycle independently of live station traffic.
 
 Select **Cabin** and cycle through **Lighting** to inspect the brass and lacquer
-in Solara or the ivory panels and compass inlay in Nivalis. **Emergency** switches
+in Solara. **Emergency** switches
 the lamps to red. **Blackout** leaves dim markers for orientation.
 
 ### Vertical Access and Cargo presets
@@ -129,7 +128,7 @@ translation. See `kits/elevators.ts` for the shaft cutout, doors and landing
 supports. The Vertical Access and Cargo kits use the two-stop switch with
 their original car models, collision and travel times.
 
-Solara Orbital, Nivalis Observatory and Rime Survey use `ElevatorSchedule` to
+Solara Orbital and Rime Survey use `ElevatorSchedule` to
 sample the car and doors at absolute world time. Each keeps its own geometry,
 berth transforms, gate motion and sill clearance. The shared `ElevatorRider`
 applies that clearance and carries a jumping pilot relative to the cabin.
@@ -181,9 +180,13 @@ tests. Each visit creates its own moving fixtures and occupancy state.
 Choose **District / Facility → Spaceport — The Listening Post** at Rime to see the
 port and its walking bookmarks. **Space Stations** lists every orbital station from the
 Main Universe catalogue. Standard stations offer exterior and berth views, a walkthrough of
-the station exchange and a flight start at the first berth. At Solara, Nivalis and Kharon,
+the station exchange and a flight start at the first berth. At Solara and Kharon,
 choose **Station operations** for timed arrivals, docking and cargo loading. See
 [Orbital stations](orbital-stations.md) for the production walking routes and gate clocks.
+
+At **Nivalis Observatory**, choose **W deck** for the landing plan or **Arrivals gallery**
+to walk straight through the structural pod to the orrery. **Instrument spine** shows
+the straight truss and **Spine detail** shows the pipework and coupling rings.
 
 **Space Stations → Solara Orbital** opens the twelve-pad Manta directly.
 **Three-quarter**, **Above** and **Rear entrance**

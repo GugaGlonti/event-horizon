@@ -8,12 +8,9 @@ import {
   MeshStandardMaterial,
 } from 'three';
 import { rimeLiftX, rimeLiftZ } from '@/engine/characters/rimeLift';
-import { eclipseRoom, keel, liftHalf } from '@/engine/stations/eclipse';
 import type { stationElevators } from '@/engine/stations/kits/stationElevators';
 import { mantaBay } from '@/engine/stations/mantaHangar';
 import { apronGate, mantaLifts, wingGate } from '@/engine/stations/mantaPromenade';
-import { liftCar, liftDoor, liftShaft } from '@/features/stations/eclipseElevator';
-import { EclipseBatch } from '@/features/stations/eclipseParts';
 import { elevatorFinish } from '@/features/stations/elevatorFinish';
 import { mantaShaft } from '@/features/stations/mantaArcade';
 import { movingParts } from '@/features/stations/mantaElevators';
@@ -89,26 +86,6 @@ function solara(shop: Shop) {
   };
 }
 
-function nivalis(shop: Shop) {
-  const { metal, lamps } = finishes(shop);
-  const low = keel.y + keel.deck;
-  function part(build: (k: EclipseBatch) => void, y = low, z: number = keel.mastZ) {
-    const k = new EclipseBatch();
-    build(k);
-    return new Group().add(
-      new Mesh(k.m.build(true).translate(-keel.mastX, -y, -z), metal),
-      new Mesh(k.light.build().translate(-keel.mastX, -y, -z), lamps),
-    );
-  }
-  const gate = keel.mastZ + liftHalf;
-  return {
-    Shaft: part(liftShaft),
-    Cabin: part(liftCar),
-    'Lower door': part((k) => liftDoor(k, false), low, gate),
-    'Upper door': part((k) => liftDoor(k, true), eclipseRoom[1], gate),
-  };
-}
-
 function rime(shop: Shop) {
   const power = { value: shop.light === 'Blackout' ? 0 : 1 };
   const daylight = { value: shop.light === 'Daylight' ? 1 : 0 };
@@ -137,8 +114,6 @@ export function stationModels(
   switch (name) {
     case 'Solara Orbital':
       return solara(shop);
-    case 'Nivalis Observatory':
-      return nivalis(shop);
     case 'Rime Survey':
       return rime(shop);
   }

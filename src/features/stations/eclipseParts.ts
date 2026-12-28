@@ -59,3 +59,35 @@ export function shell(
     if (closed && s) m.face(c, [...b], D, C);
   }
 }
+
+// Turn a stepped profile around the station axis. Keeping each ring in a YZ
+// plane lets an offset neck meet both bulkheads squarely. The paint at each
+// station covers the span to the next ring, including any radial shoulders.
+export function coupling(
+  m: PortBatch,
+  centre: (x: number) => Point,
+  slices: number,
+  profile: readonly (readonly [x: number, radius: number, paint: string])[],
+) {
+  let previous: Point[] | undefined;
+  let colour = dark;
+  for (const [x, r, paint] of profile) {
+    const [u, y, z] = centre(x);
+    const ring: Point[] = [];
+    for (let i = 0; i < slices; i++) {
+      const a = (turn * i) / slices;
+      ring.push([u, y + r * Math.cos(a), z + r * Math.sin(a)]);
+    }
+    if (previous) {
+      for (const [i, a] of previous.entries()) {
+        const j = (i + 1) % slices;
+        const b = previous[j],
+          c = ring[j],
+          d = ring[i];
+        if (b && c && d) m.face(colour, a, b, c, d);
+      }
+    }
+    previous = ring;
+    colour = paint;
+  }
+}

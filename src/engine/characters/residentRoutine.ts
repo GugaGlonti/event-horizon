@@ -1,5 +1,5 @@
 import { Vector3, type VectorLike } from '@/engine/math/linear';
-import { eclipseLevel, keel } from '@/engine/stations/eclipse';
+import { eclipseDeck } from '@/engine/stations/eclipse';
 import type { Concourse } from './concourse';
 import { surveyDeckY } from './deck';
 import { toBerth } from './eclipseApron';
@@ -104,9 +104,9 @@ export function stationRounds(site: Concourse, interior = false) {
     const { gate, roomZ } = site.terminal;
     const { dx, dy, dz } = site.connection ?? { dx: 0, dy: 0, dz: 0 };
     const position = (x: number, z: number) => {
-      if (site.radialPath) {
-        const p = toBerth(site.entrance, gate + x, keel.roomZ + z);
-        return new Vector3(p.x, eclipseLevel, p.z);
+      if (site.site === 'eclipse') {
+        const p = toBerth(site.entrance, gate + x, eclipseDeck.roomZ + z);
+        return new Vector3(p.x, surveyDeckY, p.z);
       }
       return new Vector3(gate + x - dx, surveyDeckY - dy, roomZ + z - dz);
     };
@@ -117,9 +117,9 @@ export function stationRounds(site: Concourse, interior = false) {
         'arrivals',
         'courier',
         -0.8,
-        site.radialPath ? -10 : 7,
+        site.site === 'eclipse' ? -10 : 7,
         -0.8,
-        site.radialPath ? -31 : -48 - roomZ,
+        site.site === 'eclipse' ? -31 : -48 - roomZ,
       ),
     ];
     if (site.site === 'eclipse')

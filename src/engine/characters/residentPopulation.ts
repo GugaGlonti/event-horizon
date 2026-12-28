@@ -1,7 +1,7 @@
 import { daylightAt, weatherAt } from '@/engine/planetary/environment';
-import { eclipseLevel } from '@/engine/stations/eclipse';
 import type { WalkingPose } from './CharacterController';
 import type { Concourse } from './concourse';
+import { toHub } from './eclipseApron';
 import type { BankWalk, WalkingPatch } from './fieldWalk';
 import { localHour } from './residentDay';
 import { ResidentPath } from './residentPath';
@@ -170,8 +170,8 @@ export class ResidentPopulation {
       !!pilot &&
       this.interior.length > 0 &&
       !field?.roaming &&
-      (station?.radialPath
-        ? pilot.position.y > eclipseLevel - (this.onConcourse ? 12 : 7)
+      (station?.site === 'eclipse'
+        ? toHub(station.entrance, pilot.position).z > (this.onConcourse ? 9 : 15)
         : station?.mantaLifts
           ? pilot.position.y > 36
           : pilot.position.z < (this.onConcourse ? -26 : -32));

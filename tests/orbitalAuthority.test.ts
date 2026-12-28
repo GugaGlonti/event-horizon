@@ -30,7 +30,14 @@ function fixture(id: string) {
   return { world, pilot, station, operations, traffic: operations.traffic, point, place };
 }
 
-it.each(['solara', 'nivalis', 'kharon'])(
+it('keeps Nivalis free of scheduled traffic colliders and gate clocks', () => {
+  const { station, traffic } = fixture('nivalis');
+  expect(orbitalGates(station.id)).toEqual([]);
+  expect(traffic.delays(station.id)).toBeUndefined();
+  expect(traffic.snapshot()).toBeUndefined();
+});
+
+it.each(['solara', 'kharon'])(
   'holds only the obstructed %s lane, independent of AI slots and pad leases',
   (id) => {
     const { world, pilot, station, operations, traffic, point, place } = fixture(id);

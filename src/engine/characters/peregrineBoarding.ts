@@ -120,7 +120,6 @@ export class ShipBoarding {
       | (Deck & {
           readonly rimeLift?: PassengerLift | null;
           readonly mantaLifts?: PassengerLift;
-          readonly eclipseLift?: PassengerLift;
         })
       | BankWalk = previewDeck,
   ) {
@@ -135,9 +134,7 @@ export class ShipBoarding {
     };
     this.field = 'followWalker' in deck ? deck : null;
     this.lift =
-      ('followWalker' in deck
-        ? deck.port?.rimeLift
-        : (deck.rimeLift ?? deck.mantaLifts ?? deck.eclipseLift)) ?? null;
+      ('followWalker' in deck ? deck.port?.rimeLift : (deck.rimeLift ?? deck.mantaLifts)) ?? null;
     // The hull rests on the foundation, but paws land on the paving above it.
     this.landingY = this.field?.home.city
       ? (this.field.home.sample(entryX, entryZ)?.height ?? surveyDeckY)

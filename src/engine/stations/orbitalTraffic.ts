@@ -1,5 +1,4 @@
 import type { Position3, Rotation4 } from '@/engine/world/worldTypes';
-import { eclipseDock, eclipseGates, eclipseId, eclipseShield } from './eclipse';
 import { craneRails, foundryId, foundryLocks, ironMeridian, oreFeed, oreSocket } from './foundry';
 import { mantaFlight } from './mantaFlight';
 import { mantaGates, solaraId, upperDeck } from './solara';
@@ -95,12 +94,6 @@ const passenger: readonly Service[] = [
   ['liner', 'Starlight', 'Meridian Crown', 'Port Helios'],
   ['commuter', 'Swift', 'Port Helios', 'Pelagos Heights'],
 ];
-const science: readonly Service[] = [
-  ['supply', 'Winter Stores', 'Boreal Survey', 'Boreal Haven'],
-  ['science', 'Aurora', 'Hoarfrost Survey', 'Boreal Reach'],
-  ['probe', 'Ice Echo', 'Boreal', 'Hoarfrost'],
-  ['inspection', 'Prism', 'Boreal Reach', 'Boreal Survey'],
-];
 const freight: readonly Service[] = [
   ['freighter', 'Iron Meridian', 'Slag Survey', 'Sirocco Survey'],
   ['tanker', 'Rift Carrier', 'Sirocco Haven', 'Slag Survey'],
@@ -118,17 +111,6 @@ const manta: OrbitalGate[] = mantaGates.map(({ x, z, side }, i) => ({
   timing: [46, 16, 10, 42, 7, 15, 10, 43],
   services: passenger,
 }));
-const eclipse: OrbitalGate[] = eclipseGates.map((y, i) => ({
-  stationId: eclipseId,
-  id: `S${i + 1}`,
-  position: [eclipseShield.x, y, eclipseDock + 50],
-  bridge: [eclipseShield.x, y, eclipseDock],
-  yaw: 0,
-  offset: i === 0 ? -40 : 380,
-  period: 900,
-  timing: [62, 21, 12, 152, 8, 24, 15, 65],
-  services: science,
-}));
 const foundry: OrbitalGate[] = foundryLocks.map((x, i) => ({
   stationId: foundryId,
   id: `F${i + 1}`,
@@ -145,8 +127,6 @@ export function orbitalGates(stationId: string): readonly OrbitalGate[] {
   switch (stationId) {
     case 'solara-orbital':
       return manta;
-    case 'nivalis-orbital':
-      return eclipse;
     case 'kharon-orbital':
       return foundry;
     default:
@@ -203,11 +183,7 @@ function visit(
     type,
     name,
     flight:
-      (gate.stationId === 'solara-orbital'
-        ? 'MX'
-        : gate.stationId === 'nivalis-orbital'
-          ? 'NV'
-          : 'KF') +
+      (gate.stationId === solaraId ? 'MX' : 'KF') +
       (100 + 100 * index + (((run % 100) + 100) % 100)),
     origin,
     destination,

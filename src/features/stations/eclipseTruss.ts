@@ -1,6 +1,15 @@
 import { Vector3 } from 'three';
 import { eclipseAxis, eclipseShield } from '@/engine/stations/eclipse';
-import { brass, bronze, dark, type EclipseBatch, iron, ivory, shell, turn } from './eclipseParts';
+import {
+  brass,
+  bronze,
+  coupling,
+  dark,
+  type EclipseBatch,
+  iron,
+  ivory,
+  shell,
+} from './eclipseParts';
 import type { Point } from './terminalGeometry';
 
 // The station's X coordinate measures progress along the optical bench.
@@ -11,8 +20,10 @@ export const trussAxis = new Vector3()
   .normalize();
 const up = new Vector3(0, 0, 1).cross(trussAxis).normalize();
 const side = new Vector3().crossVectors(trussAxis, up);
+
 export const trussStart = 12,
   trussPitch = 96;
+
 const spans = 7;
 const bays = 6;
 const pitch = trussPitch / bays;
@@ -32,16 +43,12 @@ function at(x: number, y = 0, z = 0): Point {
   const [, h, d] = eclipseAxis(x);
   return [x + up.x * y + side.x * z, h + up.y * y + side.y * z, d + up.z * y + side.z * z];
 }
-function polar(x: number, r: number, a: number): Point {
-  return at(x, r * Math.cos(a), r * Math.sin(a));
-}
-
 // Revolve the cross-section with an open centre. The two lips, inset gasket
 // and inner wall all meet on the same loops, including on the far side.
 function collar(k: EclipseBatch, x: number, index: number) {
   k.source('Spine coupling', index);
   const { m, light } = k;
-  const profile = [
+  coupling(m, (dx) => at(x + dx), collarSlices, [
     [-2.7, 9.5, iron],
     [-2.7, 12.1, nickel],
     [-2.1, 12.4, steel],
@@ -51,22 +58,8 @@ function collar(k: EclipseBatch, x: number, index: number) {
     [1.28, 12.4, nickel],
     [2.7, 12.4, steel],
     [2.7, 9.5, dark],
-  ] as const;
-  const slices = collarSlices;
-  for (let i = 0; i < slices; i++) {
-    const a = (turn * i) / slices,
-      b = (turn * (i + 1)) / slices;
-    for (const [j, [dx, r, paint]] of profile.entries()) {
-      const [next, s] = profile[(j + 1) % profile.length] ?? profile[0];
-      m.face(
-        paint,
-        polar(x + dx, r, a),
-        polar(x + dx, r, b),
-        polar(x + next, s, b),
-        polar(x + next, s, a),
-      );
-    }
-  }
+    [-2.7, 9.5, dark],
+  ]);
   for (const [y, z] of corners) {
     m.beam(steel, at(x - 4.2, y, z), at(x + 4.2, y, z), 1.92);
   }
@@ -96,11 +89,22 @@ export function instrumentTruss(k: EclipseBatch) {
     ['rear', 0, -6, 1.33, iron],
   ] as const) {
     k.source('Instrument pipe', id);
-    shell(m, paint, at(-46, y, z), at(end, y, z), r, r, 28);
+    shell(m, paint, at(-46, y, z), at(end, y, z), r, r, z > 0 ? 28 : 14);
     if (id !== 'supply' && id !== 'return') continue;
+    // The lines are only 3.18 m apart. The nuts share a saddle but keep
+    // separate compression seals with clearance between the two rims.
+    coupling(m, (x) => at(x, y, z), 10, [
+      [-44.7, r + 0.26, dark],
+      [-41.5, r + 0.26, nickel],
+      [-41.27, r + 0.29, brass],
+      [-40.1, r + 0.29, nickel],
+      [-39.84, r + 0.12, bronze],
+      [-39.2, r + 0.12, dark],
+      [-39.2, r - 0.02, dark],
+    ]);
     for (let x = trussStart + 2 * pitch; x < end; x += 2 * pitch) {
       if ((x - trussStart) % trussPitch === 0) continue;
-      shell(m, bronze, at(x - 1.6, y, z), at(x + 1.6, y, z), r + 0.19, r + 0.19, 10);
+      shell(m, bronze, at(x - 1.6, y, z), at(x + 1.6, y, z), r + 0.19, r + 0.19, 8);
     }
   }
   for (let i = 0; i < spans * bays; i++) {
@@ -109,13 +113,17 @@ export function instrumentTruss(k: EclipseBatch) {
     for (const [j, [y, z]] of corners.entries()) {
       const [h, d] = corners[(j + 1) % 4] ?? corners[0];
       const flip = (i + j) % 2;
-      m.beam(
+      // Both ends terminate inside the chords. Omit their hidden caps.
+      shell(
+        m,
         j % 2 ? steel : '#afa596',
         at(x, flip ? y : h, flip ? z : d),
         at(x + pitch, flip ? h : y, flip ? d : z),
-        0.64,
+        0.45,
+        0.45,
+        4,
       );
-      if (i % 2 === 0 && j !== 0) m.beam(iron, at(x, y, z), at(x, h, d), 0.83);
+      if (i % 2 === 0 && j !== 0) shell(m, iron, at(x, y, z), at(x, h, d), 0.56, 0.56, 4);
     }
     if (i % 2 === 0) {
       m.beam(steel, at(x, -7.95, 7), at(x, 7.95, 7), 1.17);
@@ -132,10 +140,48 @@ export function instrumentTruss(k: EclipseBatch) {
   for (let i = 0; i <= spans; i++) collar(k, trussStart + i * trussPitch, i);
 
   k.source('Instrument adapter', 'receiver');
-  shell(m, iron, at(-47), at(trussStart), 8.6, 8.6, 20, true);
+  receiver(k);
   shell(m, dark, at(3), at(11), 10.85, 10.85, 20, true);
   shell(m, brass, at(5), at(6), 11, 11, 20);
   shieldAdapter(k);
+}
+
+function receiver({ m }: EclipseBatch) {
+  // Seat the drum in the tapered nose, with a recessed seal behind the
+  // polished shoulder. The stays land on the outer part of the taper.
+  coupling(m, at, 24, [
+    [-44.6, 12.34, steel],
+    [-43.25, 12.34, nickel],
+    [-42.8, 11.9, iron],
+    [-42.8, 10.1, dark],
+    [-42.2, 9.8, dark],
+    [-40.85, 9.8, brass],
+    [-40.55, 10.07, nickel],
+    [-39.4, 10.07, steel],
+    [-38.4, 8.6, iron],
+    [3.1, 8.6, iron],
+  ]);
+  for (const [y, z] of corners) {
+    coupling(m, (x) => at(x, y, z), 8, [
+      [-43.12, 1.48, iron],
+      [-42.12, 1.48, steel],
+      [-41.6, 1.16, brass],
+      [-40.2, 1.16, nickel],
+      [-39.92, 0.88, dark],
+      [-39.04, 0.88, steel],
+      [-38.8, 0.57, dark],
+    ]);
+  }
+  for (const d of [-1, 1]) {
+    m.box(iron, ...at(-42.28, 0.25, 10.1 * d), 1.46, 8.35, 2.4);
+    for (const y of [-3.32, 3.8]) {
+      m.box(brass, ...at(-41.49, y, 10.43 * d), 0.42, 0.68, 0.68);
+    }
+    for (const y of [-1, 1]) {
+      m.beam(steel, at(-43, 11.44 * y, 3.2 * d), at(-38.3, 8.06 * y, 2.46 * d), 0.85, 1.08);
+      m.box(brass, ...at(-42.68, 11.35 * y, 1.55 * d), 0.51, 0.59, 0.59);
+    }
+  }
 }
 
 function shieldAdapter(k: EclipseBatch) {

@@ -1,22 +1,28 @@
-import { eclipseRoom, keel, liftGallery, orrerySide } from '@/engine/stations/eclipse';
+import {
+  arrivals,
+  eclipseDeck,
+  eclipseRoom,
+  listeningDome,
+  orrerySide,
+  structuralPod,
+} from '@/engine/stations/eclipse';
 import { amber, brass, bronze, dark, type EclipseBatch, iron, ivory } from './eclipseParts';
 
 // Each bay is cut from both the cylindrical skin and the pressure liner.
-// The aft bank clears the copper reflector mounting on the structural tube.
 export const orreryBays = [-28, -15] as const;
 export const structuralBays = [-29, -15, 15, 31] as const;
 export const bayHalf = 4.6;
 const floor = eclipseRoom[1];
-const X = keel.mastX;
-const Z = keel.mastZ;
+const X = eclipseDeck.mastX;
+const Z = eclipseDeck.mastZ;
 
 export function sideWindows(k: EclipseBatch, pod: boolean, radius: number) {
   const { m, light, glass } = k;
   const banks = pod ? orreryBays : structuralBays;
-  const side = pod ? orrerySide : liftGallery.side;
+  const side = pod ? orrerySide : structuralPod.side;
   const outer = radius + 0.13;
   const depth = outer - side;
-  const end = pod ? -3 : liftGallery.end;
+  const end = pod ? -3 : structuralPod.end;
   for (const d of [-1, 1]) {
     const z = (r: number) => (pod ? eclipseRoom[2] : Z) + d * r;
     const liner = (a: number, b: number) => {
@@ -30,13 +36,20 @@ export function sideWindows(k: EclipseBatch, pod: boolean, radius: number) {
         light.pane(amber, x, floor + 2.18, z(side - 0.12), 0.21, 1.49, -d);
       }
     };
-    let start = pod ? -39 : -liftGallery.end;
+    let start = pod ? -39 : -structuralPod.end;
     for (const centre of banks) {
-      k.source(pod ? 'Orrery side windows' : 'Lift gallery windows', `${centre}-${d}`);
+      k.source(pod ? 'Orrery side windows' : 'Structural pod windows', `${centre}-${d}`);
       if (!pod && d > 0 && start < 0 && centre > 0) {
         liner(start, -2.62);
         start = 2.62;
       }
+      if (!pod && d < 0)
+        for (const gate of arrivals.gates) {
+          if (gate > start && gate < centre - bayHalf) {
+            liner(start, gate - arrivals.halfDoor);
+            start = gate + arrivals.halfDoor;
+          }
+        }
       liner(start, centre - bayHalf);
       start = centre + bayHalf;
       const x = X + centre;
@@ -87,41 +100,42 @@ export function sideWindows(k: EclipseBatch, pod: boolean, radius: number) {
   }
 }
 
-export function liftGalleryInterior(k: EclipseBatch) {
+export function structuralInterior(k: EclipseBatch) {
   const { m, light } = k;
-  const { end, side, core } = liftGallery;
-  k.source('Lift gallery', 'deck');
-  m.box('#554c48', X, floor - 0.09, Z + (3 + side) / 2, 2 * end, 0.18, side - 3);
+  const { end, side } = structuralPod;
+  k.source('Structural pod', 'deck');
+  m.box('#554c48', X, floor - 0.09, Z, 2 * end, 0.18, 2 * side);
   m.box(iron, X, floor + 6.53, Z, 2 * end, 0.16, 2 * side);
-  m.box(iron, X, floor + 3.2, Z - (side + 3) / 2, core * 2, 6.4, side - 3);
-  m.box(bronze, X, floor + 5.22, Z, core * 2, 2.46, 6);
   for (const d of [-1, 1]) {
-    m.box(
-      '#554c48',
-      X + (d * (end + core)) / 2,
-      floor - 0.09,
-      Z + (3 - side) / 2,
-      end - core,
-      0.18,
-      side + 3,
-    );
-    m.box(iron, X + d * end, floor + 3.25, Z, 0.2, 6.5, 2 * side);
+    if (d > 0) m.box(iron, X + end, floor + 3.25, Z, 0.2, 6.5, 2 * side);
+    else
+      for (const s of [-1, 1])
+        m.box(
+          iron,
+          X - end,
+          floor + 3.25,
+          Z + (s * (side + listeningDome.passage)) / 2,
+          0.2,
+          6.5,
+          side - listeningDome.passage,
+        );
     m.box(brass, X + d * 2.35, floor + 0.008, Z + 7.7, 0.089, 0.016, side - 3);
     for (const z of [-9.7, 9.7]) {
       m.box(brass, X + d * 21, floor + 0.007, Z + z, 33.8, 0.014, 0.07);
       m.box(iron, X + d * 21, floor + 0.007, Z + z * 0.97, 33.8, 0.014, 0.14);
     }
-    for (const z of [-8, 0, 8]) {
+    for (const z of d > 0 ? [-8, 0, 8] : [-8, 8]) {
       light.box(amber, X + d * (end - 0.12), floor + 2.75, Z + z, 0.06, 3.24, 0.11);
     }
     for (const offset of [7, 23, 37]) {
       const x = X + d * offset;
       m.box(bronze, x, floor + 6.23, Z, 0.54, 0.56, 2 * side);
       light.box(amber, x, floor + 5.93, Z, 0.19, 0.05, 2 * side - 1);
-      for (const s of [-1, 1]) m.box(brass, x, floor + 3, Z + s * (side - 0.11), 0.36, 6, 0.22);
+      for (const s of offset === 23 ? [1] : [-1, 1])
+        m.box(brass, x, floor + 3, Z + s * (side - 0.11), 0.36, 6, 0.22);
     }
   }
-  // The head of the bridge is open all the way to the lift door.
+  // The head of the bridge is open all the way to the central arrival gate.
   for (const d of [-1, 1]) {
     m.box(bronze, X + d * 2.72, floor + 2.03, Z + side, 0.24, 4.06, 0.49);
     light.box(amber, X + d * 2.72, floor + 2.03, Z + side - 0.26, 0.09, 3.9, 0.05);

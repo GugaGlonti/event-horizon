@@ -477,8 +477,10 @@ Choose a destination on the walking minimap for directions. At Rime, open the
 weather seal with **E** first. Return to your ship and press **F** to board.
 Other pilots' berths stay reserved.
 
-At Solara Orbital, Nivalis Observatory and Kharon Refinery, the east and west
-berths have enclosed walks to the same public rooms as the central berth.
+At Nivalis Observatory, walk aft along the open landing arm into the glazed
+arrivals gallery. Follow the centre line across the structural pod and bridge
+to reach the orrery. All three berths share this level. At Solara Orbital and
+Kharon Refinery, enclosed walks lead from the berths to the public rooms.
 Smaller orbital stations have a shared exchange. The civilian gates are for
 scheduled traffic. On a surface pad, check your suit before stepping outside.
 The public apron leads down to local terrain. For the larger terminals and

@@ -15,9 +15,10 @@ import {
 import type { Point, PortBatch } from './terminalGeometry';
 
 function globe(m: PortBatch, c: string, x: number, y: number, z: number, r: number) {
-  for (let i = 0; i < 8; i++) {
-    const a = (turn * (i - 4)) / 16,
-      b = a + turn / 16;
+  const n = r < 0.1 ? 8 : 16;
+  for (let i = 0; i < n / 2; i++) {
+    const a = turn * (i / n - 0.25),
+      b = a + turn / n;
     shell(
       m,
       c,
@@ -25,7 +26,7 @@ function globe(m: PortBatch, c: string, x: number, y: number, z: number, r: numb
       [x, y + r * Math.sin(b), z],
       Math.max(0.00001, r * Math.cos(a)),
       Math.max(0.00001, r * Math.cos(b)),
-      16,
+      n,
     );
   }
 }
@@ -43,7 +44,7 @@ function orrery(k: EclipseBatch) {
     [1.25, 0.331, bronze],
     [1.3, 0.24, brass],
   ] as const) {
-    m.drum(c, x, z, h, h + 0.066, r, r, 32);
+    m.drum(c, x, z, h, h + 0.066, r, r, 24);
   }
   m.drum(brass, x, z, 1.31, 1.925, 0.058, 0.043, 18);
   for (let i = 0; i < 6; i++)
@@ -75,6 +76,20 @@ function orrery(k: EclipseBatch) {
   }
 }
 
+// Printed ink and phosphor traces need a single strip on their local plane.
+function stroke(m: PortBatch, c: string, a: Point, b: Point, w: number, vertical = false) {
+  const u = vertical ? 1 : 0,
+    dx = b[u] - a[u],
+    dz = b[2] - a[2];
+  const scale = (w * 0.5) / Math.hypot(dx, dz);
+  const edge = (p: Point, k: number): Point => {
+    const v: Point = [...p];
+    v[u] -= k * dz * scale;
+    v[2] += k * dx * scale;
+    return v;
+  };
+  m.face(c, edge(a, -1), edge(a, 1), edge(b, 1), edge(b, -1));
+}
 function notebook(k: EclipseBatch) {
   const { m } = k;
   k.source('Astronomer’s log', 'folio');
@@ -99,15 +114,15 @@ function notebook(k: EclipseBatch) {
     }
     for (let j = 0; j < 9; j++) {
       const a = -0.222 + j * 0.021;
-      m.beam('#82715a', page(0.8, a, 0.004), page(6.7 + 0.51 * Math.sin(j), a, 0.012), 0.0025);
+      stroke(m, '#82715a', page(0.8, a, 0.004), page(6.7 + 0.51 * Math.sin(j), a, 0.012), 0.0025);
     }
     const at = (i: number, r: number) =>
       page(3.9 + (Math.cos(i) * r) / 0.054, 0.116 + Math.sin(i) * r, 0.006);
     for (let j = 0; j < 28; j++) {
       const a = (turn * j) / 28;
-      m.beam('#795939', at(a, 0.075), at(a + turn / 28, 0.075), 0.0032);
-      if (d < 0) m.beam(bronze, at(a, 0.082), at(a, 0.12 + 0.008 * Math.cos(j)), 0.002);
-      else m.beam('#8f704f', at(a, 0.108), at(a + turn / 28, 0.108), 0.0028);
+      stroke(m, '#795939', at(a, 0.075), at(a + turn / 28, 0.075), 0.0032);
+      if (d < 0) stroke(m, bronze, at(a, 0.082), at(a, 0.12 + 0.008 * Math.cos(j)), 0.002);
+      else stroke(m, '#8f704f', at(a, 0.108), at(a + turn / 28, 0.108), 0.0028);
     }
   }
   m.beam(dark, [8.15, 1, 1.054], [8.576, 1, 1.199], 0.026);
@@ -150,12 +165,12 @@ function crt(k: EclipseBatch, x: number, y: number, z: number, dial: boolean) {
       const a = (turn * (i + 3)) / 52,
         b = a + turn / 52;
       const at = (t: number, r: number) => q(Math.cos(t) * r, Math.sin(t) * r - 0.054);
-      light.beam(amber, at(a, 0.139), at(b, 0.139), 0.008);
-      light.beam('#ce7c28', at(a, 0.143), at(a, 0.19 + 0.038 * Math.cos(i)), 0.0031);
+      stroke(light, amber, at(a, 0.139), at(b, 0.139), 0.008, true);
+      stroke(light, '#ce7c28', at(a, 0.143), at(a, 0.19 + 0.038 * Math.cos(i)), 0.0031, true);
     } else {
       const peak = (j: number) =>
         0.056 + 0.17 * Math.max(Math.sin(j * 1.6), 0) ** 8 + 0.02 * Math.sin(j * 7);
-      light.beam(amber, q(u, peak(i)), q(u + 0.018, peak(i + 1)), 0.005);
+      stroke(light, amber, q(u, peak(i)), q(u + 0.018, peak(i + 1)), 0.005, true);
     }
   }
   for (let i = 0; i < 4; i++) {
@@ -228,8 +243,8 @@ export function instruments(k: EclipseBatch) {
     for (let j = 0; j < 5; j++) {
       const xx = x - 1 + 0.5 * j;
       // Open-backed bezels sit flush against the cabinet.
-      shell(m, brass, [xx, 1.976, 4.044], [xx, 1.976, 4.004], 0.19, 0.153);
-      shell(m, ivory, [xx, 1.976, 4.004], [xx, 1.976, 4.003], 0.153, 0);
+      shell(m, brass, [xx, 1.976, 4.044], [xx, 1.976, 4.004], 0.19, 0.153, 12);
+      shell(m, ivory, [xx, 1.976, 4.004], [xx, 1.976, 4.003], 0.153, 0, 12);
       m.beam(dark, [xx, 1.976, 3.994], [xx + 0.1 * Math.sin(i + j), 2.079, 3.994], 0.013);
       for (let n = 0; n < 11; n++) {
         const a = (n - 5) * 0.381;

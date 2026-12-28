@@ -222,15 +222,6 @@ export function installedSource(id: string, part: string): Source {
   if (id === 'rimeVertical/Lift shaft') return lift('Rime Survey', 'Shaft');
   if (id === 'rimeVertical/Cabin') return lift('Rime Survey', 'Cabin');
   if (id === 'rimeVertical/Gate') return lift('Rime Survey', 'Gate', 2);
-  if (id.startsWith('eclipseGeometry/Observatory lift#')) {
-    const model = new Map([
-      ['guides', 'Shaft'],
-      ['cabin', 'Cabin'],
-      ['lower', 'Lower door'],
-      ['upper', 'Upper door'],
-    ]).get(id.split('#')[1] ?? '');
-    if (model) return lift('Nivalis Observatory', model);
-  }
   const kit = id.startsWith('passengerParts/') ? '01' : id.startsWith('medical/') ? '14' : null;
   return kit && family
     ? kitSource(

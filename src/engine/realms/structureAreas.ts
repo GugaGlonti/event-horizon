@@ -50,13 +50,13 @@ function stationAreas(site: Site, boxes: readonly StationBox[]): Scope[] {
     find(landing),
     find('Berth walkway'),
     find('Pad access'),
-    find('Boarding gallery'),
+    find(survey ? 'Arrivals gallery' : 'Boarding gallery'),
   ]);
   if (survey) {
     add('berths', 'dock', 'External berths', [
       find('Survey pads'),
-      find('Lower keel'),
-      find('Radial deck'),
+      find('Arrival gates'),
+      find('W deck'),
       view('Berth overview', [25, 109, 265], [0, -4, -27], 48),
     ]);
     add('observatory', 'all', 'Observation chamber', [
@@ -67,28 +67,41 @@ function stationAreas(site: Site, boxes: readonly StationBox[]): Scope[] {
       find('Aft exterior'),
       find('Pod axis'),
       find('Orrery side windows'),
-      find('Lift gallery windows'),
+      find('Structural pod windows'),
       find('Orrery glazing'),
       find('Structural glazing'),
-      find('Lift gallery'),
+      find('Structural pod'),
       find('Orrery gallery'),
+      find('Crew lounge'),
+      find('Galley and mess'),
+      find('Flight consoles'),
+      find('Optics bench'),
+      find('Plate archive'),
+      find('Listening dome'),
+      find('Signal plotter'),
+      find('Receiver desk'),
+      find('Dome glazing'),
+      find('Dome passage'),
+      find('Dome walk'),
+      find('Window seat'),
       room,
       entrance,
     ]);
-    add('shield', 'all', 'Occulting disc', [find('Occulting disc'), approach]);
-    add('spine', 'all', 'Instrument spine', [find('Instrument spine'), find('Observation pod')]);
-    add('service', 'all', 'Service modules', [
-      view('Service overview', [558, 131, 404], [879, 92, 136], 39),
+    add('shield', 'all', 'Occulting disc', [find('Occulting disc'), find('Rim detail'), approach]);
+    add('spine', 'all', 'Instrument spine', [
+      find('Instrument spine'),
+      find('Spine detail'),
+      find('Observation pod'),
     ]);
   } else {
     add('exterior', 'all', 'Asteroid refinery', [approach, find('Ore crane')]);
     add('hall', 'all', 'Canteen & crane gallery', [room, entrance, find('Upper catwalk')]);
+    add('traffic', 'all', 'Station operations', [
+      ...site.views.filter((v) => v.eventTime !== undefined),
+      approach,
+      room,
+    ]);
   }
-  add('traffic', 'all', 'Station operations', [
-    ...site.views.filter((v) => v.eventTime !== undefined),
-    approach,
-    room,
-  ]);
   // Use the construction section on the real flight shape. Never infer which
   // level or wing owns a box from its height or an axis-aligned footprint.
   for (const area of areas) {

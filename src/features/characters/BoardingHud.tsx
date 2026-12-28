@@ -152,8 +152,6 @@ function walkingHint(visit: HangarVisit) {
   const { station, room } = visit;
   if (visit.access.inReach) return 'Ship · In reach';
   if (visit.outdoors?.roaming) return '';
-  if (station?.eclipseLift && room === 'Observatory lift')
-    return 'Automatic lift · Exit when the doors reopen';
   if (station?.mantaLifts)
     return room.startsWith('Lift ')
       ? 'Stay inside · Exit through the opposite doors'

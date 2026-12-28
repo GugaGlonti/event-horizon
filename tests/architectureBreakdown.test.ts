@@ -102,7 +102,11 @@ describe('Architectural inventory', () => {
       expect(
         scoped(rows, areas, room).some((r) => r.bounds.containsPoint(new Vector3(...view.eye))),
       ).toBe(true);
-      if (site.id !== 'orbital') expect(rows.some((r) => r.kit?.id === '20')).toBe(true);
+      if (site.id === 'eclipse') {
+        const spine = rows.filter((row) => row.area === 'spine');
+        expect(spine.filter((row) => row.family === 'Spine coupling')).toHaveLength(8);
+        expect(spine.some((row) => /solar|array|power boom/i.test(row.family))).toBe(false);
+      } else if (site.id !== 'orbital') expect(rows.some((r) => r.kit?.id === '20')).toBe(true);
     },
   );
   it.each(sites.filter((site) => site.station.walkways?.design === 'exchange'))(

@@ -1,9 +1,11 @@
 import {
+  arrivals,
+  eclipseDeck,
+  eclipseFlangeX,
   eclipseRoom,
   eclipseShield,
-  keel,
-  liftGallery,
   orreryEndX,
+  structuralPod,
 } from '@/engine/stations/eclipse';
 import {
   amber,
@@ -19,31 +21,32 @@ import {
 } from './eclipseParts';
 import {
   bayHalf,
-  liftGalleryInterior,
   orreryBays,
   sideWindows,
   structuralBays,
+  structuralInterior,
 } from './eclipseWindows';
 import type { Point } from './terminalGeometry';
 
-const { mastX: X, mastZ: Z, roomZ } = keel;
+const { mastX: X, mastZ: Z, roomZ } = eclipseDeck;
 const Y = eclipseShield.y;
 const floor = eclipseRoom[1];
 const skin = '#cfbea4';
 
 // Cut the access bays out of the pressure hull itself. The bridge and
-// elevator sleeves pass through these openings, including their collars.
+// arrivals sleeves pass through these openings, including their collars.
 function barrel(k: EclipseBatch, pod: boolean) {
   const { m } = k;
   const z = pod ? eclipseRoom[2] : Z;
   const at = (x: number): Point => [X + x, Y, z];
   const r = pod ? 8.15 : 14;
   const end = pod ? 19.7 : 43;
-  const cap = pod ? orreryEndX(end, true) : -44;
+  const cap = pod ? orreryEndX(end, true) : eclipseFlangeX - X;
   k.source(pod ? 'Orrery pod' : 'Structural tube', 'hull');
   const ring = (a: number, b: number, r0: number, r1: number, c: string) =>
     shell(m, c, at(a), at(b), r0, r1, 40);
   const banks = pod ? orreryBays : structuralBays;
+  const entrances = [...banks, ...arrivals.gates].sort((a, b) => a - b);
   const p = (x: number, a: number): Point => [X + x, Y + r * Math.cos(a), z + r * Math.sin(a)];
   for (let i = 0; i < 40; i++) {
     const a = (turn * i) / 40,
@@ -55,10 +58,11 @@ function barrel(k: EclipseBatch, pod: boolean) {
       // Split only the facets spanning the windows, keeping the curved
       // skin above and below each row continuous.
       if (h < 0 && h * r > -4) {
-        for (const centre of banks) {
+        for (const centre of !pod && s < 0 ? entrances : banks) {
           if (centre < start || centre > finish) continue;
-          m.face(skin, p(left, a), p(left, b), p(centre - bayHalf, b), p(centre - bayHalf, a));
-          left = centre + bayHalf;
+          const half = arrivals.gates.some((g) => g === centre) ? arrivals.halfDoor : bayHalf;
+          m.face(skin, p(left, a), p(left, b), p(centre - half, b), p(centre - half, a));
+          left = centre + half;
         }
       }
       m.face(skin, p(left, a), p(left, b), p(finish, b), p(finish, a));
@@ -66,10 +70,9 @@ function barrel(k: EclipseBatch, pod: boolean) {
     skinStrip(cap, -5);
     skinStrip(5, end);
     const passage = (pod ? s < 0 : s > 0) && r * h > -6.2 && r * h < 2.4;
-    const shaft = !pod && h < 0 && Math.abs(r * s) < 5;
-    if (!passage && !shaft) m.face(skin, p(-5, a), p(-5, b), p(5, b), p(5, a));
+    if (!passage) skinStrip(-5, 5);
   }
-  for (const x of pod ? [-34, -22, -7, 7, 16] : [-40, -23, -7, 7, 23, 39]) {
+  for (const x of pod ? [-34, -22, -7, 7, 16] : [-40, -7, 7, 39]) {
     ring(x - 1, x + 1, r + 0.34, r + 0.34, bronze);
     ring(x - 1.3, x - 1, r, r + 0.34, iron);
     ring(x + 1, x + 1.3, r + 0.34, r, iron);
@@ -79,7 +82,17 @@ function barrel(k: EclipseBatch, pod: boolean) {
   sideWindows(k, pod, r);
   for (const d of [-1, 1]) {
     const pipe = (x: number): Point => [X + x, Y + r * 0.8, z + d * r * 0.62];
-    shell(m, brass, pipe(cap), pipe(end), 0.31, 0.31, 10, true);
+    shell(m, brass, pipe(cap), pipe(end), 0.31, 0.31, 10, pod);
+    if (!pod) {
+      // Terminate both surface runs at the shoulders of the two joints.
+      for (const [x, sign] of [
+        [cap, 1],
+        [end, -1],
+      ] as const) {
+        shell(m, iron, pipe(x - sign * 0.12), pipe(x + sign * 1.08), 0.61, 0.61, 6, true);
+        shell(m, gold, pipe(x + sign * 0.8), pipe(x + sign * 1.46), 0.64, 0.3, 6);
+      }
+    }
   }
   if (pod) {
     for (const aft of [false, true]) {
@@ -99,7 +112,7 @@ function bridge(k: EclipseBatch) {
   const { m, light, glass } = k;
   const at = (z: number): Point => [X, floor + 1.92, Z + z];
   k.source('Transfer bridge', 'gallery');
-  const start = liftGallery.side,
+  const start = structuralPod.side,
     end = roomZ - 5.8;
   const length = end - start,
     mid = Z + (start + end) / 2;
@@ -149,6 +162,6 @@ function bridge(k: EclipseBatch) {
 export function eclipseTubes(k: EclipseBatch) {
   barrel(k, false);
   barrel(k, true);
-  liftGalleryInterior(k);
+  structuralInterior(k);
   bridge(k);
 }

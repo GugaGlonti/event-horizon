@@ -10,7 +10,6 @@ import { createFleet } from '@/engine/fleet/fleetOperations';
 import { activeShip } from '@/engine/fleet/shipFit';
 import { bodyRotation, surfaceDirection, tangentFrame } from '@/engine/planetary/coordinates';
 import { terrainNormal } from '@/engine/planetary/terrain';
-import { eclipseLevel } from '@/engine/stations/eclipse';
 import { offlineFleetKey, PilotFleet } from '@/features/fleet/PilotFleet';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { useCombatStore } from '@/stores/combatStore';
@@ -669,7 +668,7 @@ describe('Solo Main pilot', () => {
 
   it.each([
     ['orbital', 0, 40 - surveyDeckY],
-    ['eclipse', orbitalHalls.eclipse.roomZ, eclipseLevel - surveyDeckY],
+    ['eclipse', orbitalHalls.eclipse.roomZ, 0],
     ['foundry', -88.5, 0],
     ['foundry', -88.5, 4.5],
   ] as const)('resumes %s at z=%s on level %s with the original berth', (site, z, level) => {

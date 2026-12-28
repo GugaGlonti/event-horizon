@@ -77,8 +77,8 @@ Choose **Noclip** for a free camera or **Flight** to pilot a Peregrine from the 
 Press **Tab** to take off. [Landing Spots](docs/structure-laboratory.md#landing-spots)
 lets you test an approach, exit and reboarding with any fleet hull, on the real port
 or on an empty inspection grid. In [Kit 26 · Elevators](docs/structure-laboratory.md#kit-26--elevators),
-configure a cabin or choose **Vertical Access**, **Cargo**, **Solara Orbital**,
-**Nivalis Observatory** or **Rime Survey** in **Layout**, then enter **Explore on foot** to ride it.
+configure a cabin or choose **Vertical Access**, **Cargo**, **Solara Orbital**
+or **Rime Survey** in **Layout**, then enter **Explore on foot** to ride it.
 
 ## Controls
 

@@ -80,11 +80,9 @@ export function SiteLayout({
                 {l
                   ? site.id === 'orbital'
                     ? 'Observation galleries'
-                    : site.id === 'eclipse'
-                      ? 'Orrery pod'
-                      : catwalk
-                        ? 'Catwalk · +4.5 m'
-                        : 'Relay · +12 m'
+                    : catwalk
+                      ? 'Catwalk · +4.5 m'
+                      : 'Relay · +12 m'
                   : 'Main deck'}
               </button>
             ))}

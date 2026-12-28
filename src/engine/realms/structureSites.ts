@@ -2,7 +2,7 @@ import { berthAccess } from '@/engine/characters/berthAccess';
 import { type DeckAnchor, ShipBoarding } from '@/engine/characters/peregrineBoarding';
 import { type PortSite, walkingPorts } from '@/engine/characters/walkingPorts';
 import type { UrbanPlan } from '@/engine/planetary/urbanPlan';
-import { eclipseLevel, eclipseRoom, eclipseShield, keel } from '@/engine/stations/eclipse';
+import { eclipseDeck, eclipseRoom, eclipseShield } from '@/engine/stations/eclipse';
 import { orbitalGates } from '@/engine/stations/orbitalTraffic';
 import { stationExtent } from '@/engine/stations/stationGeometry';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
@@ -44,19 +44,17 @@ export interface Site extends SiteBookmarks {
 export function view(name: string, eye: Position3, target: Position3, fov = 46): Viewpoint {
   return { name, eye, target, fov };
 }
-// Start the disposable simulation at the actual next service. Eclipse's
-// first gate alternates supply and inspection runs every other cycle.
-function operations(
-  site: 'eclipse' | 'foundry',
+// Start the disposable simulation at the next Foundry service.
+function foundryOperation(
   name: string,
   eye: Position3,
   target: Position3,
   fov: number,
   lead: number,
 ) {
-  const gate = orbitalGates(walkingPorts[site].station)[0];
+  const gate = orbitalGates(walkingPorts.foundry.station)[0];
   if (!gate) throw Error('Missing civilian gate');
-  const contact = gate.offset + gate.period * (site === 'eclipse' ? 2 : 1);
+  const contact = gate.offset + gate.period;
   return { ...view(name, eye, target, fov), eventTime: contact - lead };
 }
 
@@ -70,7 +68,7 @@ function listeningPost(name: string, id: string, level = 0): Viewpoint {
 }
 function interior(name: string, site: keyof typeof stationVisits): Viewpoint {
   const { id, walkingStart } = stationVisits[site];
-  return { name, anchor: walkingStart, startId: id, level: site === 'eclipse' ? 1 : 0 };
+  return { name, anchor: walkingStart, startId: id, level: 0 };
 }
 const gallery = walk('Boarding gallery', 19.8, -23);
 // The same supported exit anchor and orbit as a fresh Peregrine disembarkation.
@@ -83,10 +81,12 @@ const lounge = walk('Pad access', 17.5, -5.7, Math.PI);
 const apron = walk('Public apron', 18, 24, Math.PI);
 // Convert station-frame cameras to the same berth frame as the walkable deck.
 const eclipseView = (x: number, y: number, z: number): Position3 => [
-  x - keel.x,
-  y - keel.y,
-  z - keel.z,
+  x - eclipseDeck.x,
+  y - eclipseDeck.y,
+  z - eclipseDeck.z,
 ];
+const podView = (x: number, y: number, z: number) =>
+  eclipseView(eclipseDeck.mastX + x, eclipseRoom[1] + y, eclipseDeck.mastZ + z);
 const authoredBookmarks: (SiteBookmarks & { id: PortSite })[] = [
   {
     id: 'helios',
@@ -169,31 +169,17 @@ const authoredBookmarks: (SiteBookmarks & { id: PortSite })[] = [
         47,
       ),
       view('Occulting disc', eclipseView(191, 5, 23), eclipseView(770, -30, -8), 45),
-      view('Instrument spine', eclipseView(276, 88, 319), eclipseView(405, -30, -8), 59),
+      view('Instrument spine', eclipseView(232, 126, 414), eclipseView(300, -30, -8), 52),
       { ...pad, name: 'Survey berth' },
-      walk('Berth walkway', -3.6, -13.1, 0),
-      walk('Pad access', 4.8, -12, Math.PI),
-      walk('Boarding gallery', 4, -75, 0.4),
-      operations(
-        'eclipse',
-        'Orrery · supply run',
-        eclipseView(eclipseRoom[0] + 13, eclipseRoom[1] + 1.68, eclipseRoom[2] - 1.4),
-        eclipseView(760, 4, 237),
-        35,
-        11,
-      ),
-      operations(
-        'eclipse',
-        'Shield · docking',
-        eclipseView(320, 0, 516),
-        eclipseView(770, 12, 223),
-        33,
-        14,
-      ),
+      walk('Berth walkway', 3, 12, Math.PI),
+      walk('Pad access', 0, 38, Math.PI),
+      walk('Arrivals gallery', 0, 53, Math.PI),
+      view('Rim detail', eclipseView(581, -30, 196), eclipseView(770, -30, 196), 43),
+      view('Spine detail', eclipseView(554, 31, 71), eclipseView(588, -30, -8), 46),
       view('Observation pod', eclipseView(-294, -5, 138), eclipseView(-149, -24, -4), 32),
-      view('Survey pads', [0, 133, 264], [0, 8, -keel.berth + 17], 21),
-      view('Lower keel', [0, 184, 448], [0, 53, -keel.berth], 22),
-      view('Radial deck', [0, 58, -keel.berth + 28.6], [0, 0, -keel.berth + 28.5], 116),
+      view('Survey pads', podView(48, 88, 54), podView(0, 0, -49), 46),
+      view('Arrival gates', podView(-56, 65, -143), podView(0, 0, -49), 54),
+      view('W deck', podView(0, 176, -17.9), podView(0, 0, -18), 56),
       view('Parallel tubes', eclipseView(38, 112, 148), eclipseView(-88, -37, 13), 38),
       view('Transfer bridge', eclipseView(-89, -32.6, 1), eclipseView(-89, -32, 44), 60),
       view('Orrery table', eclipseView(-85, -32.36, 43.45), eclipseView(-72, -31.25, 44.4), 47),
@@ -211,11 +197,28 @@ const authoredBookmarks: (SiteBookmarks & { id: PortSite })[] = [
         eclipseView(-104, -31.92, 52),
         50,
       ),
-      view('Lift gallery windows', eclipseView(-103, -32.45, -1), eclipseView(-104, -31.92, 6), 51),
+      view(
+        'Structural pod windows',
+        eclipseView(-103, -32.45, -1),
+        eclipseView(-104, -31.92, 6),
+        51,
+      ),
       view('Orrery glazing', eclipseView(-107, -31.37, 63), eclipseView(-104, -31.91, 52), 35),
       view('Structural glazing', eclipseView(-72, -31.71, -34), eclipseView(-74, -31.9, -22), 34),
-      walk('Lift gallery', -15, 10.1 - keel.berth, Math.PI, 1),
-      walk('Orrery gallery', -15, keel.roomZ - keel.berth - 3.25, 0, 1),
+      walk('Structural pod', -15, 10.1 - eclipseDeck.berth, Math.PI, 0),
+      walk('Orrery gallery', -15, eclipseDeck.roomZ - eclipseDeck.berth - 3.25, 0, 0),
+      view('Crew lounge', podView(-9, 3.54, 6.1), podView(-17, 1, 0), 56),
+      view('Galley and mess', podView(-18.78, 3.35, 3.54), podView(-26, 1, -2), 55),
+      view('Flight consoles', podView(16.8, 4.2, 8.35), podView(17.5, 1.1, -2.36), 61),
+      view('Optics bench', podView(30, 2.38, 1.1), podView(36, 1.36, -0.65), 58),
+      view('Plate archive', podView(-9.5, 2.5, 53.35), podView(-20, 1, 48.5), 53),
+      view('Listening dome', podView(-80, 2.26, 9), podView(-92, 2.85, -1), 66),
+      view('Signal plotter', podView(-78, 10.4, 5), podView(-92, 0, -0.5), 69),
+      view('Receiver desk', podView(-89.5, 2.85, -10), podView(-91, 1.39, -18), 52),
+      view('Dome glazing', podView(-123, 1.59, 1.5), podView(-96, 1.69, 0), 49),
+      view('Dome passage', podView(-33, 1.4, 0), podView(-82, 2.2, 0), 59),
+      walk('Dome walk', -81, -eclipseDeck.berth + 2.5, Math.PI / 2, 0),
+      view('Window seat', podView(-96, 2.55, 13.4), podView(-103, 1.12, 17.53), 55),
     ],
   },
   {
@@ -232,8 +235,8 @@ const authoredBookmarks: (SiteBookmarks & { id: PortSite })[] = [
       walk('Berth walkway', 12.9, 3.8, -0.15),
       lounge,
       gallery,
-      operations('foundry', 'Canteen · loading', [23.6, 0.6, -64.4], [63, 18, -20], 64, -4),
-      operations('foundry', 'Gantry · loading', [22, 38, 150], [86, 30, 26], 63, -4),
+      foundryOperation('Canteen · loading', [23.6, 0.6, -64.4], [63, 18, -20], 64, -4),
+      foundryOperation('Gantry · loading', [22, 38, 150], [86, 30, 26], 63, -4),
     ],
   },
 ];
@@ -317,9 +320,6 @@ export function siteScenario(
       ? { orbitalShade: light === 'Day' ? 0 : light === 'Twilight' ? 0.65 : 0.96 }
       : {}),
     ...(bookmark && 'anchor' in bookmark ? { walkingStart: bookmark.anchor } : {}),
-    ...(site.id === 'eclipse' && bookmark && 'anchor' in bookmark
-      ? { walkingStartY: bookmark.level === 1 ? eclipseLevel : keel.deck }
-      : {}),
   };
 }
 

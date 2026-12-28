@@ -271,7 +271,9 @@ through the final pause. Ask Pip in person and compare the same reading. Run
 
 Open **Assets → Characters**. Test the internal pad starts for Solara Orbital and the East Berth and West Berth
 starts for Nivalis Observatory and Kharon Refinery. Select the public room on the minimap and
-follow the marked turn. Return to the original ship and board with **F**.
+follow the marked turn. At Nivalis, check that the side arms join the central route
+inside the glazed arrivals gallery and that the orrery is on the same level.
+Return to the original ship and board with **F**.
 Check **Vesper Outpost · West Berth** for a standard exchange
 and **Lyra outpost · Pad 1** for a surface ramp. Equip an expedition suit for
 Lyra and test the transition to open terrain and back. These parked starts
@@ -756,7 +758,7 @@ In [Kit 26 · Elevators](../structure-laboratory.md#kit-26--elevators), select
 open, then **1** to return. The `elevators` replay also tests an adjacent exit,
 manual operation and the compact desktop layout. The `station-elevators` replay
 opens each station preset, checks the parts catalogue and rides the automatic
-car to the upper landing at Solara Orbital, Nivalis Observatory and Rime Survey.
+car to the upper landing at Solara Orbital and Rime Survey.
 The `kit-lifts` replay isolates the Vertical Access car and both Cargo finishes,
 then rides each lift up and down using **E**.
 

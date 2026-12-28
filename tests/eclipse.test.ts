@@ -7,34 +7,32 @@ import {
   Vector3 as ThreeVector,
 } from 'three';
 import { expect, it } from 'vitest';
-import { CharacterController, dogs, neutralWalk } from '@/engine/characters/CharacterController';
-import { Concourse } from '@/engine/characters/concourse';
 import { supportAt } from '@/engine/characters/deck';
-import { eclipseApron, toBerth } from '@/engine/characters/eclipseApron';
+import { eclipseAnchor, eclipseApron, toBerth, toHub } from '@/engine/characters/eclipseApron';
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 
 import {
+  armPlan,
   armPoint,
+  armRoot,
   armYaw,
+  arrivals,
   eclipseAxis,
-  eclipseCar,
-  eclipseDock,
-  eclipseDoor,
-  eclipseGates,
+  eclipseCupola,
+  eclipseDeck,
   eclipseId,
-  eclipseLevel,
   eclipsePorts,
   eclipseRoom,
   eclipseShield,
   eclipseSolids,
-  keel,
+  listeningDome,
 } from '@/engine/stations/eclipse';
 import { sweepLocalBox } from '@/engine/stations/stationGeometry';
 import { SYSTEMS } from '@/engine/world/systems';
 import type { Position3 } from '@/engine/world/worldTypes';
 import { eclipseGeometry } from '@/features/stations/eclipseGeometry';
 
-it('protects the three survey berths and both service locks while catching shield impacts', () => {
+it('protects the three survey berths and keeps the rim clear while catching shield impacts', () => {
   const station = SYSTEMS.find((s) => s.id === 'nivalis')?.stations?.find(
     (s) => s.id === eclipseId,
   );
@@ -69,43 +67,42 @@ it('protects the three survey berths and both service locks while catching shiel
   expect(station.ports.map((p) => p.id)).toEqual(['berth-1', 'port-west', 'port-east']);
   for (const p of station.ports) {
     const yaw = armYaw(p.id);
-    const at = (u: number, z: number, h: number) => armPoint(yaw, u, z, h);
-    const radial = new Vector3()
-      .fromArray(p.position)
-      .sub(new Vector3(keel.mastX, keel.y, keel.mastZ));
-    expect(radial.length()).toBeCloseTo(86);
+    const at = (u: number, z: number, h: number) => armPoint(p.id, u, z, h);
+    expect(yaw).toBeCloseTo(
+      p.id === 'port-west' ? Math.PI / 6 : p.id === 'port-east' ? -Math.PI / 6 : 0,
+    );
+    expect(p.position).toEqual(at(0, arrivals.landing, 0));
+    expect(p.position[1] + eclipseDeck.deck).toBeCloseTo(eclipseRoom[1]);
+    const forward = new Vector3(0, 0, -1).applyQuaternion(
+      new Quaternion().fromArray(p.orientation),
+    );
     expect(
-      new Vector3(0, 0, 1).applyQuaternion(new Quaternion().fromArray(p.orientation)).dot(radial),
-    ).toBeCloseTo(86);
-    for (const other of station.ports) {
-      if (other === p) continue;
-      const dir = new Vector3()
-        .fromArray(other.position)
-        .sub(new Vector3(keel.mastX, keel.y, keel.mastZ));
-      expect(dir.normalize().dot(radial.clone().normalize())).toBeCloseTo(-0.5, 10);
-    }
+      new Vector3().fromArray(p.approach).sub(new Vector3().fromArray(p.position)).dot(forward),
+    ).toBeCloseTo(330);
     expect(trace(p.approach, p.position, 8.5)).toBe(false);
     expect(trace(p.position, p.approach, 8.5)).toBe(false);
     const [x, , z] = p.position;
     expect(trace([x, 95, z], p.position, 8.5)).toBe(false);
-    expect(trace(at(0, keel.berth + 330, 40), at(0, keel.berth, 40), 8.5)).toBe(false);
-    expect(trace(at(0, 48, 5), at(0, 48, -6), 1)).toBe(true);
-    expect(trace(at(9.6, keel.berth, 5), at(9.6, keel.berth, -6), 1)).toBe(true);
-    expect(trace(at(22, 48, 5), at(22, 48, -6), 1)).toBe(false);
+    expect(trace(at(0, 25, 5), at(0, 25, -6), 1)).toBe(true);
+    expect(trace(at(12, 35, 5), at(12, 35, -6), 1)).toBe(false);
   }
-  // The mast stays directly under the receiver, with no offset bracket.
-  for (const y of [-62, -84, -106]) {
-    expect(trace([-105, y, -8], [-89, y, -8], 1)).toBe(true);
-    expect(trace([-105, y, 4], [-73, y, 4], 1)).toBe(false);
-  }
+  expect(trace([-89, -160, -8], [-89, -49, -8], 1)).toBe(false);
+  // The full length of the truss is clear on both sides, including the former booms.
+  for (const z of [-35, -58, -93, -122, -162, 19])
+    expect(trace([0, -30, z], [680, -30, z], 8.5)).toBe(false);
+  expect(trace([0, 22, -93], [680, 22, -93], 8.5)).toBe(false);
   expect(trace([0, 10, 110], [0, -36, 110], 8.5)).toBe(false);
-  // The new cupola and upper reflector intercept ships, the old elevated
-  // mounting point is now clear of both the mast and the receiver.
+  // The dome, passage and bolted collar block ships. The neighbouring space
+  // above and beside the former dish is open all the way to the tube.
   expect(trace([-230, -25, 0], [-180, -25, 0], 1.4)).toBe(true);
-  expect(trace([-160, 7, 3], [-120, 7, 3], 1.4)).toBe(true);
+  expect(trace([-146, -30, 20], [-146, -30, -8], 1.4)).toBe(true);
+  expect(trace([-136, -18, 20], [-136, -18, -8], 1.4)).toBe(true);
+  expect(trace([-160, 7, 3], [-120, 7, 3], 1.4)).toBe(false);
+  expect(trace([-150, -30, 18], [-117, -30, 18], 1.4)).toBe(false);
   expect(trace([-220, 14, -8], [-151, 14, -8], 1.4)).toBe(false);
-  for (const y of eclipseGates)
-    expect(trace([770, y, 550], [770, y, eclipseDock + 16], 14.5)).toBe(false);
+  // No locks or connecting bar project beyond the occulting rim.
+  expect(trace([770, 56, 201], [770, -115, 201], 1)).toBe(false);
+  expect(trace([288, -30, 18], [642, -30, 18], 8.5)).toBe(false);
   for (let i = 0; i < 32; i++) {
     const r = i % 2 === 0 ? 187 : 133,
       t = i * 2.39,
@@ -138,7 +135,7 @@ it('keeps the approach corridor open and frames the real shield in the pressuris
     // Look across each tube at pilot and camera height. Each ray must
     // cross the near and far glazing with no hull, liner or trim in the way.
     for (const [centre, radius, banks] of [
-      [keel.mastZ, 14, [-29, -15, 15, 31]],
+      [eclipseDeck.mastZ, 14, [-29, -15, 15, 31]],
       [eclipseRoom[2], 8.15, [-28, -15]],
     ] as const) {
       for (const bank of banks) {
@@ -146,7 +143,7 @@ it('keeps the approach corridor open and frames the real shield in the pressuris
           for (const direction of [-1, 1]) {
             for (const height of [0.72, 1.68, 3.4]) {
               const origin = new ThreeVector(
-                keel.mastX + bank + pane * 2.96,
+                eclipseDeck.mastX + bank + pane * 2.96,
                 eclipseRoom[1] + height,
                 centre - direction * (radius + 0.5),
               );
@@ -198,20 +195,48 @@ it('keeps the approach corridor open and frames the real shield in the pressuris
       const ray = new Raycaster(origin, delta.normalize(), 0, distance);
       expect(ray.intersectObjects(meshes)).toHaveLength(0);
     };
-    for (const port of eclipsePorts) {
-      const yaw = armYaw(port.id);
-      free(armPoint(yaw, 1, keel.berth, -0.85), armPoint(yaw, 1, 18, -0.85));
-      free(armPoint(yaw, 22, 45, 6), armPoint(yaw, 22, 45, -8));
+    for (const z of [-35, -58, -93, -122, -162, 19]) {
+      free([0, -30, z], [680, -30, z]);
+      for (let x = 108; x <= 588; x += 96) free([x, 120, z], [x, -125, z]);
     }
-    const p = (x: number, z: number) => armPoint(0, x, z, -0.85);
-    free(p(0, 18), p(0, 12));
-    free(p(0, 12), p(0, 3.3));
+    for (const port of eclipsePorts) {
+      free(armPoint(port.id, 0, arrivals.landing, -0.85), armPoint(port.id, 0, 0, -0.85));
+      free(armPoint(port.id, 12, 45, 6), armPoint(port.id, 12, 45, -8));
+      const x = eclipseDeck.mastX + armRoot(port.id);
+      for (const h of [0.55, 1.68]) {
+        const y = eclipseRoom[1] + h;
+        free([x, y, eclipseDeck.mastZ + arrivals.front], [x, y, eclipseDeck.mastZ - 11]);
+      }
+    }
     const q = (x: number, z: number): Position3 => [
       eclipseRoom[0] + x,
       eclipseRoom[1] + 0.55,
       eclipseRoom[2] + z,
     ];
-    free(q(0, 3.3 - keel.roomZ), q(0, 0));
+    free(q(0, arrivals.front - eclipseDeck.roomZ), q(0, 0));
+    // The cupola passage is open and every occupied bay is real glass.
+    const { panes, radius } = listeningDome;
+    for (const height of [0.72, 1.68]) {
+      const y = eclipseRoom[1] + height;
+      free(
+        [eclipseDeck.mastX - 31, y, eclipseDeck.mastZ],
+        [eclipseCupola[0] + 7, y, eclipseDeck.mastZ],
+      );
+      for (let i = 1; i < panes; i++) {
+        const a = ((i + 0.12) * 2 * Math.PI) / panes;
+        const axis = new ThreeVector(Math.cos(a), 0, Math.sin(a));
+        const centre = new ThreeVector(eclipseCupola[0], y, eclipseCupola[2]);
+        for (const d of [-1, 1]) {
+          const eye = centre.clone().addScaledVector(axis, radius - 1.42 * d);
+          const ray = new Raycaster(eye, axis.clone().multiplyScalar(d), 0, 2.84);
+          expect(ray.intersectObjects(glazing), `Pane ${i} from ${d}`).toHaveLength(1);
+          expect(
+            ray.intersectObjects(meshes).map((hit) => hit.object.name),
+            `Pane ${i} from ${d} at ${height}`,
+          ).toEqual([]);
+        }
+      }
+    }
     free(q(0, -1.85), q(15, -1.85));
     free(q(0, 0), q(-44, 0));
     // Look through both windows above the desk and below the vaulted bridge ceiling.
@@ -267,7 +292,11 @@ it('keeps the optical bench open through its couplings and seated at the disc ce
     const truss = parts.find((p) => p.material === 'truss');
     if (!truss) throw Error('Missing instrument truss');
     const mesh = new Mesh(truss.geometry, material);
-    expect(eclipseAxis(keel.mastX)).toEqual([keel.mastX, eclipseShield.y, keel.mastZ]);
+    expect(eclipseAxis(eclipseDeck.mastX)).toEqual([
+      eclipseDeck.mastX,
+      eclipseShield.y,
+      eclipseDeck.mastZ,
+    ]);
     expect(eclipseAxis(eclipseShield.x)).toEqual([
       eclipseShield.x,
       eclipseShield.y,
@@ -332,51 +361,46 @@ it('keeps the corona behind the lattice and clear of the dark face on both sides
   }
 });
 
+it('preserves the orrery position and heading of older upper-deck saves', () => {
+  for (const [id, a] of [
+    ['berth-1', 0],
+    ['port-west', (-2 * Math.PI) / 3],
+    ['port-east', (2 * Math.PI) / 3],
+  ] as const) {
+    const old = {
+      x: -52 * Math.sin(a),
+      z: 52 * Math.cos(a) - 86,
+      yaw: -a,
+      orbit: 0.3 - a,
+      pitch: 0,
+    };
+    const updated = eclipseAnchor(id, old, 88);
+    expect(toHub(id, updated).x).toBeCloseTo(0);
+    expect(toHub(id, updated).z).toBeCloseTo(eclipseDeck.roomZ);
+    expect(updated.yaw + armYaw(id)).toBeCloseTo(0);
+    expect(updated.orbit + armYaw(id)).toBeCloseTo(0.3);
+    expect(eclipseAnchor(id, updated)).toBe(updated);
+  }
+});
+
 it('supports all three arm centre lines while leaving the spaces between them open', () => {
   for (const port of eclipsePorts) {
     const plan = eclipseApron(port.id);
     const deck = { floor: plan.floor, obstacles: plan.walls, id: port.id };
     for (const arm of eclipsePorts) {
-      const yaw = armYaw(arm.id);
-      for (let r = 17; r < keel.tip - 1; r += 0.5) {
-        const p = toBerth(port.id, r * Math.sin(yaw), r * Math.cos(yaw));
-        expect(supportAt(deck, p.x, p.z, keel.deck)?.height).toBe(keel.deck);
+      function check(x: number, z: number) {
+        const p = toBerth(port.id, x, z);
+        return supportAt(deck, p.x, p.z, eclipseDeck.deck)?.height;
       }
-      for (const r of [23, 45, 73, 95]) {
-        const gap = yaw + Math.PI / 3;
-        const p = toBerth(port.id, r * Math.sin(gap), r * Math.cos(gap));
-        // The structural gallery can be overhead, 89 m above this gap.
-        expect(supportAt(deck, p.x, p.z, keel.deck)).toBeUndefined();
+      for (let t = 0; t < arrivals.tip - 1; t += 0.5) {
+        const a = armPlan(arm.id, 0, t);
+        expect(check(a.x, a.z)).toBe(eclipseDeck.deck);
+        if (armRoot(arm.id) !== 0 && t > 1) expect(check(a.x / 2, a.z)).toBeUndefined();
       }
-    }
-  }
-});
-
-it('separates the overhead bridge from the apron and carries all three berth frames in the same car', () => {
-  for (const port of eclipsePorts) {
-    const deck = new Concourse('eclipse', 'standard', port.id);
-    const lift = deck.eclipseLift;
-    if (!lift) throw Error('Missing observatory lift');
-    const p = toBerth(port.id, 0, 26);
-    expect(supportAt(deck, p.x, p.z, keel.deck)?.height).toBe(keel.deck);
-    expect(supportAt(deck, p.x, p.z, eclipseLevel)?.height).toBe(eclipseLevel);
-    for (const x of [-38, -20, -3, 0, 16]) {
-      const room = toBerth(port.id, x, keel.roomZ);
-      expect(supportAt(deck, room.x, room.z, eclipseLevel)?.height).toBe(eclipseLevel);
-    }
-    const start = toBerth(port.id, 0, 0);
-    const pilot = new CharacterController(deck, dogs['crew-pilot'], start.x, start.z, 0, keel.deck);
-    for (let i = 0; i <= 28 * 120; i++) {
-      const time = i / 120;
-      lift.sync(time);
-      lift.carry(pilot);
-      pilot.step(neutralWalk, 1 / 120);
-      if (i % 30 === 0) {
-        expect(pilot.pose.position.y).toBeCloseTo(eclipseCar(time), 5);
-        expect(pilot.grounded).toBe(true);
-        if (eclipseDoor(time, false)) expect(pilot.pose.position.y).toBeCloseTo(keel.deck);
-        if (eclipseDoor(time, true)) expect(pilot.pose.position.y).toBeCloseTo(eclipseLevel);
-      }
+      for (let z: number = arrivals.front; z <= -10; z += 0.25)
+        expect(check(armRoot(arm.id), z)).toBe(eclipseDeck.deck);
+      for (let z: number = arrivals.front; z <= eclipseDeck.roomZ; z += 0.5)
+        expect(check(0, z)).toBe(eclipseDeck.deck);
     }
   }
 });

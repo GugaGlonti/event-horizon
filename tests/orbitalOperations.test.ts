@@ -43,15 +43,7 @@ describe.each(sites.filter((s) => orbitalGates(s.station.id).length))('Operation
         view.name === 'Upper platforms' ? 2 : Number(view.name.match(/^Gate 0(\d)/)?.[1] ?? 1) - 1;
       const v = orbitalTraffic(station, t).find((ship) => ship.gateIndex === index);
       if (!v) throw Error('Missing event');
-      expect(v.type).toBe(
-        s.id === 'eclipse'
-          ? 'supply'
-          : s.id === 'orbital'
-            ? index % 2
-              ? 'commuter'
-              : 'liner'
-            : 'freighter',
-      );
+      expect(v.type).toBe(s.id === 'orbital' ? (index % 2 ? 'commuter' : 'liner') : 'freighter');
       const delays = Array(index + 1).fill(0);
       delays[index] = 15;
       const held = orbitalBoard(station, t + 15, delays, 1 << index)[index];

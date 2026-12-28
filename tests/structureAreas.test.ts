@@ -108,6 +108,8 @@ describe.each(sites)('$id inspection hierarchy', (site) => {
       }
       if (site.id === 'orbital')
         expect(areas.find((a) => a.id === 'promenade')?.boxes.length).toBeGreaterThan(0);
+      else if (site.id === 'eclipse')
+        expect(areas.some((a) => a.id === 'traffic' || a.id === 'service')).toBe(false);
       else expect(areas.find((a) => a.id === 'traffic')?.boxes).toEqual([]);
     });
     if (site.id === 'orbital')

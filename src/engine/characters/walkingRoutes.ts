@@ -1,4 +1,10 @@
-import { armYaw, eclipseLevel, keel, liftGallery } from '@/engine/stations/eclipse';
+import {
+  armRoot,
+  eclipseDeck,
+  arrivals as gallery,
+  listeningDome,
+  structuralPod,
+} from '@/engine/stations/eclipse';
 import { heliosCrew } from '@/engine/stations/helios';
 import { mantaPads } from '@/engine/stations/mantaHangar';
 import { mantaOrigin } from '@/engine/stations/mantaLounge';
@@ -9,7 +15,8 @@ import { rime, rimeSite } from '@/engine/stations/rime';
 import { rimeRooms, roomFixtures, roomFront } from '@/engine/stations/rimeRooms';
 import { type Concourse, threshold } from './concourse';
 import { surveyDeckY } from './deck';
-import { lobbyArc, toBerth, toHub } from './eclipseApron';
+import { eclipseAisle } from './eclipseAisles';
+import { toBerth, toHub } from './eclipseApron';
 import { type OrbitalHall, orbitalHalls } from './orbitalWalk';
 import { bridgeDecks } from './rimeLift';
 import { terminalPadX } from './terminalHall';
@@ -47,7 +54,7 @@ export function walkingDestinations(site: Concourse): WalkingDestination[] {
     if (contact.id !== 'log' && !site.mantaLifts) entries.push(contact.id);
   }
   if (site.mantaLifts) entries.push('orbital', 'ship');
-  else if (site.radialPath || site.connection) entries.push('ship');
+  else if (site.site === 'eclipse' || site.connection) entries.push('ship');
   if (site.street) entries.push('apron');
   else if (site.design === 'exchange') entries.push('exchange');
   else if (site.terminal && 'roomZ' in site.terminal) entries.push(site.terminal.site);
@@ -342,89 +349,68 @@ export function walkingRoute(
   from: Location,
 ): Waypoint[] {
   if (!site || site.design === 'bare') return [];
-  if (site.radialPath) {
-    const path = site.radialPath;
-    const { entryZ } = site.layout;
-    const inbound = id === 'eclipse';
-    const prefix: Waypoint[] = [];
-    const hub = toHub(site.entrance, from);
-    const lift = {
-      ...toBerth(site.entrance, 0, 0),
-      label: inbound ? 'Lift to observatory' : 'Lift to pads',
-    };
-    const room = { ...toBerth(site.entrance, 0, keel.roomZ), label: destinations.eclipse };
-    const bridge = { ...toBerth(site.entrance, 0, keel.roomZ - 8), label: 'Transfer bridge' };
-    const contact = site.contacts.find((c) => c.id === id);
-    if (!inbound && !contact && id !== 'ship') return [];
-    const y = from.y ?? surveyDeckY;
-    if (
-      y >= eclipseLevel - 0.01 &&
-      (!site.eclipseLift?.aboard(from) || site.eclipseLift.floor.height >= eclipseLevel - 0.001)
-    ) {
-      if (hub.z <= liftGallery.side && Math.abs(hub.x) > 2.2) {
-        const landing = (x: number) => ({
-          ...toBerth(site.entrance, x, 7.5),
-          label: 'Lift gallery',
-        });
-        if (hub.z < 5) prefix.push(landing(hub.x));
-        prefix.push(landing(0));
+  if (site.site === 'eclipse') {
+    if (id !== 'eclipse' && id !== 'ship') return [];
+    const pad = site.entrance,
+      hub = toHub(pad, from);
+    const inbound = id === 'eclipse',
+      own = armRoot(pad);
+    const { front, rear, gates } = gallery,
+      mid = (front + rear) / 2;
+    const points: Waypoint[] = [];
+    const turn = (x: number, z: number, label: string) =>
+      points.push({ ...toBerth(pad, x, z), label });
+    const { entryX, entryZ } = site.layout;
+    const lane = (z: number) => points.push({ x: 5, z, label: 'Boarding lane' });
+    const room = { ...toBerth(pad, 0, eclipseDeck.roomZ), label: destinations.eclipse };
+    // Outside the gallery the arm centre lines diverge. Always come back
+    // through the gate of the current arm before moving across to another.
+    const gate = hub.x < gates[0] / 2 ? gates[0] : hub.x > gates[2] / 2 ? gates[2] : 0;
+    const onArm = hub.z < front && hub.x > listeningDome.x + listeningDome.radius;
+    const home = onArm && gate === own;
+    if (home && !inbound) {
+      if (from.z > 7) lane(6);
+      if (from.z > entryZ + 0.38 || from.z < entryZ - 0.38) lane(entryZ);
+      points.push({ x: entryX, z: entryZ, label: site.berthName });
+      return points;
+    }
+    const inGallery = onArm || (hub.z < -structuralPod.side && hub.x > -structuralPod.end);
+    if (inGallery) {
+      if (home && from.z < 5.7) {
+        if (from.x < 4.6 && from.z < 3.7) lane(Math.min(entryZ, from.z));
+        lane(6);
       }
-      const z = hub.z - keel.roomZ;
+      if (home && from.z < 11.6) points.push({ x: 0, z: 12, label: 'Survey deck' });
+      if (onArm) turn(gate, front, 'Arrival gate');
+      const target = inbound ? 0 : own;
+      if (onArm || ((hub.z < front + 1 || hub.z > rear - 1) && gate !== target))
+        turn(gate, mid, 'Arrivals gallery');
+      if (Math.abs(hub.x - target) > 0.42) turn(target, mid, 'Arrivals gallery');
+      if (!inbound) turn(own, front, 'Arrival gate');
+    } else {
+      const z = hub.z - eclipseDeck.roomZ;
+      if (
+        (hub.x < -2.2 && z > -6) ||
+        (Math.abs(hub.x) > 2.2 && (hub.z <= structuralPod.side || hub.x < -structuralPod.end))
+      )
+        points.push(...eclipseAisle(pad, hub));
       if (hub.x > 2.2 && z > -6) {
         const cross = z > 0.9 ? 3.35 : -1.85;
-        if (Math.abs(z - cross) > 0.4)
-          prefix.push({
-            ...toBerth(site.entrance, hub.x, keel.roomZ + cross),
-            label: 'Orrery aisle',
-          });
-        prefix.push({ ...toBerth(site.entrance, 0, keel.roomZ + cross), label: 'Orrery aisle' });
+        if (Math.abs(z - cross) > 0.4) turn(hub.x, eclipseDeck.roomZ + cross, 'Orrery aisle');
+        turn(0, eclipseDeck.roomZ + cross, 'Orrery aisle');
       }
-      if (inbound) return [...prefix, room];
-      if (hub.x < -2.2 && z > -6) prefix.push(room);
-      if (z > -6) prefix.push(bridge);
-      return [...prefix, lift];
+      if (!inbound) {
+        if (z > -6) turn(0, eclipseDeck.roomZ - 8, 'Transfer bridge');
+        turn(0, mid, 'Arrivals gallery');
+        if (own) turn(own, mid, 'Arrivals gallery');
+        turn(own, front, 'Arrival gate');
+      }
     }
-    if (
-      site.eclipseLift?.aboard(from) &&
-      (inbound || site.eclipseLift.floor.height > surveyDeckY + 0.001)
-    )
-      return inbound ? [lift, room] : [lift];
-    const distance = Math.hypot(hub.x, hub.z);
-    const bearing = Math.atan2(hub.x, hub.z);
-    const yaw = armYaw(site.entrance);
-    const heading = inbound ? 0 : yaw;
-    // The pilot may explore all three arms. Approach the nearest root
-    // before turning, so the guide never takes a shortcut across space.
-    const sector = (2 * Math.PI) / 3;
-    const root = sector * Math.round(bearing / sector);
-    const otherArm = distance > 20 && Math.cos(root - yaw) < 0;
-    if (
-      otherArm ||
-      (distance >= keel.lobby && distance <= 20 && Math.cos(heading - bearing) < 0.96)
-    ) {
-      const arc = lobbyArc(site.entrance, otherArm ? root : bearing, heading);
-      const rest = inbound ? [...path.slice(-3), room] : path.slice(0, 2).reverse();
-      return [...arc.slice(otherArm ? 0 : 1), ...rest];
-    }
-    const position = from;
-    const lane = { x: 4.9, z: -12, label: 'Boarding lane' };
-    if (inbound) {
-      if (from.z > -10 && from.x < 4.4)
-        return [{ x: 4.9, z: Math.min(entryZ, from.z), label: lane.label }, ...path, room];
-      if (from.z > -18 && from.x < 0.5)
-        return [{ x: 2, z: -15, label: 'Service aisle' }, ...path.slice(1), room];
-      if (from.z > -11.6) return [lane, ...path.slice(1), room];
-      return [...along(path, position), room];
-    }
-    if (position.z < -24) prefix.push(...along([...path].reverse(), position));
-    if (id === 'ship') {
-      if (from.z < -12.4) prefix.push(lane);
-      if (from.z < entryZ - 0.5) prefix.push({ ...lane, z: entryZ });
-      return [...prefix, { x: site.layout.entryX, z: entryZ, label: site.berthName }];
-    }
-    if (!contact) return [];
-    const c = contact.body.center;
-    return [...prefix, { x: c.x, z: c.z + 1.5, label: destinations[id] }];
+    if (inbound) return [...points, room];
+    points.push({ x: 0, z: 12, label: 'Survey deck' });
+    lane(6);
+    lane(entryZ);
+    return [...points, { x: entryX, z: entryZ, label: site.berthName }];
   }
   if (site.mantaLifts) {
     const { originX, originZ } = site.mantaLifts;

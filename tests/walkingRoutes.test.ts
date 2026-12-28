@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CharacterController, dogs, neutralWalk } from '@/engine/characters/CharacterController';
 import { Concourse } from '@/engine/characters/concourse';
+import { toBerth } from '@/engine/characters/eclipseApron';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
 import {
   type WalkingDestination,
@@ -8,6 +9,7 @@ import {
   walkingRoute,
 } from '@/engine/characters/walkingRoutes';
 import { TargetSelection } from '@/engine/characters/walkingTargets';
+import { armPlan } from '@/engine/stations/eclipse';
 import { helios } from '@/engine/stations/helios';
 
 function follow(site: Concourse, walker: CharacterController, id: WalkingDestination) {
@@ -19,7 +21,10 @@ function follow(site: Concourse, walker: CharacterController, id: WalkingDestina
   for (
     let tick = 0;
     tick <
-    120 * (site.surface || site.mantaLifts || site.connection?.link || site.radialPath ? 145 : 32);
+    120 *
+      (site.surface || site.mantaLifts || site.connection?.link || site.site === 'eclipse'
+        ? 145
+        : 32);
     tick++
   ) {
     const [step, ...rest] = walkingRoute(site, id, p);
@@ -27,7 +32,7 @@ function follow(site: Concourse, walker: CharacterController, id: WalkingDestina
     if (!previous || Math.hypot(previous.x - p.x, previous.z - p.z) > 1) {
       previous = { x: p.x, z: p.z };
       previousTick = tick;
-    } else if (tick - previousTick > 120 * (site.mantaLifts || site.eclipseLift ? 36 : 4)) {
+    } else if (tick - previousTick > 120 * (site.mantaLifts ? 36 : 4)) {
       throw Error(
         `Stuck walking to ${id} at ${p.x}, ${p.z} toward ${step.label} (${step.x}, ${step.z})`,
       );
@@ -40,7 +45,7 @@ function follow(site: Concourse, walker: CharacterController, id: WalkingDestina
     if (site.wing?.requested()) site.wing.ready = true;
     site.step(walker.pose.time, dt, p, false);
     site.mantaLifts?.carry(walker);
-    site.eclipseLift?.carry(walker);
+
     const heading = Math.atan2(p.x - step.x, p.z - step.z);
     walker.step(
       {
@@ -308,14 +313,10 @@ describe('Open orbital pads', () => {
 
 it('guides an Eclipse visitor back from either neighbouring arm without crossing a gap', () => {
   const deck = new Concourse('eclipse', 'standard', 'berth-1');
-  for (const sign of [-1, 1]) {
-    const walker = new CharacterController(
-      deck,
-      dogs['crew-pilot'],
-      sign * 43 * Math.sqrt(3),
-      -129,
-      0,
-    );
+  for (const id of ['port-west', 'port-east']) {
+    const p = armPlan(id, 0, 42);
+    const start = toBerth(deck.entrance, p.x, p.z);
+    const walker = new CharacterController(deck, dogs['crew-pilot'], start.x, start.z, 0);
     follow(deck, walker, 'ship');
     expect(walker.pose.position.x).toBeCloseTo(deck.layout.entryX, 0);
   }

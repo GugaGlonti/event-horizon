@@ -1,14 +1,6 @@
 import type { BufferGeometry } from 'three';
-import {
-  eclipseArrays,
-  eclipseAxis,
-  eclipseDock,
-  eclipseGates,
-  eclipseRoom,
-  eclipseShield,
-} from '@/engine/stations/eclipse';
-import { liftCar, liftDoor, liftShaft } from './eclipseElevator';
-import { lowerKeel } from './eclipseKeel';
+import { eclipseRoom, eclipseShield } from '@/engine/stations/eclipse';
+import { landingDeck } from './eclipseLanding';
 import {
   amber,
   brass,
@@ -27,7 +19,6 @@ import { observationPod } from './eclipsePod';
 import { orreryRoom } from './eclipseRoom';
 import { instrumentTruss } from './eclipseTruss';
 import { eclipseTubes } from './eclipseTubes';
-import { placeSolaraArray } from './solaraFrames';
 import { type Point, PortBatch } from './terminalGeometry';
 
 const sides = [-1, 1];
@@ -72,12 +63,31 @@ function shield(k: EclipseBatch) {
       const depth = d * 4.9;
       const r0 = i % 2 ? inner : outer;
       const r1 = i % 2 ? outer : inner;
-      const start = p(a, r0, depth);
-      const end = p(b, r1, depth);
+      // Adjacent rails meet at their ends. Only the two reveals and
+      // outward face are visible against the backing.
+      const rail = (paint: string, r: number, s: number, w: number) => {
+        const front = depth + d * w,
+          back = depth - d * w;
+        m.face(
+          paint,
+          p(a, r - w, front),
+          p(a, r + w, front),
+          p(b, s + w, front),
+          p(b, s - w, front),
+        );
+        for (const t of [-w, w])
+          m.face(
+            paint,
+            p(a, r + t, front),
+            p(b, s + t, front),
+            p(b, s + t, back),
+            p(a, r + t, back),
+          );
+      };
       m.face('#291c18', p(a, R, d * 2.4), p(b, R, d * 2.4), p(b, outer, d * 3), p(a, outer, d * 3));
-      m.beam('#965c32', p(a, inner, depth), p(b, inner, depth), 1.47);
-      m.beam(brass, p(a, outer, depth), p(b, outer, depth), 1.15);
-      m.beam(i % 2 ? '#a46533' : '#c58342', start, end, 1.22);
+      rail('#965c32', inner, inner, 0.735);
+      rail(brass, outer, outer, 0.575);
+      rail(i % 2 ? '#a46533' : '#c58342', r0, r1, 0.61);
       // A polished bevel on the outward side of each diagonal catches the rim light.
       const ridge = depth + d * 0.63;
       m.face(
@@ -88,9 +98,25 @@ function shield(k: EclipseBatch) {
         p(a, r0 + 0.77, ridge),
       );
       // A lighter tie splits each second triangle into a smaller suspended V.
-      const mid = p((a + b) / 2, (inner + outer) / 2, depth);
-      m.beam('#cf8649', mid, p(i % 2 ? b : a, inner + 1.7, depth), 0.61);
-      m.beam(bronze, p(a, r0, d * 3.9), p(a, r0, d * 5.7), 2.46);
+      const mid = (a + b) / 2,
+        tip = i % 2 ? b : a,
+        r = (inner + outer) / 2;
+      const tie = depth + d * 0.31;
+      m.face(
+        '#cf8649',
+        p(mid, r - 0.37, tie),
+        p(mid, r + 0.37, tie),
+        p(tip, inner + 2.07, tie),
+        p(tip, inner + 1.33, tie),
+      );
+      const cap = d * 5.7;
+      m.face(
+        bronze,
+        p(a - 0.006, r0 - 1.23, cap),
+        p(a + 0.006, r0 - 1.23, cap),
+        p(a + 0.006, r0 + 1.23, cap),
+        p(a - 0.006, r0 + 1.23, cap),
+      );
       m.face(
         gold,
         p(a - 0.003, r0, d * 5.8),
@@ -120,9 +146,9 @@ function shield(k: EclipseBatch) {
 
   k.source('Shadow motor', 'iris');
   // Seat the eight stays on a stepped collar flush with the carbon film.
-  for (let i = 0; i < 64; i++) {
-    const a = (turn * i) / 64,
-      b = (turn * (i + 1)) / 64;
+  for (let i = 0; i < 48; i++) {
+    const a = (turn * i) / 48,
+      b = (turn * (i + 1)) / 48;
     for (const d of sides) {
       for (const [r, s, h, j, c] of [
         [24, 31, 9, 6, '#44342a'],
@@ -133,7 +159,7 @@ function shield(k: EclipseBatch) {
       ] as const) {
         m.face(c, p(a, r, d * h), p(b, r, d * h), p(b, s, d * j), p(a, s, d * j));
       }
-      if (i % (64 / stays) === 0) m.beam(bronze, p(a, 25, d * 12), p(a, 44, d * 3.8), 2.6);
+      if (i % (48 / stays) === 0) m.beam(bronze, p(a, 25, d * 12), p(a, 44, d * 3.8), 2.6);
       if (i % 2 === 0) m.beam(gold, p(a, 36, d * 4.3), p(a, 36, d * 5.25), 1.24);
     }
   }
@@ -147,7 +173,7 @@ function shield(k: EclipseBatch) {
     [-58, -55, 19.5, gold],
     [-43, -39, 23.2, dark],
   ] as const) {
-    shell(m, c, p(0, 0, a), p(0, 0, b), r, r, 40, true);
+    shell(m, c, p(0, 0, a), p(0, 0, b), r, r, 32, true);
   }
   for (let i = 0; i < 5; i++) {
     const r = 11.2 + i * 1.55,
@@ -163,66 +189,10 @@ function shield(k: EclipseBatch) {
   }
 }
 
-function service(k: EclipseBatch) {
-  const { m, light } = k;
-  m.box(iron, X, Y, eclipseDock - 18, 16, 120, 11);
-  for (const y of eclipseGates) {
-    k.source('Supply lock', y);
-    const at = (z: number): Point => [X, y, eclipseDock + z - 254];
-    shell(m, iron, at(182), at(222), 10, 10, 20, true);
-    shell(m, ivory, at(206), at(249), 12, 12, 24, true);
-    for (const z of [207, 216, 232, 244, 249]) {
-      shell(m, z === 249 ? bronze : dark, at(z - 1), at(z + 0.7), 12.8, 12.8, 24);
-      shell(m, z === 249 ? gold : brass, at(z - 0.3), at(z + 0.23), 13, 13, 24);
-    }
-    shell(m, dark, at(249), at(254), 11, 9, 24, true);
-    m.box(iron, X, y, eclipseDock - 0.4, 8, 7, 0.9);
-    for (const d of sides) light.box(amber, X + 3.46 * d, y, eclipseDock + 0.13, 0.37, 5.75, 0.11);
-    for (let i = 0; i < 12; i++) {
-      const a = (turn * i) / 12;
-      light.box(
-        i % 4 === 0 ? '#ff3f1a' : amber,
-        X + 10 * Math.cos(a),
-        y + 10 * Math.sin(a),
-        eclipseDock - 1.6,
-        0.93,
-        0.93,
-        0.86,
-      );
-    }
-  }
-}
-function spine(k: EclipseBatch) {
-  const { m, light } = k;
-  const at = (x: number): Point => [...eclipseAxis(x)];
-  k.source('Calibration array', 'outrigger');
-  m.beam(iron, at(170), [170, -4, -93], 4);
-  m.box(bronze, 170, 54, -93, 2.4, 116, 2.4);
-  for (const d of sides) {
-    for (const level of [52, 94]) {
-      const z = -93 + d * 16;
-      m.box('#232432', 170, level, z, 1.31, 39, 30);
-      for (let j = 0; j <= 8; j++)
-        m.box(j % 8 ? '#766452' : brass, 169.29, level, z + 3.75 * j - 15, 0.19, 40, 0.39);
-      for (const s of sides) m.box(iron, 169.05, level + 19.5 * s, z, 0.77, 0.94, 31);
-      light.box('#ff4427', 169, level + 19.8, z + 14 * d, 1.04, 1.04, 1.04);
-    }
-  }
-  k.source('Power boom', 'spar');
-  m.beam(iron, at(417), [417, -33, -142], 6);
-  m.beam(iron, at(28), [28, 13, -65], 5);
-  m.box(bronze, 417, -33, -142, 128, 3, 3);
-  m.box(bronze, 28, 13, -65, 64, 3, 3);
-  for (const [i, p] of eclipseArrays.entries()) {
-    placeSolaraArray(m, [...p], String(i));
-    light.box('#ff4023', p[0] - 30, p[1] + 8, p[2] - 18, 1.2, 1.2, 1.2);
-  }
-}
 export interface EclipseMesh {
   name: string;
   material: 'shield' | 'pod' | 'truss' | 'metal' | 'light' | 'glass' | 'corona' | 'interior';
   geometry: BufferGeometry;
-  motion?: 'lift' | 'upper' | 'lower';
 }
 export function eclipseGeometry(): EclipseMesh[] {
   const pieces: EclipseMesh[] = [];
@@ -230,7 +200,6 @@ export function eclipseGeometry(): EclipseMesh[] {
     name: string,
     build: (k: EclipseBatch) => void,
     finish: 'metal' | 'interior' | 'shield' | 'pod' | 'truss' = 'metal',
-    motion?: EclipseMesh['motion'],
   ) {
     const kit = new EclipseBatch();
     kit.source('Structure', name);
@@ -246,20 +215,14 @@ export function eclipseGeometry(): EclipseMesh[] {
         continue;
       }
       if (finish === 'interior') geometry.translate(...eclipseRoom);
-      pieces.push({ name: `lab:${name}`, material, geometry, ...(motion ? { motion } : {}) });
+      pieces.push({ name: `lab:${name}`, material, geometry });
     }
   }
   group('shield', shield, 'shield');
-  group('service', service);
   group('spine', instrumentTruss, 'truss');
-  group('spine', spine);
   group('spine', observationPod, 'pod');
   group('observatory', eclipseTubes);
-  group('berths', lowerKeel);
-  group('berths', liftShaft);
-  group('berths', liftCar, 'metal', 'lift');
-  group('berths', (k) => liftDoor(k, false), 'metal', 'lower');
-  group('observatory', (k) => liftDoor(k, true), 'metal', 'upper');
+  group('berths', landingDeck);
   group('observatory', orreryRoom, 'interior');
   const corona = new PortBatch();
   // Only shade the annulus. Its inner boundary tucks just under the metal rim.

@@ -1,5 +1,4 @@
 import { rimeSchedule, rimeStroke } from '@/engine/characters/rimeLift';
-import { eclipseSchedule, liftHalf } from '../eclipse';
 import {
   apronGate,
   cabinHalf,
@@ -26,20 +25,6 @@ export const stationElevators = [
     opening: 2 * doorHalf,
     height: 4,
     stroke: 0,
-  },
-  {
-    name: 'Nivalis Observatory',
-    schedule: eclipseSchedule,
-    width: 2 * liftHalf,
-    depth: 2 * liftHalf,
-    exit: 'Same side',
-    roof: 4,
-    sideInset: 0.41,
-    jamb: 0.4,
-    headroom: 4.2,
-    opening: 3.2,
-    height: 4,
-    stroke: 4.1,
   },
   {
     name: 'Rime Survey',
@@ -98,13 +83,13 @@ export function stationGate(
     return;
   }
   p.pieces.push({
-    model: site.name === 'Rime Survey' ? 'Gate' : landing ? 'Upper door' : 'Lower door',
+    model: 'Gate',
     at: [0, y, z],
     drive: 'cab',
     landing,
     travel: [0, site.stroke, 0],
     explode: [0, 0, side * 4],
-    solid: [site.opening, site.height, site.name === 'Nivalis Observatory' ? 0.34 : 0.16],
+    solid: [site.opening, site.height, 0.16],
     solidOffset: [0, site.height / 2, 0],
   });
 }

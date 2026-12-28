@@ -1,6 +1,6 @@
 import type { Box } from '@/engine/physics/capsule';
 import { junctionZ, passageHalf } from '@/engine/stations/berthLinks';
-import { keel, orreryEndX } from '@/engine/stations/eclipse';
+import { eclipseDeck, orreryEndX, structuralPod } from '@/engine/stations/eclipse';
 import { surveyHall } from '@/engine/stations/solara';
 import { box } from './boardingLayout';
 import type { Tread } from './deck';
@@ -17,13 +17,13 @@ export const orbitalHalls = {
     ...link,
     site: 'eclipse',
     name: 'Eclipse Observatory',
-    roomZ: keel.roomZ - keel.berth,
-    gate: keel.roomX,
-    front: keel.roomZ - 6 - keel.berth,
-    mouth: 14 - keel.berth,
+    roomZ: eclipseDeck.roomZ - eclipseDeck.berth,
+    gate: eclipseDeck.roomX,
+    front: eclipseDeck.roomZ - 6 - eclipseDeck.berth,
+    mouth: structuralPod.side - eclipseDeck.berth,
     left: orreryEndX(20, true),
     right: 20,
-    back: keel.roomZ - keel.berth + 6,
+    back: eclipseDeck.roomZ - eclipseDeck.berth + 6,
   },
   foundry: {
     ...link,

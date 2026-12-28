@@ -20,7 +20,6 @@ const manta = 'solara-orbital',
   foundry = 'kharon-orbital';
 const timetables = [
   [manta, 4, 30, 60],
-  [eclipse, 2, 300, 600],
   [foundry, 3, 60, 180],
 ] as const;
 function lane(station: string, time: number, index = 0) {
@@ -104,9 +103,13 @@ describe('scheduled orbital visits', () => {
     }
     expect(quadrants.size).toBe(4);
   });
-  it('keeps remote science intervals quiet and advertises the next ship', () => {
-    expect(orbitalTraffic(eclipse, 250)).toEqual([]);
-    expect(orbitalBoard(eclipse, 250).map((row) => row.phase)).toEqual(['scheduled', 'scheduled']);
+  it('keeps the observatory clear throughout the former service cycle', () => {
+    for (const time of [0, 250, 380, 860, 1280, 1760]) {
+      expect(orbitalTraffic(eclipse, time)).toEqual([]);
+      expect(orbitalBoard(eclipse, time)).toEqual([]);
+    }
+  });
+  it('retains the passenger and freight rosters', () => {
     const types = new Set(
       timetables.flatMap(([id]) =>
         orbitalGates(id).flatMap((g) =>
@@ -114,7 +117,7 @@ describe('scheduled orbital visits', () => {
         ),
       ),
     );
-    expect(types.size).toBe(9);
+    expect(types).toEqual(new Set(['liner', 'commuter', 'freighter', 'tanker', 'tug']));
     expect(orbitalTraffic('vesper-outpost', 100)).toEqual([]);
   });
   it('pauses only the occupied lane including its successor then resumes without catching up', () => {

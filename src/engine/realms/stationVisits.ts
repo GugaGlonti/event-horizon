@@ -1,5 +1,5 @@
 import { type OrbitalSite, walkingPorts } from '@/engine/characters/walkingPorts';
-import { keel } from '@/engine/stations/eclipse';
+import { eclipseDeck } from '@/engine/stations/eclipse';
 import { mantaPads } from '@/engine/stations/mantaHangar';
 import { mantaOrigin } from '@/engine/stations/mantaLounge';
 import type { RealmScenario } from './realmTypes';
@@ -44,8 +44,8 @@ export const stationVisits = {
     'eclipse',
     'eclipse-orrery',
     'Orrery',
-    keel.roomX + 15.92,
-    keel.roomZ - keel.berth - 1.22,
+    eclipseDeck.roomX + 15.92,
+    eclipseDeck.roomZ - eclipseDeck.berth - 1.22,
     -Math.PI / 2 + 0.16,
     0.035,
   ),

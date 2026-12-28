@@ -102,7 +102,7 @@ for (const item of ports.filter(({ station }) => !station.surfaceAnchor)) {
       0,
     );
     expect(p.y + item.port.position[1]).toBeCloseTo(
-      deck.mantaLifts ? -2 : deck.eclipseLift ? eclipseRoom[1] : central.position[1] - 1.397,
+      deck.mantaLifts ? -2 : central.position[1] - 1.397,
       2,
     );
     expect(access.request()).toBe(false);

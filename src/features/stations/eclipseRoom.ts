@@ -1,5 +1,7 @@
 import { orreryAxisHeight, orreryEndX, orreryMidX } from '@/engine/stations/eclipse';
 import { instruments } from './eclipseDesk';
+import { listeningRoom } from './eclipseDome';
+import { furnishings } from './eclipseFurniture';
 import {
   amber,
   brass,
@@ -59,7 +61,8 @@ function portal(k: EclipseBatch, aft: boolean) {
     if (i % 2 === 0) {
       m.beam(brass, q(17.23, 4.86, a), q(18.47, 4.25, a), 0.055);
       m.box(iron, ...q(17.19, 4.91, a), 0.12, 0.117, 0.117);
-      m.box(gold, ...q(17.11, 4.91, a), 0.043, 0.061, 0.061);
+      const head = (r: number, t: number) => q(17.09, 4.91 + r * 0.031, a + t * 0.0063);
+      m.face(gold, head(-1, -1), head(-1, 1), head(1, 1), head(1, -1));
     }
     glass.face('#d1a888', q(18.6, 4.38, a), q(18.6, 4.38, b), q(18.6, 0, 0));
   }
@@ -102,7 +105,7 @@ function cabin(k: EclipseBatch) {
     2.15 + r * Math.sin(a),
     5.79,
   ];
-  for (let i = 0; i < 48; i++) {
+  for (let i = 0; i < 64; i++) {
     const a = (turn * i) / 48,
       b = (turn * (i + 1)) / 48;
     light.face(i < 20 ? hot : amber, mark(a, 0.81), mark(a, 0.9), mark(b, 0.9), mark(b, 0.81));
@@ -187,12 +190,13 @@ function library(k: EclipseBatch) {
   k.source('Leather banquette', 'reading');
   m.box(dark, 10, 0.26, -4.88, 12, 0.51, 1.23);
   m.box(brass, 10, 0.54, -4.88, 12, 0.064, 1.25);
+  // Continuous piping on the individually upholstered seat and back panels.
+  shell(m, leather, [4.046, 0.665, -4.27], [15.914, 0.665, -4.27], 0.11, 0.11, 10, true);
+  shell(m, leather, [4.048, 1.426, -5.16], [15.912, 1.426, -5.16], 0.136, 0.136, 10, true);
   for (let i = 0; i < 22; i++) {
     const x = 4.31 + i * 0.54;
     m.box(i % 2 ? rust : leather, x, 0.661, -4.83, 0.529, 0.227, 1.12);
-    shell(m, leather, [x - 0.264, 0.665, -4.27], [x + 0.264, 0.665, -4.27], 0.11, 0.11, 10, true);
     m.box(leather, x, 1.1, -5.16, 0.524, 0.7, 0.27);
-    shell(m, leather, [x - 0.262, 1.426, -5.16], [x + 0.262, 1.426, -5.16], 0.136, 0.136, 10, true);
     if (i % 4 === 0) {
       light.box('#ff3d14', x, 0.292, -4.25, 0.134, 0.13, 0.06);
       light.box(hot, x, 0.293, -4.21, 0.06, 0.062, 0.015);
@@ -232,7 +236,7 @@ function library(k: EclipseBatch) {
       for (let b = 0; b < 14; b++) {
         const xx = x - 0.958 + b * 0.144;
         const h = 0.31 + 0.185 * (0.5 + 0.5 * Math.cos(b * 4.2 + j + x));
-        m.box(books[(b + 2 * j) % 6] ?? wood, xx, y + 0.044 + h / 2, -5.128, 0.137, h, 0.296);
+        m.pane(books[(b + 2 * j) % 6] ?? wood, xx, y + 0.044 + h / 2, -4.98, 0.137, h);
         for (const d of sides)
           m.pane(brass, xx, y + 0.04 + h * 0.5 + d * 0.095, -4.965, 0.093, 0.017);
       }
@@ -266,7 +270,7 @@ function library(k: EclipseBatch) {
       const z = d * 4.96;
       m.box(bronze, x, 2.23, z + d * 0.33, 0.42, 1.27, 0.23);
       light.drum(amber, x, z, 1.79, 2.71, 0.161, 0.161, 12);
-      for (const h of [1.77, 1.94, 2.55, 2.71]) m.drum(brass, x, z, h, h + 0.047, 0.178, 0.178, 12);
+      for (const h of [1.77, 1.94, 2.55, 2.71]) m.drum(brass, x, z, h, h + 0.047, 0.178, 0.178, 8);
       for (const dx of [-0.118, 0.118])
         m.box(dark, x + dx, 2.24, z - d * 0.115, 0.024, 1.01, 0.027);
     }
@@ -275,4 +279,6 @@ export function orreryRoom(k: EclipseBatch) {
   cabin(k);
   library(k);
   instruments(k);
+  furnishings(k);
+  listeningRoom(k);
 }

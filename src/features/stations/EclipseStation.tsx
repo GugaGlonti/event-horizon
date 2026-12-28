@@ -1,29 +1,23 @@
-import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   AdditiveBlending,
   DoubleSide,
-  type Mesh,
   type MeshBasicMaterial,
   type MeshStandardMaterial,
-  Vector4,
 } from 'three';
+import type { SurfaceLight } from '@/engine/rendering/surfaceLighting';
 import {
-  eclipseCar,
-  eclipseDoor,
+  eclipseDeck,
   eclipseRoom,
-  keel,
-  liftGallery,
+  listeningDome,
   orreryAxisHeight,
   orreryMidX,
+  structuralPod,
 } from '@/engine/stations/eclipse';
-import type { FlightSession } from '@/features/flight/FlightSession';
 import { reserveVisualBytes } from '@/features/planets/rendering/visualBudget';
 import { coronaFinish, shieldFinish, trussFinish } from './eclipseFinish';
 import { eclipseGeometry } from './eclipseGeometry';
 import { podFinish } from './eclipsePodFinish';
-import { doorPocket } from './elevatorDoor';
-import { stationElevatorFinish } from './elevatorFinish';
 
 const finishes = { shield: shieldFinish, truss: trussFinish, pod: podFinish };
 
@@ -43,7 +37,7 @@ const metal = (shader: Shader) => {
     '#include <opaque_fragment>',
     `
   vec3 p=vEclipse;vec3 n=normalize(vFace);
-  float lighting=.155+max(0.,dot(n,normalize(vec3(-.34,.73,.62))));
+
   float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),4.);
   vec3 surface=diffuseColor.rgb;
   float noise=fract(sin(dot(floor((p.xy+p.z*vec2(.31,.77))*286.),vec2(33.54,17.92)))*1234.13);
@@ -53,32 +47,33 @@ const metal = (shader: Shader) => {
   float relief=smoothstep(.005,.024,min(seam.x,seam.y));
   float brush=mix(relief,1.,smoothstep(.013,.24,length(fwidth(panel))));
   float catchLight=pow(max(0.,dot(normal,normalize(normalize(vViewPosition)+vec3(.35,.68,.5)))),18.);
-  outgoingLight=outgoingLight*.082+surface*vec3(1.,.839,.65)*(lighting+.12*noise)*(.67+.33*brush)
-    +(.084*edge+.22*catchLight)*vec3(1.,.8,.61);
-  // Brushed metal on the vertical shaft and cylindrical gangways.
-  vec3 q = p - vec3(${keel.mastX}, ${keel.y}, ${keel.mastZ});
-  // Warm the lift landing and the recessed side frames from their strip lights.
+  outgoingLight*=vec3(1.,.839,.65)*(.94+.12*noise)*(.67+.33*brush);
+  vec3 q = p - vec3(${eclipseDeck.mastX}, ${eclipseDeck.y}, ${eclipseDeck.mastZ});
+  // Preserve the contrast of the matte flight deck and inset stencils in sunlight.
+  if(q.z< -24. && p.x<0. && uv.y>.99 && surface.r<.08){
+    outgoingLight*=.8+.2*brush;
+  }
+  // Warm the structural pod and recessed side frames from their strip lights.
   float floorY=p.y-(${eclipseRoom[1].toFixed(1)});
-  float liner=abs(q.z)-${liftGallery.side.toFixed(2)};
+  float liner=abs(q.z)-${structuralPod.side.toFixed(2)};
   bool gallery=abs(q.x)<38.2 && liner<0.2;
-  vec2 section=vec2(floorY-${orreryAxisHeight.toFixed(1)}, q.z-${keel.roomZ.toFixed(1)});
+  vec2 section=vec2(floorY-${orreryAxisHeight.toFixed(1)}, q.z-${eclipseDeck.roomZ.toFixed(1)});
   bool aft=q.x< -3. && q.x> -39. && dot(section,section)<64.;
   if((gallery || aft) && floorY>-.33 && floorY<6.7){
     float wash=exp(-abs(floorY-3.84)*2.1)+.32*exp(-abs(floorY-.33)*3.);
     vec3 warm=vec3(1.,.61,.3);
     vec3 ambient=vec3(.142,.116,.099)+warm*(.108+.36*wash+.078*noise);
     float lamps=exp(-abs(abs(q.x)-7.)*.9)+exp(-abs(abs(q.x)-23.)*.9)+exp(-abs(abs(q.x)-37.)*.9);
-    outgoingLight=surface*ambient+warm*(.044*catchLight+.026*edge);
-    if(gallery && floorY<.1) outgoingLight+=warm*(.068*lamps+.032*exp(-abs(liner+2.6)));
-  }
-  if ((abs(q.x) < 12. && abs(q.z) < 12. && q.y > 10. && q.y < 69.) ||
-      (q.z > 15. && q.z < 35. && abs(q.y)<3.4 && surface.r > .14)) {
-    vec3 eye = inverseTransformDirection(normalize(vViewPosition),viewMatrix);
-    vec3 refl=reflect(-eye,n);
-    float glint=pow(max(0.,dot(refl,normalize(vec3(.39,.24,.89)))),11.);
-    float strip=pow(max(0.,dot(n,normalize(vec3(-.64,.12,.76)))),28.);
-    outgoingLight=surface*vec3(1.,.92,.8)*(.09+pow(max(0.,dot(n,normalize(vec3(-.53,.61,.58)))),2.)*.86)
-        +mix(surface,vec3(1.,.78,.5),.46)*(.96*glint+.42*strip+.13*edge);
+    surfaceSpill=surface*ambient+warm*(.044*catchLight+.026*edge);
+    if(gallery && floorY<.1) {
+      vec2 tile=abs(fract(q.xz/2.5+.5)-.5);
+      float joint=smoothstep(.002,.009,min(tile.x,tile.y));
+      float pool=exp(-abs(q.z)*.22);
+      float table=length(q.xz-vec2(17.69,-.6));
+      float shadow=smoothstep(1.4,2.9,table)*smoothstep(1.,2.8,length((q.xz+vec2(23.,.8))*vec2(.72,1.)));
+      surfaceSpill=(.76+.24*joint)*(.43+.57*shadow)*(surfaceSpill+
+        warm*(.055+.065*lamps+.032*exp(-abs(liner+2.6))+.052*pool));
+    }
   }
   #include <opaque_fragment>`,
   );
@@ -110,7 +105,11 @@ const interior = (shader: Shader) => {
  float shade=.42+.63*abs(dot(N,normalize(vec3(.4,.83,.3))));
  float occlusion=1.-.4*exp(-abs(p.y)*3.9)-.23*exp(-abs(abs(p.z)-4.21)*3.);
  float ring=length(p.yz-vec2(${orreryAxisHeight.toFixed(1)},0.));
- if(abs(p.x-(${orreryMidX.toFixed(1)}))>${(16.5 - orreryMidX).toFixed(1)}){
+ if(p.z < -30. || p.x < -3.){
+   tint=vec3(.39,.34,.31)+warm*(.28+fixture*.62);
+   shade=.67+.58*abs(dot(N,normalize(vec3(.4,.83,.3))));
+ }
+ if(p.z > -30. && abs(p.x-(${orreryMidX.toFixed(1)}))>${(16.5 - orreryMidX).toFixed(1)}){
    float ribLight=exp(-abs(ring-4.8)*1.32);
    float gasket=.62+.38*smoothstep(.003,.027,abs(fract(ring*6.)-.5));
    tint*=gasket*(1.+.83*ribLight);
@@ -127,7 +126,7 @@ const interior = (shader: Shader) => {
  float trim=pow(max(0.,dot(normal,normalize(viewDir+vec3(-.71,.12,-.39)))),16.);
  outgoingLight=outgoingLight*.065+diffuseColor.rgb*tint*shade*(.79+.31*grain)*occlusion+
     vec3(1.,.63,.37)*(.041*fresnel+.026*lamp+(.128+gold*.47)*(reflection+trim*.5));
- if(p.y<.03&&abs(N.y)>.88){
+ if(p.y<.03&&abs(N.y)>.88&&p.z > -30.){
    vec3 reflected=inverseTransformDirection(reflect(-viewDir,normal),viewMatrix);
    vec2 reflectedLamp=p.xz+reflected.xz*2.18/max(.04,reflected.y);
    vec2 offset=fixtureOffset(reflectedLamp);
@@ -136,22 +135,55 @@ const interior = (shader: Shader) => {
    float foot=clamp(2.*abs(length((p.xz-vec2(10.,.92))*vec2(.65,1.))-1.48),0.,1.);
    outgoingLight=outgoingLight*(.42+.2*foot)+warm*(strip+.48*floorLamp)*(.39+.61*grain);
  }
+ // Radial seams, stitched liner, and the signal trace share the actual dome axis.
+ vec2 dome=p.xz-vec2(${listeningDome.x},-${eclipseDeck.roomZ}.);
+ if(dome.x<25.5 && p.z< -25.){
+   float radius=length(dome);
+   float sector=atan(dome.y,dome.x)*(${listeningDome.panes}./6.2831853);
+   float arc=abs(fract(sector)-.5)*radius*.31416;
+   float halo=exp(-radius*.15);
+   if(p.y>7.85 && diffuseColor.g>.47){
+     float quiltArc=abs(fract(sector*5.)-.5)*radius*.06283;
+     float seam=min(abs(fract(radius*.68)-.5)*1.47,quiltArc);
+     float quilt=.66+.24*smoothstep(.002,.034,seam)+.1*smoothstep(.025,.54,seam);
+     outgoingLight=vec3(1.,.736,.486)*(.27+.91*halo)*quilt*(.71+.29*smoothstep(.05,.7,arc))*(.91+.13*grain);
+   } else if(p.y<.04 && abs(N.y)>.9){
+     float ringSeam=abs(fract(radius/5.+.5)-.5)*5.;
+     float bevel=smoothstep(.008,.04,min(ringSeam,arc));
+     float glow=.22*exp(-abs(radius-24.)*.84)+.19*halo;
+     glow+=.033*cos(sector*6.28318)*smoothstep(8.,23.,radius);
+     float desk=length(max(abs(dome-vec2(0.,-17.5))-vec2(5.,1.),0.));
+     float seat=length(max(abs(dome-vec2(-11.5,17.7))-vec2(2.6,.6),0.));
+     glow+=.32*exp(-length(dome-vec2(-14.86,17.46))*.67);
+     glow+=.13*exp(-abs(desk-2.5)*1.4);
+     float shadow=.44+.56*smoothstep(.04,1.9,min(desk,seat));
+     float contact=smoothstep(4.5,6.1,radius);
+     outgoingLight=(vec3(.112,.084,.061)+warm*glow)*(.52+.48*bevel)*(.92+.11*grain)*(.39+.61*contact)*shadow;
+   } else if(p.y>1.233 && p.y<1.244 && radius<4.46){
+     float grid=min(arc,abs(fract(radius*1.35+.5)-.5)*.74);
+     float u=dot(dome,vec2(.72,-.694));
+     float wave=.31*u+.07*sin(33.*u)+.09*sin(71.*u)+.54*pow(abs(sin(4.1*u)),26.)*cos(11.*u);
+     float trace=abs(wave-dot(dome,vec2(.694,.72)));
+     outgoingLight=vec3(.017,.077,.085)+warm*(.27*(1.-smoothstep(.007,.032,grid))+
+       1.65*exp(-trace*16.));
+   }
+ }
  #include <opaque_fragment>`,
     );
 };
 const windowFinish: MeshBasicMaterial['onBeforeCompile'] = (shader) => {
   shader.vertexShader =
-    'varying vec2 pane;\n' +
+    'varying vec3 pane;\n' +
     shader.vertexShader.replace(
       '#include <begin_vertex>',
-      '#include <begin_vertex>\n pane=vec2(position.y,abs(normal.z));',
+      '#include <begin_vertex>\n pane=vec3(position.y,abs(normal.z),abs(normal.y));',
     );
   shader.fragmentShader =
-    'varying vec2 pane;\n' +
+    'varying vec3 pane;\n' +
     shader.fragmentShader.replace(
       '#include <color_fragment>',
       `#include <color_fragment>
-     float alpha=.043;
+     float alpha=pane.z>.999?.43:.043;
      if(pane.y>.999){
        float edge=exp(-max(0.,${(eclipseRoom[1] + 3.7).toFixed(2)}-pane.x)*4.);
        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.55,.16),edge);
@@ -160,37 +192,8 @@ const windowFinish: MeshBasicMaterial['onBeforeCompile'] = (shader) => {
      diffuseColor.a*=alpha;`,
     );
 };
-export function EclipseStation({ session }: { session: FlightSession }) {
+export function EclipseStation({ incident }: { incident: SurfaceLight }) {
   const pieces = useMemo(eclipseGeometry, []);
-  const pockets = useMemo(() => {
-    function opening(floor: number) {
-      const plane = new Vector4(0, 1, 0, floor + 4);
-      return {
-        floor,
-        plane,
-        metal: doorPocket(plane, stationElevatorFinish),
-        light: doorPocket(plane),
-      };
-    }
-    return { lower: opening(keel.y + keel.deck), upper: opening(eclipseRoom[1]) };
-  }, []);
-  const meshes = useRef<(Mesh | null)[]>([]);
-  useFrame(() => {
-    const time = session.renderWorld.time;
-    for (let i = 0; i < pieces.length; i++) {
-      const piece = pieces[i];
-      const mesh = meshes.current[i];
-      if (!mesh || !piece?.motion) continue;
-      mesh.position.y =
-        piece.motion === 'lift'
-          ? eclipseCar(time) - keel.deck
-          : 4.1 * eclipseDoor(time, piece.motion === 'upper');
-      if (piece.motion !== 'lift') {
-        const pocket = pockets[piece.motion];
-        pocket.plane.w = pocket.floor + 4 - mesh.position.y;
-      }
-    }
-  });
   useEffect(() => {
     let bytes = 0;
     for (const { geometry: g } of pieces) {
@@ -205,13 +208,11 @@ export function EclipseStation({ session }: { session: FlightSession }) {
   }, [pieces]);
   return (
     <>
-      {pieces.map(({ name, material, geometry, motion }, i) => (
+      {pieces.map(({ name, material, geometry }) => (
         <mesh
           key={geometry.uuid}
           name={name}
-          ref={(mesh) => {
-            meshes.current[i] = mesh;
-          }}
+          userData={{ starCaster: ['metal', 'shield', 'pod', 'truss'].includes(material) ? 2 : 0 }}
         >
           <primitive attach="geometry" object={geometry} />
           {material === 'metal' || material === 'interior' ? (
@@ -221,22 +222,15 @@ export function EclipseStation({ session }: { session: FlightSession }) {
               alphaHash
               metalness={0.24}
               roughness={0.43}
-              onBeforeCompile={
-                motion
-                  ? motion === 'lift'
-                    ? stationElevatorFinish
-                    : pockets[motion].metal
-                  : material === 'metal'
-                    ? metal
-                    : interior
-              }
+              onBeforeCompile={material === 'metal' ? metal : interior}
             />
           ) : material === 'shield' || material === 'truss' || material === 'pod' ? (
-            <meshBasicMaterial
+            <meshStandardMaterial
               vertexColors
               side={DoubleSide}
               alphaHash
-              toneMapped={false}
+              roughness={material === 'shield' ? 0.66 : 0.39}
+              metalness={0.24}
               onBeforeCompile={finishes[material]}
             />
           ) : material === 'corona' ? (
@@ -247,7 +241,11 @@ export function EclipseStation({ session }: { session: FlightSession }) {
               blending={AdditiveBlending}
               side={DoubleSide}
               toneMapped={false}
-              onBeforeCompile={coronaFinish}
+              onBeforeCompile={(shader, renderer) => {
+                shader.uniforms.uStarIntensity = incident.uStarIntensity;
+                shader.uniforms.uStarDirection = incident.uStarDirection;
+                coronaFinish(shader, renderer);
+              }}
             />
           ) : material === 'glass' ? (
             <meshBasicMaterial
@@ -259,13 +257,7 @@ export function EclipseStation({ session }: { session: FlightSession }) {
               onBeforeCompile={windowFinish}
             />
           ) : (
-            <meshBasicMaterial
-              vertexColors
-              side={DoubleSide}
-              alphaHash
-              toneMapped={false}
-              {...(motion && motion !== 'lift' ? { onBeforeCompile: pockets[motion].light } : {})}
-            />
+            <meshBasicMaterial vertexColors side={DoubleSide} alphaHash toneMapped={false} />
           )}
         </mesh>
       ))}

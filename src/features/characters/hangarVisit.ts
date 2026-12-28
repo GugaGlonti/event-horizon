@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { boardingLayouts } from '@/engine/characters/boardingLayout';
 import { Concourse } from '@/engine/characters/concourse';
 import { type DialogueId, localDialogue } from '@/engine/characters/crewDialogue';
+import { eclipseAnchor } from '@/engine/characters/eclipseApron';
 import { BankWalk, portWalk } from '@/engine/characters/fieldWalk';
 import { InteractionLog, type InteractionResult } from '@/engine/characters/interactionLog';
 import { type InteractionOffer, InteractionSelection } from '@/engine/characters/interactions';
@@ -206,13 +207,17 @@ export class HangarVisit {
     // Only the Structure Laboratory supplies both an authored walking
     // viewpoint and a live surface berth. Saved visits keep their own frame.
     this.streetStart = !!(anchor && main?.location && !saved && scenario?.streetStart);
-    this.saved = main?.saved ?? saved ?? (anchor ? { anchor } : null);
+    const parked = main?.saved;
+    this.saved =
+      this.station?.site === 'eclipse' && parked?.anchor
+        ? {
+            ...parked,
+            anchor: eclipseAnchor(this.station.entrance, parked.anchor, parked.walkingY),
+          }
+        : (parked ?? saved ?? (anchor ? { anchor } : null));
     this.walkingFrame = main?.saved?.walkingFrame;
     this.walkingY =
-      this.walkingFrame ||
-      this.station?.site === 'foundry' ||
-      this.station?.mantaLifts ||
-      this.station?.eclipseLift
+      this.walkingFrame || this.station?.site === 'foundry' || this.station?.mantaLifts
         ? (main?.saved?.walkingY ??
           saved?.walkingY ??
           (anchor && !saved ? scenario?.walkingStartY : undefined))
@@ -506,15 +511,12 @@ export class HangarVisit {
       !this.outdoors?.restoreGround(this.walkingFrame, anchor.x, anchor.z, this.walkingY)
     )
       return false;
-    // A cabin save follows the live car when the station clock has advanced.
-    const lift = this.station?.eclipseLift;
-    return this.access.restore(anchor, lift?.aboard(anchor) ? lift.floor.height : this.walkingY);
+    return this.access.restore(anchor, this.walkingY);
   }
 
   restore(sim: CombatSimulation, profile: FleetProfile) {
     if (this.restored || !this.saved) return;
     this.restored = true;
-    if (sim.stations) this.station?.eclipseLift?.sync(sim.stations.world.time);
     if (activeShip(profile).status === 'destroyed') return;
     const reason = this.unavailable(sim, profile);
     if (reason) {
@@ -552,8 +554,7 @@ export class HangarVisit {
       walker &&
       ((walkingFrame && !platform && patch?.city) ||
         this.station?.site === 'foundry' ||
-        this.station?.mantaLifts ||
-        this.station?.eclipseLift)
+        this.station?.mantaLifts)
         ? walker.pose.position.y - walker.pose.airborneHeight
         : undefined;
     if (this.field && sim.stations)

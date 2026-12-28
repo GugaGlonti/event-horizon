@@ -11,7 +11,7 @@ import { walkingRoute } from '@/engine/characters/walkingRoutes';
 import { neutralInput } from '@/engine/network/InputQueue';
 import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { snapshotSchema } from '@/engine/network/protocol';
-import { eclipseLevel, eclipsePads, keel, liftGallery } from '@/engine/stations/eclipse';
+import { eclipseDeck, eclipsePads, listeningDome, structuralPod } from '@/engine/stations/eclipse';
 import { walkingTrail } from './helpers/walkingTrail';
 
 describe.each(Object.values(orbitalHalls))('$name', ({ site, gate, roomZ, name }) => {
@@ -135,6 +135,8 @@ it.each([
   ['eclipse', 16, -3],
   ['eclipse', -37, 4],
   ['eclipse', -37, -4],
+  ['eclipse', -35, -4.4],
+  ['eclipse', -9.6, -4.2],
   ['foundry', -4.2, -28],
 ] as const)('guides from a side aisle in %s at (%s,%s)', (site, x, z) => {
   const deck = new Concourse(site);
@@ -145,12 +147,12 @@ it.each([
     gate + x,
     roomZ + z,
     0,
-    deck.eclipseLift ? eclipseLevel : surveyDeckY,
+    surveyDeckY,
   );
   const p = walker.pose.position;
   expect(walker.canStand()).toBe(true);
   for (let i = 0; i < 120 * 19; i++) {
-    if (deck.room(p) === (deck.eclipseLift ? 'Transfer bridge' : 'Boarding gallery')) return;
+    if (deck.room(p) === (deck.site === 'eclipse' ? 'Transfer bridge' : 'Boarding gallery')) return;
     const target = walkingRoute(deck, 'ship', p)[0];
     if (!target) throw Error('Missing turn');
     const heading = Math.atan2(p.x - target.x, p.z - target.z) - walker.pose.orbit;
@@ -162,7 +164,50 @@ it.each([
   throw Error(`Blocked at ${p.x - gate},${p.z - roomZ}`);
 });
 
-it.each(eclipsePads)('walks to both lift gallery wings and back from %s', (pad) => {
+it.each(eclipsePads)(
+  'walks through the receiver collar, circles the plotter and follows the guide from %s',
+  (pad) => {
+    const deck = new Concourse('eclipse', 'standard', pad);
+    const start = toBerth(pad, -29, 7.5);
+    const walker = new CharacterController(
+      deck,
+      dogs['crew-pilot'],
+      start.x,
+      start.z,
+      0,
+      surveyDeckY,
+    );
+    const p = walker.pose.position;
+    function reach(x: number, z: number, guide = false) {
+      const target = toBerth(pad, x, z);
+      for (let i = 0; i < 120 * (guide ? 57 : 14); i++) {
+        if (Math.hypot(p.x - target.x, p.z - target.z) < 0.2) return;
+        const next = guide ? walkingRoute(deck, 'eclipse', p)[0] : target;
+        if (!next) throw Error('Missing dome guide');
+        const a = Math.atan2(p.x - next.x, p.z - next.z) - walker.pose.orbit;
+        walker.step(
+          { ...neutralWalk, forward: Math.cos(a), right: -Math.sin(a), run: true },
+          1 / 120,
+        );
+        if (!walker.grounded || Math.abs(p.y - surveyDeckY) > 0.001) throw Error('Dome deck lost');
+      }
+      throw Error(`Blocked at ${JSON.stringify(toHub(pad, p))}`);
+    }
+    reach(-32, 0);
+    reach(-52, 0);
+    expect(deck.room(p)).toBe('Receiver passage');
+    const { x } = listeningDome;
+    reach(x + 10, 0);
+    expect(deck.room(p)).toBe('Listening dome');
+    for (let i = 1; i <= 12; i++)
+      reach(x + 10 * Math.cos((i * Math.PI) / 4), 10 * Math.sin((i * Math.PI) / 4));
+    reach(0, eclipseDeck.roomZ, true);
+    expect(deck.room(p)).toBe(deck.terminal?.name);
+  },
+  30000,
+);
+
+it.each(eclipsePads)('walks to both structural pod wings and back from %s', (pad) => {
   for (const sign of [-1, 1]) {
     const deck = new Concourse('eclipse', 'standard', pad);
     const start = toBerth(pad, 0, 4.6);
@@ -172,7 +217,7 @@ it.each(eclipsePads)('walks to both lift gallery wings and back from %s', (pad) 
       start.x,
       start.z,
       0,
-      eclipseLevel,
+      surveyDeckY,
     );
     const p = walker.pose.position;
     function reach(x: number, z: number, guide = false) {
@@ -192,15 +237,15 @@ it.each(eclipsePads)('walks to both lift gallery wings and back from %s', (pad) 
     const bank = sign === 1 ? 31 : -29;
     reach(0, 7.5);
     reach(bank, 7.5);
-    for (const z of [liftGallery.side - 0.8, -liftGallery.side + 0.8]) {
+    for (const z of [structuralPod.side - 0.8, -structuralPod.side + 0.8]) {
       reach(bank, z);
-      expect(deck.room(p)).toBe('Lift gallery');
-      expect(p.y).toBeCloseTo(eclipseLevel);
+      expect(deck.room(p)).toBe('Structural pod');
+      expect(p.y).toBeCloseTo(surveyDeckY);
     }
-    reach(0, keel.roomZ, true);
-    reach(-28, keel.roomZ);
-    reach(-28, keel.roomZ + 4.5);
-    reach(-28, keel.roomZ - 4.5);
-    expect(p.y).toBeCloseTo(eclipseLevel);
+    reach(0, eclipseDeck.roomZ, true);
+    reach(-28, eclipseDeck.roomZ);
+    reach(-28, eclipseDeck.roomZ + 4.5);
+    reach(-28, eclipseDeck.roomZ - 4.5);
+    expect(p.y).toBeCloseTo(surveyDeckY);
   }
 });

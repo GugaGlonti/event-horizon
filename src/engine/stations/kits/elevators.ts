@@ -128,7 +128,6 @@ export function plan(variant = 0, options = optionsFor(variant)) {
   const p = kitPlan('26', title ?? 'Elevators', span, height, span, rise);
   if (fixed) p.endProfile = { width: span, height: height - rise };
   p.spawn = [0, 0, z];
-  if (site?.exit === 'Same side') p.spawnYaw = Math.PI;
   if (lift) {
     lift.place(p, 0, z);
     // Separate both pieces from the wider test landings in exploded view.
@@ -175,7 +174,6 @@ export function plan(variant = 0, options = optionsFor(variant)) {
         const inset = site.sideInset;
         lining((s * (width - inset)) / 2, 0, inset, size);
         for (const end of [-1, 1]) {
-          if (end < 0 && site.exit === 'Same side') continue;
           lining(
             (s * (width + opening)) / 4,
             end * (half - site.jamb / 2),
@@ -184,7 +182,6 @@ export function plan(variant = 0, options = optionsFor(variant)) {
           );
         }
       }
-      if (site.exit === 'Same side') lining(0, -half + 0.24, width, 0.48);
     } else {
       lining(-half + 0.18, 0, 0.36, size);
       for (const side of [-1, 1]) lining(half - 0.17, side * (half - 0.17), 0.34, 0.34);
