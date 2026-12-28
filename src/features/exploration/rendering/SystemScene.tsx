@@ -104,6 +104,9 @@ export function SystemScene({ session }: { session: FlightSession }) {
   );
   const [detailedBodyId, setDetailedBodyId] = useState(() => nearestTerrain());
   const [readyBodyId, setReadyBodyId] = useState<string | null>(null);
+  // The structure lab starts at street level. Let the terrain roots claim
+  // space before city detail can fill the shared planetary graphics budget.
+  const loadingSite = !!useContext(SurfaceReadyContext) && detailedBodyId !== readyBodyId;
   const requestedBodyId = useRef(detailedBodyId);
   const completeHandoff = useCallback((outgoingId: string | null) => {
     const incomingId = requestedBodyId.current;
@@ -351,7 +354,9 @@ export function SystemScene({ session }: { session: FlightSession }) {
               <SurfaceFacilities key={body.id} body={body} session={session} />
             ))}
           {world.definition.bodies
-            .filter((body) => body.id === detailedBodyId && body.settlements?.length)
+            .filter(
+              (body) => !loadingSite && body.id === detailedBodyId && body.settlements?.length,
+            )
             .map((body) => (
               <SurfaceInfrastructure
                 key={body.id}
@@ -360,7 +365,7 @@ export function SystemScene({ session }: { session: FlightSession }) {
                 generation={generation}
               />
             ))}
-          <CityScene session={session} generation={generation} />
+          {!loadingSite && <CityScene session={session} generation={generation} />}
         </CityGlow.Provider>
         <StationScene session={session} />
         {effects && <WeatherEffects session={session} />}
