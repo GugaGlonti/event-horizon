@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import pip from '../src/engine/characters/dialogue/pip.json' with { type: 'json' };
+import { compareNetworkLighting, observeHullPrograms } from './compareNetworkLighting.mjs';
 import { engageDocking } from './engageDocking.mjs';
 import { playMainEndurance } from './mainRealmEndurance.mjs';
 import { playExcursions } from './playExcursions.mjs';
@@ -44,6 +45,7 @@ const suites = [
   'endurance',
   'benchmark',
   'network',
+  'lighting-network',
   'production',
 ];
 if (!process.env.PLAYWRIGHT_MODULE || !suites.includes(suite))
@@ -122,6 +124,7 @@ const loading = (page) => page.getByRole('region', { name: 'Realm loading' });
 
 async function openPage(settings = options) {
   const page = await browser.newPage(settings);
+  if (suite === 'lighting-network') await page.addInitScript(observeHullPrograms);
   page.setDefaultTimeout(20000);
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
@@ -3069,7 +3072,8 @@ try {
     }
     report.benchmark = file;
     await leave(page);
-  } else if (suite === 'network') {
+  } else if (suite === 'network' || suite === 'lighting-network') {
+    const lighting = suite === 'lighting-network';
     async function connect(pilot, id, name, pool) {
       await pilot.bringToFront();
       await enter(pilot, id);
@@ -3083,13 +3087,21 @@ try {
     }
     const alpha = await openPage();
     const wing = await openPage();
-    await connect(page, mainId, 'Main Pilot');
+    if (lighting) await connect(page, 'transition-range', 'Control Pilot', 'control');
+    else await connect(page, mainId, 'Main Pilot');
     await connect(alpha, 'transition-range', 'Lab Pilot', 'verification');
     await connect(wing, 'transition-range', 'Lab Wing', 'verification');
     const states = await Promise.all([from(alpha), from(wing)]);
     assert(states[0].network.room);
     assert.equal(states[0].network.room, states[1].network.room);
     await wing.getByText(/2 pilots/).waitFor();
+    if (lighting) {
+      assert.notEqual((await from(page)).network.room, states[0].network.room);
+      await delay(2500);
+      report.checks.push({ lighting: await compareNetworkLighting([alpha, wing]) });
+      await alpha.screenshot({ path: join(output, 'alpha.png') });
+      await wing.screenshot({ path: join(output, 'wing.png') });
+    }
     await leave(wing);
     await alpha.bringToFront();
     await alpha.getByText(/1 pilots/).waitFor();
@@ -3129,7 +3141,7 @@ try {
       transferredTo: destination.systemId,
       arrival: docked.padStatus,
       hull: docked.hull,
-      mainPilots: 1,
+      ...(lighting ? { controlPilots: 1 } : { mainPilots: 1 }),
     });
   } else {
     assert.equal(await page.locator('[data-realm-id]').count(), 1);

@@ -128,7 +128,18 @@ function status(session: FlightSession, inspection?: SurfaceInspection | null) {
         }
       : {}),
     asteroidCount: world.definition.fixedAsteroids?.length ?? 0,
-    network: { status: network.status, room: session.multiplayer.network.latest?.instanceId },
+    network: {
+      status: network.status,
+      room: session.multiplayer.network.latest?.instanceId,
+      contacts: session.multiplayer.enabled
+        ? ships
+            .filter((ship) => ship.team === 'player' && ship !== combat.simulation.player)
+            .map(({ position, config }) => ({
+              model: config.fit?.model ?? 'kestrel',
+              position: [position.x, position.y, position.z],
+            }))
+        : [],
+    },
     rendering: {
       frame: { ...renderDiagnostics.frame },
       fps: stats.fps,
