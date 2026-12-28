@@ -8,6 +8,7 @@ import {
   suitIds,
   suits,
 } from '@/engine/characters/surfacePilot';
+import { RepairShip } from '@/features/fleet/RepairShip';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import type { HangarVisit } from './hangarVisit';
 import { WorkshopDialog } from './WorkshopDialog';
@@ -215,6 +216,7 @@ export function BoardingHud({ session }: { session: FlightSession }) {
     return (
       <div className="pointer-events-auto grid justify-items-center gap-1 text-center font-mono">
         {local && <Conditions session={session} visit={visit} />}
+        <RepairShip session={session} />
         <InstrumentButton
           onClick={() => session.visit === visit && !access.away && session.requestAccess()}
           disabled={visit.rig === 'loading'}

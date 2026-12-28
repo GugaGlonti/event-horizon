@@ -286,3 +286,75 @@ it('carries signed-in pilots, squadron, survey and single settlement through tra
     rmSync(folder, { recursive: true, force: true });
   }
 }, 20000);
+
+it('denies repairs on foot and bills a seated pilot once at the same Manta berth', async () => {
+  const game = await createGameServer(serverConfig({ SERVER_FLEET_DB: ':memory:' }), 0);
+  let owner: Room<unknown> | undefined;
+  try {
+    const client = new Client(`ws://127.0.0.1:${game.port}`);
+    const room = await client.joinOrCreate<unknown>(ROOM_NAME, {
+      v: PROTOCOL_VERSION,
+      realmId: 'event-horizon',
+      systemId: 'solara',
+      instanceId: 'public',
+      name: 'Repair pilot',
+      fleet: true,
+      walking: true,
+    });
+    owner = room;
+    for (const type of ['welcome', 'snapshot', 'error', 'fleet']) room.onMessage(type, () => {});
+    const { playerId } = await waitMessage<WorldSnapshot>(room, 'snapshot', () => true);
+    const world = [...game.rooms][0]?.world;
+    const pilot = world?.pilots.get(playerId);
+    if (!world || !pilot) throw Error('Missing repair pilot');
+    const station = world.simulation.stations;
+    // The fixture only sets the damage and berth. Use protocol actions for the entire visit.
+    pilot.ship.health.hull = pilot.ship.config.defense.hull / 2;
+    const damaged = waitMessage<FleetReply>(
+      room,
+      'fleet',
+      (r) => activeShip(r.profile).hull === 0.5,
+    );
+    expect(station?.restorePadLanding(playerId, 'solara-orbital', 'hangar-1')).toBe(true);
+    const { profile } = await damaged;
+    const request = {
+      requestId: randomUUID(),
+      revision: profile.revision,
+      command: { kind: 'service', service: 'repair' },
+    };
+    const mode = (mode: string) =>
+      waitMessage<WorldSnapshot>(
+        room,
+        'snapshot',
+        (s) => s.ships.find((p) => p.id === playerId)?.walk?.mode === mode,
+        14000,
+      );
+    room.send('action', { kind: 'pilot', op: 'exit' });
+    await mode('walking');
+    const refusal = waitMessage<{ code: string }>(room, 'error', () => true);
+    room.send('action', { kind: 'fleet', request });
+    expect((await refusal).code).toBe('WALKING');
+    expect(pilot.ship.health.hull).toBe(pilot.ship.config.defense.hull / 2);
+    room.send('action', { kind: 'pilot', op: 'board' });
+    await mode('seated');
+    const repair = () => {
+      const reply = waitMessage<FleetReply>(
+        room,
+        'fleet',
+        (value) => value.requestId === request.requestId,
+      );
+      room.send('action', { kind: 'fleet', request });
+      return reply;
+    };
+    const paid = await repair();
+    expect(paid.ok).toBe(true);
+    expect(paid.profile.credits).toBeLessThan(profile.credits);
+    expect(activeShip(paid.profile).hull).toBe(1);
+    expect(pilot.ship.health.hull).toBe(pilot.ship.config.defense.hull);
+    expect((await repair()).profile).toEqual(paid.profile);
+    expect(station?.occupancy.get('solara-orbital/hangar-1')).toBe(playerId);
+  } finally {
+    await owner?.leave();
+    await game.close();
+  }
+}, 35000);

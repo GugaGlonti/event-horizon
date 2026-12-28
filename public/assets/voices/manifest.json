@@ -274,50 +274,6 @@
       "revision": "100717c3e3ecb6bf4e421dc357dd0b335f4d2e45b0a45c1d58d3ab531e9bbaa2"
     },
     {
-      "line": "socket.hangar",
-      "speaker": "socket",
-      "language": "en",
-      "text": "See the green screen beside my bench? It reads your ship through the berth connection.",
-      "mood": "neutral",
-      "file": "392d667e1cc4e61f4cbc3058b5ba8a4fdbc848e064bcf9f1269ab515384a368f.wav",
-      "checksum": "392d667e1cc4e61f4cbc3058b5ba8a4fdbc848e064bcf9f1269ab515384a368f",
-      "duration": 5.2,
-      "caption": {
-        "start": 0,
-        "end": 5.2,
-        "wordEnds": [
-          0.76, 0.9, 1.1, 1.48, 1.84, 2.06, 2.34, 3.2, 3.46, 3.64, 3.92, 4.2, 4.34, 4.54, 4.92
-        ]
-      },
-      "source": "8b3fcf9b4e061bfd46cfdede47320c204294f6a71660984304f3f42ccb5a3e6b",
-      "recipe": "60ecdbd6cbefa6255f3b7910e38a812ff061d9c4e032cf12ad03a337dfe391a9",
-      "reference": "9a425914010c4124950d6c41cdf33b817ea29ae292d577ef80925e1541ac4463",
-      "model": "qwen3-base",
-      "revision": "100717c3e3ecb6bf4e421dc357dd0b335f4d2e45b0a45c1d58d3ab531e9bbaa2"
-    },
-    {
-      "line": "socket.radio",
-      "speaker": "socket",
-      "language": "en",
-      "text": "Socket on the line. Need a tune-up? There’s a green service terminal in Survey Hangar 1.",
-      "mood": "neutral",
-      "file": "f8efd7b2a8c88b3590413eac411f1a157a6a75c004bc407730c71b5534ed939c.wav",
-      "checksum": "f8efd7b2a8c88b3590413eac411f1a157a6a75c004bc407730c71b5534ed939c",
-      "duration": 6.48,
-      "caption": {
-        "start": 0,
-        "end": 6.48,
-        "wordEnds": [
-          0.92, 1.18, 1.34, 1.62, 2.34, 2.5, 2.92, 3.66, 3.76, 4, 4.4, 4.8, 5.08, 5.52, 5.94, 6.18
-        ]
-      },
-      "source": "83d38505fcbdef6068a5dba40910ffe956401d3fba6568775b0f54dca3b881b4",
-      "recipe": "111f8982fec0b593394f688858fdc7bb607d27cc491943f64a5bcbb676abb027",
-      "reference": "9a425914010c4124950d6c41cdf33b817ea29ae292d577ef80925e1541ac4463",
-      "model": "qwen3-base",
-      "revision": "100717c3e3ecb6bf4e421dc357dd0b335f4d2e45b0a45c1d58d3ab531e9bbaa2"
-    },
-    {
       "line": "socket.receiver",
       "speaker": "socket",
       "language": "en",
@@ -358,29 +314,6 @@
       },
       "source": "3a35f85d460c88653f1ec3a521cc465fb238d6b8b49fbad3931555aed3f92d1a",
       "recipe": "7e415d041990d7dc28cf050774f449a68c3ccc47ab47f583452f8bc9207deb39",
-      "reference": "9a425914010c4124950d6c41cdf33b817ea29ae292d577ef80925e1541ac4463",
-      "model": "qwen3-base",
-      "revision": "100717c3e3ecb6bf4e421dc357dd0b335f4d2e45b0a45c1d58d3ab531e9bbaa2"
-    },
-    {
-      "line": "socket.service",
-      "speaker": "socket",
-      "language": "en",
-      "text": "Check the price, then confirm hull repairs or fuel. Repairs cover worn fittings too. Press F near the ship to get back aboard.",
-      "mood": "serious",
-      "file": "d80120b81ff987edb8590c23cc7067e257adfc001abcdb62c9d72cd60a6c4cad.wav",
-      "checksum": "d80120b81ff987edb8590c23cc7067e257adfc001abcdb62c9d72cd60a6c4cad",
-      "duration": 9.36,
-      "caption": {
-        "start": 0,
-        "end": 9.36,
-        "wordEnds": [
-          0.64, 0.82, 1.16, 1.92, 2.36, 2.66, 3.12, 3.4, 3.78, 5.04, 5.36, 5.72, 6.12, 6.5, 7.36,
-          7.7, 7.92, 8.1, 8.3, 8.48, 8.6, 8.84, 9.14
-        ]
-      },
-      "source": "791f4622bdac943531d86698a8f3cb5cc94eb6b4833f3582f3e13a2a030a4124",
-      "recipe": "49879f78a360d1c74d8b308eab2ae50e3e5d3d7c89e21927ea4b69dd99fd0bf1",
       "reference": "9a425914010c4124950d6c41cdf33b817ea29ae292d577ef80925e1541ac4463",
       "model": "qwen3-base",
       "revision": "100717c3e3ecb6bf4e421dc357dd0b335f4d2e45b0a45c1d58d3ab531e9bbaa2"

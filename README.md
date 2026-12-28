@@ -233,7 +233,7 @@ Plans for species without a model are provisional. A present clip still needs vi
   Use **WASD** and **R/V** to reach the cyan hoop, then hold **Space** to brake.
   From the blue ring, **B** clips the tether and **G** cuts gravity. Try the
   [tether and airlock drills](docs/milestones/milestone-13.md#sealed-chamber-drills).
-  Try **Worn P-8** for the [maintenance visit](docs/milestones/milestone-13.md#stage-4-review)
+  Try **Worn P-8** for a paid cockpit repair
   or **Hangar approach** to fly in first. The [other lab starts](docs/milestones/milestone-13.md#stage-5-review)
   include a crowded room, Silver Run and Port Helios by day or night.
 - **Complete** — [13.9 · NPC Voice & Dialogue Framework](docs/milestones/milestone-13.9.md).

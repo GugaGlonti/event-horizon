@@ -20,8 +20,8 @@ interface Exchange {
 // Audio and animation are presentation only. Neither can advance an interaction.
 const service = {
   id: 'socket.service',
-  question: 'How do I use it?',
-  text: 'Check the price, then confirm hull repairs or fuel. Repairs cover worn fittings too. Press F near the ship to get back aboard.',
+  question: 'How do I repair my ship?',
+  text: 'Select Repair Ship in the cockpit, then check the price and confirm. That covers the hull and worn fittings.',
   mood: 'serious',
 } as const;
 
@@ -35,7 +35,7 @@ const radio = [
     speaker: 'socket',
     greeting: {
       id: 'socket.radio',
-      text: 'Socket on the line. Need a tune-up? There’s a green service terminal in Survey Hangar 1.',
+      text: 'Socket on the line. Need a tune-up? Land at a service berth and open Repair Ship in the cockpit.',
       mood: 'neutral',
     },
     replies: [
@@ -104,7 +104,7 @@ const local = {
     speaker: 'socket',
     greeting: {
       id: 'socket.hangar',
-      text: 'See the green screen beside my bench? It reads your ship through the berth connection.',
+      text: 'Your cockpit reads the ship through the berth connection. You can order repairs right from your seat.',
       mood: 'neutral',
     },
     replies: [service],

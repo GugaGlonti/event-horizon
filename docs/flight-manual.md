@@ -504,6 +504,10 @@ a focused button. Move or turn the camera to return keyboard control to the pilo
 Press **E** or click the action at the bottom of the screen. If two people or objects
 are close together, turn the camera toward the one you want. **Esc** closes the panel.
 
+While seated at a berth that offers repairs, choose **Repair Ship**. Review the
+price and confirm to repair the hull and installed fittings. Refuelling is separate.
+If you are already outside, return to the ship and press **F** to board first.
+
 At **Survey Hangar 1**, walk left with **A** from the initial camera to inspect
 the freight crate. Continue with **W** to meet Pip and Socket. Return with **S** and
 walk along the service aisle with **A** to reach the directory and maintenance

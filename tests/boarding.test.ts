@@ -578,17 +578,10 @@ describe('Survey Hangar 1', () => {
     expect(session.interactions.latest?.outcome).toBe('cancelled');
   });
 
-  function terminal() {
-    const visit = launch();
-    const target = visit.station?.contacts.find((c) => c.id === 'maintenance');
-    if (!target) throw Error('Missing repair counter');
-    const { x, z } = target.body.center;
-    expect(visit.access.restore({ ...mark, x, z: z + 1.4, orbit: 0 })).toBe(true);
-    advance(0.1);
-    expect(session.interact(target)).toBe(true);
-    const quote = visit.focus?.quote;
-    if (!quote) throw new Error('Missing maintenance quote');
-    return { visit, quote, target };
+  function repairQuote() {
+    const quote = session.requestRepair();
+    if (!quote) throw Error('Missing cockpit quote');
+    return quote;
   }
 
   it.each([contacts[0], contacts[1]])(
@@ -635,72 +628,65 @@ describe('Survey Hangar 1', () => {
     },
   );
 
-  it('commits each confirmed price once to the live ship and ledger and restores without an open panel', () => {
-    const { visit, quote } = terminal();
+  it('charges once for a cockpit repair and restores the repaired ship and ledger', () => {
+    launch();
+    expect(renderToStaticMarkup(createElement(BoardingHud, { session }))).toContain('Repair Ship');
+    const quote = repairQuote();
     expect(quote.hull).toBeCloseTo(0.48);
-    expect(quote.fuel).toBeCloseTo(0.4);
-    expect(session.fleetCommand({ kind: 'service', service: 'fuel' })).toBe(false);
-    expect(session.confirmMaintenance({ ...quote }, 'repair')).toBe(false);
-    expect(session.confirmMaintenance(quote, 'repair')).toBe(true);
-    expect(session.confirmMaintenance(quote, 'repair')).toBe(false);
-    expect(session.confirmMaintenance(quote, 'fuel')).toBe(false);
-    const next = visit.focus?.quote;
-    if (!next) throw new Error('Missing refreshed quote');
+    expect(session.confirmRepair({ ...quote })).toBe(false);
+    expect(session.confirmRepair(quote)).toBe(true);
+    expect(session.confirmRepair(quote)).toBe(false);
+    const next = repairQuote();
     expect(next.repair).toBe(0);
-    expect(session.confirmMaintenance(next, 'fuel')).toBe(true);
+    expect(session.confirmRepair(next)).toBe(false);
     const save = readVisit();
-    if (!save) throw new Error('Missing workshop checkpoint');
-    expect(save.profile.credits).toBe(
-      quote.credits - Number(quote.repair) - Number(quote.fuelPrice),
-    );
-    expect(save.profile.career.ledger.map((row) => row.delta)).toEqual([
-      -Number(quote.fuelPrice),
-      -Number(quote.repair),
-    ]);
-    expect(activeShip(save.profile)).toMatchObject({ hull: 1, fuel: 1, id: quote.shipId });
-    const restored = launch(true);
-    expect(restored.focus).toBeNull();
-    expect(restored.access.stableAnchor()).toEqual(save.anchor);
+    if (!save) throw Error('Missing checkpoint');
+    expect(save.profile.credits).toBe(quote.credits - Number(quote.repair));
+    expect(save.profile.career.ledger.map((row) => row.delta)).toEqual([-Number(quote.repair)]);
+    expect(activeShip(save.profile)).toMatchObject({ hull: 1, id: quote.shipId });
+    expect(launch(true).access.mode).toBe('seated');
     expect(session.fleet.getSnapshot().profile?.credits).toBe(save.profile.credits);
-    expect(session.confirmMaintenance(next, 'fuel')).toBe(false);
     expect(session.combat.simulation.player.health.hull).toBe(100);
+    expect(session.fleetCommand({ kind: 'service', service: 'fuel' })).toBe(true);
     expect(session.controller.fuelFraction).toBe(1);
   });
 
-  it('rejects changed condition, insufficient funds, a cancelled quote and loss of berth', () => {
-    const { visit, quote, target } = terminal();
+  it('rejects changed condition, insufficient funds, stale quotes and loss of berth', () => {
+    launch();
+    const quote = repairQuote();
     session.combat.simulation.player.health.hull -= 2;
-    expect(session.confirmMaintenance(quote, 'repair')).toBe(false);
-    expect(visit.focus?.feedback).toMatch(/changed/);
+    expect(session.confirmRepair(quote)).toBe(false);
     expect(session.fleet.getSnapshot().profile?.credits).toBe(quote.credits);
-    session.dismissInteraction();
+    const cancelled = repairQuote();
+    session.cancelRepair(cancelled);
+    expect(session.confirmRepair(cancelled)).toBe(false);
+    const expired = repairQuote();
+    const lost = repairQuote();
+    expect(session.confirmRepair(expired)).toBe(false);
+    session.combat.simulation.stations?.occupancy.delete(serviceDeck.id);
+    expect(session.confirmRepair(lost)).toBe(false);
+    expect(session.requestRepair()).toBeNull();
+    launch();
     session.fleet.checkpoint((profile) => {
       profile.credits = 0;
     });
-    const lowBalanceLedger = session.fleet.getSnapshot().profile?.career.ledger;
-    session.interact(target);
-    const low = visit.focus?.quote;
-    if (!low) throw new Error('Missing low balance');
-    expect(session.confirmMaintenance(low, 'fuel')).toBe(false);
-    expect(visit.focus?.feedback).toMatch(/Insufficient/);
-    const cancelled = visit.focus?.quote;
-    if (!cancelled) throw new Error('No price');
-    press('Escape');
-    expect(session.confirmMaintenance(cancelled, 'fuel')).toBe(false);
-    session.interact(target);
-    const lost = visit.focus?.quote;
-    if (!lost) throw new Error('No price');
-    session.combat.simulation.stations?.occupancy.delete(serviceDeck.id);
-    expect(session.confirmMaintenance(lost, 'fuel')).toBe(false);
-    expect(visit.focus).toBeNull();
-    expect(session.fleet.getSnapshot().profile?.career.ledger).toEqual(lowBalanceLedger);
+    const ledger = session.fleet.getSnapshot().profile?.career.ledger;
+    expect(session.confirmRepair(repairQuote())).toBe(false);
+    expect(session.fleet.getSnapshot().profile?.career.ledger).toEqual(ledger);
   });
-  it('cancels the reserved terminal on destruction and requires insurance', () => {
-    const { visit, quote } = terminal();
+
+  it('requires the pilot to stay seated and the ship to stay alive', () => {
+    launch();
+    const quote = repairQuote();
+    press('KeyF');
+    advance(8);
+    expect(session.requestRepair()).toBeNull();
+    expect(session.confirmRepair(quote)).toBe(false);
+    launch();
+    const another = repairQuote();
     session.combat.simulation.player.health.hull = 0;
     advance(0.1);
-    expect(visit.focus).toBeNull();
-    expect(session.confirmMaintenance(quote, 'repair')).toBe(false);
+    expect(session.confirmRepair(another)).toBe(false);
     expect(session.combat.simulation.stations?.leases.size).toBe(0);
     expect(readVisit()?.profile.ships[0]?.status).toBe('destroyed');
   });

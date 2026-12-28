@@ -2,11 +2,11 @@ import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import type { PlanetaryReadout } from '@/engine/planetary/telemetry';
 import { freeBerthApproach, type StationReadout } from '@/engine/stations/telemetry';
 import { formatDistance } from '@/features/exploration/components/LocalSystemMap';
+import { RepairShip } from '@/features/fleet/RepairShip';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { PlanetaryInstruments } from '@/features/planets/PlanetaryInstruments';
 import { useMultiplayerStore } from '@/stores/multiplayerStore';
 import { useRenderStatsStore } from '@/stores/renderStatsStore';
-
 export function PlanetaryHud({
   session,
   planet,
@@ -127,20 +127,19 @@ export function PlanetaryHud({
                   : 'Berth secured'}
               </p>
               <div className="mt-2 flex flex-wrap justify-end gap-1">
-                {station.services.map((service) => (
-                  <InstrumentButton
-                    key={service}
-                    variant="hud"
-                    className="pr-0 text-right"
-                    onClick={() => session.shipAction({ kind: 'service', service })}
-                  >
-                    {service === 'repair'
-                      ? 'Repair hull'
-                      : service === 'shields'
-                        ? 'Recharge shields'
-                        : 'Refuel'}
-                  </InstrumentButton>
-                ))}
+                {(!session.visit || session.boardingBlocker) && <RepairShip session={session} />}
+                {station.services
+                  .filter((service) => service !== 'repair')
+                  .map((service) => (
+                    <InstrumentButton
+                      key={service}
+                      variant="hud"
+                      className="pr-0 text-right"
+                      onClick={() => session.shipAction({ kind: 'service', service })}
+                    >
+                      {service === 'shields' ? 'Recharge shields' : 'Refuel'}
+                    </InstrumentButton>
+                  ))}
               </div>
             </>
           ) : (

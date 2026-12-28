@@ -73,7 +73,10 @@ async function prepareSpeech(page) {
 }
 async function checkSpeech(panel, line) {
   if (!speechMode) return;
-  const state = speechMode === 'playing' ? 'playing' : 'captions';
+  const state =
+    speechMode === 'playing' && !['socket.hangar', 'socket.service', 'socket.radio'].includes(line)
+      ? 'playing'
+      : 'captions';
   await panel
     .locator(`[data-speech-line="${line}"][data-playback="${state}"]`)
     .waitFor({ timeout: 5000 });
@@ -559,12 +562,12 @@ try {
     await page.keyboard.press('5');
     await panel
       .locator('[aria-live]')
-      .filter({ hasText: /back aboard/ })
+      .filter({ hasText: /worn fittings/ })
       .waitFor();
     await checkSpeech(panel, 'socket.service');
     await portrait('Socket', 'talk-serious');
     await page.keyboard.press('0');
-    await caption.filter({ hasText: /back aboard/ }).waitFor();
+    await caption.filter({ hasText: /worn fittings/ }).waitFor();
     await capture('service');
     await page.keyboard.press('y');
     await panel.waitFor({ state: 'hidden' });

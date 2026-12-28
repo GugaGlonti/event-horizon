@@ -359,6 +359,11 @@ never move the pilot, open a door or initiate a transaction. Restore resolves on
 the selected ID after accepting the saved walking pose. A new reservation requires
 fresh input.
 
+Cockpit repairs use fleet service prices and the live dock context. Each confirmation
+consumes the displayed quote and rechecks the occupied berth, seated pilot, ship,
+condition, balance and revision. The fleet handles payment, ledger and ship condition.
+In multiplayer the server retains authority over services and occupancy.
+
 The maintenance terminal uses fleet service prices and the live dock context. Each
 confirmation consumes its displayed quote, rechecks reach and occupancy, checkpoints the
 live ship and validates its condition, ownership, balance and revision. Only a matching

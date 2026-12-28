@@ -25,6 +25,7 @@ import { battleCredit, visit } from '@/engine/fleet/commerce';
 import { shipModel } from '@/engine/fleet/definitions';
 import { applyOwnedShip, checkpointShip, fleetContext } from '@/engine/fleet/fleetOperations';
 import type { FleetCommand } from '@/engine/fleet/fleetTypes';
+import { type ServiceQuote, serviceQuote, validateService as validateRepair } from '@/engine/fleet/serviceQuote';
 import { activeShip, fitFor } from '@/engine/fleet/shipFit';
 import { FlightInputManager } from '@/engine/input/FlightInputManager';
 import { Quaternion as LogicalRotation, Vector3 as LogicalVector } from '@/engine/math/linear';
@@ -1537,6 +1538,46 @@ export class FlightSession {
     return ok;
   };
 
+  private repairOffer: ServiceQuote | null = null;
+
+  requestRepair = () => {
+    this.repairOffer = null;
+    if (this.visit?.access.away || !this.pilotActive || this.exploration.jump.busy) return null;
+    this.checkpointFleet();
+    const { profile, pending } = this.fleet.getSnapshot();
+    const { dock } = this.fleetContext;
+    if (!profile || !dock || pending || this.controller.surface.phase !== 'landed') return null;
+    const quote = Object.freeze(serviceQuote(profile, dock));
+    if (quote.repair === null) return null;
+    this.repairOffer = quote;
+    return quote;
+  };
+
+  cancelRepair = (quote: ServiceQuote) => {
+    if (this.repairOffer === quote) this.repairOffer = null;
+  };
+
+  confirmRepair = (quote: ServiceQuote) => {
+    if (this.repairOffer !== quote) return false;
+    this.repairOffer = null;
+    if (
+      this.visit?.access.away ||
+      !this.pilotActive ||
+      this.exploration.jump.busy ||
+      this.controller.surface.phase !== 'landed'
+    )
+      return false;
+    this.checkpointFleet();
+    const { profile, pending } = this.fleet.getSnapshot();
+    if (!profile || pending) return false;
+    const reason = validateRepair(quote, profile, this.fleetContext.dock);
+    if (reason) {
+      useFlightStore.getState().setNotice(reason);
+      return false;
+    }
+    return this.commitFleetCommand({ kind: 'service', service: 'repair' });
+  };
+
   equipSuit = (id: SuitId) => {
     const visit = this.visit;
     if (
@@ -1574,6 +1615,7 @@ export class FlightSession {
       return false;
     }
     if (visit.access.mode === 'walking' && !visit.access.inReach) return false;
+    this.repairOffer = null;
     return this.transfer(visit, visit.access.away ? 'board' : 'exit');
   };
 
@@ -2093,7 +2135,10 @@ export class FlightSession {
   shipAction = (action: GameplayAction, reportFailure = useFlightStore.getState().setNotice) => {
     if (this.visit?.access.away) return false;
     if (this.exploration.jump.busy || this.combat.simulation.player.health.destroyed) return false;
-    if (action.kind !== 'service') this.disengageAutopilot();
+    if (action.kind !== 'service') {
+      this.repairOffer = null;
+      this.disengageAutopilot();
+    }
     if (action.kind === 'service' && this.fleet.getSnapshot().profile)
       return this.fleetCommand(action);
     let error = null;
