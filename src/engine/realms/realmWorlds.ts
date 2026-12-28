@@ -40,7 +40,7 @@ export function validateRealm(realm: RealmDefinition) {
     throw new Error('Realm starting system is missing.');
   if (
     realm.systems.length > 32 ||
-    realm.scenarios.length > (realm.metadata.id === 'planetary-lab' ? 62 : 40) ||
+    realm.scenarios.length > (realm.metadata.id === 'planetary-lab' ? 63 : 40) ||
     (realm.metadata.category === 'MAIN' && realm.scenarios.length) ||
     (realm.metadata.hyperspace && realm.systems.some((system) => system.kind === 'range'))
   )

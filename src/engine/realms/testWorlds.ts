@@ -255,6 +255,23 @@ function planetaryLab() {
         };
       }),
       {
+        id: 'pelagos-eclipse',
+        name: 'Pelagos · cross the planetary shadow',
+        group: 'Terrain and atmospheric approaches',
+        systemId: pelagos.id,
+        time: 0,
+        // Fly parallel to -Z at x ≈ 211 km from the centre. Both limbs are clear.
+        location: {
+          kind: 'surface',
+          body: 'pelagos',
+          latitude: 0,
+          longitude: 0.9,
+          altitude: 154000,
+          yaw: -Math.PI / 2,
+          pitch: -0.9,
+        },
+      },
+      {
         id: 'ridge',
         name: 'Western Ridge · LOD reversals',
         group: 'Terrain and atmospheric approaches',

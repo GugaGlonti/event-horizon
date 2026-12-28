@@ -63,3 +63,30 @@ export const cloudNoise = /* glsl */ `
     return textureLod(uCloudNoise,samplePoint*(1./${SIDE}.),0.).r;
   }
 `;
+
+// CPU equivalent of a trilinear textureLod at a texel-centred lattice point.
+// The red noise channel uses cubic coordinates. The green lobe channel is linear.
+export function sampleCloudNoise(x: number, y: number, z: number, channel: 0 | 1 = 0) {
+  const values = cloudLattice();
+  const i = Math.floor(x),
+    j = Math.floor(y),
+    k = Math.floor(z);
+  let u = x - i,
+    v = y - j,
+    w = z - k;
+  if (channel === 0) {
+    u = u * u * (3 - 2 * u);
+    v = v * v * (3 - 2 * v);
+    w = w * w * (3 - 2 * w);
+  }
+  let sum = 0;
+  for (let dz = 0; dz < 2; dz++) {
+    for (let dy = 0; dy < 2; dy++) {
+      const row = (((k + dz) & 63) * 64 + ((j + dy) & 63)) * 128 + channel;
+      const a = values[row + (i & 63) * 2] ?? 0,
+        b = values[row + ((i + 1) & 63) * 2] ?? 0;
+      sum += (a + (b - a) * u) * (dy ? v : 1 - v) * (dz ? w : 1 - w);
+    }
+  }
+  return sum / 255;
+}
