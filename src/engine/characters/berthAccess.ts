@@ -2,8 +2,8 @@ import { berthLink, passageHalf as half, junctionZ } from '@/engine/stations/ber
 import { gallery } from '@/engine/stations/terminalApron';
 import { box } from './boardingLayout';
 import type { Tread } from './deck';
+import { surveyDeckY } from './deck';
 import { type OrbitalHall, orbitalDeck } from './orbitalWalk';
-import { surveyDeckY } from './surveyWorkshop';
 
 const { gate, mouth } = gallery;
 export function berthAccess(station: string, pad: string, hall: OrbitalHall | null) {

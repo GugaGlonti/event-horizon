@@ -1,5 +1,5 @@
 import { box } from '@/engine/characters/boardingLayout';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
+import { surveyDeckY } from '@/engine/characters/deck';
 import type { Mass, SiteMark } from '@/engine/stations/destination';
 import { helios } from '@/engine/stations/helios';
 import { type KitPlan, kitPlan, type Point, tread } from '@/engine/stations/structureKit';

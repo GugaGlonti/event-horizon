@@ -4,6 +4,9 @@ import type { SurfaceConditions } from '@/engine/planetary/surfaceConditions';
 import type { BoardingLayout } from './boardingLayout';
 import type { SurfacePilot } from './surfacePilot';
 
+// Nominal support height relative to the parked ship origin.
+export const surveyDeckY = -1.397;
+
 /** Support patches are solid from below. Positive grade rises toward local -Z. */
 export interface Tread {
   x: number;

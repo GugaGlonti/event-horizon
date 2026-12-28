@@ -2,8 +2,8 @@ import { Vector3 } from '@/engine/math/linear';
 import { Contact, sweepCapsule } from '@/engine/physics/capsule';
 import type { BoardingLayout } from './boardingLayout';
 import { BodySweep, dogs, WalkingPose } from './CharacterController';
+import { surveyDeckY } from './deck';
 import type { DeckAnchor } from './peregrineBoarding';
-import { surveyDeckY } from './surveyWorkshop';
 
 type Spot = { x: number; z: number };
 

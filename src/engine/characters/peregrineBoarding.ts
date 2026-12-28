@@ -9,14 +9,12 @@ import {
   type WalkingInput,
   WalkingPose,
 } from './CharacterController';
-import { type Deck, supportAt, treadHeight } from './deck';
+import { type Deck, supportAt, surveyDeckY, treadHeight } from './deck';
 import type { BankWalk } from './fieldWalk';
-
 import { deckSurface } from './nativeApron';
-import { surveyDeckY } from './surveyWorkshop';
 
 export { box } from './boardingLayout';
-export { surveyDeckY } from './surveyWorkshop';
+export { surveyDeckY } from './deck';
 
 export const { entryX, seatZ, sillY } = peregrine;
 export const crossingSeconds = 6.8;

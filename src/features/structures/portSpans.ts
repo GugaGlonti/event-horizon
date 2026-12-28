@@ -1,5 +1,5 @@
 import { Group, Mesh } from 'three';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
+import { surveyDeckY } from '@/engine/characters/deck';
 import type { PortSpan } from '@/engine/stations/portFrames';
 import { gallery } from '@/engine/stations/terminalApron';
 import { havenSpan } from '@/features/stations/havenGeometry';

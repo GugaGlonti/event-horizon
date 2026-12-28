@@ -3,9 +3,8 @@ import type { BoardingLayout } from './boardingLayout';
 import { boardingLane, type ContactPoint as Point } from './boardingRoutes';
 import { boardingRun } from './boardingRun';
 import { runSpeed, runStride } from './CharacterController';
-import { type Deck, supportAt, treadHeight } from './deck';
+import { type Deck, supportAt, surveyDeckY, treadHeight } from './deck';
 import type { AccessPose, DeckAnchor } from './peregrineBoarding';
-import { surveyDeckY } from './surveyWorkshop';
 
 type Beat = {
   from: Point;
@@ -26,7 +25,7 @@ function ease(t: number) {
   return x * x * (3 - 2 * x);
 }
 
-// Keep the workshop aisle free while allowing approaches from all sides.
+// Measure boarding reach relative to the parked hull.
 export function nearShip(layout: BoardingLayout, x: number, z: number) {
   if (layout.model === 'peregrine')
     return Math.hypot(Math.max(0, Math.abs(x) - 2.85), Math.max(0, Math.abs(z) - 3.65)) <= 1.65;

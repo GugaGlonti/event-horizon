@@ -4,9 +4,9 @@ import {
   peregrine,
 } from '@/engine/characters/boardingLayout';
 import type { WalkingInput } from '@/engine/characters/CharacterController';
+import { surveyDeckY } from '@/engine/characters/deck';
 import { ShipBoarding } from '@/engine/characters/peregrineBoarding';
 import { ResidentPath } from '@/engine/characters/residentPath';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
 import { Vector3, type VectorLike } from '@/engine/math/linear';
 import { Contact, sweepCapsule } from '@/engine/physics/capsule';
 import { type Destination, destination, instance } from './destination';

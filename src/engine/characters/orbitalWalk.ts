@@ -4,8 +4,8 @@ import { keel, orreryEndX } from '@/engine/stations/eclipse';
 import { surveyHall } from '@/engine/stations/solara';
 import { box } from './boardingLayout';
 import type { Tread } from './deck';
+import { surveyDeckY } from './deck';
 import { eclipseApron } from './eclipseApron';
-import { surveyDeckY } from './surveyWorkshop';
 import { walkingPorts } from './walkingPorts';
 
 const { gate, mouth, front, padX } = surveyHall;

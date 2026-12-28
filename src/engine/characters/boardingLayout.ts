@@ -2,7 +2,7 @@ import { SHIP_MODELS, type ShipModelId } from '@/engine/fleet/definitions';
 import { Vector3 } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
 import { routes } from './boardingRoutes';
-import { surveyDeckY } from './surveyWorkshop';
+import { surveyDeckY } from './deck';
 
 export function box(x: number, y: number, z: number, w: number, h: number, d: number): Box {
   return { center: new Vector3(x, y, z), half: new Vector3(w / 2, h / 2, d / 2) };

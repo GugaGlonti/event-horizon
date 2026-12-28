@@ -1,8 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { type Group, Quaternion, Vector3 } from 'three';
-import { type Tread, treadHeight } from '@/engine/characters/deck';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
+import { surveyDeckY, type Tread, treadHeight } from '@/engine/characters/deck';
 import { standardBerths } from '@/engine/fleet/definitions';
 import { blankStation, type LandingRun } from '@/engine/realms/landingLab';
 import { DOCKING_CONFIG } from '@/engine/stations/config';

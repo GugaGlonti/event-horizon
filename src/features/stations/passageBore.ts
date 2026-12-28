@@ -1,5 +1,5 @@
 import type { MeshStandardMaterial } from 'three';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
+import { surveyDeckY } from '@/engine/characters/deck';
 import { berthLink, passageHalf } from '@/engine/stations/berthLinks';
 import { gallery } from '@/engine/stations/terminalApron';
 import type { Position3 } from '@/engine/world/worldTypes';

@@ -2,8 +2,8 @@ import type { PelagosTerminal } from '@/engine/stations/pelagosTerminals';
 import { serviceAisle } from '@/engine/stations/portServices';
 import { box } from './boardingLayout';
 import type { Tread } from './deck';
+import { surveyDeckY as floor } from './deck';
 import { type OrbitalHall, orbitalDeck } from './orbitalWalk';
-import { surveyDeckY as floor } from './surveyWorkshop';
 import { type WalkablePad, walkingPorts } from './walkingPorts';
 
 export function terminalPadX(port: PelagosTerminal | OrbitalHall, pad: WalkablePad) {

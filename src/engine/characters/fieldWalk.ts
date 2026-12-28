@@ -13,11 +13,10 @@ import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { type BoardingLayout, peregrine } from './boardingLayout';
 import type { CharacterController } from './CharacterController';
 import type { Concourse } from './concourse';
-import { type Deck, supportAt, type Tread, treadHeight } from './deck';
+import { type Deck, supportAt, surveyDeckY, type Tread, treadHeight } from './deck';
 import type { DeckAnchor } from './peregrineBoarding';
 import { settlementWalk, streetLink, streetRamp } from './settlementWalk';
 import { SurfacePilot } from './surfacePilot';
-import { surveyDeckY } from './surveyWorkshop';
 import { type WalkingObstacle, WalkingScenery } from './walkingScenery';
 
 // The lab starts on a measured, dry bank. +X in the ship frame points toward the river.

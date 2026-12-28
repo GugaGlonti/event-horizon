@@ -1,5 +1,5 @@
 import { box } from '@/engine/characters/boardingLayout';
-import { surveyDeckY } from '@/engine/characters/surveyWorkshop';
+import { surveyDeckY } from '@/engine/characters/deck';
 import { apronY, type SurfaceSite, serviceLocations, serviceWalls } from './portServices';
 import { kitPlan, type Point, tread } from './structureKit';
 
