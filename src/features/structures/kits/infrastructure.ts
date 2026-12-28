@@ -319,22 +319,24 @@ function transfer(b: Fabricator, accent: number) {
   b.block('steel', brass, 0, 3.8, -5.796, 4.44, 0.95, 0.038, 0.017);
   for (const s of sides) {
     const x = 2.66 * s;
-    b.block('steel', graphite, x, 0.156, 0, 1.49, 0.31, 0.479, 0.054);
-    b.block('enamel', ivory, x, 0.82, 0, 1.284, 1.29, 0.407, 0.084);
-    b.block('steel', b.shop.trim, x, 0.9, 0.202, 1.04, 0.87, 0.082);
-    b.block('amber', 0, x, 0.79, 0.251, 0.79, 0.083, 0.026);
-    b.block('enamel', accent, x, 1.64, 0, 1.52, 0.47, 0.474, 0.048);
-    for (let i = 0; i < 6; i++)
-      b.block(
-        i === 0 ? 'access' : 'lamp',
-        0,
-        x - 0.39 + i * 0.156,
-        1.18,
-        0.245,
-        0.097,
-        0.12,
-        0.021,
-      );
+    if (s > 0) {
+      b.block('steel', graphite, x, 0.156, 0, 1.49, 0.31, 0.479, 0.054);
+      b.block('enamel', ivory, x, 0.82, 0, 1.284, 1.29, 0.407, 0.084);
+      b.block('steel', b.shop.trim, x, 0.9, 0.202, 1.04, 0.87, 0.082);
+      b.block('amber', 0, x, 0.79, 0.251, 0.79, 0.083, 0.026);
+      b.block('enamel', accent, x, 1.64, 0, 1.52, 0.47, 0.474, 0.048);
+      for (let i = 0; i < 6; i++)
+        b.block(
+          i === 0 ? 'access' : 'lamp',
+          0,
+          x - 0.39 + i * 0.156,
+          1.18,
+          0.245,
+          0.097,
+          0.12,
+          0.021,
+        );
+    }
     b.block('steel', brass, x, 0.15, -6, 0.638, 0.3, 0.64, 0.045);
     b.block('lamp', 0, x, 0.265, -5.666, 0.414, 0.082, 0.021);
   }

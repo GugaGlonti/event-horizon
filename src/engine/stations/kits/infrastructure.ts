@@ -72,17 +72,6 @@ export function plan(variant = 0): KitPlan {
     { model: freight ? 'Freight' : 'Lounge', at: [0, 0, freight ? -85 : midZ], explode: [0, 2, 6] },
   );
   p.anchors.push({
-    id: 'guide',
-    kind: 'use',
-    label: 'Read berth directory',
-    at: [-1.42, 0, front + 12],
-    range: 1.75,
-    needs: ['power'],
-    result: freight
-      ? 'Freight · Pads 01–03 · Crane bays east and west'
-      : 'Arrivals · Pad 02 central · 01 west / 03 east',
-  });
-  p.anchors.push({
     id: 'operations',
     kind: 'use',
     label: 'Read hangar board',
@@ -94,7 +83,6 @@ export function plan(variant = 0): KitPlan {
   p.signs.push(
     { text: freight ? 'Orbital freight' : 'Grand terminal', at: [0, 10, front + 1.58], width: 14 },
     { text: freight ? 'Cargo transfer' : 'Arrivals', at: [0, 3.8, front + 5.23], width: 4.2 },
-    { text: 'Pad directory', at: [-2.66, 1.64, front + 11.25], width: 1.48 },
     { text: 'Hangars', at: [2.66, 1.64, front + 11.25], width: 1.48 },
   );
   for (const [i, x] of padX.entries()) {
@@ -146,8 +134,8 @@ export function plan(variant = 0): KitPlan {
     mass(`${suffix}-mast`, [post, 17, towerZ], [9, 34, 9], 'arm');
     mass(`${suffix}-cab`, [post, 39, towerZ], [18, 10, 18], 'arm', true);
     mass(`${suffix}-beacon`, [post, 51, towerZ], [1.2, 14, 1.2], 'arm', true);
+    if (side > 0) p.obstacles.push(box(2.66, 0.94, front + 11, 1.52, 1.88, 0.5));
     p.obstacles.push(
-      box(side * 2.66, 0.94, front + 11, 1.52, 1.88, 0.5),
       box(side * 2.81, 2.52, front + 5, 0.42, 5.04, 0.46),
       box(side * 139.8, 0.66, apronZ, 0.4, 1.32, length),
       box(side * 73, 0.66, 1.8, 134, 1.32, 0.4),

@@ -125,7 +125,7 @@ The new plans are in `src/engine/stations/expedition.ts`.
 
 | Kit               | Layouts                                        | What to check                                                                            |
 | ----------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 18 Infrastructure | Grand air terminal, Orbital freight yard       | Compare the directory to three flight envelopes. Pads use Helios spacing.                |
+| 18 Infrastructure | Grand air terminal, Orbital freight yard       | Compare the operations board to three flight envelopes. Pads use Helios spacing.         |
 | 19 Urban streets  | Civic boulevard, Market promenade              | Cross at grade and signal at the tram stop. `placeOnStreet` takes a generated city road. |
 | 20 Orbital        | Boarding bridge, Habitation wheel              | Test bridge seals and follow the angled sector joints.                                   |
 | 21 Frontier       | Rime Survey, Caldera Station                   | Trigger decontamination. Inspect the insulated dome and raised thermal shelter.          |

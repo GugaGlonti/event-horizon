@@ -32,8 +32,6 @@ describe.each([0, 1])('Full-size terminal %i', (variant) => {
       expect(residentPassage(run, new Vector3(x, 0, z), new Vector3(x, 0, z - 36))).toBe(true);
     }
     run.step(neutralWalk, 1 / 120, true);
-    expect(run.services.active?.id).toBe('guide');
-    run.step(neutralWalk, 1 / 120, true);
     expect(run.services.active).toBeUndefined();
     for (const fixture of p.anchors) {
       const local = plan(variant);
