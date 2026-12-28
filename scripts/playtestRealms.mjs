@@ -27,6 +27,7 @@ const suites = [
   'wings',
   'chamber',
   'pilot-lifetime',
+  'lighting-lifetime',
   'crew-profile',
   'solo-walk',
   'hangar',
@@ -217,7 +218,17 @@ async function retainedCrew(client) {
   const { node_fields: fields, node_types: types } = snapshot.meta;
   const type = fields.indexOf('type');
   const name = fields.indexOf('name');
-  const counts = { SkinnedMesh: 0, Skeleton: 0, AnimationMixer: 0, WebGLRenderer: 0 };
+  const counts = {
+    SkinnedMesh: 0,
+    Skeleton: 0,
+    AnimationMixer: 0,
+    WebGLRenderer: 0,
+    FixtureBank: 0,
+    FixtureField: 0,
+    StarShadowPass: 0,
+    LocalAtmosphere: 0,
+    WebGLRenderTarget: 0,
+  };
   for (let i = 0; i < nodes.length; i += fields.length) {
     if (types[type][nodes[i + type]] !== 'object') continue;
     const label = strings[nodes[i + name]];
@@ -765,7 +776,39 @@ try {
     await page.waitForFunction(() => window.eventHorizonLab.status().pilot === 'seated');
     report.checks.push({ roamingResidents: 0, boarded: true });
     await leave(page);
-  } else if (suite === 'pilot-lifetime') {
+  } else if (suite === 'pilot-lifetime' || suite === 'lighting-lifetime') {
+    const lighting = suite === 'lighting-lifetime';
+    const cycles = lighting ? 10 : 5;
+    const inspect = lighting || process.env.CREW_HEAP === '1';
+    if (lighting) {
+      await page.evaluate(() => {
+        const original = HTMLCanvasElement.prototype.getContext;
+        const seen = new WeakSet();
+        window.lifetime = { opened: 0, lost: 0 };
+        HTMLCanvasElement.prototype.getContext = function (...args) {
+          const context = original.apply(this, args);
+          if (context && args[0] === 'webgl2' && !seen.has(context)) {
+            seen.add(context);
+            window.lifetime.opened++;
+            this.addEventListener('webglcontextlost', () => window.lifetime.lost++, { once: true });
+          }
+          return context;
+        };
+      });
+      await page.route(
+        '**/src/app/App.tsx*',
+        async (route) => {
+          await delay(600);
+          await route.continue().catch(() => {});
+        },
+        { times: 1 },
+      );
+      await page.locator('[data-realm-id="planetary-lab"]').click();
+      await button(page, 'Cancel realm loading').click();
+      await delay(800);
+      await verifyRealmExit(page);
+      report.checks.push({ cancelled: true });
+    }
     const id = 'character-lab';
     const stage = async (label) => {
       await page.locator('[data-realm-id="structure-lab"]').click();
@@ -776,12 +819,66 @@ try {
       await page.waitForFunction(() => window.eventHorizonLab.status().pilotAsset === 'ready');
     };
     const client = await page.context().newCDPSession(page);
-    for (let i = 0; i < 5; i++) {
+    // Fiber holds its last frame's subscriber array even after disposing
+    // the context. Compare like-for-like against an unloaded Flight Range.
+    let baseline;
+    if (lighting) {
+      await enter(page, 'flight-range');
+      await delay(1100);
+      await leave(page);
+      await delay(1200);
+      await client.send('HeapProfiler.collectGarbage');
+      baseline = await retainedCrew(client);
+      report.checks.push({ baseline });
+    }
+    for (let i = 0; i < cycles; i++) {
       await stage('Lounge visit');
+      if (lighting) {
+        if (i === 0) {
+          for (const [preset, limit] of [
+            ['low', 2],
+            ['ultra', 8],
+            ['custom', 4],
+            ['adaptive', 0],
+            ['high', 6],
+          ]) {
+            await menu(page, 'Graphics');
+            const select = (name, value) =>
+              page.getByRole('combobox', { name }).selectOption(value);
+            await select('Planetary detail', preset);
+            if (preset === 'custom') {
+              await select('Ground shadows', '0');
+              await select('Post and surface effects', '1');
+            }
+            await page.setViewportSize(
+              preset === 'ultra' ? { width: 1024, height: 640 } : options.viewport,
+            );
+            await page.keyboard.press('Escape');
+            await delay(1400);
+            const { graphics, rendering: r } = await from(page);
+            assert.equal(graphics, preset);
+            if (limit) assert.equal(r.fixtures.limit, limit);
+            assert.ok(
+              r.fixtures.active <= r.fixtures.limit && r.frame.visualBytes <= 32 * 1024 ** 2,
+            );
+            if (preset === 'low' || preset === 'custom') assert.equal(r.starShadow.bytes, 0);
+            report.checks.push({
+              preset,
+              viewport: page.viewportSize(),
+              fixtures: r.fixtures,
+              map: r.starShadow,
+              bytes: r.frame.visualBytes,
+            });
+          }
+        }
+        const { scenarioId } = await from(page);
+        await menu(page);
+        await restart(page, 'Reset scenario', id, scenarioId);
+        await page.waitForFunction(() => window.eventHorizonLab.status().pilotAsset === 'ready');
+      }
       await delay(1200);
       const { geometries, textures } = (await from(page)).rendering;
-      const live =
-        process.env.CREW_HEAP === '1' && i === 0 ? await retainedCrew(client) : undefined;
+      const live = inspect && i === 0 ? await retainedCrew(client) : undefined;
       await leave(page);
       await enter(page, 'flight-range');
       assert.equal((await from(page)).pilot, undefined);
@@ -791,10 +888,15 @@ try {
       await client.send('HeapProfiler.collectGarbage');
       const heap = await client.send('Runtime.getHeapUsage');
       const retained =
-        process.env.CREW_HEAP === '1' && (i === 0 || i === 4)
-          ? await retainedCrew(client)
-          : undefined;
+        inspect && (i === 0 || i === cycles - 1) ? await retainedCrew(client) : undefined;
+      await verifyRealmExit(page);
+      const contexts = lighting ? await page.evaluate(() => window.lifetime) : undefined;
+      if (lighting) {
+        assert.ok(contexts.opened >= (i + 1) * 3 + 1);
+        assert.equal(contexts.opened, contexts.lost, JSON.stringify(contexts));
+      }
       report.checks.push({
+        contexts,
         live,
         retained,
         cycle: i + 1,
@@ -804,12 +906,21 @@ try {
         heap,
       });
     }
+    if (lighting) {
+      const first = report.checks.find((row) => row.cycle === 1);
+      const last = report.checks.at(-1);
+      for (const key of Object.keys(baseline)) {
+        assert.ok(first.live[key] > 0, key);
+        assert.ok(first.retained[key] <= baseline[key], key);
+        assert.ok(last.retained[key] <= baseline[key], key);
+      }
+    }
     await client.detach();
     await stage('Landed P-8');
     await page.keyboard.press('f');
     await page.waitForFunction(() => window.eventHorizonLab.status().pilot === 'walking');
     assert(
-      await page.locator('canvas').evaluate((canvas) => {
+      await page.locator('canvas[data-engine]').evaluate((canvas) => {
         const loss = canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context');
         loss?.loseContext();
         return !!loss;
