@@ -13,8 +13,8 @@ import { type Deck, supportAt, treadHeight } from '@/engine/characters/deck';
 import type { AccessPose } from '@/engine/characters/peregrineBoarding';
 import { poseTransition } from '@/features/assets/poseTransition';
 import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset';
-
 import { boardingMotion } from './boardingMotion';
+import { pilotClips } from './crewBindings';
 import { type Appearance, dressPilot, readAppearance } from './pilotAppearance';
 
 function node(scene: Object3D, name: string) {
@@ -247,15 +247,17 @@ export function walkingRig(
     value.paused = true;
     return value;
   };
-  const controls = action('Controls'),
-    walk = action('Walk'),
-    run = action('Run'),
-    jump = action('Jump'),
-    idle = action('Idle'),
-    left = action('Turn'),
-    right = action('Turn', true),
-    stop = action('Stop');
-  const sit = deck.layout && asset.entry.id === 'crew-pilot' ? action('Sit') : null;
+  const [controlsClip, walkClip, runClip, jumpClip, idleClip, turnClip, stopClip, sitClip] =
+    pilotClips;
+  const controls = action(controlsClip),
+    walk = action(walkClip),
+    run = action(runClip),
+    jump = action(jumpClip),
+    idle = action(idleClip),
+    left = action(turnClip),
+    right = action(turnClip, true),
+    stop = action(stopClip);
+  const sit = deck.layout && asset.entry.id === 'crew-pilot' ? action(sitClip) : null;
   if (sit) sit.weight = 0;
   const legs = [
     leg(scene, true, 'L'),

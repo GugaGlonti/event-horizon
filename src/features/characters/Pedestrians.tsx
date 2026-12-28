@@ -10,17 +10,8 @@ import {
   useProductionAsset,
 } from '@/features/assets/useProductionAsset';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import { type Appearance, standard } from './pilotAppearance';
+import { workerFitting } from './crewBindings';
 import { walkingRig } from './walkingRig';
-
-const liveries: Partial<Appearance>[] = [
-  { coat: 'Cinnamon', harness: 'Cobalt', badge: 'Chrome', ears: 'Short' },
-  { coat: 'Silver', harness: 'Orchid', markings: 'Mask' },
-  { coat: 'Espresso', harness: 'Rescue', markings: 'Socks' },
-  { coat: 'Cinnamon', harness: 'Lagoon', markings: 'Mask' },
-  { coat: 'Silver', harness: 'Cobalt', ears: 'Short' },
-  { coat: 'Espresso', harness: 'Orchid', badge: 'Jade' },
-];
 
 type Props = { site: Concourse; session: FlightSession; reduced: boolean };
 function Worker({
@@ -38,7 +29,7 @@ function Worker({
   const ref = useRef<Group>(null);
   const pose = useMemo(() => new WalkingPose(), []);
   const rig = useMemo(
-    () => walkingRig(asset, site, 1, true, { ...standard, ...liveries[index] }),
+    () => walkingRig(asset, site, 1, true, workerFitting(index)),
     [asset, index, site],
   );
   const scale = 0.76 + (index % 3) * 0.06;

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { boardingLayouts } from '@/engine/characters/boardingLayout';
-import { Concourse, type Population } from '@/engine/characters/concourse';
+import { Concourse } from '@/engine/characters/concourse';
 import { type DialogueId, localDialogue } from '@/engine/characters/crewDialogue';
 import { BankWalk, portWalk } from '@/engine/characters/fieldWalk';
 import { InteractionLog, type InteractionResult } from '@/engine/characters/interactionLog';
@@ -25,6 +25,7 @@ import type { RealmScenario } from '@/engine/realms/realmTypes';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { ParkedPilot } from '@/features/fleet/PilotFleet';
+import { populations } from './crewBindings';
 
 // One disposable, tab-local visit. Never mix the lab's fleet with Main's private profile.
 const key = 'event-horizon:character-lab:survey-visit:v1';
@@ -80,12 +81,6 @@ export interface WorkshopFocus {
   question?: 'shift' | 'work' | 'local';
   answered?: Set<DialogueId>;
 }
-
-const populations: Partial<Record<string, Population>> = {
-  'empty-hangar': 'empty',
-  'workshop-pair': 'pair',
-  'crowded-room': 'crowded',
-};
 
 export class HangarVisit {
   readonly residents: ResidentPopulation;
