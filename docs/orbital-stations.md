@@ -3,7 +3,7 @@
 These are three designs for existing catalogue entries. Map targets, leases and
 offline ship locations continue to use the established IDs. All pilot berths at a
 station reach the same public destination.
-Bay 07 and the wing gates handle scheduled traffic.
+Bay 07 and the upper gates handle scheduled traffic.
 
 | Design       | Map target          | System / body    | Station and central berth     | Public destination              |
 | ------------ | ------------------- | ---------------- | ----------------------------- | ------------------------------- |
@@ -95,8 +95,9 @@ The nominal operating radius is 12 km. The collision broad phase includes
 another 1.5 km for lane offsets and hull extents. Civilian operations consume
 no AI ship slots. Outside the local route the timetable alone represents
 onward service. A delayed lane queues its own visits. It cannot divert them
-to another gate. Passengers follow local routines. Ticket sales, passenger
-transfer and riding as a passenger are outside this implementation.
+to another gate. Solara shows local passenger silhouettes crossing the
+sealed bridges during turnaround. They follow the held service clock.
+Player ticket sales and riding as a passenger remain outside this implementation.
 
 Protocol 34 clients opt in with `orbitalTraffic: true`. The server sends sparse
 `gateClocks` only for changed lanes' stations. Clients restore them before

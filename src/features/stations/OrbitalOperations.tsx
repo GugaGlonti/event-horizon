@@ -27,6 +27,8 @@ import { solaraId } from '@/engine/stations/solara';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { equipmentParts, vesselParts } from './civilianFleet';
 import { yardFinish } from './foundryFinish';
+import { boardingEquipment } from './mantaBoarding';
+import { shuttleSystems } from './mantaThrusters';
 import { oreHandling } from './oreHandling';
 import { departureDisplay, TerminalSound } from './terminalOperations';
 
@@ -84,6 +86,8 @@ function apron(stationId: string) {
   const yard = stationId === foundryId ? oreHandling(parts.bin, paint, lamps) : null;
   if (yard) moving.add(yard.group);
   const lamp = new BoxGeometry(1, 1, 1);
+  const terminal = stationId === solaraId ? boardingEquipment() : null;
+  const systems = terminal ? shuttleSystems() : null;
   const lanes = gates.map((gate) => {
     // One fade per occupied lane. Shared gantries remain lit during handoff.
     const hullPaint = paint.clone(),
@@ -95,12 +99,20 @@ function apron(stationId: string) {
       glass = new Mesh(parts.bin, windows),
       plumes = new Mesh(parts.jets, windows);
     ship.add(body, glass, plumes);
-    const passage = new Mesh(parts.passage, paint),
+    const shuttle = systems?.create(hullPaint);
+    if (shuttle) ship.add(shuttle.group);
+    const boarding = terminal?.create(gate);
+    if (boarding) moving.add(boarding.group);
+    const passage = new Mesh(terminal?.frame ?? parts.passage, paint),
       trolley = new Mesh(parts.trolley, paint);
     const signal = new Mesh(lamp, new MeshBasicMaterial({ toneMapped: false }));
     signal.position.fromArray(gate.bridge);
     signal.position.y += 3.1;
-    signal.scale.set(6, 0.9, 6);
+    if (boarding) {
+      signal.position.y = 2.78;
+      signal.position.x = Math.sign(gate.bridge[0]) * 83.72;
+      signal.scale.set(1.86, 0.19, 6.6);
+    } else signal.scale.set(6, 0.9, 6);
     moving.add(ship, passage, trolley, signal);
     let attached = false;
     const cargo =
@@ -119,9 +131,12 @@ function apron(stationId: string) {
     if (yard && gate === gates[0]) beacon.position.set(0, 0.477, -0.398);
     else if (stationId === foundryId) beacon.position.set(0, 0.331, -0.398);
     else beacon.position.set(0, 0.29, 0.12);
+    if (shuttle) beacon.scale.set(0.018, 0.021, 0.008);
     ship.add(beacon);
     return {
       signal,
+      boarding,
+      shuttle,
       beacon,
       hullPaint,
       windows,
@@ -138,7 +153,10 @@ function apron(stationId: string) {
         for (const [i, bin] of cargo.entries()) {
           bin.visible = !!hoist && i < hoist.loaded;
         }
-        if (!v) return false;
+        if (!v) {
+          boarding?.update(undefined, passage);
+          return false;
+        }
         const model = models.get(v.type) ?? vesselParts(v.type);
         models.set(v.type, model);
         body.geometry = model.body;
@@ -168,7 +186,11 @@ function apron(stationId: string) {
             .add(ship.position);
         }
         beacon.visible = windows.opacity > 0.5 && (time + v.gateIndex * 0.41) % 1.28 < 0.25;
-        plumes.visible = v.thrust > 0.05;
+        const lift = shuttle?.update(v) ?? 0;
+        if (shuttle) {
+          beacon.position.y = 0.38;
+        }
+        plumes.visible = !shuttle && v.thrust > 0.05;
         plumes.scale.z = Math.max(0.08, v.thrust) * (v.phase === 'reverse' ? 0.26 : 1);
         plumes.position.z = 0.47 * (1 - plumes.scale.z);
         if (v.bridge > 0.001) {
@@ -176,9 +198,8 @@ function apron(stationId: string) {
           if (b) {
             passage.visible = true;
             passage.position.fromArray(b.center);
-            const side = gate.yaw !== 0;
-            passage.rotation.y = side ? Math.PI / 2 : 0;
-            passage.scale.set(6, 5, side ? b.size[0] : b.size[2]);
+            if (boarding) passage.scale.set(b.size[0], 1, 1);
+            else passage.scale.set(6, 5, b.size[2]);
           }
           if (cart && !hoist) {
             trolley.visible = true;
@@ -186,6 +207,7 @@ function apron(stationId: string) {
             trolley.scale.fromArray(cart.size);
           }
         }
+        boarding?.update(v, passage, lift);
         return arrived;
       },
     };
@@ -220,15 +242,28 @@ function apron(stationId: string) {
           arrival = i;
         if (i === 0 && yard) yard.update(time - (delays?.[0] ?? 0), v ? foundryHoist(v) : null);
       }
-      if (board && distance < 140 && Math.floor(time) !== stamp) {
+      if (board && distance < 700 && Math.floor(time) !== stamp) {
         stamp = Math.floor(time);
-        board.draw(orbitalBoard(stationId, time, delays, held));
+        const rows = orbitalBoard(stationId, time, delays, held);
+        board.draw(rows);
+        for (const row of rows) lanes[row.gateIndex]?.boarding?.draw(row);
+      }
+      // Gate calls are audible at either gallery, as well as in the lounge.
+      let listeningDistance = distance;
+      if (terminal && Math.abs(eye.x) >= 84 && eye.y >= -2 && eye.y <= 6) {
+        for (const {
+          bridge: [x, y, z],
+        } of gates)
+          listeningDistance = Math.min(
+            listeningDistance,
+            Math.hypot(x - eye.x, y - eye.y, z - eye.z),
+          );
       }
       sound.update(
         session,
         stationId,
         time,
-        distance,
+        listeningDistance,
         arrival,
         vessels.some((v) => !v.held && v.phase === 'turnaround'),
       );
@@ -237,10 +272,14 @@ function apron(stationId: string) {
     dispose() {
       sound.stop();
       yard?.dispose();
+      terminal?.dispose();
+      systems?.dispose();
       paint.dispose();
       lamps.dispose();
       lamp.dispose();
       for (const lane of lanes) {
+        lane.boarding?.dispose();
+        lane.shuttle?.dispose();
         lane.hullPaint.dispose();
         lane.windows.dispose();
         lane.signal.material.dispose();

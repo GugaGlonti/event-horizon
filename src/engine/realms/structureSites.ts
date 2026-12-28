@@ -15,7 +15,11 @@ import { stationVisits } from './stationVisits';
 
 export const siteLights = ['Day', 'Twilight', 'Night', 'Emergency'] as const;
 export type SiteLight = (typeof siteLights)[number];
-export type Viewpoint = { name: string; eventTime?: number } & (
+export type Viewpoint = {
+  name: string;
+  eventTime?: number;
+  followGate?: { index: number; until: number };
+} & (
   | { eye: Position3; target: Position3; fov: number }
   | {
       anchor: DeckAnchor;
@@ -43,7 +47,7 @@ export function view(name: string, eye: Position3, target: Position3, fov = 46):
 // Start the disposable simulation at the actual next service. Eclipse's
 // first gate alternates supply and inspection runs every other cycle.
 function operations(
-  site: 'orbital' | 'eclipse' | 'foundry',
+  site: 'eclipse' | 'foundry',
   name: string,
   eye: Position3,
   target: Position3,
@@ -149,11 +153,7 @@ const authoredBookmarks: (SiteBookmarks & { id: PortSite })[] = [
     id: 'orbital',
     category: 'Space Stations',
     times: { Day: 6, Twilight: 3000, Night: 7000, Emergency: 7000 },
-    views: [
-      ...mantaViews,
-      operations('orbital', 'Gallery · arriving liner', [182, 42, -4], [239, 42, -86], 52, 15),
-      operations('orbital', 'Gate 01 · bridge', [281, 79, -189], [211, 42, -86], 49, 10),
-    ],
+    views: mantaViews,
   },
   {
     id: 'eclipse',

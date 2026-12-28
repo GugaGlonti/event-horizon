@@ -1,4 +1,4 @@
-import { mantaGates, mantaSpan } from './solara';
+import { mantaGates, mantaSpan, upperDeck } from './solara';
 import type { DockingPortDefinition, StationBox } from './stationTypes';
 
 export const mantaBay = {
@@ -125,11 +125,16 @@ export function mantaSolids() {
     if (id === 'hangar-1') solid(x + 16.5, y - 0.65, z - 8.6, 8, 1.5, 1.2);
     solid(x + 18, y - 4, z + 6, 3.4, 4, 12);
   }
-  for (const { end, z } of mantaGates)
-    for (const side of [-1, 1]) {
-      const start = -mantaDepth(end, 0) + 1;
-      solid(side * end, 0, (start + z) / 2, 8, 7, start - z + 5);
-    }
+  for (const { side, z } of mantaGates) {
+    // Broad shelf with a rounded nose and a tapering, recessed corbel.
+    const { edge, wall, halfLength, height } = upperDeck;
+    const band = (x: number, top: number, bottom: number, depth: number) =>
+      solid((side * (wall + x)) / 2, (top + bottom) / 2, z, wall - x, top - bottom, depth);
+    band(edge, height, height - 3, 2 * halfLength - 6);
+    band(edge + 3, height, height - 3, 2 * halfLength);
+    band(56, height - 3, -14, 33);
+    band(69, -14, -32, 23);
+  }
   for (const s of [-1, 1]) solid(0, deck + 0.5, s * 92, 146, 1, 0.12);
   // The bevel below the runway meets the inner edge of the torus.
   const drop = deck - mantaBay.sill,

@@ -10,6 +10,7 @@ import {
   promenadeY,
   wingGate,
 } from '@/engine/stations/mantaPromenade';
+import { mantaGates } from '@/engine/stations/solara';
 import { component, type Point, type PortBatch } from './terminalGeometry';
 
 const ivory = '#f3dfc5',
@@ -84,6 +85,7 @@ export function arcade(m: PortBatch, l: PortBatch, g: PortBatch, s: number) {
       const left = a + ((b - a) * j) / count,
         right = a + ((b - a) * (j + 1)) / count;
       const z = (left + right) / 2;
+      const behindSupport = mantaGates.some((g) => g.side === s && Math.abs(g.z - z) < 4);
       for (let k = 0; k < 12; k++) {
         const y = deck + ((sill - deck) * k) / 12,
           Y = deck + ((sill - deck) * (k + 1)) / 12;
@@ -96,7 +98,7 @@ export function arcade(m: PortBatch, l: PortBatch, g: PortBatch, s: number) {
           edge(left, Y),
         );
         m.beam(dark, edge(left, y, 0.04), edge(left, Y, 0.04), 0.12);
-        if (k === 1 || k === 4 || k === 7 || k === 10) {
+        if (k === 1 || (!behindSupport && (k === 4 || k === 7 || k === 10))) {
           m.beam(dark, edge(z, y - 0.12, 0.13), edge(z, Y + 0.12, 0.13), 0.35, 1.32);
           l.beam(amber, edge(z, y, 0.34), edge(z, Y, 0.34), 0.1, 0.88);
           l.beam(light, edge(z, y + 0.15, 0.42), edge(z, Y - 0.15, 0.42), 0.1, 0.46);

@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Quaternion as Rotation } from '@/engine/math/linear';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import type { Viewpoint } from '@/engine/realms/structureSites';
+import { orbitalGates, trackedService } from '@/engine/stations/orbitalTraffic';
 import { portPose, stationPose } from '@/engine/stations/stationGeometry';
 import type { StationBox } from '@/engine/stations/stationTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -125,6 +126,23 @@ export function SiteCamera({
       0,
       station.surfaceAnchor ? Math.max(12000, orbit.maxDistance) : 2000,
     );
+    // Translate the orbit frame along this service's delayed clock. User
+    // orbit and zoom stay available and world/ship poses are untouched.
+    const follow = view.followGate;
+    if (follow) {
+      const gate = orbitalGates(station.id)[follow.index];
+      if (gate) {
+        const time = session.renderWorld.time;
+        const lost =
+          session.combat.simulation.stations?.traffic.delays(station.id, time)?.[follow.index] ?? 0;
+        const position = trackedService(gate, follow.index, Math.min(time - lost, follow.until));
+        if (position) {
+          delta.x += position[0] - gate.position[0];
+          delta.y += position[1] - gate.position[1];
+          delta.z += position[2] - gate.position[2];
+        }
+      }
+    }
     camera.position
       .copy(local.position)
       .add(delta)

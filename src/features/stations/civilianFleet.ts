@@ -1,5 +1,6 @@
 import type { OrbitalVesselType } from '@/engine/stations/orbitalTraffic';
 import { meridianParts } from './ironMeridian';
+import { passengerParts } from './mantaShuttles';
 import { type Point, PortBatch } from './terminalGeometry';
 
 const chalk = '#fff4d9',
@@ -61,61 +62,6 @@ function engine(m: PortBatch, l: PortBatch, x: number, y: number, r: number) {
     x,
     12,
   );
-}
-function passenger(m: PortBatch, l: PortBatch, local: boolean) {
-  const paint = local ? petrol : orange;
-  shell(
-    m,
-    chalk,
-    [
-      [-0.5, 0, 0, -0.08],
-      [-0.47, 0.128, 0.09, -0.063],
-      [-0.375, 0.268, 0.203, -0.02],
-      [-0.27, 0.32, 0.28],
-      [0.22, 0.32, 0.28],
-      [0.38, 0.22, 0.21, 0.03],
-      [0.46, 0.092, 0.1, 0.07],
-      [0.46, 0, 0, 0.07],
-    ],
-    0,
-    24,
-  );
-  shell(
-    m,
-    midnight,
-    [
-      [-0.436, 0.18, 0.018, 0.052],
-      [-0.36, 0.25, 0.107, 0.081],
-      [-0.308, 0.26, 0.115, 0.104],
-    ],
-    0,
-    20,
-  );
-  for (const s of [-1, 1]) {
-    const mirror = (x: number) => s * x;
-    m.box(paint, mirror(0.314), -0.038, -0.014, 0.016, 0.047, 0.515);
-    m.box(midnight, mirror(0.301), 0.091, -0.014, 0.021, 0.111, 0.52);
-    m.box(petrol, mirror(0.282), -0.125, -0.014, 0.019, 0.016, 0.51);
-    m.box(chalk, mirror(0.32), 0.004, 0, 0.02, 0.22, 0.042);
-    m.box(orange, mirror(0.33), 0.014, 0, 0.006, 0.178, 0.034);
-    for (let i = -11; i < 10; i++)
-      if (i < -1 || i > 0)
-        l.box(i % 4 === 0 ? '#ffe9b2' : gold, mirror(0.316), 0.092, i * 0.023, 0.01, 0.068, 0.015);
-    // Swept stabilisers under the boarding sill and paired aft nacelles.
-    m.face(
-      chalk,
-      [mirror(0.12), -0.19, -0.041],
-      [mirror(0.498), -0.18, 0.26],
-      [mirror(0.485), -0.17, 0.38],
-      [mirror(0.12), -0.165, 0.3],
-    );
-    m.beam(paint, [mirror(0.19), -0.19, 0.022], [mirror(0.485), -0.18, 0.268], 0.021, 0.02);
-    m.beam(chalk, [mirror(0.2), 0.12, 0.19], [mirror(0.36), 0.462, 0.414], 0.091, 0.054);
-    m.beam(paint, [mirror(0.35), 0.433, 0.378], [mirror(0.36), 0.453, 0.45], 0.04, 0.05);
-    engine(m, l, mirror(0.303), -0.128, 0.115);
-    l.box(s < 0 ? '#ff3e21' : '#4affca', mirror(0.485), -0.17, 0.298, 0.03, 0.042, 0.034);
-    l.beam(ice, [mirror(0.14), -0.071, -0.458], [mirror(0.24), -0.071, -0.399], 0.018, 0.021);
-  }
 }
 function survey(m: PortBatch, l: PortBatch, t: OrbitalVesselType) {
   const drone = t === 'probe' || t === 'inspection',
@@ -238,8 +184,8 @@ export function vesselParts(type: OrbitalVesselType) {
   if (type === 'freighter') return meridianParts();
   const m = new PortBatch(),
     l = new PortBatch();
-  if (type === 'liner' || type === 'commuter') passenger(m, l, type === 'commuter');
-  else if (type === 'tanker' || type === 'tug') industrial(m, l, type);
+  if (type === 'liner' || type === 'commuter') return passengerParts(type === 'commuter');
+  if (type === 'tanker' || type === 'tug') industrial(m, l, type);
   else survey(m, l, type);
   return { body: m.build(true), lamps: l.build() };
 }

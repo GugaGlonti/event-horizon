@@ -39,12 +39,22 @@ describe.each(sites.filter((s) => orbitalGates(s.station.id).length))('Operation
     for (const view of bookmarks) {
       const t = siteScenario(s, view, 'Day').time;
       if (t === undefined) throw Error('Missing clock');
-      const v = orbitalTraffic(station, t)[0];
+      const index =
+        view.name === 'Upper platforms' ? 2 : Number(view.name.match(/^Gate 0(\d)/)?.[1] ?? 1) - 1;
+      const v = orbitalTraffic(station, t).find((ship) => ship.gateIndex === index);
       if (!v) throw Error('Missing event');
       expect(v.type).toBe(
-        s.id === 'eclipse' ? 'supply' : s.id === 'orbital' ? 'liner' : 'freighter',
+        s.id === 'eclipse'
+          ? 'supply'
+          : s.id === 'orbital'
+            ? index % 2
+              ? 'commuter'
+              : 'liner'
+            : 'freighter',
       );
-      const held = orbitalBoard(station, t + 15, [15], 1)[0];
+      const delays = Array(index + 1).fill(0);
+      delays[index] = 15;
+      const held = orbitalBoard(station, t + 15, delays, 1 << index)[index];
       if (!held) throw Error('Missing board');
       expect(held.eta).toBeCloseTo(v.eta);
       expect(boardStatus(held)).toBe('HOLD');
@@ -54,8 +64,15 @@ describe.each(sites.filter((s) => orbitalGates(s.station.id).length))('Operation
         expect(foundryHoist(v)?.loaded).toBe(0);
         expect(foundryHoist(end)?.loaded).toBe(8);
       } else {
-        expect(v.eta).toBeGreaterThan(0);
-        const row = orbitalBoard(station, t + v.eta + 9)[0];
+        if (view.name.endsWith('outbound')) expect(v.phase).toBe('pivot');
+        else if (view.name.endsWith('departure')) {
+          expect(v.phase).toBe('undock');
+          expect(view.followGate?.until).toBeGreaterThan(t);
+        } else if (view.name.endsWith('boarding')) expect(v.bridge).toBe(1);
+        else if (view.name.endsWith('pushback')) expect(v.departure).toBe(2);
+        else if (view.name === 'Upper platforms') expect(v.phase).toBe('undock');
+        else expect(v.eta).toBeGreaterThan(0);
+        const row = orbitalBoard(station, t + v.eta + 9)[index];
         expect(row?.flight).toBe(v.flight);
         if (row) expect(boardStatus(row)).toBe('AT GATE');
       }

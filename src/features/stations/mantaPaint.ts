@@ -61,11 +61,23 @@ export const bayPaint = finish(`
   vec3 cool=vec3(.24,.27,.39);
   vec3 metal=base*(cool*.6+warm*(.26+rear*.6+lamp*(.46+pool*2.7)));
   metal+=rim*vec3(.075,.054,.03)+warm*.14*pool*lamp;
+  if(side>=48.9 && side<84.7 && p.y> -33. && p.y<5.4){
+    vec3 ivory=vec3(1.,.76,.51);
+    metal=base*(vec3(.39,.37,.35)+ivory*(.44+.22*abs(n.y)+.19*lamp));
+    if(p.y< -8.95)metal*=.48+.32*smoothstep(10.,25.,-p.y)+.09*abs(n.y);
+    metal+=warm*.065*exp(-abs(p.y+7.5)*2.);
+    if(p.y> -6.1 && p.y< -5.9){
+      vec2 grid=p.xz/3.;
+      vec2 seams=abs(fract(grid+.5)-.5);
+      metal*=1.-.42*joint(min(seams.x,seams.y),.004,px*.17);
+      metal*=.65;metal+=ivory*.09*pow(abs(cos(p.x*.62)),9.);
+    }
+  }
   if(p.y< -47.7 && n.y>.76){
     float stripe=abs(side-14.);
-    float halo=abs(length(vec2(side-41.,p.z-60.*clamp(floor(p.z/60.+.5),-1.,1.)))-26.);
     vec2 grid=p.xz/vec2(4.,6.);
     float variation=hashCell(grid);
+    float halo=abs(length(vec2(side-41.,p.z-60.*clamp(floor(p.z/60.+.5),-1.,1.)))-26.);
     float bar=pow(abs(cos(p.x*.44+variation*.3+.12*sin(p.z*4.))),8.);
     float edge=exp(-abs(side-74.)*.088);
     metal=base*(cool*1.12+warm*(.54+lamp*.26+variation*.21));
@@ -114,3 +126,57 @@ export const galleryPaint = finish(`
   }
   outgoingLight=base*key+outgoingLight*.14+rim*vec3(.13,.13,.14);
 `);
+
+// A soft approximation of the parallel light strips in the barrel vault.
+// The reflection travels over the visor with the eye. Fade the warm bounce
+// at the portal so open space picks up a cooler horizon.
+export function shuttleFinish(inside: { value: number }): Finish {
+  return (shader) => {
+    shader.uniforms.inBay = inside;
+    shader.vertexShader =
+      'varying vec3 shellPoint;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n shellPoint=position;',
+      );
+    shader.fragmentShader =
+      'varying vec3 shellPoint; uniform float inBay;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+     vec3 V=normalize(vViewPosition);
+     vec3 N=inverseTransformDirection(normal,viewMatrix);
+     vec3 R=inverseTransformDirection(reflect(-V,normal),viewMatrix);
+     vec3 enamel=diffuseColor.rgb;
+     vec3 pearl=vec3(1.,.73,.46);
+     vec3 sky=vec3(.39,.61,.8);
+     float up=N.y*.5+.5;
+     float rim=pow(1.-clamp(dot(normal,V),0.,1.),3.);
+     float key=max(0.,dot(N,normalize(vec3(-.72,.8,.44))));
+     float glaze=smoothstep(.22,.85,R.y);
+     float strip=pow(max(0.,1.-abs(R.y-.55)*2.1),5.);
+     vec3 lighting=mix(vec3(.29,.32,.4),vec3(.57,.53,.49),up)
+                  +inBay*pearl*(.21+.12*(1.-up))+key*vec3(.49,.39,.27);
+     vec3 color=outgoingLight*.34+enamel*lighting;
+     color+=mix(sky,pearl,inBay)*(.038*glaze+.08*rim+.09*strip);
+     vec3 p=shellPoint;
+     vec2 grid=vec2(p.z*8.,p.y*2.+.05);
+     vec2 edge=abs(fract(grid+.5)-.5);
+     vec2 aa=max(fwidth(grid),vec2(.004));
+     vec2 seams=(1.-smoothstep(.004-aa*.55,.004+aa*.55,edge))/(1.+38.*aa);
+     if(enamel.r>.64 && abs(p.z)<.49){
+       color*=1.-.39*max(seams.x,seams.y);
+       color*=1.-.145*exp(-abs(abs(p.z)-.306)*90.);
+     }
+     if(p.z<-.295 && p.y>0. && enamel.b>enamel.g*1.25){
+       float bars=pow(.5+.5*cos(24.*R.z+6.*p.x),16.);
+       float horizon=smoothstep(-.19,.67,R.y);
+       vec3 view=mix(sky*vec3(.25,.5,.68),vec3(.30,.25,.24),inBay);
+       color=vec3(.009,.014,.024)+view*(.025+.24*horizon+.41*rim);
+       color+=pearl*inBay*bars*(.032+.13*glaze)+sky*(.085*strip+.08*glaze);
+     }
+     outgoingLight=color;
+     #include <opaque_fragment>`,
+      );
+  };
+}

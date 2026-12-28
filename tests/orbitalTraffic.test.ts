@@ -1,6 +1,7 @@
 import { Matrix3, Matrix4, Quaternion, Vector3 } from 'three';
 import { OBB } from 'three/addons/math/OBB.js';
 import { describe, expect, it } from 'vitest';
+import { banks } from '@/engine/stations/mantaLiftLayout';
 import {
   advanceOrbitalTraffic,
   foundryHoist,
@@ -10,6 +11,7 @@ import {
   orbitalGates,
   orbitalTraffic,
 } from '@/engine/stations/orbitalTraffic';
+import { upperDeck } from '@/engine/stations/solara';
 import type { StationBox } from '@/engine/stations/stationTypes';
 import { SYSTEMS } from '@/engine/world/systems';
 
@@ -68,6 +70,40 @@ describe('scheduled orbital visits', () => {
       expect(orbitalTraffic(station, 10000000)).toEqual(orbitalTraffic(station, 10000000));
     },
   );
+  it('lands, connects and pushes back through the nearer mouth at each upper platform', () => {
+    const gates = orbitalGates(manta);
+    const quadrants = new Set<string>();
+    for (const [i, gate] of gates.entries()) {
+      const [x, y, z] = gate.position;
+      quadrants.add([Math.sign(x), Math.sign(z)].join('/'));
+      const { halfLength, edge, wall, height } = upperDeck;
+      for (const bank of banks) expect(Math.abs(bank - z) - halfLength).toBeGreaterThan(8.5);
+      const at = (t: number) => lane(manta, gate.offset + t, i);
+      const inbound = at(-10);
+      expect(Math.sign(inbound.velocity[2])).toBe(-Math.sign(z));
+      expect(inbound.position[1]).toBeGreaterThan(y);
+      const ship = at(12);
+      expect(ship.position).toEqual(gate.position);
+      expect(ship.bridge).toBe(1);
+      expect(Math.abs(x) - ship.size[0] / 2).toBeGreaterThan(edge);
+      expect(ship.size[2] / 2).toBeLessThan(halfLength);
+      expect(y - ship.size[1] / 2 - height).toBeCloseTo(0.01);
+      const arm = orbitalBoxes(ship)[1];
+      if (!arm) throw Error('Missing passenger bridge');
+      expect(arm.center[2]).toBe(z);
+      expect(Math.abs(arm.center[0]) + arm.size[0] / 2).toBeCloseTo(wall);
+      expect(Math.abs(arm.center[0]) - arm.size[0] / 2).toBeCloseTo(
+        Math.abs(x) + ship.size[0] * 0.32,
+      );
+      expect(at(45).bridge).toBeGreaterThan(0);
+      expect(at(45).bridge).toBeLessThan(1);
+      const leaving = at(53);
+      expect(orbitalBoxes(leaving)).toHaveLength(1);
+      expect(Math.sign(leaving.velocity[2])).toBe(Math.sign(z));
+      expect(leaving.position[1]).toBeGreaterThan(y);
+    }
+    expect(quadrants.size).toBe(4);
+  });
   it('keeps remote science intervals quiet and advertises the next ship', () => {
     expect(orbitalTraffic(eclipse, 250)).toEqual([]);
     expect(orbitalBoard(eclipse, 250).map((row) => row.phase)).toEqual(['scheduled', 'scheduled']);
@@ -117,6 +153,8 @@ describe('scheduled orbital visits', () => {
         return {
           x: gate.position[0],
           y: gate.position[1],
+          z: gate.position[2],
+          direction: gate.yaw === 0 ? 1 : -1,
           radius: Math.max(...sizes.map(([w, , l]) => Math.hypot(w, l) / 2)),
           height: Math.max(...sizes.map(([, h]) => h / 2)),
         };
@@ -125,7 +163,13 @@ describe('scheduled orbital visits', () => {
         for (const b of envelopes.slice(i + 1)) {
           const across = Math.abs(a.x - b.x) - a.radius - b.radius;
           const above = Math.abs(a.y - b.y) - a.height - b.height - 28;
-          expect(Math.max(across, above)).toBeGreaterThan(0);
+          // Opposite Manta lanes diverge from their nearest approach
+          // point. Their Z intervals remain separated for every delay.
+          const along =
+            a.direction === b.direction
+              ? -Infinity
+              : (a.z - b.z) * a.direction - a.radius - b.radius;
+          expect(Math.max(across, above, along)).toBeGreaterThan(0);
         }
       }
     },

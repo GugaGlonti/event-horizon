@@ -1,15 +1,16 @@
 import type { Position3, Rotation4 } from '@/engine/world/worldTypes';
 import { eclipseDock, eclipseGates, eclipseId, eclipseShield } from './eclipse';
 import { craneRails, foundryId, foundryLocks, ironMeridian, oreFeed, oreSocket } from './foundry';
-import { mantaGates, mantaReach } from './solara';
+import { mantaFlight } from './mantaFlight';
+import { mantaGates, solaraId, upperDeck } from './solara';
 import type { StationBox } from './stationTypes';
 
 // A visit owns one non-player lane from the traffic boundary through departure.
 // Authority only has to retain the amount of time each lane has been held.
 export const ORBITAL_TRAFFIC_RANGE = 12000;
 const hulls = {
-  liner: [46, 28, 106],
-  commuter: [32, 19, 66],
+  liner: [16, 12, 40],
+  commuter: [13, 12, 32],
   supply: [34, 26, 68],
   science: [32, 22, 58],
   probe: [10, 8, 18],
@@ -106,19 +107,17 @@ const freight: readonly Service[] = [
   ['tug', 'Copperhead', 'Sirocco Reach', 'Sirocco Haven'],
 ];
 
-const manta: OrbitalGate[] = mantaGates
-  .flatMap(({ end, z }) => [1, -1].map((s) => ({ end, z, s })))
-  .map(({ end, z, s }, i) => ({
-    stationId: 'solara-orbital',
-    id: `0${i + 1}`,
-    position: [s * (end + mantaReach), 0, z],
-    bridge: [s * end, 0, z],
-    yaw: Math.PI,
-    offset: [-17, 27, 83, 131][i] ?? 0,
-    period: 200,
-    timing: [46, 16, 10, 42, 7, 15, 10, 43],
-    services: passenger,
-  }));
+const manta: OrbitalGate[] = mantaGates.map(({ x, z, side }, i) => ({
+  stationId: solaraId,
+  id: `0${i + 1}`,
+  position: [x, 0, z],
+  bridge: [side * upperDeck.wall, 0, z],
+  yaw: z < 0 ? Math.PI : 0,
+  offset: [-17, 27, 83, 131][i] ?? 0,
+  period: 200,
+  timing: [46, 16, 10, 42, 7, 15, 10, 43],
+  services: passenger,
+}));
 const eclipse: OrbitalGate[] = eclipseGates.map((y, i) => ({
   stationId: eclipseId,
   id: `S${i + 1}`,
@@ -227,12 +226,14 @@ function visit(
     bridge = 0,
     loading = 0,
     thrust = 0;
-  // Match both speed and position across the braking legs. The final
-  // short capture is a constant deceleration to a complete stop.
+  // Match speed and position across braking legs. Regional services
+  // ease out of braking as they settle vertically onto the platform.
   const outer = ORBITAL_TRAFFIC_RANGE + 500;
   const turn = 720,
     final = 80;
-  const captureSpeed = (2 * final) / dock;
+  const regional = gate.stationId === solaraId;
+  const capturePower = regional ? 3 : 2;
+  const captureSpeed = (capturePower * final) / dock;
   const alignSpeed = (2 * (turn - final)) / align - captureSpeed;
   switch (phase) {
     case 'inbound': {
@@ -250,8 +251,8 @@ function visit(
       break;
     }
     case 'docking':
-      distance = final * (1 - progress) ** 2;
-      speed = -captureSpeed * (1 - progress);
+      distance = final * (1 - progress) ** capturePower;
+      speed = -captureSpeed * (1 - progress) ** (capturePower - 1);
       break;
     case 'turnaround': {
       bridge = ease(clamp(t / 6));
@@ -267,16 +268,19 @@ function visit(
       bridge = 1 - ease(progress);
       break;
     case 'reverse':
+      if (regional) break;
       distance = turn * ease(progress);
       speed = (turn * 6 * progress * (1 - progress)) / reverse;
       // Fire the main drives to arrest reverse motion, fading before pivot.
       thrust = Math.sin(Math.PI * clamp(progress * 2 - 1)) ** 2;
       break;
     case 'pivot':
+      if (regional) break;
       distance = turn;
       yaw += Math.PI * ease(progress);
       break;
     case 'outbound':
+      if (regional) break;
       yaw += Math.PI;
       distance = turn + (outer - turn) * progress ** 2;
       speed = (2 * (outer - turn) * progress) / depart;
@@ -284,24 +288,35 @@ function visit(
       break;
   }
   const [x, y, z] = gate.position;
-  // Both elevations at Eclipse keep their separation. Approach along a
-  // shallow vertical glide and settle onto the lane before final capture.
   const u = clamp((distance - final) / (turn - final));
-  const rise = phase === 'inbound' || phase === 'alignment';
-  const lift = rise ? 28 * ease(u) : 0;
-  const vy = rise ? (28 * 6 * u * (1 - u) * speed) / (turn - final) : 0;
+  const height = phase === 'inbound' || phase === 'alignment' ? 28 : 0;
+  const vy = (height * 6 * u * (1 - u) * speed) / (turn - final);
+  const motion = regional
+    ? mantaFlight(gate, phase, progress, distance, speed, outer)
+    : {
+        position: [x, y + height * ease(u), z + sign * distance] as const,
+        velocity: [0, vy, sign * speed] as const,
+        orientation: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)] as const,
+        thrust,
+      };
   return {
     ...row,
     phase,
     progress,
-    position: [x, y + lift, z + sign * distance],
+    position: motion.position,
     size: hulls[type],
-    orientation: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)],
-    velocity: held ? [0, 0, 0] : [0, vy, sign * speed],
+    orientation: motion.orientation,
+    velocity: held ? [0, 0, 0] : motion.velocity,
     bridge,
     loading,
-    thrust: held ? 0 : thrust,
+    thrust: held ? 0 : motion.thrust,
   };
+}
+
+// Sample a single held lane for a station inspection camera.
+export function trackedService(gate: OrbitalGate, index: number, time: number) {
+  const v = visit(gate, index, time, false, false);
+  return v && 'position' in v ? v.position : undefined;
 }
 
 export function orbitalTraffic(
@@ -421,7 +436,7 @@ export function orbitalBoxes(v: OrbitalVessel): StationBox[] {
       const rise = x === right ? craneRails.eastRise : 0;
       boxes.push({ center: [x, 22 + rise / 2, hoist.z], size: [9.6, 60 - rise, 38], role: 'arm' });
     }
-  } else if (v.loading > 0)
+  } else if (!side && v.loading > 0)
     boxes.push({
       center: at(2 + (length - 4) * v.loading, -4.5),
       size: [3.8, 4, 3.8],

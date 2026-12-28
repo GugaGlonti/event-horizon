@@ -1,5 +1,5 @@
-import { mantaBay, mantaDepth, mantaPads } from '@/engine/stations/mantaHangar';
-import { mantaGates } from '@/engine/stations/solara';
+import { mantaBay, mantaPads } from '@/engine/stations/mantaHangar';
+import { upperPlatforms } from './mantaGates';
 import { radial } from './mantaHull';
 import { landingDisc } from './mantaPlatform';
 import { component, PortBatch } from './terminalGeometry';
@@ -40,15 +40,7 @@ function wall(
 export function mantaInterior() {
   const m = new PortBatch(),
     l = new PortBatch();
-  for (const { end, z } of mantaGates)
-    for (const side of [-1, 1]) {
-      component(`mantaBay/Passenger gate#${side * end}`, m, l);
-      const start = -mantaDepth(end, 0) + 1;
-      const x = side * end;
-      m.box(bone, x, 0, (start + z) / 2, 8, 7, start - z + 5);
-      m.box(iron, x, 0, (start + z) / 2, 8.1, 3, start - z + 5.1);
-      l.box(light, x, 1, (start + z) / 2, 8.2, 0.18, start - z + 5.2);
-    }
+  upperPlatforms(m, l);
   component('mantaBay/Pressure walls', m, l);
   wall(m, iron, radius, rear, radius, throat);
   wall(m, bronze, radius, throat, aperture, 104);

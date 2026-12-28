@@ -113,7 +113,11 @@ describe.each(sites)('$id inspection hierarchy', (site) => {
     if (site.id === 'orbital')
       it('isolates the hangar from both galleries and the exterior', () => {
         expect(selectedAreas(areas, 'hangar')).toEqual(new Set(['hangar']));
-        expect(areas.find((a) => a.id === 'traffic')?.views).toHaveLength(2);
+        const operations = areas.find((a) => a.id === 'traffic')?.views ?? [];
+        expect(operations.map((v) => v.name)).toEqual(
+          expect.arrayContaining(['Gate 01 · bridge', 'Gallery · arriving liner']),
+        );
+        expect(operations.every((v) => v.eventTime !== undefined)).toBe(true);
       });
   } else {
     it('exposes station architecture, transfer structures and walking bookmarks', () => {
