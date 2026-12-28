@@ -1,0 +1,376 @@
+{
+  "suite": "artificial-lighting",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "aperture": {
+        "off": 0,
+        "closed": 0,
+        "near": 255,
+        "lowered": 0,
+        "open": 141,
+        "wall": 0,
+        "cut": 0,
+        "restored": 255,
+        "programs": 1
+      }
+    },
+    {
+      "label": "Pad 01-Night-off",
+      "fixtures": {
+        "limit": 6,
+        "active": 0,
+        "safety": 0,
+        "output": 0,
+        "changes": 6,
+        "programs": 58
+      },
+      "draws": 121,
+      "triangles": 655760,
+      "workerFailures": 0,
+      "visualMiB": 21.931169827779136,
+      "medians": {
+        "deck": 0.006552418159616337,
+        "hull": 0.017986928982520155
+      }
+    },
+    {
+      "label": "Pad 01-Night-on",
+      "fixtures": {
+        "limit": 6,
+        "active": 6,
+        "safety": 4,
+        "output": 4.801917231804185,
+        "changes": 12,
+        "programs": 58
+      },
+      "draws": 131,
+      "triangles": 662032,
+      "workerFailures": 0,
+      "visualMiB": 21.931169827779136,
+      "medians": {
+        "deck": 0.04343478245700111,
+        "hull": 0.04660084925333162
+      }
+    },
+    {
+      "label": "Boarding gallery-Night-off",
+      "fixtures": {
+        "limit": 6,
+        "active": 0,
+        "safety": 0,
+        "output": 0,
+        "changes": 4,
+        "programs": 57
+      },
+      "draws": 102,
+      "triangles": 446614,
+      "workerFailures": 0,
+      "visualMiB": 31.99211629231771,
+      "medians": {
+        "floor": 0.1607318458691849,
+        "pilot": 0.08941947666025771,
+        "guide": 0.8348372731126936,
+        "rail": 0.5898776395051888
+      }
+    },
+    {
+      "label": "Boarding gallery-Night-on",
+      "fixtures": {
+        "limit": 6,
+        "active": 4,
+        "safety": 2,
+        "output": 3.54,
+        "changes": 8,
+        "programs": 57
+      },
+      "draws": 102,
+      "triangles": 446614,
+      "workerFailures": 0,
+      "visualMiB": 31.99211629231771,
+      "medians": {
+        "floor": 0.26858209479446443,
+        "pilot": 0.1559382115662092,
+        "guide": 0.8348372731126936,
+        "rail": 0.5898776395051888
+      }
+    },
+    {
+      "label": "Boarding gallery-Emergency-on",
+      "fixtures": {
+        "limit": 6,
+        "active": 2,
+        "safety": 2,
+        "output": 1.04,
+        "changes": 4,
+        "programs": 55
+      },
+      "draws": 103,
+      "triangles": 430214,
+      "workerFailures": 0,
+      "visualMiB": 31.99530919392904,
+      "medians": {
+        "floor": 0.06295491075373062,
+        "pilot": 0.08300546262471412,
+        "guide": 0.8348372731126936,
+        "rail": 0
+      }
+    },
+    {
+      "label": "Arrivals-Night-off",
+      "fixtures": {
+        "limit": 6,
+        "active": 0,
+        "safety": 0,
+        "output": 0,
+        "changes": 6,
+        "programs": 56
+      },
+      "draws": 92,
+      "triangles": 498634,
+      "workerFailures": 0,
+      "visualMiB": 31.988118489583336,
+      "medians": {
+        "floor": 0.09422424507868027,
+        "pilot": 0.09813908795859339
+      }
+    },
+    {
+      "label": "Arrivals-Night-on",
+      "fixtures": {
+        "limit": 6,
+        "active": 6,
+        "safety": 0,
+        "output": 10.540588903405759,
+        "changes": 12,
+        "programs": 56
+      },
+      "draws": 92,
+      "triangles": 498634,
+      "workerFailures": 0,
+      "visualMiB": 31.988118489583336,
+      "medians": {
+        "floor": 0.15377151911342618,
+        "pilot": 0.14910410319072862
+      }
+    },
+    {
+      "walk": {
+        "start": {
+          "limit": 6,
+          "active": 6,
+          "safety": 0,
+          "output": 9.869139786285812,
+          "changes": 16,
+          "programs": 56,
+          "foot": {
+            "x": 48.90899999999995,
+            "z": -93,
+            "yaw": -1.6624629934615633,
+            "orbit": -1.5707963267948966,
+            "pitch": 0.13
+          }
+        },
+        "end": {
+          "limit": 6,
+          "active": 6,
+          "safety": 0,
+          "output": 10.681898529120058,
+          "changes": 20,
+          "programs": 56,
+          "foot": {
+            "x": 22.596550924531563,
+            "z": -93,
+            "yaw": -4.71238898038469,
+            "orbit": -1.5707963267948966,
+            "pitch": 0.13
+          }
+        },
+        "changes": 4,
+        "frames": 465,
+        "programs": [56],
+        "maxChange": 0.16946532521594193
+      }
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "timing": [
+    {
+      "port": 43924,
+      "phase": "held",
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 2523,
+      "ms": ["23.70", "26.80", "62.60"],
+      "slow": 30,
+      "draws": 133,
+      "triangles": 523698,
+      "visualMiB": 25.016388257344566,
+      "slots": 0,
+      "changes": 0,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "bytes": 3145728,
+      "x": 19.8
+    },
+    {
+      "port": 43924,
+      "phase": "walk",
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 754,
+      "ms": ["23.90", "26.50", "54.70"],
+      "slow": 9,
+      "draws": 133,
+      "triangles": 523698,
+      "visualMiB": 25.426334698994957,
+      "slots": 0,
+      "changes": 0,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "bytes": 3145728,
+      "x": 83.35183333333784
+    },
+    {
+      "port": 43923,
+      "phase": "held",
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 1840,
+      "ms": ["32.60", "37.10", "73.50"],
+      "slow": 585,
+      "draws": 133,
+      "triangles": 523602,
+      "visualMiB": 25.016388257344566,
+      "slots": 6,
+      "changes": 6,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "bytes": 3145728,
+      "x": 19.8
+    },
+    {
+      "port": 43923,
+      "phase": "walk",
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 541,
+      "ms": ["33.00", "38.40", "72.10"],
+      "slow": 223,
+      "draws": 133,
+      "triangles": 523602,
+      "visualMiB": 25.426334698994957,
+      "slots": 6,
+      "changes": 13,
+      "missing": 1,
+      "errors": 0,
+      "shadow": 0,
+      "bytes": 3145728,
+      "x": 83.6493333333379
+    },
+    {
+      "port": 43923,
+      "phase": "held",
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 2326,
+      "ms": ["25.70", "29.60", "64.70"],
+      "slow": 30,
+      "draws": 133,
+      "triangles": 523674,
+      "visualMiB": 25.016388257344566,
+      "slots": 6,
+      "changes": 6,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "bytes": 3145728,
+      "x": 19.8
+    },
+    {
+      "port": 43923,
+      "phase": "walk",
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 693,
+      "ms": ["26.00", "29.30", "62.80"],
+      "slow": 9,
+      "draws": 133,
+      "triangles": 523674,
+      "visualMiB": 25.426334698994957,
+      "slots": 6,
+      "changes": 13,
+      "missing": 2,
+      "errors": 0,
+      "shadow": 0,
+      "bytes": 3145728,
+      "x": 83.41133333333785
+    }
+  ],
+  "coverageRepeat": [
+    {
+      "port": 43924,
+      "phase": "walk",
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "frames": 746,
+      "ms": ["24.10", "26.70", "60.10"],
+      "slow": 9,
+      "draws": 132,
+      "triangles": 523326,
+      "visualMiB": 25.426334698994957,
+      "slots": 0,
+      "changes": 0,
+      "missing": 0,
+      "missFrames": 0,
+      "endMissing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "bytes": 3145728,
+      "x": 83.70883333333792
+    },
+    {
+      "port": 43923,
+      "phase": "walk",
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "frames": 690,
+      "ms": ["26.00", "30.70", "59.20"],
+      "slow": 11,
+      "draws": 132,
+      "triangles": 523326,
+      "visualMiB": 25.426334698994957,
+      "slots": 6,
+      "changes": 13,
+      "missing": 0,
+      "missFrames": 0,
+      "endMissing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "bytes": 3145728,
+      "x": 83.73858333333793
+    }
+  ]
+}

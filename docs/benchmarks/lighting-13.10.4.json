@@ -1,0 +1,284 @@
+{
+  "suite": "indirect-lighting",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "fixture": {
+        "toward": [67, 97, 118],
+        "away": [18, 22, 29],
+        "air": [76, 99, 129],
+        "vacuum": [18, 22, 29],
+        "closed": {
+          "inside": [0, 0, 0],
+          "outside": [46, 60, 80],
+          "neighbor": [36, 48, 65],
+          "exterior": [76, 99, 129],
+          "lamp": [105, 84, 52],
+          "direct": [189, 189, 189],
+          "reverse": [0, 0, 0],
+          "corner": [0, 0, 0]
+        },
+        "part": {
+          "inside": [23, 32, 45],
+          "outside": [46, 60, 80],
+          "neighbor": [36, 48, 65],
+          "exterior": [76, 99, 129],
+          "lamp": [105, 84, 52],
+          "direct": [189, 189, 189],
+          "reverse": [23, 32, 45],
+          "corner": [3, 5, 9]
+        },
+        "open": {
+          "inside": [36, 48, 65],
+          "outside": [46, 60, 80],
+          "neighbor": [36, 48, 65],
+          "exterior": [76, 99, 129],
+          "lamp": [105, 84, 52],
+          "direct": [189, 189, 189],
+          "reverse": [36, 48, 65],
+          "corner": [6, 10, 17]
+        },
+        "restored": [76, 99, 129],
+        "programs": 1
+      }
+    },
+    {
+      "scenario": "aerial-crater",
+      "skyFill": 0,
+      "groundFill": 0,
+      "reflector": 0.13559839685368363,
+      "workerFailures": 0,
+      "visualMiB": 31.9728635152181
+    },
+    {
+      "scenario": "alder-bend",
+      "skyFill": 0.4252189796439869,
+      "groundFill": 0.13845606276881303,
+      "reflector": 0,
+      "workerFailures": 0,
+      "visualMiB": 23.68370087941488
+    },
+    {
+      "asset": "orbital",
+      "bookmark": "Pad 01",
+      "layer": "Final",
+      "rect": [209, 528, 21, 19],
+      "median": 0.036422197535000395,
+      "reflector": 0.23285074925583932,
+      "skyFill": 0,
+      "draws": 123,
+      "triangles": 660978,
+      "visualMiB": 29.469032605489097,
+      "workerFailures": 0
+    },
+    {
+      "asset": "orbital",
+      "bookmark": "Pad 01",
+      "layer": "Indirect",
+      "rect": [209, 528, 21, 19],
+      "median": 0.0008034359254537728,
+      "reflector": 0.23285074925583932,
+      "skyFill": 0,
+      "draws": 125,
+      "triangles": 662396,
+      "visualMiB": 29.469032605489097,
+      "workerFailures": 0
+    },
+    {
+      "asset": "orbital",
+      "bookmark": "Pad 01",
+      "layer": "Local",
+      "rect": [209, 528, 21, 19],
+      "median": 0.0317623459308838,
+      "reflector": 0.23285074925583932,
+      "skyFill": 0,
+      "draws": 125,
+      "triangles": 662534,
+      "visualMiB": 29.469032605489097,
+      "workerFailures": 0
+    },
+    {
+      "asset": "helios",
+      "bookmark": "Arrivals",
+      "layer": "Final",
+      "rect": [498, 451, 29, 17],
+      "median": 0.09843582461997819,
+      "reflector": 0.0068895434150165425,
+      "skyFill": 0.4264440064748551,
+      "draws": 97,
+      "triangles": 527216,
+      "visualMiB": 31.995536168416344,
+      "workerFailures": 0
+    },
+    {
+      "asset": "helios",
+      "bookmark": "Arrivals",
+      "layer": "Indirect",
+      "rect": [498, 451, 29, 17],
+      "median": 0.00807291758186272,
+      "reflector": 0.006889522742025595,
+      "skyFill": 0.42644391378585506,
+      "draws": 97,
+      "triangles": 527216,
+      "visualMiB": 31.995536168416344,
+      "workerFailures": 0
+    },
+    {
+      "asset": "helios",
+      "bookmark": "Arrivals",
+      "layer": "Local",
+      "rect": [498, 451, 29, 17],
+      "median": 0.07099467958324271,
+      "reflector": 0.0068895037614257445,
+      "skyFill": 0.4264438286852193,
+      "draws": 97,
+      "triangles": 527216,
+      "visualMiB": 31.995536168416344,
+      "workerFailures": 0
+    },
+    {
+      "label": "clinic-inside-closed",
+      "foot": {
+        "x": -4,
+        "z": -103.7,
+        "yaw": 0,
+        "orbit": 3.133333333333327,
+        "pitch": 0.13
+      },
+      "door": 0,
+      "fixtures": 6
+    },
+    {
+      "label": "clinic-inside-open",
+      "foot": {
+        "x": -4.0186420973171675,
+        "z": -101.44295307147509,
+        "yaw": 3.133333333333327,
+        "orbit": 3.133333333333327,
+        "pitch": 0.13
+      },
+      "door": 1,
+      "fixtures": 6
+    },
+    {
+      "label": "clinic-outside-closed",
+      "foot": {
+        "x": -4.077578861031587,
+        "z": -94.30732668482504,
+        "yaw": -0.00825932025646603,
+        "orbit": -0.00825932025646603,
+        "pitch": 0.235
+      },
+      "door": 0,
+      "fixtures": 6
+    },
+    {
+      "label": "clinic-outside-open",
+      "foot": {
+        "x": -4.0581531606486685,
+        "z": -96.65924646282868,
+        "yaw": -0.00825932025646603,
+        "orbit": -0.00825932025646603,
+        "pitch": 0.235
+      },
+      "door": 1,
+      "fixtures": 6
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "timing": {
+    "before": [
+      {
+        "port": 43924,
+        "phase": "held",
+        "dpr": 1.5,
+        "w": 2784,
+        "h": 1620,
+        "graphics": "high",
+        "frames": 2315,
+        "ms": ["25.70", "29.90", "56.50"],
+        "slow": 39,
+        "draws": 133,
+        "triangles": 523674,
+        "visualMiB": 25.016388257344566,
+        "slots": 6,
+        "changes": 6,
+        "missing": 0,
+        "errors": 0,
+        "shadow": 0,
+        "bytes": 3145728,
+        "x": 19.8
+      },
+      {
+        "port": 43924,
+        "phase": "walk",
+        "dpr": 1.5,
+        "w": 2784,
+        "h": 1620,
+        "graphics": "high",
+        "frames": 692,
+        "ms": ["26.00", "30.90", "57.00"],
+        "slow": 12,
+        "draws": 133,
+        "triangles": 523662,
+        "visualMiB": 25.426334698994957,
+        "slots": 6,
+        "changes": 13,
+        "missing": 1,
+        "errors": 0,
+        "shadow": 0,
+        "bytes": 3145728,
+        "x": 83.47083333333786
+      }
+    ],
+    "after": [
+      {
+        "port": 43923,
+        "phase": "held",
+        "dpr": 1.5,
+        "w": 2784,
+        "h": 1620,
+        "graphics": "high",
+        "frames": 2070,
+        "ms": ["29.00", "31.40", "63.70"],
+        "slow": 47,
+        "draws": 133,
+        "triangles": 523638,
+        "visualMiB": 25.016388257344566,
+        "slots": 6,
+        "changes": 6,
+        "missing": 0,
+        "errors": 0,
+        "shadow": 0,
+        "bytes": 3145728,
+        "x": 19.8
+      },
+      {
+        "port": 43923,
+        "phase": "walk",
+        "dpr": 1.5,
+        "w": 2784,
+        "h": 1620,
+        "graphics": "high",
+        "frames": 619,
+        "ms": ["29.20", "34.30", "60.80"],
+        "slow": 40,
+        "draws": 133,
+        "triangles": 523630,
+        "visualMiB": 25.426334698994957,
+        "slots": 6,
+        "changes": 13,
+        "missing": 2,
+        "errors": 0,
+        "shadow": 0,
+        "bytes": 3145728,
+        "x": 83.29233333333782
+      }
+    ]
+  }
+}

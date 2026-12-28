@@ -272,6 +272,16 @@ Plans for species without a model are provisional. A present clip still needs vi
   the voice, portrait and subtitle together. Listen for station announcements
   after disembarking and a helmet intercom when wearing a sealed suit outside.
   Missing recordings fall back to the authored subtitles.
+- **Rendering in progress** — [13.10 · Galaxy-Wide Lighting](docs/milestones/milestone-13.10.md).
+  All five phases passed visual checks. Release performance and lifecycle checks remain open. Station shells, streets and ships share
+  [stellar illumination](docs/benchmarks/lighting-13.10.1.md),
+  [dynamic shadows](docs/benchmarks/lighting-13.10.2.md),
+  [artificial lighting](docs/benchmarks/lighting-13.10.3.md),
+  [indirect lighting](docs/benchmarks/lighting-13.10.4.md) and
+  [atmosphere and exposure](docs/benchmarks/lighting-13.10.5.md). Exposure follows
+  local sky, shelter and powered fixtures as you fly or walk.
+  In Assets → Architecture → Lighting, toggle **Fixture spill** at Solara Orbital’s
+  Pad 01 and in the Port Helios boarding gallery.
 - **Next** — [14 · Story & Missions](docs/milestones/milestone-14.md). The mission system is planned. See the [Chapter I opening storyboard](docs/story/mission-01/README.md).
 - **Later** — [15 · Expanded Interiors, EVA & Boarding and 16 · Ground Combat & Advanced NPC Behavior](docs/milestones/milestone-13.md#proposed-roadmap).
 

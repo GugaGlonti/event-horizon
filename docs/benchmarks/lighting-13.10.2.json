@@ -1,0 +1,249 @@
+{
+  "suite": "dynamic-shadows",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "dpr": 1,
+  "checks": [
+    {
+      "fixture": {
+        "closed": 0,
+        "reverse": 0,
+        "open": 251,
+        "rebase": 0,
+        "edge": [0, 64, 147, 206, 245, 252],
+        "reset": 251,
+        "restored": 0,
+        "walking": [196, 196, 196],
+        "boost": [252, 196, 252],
+        "terrainShade": 24,
+        "terrainLit": 146,
+        "sheltered": 79,
+        "outside": 251
+      }
+    },
+    {
+      "label": "orbital-Final-off",
+      "starShadow": {
+        "size": 1024,
+        "bytes": 3145728,
+        "draws": 0,
+        "triangles": 0,
+        "updates": 190,
+        "casters": 0,
+        "reason": "disabled"
+      },
+      "visualMiB": 28.941963513692222,
+      "draws": 142,
+      "triangles": 794954,
+      "patch": [1150, 265, 24, 28],
+      "median": 0.13752337339675422
+    },
+    {
+      "label": "orbital-Final-on",
+      "starShadow": {
+        "size": 1024,
+        "bytes": 3145728,
+        "draws": 12,
+        "triangles": 35956,
+        "updates": 234,
+        "casters": 12,
+        "reason": "active"
+      },
+      "visualMiB": 28.941963513692222,
+      "draws": 154,
+      "triangles": 831048,
+      "patch": [1150, 265, 24, 28],
+      "median": 0.011280698635400767
+    },
+    {
+      "label": "orbital-Direct-off",
+      "starShadow": {
+        "size": 1024,
+        "bytes": 3145728,
+        "draws": 0,
+        "triangles": 0,
+        "updates": 242,
+        "casters": 0,
+        "reason": "disabled"
+      },
+      "visualMiB": 28.941963513692222,
+      "draws": 143,
+      "triangles": 795104,
+      "patch": [1150, 265, 24, 28],
+      "median": 0.09788511057621757
+    },
+    {
+      "label": "orbital-Direct-on",
+      "starShadow": {
+        "size": 1024,
+        "bytes": 3145728,
+        "draws": 12,
+        "triangles": 35956,
+        "updates": 273,
+        "casters": 12,
+        "reason": "active"
+      },
+      "visualMiB": 28.941963513692222,
+      "draws": 154,
+      "triangles": 831048,
+      "patch": [1150, 265, 24, 28],
+      "median": 0
+    },
+    {
+      "label": "orbital-Emission-off",
+      "starShadow": {
+        "size": 1024,
+        "bytes": 3145728,
+        "draws": 0,
+        "triangles": 0,
+        "updates": 280,
+        "casters": 0,
+        "reason": "disabled"
+      },
+      "visualMiB": 28.941963513692222,
+      "draws": 142,
+      "triangles": 795092,
+      "patch": [1100, 480, 3, 8],
+      "median": 0.8031575306147691
+    },
+    {
+      "label": "orbital-Emission-on",
+      "starShadow": {
+        "size": 1024,
+        "bytes": 3145728,
+        "draws": 12,
+        "triangles": 35956,
+        "updates": 312,
+        "casters": 12,
+        "reason": "active"
+      },
+      "visualMiB": 28.941963513692222,
+      "draws": 154,
+      "triangles": 831048,
+      "patch": [1100, 480, 3, 8],
+      "median": 0.8031575306147691
+    },
+    {
+      "label": "helios-Final-off",
+      "starShadow": {
+        "size": 512,
+        "bytes": 786432,
+        "draws": 0,
+        "triangles": 0,
+        "updates": 334,
+        "casters": 0,
+        "reason": "disabled"
+      },
+      "visualMiB": 31.980788548787437,
+      "draws": 97,
+      "triangles": 466802,
+      "patch": [994, 509, 40, 11],
+      "median": 0.02161040046861969
+    },
+    {
+      "label": "helios-Final-on",
+      "starShadow": {
+        "size": 512,
+        "bytes": 786432,
+        "draws": 8,
+        "triangles": 39622,
+        "updates": 371,
+        "casters": 8,
+        "reason": "budget reduced"
+      },
+      "visualMiB": 31.980788548787437,
+      "draws": 105,
+      "triangles": 506424,
+      "patch": [994, 509, 40, 11],
+      "median": 0.0017866690706476532
+    },
+    {
+      "label": "helios-Direct-off",
+      "starShadow": {
+        "size": 512,
+        "bytes": 786432,
+        "draws": 0,
+        "triangles": 0,
+        "updates": 379,
+        "casters": 0,
+        "reason": "disabled"
+      },
+      "visualMiB": 31.980788548787437,
+      "draws": 97,
+      "triangles": 466802,
+      "patch": [994, 509, 40, 11],
+      "median": 0.015500600559556078
+    },
+    {
+      "label": "helios-Direct-on",
+      "starShadow": {
+        "size": 512,
+        "bytes": 786432,
+        "draws": 8,
+        "triangles": 39622,
+        "updates": 425,
+        "casters": 8,
+        "reason": "budget reduced"
+      },
+      "visualMiB": 31.980788548787437,
+      "draws": 105,
+      "triangles": 506424,
+      "patch": [994, 509, 40, 11],
+      "median": 0
+    },
+    {
+      "label": "helios-Emission-off",
+      "starShadow": {
+        "size": 512,
+        "bytes": 786432,
+        "draws": 0,
+        "triangles": 0,
+        "updates": 432,
+        "casters": 0,
+        "reason": "disabled"
+      },
+      "visualMiB": 31.980788548787437,
+      "draws": 97,
+      "triangles": 466802,
+      "patch": [622, 274, 15, 4],
+      "median": 0.5722233940233364
+    },
+    {
+      "label": "helios-Emission-on",
+      "starShadow": {
+        "size": 512,
+        "bytes": 786432,
+        "draws": 8,
+        "triangles": 39622,
+        "updates": 475,
+        "casters": 8,
+        "reason": "budget reduced"
+      },
+      "visualMiB": 31.980788548787437,
+      "draws": 105,
+      "triangles": 506424,
+      "patch": [622, 274, 15, 4],
+      "median": 0.5722233940233364
+    },
+    {
+      "label": "silver-run",
+      "starShadow": {
+        "size": 1024,
+        "bytes": 3145728,
+        "draws": 12,
+        "triangles": 9312,
+        "updates": 263,
+        "casters": 12,
+        "reason": "active"
+      },
+      "terrainPatches": 135,
+      "visualMiB": 23.39641602834066,
+      "workerFailures": 0,
+      "starIntensity": 2.9819999999999998
+    }
+  ],
+  "errors": [],
+  "warnings": []
+}

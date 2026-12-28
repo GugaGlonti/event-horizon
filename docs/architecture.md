@@ -1060,6 +1060,68 @@ or closing the map releases its surface textures and cancels outstanding work.
 
 ## Rendering and resource lifetime
 
+[Unified illumination](milestones/milestone-13.10.md#rendering-boundaries) uses one mutable
+flight sample and separate samples for visible stations and settlements. `SystemScene` and
+`createAnchorLighting` evaluate the same logical star and dominant reflector. Use the
+already attenuated flux for the primary directional light. Only body shaders doing their
+own per-pixel eclipse test receive unattenuated flux. Keep the studio light rig independent.
+
+For standard materials, set paint in `color_fragment`, add powered pixels to
+`totalEmissiveRadiance` and put fixture spill in `surfaceSpill`. The shared `lightSurface`
+hook preserves Three's BRDF, depth path and existing spotlight. It depends on Three r182
+applying point and spot lights before the single directional light. Check this order and
+the light contribution replay when upgrading Three. Bind the same sample across detail
+levels, including the proxy. The Assets Realm can isolate contributions and hold exposure.
+
+[Artificial lighting](benchmarks/lighting-13.10.3.md) uses the same surface sample.
+Register a `FixtureBank` with `useFixtureBank` on the rigid frame that owns the lamp batch.
+Add a source for a group of strips in local metres. Keep the visible emission in the
+original batch, and give both the same circuit. Negative circuits use safety power.
+The flight canvas ranks sources after world transforms update. Effects levels allow
+2, 4, 6 or 8 slots. Moving the viewer changes uniforms without changing the light list.
+Service-room walls clip each source-to-surface segment at the live shutter opening.
+Other bounded fixtures use their enclosure limits. No fixture allocates a shadow map.
+
+[Indirect lighting](benchmarks/lighting-13.10.4.md) shares the stellar sample across
+surface finishes. `sampleStarlight` blends the direction and colour of nearby reflectors.
+`SystemScene` and `createAnchorLighting` call `sampleHemisphere` for the viewer and each
+facility respectively. Use logical positions and local up for these samples. For covered
+spaces, supply bounds and openings on the existing rigid `FixtureBank`. `FixtureField`
+publishes the nearest visible enclosure in rebased coordinates even with spill disabled.
+The shader evaluates each receiving surface in this frame, including the pilot and hull.
+Only the indirect response sees the enclosure mask. Lamps retain their own wall tests.
+This path adds no render target or pass.
+
+[Atmosphere and exposure](benchmarks/lighting-13.10.5.md) use the camera position in
+the last main draw for shelter and nearby illumination. `FixtureField` computes these
+before slot selection. Do not feed framebuffer brightness, effects or debug overrides
+back into adaptation. `SystemScene` owns the history across seat changes. A full tunnel
+mask returns the gain to 1× and a new scene starts with neutral history. The exposure
+lock and isolated layers only override the displayed gain. Pause freezes adaptation.
+
+`LocalAtmosphere` projects a body-local ray towards the star from each anchor and the
+viewer. Keep its projection, climate bands, drift and lattice filtering aligned with
+`stormField.ts` and the terrain vertex shader. Apply cloud transmission once to local
+direct intensity and keep disc visibility independent. Terrain evaluates its own cloud
+shadow. Nearby fog uses atmospheric density, storm intensity and shelter. The existing
+atmosphere and cloud passes retain ownership of the distant sky.
+
+[Dynamic shadows](benchmarks/lighting-13.10.2.md) affect the direct stellar term.
+`FlightWorld` owns one `StarShadowPass` and runs it after world matrices update, before
+the main camera draws. Share its uniforms with facility anchors, the pilot, hull and
+terrain. Keep eclipse, cloud, relief and fixture contributions separate. The depth
+camera snaps in logical light space and renders in rebased coordinates. It uses
+`createShadowDepthMaterial` and an independent scene override. A fully masked jump,
+a total eclipse or a missing map disables sampling immediately.
+
+Tag only opaque leaf batches with a positive `userData.starCaster` priority. Lower
+numbers are admitted first. For large batches supply an owned `starProxy` geometry
+with the same local frame. Animated instances borrow the current instance matrix
+buffer. Use `starRadius` for batches with changing or mismatched bounds. A
+`starShelter` array stores an enclosure centre and half extents in mesh coordinates
+for coarse fallback. Never use these proxies for collision. Charge map storage to
+the shared visual budget. Terrain coverage has priority over map size.
+
 One reusable celestial shader supports ocean/cloud, desert, ice, volcanic, banded and cratered
 patterns. Normals and a CPU-updated star direction provide day/night light. Atmospheres use a Fresnel
 limb; stars use emissive surface/corona. Rings combine fine radial bands, transparency and an analytic
@@ -1067,9 +1129,8 @@ planet shadow. Per-system ambient light and seeded nebula backgrounds vary the m
 
 Each mounted SystemScene owns one shared SphereGeometry, attached to bodies/atmospheres as external
 primitives and explicitly disposed on scene teardown. Fiber owns declarative per-body materials,
-rings, sky, ship exhaust, cockpit, dust, beacons and tunnel buffers. One 512×512 tunnel shadow map
-is the only offscreen render target; the crossing scatter needs no offscreen buffer or post-processing
-dependency.
+rings, sky, ship exhaust, cockpit, dust, beacons and tunnel buffers. The tunnel keeps its own 512×512 player shadow map.
+The crossing scatter needs no additional offscreen buffer or post-processing dependency.
 One body owns terrain patches at a time. On reassignment, the outgoing patches stay mounted as the
 globe recovers full pixel coverage. The incoming globe remains visible while its roots stream.
 Scenes without terrain skip planetary worker startup.
