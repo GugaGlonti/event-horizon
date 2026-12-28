@@ -11,6 +11,7 @@ import {
   wingGate,
 } from '@/engine/stations/mantaPromenade';
 import { mantaGates } from '@/engine/stations/solara';
+import { vaultAngle } from './mantaHull';
 import { component, type Point, type PortBatch } from './terminalGeometry';
 
 const ivory = '#f3dfc5',
@@ -20,10 +21,12 @@ const ivory = '#f3dfc5',
   iron = '#393440',
   light = '#ffe5ad',
   amber = '#ffac49';
-const { deck } = mantaBay;
+const { deck, radius, rear, throat } = mantaBay;
 const front = apronGate;
 const sill = promenadeY;
 const top = galleryRoof;
+const liningSteps = 12;
+const liningHeight = (i: number) => deck + ((sill - deck) * i) / liningSteps;
 const xAt = (y: number) =>
   front + (galleryX - front) * (1 - Math.max(0, (sill - y) / (sill - deck)) ** 1.55);
 
@@ -57,8 +60,6 @@ function fillets(
 }
 
 export function arcade(m: PortBatch, l: PortBatch, g: PortBatch, s: number) {
-  component('mantaArcade/Barrel shoulders', m, l, g);
-  // Flare the glazed belt back into the overhead barrel, behind the arch ribs.
   const at = (x: number, y: number, z: number): Point => [s * x, y, z];
   const beam = (
     paint: string,
@@ -72,10 +73,10 @@ export function arcade(m: PortBatch, l: PortBatch, g: PortBatch, s: number) {
     m.box(paint, s * x, y, (z0 + z1) / 2, w, h, z1 - z0);
   };
   for (const [a, b] of [
-    [-98, -68],
+    [rear, -68],
     [-52, -8],
     [8, 52],
-    [68, 98],
+    [68, throat],
   ] as const) {
     const lo = Math.max(a, -89),
       hi = Math.min(b, 89);
@@ -86,9 +87,9 @@ export function arcade(m: PortBatch, l: PortBatch, g: PortBatch, s: number) {
         right = a + ((b - a) * (j + 1)) / count;
       const z = (left + right) / 2;
       const behindSupport = mantaGates.some((g) => g.side === s && Math.abs(g.z - z) < 4);
-      for (let k = 0; k < 12; k++) {
-        const y = deck + ((sill - deck) * k) / 12,
-          Y = deck + ((sill - deck) * (k + 1)) / 12;
+      for (let k = 0; k < liningSteps; k++) {
+        const y = liningHeight(k),
+          Y = liningHeight(k + 1);
         const edge = (z: number, h: number, d = 0) => at(xAt(h) - d, h, z);
         m.face(
           j % 2 ? panel : '#5a4339',
@@ -97,10 +98,24 @@ export function arcade(m: PortBatch, l: PortBatch, g: PortBatch, s: number) {
           edge(right, Y),
           edge(left, Y),
         );
-        m.beam(dark, edge(left, y, 0.04), edge(left, Y, 0.04), 0.12);
+        // The end rib wraps into the collar without an exposed panel seam.
+        if (left !== rear) m.beam(dark, edge(left, y, 0.04), edge(left, Y, 0.04), 0.12);
         if (k === 1 || (!behindSupport && (k === 4 || k === 7 || k === 10))) {
           m.beam(dark, edge(z, y - 0.12, 0.13), edge(z, Y + 0.12, 0.13), 0.35, 1.32);
           l.beam(amber, edge(z, y, 0.34), edge(z, Y, 0.34), 0.1, 0.88);
+          const h = (y + Y) / 2;
+          l.fixtures?.add({
+            id: `wall/${s}/${z}/${k}`,
+            at: edge(z, h, 1.05),
+            aim: [-s, 0, 0],
+            paint: '#ffbf70',
+            range: 20,
+            output: 2.4,
+            bounds: [
+              [-85, deck - 0.1, rear],
+              [85, sill, throat],
+            ],
+          });
           l.beam(light, edge(z, y + 0.15, 0.42), edge(z, Y - 0.15, 0.42), 0.1, 0.46);
         }
         // Rib widening at the foot and the sill.
@@ -195,8 +210,44 @@ export function arcade(m: PortBatch, l: PortBatch, g: PortBatch, s: number) {
     if (lift.side !== s) continue;
     mantaShaft(m, l, g, lift);
   }
-  // Seam at the top of the glazed recess.
-  m.face(ivory, at(83.8, top, -98), at(91, 6.99, -98), at(91, 6.99, 98), at(83.8, top, 98));
+  // Carry the window head out to the exact angle where the vault and
+  // each inset ceiling rib stop. Close both ends down to the flight deck.
+  component('mantaArcade/Barrel shoulders', m);
+  const head = (x: number, z: number) =>
+    at(x, Math.max(top + 1.05 / 2, x / Math.tan(vaultAngle)), z);
+  const outer = radius * Math.sin(vaultAngle);
+  const inner = galleryX - 0.5;
+  m.face(ivory, head(inner, rear), head(outer, rear), head(outer, throat), head(inner, throat));
+  for (const z of [rear, throat]) {
+    // Turn the last ivory rib into the tapered collar. The small bevel
+    // clears the ends of the window frames and the narrow deck skirting.
+    const end = z + Math.sign(z) * 0.24;
+    const rim = (y: number) => at(Math.sqrt(radius ** 2 - y ** 2), y, end);
+    const rib = (y: number) => at(xAt(y) - 0.12, y, z);
+    const fold = (y: number) => at(xAt(y) + 0.12, y, end);
+    for (let i = 0; i < liningSteps; i++) {
+      const a = liningHeight(i),
+        b = liningHeight(i + 1);
+      m.face(ivory, rib(a), fold(a), fold(b), rib(b));
+      m.face(ivory, fold(a), rim(a), rim(b), fold(b));
+    }
+    m.face(ivory, at(inner, sill, z), at(inner + 0.24, sill, end), fold(sill), rib(sill));
+    m.face(
+      ivory,
+      at(inner, sill, z),
+      at(inner + 0.24, sill, end),
+      head(inner + 0.24, end),
+      head(inner, z),
+    );
+    m.face(
+      ivory,
+      at(inner + 0.24, sill, end),
+      rim(sill),
+      head(outer, end),
+      head(inner + 0.24, end),
+    );
+    m.face(ivory, head(inner, z), head(inner + 0.24, end), head(outer, end), head(outer, z));
+  }
 }
 
 export function mantaShaft(

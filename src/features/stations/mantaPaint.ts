@@ -1,4 +1,9 @@
 import type { MeshStandardMaterial } from 'three';
+import { mantaBay } from '@/engine/stations/mantaHangar';
+import { galleryTurn } from '@/engine/stations/mantaPromenade';
+import { mantaSpan } from '@/engine/stations/solara';
+import { cornerRadius } from './mantaBulkhead';
+import { windowEnd } from './mantaHull';
 
 type Finish = MeshStandardMaterial['onBeforeCompile'];
 // Local projection keeps ribbon windows and plating continuous across the
@@ -17,35 +22,127 @@ function finish(body: string): Finish {
       float hashCell(vec2 p){return fract(sin(dot(floor(p),vec2(12.9898,78.233)))*4375.55);}
       ` +
       shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
+        '#include <color_fragment>',
         `
         vec3 p=localP, n=normalize(localN);
         float px=max(.012,length(fwidth(p))*.32);
-        float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
-        ${body}
-        #include <opaque_fragment>`,
+        #include <color_fragment>
+        ${body}`,
       );
   };
 }
 
-export const mantaPaint = finish(`
-  
-  float sun=max(0.,dot(n,normalize(vec3(-.72,1.,.51))));
-  vec3 key=vec3(.27,.30,.39)*(.79+n.y*.46)+vec3(.93,.73,.47)*sun;
-  key+=vec3(.295,.137,.063)*max(0.,n.z);
-  vec3 color=diffuseColor.rgb*key+outgoingLight*.21+vec3(.14,.20,.27)*rim;
-  vec2 panel=vec2(p.x/41.,atan(p.y,p.z)*3.81972);
-  vec2 d=abs(fract(panel+.5)-.5)*vec2(41.,max(3.,length(p.yz)*.262));
-  float seam=joint(min(d.x,d.y),.15,px);
-  float grain=hashCell(vec2(p.x,p.y+p.z)*2.);
-  color*=1.+.037*(hashCell(panel)-.5)-.56*seam/(1.+px*.9)+.04*(grain-.5)*(1.-smoothstep(.2,.8,px));
-  outgoingLight=color;
+const shellPaint = finish(`
+  float grain=hashCell(vec2(p.x+abs(p.y),p.z-abs(p.y))*3.);
+  vec3 color=diffuseColor.rgb*(1.+.025*(grain-.5)*(1.-smoothstep(.10,.48,px)));
+  vec3 brass=vec3(.69,.39,.166);
+  vec3 bronze=vec3(.40,.191,.064);
+  vec3 champagne=vec3(.84,.59,.32);
+
+  // Mirror the same sweep across both axes. The hull supplies the actual
+  // section width so the stripe bends with the skin all the way to the tip.
+  float x=abs(p.x), z=abs(p.z);
+  float u=x/${mantaSpan}.0;
+  // Ease both edges level across the spine, clear of the portal trim.
+  float shoulder=smoothstep(0.,140.,x);
+  float offset=z-vUv.x*mix(.54,.59+.09*u,shoulder);
+  float aa=max(.025,.55*fwidth(offset));
+  float taper=1.-smoothstep(278.,405.,x);
+  float width=mix(15.,18.*(1.-u)*(1.-u)+1.45,shoulder)*taper;
+  float skin=step(.01,vUv.x);
+  float fade=(1.-smoothstep(335.,400.,x))*skin;
+  float edge=abs(offset)-width;
+  float border=min(2.85,.68*width);
+  color=mix(color,brass,fade*joint(abs(edge-4.4*taper),.8*taper,aa));
+  color=mix(color,bronze,fade*joint(edge,0.,aa));
+  color=mix(color,champagne,fade*joint(edge,-border,aa));
+
+  // A fine reveal follows each circular mouth and both glass ribbons.
+  float r=length(p.xy);
+  float margin=joint(abs(r-94.3),1.26,max(.035,.55*fwidth(r)));
+  color=mix(color,brass,smoothstep(74.,96.,z)*margin);
+  float window=1.-smoothstep(377.,${galleryTurn}.0,x);
+  float cap=(${windowEnd.x}-x)*${windowEnd.radius / windowEnd.run};
+  float trim=cap>0. ? length(vec2(cap,p.y-${windowEnd.y.toFixed(2)}))-${windowEnd.radius} : vUv.y;
+  float gold=joint(trim,2.4*(1.-u)+.90,max(.025,.55*fwidth(trim)));
+  diffuseColor.rgb=mix(color,brass,window*gold*skin);
 `);
 
+export const mantaPaint: Finish = (shader, renderer) => {
+  shader.defines = { ...shader.defines, USE_UV: 1 };
+  shellPaint(shader, renderer);
+};
+
 export const lipPaint = finish(`
-  float sun=max(0.,dot(n,normalize(vec3(-.72,1.,.51))));
-  vec3 key=vec3(.51,.46,.41)+vec3(.71,.60,.4)*sun;
-  outgoingLight=diffuseColor.rgb*key+outgoingLight*.21+vec3(.10,.12,.17)*rim;
+  // A continuous inlaid amber arc in the lower brass reveal.
+  float r=length(p.xy);
+  float lower=1.-smoothstep(-52.,-42.,p.y);
+  float arc=abs(r-84.7);
+  totalEmissiveRadiance+=lower*vec3(1.,.51,.13)*(.4*exp(-arc*1.1)+1.2*joint(arc,.175,px));
+
+`);
+
+// The ivory reveal follows both the deck and the circular pressure lining.
+// Work in wall metres so the two ends share the same inlay and lighting.
+export const thresholdPaint = finish(`
+  float x=abs(p.x), y=${mantaBay.deck}.0-p.y;
+  float arc=${mantaBay.aperture}.0-length(p.xy);
+  float aa=max(.02,px*1.35);
+  float fillet=${cornerRadius};
+  float cy=fillet-(${mantaBay.deck}.0);
+  float cx=sqrt(pow(${mantaBay.aperture}.0-fillet,2.)-cy*cy);
+  float edge=min(y,arc);
+  if(x>cx && x*cy > -p.y*cx) edge=fillet-length(vec2(x-cx,y-fillet));
+  vec3 warm=vec3(1.,.51,.155);
+  vec3 brass=vec3(.69,.34,.105);
+  vec3 ivory=vec3(1.,.81,.59);
+  vec3 shadow=vec3(.026,.013,.012);
+
+  // Satin bronze panels sit behind a moulded ivory surround.
+  float seam=min(abs(x-23.),abs(x-42.5));
+  float gloss=.13*pow(abs(sin(x*.123)),8.)+.22*exp(-abs(x-28.)*.14);
+  vec3 finish=vec3(.17,.072,.036)*(.51+gloss+.47*exp(-y*.16));
+  finish+=.05*warm*exp(-abs(edge-6.)*.56);
+  finish*=1.-.52*joint(seam,.055,aa)/(1.+px*4.);
+  finish=mix(finish,brass,joint(abs(edge-6.),.1,aa));
+  // Leave a narrow bronze seam on either side of the raised ivory trim.
+  finish=mix(finish,brass*.14,joint(edge,4.78,aa));
+  finish+=.055*warm*exp(-abs(edge-4.95)*3.);
+  finish=mix(finish,brass*.62,joint(edge,1.61,aa));
+  finish*=.3+.7*smoothstep(-6.,2.,arc);
+
+  // A continuous edge light and two recessed groups of approach lamps.
+  float strip=length(vec2(max(0.,x-46.),y-1.74));
+  vec3 lamps=warm*(1.55*joint(strip,.15,aa)+.14*exp(-strip*1.8));
+  float lampX=clamp(floor((x-25.)/5.+.5),0.,3.)*5.+25.;
+  float lamp=length(vec2(max(abs(x-lampX)-1.,0.),y-8.6));
+  lamps+=.18*warm*exp(-lamp*.74);
+  finish=mix(finish,shadow,joint(lamp,.9,aa));
+  finish=mix(finish,brass,joint(lamp,.62,aa));
+  lamps+=vec3(1.9,.95,.31)*joint(lamp,.39,aa);
+
+  // A brass sun and three tapered pinstripes on each side.
+  vec2 q=vec2(x,y-14.);
+  float r=length(q);
+  float ring=joint(abs(r-6.05),.22,aa);
+  float sun=joint(r,4.8,aa);
+  float cuts=abs(mod(q.y-.24,1.12)-.56);
+  sun*=1.-smoothstep(-.4,.15,q.y)*joint(cuts,.17,aa);
+  float wing=0.;
+  for(int i=0;i<3;i++){
+    float row=float(i);
+    float v=q.y+2.35-row*2.08;
+    float span=23.-row*4.;
+    float d=max(abs(v)-.67+.015*(x-7.),max(7.5-x, x+1.3*v-span));
+    wing=max(wing,joint(d,0.,aa));
+  }
+  finish+=warm*.11*exp(-abs(r-5.)*.6);
+  finish=mix(finish,mix(brass,ivory,.27+.22*cos(q.y*1.4)),max(wing,ring));
+  finish=mix(finish,vec3(1.45,.64,.13)*(.97-.055*q.y),sun);
+  if(diffuseColor.r<=.01){
+    diffuseColor.rgb=finish;
+    totalEmissiveRadiance+=lamps;
+  }
 `);
 
 export const bayPaint = finish(`
@@ -58,12 +155,12 @@ export const bayPaint = finish(`
   float angle=atan(p.x,p.y);
   float pool=exp(-abs(sin(angle*3.9))*4.)*smoothstep(68.,87.,ring);
   vec3 warm=vec3(1.,.46,.145);
-  vec3 cool=vec3(.24,.27,.39);
-  vec3 metal=base*(cool*.6+warm*(.26+rear*.6+lamp*(.46+pool*2.7)));
-  metal+=rim*vec3(.075,.054,.03)+warm*.14*pool*lamp;
-  if(side>=48.9 && side<84.7 && p.y> -33. && p.y<5.4){
+
+  vec3 metal=base*warm*(rear*.26+lamp*(.18+pool*1.35));
+  metal+=warm*.14*pool*lamp;
+  if(abs(p.z)<${mantaBay.throat}.0 && side>=48.9 && side<84.7 && p.y> -33. && p.y<5.4){
     vec3 ivory=vec3(1.,.76,.51);
-    metal=base*(vec3(.39,.37,.35)+ivory*(.44+.22*abs(n.y)+.19*lamp));
+    metal=base*ivory*(.16*lamp);
     if(p.y< -8.95)metal*=.48+.32*smoothstep(10.,25.,-p.y)+.09*abs(n.y);
     metal+=warm*.065*exp(-abs(p.y+7.5)*2.);
     if(p.y> -6.1 && p.y< -5.9){
@@ -73,19 +170,19 @@ export const bayPaint = finish(`
       metal*=.65;metal+=ivory*.09*pow(abs(cos(p.x*.62)),9.);
     }
   }
-  if(p.y< -47.7 && n.y>.76){
+  if(abs(p.z)<=${mantaBay.throat}.0 && p.y< -47.7 && n.y>.76){
     float stripe=abs(side-14.);
     vec2 grid=p.xz/vec2(4.,6.);
     float variation=hashCell(grid);
-    float bar=pow(abs(cos(p.x*.44+variation*.3+.12*sin(p.z*4.))),8.);
+    float bar=pow(abs(cos(p.x*.44+variation*.3+.12*sin(p.z*4.))),8.)*(1.-smoothstep(78.,97.,abs(p.z)));
     float edge=exp(-abs(side-74.)*.088);
-    metal=base*(cool*1.12+warm*(.54+lamp*.26+variation*.21));
+    metal=base*warm*lamp*(.16+variation*.08);
     metal+=warm*((.11+.44*bar)*(edge*1.14+rear*.94));
-    metal+=vec3(1.,.74,.44)*(.61*exp(-stripe*1.1)+.14*exp(-stripe*.22));
+    totalEmissiveRadiance+=vec3(1.,.74,.44)*(.61*exp(-stripe*1.1)+.14*exp(-stripe*.22));
     vec2 d=abs(fract(grid+.5)-.5);
-    metal*=1.-.44*joint(min(d.x,d.y),.009,px*.13)/(1.+px*4.);
+    diffuseColor.rgb*=1.-.44*joint(min(d.x,d.y),.009,px*.13)/(1.+px*4.);
   }
-  outgoingLight=metal+outgoingLight*.11;
+  surfaceSpill+=metal;
 `);
 
 export const galleryPaint = finish(`
@@ -97,12 +194,16 @@ export const galleryPaint = finish(`
   float bands=abs(fract((x-76.)/8.+.5)-.5)*8.;
   float halo=exp(-1.6*bands);
   vec3 warm=vec3(1.,.60,.26);
-  vec3 key=vec3(.31,.36,.48)+warm*(.36+.32*halo);
+  vec3 key=warm*.24*halo;
   if(p.y< -1.97 && abs(n.y)>.68){
     key*=1.+.066*(tile-.5)-.35*seam/(1.+8.*px);
     key+=warm*.48*halo*pow(.5+.5*cos(z*.5236),4.);
   }
-  if(x>72. && x<85. && p.y<16.) {
+  // The curved end returns run behind the window line into the collar.
+  bool endWall=z>=${mantaBay.throat}.0 && x<${mantaBay.radius}.0;
+  if(endWall){
+    key*=.92-.46*smoothstep(82.,91.,length(p.xy));
+  }else if(x>72. && x<85. && p.y<16.) {
     // Brush the ribs across the curve, with warm bounce under each wall lamp.
     float bank=abs(mod(p.z+30.,60.)-30.);
     float panel=abs(mod(bank-8.,8.8)-4.4);
@@ -114,16 +215,14 @@ export const galleryPaint = finish(`
     key*=1.-.33*exp(-abs(p.y+48.));
     key*=1.-.28*exp(-abs(p.y+2.)*.8);
     key*=1.-.32*exp(-abs(bank-6.5)*2.);
-    float shine=pow(max(0.,dot(normal,normalize(vec3(-.2,.6,.77)))),12.);
-    key+=vec3(.5,.4,.29)*shine;
     if(p.y< -4. && bank>7.5)base+=warm*.1*wash;
   }
-  if(x>84. && p.y< -1.96){
+  if(!endWall && x>84. && p.y< -1.96){
     float seat=length(vec2(mod(x-108.+16.,32.)-16.,z- max(0.,32.+107.*exp(-x*x/20164.)-32.*pow(x/420.,1.5))));
     key*=1.-.46*exp(-seat*.38);
     key*=1.-.4*exp(-abs(x-84.)*.66);
   }
-  outgoingLight=base*key+outgoingLight*.14+rim*vec3(.13,.13,.14);
+  surfaceSpill+=base*key;
 `);
 
 // A soft approximation of the parallel light strips in the barrel vault.
@@ -151,13 +250,10 @@ export function shuttleFinish(inside: { value: number }): Finish {
      vec3 sky=vec3(.39,.61,.8);
      float up=N.y*.5+.5;
      float rim=pow(1.-clamp(dot(normal,V),0.,1.),3.);
-     float key=max(0.,dot(N,normalize(vec3(-.72,.8,.44))));
+
      float glaze=smoothstep(.22,.85,R.y);
      float strip=pow(max(0.,1.-abs(R.y-.55)*2.1),5.);
-     vec3 lighting=mix(vec3(.29,.32,.4),vec3(.57,.53,.49),up)
-                  +inBay*pearl*(.21+.12*(1.-up))+key*vec3(.49,.39,.27);
-     vec3 color=outgoingLight*.34+enamel*lighting;
-     color+=mix(sky,pearl,inBay)*(.038*glaze+.08*rim+.09*strip);
+     vec3 color=outgoingLight+inBay*pearl*(enamel*(.21+.12*(1.-up))+.038*glaze+.08*rim+.09*strip);
      vec3 p=shellPoint;
      vec2 grid=vec2(p.z*8.,p.y*2.+.05);
      vec2 edge=abs(fract(grid+.5)-.5);
@@ -171,8 +267,8 @@ export function shuttleFinish(inside: { value: number }): Finish {
        float bars=pow(.5+.5*cos(24.*R.z+6.*p.x),16.);
        float horizon=smoothstep(-.19,.67,R.y);
        vec3 view=mix(sky*vec3(.25,.5,.68),vec3(.30,.25,.24),inBay);
-       color=vec3(.009,.014,.024)+view*(.025+.24*horizon+.41*rim);
-       color+=pearl*inBay*bars*(.032+.13*glaze)+sky*(.085*strip+.08*glaze);
+       color=outgoingLight+inBay*view*(.025+.24*horizon+.41*rim);
+       color+=pearl*inBay*bars*(.032+.13*glaze)+inBay*sky*(.085*strip+.08*glaze);
      }
      outgoingLight=color;
      #include <opaque_fragment>`,

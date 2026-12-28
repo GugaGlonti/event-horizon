@@ -5,10 +5,11 @@ import type { DockingPortDefinition, StationBox } from './stationTypes';
 
 export const mantaBay = {
   deck: -48,
+  pressureLine: 92,
   rear: -98,
   throat: 98,
   lip: 124,
-  sill: -68,
+  collar: 104,
   aperture: 81,
   radius: 91,
 } as const;
@@ -96,11 +97,14 @@ export function mantaSolids() {
   ] as const) {
     for (let i = 0; i < sides; i++) {
       const a = (i * 2 * Math.PI) / sides;
+      // Lining below the solid deck is enclosed by the two end walls.
+      const halfSpan = (r + 8) * Math.tan(Math.PI / sides);
+      if (z0 === rear && r * Math.sin(a) + halfSpan * Math.abs(Math.cos(a)) < deck - 8) continue;
       boxes.push({
         section: 'hangar',
         role: 'hangar',
         center: [(r + 4) * Math.cos(a), (r + 4) * Math.sin(a), (z1 + z0) / 2],
-        size: [8, 2 * (r + 8) * Math.tan(Math.PI / sides), z1 - z0],
+        size: [8, 2 * halfSpan, z1 - z0],
         orientation: [0, 0, Math.sin(a / 2), Math.cos(a / 2)],
       });
     }
@@ -142,24 +146,17 @@ export function mantaSolids() {
     band(56, height - 3, -14, 33);
     band(69, -14, -32, 23);
   }
-  for (const s of [-1, 1]) solid(0, deck + 0.5, s * 92, 146, 1, 0.12);
-  // The bevel below the runway meets the inner edge of the torus.
-  const drop = deck - mantaBay.sill,
-    run = lip - 2 - throat;
-  const tilt = Math.atan2(drop, run);
+  // Both bulkheads are flush with the end of the flight deck. Narrow
+  // the lower bands to stay inside the hull as the aperture closes.
+  const top = -deck + 8;
   for (const side of [-1, 1]) {
-    boxes.push({
-      section: 'hangar',
-      role: 'hangar',
-      center: [
-        0,
-        deck - drop / 2 - 2 * Math.cos(tilt),
-        side * (throat + run / 2 - 2 * Math.sin(tilt)),
-      ],
-      size: [132, 4, Math.hypot(run, drop)],
-      orientation: [side * Math.sin(tilt / 2), 0, 0, Math.cos(tilt / 2)],
-    });
-    solid(0, -74, side * 121, 88, 13, 3);
+    const depth = 4;
+    for (let i = 0; i < 4; i++) {
+      const height = (aperture - top) / 4;
+      const y = top + height * i;
+      const halfWidth = Math.sqrt(aperture ** 2 - y ** 2);
+      solid(0, -y - height / 2, side * (throat - depth / 2), 2 * halfWidth, height, depth);
+    }
   }
 
   return boxes;

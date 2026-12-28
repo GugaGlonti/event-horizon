@@ -1,3 +1,4 @@
+import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 as ThreeVector } from 'three';
 import { expect, it } from 'vitest';
 import { CharacterController, dogs, neutralWalk } from '@/engine/characters/CharacterController';
 import { Concourse } from '@/engine/characters/concourse';
@@ -8,7 +9,7 @@ import { MultiplayerWorld } from '@/engine/network/MultiplayerWorld';
 import { REALMS } from '@/engine/realms/realmDirectory';
 import { resolveRealm, validateRealm } from '@/engine/realms/realmWorlds';
 import { siteScenario, sites } from '@/engine/realms/structureSites';
-import { mantaDepth, mantaPads, mantaProfile } from '@/engine/stations/mantaHangar';
+import { mantaBay, mantaDepth, mantaPads, mantaProfile } from '@/engine/stations/mantaHangar';
 import { mantaPlatform } from '@/engine/stations/mantaPlatform';
 import { StationSimulation } from '@/engine/stations/StationSimulation';
 import { portPose, stationPose, traceStation } from '@/engine/stations/stationGeometry';
@@ -16,7 +17,6 @@ import { SOLARA_STATION as mantaStation } from '@/engine/stations/stations';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { mantaInterior } from '@/features/stations/mantaBay';
 import { mantaHull, mantaLip } from '@/features/stations/mantaHull';
-
 import { mantaPromenade } from '@/features/stations/mantaPromenade';
 
 const lab = resolveRealm('structure-lab', true);
@@ -68,7 +68,28 @@ it('keeps the portal, overhead, descent and exit clear but stops hull and deck c
     expect(traceStation(world, at(x, height + 30, 0), at(x, height - 1, 0), 1)).toBeTruthy();
   }
   expect(traceStation(world, at(0, 0, 320), at(0, 0, -320), 10)).toBeNull();
-  expect(traceStation(world, at(0, -75, 320), at(0, -75, 110), 1)).toBeTruthy();
+});
+
+it('leaves both former slopes clear up to the vertical bulkheads', () => {
+  const world = new SystemRuntime(solara, 6);
+  const pose = stationPose(world, mantaStation);
+  const { deck, throat, aperture } = mantaBay;
+  const radius = 1;
+  for (const end of [-1, 1]) {
+    const at = (x: number, y: number, z: number) =>
+      new Vector3(x, y, end * z).applyQuaternion(pose.orientation).add(pose.position);
+    for (let y = deck - 1; y > -aperture + 2; y--) {
+      const width = Math.sqrt(aperture ** 2 - y ** 2);
+      for (const x of [-0.75 * width, 0, 0.75 * width]) {
+        const hit = traceStation(world, at(x, y, 320), at(x, y, 90), radius);
+        if (!hit) throw Error(`Missed end wall at ${x}, ${y}, ${end * throat}`);
+        expect(320 - 230 * hit.fraction - radius).toBeCloseTo(throat, 3);
+      }
+    }
+    // A ship just above the deck no longer catches the former safety rail.
+    const y = deck + 5.5;
+    expect(traceStation(world, at(0, y, 170), at(0, y, 86), 5.25)).toBeNull();
+  }
 });
 
 it('assigns the aligned Manta lane when requesting an unspecified berth inside the portal', () => {
@@ -187,6 +208,105 @@ it.each(mantaPads)(
   },
   15000,
 );
+
+it('closes the gap between each curved side wall and its portal up to the gallery roof', () => {
+  const parts = mantaPromenade();
+  const material = new MeshBasicMaterial({ side: DoubleSide });
+  const gallery = new Mesh(parts.gallery, material);
+  const ray = new Raycaster();
+  ray.far = 1.5;
+  try {
+    for (const z of [mantaBay.rear, mantaBay.throat]) {
+      for (const side of [-1, 1]) {
+        // Probe only the end faces. Distant walls and the outer hull cannot hide a hole.
+        for (const [x, y] of [
+          [75, -47],
+          [79, -38],
+          [83, -28],
+          [86, -18],
+          [88, -6],
+          [87, 2],
+          [89, 6],
+        ] as const) {
+          ray.set(
+            new ThreeVector(side * x, y, z + Math.sign(z)),
+            new ThreeVector(0, 0, -Math.sign(z)),
+          );
+          expect(
+            ray.intersectObject(gallery).length,
+            `wall at ${side * x},${y},${z}`,
+          ).toBeGreaterThan(0);
+        }
+        ray.set(new ThreeVector(side * 86, 5.8, z - Math.sign(z)), new ThreeVector(0, 1, 0));
+        expect(ray.intersectObject(gallery).length, `roof at ${side},${z}`).toBeGreaterThan(0);
+      }
+    }
+  } finally {
+    material.dispose();
+    for (const part of Object.values(parts)) part.dispose();
+  }
+});
+
+it('closes all four window ends against the collar and keeps the first full pane exposed', () => {
+  const parts = mantaPromenade();
+  const material = new MeshBasicMaterial();
+  const hull = new Mesh(mantaHull(), material);
+  const glass = new Mesh(parts.glass, new MeshBasicMaterial({ side: DoubleSide }));
+  const ray = new Raycaster();
+  ray.far = 4;
+  try {
+    for (const side of [-1, 1]) {
+      for (const end of [-1, 1]) {
+        const probe = (x: number, y: number) => {
+          ray.set(
+            new ThreeVector(side * x, y, end * (mantaDepth(x, y) + 2)),
+            new ThreeVector(0, 0, -end),
+          );
+          return ray.intersectObjects([hull, glass])[0]?.object;
+        };
+        for (const x of [94, 96, 98, 100]) expect(probe(x, 2) === hull).toBe(true);
+        // The hull wraps around the top and bottom of the rounded opening.
+        for (const y of [-1.6, 5.6]) expect(probe(101, y) === hull).toBe(true);
+        for (const x of [102, 104, 107]) expect(probe(x, 2) === glass).toBe(true);
+      }
+    }
+  } finally {
+    material.dispose();
+    glass.material.dispose();
+    hull.geometry.dispose();
+    for (const part of Object.values(parts)) part.dispose();
+  }
+});
+
+it('mirrors the hull paint coordinates across the spine and both entrances', () => {
+  const hull = new Mesh(mantaHull(), new MeshBasicMaterial({ side: DoubleSide }));
+  const probe = new Raycaster();
+  try {
+    for (const x of [0, 1, 50, 95, 140, 230, 365]) {
+      const { depth } = mantaProfile(x);
+      for (const up of [-1, 1]) {
+        let rise: number | undefined;
+        for (const side of [-1, 1]) {
+          for (const end of [-1, 1]) {
+            probe.set(
+              new ThreeVector(side * x, up * 150, end * depth * 0.6),
+              new ThreeVector(0, -up, 0),
+            );
+            const uv = probe.intersectObject(hull)[0]?.uv;
+            if (!uv) throw Error(`Missing Manta paint at ${probe.ray.origin.toArray()}`);
+            expect(Math.abs(uv.x - depth)).toBeLessThan(0.1);
+            expect(uv.y).toBeGreaterThan(0);
+            rise ??= uv.y;
+            expect(Math.abs(uv.y - rise)).toBeLessThan(0.1);
+          }
+        }
+      }
+    }
+  } finally {
+    hull.geometry.dispose();
+    hull.material.dispose();
+  }
+});
 
 it('bakes finite inspectable batches with an 840 m full span', () => {
   const hull = mantaHull();

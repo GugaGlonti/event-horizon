@@ -6,6 +6,7 @@ import {
   cabinHalf,
   galleryBays,
   galleryEdge,
+  galleryTip,
   galleryTrees,
   galleryX,
   mantaLifts,
@@ -31,7 +32,7 @@ export function mantaWalk(pad: string, originX: number, originZ: number) {
   };
   tread(0, base, 0, 147, 186);
   for (const s of [-1, 1]) {
-    wall(0, base + 1, s * 92, 148, 2.1, 0.2);
+    wall(0, base + 1, s * mantaBay.pressureLine, 148, 2.1, 0.2);
   }
   // The walking surface follows the same flared stair sections as the mesh.
   // Limit access to the resident berth, keeping other ships' stairs solid.
@@ -113,7 +114,7 @@ export function mantaWalk(pad: string, originX: number, originZ: number) {
       at = lift.z + cabinHalf;
     }
     segment(93);
-    wall(s * 412, 1, 0, 0.4, 6, 24);
+    wall(s * galleryTip.x, 1, 0, 0.32, 6, 2 * galleryTip.z);
     for (let i = 112; i <= 384; i += 32) wall(s * i, 1, 0, 1.42, 6, 1.42);
     for (const bay of galleryBays)
       for (const end of [-1, 1]) {

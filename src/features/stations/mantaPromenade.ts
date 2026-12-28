@@ -1,13 +1,16 @@
-import { mantaBay } from '@/engine/stations/mantaHangar';
+import type { FixtureBank } from '@/engine/rendering/fixtureLighting';
 import {
   galleryBays,
   galleryEdge,
+  galleryTip,
   galleryTrees,
+  galleryTurn,
   promenadeY,
   galleryRoof as roof,
 } from '@/engine/stations/mantaPromenade';
 import { tree } from './havenGarden';
 import { arcade } from './mantaArcade';
+import { firstPane, windowEnd } from './mantaHull';
 import { component, type Point, PortBatch } from './terminalGeometry';
 
 const bone = '#f3dfc5',
@@ -75,25 +78,48 @@ function planting(m: PortBatch, l: PortBatch, side: number) {
     }
 }
 
-export function mantaPromenade() {
+// Join the two 0.95 m frame rails with a half-round on both sides of the pane.
+function roundedFrame(
+  m: PortBatch,
+  at: (u: number, h: number) => Point,
+  span: number,
+  end: number,
+) {
+  const radius = roof - windowEnd.y - 0.95;
+  const run = (windowEnd.run * radius) / windowEnd.radius;
+  const section = (angle: number) => {
+    const h = windowEnd.y + radius * Math.cos(angle);
+    const u = (windowEnd.x - firstPane - run * Math.sin(angle)) / span;
+    const edge = (t: number, d: number): Point => {
+      const [x, y, z] = at(t, h);
+      return [x, y, z + end * d];
+    };
+    return [edge(0, -0.26), edge(u, -0.26), edge(u, 0.26), edge(0, 0.26)] as const;
+  };
+  let a = section(0);
+  for (let i = 1; i <= 32; i++) {
+    const b = section((Math.PI * i) / 32);
+    m.face(iron, a[0], a[1], b[1], b[0]);
+    m.face(iron, a[1], a[2], b[2], b[1]);
+    m.face(iron, a[2], a[3], b[3], b[2]);
+    a = b;
+  }
+}
+
+export function mantaPromenade(fixtures?: FixtureBank) {
   const m = new PortBatch(),
-    l = new PortBatch(),
+    l = new PortBatch(fixtures),
     g = new PortBatch();
   for (const side of [-1, 1]) {
     arcade(m, l, g, side);
     planting(m, l, side);
     component(`mantaPromenade/Observation hall#${side}`, m, l, g);
-    if (side === 1)
-      for (const end of [-1, 1]) {
-        // Low contact rail at the two pressure boundaries, below the flight path.
-        for (const h of [0.13, 0.88]) m.box(bronze, 0, mantaBay.deck + h, end * 92, 146, 0.1, 0.1);
-        l.box(amber, 0, mantaBay.deck + 1, end * 92, 146, 0.06, 0.06);
-        for (let i = -12; i <= 12; i++)
-          m.box(iron, i * 6, mantaBay.deck + 0.5, end * 92, 0.1, 1, 0.1);
-      }
     const window = (x: number, z: number, X: number, Z: number) => {
       const at = (u: number, h: number): Point => [x + (X - x) * u, h, z + (Z - z) * u];
-      g.face('#91b5bd', at(0, y), at(1, y), at(1, roof), at(0, roof));
+      const behindCollar = Math.abs(x) < firstPane;
+      const panel = behindCollar ? m : g;
+      panel.face(behindCollar ? bone : '#91b5bd', at(0, y), at(1, y), at(1, roof), at(0, roof));
+      if (Math.abs(x) === firstPane) roundedFrame(m, at, Math.abs(X - x), Math.sign(z));
       for (const h of [y + 0.12, y + 0.83, roof - 0.23]) {
         m.beam(h === y + 0.83 ? bronze : iron, at(0, h), at(1, h), h === y + 0.83 ? 0.075 : 0.48);
       }
@@ -113,25 +139,54 @@ export function mantaPromenade() {
       for (const s of [-1, 1]) {
         window(x, s * a.z, X, s * b.z);
         for (const h of [y, roof]) {
-          m.beam(iron, [x, h, s * a.z], [X, h, s * b.z], 0.38, 1.9);
+          // Keep the frame inside the thinning wing skin. Its visible
+          // edge stays 0.95 m from the floor or ceiling along the belt.
+          const inset = a.x >= galleryTurn - 72;
+          const height = inset ? h + (h === roof ? -0.42 : 0.42) : h;
+          m.beam(
+            iron,
+            [x, height, s * a.z],
+            [X, height, s * b.z],
+            0.38,
+            inset ? 1.06 : i === 1 ? 0.9 : 1.9,
+          );
         }
+        if (a.x >= galleryTurn) continue;
         for (const d of [1.5, 1.8, 7]) {
           m.beam(bronze, [x, y, s * (a.z - d)], [X, y, s * (b.z - d)], 0.07);
         }
         m.beam(iron, [x, roof - 0.05, s * (a.z - 3.6)], [X, roof - 0.05, s * (b.z - 3.6)], 0.34);
         l.beam(light, [x, roof - 0.24, s * (a.z - 3.6)], [X, roof - 0.24, s * (b.z - 3.6)], 0.17);
       }
+      if (a.x > galleryTurn) continue;
       m.box(bone, x, roof - 0.04, 0, 0.4, 0.18, 2 * a.z);
+      // The first row clears the ivory frame on the hangar side.
+      const lampX = i === 1 ? x + side : x;
       for (let z = 0; z < a.z - 7; z += 12) {
         for (const end of z === 0 ? [1] : [-1, 1]) {
-          m.drum(iron, x, z * end, roof - 0.36, roof - 0.07, 0.7, 0.92, 12);
-          l.drum(light, x, z * end, roof - 0.44, roof - 0.28, 0.6, 0.6, 12);
-          l.box(light, x, roof - 0.45, z * end, 0.86, 0.04, 0.86);
+          m.drum(iron, lampX, z * end, roof - 0.36, roof - 0.07, 0.7, 0.92, 12);
+          l.fixtures?.add({
+            id: `gallery/${lampX}/${z * end}`,
+            at: [lampX, roof - 0.55, z * end],
+            paint: light,
+            aim: [0, -1, 0],
+            range: 14,
+            output: 2.25,
+            bounds: [
+              [-420, y - 0.1, -98],
+              [420, roof, 98],
+            ],
+          });
+          l.drum(light, lampX, z * end, roof - 0.44, roof - 0.28, 0.6, 0.6, 12);
+          l.box(light, lampX, roof - 0.45, z * end, 0.86, 0.04, 0.86);
         }
       }
     }
-    const tip = galleryEdge.at(-1);
-    if (tip) window(tip.x * side, -tip.z, tip.x * side, tip.z);
+    const tipX = galleryTip.x * side;
+    window(tipX, -galleryTip.z, tipX, galleryTip.z);
+    m.box(bronze, tipX, 2, galleryTip.z, 0.23, 8, 0.23);
+    m.box(iron, tipX, 2, galleryTip.z, 0.11, 8, 0.33);
+    for (const h of [roof - 0.42, y + 0.42]) m.box(iron, tipX, h, 0, 0.38, 1.06, 2 * galleryTip.z);
     for (const bay of galleryBays)
       for (const end of [-1, 1]) seats(m, l, bay.x * side, end * bay.z);
     component('mantaPromenade/Central colonnade', m, l);

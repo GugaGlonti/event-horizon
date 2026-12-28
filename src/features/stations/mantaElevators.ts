@@ -12,6 +12,15 @@ import {
 import { floorDial } from './elevatorInlay';
 import { component, PortBatch } from './terminalGeometry';
 
+export function liftShadow() {
+  const m = new PortBatch();
+  for (const z of [-2.38, 2.38]) m.box('#fff', 0, 1.8, z, 5.3, 3.6, 0.15);
+  for (const y of [-0.35, 3.85]) m.box('#fff', 0, y, 0, 5.3, 0.64, 4.7);
+  const g = m.build();
+  g.deleteAttribute('color');
+  return g;
+}
+
 export function movingParts(instanced = false) {
   const car = new PortBatch(),
     carLight = new PortBatch(),

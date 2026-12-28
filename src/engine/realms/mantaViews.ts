@@ -89,4 +89,6 @@ export const mantaViews: readonly Viewpoint[] = [
   tracking(0, 47, camera('Gate 01 · follow departure', [24, 6, -14], [62, 0, -30], 39)),
   tracking(1, -13, camera('Gate 02 · follow arrival', [-28, -2, -17], [-62, 0, -30], 37)),
   service(0, 68, camera('Gate 01 · outbound', [173, 54, -310], [98, 23, -242], 28)),
+  camera('Front threshold', [-58, 14, 215], [-4, -59, 110], 34),
+  camera('Rear threshold', [58, 14, -215], [4, -59, -110], 34),
 ];

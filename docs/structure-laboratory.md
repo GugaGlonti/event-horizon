@@ -188,6 +188,7 @@ choose **Station operations** for timed arrivals, docking and cargo loading. See
 **Space Stations → Solara Orbital** opens the twelve-pad Manta directly.
 **Three-quarter**, **Above** and **Rear entrance**
 show the through passage. **Flight deck** and **Twelve pads** show the two rows of six pads.
+**Front threshold** and **Rear threshold** show the recessed pressure walls beneath the flight deck from matching approach angles.
 **Paired aprons** looks down on the curved steps from Pads 09 and 10 to their lifts.
 **Wall walkway** looks along the east pedestrian route toward the opposite opening.
 For public transport, select **Station operations → Upper platforms** in context.

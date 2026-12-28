@@ -22,6 +22,19 @@ export function landingDisc(m: PortBatch, l: PortBatch, pad: (typeof mantaPads)[
   ring(bone, -0.96, -0.26, r - 0.69, r);
   ring(shadow, -0.26, -0.03, r);
   ring('#98908a', -0.03, 0, r);
+  l.fixtures?.add({
+    id: `hoop/${pad.id}`,
+    at: [x, top + 0.67, z],
+    paint: '#ffad55',
+    range: 13,
+    output: 1.15,
+    strip: 1.1 - r,
+    circuit: -1,
+    bounds: [
+      [x - 15, top - 1.6, z - 15],
+      [x + 15, top + 9, z + 15],
+    ],
+  });
   // A continuous inset amber hoop surrounds the touchdown marks.
   const at = (i: number, offset: number): Point => {
     const a = (2 * Math.PI * i) / discSegments;

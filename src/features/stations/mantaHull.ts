@@ -1,44 +1,109 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import { mantaBay, mantaDepth, mantaProfile } from '@/engine/stations/mantaHangar';
-import { galleryRoof, promenadeY } from '@/engine/stations/mantaPromenade';
+import {
+  galleryRoof,
+  galleryTaper,
+  galleryTurn,
+  galleryX,
+  promenadeY,
+} from '@/engine/stations/mantaPromenade';
 import { mantaSpan } from '@/engine/stations/solara';
 import { component, type Point, PortBatch } from './terminalGeometry';
 
 const cut = 92;
 const quarter = 64;
+// End the vault on a portal vertex, just above the gallery window heads.
+export const vaultAngle = ((quarter - 3) * Math.PI) / (2 * quarter);
 const ivory = '#fff2db';
 const brass = '#bd854c';
 const dark = '#342a28';
 
+// The first two bays turn in behind the collar. Start the window beyond
+// their last mullion and foreshorten its round end along the swept hull.
+export const firstPane = galleryX + 16;
+export const windowEnd = {
+  x: firstPane + 3.6,
+  y: (galleryRoof + promenadeY) / 2,
+  radius: (galleryRoof - promenadeY) / 2 + 0.06,
+  run: 3.35,
+};
+
+function hullSections() {
+  const spans = [];
+  for (let i = 0; i <= quarter; i++) spans.push(cut * Math.sin((Math.PI * i) / (2 * quarter)));
+  const { x, run } = windowEnd;
+  for (let i = 1; i < 4; i++) spans.push(cut + ((x - run - cut) * i) / 4);
+  for (let i = 0; i <= 16; i++) spans.push(x - run * Math.cos((Math.PI * i) / 32));
+  for (let i = 1; i <= 120; i++) {
+    const span = cut + (mantaSpan - cut) * Math.sin((i * Math.PI) / 240);
+    if (span > x) spans.push(span);
+  }
+  return spans;
+}
+
 // Sample the opening by equal angles so every vertex meets the lip. The
 // superellipse runs from this edge over the spine to the opposite edge.
-export function mantaHull() {
+export function mantaHull(proxy = false) {
   const pos: number[] = [],
+    uv: number[] = [],
     indices: number[] = [];
   const sources = [];
-  const steps = 80;
+  const steps = proxy ? 20 : 80;
+  const full = hullSections();
+  const spans = proxy
+    ? full.filter((x, i) => i % 4 === 0 || x === cut || i === full.length - 1)
+    : full;
   for (const up of [-1, 1]) {
     for (const sign of [-1, 1]) {
+      const returns: number[] = [];
+      const front: number[] = [],
+        rear: number[] = [];
       if (import.meta.env.DEV)
         sources.push({ id: `mantaHull/Ivory shell#${sign}-${up}`, start: indices.length });
-      for (let i = 0; i <= quarter + 120; i++) {
-        const x =
-          sign *
-          (i <= quarter
-            ? cut * Math.sin((Math.PI * i) / (2 * quarter))
-            : cut + (mantaSpan - cut) * Math.sin(((i - quarter) * Math.PI) / 240));
-        const { height, depth } = mantaProfile(x);
-        // Terminate both skins at the real gallery sill and lintel.
-        const span = Math.abs(x);
-        const t = Math.max(0, Math.min(1, (span - 94) / 7, (412 - span) / 10));
-        const opening = (up > 0 ? galleryRoof : -promenadeY) * Math.sqrt(1 - (1 - t) ** 2);
-        const y0 = Math.max(opening, Math.sqrt(Math.max(0, cut * cut - x * x)));
-        const start = height ? Math.asin((y0 / height) ** 1.3) : 0;
+      for (const [i, span] of spans.entries()) {
+        const x = sign * span;
+        // Around the corner, taper each skin back to its own window
+        // edge. Closing both skins on the centreline hides the glass.
+        const section = Math.min(span, galleryTurn);
+        const { height, depth } = mantaProfile(section);
+        const taper = galleryTaper(span);
+        const root = windowEnd.x - windowEnd.run;
+        const t = span <= root ? 1 : Math.max(0, (windowEnd.x - span) / windowEnd.run);
+        const middle = windowEnd.y * Math.min(1, (span - cut) / (root - cut));
+        const y0 =
+          span <= cut
+            ? Math.sqrt(Math.max(0, cut * cut - x * x))
+            : up * middle + windowEnd.radius * Math.sqrt(1 - t * t);
+        const start = Math.sign(y0) * Math.asin((Math.abs(y0) / height) ** 1.3);
         const coord = (v: number) => Math.sign(v) * Math.abs(v) ** (2 / 2.6);
+        // Bring the wider lower sill in to follow the same curve as the
+        // lintel at the tip, leaving a narrow lip outside the glass.
+        const blend = Math.max(0, 1 - (galleryTurn - section) / 32);
+        const rim = coord(Math.cos(start));
+        const inset =
+          up < 0 && blend > 0
+            ? (depth - mantaDepth(section, galleryRoof) / rim) * blend * blend * (3 - 2 * blend)
+            : 0;
+        const width = taper * (depth - inset);
+        const z = width * rim;
+        // Wrap the recess only as far as the glass on the curved end.
+        // A full-width return here would slice through the gallery.
+        if (span >= root && span <= windowEnd.x) {
+          front.push(x, up * y0, z, x, up * y0, z - 0.73);
+          rear.push(x, up * y0, -z + 0.73, x, up * y0, -z);
+        }
+        if (span >= windowEnd.x) {
+          returns.push(x, up * y0, z, x, up * y0, -z);
+        }
         for (let j = 0; j <= steps; j++) {
           const a = start + ((Math.PI - 2 * start) * j) / steps;
           const k = pos.length / 3;
-          pos.push(x, up * height * coord(Math.sin(a)), depth * coord(Math.cos(a)));
+          const h = height * coord(Math.sin(a));
+          const rise = taper * (h - y0);
+          pos.push(x, up * (y0 + rise), width * coord(Math.cos(a)));
+          // Metres of section depth and rise from the window rim. The
+          // finish follows the same taper on both faces of each wing.
+          uv.push(width, rise);
           if (i && j) {
             const left = k - steps - 1;
             if (sign * up > 0) indices.push(left - 1, k - 1, k, left - 1, k, left);
@@ -46,10 +111,27 @@ export function mantaHull() {
           }
         }
       }
+      // The glass is recessed. Close both overhangs behind the gallery
+      // floor and ceiling, with independent normals along the sharp rim.
+      for (const strip of [front, rear, returns]) {
+        const first = pos.length / 3;
+        pos.push(...strip);
+        for (let k = 0; k < strip.length; k += 3) uv.push(0, 0);
+        for (let k = first + 2; k < pos.length / 3; k += 2) {
+          if (sign * up > 0) indices.push(k - 2, k - 1, k, k - 1, k + 1, k);
+          else indices.push(k - 2, k, k - 1, k - 1, k, k + 1);
+        }
+      }
     }
   }
   const g = new BufferGeometry();
   g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  if (proxy) {
+    g.setIndex(indices);
+    g.computeBoundingSphere();
+    return g;
+  }
+  g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
   g.setIndex(indices);
   g.computeVertexNormals();
   // Smooth the centreline and the join between upper and lower halves.
@@ -106,23 +188,5 @@ export function mantaLip() {
       q = v;
     }
   }
-  // The deck terminates in a shallow stepped sill, closing the volume
-  // under the runway without losing the continuous round bezel.
-  component('mantaHull/Threshold', m);
-  const end = Math.acos(-mantaBay.sill / aperture);
-  for (let i = 0; i < 96; i++) {
-    const a = -end + (2 * end * i) / 96,
-      b = -end + (2 * end * (i + 1)) / 96;
-    const at = (t: number, f: number): Point => [
-      aperture * Math.sin(t),
-      mantaBay.sill + f * (-aperture * Math.cos(t) - mantaBay.sill),
-      122,
-    ];
-    m.face(ivory, at(a, 0), at(a, 1), at(b, 1), at(b, 0));
-  }
-  m.box(dark, 0, mantaBay.sill - 1.6, 122.25, 81, 3.2, 0.65);
-  m.box(brass, 0, mantaBay.sill - 3.6, 122.25, 75, 0.65, 0.65);
-  for (let j = -6; j <= 6; j++)
-    m.box('#ffe2a6', j * 5.9, mantaBay.sill - 1.55, 122.65, 3, 0.78, 0.22);
   return m.build(true);
 }

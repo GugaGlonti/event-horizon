@@ -1,16 +1,30 @@
 import { ElevatorSchedule } from './elevator';
-import { mantaBay, mantaDepth } from './mantaHangar';
+import { mantaBay, mantaDepth, mantaProfile } from './mantaHangar';
 import { liftDwell, liftLeg, type MantaLift } from './mantaLiftLayout';
+import { mantaSpan } from './solara';
 
 export { banks, liftLeg, mantaLifts } from './mantaLiftLayout';
 
 export const promenadeY = -2;
 export const galleryRoof = 6;
 export const galleryX = 84;
-export const galleryEdge = Array.from({ length: 42 }, (_, i) => {
+// The last eight metres turn around the tip. Use the same taper on the
+// glass and both hull skins, keeping a single broad pane across the end.
+export const galleryTurn = mantaSpan - 8;
+const turnHeight = mantaProfile(galleryTurn).height;
+export function galleryTaper(span: number) {
+  return span <= galleryTurn ? 1 : mantaProfile(span).height / turnHeight;
+}
+const sidePanes = Array.from({ length: 1 + (galleryTurn - galleryX) / 8 }, (_, i) => {
   const x = galleryX + i * 8;
   return { x, z: Math.min(89 + (x - galleryX) * 1.25, mantaDepth(x, galleryRoof) - 0.65) };
 });
+function tipPane(setback: number) {
+  const x = mantaSpan - setback;
+  return { x, z: (mantaDepth(galleryTurn, galleryRoof) - 0.65) * galleryTaper(x) };
+}
+export const galleryTip = { x: mantaSpan - 0.65, z: 2.15 };
+export const galleryEdge = [...sidePanes, tipPane(4.5), tipPane(1.9), galleryTip];
 export const galleryBays = galleryEdge
   .filter((_, i) => i >= 3 && i <= 35 && i % 4 === 3)
   .map(({ x, z }) => ({ x, z: z - 10 }));

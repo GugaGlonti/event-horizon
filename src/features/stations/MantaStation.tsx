@@ -1,15 +1,18 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { DoubleSide, type InstancedMesh, Matrix4, Vector4 } from 'three';
+import { BoxGeometry, DoubleSide, type InstancedMesh, Matrix4, type Mesh, Vector4 } from 'three';
+import { FixtureBank } from '@/engine/rendering/fixtureLighting';
+import { useFixtureBank } from '@/engine/rendering/useFixtureBank';
+import { mantaBay } from '@/engine/stations/mantaHangar';
 import { doorHalf } from '@/engine/stations/mantaPromenade';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { reserveVisualBytes } from '@/features/planets/rendering/visualBudget';
 import { doorPocket } from './elevatorDoor';
 import { stationElevatorFinish } from './elevatorFinish';
-import { mantaInterior } from './mantaBay';
-import { counts, liftTransforms, type MovingPart, movingParts } from './mantaElevators';
+import { mantaBayShadow, mantaInterior } from './mantaBay';
+import { counts, liftShadow, liftTransforms, type MovingPart, movingParts } from './mantaElevators';
 import { mantaHull, mantaLip } from './mantaHull';
-import { bayPaint, galleryPaint, lipPaint, mantaPaint } from './mantaPaint';
+import { bayPaint, galleryPaint, lipPaint, mantaPaint, thresholdPaint } from './mantaPaint';
 import { mantaPromenade } from './mantaPromenade';
 import { mantaSigns } from './mantaSigns';
 
@@ -36,16 +39,30 @@ export function MantaStation({ session }: { session: FlightSession }) {
     };
   }, []);
   useFrame(() => animation(session.renderWorld.time));
-  const parts = useMemo(
-    () => ({
-      hull: mantaHull(),
-      lip: mantaLip(),
-      ...mantaInterior(),
-      ...mantaPromenade(),
-      ...movingParts(true),
-    }),
-    [],
-  );
+  const frame = useRef<Mesh>(null);
+  const { parts, bank } = useMemo(() => {
+    const bank = new FixtureBank('manta');
+    const { radius, deck, rear, throat, aperture } = mantaBay;
+    bank.enclosure = { bounds: new Vector4(radius, deck, rear, throat), top: radius, aperture };
+    // Inset the continuous 155 × 196 m deck in mantaInterior.
+    bank.solidDeck = { bounds: new Vector4(77.5, deck - 0.3, rear, throat), mesh: null };
+    bank.supply = import.meta.env.DEV && session.scenario?.reserveLights ? 0 : 1;
+    return {
+      bank,
+      parts: {
+        hull: mantaHull(),
+        shadowHull: mantaHull(true),
+        shadowBay: mantaBayShadow(),
+        leafShadow: new BoxGeometry(0.16, 3.96, 1.66).translate(0, 1.98, 0),
+        liftShadow: liftShadow(),
+        lip: mantaLip(),
+        ...mantaInterior(bank),
+        ...mantaPromenade(bank),
+        ...movingParts(true),
+      },
+    };
+  }, [session]);
+  useFixtureBank(bank, frame);
   const signs = useMemo(mantaSigns, []);
   useEffect(() => {
     const meshes = [...Object.values(parts), signs.geometry];
@@ -67,7 +84,15 @@ export function MantaStation({ session }: { session: FlightSession }) {
   }, [parts, signs]);
   return (
     <>
-      <mesh name="lab:ring">
+      <mesh
+        name="lab:ring"
+        ref={frame}
+        userData={{
+          starCaster: 1,
+          starProxy: parts.shadowHull,
+          starShelter: [0, 0, 0, 76, 80, 109],
+        }}
+      >
         <primitive attach="geometry" object={parts.hull} />
         <meshStandardMaterial
           color="#fff0db"
@@ -82,6 +107,12 @@ export function MantaStation({ session }: { session: FlightSession }) {
         {movingKeys.map((key) => (
           <instancedMesh
             key={key}
+            userData={{
+              starRadius: 230,
+              starCaster: key === 'door' || key === 'car' ? 2 : 0,
+              starProxy:
+                key === 'door' ? parts.leafShadow : key === 'car' ? parts.liftShadow : null,
+            }}
             args={[parts[key], undefined, counts[key]]}
             frustumCulled={false}
             ref={(mesh) => {
@@ -115,7 +146,12 @@ export function MantaStation({ session }: { session: FlightSession }) {
         </mesh>
         <mesh>
           <primitive attach="geometry" object={parts.guide} />
-          <meshBasicMaterial alphaHash vertexColors toneMapped={false} />
+          <meshBasicMaterial
+            color={bank.supply ? 0xffffff : 0x000000}
+            alphaHash
+            vertexColors
+            toneMapped={false}
+          />
         </mesh>
         <mesh>
           <primitive attach="geometry" object={parts.glass} />
@@ -131,7 +167,7 @@ export function MantaStation({ session }: { session: FlightSession }) {
       </group>
       <group name="lab:hangar">
         {[0, Math.PI].map((angle) => (
-          <mesh key={angle} rotation-y={angle}>
+          <mesh key={angle} rotation-y={angle} userData={{ starCaster: 2 }}>
             <primitive attach="geometry" object={parts.lip} />
             <meshStandardMaterial
               vertexColors
@@ -143,7 +179,23 @@ export function MantaStation({ session }: { session: FlightSession }) {
             />
           </mesh>
         ))}
-        <mesh>
+        <mesh userData={{ starCaster: 2 }}>
+          <primitive attach="geometry" object={parts.thresholds} />
+          <meshStandardMaterial
+            alphaHash
+            vertexColors
+            roughness={0.57}
+            metalness={0.28}
+            onBeforeCompile={thresholdPaint}
+            customProgramCacheKey={() => 'manta-bulkhead'}
+          />
+        </mesh>
+        <mesh
+          ref={(mesh) => {
+            if (bank.solidDeck) bank.solidDeck.mesh = mesh;
+          }}
+          userData={{ starCaster: 2, starProxy: parts.shadowBay }}
+        >
           <primitive attach="geometry" object={parts.bay} />
           <meshStandardMaterial
             vertexColors
@@ -156,7 +208,19 @@ export function MantaStation({ session }: { session: FlightSession }) {
         </mesh>
         <mesh>
           <primitive attach="geometry" object={parts.lamps} />
-          <meshBasicMaterial alphaHash vertexColors toneMapped={false} />
+          <meshBasicMaterial
+            alphaHash
+            vertexColors
+            toneMapped={false}
+            onBeforeCompile={(shader) => {
+              if (!bank.supply)
+                shader.vertexShader = shader.vertexShader.replace(
+                  '#include <color_vertex>',
+                  '#include <color_vertex>\nif(position.y>0.)vColor.rgb=vec3(0.);',
+                );
+            }}
+            customProgramCacheKey={() => `manta-lamps/${bank.supply}`}
+          />
         </mesh>
         <mesh>
           <primitive attach="geometry" object={signs.geometry} />
