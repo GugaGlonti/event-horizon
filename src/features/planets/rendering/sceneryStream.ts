@@ -50,7 +50,11 @@ export class SceneryStream {
     this.generation = generation;
   }
 
-  update(tiles: readonly SceneryTile[], now: number, upcoming: readonly SceneryTile[] = []): ReadySceneryTile[] {
+  update(
+    tiles: readonly SceneryTile[],
+    now: number,
+    upcoming: readonly SceneryTile[] = [],
+  ): ReadySceneryTile[] {
     const dt = Math.min(140, Math.max(0, now - this.lastTick));
     this.lastTick = now;
     const keys = new Set(tiles.map(sceneryTileKey));
