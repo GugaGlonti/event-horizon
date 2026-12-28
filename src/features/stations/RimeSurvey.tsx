@@ -1,12 +1,13 @@
 import { useFrame } from '@react-three/fiber';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { type Group, Vector3 } from 'three';
-import { rimeGateHeight, rimeLiftHeight } from '@/engine/characters/rimeLift';
+import { type Group, Mesh, Vector3, Vector4 } from 'three';
+import { rimeGateHeight, rimeLiftHeight, rimeStroke } from '@/engine/characters/rimeLift';
 import { focalPixels, projectedRadius } from '@/engine/rendering/renderLod';
 import { rime } from '@/engine/stations/rime';
 import { TerminalGates } from '@/features/characters/TerminalGates';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import type { GridLighting } from '@/features/planets/rendering/CityLights';
+import { doorPocket } from './elevatorDoor';
 import { InspectionDetail } from './inspectionDetail';
 import { RimeFloor } from './RimeFloor';
 import { RimeGlacier } from './RimeGlacier';
@@ -28,20 +29,27 @@ function ModelGroup({
   model,
   indoor = false,
   far = false,
+  pocket,
   grid,
   day,
 }: {
   model: Model;
   indoor?: boolean;
   far?: boolean;
+  pocket?: Vector4;
   grid: GridLighting;
   day: { value: number };
 }) {
   const built = useMemo(() => {
     const builder = new RimeBuilder(far);
     model(builder);
-    return builder.build(indoor, grid.supply, day);
-  }, [model, indoor, far, grid, day]);
+    const result = builder.build(indoor, grid.supply, day);
+    if (pocket)
+      result.group.traverse((node) => {
+        if (node instanceof Mesh) node.material.onBeforeCompile = doorPocket(pocket);
+      });
+    return result;
+  }, [model, indoor, far, grid, day, pocket]);
   useEffect(() => () => built.dispose(), [built]);
   return <primitive object={built.group} dispose={null} />;
 }
@@ -54,6 +62,13 @@ function closedGate(b: RimeBuilder) {
   b.text('BERTH LOCKED', 0, 1.67, -0.145, 2.38, 0.29, Math.PI, '#ffecbe', '#322122');
 }
 function Doors({ session, grid, day }: Props & { day: { value: number } }) {
+  const pockets = useMemo(
+    () => ({
+      lower: new Vector4(0, 1, 0, rimeStroke),
+      upper: new Vector4(0, 1, 0, rimeStroke),
+    }),
+    [],
+  );
   const locks = useRef<(Group | null)[]>([]);
   const car = useRef<Group>(null),
     lower = useRef<Group>(null),
@@ -64,8 +79,12 @@ function Doors({ session, grid, day }: Props & { day: { value: number } }) {
     for (const [i, g] of locks.current.entries())
       if (g) g.visible = station?.site === 'rime' && station.pad !== `pad-${i + 1}`;
     if (car.current) car.current.position.y = rimeLiftHeight(t);
-    if (lower.current) lower.current.position.y = rimeGateHeight(t, false);
-    if (upper.current) upper.current.position.y = 12 + rimeGateHeight(t, true);
+    const a = rimeGateHeight(t, false),
+      b = rimeGateHeight(t, true);
+    pockets.lower.w = rimeStroke - a;
+    pockets.upper.w = rimeStroke - b;
+    if (lower.current) lower.current.position.y = a;
+    if (upper.current) upper.current.position.y = 12 + b;
   });
   return (
     <>
@@ -84,10 +103,10 @@ function Doors({ session, grid, day }: Props & { day: { value: number } }) {
         <ModelGroup model={rimeCar} grid={grid} day={day} indoor />
       </group>
       <group ref={lower} position={[-74, 0, -85.5]}>
-        <ModelGroup model={rimeGate} grid={grid} day={day} indoor />
+        <ModelGroup model={rimeGate} pocket={pockets.lower} grid={grid} day={day} indoor />
       </group>
       <group ref={upper} position={[-78, 12, -85.5]}>
-        <ModelGroup model={rimeGate} grid={grid} day={day} indoor />
+        <ModelGroup model={rimeGate} pocket={pockets.upper} grid={grid} day={day} indoor />
       </group>
     </>
   );

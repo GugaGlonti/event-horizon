@@ -1,4 +1,8 @@
+import { ElevatorSchedule } from './elevator';
 import { mantaBay, mantaDepth } from './mantaHangar';
+import { liftDwell, liftLeg, type MantaLift } from './mantaLiftLayout';
+
+export { banks, liftLeg, mantaLifts } from './mantaLiftLayout';
 
 export const promenadeY = -2;
 export const galleryRoof = 6;
@@ -26,33 +30,20 @@ export const apronGate = 73.5,
   wingGate = 79.5,
   cabinHalf = 2.6,
   doorHalf = 1.65;
-export const banks = [-60, 0, 60];
-export const liftDwell = 8,
-  liftLeg = liftDwell + 8;
-export const mantaLifts = Array.from({ length: 12 }, (_, i) => {
-  const side = i < 6 ? -1 : 1;
-  const bank = Math.floor((i % 6) / 2);
-  return {
-    id: String(i + 1).padStart(2, '0'),
-    side,
-    z: (bank - 1) * 60 + (i % 2 ? 3.75 : -3.75) * -side,
-    offset: (i % 2) * liftLeg + bank * 5 + (side === 1 ? 3 : 0) - 5,
-  };
-});
-export type MantaLift = (typeof mantaLifts)[number];
 
-function ease(t: number) {
-  return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
-}
+export const mantaSchedule = new ElevatorSchedule(
+  mantaBay.deck,
+  promenadeY,
+  liftDwell,
+  liftLeg - liftDwell,
+);
+
 export function liftPhase(lift: MantaLift, time: number) {
-  const t = time + lift.offset;
-  return t - 2 * liftLeg * Math.floor(t / (2 * liftLeg));
+  return mantaSchedule.phase(time + lift.offset);
 }
 export function carY(phase: number) {
-  const rise = ease(((phase % liftLeg) - liftDwell) / (liftLeg - liftDwell));
-  return mantaBay.deck + (promenadeY - mantaBay.deck) * (phase < liftLeg ? rise : 1 - rise);
+  return mantaSchedule.height(phase);
 }
 export function doorOpen(phase: number, upper: boolean) {
-  const t = phase - (upper ? liftLeg : 0);
-  return ease(Math.min(t, liftDwell - t));
+  return mantaSchedule.door(phase, upper);
 }

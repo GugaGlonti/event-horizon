@@ -155,21 +155,21 @@ function landing(b: RimeBuilder) {
   for (const z of [-79.47, -82.53]) b.box('cyan', -84, 12.012, z, 12, 0.012, 0.05);
 }
 
-function shaft(b: RimeBuilder) {
+export function rimeShaft(b: RimeBuilder, labels = true) {
   for (const s of [-1, 1]) {
     const x = cx + s * 2,
       dock = s > 0 ? 0 : 12;
-    const z = cz + s * 2;
+    const z = cz + s * 2.05;
     b.box('glass', cx, 8, z, 4, 16, 0.061);
     for (const y of [5.89, 11.93, 15.77]) {
       b.box(slate, cx, y, z, 4.14, 0.278, 0.183);
       b.box('amber', cx, y, z, 3.83, 0.099, 0.201);
-      b.box(slate, x, y, cz, 0.181, 0.278, 4.14);
-      b.box('window', x, y, cz, 0.193, 0.103, 3.88);
+      b.box(slate, x + s * 0.06, y, cz, 0.181, 0.278, 4.14);
+      b.box('window', x + s * 0.06, y, cz, 0.193, 0.103, 3.88);
     }
     b.box('glass', x, s > 0 ? 9.476 : 6, cz, 0.067, s > 0 ? 13.04 : 12, 4);
     for (const side of [-1, 1]) {
-      const post = cz + side * 1.93;
+      const post = cz + side * 2.08;
       b.box(slate, x, 8, post, 0.285, 16, 0.28, 0.045);
       b.box('steel', x + s * 0.143, 8, post, 0.037, 15.91, 0.132);
       b.box('brass', x + s * 0.149, dock + 1.51, post, 0.05, 3.02, 0.224);
@@ -185,32 +185,34 @@ function shaft(b: RimeBuilder) {
     b.box('steel', x + s * 0.07, dock + 3.28, cz, 0.245, 0.923, 4.18, 0.057);
     b.box('brass', x + s * 0.211, dock + 3.28, cz, 0.06, 0.794, 3.88, 0.027);
     b.box('petrol', x + s * 0.246, dock + 3.28, cz, 0.045, 0.704, 3.79, 0.019);
-    b.text(
-      s > 0 ? '↑   RELAY LIFT   02' : '↓   ARRIVALS   01',
-      x + s * 0.275,
-      dock + 3.28,
-      cz,
-      3.31,
-      0.41,
-      s * turn,
-    );
+    if (labels)
+      b.text(
+        s > 0 ? '↑   RELAY LIFT   02' : '↓   ARRIVALS   01',
+        x + s * 0.275,
+        dock + 3.28,
+        cz,
+        3.31,
+        0.41,
+        s * turn,
+      );
     b.box('amber', x + s * 0.19, dock + 2.803, cz, 0.081, 0.052, 3.5);
-    b.box('brass', x + s * 0.176, dock + 0.011, cz, 0.309, 0.021, 3.65);
-    b.box('rubber', x + s * 0.22, dock + 0.028, cz, 0.156, 0.016, 3.53);
+    b.box('brass', x + s * 0.135, dock - 0.01, cz, 0.39, 0.036, 3.65);
+    b.box('rubber', x + s * 0.22, dock + 0.012, cz, 0.156, 0.016, 3.53);
     for (let i = -6; i <= 6; i++)
-      b.box('amber', x + s * 0.22, dock + 0.039, cz + i * 0.269, 0.119, 0.012, 0.167);
+      b.box('amber', x + s * 0.22, dock + 0.022, cz + i * 0.269, 0.119, 0.012, 0.167);
   }
   b.box(slate, cx, 16, cz, 4.34, 0.32, 4.31, 0.083);
 }
 
 export function rimeCar(b: RimeBuilder) {
-  b.box('brass', cx, -0.096, cz, 3.96, 0.19, 3.81, 0.06);
+  b.source('rimeVertical/Cabin');
+  b.box('brass', cx, -0.096, cz, 3.84, 0.19, 3.81, 0.06);
   b.box('petrol', cx, 0, cz, 3.71, 0.012, 3.58);
-  b.box('ivory', cx, 3.11, cz, 3.98, 0.2, 3.83, 0.061);
+  b.box('ivory', cx, 3.11, cz, 3.84, 0.2, 3.83, 0.061);
   b.box('petrol', cx, 3.008, cz, 3.66, 0.08, 3.58);
   for (const side of [-1, 1]) {
     const z = cz + side * 1.86;
-    b.box('glass', cx, 1.5, z, 3.86, 3, 0.041);
+    b.box('glass', cx, 1.5, z, 3.84, 3, 0.041);
     for (const x of [cx - 1.86, cx + 1.86]) {
       b.box('brass', x, 1.5, z, 0.072, 3, 0.107);
       b.box('white', x, 1.56, z - side * 0.06, 0.037, 2.46, 0.019);
@@ -224,7 +226,7 @@ export function rimeCar(b: RimeBuilder) {
       12,
     );
     for (const y of [0.12, 2.93]) {
-      b.box('steel', cx, y, z, 3.86, 0.241, 0.124);
+      b.box('steel', cx, y, z, 3.84, 0.241, 0.124);
       b.box('amber', cx, y, z, 3.77, 0.102, 0.136);
     }
     b.box('white', cx, 2.949, cz + side * 1.25, 2.85, 0.057, 0.154);
@@ -235,6 +237,7 @@ export function rimeCar(b: RimeBuilder) {
 
 // Gate instances are translated by their world-clock stroke in the scene.
 export function rimeGate(b: RimeBuilder) {
+  b.source('rimeVertical/Gate');
   b.box('glass', 0, 1.4, 0, 0.042, 2.74, 3.7);
   for (const y of [0.114, 1.12, 2.72]) b.box(slate, 0, y, 0, 0.095, 0.152, 3.73);
   for (const z of [-1.76, 0, 1.76]) b.box('steel', 0, 1.4, z, 0.087, 2.79, 0.084);
@@ -353,5 +356,5 @@ export function rimeVertical(b: RimeBuilder) {
   if (import.meta.env.DEV) b.source('rimeVertical/Landing');
   landing(b);
   if (import.meta.env.DEV) b.source('rimeVertical/Lift shaft');
-  shaft(b);
+  rimeShaft(b);
 }

@@ -6,6 +6,7 @@ import {
   type Mesh,
   type MeshBasicMaterial,
   type MeshStandardMaterial,
+  Vector4,
 } from 'three';
 import {
   eclipseCar,
@@ -21,6 +22,8 @@ import { reserveVisualBytes } from '@/features/planets/rendering/visualBudget';
 import { coronaFinish, shieldFinish, trussFinish } from './eclipseFinish';
 import { eclipseGeometry } from './eclipseGeometry';
 import { podFinish } from './eclipsePodFinish';
+import { doorPocket } from './elevatorDoor';
+import { stationElevatorFinish } from './elevatorFinish';
 
 const finishes = { shield: shieldFinish, truss: trussFinish, pod: podFinish };
 
@@ -159,6 +162,18 @@ const windowFinish: MeshBasicMaterial['onBeforeCompile'] = (shader) => {
 };
 export function EclipseStation({ session }: { session: FlightSession }) {
   const pieces = useMemo(eclipseGeometry, []);
+  const pockets = useMemo(() => {
+    function opening(floor: number) {
+      const plane = new Vector4(0, 1, 0, floor + 4);
+      return {
+        floor,
+        plane,
+        metal: doorPocket(plane, stationElevatorFinish),
+        light: doorPocket(plane),
+      };
+    }
+    return { lower: opening(keel.y + keel.deck), upper: opening(eclipseRoom[1]) };
+  }, []);
   const meshes = useRef<(Mesh | null)[]>([]);
   useFrame(() => {
     const time = session.renderWorld.time;
@@ -170,6 +185,10 @@ export function EclipseStation({ session }: { session: FlightSession }) {
         piece.motion === 'lift'
           ? eclipseCar(time) - keel.deck
           : 4.1 * eclipseDoor(time, piece.motion === 'upper');
+      if (piece.motion !== 'lift') {
+        const pocket = pockets[piece.motion];
+        pocket.plane.w = pocket.floor + 4 - mesh.position.y;
+      }
     }
   });
   useEffect(() => {
@@ -186,7 +205,7 @@ export function EclipseStation({ session }: { session: FlightSession }) {
   }, [pieces]);
   return (
     <>
-      {pieces.map(({ name, material, geometry }, i) => (
+      {pieces.map(({ name, material, geometry, motion }, i) => (
         <mesh
           key={geometry.uuid}
           name={name}
@@ -202,7 +221,15 @@ export function EclipseStation({ session }: { session: FlightSession }) {
               alphaHash
               metalness={0.24}
               roughness={0.43}
-              onBeforeCompile={material === 'metal' ? metal : interior}
+              onBeforeCompile={
+                motion
+                  ? motion === 'lift'
+                    ? stationElevatorFinish
+                    : pockets[motion].metal
+                  : material === 'metal'
+                    ? metal
+                    : interior
+              }
             />
           ) : material === 'shield' || material === 'truss' || material === 'pod' ? (
             <meshBasicMaterial
@@ -232,7 +259,13 @@ export function EclipseStation({ session }: { session: FlightSession }) {
               onBeforeCompile={windowFinish}
             />
           ) : (
-            <meshBasicMaterial vertexColors side={DoubleSide} alphaHash toneMapped={false} />
+            <meshBasicMaterial
+              vertexColors
+              side={DoubleSide}
+              alphaHash
+              toneMapped={false}
+              {...(motion && motion !== 'lift' ? { onBeforeCompile: pockets[motion].light } : {})}
+            />
           )}
         </mesh>
       ))}

@@ -1,4 +1,4 @@
-import { Quaternion, Vector3 } from '@/engine/math/linear';
+import { Vector3 } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
 import {
   armYaw,
@@ -8,12 +8,12 @@ import {
   keel,
   liftHalf,
 } from '@/engine/stations/eclipse';
-
+import { elevatorDoorClear } from '@/engine/stations/elevator';
 import type { CharacterController } from './CharacterController';
 import type { Tread } from './deck';
 import { toBerth, toHub } from './eclipseApron';
+import { ElevatorRider } from './elevatorRider';
 
-const identity = new Quaternion();
 const base = keel.deck;
 const top = eclipseLevel;
 const half = liftHalf;
@@ -23,7 +23,7 @@ export class EclipseLift {
   readonly floor: Tread;
   private readonly roof;
   private readonly doors;
-  private readonly offset = new Vector3();
+  private readonly rider = new ElevatorRider();
   private readonly pad: string;
 
   constructor(pad: string) {
@@ -49,26 +49,26 @@ export class EclipseLift {
       this.obstacles.push(body);
       return body.center;
     };
-    this.roof = wall(0, base + 4.1, 0, 6, 0.2, 6);
+    this.roof = wall(0, base + 4, 0, 6, 0.2, 6);
     const mid = (base + top) / 2 + 2;
-    wall(0, mid, -half, 6, top - base + 4, 0.22);
+    wall(0, mid, -half, 6, top - base + 4, 0.96);
     for (const d of [-1, 1]) {
-      wall(d * 2.88, mid, 0, 0.24, top - base + 4, 6);
-      wall(d * 2.3, mid, half, 1.4, top - base + 4, 0.28);
+      wall(d * 2.8, mid, 0, 0.42, top - base + 4, 6);
+      wall(d * 2.3, mid, half, 1.4, top - base + 4, 0.8);
     }
     wall(0, mid, half, 3.2, top - base - 4, 0.18);
     this.doors = [base, top].map((y) => ({
       y,
       open: false,
-      center: wall(0, y + 2, half, 3.2, 4, 0.16),
+      center: wall(0, y + 2, half, 3.2, 4, 0.34),
     }));
     this.sync(0);
   }
   sync(time: number) {
     this.floor.height = eclipseCar(time);
-    this.roof.y = this.floor.height + 4.1;
+    this.roof.y = this.floor.height + 4;
     for (const door of this.doors) {
-      door.open = eclipseDoor(time, door.y === top) > 0.94;
+      door.open = elevatorDoorClear(eclipseDoor(time, door.y === top));
       door.center.y = door.y + (door.open ? 6 : 2);
     }
   }
@@ -83,10 +83,13 @@ export class EclipseLift {
     const inside = z <= half;
     const door = this.doors.find((d) => Math.abs(p.y - d.y) < 3);
     const dz = door && !door.open && z > half - 0.85 ? half + (inside ? -0.85 : 0.85) - z : 0;
-    const dy = inside ? this.floor.height + walker.pose.airborneHeight - p.y : 0;
-    if (dz || Math.abs(dy) > 1e-10) {
-      const angle = armYaw(this.pad);
-      walker.reframe(identity, this.offset.set(-Math.sin(angle) * dz, dy, Math.cos(angle) * dz));
-    }
+    const angle = armYaw(this.pad);
+    this.rider.carry(
+      walker,
+      inside,
+      this.floor.height,
+      -Math.sin(angle) * dz,
+      Math.cos(angle) * dz,
+    );
   }
 }

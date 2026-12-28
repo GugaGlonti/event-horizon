@@ -1,5 +1,6 @@
-import { Quaternion, Vector3 } from '@/engine/math/linear';
+import { Vector3 } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
+import { elevatorDoorClear } from '@/engine/stations/elevator';
 import { mantaBay, mantaPads } from '@/engine/stations/mantaHangar';
 import {
   apronGate,
@@ -16,18 +17,18 @@ import {
 import { box } from './boardingLayout';
 import type { CharacterController } from './CharacterController';
 import type { Tread } from './deck';
+import { ElevatorRider } from './elevatorRider';
 
 const pad = mantaPads[0];
 if (!pad) throw Error('Missing Manta walking berth');
 export const [, originY] = pad.position;
-const identity = new Quaternion();
 const base = mantaBay.deck - originY,
   top = promenadeY - originY;
 
 export class MantaLifts {
   readonly floor: Tread[] = [];
   readonly obstacles: Box[] = [];
-  private readonly offset = new Vector3();
+  private readonly rider = new ElevatorRider();
   private readonly cars;
   private buildCars(originX: number, originZ: number) {
     return mantaLifts.map((lift) => {
@@ -48,7 +49,7 @@ export class MantaLifts {
       const car = patch(apronGate, wingGate, base);
       patch(wingGate, galleryX, top);
       const roof = {
-        center: new Vector3(car.x, base + 3.8, z),
+        center: new Vector3(car.x, base + 3.14, z),
         half: new Vector3((wingGate - apronGate) / 2, 0.1, cabinHalf),
       };
       this.obstacles.push(roof);
@@ -58,10 +59,10 @@ export class MantaLifts {
           box(
             (side * (apronGate + galleryX)) / 2 - originX,
             19,
-            z + dir * 2.37,
+            z + dir * 2.33,
             galleryX - apronGate,
             56,
-            0.46,
+            0.54,
           ),
         );
       }
@@ -78,7 +79,7 @@ export class MantaLifts {
             ? box(x, top - 25, z, 0.14, 50, doorHalf * 2)
             : box(x, base + 29, z, 0.14, 50, doorHalf * 2),
         );
-        const blocker = { center: new Vector3(x, y + 2, z), half: new Vector3(0.06, 2, doorHalf) };
+        const blocker = { center: new Vector3(x, y + 2, z), half: new Vector3(0.135, 2, doorHalf) };
         this.obstacles.push(blocker);
         return { upper, blocker, open: 0, y };
       });
@@ -101,10 +102,10 @@ export class MantaLifts {
     for (const { lift, car, roof, gates } of this.cars) {
       const phase = liftPhase(lift, time);
       car.height = carY(phase) - originY;
-      roof.center.y = car.height + 3.8;
+      roof.center.y = car.height + 3.14;
       for (const gate of gates) {
         gate.open = doorOpen(phase, gate.upper);
-        gate.blocker.center.y = gate.y + (gate.open > 0.94 ? 6 : 2);
+        gate.blocker.center.y = gate.y + (elevatorDoorClear(gate.open) ? 6 : 2);
       }
     }
   }
@@ -119,11 +120,10 @@ export class MantaLifts {
       // Clear paws on either side of a closing threshold before moving the car.
       for (const { upper, open } of gates) {
         const d = x - (upper ? wingGate : apronGate);
-        if (open <= 0.94 && Math.abs(d) < 0.8)
+        if (!elevatorDoorClear(open) && Math.abs(d) < 0.8)
           dx = lift.side * ((upper === inside ? -0.8 : 0.8) - d);
       }
-      const dy = inside ? car.height + walker.pose.airborneHeight - p.y : 0;
-      if (dx || Math.abs(dy) > 1e-10) walker.reframe(identity, this.offset.set(dx, dy, 0));
+      this.rider.carry(walker, inside, car.height, dx);
       return;
     }
   }

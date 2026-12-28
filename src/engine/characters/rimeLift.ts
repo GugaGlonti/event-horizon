@@ -1,9 +1,16 @@
-import { Quaternion, Vector3 } from '@/engine/math/linear';
+import { Vector3 } from '@/engine/math/linear';
 import type { Box } from '@/engine/physics/capsule';
+import {
+  doorClearance,
+  ElevatorSchedule,
+  elevatorDoorClear,
+  travelFraction,
+} from '@/engine/stations/elevator';
 import { box } from './boardingLayout';
 import type { CharacterController } from './CharacterController';
 import type { Tread } from './deck';
-import { surveyDeckY as base } from './surveyWorkshop';
+import { surveyDeckY as base } from './deck';
+import { ElevatorRider } from './elevatorRider';
 
 export const rimeFlights = [
   { start: -48, rise: 0 },
@@ -26,32 +33,15 @@ export const bridgeWindows = [
   { x: -101.25, z: -45.5, length: 1.5, alongZ: false, side: -1 },
   { x: -98.75, z: -40.5, length: 6.5, alongZ: false, side: 1 },
 ];
-const halfCycle = 14;
-const dwell = 8;
-const stroke = 2.8;
-const identity = new Quaternion();
+export const rimeSchedule = new ElevatorSchedule(0, 12, 8, 6);
+export const rimeStroke = 2.8;
 
-function ease(t: number) {
-  if (t <= 0) return 0;
-  if (t >= 1) return 1;
-  return t * t * (3 - 2 * t);
-}
-
-function phase(time: number) {
-  return time - Math.floor(time / (2 * halfCycle)) * (2 * halfCycle);
-}
-
-// Analytical, including the door dwell. Authority and visitors may sample at
-// different rates, or resume after missing whole cycles.
 export function rimeLiftHeight(time: number) {
-  const t = phase(time);
-  const fraction = ease(((t % halfCycle) - dwell) / (halfCycle - dwell));
-  return 12 * (t < halfCycle ? fraction : 1 - fraction);
+  return rimeSchedule.height(time);
 }
 
 export function rimeGateHeight(time: number, upper: boolean) {
-  const t = phase(time) - (upper ? halfCycle : 0);
-  return stroke * ease(Math.min(t, dwell - t));
+  return rimeStroke * rimeSchedule.door(time, upper);
 }
 
 function shutter(x: number) {
@@ -66,7 +56,7 @@ export class RimeLift {
   private readonly east;
   private readonly west;
   private readonly roof;
-  private readonly offset = new Vector3();
+  private readonly rider = new ElevatorRider();
   private time = 0;
   private resumed = false;
 
@@ -105,7 +95,7 @@ export class RimeLift {
     }
 
     this.car = patch(rimeLiftX, 0, rimeLiftZ, 4, 4);
-    for (const z of [-83.5, -87.5]) wall(rimeLiftX, z, 4.2, 0.25, 16);
+    for (const z of [-83.5, -87.5]) wall(rimeLiftX, z, 4.2, 0.6, 16);
     this.east = shutter(this.car.x + 2);
     this.west = shutter(this.car.x - 2);
     this.roof = {
@@ -121,11 +111,12 @@ export class RimeLift {
     this.resumed = Math.abs(time - this.time) > 0.1;
     this.time = time;
     this.car.height = base + rimeLiftHeight(time);
-    this.roof.center.y = this.car.height + 3.1;
+    this.roof.center.y = this.car.height + 2.99;
     for (let i = 0; i < 2; i++) {
       const upper = i === 1;
       const gate = upper ? this.west : this.east;
-      const bottom = (upper ? 12 : 0) + rimeGateHeight(time, upper);
+      const opening = rimeSchedule.door(time, upper);
+      const bottom = (upper ? 12 : 0) + (elevatorDoorClear(opening) ? rimeStroke * opening : 0);
       gate.half.y = (16 - bottom) / 2;
       gate.center.y = base + bottom + gate.half.y;
     }
@@ -141,16 +132,16 @@ export class RimeLift {
     // Keep an animal straddling a closing door on the side containing its
     // centre. Clear muzzle and tail before the descending shutter reaches
     // head height, even during a jump. Never move a waiting pilot vertically.
-    const t = phase(this.time) - (west ? halfCycle : 0);
+    const t = rimeSchedule.phase(this.time) - (west ? rimeSchedule.leg : 0);
     const clearance =
-      this.resumed || (t >= dwell - 1 && t <= dwell)
-        ? 0.7 * ease((stroke - rimeGateHeight(this.time, west)) / 1.1)
+      this.resumed ||
+      (t >= rimeSchedule.dwell - rimeSchedule.doorSeconds && t <= rimeSchedule.dwell)
+        ? 0.7 * travelFraction((1 - rimeSchedule.door(this.time, west)) / (1 - doorClearance))
         : 0;
     const dx =
       Math.abs(distance) < clearance
         ? (distance < 0 || (distance === 0 && west) ? -clearance : clearance) - distance
         : 0;
-    const dy = inside ? this.car.height + walker.pose.airborneHeight - p.y : 0;
-    if (dx || Math.abs(dy) > 1e-10) walker.reframe(identity, this.offset.set(dx, dy, 0));
+    this.rider.carry(walker, inside, this.car.height, dx);
   }
 }

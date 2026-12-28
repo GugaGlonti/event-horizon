@@ -41,11 +41,16 @@ export const rimeFinish = {
 export type RimeMaterial = keyof typeof rimeFinish | number;
 type XYZ = readonly [number, number, number];
 const up = new Vector3(0, 1, 0);
-function finish(interior: boolean, power: { value: number }, daylight: { value: number }) {
+function finish(
+  interior: boolean,
+  power: { value: number },
+  daylight: { value: number },
+  tint = new Color(0xffffff),
+) {
   return new ShaderMaterial({
     side: DoubleSide,
     vertexColors: true,
-    uniforms: { power, daylight, indoor: { value: Number(interior) } },
+    uniforms: { power, daylight, tint: { value: tint }, indoor: { value: Number(interior) } },
     vertexShader: `
     #include <common>
     #include <logdepthbuf_pars_vertex>
@@ -66,6 +71,7 @@ function finish(interior: boolean, power: { value: number }, daylight: { value: 
     varying vec3 base,props,n,v,point,normalLocal;
     varying vec2 tex;
     uniform float indoor,daylight,power;
+    uniform vec3 tint;
     void main(){
       #include <logdepthbuf_fragment>
       vec3 N=normalize(n),V=normalize(v);
@@ -120,7 +126,7 @@ function finish(interior: boolean, power: { value: number }, daylight: { value: 
       if(border>=0.)rgb*=.71+.29*smoothstep(.0,.044,border);
       rgb+=(shine*.23+rim*.076)*props.y*mix(sun,warm,indoor);
       if(props.x>0.)rgb=base*props.x*mix(.35,1.,power)*(base.b>base.r?vec3(.7,1.,1.):vec3(1.55,.97,.59));
-      gl_FragColor=vec4(rgb,1.);
+      gl_FragColor=vec4(rgb*mix(tint,vec3(1.),props.x>0.?0.:.45),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
@@ -257,7 +263,12 @@ export class RimeBuilder {
     ctx.fillText(text, c.width * 0.5, 58, c.width * 0.97);
     return this.panel(c, x, y, z, w, h, turn);
   }
-  build(indoor: boolean, power: { value: number }, daylight: { value: number }) {
+  build(
+    indoor: boolean,
+    power: { value: number },
+    daylight: { value: number },
+    tint = new Color(0xffffff),
+  ) {
     const group = new Group(),
       solids: BufferGeometry[] = [],
       panes: BufferGeometry[] = [];
@@ -315,7 +326,7 @@ export class RimeBuilder {
       b.setAttribute('surface', new BufferAttribute(props, 3, true));
       solids.push(b);
     }
-    batch(solids, finish(indoor, power, daylight));
+    batch(solids, finish(indoor, power, daylight, tint));
     if (panes.length)
       batch(
         panes,
@@ -379,6 +390,7 @@ export class RimeBuilder {
         labels,
         new MeshBasicMaterial({
           map,
+          color: tint,
           transparent: true,
           alphaTest: 0.06,
           depthWrite: false,

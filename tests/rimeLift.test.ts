@@ -115,7 +115,9 @@ describe('Rime relay access', () => {
     a.run(30, 0.4);
     a.step(41);
     expect(a.height).toBeCloseTo(rimeLiftHeight(41));
-    a.run(42, 1.5, 1);
+    a.run(42, 0.8, 1);
+    expect(a.x).toBeGreaterThan(-78);
+    a.run(42.8, 1, 1);
     expect(a.x).toBeLessThan(-80);
     expect(a.height).toBeCloseTo(12);
     a.run(46, 2, -1);

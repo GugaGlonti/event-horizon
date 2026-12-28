@@ -2,6 +2,7 @@ import { box } from '@/engine/characters/boardingLayout';
 import type { Tread } from '@/engine/characters/deck';
 import type { Box } from '@/engine/physics/capsule';
 import type { ConstructionData, DestinationGraph } from './destination';
+import type { ElevatorPlatform } from './elevator';
 import { localX, localZ, orientedBox } from './structureFrame';
 import {
   type Belt,
@@ -21,6 +22,8 @@ export interface Piece {
   layer?: 'roof' | 'deck';
   drive?: string;
   travel?: Point;
+  /** Gate motion is independent of car motion on the same drive. */
+  landing?: number;
   /** Axis-aligned full dimensions at the placement centre, in plan axes. */
   solid?: Point;
   solidOffset?: Point;
@@ -38,7 +41,7 @@ export interface Drive {
   pressureKPa?: number;
   partition?: boolean;
   /** The moving floor is owned by the lift. Don't repeat it in floor. */
-  platform?: { width: number; depth: number; rise: number };
+  platform?: ElevatorPlatform;
 }
 export interface KitPlan {
   id: string;
@@ -50,6 +53,7 @@ export interface KitPlan {
   site?: ConstructionData;
   endProfile?: { width: number; height: number };
   spawn: Point;
+  spawnYaw?: number;
   floor: Tread[];
   obstacles: Box[];
   pieces: Piece[];
@@ -122,6 +126,7 @@ export function validateKit(plan: KitPlan) {
     plan.width < clear.width ||
     plan.height < clear.height + Math.max(0, plan.rise) ||
     !validPoint(plan.spawn) ||
+    !Number.isFinite(plan.spawnYaw ?? 0) ||
     (plan.endProfile &&
       (!positive(plan.endProfile.width) ||
         !positive(plan.endProfile.height) ||
@@ -165,6 +170,19 @@ export function validateKit(plan: KitPlan) {
       (d.platform && ![d.platform.width, d.platform.depth, d.platform.rise].every(positive))
     )
       invalid('platform');
+    const lift = d.platform;
+    if (
+      lift &&
+      ((lift.stops !== undefined &&
+        (!Number.isInteger(lift.stops) || lift.stops < 2 || lift.stops > 4)) ||
+        (lift.doorSeconds !== undefined && !positive(lift.doorSeconds)) ||
+        (lift.dwell !== undefined && !positive(lift.dwell)) ||
+        (lift.easing !== undefined && !(lift.easing >= 0 && lift.easing <= 1)) ||
+        (lift.doorEasing !== undefined &&
+          !(lift.doorSeconds && lift.doorEasing >= 0 && lift.doorEasing <= 1)) ||
+        (!lift.doorSeconds && (lift.stops || lift.dwell || lift.easing)))
+    )
+      invalid('elevator');
   }
   for (const item of plan.pieces) {
     if (
@@ -178,6 +196,16 @@ export function validateKit(plan: KitPlan) {
       invalid('piece');
     if (item.drive ? !ids.has(item.drive) || !item.travel || !validPoint(item.travel) : item.travel)
       invalid('motion');
+    if (item.landing !== undefined) {
+      const lift = plan.drives.find((d) => d.id === item.drive)?.platform;
+      if (
+        !lift?.doorSeconds ||
+        !Number.isInteger(item.landing) ||
+        item.landing < 0 ||
+        item.landing >= (lift.stops ?? 2)
+      )
+        invalid('landing');
+    }
   }
   for (const { center: c, half: h } of plan.obstacles)
     if (![c.x, c.y, c.z].every(Number.isFinite) || ![h.x, h.y, h.z].every(positive))

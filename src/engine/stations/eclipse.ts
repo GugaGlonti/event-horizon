@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from '@/engine/math/linear';
 import type { Position3 } from '@/engine/world/worldTypes';
+import { ElevatorSchedule } from './elevator';
 import { solarWing } from './solara';
 import type { DockingPortDefinition, StationBox } from './stationTypes';
 
@@ -201,17 +202,10 @@ export function eclipseSolids(): StationBox[] {
 // Both landings face the orrery. Leave a second at each end for the doors.
 export const liftHalf = 3;
 export const liftStop = 7;
-const travel = 7;
-const halfCycle = liftStop + travel;
-function liftProgress(time: number) {
-  const phase = ((time % (2 * halfCycle)) + 2 * halfCycle) % (2 * halfCycle);
-  return phase < halfCycle ? phase : 2 * halfCycle + liftStop - phase;
-}
+export const eclipseSchedule = new ElevatorSchedule(keel.deck, eclipseLevel, liftStop, 7, 1, 0);
 export function eclipseCar(time: number) {
-  const t = Math.min(1, Math.max(0, (liftProgress(time) - liftStop) / travel));
-  return keel.deck + (eclipseLevel - keel.deck) * t * t * (3 - 2 * t);
+  return eclipseSchedule.height(time);
 }
 export function eclipseDoor(time: number, upper: boolean) {
-  const t = liftProgress(time) - (upper ? halfCycle : 0);
-  return Math.max(0, Math.min(1, t, liftStop - t));
+  return eclipseSchedule.door(time, upper);
 }
