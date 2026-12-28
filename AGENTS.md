@@ -21,6 +21,11 @@ Universe.
 
 - Inspect existing code, `package.json`, README, and relevant tests before editing.
 - Prefer extending existing patterns over introducing new ones.
+- **Prefer asset reuse.** Before creating models, structures, interiors, props, characters or
+  animations, review **Usage & Statistics → Reuse Opportunities** in the
+  [Assets Realm](docs/playtesting/README.md#assets-realm). Use **Search Assets** to find assets
+  you can reuse, adapt or extend. Prefer underused assets when they fit the visual style and
+  gameplay requirements. Keep usage counters accurate when adding or changing assets.
 - Keep the change focused. Avoid large, unrelated refactors and speculative abstractions.
 - Use npm. Preserve the lockfile and install only immediately necessary dependencies.
 - Do not create empty feature directories, placeholder providers, or generic managers for future work.
