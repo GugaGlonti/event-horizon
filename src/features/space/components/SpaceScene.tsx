@@ -1,5 +1,9 @@
 import { type ReactNode, type RefObject, useMemo } from 'react';
-import { createFlightLighting, FlightLightingContext } from '@/engine/rendering/flightLighting';
+import {
+  createFlightLighting,
+  type FlightLighting,
+  FlightLightingContext,
+} from '@/engine/rendering/flightLighting';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
 import type { NavigationMarkerView } from '@/features/exploration/components/NavigationMarkers';
 import { PlanetMarkersProjection } from '@/features/exploration/rendering/PlanetMarkersProjection';
@@ -16,19 +20,27 @@ import { useSceneStore } from '@/stores/sceneStore';
 export default function SpaceScene({
   session,
   children,
+  study,
   markersRef,
   guidanceRef,
   onReady,
   onContextLost,
 }: {
   children?: ReactNode;
+  study?: FlightLighting;
   session: FlightSession;
   markersRef: RefObject<NavigationMarkerView | null>;
   guidanceRef: RefObject<CollisionGuidanceView | null>;
   onReady: () => void;
   onContextLost: () => void;
 }) {
-  const lighting = useMemo(createFlightLighting, []);
+  const lighting = useMemo(
+    () =>
+      import.meta.env.DEV && session.realm.metadata.id === 'structure-lab' && study
+        ? study
+        : createFlightLighting(),
+    [session, study],
+  );
   const pixelRatio = useSceneStore((state) => state.graphics.dpr);
   return (
     <SceneCanvas

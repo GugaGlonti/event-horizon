@@ -18,6 +18,9 @@ import {
   sites,
   type Viewpoint,
 } from '@/engine/realms/structureSites';
+import { createFlightLighting, type FlightLighting } from '@/engine/rendering/flightLighting';
+import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
+import { lightViews } from '@/engine/rendering/surfaceLighting';
 import { option, useAssetLink, useAssetParams } from '@/features/assets/assetLinks';
 import { resetCamera } from '@/features/assets/inspectionCamera';
 import { BoardingHud } from '@/features/characters/BoardingHud';
@@ -34,6 +37,7 @@ import SpaceScene from '@/features/space/components/SpaceScene';
 import { InspectionDetail } from '@/features/stations/inspectionDetail';
 import { useFlightStore } from '@/stores/flightStore';
 import { useRenderStatsStore } from '@/stores/renderStatsStore';
+import { useSceneStore } from '@/stores/sceneStore';
 import { ArchitectureBreakdown, type Choice, useInventory } from './ArchitectureBreakdown';
 import type { Filter } from './architectureMask';
 import { locate, type Metric, type Placement } from './architectureMetrics';
@@ -671,6 +675,15 @@ export function SiteScene({
 
   const markers = useRef<NavigationMarkerView>(null);
   const guidance = useRef<CollisionGuidanceView>(null);
+  const [study] = useState(createFlightLighting);
+  useEffect(() => {
+    if (mode !== 'Lighting') {
+      study.uLightView.value = 0;
+      study.fixedExposure.value = false;
+      study.bypassShadows.value = false;
+      study.bypassFixtures.value = false;
+    }
+  }, [study, mode]);
   const [session, setSession] = useState<FlightSession>();
   const [error, setError] = useState('');
   const piloting = mode === 'Flight';
@@ -751,6 +764,7 @@ export function SiteScene({
             >
               <InspectionDetail.Provider value={detail}>
                 <SpaceScene
+                  study={study}
                   session={session}
                   markersRef={markers}
                   guidanceRef={guidance}
@@ -780,6 +794,7 @@ export function SiteScene({
                       view={view}
                       held={held}
                       noclip={mode === 'Noclip'}
+                      lighting={mode === 'Lighting'}
                       diagnostics={diagnostics && bounds}
                     />
                   )}
@@ -801,7 +816,14 @@ export function SiteScene({
             {!hidden && !piloting && (
               <>
                 {area && (diagnostics || mode === 'Lighting') ? (
-                  <Readout area={area} session={session} diagnostics={diagnostics} light={light} />
+                  <Readout
+                    study={study}
+                    view={view.name}
+                    area={area}
+                    session={session}
+                    diagnostics={diagnostics}
+                    light={light}
+                  />
                 ) : null}
                 <p className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap bg-black/75 px-3 py-1 text-[.85em] tracking-wide">
                   {walking
@@ -832,6 +854,8 @@ function Pilot({ session, hidden }: { session: FlightSession; hidden: boolean })
   return ready && (!hidden || session.visit?.focus) ? <BoardingHud session={session} /> : null;
 }
 function Readout({
+  study,
+  view,
   area,
   session,
   diagnostics,
@@ -839,10 +863,13 @@ function Readout({
 }: {
   session: FlightSession;
   diagnostics: boolean;
+  study: FlightLighting;
+  view: string;
   area: Scope;
   light: SiteLight;
 }) {
   const stats = useRenderStatsStore();
+  const preset = useSceneStore((s) => s.celestialQuality);
   const visit = session.visit;
   const deck = visit?.station;
   const station = session.renderWorld.definition.stations?.find((s) => s.id === deck?.port.station);
@@ -853,7 +880,7 @@ function Readout({
   return (
     <aside
       aria-label="Inspection readout"
-      className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 border-l-2 border-[#ffc053] bg-[#04121a]/90 p-3 text-[.86em] leading-6"
+      className={`pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 border-l-2 border-[#ffc053] bg-[#04121a]/90 p-3 text-[.86em] ${diagnostics ? 'leading-6' : 'leading-5'}`}
     >
       <h2 className="tracking-widest text-[#ffc053] uppercase">
         {diagnostics ? 'Diagnostics' : `${light} lighting`}
@@ -934,7 +961,76 @@ function Readout({
               ? 'Reserve lighting'
               : 'Normal supply'}
           </p>
-          <p>Change lighting to restart this view.</p>
+          <p>
+            {view} · {preset}
+          </p>
+          <p>
+            Incident {study.uStarIntensity.value.toFixed(3)} ·{' '}
+            {Math.round(100 * study.uStarVisibility.value)}% visible
+          </p>
+          <label className="pointer-events-auto block">
+            Light contribution
+            <select
+              className={field}
+              aria-label="Light contribution"
+              defaultValue={study.uLightView.value}
+              onChange={(event) => {
+                study.uLightView.value = Number(event.currentTarget.value);
+              }}
+            >
+              {lightViews.map((name, i) => (
+                <option key={name} value={i}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="pointer-events-auto flex items-center gap-2">
+            <input
+              type="checkbox"
+              defaultChecked={study.fixedExposure.value}
+              onChange={(event) => {
+                study.fixedExposure.value = event.currentTarget.checked;
+              }}
+            />
+            Lock exposure at 1×
+          </label>
+          <label className="pointer-events-auto flex items-center gap-2">
+            <input
+              type="checkbox"
+              defaultChecked={!study.bypassShadows.value}
+              onChange={(event) => {
+                study.bypassShadows.value = !event.currentTarget.checked;
+              }}
+            />
+            Local shadows
+          </label>
+          <label className="pointer-events-auto flex items-center gap-2">
+            <input
+              type="checkbox"
+              defaultChecked={!study.bypassFixtures.value}
+              onChange={(event) => {
+                study.bypassFixtures.value = !event.currentTarget.checked;
+              }}
+            />
+            Fixture spill
+          </label>
+          <p>
+            Exposure {renderDiagnostics.exposure.toFixed(2)}× ·{' '}
+            {Math.round(renderDiagnostics.shelter * 100)}% shelter ·{' '}
+            {Math.round(renderDiagnostics.cloudShade * 100)}% cloud shade
+          </p>
+          <p>
+            Fixtures {renderDiagnostics.fixtures.active}/{renderDiagnostics.fixtures.limit} ·{' '}
+            {renderDiagnostics.fixtures.safety} safety
+          </p>
+          <p>
+            Star map {renderDiagnostics.starShadow.size} px · {renderDiagnostics.starShadow.reason}{' '}
+            · {renderDiagnostics.starShadow.draws} draws
+          </p>
+          <p>
+            Channels apply to shaded surfaces. Scroll out to 110 km to inspect distance changes.
+          </p>
         </>
       )}
     </aside>

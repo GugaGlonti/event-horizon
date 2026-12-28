@@ -22,6 +22,7 @@ export function SiteCamera({
   view,
   held,
   noclip,
+  lighting,
   speeds,
   diagnostics,
   boxes,
@@ -34,6 +35,7 @@ export function SiteCamera({
   snapshot: React.RefObject<(() => Viewpoint) | null>;
   held: Set<string>;
   noclip: boolean;
+  lighting: boolean;
   speeds: NoclipSpeeds;
   diagnostics: boolean;
   boxes: readonly StationBox[];
@@ -56,7 +58,10 @@ export function SiteCamera({
     const orbit = new OrbitControls(local, element);
     orbit.target.fromArray(view.target);
     orbit.minDistance = 1.5;
-    orbit.maxDistance = Math.max(1850, local.position.distanceTo(orbit.target) * 1.6);
+    // Cross both sides of the detail and orbital footprint fades during a lighting study.
+    orbit.maxDistance = lighting
+      ? 110000
+      : Math.max(1850, local.position.distanceTo(orbit.target) * 1.6);
     orbit.maxPolarAngle = station?.surfaceAnchor ? Math.PI * 0.499 : Math.PI;
     const release = rememberCamera(cameraKey, local, orbit.target);
     orbit.update();
@@ -72,7 +77,7 @@ export function SiteCamera({
       orbit.dispose();
       controls.current = null;
     };
-  }, [view, element, local, station, snapshot, cameraKey]);
+  }, [view, element, local, station, snapshot, cameraKey, lighting]);
   useFrame(({ camera }, dt) => {
     const root = frame.current;
     if (!station || !port || !root || !(camera instanceof PerspectiveCamera)) return;
@@ -129,7 +134,11 @@ export function SiteCamera({
       local.position.y = Math.max(Math.min(-delta.y, orbit.target.y) + 2, local.position.y);
     local.position.clampLength(
       0,
-      station.surfaceAnchor ? Math.max(12000, orbit.maxDistance) : 2000,
+      lighting
+        ? orbit.maxDistance
+        : station.surfaceAnchor
+          ? Math.max(12000, orbit.maxDistance)
+          : 2000,
     );
     // Translate the orbit frame along this service's delayed clock. User
     // orbit and zoom stay available and world/ship poses are untouched.
