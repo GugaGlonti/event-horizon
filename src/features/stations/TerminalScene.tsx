@@ -7,13 +7,19 @@ import {
   Float32BufferAttribute,
   type Group,
   type Mesh,
-  type MeshBasicMaterial,
   PerspectiveCamera,
   SRGBColorSpace,
   Vector3,
+  Vector4,
 } from 'three';
-import { focalPixels, projectedRadius, smoothLod } from '@/engine/rendering/renderLod';
+import { surveyDeckY } from '@/engine/characters/deck';
+import { FixtureBank } from '@/engine/rendering/fixtureLighting';
+import { focalPixels, projectedRadius } from '@/engine/rendering/renderLod';
+import { lightSurface } from '@/engine/rendering/surfaceLighting';
+import { useFixtureBank } from '@/engine/rendering/useFixtureBank';
 import type { PelagosTerminal } from '@/engine/stations/pelagosTerminals';
+import { serviceDepth, serviceLocations, serviceWidth } from '@/engine/stations/portServices';
+import { suiteCeiling } from '@/features/characters/portParts';
 import { TerminalGates } from '@/features/characters/TerminalGates';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import type { GridLighting } from '@/features/planets/rendering/CityLights';
@@ -101,11 +107,13 @@ export function portSigns(port: PelagosTerminal) {
 
 function SecureGate({
   session,
+  grid,
   index,
   port,
 }: {
   session: FlightSession;
   index: number;
+  grid: GridLighting;
   port: PelagosTerminal;
 }) {
   const door = useRef<Mesh>(null);
@@ -117,11 +125,17 @@ function SecureGate({
   return (
     <mesh
       ref={door}
-      userData={import.meta.env.DEV ? { owner: `TerminalScene/Security screen#${index}` } : {}}
+      userData={{
+        starCaster: 2,
+        ...(import.meta.env.DEV ? { owner: `TerminalScene/Security screen#${index}` } : {}),
+      }}
       position={[port.gate + (port.padX[index] ?? 0), 8.35, port.front]}
     >
       <boxGeometry args={[5.8, 3.5, 0.25]} />
-      <meshStandardMaterial color="#526779" emissive="#172332" />
+      <meshStandardMaterial
+        color="#526779"
+        onBeforeCompile={(shader) => lightSurface(shader, grid.incident)}
+      />
     </mesh>
   );
 }
@@ -137,12 +151,43 @@ export function TerminalScene({
   z: number;
   grid: GridLighting;
 }) {
-  const batch = useMemo(() => (port.site === 'haven' ? havenGeometry() : portGeometry()), [port]);
+  const { bank, batch } = useMemo(() => {
+    const bank = new FixtureBank(port.site);
+    const { x, sideX, z } = serviceLocations(port.site);
+    const level = 8 + surveyDeckY;
+    bank.enclosure = {
+      bounds: new Vector4(port.halfWidth, level, port.back, port.front),
+      top: level + 7.61,
+      aperture: 0,
+    };
+    // Both terminal foundations extend from 0 to 6.4 m.
+    bank.solidDeck = {
+      bounds: new Vector4(port.halfWidth, 6.3, port.back, port.front),
+      mesh: null,
+    };
+    bank.rooms = {
+      centers: new Vector4(x, sideX, z, 0),
+      size: new Vector4(level, serviceWidth / 2, serviceDepth, 1.6),
+    };
+    const { offsets, height, paint } = suiteCeiling;
+    for (const center of [x, sideX]) {
+      bank.add({
+        id: `suite/${center}`,
+        at: [center, level + height - 0.047, z + offsets[2]],
+        strip: offsets[0] - offsets[2],
+        paint,
+        aim: [0, -1, 0],
+        range: 9,
+        output: 2.35,
+      });
+    }
+    return { bank, batch: port.site === 'haven' ? havenGeometry(bank) : portGeometry(bank) };
+  }, [port]);
   const signs = useMemo(() => portSigns(port), [port]);
   const point = useMemo(() => new Vector3(), []);
   const root = useRef<Group>(null),
-    gates = useRef<Group>(null),
-    light = useRef<MeshBasicMaterial>(null);
+    gates = useRef<Group>(null);
+  useFixtureBank(bank, root);
   useEffect(() => {
     const meshes = [...Object.values(batch), signs.geometry];
     const bytes = meshes.reduce(
@@ -162,32 +207,47 @@ export function TerminalScene({
     };
   }, [batch, signs]);
   useFrame(({ camera, size }) => {
-    if (!root.current || !gates.current || !light.current || !(camera instanceof PerspectiveCamera))
-      return;
+    if (!root.current || !gates.current || !(camera instanceof PerspectiveCamera)) return;
     const distance = root.current.getWorldPosition(point).distanceTo(camera.position);
     const focal = focalPixels(size.height, camera.projectionMatrix.elements[5]);
     const projected = projectedRadius(12, distance, focal);
     root.current.visible = projectedRadius(220, distance, focal) > 0.65;
     gates.current.visible = projected > (gates.current.visible ? 0.78 : 1);
-    light.current.color.setScalar(0.05 + 0.95 * smoothLod(0.04, 0.14, grid.supply.value));
+    bank.supply = grid.supply.value;
+    const wing = session.visit?.station?.wing;
+    if (bank.rooms)
+      bank.rooms.centers.w = wing?.site === port.site ? wing.fraction * wing.shutter.half.y * 2 : 0;
   });
   return (
     <group ref={root} name="lab:port" position={[0, 0, z]}>
-      <mesh>
+      <mesh
+        ref={(mesh) => {
+          if (bank.solidDeck) bank.solidDeck.mesh = mesh;
+        }}
+        userData={{
+          starCaster: 1,
+          starShelter: [
+            0,
+            14,
+            (port.front + port.back) / 2,
+            port.halfWidth,
+            14,
+            (port.front - port.back) / 2,
+          ],
+        }}
+      >
         <primitive attach="geometry" object={batch.structure} />
         <meshStandardMaterial
           vertexColors
           roughness={0.46}
           metalness={0.16}
-          emissive="#101725"
           onBeforeCompile={(shader) => portFinish(shader, grid, port)}
         />
       </mesh>
       <mesh>
         <primitive attach="geometry" object={batch.lighting} />
         <meshBasicMaterial
-          ref={light}
-          onBeforeCompile={litWindows}
+          onBeforeCompile={(shader) => litWindows(shader, grid)}
           vertexColors
           toneMapped={false}
         />
@@ -210,11 +270,12 @@ export function TerminalScene({
       </mesh>
       <group ref={gates}>
         <TerminalGates
+          supply={grid.supply}
           inspect={import.meta.env.DEV && session.realm.metadata.id === 'structure-lab'}
           port={port}
         />
         {port.padX.map((x, index) => (
-          <SecureGate port={port} key={x} session={session} index={index} />
+          <SecureGate grid={grid} port={port} key={x} session={session} index={index} />
         ))}
       </group>
     </group>

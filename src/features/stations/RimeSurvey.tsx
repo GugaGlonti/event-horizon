@@ -43,7 +43,7 @@ function ModelGroup({
   const built = useMemo(() => {
     const builder = new RimeBuilder(far);
     model(builder);
-    const result = builder.build(indoor, grid.supply, day);
+    const result = builder.build(indoor, grid.supply, day, undefined, grid.incident);
     if (pocket)
       result.group.traverse((node) => {
         if (node instanceof Mesh) node.material.onBeforeCompile = doorPocket(pocket);

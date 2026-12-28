@@ -83,9 +83,11 @@ export function gates(port: PelagosTerminal | typeof rime, owners?: string[]) {
 }
 export function TerminalGates({
   port,
+  supply,
   inspect = false,
 }: {
   port: PelagosTerminal | typeof rime;
+  supply?: { value: number };
   inspect?: boolean;
 }) {
   const { items, owners } = useMemo(() => {
@@ -94,7 +96,7 @@ export function TerminalGates({
   }, [port, inspect]);
   return (
     <>
-      <HangarPanels items={items} deck owners={owners} />
+      <HangarPanels supply={supply} items={items} deck owners={owners} />
       <PortInserts site={port.site} />
     </>
   );

@@ -131,6 +131,19 @@ function ceiling(m: PortBatch, light: PortBatch, x: number, y: number, mid: numb
     high = y + 7.61;
   m.box(slate, x, high, mid, 0.72, 0.32, depth);
   m.box(ivory, x, low, mid, 0.59, 0.28, depth);
+  light.fixtures?.add({
+    id: `ceiling/${x}`,
+    at: [x, low - 0.29, mid],
+    strip: depth / 2 - 1,
+    aim: [0, -1, 0],
+    paint: '#ffcf88',
+    range: 11,
+    output: 2.05,
+    bounds: [
+      [-helios.halfWidth, y - 0.18, helios.back],
+      [helios.halfWidth, y + 7.8, helios.front],
+    ],
+  });
   light.box('#ffe2aa', x, low - 0.16, mid, 0.34, 0.09, depth - 2);
   const half = depth / 2 - 2;
   for (let i = 0; i < 8; i++) {

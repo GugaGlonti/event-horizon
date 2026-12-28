@@ -1,3 +1,4 @@
+import type { FixtureBank } from '@/engine/rendering/fixtureLighting';
 import { canopyHeight, helios } from '@/engine/stations/helios';
 import { terminalSpans } from './heliosSpan';
 import { controlTower, shipyard, tractors } from './heliosYard';
@@ -90,9 +91,9 @@ function terminal(m: PortBatch, light: PortBatch, glass: PortBatch) {
   terminalSpans(m, light, glass);
 }
 
-export function portGeometry() {
+export function portGeometry(fixtures?: FixtureBank) {
   const m = new PortBatch(),
-    light = new PortBatch(),
+    light = new PortBatch(fixtures),
     glass = new PortBatch();
   if (import.meta.env.DEV) component('heliosGeometry/Passenger terminal', m, light, glass);
   terminal(m, light, glass);

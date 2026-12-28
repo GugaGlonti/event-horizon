@@ -23,6 +23,14 @@ export function controlTower(m: PortBatch, light: PortBatch) {
     m.beam(ink, [x + dx * 14, 44, z + dz * 14], [x + dx * 17, 54, z + dz * 17], 0.9);
   }
   m.drum(ink, x, z, 43, 45, 15);
+  light.fixtures?.add({
+    id: 'tower',
+    at: [x, 45.25, z],
+    strip: -15.3,
+    paint: amber,
+    output: 2,
+    range: 21,
+  });
   light.drum(amber, x, z, 45, 45.55, 14.4);
   m.drum('#26516a', x, z, 45.55, 54, 14, 17);
   m.drum(ivory, x, z, 54, 56, 19, 17);
@@ -70,6 +78,19 @@ export function shipyard(m: PortBatch, light: PortBatch) {
   m.box(steel, x, 52, -85, 102, 6, 84);
   for (let i = -4; i <= 4; i++) {
     m.box(slate, x + i * 11, 55, -85, 1.2, 1.6, 84);
+    light.fixtures?.add({
+      id: `yard/${i}`,
+      at: [x + i * 11, 48.3, -84],
+      strip: 37,
+      aim: [0, -1, 0],
+      paint: '#ffce89',
+      range: 59,
+      output: 1.65,
+      bounds: [
+        [x - 46, 0, -124],
+        [x + 46, 49, -29],
+      ],
+    });
     light.box('#ffce89', x + i * 11, 48.8, -84, 1, 0.6, 75);
   }
   for (const s of [-1, 1]) {

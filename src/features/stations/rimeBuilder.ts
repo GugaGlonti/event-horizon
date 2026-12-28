@@ -19,6 +19,9 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { indirectShader } from '@/engine/rendering/indirectShader';
+import { starShadowGLSL } from '@/engine/rendering/starShadow';
+import { createSurfaceLight, type SurfaceLight } from '@/engine/rendering/surfaceLighting';
 import { signCanvas } from './signCanvas';
 
 export const rimeFinish = {
@@ -45,12 +48,19 @@ function finish(
   interior: boolean,
   power: { value: number },
   daylight: { value: number },
+  incident: SurfaceLight,
   tint = new Color(0xffffff),
 ) {
   return new ShaderMaterial({
     side: DoubleSide,
     vertexColors: true,
-    uniforms: { power, daylight, tint: { value: tint }, indoor: { value: Number(interior) } },
+    uniforms: {
+      ...incident,
+      power,
+      daylight,
+      tint: { value: tint },
+      indoor: { value: Number(interior) },
+    },
     vertexShader: `
     #include <common>
     #include <logdepthbuf_pars_vertex>
@@ -71,17 +81,24 @@ function finish(
     varying vec3 base,props,n,v,point,normalLocal;
     varying vec2 tex;
     uniform float indoor,daylight,power;
-    uniform vec3 tint;
+    ${starShadowGLSL}
+    ${indirectShader}
+    uniform vec3 tint, uStarDirection, uStarColor;
+    uniform float uStarIntensity, uStarVisibility, uLightView;
     void main(){
       #include <logdepthbuf_fragment>
       vec3 N=normalize(n),V=normalize(v);
       float rim=pow(1.-abs(dot(N,V)),3.);
-      vec3 l=normalize(vec3(-.6,.8,.42));
-      float a=dot(normalize(normalLocal),l);
+      vec3 l=mat3(viewMatrix)*uStarDirection;
+      float a=max(0.,dot(N,l));
       float top=normalLocal.y*.5+.5;
       vec3 warm=vec3(1.,.72,.47);
       vec3 sun=mix(vec3(.4,.51,.89),vec3(1.,.97,.94),daylight);
-      vec3 outside=sun*(.37+.44*top)+vec3(1.,.79,.65)*max(0.,a)*(.27+.6*daylight);
+      float visible=starShadow(cameraPosition-v*mat3(viewMatrix),a).x;
+      vec3 direct=uStarColor*(visible*a*uStarIntensity/PI);
+      vec3 indirect=mix(sun*(.016+.22*daylight)*(.35+.65*top),
+        environmentFill(N*mat3(viewMatrix)),uFillUp.w);
+      vec3 outside=indirect+direct;
       vec3 glow=mix(vec3(.25,.056,.031),vec3(1.,.75,.56),power);
       float facing=dot(normalize(normalLocal),normalize(vec3(-.72,.75,.32)));
       float upLight=mix(.18,1.,smoothstep(-.8,1.,facing));
@@ -116,7 +133,7 @@ function finish(
         rgb*=1.14-.35*pow(edge,4.)-.22*smoothstep(.92,.99,edge);
       }
       vec3 refl=reflect(-V,N);
-      float shine=pow(abs(dot(normalize(V+normalize(vec3(-.32,.82,.4))),N)),30.);
+      float shine=pow(max(0.,dot(normalize(V+l),N)),30.)*a*uStarIntensity;
       float stripe=exp(-abs(refl.y-.52)*16.)+.42*exp(-abs(refl.y+.32)*36.);
       float grain=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.005837))));
       rgb*=.929+grain*.142;
@@ -125,7 +142,12 @@ function finish(
       float border=min(uvEdge.x,uvEdge.y);
       if(border>=0.)rgb*=.71+.29*smoothstep(.0,.044,border);
       rgb+=(shine*.23+rim*.076)*props.y*mix(sun,warm,indoor);
-      if(props.x>0.)rgb=base*props.x*mix(.35,1.,power)*(base.b>base.r?vec3(.7,1.,1.):vec3(1.55,.97,.59));
+      if(uLightView==1.)rgb=base*direct*(1.-indoor);
+      if(uLightView==2.)rgb=base*indirect*(1.-indoor);
+      if(uLightView==3.)rgb=base*indoor*inside;
+      if(uLightView==4.)rgb=vec3(0.);
+      if(uLightView==5.)rgb=vec3(uStarVisibility*visible);
+      if(props.x>0.)rgb=(uLightView==0. || uLightView==4.?1.:0.)*base*props.x*mix(.35,1.,power)*(base.b>base.r?vec3(.7,1.,1.):vec3(1.55,.97,.59));
       gl_FragColor=vec4(rgb*mix(tint,vec3(1.),props.x>0.?0.:.45),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -268,6 +290,7 @@ export class RimeBuilder {
     power: { value: number },
     daylight: { value: number },
     tint = new Color(0xffffff),
+    incident = createSurfaceLight(),
   ) {
     const group = new Group(),
       solids: BufferGeometry[] = [],
@@ -326,7 +349,7 @@ export class RimeBuilder {
       b.setAttribute('surface', new BufferAttribute(props, 3, true));
       solids.push(b);
     }
-    batch(solids, finish(indoor, power, daylight, tint));
+    batch(solids, finish(indoor, power, daylight, incident, tint));
     if (panes.length)
       batch(
         panes,

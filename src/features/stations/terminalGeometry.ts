@@ -8,6 +8,7 @@ import {
   Uint8BufferAttribute,
   Vector3,
 } from 'three';
+import type { FixtureBank } from '@/engine/rendering/fixtureLighting';
 import type { PelagosTerminal } from '@/engine/stations/pelagosTerminals';
 import { gallery as dimensions } from '@/engine/stations/terminalApron';
 
@@ -25,6 +26,10 @@ const axis = new Vector3(1, 0, 0);
 // Bake repeated architectural parts into indexed draws. Positions remain in
 // apron metres even when the city rotates or the floating origin changes.
 export class PortBatch {
+  readonly fixtures?: FixtureBank;
+  constructor(fixtures?: FixtureBank) {
+    if (fixtures) this.fixtures = fixtures;
+  }
   // The lab can inspect contiguous components without splitting production draws.
   private sections?: { id: string; start: number }[];
   section(id: string) {
@@ -196,6 +201,30 @@ export function pelagosGallery(m: PortBatch, light: PortBatch, glass: PortBatch,
   for (const s of [-1, 1]) {
     const side = x + s * 3;
     m.box(ivory, side, 7, mid, 0.6, 0.85, len);
+    const bounds = [
+      [x - 3.55, 6.45, front],
+      [x + 3.55, 10.8, mouth],
+    ] as const;
+    light.fixtures?.add({
+      id: `rail/${side}`,
+      at: [side - s * 0.38, 10.05, mid],
+      strip: len / 2,
+      paint: warm,
+      aim: [0, -1, 0],
+      range: 7.5,
+      output: 1.25,
+      bounds,
+    });
+    light.fixtures?.add({
+      id: `guide/${side}`,
+      at: [x + s * 1.35, 6.8, mid],
+      strip: len / 2,
+      paint: ice,
+      range: 2.6,
+      output: 0.52,
+      bounds,
+      circuit: -1,
+    });
     light.box(warm, side, 7.55, mid, 0.7, 0.14, len);
     light.box(ice, x + s * 1.35, 6.61, mid, 0.065, 0.016, len);
     glass.box(blue, side, 8.94, mid, 0.12, 2.95, len);

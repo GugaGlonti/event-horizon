@@ -17,6 +17,12 @@ const dark = '#142531',
   amber = '#ffb453',
   white = '#ffe5bc',
   cyan = '#68f0ed';
+// Two rows of diffusers share one equivalent strip between the end ribs.
+export const suiteCeiling = {
+  offsets: [-1, -3.21, -5.42, -7.63, -9.84],
+  height: 3.627,
+  paint: white,
+} as const;
 const paints = {
   helios: '#b8542c',
   haven: '#197575',
@@ -186,12 +192,23 @@ export function portPart(name: PortModel, site: PortSite, openRear = false) {
         p(s * 1.75, 1.68, 0, 0.29, 3.36, 0.41, steel);
         p(s * 1.58, 1.48, 0, 0.049, 2.96, 0.42, cyan, true);
         p(s * 1.32, 0.031, -4, 0.048, 0.009, 8, amber, true);
-        for (let j = 0; j < 5; j++) {
-          const z = -1 - j * 2.21;
+        for (const z of suiteCeiling.offsets) {
           p(s * 6.79, 1.9, z, 0.24, 3.8, 0.29, steel);
           p(s * 6.65, 2.15, z, 0.042, 2, 0.15, white, true);
           p(s * 3.36, 3.78, z, 6.76, 0.25, 0.35, ivory);
-          p(s * 3.29, 3.627, z, 4.52, 0.055, 0.18, white, true);
+          p(
+            s * 3.29,
+            suiteCeiling.height,
+            z,
+            4.52,
+            0.055,
+            0.18,
+            suiteCeiling.paint,
+            true,
+            0,
+            0,
+            true,
+          );
         }
       }
       break;

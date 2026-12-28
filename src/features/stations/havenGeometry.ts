@@ -1,3 +1,4 @@
+import type { FixtureBank } from '@/engine/rendering/fixtureLighting';
 import { haven } from '@/engine/stations/haven';
 import { serviceAisle } from '@/engine/stations/portServices';
 import { serviceArcades } from './havenArcade';
@@ -178,9 +179,9 @@ function dispatch(m: PortBatch, light: PortBatch) {
   m.drum(ivory, x + 6, -79, 39, 40.5, 2.5, 1.3);
 }
 
-export function havenGeometry() {
+export function havenGeometry(fixtures?: FixtureBank) {
   const m = new PortBatch(),
-    light = new PortBatch(),
+    light = new PortBatch(fixtures),
     glass = new PortBatch();
   if (import.meta.env.DEV) component('havenGeometry/Apron', m, light, glass);
   m.box('#636f70', 0, 0.39, -66, 333, 0.31, 32);

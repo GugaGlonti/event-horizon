@@ -48,7 +48,9 @@ export async function playExcursions({
         frameMs,
         visualMiB,
         terrainPatches,
-        ...(wings ? { foot: state.foot, wing: state.wing } : {}),
+        ...(wings
+          ? { foot: state.foot, wing: state.wing, fixtures: state.rendering.fixtures }
+          : {}),
       });
     }
     if (!profile) await page.screenshot({ path: join(output, `${name}.jpg`), quality: 93 });
@@ -336,8 +338,13 @@ export async function playExcursions({
           await wait('interaction', side);
           await capture(`${id}-side`);
           if (side === 'power') {
+            const reserve = (await from(page)).rendering.fixtures;
+            assert.equal(reserve.active, reserve.safety);
             await button(page, 'Restore normal lights').click();
             assert.equal((await from(page)).wing.emergency, false);
+            await capture(`${id}-restored`);
+            const powered = (await from(page)).rendering.fixtures;
+            assert.ok(powered.active > powered.safety);
           }
           await key('Escape');
           if (polar) await reach('a', route.desk + 0.2, false, 'back');
@@ -349,6 +356,9 @@ export async function playExcursions({
             await across(route.desk);
             await reach('s', -103, true);
             await capture(`${id}-revisit`);
+            const revisit = await from(page);
+            assert.equal(revisit.wing.emergency, false);
+            assert.ok(revisit.rendering.fixtures.active > revisit.rendering.fixtures.safety);
             assert.equal((await from(page)).wing.ready, true);
             await reach('w', aisle - 0.46, true);
             await across(galleryX);
