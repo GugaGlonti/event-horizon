@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ComponentProps, createElement, useState } from 'react';
 import { type Face, roster } from '@/engine/fleet/career';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
@@ -46,5 +46,54 @@ export function Portrait({
       onError={() => setUnavailable(path === still ? base + still : base)}
       src={`${base}${path}.webp`}
     />
+  );
+}
+
+// The adjacent label already names the character, including inside buttons and options.
+export function PortraitName({
+  face,
+  children = roster[face].name,
+  size = 20,
+}: {
+  face: Face;
+  children?: string;
+  size?: number;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5 align-middle whitespace-nowrap">
+      <span
+        aria-hidden="true"
+        className="shrink-0 overflow-hidden rounded-full border border-current bg-console"
+      >
+        <Portrait face={face} size={size} />
+      </span>
+      {children}
+    </span>
+  );
+}
+
+export function PortraitSelect({
+  className = '',
+  children,
+  ...props
+}: Pick<
+  ComponentProps<'select'>,
+  'id' | 'aria-label' | 'className' | 'value' | 'onChange' | 'children'
+>) {
+  return (
+    <select
+      {...props}
+      className={`portrait-picker ${className}`}
+      onKeyDown={(event) => {
+        // Dismiss the picker before Escape can pause the game or leave the lab.
+        if (event.key === 'Escape' && event.currentTarget.matches(':is(:open)'))
+          event.stopPropagation();
+      }}
+    >
+      {'HTMLSelectedContentElement' in window && (
+        <button type="button">{createElement('selectedcontent')}</button>
+      )}
+      {children}
+    </select>
   );
 }

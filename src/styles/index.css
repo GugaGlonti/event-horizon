@@ -170,3 +170,27 @@
     scrollbar-width: thin;
   }
 }
+
+/* Keep native keyboard selection. Browsers with customizable selects also show option portraits. */
+@supports (appearance: base-select) {
+  .portrait-picker,
+  .portrait-picker::picker(select) {
+    appearance: base-select;
+  }
+
+  .portrait-picker::picker(select) {
+    border: 1px solid var(--color-line);
+    background: var(--color-console);
+    color: var(--color-phosphor);
+  }
+
+  .portrait-picker option {
+    min-height: 2rem;
+    padding-inline: 0.5rem;
+  }
+
+  .portrait-picker option:is(:hover, :focus-visible) {
+    background: var(--color-line);
+    color: var(--color-focus);
+  }
+}

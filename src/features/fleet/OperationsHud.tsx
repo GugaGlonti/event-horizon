@@ -5,7 +5,7 @@ import type { FlightSession } from '@/features/flight/FlightSession';
 import { useCombatStore } from '@/stores/combatStore';
 import { useRadio } from '@/stores/radioStore';
 import { useStationStore } from '@/stores/stationStore';
-import { Portrait } from './Portrait';
+import { Portrait, PortraitName } from './Portrait';
 
 export function OperationsHud({ session, career }: { session: FlightSession; career: Career }) {
   const directory = useRadio((s) => s.directory),
@@ -110,7 +110,8 @@ export function OperationsHud({ session, career }: { session: FlightSession; car
             )}
             {wing && (
               <p>
-                {roster[wing].name} / {career.order}
+                {face === wing ? roster[wing].name : <PortraitName face={wing} size={16} />} /{' '}
+                {career.order}
               </p>
             )}
           </>

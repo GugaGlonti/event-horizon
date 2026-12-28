@@ -20,7 +20,7 @@ import { activeShip, fitFor, fitStats } from '@/engine/fleet/shipFit';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useRadio } from '@/stores/radioStore';
 import { Insignia } from './Insignia';
-import { type Mood, moods, Portrait } from './Portrait';
+import { type Mood, moods, Portrait, PortraitName } from './Portrait';
 import { RadioPanel } from './RadioPanel';
 import { ServiceDesk } from './ServiceDesk';
 
@@ -168,7 +168,7 @@ function Pilot({ session, profile }: Props) {
           ))}
         </div>
         <p className={heading}>
-          Crew file / {person.name} · {person.role}
+          Crew file / <PortraitName face={face} /> · {person.role}
         </p>
         <p className="mt-1 text-phosphor-dim">{person.bio}</p>
       </div>
@@ -483,7 +483,9 @@ function TaskForce({ session, profile }: Props) {
         <p role="status">{message}</p>
       </div>
       <div className="space-y-2">
-        <h3 className={heading}>Flight partner / {c.wing ? roster[c.wing].name : 'Vacant'}</h3>
+        <h3 className={heading}>
+          Flight partner / {c.wing ? <PortraitName face={c.wing} /> : 'Vacant'}
+        </h3>
         <p>
           Recruit at a port. Your partner launches in clear space and rejoins after a jump.
           Intercept follows your combat target.
