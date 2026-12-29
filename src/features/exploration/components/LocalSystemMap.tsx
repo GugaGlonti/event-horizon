@@ -4,6 +4,7 @@ import { type NavigationContact, navigationContacts } from '@/engine/navigation/
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
 import { MapHeading } from '@/features/exploration/components/MapHeading';
+import { LeadCount } from '@/features/story/MissionContacts';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { bodyLabel, crewLocation } from '../mapContacts';
 import { crewDescription, MapCrew } from './MapCrew';
@@ -182,7 +183,10 @@ export function LocalSystemMap({ system, preview, targetId, onSelect }: SystemCh
               className="flex cursor-pointer items-center justify-between gap-3 border border-line px-3 py-2 text-left hover:border-phosphor/60 focus-visible:outline-2 focus-visible:outline-focus aria-pressed:border-phosphor aria-pressed:bg-phosphor/10"
             >
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="text-xs text-phosphor">{body.name}</span>
+                <span className="text-xs text-phosphor">
+                  {body.name}
+                  <LeadCount system={system.id} place={body.id} />
+                </span>
                 <span className="font-mono text-[11px] uppercase tracking-wider text-phosphor-dim">
                   {bodyLabel(body)}
                   {body.parentId && body.kind === 'moon'

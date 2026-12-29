@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { localDialogue } from '@/engine/characters/crewDialogue';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { ContactOffer } from '@/features/story/MissionContacts';
 import type { InteractionFocus } from './hangarVisit';
 import { residentDialogue } from './residentDialogue';
 import { SpokenCaption } from './SpokenCaption';
@@ -53,7 +54,7 @@ export function InteractionDialog({
         event.preventDefault();
         session.dismissInteraction(focus);
       }}
-      className={`pointer-events-auto fixed max-h-[94vh] overflow-y-auto border border-phosphor/60 bg-console/95 p-5 font-mono text-phosphor shadow-xl backdrop:bg-space/10 ${dialogue || resident ? 'inset-x-0 top-auto bottom-6 mx-auto w-[min(42rem,90vw)]' : 'inset-0 m-auto w-[min(32rem,50vw)]'}`}
+      className={`pointer-events-auto fixed has-[dialog]:invisible max-h-[94vh] overflow-y-auto border border-phosphor/60 bg-console/95 p-5 font-mono text-phosphor shadow-xl backdrop:bg-space/10 ${dialogue || resident ? 'inset-x-0 top-auto bottom-6 mx-auto w-[min(42rem,90vw)]' : 'inset-0 m-auto w-[min(32rem,50vw)]'}`}
     >
       <header className="mb-3 flex items-baseline justify-between gap-5 border-b border-line pb-2 uppercase tracking-[0.16em]">
         <h2
@@ -133,6 +134,7 @@ export function InteractionDialog({
           onReveal={reveal}
         />
       ) : null}
+      {dialogue && session.storyMission && <ContactOffer session={session} focus={focus} />}
       <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
         {resident &&
           (['work', 'shift', 'local'] as const).map((question) => (

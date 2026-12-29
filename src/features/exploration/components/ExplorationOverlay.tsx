@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { GalaxyMap } from '@/features/exploration/components/GalaxyMap';
 import { LocalSystemMap } from '@/features/exploration/components/LocalSystemMap';
 import { MapCourse } from '@/features/exploration/components/MapCourse';
 import { MapDialog } from '@/features/exploration/components/MapDialog';
 import { PlanetaryMap } from '@/features/exploration/components/PlanetaryMap';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { ContactStrip, MapLeads } from '@/features/story/MissionContacts';
 import { type MapView, useExplorationStore } from '@/stores/explorationStore';
+import { useStationStore } from '@/stores/stationStore';
 import type { MapDestination } from '../mapContacts';
 
 export function ExplorationOverlay({ session }: { session: FlightSession }) {
@@ -16,6 +18,9 @@ export function ExplorationOverlay({ session }: { session: FlightSession }) {
 
 function MapCharts({ session, view }: { session: FlightSession; view: MapView }) {
   const { exploration } = session;
+  useSyncExternalStore(session.fleet.subscribe, session.fleet.getSnapshot);
+  useStationStore((s) => s.readout?.phase);
+  const leads = session.storyContacts();
   const galaxy = exploration.canOpenMap('galaxy');
   const current = exploration.world.definition;
   const activeTarget = useExplorationStore((state) => state.navigation.targetId);
@@ -45,21 +50,24 @@ function MapCharts({ session, view }: { session: FlightSession; view: MapView })
   };
   return (
     <MapDialog session={session} onSelect={selectDestination}>
-      <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
-        <div
-          className={`grid h-full min-h-[490px] grid-rows-[auto_minmax(200px,1fr)_auto_clamp(156px,25svh,248px)] py-3 ${galaxy ? 'min-w-[900px] grid-cols-[1fr_1fr_1.12fr]' : 'grid-cols-2'}`}
-        >
-          {galaxy && (
-            <GalaxyMap
-              session={session}
-              selected={selected}
-              onSelect={(systemId) => selectDestination({ systemId, contactId: null })}
-            />
-          )}
-          <LocalSystemMap key={system.id} {...chart} />
-          <PlanetaryMap session={session} {...chart} followShip={!selection} />
+      <MapLeads.Provider value={leads}>
+        <ContactStrip session={session} />
+        <div className="min-h-0 flex-1 overflow-auto overscroll-contain">
+          <div
+            className={`grid h-full min-h-[490px] grid-rows-[auto_minmax(200px,1fr)_auto_clamp(156px,25svh,248px)] py-3 ${galaxy ? 'min-w-[900px] grid-cols-[1fr_1fr_1.12fr]' : 'grid-cols-2'}`}
+          >
+            {galaxy && (
+              <GalaxyMap
+                session={session}
+                selected={selected}
+                onSelect={(systemId) => selectDestination({ systemId, contactId: null })}
+              />
+            )}
+            <LocalSystemMap key={system.id} {...chart} />
+            <PlanetaryMap session={session} {...chart} followShip={!selection} />
+          </div>
         </div>
-      </div>
+      </MapLeads.Provider>
       <MapCourse session={session} system={system} preview={preview} targetId={chart.targetId} />
     </MapDialog>
   );

@@ -17,6 +17,7 @@ import {
 } from '@/features/exploration/planetMarkers';
 import { RETICLE_RADIUS } from '@/features/flight/camera/ContactReticle';
 import { GAME_CONFIG } from '@/features/flight/config';
+import type { FlightSession } from '@/features/flight/FlightSession';
 import { useFlightStore } from '@/stores/flightStore';
 
 type MarkerDistances = readonly { id: string; distance: number }[];
@@ -41,9 +42,11 @@ const labelPlacement =
   'group-data-[edge=right]:right-(--marker-edge-offset) group-data-[edge=right]:-translate-y-1/2 group-data-[edge=right]:text-right';
 
 export const NavigationMarkers = memo(function NavigationMarkers({
+  session,
   ref,
   instruments,
 }: {
+  session: FlightSession;
   ref: Ref<NavigationMarkerView>;
   instruments: RefObject<HTMLDivElement | null>;
 }) {
@@ -60,7 +63,8 @@ export const NavigationMarkers = memo(function NavigationMarkers({
   const instrumentInset = useRef(0);
   useLayoutEffect(() => {
     const panel = instruments.current;
-    const deck = panel?.parentElement;
+    // Absolutely positioned instruments use the flight deck, not their zero-height wrapper.
+    const deck = panel?.offsetParent;
     if (!panel || !deck) return;
     const measure = () => {
       instrumentInset.current = deck.clientHeight - panel.offsetTop;
@@ -127,10 +131,17 @@ export const NavigationMarkers = memo(function NavigationMarkers({
               !locked.edge &&
               Math.abs(marker.x - locked.x) < PLANET_MARKER_SIZE.width &&
               Math.abs(marker.y - locked.y) < PLANET_MARKER_SIZE.height;
-            const showAbove =
-              overlapsLock || marker.y + 72 > viewport.height - instrumentInset.current;
+            const abovePanel = viewport.height - instrumentInset.current;
+            const showAbove = overlapsLock || marker.y + 72 > abovePanel;
+            const missionLabel =
+              session.storyPin?.site.station === marker.id && marker.role === 'selected';
             element.style.setProperty('--marker-label-shift', `${labelX - marker.x}px`);
-            const labelOffset = marker.role === 'suggested' ? '22px' : '40px';
+            const labelOffset =
+              marker.role === 'suggested'
+                ? '22px'
+                : missionLabel && showAbove
+                  ? `${Math.max(40, marker.y - abovePanel + 12)}px`
+                  : '40px';
             element.style.setProperty('--marker-label-top', showAbove ? 'auto' : labelOffset);
             element.style.setProperty('--marker-label-bottom', showAbove ? labelOffset : 'auto');
           }
@@ -149,11 +160,17 @@ export const NavigationMarkers = memo(function NavigationMarkers({
           const aftChanged = element.hasAttribute('data-behind') !== marker.behind;
           element.toggleAttribute('data-behind', marker.behind);
           const newContact = element.dataset.contact !== marker.id;
-          const updateDistance = newContact || lastDistances !== distances;
+          const updateDistance = newContact || roleChanged || lastDistances !== distances;
           if (updateDistance) {
             element.dataset.contact = marker.id;
-            if (name.current && name.current.textContent !== marker.name)
-              name.current.textContent = marker.name;
+            const lead = session.storyPin;
+            const label =
+              lead?.site.station === marker.id && marker.role === 'selected'
+                ? `${lead.emblem} · ${lead.name}`
+                : marker.name;
+            element.toggleAttribute('data-mission', label !== marker.name);
+            if (name.current && name.current.textContent !== label)
+              name.current.textContent = label;
             const metres = distances.find(({ id }) => id === marker.id)?.distance;
             const range = formatDistance(metres ?? marker.surfaceDistance);
             if (distance.current && distance.current.textContent !== range)
@@ -179,7 +196,7 @@ export const NavigationMarkers = memo(function NavigationMarkers({
         lastAutopilotId = autopilotId;
       },
     };
-  }, [slots]);
+  }, [slots, session]);
 
   return (
     <>
@@ -266,7 +283,7 @@ export const NavigationMarkers = memo(function NavigationMarkers({
             </span>
             <span
               style={{ width: PLANET_MARKER_SIZE.width }}
-              className={`absolute text-center [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--color-space)] ${labelPlacement}`}
+              className={`absolute text-center group-data-mission:bg-space/85 [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--color-space)] ${labelPlacement}`}
             >
               <span ref={name} className="block truncate text-[13px]/4 tracking-[0.12em]" />
               <span className="block whitespace-nowrap text-[11px]/3 tracking-wide">

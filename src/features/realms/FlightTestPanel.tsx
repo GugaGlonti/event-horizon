@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { StoryLaboratory } from '@/features/story/StoryLaboratory';
 import { useCombatStore } from '@/stores/combatStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { InspectionControls, ScenarioControls, type ScenarioProps } from './ScenarioControls';
@@ -158,6 +159,8 @@ export function FlightTestPanel({
   destroyed = false,
 }: FlightTestSetup & { session: FlightSession; destroyed?: boolean }) {
   if (!session.developerTools || !session.scenario) return null;
+  if (import.meta.env.DEV && session.storyMission && !destroyed)
+    return <StoryLaboratory session={session} onScenario={onScenario} />;
   return (
     <TestRealmPanel
       title={session.realm.metadata.name}

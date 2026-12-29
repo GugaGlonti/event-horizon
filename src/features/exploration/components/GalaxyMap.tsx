@@ -6,6 +6,7 @@ import type { StarSystemDefinition } from '@/engine/world/worldTypes';
 import { MapHeading } from '@/features/exploration/components/MapHeading';
 import { GALAXY_CHART_VIEW_BOX, galaxyChartRoute } from '@/features/exploration/hyperspaceLane';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { LeadCount } from '@/features/story/MissionContacts';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { crewLocation } from '../mapContacts';
 import { CapitalName } from './CapitalName';
@@ -149,6 +150,7 @@ export function GalaxyMap({
             </svg>
             <span className="pointer-events-none absolute top-full mt-0.5 whitespace-nowrap bg-console/85 px-0.5 text-[10px] tracking-wide text-phosphor in-aria-pressed:text-instrument xl:text-[11px]">
               {system.name}
+              <LeadCount system={system.id} />
             </span>
             {crewBySystem.get(system.id) && <MapCrew placement="galaxy" />}
           </button>

@@ -127,9 +127,12 @@ export function PlanetMarkersProjection({
     markers.length = 0;
     if (candidate) markers.push(candidate);
     if (mode === 'travel') {
+      const id = navigation.targetId;
+      const lead = id && id === session.storyPin?.site.station ? world.positions.get(id) : null;
+      const occluded = lead && id && !reticle.visible(id, lead, world);
       markers.push(
         ...projector.sample(world, session.position, camera, origin, size, {
-          selectedId: candidate?.id === navigation.targetId ? null : navigation.targetId,
+          selectedId: occluded || candidate?.id === id ? null : id,
           suggestedId: null,
           showNearby: false,
           instrumentInset: inset,

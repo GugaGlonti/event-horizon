@@ -17,6 +17,7 @@ import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { sublightBoostFraction } from '@/engine/simulation/config';
 import { BoardingHud } from '@/features/characters/BoardingHud';
 import { CrewRadioHud } from '@/features/characters/CrewRadioHud';
+import { SpokenCaption } from '@/features/characters/SpokenCaption';
 import { CombatHud } from '@/features/combat/components/CombatHud';
 import { HyperspaceLaneMap } from '@/features/exploration/components/HyperspaceLaneMap';
 import { HyperspaceStatus } from '@/features/exploration/components/HyperspaceStatus';
@@ -434,6 +435,7 @@ export function FlightHud({
   );
   const deployed = fleet.profile ? activeShip(fleet.profile) : null;
   const deployedModel = session.currentModel;
+  const hail = useSyncExternalStore(session.missionRadio.subscribe, session.missionRadio.snapshot);
   const message = useSyncExternalStore(session.comms.subscribe, session.comms.notice);
   useFlightCursor(
     flightView,
@@ -466,6 +468,22 @@ export function FlightHud({
   const radio =
     session.radioView && !pauseMenuOpen && !mapOpen && ready && !busy ? (
       <CrewRadioHud session={session} view={session.radioView} />
+    ) : hail && ready && !busy && !pauseMenuOpen && !mapOpen && message?.kind !== 'warning' ? (
+      <aside
+        aria-label="Mission radio"
+        className="pointer-events-none border-l-2 border-instrument bg-space/95 p-3"
+      >
+        <SpokenCaption
+          key={hail.cue.serial}
+          face={hail.line.speaker}
+          line={hail.line}
+          cue={hail.cue}
+          radio
+          passive
+          revealed={false}
+          onReveal={() => {}}
+        />
+      </aside>
     ) : null;
   const standaloneRadio = radio && (
     <div className="absolute inset-x-6 bottom-4 z-10 mx-auto max-w-4xl">{radio}</div>
@@ -777,7 +795,9 @@ export function FlightHud({
               modeLabel={modeLabel}
             />
           </div>
-          {!busy && <NavigationMarkers ref={markersRef} instruments={instruments} />}
+          {!busy && (
+            <NavigationMarkers session={session} ref={markersRef} instruments={instruments} />
+          )}
         </div>
       )}
       {showGuidance && (

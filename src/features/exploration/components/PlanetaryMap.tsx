@@ -5,6 +5,7 @@ import { bodyRotation, surfaceCoordinates } from '@/engine/planetary/coordinates
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { PortraitName } from '@/features/fleet/Portrait';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { LeadCount } from '@/features/story/MissionContacts';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { type GlobeCenter, globePortraitOffset, surveyBody } from '../globeProjection';
 import { arrivalsCrew, crewLocation } from '../mapContacts';
@@ -183,6 +184,7 @@ export function PlanetaryMap({
                     &nbsp;{location.name}
                   </span>
                 )}
+                {location.spaceport && <LeadCount system={system.id} place={location.spaceport} />}
                 <span className="text-[11px] text-phosphor-dim">{location.label}</span>
               </span>
               <span className="block text-[11px] uppercase text-phosphor-dim">

@@ -63,6 +63,8 @@ export function MapCourse({
     function confirm(event: KeyboardEvent) {
       if (
         event.key !== 'Enter' ||
+        (event.target instanceof Element &&
+          event.target.closest('[aria-label="Mission contacts"]')) ||
         event.defaultPrevented ||
         event.isComposing ||
         event.altKey ||

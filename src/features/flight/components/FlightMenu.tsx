@@ -90,7 +90,8 @@ export function FlightMenu({
       ? session.realm.metadata.multiplayer &&
         (!session.visit?.access.away || !!session.visit?.shared)
       : id === 'shipyard' || id === 'operations'
-        ? Boolean(fleet.profile) && !session.visit?.access.away
+        ? Boolean(fleet.profile) &&
+          (!session.visit?.access.away || (id === 'operations' && !fleet.online))
         : id !== 'lab' || !!laboratory,
   );
   const [chosenTab, setActiveTab] = useState<(typeof menuTabs)[number][0]>('flight');

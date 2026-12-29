@@ -14,8 +14,11 @@ export function useFlightFocus(viewport: RefObject<HTMLElement | null>) {
         return;
       const root = viewport.current;
       if (!root) return;
-      const dialog = root.querySelector<HTMLElement>('[aria-modal="true"]');
       const current = document.activeElement;
+      // A local mission briefing opens inside the actor's interaction dialog.
+      const dialog =
+        (root.contains(current) && current?.closest<HTMLElement>('[aria-modal="true"]')) ||
+        root.querySelector<HTMLElement>('[aria-modal="true"]');
       // FlightSession owns Tab when piloting, including after a click on the canvas.
       if (!dialog && (current === root || !root.contains(current))) return;
       const panel = dialog ?? root;

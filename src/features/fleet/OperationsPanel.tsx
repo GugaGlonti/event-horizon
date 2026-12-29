@@ -18,6 +18,7 @@ import { commodities, deliveryRequirement, destination, quote } from '@/engine/f
 import type { FleetProfile } from '@/engine/fleet/fleetTypes';
 import { activeShip, fitFor, fitStats } from '@/engine/fleet/shipFit';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { StoryJournal } from '@/features/story/StoryJournal';
 import { useRadio } from '@/stores/radioStore';
 import { Insignia } from './Insignia';
 import { type Mood, moods, Portrait, PortraitName } from './Portrait';
@@ -27,7 +28,7 @@ import { ServiceDesk } from './ServiceDesk';
 const OfflineFitting = lazy(async () => ({
   default: (await import('@/features/characters/OfflineFitting')).OfflineFitting,
 }));
-const panes = ['Pilot', 'Contracts', 'Exchange', 'Task force', 'Squadron'] as const;
+const panes = ['Pilot', 'Contracts', 'Story', 'Exchange', 'Task force', 'Squadron'] as const;
 const field =
   'bg-space border border-line p-2 text-sm text-phosphor w-full focus-visible:outline-focus';
 const row = 'flex flex-wrap gap-2 items-center';
@@ -199,7 +200,9 @@ function Contracts({ session, profile }: Props) {
   const unavailable = travel && !session.exploration.systems.some((s) => s.id === goal);
   const requiresPickup = selected === 'rescue' && (berth !== carrier || c.evacuation !== system);
   const requiresPort = selected === 'courier' && (!berth || berth === carrier);
-  const locked = requiresPickup || requiresPort || (selected === 'assault' && !c.victories);
+  const storyJob = session.fleet.story?.active;
+  const locked =
+    !!storyJob || requiresPickup || requiresPort || (selected === 'assault' && !c.victories);
   return (
     <div className={grid}>
       <div>
@@ -273,6 +276,9 @@ function Contracts({ session, profile }: Props) {
           <p>Interstellar contracts require Main.</p>
         ) : (
           <>
+            {storyJob && (
+              <p className="text-instrument">Finish or abandon the active job in Story first.</p>
+            )}
             {requiresPort && <p>Land at a permanent port to collect vaccines.</p>}
             <Button
               primary
@@ -530,17 +536,23 @@ export function OperationsPanel({ session }: { session: FlightSession }) {
     session.fleet.getSnapshot,
   );
   const directory = useRadio((s) => s.directory);
-  const [pane, choose] = useState<(typeof panes)[number]>('Pilot');
+  const [pane, choose] = useState<(typeof panes)[number]>(
+    session.visit?.access.away ? 'Story' : 'Pilot',
+  );
   if (!profile) return null;
   const props = { session, profile };
   return (
     <div className="space-y-4 text-xs leading-5 normal-case">
       <div className={row}>
-        {panes.map((key) => (
-          <Button variant="hud" aria-pressed={key === pane} key={key} onClick={() => choose(key)}>
-            {key}
-          </Button>
-        ))}
+        {panes
+          .filter((key) =>
+            session.visit?.access.away ? key === 'Story' : !online || key !== 'Story',
+          )
+          .map((key) => (
+            <Button variant="hud" aria-pressed={key === pane} key={key} onClick={() => choose(key)}>
+              {key}
+            </Button>
+          ))}
         <span className="ml-auto text-instrument uppercase">
           {online ? 'Live' : 'Solo'} / {profile.credits.toLocaleString('en-US')} CR
         </span>
@@ -554,7 +566,9 @@ export function OperationsPanel({ session }: { session: FlightSession }) {
           {pending ? 'Transmitting…' : message}
         </span>
       </div>
-      {pane === 'Pilot' ? (
+      {pane === 'Story' ? (
+        <StoryJournal session={session} />
+      ) : pane === 'Pilot' ? (
         <Pilot {...props} />
       ) : pane === 'Contracts' ? (
         <Contracts {...props} />
