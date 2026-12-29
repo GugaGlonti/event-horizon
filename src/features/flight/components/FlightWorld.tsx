@@ -201,7 +201,11 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       previous.apply(this, args);
       const [gl, , eye] = args;
       view.prepareTerrain(eye);
-      if (gl.getRenderTarget() || eye !== camera) return view.invalidate();
+      if (
+        (gl.getRenderTarget() && gl.getRenderTarget() !== session.direction?.view.targetBuffer) ||
+        eye !== camera
+      )
+        return view.invalidate();
       const skip =
         session.exploration.jump.coverage >= 1
           ? 'tunnel'
@@ -539,10 +543,12 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         camera.updateProjectionMatrix();
       }
       if (walking) {
-        if (camera.fov !== 51) {
-          camera.fov = 51;
+        const lens = session.direction?.directing ? session.direction.view.fov : 51;
+        if (camera.fov !== lens) {
+          camera.fov = lens;
           camera.updateProjectionMatrix();
         }
+        if (session.direction) session.direction.renderedFov = camera.fov;
       } else if (
         import.meta.env.DEV &&
         session.developerTools &&
@@ -586,7 +592,10 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
           camera.fov = inspection.fov;
           camera.updateProjectionMatrix();
         }
-      } else cameraController.update(camera, session, cameraMode, dt, reducedMotion);
+      } else {
+        const mode = cameraMode === 'chase' ? (session.travelView ?? cameraMode) : cameraMode;
+        cameraController.update(camera, session, mode, dt, reducedMotion);
+      }
       if (cockpit.current) {
         cockpit.current.visible =
           cameraMode === 'cockpit' && !walking && !session.inspection && !player.health.destroyed;

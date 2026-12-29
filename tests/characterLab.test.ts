@@ -43,6 +43,7 @@ import {
   lineups,
   wholeLineupLayout,
 } from '@/features/characters/characterLineups';
+import { SpeechCue } from '@/features/characters/DialogueAudio';
 import { headroom, inspectFit } from '@/features/characters/fitReview';
 import { cockpitMask, dressPilot, standard } from '@/features/characters/pilotAppearance';
 import { portraitFrame } from '@/features/characters/portraitFrame';
@@ -773,6 +774,43 @@ describe('canine animation transitions', () => {
       rig.dispose();
     }
   });
+
+  it.each(['pip', 'socket', 'juniper'] as const)(
+    'animates %s speech independently from planted feet',
+    async (id) => {
+      const rig = crewRig(await load(`crew-${id}`), id === 'pip', id);
+      const jaw = rig?.scene.getObjectByName('Jaw');
+      const foot = rig?.scene.getObjectByName(id === 'juniper' ? 'FootL' : 'ForePawL');
+      if (!rig || !jaw || !foot) throw Error('Missing facial or support bone');
+      try {
+        const cue = new SpeechCue(
+          { id: 'line', text: 'I get a clean signal in here.', mood: 'neutral' },
+          1,
+          'lounge',
+        );
+        cue.finish(true);
+        const elapsed = vi.spyOn(cue, 'elapsed', 'get');
+        const angles: number[] = [];
+        const contact = new Vector3();
+        for (let i = 0; i < 30; i++) {
+          elapsed.mockReturnValue(i / 30);
+          rig.update(i / 30, 1 / 30, true, false, false, 0, 0, cue, 0.1);
+          angles.push(jaw.rotation.x);
+          const point = foot.getWorldPosition(new Vector3());
+          if (!i) contact.copy(point);
+          expect(point.distanceTo(contact)).toBeLessThan(0.01);
+        }
+        expect(Math.max(...angles) - Math.min(...angles)).toBeGreaterThan(0.03);
+        if (id === 'juniper') {
+          expect(Math.abs(contact.x)).toBeLessThan(0.32);
+          expect(Math.abs(contact.z)).toBeLessThan(0.12);
+          expect(Math.abs(contact.y)).toBeLessThan(0.04);
+        }
+      } finally {
+        rig.dispose();
+      }
+    },
+  );
 
   it('keeps an interrupted reply continuous when dialogue closes', async () => {
     const rig = crewRig(await load('crew-pip'), true);

@@ -164,6 +164,7 @@ export function SystemScene({ session }: { session: FlightSession }) {
   // Owned by this system scene, independent of the renderer shared by the
   // outgoing scene, the tunnel, the walking camera and the inspection pass.
   const exposure = useRef(1);
+  const lastShot = useRef('');
   useFrame(({ gl, scene, camera }, dt) => {
     generation.publishMetrics();
     const worldLight = 1 - session.exploration.jump.coverage;
@@ -215,7 +216,13 @@ export function SystemScene({ session }: { session: FlightSession }) {
     const bodyCenter = bodyId ? world.positions.get(bodyId) : null;
     const localAir = localBody?.atmosphere;
     const density = localAir ? (inspection?.density ?? readout.density) : 0;
-    const step = useFlightStore.getState().phase === 'paused' ? 0 : Math.min(0.1, dt);
+    const shot = session.direction?.view.shot ?? '';
+    const cut = shot !== lastShot.current && !session.direction?.view.blending;
+    lastShot.current = shot;
+    const step =
+      session.direction?.paused || useFlightStore.getState().phase === 'paused'
+        ? 0
+        : Math.min(0.1, dt);
     atmosphereBlend.current =
       density > 0 ? advanceBlend(atmosphereBlend.current, Math.sqrt(density), step, 0.65) : 0;
     const elevation = sky.solarElevation ?? 90;
@@ -327,7 +334,7 @@ export function SystemScene({ session }: { session: FlightSession }) {
         : 0;
     // The tunnel has its own pulse. Fade out the source gain under the mask
     // and begin at neutral on the first covered destination frame.
-    if (worldLight <= 0) exposure.current = 1;
+    if (cut || worldLight <= 0) exposure.current = 1;
     else if (worldLight === 1) exposure.current = adaptExposure(exposure.current, darkness, step);
     const locked = import.meta.env.DEV && (field?.fixedExposure.value || field?.uLightView.value);
     gl.toneMappingExposure = locked ? 1 : 1 + (exposure.current - 1) * worldLight;
@@ -337,8 +344,11 @@ export function SystemScene({ session }: { session: FlightSession }) {
         .lerp(sunset, (1 - smoothLod(0, 23, Math.abs(elevation))) * atmosphereBlend.current * 0.78);
     if (field && light.current) field.uStarColor.value.copy(light.current.color);
     const targetFog = localExtinction(density, air.storm, air.shade, shelter) * worldLight;
-    fog.density =
-      targetFog > 0 ? fog.density + (targetFog - fog.density) * -Math.expm1(-step * 5) : 0;
+    fog.density = cut
+      ? targetFog
+      : targetFog > 0
+        ? fog.density + (targetFog - fog.density) * -Math.expm1(-step * 5)
+        : 0;
     if (!density || !worldLight) fog.color.setScalar(0);
     if (import.meta.env.DEV) {
       renderDiagnostics.starIntensity = field?.uStarIntensity.value ?? 0;

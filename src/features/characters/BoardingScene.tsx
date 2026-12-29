@@ -22,6 +22,8 @@ import { portPose } from '@/engine/stations/stationGeometry';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { useProductionAsset } from '@/features/assets/useProductionAsset';
 import type { FlightSession } from '@/features/flight/FlightSession';
+import { SceneEffects } from '@/features/story/SceneEffects';
+import { bindRig } from '@/features/story/sceneView';
 import { useFlightStore } from '@/stores/flightStore';
 import { SeatCradle, TestBarrier } from './BoardingEquipment';
 import { canopyPanel, prepareCanopy } from './boardingCanopy';
@@ -63,6 +65,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
           ? { ...standard, ...look, coat: 'Cinnamon', ears: 'Short' }
           : look,
         light,
+        visit.access.pilot.scale,
       );
     } catch {
       return null;
@@ -78,6 +81,10 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
       suit.current = null;
     };
   }, [pilot, look, visit]);
+  useLayoutEffect(() => {
+    if (pilot && state.status === 'ready')
+      return session.direction?.bind('pilot', bindRig(pilot.scene, state.asset.gltf.animations));
+  }, [session, pilot, state]);
   const mask = useMemo(() => (pilot ? cockpitMask(pilot.scene) : null), [pilot]);
   useEffect(
     () => () => {
@@ -139,7 +146,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
     }),
     [visit],
   );
-  useFrame(({ camera }, dt) => {
+  useFrame(({ camera, size }, dt) => {
     if (
       !root.current ||
       !deck.current ||
@@ -231,7 +238,12 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
     suit.current?.update(access.away ? visit.outdoors?.pilot.suit : undefined);
     actor.visible = access.away || inside || !!owner?.visible;
     if (seat.current.parent) seat.current.parent.visible = inside || !!owner?.visible;
+    const scale = access.pilot.scale;
+    actor.scale.setScalar(scale);
+    seat.current.scale.setScalar(scale);
+    shade.current.scale.setScalar(scale);
     actor.position.copy(p.position);
+    actor.position.x += session.direction?.view.blocking?.pilot ?? 0;
     actor.rotation.set(p.incline, p.yaw, p.bank, 'YXZ');
     barrier.current.visible = visit.obstructed;
     const approach = access.approach;
@@ -243,13 +255,32 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
       shade.current.position.y = (pose.groundRun ? p.position.y : approach.floorY) + 0.014;
       shade.current.rotation.set(0, p.yaw, 0);
     }
-    if (walker) pilot?.update(view.walk, actor.quaternion, reduced);
+    const direction = session.direction;
+    direction?.view.rigs.pilot?.restore();
+    if (walker)
+      pilot?.update(
+        view.walk,
+        actor.quaternion,
+        direction?.directing ? direction.view.reduced : reduced,
+        undefined,
+        false,
+        false,
+        direction?.directing ? direction.time / 120 : undefined,
+      );
     else pilot?.ride(pose, reduced ? 0 : session.renderWorld.time);
     if (!access.away) return;
     const { walkingCamera, point } = view;
     const { eye, target } = walkingCamera;
     const subject = visit.focus?.target;
-    if (subject) {
+    if (direction?.directing) {
+      const shot = direction.view;
+      eye.copy(shot.eye);
+      target.copy(shot.target);
+      const pose = shot.pose.pilot;
+      if (pose) shot.rigs.pilot?.look(pose, Math.min(1, (direction.time - pose.at) / 18));
+      if (direction.speaker && session.speech.current?.path.space === 'lounge')
+        session.speech.current?.path.place(direction.speaker, p.position, eye, target, scale);
+    } else if (subject) {
       const { x, z } = subject.body.center;
       if (subject.id === 'receiver' || subject.id === 'log') {
         const shift = visit.station?.entrance === 'pad-1' ? 50 : -50;
@@ -268,6 +299,12 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
       } else if (subject.verb === 'read') {
         target.set(x - 1, p.position.y + 0.93, z);
         eye.set(x - 1.4, p.position.y + 1.6, z + 4.4);
+      } else if (visit.station?.cast && subject.verb === 'talk') {
+        visit.station.cast.frame(subject, p.position, scale, eye, target);
+        // Keep the lowered beak above the fixed-height briefing on short windows.
+        if (subject.id === 'juniper')
+          target.y -= Math.min(0.08, Math.max(0, 768 - size.height) * 0.0006);
+        session.speech.current?.path.place(subject, p.position, eye, target, scale);
       } else {
         const pip = subject.id === 'pip';
         target.set(x - 0.1, p.position.y + subject.height - 0.23, z);
@@ -284,7 +321,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         visit.outdoors?.roaming &&
         visit.outdoors.current().city?.transit?.aboard(view.walk.position);
       const inLift = visit.station?.mantaLifts?.aboard(view.walk.position);
-      walkingCamera.track(view.walk, reduced, dt, view.walk.position.y, 1, aboard || inLift);
+      walkingCamera.track(view.walk, reduced, dt, view.walk.position.y, scale, aboard || inLift);
     } else {
       target.copy(p.position);
       target.y += 0.43;
@@ -387,6 +424,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         {visit.outdoors && <SeatCradle seat={seat} layout={layout} />}
         {visit.station && (
           <>
+            {session.direction && <SceneEffects direction={session.direction} />}
             <StationCrew session={session} visit={visit} reduced={reduced} attempt={attempt} />
             <ConcourseScene site={visit.station} local />
             {roamingResidentsEnabled && state.status === 'ready' && (
