@@ -41,7 +41,7 @@ import {
   terrainSplitKeys,
 } from '@/engine/planetary/terrainLod';
 import { FlightLightingContext } from '@/engine/rendering/flightLighting';
-import { deckInputs } from '@/engine/rendering/indirectShader';
+import { planetCoverInputs } from '@/engine/rendering/planetCover';
 import { PLANET_SURFACE_ORDER, planetSurfaceStencil } from '@/engine/rendering/planetDepth';
 import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
 import { advanceBlend, focalPixels, smoothLod } from '@/engine/rendering/renderLod';
@@ -61,7 +61,13 @@ import { weatherBands } from './cloudPolicy';
 import type { PlanetGeneration } from './PlanetGeneration';
 import { surfacePatterns } from './regionalSurface';
 import { sampleStarlight, stellarUniforms } from './stellarLighting';
-import { createTerrainDetail, terrainFragment, terrainVertex } from './terrainMaterial';
+import { beyondSeaHorizon, patchTangent } from './terrainHorizon';
+import {
+  createTerrainDetail,
+  setTerrainDraw,
+  terrainFragment,
+  terrainVertex,
+} from './terrainMaterial';
 import { useRegionalMap } from './useRegionalMap';
 import { useTerrainBrush } from './useTerrainBrush';
 import { valleyMistUniforms } from './valleyMist';
@@ -74,6 +80,7 @@ interface CachedPatch {
   positions: Float32Array<ArrayBuffer>;
   release: () => void;
   coarseBounds: Sphere | undefined;
+  coarseTangent: number;
   edgeSignature: string;
 }
 export const terrainMetrics = { patches: 0, cache: 0, generationMs: 0, maxGenerationMs: 0 };
@@ -98,13 +105,12 @@ function Patch({
       material={material}
       dispose={null}
       onBeforeRender={() => {
-        if (material.uniforms.uInlay) material.uniforms.uInlay.value = 0;
-        if (material.uniforms.uMorph)
-          material.uniforms.uMorph.value = coverage.morph(entry.patch, performance.now());
-        if (material.uniforms.uPatchDepth) material.uniforms.uPatchDepth.value = entry.patch.level;
-        if (material.uniforms.uTerrainWeight)
-          material.uniforms.uTerrainWeight.value = weight.current;
-        material.uniformsNeedUpdate = true;
+        setTerrainDraw(
+          material,
+          coverage.morph(entry.patch, performance.now()),
+          weight.current,
+          entry.patch.level,
+        );
       }}
     />
   );
@@ -131,6 +137,8 @@ export function PlanetTerrain({
   star: CelestialDefinition | undefined;
 }) {
   const inspection = useContext(SurfaceInspectionContext);
+  const sea = body.ocean ? body.radius + body.ocean.level : 0;
+  const eyeAxis = useMemo(() => new Vector3(), []);
   const viewerLight = useContext(FlightLightingContext);
   const system = session.renderWorld.definition;
   const aprons = useMemo(() => apronCoverage(system, body), [system, body]);
@@ -180,7 +188,7 @@ export function PlanetTerrain({
         fragmentShader: terrainFragment,
         uniforms: {
           ...shadowInputs(viewerLight ?? undefined),
-          ...deckInputs(viewerLight ?? undefined),
+          ...(viewerLight?.planetCover.uniforms ?? planetCoverInputs()),
           ...region.uniforms,
           ...(field
             ? {
@@ -196,6 +204,7 @@ export function PlanetTerrain({
           uApronActive: { value: false },
           uAerial: { value: 0 },
           uLandRelief: { value: body.terrain?.relief ?? 1 },
+          uOceanRadius: { value: sea },
           uSeaLevel: { value: body.ocean?.level ?? -10000 },
           uPatchDepth: { value: 0 },
           uTerrainWeight: { value: 1 },
@@ -239,6 +248,7 @@ export function PlanetTerrain({
       }),
     [
       body,
+      sea,
       field,
       viewerLight,
       region.uniforms,
@@ -277,19 +287,22 @@ export function PlanetTerrain({
     let lastLeaves: CachedPatch[] = [];
     const failures = new Map<string, number>();
     const add = (patch: TerrainPatch) => {
-      desired.set(patchKey(patch), patch);
+      const key = patchKey(patch);
+      if (desired.has(key)) return;
+      desired.set(key, patch);
       if (patch.level > 0) add(terrainParent(patch));
     };
     const pump = () => {
       if (disposed || busy || completed.size >= 4) return;
-      const next = [...desired.values()]
-        .filter(
-          (p) =>
-            !cache.has(patchKey(p)) &&
-            !completed.has(patchKey(p)) &&
-            (failures.get(patchKey(p)) ?? 0) < 2,
-        )
-        .sort((a, b) => a.level - b.level)[0];
+      // Preserve the coarsest-first order and stable ties without building
+      // and sorting a fresh request list on every frame.
+      let next: TerrainPatch | undefined;
+      for (const [key, candidate] of desired) {
+        if (next && candidate.level >= next.level) continue;
+        if (cache.has(key) || completed.has(key) || (failures.get(key) ?? 0) >= 2) continue;
+        next = candidate;
+        if (candidate.level === 0) break;
+      }
       if (next) {
         busy = true;
         runningKey = patchKey(next);
@@ -392,10 +405,18 @@ export function PlanetTerrain({
             sample.fromArray(data.coarse, i).distanceTo(bounds.center),
           );
       }
+      const anchor = new LogicalVector().fromArray(data.anchor);
+      const coarseTangent = sea ? patchTangent(anchor, data.coarse, sea) : 0;
+      if (sea)
+        geometry.userData.tangent = Math.max(
+          coarseTangent,
+          patchTangent(anchor, data.positions, sea),
+        );
       cache.set(patchKey(patch), {
         patch,
         geometry,
-        anchor: new LogicalVector().fromArray(data.anchor),
+        anchor,
+        coarseTangent,
         positions: data.positions,
         release,
         coarseBounds: bounds?.clone(),
@@ -415,7 +436,9 @@ export function PlanetTerrain({
         receive(patch, data, ms);
         if (++uploads === budget || performance.now() - start > 1.1) break;
       }
-      pump();
+      // The scheduler pumps on selection and completion. An idle frame
+      // cannot make another request eligible unless it freed a queue slot.
+      if (uploads) pump();
     };
     const interval = setInterval(() => {
       desired.clear();
@@ -457,6 +480,11 @@ export function PlanetTerrain({
               sources,
             );
             position.needsUpdate = true;
+            if (sea)
+              entry.geometry.userData.tangent = Math.max(
+                entry.coarseTangent,
+                patchTangent(entry.anchor, position.array, sea),
+              );
             entry.geometry.computeBoundingSphere();
             if (entry.coarseBounds) entry.geometry.boundingSphere?.union(entry.coarseBounds);
           }
@@ -500,7 +528,7 @@ export function PlanetTerrain({
       renderDiagnostics.terrainDepth = renderDiagnostics.terrainTransitions = 0;
       terrainMetrics.patches = terrainMetrics.cache = terrainMetrics.generationMs = 0;
     };
-  }, [body, cache, coverage, generation, weight, inspection, viewerLight]);
+  }, [body, cache, coverage, generation, weight, inspection, viewerLight, sea]);
   useEffect(() => () => material.dispose(), [material]);
   useEffect(() => {
     if (material.uniforms.uTerrainMap) material.uniforms.uTerrainMap.value = atlas;
@@ -554,17 +582,42 @@ export function PlanetTerrain({
         onReady();
       }
     }
-    const inner = body.radius * 0.987;
+    const inner = sea || body.radius * 0.987;
+    eyeAxis.copy(scratch.localEye).normalize();
     const limb = Math.sqrt(Math.max(0, 1 - (inner / Math.max(distance, inner)) ** 2));
     const surface = body.radius + (body.terrain?.relief ?? 0);
     const innerHorizon = inner ** 2 / Math.max(distance, inner);
+    const profile = import.meta.env.DEV ? renderDiagnostics.profile : null;
+    const selectionStart = profile ? performance.now() : 0;
     group.visible = weight.current > 0;
     for (const child of group.children) {
-      const bound = (child as Mesh).geometry.boundingSphere?.radius ?? body.radius;
+      const geometry = (child as Mesh).geometry;
+      const bounds = geometry.boundingSphere;
+      const tangent: number | undefined = geometry.userData.tangent;
+      if (sea) {
+        child.visible =
+          distance <= sea + 2 ||
+          !bounds ||
+          tangent === undefined ||
+          (tangent > 0 &&
+            !beyondSeaHorizon(
+              eyeAxis,
+              child.position,
+              bounds.center,
+              bounds.radius,
+              tangent,
+              innerHorizon,
+              limb,
+            ));
+        profile?.visibility(group.visible && child.visible);
+        continue;
+      }
+      const bound = bounds?.radius ?? body.radius;
       const horizon =
         innerHorizon - Math.sqrt(Math.max(0, (surface + bound) ** 2 - inner ** 2)) * limb;
       child.visible =
         distance <= inner || scratch.localEye.dot(child.position) / distance + bound >= horizon;
+      profile?.visibility(group.visible && child.visible);
     }
     elapsed.current += dt;
     if (elapsed.current >= 0.15) {
@@ -609,6 +662,7 @@ export function PlanetTerrain({
         });
       }
     }
+    profile?.time('terrain', performance.now() - selectionStart);
     if (star) sampleStarlight(world, star, center, body, lighting);
     const localLight = material.uniforms.uLocalLight;
     const strength = material.uniforms.uMapStrength;

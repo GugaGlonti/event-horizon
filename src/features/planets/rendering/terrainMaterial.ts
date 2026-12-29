@@ -4,10 +4,11 @@ import {
   LinearMipmapLinearFilter,
   RepeatWrapping,
   RGBAFormat,
+  type ShaderMaterial,
 } from 'three';
 import { seededRandom } from '@/engine/planetary/seededRandom';
 import { surfaceNoise } from '@/engine/planetary/surfaceNoise';
-import { deckOcclusion } from '@/engine/rendering/indirectShader';
+import { planetOcclusion } from '@/engine/rendering/planetCover';
 import { lodDither } from '@/engine/rendering/renderLod';
 import { starShadowGLSL } from '@/engine/rendering/starShadow';
 import { aerialMaterial } from './aerialMaterial';
@@ -16,6 +17,36 @@ import { celestialNoise } from './celestialNoise';
 import { urbanIrradiance } from './cityGlow';
 import { stellarShadow } from './stellarLighting';
 import { stormField } from './stormField';
+
+// Three refreshes uniforms on the first draw and on every material switch.
+// For consecutive patches, force a second upload only when a per-draw
+// value changes. Depth is only consumed by the LOD inspection view.
+export function setTerrainDraw(
+  material: ShaderMaterial,
+  morph: number,
+  weight: number,
+  depth: number,
+  inlay = 0,
+) {
+  const { uMorph, uTerrainWeight, uPatchDepth, uEnvironmentDebug, uInlay } = material.uniforms;
+  if (uMorph && uMorph.value !== morph) {
+    uMorph.value = morph;
+    material.uniformsNeedUpdate = true;
+  }
+  if (uTerrainWeight && uTerrainWeight.value !== weight) {
+    uTerrainWeight.value = weight;
+    material.uniformsNeedUpdate = true;
+  }
+  if (uPatchDepth && uEnvironmentDebug?.value > 2.5 && uPatchDepth.value !== depth) {
+    uPatchDepth.value = depth;
+    material.uniformsNeedUpdate = true;
+  }
+  if (uInlay && uInlay.value !== inlay) {
+    uInlay.value = inlay;
+    material.uniformsNeedUpdate = true;
+  }
+}
+
 export function createTerrainDetail() {
   const size = 128,
     pixels = new Uint8Array(size * size * 4);
@@ -153,12 +184,13 @@ export const terrainFragment = /* glsl */ `
 #include <logdepthbuf_pars_fragment>
 ${starShadowGLSL}
 uniform float uEnvironmentDebug,uTerrainWeight,uPatchDepth;
-${deckOcclusion}
+${planetOcclusion}
 uniform bool uApronActive;
 uniform mat4 uApron;
 ${lodDither}
 uniform vec3 uLight,uVegetation,uForestTone,uShade,uStone,uSediment,uFrozen,uStarlight;
-uniform float uRadius,uSeed,uDetailQuality,uSeaLevel;
+uniform float uRadius,uSeed,uDetailQuality,uSeaLevel,uOceanRadius;
+uniform vec3 uAirEye;
 uniform vec3 uShipCenter,uShipRight,uShipForward;
 uniform float uShipContact,uGlowForest;
 uniform vec2 uFlightLamps;
@@ -223,7 +255,14 @@ vec3 microNormal(vec3 normal, float height, vec3 dx, vec3 dy) {
 
 void main(){
   #include <logdepthbuf_fragment>
-  if (behindDeck(vPosition-cameraPosition)) discard;
+  if (behindPlanetCover(vPosition-cameraPosition)) discard;
+  // Test actual interpolated positions, including morph and edge stitching.
+  // The analytical ocean is opaque. Leave the shoreline and submerged eyes
+  // to the normal depth test.
+  if (uOceanRadius>0. && length(uAirEye)*uRadius>uOceanRadius+2.) {
+    vec3 radialPosition=uAirEye*uRadius+(vPosition-cameraPosition);
+    if(length(radialPosition)<uOceanRadius-2.) discard;
+  }
   if (uApronActive && all(lessThan(abs((uApron * vec4(vPosition,1.)).xyz),vec3(1.)))) discard;
   if (uTerrainWeight < 1. && lodNoise() >= uTerrainWeight) discard;
   vec3 normal=normalize(vNormal),up=normalize(vRadial);

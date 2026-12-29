@@ -22,7 +22,7 @@ import { weatherPhase } from '@/engine/planetary/environment';
 import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
 import { inlandLakes } from '@/engine/planetary/inlandWater';
 import { FlightLightingContext } from '@/engine/rendering/flightLighting';
-import { deckInputs } from '@/engine/rendering/indirectShader';
+import { planetCoverInputs } from '@/engine/rendering/planetCover';
 import { PLANET_SURFACE_ORDER, planetSurfaceStencil } from '@/engine/rendering/planetDepth';
 import {
   advanceBlend,
@@ -71,6 +71,7 @@ import {
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useRotationEnabled } from '@/hooks/useRotationEnabled';
 import { useSceneStore } from '@/stores/sceneStore';
+import { oceanOcclusion } from '../rendering/terrainHorizon';
 
 export function CelestialBody({
   body,
@@ -103,6 +104,7 @@ export function CelestialBody({
   const reducedMotion = useReducedMotion();
   const surface = useRef<Mesh>(null);
   const surfaceMaterial = useRef<ShaderMaterial>(null);
+  const ocean = useRef<Mesh>(null);
   const oceanMaterial = useRef<ShaderMaterial>(null);
   const lakeMaterials = useRef<(ShaderMaterial | null)[]>([]);
   const riverMaterials = useRef<(ShaderMaterial | null)[]>([]);
@@ -147,10 +149,18 @@ export function CelestialBody({
   );
   const rivers = useMemo(() => riverRibbons(body), [body]);
   const viewer = useContext(FlightLightingContext);
+  useEffect(() => {
+    if (!viewer || !body.ocean || !ocean.current) return;
+    const test = oceanOcclusion(ocean.current, body.radius + body.ocean.level);
+    viewer.visibility.horizons.add(test);
+    return () => {
+      viewer.visibility.horizons.delete(test);
+    };
+  }, [body, viewer]);
   const uniforms = useMemo(
     () => ({
       ...air,
-      ...deckInputs(viewer ?? undefined),
+      ...(viewer?.planetCover.uniforms ?? planetCoverInputs()),
       ...cloudInputs(),
       uWeatherBands: { value: new Vector4() },
       ...mist.uniforms,
@@ -175,6 +185,7 @@ export function CelestialBody({
       ...cityUniforms(body, lights),
       uCloudPaint: { value: new Color(art.cloud) },
       uWaterRadius: { value: 1 + (body.ocean?.level ?? 0) / body.radius },
+      uOpaqueOcean: { value: body.ocean ? 1 + body.ocean.level / body.radius : 0 },
       uSeaRadius: { value: 1 + (body.ocean?.level ?? 0) / body.radius },
       uBodyFromWorld: { value: new Matrix3() },
       uColor: { value: new Color(body.atmosphere?.color ?? '#98abc0') },
@@ -497,7 +508,11 @@ export function CelestialBody({
       )}
       {body.ocean && (
         // Enclose the analytical sphere so curved water stays at the collision datum.
-        <mesh renderOrder={PLANET_SURFACE_ORDER} scale={uniforms.uWaterRadius.value * 1.003}>
+        <mesh
+          ref={ocean}
+          renderOrder={PLANET_SURFACE_ORDER}
+          scale={uniforms.uWaterRadius.value * 1.003}
+        >
           <primitive object={geometry} attach="geometry" />
           <shaderMaterial
             vertexShader={celestialVertex}

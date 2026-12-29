@@ -1,5 +1,6 @@
 import { Color, Vector3 } from 'three';
 import { ENVIRONMENT_ART, environmentArt } from '@/engine/planetary/environmentArt';
+import { planetOcclusion } from '@/engine/rendering/planetCover';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import { stellarShadow } from './stellarLighting';
 import { valleyMist } from './valleyMist';
@@ -128,8 +129,9 @@ export const atmosphereScattering = /* glsl */ `
 export const atmosphereFragment = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   uniform vec3 uLight, uStarlight;
-  varying vec3 vLocal;
-  uniform float uAirSamples,uAurora;
+  varying vec3 vLocal,vWorld;
+  ${planetOcclusion}
+  uniform float uAirSamples,uAurora,uOpaqueOcean;
   uniform mat3 uBodyFromWorld;
   ${stellarShadow}
   uniform vec2 uAnimation;
@@ -140,7 +142,13 @@ export const atmosphereFragment = /* glsl */ `
   }
   void main() {
     #include <logdepthbuf_fragment>
+    if (behindPlanetCover(vWorld-cameraPosition)) discard;
     vec3 ray = normalize(vLocal * (1. + uAirHeight) - uAirEye);
+    // This pass shades the far side of the atmosphere. A ray crossing
+    // the opaque ocean cannot see it. Keep the limb, small distant discs
+    // and near-water views on the original logarithmic depth path.
+    if(uOpaqueOcean>0. && dot(uAirEye,ray)<0. && length(uAirEye)>uOpaqueOcean+.001
+       && length(uAirEye)<5. && length(cross(uAirEye,ray))<uOpaqueOcean*.98) discard;
     vec2 interval = sphereInterval(uAirEye, ray, 1. + uAirHeight);
     float start = max(0., interval.x);
     float span = interval.y - start;
@@ -161,6 +169,9 @@ export const atmosphereFragment = /* glsl */ `
       if(float(i)>=uAirSamples) break;
       // A new endpoint starts with zero length while the sample pattern adjusts.
       float next=airDistance(min(1.,float(i+1)*stepSize),midpoint,span);
+      // Inward and outward rays collapse one half of the integration
+      // interval. A zero-length step adds no scattering or optical depth.
+      if(next==previous) continue;
       float dl=(next-previous)/uAirScale;
       vec3 point=uAirEye+ray*(start+.5*(previous+next));
       float altitude=length(point)-1.;

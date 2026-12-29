@@ -6,6 +6,7 @@ import { describeSurface } from '@/engine/planetary/surfaceDescription';
 import { terrainNormal } from '@/engine/planetary/terrain';
 import { PLANET_SURFACE_ORDER } from '@/engine/rendering/planetDepth';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
+import { setTerrainDraw } from './terrainMaterial';
 import { reserveVisualBytes } from './visualBudget';
 
 // Use the normal terrain shader on the fixed metre grid. The outer row dips
@@ -102,11 +103,7 @@ export function BankSurface({
       material={material}
       dispose={null}
       onBeforeRender={() => {
-        if (material.uniforms.uPatchDepth) material.uniforms.uPatchDepth.value = 16;
-        if (material.uniforms.uTerrainWeight)
-          material.uniforms.uTerrainWeight.value = weight.current;
-        if (material.uniforms.uInlay) material.uniforms.uInlay.value = 1;
-        material.uniformsNeedUpdate = true;
+        setTerrainDraw(material, 1, weight.current, 16, 1);
       }}
     />
   );
