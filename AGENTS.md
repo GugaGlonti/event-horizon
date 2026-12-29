@@ -17,6 +17,29 @@ visual changes, and benchmark performance. Reuse existing realms where appropria
 scenarios available for future regression testing, and maintain strict isolation from the Main
 Universe.
 
+## Shared gameplay architecture
+
+**Fundamental rule for all work.** One game, one simulation, one set of mechanics.
+
+- All gameplay, including missions, free roam and Test Realms, must use the same underlying
+  world, terrain, flight, walking, collision, physics, combat, weapons, damage, AI, boarding
+  and travel systems. Each entity has one simulation owner and advances once per fixed tick.
+  Keep existing multiplayer authority boundaries intact.
+- Missions orchestrate narrative, objectives, cast, choreography, encounter configuration
+  and scripted events. Send commands through shared systems and observe their results.
+  Never implement a second gameplay loop, hit resolver, damage model or world inside a mission.
+  If a capability is missing, extend its shared owner first. Ground combat, crew movement on
+  moving ships and independent gunner stations must work without Mission 01 loaded.
+- Real-time cinematics temporarily direct the actual gameplay entities. Transfer control at
+  simulation boundaries with one input owner and one camera writer. Preserve identity, motion,
+  damage, seats, attachments and world state. Clear stale input and return control seamlessly
+  after playback or skip. On retry, restore the verified checkpoint through the same systems.
+- Isolate saves, attempts and disposable Test Realm data while sharing simulation code.
+  Verify new mechanics in ordinary gameplay and in a mission with matched inputs. Test play,
+  skip, retry and exit before final cinematic production and release. Existing Chapter I
+  shortcuts are migration work tracked in [14.8](docs/milestones/milestone-14.8.md#shared-simulation-integration).
+  Do not extend or copy them.
+
 ## Before changing code
 
 - Inspect existing code, `package.json`, README, and relevant tests before editing.

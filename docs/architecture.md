@@ -1,5 +1,38 @@
 # Architecture and extension guide
 
+## Shared gameplay architecture
+
+Follow the [project rule](../AGENTS.md#shared-gameplay-architecture). Missions configure
+encounters, issue commands and observe the same simulation that runs free roam.
+[Milestone 14](milestones/milestone-14.md#shared-simulation-integration) requires
+paired gameplay and handoff checks before final cinematic production and release.
+
+## Chapter I
+
+**Current prototype only.** The separate session and local combat and travel paths below
+are [required replacements](milestones/milestone-14.8.md#shared-simulation-integration).
+Keep save isolation when integrating the chapter into the normal game session.
+
+The desktop RealmLauncher loads ChapterGame on demand for the offline chapter or a
+matching Story Lab start. Both use a separate chapter session. No FlightSession,
+normal fleet transactions, room or contract endpoints participate. The prototype
+reuses the fixed tick loop, Timeline cue and visible prompt semantics,
+CharacterController, FlightController, navigation validation and production model
+leases. The chapter has its own objective graph, dialogue clock bindings, recovery
+schema and bounded encounters under `engine/fleet/story/chapterOne`. The tracker
+counts role bindings as provisional examples. Read the
+[implementation limits](milestones/milestone-14.8.md) before extending this prototype.
+
+All stage coordinates are local metres. The authored itinerary checks system
+anchors and clear bearings before playback. The destination set is resident from
+the start. Only its rendered frame can release the arrival hold. The stage owns
+its effects, procedural geometry, cloned skeletons and animation mixers. The
+loader releases shared asset leases on teardown. The audio adapter owns one
+gesture-unlocked FlightAudioMix and drops transient sounds on interruption.
+Main writes a versioned chapter slot in local storage. The Story Lab uses a
+different session storage key. Only the furthest checkpoint or the final receipt
+survives a restart. No live transforms or held input are restored.
+
 See [Terrain, growth and foundations](terrain-growth.md) for urban plans, shared support and the terrain inspection replay.
 
 See [galaxy expansion, environments, cities and traffic](galaxy-expansion.md) for the current catalogue,
