@@ -1,4 +1,5 @@
-import { readReport } from './reports';
+import { profileFor, type Report, readReport, type Side } from './reports';
+import { baySegments, type Flight, surfaceSegments } from './trajectory';
 
 // Only reached through the development launcher. The first 13.11.1 capture
 // used a different format and mixed power sources, without paired aggregates.
@@ -34,6 +35,52 @@ export function tracePath(folder: string | undefined, id: string, file: string) 
   const path = `/test-results/13.11/${folder}/${id}/${file}-profile.json`;
   return traces.has(path) ? path : undefined;
 }
+const recordings = new Set(
+  Object.keys(
+    import.meta.glob([
+      '/test-results/13.11/*/{before,after}-frame-surface/docking-lab-surface.json',
+      '/test-results/13.11/*/{before,after}-bay/{in,out}.json',
+    ]),
+  ),
+);
+
+async function readRecording(path: string, signal: AbortSignal): Promise<unknown> {
+  const response = await fetch(path, { signal });
+  if (!response.ok) throw Error('Missing recording');
+  return response.json();
+}
+
+export function trajectorySource(report: Report, flight: Flight, side: Side) {
+  const dir = `/test-results/13.11/${report.folder}`;
+  if (flight === 'surface') {
+    const p = profileFor(report, flight, side);
+    if (!p) return;
+    const positions = `${dir}/${p.id}/docking-lab-surface.json`;
+    const frames = tracePath(report.folder, p.id, p.file);
+    if (!frames || !recordings.has(positions)) return;
+    return {
+      files: [positions, frames],
+      async load(signal: AbortSignal) {
+        const [samples, trace] = await Promise.all([
+          readRecording(positions, signal),
+          readRecording(frames, signal),
+        ]);
+        if (!signal.aborted) return surfaceSegments(report, side, samples, trace);
+      },
+    };
+  }
+  const leg = flight === 'approach' ? 'in' : 'out';
+  const file = `${dir}/${side}-bay/${leg}.json`;
+  const reference = report.crossings?.[`${side}-bay-${leg}`];
+  if (!reference || !recordings.has(file)) return;
+  return {
+    files: [file],
+    async load(signal: AbortSignal) {
+      return baySegments(await readRecording(file, signal), reference);
+    },
+  };
+}
+
 const views: Record<string, string> = {
   approach: 'Port Helios · Approach',
   landed: 'Port Helios · Landed',

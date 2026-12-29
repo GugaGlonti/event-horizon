@@ -46,6 +46,8 @@ const check = z.object({
   longFrames: number,
   worstMs: number,
   profile: profile.optional(),
+  frames: number.optional(),
+  elapsedMs: number.optional(),
   targetsMatch: z.boolean().optional(),
   w: number.optional(),
   h: number.optional(),
@@ -88,6 +90,7 @@ const archive = z.object({
   aggregates: z.record(z.string(), z.object({ before: summary, after: summary })),
   trials: z.record(z.string(), trial),
   invalidPairs: z.array(z.string()).optional(),
+  crossings: z.record(z.string(), z.unknown()).optional(),
 });
 export type Report = z.infer<typeof archive> & { id: string; label: string; folder?: string };
 export type Side = 'before' | 'after';
