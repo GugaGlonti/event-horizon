@@ -86,8 +86,10 @@ const views: Record<string, string> = {
   landed: 'Port Helios · Landed',
   'helios-steady': 'Port Helios · Skyline',
   helios: 'Port Helios · City',
+  'helios-matched': 'Port Helios · Matched city',
   arrivals: 'Port Helios · Arrivals',
   solara: 'Solara Orbital · Exterior',
+  alignment: 'Solara Orbital · Docking alignment',
   gallery: 'Solara Orbital · Gallery',
   pad: 'Landed P-8',
 };

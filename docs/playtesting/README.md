@@ -95,13 +95,13 @@ mismatched recordings stay unavailable. No flight, capture or benchmark command 
 
 Use the development URL with `realm=performance` and the following parameters.
 
-| Parameter | Values |
-| --- | --- |
-| `trajectory` | `surface`, `approach`, `takeoff` |
-| `perfReport` | Report ID, such as `13.11.2-review` |
-| `perfSide` | `before` or `after` |
+| Parameter    | Values                                                                             |
+| ------------ | ---------------------------------------------------------------------------------- |
+| `trajectory` | `surface`, `approach`, `takeoff`                                                   |
+| `perfReport` | Report ID, such as `13.11.3`                                                       |
+| `perfSide`   | `before` or `after`                                                                |
 | `perfMetric` | `triangles` or `calls` on all flights, plus `peakMs` or `p95Ms` on surface docking |
-| `perfSample` | One-based sample number. Omit to open the peak. |
+| `perfSample` | One-based sample number. Omit to open the peak.                                    |
 
 Wait for `[data-trajectory-state="ready"]` or `[data-trajectory-state="unavailable"]`.
 The ready section exposes `data-report`, `data-flight`, `data-side`, `data-metric` and
@@ -111,11 +111,11 @@ Use these controls or direct links to navigate without reading pixels.
 Browser automation can also read a detached snapshot while the chart is mounted.
 
 ```js
-const capture = window.eventHorizonPerformance?.trajectory()
+const capture = window.eventHorizonPerformance?.trajectory();
 if (capture) {
-  const selected = capture.samples[capture.sample - 1]
-  const worst = capture.rankedSamples.slice(0, 5).map(n => capture.samples[n - 1])
-  console.log(capture.report, capture.files, capture.positionMode, selected, worst)
+  const selected = capture.samples[capture.sample - 1];
+  const worst = capture.rankedSamples.slice(0, 5).map((n) => capture.samples[n - 1]);
+  console.log(capture.report, capture.files, capture.positionMode, selected, worst);
 }
 ```
 
