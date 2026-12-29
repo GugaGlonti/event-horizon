@@ -28,6 +28,34 @@ export class ContactReticle {
     this.previous = null;
   }
 
+  visible(id: string, position: { x: number; y: number; z: number }, world: SystemRuntime) {
+    // Charted points on the far side of a body stay on the chart until they come over the horizon.
+    this.segment.copy(position).sub(this.cameraPosition);
+    const length = this.segment.length();
+    this.segment.multiplyScalar(Math.max(0, 1 - 25 / Math.max(1, length)));
+    for (const body of world.definition.bodies) {
+      if (body.id === id) continue;
+      const center = world.positions.get(body.id);
+      if (!center) continue;
+      this.offset.subVectors(this.cameraPosition, center);
+      if (this.offset.lengthSq() <= body.radius ** 2) continue;
+      if (
+        sweepSphere(
+          this.offset.x,
+          this.offset.y,
+          this.offset.z,
+          this.segment.x,
+          this.segment.y,
+          this.segment.z,
+          body.radius,
+        ) !== null
+      )
+        return false;
+    }
+
+    return true;
+  }
+
   add(
     contact: { id: string; name: string },
     position: { x: number; y: number; z: number },
@@ -49,29 +77,7 @@ export class ContactReticle {
       halfHeight - ((view.y * (camera.projectionMatrix.elements[5] ?? 1)) / -view.z) * halfHeight;
     if (x < 0 || x > width || y < 0 || y > height - instrumentInset) return;
 
-    // Charted points on the far side of a body stay on the chart until they come over the horizon.
-    this.segment.copy(position).sub(this.cameraPosition);
-    const length = this.segment.length();
-    this.segment.multiplyScalar(Math.max(0, 1 - 25 / Math.max(1, length)));
-    for (const body of world.definition.bodies) {
-      if (body.id === contact.id) continue;
-      const center = world.positions.get(body.id);
-      if (!center) continue;
-      this.offset.subVectors(this.cameraPosition, center);
-      if (this.offset.lengthSq() <= body.radius ** 2) continue;
-      if (
-        sweepSphere(
-          this.offset.x,
-          this.offset.y,
-          this.offset.z,
-          this.segment.x,
-          this.segment.y,
-          this.segment.z,
-          body.radius,
-        ) !== null
-      )
-        return;
-    }
+    if (!this.visible(contact.id, position, world)) return;
 
     this.dots += `M${Math.round(x)} ${Math.round(y)}h.01`;
     const distanceSquared = (x - halfWidth) ** 2 + (y - halfHeight) ** 2;

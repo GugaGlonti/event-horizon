@@ -32,6 +32,24 @@ function setup() {
 }
 
 describe('contact reticle', () => {
+  it('hides a selected lead across the horizon with a rebased camera', () => {
+    const solara = SYSTEMS.find((s) => s.id === 'solara');
+    if (!solara) throw new Error('Missing Solara');
+    const world = new SystemRuntime(solara);
+    const center = world.positions.get('pelagos');
+    const body = solara.bodies.find((b) => b.id === 'pelagos');
+    if (!center || !body) throw new Error('Missing Pelagos');
+    const reticle = new ContactReticle();
+    const camera = new PerspectiveCamera();
+    const origin = new Vector3().copy(center);
+    camera.position.z = body.radius + 1000;
+    reticle.begin(camera, origin);
+    const point = origin.clone();
+    point.z += body.radius;
+    expect(reticle.visible('arrivals', point, world)).toBe(true);
+    point.z -= 2 * body.radius;
+    expect(reticle.visible('arrivals', point, world)).toBe(false);
+  });
   it('marks visible contacts and chooses screen proximity over physical distance', () => {
     const view = setup();
     view.begin();
