@@ -9,6 +9,8 @@ import { voiceFor } from '../src/engine/characters/dialogueContent';
 import { suits } from '../src/engine/characters/surfacePilot';
 import { type PortSite, walkingPorts } from '../src/engine/characters/walkingPorts';
 import { board, faces, factions, partners, roster } from '../src/engine/fleet/career';
+import { lines as chapterLines } from '../src/engine/fleet/story/chapterOne/lines';
+import { type Line, dialogue as missions } from '../src/engine/fleet/story/dialogue';
 import { productionAssets } from '../src/features/assets/assetCatalogue';
 import { gear, movementPlan } from './characterCoverage';
 
@@ -48,14 +50,45 @@ const records = await Promise.all(
       const exchange = conversations.find((call) => call.speaker === id);
       return exchange ? [{ location: name, exchange }] : [];
     });
-    const dialogue = [
+    const dialogue: { location: string; lines: Pick<Line, 'id' | 'mood' | 'text'>[] }[] = [
       ...(radio ? [{ location: 'Crew radio', exchange: radio }] : []),
       ...meetings,
     ].map(({ location, exchange }) => ({
       location,
       lines: [exchange.greeting, ...exchange.replies],
     }));
+    const drafts = missions.all.filter((line) => line.speaker === id);
+    if (drafts.length) dialogue.push({ location: 'Story & Missions Laboratory', lines: drafts });
+    const cast = new Map([
+      ['whiteout', 'PALE DOG'],
+      ['latch', 'DARK DOG'],
+      ['gravel', 'FIRST BEAR'],
+      ['pewter', 'SECOND BEAR'],
+    ]);
+    const part = cast.get(id);
+    if (part)
+      dialogue.push({
+        location: 'Chapter I · provisional',
+        lines: chapterLines
+          .filter((l) => l.speaker === part)
+          .map((l) => ({
+            id: `chapter-one.${l.phase}-${l.at}`,
+            mood: 'serious',
+            text: l.text,
+          })),
+      });
+    const rehearsal = {
+      pip: 'Seated courier',
+      socket: 'Mechanic on rounds',
+      juniper: 'Perched relay keeper',
+    };
     const roles = [
+      ...(part ? [`Chapter I · ${part} (provisional)`] : []),
+      ...(id === 'socket' ? ['Dead Air · Relay test', 'Last Contact · Recorder recovery'] : []),
+      ...(id === 'juniper' ? ['Dead Air · Intercom', 'Last Contact · Archived call'] : []),
+      ...(id === 'pip' || id === 'socket' || id === 'juniper'
+        ? [`Story & Missions Laboratory · ${rehearsal[id]}`]
+        : []),
       ...Object.values(factions)
         .filter((f) => f.agent === id)
         .map((f) => `${f.name} agent`),
