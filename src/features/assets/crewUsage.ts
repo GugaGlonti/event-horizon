@@ -232,6 +232,19 @@ export function addCrewUsage(index: UsageIndex) {
       if (target) item?.examples?.push({ target, name: `Story & Missions · Arrivals · ${id}` });
     }
   }
+  const performances = {
+    'crew-whiteout': ['Idle', 'Run', 'Stressed', 'Angry', 'Walk', 'Talk', 'Listen', 'Controls'],
+    'crew-latch': ['Idle', 'Talk', 'Happy', 'Run', 'Listen', 'Angry'],
+    'crew-gravel': ['Study', 'Talk', 'Walk', 'Stressed'],
+    'crew-pewter': ['Study', 'Stressed', 'Run', 'Angry', 'Sit', 'Stand'],
+  } as const;
+  for (const actor of Object.keys(performances) as (keyof typeof performances)[]) {
+    for (const key of keys(actor, [...performances[actor]])) {
+      const item = index.get(key);
+      const target = item?.stage ?? index.get(actorKey(actor))?.stage;
+      if (target) item?.examples?.push({ target, name: `Chapter I · ${actor.slice(5)}` });
+    }
+  }
   for (const row of index.values()) {
     if (!row.stage) continue;
     row.direct = total(row.placements);

@@ -1,6 +1,7 @@
 import { type ComponentType, useCallback, useEffect, useRef, useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { SceneMessage } from '@/components/ui/SceneMessage';
+import { chapterId, scenarios } from '@/engine/fleet/story/chapterOne/bindings';
 import { CHARACTER_LAB_ID, MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
 import type { ScenarioSetup } from '@/engine/realms/realmTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -27,6 +28,12 @@ export interface RealmGameProps {
 }
 
 type LaunchState =
+  | {
+      phase: 'chapter';
+      Chapter: ComponentType<{ start: string; lab: boolean; onLeave: () => void }>;
+      start: string;
+      lab: boolean;
+    }
   | { phase: 'performance'; Archive: ComponentType<{ onLeave: () => void }> }
   | { phase: 'selecting'; error?: string }
   | { phase: 'preparing'; selection: LauncherSelection; token: number }
@@ -73,10 +80,12 @@ export function RealmLauncher() {
     setState({ phase: 'selecting' });
   }, []);
   const main =
-    state.phase === 'preparing'
-      ? state.selection.realmId === MAIN_REALM_ID
-      : (state.phase === 'loading' || state.phase === 'active') &&
-        !state.props.session.developerTools;
+    state.phase === 'chapter'
+      ? !state.lab
+      : state.phase === 'preparing'
+        ? state.selection.realmId === MAIN_REALM_ID
+        : (state.phase === 'loading' || state.phase === 'active') &&
+          !state.props.session.developerTools;
   useEffect(() => {
     if (!import.meta.env.DEV || main) return;
     const selecting = state.phase === 'selecting';
@@ -109,6 +118,24 @@ export function RealmLauncher() {
           if (current()) setState({ phase: 'performance', Archive: PerformanceRealm });
         },
         (error: unknown) => {
+          if (current()) setState({ phase: 'selecting', error: String(error) });
+        },
+      );
+      return () => signal.abort();
+    }
+    const lab =
+      import.meta.env.DEV &&
+      selection.realmId === 'story-lab' &&
+      scenarios.some((s) => s.id === selection.scenarioId);
+    if (lab || (selection.realmId === MAIN_REALM_ID && selection.scenarioId === chapterId)) {
+      const start = lab
+        ? (selection.scenarioId?.slice(chapterId.length + 1) ?? 'credits')
+        : 'credits';
+      void import('@/features/story/chapterOne/ChapterGame').then(
+        ({ ChapterGame }) => {
+          if (current()) setState({ phase: 'chapter', Chapter: ChapterGame, start, lab });
+        },
+        (error) => {
           if (current()) setState({ phase: 'selecting', error: String(error) });
         },
       );
@@ -276,6 +303,8 @@ export function RealmLauncher() {
     return <RealmPicker testsEnabled={import.meta.env.DEV} onSelect={select} error={state.error} />;
   if (state.phase === 'preparing') return <LoadingRealm cancel={leave} />;
   if (state.phase === 'performance') return <state.Archive onLeave={leave} />;
+  if (state.phase === 'chapter')
+    return <state.Chapter start={state.start} lab={state.lab} onLeave={leave} />;
   if (state.phase === 'assets')
     return (
       <state.Laboratory

@@ -77,6 +77,11 @@ export function RealmPicker({
             </h1>
           </div>
           <div className="flex max-w-full flex-wrap items-center gap-2">
+            <InstrumentButton
+              onClick={() => onSelect({ realmId: MAIN_REALM_ID, scenarioId: 'mission-01' })}
+            >
+              Chapter I
+            </InstrumentButton>
             <FullscreenButton />
             {testsEnabled && (
               <>

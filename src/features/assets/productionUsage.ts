@@ -1,5 +1,6 @@
 import { capitalTypes } from '@/engine/combat/capital';
 import { EQUIPMENT, SHIP_MODELS } from '@/engine/fleet/definitions';
+import { vehicles } from '@/engine/fleet/story/chapterOne/bindings';
 import { sceneryModels } from '@/features/planets/rendering/sceneryCatalogue';
 import { productionAsset, productionAssets } from './assetCatalogue';
 import {
@@ -83,6 +84,11 @@ export function addProductionUsage(index: UsageIndex) {
     target: { type: 'kit', id: '01', variant: 0, walk: true },
   });
   index.get(clipKey('meridian-peregrine', 'LandingGear'))?.examples?.push(example);
+  for (const id of Object.values(vehicles))
+    model(id).examples?.push({
+      name: `Chapter I · ${productionAsset(id).name}`,
+      target: { type: 'production', id },
+    });
   for (const row of index.values()) {
     if (!row.production || row.stage) continue;
     row.direct = total(row.placements);
