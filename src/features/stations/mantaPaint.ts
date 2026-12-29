@@ -185,7 +185,29 @@ export const bayPaint = finish(`
   surfaceSpill+=metal;
 `);
 
-export const galleryPaint = finish(`
+// Only the boxes are closed. The surrounding panels need both sides.
+// The depth bound includes a metre for the flight camera's 0.1 m near
+// plane. Preserve both faces while crossing a box or fading the batch.
+export const galleryPaint: Finish = (shader, renderer) => {
+  gallerySurface(shader, renderer);
+  shader.vertexShader =
+    'attribute float boxDepth; varying float vBoxDepth;\n' +
+    shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nvBoxDepth=boxDepth;',
+    );
+  shader.fragmentShader =
+    'varying float vBoxDepth;\n' +
+    shader.fragmentShader.replace(
+      '#include <clipping_planes_fragment>',
+      `
+      #include <clipping_planes_fragment>
+      if (!gl_FrontFacing && vBoxDepth>0. && vViewPosition.z>vBoxDepth && opacity==1.) discard;
+    `,
+    );
+};
+
+const gallerySurface = finish(`
   vec3 base=diffuseColor.rgb;
   float x=abs(p.x),z=abs(p.z);
   float tile=hashCell(p.xz/2.);

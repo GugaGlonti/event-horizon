@@ -44,8 +44,8 @@ const glyphs = [
 ];
 
 export class UrbanKit {
-  m = new PortBatch();
-  light = new PortBatch();
+  m = new PortBatch(undefined, 'drums');
+  light = new PortBatch(undefined, 'drums');
   glass = new PortBatch();
   water = new PortBatch();
   source(id: string) {

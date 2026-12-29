@@ -1,4 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
+import type { CurveStrip } from '@/engine/rendering/curveDetail';
 import { mantaBay, mantaDepth, mantaProfile } from '@/engine/stations/mantaHangar';
 import {
   galleryRoof,
@@ -48,6 +49,7 @@ export function mantaHull(proxy = false) {
     uv: number[] = [],
     indices: number[] = [];
   const sources = [];
+  const curves: CurveStrip[] = [];
   const steps = proxy ? 20 : 80;
   const full = hullSections();
   const spans = proxy
@@ -60,7 +62,23 @@ export function mantaHull(proxy = false) {
         rear: number[] = [];
       if (import.meta.env.DEV)
         sources.push({ id: `mantaHull/Ivory shell#${sign}-${up}`, start: indices.length });
+      const skinStart = indices.length;
       for (const [i, span] of spans.entries()) {
+        // Pair adjacent strips without crossing the cut, the window
+        // returns, the mirrored centreline or the join at the wingtip.
+        if (
+          !proxy &&
+          i % 2 === 0 &&
+          i + 2 < spans.length &&
+          (i + 2 <= quarter || span > windowEnd.x)
+        ) {
+          curves.push({
+            kind: 'shell',
+            start: skinStart + i * steps * 6,
+            vertex: pos.length / 3,
+            steps,
+          });
+        }
         const x = sign * span;
         // Around the corner, taper each skin back to its own window
         // edge. Closing both skins on the centreline hides the glass.
@@ -131,6 +149,7 @@ export function mantaHull(proxy = false) {
     g.computeBoundingSphere();
     return g;
   }
+  g.userData.curves = curves;
   g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
   g.setIndex(indices);
   g.computeVertexNormals();

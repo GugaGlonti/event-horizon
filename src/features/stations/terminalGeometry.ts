@@ -8,6 +8,7 @@ import {
   Uint8BufferAttribute,
   Vector3,
 } from 'three';
+import type { CurveStrip } from '@/engine/rendering/curveDetail';
 import type { FixtureBank } from '@/engine/rendering/fixtureLighting';
 import type { PelagosTerminal } from '@/engine/stations/pelagosTerminals';
 import { gallery as dimensions } from '@/engine/stations/terminalApron';
@@ -27,7 +28,12 @@ const axis = new Vector3(1, 0, 0);
 // apron metres even when the city rotates or the floating origin changes.
 export class PortBatch {
   readonly fixtures?: FixtureBank;
-  constructor(fixtures?: FixtureBank) {
+  private curves?: CurveStrip[];
+  private previous?: { x: number; z: number; top: number };
+  private readonly closed?: { start: number; depth: number }[];
+  constructor(fixtures?: FixtureBank, detail?: 'drums' | 'drums-and-boxes') {
+    if (detail === 'drums-and-boxes') this.closed = [];
+    if (detail) this.curves = [];
     if (fixtures) this.fixtures = fixtures;
   }
   // The lab can inspect contiguous components without splitting production draws.
@@ -81,9 +87,15 @@ export class PortBatch {
       b = y - h * 0.5;
     this.face(paint, [l, b, z], [r, b, z], [r, t, z], [l, t, z]);
   }
-  private block(paint: string) {
+  private block(paint: string, w: number, h: number, d: number) {
     const start = this.xyz.length / 3;
     this.color.set(paint);
+    // A solid box can hide its own back faces once its full diagonal
+    // clears the near plane. Keep sheets, open drums and large spans at 0.
+    if (this.closed && w > 0 && h > 0 && d > 0) {
+      const bound = Math.ceil(Math.hypot(w, h, d)) + 1;
+      if (bound <= 255) this.closed.push({ start, depth: bound });
+    }
     const p = cube.getAttribute('position');
     for (let i = 0; i < p.count; i++) {
       const v = this.point.fromBufferAttribute(p, i).applyMatrix4(this.matrix);
@@ -94,14 +106,14 @@ export class PortBatch {
   }
   box(paint: string, x: number, y: number, z: number, w: number, h: number, d: number) {
     this.matrix.makeScale(w, h, d).setPosition(x, y, z);
-    this.block(paint);
+    this.block(paint, w, h, d);
   }
   yawBox(paint: string, center: Point, w: number, h: number, d: number, angle: number) {
     this.matrix
       .makeRotationY(angle)
       .scale(this.size.set(w, h, d))
       .setPosition(...center);
-    this.block(paint);
+    this.block(paint, w, h, d);
   }
   beam(paint: string, a: Point, b: Point, h: number, d = h) {
     const direction = this.point.set(...b).sub(this.size.set(...a));
@@ -111,9 +123,33 @@ export class PortBatch {
     rot
       .scale(this.size.set(length, h, d))
       .setPosition((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-    this.block(paint);
+    this.block(paint, length, h, d);
   }
   drum(paint: string, x: number, z: number, y: number, top: number, r: number, upper = r, n = 16) {
+    if (this.curves && n >= 12 && n % 2 === 0) {
+      // Keep consecutive rings of a fixture on the same angular grid.
+      const last = this.curves.at(-1),
+        prev = this.previous;
+      if (
+        last?.kind === 'drum' &&
+        last.steps === n &&
+        prev?.x === x &&
+        prev.z === z &&
+        prev.top === y &&
+        last.start + last.rings * n * 9 === this.indices.length
+      ) {
+        last.rings++;
+        last.radius = Math.max(last.radius, r, upper);
+      } else
+        this.curves.push({
+          kind: 'drum',
+          start: this.indices.length,
+          steps: n,
+          radius: Math.max(r, upper),
+          rings: 1,
+        });
+      this.previous = { x, z, top };
+    }
     for (let i = 0; i < n; i++) {
       const a = (i * 2 * Math.PI) / n,
         b = ((i + 1) * 2 * Math.PI) / n;
@@ -131,6 +167,13 @@ export class PortBatch {
     geometry.setAttribute('position', new Float32BufferAttribute(this.xyz, 3));
     geometry.setAttribute('color', new Uint8BufferAttribute(this.rgb, 3, true));
     geometry.setIndex(this.indices);
+    if (this.closed) {
+      const depths = new Uint8BufferAttribute(this.xyz.length / 3, 1);
+      const vertices = cube.getAttribute('position').count;
+      for (const { start, depth } of this.closed) depths.array.fill(depth, start, start + vertices);
+      geometry.setAttribute('boxDepth', depths);
+    }
+    if (this.curves?.length) geometry.userData.curves = this.curves;
     if (this.sources) geometry.userData.sources = this.sources;
     if (this.sections) geometry.userData.sections = this.sections;
     if (normals) {

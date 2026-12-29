@@ -107,8 +107,8 @@ function roundedFrame(
 }
 
 export function mantaPromenade(fixtures?: FixtureBank) {
-  const m = new PortBatch(),
-    l = new PortBatch(fixtures),
+  const m = new PortBatch(undefined, 'drums-and-boxes'),
+    l = new PortBatch(fixtures, 'drums'),
     g = new PortBatch();
   for (const side of [-1, 1]) {
     arcade(m, l, g, side);
