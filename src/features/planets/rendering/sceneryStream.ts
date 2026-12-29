@@ -12,6 +12,9 @@ const JOB_LIMIT = 7;
 const PUBLISH_LIMIT = 4;
 const RETENTION_MS = 850;
 const FADE_MS = 460;
+// At walking speed a cell can leave the shortlist for several seconds
+// at a projection boundary. Keep completed data, never its visible fade.
+const WALK_CACHE_MS = 8000;
 
 export interface ReadySceneryTile {
   tile: SceneryTile;
@@ -24,6 +27,7 @@ interface Entry {
   tile: SceneryTile;
   canopy?: CanopyTile;
   lastWanted: number;
+  lastReserve?: number;
   wanted: boolean;
   fade: number;
   instances?: SceneryInstance[];
@@ -85,14 +89,24 @@ export class SceneryStream {
 
     for (const [key, entry] of this.entries) {
       if (entry.wanted) continue;
-      if (reserve.has(key) && !entry.renderable) continue;
+      if (reserve.has(key)) {
+        entry.lastReserve = now;
+        if (!entry.renderable && entry.cancel) continue;
+      }
       if (entry.cancel) {
         entry.cancel();
         entry.cancel = undefined;
         this.pending--;
       }
-      if (!entry.instances || (entry.fade === 0 && now - entry.lastWanted > RETENTION_MS + FADE_MS))
+      if (!entry.instances) {
         this.remove(key, entry);
+      } else if (entry.fade === 0 && now - entry.lastWanted > RETENTION_MS + FADE_MS) {
+        // Cold entries can still be evicted immediately by required tiles.
+        // Re-enter through the normal bounded publication path.
+        entry.renderable = false;
+        const last = Math.max(entry.lastWanted, entry.lastReserve ?? 0);
+        if (!reserve.size || now - last > WALK_CACHE_MS) this.remove(key, entry);
+      }
     }
 
     const ready: ReadySceneryTile[] = [];

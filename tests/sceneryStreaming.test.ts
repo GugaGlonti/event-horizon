@@ -392,6 +392,33 @@ describe('scenery streaming', () => {
     expect(stream.cacheSize).toBe(0);
   });
 
+  it('reuses completed walking cells across rank reversals without extending their fade', () => {
+    const worker = mockQueue();
+    const stream = new SceneryStream(body, worker);
+    const old = tile(1),
+      warm = tile(2),
+      other = tile(3),
+      next = tile(4);
+    stream.update([old], 100, [warm]);
+    worker.finish(0);
+    stream.update([old], 200, [warm]);
+    worker.finish(1);
+    stream.update([old], 300, [other]);
+    worker.finish(2);
+    for (let t = 400; t <= 6200; t += 100) {
+      const shown = stream.update([other], t, [next]);
+      if (t === 400) worker.finish(3);
+      if (t >= 1800) expect(shown.map((item) => item.tile)).toEqual([other]);
+    }
+    const ready = stream.update([old, warm], 6300, [next]);
+    for (const cell of [old, warm])
+      expect(ready.some(({ tile, fade }) => tile === cell && fade > 0 && fade < 1)).toBe(true);
+    expect(worker.jobs).toHaveLength(4);
+    for (let t = 6400; t <= 15000; t += 100) stream.update([other], t, [next]);
+    expect(stream.cacheSize).toBe(2);
+    stream.dispose();
+  });
+
   it('bounds cache, generation requests and publication through repeated new areas', () => {
     const worker = mockQueue();
     const stream = new SceneryStream(body, worker);
