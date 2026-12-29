@@ -1,0 +1,148 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "skip": true,
+  "save": {
+    "version": 1,
+    "mission": "mission-01",
+    "draft": 6,
+    "checkpoint": "black",
+    "scars": 18,
+    "receipt": {
+      "mission": "mission-01",
+      "draft": 6,
+      "panel": 126,
+      "system": "solara",
+      "body": "pelagos",
+      "latitude": 1.05,
+      "longitude": 1.08,
+      "roll": 1.55,
+      "player": "unconscious",
+      "bear": "injured",
+      "pilot": "kl-9",
+      "packet": "hold-deck"
+    }
+  },
+  "timeline": [
+    {
+      "seconds": 0.016,
+      "p": "credits",
+      "t": 0,
+      "task": ""
+    },
+    {
+      "seconds": 0.227,
+      "p": "clearing",
+      "t": 0.2,
+      "task": ""
+    },
+    {
+      "seconds": 0.603,
+      "p": "pin",
+      "t": 0.3,
+      "task": "Counter"
+    },
+    {
+      "seconds": 0.947,
+      "p": "counter",
+      "t": 0.3,
+      "task": ""
+    },
+    {
+      "seconds": 1.264,
+      "p": "forest",
+      "t": 0.3,
+      "task": "Break through the ambush"
+    },
+    {
+      "seconds": 2.171,
+      "p": "forest",
+      "t": 1.2,
+      "task": "Clear the ramp"
+    },
+    {
+      "seconds": 7.235,
+      "p": "forest",
+      "t": 6.2,
+      "task": "Cover the boarding crew"
+    },
+    {
+      "seconds": 12.647,
+      "p": "forest",
+      "t": 11.7,
+      "task": "Board the shuttle"
+    },
+    {
+      "seconds": 12.936,
+      "p": "boarding",
+      "t": 0,
+      "task": ""
+    },
+    {
+      "seconds": 13.228,
+      "p": "climb",
+      "t": 0.2,
+      "task": ""
+    },
+    {
+      "seconds": 13.481,
+      "p": "aft",
+      "t": 0.2,
+      "task": "Reach the rear guns"
+    },
+    {
+      "seconds": 15.757,
+      "p": "turret",
+      "t": 0.1,
+      "task": "Stop the three fighters"
+    },
+    {
+      "seconds": 20.673,
+      "p": "turret",
+      "t": 5,
+      "task": "Stand by"
+    },
+    {
+      "seconds": 22.675,
+      "p": "turret",
+      "t": 7,
+      "task": "Hold them off until launch"
+    },
+    {
+      "seconds": 45.6,
+      "p": "tunnel",
+      "t": 0,
+      "task": ""
+    },
+    {
+      "seconds": 45.792,
+      "p": "arrival",
+      "t": 0.1,
+      "task": ""
+    },
+    {
+      "seconds": 46.088,
+      "p": "attack",
+      "t": 0.3,
+      "task": "Destroy the tracking array"
+    },
+    {
+      "seconds": 57.847,
+      "p": "retreat",
+      "t": 0,
+      "task": "Break away and jump"
+    },
+    {
+      "seconds": 69.241,
+      "p": "failure",
+      "t": 0.1,
+      "task": ""
+    },
+    {
+      "seconds": 69.441,
+      "p": "black",
+      "t": 0,
+      "task": ""
+    }
+  ]
+}

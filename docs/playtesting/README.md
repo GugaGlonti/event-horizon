@@ -197,6 +197,41 @@ station recipes and production simulation. Scenario settings change start condit
 its production clock and climate. Resource scheduling, frame timing and network arrivals can vary
 across runs. Compare those separately from deterministic starting conditions.
 
+## Chapter I
+
+Choose **Chapter I** beside the fullscreen button in the desktop launcher. Start or
+continue the dedicated offline save. Replaying a checkpoint preserves later progress.
+Escape pauses the chapter. Losing focus pauses it as well. Choose **Resume** after
+returning. Mute, reduced motion and a 12-second counter window are available from the
+chapter menu. Normal counter timing is four seconds. Enter skips the current directed
+section and stops at the next handoff. R retries after defeat. Release controls and
+press them again at handoffs.
+
+| Section      | Controls                                                                                                                         |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| Pin          | Press E once the prompt appears.                                                                                                 |
+| Forest       | Move with WASD. Aim with left/right arrows. Fire with Space. Clear both groups, cover the crew and reach the center of the ramp. |
+| Aft          | Run forward with W until the gunner station locks.                                                                               |
+| Rear guns    | Use arrows and Space. Stop three fighters, then hold until launch.                                                               |
+| First flight | Arrows turn with inverted pitch. Q/E yaw, W/S thrust or brake, A/D strafe, C changes view. Keep Space down on the array.         |
+| Break away   | Turn to the departure heading, wait for the jump prompt and press Enter.                                                         |
+
+Hold Tab for assisted targeting on foot and at the guns, or to steer toward the
+active flight objective. The prototype stops at blackout. The completion record is
+separate from ordinary fleet progress.
+
+In development, open [the clearing](http://127.0.0.1:5173/?realm=story-lab&scenario=mission-01-clearing)
+or choose a Chapter I scenario in Story & Missions. Use **Start at** in the chapter menu
+for any of the six sequences or a direct forest, aft, turret, attack or retreat start.
+**Restart** resets the launch in memory. The lab uses disposable tab storage. The
+calibration, Dead Air and Last Contact saves stay separate.
+
+With the same Playwright configuration as the story checks, run
+`npm run verify:chapter -- http://127.0.0.1:5173 test-results/chapter`. The two
+fresh browser contexts play from the launcher, save frames and write objective
+timings. The second run uses skips, reduced motion and mute. Allow about ten minutes.
+See the [acceptance record](../milestones/milestone-14.8.md) for verified scope.
+
 ## Story and Missions Laboratory
 
 Run the development server and choose **Story & Missions**. The direct link is

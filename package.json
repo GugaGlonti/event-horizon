@@ -32,6 +32,7 @@
     "characters:sync": "npm run assets:characters",
     "characters:check": "node scripts/characterRoster.mjs --check && tsx scripts/characterTracker.ts --check",
     "story:report": "tsx scripts/storyReport.ts",
+    "verify:chapter": "node scripts/playtestChapter.mjs",
     "verify:story": "node scripts/playtestStory.mjs",
     "verify:studio": "node scripts/playtestStudio.mjs",
     "verify:production": "node scripts/playtestProduction.mjs",
