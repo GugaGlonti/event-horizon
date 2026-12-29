@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { RealmArrow } from '@/features/realms/RealmCard';
+import { writeTestLink } from '@/features/realms/testLinks';
 import { reports, unavailable } from './catalogue';
 import { FrameAnalysis } from './FrameAnalysis';
 import { History } from './History';
@@ -8,16 +9,24 @@ import { Overview } from './Overview';
 import { eyebrow, input } from './presentation';
 import { type Metric, type Route, routeIds, routes, site } from './reports';
 import { Screens } from './Screens';
+import { Trajectories } from './Trajectories';
 
-const pages = ['Overview', 'Frame analysis', 'History', 'Screenshots'] as const;
+const pages = ['Overview', 'Frame analysis', '3D trajectories', 'History', 'Screenshots'] as const;
 type Page = (typeof pages)[number];
 
 export function PerformanceRealm({ onLeave }: { onLeave: () => void }) {
-  const [id, setId] = useState(reports.at(-1)?.id);
+  const [link, setLink] = useState(() => new URLSearchParams(location.search));
+  const [id, setId] = useState(
+    () => (link.has('trajectory') && link.get('perfReport')) || reports.at(-1)?.id,
+  );
   const [route, setRoute] = useState<Route>('surface');
   const [metric, setMetric] = useState<Metric>('fps');
-  const [page, setPage] = useState<Page>('Overview');
+  const [page, setPage] = useState<Page>(link.has('trajectory') ? '3D trajectories' : 'Overview');
   const report = reports.find((r) => r.id === id);
+  function clearLink() {
+    setLink(new URLSearchParams());
+    writeTestLink({ realm: 'performance' }, true);
+  }
   useEffect(() => {
     function onEscape(e: KeyboardEvent) {
       if (e.key === 'Escape' && !(e.target instanceof HTMLSelectElement)) onLeave();
@@ -52,10 +61,22 @@ export function PerformanceRealm({ onLeave }: { onLeave: () => void }) {
           </div>
           <div className="flex items-center gap-5">
             <span className={eyebrow}>Read only</span>
-            {report && (
+            {reports.length > 0 && (
               <label className="flex items-center gap-2 text-sm text-phosphor-dim">
                 Report
-                <select className={input} value={id} onChange={(e) => setId(e.target.value)}>
+                <select
+                  className={input}
+                  value={id}
+                  onChange={(e) => {
+                    if (page === '3D trajectories') clearLink();
+                    setId(e.target.value);
+                  }}
+                >
+                  {!report && (
+                    <option value={id} disabled>
+                      Report unavailable
+                    </option>
+                  )}
                   {reports.toReversed().map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.label}
@@ -83,7 +104,10 @@ export function PerformanceRealm({ onLeave }: { onLeave: () => void }) {
                     variant="hud"
                     key={p}
                     aria-pressed={p === page}
-                    onClick={() => setPage(p)}
+                    onClick={() => {
+                      if (page === '3D trajectories' && page !== p) clearLink();
+                      setPage(p);
+                    }}
                   >
                     {p}
                   </InstrumentButton>
@@ -112,6 +136,9 @@ export function PerformanceRealm({ onLeave }: { onLeave: () => void }) {
               <Overview report={report} {...shared} setRoute={setRoute} open={setPage} />
             )}
             {page === 'History' && <History report={report} {...shared} />}
+            {page === '3D trajectories' && (
+              <Trajectories key={report.id} report={report} route={route} link={link} />
+            )}
             {page === 'Frame analysis' && (
               <FrameAnalysis key={report.id + route} report={report} route={route} />
             )}
@@ -131,8 +158,14 @@ export function PerformanceRealm({ onLeave }: { onLeave: () => void }) {
             </footer>
           </>
         ) : (
-          <p className="my-12 text-instrument">
-            No compatible 13.11 reports found in docs/benchmarks.
+          <p
+            role="status"
+            data-trajectory-state={page === '3D trajectories' ? 'unavailable' : undefined}
+            className="my-12 text-instrument"
+          >
+            {reports.length
+              ? 'This report is unavailable. Select another report.'
+              : 'No compatible 13.11 reports found in docs/benchmarks.'}
           </p>
         )}
       </div>

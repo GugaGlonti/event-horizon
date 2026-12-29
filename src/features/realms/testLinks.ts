@@ -57,6 +57,11 @@ const fields = [
   'lod',
   'count',
   'order',
+  'trajectory',
+  'perfReport',
+  'perfSide',
+  'perfMetric',
+  'perfSample',
 ] as const;
 export type LinkFields = ScenarioSetup &
   Partial<Record<(typeof fields)[number], string | number | undefined | null>>;

@@ -57,6 +57,8 @@ writing to a profile or recording a benchmark. **Realms** or **Esc** returns to 
   inspect frame intervals and compare mean draws or triangles by scene group. Intervals
   crossing a stage boundary only appear in the full timeline. CPU categories can overlap.
   Rejected GPU queries provide no GPU cost estimate.
+- **[3D trajectories](#3d-trajectories)** maps diagnostic captures to flight positions.
+  Select a ranked hotspot or a numbered sample to inspect its location and measurements.
 - **Screenshots** compares the report's saved pairs. Select a view and drag the divider,
   focus it and use the arrow keys, or open either full-resolution image.
 
@@ -65,6 +67,63 @@ and uses the [existing captures](../verification/milestone-13.11). The initial 1
 study and older lighting reports use other formats. The optional frame traces live in
 `test-results/13.11/` and are local to the checkout. Published scores and CPU summaries
 remain available without them.
+
+### 3D trajectories
+
+Open [Port Helios docking](http://127.0.0.1:43170/?realm=performance&trajectory=surface&perfReport=13.11.2-review),
+[Solara hangar approach](http://127.0.0.1:43170/?realm=performance&trajectory=approach&perfReport=13.11.2-review)
+or [Solara takeoff](http://127.0.0.1:43170/?realm=performance&trajectory=takeoff&perfReport=13.11.2-review).
+Choose **Before** or **After** and a metric. The view selects its highest value.
+Drag to rotate, use **Top** or **Side** for a fixed view, or select a segment on the path.
+Use arrow keys on **Trajectory sample** or expand **All samples** for the chronological table.
+The address bar tracks the selected recording and sample. Sample numbers start at 1 in
+each capture and need not correspond across runs. Compare flight stages and positions.
+
+- **Port Helios** pairs the saved flight positions with the same run's frame profile.
+  Each interval between render starts counts in the time window containing its end.
+  The path stops at touchdown. The marker interpolates the longest interval's end
+  for **Longest frame** and the window midpoint for other metrics. Positions are approximate
+  because the harness samples every half second. Counts are window peaks.
+- **Solara Orbital** uses position and geometry from the saved visual crossings.
+  Their simulation timestamps cannot measure frame time. High workload alone does
+  not establish a slowdown or its cause. Color thresholds are inspection aids.
+
+The viewer reads matching files under `test-results/13.11/` on demand. Missing or
+mismatched recordings stay unavailable. No flight, capture or benchmark command is needed.
+
+#### Read-only automation
+
+Use the development URL with `realm=performance` and the following parameters.
+
+| Parameter | Values |
+| --- | --- |
+| `trajectory` | `surface`, `approach`, `takeoff` |
+| `perfReport` | Report ID, such as `13.11.2-review` |
+| `perfSide` | `before` or `after` |
+| `perfMetric` | `triangles` or `calls` on all flights, plus `peakMs` or `p95Ms` on surface docking |
+| `perfSample` | One-based sample number. Omit to open the peak. |
+
+Wait for `[data-trajectory-state="ready"]` or `[data-trajectory-state="unavailable"]`.
+The ready section exposes `data-report`, `data-flight`, `data-side`, `data-metric` and
+`data-sample`. The **Trajectory samples** table has **Inspect sample N** buttons.
+Use these controls or direct links to navigate without reading pixels.
+
+Browser automation can also read a detached snapshot while the chart is mounted.
+
+```js
+const capture = window.eventHorizonPerformance?.trajectory()
+if (capture) {
+  const selected = capture.samples[capture.sample - 1]
+  const worst = capture.rankedSamples.slice(0, 5).map(n => capture.samples[n - 1])
+  console.log(capture.report, capture.files, capture.positionMode, selected, worst)
+}
+```
+
+`samples` is chronological. `rankedSamples` lists sample numbers in descending metric order.
+`value` uses the selected metric, times are milliseconds from the start of the capture,
+and `position` is system XYZ in metres. `distanceM` is straight-line distance to the endpoint.
+`clock` distinguishes profile time from simulation time. The bridge has no commands and
+disappears on exit. The ordinary flight automation interface stays separate.
 
 ## Test Realm links
 

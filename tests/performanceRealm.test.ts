@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { isRealmId } from '@/engine/realms/realmDirectory';
 import {
   compatible,
@@ -18,7 +18,8 @@ import {
   surfaceSegments,
 } from '@/features/performance/trajectory';
 import { nearestSegment, projectTrack, views } from '@/features/performance/trajectoryProjection';
-import { readTestLink, testFields } from '@/features/realms/testLinks';
+import { exposeTrajectory } from '@/features/performance/trajectoryStatus';
+import { readTestLink, testFields, testUrl } from '@/features/realms/testLinks';
 
 function report() {
   const after = {
@@ -265,5 +266,51 @@ describe('recorded trajectories', () => {
       expect(nearestSegment(plot.segments, -100, -100)).toBeUndefined();
     }
     expect(rows[1]?.position).toEqual([50, 10, 3]);
+  });
+
+  it('returns detached observations, removes stale links and respects a newer inspector', () => {
+    const original = new URL('http://localhost/?verifyDpr=1.5#lab');
+    const link = testUrl(original, {
+      realm: 'performance',
+      trajectory: 'takeoff',
+      perfReport: 'example',
+      perfMetric: 'calls',
+      perfSide: 'after',
+      perfSample: 2,
+    });
+    expect(link.searchParams.get('perfSample')).toBe('2');
+    expect(readTestLink(link.searchParams)).toEqual({ realmId: 'performance' });
+    expect(testUrl(link, {}).href).toBe(original.href);
+    const samples = inspectSegments(baySegments(bay, reference) ?? [], 'calls');
+    vi.stubGlobal('window', {});
+    try {
+      const open = () =>
+        exposeTrajectory({
+          report: 'example',
+          flight: 'takeoff',
+          metric: 'calls',
+          side: 'after',
+          sample: 2,
+          samples,
+          rankedSamples: [3, 2, 1],
+          cuts: [180, 190, 200],
+          files: [],
+          positionMode: 'recorded',
+          clock: 'simulation',
+        });
+      const close = open();
+      const snapshot = window.eventHorizonPerformance?.trajectory();
+      snapshot?.samples[1]?.position.fill(0);
+      expect(window.eventHorizonPerformance?.trajectory().samples[1]?.position).toEqual([
+        50, 10, 3,
+      ]);
+      const cleanup = open();
+      close();
+      expect(window.eventHorizonPerformance?.trajectory().sample).toBe(2);
+      cleanup();
+      expect(window.eventHorizonPerformance).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

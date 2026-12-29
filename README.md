@@ -63,7 +63,8 @@ In development, bookmark or refresh a [Test Realm](docs/playtesting/README.md#te
 to reopen the selected scenario or asset. Inspection cameras stay in the current tab.
 Main Universe still opens through the realm picker.
 The read-only [Performance Test Realm](docs/playtesting/README.md#performance) compares saved
-rendering results, frame profiles and screenshots.
+rendering results, frame profiles and screenshots. Its [3D trajectories](docs/playtesting/README.md#3d-trajectories)
+map recorded timings or geometry counts onto saved flight paths.
 
 In the [Assets Realm](docs/playtesting/README.md#assets-realm),
 **Usage & Statistics** shows unused models, variant coverage and reuse across destinations.
