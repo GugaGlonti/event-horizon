@@ -270,11 +270,21 @@ export function CombatScene({
           trail={trail}
         />
       ))}
-      <instancedMesh ref={bolts} args={[undefined, undefined, 192]} frustumCulled={false}>
+      <instancedMesh
+        userData-profileGroup={import.meta.env.DEV && 'effects'}
+        ref={bolts}
+        args={[undefined, undefined, 192]}
+        frustumCulled={false}
+      >
         <boxGeometry args={[1, 1, 1]} />
         <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
-      <instancedMesh ref={halos} args={[undefined, undefined, 192]} frustumCulled={false}>
+      <instancedMesh
+        userData-profileGroup={import.meta.env.DEV && 'effects'}
+        ref={halos}
+        args={[undefined, undefined, 192]}
+        frustumCulled={false}
+      >
         <boxGeometry args={[1, 1, 1]} />
         <meshBasicMaterial
           blending={AdditiveBlending}

@@ -384,7 +384,11 @@ export function CelestialBody({
       ? gasGiantFragment
       : surfaceFragment;
   return (
-    <group ref={group} scale={body.radius}>
+    <group
+      userData-profileGroup={import.meta.env.DEV && 'skyWater'}
+      ref={group}
+      scale={body.radius}
+    >
       <group ref={rotatingFrame}>
         <mesh renderOrder={PLANET_SURFACE_ORDER} ref={surface}>
           <primitive object={geometry} attach="geometry" />

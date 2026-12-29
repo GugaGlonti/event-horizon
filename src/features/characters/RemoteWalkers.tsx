@@ -157,7 +157,7 @@ function RemotePilot({
     }
   }, -1.9);
   return (
-    <group ref={root}>
+    <group userData-profileGroup={import.meta.env.DEV && 'characters'} ref={root}>
       <group ref={actor} dispose={null}>
         <primitive object={rig.scene} />
       </group>

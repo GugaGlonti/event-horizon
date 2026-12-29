@@ -666,7 +666,7 @@ export function PlanetTerrain({
     uniforms.uAnimation?.value.set(time, (weatherPhase(body, world.time) % 1) * Math.PI * 2);
   });
   return (
-    <group ref={root}>
+    <group userData-profileGroup={import.meta.env.DEV && 'terrain'} ref={root}>
       {field && <BankSurface field={field} body={body} material={material} weight={weight} />}
       {visible.map((entry) => (
         <Patch

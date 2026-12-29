@@ -364,7 +364,7 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
   }, -1.95);
   return (
     <>
-      <group ref={root}>
+      <group userData-profileGroup={import.meta.env.DEV && 'characters'} ref={root}>
         {roamingResidentsEnabled && state.status === 'ready' && visit.outdoors && (
           <StreetResidents asset={state.asset} session={session} visit={visit} reduced={reduced} />
         )}
@@ -379,7 +379,11 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
           </mesh>
         </group>
       </group>
-      <group name="lab:visit" ref={platformRef}>
+      <group
+        userData-profileGroup={import.meta.env.DEV && 'station'}
+        name="lab:visit"
+        ref={platformRef}
+      >
         {visit.outdoors && <SeatCradle seat={seat} layout={layout} />}
         {visit.station && (
           <>

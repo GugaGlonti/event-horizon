@@ -55,6 +55,8 @@ export class PlanetGeneration {
     slot.worker.onmessage = (event: MessageEvent<PlanetWorkerResponse>) => {
       const response = event.data;
       if (this.stopped || slot.id !== response.id) return;
+      const profile = import.meta.env.DEV ? renderDiagnostics.profile : null;
+      const start = profile ? performance.now() : 0;
       slot.id = null;
       const pending = this.pending.get(response.id);
       if (pending) {
@@ -65,6 +67,7 @@ export class PlanetGeneration {
         }
       }
       this.pump();
+      profile?.time('worker', performance.now() - start);
     };
     slot.worker.onerror = () => {
       if (this.stopped) return;

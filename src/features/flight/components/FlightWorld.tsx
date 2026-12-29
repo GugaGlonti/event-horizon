@@ -13,7 +13,13 @@ import { type Group, PerspectiveCamera, Vector3 } from 'three';
 import { STARTER_MODEL, shipModel } from '@/engine/fleet/definitions';
 import { FrameCapture } from '@/engine/rendering/FrameCapture';
 import { FlightLightingContext } from '@/engine/rendering/flightLighting';
-import { renderDiagnostics, traceRendering } from '@/engine/rendering/renderDiagnostics';
+import {
+  emptyRenderContext,
+  renderDiagnostics,
+  traceRendering,
+  trackPlayerShadow,
+} from '@/engine/rendering/renderDiagnostics';
+import { RenderProfile } from '@/engine/rendering/renderProfile';
 import { createShadowDepthMaterial } from '@/engine/rendering/shadowDepth';
 import { StarShadowPass } from '@/engine/rendering/starShadow';
 import { SUBLIGHT_CONFIG, sublightBoostFraction } from '@/engine/simulation/config';
@@ -124,6 +130,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         : undefined;
   useEffect(() => {
     if (!previewModel) return;
+    if (import.meta.env.DEV) renderDiagnostics.profile?.event(`ship:${preview.status}`);
     if (preview.status === 'ready') session.fleet.assetReady(previewModel);
     if (preview.status === 'error') session.fleet.assetUnavailable(previewModel);
   }, [session, previewModel, preview]);
@@ -143,6 +150,24 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   const [shadowDepth] = useState(createShadowDepthMaterial);
   const scene = useThree((state) => state.scene);
   const field = useContext(FlightLightingContext);
+  const renderer = useThree((state) => state.gl);
+  const playerShadow = useRef({ calls: 0, triangles: 0 });
+  useLayoutEffect(() => {
+    if (import.meta.env.DEV && session.developerTools)
+      return trackPlayerShadow(renderer, scene, playerShadow.current);
+  }, [renderer, scene, session]);
+  const context = useRef(emptyRenderContext());
+  useLayoutEffect(() => {
+    if (!import.meta.env.DEV || !session.developerTools) return;
+    const mode = new URLSearchParams(location.search).get('renderProfile');
+    if (mode !== 'cpu' && mode !== 'frame' && mode !== 'passes') return;
+    const profile = new RenderProfile(renderer, scene, mode);
+    renderDiagnostics.profile = profile;
+    return () => {
+      if (renderDiagnostics.profile === profile) renderDiagnostics.profile = null;
+      profile.dispose();
+    };
+  }, [renderer, scene, session]);
   const frameTime = useRef(0);
   const samples = useSceneStore((state) => state.graphics.shadowSamples);
   const localShadows = useMemo(() => (field ? new StarShadowPass(field) : null), [field]);
@@ -187,7 +212,10 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         skip,
         session.renderWorld,
       );
-      if (import.meta.env.DEV) Object.assign(renderDiagnostics.starShadow, pass.stats);
+      if (import.meta.env.DEV) {
+        Object.assign(renderDiagnostics.starShadow, pass.stats);
+        renderDiagnostics.profile?.afterShadows();
+      }
     };
     return () => {
       field.yieldToTerrain = null;
@@ -216,26 +244,43 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     const cloudDraw = Number(visualMetrics.cloudPixels > 0);
     const sceneDraws = state.gl.info.render.calls + cloudDraw + tunnelDraws.current.calls;
     localShadows?.setSceneDraws(sceneDraws);
-    const frameCalls = sceneDraws + (localShadows?.stats.draws ?? 0);
+    const frameCalls = sceneDraws + (localShadows?.stats.draws ?? 0) + playerShadow.current.calls;
     const frameTriangles =
       state.gl.info.render.triangles +
       cloudDraw * 2 +
       tunnelDraws.current.triangles +
+      playerShadow.current.triangles +
       (localShadows?.stats.triangles ?? 0);
     // Publish the last completed frame without waiting for the HUD sample.
     if (import.meta.env.DEV) {
+      // These counters describe the preceding render, before advance changes
+      // the camera, origin, berth or system for the next submission.
+      Object.assign(renderDiagnostics.context, context.current);
       const frame = renderDiagnostics.frame;
       frame.main = state.gl.info.render.calls;
-      frame.other = cloudDraw + tunnelDraws.current.calls;
+      frame.other = cloudDraw + tunnelDraws.current.calls + playerShadow.current.calls;
       frame.shadow = localShadows?.stats.draws ?? 0;
       frame.calls = frameCalls;
       frame.mainTriangles = state.gl.info.render.triangles;
-      frame.otherTriangles = cloudDraw * 2 + tunnelDraws.current.triangles;
+      frame.otherTriangles =
+        cloudDraw * 2 + tunnelDraws.current.triangles + playerShadow.current.triangles;
       frame.shadowTriangles = localShadows?.stats.triangles ?? 0;
       frame.triangles = frameTriangles;
       frame.visualBytes = visualMetrics.bytes;
       frame.missing = visualMetrics.scenery.missing;
       frame.failures = visualMetrics.workerFailures;
+      renderDiagnostics.profile?.complete({
+        calls: frame.calls,
+        triangles: frame.triangles,
+        visualBytes: frame.visualBytes,
+        missing: frame.missing,
+        failures: frame.failures,
+        blocks: visualMetrics.cityBlocks,
+        lights: renderDiagnostics.fixtures.active,
+        shadowSize: renderDiagnostics.starShadow.size,
+        shadowUpdates: renderDiagnostics.starShadow.updates,
+        exposure: renderDiagnostics.exposure,
+      });
     }
     const request = useRenderStatsStore.getState().captureRequest;
     if (request !== captureRequest.current) {
@@ -326,9 +371,29 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       });
       stats.elapsed = stats.frames = 0;
     }
+    const profile = import.meta.env.DEV ? renderDiagnostics.profile : null;
+    if (import.meta.env.DEV) {
+      context.current.id++;
+      profile?.begin(context.current);
+    }
+    const start = profile ? performance.now() : 0;
     if (!document.hidden) session.advance(delta, reducedMotion);
+    const advanced = profile ? performance.now() : 0;
+    profile?.time('advance', advanced - start);
     if (import.meta.env.DEV) {
       const origin = session.origin.position;
+      const stamp = context.current;
+      stamp.x = origin.x;
+      stamp.y = origin.y;
+      stamp.z = origin.z;
+      stamp.camera = cameraMode;
+      // Read the live lease. The HUD snapshot may lag a short transition.
+      const stations = session.combat.simulation.stations;
+      stamp.pad = stations?.leases.has('player') ? stations.state('player').phase : 'none';
+      const pilot = session.visit?.access.mode ?? 'flight';
+      if (profile && stamp.pilot !== pilot) profile.event(`pilot:${pilot}`);
+      stamp.pilot = pilot;
+      stamp.system = session.renderWorld.definition.id;
       const previous = renderDiagnostics.origin;
       if (origin.x !== previous[0] || origin.y !== previous[1] || origin.z !== previous[2]) {
         renderDiagnostics.origin = [origin.x, origin.y, origin.z];
@@ -489,6 +554,13 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         if (jump.busy) cockpit.current.position.add(session.journey.shipOffset);
       }
     }
+    if (profile) {
+      profile.scene(
+        context.current,
+        renderDiagnostics.workersQueued + renderDiagnostics.workersRunning,
+      );
+      profile.time('presentation', performance.now() - advanced);
+    }
   }, -2);
 
   return (
@@ -496,7 +568,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
       <SystemScene key={systemId} session={session} />
       <ReferenceCourse session={session} />
       {session.renderWorld.definition.kind !== 'range' && (
-        <group ref={sky}>
+        <group userData-profileGroup={import.meta.env.DEV && 'skyWater'} ref={sky}>
           <Starfield
             session={session}
             radius={GAME_CONFIG.environment.starRadius}

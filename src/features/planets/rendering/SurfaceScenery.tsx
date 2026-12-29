@@ -330,5 +330,5 @@ export function SurfaceScenery({
       byKind: { ...batches.byKind },
     };
   });
-  return <group ref={group} />;
+  return <group userData-profileGroup={import.meta.env.DEV && 'scenery'} ref={group} />;
 }

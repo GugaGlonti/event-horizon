@@ -7,6 +7,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import basisJS from 'three/examples/jsm/libs/basis/basis_transcoder.js?url';
 import basisWasm from 'three/examples/jsm/libs/basis/basis_transcoder.wasm?url';
 import type { AssetEntry } from '@/engine/assets/assetManifest';
+import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
 import { retainSceneResources } from '@/engine/rendering/sceneResources';
 
 export interface LoadedProductionAsset {
@@ -167,7 +168,10 @@ export function useProductionAsset(entry: AssetEntry | undefined, raw = false, a
     let active = true;
     lease.result.then(
       (asset) => {
-        if (active) setResult({ url, attempt, state: { status: 'ready', asset } });
+        if (active) {
+          if (import.meta.env.DEV) renderDiagnostics.profile?.event(`asset:${url}`);
+          setResult({ url, attempt, state: { status: 'ready', asset } });
+        }
       },
       (error: unknown) => {
         if (active)

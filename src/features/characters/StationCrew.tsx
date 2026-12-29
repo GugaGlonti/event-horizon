@@ -154,6 +154,7 @@ function Resident({ actor, session, visit, reduced, attempt }: Props & { actor: 
   }, -1.9);
   return rig ? (
     <group
+      userData-profileGroup={import.meta.env.DEV && 'characters'}
       ref={root}
       position={[x, actor.body.center.y - actor.body.half.y, z]}
       rotation-y={Math.PI / 2}

@@ -69,7 +69,7 @@ function Worker({
     rig.update(pose, group.quaternion, reduced);
   }, -1.9);
   return (
-    <group ref={ref} scale={scale}>
+    <group userData-profileGroup={import.meta.env.DEV && 'characters'} ref={ref} scale={scale}>
       <primitive object={rig.scene} dispose={null} />
       <mesh position-y={0.018} rotation-x={-Math.PI / 2} scale={[0.21, 0.38, 1]}>
         <circleGeometry args={[1, 24]} />

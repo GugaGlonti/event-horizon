@@ -183,7 +183,7 @@ export function CockpitFrame({
         jumpExposure(jump, reduced) * 0.8;
   });
   return (
-    <group ref={frameRef} visible={visible}>
+    <group userData-profileGroup={import.meta.env.DEV && 'ships'} ref={frameRef} visible={visible}>
       {children}
       <Instruments shadowDepth={shadowDepth} combat={combatLighting} />
       <FrameRibs shadowDepth={shadowDepth} />

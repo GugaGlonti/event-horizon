@@ -1,9 +1,10 @@
-import { type ReactNode, type RefObject, useMemo } from 'react';
+import { Profiler, type ReactNode, type RefObject, useMemo } from 'react';
 import {
   createFlightLighting,
   type FlightLighting,
   FlightLightingContext,
 } from '@/engine/rendering/flightLighting';
+import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
 import { SceneCanvas } from '@/engine/rendering/SceneCanvas';
 import type { NavigationMarkerView } from '@/features/exploration/components/NavigationMarkers';
 import { PlanetMarkersProjection } from '@/features/exploration/rendering/PlanetMarkersProjection';
@@ -41,6 +42,11 @@ export default function SpaceScene({
         : createFlightLighting(),
     [session, study],
   );
+  const profiling =
+    import.meta.env.DEV &&
+    session.developerTools &&
+    new URLSearchParams(location.search).has('renderProfile');
+  const world = <FlightWorld session={session} onReady={onReady} />;
   const pixelRatio = useSceneStore((state) => state.graphics.dpr);
   return (
     <SceneCanvas
@@ -57,7 +63,19 @@ export default function SpaceScene({
       }}
     >
       <FlightLightingContext.Provider value={lighting}>
-        <FlightWorld session={session} onReady={onReady} />
+        {profiling ? (
+          <Profiler
+            id="flight"
+            onRender={(_, phase, duration) => {
+              renderDiagnostics.profile?.time('react', duration);
+              renderDiagnostics.profile?.event(`react:${phase}`);
+            }}
+          >
+            {world}
+          </Profiler>
+        ) : (
+          world
+        )}
       </FlightLightingContext.Provider>
       {children}
       <AutopilotPath session={session} />

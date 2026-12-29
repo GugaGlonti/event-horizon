@@ -189,7 +189,7 @@ export function HyperspaceTunnel({
     }
   });
   return (
-    <group ref={group} visible={false}>
+    <group userData-profileGroup={import.meta.env.DEV && 'effects'} ref={group} visible={false}>
       <ambientLight ref={light} color="#649de3" intensity={0} />
       <primitive object={aim} />
       <spotLight

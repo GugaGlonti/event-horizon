@@ -34,6 +34,7 @@ export function tunnelScale(width: number, height: number, quality: number) {
 export function createTunnelPass() {
   const target = new WebGLRenderTarget(1, 1, { depthBuffer: false, generateMipmaps: false });
   const scene = new Scene();
+  if (import.meta.env.DEV) scene.userData.profilePass = 'tunnel';
   const camera = new OrthographicCamera();
   const flow = tunnelNoise();
   const forward = new Vector3();

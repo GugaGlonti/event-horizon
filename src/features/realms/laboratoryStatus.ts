@@ -143,6 +143,7 @@ function status(session: FlightSession, inspection?: SurfaceInspection | null) {
     },
     rendering: {
       frame: { ...renderDiagnostics.frame },
+      frameContext: { ...renderDiagnostics.context },
       fps: stats.fps,
       frameMs: stats.frameMs,
       draws: stats.drawCalls,
@@ -198,7 +199,10 @@ export function exposeLaboratoryStatus(
   inspection?: SurfaceInspection | null,
 ) {
   if (!session.developerTools) return;
-  const bridge = Object.freeze({ status: () => status(session, inspection) });
+  const bridge = Object.freeze({
+    status: () => status(session, inspection),
+    profile: (start: number, end: number) => renderDiagnostics.profile?.report(start, end),
+  });
   window.eventHorizonLab = bridge;
   return () => {
     if (window.eventHorizonLab === bridge) delete window.eventHorizonLab;
@@ -207,6 +211,6 @@ export function exposeLaboratoryStatus(
 
 declare global {
   interface Window {
-    eventHorizonLab?: { status(): LaboratoryStatus };
+    eventHorizonLab?: { status(): LaboratoryStatus; profile(start: number, end: number): unknown };
   }
 }

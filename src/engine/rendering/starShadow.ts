@@ -181,6 +181,7 @@ export class StarShadowPass {
   private readonly inputs: ShadowInputs;
   constructor(inputs: ShadowInputs) {
     this.inputs = inputs;
+    if (import.meta.env.DEV) this.scene.userData.profilePass = 'shadow';
     this.scene.matrixWorldAutoUpdate = false;
     this.depthMaterial.side = DoubleSide;
     this.depthMaterial.colorWrite = false;

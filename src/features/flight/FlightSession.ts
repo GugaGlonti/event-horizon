@@ -45,6 +45,7 @@ import type { RealmDefinition, RealmScenario } from '@/engine/realms/realmTypes'
 import { MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { scenarioPose } from '@/engine/realms/scenarioPose';
 import { stationStarts } from '@/engine/realms/stationVisits';
+import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
 import {
   COLLISION_IMMINENT_SECONDS,
   type CollisionForecast,
@@ -2655,6 +2656,7 @@ export class FlightSession {
   };
 
   advance(delta: number, reducedMotion = false) {
+    const perf = import.meta.env.DEV ? renderDiagnostics.profile : null;
     const wreck = this.wreck;
     this.beginDestruction();
     if (!this.multiplayer.enabled && this.fleet.getSnapshot().profile) {
@@ -2680,12 +2682,18 @@ export class FlightSession {
       ) {
         this.fleetClock = 0;
         this.fleetLanded = landed;
+        const start = perf ? performance.now() : 0;
         this.checkpointFleet(reward);
+        if (perf) {
+          perf.time('checkpoint', performance.now() - start);
+          perf.event('checkpoint');
+        }
       }
     }
     const state = useFlightStore.getState();
     const flying = state.phase === 'flying' && !this.exploration.jump.busy;
     if (this.multiplayer.enabled) {
+      const start = perf ? performance.now() : 0;
       this.multiplayer.advance(
         delta,
         this.sampleFlight,
@@ -2701,6 +2709,7 @@ export class FlightSession {
           ? this.visit.sampleKeys
           : undefined,
       );
+      perf?.time('simulation', performance.now() - start);
       if (!this.exploration.jump.busy) {
         const snapshot = this.multiplayer.network.latest;
         if (snapshot) {
@@ -2728,7 +2737,9 @@ export class FlightSession {
         this.resumeFlight();
       }
     } else if (flying) {
+      const start = perf ? performance.now() : 0;
       const alpha = this.loop.advance(delta, this.step);
+      perf?.time('simulation', performance.now() - start);
       this.combat.simulation.alpha = alpha;
       this.presentation.interpolate(this.exploration.world.time, alpha);
       this.position.lerpVectors(this.previousPosition, this.currentPosition, alpha);

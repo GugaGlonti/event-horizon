@@ -11,6 +11,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { jumpImpulse, runWeight, type WalkingPose } from '@/engine/characters/CharacterController';
 import { type Deck, supportAt, treadHeight } from '@/engine/characters/deck';
 import type { AccessPose } from '@/engine/characters/peregrineBoarding';
+import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
 import { lightSurface, type SurfaceLight } from '@/engine/rendering/surfaceLighting';
 import { poseTransition } from '@/features/assets/poseTransition';
 import type { LoadedProductionAsset } from '@/features/assets/useProductionAsset';
@@ -352,6 +353,8 @@ export function walkingRig(
       floating = false,
       drifting = false,
     ) {
+      const profile = import.meta.env.DEV ? renderDiagnostics.profile : null;
+      const start = profile ? performance.now() : 0;
       const airborne = pose.airborneHeight > 0;
       // A fresh jump or interaction can interrupt the landing crouch.
       if (riding) handoff.start(0.16);
@@ -440,6 +443,7 @@ export function walkingRig(
             left.weight - right.weight,
           );
       handoff.apply(dt);
+      profile?.time('animation', performance.now() - start);
     },
     dispose() {
       release?.();

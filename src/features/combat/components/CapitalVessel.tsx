@@ -31,7 +31,7 @@ export function CapitalVessel({ session, id }: { session: FlightSession; id: Cap
   }, -0.5);
   if (asset.status !== 'ready' || !present) return null;
   return (
-    <group ref={ref} visible={false}>
+    <group userData-profileGroup={import.meta.env.DEV && 'ships'} ref={ref} visible={false}>
       <ProductionAsset asset={asset.asset} />
       <group ref={jets} position-z={spec.engine}>
         {[-1, 1].map((side) => (

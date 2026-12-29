@@ -143,7 +143,13 @@ function Resident({
     }
   }, -1.89);
   return (
-    <group ref={ref} name={route.id} scale={scale} visible={false}>
+    <group
+      userData-profileGroup={import.meta.env.DEV && 'characters'}
+      ref={ref}
+      name={route.id}
+      scale={scale}
+      visible={false}
+    >
       <primitive object={rig.scene} dispose={null} />
       <mesh position-y={0.014} rotation-x={-Math.PI / 2} scale={[0.23, 0.41, 1]}>
         <circleGeometry args={[1, 16]} />

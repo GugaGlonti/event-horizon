@@ -97,7 +97,11 @@ export function EngineTrailBatch({ trail }: { trail: EngineTrail }) {
     flow.current.needsUpdate = tint.current.needsUpdate = true;
   });
   return (
-    <mesh frustumCulled={false} renderOrder={30}>
+    <mesh
+      userData-profileGroup={import.meta.env.DEV && 'effects'}
+      frustumCulled={false}
+      renderOrder={30}
+    >
       <instancedBufferGeometry ref={geometry} instanceCount={0}>
         <bufferAttribute attach="attributes-position" args={[quad, 3]} />
         <bufferAttribute attach="index" args={[indices, 1]} />

@@ -812,7 +812,11 @@ function City({
     }
   }, frameOrder);
   return (
-    <group ref={root} name={`lab:station:${city.id}-spaceport`}>
+    <group
+      userData-profileGroup={import.meta.env.DEV && 'city'}
+      ref={root}
+      name={`lab:station:${city.id}-spaceport`}
+    >
       {city.survey && layout && (
         <CityFootprint layout={layout} grid={grid} city={city} roofLight={roofLight} />
       )}

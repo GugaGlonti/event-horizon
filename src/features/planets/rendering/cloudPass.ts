@@ -76,6 +76,7 @@ export function createCloudPass(body: CelestialDefinition, base: Record<string, 
     uLastDepth: { value: null as Texture | null },
   };
   const scene = new Scene();
+  if (import.meta.env.DEV) scene.userData.profilePass = 'cloud';
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const mesh = new Mesh(
     new PlaneGeometry(2, 2),
