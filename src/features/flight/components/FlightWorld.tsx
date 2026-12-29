@@ -93,12 +93,13 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
   const fitPublished = useRef(fit);
   const model = shipModel(fit?.model ?? STARTER_MODEL);
   const entry = productionAsset(model.asset);
-  const fleet = useSyncExternalStore(
+  // Fleet checkpoints replace the whole profile every two seconds. Only
+  // a changed preview needs a new asset here. The live fit and visit are
+  // published independently from the frame callback.
+  const previewModel = useSyncExternalStore(
     session.fleet.subscribe,
-    session.fleet.getSnapshot,
-    session.fleet.getSnapshot,
+    () => session.fleet.getSnapshot().previewModel,
   );
-  const previewModel = fleet.previewModel;
   const preview = useProductionAsset(
     previewModel ? productionAsset(shipModel(previewModel).asset) : undefined,
   );

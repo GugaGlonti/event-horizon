@@ -1,5 +1,13 @@
 import { useFrame } from '@react-three/fiber';
-import { type RefObject, useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  type RefObject,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
 import { type Group, PerspectiveCamera, Vector3 } from 'three';
 import { standard } from '@/engine/characters/appearance';
 import { WalkingPose } from '@/engine/characters/CharacterController';
@@ -40,7 +48,9 @@ type Props = {
 export function BoardingScene({ session, visit, ship, failed, reduced, attempt }: Props) {
   const light = useContext(FlightLightingContext);
   const state = useProductionAsset(productionAsset('crew-pilot'), false, attempt);
-  const look = visit.shared ? standard : session.fleet.offlineLook;
+  const look = useSyncExternalStore(session.fleet.subscribe, () =>
+    visit.shared ? standard : session.fleet.offlineLook,
+  );
   const pilot = useMemo(() => {
     if (state.status !== 'ready') return null;
     try {

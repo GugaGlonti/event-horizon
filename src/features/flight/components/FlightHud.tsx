@@ -1,4 +1,11 @@
-import { type ReactNode, type Ref, type RefObject, useRef, useSyncExternalStore } from 'react';
+import {
+  memo,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { InstrumentHeading } from '@/components/ui/InstrumentHeading';
 import { SegmentReadout } from '@/components/ui/SegmentReadout';
@@ -30,7 +37,11 @@ import { FpsCounter } from '@/features/flight/components/FpsCounter';
 import { ShipSchematic } from '@/features/flight/components/ShipSchematic';
 import { SpeedTrendIndicator } from '@/features/flight/components/SpeedTrendIndicator';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import { getCombatEntryProgress, getFuelRange } from '@/features/flight/flightInstruments';
+import {
+  getCombatEntryProgress,
+  getFuelRange,
+  type SpeedTrend,
+} from '@/features/flight/flightInstruments';
 import { useCombatLighting } from '@/features/flight/useCombatLighting';
 import { useFlightCursor } from '@/features/flight/useFlightCursor';
 import { PlanetaryHud } from '@/features/planets/PlanetaryHud';
@@ -154,6 +165,217 @@ function CombatEntryProgress({ speed, startSpeed }: { speed: number; startSpeed:
     </div>
   );
 }
+
+// The parent samples session state at HUD cadence. Pass the displayed scalars
+// so unrelated guidance updates do not rebuild unchanged instrument trees.
+const Orientation = memo(function Orientation({
+  heading,
+  pitch,
+  readoutColor,
+}: {
+  heading: number;
+  pitch: string;
+  readoutColor: string;
+}) {
+  return (
+    <section
+      aria-label="Orientation"
+      className="w-64 max-w-full text-center min-[1000px]:-order-1 [@media(max-height:650px)]:hidden"
+    >
+      <div aria-hidden="true" className="flex justify-between px-2 text-[10px] text-phosphor-dim">
+        {[-60, -30, 0, 30, 60].map((offset) => (
+          <span key={offset}>{((heading + offset + 360) % 360).toString().padStart(3, '0')}</span>
+        ))}
+      </div>
+      <div
+        aria-hidden="true"
+        className="relative mt-1 flex justify-between border-b border-phosphor/25 px-3"
+      >
+        <span className="absolute -top-1 left-1/2 -translate-x-1/2 border-x-3 border-t-4 border-x-transparent border-t-instrument" />
+        {compassTicks.map((tick) => (
+          <span key={tick} className={`w-px bg-phosphor/50 ${tick % 6 === 0 ? 'h-2' : 'h-1'}`} />
+        ))}
+      </div>
+      <div className="mx-auto mt-3 flex w-fit items-center gap-3">
+        <span className="text-[10px] tracking-widest">
+          HDG
+          <br />
+          DEG
+        </span>
+        <SegmentReadout
+          label="Heading"
+          value={heading.toString().padStart(3, '0')}
+          className={`h-6 ${readoutColor}`}
+        />
+        <span className="text-[10px] text-phosphor-dim">
+          PITCH
+          <br />
+          <span className="text-phosphor">{pitch}°</span>
+        </span>
+      </div>
+    </section>
+  );
+});
+
+const Velocity = memo(function Velocity({
+  hidden,
+  readoutColor,
+  active,
+  displaySpeed,
+  speedMode,
+  speedTrend,
+  brakingFrom,
+  speed,
+  limit,
+  stop,
+}: {
+  hidden: boolean;
+  readoutColor: string;
+  active: boolean;
+  displaySpeed: string;
+  speedMode: string;
+  speedTrend: SpeedTrend;
+  brakingFrom: number | null;
+  speed: number;
+  limit: string | null;
+  stop: string;
+}) {
+  return (
+    <section hidden={hidden} aria-label="Flight telemetry" className="min-w-0">
+      <InstrumentHeading>Velocity</InstrumentHeading>
+      <div className="mb-3 flex h-16 items-end gap-3 [@media(max-height:650px)]:h-12">
+        <SegmentReadout
+          label="Speed"
+          value={displaySpeed}
+          groupThousands
+          className={`h-full ${readoutColor}`}
+        />
+        <SegmentReadout
+          label="Metres per second"
+          value="M/S"
+          className={`h-1/2 shrink-0 origin-left scale-x-90 ${readoutColor}`}
+        />
+      </div>
+      {brakingFrom !== null ? (
+        <CombatEntryProgress speed={speed} startSpeed={brakingFrom} />
+      ) : (
+        <p className="text-[10px] text-phosphor-dim">{speedMode}</p>
+      )}
+      {limit && (
+        <dl className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] tabular-nums text-phosphor-dim">
+          <div className="flex gap-1">
+            <dt>Limit</dt>
+            <dd>{limit}</dd>
+          </div>
+          <div className="flex gap-1">
+            <dt>Stop</dt>
+            <dd>{stop}</dd>
+          </div>
+        </dl>
+      )}
+      <SpeedTrendIndicator trend={speedTrend} active={active} />
+    </section>
+  );
+});
+
+const Propulsion = memo(function Propulsion({
+  hidden,
+  active,
+  boosting,
+  fuel,
+  throttle,
+  boostThrottle,
+  fuelWarning,
+  destinationFuel,
+  burnRate,
+  range,
+}: {
+  hidden: boolean;
+  active: boolean;
+  boosting: boolean;
+  fuel: number;
+  throttle: number;
+  boostThrottle: number;
+  fuelWarning: boolean;
+  destinationFuel: boolean;
+  burnRate: string;
+  range: string;
+}) {
+  return (
+    <section hidden={hidden} aria-label="Ship systems" className="min-w-0 max-w-72">
+      <InstrumentHeading>Propulsion</InstrumentHeading>
+      <div className="space-y-3">
+        <div className="space-y-1">
+          <ThrottleBar label="Throttle" value={Math.min(throttle, 1)} />
+          <ThrottleBar label="Boost" value={boostThrottle} />
+        </div>
+        <div>
+          <Meter
+            label={fuel <= 0 ? 'FUEL EMPTY' : 'FUEL'}
+            value={fuel}
+            amber={fuelWarning || boosting || fuel < 0.15}
+          />
+          <dl className="mt-2 grid grid-cols-2 gap-x-2 text-[10px] tracking-wide tabular-nums">
+            <div>
+              <dt className="text-phosphor-dim">Burn rate</dt>
+              <dd className="text-instrument">{burnRate}</dd>
+            </div>
+            <div
+              title={
+                destinationFuel
+                  ? 'Estimated range at the selected throttle and boost'
+                  : 'Remaining distance at the current speed and burn rate'
+              }
+            >
+              <dt className="text-phosphor-dim">{destinationFuel ? 'Set range' : 'Est. range'}</dt>
+              <dd className="text-instrument">{range}</dd>
+            </div>
+          </dl>
+        </div>
+        {active && fuelWarning && <FuelWarning />}
+      </div>
+    </section>
+  );
+});
+
+const Airframe = memo(function Airframe({
+  hidden,
+  registration,
+  modelClass,
+  assistance,
+  boosting,
+  modeLabel,
+}: {
+  hidden: boolean;
+  registration: string;
+  modelClass: string | undefined;
+  assistance: boolean;
+  boosting: boolean;
+  modeLabel: string;
+}) {
+  return (
+    <section hidden={hidden} aria-label="Airframe configuration" className="min-w-0">
+      <InstrumentHeading>{registration}</InstrumentHeading>
+      <div className="flex items-center gap-2">
+        {modelClass ? (
+          <p className="mr-3 min-w-0 max-w-[42%] text-[10px] text-phosphor-dim">{modelClass}</p>
+        ) : (
+          <ShipSchematic className="h-20 w-[45%] text-phosphor/60" />
+        )}
+        <dl className="space-y-3 text-[10px]">
+          <div>
+            <dt className="text-phosphor-dim">STABILIZER</dt>
+            <dd>{assistance ? 'ENGAGED' : 'OFF'}</dd>
+          </div>
+          <div>
+            <dt className="text-phosphor-dim">FLIGHT MODE</dt>
+            <dd className={boosting ? 'text-instrument' : 'text-phosphor'}>{modeLabel}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  );
+});
 
 export function FlightHud({
   flightView,
@@ -492,53 +714,11 @@ export function FlightHud({
               {showGuidance && <ContextActionControl session={session} />}
             </CollisionReadout>
             {access}
-            <section
-              aria-label="Orientation"
-              className="w-64 max-w-full text-center min-[1000px]:-order-1 [@media(max-height:650px)]:hidden"
-            >
-              <div
-                aria-hidden="true"
-                className="flex justify-between px-2 text-[10px] text-phosphor-dim"
-              >
-                {[-60, -30, 0, 30, 60].map((offset) => (
-                  <span key={offset}>
-                    {((heading + offset + 360) % 360).toString().padStart(3, '0')}
-                  </span>
-                ))}
-              </div>
-              <div
-                aria-hidden="true"
-                className="relative mt-1 flex justify-between border-b border-phosphor/25 px-3"
-              >
-                <span className="absolute -top-1 left-1/2 -translate-x-1/2 border-x-3 border-t-4 border-x-transparent border-t-instrument" />
-                {compassTicks.map((tick) => (
-                  <span
-                    key={tick}
-                    className={`w-px bg-phosphor/50 ${tick % 6 === 0 ? 'h-2' : 'h-1'}`}
-                  />
-                ))}
-              </div>
-              <div className="mx-auto mt-3 flex w-fit items-center gap-3">
-                <span className="text-[10px] tracking-widest">
-                  HDG
-                  <br />
-                  DEG
-                </span>
-                <SegmentReadout
-                  label="Heading"
-                  value={heading.toString().padStart(3, '0')}
-                  className={`h-6 ${readoutColor}`}
-                />
-                <span className="text-[10px] text-phosphor-dim">
-                  PITCH
-                  <br />
-                  <span className="text-phosphor">
-                    {pitch >= 0 ? '+' : ''}
-                    {Math.round(pitch)}°
-                  </span>
-                </span>
-              </div>
-            </section>
+            <Orientation
+              heading={heading}
+              pitch={`${pitch >= 0 ? '+' : ''}${Math.round(pitch)}`}
+              readoutColor={readoutColor}
+            />
             {notice && phase !== 'ready' && !pauseMenuOpen && !mapOpen && (
               <p
                 role="status"
@@ -563,104 +743,39 @@ export function FlightHud({
                 {radio}
               </div>
             )}
-            <section hidden={!!radio} aria-label="Flight telemetry" className="min-w-0">
-              <InstrumentHeading>Velocity</InstrumentHeading>
-              <div className="mb-3 flex h-16 items-end gap-3 [@media(max-height:650px)]:h-12">
-                <SegmentReadout
-                  label="Speed"
-                  value={displaySpeed}
-                  groupThousands
-                  className={`h-full ${readoutColor}`}
-                />
-                <SegmentReadout
-                  label="Metres per second"
-                  value="M/S"
-                  className={`h-1/2 shrink-0 origin-left scale-x-90 ${readoutColor}`}
-                />
-              </div>
-              {brakingToCombat ? (
-                <CombatEntryProgress speed={telemetry.speed} startSpeed={combatEntryStartSpeed} />
-              ) : (
-                <p className="text-[10px] text-phosphor-dim">{speedMode}</p>
-              )}
-              {sublight && (
-                <dl className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] tabular-nums text-phosphor-dim">
-                  <div className="flex gap-1">
-                    <dt>Limit</dt>
-                    <dd>{formatSpeed(telemetry.sublightLimit)}</dd>
-                  </div>
-                  <div className="flex gap-1">
-                    <dt>Stop</dt>
-                    <dd>{formatDistance(telemetry.brakingDistance)}</dd>
-                  </div>
-                </dl>
-              )}
-              <SpeedTrendIndicator trend={speedTrend} active={active} />
-            </section>
-            <section hidden={!!radio} aria-label="Ship systems" className="min-w-0 max-w-72">
-              <InstrumentHeading>Propulsion</InstrumentHeading>
-              <div className="space-y-3">
-                <div className="space-y-1">
-                  <ThrottleBar label="Throttle" value={Math.min(throttle, 1)} />
-                  <ThrottleBar label="Boost" value={boostThrottle} />
-                </div>
-                <div>
-                  <Meter
-                    label={telemetry.fuel <= 0 ? 'FUEL EMPTY' : 'FUEL'}
-                    value={telemetry.fuel}
-                    amber={fuelWarning || telemetry.boosting || telemetry.fuel < 0.15}
-                  />
-                  <dl className="mt-2 grid grid-cols-2 gap-x-2 text-[10px] tracking-wide tabular-nums">
-                    <div>
-                      <dt className="text-phosphor-dim">Burn rate</dt>
-                      <dd className="text-instrument">{formatBurnRate(fuelBurnRate)}</dd>
-                    </div>
-                    <div
-                      title={
-                        destinationFuel
-                          ? 'Estimated range at the selected throttle and boost'
-                          : 'Remaining distance at the current speed and burn rate'
-                      }
-                    >
-                      <dt className="text-phosphor-dim">
-                        {destinationFuel ? 'Set range' : 'Est. range'}
-                      </dt>
-                      <dd className="text-instrument">
-                        {fuelRange === null ? '—' : formatDistance(fuelRange)}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-                {active && fuelWarning && <FuelWarning />}
-              </div>
-            </section>
+            <Velocity
+              hidden={!!radio}
+              readoutColor={readoutColor}
+              active={active}
+              displaySpeed={displaySpeed}
+              speedMode={speedMode}
+              speedTrend={speedTrend}
+              brakingFrom={brakingToCombat ? combatEntryStartSpeed : null}
+              speed={brakingToCombat ? telemetry.speed : 0}
+              limit={sublight ? formatSpeed(telemetry.sublightLimit) : null}
+              stop={sublight ? formatDistance(telemetry.brakingDistance) : ''}
+            />
+            <Propulsion
+              hidden={!!radio}
+              active={active}
+              boosting={telemetry.boosting}
+              fuel={telemetry.fuel}
+              throttle={throttle}
+              boostThrottle={boostThrottle}
+              fuelWarning={!!fuelWarning}
+              destinationFuel={!!destinationFuel}
+              burnRate={formatBurnRate(fuelBurnRate)}
+              range={fuelRange === null ? '—' : formatDistance(fuelRange)}
+            />
             <NavigationHud session={session} compact={!sublight} controls={showGuidance} />
-            <section hidden={!!radio} aria-label="Airframe configuration" className="min-w-0">
-              <InstrumentHeading>
-                {deployed?.registration || deployed?.name || 'KST-01'}
-              </InstrumentHeading>
-              <div className="flex items-center gap-2">
-                {deployedModel ? (
-                  <p className="mr-3 min-w-0 max-w-[42%] text-[10px] text-phosphor-dim">
-                    {deployedModel.class}
-                  </p>
-                ) : (
-                  <ShipSchematic className="h-20 w-[45%] text-phosphor/60" />
-                )}
-                <dl className="space-y-3 text-[10px]">
-                  <div>
-                    <dt className="text-phosphor-dim">STABILIZER</dt>
-                    <dd>{telemetry.assistance ? 'ENGAGED' : 'OFF'}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-phosphor-dim">FLIGHT MODE</dt>
-                    <dd className={telemetry.boosting ? 'text-instrument' : 'text-phosphor'}>
-                      {modeLabel}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-            </section>
+            <Airframe
+              hidden={!!radio}
+              registration={deployed?.registration || deployed?.name || 'KST-01'}
+              modelClass={deployedModel?.class}
+              assistance={telemetry.assistance}
+              boosting={telemetry.boosting}
+              modeLabel={modeLabel}
+            />
           </div>
           {!busy && <NavigationMarkers ref={markersRef} instruments={instruments} />}
         </div>
