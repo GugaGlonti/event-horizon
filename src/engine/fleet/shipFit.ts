@@ -18,8 +18,8 @@ function part(fit: ShipFit, slot: SlotId) {
   return id ? EQUIPMENT[id] : undefined;
 }
 
-export function fitFor(profile: FleetProfile, ship: OwnedShip): ShipFit {
-  const cargo = (ship.cargo ?? 0) + weight(ship.goods) + Number(!!ship.parcel);
+export function fitFor(profile: FleetProfile, ship: OwnedShip, storyTonnes = 0): ShipFit {
+  const cargo = (ship.cargo ?? 0) + weight(ship.goods) + Number(!!ship.parcel) + storyTonnes;
   const installed = SLOT_IDS.map((slot) =>
     profile.equipment.find((item) => item.id === ship.slots[slot]),
   );

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { type Appearance, appearance, standard } from '@/engine/characters/appearance';
 import { fullHealth, type SuitId, suitIds } from '@/engine/characters/surfacePilot';
 import { walkingBerth } from '@/engine/characters/walkingPorts';
+import type { CrewId } from '@/engine/characters/walkingTargets';
 import { recordBalance } from '@/engine/fleet/commerce';
 import { PATROL_REWARD, type ShipModelId } from '@/engine/fleet/definitions';
 import { applyFleetRequest, createFleet, type FleetContext } from '@/engine/fleet/fleetOperations';
@@ -16,6 +17,16 @@ import {
   modelSchema,
 } from '@/engine/fleet/fleetTypes';
 import { activeShip } from '@/engine/fleet/shipFit';
+import {
+  cargoError,
+  emptyStory,
+  type Observation,
+  type Progress,
+  readProgress,
+  type StoryRequest,
+  transition,
+} from '@/engine/fleet/story/progress';
+import type { Mission } from '@/engine/fleet/story/schedule';
 import { SYSTEMS } from '@/engine/world/systems';
 
 interface FleetView {
@@ -104,21 +115,32 @@ function matches(profile: FleetProfile, point: ParkedPilot) {
   );
 }
 
-function offlineProfile() {
+export const storyLabKey = 'event-horizon:story-lab:checkpoint:v1';
+function offlineProfile(record: string, missions: readonly Mission[], lab: boolean) {
+  const { fitting, parked, surfaceSuit, story, ...raw } = JSON.parse(record);
+  const labCast = lab
+    ? z.enum(['pip', 'socket', 'juniper', 'relay', 'recorder']).safeParse(raw.labCast).data
+    : undefined;
+  if (lab) delete raw.labCast;
+  const profile = fleetProfileSchema.parse(raw);
+  const point = endpoint.safeParse(parked);
+  return {
+    profile,
+    labCast,
+    progress: readProgress(story, profile, missions),
+    suit: z.enum(suitIds).safeParse(surfaceSuit).data,
+    look: appearance.safeParse(fitting).data ?? standard,
+    parked: point.success && matches(profile, point.data) ? point.data : null,
+  };
+}
+
+// Choose the matching lab catalogue before validating progress. PilotFleet still
+// validates the whole record, including the actual beat, ship and site.
+export function recorderCheckpoint() {
   try {
-    const { fitting, parked, surfaceSuit, ...raw } = JSON.parse(
-      readFleetStorage(offlineFleetKey) ?? 'null',
-    );
-    const profile = fleetProfileSchema.parse(raw);
-    const point = endpoint.safeParse(parked);
-    return {
-      profile,
-      suit: z.enum(suitIds).safeParse(surfaceSuit).data,
-      look: appearance.safeParse(fitting).data ?? standard,
-      parked: point.success && matches(profile, point.data) ? point.data : null,
-    };
+    return JSON.parse(sessionStorage.getItem(storyLabKey) ?? 'null')?.labCast === 'recorder';
   } catch {
-    return null;
+    return false;
   }
 }
 
@@ -126,12 +148,54 @@ export class PilotFleet {
   private view: FleetView;
   private local: FleetProfile | null;
   private readonly persist: boolean;
+  private storage: Storage | undefined;
+  private storageKey = offlineFleetKey;
+  private lastRecord: string | null = null;
+  private progress = emptyStory();
+  private readonly missions: readonly Mission[];
+  get story(): Progress | null {
+    return this.view.online || !this.local ? null : this.progress;
+  }
+  get storyTonnes() {
+    return this.story?.active?.tonnes ?? 0;
+  }
+  rememberSignal(beat: string) {
+    if (
+      !this.story ||
+      this.progress.met?.includes(beat) ||
+      !this.missions.some(
+        (m) => m.beat === beat && (m.entry?.kind === 'contact' || m.entry?.kind === 'activity'),
+      )
+    )
+      return;
+    this.progress = { ...this.progress, met: [...(this.progress.met ?? []), beat].slice(-1024) };
+    this.save();
+    this.update({});
+  }
+  storyCommand(request: StoryRequest, at: Observation) {
+    const mission = this.missions.find((m) => m.beat === request.beat);
+    if (!mission || !this.local || this.view.online || this.view.pending) return false;
+    const result = transition(mission, this.local, this.progress, request, at);
+    if (!result.ok) {
+      this.update({ message: result.message });
+      return false;
+    }
+    this.progress = result.story;
+    this.local = result.profile;
+    this.save();
+    this.update({ profile: this.local, message: result.message });
+    return true;
+  }
   parked: ParkedPilot | null;
   surfaceSuit: SuitId | undefined;
   private fitting: Appearance;
+  readonly restored: boolean;
+  readonly labCast: CrewId | 'relay' | 'recorder' | undefined;
   storageAvailable = true;
   get offlineLook() {
-    return this.persist && !this.view.online ? this.fitting : undefined;
+    return (this.persist || this.missions.length > 0) && !this.view.online
+      ? this.fitting
+      : undefined;
   }
   fitPilot(value: Appearance) {
     const parsed = appearance.safeParse(value);
@@ -145,17 +209,52 @@ export class PilotFleet {
   private requestId: string | null = null;
   private timeout: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(enable: boolean, persist: boolean, model?: ShipModelId, disposable?: FleetProfile) {
+  constructor(
+    enable: boolean,
+    persist: boolean,
+    model?: ShipModelId,
+    disposable?: FleetProfile,
+    story?: {
+      missions: readonly Mission[];
+      lab?: 'fresh' | 'resume' | 'preview';
+      castStart?: CrewId | 'relay' | 'recorder' | undefined;
+    },
+  ) {
     this.persist = persist;
-    const saved = enable && persist ? offlineProfile() : null;
+    this.missions = story?.missions ?? [];
+    let saved: ReturnType<typeof offlineProfile> | undefined;
+    let message = '';
+    if (enable && story?.lab !== 'preview' && (persist || story?.lab)) {
+      try {
+        this.storage = persist ? localStorage : sessionStorage;
+        this.storageKey = persist ? offlineFleetKey : storyLabKey;
+        this.lastRecord = this.storage.getItem(this.storageKey);
+        if (this.lastRecord !== null && (persist || story?.lab === 'resume')) {
+          saved = offlineProfile(this.lastRecord, this.missions, !persist);
+          this.progress = saved.progress;
+        }
+      } catch {
+        this.storage = undefined;
+        this.storageAvailable = false;
+        message = 'Save unavailable or incompatible. Session only. Original save preserved.';
+      }
+    }
+    this.restored = !!saved;
+    this.labCast =
+      !persist && story?.lab
+        ? story.lab !== 'resume'
+          ? story.castStart
+          : saved?.labCast
+        : undefined;
     this.parked = saved?.parked ?? null;
     this.surfaceSuit = saved?.suit;
     this.fitting = saved?.look ?? standard;
     this.local = enable
-      ? ((persist ? saved?.profile : disposable) ??
+      ? (saved?.profile ??
+        (persist ? undefined : disposable) ??
         createFleet(() => crypto.randomUUID(), model, persist ? undefined : 250_000))
       : null;
-    this.view = { profile: this.local, online: false, pending: false, message: '' };
+    this.view = { profile: this.local, online: false, pending: false, message };
     this.save();
   }
 
@@ -188,18 +287,24 @@ export class PilotFleet {
   }
 
   private save() {
-    if (!this.persist || !this.local) return;
+    if (!this.storage || !this.local) return;
     if (this.parked && !matches(this.local, this.parked)) this.parked = null;
     try {
-      localStorage.setItem(
-        offlineFleetKey,
-        JSON.stringify({
-          ...this.local,
-          fitting: this.fitting,
-          parked: this.parked,
-          surfaceSuit: this.surfaceSuit,
-        }),
-      );
+      if (this.storage.getItem(this.storageKey) !== this.lastRecord) {
+        this.storageAvailable = false;
+        this.storage = undefined;
+        return;
+      }
+      const record = JSON.stringify({
+        ...this.local,
+        fitting: this.fitting,
+        parked: this.parked,
+        surfaceSuit: this.surfaceSuit,
+        story: this.progress,
+        labCast: this.labCast,
+      });
+      this.storage.setItem(this.storageKey, record);
+      this.lastRecord = record;
       this.storageAvailable = true;
     } catch {
       this.storageAvailable = false;
@@ -268,6 +373,13 @@ export class PilotFleet {
       return false;
     }
     const result = applyFleetRequest(profile, request, context, () => crypto.randomUUID());
+    if (result.ok && this.progress.active) {
+      const error = cargoError(result.profile, this.progress);
+      if (error) {
+        this.reject(error);
+        return false;
+      }
+    }
     // Retrieval swaps the seated hull in place. Persist the new owner and
     // model with the same berth in this transaction, never an old walking pose.
     if (
@@ -293,12 +405,24 @@ export class PilotFleet {
     return result.ok;
   }
 
-  checkpoint(write: (profile: FleetProfile) => void, reward = 0) {
+  checkpoint(write: (profile: FleetProfile) => void, reward = 0, committedSystem?: string) {
     if (this.view.online || !this.local) return;
     const updated = structuredClone(this.local);
     write(updated);
     updated.credits = Math.min(MAX_CREDITS, updated.credits + reward * PATROL_REWARD);
     recordBalance(updated, updated.credits - this.local.credits, 'Combat award');
+    if (this.progress.active) {
+      if (activeShip(updated).status === 'destroyed') {
+        this.progress = { ...this.progress, active: null };
+        delete this.progress.pending;
+      } else {
+        const next = committedSystem
+          ? { ...this.progress, active: { ...this.progress.active, system: committedSystem } }
+          : this.progress;
+        if (cargoError(updated, next)) return;
+        this.progress = next;
+      }
+    }
     this.local = updated;
     this.save();
     this.update({ profile: updated });

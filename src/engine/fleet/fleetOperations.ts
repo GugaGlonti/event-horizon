@@ -427,11 +427,16 @@ export function checkpointShip(profile: FleetProfile, craft: CombatShip, site: F
   }
 }
 
-export function applyOwnedShip(craft: CombatShip, profile: FleetProfile, restore = true) {
+export function applyOwnedShip(
+  craft: CombatShip,
+  profile: FleetProfile,
+  restore = true,
+  storyTonnes = 0,
+) {
   const ship = activeShip(profile);
   craft.wing = profile.career.wing;
   craft.order = profile.career.order;
-  craft.configure(deriveShip(fitFor(profile, ship)));
+  craft.configure(deriveShip(fitFor(profile, ship, storyTonnes)));
   if (!restore) return;
   craft.health.hull = ship.hull * craft.config.defense.hull;
   craft.health.shields = ship.shields * craft.config.defense.shields;
