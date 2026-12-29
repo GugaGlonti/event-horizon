@@ -1,5 +1,6 @@
 import { ENCOUNTER_CONFIG } from '@/engine/combat/config';
 import { SHIP_MODELS, type ShipModelId } from '@/engine/fleet/definitions';
+import { scenarios as chapterStarts } from '@/engine/fleet/story/chapterOne/bindings';
 import { generateCityLayout, settlementSpaceport } from '@/engine/planetary/cities';
 import { applyCityChange, initialCityState } from '@/engine/planetary/cityState';
 import { bodyRotation, surfaceCoordinates, surfaceDirection } from '@/engine/planetary/coordinates';
@@ -715,6 +716,7 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
             parked: true as const,
             fleetModel: 'peregrine' as const,
           })),
+          ...chapterStarts,
           {
             id: 'carrier-noise',
             name: 'Carrier noise · optional signal',
