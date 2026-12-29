@@ -33,6 +33,7 @@ export function fixtureInputs() {
     ...enclosureInputs(),
     uLampCount: { value: 0 },
     uSharedLampFrame: { value: false },
+    uPointGroup: { value: false },
     uFieldLow: { value: new Vector3() },
     uFieldHigh: { value: new Vector3() },
     uLampFrame: { value: Array.from({ length: slots }, () => new Matrix4()) },
@@ -66,7 +67,13 @@ export class FixtureBank {
   brightness = 1;
   rooms?: ServiceRooms;
   // Half-width, height inside the solid, rear and front in bank coordinates.
-  solidDeck?: { bounds: Vector4; mesh: Mesh | null };
+  solidDeck?: {
+    bounds: Vector4;
+    ceiling?: Vector4;
+    // Raised circular surfaces, with centre and inscribed radius.
+    discs?: readonly Vector4[];
+    mesh: Mesh | null;
+  };
   // Half-width, floor, back and front. A nonzero aperture describes an open vault.
   enclosure?: { bounds: Vector4; top: number; aperture: number };
   private readonly name: string;
@@ -122,6 +129,8 @@ export class FixtureField {
     this.shelter = this.illumination = 0;
     this.uniforms.uCover.value.setScalar(0);
     this.uniforms.uDeck.value.setScalar(0);
+    this.uniforms.uCeiling.value.setScalar(0);
+    this.uniforms.uDisc.value.setScalar(0);
     for (const source of this.live) source.gain = 0;
     this.live.length = this.best.length = 0;
     this.publish();
@@ -147,7 +156,14 @@ export class FixtureField {
     }
     list[i] = source;
   }
-  update(eye: Vector3, level: number, dt: number, world: object, disabled = false) {
+  update(
+    eye: Vector3,
+    level: number,
+    dt: number,
+    world: object,
+    disabled = false,
+    cameraLayers = 1,
+  ) {
     const { live, best, local } = this;
     const limit = Math.min(slots, 2 + 2 * level);
     this.stats.limit = limit;
@@ -158,6 +174,8 @@ export class FixtureField {
     const u = this.uniforms;
     u.uCover.value.setScalar(0);
     u.uDeck.value.setScalar(0);
+    u.uCeiling.value.setScalar(0);
+    u.uDisc.value.setScalar(0);
     this.shelter = this.illumination = 0;
     let nearest = Infinity;
     best.length = 0;
@@ -190,20 +208,44 @@ export class FixtureField {
         const mesh = deck?.mesh;
         // A part inspection can hide the slab or draw a subset of its triangles.
         u.uDeck.value.setScalar(0);
+        u.uCeiling.value.setScalar(0);
+        u.uDisc.value.setScalar(0);
         if (
           deck &&
           mesh &&
           headroom > 0 &&
           end > 0 &&
+          (mesh.layers.mask & cameraLayers) !== 0 &&
+          mesh.geometry.drawRange.start === 0 &&
           mesh.geometry.drawRange.count === Infinity &&
           !Array.isArray(mesh.material) &&
+          mesh.material.depthWrite &&
+          mesh.material.colorWrite &&
+          mesh.material.alphaTest === 0 &&
+          !mesh.material.clippingPlanes?.length &&
+          !('alphaMap' in mesh.material && mesh.material.alphaMap) &&
+          !('wireframe' in mesh.material && mesh.material.wireframe) &&
           mesh.material.visible &&
           mesh.material.opacity === 1 &&
           !mesh.material.transparent
         ) {
           let parent: Object3D | null = mesh;
           while (parent?.visible) parent = parent.parent;
-          if (!parent) u.uDeck.value.copy(deck.bounds);
+          if (!parent) {
+            u.uDeck.value.copy(deck.bounds);
+            if (deck.ceiling) u.uCeiling.value.copy(deck.ceiling);
+            if (deck.discs) {
+              // Select once per camera. A conservative miss only costs shading.
+              let bestDistance = Infinity;
+              for (const disc of deck.discs) {
+                const d2 = (x - disc.x) ** 2 + (z - disc.z) ** 2;
+                if (y - disc.y > 0.4 && d2 < bestDistance && d2 < 4 * disc.w ** 2) {
+                  bestDistance = d2;
+                  u.uDisc.value.copy(disc);
+                }
+              }
+            }
+          }
         }
         if (bank.rooms) {
           u.uSuites.value.copy(bank.rooms.centers);
@@ -258,6 +300,9 @@ export class FixtureField {
     const previous = this.stats.active;
     const first = this.live[0];
     u.uSharedLampFrame.value = !!first;
+    // The field bounds already clip the group's common receiving volume.
+    // Test every live slot, including fading sources and previous banks.
+    u.uPointGroup.value = !!first && !first.bank.rooms && this.live.length >= 4;
     const min = u.uFieldLow.value.setScalar(first ? Infinity : 0);
     const max = u.uFieldHigh.value.setScalar(first ? -Infinity : 0);
     this.stats.active = u.uLampCount.value = this.live.length;
@@ -288,6 +333,14 @@ export class FixtureField {
       this.stats.output += strength * s.output;
       if ((s.circuit ?? 5) < 0) this.stats.safety++;
       if (s.bank !== first?.bank) u.uSharedLampFrame.value = false;
+      if (
+        s.strip ||
+        s.bank !== first?.bank ||
+        s.bounds !== first.bounds ||
+        s.aim !== first.aim ||
+        s.range !== first.range
+      )
+        u.uPointGroup.value = false;
       frame.copy(s.bank.inverse);
       const [x, y, z] = s.at;
       const span = s.strip ?? 0,

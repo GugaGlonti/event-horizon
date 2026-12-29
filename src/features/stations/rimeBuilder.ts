@@ -82,6 +82,7 @@ function finish(
     varying vec2 tex;
     uniform float indoor,daylight,power;
     ${starShadowGLSL}
+    uniform mat4 uCoverFrame;
     ${indirectShader}
     uniform vec3 tint, uStarDirection, uStarColor;
     uniform float uStarIntensity, uStarVisibility, uLightView;

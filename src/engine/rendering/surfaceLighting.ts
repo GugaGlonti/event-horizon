@@ -2,7 +2,7 @@ import { Color, type MeshStandardMaterial, ShaderChunk, Vector3, Vector4 } from 
 
 import { fixtureInputs } from './fixtureLighting';
 import { fixtureShader } from './fixtureShader';
-import { indirectShader } from './indirectShader';
+import { deckOcclusion, indirectShader } from './indirectShader';
 import { shadowInputs, starShadowGLSL } from './starShadow';
 
 export const lightViews = [
@@ -19,6 +19,8 @@ export function createSurfaceLight(viewer?: SurfaceLightSource) {
   const lamps = viewer
     ? {
         uDeck: viewer.uDeck,
+        uDisc: viewer.uDisc,
+        uCeiling: viewer.uCeiling,
         uCoverFrame: viewer.uCoverFrame,
         uCover: viewer.uCover,
         uOpenings: viewer.uOpenings,
@@ -28,6 +30,7 @@ export function createSurfaceLight(viewer?: SurfaceLightSource) {
         uFieldLow: viewer.uFieldLow,
         uFieldHigh: viewer.uFieldHigh,
         uSharedLampFrame: viewer.uSharedLampFrame,
+        uPointGroup: viewer.uPointGroup,
         uLampCount: viewer.uLampCount,
         uLampPosition: viewer.uLampPosition,
         uLampPower: viewer.uLampPower,
@@ -71,10 +74,11 @@ const directional = ShaderChunk.lights_fragment_begin
     'DirectionalLight directionalLight;',
     `
     localResponse = reflectedLight.directDiffuse + reflectedLight.directSpecular;
-    // At totality only the local lights and indirect response remain.
-    if (uStarIntensity > 0. || uLightView == 5.) {
-    starMask=starShadow(cameraPosition-vViewPosition*mat3(viewMatrix),
-      dot(normal,mat3(viewMatrix)*uStarDirection));
+    // The standard BRDF multiplies direct irradiance by max(N.L, 0).
+    // Only the visibility inspector needs shadow taps on the unlit side.
+    float incidence=dot(normal,mat3(viewMatrix)*uStarDirection);
+    if ((uStarIntensity > 0. && incidence > 0.) || uLightView == 5.) {
+    starMask=starShadow(cameraPosition-vViewPosition*mat3(viewMatrix),incidence);
     DirectionalLight directionalLight;`,
   )
   .replace(/DirectionalLight directionalLight;[\s\S]*?#pragma unroll_loop_end/, '$&\n    }');
@@ -88,11 +92,17 @@ export function lightSurface(shader: Shader, light: SurfaceLight) {
     vec2 starMask=vec2(1.,0.);
     uniform vec3 uStarDirection, uStarColor;
     uniform float uStarIntensity, uStarVisibility, uLightView;
+    ${deckOcclusion}
     ${indirectShader}
     vec3 surfaceSpill = vec3(0.);
     vec3 localResponse = vec3(0.);
   ` +
     shader.fragmentShader
+      .replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>
+        if (uDeck.x>0. && behindDeck(-vViewPosition*mat3(viewMatrix))) discard;`,
+      )
       .replace('#include <lights_fragment_begin>', directional)
       // Fully opaque LODs cannot fail Three's clamped alpha threshold.
       .replace(

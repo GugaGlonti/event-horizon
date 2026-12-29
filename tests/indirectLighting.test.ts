@@ -1,4 +1,4 @@
-import { Group, Mesh, Vector3, Vector4 } from 'three';
+import { Group, Mesh, MeshBasicMaterial, Vector3, Vector4 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { FixtureBank, FixtureField } from '@/engine/rendering/fixtureLighting';
 import { createSurfaceLight } from '@/engine/rendering/surfaceLighting';
@@ -89,6 +89,46 @@ describe('Indirect illumination', () => {
     sampleHemisphere(light, undefined, up, 0, 0, 0, 0);
     expect(light.uGroundFill.value.getHex()).toBe(0);
   });
+  it('uses only the closest solid platform below the eye and clears it on a partial draw', () => {
+    const light = createSurfaceLight(),
+      field = new FixtureField(light);
+    const bank = new FixtureBank('pads'),
+      frame = new Group(),
+      mesh = new Mesh(undefined, new MeshBasicMaterial());
+    bank.enclosure = { bounds: new Vector4(90, 0, -60, 60), top: 50, aperture: 0 };
+    const left = new Vector4(-12, 5, 0, 9),
+      right = new Vector4(12, 5, 0, 9);
+    bank.solidDeck = { bounds: new Vector4(70, -0.3, -60, 60), mesh, discs: [left, right] };
+    const release = field.mount(bank, frame);
+    const sample = (x: number, y = 8) => {
+      field.update(new Vector3(x, y, 0), 2, 0.01, frame);
+      return light.uDisc.value;
+    };
+    expect(sample(-10)).toEqual(left);
+    expect(sample(1)).toEqual(right);
+    expect(sample(12, 5.1).w).toBe(0);
+    expect(sample(50).w).toBe(0);
+    mesh.geometry.setDrawRange(0, 3);
+    expect(sample(12).w).toBe(0);
+    mesh.geometry.setDrawRange(0, Infinity);
+    mesh.material.opacity = 0.9;
+    expect(sample(12).w).toBe(0);
+    mesh.material.opacity = 1;
+    mesh.material.transparent = true;
+    expect(sample(12).w).toBe(0);
+    mesh.material.transparent = false;
+    const group = new Group();
+    group.add(mesh);
+    group.visible = false;
+    expect(sample(12).w).toBe(0);
+    group.visible = true;
+    expect(sample(12)).toEqual(right);
+    release();
+    expect(sample(12).w).toBe(0);
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  });
+
   it('tracks room transforms across a rebase even with spill disabled and removes the mask on teardown', () => {
     const light = createSurfaceLight(),
       remote = createSurfaceLight(light);
@@ -97,7 +137,11 @@ describe('Indirect illumination', () => {
       field = new FixtureField(light);
     bank.enclosure = { bounds: new Vector4(45, 0, -20, 20), top: 8, aperture: 0 };
     const slab = new Mesh();
-    bank.solidDeck = { bounds: new Vector4(45, -0.3, -20, 20), mesh: slab };
+    bank.solidDeck = {
+      bounds: new Vector4(45, -0.3, -20, 20),
+      ceiling: new Vector4(45, 8.3, -19, 19),
+      mesh: slab,
+    };
     bank.brightness = 0;
     bank.supply = 0;
     bank.rooms = { centers: new Vector4(1, 25, 0, 0), size: new Vector4(0, 7, 11, 1.6) };
@@ -114,12 +158,15 @@ describe('Indirect illumination', () => {
       expect(remote.uCover.value.x).toBe(45);
       expect(remote.uDeck.value.y).toBe(-0.3);
       expect(remote.uDeck.value.x).toBe(45);
+      expect(remote.uCeiling.value.y).toBe(8.3);
       slab.visible = false;
       field.update(new Vector3(shift + 4, 2, 0), 0, 0.01, frame);
       expect(remote.uDeck.value.x).toBe(0);
+      expect(remote.uCeiling.value.x).toBe(0);
       slab.visible = true;
       field.update(new Vector3(shift + 30, 2, 0), 0, 0.01, frame);
       expect(remote.uDeck.value.x).toBe(0);
+      expect(remote.uCeiling.value.x).toBe(0);
     }
     release();
     field.update(new Vector3(), 2, 0.01, frame);

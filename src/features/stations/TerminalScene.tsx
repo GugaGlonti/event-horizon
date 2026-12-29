@@ -160,9 +160,14 @@ export function TerminalScene({
       top: level + 7.61,
       aperture: 0,
     };
-    // Both terminal foundations extend from 0 to 6.4 m.
+    // Helios has continuous 6.4–6.6 m floors and 14.35–15.65 m ceiling
+    // slabs in terminalSpans. Haven uses only the common foundation.
+    const spans = port.site === 'helios';
     bank.solidDeck = {
-      bounds: new Vector4(port.halfWidth, 6.3, port.back, port.front),
+      bounds: new Vector4(port.halfWidth, spans ? 6.5 : 6.3, port.back, port.front),
+      ...(spans && {
+        ceiling: new Vector4(port.halfWidth, 14.6, port.back + 0.8, port.front - 0.8),
+      }),
       mesh: null,
     };
     bank.rooms = {

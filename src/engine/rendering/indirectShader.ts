@@ -4,6 +4,8 @@ import { Matrix4, Vector4 } from 'three';
 // fixture selection cannot change the room's visibility of the outside.
 export function enclosureInputs() {
   return {
+    uDisc: { value: new Vector4() },
+    uCeiling: { value: new Vector4() },
     uDeck: { value: new Vector4(0, 0, 0, 0) },
     uCoverFrame: { value: new Matrix4() },
     uCover: { value: new Vector4(0, 0, 0, 0) },
@@ -17,27 +19,33 @@ export function enclosureInputs() {
 // separately to preserve precision after origin shifts. Never clip a point
 // between the camera and the slab, or rays passing its edge.
 export const deckOcclusion = /*glsl*/ `
-uniform vec4 uDeck;
+uniform vec4 uDeck,uCeiling,uDisc;
 uniform mat4 uCoverFrame;
 bool behindDeck(vec3 delta){
   if(uDeck.x<=0.)return false;
   vec3 eye=(uCoverFrame*vec4(cameraPosition,1.)).xyz;
   vec3 ray=mat3(uCoverFrame)*delta;
-  float drop=eye.y-uDeck.y;
-  if(drop<=.3||-ray.y<=drop)return false;
-  vec2 hit=eye.xz-ray.xz*(drop/ray.y);
-  return abs(hit.x)<uDeck.x-.5 && hit.y>uDeck.z+.5 && hit.y<uDeck.w-.5;
+  // Test the plane in the ray's direction. Both are inset into opaque
+  // slabs, with clearance for the camera near plane and raster edges.
+  if(uDisc.w>0. && ray.y<uDisc.y-eye.y){
+    vec2 deltaXZ=eye.xz+ray.xz*((uDisc.y-eye.y)/ray.y)-uDisc.xz;
+    if(dot(deltaXZ,deltaXZ)<uDisc.w*uDisc.w)return true;
+  }
+  vec4 slab=ray.y>0.?uCeiling:uDeck;
+  float travel=slab.y-eye.y;
+  if(slab.x<=0.||abs(travel)<=.4||travel*ray.y<=travel*travel)return false;
+  vec2 hit=eye.xz+ray.xz*(travel/ray.y);
+  return abs(hit.x)<slab.x-.5 && hit.y>slab.z+.5 && hit.y<slab.w-.5;
 }
 `;
 
 export function deckInputs(source = enclosureInputs()) {
-  const { uDeck, uCoverFrame } = source;
-  return { uDeck, uCoverFrame };
+  const { uDeck, uCeiling, uDisc, uCoverFrame } = source;
+  return { uDeck, uCeiling, uDisc, uCoverFrame };
 }
 
 export const indirectShader = /*glsl*/ `
 uniform vec4 uFillUp,uReflector,uCover,uOpenings,uSuites,uSuiteSize;
-uniform mat4 uCoverFrame;
 uniform vec3 uSkyFill,uGroundFill,uReflectorTint;
 
 // A diffuse aperture, brightest near the opening and weaker in the corners.

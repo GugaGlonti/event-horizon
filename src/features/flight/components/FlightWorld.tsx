@@ -172,6 +172,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         frameTime.current,
         session.renderWorld,
         skip === 'tunnel' || (import.meta.env.DEV && field.bypassFixtures.value),
+        eye.layers.mask,
       );
       if (import.meta.env.DEV) {
         Object.assign(renderDiagnostics.fixtures, field.fixtures.stats);

@@ -1,9 +1,11 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { BoxGeometry, DoubleSide, type InstancedMesh, Matrix4, type Mesh, Vector4 } from 'three';
+import { surveyDeckY } from '@/engine/characters/deck';
 import { FixtureBank } from '@/engine/rendering/fixtureLighting';
 import { useFixtureBank } from '@/engine/rendering/useFixtureBank';
-import { mantaBay } from '@/engine/stations/mantaHangar';
+import { mantaBay, mantaPads } from '@/engine/stations/mantaHangar';
+import { discSegments, mantaPlatform } from '@/engine/stations/mantaPlatform';
 import { doorHalf } from '@/engine/stations/mantaPromenade';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { reserveVisualBytes } from '@/features/planets/rendering/visualBudget';
@@ -24,6 +26,9 @@ const glassTint: import('three').MeshBasicMaterial['onBeforeCompile'] = (shader)
 };
 const slidingFinish = doorPocket(new Vector4(0, 0, 0, doorHalf), stationElevatorFinish);
 const movingKeys = Object.keys(counts) as MovingPart[];
+// Compile the four-lamp calculation only for large receivers under repeated
+// fixtures. Keep the general calculation for mixed lamps in the same draw.
+const overheadLighting = { GROUP_POINT_LAMPS: 1 };
 export function MantaStation({ session }: { session: FlightSession }) {
   const refs = useRef<Partial<Record<MovingPart, InstancedMesh | null>>>({});
   const animation = useMemo(() => {
@@ -45,7 +50,21 @@ export function MantaStation({ session }: { session: FlightSession }) {
     const { radius, deck, rear, throat, aperture } = mantaBay;
     bank.enclosure = { bounds: new Vector4(radius, deck, rear, throat), top: radius, aperture };
     // Inset the continuous 155 × 196 m deck in mantaInterior.
-    bank.solidDeck = { bounds: new Vector4(77.5, deck - 0.3, rear, throat), mesh: null };
+    bank.solidDeck = {
+      bounds: new Vector4(77.5, deck - 0.3, rear, throat),
+      // landingDisc closes each platform with a 3 cm cap. Inset the
+      // occluder by half its thickness and stay inside the polygon edges.
+      discs: mantaPads.map(
+        ({ id, position: [x, y, z] }) =>
+          new Vector4(
+            x,
+            y + surveyDeckY - 0.015,
+            z,
+            mantaPlatform(id).radius * Math.cos(Math.PI / discSegments) - 0.15,
+          ),
+      ),
+      mesh: null,
+    };
     bank.supply = import.meta.env.DEV && session.scenario?.reserveLights ? 0 : 1;
     return {
       bank,
@@ -140,6 +159,7 @@ export function MantaStation({ session }: { session: FlightSession }) {
             alphaHash
             vertexColors
             roughness={0.44}
+            defines={overheadLighting}
             onBeforeCompile={galleryPaint}
             customProgramCacheKey={() => 'manta-gallery'}
           />
@@ -202,6 +222,7 @@ export function MantaStation({ session }: { session: FlightSession }) {
             alphaHash
             roughness={0.45}
             metalness={0.22}
+            defines={overheadLighting}
             onBeforeCompile={bayPaint}
             customProgramCacheKey={() => 'manta-interior'}
           />

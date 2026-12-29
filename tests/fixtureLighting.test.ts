@@ -1,4 +1,4 @@
-import { Group, Vector3 } from 'three';
+import { Group, Vector3, Vector4 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { FixtureBank, FixtureField, fixtureInputs } from '@/engine/rendering/fixtureLighting';
 import { createSurfaceLight } from '@/engine/rendering/surfaceLighting';
@@ -16,6 +16,55 @@ function scene() {
 }
 const lamp = { paint: '#ffffff', output: 1, range: 8 };
 describe('Shared fixture field', () => {
+  it('groups matching point sources and clears retiring lanes on a tier change', () => {
+    const { bank, tick, uniforms, field } = scene();
+    const aim = [0, -1, 0] as const;
+    for (let i = 0; i < 6; i++) bank.add({ ...lamp, id: String(i), at: [i, 1, 0], aim });
+    tick(2);
+    tick(2);
+    expect(uniforms.uPointGroup.value).toBe(true);
+    expect(field.stats.output).toBe(6);
+    tick(1);
+    tick(1);
+    expect(uniforms.uPointGroup.value).toBe(true);
+    expect(field.stats.output).toBe(4);
+    for (const color of uniforms.uLampPower.value.slice(4)) expect(color.lengthSq()).toBe(0);
+    tick(0);
+    tick(0);
+    expect(uniforms.uPointGroup.value).toBe(false);
+    field.clear();
+    expect(uniforms.uPointGroup.value).toBe(false);
+  });
+  it('preserves individual receiver tests for shaped, occluded or mixed lamps', () => {
+    for (const change of ['rooms', 'bounds', 'strip', 'ring', 'direction', 'range', 'frame']) {
+      const { field, bank, tick, uniforms } = scene();
+      const neighbor = new FixtureBank('neighbor');
+      field.mount(neighbor, new Group());
+      const point = { ...lamp, at: [0, 1, 0] as const };
+      for (let i = 0; i < 3; i++) bank.add({ ...point, id: String(i) });
+      if (change === 'rooms')
+        bank.rooms = { centers: new Vector4(), size: new Vector4(0, 5, 8, 2) };
+      (change === 'frame' ? neighbor : bank).add({
+        ...point,
+        id: 'other',
+        ...(change === 'strip' ? { strip: 3 } : {}),
+        ...(change === 'ring' ? { strip: -1 } : {}),
+        ...(change === 'direction' ? { aim: [0, -1, 0] as const } : {}),
+        ...(change === 'range' ? { range: 12 } : {}),
+        ...(change === 'bounds'
+          ? {
+              bounds: [
+                [-1, 0, -1],
+                [1, 1, 1],
+              ] as const,
+            }
+          : {}),
+      });
+      tick(1);
+      expect(field.stats.active).toBe(4);
+      expect(uniforms.uPointGroup.value, change).toBe(false);
+    }
+  });
   it('uses the same slots at remote anchors, with stable tie breaks and per-tier limits', () => {
     const light = createSurfaceLight();
     expect(createSurfaceLight(light).uLampPower).toBe(light.uLampPower);

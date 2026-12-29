@@ -71,6 +71,14 @@ export function mantaInterior(fixtures?: FixtureBank) {
   wall(m, iron, radius, rear, radius, throat);
   wall(m, bronze, radius, throat, aperture, collar);
   wall(m, bronze, aperture, -collar, radius, rear);
+  const vaultLight = {
+    aim: [0, -1, 0],
+    range: 105,
+    bounds: [
+      [-86, deck, -114],
+      [86, radius, 114],
+    ],
+  } as const;
   for (const z of [-106, -90, -70, -50, -30, -10, 10, 30, 50, 70, 90, 106]) {
     component(`mantaBay/Frame#${z}`, m, l);
     const r = Math.abs(z) > throat ? aperture : radius;
@@ -111,14 +119,9 @@ export function mantaInterior(fixtures?: FixtureBank) {
     l.fixtures?.add({
       id: `vault/${z}`,
       at: [0, inset - 1, z],
-      aim: [0, -1, 0],
+      ...vaultLight,
       paint: light,
       output: 1.4,
-      range: 105,
-      bounds: [
-        [-86, deck, -114],
-        [86, radius, 114],
-      ],
     });
     if (z > 70 || z < rear) continue;
     for (const s of [-1, 1]) {
