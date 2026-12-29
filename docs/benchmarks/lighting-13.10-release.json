@@ -1,0 +1,2908 @@
+{
+  "before": [
+    {
+      "run": 2,
+      "phase": "held",
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 2119,
+      "ms": ["28.20", "33.10", "71.30"],
+      "slow": 82,
+      "draws": 133,
+      "triangles": 523638,
+      "visualMiB": 25.016388257344566,
+      "slots": 6,
+      "changes": 6,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "updates": 0,
+      "cloudPixels": 269280,
+      "bytes": 3145728,
+      "x": 19.8,
+      "source": "13.10.5"
+    },
+    {
+      "run": 2,
+      "phase": "walk",
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 2085,
+      "ms": ["28.70", "33.80", "65.80"],
+      "slow": 140,
+      "draws": 133,
+      "triangles": 523638,
+      "visualMiB": 25.299267133076988,
+      "slots": 6,
+      "changes": 12,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "updates": 0,
+      "cloudPixels": 269280,
+      "bytes": 3145728,
+      "x": 77.47433333333521,
+      "source": "13.10.5"
+    },
+    {
+      "run": 3,
+      "phase": "held",
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 2126,
+      "ms": ["28.10", "31.60", "59.50"],
+      "slow": 58,
+      "draws": 133,
+      "triangles": 523638,
+      "visualMiB": 25.016388257344566,
+      "slots": 6,
+      "changes": 6,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "updates": 0,
+      "cloudPixels": 269280,
+      "bytes": 3145728,
+      "x": 19.8,
+      "source": "13.10.5"
+    },
+    {
+      "run": 3,
+      "phase": "walk",
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 2094,
+      "ms": ["28.60", "33.70", "59.90"],
+      "slow": 134,
+      "draws": 133,
+      "triangles": 523638,
+      "visualMiB": 25.299267133076988,
+      "slots": 6,
+      "changes": 12,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "updates": 0,
+      "cloudPixels": 269280,
+      "bytes": 3145728,
+      "x": 77.45033333333522,
+      "source": "13.10.5"
+    },
+    {
+      "phase": "held",
+      "peaks": {
+        "main": 132,
+        "shadow": 0,
+        "other": 1,
+        "calls": 133,
+        "mainTriangles": 523648,
+        "shadowTriangles": 0,
+        "otherTriangles": 2,
+        "triangles": 523650,
+        "visualBytes": 26231584.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 2119,
+      "ms": ["28.30", "32.40", "64.20"],
+      "slow": 64,
+      "draws": 133,
+      "triangles": 523638,
+      "visualMiB": 25.016388257344566,
+      "slots": 6,
+      "changes": 6,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "updates": 0,
+      "intervalUpdates": 0,
+      "cloudPixels": 269280,
+      "bytes": 3145728,
+      "x": 19.8,
+      "run": 1,
+      "source": "release"
+    },
+    {
+      "phase": "walk",
+      "peaks": {
+        "main": 132,
+        "shadow": 0,
+        "other": 1,
+        "calls": 133,
+        "mainTriangles": 523648,
+        "shadowTriangles": 0,
+        "otherTriangles": 2,
+        "triangles": 523650,
+        "visualBytes": 26528204.333333336,
+        "missing": 3,
+        "failures": 0
+      },
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 2098,
+      "ms": ["28.70", "33.10", "65.70"],
+      "slow": 81,
+      "draws": 133,
+      "triangles": 523638,
+      "visualMiB": 25.299267133076988,
+      "slots": 6,
+      "changes": 12,
+      "missing": 3,
+      "errors": 0,
+      "shadow": 0,
+      "updates": 0,
+      "intervalUpdates": 0,
+      "cloudPixels": 269280,
+      "bytes": 3145728,
+      "x": 77.45833333333522,
+      "run": 1,
+      "source": "release"
+    },
+    {
+      "phase": "approach",
+      "dpr": 1.5,
+      "w": 2880,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3192,
+      "ms": ["18.20", "31.10", "47.50"],
+      "slow": 117,
+      "draws": 197,
+      "triangles": 884154,
+      "visualMiB": 29.586311658223472,
+      "slots": 2,
+      "changes": 2,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 6,
+      "updates": 3686,
+      "cloudPixels": 278784,
+      "bytes": 3145728,
+      "run": 1,
+      "source": "release"
+    },
+    {
+      "phase": "visit",
+      "dpr": 1.5,
+      "w": 2880,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3202,
+      "ms": ["16.80", "35.10", "58.50"],
+      "slow": 203,
+      "draws": 198,
+      "triangles": 883532,
+      "visualMiB": 29.84984620412191,
+      "slots": 6,
+      "changes": 47,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 12,
+      "updates": 6889,
+      "cloudPixels": 278784,
+      "bytes": 3145728,
+      "run": 1,
+      "source": "release"
+    },
+    {
+      "phase": "approach",
+      "dpr": 1.5,
+      "w": 2880,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3180,
+      "ms": ["18.20", "31.20", "47.80"],
+      "slow": 124,
+      "draws": 197,
+      "triangles": 884154,
+      "visualMiB": 29.586311658223472,
+      "slots": 2,
+      "changes": 2,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 6,
+      "updates": 3672,
+      "cloudPixels": 278784,
+      "bytes": 3145728,
+      "run": 2,
+      "source": "release"
+    },
+    {
+      "phase": "visit",
+      "dpr": 1.5,
+      "w": 2880,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3220,
+      "ms": ["16.80", "35.30", "56.60"],
+      "slow": 218,
+      "draws": 198,
+      "triangles": 883550,
+      "visualMiB": 29.84984620412191,
+      "slots": 6,
+      "changes": 47,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 12,
+      "updates": 6896,
+      "cloudPixels": 278784,
+      "bytes": 3145728,
+      "run": 2,
+      "source": "release"
+    },
+    {
+      "phase": "approach",
+      "peaks": {
+        "main": 190,
+        "shadow": 6,
+        "other": 1,
+        "calls": 197,
+        "mainTriangles": 861548,
+        "shadowTriangles": 22604,
+        "otherTriangles": 2,
+        "triangles": 884154,
+        "visualBytes": 31023496.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "dpr": 1.5,
+      "w": 2880,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3127,
+      "ms": ["18.50", "31.80", "48.30"],
+      "slow": 144,
+      "draws": 197,
+      "triangles": 884154,
+      "visualMiB": 29.586311658223472,
+      "slots": 2,
+      "changes": 2,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 6,
+      "updates": 3620,
+      "intervalUpdates": 3127,
+      "cloudPixels": 278784,
+      "bytes": 3145728,
+      "run": 3,
+      "source": "release"
+    },
+    {
+      "phase": "visit",
+      "peaks": {
+        "main": 191,
+        "shadow": 12,
+        "other": 1,
+        "calls": 198,
+        "mainTriangles": 860948,
+        "shadowTriangles": 35956,
+        "otherTriangles": 2,
+        "triangles": 883554,
+        "visualBytes": 33120648.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "dpr": 1.5,
+      "w": 2880,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3207,
+      "ms": ["16.80", "35.00", "58.20"],
+      "slow": 199,
+      "draws": 198,
+      "triangles": 883520,
+      "visualMiB": 29.84984620412191,
+      "slots": 6,
+      "changes": 47,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 12,
+      "updates": 6828,
+      "intervalUpdates": 3207,
+      "cloudPixels": 278784,
+      "bytes": 3145728,
+      "run": 3,
+      "source": "release"
+    }
+  ],
+  "after": [
+    {
+      "phase": "held",
+      "peaks": {
+        "main": 127,
+        "shadow": 0,
+        "other": 1,
+        "calls": 128,
+        "mainTriangles": 520460,
+        "shadowTriangles": 0,
+        "otherTriangles": 2,
+        "triangles": 520462,
+        "visualBytes": 26231584.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3294,
+      "ms": ["18.00", "20.50", "24.20"],
+      "slow": 30,
+      "draws": 128,
+      "triangles": 520462,
+      "visualMiB": 25.016388257344566,
+      "slots": 6,
+      "changes": 6,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "updates": 0,
+      "intervalUpdates": 0,
+      "cloudPixels": 269280,
+      "bytes": 3145728,
+      "x": 19.8,
+      "run": 1,
+      "source": "release"
+    },
+    {
+      "phase": "walk",
+      "peaks": {
+        "main": 127,
+        "shadow": 0,
+        "other": 1,
+        "calls": 128,
+        "mainTriangles": 520460,
+        "shadowTriangles": 0,
+        "otherTriangles": 2,
+        "triangles": 520462,
+        "visualBytes": 26528204.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3258,
+      "ms": ["18.20", "21.00", "24.70"],
+      "slow": 30,
+      "draws": 128,
+      "triangles": 520462,
+      "visualMiB": 25.299267133076988,
+      "slots": 6,
+      "changes": 12,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "updates": 0,
+      "intervalUpdates": 0,
+      "cloudPixels": 269280,
+      "bytes": 3145728,
+      "x": 77.46633333333521,
+      "run": 1,
+      "source": "release"
+    },
+    {
+      "phase": "held",
+      "peaks": {
+        "main": 127,
+        "shadow": 0,
+        "other": 1,
+        "calls": 128,
+        "mainTriangles": 520460,
+        "shadowTriangles": 0,
+        "otherTriangles": 2,
+        "triangles": 520462,
+        "visualBytes": 26231584.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3395,
+      "ms": ["17.50", "20.70", "24.00"],
+      "slow": 30,
+      "draws": 128,
+      "triangles": 520462,
+      "visualMiB": 25.016388257344566,
+      "slots": 6,
+      "changes": 6,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "updates": 0,
+      "intervalUpdates": 0,
+      "cloudPixels": 269280,
+      "bytes": 3145728,
+      "x": 19.8,
+      "run": 2,
+      "source": "release"
+    },
+    {
+      "phase": "walk",
+      "peaks": {
+        "main": 127,
+        "shadow": 0,
+        "other": 1,
+        "calls": 128,
+        "mainTriangles": 520472,
+        "shadowTriangles": 0,
+        "otherTriangles": 2,
+        "triangles": 520474,
+        "visualBytes": 26528204.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3305,
+      "ms": ["18.00", "20.10", "29.80"],
+      "slow": 30,
+      "draws": 128,
+      "triangles": 520462,
+      "visualMiB": 25.299267133076988,
+      "slots": 6,
+      "changes": 12,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "updates": 0,
+      "intervalUpdates": 0,
+      "cloudPixels": 269280,
+      "bytes": 3145728,
+      "x": 77.45833333333522,
+      "run": 2,
+      "source": "release"
+    },
+    {
+      "phase": "held",
+      "peaks": {
+        "main": 127,
+        "shadow": 0,
+        "other": 1,
+        "calls": 128,
+        "mainTriangles": 520460,
+        "shadowTriangles": 0,
+        "otherTriangles": 2,
+        "triangles": 520462,
+        "visualBytes": 26231584.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3097,
+      "ms": ["18.50", "25.90", "37.70"],
+      "slow": 36,
+      "draws": 128,
+      "triangles": 520462,
+      "visualMiB": 25.016388257344566,
+      "slots": 6,
+      "changes": 6,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "updates": 0,
+      "intervalUpdates": 0,
+      "cloudPixels": 269280,
+      "bytes": 3145728,
+      "x": 19.8,
+      "run": 3,
+      "source": "release"
+    },
+    {
+      "phase": "walk",
+      "peaks": {
+        "main": 127,
+        "shadow": 0,
+        "other": 1,
+        "calls": 128,
+        "mainTriangles": 520460,
+        "shadowTriangles": 0,
+        "otherTriangles": 2,
+        "triangles": 520462,
+        "visualBytes": 26528204.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "dpr": 1.5,
+      "w": 2784,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3191,
+      "ms": ["18.70", "21.10", "24.70"],
+      "slow": 30,
+      "draws": 128,
+      "triangles": 520450,
+      "visualMiB": 25.299267133076988,
+      "slots": 6,
+      "changes": 12,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 0,
+      "updates": 0,
+      "intervalUpdates": 0,
+      "cloudPixels": 269280,
+      "bytes": 3145728,
+      "x": 77.41833333333524,
+      "run": 3,
+      "source": "release"
+    },
+    {
+      "phase": "approach",
+      "peaks": {
+        "main": 185,
+        "shadow": 6,
+        "other": 1,
+        "calls": 192,
+        "mainTriangles": 858348,
+        "shadowTriangles": 22604,
+        "otherTriangles": 2,
+        "triangles": 880954,
+        "visualBytes": 31023496.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "dpr": 1.5,
+      "w": 2880,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3265,
+      "ms": ["17.80", "30.00", "46.40"],
+      "slow": 113,
+      "draws": 192,
+      "triangles": 880954,
+      "visualMiB": 29.586311658223472,
+      "slots": 2,
+      "changes": 2,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 6,
+      "updates": 3778,
+      "intervalUpdates": 3265,
+      "cloudPixels": 278784,
+      "bytes": 3145728,
+      "run": 1,
+      "source": "release"
+    },
+    {
+      "phase": "visit",
+      "peaks": {
+        "main": 186,
+        "shadow": 12,
+        "other": 1,
+        "calls": 193,
+        "mainTriangles": 857740,
+        "shadowTriangles": 35956,
+        "otherTriangles": 2,
+        "triangles": 880346,
+        "visualBytes": 33120648.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "dpr": 1.5,
+      "w": 2880,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3267,
+      "ms": ["16.80", "31.70", "55.40"],
+      "slow": 132,
+      "draws": 193,
+      "triangles": 880320,
+      "visualMiB": 29.84984620412191,
+      "slots": 6,
+      "changes": 47,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 12,
+      "updates": 7046,
+      "intervalUpdates": 3267,
+      "cloudPixels": 278784,
+      "bytes": 3145728,
+      "run": 1,
+      "source": "release"
+    },
+    {
+      "phase": "approach",
+      "peaks": {
+        "main": 185,
+        "shadow": 6,
+        "other": 1,
+        "calls": 192,
+        "mainTriangles": 858348,
+        "shadowTriangles": 22604,
+        "otherTriangles": 2,
+        "triangles": 880954,
+        "visualBytes": 31023496.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "dpr": 1.5,
+      "w": 2880,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3257,
+      "ms": ["17.80", "30.00", "46.80"],
+      "slow": 122,
+      "draws": 192,
+      "triangles": 880954,
+      "visualMiB": 29.586311658223472,
+      "slots": 2,
+      "changes": 2,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 6,
+      "updates": 3767,
+      "intervalUpdates": 3257,
+      "cloudPixels": 278784,
+      "bytes": 3145728,
+      "run": 2,
+      "source": "release"
+    },
+    {
+      "phase": "visit",
+      "peaks": {
+        "main": 186,
+        "shadow": 12,
+        "other": 1,
+        "calls": 193,
+        "mainTriangles": 857748,
+        "shadowTriangles": 35956,
+        "otherTriangles": 2,
+        "triangles": 880354,
+        "visualBytes": 33120648.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "dpr": 1.5,
+      "w": 2880,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3281,
+      "ms": ["16.70", "31.30", "51.70"],
+      "slow": 86,
+      "draws": 193,
+      "triangles": 880320,
+      "visualMiB": 29.84984620412191,
+      "slots": 6,
+      "changes": 47,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 12,
+      "updates": 7049,
+      "intervalUpdates": 3281,
+      "cloudPixels": 278784,
+      "bytes": 3145728,
+      "run": 2,
+      "source": "release"
+    },
+    {
+      "phase": "approach",
+      "peaks": {
+        "main": 185,
+        "shadow": 6,
+        "other": 1,
+        "calls": 192,
+        "mainTriangles": 858348,
+        "shadowTriangles": 22604,
+        "otherTriangles": 2,
+        "triangles": 880954,
+        "visualBytes": 31023496.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "dpr": 1.5,
+      "w": 2880,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3333,
+      "ms": ["17.50", "29.50", "43.10"],
+      "slow": 153,
+      "draws": 192,
+      "triangles": 880942,
+      "visualMiB": 29.586311658223472,
+      "slots": 2,
+      "changes": 2,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 6,
+      "updates": 3857,
+      "intervalUpdates": 3333,
+      "cloudPixels": 278784,
+      "bytes": 3145728,
+      "run": 3,
+      "source": "release"
+    },
+    {
+      "phase": "visit",
+      "peaks": {
+        "main": 186,
+        "shadow": 12,
+        "other": 1,
+        "calls": 193,
+        "mainTriangles": 857744,
+        "shadowTriangles": 35956,
+        "otherTriangles": 2,
+        "triangles": 880350,
+        "visualBytes": 33120648.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "dpr": 1.5,
+      "w": 2880,
+      "h": 1620,
+      "graphics": "high",
+      "frames": 3275,
+      "ms": ["16.80", "32.10", "54.30"],
+      "slow": 120,
+      "draws": 193,
+      "triangles": 880332,
+      "visualMiB": 31.586311658223472,
+      "slots": 6,
+      "changes": 47,
+      "missing": 0,
+      "errors": 0,
+      "shadow": 12,
+      "updates": 7133,
+      "intervalUpdates": 3275,
+      "cloudPixels": 278784,
+      "bytes": 3145728,
+      "run": 3,
+      "source": "release"
+    }
+  ],
+  "lighting-lifetime": {
+    "suite": "lighting-lifetime",
+    "viewport": {
+      "width": 1366,
+      "height": 768
+    },
+    "dpr": 1,
+    "checks": [
+      {
+        "cancelled": true
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 4318
+      },
+      {
+        "baseline": {
+          "SkinnedMesh": 0,
+          "Skeleton": 0,
+          "AnimationMixer": 0,
+          "WebGLRenderer": 1,
+          "FixtureBank": 0,
+          "FixtureField": 1,
+          "StarShadowPass": 1,
+          "LocalAtmosphere": 1,
+          "WebGLRenderTarget": 4
+        }
+      },
+      {
+        "preset": "low",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "fixtures": {
+          "limit": 2,
+          "active": 2,
+          "safety": 2,
+          "output": 2.3,
+          "changes": 8,
+          "programs": 71
+        },
+        "map": {
+          "size": 0,
+          "bytes": 0,
+          "draws": 0,
+          "triangles": 0,
+          "updates": 30,
+          "casters": 0,
+          "reason": "low"
+        },
+        "bytes": 21518422.333333336
+      },
+      {
+        "preset": "ultra",
+        "viewport": {
+          "width": 1024,
+          "height": 640
+        },
+        "fixtures": {
+          "limit": 8,
+          "active": 8,
+          "safety": 2,
+          "output": 15.877138063805816,
+          "changes": 16,
+          "programs": 73
+        },
+        "map": {
+          "size": 1024,
+          "bytes": 3145728,
+          "draws": 16,
+          "triangles": 38536,
+          "updates": 117,
+          "casters": 16,
+          "reason": "active"
+        },
+        "bytes": 32792608.333333336
+      },
+      {
+        "preset": "custom",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "fixtures": {
+          "limit": 4,
+          "active": 4,
+          "safety": 2,
+          "output": 7.001080928150101,
+          "changes": 28,
+          "programs": 71
+        },
+        "map": {
+          "size": 0,
+          "bytes": 0,
+          "draws": 0,
+          "triangles": 0,
+          "updates": 130,
+          "casters": 0,
+          "reason": "low"
+        },
+        "bytes": 28370464.333333336
+      },
+      {
+        "preset": "adaptive",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "fixtures": {
+          "limit": 6,
+          "active": 6,
+          "safety": 2,
+          "output": 11.575586849946717,
+          "changes": 34,
+          "programs": 73
+        },
+        "map": {
+          "size": 1024,
+          "bytes": 3145728,
+          "draws": 6,
+          "triangles": 27524,
+          "updates": 216,
+          "casters": 6,
+          "reason": "draw pressure"
+        },
+        "bytes": 31516192.333333336
+      },
+      {
+        "preset": "high",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "fixtures": {
+          "limit": 6,
+          "active": 6,
+          "safety": 2,
+          "output": 11.575586849946717,
+          "changes": 34,
+          "programs": 73
+        },
+        "map": {
+          "size": 1024,
+          "bytes": 3145728,
+          "draws": 6,
+          "triangles": 27524,
+          "updates": 318,
+          "casters": 6,
+          "reason": "draw pressure"
+        },
+        "bytes": 31516192.333333336
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 902
+      },
+      {
+        "contexts": {
+          "opened": 5,
+          "lost": 5
+        },
+        "live": {
+          "SkinnedMesh": 8,
+          "Skeleton": 8,
+          "AnimationMixer": 6,
+          "WebGLRenderer": 1,
+          "FixtureBank": 5,
+          "FixtureField": 1,
+          "StarShadowPass": 1,
+          "LocalAtmosphere": 14,
+          "WebGLRenderTarget": 7
+        },
+        "retained": {
+          "SkinnedMesh": 0,
+          "Skeleton": 0,
+          "AnimationMixer": 0,
+          "WebGLRenderer": 1,
+          "FixtureBank": 0,
+          "FixtureField": 1,
+          "StarShadowPass": 1,
+          "LocalAtmosphere": 1,
+          "WebGLRenderTarget": 4
+        },
+        "cycle": 1,
+        "geometries": 128,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 39515432,
+          "totalSize": 42434560,
+          "embedderHeapUsedSize": 4095632,
+          "backingStorageSize": 53294108
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 882
+      },
+      {
+        "contexts": {
+          "opened": 9,
+          "lost": 9
+        },
+        "cycle": 2,
+        "geometries": 129,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 40996048,
+          "totalSize": 43483136,
+          "embedderHeapUsedSize": 4398032,
+          "backingStorageSize": 53295100
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 892
+      },
+      {
+        "contexts": {
+          "opened": 13,
+          "lost": 13
+        },
+        "cycle": 3,
+        "geometries": 128,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 41761476,
+          "totalSize": 43745280,
+          "embedderHeapUsedSize": 4503168,
+          "backingStorageSize": 53295478
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 893
+      },
+      {
+        "contexts": {
+          "opened": 17,
+          "lost": 17
+        },
+        "cycle": 4,
+        "geometries": 126,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 41930984,
+          "totalSize": 44531712,
+          "embedderHeapUsedSize": 4649952,
+          "backingStorageSize": 53295457
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 865
+      },
+      {
+        "contexts": {
+          "opened": 21,
+          "lost": 21
+        },
+        "cycle": 5,
+        "geometries": 128,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 42490252,
+          "totalSize": 45580288,
+          "embedderHeapUsedSize": 4702192,
+          "backingStorageSize": 53295457
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 868
+      },
+      {
+        "contexts": {
+          "opened": 25,
+          "lost": 25
+        },
+        "cycle": 6,
+        "geometries": 139,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 42937348,
+          "totalSize": 45842432,
+          "embedderHeapUsedSize": 4819544,
+          "backingStorageSize": 53295488
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 915
+      },
+      {
+        "contexts": {
+          "opened": 29,
+          "lost": 29
+        },
+        "cycle": 7,
+        "geometries": 139,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 42965812,
+          "totalSize": 45318144,
+          "embedderHeapUsedSize": 4965008,
+          "backingStorageSize": 53295457
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 899
+      },
+      {
+        "contexts": {
+          "opened": 34,
+          "lost": 34
+        },
+        "cycle": 8,
+        "geometries": 130,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 43475220,
+          "totalSize": 45842432,
+          "embedderHeapUsedSize": 5183736,
+          "backingStorageSize": 53295655
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 871
+      },
+      {
+        "contexts": {
+          "opened": 38,
+          "lost": 38
+        },
+        "cycle": 9,
+        "geometries": 121,
+        "textures": 28,
+        "workers": 0,
+        "heap": {
+          "usedSize": 43568640,
+          "totalSize": 46628864,
+          "embedderHeapUsedSize": 5398832,
+          "backingStorageSize": 53295655
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 862
+      },
+      {
+        "contexts": {
+          "opened": 42,
+          "lost": 42
+        },
+        "retained": {
+          "SkinnedMesh": 0,
+          "Skeleton": 0,
+          "AnimationMixer": 0,
+          "WebGLRenderer": 1,
+          "FixtureBank": 0,
+          "FixtureField": 1,
+          "StarShadowPass": 1,
+          "LocalAtmosphere": 1,
+          "WebGLRenderTarget": 4
+        },
+        "cycle": 10,
+        "geometries": 130,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 43803388,
+          "totalSize": 46891008,
+          "embedderHeapUsedSize": 5450704,
+          "backingStorageSize": 53295655
+        }
+      },
+      {
+        "contextLoss": true,
+        "resumed": true
+      }
+    ],
+    "errors": [],
+    "warnings": ["THREE.WebGLRenderer: WEBGL_lose_context extension not supported."]
+  },
+  "lighting-network": {
+    "suite": "lighting-network",
+    "viewport": {
+      "width": 1366,
+      "height": 768
+    },
+    "dpr": 1,
+    "checks": [
+      {
+        "id": "transition-range",
+        "readyMs": 3531
+      },
+      {
+        "id": "transition-range",
+        "readyMs": 3879
+      },
+      {
+        "id": "transition-range",
+        "readyMs": 3679
+      },
+      {
+        "lighting": [
+          {
+            "worldSeconds": 7.6000000000001675,
+            "position": [2215200.024014154, 0, 166399.9679810839],
+            "model": "peregrine",
+            "contacts": [
+              {
+                "model": "peregrine",
+                "position": [2215290.010903825, 0, 166399.9854510088]
+              }
+            ],
+            "origin": [2214912, 0, 165888],
+            "exposure": 1,
+            "hulls": [
+              {
+                "offset": [288.0240173339844, 0, 511.9679870605469],
+                "paint": [0.5199999809265137, 0.550000011920929, 0.550000011920929],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0240173339844, 0, 511.9679870605469],
+                "paint": [0.01600000075995922, 0.061000000685453415, 0.0820000022649765],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0240173339844, 0, 511.9679870605469],
+                "paint": [0.02800000086426735, 0.03700000047683716, 0.041999999433755875],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0240173339844, 0, 511.9679870605469],
+                "paint": [1, 0.25999999046325684, 0.024000000208616257],
+                "emission": [2.0999999046325684, 0.5459999442100525, 0.05039999634027481],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0240173339844, 0, 511.9679870605469],
+                "paint": [0.09000000357627869, 0.6600000262260437, 1],
+                "emission": [0.25200000405311584, 1.8480000495910645, 2.799999952316284],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0240173339844, 0, 511.9679870605469],
+                "paint": [0.03799999877810478, 0.23000000417232513, 0.25999999046325684],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0240173339844, 0, 511.9679870605469],
+                "paint": [0.6600000262260437, 0.7200000286102295, 0.6899999976158142],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0240173339844, 0, 511.9679870605469],
+                "paint": [0.8600000143051147, 0.3199999928474426, 0.03799999877810478],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0240173339844, 0, 511.9679870605469],
+                "paint": [0.17000000178813934, 0.2199999988079071, 0.25],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0240173339844, 0, 511.9679870605469],
+                "paint": [0.01899999938905239, 0.02500000037252903, 0.024000000208616257],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0108947753906, 0, 511.9854431152344],
+                "paint": [0.5199999809265137, 0.550000011920929, 0.550000011920929],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0108947753906, 0, 511.9854431152344],
+                "paint": [0.01600000075995922, 0.061000000685453415, 0.0820000022649765],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0108947753906, 0, 511.9854431152344],
+                "paint": [0.02800000086426735, 0.03700000047683716, 0.041999999433755875],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0108947753906, 0, 511.9854431152344],
+                "paint": [1, 0.25999999046325684, 0.024000000208616257],
+                "emission": [2.0999999046325684, 0.5459999442100525, 0.05039999634027481],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0108947753906, 0, 511.9854431152344],
+                "paint": [0.09000000357627869, 0.6600000262260437, 1],
+                "emission": [0.25200000405311584, 1.8480000495910645, 2.799999952316284],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0108947753906, 0, 511.9854431152344],
+                "paint": [0.03799999877810478, 0.23000000417232513, 0.25999999046325684],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0108947753906, 0, 511.9854431152344],
+                "paint": [0.6600000262260437, 0.7200000286102295, 0.6899999976158142],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0108947753906, 0, 511.9854431152344],
+                "paint": [0.8600000143051147, 0.3199999928474426, 0.03799999877810478],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0108947753906, 0, 511.9854431152344],
+                "paint": [0.17000000178813934, 0.2199999988079071, 0.25],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971905946731567, 0, -0.07490631937980652],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              }
+            ]
+          },
+          {
+            "worldSeconds": 7.6000000000001675,
+            "position": [2215290.011368398, 0, 166399.98483112874],
+            "model": "peregrine",
+            "contacts": [
+              {
+                "model": "peregrine",
+                "position": [2215200.0234782696, 0, 166399.96869559694]
+              }
+            ],
+            "origin": [2214912, 0, 165888],
+            "exposure": 1,
+            "hulls": [
+              {
+                "offset": [378.0113830566406, 0, 511.9848327636719],
+                "paint": [0.5199999809265137, 0.550000011920929, 0.550000011920929],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0113830566406, 0, 511.9848327636719],
+                "paint": [0.01600000075995922, 0.061000000685453415, 0.0820000022649765],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0113830566406, 0, 511.9848327636719],
+                "paint": [0.02800000086426735, 0.03700000047683716, 0.041999999433755875],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0113830566406, 0, 511.9848327636719],
+                "paint": [1, 0.25999999046325684, 0.024000000208616257],
+                "emission": [2.0999999046325684, 0.5459999442100525, 0.05039999634027481],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0113830566406, 0, 511.9848327636719],
+                "paint": [0.09000000357627869, 0.6600000262260437, 1],
+                "emission": [0.25200000405311584, 1.8480000495910645, 2.799999952316284],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0113830566406, 0, 511.9848327636719],
+                "paint": [0.03799999877810478, 0.23000000417232513, 0.25999999046325684],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0113830566406, 0, 511.9848327636719],
+                "paint": [0.6600000262260437, 0.7200000286102295, 0.6899999976158142],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0113830566406, 0, 511.9848327636719],
+                "paint": [0.8600000143051147, 0.3199999928474426, 0.03799999877810478],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0113830566406, 0, 511.9848327636719],
+                "paint": [0.17000000178813934, 0.2199999988079071, 0.25],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [378.0113830566406, 0, 511.9848327636719],
+                "paint": [0.01899999938905239, 0.02500000037252903, 0.024000000208616257],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0234680175781, 0, 511.96868896484375],
+                "paint": [0.5199999809265137, 0.550000011920929, 0.550000011920929],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0234680175781, 0, 511.96868896484375],
+                "paint": [0.01600000075995922, 0.061000000685453415, 0.0820000022649765],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0234680175781, 0, 511.96868896484375],
+                "paint": [0.02800000086426735, 0.03700000047683716, 0.041999999433755875],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0234680175781, 0, 511.96868896484375],
+                "paint": [1, 0.25999999046325684, 0.024000000208616257],
+                "emission": [2.0999999046325684, 0.5459999442100525, 0.05039999634027481],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0234680175781, 0, 511.96868896484375],
+                "paint": [0.09000000357627869, 0.6600000262260437, 1],
+                "emission": [0.25200000405311584, 1.8480000495910645, 2.799999952316284],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0234680175781, 0, 511.96868896484375],
+                "paint": [0.03799999877810478, 0.23000000417232513, 0.25999999046325684],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0234680175781, 0, 511.96868896484375],
+                "paint": [0.6600000262260437, 0.7200000286102295, 0.6899999976158142],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0234680175781, 0, 511.96868896484375],
+                "paint": [0.8600000143051147, 0.3199999928474426, 0.03799999877810478],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              },
+              {
+                "offset": [288.0234680175781, 0, 511.96868896484375],
+                "paint": [0.17000000178813934, 0.2199999988079071, 0.25],
+                "emission": [0, 0, 0],
+                "marker": [
+                  -1.9299999475479126, -0.014999999664723873, 3.5899999141693115, 0.3199999928474426
+                ],
+                "tint": null,
+                "star": 2.9820001125335693,
+                "direction": [-0.9971907734870911, 0, -0.07490330189466476],
+                "fill": [0, 0, 0],
+                "lamps": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "sharedTestRoom": "0mvFI40He",
+        "transferredTo": "vesper",
+        "arrival": "landed",
+        "hull": 100,
+        "controlPilots": 1
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  },
+  "context-loss": {
+    "suite": "context-loss",
+    "viewport": {
+      "width": 1366,
+      "height": 768
+    },
+    "dpr": 1,
+    "checks": [
+      {
+        "id": "planetary-lab",
+        "readyMs": 2302
+      },
+      {
+        "contextLost": true,
+        "workersAfterExit": 0
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 887
+      }
+    ],
+    "errors": [],
+    "warnings": ["THREE.WebGLRenderer: WEBGL_lose_context extension not supported."]
+  },
+  "galaxy-lighting": {
+    "passed": 43,
+    "warnings": [],
+    "errors": []
+  },
+  "dynamic-shadows": {
+    "passed": 14,
+    "warnings": [],
+    "errors": []
+  },
+  "artificial-lighting": {
+    "passed": 9,
+    "warnings": [],
+    "errors": []
+  },
+  "indirect-lighting": {
+    "passed": 13,
+    "warnings": [],
+    "errors": []
+  },
+  "atmosphere-exposure": {
+    "passed": 20,
+    "warnings": [],
+    "errors": []
+  },
+  "summary": [
+    {
+      "phase": "approach",
+      "before": {
+        "intervals": [18.2, 31.2, 47.8],
+        "slow": [117, 124, 144],
+        "draws": 197,
+        "triangles": 884154,
+        "memoryMiB": 29.586311658223472,
+        "missing": 0
+      },
+      "after": {
+        "intervals": [17.8, 30.0, 46.4],
+        "slow": [113, 122, 153],
+        "draws": 192,
+        "triangles": 880954,
+        "memoryMiB": 29.586311658223472,
+        "missing": 0
+      },
+      "changeMs": [-0.4, -1.2, -1.4]
+    },
+    {
+      "phase": "visit",
+      "before": {
+        "intervals": [16.8, 35.1, 58.2],
+        "slow": [203, 218, 199],
+        "draws": 198,
+        "triangles": 883554,
+        "memoryMiB": 31.586311658223472,
+        "missing": 0
+      },
+      "after": {
+        "intervals": [16.8, 31.7, 54.3],
+        "slow": [132, 86, 120],
+        "draws": 193,
+        "triangles": 880354,
+        "memoryMiB": 31.586311658223472,
+        "missing": 0
+      },
+      "changeMs": [0.0, -3.4, -3.9]
+    },
+    {
+      "phase": "held",
+      "before": {
+        "intervals": [28.2, 32.4, 64.2],
+        "slow": [64, 82, 58],
+        "draws": 133,
+        "triangles": 523650,
+        "memoryMiB": 25.016388257344566,
+        "missing": 0
+      },
+      "after": {
+        "intervals": [18.0, 20.7, 24.2],
+        "slow": [30, 30, 36],
+        "draws": 128,
+        "triangles": 520462,
+        "memoryMiB": 25.016388257344566,
+        "missing": 0
+      },
+      "changeMs": [-10.2, -11.7, -40.0]
+    },
+    {
+      "phase": "walk",
+      "before": {
+        "intervals": [28.7, 33.7, 65.7],
+        "slow": [81, 140, 134],
+        "draws": 133,
+        "triangles": 523650,
+        "memoryMiB": 25.299267133076988,
+        "missing": 3
+      },
+      "after": {
+        "intervals": [18.2, 21.0, 24.7],
+        "slow": [30, 30, 30],
+        "draws": 128,
+        "triangles": 520474,
+        "memoryMiB": 25.299267133076988,
+        "missing": 0
+      },
+      "changeMs": [-10.5, -12.7, -41.0]
+    }
+  ],
+  "capture": {
+    "after-solara_Day": {
+      "fixtures": {
+        "limit": 6,
+        "active": 0,
+        "safety": 0,
+        "output": 0,
+        "changes": 0,
+        "programs": 61
+      },
+      "starShadow": {
+        "size": 1024,
+        "bytes": 3145728,
+        "draws": 0,
+        "triangles": 0,
+        "updates": 0,
+        "casters": 0,
+        "reason": "empty"
+      },
+      "starVisibility": 1,
+      "starIntensity": 2.9819999999999998,
+      "exposure": 1,
+      "skyFill": 0,
+      "reflector": 0.23285074925583932,
+      "frame": {
+        "main": 113,
+        "shadow": 0,
+        "other": 1,
+        "calls": 114,
+        "mainTriangles": 678070,
+        "shadowTriangles": 0,
+        "otherTriangles": 2,
+        "triangles": 678072,
+        "visualBytes": 30347848.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "visualMiB": 28.941963513692222,
+      "workerFailures": 0
+    },
+    "after-helios_Day": {
+      "fixtures": {
+        "limit": 6,
+        "active": 0,
+        "safety": 0,
+        "output": 0,
+        "changes": 0,
+        "programs": 67
+      },
+      "starShadow": {
+        "size": 512,
+        "bytes": 786432,
+        "draws": 2,
+        "triangles": 33630,
+        "updates": 409,
+        "casters": 2,
+        "reason": "budget reduced"
+      },
+      "starVisibility": 1,
+      "starIntensity": 2.9819999999999998,
+      "exposure": 1,
+      "skyFill": 0.42045587906607773,
+      "reflector": 0.006889417633162961,
+      "frame": {
+        "main": 119,
+        "shadow": 2,
+        "other": 1,
+        "calls": 122,
+        "mainTriangles": 474790,
+        "shadowTriangles": 33630,
+        "otherTriangles": 2,
+        "triangles": 508422,
+        "visualBytes": 33554141.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "visualMiB": 31.999722798665367,
+      "workerFailures": 0
+    },
+    "before-gallery_Night": {
+      "fixtures": {
+        "limit": 6,
+        "active": 6,
+        "safety": 2,
+        "output": 6.805038568643465,
+        "changes": 6,
+        "programs": 51
+      },
+      "starShadow": {
+        "size": 1024,
+        "bytes": 3145728,
+        "draws": 12,
+        "triangles": 35956,
+        "updates": 244,
+        "casters": 12,
+        "reason": "active"
+      },
+      "starVisibility": 0.040000000000000036,
+      "starIntensity": 0.1192800000000001,
+      "exposure": 1.272270957484864,
+      "skyFill": 0,
+      "reflector": 0.23285074925583932,
+      "frame": {
+        "main": 111,
+        "shadow": 12,
+        "other": 1,
+        "calls": 124,
+        "mainTriangles": 659412,
+        "shadowTriangles": 35956,
+        "otherTriangles": 2,
+        "triangles": 695370,
+        "visualBytes": 22858330.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "visualMiB": 21.799402554829918,
+      "workerFailures": 0
+    },
+    "after-gallery_Night": {
+      "fixtures": {
+        "limit": 6,
+        "active": 6,
+        "safety": 2,
+        "output": 6.805038568643465,
+        "changes": 6,
+        "programs": 51
+      },
+      "starShadow": {
+        "size": 1024,
+        "bytes": 3145728,
+        "draws": 12,
+        "triangles": 35956,
+        "updates": 245,
+        "casters": 12,
+        "reason": "active"
+      },
+      "starVisibility": 0.040000000000000036,
+      "starIntensity": 0.1192800000000001,
+      "exposure": 1.2722204139406457,
+      "skyFill": 0,
+      "reflector": 0.23285074925583932,
+      "frame": {
+        "main": 92,
+        "shadow": 12,
+        "other": 1,
+        "calls": 105,
+        "mainTriangles": 647252,
+        "shadowTriangles": 35956,
+        "otherTriangles": 2,
+        "triangles": 683210,
+        "visualBytes": 22858330.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "visualMiB": 21.799402554829918,
+      "workerFailures": 0
+    },
+    "before-arrivals_Night": {
+      "fixtures": {
+        "limit": 6,
+        "active": 6,
+        "safety": 0,
+        "output": 10.540588903431638,
+        "changes": 6,
+        "programs": 56
+      },
+      "starShadow": {
+        "size": 512,
+        "bytes": 786432,
+        "draws": 0,
+        "triangles": 0,
+        "updates": 0,
+        "casters": 0,
+        "reason": "eclipse"
+      },
+      "starVisibility": 0,
+      "starIntensity": 0,
+      "exposure": 1.1898418580233223,
+      "skyFill": 0.06793320677555827,
+      "reflector": 0.22764931105554856,
+      "frame": {
+        "main": 86,
+        "shadow": 0,
+        "other": 0,
+        "calls": 86,
+        "mainTriangles": 503132,
+        "shadowTriangles": 0,
+        "otherTriangles": 0,
+        "triangles": 503132,
+        "visualBytes": 33553981.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "visualMiB": 31.999570210774742,
+      "workerFailures": 0
+    },
+    "after-arrivals_Night": {
+      "fixtures": {
+        "limit": 6,
+        "active": 6,
+        "safety": 0,
+        "output": 10.540588903464998,
+        "changes": 6,
+        "programs": 57
+      },
+      "starShadow": {
+        "size": 512,
+        "bytes": 786432,
+        "draws": 0,
+        "triangles": 0,
+        "updates": 0,
+        "casters": 0,
+        "reason": "eclipse"
+      },
+      "starVisibility": 0,
+      "starIntensity": 0,
+      "exposure": 1.1898418550177448,
+      "skyFill": 0.06793322947871641,
+      "reflector": 0.227649517330163,
+      "frame": {
+        "main": 88,
+        "shadow": 0,
+        "other": 1,
+        "calls": 89,
+        "mainTriangles": 498216,
+        "shadowTriangles": 0,
+        "otherTriangles": 2,
+        "triangles": 498218,
+        "visualBytes": 33554353.333333336,
+        "missing": 0,
+        "failures": 0
+      },
+      "visualMiB": 31.999924977620445,
+      "workerFailures": 0
+    }
+  },
+  "extendedLifetime": {
+    "suite": "lighting-lifetime",
+    "viewport": {
+      "width": 1366,
+      "height": 768
+    },
+    "dpr": 1,
+    "checks": [
+      {
+        "cancelled": true
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 1403
+      },
+      {
+        "baseline": {
+          "SkinnedMesh": 0,
+          "Skeleton": 0,
+          "AnimationMixer": 0,
+          "WebGLRenderer": 1,
+          "FixtureBank": 0,
+          "FixtureField": 1,
+          "StarShadowPass": 1,
+          "LocalAtmosphere": 1,
+          "WebGLRenderTarget": 4
+        }
+      },
+      {
+        "preset": "low",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "fixtures": {
+          "limit": 2,
+          "active": 2,
+          "safety": 2,
+          "output": 2.3,
+          "changes": 8,
+          "programs": 71
+        },
+        "map": {
+          "size": 0,
+          "bytes": 0,
+          "draws": 0,
+          "triangles": 0,
+          "updates": 29,
+          "casters": 0,
+          "reason": "low"
+        },
+        "bytes": 21691132.333333336
+      },
+      {
+        "preset": "ultra",
+        "viewport": {
+          "width": 1024,
+          "height": 640
+        },
+        "fixtures": {
+          "limit": 8,
+          "active": 8,
+          "safety": 2,
+          "output": 15.877138063805816,
+          "changes": 16,
+          "programs": 73
+        },
+        "map": {
+          "size": 1024,
+          "bytes": 3145728,
+          "draws": 16,
+          "triangles": 38536,
+          "updates": 116,
+          "casters": 16,
+          "reason": "active"
+        },
+        "bytes": 32792608.333333336
+      },
+      {
+        "preset": "custom",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "fixtures": {
+          "limit": 4,
+          "active": 4,
+          "safety": 2,
+          "output": 7.001080928150101,
+          "changes": 28,
+          "programs": 71
+        },
+        "map": {
+          "size": 0,
+          "bytes": 0,
+          "draws": 0,
+          "triangles": 0,
+          "updates": 123,
+          "casters": 0,
+          "reason": "low"
+        },
+        "bytes": 28370464.333333336
+      },
+      {
+        "preset": "adaptive",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "fixtures": {
+          "limit": 6,
+          "active": 6,
+          "safety": 2,
+          "output": 11.575586849946717,
+          "changes": 34,
+          "programs": 73
+        },
+        "map": {
+          "size": 1024,
+          "bytes": 3145728,
+          "draws": 6,
+          "triangles": 27524,
+          "updates": 209,
+          "casters": 6,
+          "reason": "draw pressure"
+        },
+        "bytes": 31516192.333333336
+      },
+      {
+        "preset": "high",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "fixtures": {
+          "limit": 6,
+          "active": 6,
+          "safety": 2,
+          "output": 11.575586849946717,
+          "changes": 34,
+          "programs": 73
+        },
+        "map": {
+          "size": 1024,
+          "bytes": 3145728,
+          "draws": 6,
+          "triangles": 27524,
+          "updates": 301,
+          "casters": 6,
+          "reason": "draw pressure"
+        },
+        "bytes": 31516192.333333336
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 892
+      },
+      {
+        "contexts": {
+          "opened": 5,
+          "lost": 5
+        },
+        "live": {
+          "SkinnedMesh": 8,
+          "Skeleton": 8,
+          "AnimationMixer": 6,
+          "WebGLRenderer": 1,
+          "FixtureBank": 5,
+          "FixtureField": 1,
+          "StarShadowPass": 1,
+          "LocalAtmosphere": 14,
+          "WebGLRenderTarget": 7
+        },
+        "retained": {
+          "SkinnedMesh": 0,
+          "Skeleton": 0,
+          "AnimationMixer": 0,
+          "WebGLRenderer": 1,
+          "FixtureBank": 0,
+          "FixtureField": 1,
+          "StarShadowPass": 1,
+          "LocalAtmosphere": 1,
+          "WebGLRenderTarget": 4
+        },
+        "cycle": 1,
+        "geometries": 130,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 39399348,
+          "totalSize": 41910272,
+          "embedderHeapUsedSize": 4091416,
+          "backingStorageSize": 53296500
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 876
+      },
+      {
+        "contexts": {
+          "opened": 9,
+          "lost": 9
+        },
+        "cycle": 2,
+        "geometries": 128,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 40989956,
+          "totalSize": 43483136,
+          "embedderHeapUsedSize": 4393592,
+          "backingStorageSize": 53297070
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 861
+      },
+      {
+        "contexts": {
+          "opened": 13,
+          "lost": 13
+        },
+        "cycle": 3,
+        "geometries": 128,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 41737928,
+          "totalSize": 44007424,
+          "embedderHeapUsedSize": 4548664,
+          "backingStorageSize": 53297070
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 852
+      },
+      {
+        "contexts": {
+          "opened": 17,
+          "lost": 17
+        },
+        "cycle": 4,
+        "geometries": 130,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 41941504,
+          "totalSize": 44269568,
+          "embedderHeapUsedSize": 4639392,
+          "backingStorageSize": 53297070
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 848
+      },
+      {
+        "contexts": {
+          "opened": 21,
+          "lost": 21
+        },
+        "cycle": 5,
+        "geometries": 128,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 42293908,
+          "totalSize": 44531712,
+          "embedderHeapUsedSize": 4692728,
+          "backingStorageSize": 53297070
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 832
+      },
+      {
+        "contexts": {
+          "opened": 25,
+          "lost": 25
+        },
+        "cycle": 6,
+        "geometries": 130,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 42673968,
+          "totalSize": 45318144,
+          "embedderHeapUsedSize": 4779400,
+          "backingStorageSize": 53297070
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 865
+      },
+      {
+        "contexts": {
+          "opened": 29,
+          "lost": 29
+        },
+        "cycle": 7,
+        "geometries": 138,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 42995492,
+          "totalSize": 45580288,
+          "embedderHeapUsedSize": 4976800,
+          "backingStorageSize": 53297070
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 892
+      },
+      {
+        "contexts": {
+          "opened": 33,
+          "lost": 33
+        },
+        "cycle": 8,
+        "geometries": 126,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 43132984,
+          "totalSize": 45318144,
+          "embedderHeapUsedSize": 5038632,
+          "backingStorageSize": 53297070
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 852
+      },
+      {
+        "contexts": {
+          "opened": 37,
+          "lost": 37
+        },
+        "cycle": 9,
+        "geometries": 137,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 43333984,
+          "totalSize": 46104576,
+          "embedderHeapUsedSize": 5105576,
+          "backingStorageSize": 53297070
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 873
+      },
+      {
+        "contexts": {
+          "opened": 41,
+          "lost": 41
+        },
+        "cycle": 10,
+        "geometries": 130,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 43406068,
+          "totalSize": 45580288,
+          "embedderHeapUsedSize": 5160520,
+          "backingStorageSize": 53297070
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 861
+      },
+      {
+        "contexts": {
+          "opened": 45,
+          "lost": 45
+        },
+        "cycle": 11,
+        "geometries": 136,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 43601732,
+          "totalSize": 46628864,
+          "embedderHeapUsedSize": 5204336,
+          "backingStorageSize": 53297070
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 890
+      },
+      {
+        "contexts": {
+          "opened": 49,
+          "lost": 49
+        },
+        "cycle": 12,
+        "geometries": 138,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 43705024,
+          "totalSize": 46891008,
+          "embedderHeapUsedSize": 5277456,
+          "backingStorageSize": 53297070
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 847
+      },
+      {
+        "contexts": {
+          "opened": 53,
+          "lost": 53
+        },
+        "cycle": 13,
+        "geometries": 130,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 43723776,
+          "totalSize": 45842432,
+          "embedderHeapUsedSize": 5140320,
+          "backingStorageSize": 53297080
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 877
+      },
+      {
+        "contexts": {
+          "opened": 57,
+          "lost": 57
+        },
+        "cycle": 14,
+        "geometries": 130,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 43554228,
+          "totalSize": 46104576,
+          "embedderHeapUsedSize": 5177720,
+          "backingStorageSize": 53297080
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 854
+      },
+      {
+        "contexts": {
+          "opened": 61,
+          "lost": 61
+        },
+        "cycle": 15,
+        "geometries": 130,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 43964192,
+          "totalSize": 46366720,
+          "embedderHeapUsedSize": 5454688,
+          "backingStorageSize": 53297080
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 882
+      },
+      {
+        "contexts": {
+          "opened": 65,
+          "lost": 65
+        },
+        "cycle": 16,
+        "geometries": 128,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 43850008,
+          "totalSize": 46104576,
+          "embedderHeapUsedSize": 5501496,
+          "backingStorageSize": 53297080
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 893
+      },
+      {
+        "contexts": {
+          "opened": 69,
+          "lost": 69
+        },
+        "cycle": 17,
+        "geometries": 128,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 44030748,
+          "totalSize": 46366720,
+          "embedderHeapUsedSize": 5574880,
+          "backingStorageSize": 53297080
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 858
+      },
+      {
+        "contexts": {
+          "opened": 73,
+          "lost": 73
+        },
+        "cycle": 18,
+        "geometries": 130,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 44084580,
+          "totalSize": 46891008,
+          "embedderHeapUsedSize": 5732536,
+          "backingStorageSize": 53297080
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 866
+      },
+      {
+        "contexts": {
+          "opened": 77,
+          "lost": 77
+        },
+        "cycle": 19,
+        "geometries": 129,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 43973684,
+          "totalSize": 46366720,
+          "embedderHeapUsedSize": 5771632,
+          "backingStorageSize": 53297080
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 850
+      },
+      {
+        "contexts": {
+          "opened": 81,
+          "lost": 81
+        },
+        "cycle": 20,
+        "geometries": 130,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 44064396,
+          "totalSize": 47415296,
+          "embedderHeapUsedSize": 5829776,
+          "backingStorageSize": 53297080
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 863
+      },
+      {
+        "contexts": {
+          "opened": 85,
+          "lost": 85
+        },
+        "cycle": 21,
+        "geometries": 130,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 44273736,
+          "totalSize": 46628864,
+          "embedderHeapUsedSize": 5929768,
+          "backingStorageSize": 53297080
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 880
+      },
+      {
+        "contexts": {
+          "opened": 89,
+          "lost": 89
+        },
+        "cycle": 22,
+        "geometries": 130,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 44392712,
+          "totalSize": 46628864,
+          "embedderHeapUsedSize": 5945216,
+          "backingStorageSize": 53297080
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 1000
+      },
+      {
+        "contexts": {
+          "opened": 93,
+          "lost": 93
+        },
+        "cycle": 23,
+        "geometries": 130,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 44444472,
+          "totalSize": 47153152,
+          "embedderHeapUsedSize": 5822032,
+          "backingStorageSize": 53297080
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 890
+      },
+      {
+        "contexts": {
+          "opened": 97,
+          "lost": 97
+        },
+        "cycle": 24,
+        "geometries": 129,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 44345600,
+          "totalSize": 47153152,
+          "embedderHeapUsedSize": 6055352,
+          "backingStorageSize": 53297080
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 914
+      },
+      {
+        "contexts": {
+          "opened": 102,
+          "lost": 102
+        },
+        "cycle": 25,
+        "geometries": 136,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 44886852,
+          "totalSize": 47939584,
+          "embedderHeapUsedSize": 6250552,
+          "backingStorageSize": 53297278
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 891
+      },
+      {
+        "contexts": {
+          "opened": 106,
+          "lost": 106
+        },
+        "cycle": 26,
+        "geometries": 121,
+        "textures": 28,
+        "workers": 0,
+        "heap": {
+          "usedSize": 44647388,
+          "totalSize": 47153152,
+          "embedderHeapUsedSize": 6434112,
+          "backingStorageSize": 53297326
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 919
+      },
+      {
+        "contexts": {
+          "opened": 110,
+          "lost": 110
+        },
+        "cycle": 27,
+        "geometries": 138,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 44887732,
+          "totalSize": 47939584,
+          "embedderHeapUsedSize": 6510568,
+          "backingStorageSize": 53297295
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 1008
+      },
+      {
+        "contexts": {
+          "opened": 114,
+          "lost": 114
+        },
+        "cycle": 28,
+        "geometries": 112,
+        "textures": 26,
+        "workers": 0,
+        "heap": {
+          "usedSize": 44640208,
+          "totalSize": 47677440,
+          "embedderHeapUsedSize": 6554400,
+          "backingStorageSize": 53297326
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 929
+      },
+      {
+        "contexts": {
+          "opened": 118,
+          "lost": 118
+        },
+        "cycle": 29,
+        "geometries": 134,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 44583692,
+          "totalSize": 47153152,
+          "embedderHeapUsedSize": 6606416,
+          "backingStorageSize": 53297015
+        }
+      },
+      {
+        "id": "flight-range",
+        "readyMs": 890
+      },
+      {
+        "contexts": {
+          "opened": 122,
+          "lost": 122
+        },
+        "retained": {
+          "SkinnedMesh": 0,
+          "Skeleton": 0,
+          "AnimationMixer": 0,
+          "WebGLRenderer": 1,
+          "FixtureBank": 0,
+          "FixtureField": 1,
+          "StarShadowPass": 1,
+          "LocalAtmosphere": 1,
+          "WebGLRenderTarget": 4
+        },
+        "cycle": 30,
+        "geometries": 129,
+        "textures": 29,
+        "workers": 0,
+        "heap": {
+          "usedSize": 44604176,
+          "totalSize": 47415296,
+          "embedderHeapUsedSize": 6658416,
+          "backingStorageSize": 53297015
+        }
+      },
+      {
+        "contextLoss": true,
+        "resumed": true
+      }
+    ],
+    "errors": [],
+    "warnings": ["THREE.WebGLRenderer: WEBGL_lose_context extension not supported."]
+  }
+}

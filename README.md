@@ -275,8 +275,10 @@ Plans for species without a model are provisional. A present clip still needs vi
   the voice, portrait and subtitle together. Listen for station announcements
   after disembarking and a helmet intercom when wearing a sealed suit outside.
   Missing recordings fall back to the authored subtitles.
-- **Rendering in progress** — [13.10 · Galaxy-Wide Lighting](docs/milestones/milestone-13.10.md).
-  All five phases passed visual checks. Release performance and lifecycle checks remain open. Station shells, streets and ships share
+- **Rendering** — [13.10 · Galaxy-Wide Lighting](docs/milestones/milestone-13.10.md).
+  See the [release checks](docs/benchmarks/lighting-13.10-release.md) and
+  [Solara and Helios frame times](docs/benchmarks/lighting-frame-times.md).
+  Station shells, streets and ships share
   [stellar illumination](docs/benchmarks/lighting-13.10.1.md),
   [dynamic shadows](docs/benchmarks/lighting-13.10.2.md),
   [artificial lighting](docs/benchmarks/lighting-13.10.3.md),

@@ -1,6 +1,6 @@
 # Milestone 13.10 · Galaxy-Wide Lighting
 
-**In progress · 5 of 5 phases visually verified · release checks open** · [Tracker](../roadmap.html) · [Milestones](README.md) · [Playtesting](../playtesting/README.md)
+**Delivered · 5 of 5 phases verified** · [Release report](../benchmarks/lighting-13.10-release.md) · [Tracker](../roadmap.html) · [Milestones](README.md) · [Playtesting](../playtesting/README.md)
 
 Fly around Solara Orbital from the sunlit shell to the underside. The ivory paint should fall
 into shadow while the windows and approach lights remain visible. Fly through the opening.
@@ -12,7 +12,7 @@ Repeat that transition under a Port Helios overhang and beside a rock on Lyra. *
 surface under the same incident light should behave consistently anywhere in the galaxy.**
 Different skies, materials, obstructions and power supplies should explain the differences.
 
-This is a rendering milestone independent of [Story & Missions](milestone-14.md). Preserve the
+This is a rendering milestone independent of [Mission Framework & Real-Time Cinematics](milestone-14.md). Preserve the
 playable [night flight](milestone-10.1.md) and [hyperspace](milestone-10.2.md) sequences.
 New power gameplay, stealth mechanics, flashlights, asset redesigns and a galaxy-scale global
 illumination solver are outside scope.
@@ -81,8 +81,8 @@ verified path. Avoid permanent exceptions keyed to a station, system or camera b
 ### 13.10.1 · Unified illumination
 
 [Implementation, renderer inventory, matched screenshots and measurements](../benchmarks/lighting-13.10.1.md)
-cover the first phase. Local occlusion remains in 13.10.2. The full performance gate
-below still requires repeated measurements.
+cover the first phase. Local occlusion follows in 13.10.2. See the
+[release measurements](../benchmarks/lighting-13.10-release.md) for all five phases.
 
 1. Capture the baseline views below. Inventory materials by role, including close and distant
    meshes, instanced batches, cockpit parts, glass, markings and unlit materials. Record which
@@ -137,7 +137,7 @@ shadows, persistent stripes, doubled footprints, visible jumps or shadows left a
 ### 13.10.3 · Artificial lighting
 
 [Implementation, paired captures, shutter, power and walk checks](../benchmarks/lighting-13.10.3.md)
-cover this phase. The full performance gate remains open.
+cover this phase. The release comparison repeats the Helios walk with six active slots.
 
 1. Collect fixture position, direction or cone, colour, output, range and circuit from
    existing lamp batches and transforms. Review **Usage & Statistics → Reuse Opportunities**
@@ -161,7 +161,7 @@ and recovery at Helios and the room switch on a return visit.
 
 [Planetshine, sky fill, paired captures and clinic walk](../benchmarks/lighting-13.10.4.md)
 verify the visual criteria. The Helios timing sample exceeded the proposed frame-time
-tolerances. The milestone performance gate remains open.
+tolerances. The release record preserves those measurements and repeats the route.
 
 1. Build on the dominant reflector's direction, phase and angular size. Distinguish the
    local sky from light reflected by the nearby planet. A hull above the atmosphere should
@@ -184,8 +184,8 @@ an interior mask never darkens the sky, HUD or another room.
 ### 13.10.5 · Atmosphere and exposure
 
 [Paired captures, continuous visits, cloud reversal and timing](../benchmarks/lighting-13.10.5.md)
-cover the final visual phase. Keep the release decision separate. The complete performance,
-lifecycle and multiplayer matrix below remains open.
+cover the final visual phase. The [release record](../benchmarks/lighting-13.10-release.md)
+covers the repeated routes, lifecycle and isolated multiplayer checks.
 
 1. Extend the existing time-based exposure adaptation with bounded targets based on the
    local sky, enclosure and powered illumination. Begin with the current 1.0–1.32 range.
@@ -230,7 +230,7 @@ overruns for heavy station, walking and city views. Do not silently raise their 
 
 ### Proposed starting limits
 
-The local map sizes and caster caps are implemented. Fixture counts remain proposals. Use the existing shadow
+The local map sizes, caster caps and fixture limits are implemented. Use the existing shadow
 quality selector for map quality and effects quality for local spill. Keep manual settings
 independent. Adaptive may reduce quality with the existing hysteresis.
 
@@ -341,12 +341,15 @@ node scripts/playtestAerial.mjs "$url" "$out/entry" sweep sky-entry
 node scripts/playtestAerial.mjs "$url" "$out/cloud-turn" maneuver sky-sun
 npm run verify:realms -- "$url" exposure-benchmark "$out/helios-timing"
 EXPOSURE_SITE=solara npm run verify:realms -- "$url" exposure-benchmark "$out/solara-timing"
+npm run verify:realms -- "$url" lighting-lifetime "$out/lifetime"
+npm run test:integration
 npm run check
 ```
 
 Keep capital and planetary runs separate. The exposure benchmark uses the same interval
 counters for the Solara approach and visit as for the Helios hold and walk.
 Run [loopback checks](../playtesting/README.md#multiplayer-isolation) only with explicit Test Realm opt-in.
+Use `lighting-network` for the two lighting observers and isolated control.
 Record assisted starts, continuous player-controlled flights and multiplayer observations
 separately. A passing build cannot establish visual quality.
 
@@ -360,8 +363,13 @@ separately. A passing build cannot establish visual quality.
 | 13.10.4 | Planetshine, airless terrain, surface sky and enclosed room comparisons                    | [Verified](../benchmarks/lighting-13.10.4.md) |
 | 13.10.5 | Continuous entry and exit, cloud and jump replays, accessibility and timing report         | [Verified](../benchmarks/lighting-13.10.5.md) |
 
-Store reviewed captures under `docs/verification/milestone-13.10/` and measured results under
-`docs/benchmarks/`. Link each record here with its revision, machine, settings, raw numbers,
-fallbacks, known limitations and unverified cases. Update the roadmap, milestone index,
-README, architecture and playtesting guides together. Mark the milestone shipped only after
-all five phases pass the visual, performance, lifecycle and isolation checks.
+The [release comparison](../benchmarks/lighting-13.10-release.md) covers matched views,
+three runs per route, preset changes, teardown, forced context loss and isolated multiplayer.
+All four routes passed the frame interval regression limits without increasing peak draws
+or triangles. Solara remains above the 180-draw reference. Both sites exceed the triangle
+and 16.7 ms frame targets. See the [run data](../benchmarks/lighting-13.10-release.json)
+for the remaining spikes, resource counts and comparison limits.
+
+The [subsequent frame-time study](../benchmarks/lighting-frame-times.md) supplies the
+starting measurements for [13.11 · Galaxy-Wide Rendering Performance](milestone-13.11.md).
+Keep these lighting checks as visual controls for every performance change.

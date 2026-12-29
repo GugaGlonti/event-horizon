@@ -1525,6 +1525,13 @@ frame-rate transforms and uniforms. Each owner releases its buffers and textures
 maps are released after the blend and replacement commit. Incremental GPU allocation estimates
 include mipmaps and fixed instance capacities.
 
+At walking speed, `SceneryStream` can retain a completed cell for eight seconds
+after its last selection or prefetch nomination. This covers short reversals in
+rank near a cell boundary. Only the CPU data stays warm. Keep the 850 ms visible
+hold, 460 ms fade, four publications per tick and 32 entries per tier. An incoming
+request can immediately replace a cold entry. Above walking speed, fall back to
+the regular fade and eviction path.
+
 A small pure building-recipe module supplies normalized parts to renderer geometry and oriented
 collision boxes. District layouts and the authored pad corridor remain static and serializable.
 The nearest city prepares up to sixteen full-detail blocks. Projected sizes and complementary

@@ -1219,7 +1219,22 @@ Run `npm run verify:realms -- "$url" exposure-benchmark test-results/helios-timi
 for separate 60-second stationary and walking samples at Arrivals. Set
 `EXPOSURE_SITE=solara` for the P-8 approach, landing, visit and takeoff. Use separate
 output directories and keep other browser tests stopped. The [exposure report](../benchmarks/lighting-13.10.5.md)
-describes the timing limits and before-and-after views.
+describes the timing limits and before-and-after views. Compare the three runs per
+site using the [release record](../benchmarks/lighting-13.10-release.md) and the
+[60 FPS follow-up](../benchmarks/lighting-frame-times.md). Current captures compute FPS
+from the elapsed milliseconds. The 1% low is the reciprocal of the slowest 1% mean
+interval, rounded up to a whole sample count. Check p95, p99 and the count above 33.4 ms
+separately. A fast hold can hide hitches during the seat change. Use
+`checks[].peaks` for the main, shadow, other and total counts. Each is a separate
+maximum. They can occur on different frames.
+
+Run `npm run verify:realms -- "$url" lighting-lifetime test-results/lighting-lifetime`
+in default Vite mode. It cancels a load, measures the unloaded Flight Range, then
+repeats a Lounge visit, scenario reset, exit and Flight Range control ten times.
+It switches presets and resizes on the first visit. The Custom check disables
+ground shadows and selects Medium effects. Compare the first and last collected
+heaps against the control and check every retired WebGL context, worker and canvas.
+The replay also forces context loss on foot and resumes the parked visit.
 
 See the [Port Helios flight record](../milestones/milestone-10.1.md) for before-and-after views and
 timing conditions. Run `npm run verify:realms -- "$url" lighting test-results/lighting`
