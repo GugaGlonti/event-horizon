@@ -32,9 +32,39 @@ With a card focused, use Left/Right or Home/End to move between realms and Enter
 | Combat & Debris Arena          | Practice, production AI patrols, collidable asteroid traversal and combat rendering                    | Open space with selectable hostile count and a fixed debris field                                   |
 | Hyperspace & Multiplayer Range | Masked destination handoff, failure recovery, rings, reconnect, contention, PvP and cooperative combat | Solara, Vesper and Aether with shortened chart distances, plus a Nacre ring start                   |
 | Experimental Sandbox           | Bounded experiments with debris and existing planetary and station layouts                             | Up to eight collidable rocks, Pelagos with custom altitude and heading, or Solara Orbital           |
+| [Performance](#performance)    | Compare saved rendering benchmarks, flight stages and screenshots                                      | Read-only reports from Solara Orbital, Port Helios and the Flight Range                             |
 
-The `panels` browser suite exercises the selectors and resets across all Test Realms.
+The `panels` browser suite exercises scenario selectors and resets in flight realms.
 The `controls` suite checks the Main HUD, arena encounters, on-foot controls and chamber shortcuts.
+
+## Performance
+
+Choose **Performance** or open [the archive](http://127.0.0.1:43170/?realm=performance)
+on the default development server. The viewer reads saved results without starting a flight,
+writing to a profile or recording a benchmark. **Realms** or **Esc** returns to the launcher.
+
+- **Overview** ranks the seven routes by the selected metric. Select a row to compare its
+  before and after results against the [13.11 budgets](../milestones/milestone-13.11.md).
+  Green means the summary meets that target. Amber marks misses. Red flags FPS more than
+  10% below target, costs over 25% above budget or any miss on a zero target. These display
+  thresholds help triage routes. Release criteria still apply to every individual minute.
+- **History** compares the selected report with its baseline or a compatible report's after
+  results. Check individual minutes and shared trials before drawing conclusions. A dash
+  means no valid score. Report medians and resource peaks stay separate.
+- **Frame analysis** opens at the slowest interval of a separate diagnostic capture.
+  Select a flight stage to inspect
+  CPU timings. With matching local traces, move over the plot or use the arrow keys to
+  inspect frame intervals and compare mean draws or triangles by scene group. Intervals
+  crossing a stage boundary only appear in the full timeline. CPU categories can overlap.
+  Rejected GPU queries provide no GPU cost estimate.
+- **Screenshots** compares the report's saved pairs. Select a view and drag the divider,
+  focus it and use the arrow keys, or open either full-resolution image.
+
+The viewer discovers compatible paired 13.11 AC reports in [docs/benchmarks](../benchmarks)
+and uses the [existing captures](../verification/milestone-13.11). The initial 13.11.1
+study and older lighting reports use other formats. The optional frame traces live in
+`test-results/13.11/` and are local to the checkout. Published scores and CPU summaries
+remain available without them.
 
 ## Test Realm links
 

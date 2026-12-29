@@ -1,6 +1,11 @@
 import { CHARACTER_LAB_ID, realmMetadata } from '@/engine/realms/realmDirectory';
 import type { RealmSelection, ScenarioSetup } from '@/engine/realms/realmTypes';
 
+// The archive is a launcher destination only. It has no world, pilot, or network ID.
+export type LauncherSelection = Omit<RealmSelection, 'realmId'> & {
+  realmId: RealmSelection['realmId'] | 'performance';
+};
+
 const setupBounds = {
   time: [0, 1000000],
   altitude: [30, 500000],
@@ -56,8 +61,9 @@ const fields = [
 export type LinkFields = ScenarioSetup &
   Partial<Record<(typeof fields)[number], string | number | undefined | null>>;
 
-export function readTestLink(params: URLSearchParams): RealmSelection | undefined {
+export function readTestLink(params: URLSearchParams): LauncherSelection | undefined {
   const name = params.get('realm');
+  if (name === 'performance') return { realmId: name };
   const realm = realmMetadata(name === 'assets' ? 'structure-lab' : (name ?? ''));
   if (realm?.category !== 'TEST') return;
   const realmId = realm.id;
@@ -73,7 +79,12 @@ export function readTestLink(params: URLSearchParams): RealmSelection | undefine
   return { realmId, scenarioId, ...(Object.keys(setup).length ? { setup } : {}) };
 }
 
-export function testFields({ realmId, scenarioId, setup }: RealmSelection): LinkFields | undefined {
+export function testFields({
+  realmId,
+  scenarioId,
+  setup,
+}: LauncherSelection): LinkFields | undefined {
+  if (realmId === 'performance') return { realm: realmId };
   if (realmMetadata(realmId)?.category !== 'TEST') return;
   if (realmId === 'structure-lab' || (realmId === CHARACTER_LAB_ID && !scenarioId))
     return { realm: 'assets', tab: realmId === CHARACTER_LAB_ID ? 'characters' : 'architecture' };

@@ -77,6 +77,12 @@ scenario pose with shared analytical coordinates and mounts a keyed flight deck.
 token guards dynamic imports, error callbacks and readiness. The flight deck releases the launch
 overlay after its first rendered frame. Loading can time out or be cancelled from the selector.
 
+`?realm=performance` opens a development-only archive from `features/performance`.
+The launcher loads it on demand, outside the simulation and network realm catalogue.
+The archive reads published rendering summaries and resolves optional local traces by
+report and recording identity. Leaving cancels pending trace reads. It never starts a
+flight session, stores a pilot or calls the benchmark harness.
+
 `engine/realms` owns realm IDs, availability, capability and persistence policy, validated system
 references and deterministic starts. The Main Universe still uses `engine/world/systems.ts`
 directly. A Test Realm can reuse the same system ID with a different scoped definition. Maps,

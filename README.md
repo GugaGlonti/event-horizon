@@ -62,6 +62,8 @@ Visit [Rime Survey and the Listening Post](docs/rime-survey.md) in Vesper.
 In development, bookmark or refresh a [Test Realm](docs/playtesting/README.md#test-realm-links)
 to reopen the selected scenario or asset. Inspection cameras stay in the current tab.
 Main Universe still opens through the realm picker.
+The read-only [Performance Test Realm](docs/playtesting/README.md#performance) compares saved
+rendering results, frame profiles and screenshots.
 
 In the [Assets Realm](docs/playtesting/README.md#assets-realm),
 **Usage & Statistics** shows unused models, variant coverage and reuse across destinations.

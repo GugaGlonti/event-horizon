@@ -2,12 +2,18 @@ import { type ComponentType, useCallback, useEffect, useRef, useState } from 're
 import { InstrumentButton } from '@/components/ui/InstrumentButton';
 import { SceneMessage } from '@/components/ui/SceneMessage';
 import { CHARACTER_LAB_ID, MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
-import type { RealmSelection, ScenarioSetup } from '@/engine/realms/realmTypes';
+import type { ScenarioSetup } from '@/engine/realms/realmTypes';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { restoreInspection } from '@/features/realms/inspectionStorage';
 import { RealmPicker } from '@/features/realms/RealmPicker';
 import { rememberRealm } from '@/features/realms/realmStorage';
-import { readTestLink, testFields, validSetup, writeTestLink } from '@/features/realms/testLinks';
+import {
+  type LauncherSelection,
+  readTestLink,
+  testFields,
+  validSetup,
+  writeTestLink,
+} from '@/features/realms/testLinks';
 import { useGameGestures } from '@/hooks/useGameGestures';
 
 export interface RealmGameProps {
@@ -21,8 +27,9 @@ export interface RealmGameProps {
 }
 
 type LaunchState =
+  | { phase: 'performance'; Archive: ComponentType<{ onLeave: () => void }> }
   | { phase: 'selecting'; error?: string }
-  | { phase: 'preparing'; selection: RealmSelection; token: number }
+  | { phase: 'preparing'; selection: LauncherSelection; token: number }
   | {
       phase: 'assets';
       characters: boolean;
@@ -51,7 +58,7 @@ export function RealmLauncher() {
     return { phase: 'preparing', selection: { ...selection, resumeVisit }, token: 0 };
   });
   const generation = useRef(0);
-  const select = useCallback((selection: RealmSelection) => {
+  const select = useCallback((selection: LauncherSelection) => {
     if (import.meta.env.DEV) {
       const fields = testFields(selection);
       if (fields) writeTestLink(fields);
@@ -96,6 +103,17 @@ export function RealmLauncher() {
     const { selection, token } = state;
     const signal = new AbortController();
     const current = () => !signal.signal.aborted && generation.current === token;
+    if (import.meta.env.DEV && selection.realmId === 'performance') {
+      void import('@/features/performance/PerformanceRealm').then(
+        ({ PerformanceRealm }) => {
+          if (current()) setState({ phase: 'performance', Archive: PerformanceRealm });
+        },
+        (error: unknown) => {
+          if (current()) setState({ phase: 'selecting', error: String(error) });
+        },
+      );
+      return () => signal.abort();
+    }
     if (
       import.meta.env.DEV &&
       (selection.realmId === CHARACTER_LAB_ID || selection.realmId === 'structure-lab') &&
@@ -252,6 +270,7 @@ export function RealmLauncher() {
   if (state.phase === 'selecting')
     return <RealmPicker testsEnabled={import.meta.env.DEV} onSelect={select} error={state.error} />;
   if (state.phase === 'preparing') return <LoadingRealm cancel={leave} />;
+  if (state.phase === 'performance') return <state.Archive onLeave={leave} />;
   if (state.phase === 'assets')
     return (
       <state.Laboratory

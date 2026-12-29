@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isRealmId } from '@/engine/realms/realmDirectory';
 import {
   compatible,
   delta,
@@ -10,6 +11,7 @@ import {
   value,
 } from '@/features/performance/reports';
 import { geometryGroups, intervals, parseTrace } from '@/features/performance/trace';
+import { readTestLink, testFields } from '@/features/realms/testLinks';
 
 function report() {
   const after = {
@@ -34,6 +36,15 @@ function report() {
 }
 
 describe('read-only performance archive', () => {
+  it('ignores flight parameters and stays outside the simulation catalogue', () => {
+    const fields = new URLSearchParams('realm=performance&scenario=surface&time=30&online=true');
+    expect(readTestLink(fields)).toEqual({ realmId: 'performance' });
+    expect(testFields({ realmId: 'performance', scenarioId: 'surface' })).toEqual({
+      realm: 'performance',
+    });
+    expect(isRealmId('performance')).toBe(false);
+  });
+
   it('does not turn a failed baseline or an unpaired minute into a score', () => {
     const data = report();
     expect(readReport('bad', {})).toBeUndefined();

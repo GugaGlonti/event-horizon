@@ -1,7 +1,22 @@
 import type { KeyboardEvent } from 'react';
-import type { RealmId, RealmMetadata } from '@/engine/realms/realmDirectory';
+import type { RealmMetadata } from '@/engine/realms/realmDirectory';
 
-export const cardCopy: Record<RealmId, { title: string; description: string }> = {
+export const performanceCard = {
+  id: 'performance',
+  name: 'Performance Test Realm',
+  category: 'TEST',
+  purpose: 'View benchmark history, frame timing, screenshots and bottlenecks.',
+  type: 'Read-only reports',
+  multiplayer: false,
+} as const;
+
+export type LauncherCard = RealmMetadata | typeof performanceCard;
+
+export const cardCopy: Record<LauncherCard['id'], { title: string; description: string }> = {
+  performance: {
+    title: 'Performance',
+    description: 'Compare saved benchmarks and locate slow frames across Test Realms.',
+  },
   'event-horizon': {
     title: 'Main Universe',
     description: 'Explore ten star systems. Fly solo or join other pilots online.',
@@ -92,9 +107,12 @@ function navigate(event: KeyboardEvent<HTMLButtonElement>, columns: number) {
       next = cards[index + columns];
       break;
     case 'Home':
+      grid.scrollLeft = 0;
       next = cards[0];
       break;
     case 'End':
+      // The last card can be one column short of the end of the first row.
+      grid.scrollLeft = grid.scrollWidth;
       next = cards.at(-1);
       break;
     default:
@@ -112,7 +130,7 @@ export function RealmCard({
   recent,
   onEnter,
 }: {
-  realm: RealmMetadata;
+  realm: LauncherCard;
   columns: number;
   number: string;
   resume: boolean;
@@ -120,6 +138,8 @@ export function RealmCard({
   onEnter: () => void;
 }) {
   const main = realm.category === 'MAIN';
+  const archive = realm.id === 'performance';
+  const artwork = archive ? 'asset-lab' : realm.id;
   const { title, description } = cardCopy[realm.id];
   const action = resume ? 'Resume' : 'Enter';
   return (
@@ -145,7 +165,7 @@ export function RealmCard({
     >
       <span className="relative block w-full mask-b-from-50% bg-[#0e201c]" aria-hidden="true">
         <img
-          src={`/assets/realms/${realm.id}.webp`}
+          src={`/assets/realms/${artwork}.webp`}
           width="880"
           height="520"
           alt=""
@@ -181,7 +201,7 @@ export function RealmCard({
         <span className="max-w-[38ch] text-pretty">{description}</span>
         <span className="mt-auto text-[11px]/3.5 uppercase tracking-wide text-phosphor-dim">
           {realm.multiplayer ? 'Offline / Multiplayer' : 'Offline'} ·{' '}
-          {main ? (resume ? 'Saved' : 'Saves system') : 'Disposable'}
+          {main ? (resume ? 'Saved' : 'Saves system') : archive ? 'Read only' : 'Disposable'}
           {!main && recent && ' · Recently visited'}
         </span>
       </span>
