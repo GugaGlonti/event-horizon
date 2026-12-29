@@ -1,6 +1,8 @@
 import { localDialogue, radioContacts } from '../src/engine/characters/crewDialogue';
 import { residentShift, voiceFor } from '../src/engine/characters/dialogueContent';
 
+import { dialogue, personalize } from '../src/engine/fleet/story/dialogue';
+
 function previewVoice(name: string, voice: ReturnType<typeof voiceFor>) {
   if (!voice) {
     console.log(`\n${name} / captions only`);
@@ -26,3 +28,20 @@ for (const contact of [
 }
 previewVoice('resident', voiceFor('resident'));
 console.log(residentShift.id, residentShift.format({ starts: 18, meal: 5.5 }));
+
+console.log('Story & Missions Laboratory');
+for (const line of dialogue.all) {
+  const preview = personalize(line, 'Test Pilot');
+  console.log(preview.id, preview.mood, preview.text, preview.audio ?? '');
+  if (
+    line.audio &&
+    !radioContacts.some(
+      (c) =>
+        c.speaker === line.speaker &&
+        [c.greeting, ...c.replies].some(
+          (clip) => clip.id === line.audio && clip.text === line.text && clip.mood === line.mood,
+        ),
+    )
+  )
+    throw Error(`Mismatched radio cue for ${line.id}`);
+}

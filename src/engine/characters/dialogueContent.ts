@@ -6,7 +6,7 @@ import voicesFile from './dialogue/voices.json';
 import { clockLabel } from './residentDay';
 import type { Round } from './residentRoutine';
 
-const mood = z.enum(['neutral', 'serious', 'happy', 'angry', 'stressed']);
+export const mood = z.enum(['neutral', 'serious', 'happy', 'angry', 'stressed']);
 export type SpeechMood = z.infer<typeof mood>;
 const caption = z.string().trim().min(1);
 const plain = caption.regex(/^[^{}]+$/, 'Unexpected placeholder');

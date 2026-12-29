@@ -5,6 +5,7 @@ export class FlightAudioMix {
   weapons: GainNode | null = null;
   traffic: GainNode | null = null;
   alerts: GainNode | null = null;
+  music: GainNode | null = null;
   speech: GainNode | null = null;
   private readonly nodes: AudioNode[] = [];
   private activity = 0;
@@ -33,11 +34,19 @@ export class FlightAudioMix {
         this.traffic = context.createGain();
         this.alerts = context.createGain();
         this.speech = context.createGain();
+        this.music = context.createGain();
         this.engine.gain.value = 0.8;
         this.weapons.gain.value = 0.75;
         this.traffic.gain.value = 0.65;
         this.alerts.gain.value = 0.9;
-        const channels = [this.engine, this.weapons, this.traffic, this.alerts, this.speech];
+        const channels = [
+          this.engine,
+          this.weapons,
+          this.traffic,
+          this.alerts,
+          this.speech,
+          this.music,
+        ];
         for (const channel of channels) channel.connect(master);
         this.nodes.push(...channels, master, highpass, compressor);
       }
@@ -55,6 +64,7 @@ export class FlightAudioMix {
     const response = target > this.activity ? 0.018 : 0.24;
     this.activity += (target - this.activity) * (1 - Math.exp(-dt / response));
     this.engine?.gain.setTargetAtTime(0.8 - this.activity * 0.38, this.context.currentTime, 0.025);
+    this.music?.gain.setTargetAtTime(1 - this.activity * 0.8, this.context.currentTime, 0.025);
     this.traffic?.gain.setTargetAtTime(0.65 - this.activity * 0.4, this.context.currentTime, 0.025);
   }
 
@@ -63,7 +73,7 @@ export class FlightAudioMix {
     this.nodes.length = 0;
     void this.context?.close().catch(() => {});
     this.context = null;
-    this.engine = this.weapons = this.traffic = this.alerts = this.speech = null;
+    this.engine = this.weapons = this.traffic = this.alerts = this.speech = this.music = null;
     this.activity = 0;
   }
 }

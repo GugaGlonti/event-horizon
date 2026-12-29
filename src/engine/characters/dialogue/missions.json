@@ -1,0 +1,226 @@
+{
+  "nodes": [
+    {
+      "id": "socket.trace",
+      "speaker": "socket",
+      "mood": "serious",
+      "text": "There. The interference peaks just as your engine spins up. Can you send me the full trace?",
+      "choices": [{ "id": "send", "label": "Send engine trace", "result": "delivered" }]
+    },
+    {
+      "id": "pip.shared",
+      "speaker": "pip",
+      "mood": "serious",
+      "text": "Three crews turned back because of your broadcast. I’ve loaded your readings into my recorder. A short climb will do.",
+      "next": "pip.wind"
+    },
+    {
+      "id": "socket.trusted",
+      "speaker": "socket",
+      "mood": "neutral",
+      "text": "You kept that survey off the air. I can trust you with my uplink. It’ll pick you up just above the pads.",
+      "next": "socket.relay"
+    },
+    {
+      "id": "socket.trusted-fix",
+      "speaker": "socket",
+      "mood": "serious",
+      "text": "You kept the survey quiet. I’m giving you my private uplink. You can get a fix as soon as you clear the pads. Listen.",
+      "next": "socket.loop"
+    },
+    {
+      "id": "socket.loop",
+      "speaker": "socket",
+      "mood": "serious",
+      "text": "Same words. Same pause. That recording’s been playing for six hours.",
+      "next": "socket.carry"
+    },
+    {
+      "id": "socket.carry",
+      "speaker": "socket",
+      "mood": "stressed",
+      "text": "Her last position is on that drive. Get clear of the port and send it before the search moves on.",
+      "choices": [{ "id": "take", "label": "Accept mission", "result": "accept" }]
+    },
+    {
+      "id": "socket.fix",
+      "speaker": "socket",
+      "mood": "serious",
+      "text": "We have a fix. Rescue can keep it quiet. The freighters are closer.",
+      "choices": [
+        { "id": "public", "label": "All ships", "result": "public" },
+        { "id": "private", "label": "Rescue only", "result": "private" }
+      ]
+    },
+    {
+      "id": "pip.wind",
+      "speaker": "pip",
+      "mood": "stressed",
+      "text": "Two pilots hit the same downdraft. The tower still has the wind at zero.",
+      "next": "pip.recorder"
+    },
+    {
+      "id": "pip.recorder",
+      "speaker": "pip",
+      "mood": "neutral",
+      "text": "Take a recorder up on your next launch. One clean climb should tell us where the shear starts.",
+      "choices": [
+        { "id": "details", "label": "What happened to the pilots?", "next": "pip.pilots" },
+        { "id": "take", "label": "Accept mission", "result": "accept" }
+      ]
+    },
+    {
+      "id": "pip.pilots",
+      "speaker": "pip",
+      "mood": "serious",
+      "text": "They walked away. One of the ships is still sitting on the approach lights.",
+      "choices": [{ "id": "take", "label": "Accept mission", "result": "accept" }]
+    },
+    {
+      "id": "socket.relay",
+      "speaker": "socket",
+      "mood": "neutral",
+      "text": "I get a clean signal in here. Outside the perimeter, I lose every third word.",
+      "next": "socket.test"
+    },
+    {
+      "id": "socket.test",
+      "speaker": "socket",
+      "mood": "serious",
+      "text": "Take my test relay up. I need a pilot who can tell me exactly where the signal cuts out.",
+      "choices": [
+        { "id": "details", "label": "Has anyone reported this?", "next": "socket.report" },
+        { "id": "take", "label": "Accept mission", "result": "accept" }
+      ]
+    },
+    {
+      "id": "socket.report",
+      "speaker": "socket",
+      "mood": "angry",
+      "text": "I filed it twice. They closed both tickets because nobody called in to complain.",
+      "choices": [{ "id": "take", "label": "Accept mission", "result": "accept" }]
+    },
+    {
+      "id": "juniper.beacon",
+      "speaker": "juniper",
+      "mood": "stressed",
+      "text": "Our last marker went dark an hour ago. There’s a medical flight due before dawn.",
+      "next": "juniper.launch"
+    },
+    {
+      "id": "juniper.launch",
+      "speaker": "juniper",
+      "mood": "serious",
+      "text": "Carry a new beacon up and transmit its coordinates. I’ll stay here until they answer.",
+      "choices": [
+        { "id": "details", "label": "Why stay on watch?", "next": "juniper.reason" },
+        { "id": "take", "label": "Accept mission", "result": "accept" }
+      ]
+    },
+    {
+      "id": "juniper.reason",
+      "speaker": "juniper",
+      "mood": "serious",
+      "audio": "juniper.check",
+      "text": "When a ship misses a check-in, I want somebody to know where to start looking.",
+      "choices": [{ "id": "take", "label": "Accept mission", "result": "accept" }]
+    },
+    {
+      "id": "socket.packet",
+      "speaker": "socket",
+      "mood": "neutral",
+      "text": "I’ve got the packet. One copy, intact. You control the transmitter, {pilot}.",
+      "next": "pip.channel"
+    },
+    {
+      "id": "pip.channel",
+      "speaker": "pip",
+      "mood": "serious",
+      "text": "Send it on the open channel and every pilot gets it. Use the private channel and it stays at the station.",
+      "choices": [
+        { "id": "details", "label": "Is the open channel working?", "next": "pip.channel-test" },
+        {
+          "id": "repeat",
+          "label": "Did anybody use my last broadcast?",
+          "next": "pip.follow-up",
+          "fact": "public-data"
+        },
+        { "id": "public", "label": "Open broadcast", "result": "public" },
+        { "id": "private", "label": "Station only", "result": "private" }
+      ]
+    },
+    {
+      "id": "pip.channel-test",
+      "speaker": "pip",
+      "mood": "happy",
+      "laugh": true,
+      "text": "Oh, it works. Half the system heard me trying to order breakfast.",
+      "next": "pip.ready"
+    },
+    {
+      "id": "pip.ready",
+      "speaker": "pip",
+      "mood": "happy",
+      "text": "You’ve got a clear signal now. Which channel do you want?",
+      "choices": [
+        { "id": "public", "label": "Open broadcast", "result": "public" },
+        { "id": "private", "label": "Station only", "result": "private" }
+      ]
+    },
+    {
+      "id": "pip.follow-up",
+      "speaker": "pip",
+      "mood": "happy",
+      "text": "Three crews changed course after your last report. They’re still listening.",
+      "choices": [
+        { "id": "public", "label": "Open broadcast", "result": "public" },
+        { "id": "private", "label": "Station only", "result": "private" }
+      ]
+    }
+  ],
+  "radio": [
+    {
+      "id": "socket.request",
+      "speaker": "socket",
+      "mood": "neutral",
+      "text": "Anyone near Solara Orbital? Every departure knocks out our receiver. I’ll pay for a clean engine trace.",
+      "priority": "banter"
+    },
+    {
+      "id": "socket.sample",
+      "speaker": "socket",
+      "mood": "serious",
+      "text": "That’s enough thrust, {pilot}. Open your transmitter when you’re ready.",
+      "priority": "story"
+    },
+    {
+      "id": "socket.fix-ready",
+      "speaker": "socket",
+      "mood": "stressed",
+      "text": "Drive is readable. Open the transmitter, {pilot}.",
+      "priority": "story"
+    },
+    {
+      "id": "socket.ready",
+      "speaker": "socket",
+      "mood": "serious",
+      "text": "{pilot}, data is ready. Open the transmitter when you’re clear and select a channel.",
+      "priority": "story"
+    },
+    {
+      "id": "socket.watch",
+      "speaker": "socket",
+      "mood": "stressed",
+      "text": "Juniper, you’ve been on that frequency all night. Why keep watch?",
+      "priority": "banter"
+    },
+    {
+      "id": "juniper.watch-reply",
+      "speaker": "juniper",
+      "mood": "serious",
+      "audio": "juniper.check",
+      "text": "When a ship misses a check-in, I want somebody to know where to start looking.",
+      "priority": "banter"
+    }
+  ]
+}

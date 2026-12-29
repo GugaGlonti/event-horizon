@@ -10,6 +10,7 @@ import { CommsAudio } from '@/features/characters/CommsAudio';
 import { DialogueAudio } from '@/features/characters/DialogueAudio';
 import { captionTiming, speechTiming, wordFrames } from '@/features/characters/speechTiming';
 import { projectVoice, voiceRoom } from '@/features/characters/voiceAcoustics';
+import { MissionRadio } from '@/features/story/MissionRadio';
 import { ContextStub } from './helpers/audioStubs';
 
 const pip = localDialogue('pip', 'orbital');
@@ -76,6 +77,31 @@ afterEach(() => {
 });
 
 describe('NPC speech playback', () => {
+  it('plays a verified alias, ducks the score and silences it on interruption', async () => {
+    const { speech, mix, context } = fixture();
+    const radio = new MissionRadio(speech, mix);
+    radio.enqueue(1, {
+      ...line,
+      id: 'pip.mission',
+      speaker: 'pip',
+      priority: 'story',
+      audio: line.id,
+    });
+    radio.update(0.1, false, 0.65);
+    await vi.waitFor(() => expect(speech.current?.state).toBe('playing'));
+    expect(speech.current?.line.id).toBe('pip.mission');
+    expect(mix.speech?.gain.value).toBe(0.65);
+    const comms = new CommsAudio(mix, speech);
+    mix.update(comms.activity, 0.1);
+    expect(mix.music?.gain.setTargetAtTime).toHaveBeenCalledWith(expect.closeTo(0.36, 2), 0, 0.025);
+    expect(context.sources).toHaveLength(3);
+    radio.update(0.1, true, 0.65);
+    expect(radio.snapshot()).toBeNull();
+    for (const node of context.sources) expect(node.disconnect).toHaveBeenCalled();
+    radio.stop(true);
+    expect(speech.current).toBeNull();
+    mix.dispose();
+  });
   it('runs a single source on the shared voice channel and reuses a verified decode on replay', async () => {
     const { mix, context, request, speech } = fixture();
     speech.play('pip', line, 0.65, 'radio');

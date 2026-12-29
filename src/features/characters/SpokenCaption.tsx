@@ -10,11 +10,20 @@ interface Props {
   line: SpokenLine;
   cue: SpeechCue | null;
   radio?: boolean;
+  passive?: boolean;
   revealed: boolean;
   onReveal: () => void;
 }
 
-export function SpokenCaption({ face, line, cue, radio = false, revealed, onReveal }: Props) {
+export function SpokenCaption({
+  face,
+  line,
+  cue,
+  radio = false,
+  passive = false,
+  revealed,
+  onReveal,
+}: Props) {
   const person = roster[face];
   const reduced = useReducedMotion();
   const printed = useRef<HTMLSpanElement>(null);
@@ -95,7 +104,12 @@ export function SpokenCaption({ face, line, cue, radio = false, revealed, onReve
       className="flex items-center gap-5 max-[1100px]:gap-3"
     >
       <div className="relative shrink-0 border border-instrument/60 p-1 before:absolute before:-top-px before:-left-px before:size-4 before:border-t-2 before:border-l-2 before:border-instrument after:absolute after:-right-px after:-bottom-px after:size-4 after:border-r-2 after:border-b-2 after:border-instrument max-[1100px]:[&>img]:size-27">
-        <Portrait face={face} size={136} mode={talking ? 'talk' : 'idle'} mood={line.mood} />
+        <Portrait
+          face={face}
+          size={136}
+          mode={talking ? (line.laugh ? 'laugh' : 'talk') : 'idle'}
+          mood={line.mood}
+        />
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-1 bg-[repeating-linear-gradient(transparent_0_3px,#0003_3px_4px)]"
@@ -115,7 +129,7 @@ export function SpokenCaption({ face, line, cue, radio = false, revealed, onReve
             {person.name}
           </h3>
           <span className="text-xs tracking-widest text-phosphor-dim uppercase">{person.role}</span>
-          {!finished && !reveal && (
+          {!passive && !finished && !reveal && (
             <button
               type="button"
               className="ml-auto cursor-pointer text-xs text-phosphor-dim uppercase hover:text-instrument focus-visible:outline-2 focus-visible:outline-focus"

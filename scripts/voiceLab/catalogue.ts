@@ -10,7 +10,15 @@ import {
 } from '../../src/engine/characters/dialogueContent';
 import { faces, roster } from '../../src/engine/fleet/career';
 
-function catalogue(pip: typeof pipDialogue, shift: typeof residentShift, voices: typeof voiceFor) {
+import { dialogue, readDialogue } from '../../src/engine/fleet/story/dialogue';
+
+const includeDrafts = process.env.MISSION_DRAFTS === '1';
+function catalogue(
+  pip: typeof pipDialogue,
+  shift: typeof residentShift,
+  voices: typeof voiceFor,
+  missions = dialogue,
+) {
   const contacts = [
     pip.radio,
     ...radioContacts.filter((c) => c.speaker !== 'pip'),
@@ -31,6 +39,20 @@ function catalogue(pip: typeof pipDialogue, shift: typeof residentShift, voices:
       profile: voices(speaker)?.id ?? null,
     })),
   );
+  if (includeDrafts) {
+    for (const { id, speaker, text, mood, audio } of missions.all) {
+      if (audio || text.includes('{pilot}')) continue;
+      if (script.some((line) => line.id === id)) throw Error(`Duplicate line ${id}`);
+      script.push({
+        id,
+        speaker,
+        text,
+        mood,
+        name: roster[speaker].name,
+        profile: voices(speaker)?.id ?? null,
+      });
+    }
+  }
   script.push({
     id: shift.id,
     speaker: 'resident',
@@ -74,10 +96,16 @@ export function refreshDialogue() {
   const pip = read('pip'),
     resident = read('resident'),
     voices = read('voices');
-  const snapshot = JSON.stringify([pip, resident, voices]);
+  const missions = includeDrafts ? read('missions') : null;
+  const snapshot = JSON.stringify([pip, resident, voices, missions]);
   if (previous === snapshot) return false;
   const next = readVoices(JSON.parse(voices));
-  lines = catalogue(readPip(JSON.parse(pip)), readShift(JSON.parse(resident)), next);
+  lines = catalogue(
+    readPip(JSON.parse(pip)),
+    readShift(JSON.parse(resident)),
+    next,
+    missions ? readDialogue(JSON.parse(missions)) : dialogue,
+  );
   profiles = next.profiles;
   previous = snapshot;
   return true;

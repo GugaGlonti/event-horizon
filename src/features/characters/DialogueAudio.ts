@@ -2,13 +2,15 @@ import type { FlightAudioMix } from '@/engine/audio/FlightAudioMix';
 import { type SpeechMood, voiceFor } from '@/engine/characters/dialogueContent';
 import { type Clip, manifest, voiceSource } from '@/engine/characters/voiceManifest';
 import type { Face } from '@/engine/fleet/career';
-import { speechTiming, wordFrames } from './speechTiming';
+import { captionTiming, speechTiming, wordFrames } from './speechTiming';
 import { VoicePath, type VoiceRoom, type VoiceSpace } from './voiceAcoustics';
 
 export interface SpokenLine {
   id: string;
   text: string;
   mood: SpeechMood;
+  audio?: string | undefined;
+  laugh?: boolean | undefined;
 }
 type Recording = { buffer: AudioBuffer; timing: ReturnType<typeof speechTiming> };
 const root = `${import.meta.env.BASE_URL}assets/voices/`;
@@ -18,6 +20,7 @@ async function digest(bytes: ArrayBuffer) {
 }
 
 export class SpeechCue {
+  readonly captionSeconds: number;
   readonly path: VoicePath;
   readonly line: SpokenLine;
   readonly serial: number;
@@ -35,6 +38,7 @@ export class SpeechCue {
   constructor(line: SpokenLine, serial: number, space: VoiceSpace) {
     this.path = new VoicePath(space);
     this.line = line;
+    this.captionSeconds = captionTiming(line.text).duration;
     this.serial = serial;
   }
   get interrupted() {
@@ -132,6 +136,11 @@ export class DialogueAudio {
   private readonly cache = new Map<string, Recording>();
   private serial = 0;
   private interrupted = false;
+  private paused = false;
+  setPaused(held: boolean) {
+    this.paused = held;
+    this.current?.interrupt(this.paused || this.interrupted);
+  }
   private sealed = false;
   get helmet() {
     return this.sealed;
@@ -145,7 +154,7 @@ export class DialogueAudio {
   }
   interrupt(hold: boolean) {
     this.interrupted = hold;
-    this.current?.interrupt(hold);
+    this.current?.interrupt(hold || this.paused);
   }
   current: SpeechCue | null = null;
   constructor(mix: FlightAudioMix) {
@@ -170,7 +179,11 @@ export class DialogueAudio {
   ) {
     if (!clip || clip.speaker !== speaker || clip.text !== line.text || clip.mood !== line.mood)
       throw new Error('Unavailable voice line');
-    const input = voiceSource(line, speaker, voiceFor(speaker));
+    const input = voiceSource(
+      line.audio ? { ...line, id: line.audio } : line,
+      speaker,
+      voiceFor(speaker),
+    );
     if ((await digest(new TextEncoder().encode(input).buffer)) !== clip.source)
       throw new Error('Outdated voice line');
     signal.throwIfAborted();
@@ -197,6 +210,15 @@ export class DialogueAudio {
     return recording;
   }
 
+  async prepare(speaker: Face, line: SpokenLine, signal: AbortSignal) {
+    const context = this.mix.context;
+    if (!context) return;
+    const index = await this.readIndex(signal);
+    signal.throwIfAborted();
+    return (await this.load(index.get(line.audio ?? line.id), line, speaker, context, signal))
+      .buffer;
+  }
+
   play(
     speaker: Face,
     line: SpokenLine,
@@ -207,7 +229,7 @@ export class DialogueAudio {
     this.stop();
     const cue = new SpeechCue(line, ++this.serial, space);
     this.current = cue;
-    cue.interrupt(this.interrupted);
+    cue.interrupt(this.interrupted || this.paused);
     const { context, speech } = this.mix;
     if (!context || !speech || !(volume > 0)) {
       cue.finish(true);
@@ -218,7 +240,7 @@ export class DialogueAudio {
     signal.addEventListener('abort', () => clearTimeout(timeout), { once: true });
     void this.readIndex(signal)
       .then(async (index) => {
-        const clip = index.get(line.id);
+        const clip = index.get(line.audio ?? line.id);
         const recording = await this.load(clip, line, speaker, context, signal);
         clearTimeout(timeout);
         if (signal.aborted) return;
@@ -232,7 +254,13 @@ export class DialogueAudio {
         );
         for (const reply of replies.slice(0, 2)) {
           if (reply.id !== line.id)
-            void this.load(index.get(reply.id), reply, speaker, context, signal).catch(() => {});
+            void this.load(
+              index.get(reply.audio ?? reply.id),
+              reply,
+              speaker,
+              context,
+              signal,
+            ).catch(() => {});
         }
       })
       .catch(() => {
