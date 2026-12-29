@@ -15,6 +15,7 @@ import { playExposure } from './playExposure.mjs';
 import { playGalaxyLighting } from './playGalaxyLighting.mjs';
 import { playIndirectLighting } from './playIndirectLighting.mjs';
 import { driveBoostRoute, playPlanetaryRoutes } from './playtestPlanetaryRoutes.mjs';
+import { beginCpuSamples, collectProfile } from './renderReport.mjs';
 
 const sharedReply = pip.replies.find((reply) => reply.id === pip.hangar.replies[0]);
 assert(sharedReply && pip.radio.replies.includes(sharedReply.id));
@@ -146,6 +147,10 @@ async function openPage(settings = options) {
   });
   const url = new URL(base);
   if (isBenchmark) url.searchParams.set('verifyDpr', '1.5');
+  if (process.env.RENDER_PROFILE && (suite === 'benchmark' || suite === 'exposure-benchmark')) {
+    assert.ok(['cpu', 'frame', 'passes'].includes(process.env.RENDER_PROFILE));
+    url.searchParams.set('renderProfile', process.env.RENDER_PROFILE);
+  }
   if (suite === 'endurance' || suite === 'terrain') url.searchParams.set('renderDebug', '');
   await page.goto(url.href);
   return page;
@@ -2034,7 +2039,7 @@ try {
     assert.deepEqual(await storage(), initial);
     report.checks.push({ full, worn: worn.hull, initialStoragePreserved: true });
   } else if (suite === 'exposure-benchmark') {
-    await measureExposure(page, base, report, { ready, button });
+    await measureExposure(page, base, report, { ready, button, output });
   } else if (suite === 'atmosphere-exposure') {
     await playExposure(page, base, output, report, { enter, leave, menu, ready, button });
   } else if (suite === 'indirect-lighting') {
@@ -3048,12 +3053,10 @@ try {
       await button(page, 'Stage patrol').click();
       assert.equal((await from(page)).hostiles, patrolCount);
     }
-    const cpu =
-      process.env.BENCH_CPU_PROFILE === '1' ? await page.context().newCDPSession(page) : null;
-    if (cpu) {
-      await cpu.send('Profiler.enable');
-      await cpu.send('Profiler.start');
-    }
+    const stopCpu =
+      process.env.BENCH_CPU_PROFILE === '1'
+        ? await beginCpuSamples(page, output, `${id}-${selected}`)
+        : null;
     await button(page, 'Record 60 seconds').click();
     const flight = await page.evaluateHandle(() => {
       const samples = [];
@@ -3081,7 +3084,7 @@ try {
         });
       };
       sample();
-      return { samples, timer: setInterval(sample, 500) };
+      return { started, samples, timer: setInterval(sample, 500) };
     });
     const route =
       process.env.BENCH_ROUTE === 'boost'
@@ -3149,12 +3152,13 @@ try {
       clearInterval(timer);
       return samples;
     });
-    await flight.dispose();
-    if (cpu) {
-      const { profile } = await cpu.send('Profiler.stop');
-      await writeFile(join(output, `${id}-${selected}.cpuprofile`), JSON.stringify(profile));
-      await cpu.detach();
+    if (process.env.RENDER_PROFILE || stopCpu) {
+      const [start, end] = await flight.evaluate(({ started }) => [started, performance.now()]);
+      if (stopCpu) report.cpuSamples = await stopCpu(start, end);
+      if (process.env.RENDER_PROFILE)
+        report.profile = await collectProfile(page, start, end, 'flight', output);
     }
+    await flight.dispose();
     if (patrolCount && (await button(page, 'Respawn').isVisible())) {
       await button(page, 'Respawn').click();
       await ready(page, id);

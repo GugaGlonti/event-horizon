@@ -620,6 +620,77 @@ number actually submitted.
 
 ## Collect comparable measurements
 
+For [Milestone 13.11](../milestones/milestone-13.11.md), use the
+[Test Realm matrix](../milestones/milestone-13.11.md#test-realm-matrix) and
+[measurement protocol](../milestones/milestone-13.11.md#measurement-protocol).
+Keep the Solara and Helios exposure replay separate from the general flight benchmark.
+Collect profiles and screenshots in separate passes.
+
+Check the resolved buffers throughout each fixed High exposure minute. The
+replay records `minShadowSize` and `minCloudPixels`. Expect a 1024 px shadow
+map even at eclipse, with 704 × 396 cloud targets at Solara and 680 × 396
+in Arrivals. A budget fallback can leave the preset label unchanged. Keep
+the failed capture, inspect visual allocation and rerun **both** builds if
+either target shrinks.
+
+### Profile rendering in a Test Realm
+
+Run the same route with no profiling options for the score, with `frame` for whole-render
+GPU elapsed time and with `passes` for non-overlapping pass queries. Use separate directories.
+The same options work with the general `benchmark` replay. Use default development Vite.
+
+```bash
+url=http://127.0.0.1:43170
+out=test-results/13.11/phase-1
+for site in solara helios; do
+  for mode in "" frame passes; do
+    EXPOSURE_SITE=$site RENDER_PROFILE="$mode" npm run verify:realms -- \
+      "$url" exposure-benchmark "$out/$site-${mode:-off}"
+  done
+done
+BENCH_CPU_PROFILE=1 RENDER_PROFILE=cpu EXPOSURE_SITE=solara \
+  npm run verify:realms -- "$url" exposure-benchmark "$out/solara-cpu"
+BENCH_REALM=docking-lab BENCH_SCENARIO=surface BENCH_ROUTE=authored BENCH_GRAPHICS=high \
+  BENCH_CPU_PROFILE=1 RENDER_PROFILE=cpu \
+  npm run verify:realms -- "$url" benchmark "$out/surface-cpu"
+```
+
+In the launcher, append `?renderProfile=frame`, `?renderProfile=passes` or
+`?renderProfile=cpu` before entering a Test Realm. A normal launch leaves tracing off.
+The CPU mode skips elapsed queries. The optional Chrome CPU sampler writes a
+`.cpuprofile` and GC sample offsets relative to the measured window. Allow for the
+reported clock uncertainty. Absence of a sample cannot exclude a short collection.
+
+Open `exposure-benchmark.json` for the two measured minutes. Each check contains raw
+intervals in milliseconds, stage boundaries and frame statistics. With profiling enabled,
+`checks[].profile` contains distributions and the highest-triangle frame with its actual
+groups. For general flight look in `benchmark.json` under `profile`. Load the corresponding
+`<phase>-profile.json` (`flight-profile.json` for general flight) to inspect adjacent frames.
+Join on the frame ID inside one canvas and use `start` relative to the capture start for
+alignment with callback intervals. The lab's `rendering.frameContext` describes the previous
+completed submission. HUD samples may lag transitions.
+
+Read `timing` first. Only `plausible` permits inspecting elapsed distributions.
+A failed burst check (`fault`, including warm-up) or window check (`timerCheck`)
+marks the timer `rejected`. Discard elapsed times for that context. The trace
+retains any readings in `rawGpu` for diagnosis. Passing cannot establish accuracy.
+Check `supported`, `queries`, `missingGpu` and sample counts. An unsupported,
+disabled or unavailable timer leaves GPU duration unknown.
+
+In frame and pass modes, `fenceObservationMs` measures submission end to the
+first successful nonblocking poll. It includes queueing and the delay until a
+later frame. Use `fencePolls` to see how many frames elapsed. These values cannot
+measure GPU execution or isolate a pass. Queue counters (`queries`, `fences`)
+include warm-up. Repeat a capture after context loss.
+
+The built-in 512² player shadow has separate submission counts and sits
+inside the main GPU query. CPU submission includes nested passes and driver calls. Simulation is inside session advance. Worker
+callbacks and React updates can occur between renders. Avoid summing overlapping times,
+combining pass peaks or treating triangle counts as GPU milliseconds. An overwritten
+window or a discrepancy between grouped draws and pass totals fails the profile.
+
+### Record a flight benchmark
+
 Use the same viewport, device pixel ratio, graphics preset, camera, scenario overrides and route
 for each comparison. In the UI, allow shaders and scenery to warm up, then choose **Record 60
 seconds** in Laboratory. The menu closes so flight can continue. Keep the viewport visible. When

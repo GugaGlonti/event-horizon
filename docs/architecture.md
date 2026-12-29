@@ -1112,6 +1112,36 @@ direct intensity and keep disc visibility independent. Terrain evaluates its own
 shadow. Nearby fog uses atmospheric density, storm intensity and shelter. The existing
 atmosphere and cloud passes retain ownership of the distant sky.
 
+[Rendering diagnostics](playtesting/README.md#profile-rendering-in-a-test-realm) are
+opt-in on a development Test Realm canvas. `FlightWorld` owns the hooks and their
+cleanup. Each frame gets its own origin, camera mode, pilot and lease state before
+submission. The next frame attaches the completed counters before advancing time.
+Keep the trace outside React state. It retains up to 8,192 records with 24 events
+each. A reset retires the trace with the renderer.
+
+Label a subtree with `userData.profileGroup` and an offscreen scene with
+`userData.profilePass`. The nearest group wins. Use changes in actual renderer
+counters for draw ranges and instances. The world render nests the star pass, so
+open the main timer after that pass returns. Three resets its counters after
+the tunnel's built-in player shadow. Capture that delta before the reset and
+include it in the offscreen totals. Its elapsed time is inside the main query.
+Keep whole-render and pass queries
+in different runs. `GpuTimer` polls up to 32 outstanding queries on later frames,
+expires stalled results after 120 polls, drops disjoint samples and releases
+handles on teardown or context loss. A trace spanning context loss is incomplete.
+For consecutive non-overlapping scopes the earliest possible completion is the
+later of submission and the previous earliest completion, plus the reported
+duration. If this exceeds the observation time by more than 1 ms, stop issuing
+queries on that context. Retire queued work and exclude its times from every
+distribution. Also check the sum over the captured window. Keep raw readings
+only for diagnosis.
+
+Frame and pass profiles independently insert one WebGL2 fence after the primary
+submission. Poll with zero timeout at later frame starts, using the same queue
+and age limits as the timer. The observation includes queueing and browser
+scheduling. Keep diagnostics independent of culling, lighting, quality selection
+and authority. CPU-only runs use neither GPU probe.
+
 [Dynamic shadows](benchmarks/lighting-13.10.2.md) affect the direct stellar term.
 `FlightWorld` owns one `StarShadowPass` and runs it after world matrices update, before
 the main camera draws. Share its uniforms with facility anchors, the pilot, hull and

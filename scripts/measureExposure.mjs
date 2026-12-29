@@ -1,63 +1,147 @@
 import assert from 'node:assert/strict';
 import { engageDocking } from './engageDocking.mjs';
+import { beginCpuSamples, collectProfile } from './renderReport.mjs';
 
 // Collect animation intervals separately from visual captures. The lab publishes
 // HUD counters at a slower cadence. Keep their peaks for older baselines.
-async function measure(page, phase, report) {
+async function measure(page, phase, report, output) {
+  const { tsImport } = await import('tsx/esm/api');
+  const { FrameCapture } = await tsImport(
+    '../src/engine/rendering/FrameCapture.ts',
+    import.meta.url,
+  );
+  const stopCpu =
+    process.env.BENCH_CPU_PROFILE === '1' ? await beginCpuSamples(page, output, phase) : null;
   const data = await page.evaluate(() => {
-    const samples = [],
-      intervals = [];
-    let last;
-    const start = performance.now();
+    const intervals = [],
+      stages = [],
+      peaks = {},
+      highs = {};
+    let start, last, stage, updates;
+    let minCloudPixels = Infinity;
+    let minShadowSize = Infinity;
+    let interrupted = document.hidden;
+    const visibility = () => {
+      interrupted = true;
+    };
+    document.addEventListener('visibilitychange', visibility);
     return new Promise((resolve) => {
       function frame() {
         const now = performance.now();
+        start ??= now;
+        const s = window.eventHorizonLab.status();
+        const r = s.rendering;
+        minCloudPixels = Math.min(minCloudPixels, r.cloudPixels);
+        minShadowSize = Math.min(minShadowSize, r.starShadow.size);
         if (last !== undefined) intervals.push(now - last);
         last = now;
-        const s = window.eventHorizonLab.status();
-        samples.push(s.rendering);
-        if (now - start < 60000) {
+        if (document.hidden || s.flightPhase === 'paused') interrupted = true;
+        const label = `${s.padStatus}/${s.pilot ?? 'flight'}`;
+        if (stage !== label) {
+          stages.push({
+            label,
+            atMs: now - start,
+            index: intervals.length,
+            system: s.systemId,
+            camera: s.camera,
+            origin: r.origin,
+          });
+          stage = label;
+        }
+        updates ??= r.starShadow.updates;
+        for (const [key, value] of Object.entries(r.frame)) {
+          if (typeof value === 'number') peaks[key] = Math.max(peaks[key] ?? 0, value);
+        }
+        const counters = {
+          draws: r.draws,
+          triangles: r.triangles,
+          visualMiB: r.visualMiB,
+          slots: r.fixtures.active,
+          changes: r.fixtures.changes,
+          missing: r.scenery.missing,
+          errors: r.workerFailures,
+          shadow: r.starShadow.draws,
+          updates: r.starShadow.updates,
+          cloudPixels: r.cloudPixels,
+          bytes: r.starShadow.bytes,
+        };
+        for (const [key, value] of Object.entries(counters))
+          highs[key] = Math.max(highs[key] ?? 0, value);
+        if (now - start < 60000 && intervals.length <= 16384) {
           requestAnimationFrame(frame);
           return;
         }
-        intervals.sort((a, b) => a - b);
+        document.removeEventListener('visibilitychange', visibility);
         const canvas = document.querySelector('canvas');
-        const max = (f) => Math.max(...samples.map(f));
         resolve({
-          peaks:
-            s.rendering.frame &&
-            Object.fromEntries(
-              Object.keys(s.rendering.frame).map((key) => [key, max((r) => r.frame[key])]),
-            ),
+          ...highs,
+          minCloudPixels,
+          minShadowSize,
+          peaks,
           dpr: devicePixelRatio,
           w: canvas.width,
           h: canvas.height,
           graphics: s.graphics,
-          frames: intervals.length,
-          ms: [0.5, 0.95, 0.99].map((q) =>
-            intervals[Math.ceil(q * intervals.length) - 1].toFixed(2),
-          ),
-          slow: intervals.filter((dt) => dt > 33.4).length,
-          draws: max((r) => r.draws),
-          triangles: max((r) => r.triangles),
-          visualMiB: max((r) => r.visualMiB),
-          slots: max((r) => r.fixtures.active),
-          changes: max((r) => r.fixtures.changes),
-          missing: max((r) => r.scenery.missing),
-          errors: max((r) => r.workerFailures),
-          shadow: max((r) => r.starShadow.draws),
-          updates: max((r) => r.starShadow.updates),
-          intervalUpdates: s.rendering.starShadow.updates - samples[0].starShadow.updates,
-          cloudPixels: max((r) => r.cloudPixels),
-          bytes: max((r) => r.starShadow.bytes),
+          intervalUpdates: r.starShadow.updates - updates,
           x: s.foot?.x,
+          startMs: start,
+          intervals,
+          stages,
+          interrupted,
         });
       }
       requestAnimationFrame(frame);
     });
   });
-  report.checks.push({ phase, ...data });
+  const capture = new FrameCapture();
+  capture.start();
+  for (const ms of data.intervals) capture.push(ms, !data.interrupted);
+  const stats = capture.report();
+  const end = data.startMs + stats.elapsedMs;
+  if (stopCpu) data.cpuSamples = await stopCpu(data.startMs, end);
+  if (process.env.RENDER_PROFILE)
+    data.profile = await collectProfile(page, data.startMs, end, phase, output);
+  for (const [i, stage] of data.stages.entries()) {
+    const slice = data.intervals.slice(stage.index, data.stages[i + 1]?.index);
+    const segment = new FrameCapture();
+    segment.start();
+    for (const dt of slice) segment.push(dt);
+    const { elapsedMs, frames, p95, worstMs, longFrames } = segment.report();
+    Object.assign(stage, { elapsedMs, frames, p95, worstMs, longFrames });
+  }
+  report.checks.push({
+    phase,
+    ...data,
+    ...stats,
+    slow: stats.longFrames,
+    ms: [stats.p50, stats.p95, stats.p99].map((n) => n.toFixed(2)),
+  });
+  assert.ok(stats.complete && stats.valid, JSON.stringify(stats));
   assert.equal(data.graphics, 'high');
+  assert.equal(data.dpr, 1.5);
+  assert.equal(data.w, phase === 'held' || phase === 'walk' ? 2784 : 2880);
+  assert.equal(data.h, 1620);
+  // The preset stays High when the visual budget forces a smaller target.
+  // Compare the actual allocations throughout the minute, including at eclipse.
+  const cloudWidth = data.w === 2784 ? 680 : 704;
+  assert.equal(data.minCloudPixels, cloudWidth * 396, 'Cloud target fell below fixed High');
+  assert.equal(data.minShadowSize, 1024, 'Shadow map fell below fixed High');
+  if (phase === 'walk') assert.ok(data.x > 70, 'The pilot did not cross Arrivals');
+  if (phase === 'visit') {
+    let index = -1;
+    for (const required of [
+      'aligning/seated',
+      'landing/seated',
+      'landed/exiting',
+      'landed/walking',
+      'landed/entering',
+      'taking-off/seated',
+      'none/seated',
+    ]) {
+      index = data.stages.findIndex((s, i) => i > index && s.label === required);
+      assert.ok(index >= 0, `Missing visit stage ${required}`);
+    }
+  }
   if (data.peaks) {
     assert.equal(data.peaks.failures, 0);
     assert.ok(data.peaks.visualBytes <= 32 * 1024 ** 2);
@@ -66,12 +150,26 @@ async function measure(page, phase, report) {
   assert.ok(data.visualMiB <= 32);
 }
 
-export async function measureExposure(page, base, report, { ready, button }) {
+export async function measureExposure(page, base, report, { ready, button, output }) {
+  const mainStorage = () =>
+    page.evaluate(() => [
+      localStorage.getItem('event-horizon:main:offline-fleet:v1'),
+      localStorage.getItem('event-horizon:realm:event-horizon:profile:v1'),
+      localStorage.getItem('event-horizon:realm:event-horizon:pause-unfocused:v1'),
+    ]);
+  const initial = await mainStorage();
+  const mode = process.env.RENDER_PROFILE;
+  if (mode) {
+    assert.ok(['cpu', 'frame', 'passes'].includes(mode));
+    report.profileMode = mode;
+  }
   const orbital = process.env.EXPOSURE_SITE === 'solara';
+  let launch;
   if (orbital) {
     await page.locator('[data-realm-id="structure-lab"]').click();
     await page.getByRole('tab', { name: 'Characters' }).click();
     await page.getByText('Ready', { exact: true }).waitFor();
+    launch = performance.now();
     await button(page, 'Hangar approach').click();
     await ready(page, 'character-lab', 'hangar-approach');
   } else {
@@ -86,20 +184,24 @@ export async function measureExposure(page, base, report, { ready, button }) {
       mode: 'Overview',
       verifyDpr: '1.5',
     });
+    if (mode) query.set('renderProfile', mode);
+    launch = performance.now();
     await page.goto(new URL(`?${query}`, base).href);
     await page.locator('[data-site="helios"][data-view="Arrivals"]').waitFor();
     await page.waitForFunction(() => window.eventHorizonLab?.status()?.rendering.cityBlocks > 0);
     await page.keyboard.press('i');
   }
+  report.readyMs = performance.now() - launch;
   await page.waitForTimeout(9000);
-  await measure(page, orbital ? 'approach' : 'held', report);
+  await measure(page, orbital ? 'approach' : 'held', report, output);
   if (!orbital) {
     await page.keyboard.down('w');
     try {
-      await measure(page, 'walk', report);
+      await measure(page, 'walk', report, output);
     } finally {
       await page.keyboard.up('w');
     }
+    assert.deepEqual(await mainStorage(), initial);
     return;
   }
   const wait = (key, value) =>
@@ -118,5 +220,6 @@ export async function measureExposure(page, base, report, { ready, button }) {
     await page.keyboard.press('Tab');
     await wait('leases', 0);
   }
-  await Promise.all([measure(page, 'visit', report), visit()]);
+  await Promise.all([measure(page, 'visit', report, output), visit()]);
+  assert.deepEqual(await mainStorage(), initial);
 }
