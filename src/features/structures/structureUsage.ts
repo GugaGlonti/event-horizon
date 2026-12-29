@@ -153,10 +153,25 @@ export function buildUsage(surveys: ReadonlyMap<string, readonly Source[]>) {
     }
     row.placements = [...shared];
   }
+  // The rehearsal borrows the port kit without adding permanent station placements.
+  for (const item of index.values()) {
+    const kit = item.kit;
+    if (kit?.id === '13' && kit.part === 'Parts case') {
+      item.examples = [
+        'Relay perch',
+        'Occupied briefing point',
+        'Dead Air · Test cell',
+        'Last Contact · Recorder',
+      ].map((name) => ({
+        name: `Story & Missions · ${name}`,
+        target: { type: 'kit', ...kit },
+      }));
+    }
+  }
   for (const row of index.values()) {
     row.direct = total(row.placements);
     row.locations = new Set(row.placements.map((p) => p.site)).size;
-    row.indirect = total(row.references);
+    row.indirect = total(row.references) + (row.examples?.length ?? 0);
   }
   return index;
 }

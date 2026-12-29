@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "revision": 1,
+  "id": "last-contact",
+  "beat": "last-contact",
+  "station": "pelagos-capital-0-spaceport",
+  "prop": "Parts case",
+  "shots": [
+    {
+      "id": "tape",
+      "at": 0,
+      "anchor": "mark",
+      "eye": [-1.42, 0.64, -0.05],
+      "end": [-1.22, 0.66, 0.17],
+      "target": [0, 0.55, 0.95],
+      "lens": [44, 1.52, 1],
+      "endLens": [38, 1.44, 0.88],
+      "blend": 0,
+      "shake": 0
+    },
+    {
+      "id": "keeper",
+      "at": 490,
+      "anchor": "Head",
+      "eye": [-0.73, 0.13, 1.04],
+      "end": [-0.55, 0.09, 0.96],
+      "target": [0, 0.03, 0.07],
+      "lens": [42, 1.22, 0.95],
+      "endLens": [37, 1.1, 1.08],
+      "blend": 0,
+      "shake": 0
+    },
+    {
+      "id": "isolate",
+      "at": 1030,
+      "anchor": "mark",
+      "eye": [-1.24, 0.32, 0.82],
+      "end": [-1.02, 0.22, 0.71],
+      "target": [0, 0.2, 0.44],
+      "lens": [37, 1.22, 1],
+      "endLens": [39, 1.1, 0.9],
+      "blend": 26,
+      "shake": 0
+    },
+    {
+      "id": "capsule",
+      "at": 1231,
+      "anchor": "mark",
+      "eye": [-0.74, 0.17, 0.81],
+      "end": [-0.92, 0.21, 0.78],
+      "target": [-0.12, 0.13, 0.55],
+      "lens": [39, 0.8, 1.2],
+      "endLens": [35, 0.83, 1],
+      "blend": 0,
+      "shake": 0.009
+    },
+    {
+      "id": "custody",
+      "at": 1390,
+      "anchor": "mark",
+      "eye": [-2.61, 0.71, 1.52],
+      "end": [-3.28, 0.92, 1.82],
+      "target": [0, 0.43, 0.75],
+      "lens": [39, 2.7, 0.98],
+      "endLens": [39, 3.3, 1],
+      "blend": 0,
+      "shake": 0
+    }
+  ],
+  "cues": [
+    {
+      "id": "tone",
+      "kind": "sound",
+      "at": 0,
+      "sound": "pulse",
+      "gain": 0.35
+    },
+    {
+      "id": "load",
+      "kind": "attach",
+      "role": "socket",
+      "bone": "ForePawL",
+      "at": 0,
+      "offset": [-0.04, 0.018, 0.09]
+    },
+    {
+      "id": "led",
+      "kind": "light",
+      "at": 0,
+      "power": 0.19,
+      "dust": true
+    },
+    {
+      "id": "listen",
+      "kind": "pose",
+      "role": "socket",
+      "clip": "Listen",
+      "at": 0,
+      "look": "relay",
+      "pitch": -0.26
+    },
+    {
+      "id": "turn",
+      "kind": "pose",
+      "role": "pilot",
+      "clip": "Idle",
+      "at": 0,
+      "look": "partner",
+      "pitch": -0.08
+    },
+    {
+      "id": "archive",
+      "kind": "title",
+      "at": 12,
+      "duration": 280,
+      "text": "ARCHIVE  /  03:17"
+    },
+    {
+      "id": "message",
+      "kind": "line",
+      "at": 36,
+      "duration": 588,
+      "line": "juniper.radio",
+      "space": "pa"
+    },
+    {
+      "id": "mute",
+      "kind": "sound",
+      "at": 625,
+      "sound": "silence",
+      "gain": 0
+    },
+    {
+      "id": "warn",
+      "kind": "pose",
+      "role": "socket",
+      "clip": "Talk",
+      "at": 660,
+      "look": "partner",
+      "pitch": 0.07
+    },
+    {
+      "id": "loop",
+      "kind": "line",
+      "at": 660,
+      "duration": 366,
+      "line": "socket.loop",
+      "space": "lounge"
+    },
+    {
+      "id": "lower",
+      "kind": "pose",
+      "role": "pilot",
+      "clip": "Idle",
+      "at": 998,
+      "look": "relay",
+      "pitch": -0.35
+    },
+    {
+      "id": "brace",
+      "kind": "pose",
+      "role": "socket",
+      "clip": "Stressed",
+      "at": 1030,
+      "look": "relay",
+      "pitch": -0.32
+    },
+    {
+      "id": "alarm",
+      "kind": "sound",
+      "at": 1062,
+      "sound": "pulse",
+      "gain": 0.4
+    },
+    {
+      "id": "eject",
+      "kind": "release",
+      "at": 1231,
+      "position": [-0.11, 0.07, 0.44],
+      "velocity": [-0.24, 1.08, 0.72],
+      "damaged": false
+    },
+    {
+      "id": "off",
+      "kind": "light",
+      "at": 1231,
+      "power": 0,
+      "dust": false
+    },
+    {
+      "id": "clack",
+      "kind": "sound",
+      "at": 1240,
+      "sound": "report",
+      "gain": 0.27
+    },
+    {
+      "id": "look",
+      "kind": "pose",
+      "role": "socket",
+      "clip": "Listen",
+      "at": 1380,
+      "look": "partner",
+      "pitch": 0.1
+    },
+    {
+      "id": "read",
+      "kind": "title",
+      "at": 1400,
+      "duration": 221,
+      "text": "LAST FIX  /  03:18"
+    }
+  ],
+  "prompt": {
+    "id": "extract",
+    "at": 1230,
+    "key": "KeyE",
+    "text": "Eject the recorder",
+    "window": 480,
+    "retry": "prompt"
+  },
+  "exit": {
+    "at": 1640,
+    "control": "walking",
+    "attachment": "clear",
+    "objective": "briefing",
+    "skip": "next-action",
+    "node": "socket.loop"
+  }
+}

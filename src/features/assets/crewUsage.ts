@@ -3,12 +3,14 @@ import { Concourse } from '@/engine/characters/concourse';
 import { roamingResidentsEnabled } from '@/engine/characters/residentConfig';
 import { recommendedSuit, suitIds, suits } from '@/engine/characters/surfacePilot';
 import { type PortSite, walkingBerth, walkingPorts } from '@/engine/characters/walkingPorts';
+import { productions } from '@/engine/fleet/story/productions';
 import { characterStarts } from '@/engine/realms/characterLab';
 import { stationStarts } from '@/engine/realms/stationVisits';
 import { sites } from '@/engine/realms/structureSites';
 import { movingCourse, sealedChamber, walkingCourse } from '@/engine/realms/walkingCourse';
 import { crewIds, families, lineups } from '@/features/characters/characterLineups';
 import {
+  castClips,
   pilotClips,
   populations,
   stationClips,
@@ -203,6 +205,32 @@ export function addCrewUsage(index: UsageIndex) {
       !native || start.id === 'orbital-lounge',
     );
     for (const person of occupants(deck)) role(person.label, person.assets);
+  }
+  for (const key of keys(pilot.actor, pilotClips)) {
+    const item = index.get(key);
+    item?.examples?.push({
+      target: item.stage ?? pilot,
+      name: 'Story & Missions · Arrivals · Pilot',
+    });
+  }
+  for (const { title, scene } of Object.values(productions))
+    for (const id of ['pilot', 'socket'] as const) {
+      const actor = `crew-${id}` as const;
+      const clips = new Set(
+        scene.cues.flatMap((c) => (c.kind === 'pose' && c.role === id ? [c.clip] : [])),
+      );
+      for (const key of keys(actor, [...clips])) {
+        const item = index.get(key);
+        const target = item?.stage ?? index.get(actorKey(actor))?.stage;
+        if (target) item?.examples?.push({ target, name: `Story & Missions · ${title} · ${id}` });
+      }
+    }
+  for (const id of ['pip', 'socket', 'juniper'] as const) {
+    for (const key of keys(`crew-${id}`, castClips(id))) {
+      const item = index.get(key);
+      const target = item?.stage ?? index.get(actorKey(`crew-${id}`))?.stage;
+      if (target) item?.examples?.push({ target, name: `Story & Missions · Arrivals · ${id}` });
+    }
   }
   for (const row of index.values()) {
     if (!row.stage) continue;
