@@ -1,0 +1,38 @@
+[
+  {
+    "id": "socket",
+    "view": "arrivals",
+    "viewport": [1366, 768],
+    "dpr": 1,
+    "frames": 180,
+    "median": 16.59999990463257,
+    "p95": 21.300000190734863,
+    "p99": 22,
+    "peak": {
+      "draws": 143,
+      "triangles": 505222,
+      "geometries": 178,
+      "textures": 32,
+      "terrainPatches": 135,
+      "visualMiB": 24.873749097188316
+    }
+  },
+  {
+    "id": "socket",
+    "view": "briefing",
+    "viewport": [1366, 768],
+    "dpr": 1,
+    "frames": 180,
+    "median": 16.5,
+    "p95": 21.200000047683716,
+    "p99": 21.899999856948853,
+    "peak": {
+      "draws": 148,
+      "triangles": 517134,
+      "geometries": 198,
+      "textures": 33,
+      "terrainPatches": 135,
+      "visualMiB": 24.891792615254722
+    }
+  }
+]

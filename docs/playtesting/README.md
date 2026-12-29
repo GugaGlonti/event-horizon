@@ -293,6 +293,32 @@ The [activity replay](../../scripts/playStoryActivities.mjs) runs inside
 to Vesper and claims the survey reward. Read-only lab status includes the nearby
 signal, whether the offer is open, and settled beat IDs.
 
+### Cast rehearsal
+
+In **Story & Missions**, use **Arrivals · walk-in briefing** for the full walk.
+For a close-up, open one of these fresh disposable starts on the dev server.
+
+| Start                                     | What to check                                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- |
+| `/?realm=story-lab&scenario=cast-pip`     | Pad 01, compact pilot. The courier sits beside a delivery that blocks the usual spot. |
+| `/?realm=story-lab&scenario=cast-socket`  | Pad 02, standard pilot. The mechanic stops his rounds for a conversation.             |
+| `/?realm=story-lab&scenario=cast-juniper` | Pad 03, compact pilot. Check the talons on the perch and the downward eyeline.        |
+
+Press E, choose **Mission briefing** and compare the live face to the portrait.
+Use **Skip to choice** → **Accept mission** → **Confirm reply**. Follow **Ship** back
+to the berth and press F to board. The ordinary Arrivals start keeps the usual posts.
+The replay uses short starts to exercise both pilot sizes. The compact fit stays local
+to these rehearsals. **Leave** returns to the crew conversation. Esc then frees
+the speaker. Reload mid-briefing to check the same berth, pilot fit and room setup.
+Press E to speak again.
+
+After [Playwright setup](#run-browser-playtests), run
+`npm run verify:cast -- http://127.0.0.1:5173 test-results/cast`.
+It reloads each conversation, verifies the same pilot fit, ship and berth, and saves
+approach, dialogue, portrait and return views plus `performance.json`.
+Inspect `window.eventHorizonLab.status().cast` for current positions, clear meeting
+points and the reserved speaker. See [measurements and stills](../milestones/milestone-14.md#cast-rehearsal--2026-12-28).
+
 ## Character and interior testing
 
 Choose **Assets → Characters** in the development launcher.
