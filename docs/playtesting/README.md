@@ -319,6 +319,40 @@ approach, dialogue, portrait and return views plus `performance.json`.
 Inspect `window.eventHorizonLab.status().cast` for current positions, clear meeting
 points and the reserved speaker. See [measurements and stills](../milestones/milestone-14.md#cast-rehearsal--2026-12-28).
 
+### Mission production
+
+Open **Story & Missions → Cinematic Laboratory · preview only** to work on a live
+shot without changing the saved trial. **Last Contact** starts a fresh mission
+on either the Peregrine or Mule. See the [production checklist and editor guide](mission-production.md)
+for controls, export, the recovery table, shot sheets and browser replay commands.
+
+### Dead Air
+
+Open **Story & Missions → Dead Air · directed relay test** on the dev server or use
+[the direct start](http://127.0.0.1:5173/?realm=story-lab&scenario=direction).
+This starts a fresh disposable lab fleet. Use **Continue or start** to resume a saved
+trial. Reloading the direct start begins a new run.
+
+1. Press **Enter** to prepare the shots and start. **Esc** pauses. The scene also
+   holds on blur. **Enter** skips ahead to the next required action.
+2. Press **E** when the breaker prompt appears. You have 3.5 seconds of active time.
+   Let it expire to try **R**. Skip cannot answer it. A missing essential rig also
+   offers **R** to reload.
+3. After the intercom reply, walk or press **E** to speak to Socket. Choose
+   **Mission briefing → Accept mission → Confirm reply** to start the flight test.
+   Follow the existing route back to your ship. The cut alone earns nothing.
+4. Optional detour during Socket's job — manually plot Solara to Vesper in chase view.
+   The journey uses the cinematic camera. **Enter** returns to chase while the jump
+   continues. The job still requires its usual flight evidence in Solara.
+
+After [Playwright setup](#run-browser-playtests), run
+`npm run verify:direction -- http://127.0.0.1:5173 test-results/direction`.
+The replay saves shots from the live renderer and checks the prompt, pause, blur,
+muted skip, reduced motion, reload, retry, failed rig load and realm exit.
+Inspect `window.eventHorizonLab.status().direction` for ownership, shot, tick,
+lens, prompt visibility, grip and audio. The [acceptance record](../milestones/milestone-14.md#dead-air--2026-12-28)
+separates browser coverage from fixed-clock tests.
+
 ## Character and interior testing
 
 Choose **Assets → Characters** in the development launcher.

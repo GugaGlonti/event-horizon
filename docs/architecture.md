@@ -1876,6 +1876,163 @@ Peregrine exterior shares the regular flight scene, render origin, shadow pass a
 Flight poses and weapon origins remain authoritative simulation data. The asset laboratory
 reuses SceneCanvas and the production presentation component. See the [asset guide](asset-pipeline.md).
 
+## Local story progression
+
+The [mission compiler](../src/engine/fleet/story/schedule.ts) checks references, objective
+order, guaranteed facts and reachable endings against the selected realm. The first
+cards support a berth pickup, one or more measured flight objectives and a terminal
+choice. The [transition function](../src/engine/fleet/story/progress.ts) receives a
+fleet revision, attempt, step, beat and simulation observation. Only FlightSession
+can turn a fixed-step sample into drive evidence. The player supplies acceptance,
+abandonment or a recipient. A paused pilot can read the journal and confirm
+abandonment. Online sessions hide local story controls.
+
+The [discovery model](../src/engine/fleet/story/discovery.ts) filters prerequisites
+before projecting leads into the charts. Site records bind a system and facility to a
+preferred berth and compatible alternatives. The Helios contacts share the Arrivals
+hall. Plotting uses the existing map course and station clearance. FlightSession retains
+the selected lead across touchdown so the walking minimap can take over. A contact
+marker uses the camera's logical horizon check and the navigation projector. Clearing
+the marker has no effect on a saved attempt.
+
+Only a live interaction can supply the actor for acceptance. FlightSession rechecks
+focus, reachability, crew readiness and berth ownership. A chapter uses its declared
+cast, hull and recovery site instead. The development trial runs in the lab fleet.
+Transcripts preserve the original briefing, instructions and decisions in the run
+and receipt. Journal playback is text only.
+
+### Mission dialogue
+
+The [dialogue reader](../src/engine/fleet/story/dialogue.ts) checks line and reply
+IDs, speakers, moods, recording aliases and branch destinations. Schedule compilation
+checks referenced facts, the physical speaker and unconditional exits for every result.
+A dialogue command carries the displayed node and the same revision, attempt and
+step as a mission command. Advancing saves the next node and crossed lines. Only
+confirmation can resolve a reply into a validated acceptance or settlement. Local
+briefings recheck the live actor. A transmitter requires manual flight in the mission
+system. A native dialog owns focus and holds solo flight during transmitter use.
+
+The drive transition records essential instructions before the session queues
+[radio delivery](../src/features/story/MissionRadio.ts). The queue holds six entries
+and remembers the last 24 attempt and line pairs. The shared speech cue supplies
+timing to captions, portraits and station rigs. Safety interruptions and explicit
+pause are independent holds. Radio delivery never advances an objective. The shared
+flight mix ducks the short musical cue under speech and the session releases it
+on interruption. Audio, focus, highlighted replies and playback offsets are transient.
+
+### Arrivals staging
+
+The offline Story & Missions visit opts Port Helios into
+[ArrivalsCast](../src/engine/characters/arrivalsCast.ts). Concourse converts station
+posts to the leased pad frame once. The same contact volume drives collision, sight,
+guide destinations and shot selection. Socket's moving anchor follows the fixed-step
+pedestrian. The guide tries clear alternatives around a blocked meeting point.
+HangarVisit rechecks the offer, holds the actual speaker during a conversation and
+releases it on dismissal or loss of contact. The pilot stays at the position they
+reached. No invisible barrier closes the aisle.
+
+[StationCrew](../src/features/characters/StationCrew.tsx) mounts the dressing and
+cloned actors on entering the gallery and removes them after the return threshold.
+The shared asset hook owns source files. Each resident owns its mixer, cloned materials
+and skeletons. Separate facial tracks follow the speech cue over the seated, walking
+or perched body. BoardingScene takes the local camera and listener pose from that
+same visit. The compact test fit scales the player's collision body, visual instance,
+paw probes and seat controls together. NPC rigs never inherit the pilot's fittings.
+
+### Real-time direction
+
+[Dead Air](../src/engine/fleet/story/relayScene.ts) is a serializable shot list and
+cue sheet. [The director](../src/engine/fleet/story/cinematic.ts) validates it against
+the scheduled briefing and bound rigs. One tick is 1/120 s. Seeking crosses persistent
+cues in order and suppresses one-shot playback. The prompt stops the timeline. Its
+own clock only runs after the HUD has painted and while the scene has focus.
+
+[CinematicSession](../src/features/story/CinematicSession.ts) reserves the live speaker
+and checks the visit, site, mission attempt and bindings through preparation and exit.
+FlightSession holds solo simulation and ordinary inputs during direction. The camera
+drives the render origin. BoardingScene applies the berth transform once to the pilot,
+crew and shot. FlightWorld sets the lens. [SceneEffects](../src/features/story/SceneEffects.tsx)
+draws that scene once into a target capped at 1920×1080 with logarithmic depth for
+focus and grading. Hard cuts clear exposure and fog history. The stage releases its
+targets, props and lights on exit. Speech uses the shared mixer and decoded voice cache.
+A late load or playback completion has no authority over the next tick.
+
+The exit advances one real briefing node. A pending question survives reload.
+The live visit keeps its walker and berth while the cast resumes and normal keys
+return. Confirmation, cargo, observed drive limits and payment stay in the existing
+mission transitions. Optional schedule crossings bind a camera only when travel starts
+on the declared route for the current attempt. The journey owns all preparation,
+activation, arrival and cancellation. Skipping releases the camera. Staged effects
+cannot admit a destination.
+
+### Production and preview
+
+[Productions](../src/engine/fleet/story/productions.ts) pair a schedule with a
+versioned scene. Last Contact replaces Socket's job in a separate lab catalogue.
+The stored rehearsal selects the catalogue before full checkpoint validation. Both
+jobs reuse the same dialogue, drive, terminal choice and receipt transitions.
+
+The development-only [Cinematic Laboratory](../src/features/story/CinematicLab.tsx)
+loads lazily after its live berth and rigs are ready. The preview fleet has no
+storage adapter. Its [transport](../src/features/story/studioTransport.ts) samples
+the shared SceneView and never runs completion. A seek clears transient presentation,
+applies stateful cues through the target tick and reconstructs just the current
+release from its initial velocity. The preflight check sweeps the free prop against
+nearby room solids and the pilot footprint. Attached motion can touch the rig.
+The small lateral actor offsets belong to presentation while simulation is held.
+
+The editor shows the same game aspect in a smaller viewport, restores the old GL
+viewport after drawing, and can halve the lens target dimensions. Shot reports group
+counts by view and motion setting. The frame loop updates the transport and render
+objects. The inspector reads it at 10 Hz. The local comparison image and verified
+audio buffers stay outside scene JSON. Opening a draft validates the matching
+production, site, performance, clearance and exit before replacing the current edit.
+See [production and recovery](playtesting/mission-production.md).
+
+### Story persistence
+
+PilotFleet keeps versioned local story data beside the offline profile and removes it
+before validating the shared profile. The flight trial uses a separate tab-local record. It stores the rehearsal
+ID to reconstruct the same room and pilot size on reload. Only a fresh start
+places the pilot at a briefing. Resume uses the ordinary checked walking anchor
+and acquires a new reservation when the player next talks to the contact.
+A missing section upgrades to empty progress. A malformed record or incompatible
+checkpoint is preserved and the session reports unsaved progress. A stale writer
+stops saving if another tab changed the stored record. This check compares the
+last read value before writing and does not provide a cross-tab lock.
+
+Story freight is separate from ballast, goods and contract parcels. Include the
+manifest mass in fitFor, check proposed fleet mutations against the loaded fit and
+refresh the live ship after pickup or release. A committed transfer updates the
+manifest location. Loss or abandonment clears the active attempt. A receipt records
+the original outcome, facts, entitlements and credits independently of ledger eviction.
+
+A contact row can declare `support` with an earlier fact and an optional entitlement.
+The compiler checks the evidence source, speaker, return to the ordinary briefing
+and unchanged departure key. The [progress rules](../src/engine/fleet/story/progress.ts)
+resolve the introduction and flight target from the saved receipts. The flight observer,
+transition, HUD, contact guide and journal share that target. Dialogue restoration checks
+fact gates before resuming a saved node. Settlement grants each entitlement once across
+beats. The journal attaches the contact’s note to the source receipt once the person
+is known. No relationship score or market standing enters the story save.
+See [the lab walkthrough](playtesting/README.md#story-and-missions-laboratory).
+
+### Local activity offers
+
+[ActivitySignals](../src/features/story/ActivitySignals.ts) samples the solo lab
+at 10 Hz on the fixed flight clock. The [selector](../src/engine/fleet/story/activities.ts)
+uses live logical station distances and schedule order for ties. Five seconds of
+eligible flight admit a single low-priority call. The offer collapses after 15 seconds.
+A one-minute interval separates unsolicited calls in a session. Only the discovered
+beat joins the saved contact list. Returning to range restores a quiet review button.
+
+The flight session checks manual flight, danger and radio availability again on
+acceptance. The transition validates discovery, system and range before taking the
+shared job slot. Airborne activities carry no pickup freight. Their facts cannot
+satisfy required chapter dependencies. Existing drive checks, transmitter dialogue,
+abandonment and one-time settlement own the rest of the attempt. Repeatable work
+uses the existing contract board.
+
 ## Career, squadron and battle boundaries
 
 The private fleet is the aggregate for money, condition, cargo, contracts, fitted mass and

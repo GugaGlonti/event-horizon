@@ -1,0 +1,120 @@
+[
+  {
+    "id": "peregrine-watch",
+    "outcome": "public",
+    "timings": {
+      "opening": 10.273,
+      "reaction": 4.17,
+      "briefing": 0.442,
+      "walk": 41.035,
+      "launch": 4.189,
+      "drive": 1.243,
+      "transmission": 0.048
+    },
+    "receipt": {
+      "beat": "last-contact",
+      "mission": "last-contact",
+      "revision": 1,
+      "schedule": 1,
+      "attempt": 1,
+      "transcript": [
+        "Socket / Same words. Same pause. That recording’s been playing for six hours.",
+        "Socket / Her last position is on that drive. Get clear of the port and send it before the search moves on.",
+        "Rookie / Accept mission",
+        "Socket / Recover a missing relay keeper’s last position from a damaged recorder.",
+        "Board your ship. Tab to launch, then hold W until clear at 15% throttle and 30 m/s.",
+        "Open the transmitter and send the last known position.",
+        "Socket / Drive is readable. Open the transmitter, Rookie.",
+        "Socket / We have a fix. Rescue can keep it quiet. The freighters are closer.",
+        "Rookie / All ships",
+        "All ships",
+        "Nearby pilots have the coordinates."
+      ],
+      "title": "Last Contact",
+      "outcome": "public",
+      "debrief": "Nearby pilots have the coordinates.",
+      "facts": ["fix-delivered", "fleet-alerted"],
+      "entitlements": [],
+      "credits": 420
+    }
+  },
+  {
+    "id": "mule-skip",
+    "outcome": "private",
+    "timings": {
+      "opening": 0.045,
+      "retry": 4.066,
+      "reaction": 0.476,
+      "briefing": 0.17,
+      "walk": 41.295,
+      "launch": 4.033,
+      "drive": 0.905,
+      "transmission": 0.065
+    },
+    "receipt": {
+      "beat": "last-contact",
+      "mission": "last-contact",
+      "revision": 1,
+      "schedule": 1,
+      "attempt": 1,
+      "transcript": [
+        "Socket / Same words. Same pause. That recording’s been playing for six hours.",
+        "Socket / Her last position is on that drive. Get clear of the port and send it before the search moves on.",
+        "Rookie / Accept mission",
+        "Socket / Recover a missing relay keeper’s last position from a damaged recorder.",
+        "Board your ship. Tab to launch, then hold W until clear at 15% throttle and 30 m/s.",
+        "Open the transmitter and send the last known position.",
+        "Socket / Drive is readable. Open the transmitter, Rookie.",
+        "Socket / We have a fix. Rescue can keep it quiet. The freighters are closer.",
+        "Rookie / Rescue only",
+        "Rescue only",
+        "Port Helios rescue has the coordinates."
+      ],
+      "title": "Last Contact",
+      "outcome": "private",
+      "debrief": "Port Helios rescue has the coordinates.",
+      "facts": ["fix-delivered", "rescue-alerted"],
+      "entitlements": [],
+      "credits": 420
+    }
+  },
+  {
+    "id": "peregrine-skip",
+    "outcome": "public",
+    "timings": {
+      "opening": 0.05,
+      "reaction": 0.4,
+      "briefing": 0.198,
+      "walk": 40.102,
+      "launch": 4.145,
+      "drive": 0.89,
+      "transmission": 0.091
+    },
+    "receipt": {
+      "beat": "last-contact",
+      "mission": "last-contact",
+      "revision": 1,
+      "schedule": 1,
+      "attempt": 1,
+      "transcript": [
+        "Socket / Same words. Same pause. That recording’s been playing for six hours.",
+        "Socket / Her last position is on that drive. Get clear of the port and send it before the search moves on.",
+        "Rookie / Accept mission",
+        "Socket / Recover a missing relay keeper’s last position from a damaged recorder.",
+        "Board your ship. Tab to launch, then hold W until clear at 15% throttle and 30 m/s.",
+        "Open the transmitter and send the last known position.",
+        "Socket / Drive is readable. Open the transmitter, Rookie.",
+        "Socket / We have a fix. Rescue can keep it quiet. The freighters are closer.",
+        "Rookie / All ships",
+        "All ships",
+        "Nearby pilots have the coordinates."
+      ],
+      "title": "Last Contact",
+      "outcome": "public",
+      "debrief": "Nearby pilots have the coordinates.",
+      "facts": ["fix-delivered", "fleet-alerted"],
+      "entitlements": [],
+      "credits": 420
+    }
+  }
+]
