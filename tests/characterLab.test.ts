@@ -20,6 +20,7 @@ import { boardingLayouts } from '@/engine/characters/boardingLayout';
 import { routes } from '@/engine/characters/boardingRoutes';
 import {
   CharacterController,
+  compactPilot,
   dogs,
   neutralWalk,
   runSpeed,
@@ -326,6 +327,11 @@ it.each(['Short', 'Folded'] as const)(
       for (const [index, paw] of paws.entries()) {
         if (!paw) throw new Error('Missing paw');
         paw.getWorldPosition(point);
+        for (const scale of [compactPilot.scale, 1]) {
+          expect(Math.abs(Math.abs(point.x) - 0.1) * scale).toBeLessThan(0.085 * scale);
+          expect(Math.abs(point.z + 0.46) * scale).toBeLessThan(0.095 * scale);
+          expect(Math.abs(point.y - 0.04 - 0.15) * scale).toBeLessThan(0.01);
+        }
         const start = contacts[index];
         if (!start) contacts.push(point.clone());
         else expect(point.distanceTo(start)).toBeLessThan(0.0001);
@@ -538,10 +544,14 @@ describe('contact phase in the production gaits', () => {
 });
 
 describe('paw placement on uneven footing', () => {
-  it.each([0, 3])('follows individual treads on the course at x=%s', async (x) => {
+  it.each([
+    { x: 0, body: dogs['crew-pilot'] },
+    { x: 3, body: dogs['crew-pilot'] },
+    { x: 0, body: compactPilot },
+  ])('follows individual treads at x=$x and scale $body.scale', async ({ x, body }) => {
     const pilot = await load('crew-pilot');
-    const rig = walkingRig(pilot, walkingCourse, 1);
-    const c = new CharacterController(walkingCourse, dogs['crew-pilot'], x, 2.4);
+    const rig = walkingRig(pilot, walkingCourse, 1, false, null, null, body.scale);
+    const c = new CharacterController(walkingCourse, body, x, 2.4);
     const tilt = new Quaternion();
     const paw = new Vector3();
     const axis = new Vector3(1, 0, 0);
@@ -554,16 +564,20 @@ describe('paw placement on uneven footing', () => {
     let buried = 0;
     let contacts = 0;
     try {
-      for (let tick = 0; tick < 484; tick++) {
+      for (let tick = 0; tick < 484 / body.scale; tick++) {
         c.step({ ...neutralWalk, forward: 1 }, 1 / 120);
         const pose = c.pose;
         tilt.setFromAxisAngle(axis, pose.incline);
         rig.update(pose, tilt, false);
         for (const [i, joint] of joints.entries()) {
-          joint.getWorldPosition(paw).applyQuaternion(tilt).add(pose.position);
+          joint
+            .getWorldPosition(paw)
+            .multiplyScalar(body.scale)
+            .applyQuaternion(tilt)
+            .add(pose.position);
           const tread = supportAt(walkingCourse, paw.x, paw.z);
           if (!tread) throw new Error('No support');
-          const gap = paw.y - treadHeight(tread, paw.z) - 0.04;
+          const gap = paw.y - treadHeight(tread, paw.z) - 0.04 * body.scale;
           buried = Math.max(buried, -gap);
           if ((pose.travel + (i % 2) * 0.5 + (i < 2 ? 0 : 0.25)) % 1 < 0.5625) {
             contacts++;

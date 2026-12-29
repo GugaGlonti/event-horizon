@@ -54,7 +54,7 @@ export function walkingDestinations(site: Concourse): WalkingDestination[] {
     if (contact.id !== 'log' && !site.mantaLifts) entries.push(contact.id);
   }
   if (site.mantaLifts) entries.push('orbital', 'ship');
-  else if (site.site === 'eclipse' || site.connection) entries.push('ship');
+  else if (site.cast || site.site === 'eclipse' || site.connection) entries.push('ship');
   if (site.street) entries.push('apron');
   else if (site.design === 'exchange') entries.push('exchange');
   else if (site.terminal && 'roomZ' in site.terminal) entries.push(site.terminal.site);
@@ -298,9 +298,14 @@ function terminalRoute(site: Surface, id: WalkingDestination, from: Location) {
     turn(stairs.x - pad, 'Relay stairs');
     path.push(...skybridge(pad, true).slice(1));
   } else if (crew) {
-    const { x, z } = crew.body.center;
-    turn(x, 'Arrivals hall');
-    path.push({ x, z: z + 1.5, label: destinations[id] });
+    const mark =
+      site.cast && crew.verb === 'talk'
+        ? site.cast.approach(crew.id)
+        : { x: crew.body.center.x, z: crew.body.center.z + 1.5 };
+    if (mark) {
+      turn(mark.x, 'Arrivals hall');
+      path.push({ ...mark, label: destinations[id] });
+    }
   } else {
     if (!inGallery) turn(gate.x, hall.label);
     path.push(gate, ...walkingRoute(site, id, gate));
@@ -579,6 +584,8 @@ export function walkingRoute(
     else if (x >= 13 && (z < -5.3 || (z > -3.9 && z <= 0))) path.push(aisle);
     if (x > door.x + 0.5) path.push(door);
     if (x > 6 && (x >= 8 || z < -2.95)) path.push(lane);
+    if (site.cast && id === 'ship')
+      path.push({ x: site.layout.entryX, z: site.layout.entryZ, label: site.berthName });
     if (contact) {
       path.push({ x: lane.x, z: contact.body.center.z, label: destinations[id] });
     }

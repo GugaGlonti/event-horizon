@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { CharacterController, dogs, neutralWalk } from '@/engine/characters/CharacterController';
+import {
+  CharacterController,
+  compactPilot,
+  dogs,
+  neutralWalk,
+} from '@/engine/characters/CharacterController';
 import { Concourse } from '@/engine/characters/concourse';
 import { toBerth } from '@/engine/characters/eclipseApron';
+import { ShipBoarding } from '@/engine/characters/peregrineBoarding';
 import { walkingPorts } from '@/engine/characters/walkingPorts';
 import {
   type WalkingDestination,
@@ -151,6 +157,51 @@ describe('Walking minimap', () => {
       }
     },
     30000,
+  );
+
+  it.each(walkingPorts.helios.ports)(
+    'rehearses the three live briefings from %s and boards the same ship',
+    (pad) => {
+      const deck = new Concourse(
+        'helios',
+        'standard',
+        pad,
+        false,
+        undefined,
+        undefined,
+        false,
+        'rehearsal',
+      );
+      const cast = deck.cast;
+      if (!cast) throw Error('Missing cast');
+      const boarding = new ShipBoarding(
+        'trial',
+        [],
+        deck,
+        pad === 'pad-2' ? dogs['crew-pilot'] : compactPilot,
+      );
+      expect(boarding.request()).toBe(true);
+      function transfer() {
+        for (let i = 0; i < 2400 && boarding.traversing; i++) boarding.tick(1 / 120, neutralWalk);
+      }
+      transfer();
+      const walker = boarding.walker;
+      if (!walker) throw Error(boarding.blocked);
+      for (const actor of cast.speakers) {
+        follow(deck, walker, actor.id);
+        contactReached(deck, walker, actor.id);
+        expect(cast.reserve(actor)).toBe(true);
+        expect(cast.reserve(actor)).toBe(false);
+        cast.release(actor);
+        follow(deck, walker, 'ship');
+        expect(boarding.inReach).toBe(true);
+      }
+      expect(boarding.request()).toBe(true);
+      transfer();
+      expect(boarding.mode).toBe('seated');
+      expect(boarding.shipId).toBe('trial');
+    },
+    35000,
   );
 
   it.each(['pad-1', 'pad-2'] as const)(

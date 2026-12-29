@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { boardingLayouts } from '@/engine/characters/boardingLayout';
+import { compactPilot } from '@/engine/characters/CharacterController';
 import { Concourse } from '@/engine/characters/concourse';
 import { type DialogueId, localDialogue } from '@/engine/characters/crewDialogue';
 import { eclipseAnchor } from '@/engine/characters/eclipseApron';
@@ -148,6 +149,7 @@ export class HangarVisit {
       | { field: BankWalk; location?: never }
     ),
     log = new InteractionLog(),
+    staging?: { rehearsal: CrewId | undefined; start: boolean },
   ) {
     this.log = log;
     this.shared = 'shared' in profile ? profile.shared : undefined;
@@ -176,6 +178,7 @@ export class HangarVisit {
               : boardingLayouts[activeShip(profile).model],
             berth.site,
             import.meta.env.DEV && !!scenario && (!main || scenario.id === 'orbital-lounge'),
+            staging ? (staging.rehearsal ? 'rehearsal' : 'arrivals') : undefined,
           )
         : null);
     this.outdoors =
@@ -191,21 +194,29 @@ export class HangarVisit {
       ? new ResidentPopulation(this.station, this.outdoors)
       : new ResidentPopulation(null, null);
 
-    this.access = new ShipBoarding(profile.activeId, this.obstacles, this.deck);
+    const rehearsal = this.station?.cast && staging?.rehearsal;
+    this.access = new ShipBoarding(
+      profile.activeId,
+      this.obstacles,
+      this.deck,
+      rehearsal && rehearsal !== 'socket' ? compactPilot : undefined,
+    );
     this.selection = new InteractionSelection(
       this.station,
       this.outdoors,
       this.residents.contacts,
       this.crew,
       !!this.shared,
+      this.access.pilot.scale,
     );
     // Lab views use normal lease, support and collision checks in restore().
     const anchor =
-      import.meta.env.DEV && !main?.saved && !this.shared && scenario?.parked
-        ? scenario.walkingStart
-        : undefined;
-    // Only the Structure Laboratory supplies both an authored walking
-    // viewpoint and a live surface berth. Saved visits keep their own frame.
+      rehearsal && staging?.start && !main?.saved
+        ? this.station?.cast?.start(rehearsal)
+        : import.meta.env.DEV && !main?.saved && !this.shared && scenario?.parked
+          ? scenario.walkingStart
+          : undefined;
+    // Only the Structure Laboratory supplies authored street starts.
     this.streetStart = !!(anchor && main?.location && !saved && scenario?.streetStart);
     const parked = main?.saved;
     this.saved =
@@ -304,6 +315,8 @@ export class HangarVisit {
   open(offer: InteractionOffer) {
     const { target } = offer;
     if (this.focus || target.verb === 'open' || !this.consume(offer)) return false;
+    if (target.verb === 'talk' && this.station?.cast && !this.station.cast.reserve(target))
+      return false;
     this.focus = {
       target,
       feedback: '',
@@ -361,6 +374,7 @@ export class HangarVisit {
   dismiss(cancelled = false) {
     this.selection.clear();
     if (!this.focus) return;
+    if (this.focus.target.verb === 'talk') this.station?.cast?.release(this.focus.target);
     this.record(this.focus.target.verb, cancelled ? 'cancelled' : 'closed');
     this.focus = null;
   }
@@ -496,7 +510,7 @@ export class HangarVisit {
     this.obstacles.length = 0;
     this.outdoors?.resetGround();
     if (this.outdoors) this.outdoors.pilot.health = fullHealth;
-    this.access = new ShipBoarding(profile.activeId, this.obstacles, this.deck);
+    this.access = new ShipBoarding(profile.activeId, this.obstacles, this.deck, this.access.pilot);
     this.message = reason;
   }
 

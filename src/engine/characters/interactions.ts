@@ -26,7 +26,7 @@ export interface InteractionOffer {
 }
 
 export class InteractionSelection {
-  private readonly sight = new TargetSelection();
+  private readonly sight: TargetSelection;
   private readonly fixtures: readonly VisitTarget[];
   private readonly door: Door | null;
   private current: InteractionOffer | null = null;
@@ -42,7 +42,9 @@ export class InteractionSelection {
     residents: readonly ResidentContact[],
     crew: Record<CrewId, Availability>,
     shared: boolean,
+    scale = 1,
   ) {
+    this.sight = new TargetSelection(scale);
     this.station = station;
     this.outdoors = outdoors;
     this.residents = residents;

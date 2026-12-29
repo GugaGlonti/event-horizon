@@ -29,11 +29,12 @@ export function projectVoice(
   pilot: VectorLike,
   eye: VectorLike,
   target: VectorLike,
+  scale = 1,
 ) {
   const { center, half } = speaker.body;
   const dx = center.x - pilot.x;
   const dz = center.z - pilot.z;
-  const dy = center.y - half.y + speaker.height - (pilot.y + 0.61);
+  const dy = center.y - half.y + speaker.height - (pilot.y + 0.61 * scale);
   const x = eye.x - target.x;
   const z = eye.z - target.z;
   const length = Math.hypot(x, z);
@@ -82,10 +83,10 @@ export class VoicePath {
     this.space = space;
   }
 
-  place(speaker: Speaker, pilot: VectorLike, eye: VectorLike, target: VectorLike) {
+  place(speaker: Speaker, pilot: VectorLike, eye: VectorLike, target: VectorLike, scale = 1) {
     if (this.space === 'radio') return;
     const { x, y, z } = this.position;
-    const p = projectVoice(this.position, speaker, pilot, eye, target);
+    const p = projectVoice(this.position, speaker, pilot, eye, target, scale);
     if (!this.panner || (x === p.x && y === p.y && z === p.z)) return;
     const now = this.panner.context.currentTime;
     this.panner.positionX.setTargetAtTime(p.x, now, 0.018);

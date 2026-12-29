@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const wingRoutes = {
   'haven-wing': { aisle: -94, desk: -65, sideDesk: 165, side: 'supply' },
   'helios-emergency': { aisle: -94, desk: -4, sideDesk: 225, side: 'power' },
-  'rime-wing': { aisle: -73.5, desk: 121, sideDesk: 122.35, side: 'socket' },
+  'rime-wing': { aisle: -73.5, desk: 121, sideDesk: 122.35, side: 'antenna' },
 };
 const galleryX = 19.8;
 

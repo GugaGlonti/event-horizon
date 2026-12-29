@@ -10,9 +10,9 @@ export const crewProfiles = {
 } as const;
 export type CrewId = keyof typeof crewProfiles;
 
-export function crewContact<T extends CrewId>(id: T, body: Box) {
+export function crewContact<T extends CrewId>(id: T, body: Box, lift = 0) {
   const { label, range, height } = crewProfiles[id];
-  return { id, verb: 'talk', label, range, height, body } as const;
+  return { id, verb: 'talk', label, range, height: height + lift, body } as const;
 }
 
 export type WingTerminal = {
@@ -43,6 +43,11 @@ export class TargetSelection {
   private readonly ray = new Vector3();
   private readonly hit = new Contact();
 
+  private readonly eyeHeight: number;
+  constructor(scale = 1) {
+    this.eyeHeight = 0.61 * scale;
+  }
+
   visible(
     pose: WalkingPose,
     target: Pick<VisitTarget, 'body' | 'height' | 'range'> & { verb: VisitTarget['verb'] | 'open' },
@@ -51,7 +56,7 @@ export class TargetSelection {
   ) {
     const { x, z } = target.body.center;
     this.origin.copy(pose.position);
-    this.origin.y += 0.61;
+    this.origin.y += this.eyeHeight;
     const level = target.body.center.y - target.body.half.y;
     if (Math.abs(level - pose.position.y) > (target.verb === 'chat' ? 0.55 : 0.3)) return false;
     this.ray.set(x, level + target.height, z).sub(this.origin);

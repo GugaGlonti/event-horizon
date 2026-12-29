@@ -48,6 +48,8 @@ function canine(scale: number, head: number, height: number) {
   };
 }
 
+// The smaller fitted pilot uses the same proportions and a separate collision volume.
+export const compactPilot = canine(0.82, 0.19 * 0.82, 0.84 * 0.82);
 export const dogs = {
   'crew-pilot': canine(1, 0.19, 0.84),
   'crew-pip': canine(0.62, 0.146, 0.6),

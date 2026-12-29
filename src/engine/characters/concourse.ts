@@ -8,6 +8,7 @@ import { apronGate, mantaLifts, wingGate } from '@/engine/stations/mantaPromenad
 import { terminalAt } from '@/engine/stations/pelagosTerminals';
 import { rime, rimeDeck } from '@/engine/stations/rime';
 
+import { ArrivalsCast, type CastLayout } from './arrivalsCast';
 import { berthAccess } from './berthAccess';
 import { type BoardingLayout, peregrine } from './boardingLayout';
 import type { Deck, Tread } from './deck';
@@ -107,12 +108,20 @@ export class Pedestrian {
   yielding = false;
   private wait = 0;
   private retreat: number | undefined;
-  constructor(id: string, x: number, from: number, to: number, delay: number, floor = y) {
+  constructor(
+    id: string,
+    x: number,
+    from: number,
+    to: number,
+    delay: number,
+    floor = y,
+    center?: Vector3,
+  ) {
     this.id = id;
     this.from = from;
     this.to = to;
     this.delay = delay;
-    this.center = new Vector3(x, floor + 0.36, from);
+    this.center = center ?? new Vector3(x, floor + 0.36, from);
     this.body = { center: this.center, half: new Vector3(0.33, 0.36, 0.51) };
   }
   step(time: number, dt: number, p: VectorLike | undefined, reserved: boolean) {
@@ -210,6 +219,7 @@ export class Concourse implements Deck {
   readonly street: boolean;
   readonly residents: Pedestrian[];
   readonly population: Population;
+  readonly cast?: ArrivalsCast;
   readonly socket?: Pedestrian;
   readonly pip?: ReturnType<typeof crewContact<'pip'>>;
 
@@ -226,6 +236,7 @@ export class Concourse implements Deck {
     layout: BoardingLayout = peregrine,
     port: BoardingPort | undefined = namedSite(design) ? walkingPorts[design] : undefined,
     demoCrew = false,
+    cast?: CastLayout,
   ) {
     if (!port) throw Error('Missing station for walking');
     this.design = design;
@@ -302,11 +313,22 @@ export class Concourse implements Deck {
     const fixtures: StationTarget[] = [];
     if (this.terminal?.site === 'helios') {
       const padX = terminalPadX(this.terminal, entrance);
-      for (const id of ['pip', 'socket', 'juniper'] as const) {
-        const { x, z } = heliosCrew[id];
-        const [width, height, depth] = crewProfiles[id].size;
-        fixtures.push(crewContact(id, wall(x - padX, z, width, depth, height)));
-      }
+      if (cast) {
+        this.cast = new ArrivalsCast(cast, padX, this.obstacles);
+        this.obstacles.push(...this.cast.solids);
+        fixtures.push(...this.cast.speakers);
+        const actor = this.cast.speakers.find((a) => a.id === 'socket');
+        if (actor && cast === 'rehearsal') {
+          const center = actor.body.center;
+          if (!(center instanceof Vector3)) throw Error('Missing movable contact anchor');
+          this.socket = new Pedestrian('socket', center.x, center.z, center.z - 1.1, 0, y, center);
+        }
+      } else
+        for (const id of ['pip', 'socket', 'juniper'] as const) {
+          const { x, z } = heliosCrew[id];
+          const [width, height, depth] = crewProfiles[id].size;
+          fixtures.push(crewContact(id, wall(x - padX, z, width, depth, height)));
+        }
     }
     this.obstacles.push(...fixtures.map((f) => f.body));
     if (this.wing) fixtures.push(this.wing.front, this.wing.side);
@@ -371,7 +393,7 @@ export class Concourse implements Deck {
     this.door.step(dt, p);
     this.wing?.step(time, dt, p, !!speaker && this.wing.attendant.body === speaker);
     if (this.socket) {
-      this.socket.step(time, dt, p, reserved);
+      this.socket.step(time, dt, p, reserved || this.cast?.reserved === 'socket');
     }
     for (const resident of this.residents) resident.step(time, dt, p, resident.body === speaker);
   }

@@ -20,6 +20,17 @@ export const stationClips = (pip: boolean) => [
   'Serious',
   'Walk',
 ];
+export const expressionClips = {
+  neutral: 'Talk',
+  serious: 'Serious',
+  happy: 'Happy',
+  angry: 'Angry',
+  stressed: 'Stressed',
+} as const;
+export function castClips(id: 'pip' | 'socket' | 'juniper') {
+  const posture = id === 'pip' ? ['Sit'] : id === 'juniper' ? ['Perch'] : ['Idle', 'Walk'];
+  return [...posture, 'Listen', ...Object.values(expressionClips)];
+}
 export const pilotClips = [
   'Controls',
   'Walk',

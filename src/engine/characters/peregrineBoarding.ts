@@ -19,7 +19,6 @@ export { surveyDeckY } from './deck';
 export const { entryX, seatZ, sillY } = peregrine;
 export const crossingSeconds = 6.8;
 const end = crossingSeconds + 1;
-const pilot = dogs['crew-pilot'];
 
 // Standalone hull checks require only a support plane.
 const previewDeck: Deck = {
@@ -93,6 +92,7 @@ function anchorAt(pose: WalkingPose): DeckAnchor {
 
 export class ShipBoarding {
   readonly shipId: string;
+  readonly pilot: (typeof dogs)['crew-pilot'];
   mode: PilotMode = 'seated';
   progress = 0;
   previous = 0;
@@ -122,7 +122,9 @@ export class ShipBoarding {
           readonly mantaLifts?: PassengerLift;
         })
       | BankWalk = previewDeck,
+    pilot = dogs['crew-pilot'],
   ) {
+    this.pilot = pilot;
     this.layout = deck.layout ?? peregrine;
     const { entryX, entryZ, seatX, seatZ } = this.layout;
     this.anchor = this.mark = {
@@ -192,7 +194,7 @@ export class ShipBoarding {
     else if (!this.walker)
       this.walker = new CharacterController(
         this.deck,
-        pilot,
+        this.pilot,
         this.mark.x,
         this.mark.z,
         this.mark.yaw,
@@ -207,7 +209,7 @@ export class ShipBoarding {
     if (!this.traversing) return false;
     const pose = this.sample(this.start, 1);
     const { x, y, z } = pose.position;
-    return this.hit.sweep(pilot, boxes, pose, x, y, z, pose.yaw, pose.incline);
+    return this.hit.sweep(this.pilot, boxes, pose, x, y, z, pose.yaw, pose.incline);
   }
 
   private pathClear(from: number, to: number) {
@@ -219,11 +221,11 @@ export class ShipBoarding {
       const { x, y, z } = this.next.position;
       if (this.next.groundRun) {
         const support = supportAt(this.deck, x, z);
-        if (!support || Math.abs(treadHeight(support, z) - y) > pilot.step) return false;
+        if (!support || Math.abs(treadHeight(support, z) - y) > this.pilot.step) return false;
       }
       if (
         this.hit.sweep(
-          pilot,
+          this.pilot,
           this.surroundings,
           this.start,
           x,
@@ -236,7 +238,7 @@ export class ShipBoarding {
         return false;
       if (
         this.hit.sweep(
-          pilot,
+          this.pilot,
           this.next.groundRun ? this.layout.hull : this.layout.crossing,
           this.start,
           x,
@@ -264,20 +266,27 @@ export class ShipBoarding {
       return false;
     let walker: CharacterController;
     try {
-      walker = new CharacterController(this.deck, pilot, anchor.x, anchor.z, anchor.yaw, supportY);
+      walker = new CharacterController(
+        this.deck,
+        this.pilot,
+        anchor.x,
+        anchor.z,
+        anchor.yaw,
+        supportY,
+      );
     } catch {
       return false;
     }
     // A saved level disambiguates support only. Never accept an arbitrary
     // height, or resume on a different floor after the survey changes.
-    if (supportY !== undefined && !(Math.abs(walker.pose.position.y - supportY) <= pilot.step))
+    if (supportY !== undefined && !(Math.abs(walker.pose.position.y - supportY) <= this.pilot.step))
       return false;
     walker.pose.orbit = anchor.orbit;
     walker.pose.pitch = anchor.pitch;
     walker.previous.interpolate(walker.pose, walker.pose, 0);
     if (
       this.hit.sweep(
-        pilot,
+        this.pilot,
         this.deck.obstacles,
         walker.pose,
         anchor.x,

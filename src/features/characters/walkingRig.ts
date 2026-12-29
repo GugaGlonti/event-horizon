@@ -89,6 +89,7 @@ function leg(scene: Object3D, fore: boolean, side: string) {
       deck: Deck,
       pose: WalkingPose,
       scale: number,
+      instanceScale: number,
       tilt: Quaternion,
       lift: number,
       bodyY: number,
@@ -120,7 +121,7 @@ function leg(scene: Object3D, fore: boolean, side: string) {
         y,
         -forward * Math.cos(yaw) - x * Math.sin(yaw),
       );
-      point.applyQuaternion(tilt).add(pose.position);
+      point.multiplyScalar(instanceScale).applyQuaternion(tilt).add(pose.position);
       const patch = supportAt(deck, point.x, point.z);
       if (!patch) return;
       const rise = Math.max(0, y - 0.04 * scale);
@@ -130,12 +131,12 @@ function leg(scene: Object3D, fore: boolean, side: string) {
       // Let the toes lead over a stair edge before the pad centre crosses.
       // Only authored decks have risers. Loaded pads stay on their own step.
       if (!deck.sample && rise > 0.001 * scale && pose.speed > 0) {
-        const toe = 0.08 * scale;
+        const toe = 0.08 * scale * instanceScale;
         const z = point.z - Math.cos(pose.yaw) * toe;
         const ahead = supportAt(deck, point.x - Math.sin(pose.yaw) * toe, z);
         if (ahead && ahead !== patch) {
           const step = treadHeight(ahead, z, point.x - Math.sin(pose.yaw) * toe) - floor;
-          if (step > 0 && step <= 0.13 * scale) {
+          if (step > 0 && step <= 0.13 * scale * instanceScale) {
             const dx = Math.max(0, Math.abs(point.x - ahead.x) - ahead.width / 2);
             const dz = Math.max(0, Math.abs(point.z - ahead.z) - ahead.depth / 2);
             const overlap = clamp(1 - Math.hypot(dx, dz) / toe);
@@ -143,19 +144,25 @@ function leg(scene: Object3D, fore: boolean, side: string) {
           }
         }
       }
-      const contact = floor + 0.04 * scale + pose.position.y - bodyY;
+      const contact = floor + 0.04 * scale * instanceScale + pose.position.y - bodyY;
       // A swinging paw already clear of a riser needn't climb it twice.
       // Keep full support near stance and never aim below the new tread.
       const support = 1 - ease(clamp(rise / (0.08 * scale)));
-      const correction = Math.max(contact - point.y, (contact + rise - point.y) * support);
+      const correction = Math.max(
+        contact - point.y,
+        (contact + rise * instanceScale - point.y) * support,
+      );
       point.y += Math.max(-0.13, Math.min(0.13, correction));
-      point.sub(pose.position).applyQuaternion(inverse.copy(tilt).invert());
+      point
+        .sub(pose.position)
+        .divideScalar(instanceScale)
+        .applyQuaternion(inverse.copy(tilt).invert());
       const goalY = -point.z - socket - wristY;
       const lateral = point.x - x;
       let down = y - dz - point.y;
       // Let the shoulder drop if the body is already over the next stair.
       const reach = Math.sqrt(Math.max(0, (u + v) ** 2 - lateral * lateral - goalY * goalY));
-      const drop = Math.min(0.064 * scale, Math.max(0, down - reach));
+      const drop = Math.min((0.064 * scale) / instanceScale, Math.max(0, down - reach));
       upper.position.z -= drop;
       down -= drop;
       const goalZ = -Math.hypot(down, lateral);
@@ -240,6 +247,9 @@ export function walkingRig(
   hangarFill = false,
   look: Appearance | null = asset.entry.id === 'crew-pilot' ? readAppearance() : null,
   light?: SurfaceLight | null,
+  // Baked proportions stay in rig space. A uniformly fitted pilot also scales
+  // its distance and contact probes when crossing the deck boundary.
+  instanceScale = 1,
 ) {
   const scene = clone(asset.gltf.scene);
   const release = look ? dressPilot(scene, look) : null;
@@ -275,7 +285,8 @@ export function walkingRig(
   const climb = sit ? action('Climb') : null;
   if (climb) climb.weight = 0;
   const restY = pelvis.position.y;
-  const impulse = jumpImpulse(scale);
+  const strideScale = scale * instanceScale;
+  const impulse = jumpImpulse(strideScale);
   const handoff = poseTransition(scene);
   let riding: boolean | undefined;
   let rideTime = 0;
@@ -352,6 +363,7 @@ export function walkingRig(
       bodyY = pose.position.y,
       floating = false,
       drifting = false,
+      idleTime?: number,
     ) {
       const profile = import.meta.env.DEV ? renderDiagnostics.profile : null;
       const start = profile ? performance.now() : 0;
@@ -369,7 +381,7 @@ export function walkingRig(
       const dt = Math.max(0, pose.time - time);
       time = pose.time;
       for (const limb of legs) limb.restore();
-      const speed = pose.speed / scale;
+      const speed = pose.speed / strideScale;
       // Phase follows the trajectory. Limit how far the limbs can skip when
       // a ceiling cuts the ascent short or the landing tread changes.
       if (airborne) {
@@ -389,7 +401,7 @@ export function walkingRig(
       }
       // Relax into the mid-jump tuck in weightlessness. Keep the walking
       // support probes and stride clock independent of this visual blend.
-      const tuck = drifting ? clamp(pose.position.y / (0.25 * scale)) * 0.8 : 0;
+      const tuck = drifting ? clamp(pose.position.y / (0.25 * strideScale)) * 0.8 : 0;
       leap = approach(leap, airborne ? 1 : Math.max(tuck, pose.landing), dt / 0.11);
       jump.time =
         jump.getClip().duration *
@@ -422,7 +434,7 @@ export function walkingRig(
       idle.weight = ground - weight - turning - stop.weight;
       walk.time = walk.getClip().duration * (pose.travel % 1);
       run.time = run.getClip().duration * (pose.travel % 1);
-      idle.time = reduced ? 0 : time % idle.getClip().duration;
+      idle.time = reduced ? 0 : (idleTime ?? time) % idle.getClip().duration;
       // Count pivot steps by angle, including turns at zero velocity.
       pivot = (pivot + (Math.abs(pose.turn) * Math.min(dt, 0.1)) / turnArc) % 1;
       left.time = right.time = left.getClip().duration * pivot;
@@ -436,6 +448,7 @@ export function walkingRig(
             deck,
             pose,
             scale,
+            instanceScale,
             tilt,
             pelvis.position.y - restY,
             bodyY,
