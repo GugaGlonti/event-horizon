@@ -47,6 +47,7 @@ import { useCombatLighting } from '@/features/flight/useCombatLighting';
 import { useFlightCursor } from '@/features/flight/useFlightCursor';
 import { PlanetaryHud } from '@/features/planets/PlanetaryHud';
 import { FlightTestPanel, type FlightTestSetup } from '@/features/realms/FlightTestPanel';
+import { DirectionHud, useDirection } from '@/features/story/DirectionHud';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
@@ -435,6 +436,7 @@ export function FlightHud({
   );
   const deployed = fleet.profile ? activeShip(fleet.profile) : null;
   const deployedModel = session.currentModel;
+  const directed = useDirection(session.direction);
   const hail = useSyncExternalStore(session.missionRadio.subscribe, session.missionRadio.snapshot);
   const message = useSyncExternalStore(session.comms.subscribe, session.comms.notice);
   useFlightCursor(
@@ -499,12 +501,28 @@ export function FlightHud({
     !session.visit?.focus ? (
       <FlightTestPanel session={session} {...testSetup} />
     ) : null;
+  if (directed && session.direction?.studio && ready && directed.phase === 'ready')
+    return (
+      <>
+        <div hidden={pauseMenuOpen}>
+          <DirectionHud direction={session.direction} />
+        </div>
+        <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
+      </>
+    );
+  if (directed && session.direction?.owns && ready && !pauseMenuOpen)
+    return <DirectionHud direction={session.direction} />;
   if (session.visit?.access.away)
     return (
       <>
         <FpsCounter />
         {testPanel}
         {access}
+        {directed?.phase === 'gameplay' && !session.visit.focus && !pauseMenuOpen && (
+          <p className="absolute inset-x-0 top-[8%] mx-auto w-fit bg-console/90 px-4 py-2 font-mono text-instrument">
+            Speak to Socket for the flight briefing
+          </p>
+        )}
         {announcement}
         {standaloneRadio}
         <FlightMenu session={session} onLeave={onLeave} laboratory={laboratory} />
@@ -811,6 +829,11 @@ export function FlightHud({
       {session.realm.metadata.combat && <CombatHud session={session} />}
       <RenderingDiagnostics />
       <HyperspaceStatus exploration={session.exploration} />
+      {busy && !pauseMenuOpen && cameraMode === 'chase' && session.travelView && (
+        <p className="absolute right-8 bottom-6 font-mono text-xs text-instrument">
+          Enter · Return to chase view
+        </p>
+      )}
       <p id="scene-instructions" className="sr-only">
         Up arrow pitches the nose down and Down arrow pitches the nose up. Left and Right arrows
         roll left and right. Q and E yaw left and right. W and S adjust Sublight throttle.
