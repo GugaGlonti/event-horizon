@@ -287,6 +287,24 @@ Plans for species without a model are provisional. A present clip still needs vi
   local sky, shelter and powered fixtures as you fly or walk.
   In Assets → Architecture → Lighting, toggle **Fixture spill** at Solara Orbital’s
   Pad 01 and in the Port Helios boarding gallery.
+- **In progress** — [13.11 · Galaxy-Wide Rendering Performance](docs/milestones/milestone-13.11.md).
+  Target consistent 60 FPS at fixed High through docking, walking, flight and combat.
+  [Phase 13.11.1 verified](docs/benchmarks/rendering-13.11.1-ac.md) in Test Realms on AC
+  power. [Phase 13.11.2 verified](docs/benchmarks/rendering-13.11.2-review.md)
+  with 54% fewer submitted triangles during the median Solara visit frame and
+  22% fewer in Helios Arrivals. The [surface retest](docs/benchmarks/rendering-13.11.2-ac.md)
+  improved docking from 49.54 to 53.34 FPS.
+  [Phase 13.11.3 verified](docs/benchmarks/rendering-13.11.3-alignment.md)
+  with [26,464 fewer triangles](docs/benchmarks/rendering-13.11.3.md) on Solara
+  approach. Alignment held 60 FPS with no frames over 33.4 ms across three
+  runs. The full visit improved from 58.73 to 59.08 FPS. Helios Arrivals and
+  walking held 60 FPS. Surface landing reached 54.28 FPS.
+  [Phase 13.11.4 verified](docs/benchmarks/rendering-13.11.4.md) on AC power.
+  Terrain batching brought all seven routes under 180 draws. Peak calls fell
+  from 185 to 155 during the Solara visit and from 200 to 162 during Helios
+  docking. The new paired runs reached 58.97 and 53.66 FPS respectively.
+  Frame pacing, scenery coverage and triangle budgets remain open. GPU
+  duration remains unknown.
 - **Next** — [14 · Story & Missions](docs/milestones/milestone-14.md). The mission system is planned. See the [Chapter I opening storyboard](docs/story/mission-01/README.md).
 - **Later** — [15 · Expanded Interiors, EVA & Boarding and 16 · Ground Combat & Advanced NPC Behavior](docs/milestones/milestone-13.md#proposed-roadmap).
 

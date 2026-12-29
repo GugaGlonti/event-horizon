@@ -1142,6 +1142,133 @@ and age limits as the timer. The observation includes queueing and browser
 scheduling. Keep diagnostics independent of culling, lighting, quality selection
 and authority. CPU-only runs use neither GPU probe.
 
+### Camera visibility for architecture
+
+`FlightLighting` owns one [ViewCulling](../src/engine/rendering/viewCulling.ts)
+per scene lighting field. Register only independently owned, opaque batches.
+Use static indexed geometry for buildings and streets, immutable placement
+matrices for cities and swept translations for lift parts. A deforming mesh,
+an index shared between draws or an attribute addressed by the old instance
+number needs a separate review before registration.
+
+`FlightWorld` runs the main camera test after matrix propagation and the star
+pass. It uses the current camera and render origin, the live ocean and the
+same local deck solids as the fragment masks. [ViewBounds](../src/engine/rendering/viewBounds.ts)
+keeps near-plane crossings and requires all eight projected corners inside one
+inset solid. Windows, doors, shutters and gaps never complete a solid. Existing
+room residency and collision rules remain independent of camera visibility.
+
+Trim the ends of a draw first. Pack separated runs only when enough interior
+indices can be removed. Keep direct star casters on their original indices.
+When packing instances, move colour, shaft, water and district data with each
+transform. Restore CPU arrays, draw ranges, counts and visibility after the
+camera draw. Unchanged camera-only buffers can stay resident until a different
+consumer, a reference draw or teardown invalidates them. Moving lift buffers
+are invalidated immediately so the next light pass sees the full geometry.
+
+Use 48 triangles per visibility bound for the long, scattered street batches
+in `UrbanDistrict`. Keep the 192-triangle default for other indexed batches.
+The bounds change which runs can be skipped within a draw. They do not split
+materials, add draw calls or change the star pass.
+
+[Curve detail](../src/engine/rendering/curveDetail.ts) reuses the camera index
+buffer for paired shell strips and cylindrical fittings on independently owned
+batches. Declare strips at construction in original index order. Keep the
+descriptions serializable for worker-built streets. Bound the displacement
+between the two surfaces, including changes in triangulation. Use the nearest
+camera depth of the entire strip, projection scale, drawing-buffer height and
+the most oblique viewport ray. Keep full detail at the near plane, without a
+valid projection and wherever a visibility cut splits a strip.
+
+Adjacent runs change at staggered thresholds from 0.18 to 0.32 physical pixels
+and return to full detail 0.07 pixels later. The transition is spatial. Each
+strip submits one index sequence with the original vertex attributes and
+material. Shell rims and shared edges stay fixed. Group contiguous rings that
+share a seam. Keep alternate indices on the CPU for instant reversal. Release
+them with the batch. Keep glass, sharp returns, deck markings and direct
+shadow indices outside this path.
+
+[PlanetCover](../src/engine/rendering/planetCover.ts) copies the interior
+deck uniforms for terrain, water and sky. Outside an enclosure it can also
+skip fragments behind the solid foundation of a surface hangar. Register
+only a single full box with the standard bevel. Read the mounted instance
+after matrix propagation, inset the test inside the box and leave clearance
+for the whole near plane. A hidden, cut or fading foundation cannot provide
+cover. Restore the interior uniforms after the camera pass. Keep this mask
+separate from room lighting, exposure, collision and terrain residency.
+
+For an open barrel vault, register the rigid opaque mesh, deck and continuous
+upper arc with `PlanetCover.mountVault`. Use the same dimensions as the built
+lining. Inset the arc at both ends and above windows to allow for polygon
+error. The ray test uses the positive exit from the cylinder while the eye is
+within 90% of its radius. It can cover the planet on approach while the
+viewer is still outside. It leaves local lighting, the glazing, the far
+opening and all geometry in front on their usual depth path.
+
+Two other rules limit fragment work on layered surfaces. A double-sided
+`PortBatch` can record the diagonal of each closed box rounded up with a
+metre of near-plane clearance. Only opaque back faces beyond that depth
+can be skipped. Sheets, drums and unrepresentable spans keep both sides.
+For large receivers under repeated lights, `GROUP_POINT_LAMPS` compiles
+a four-at-a-time irradiance calculation. All active lights, including fading
+ones, must share the same frame, range, aim and receiver bounds. Share the
+immutable aim and bounds by reference. Rooms, strips and rings always use
+the individual tests. Keep the extra shader code off unrelated materials.
+
+`UrbanDistrict` requests detailed streets and their irradiance mask from
+`PlanetGeneration` above 3 projected pixels. The two scene workers load the
+street builder on demand behind visible terrain work. They transfer typed
+buffers, bounds and inspection ranges together. Keep the existing coarse mesh
+visible until the complete replacement is resident. The original 6/4 px
+detail thresholds still apply. Release the prefetched data below 1.5 px and
+cancel the subscription and any queue retry when its owner changes or unmounts.
+The district owns the mounted geometry, materials and texture. The plan,
+collision and light sources remain independent of worker readiness.
+
+The [frame time comparison](benchmarks/lighting-frame-times.md) covers the shared
+visibility tests. Register a `solidDeck` only for an unbroken opaque slab in the fixture
+bank frame. The same mesh may include a ceiling and raised circular pads. Inset each
+plane into the solid and keep each disc inside the polygon edges. Only one nearby disc
+is sent to the GPU. Keep the mesh reference current. Inside the enclosure, managed
+surfaces, terrain, water and sky skip shading when the camera segment crosses a solid.
+Hiding the deck, drawing a part or fading the mesh disables the test. Lamp power has
+no role.
+
+On worlds with oceans, bound the visible terrain by the horizon of the opaque water
+sphere. Cache the greatest tangent reach of the coarse and stitched vertices. Refresh
+the latter on a seam change. The bounding sphere accounts for the patch width and
+its off-centre origin. Culling only affects drawing. Terrain selection, worker
+priority, parent coverage, collision and the height query remain independent.
+A zero reach marks a fully submerged mesh. Only cull a whole patch if both morph
+endpoints are submerged. In mixed patches use the actual rendered position to reject
+submerged fragments, leaving a two-metre margin. The far atmosphere rejects rays
+through the interior of a nearby ocean disc and leaves the limb to logarithmic depth.
+
+Group visible terrain leaves by their direct quadtree parent. Each root stands
+alone. A cell contains at most four patches sharing a grid, detail level, morph
+clock and material. Keep the original patch attributes on the CPU for stitching.
+Only the cell mesh uploads them. Its layout effect releases the old GPU buffers
+when membership changes. Restitching updates the affected position ranges and
+the union of the fine and coarse bounds. The individual cache reservations
+already cover all cell attributes and indices.
+
+Before each camera pass, `ViewCulling.prepareTerrain` tests each eligible patch
+sphere against that camera. Select contiguous index ranges from the 16 possible
+visibility masks. Empty cells skip upload. Restore hidden meshes after the pass
+so a reflection or a partial inspection cannot suppress the next view. Shadow
+admission counts visible patches before consolidation, while the diagnostics
+count actual draws. The terrain is a shadow receiver.
+
+Compute each patch origin in double precision after rebasing. The vertex shader
+uses the vertex index to select that origin and applies the shared body rotation
+to local coordinates. The walking grid keeps its own transform. `setTerrainDraw`
+handles morph, globe handoff, the walking inlay and the LOD inspector. Preserve
+pending updates from other users of the shared material.
+
+`FlightWorld` subscribes to the preview model alone. Fleet checkpoints can replace
+the profile without rebuilding the scene. The live fit and boarding visit still come
+from the flight session. HUD panels take displayed values at the usual 10 Hz cadence.
+
 [Dynamic shadows](benchmarks/lighting-13.10.2.md) affect the direct stellar term.
 `FlightWorld` owns one `StarShadowPass` and runs it after world matrices update, before
 the main camera draws. Share its uniforms with facility anchors, the pilot, hull and

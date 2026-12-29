@@ -683,6 +683,59 @@ later frame. Use `fencePolls` to see how many frames elapsed. These values canno
 measure GPU execution or isolate a pass. Queue counters (`queries`, `fences`)
 include warm-up. Repeat a capture after context loss.
 
+For surface docking, inspect the `aligning` stage, `cpuMs.react` and
+`street-mesh` events. A `street-ready` event during warm-up can precede
+the capture. Confirm the full mesh and a landed berth before comparing stalls.
+
+For [visibility checks](../benchmarks/rendering-13.11.2.md), start a development
+Test Realm with `?viewCulling=explain`. The Architecture visibility panel lists
+rejected batches and the reason for each rejection. Numbers identify the original
+instance or index block (48 triangles for district streets, 192 elsewhere).
+A horizon entry of −1 covers a whole batch.
+Choose **Show reference** to restore full batches in place, then **Enable rejection**
+to compare again. Use `?viewCulling=reference` for a full run without the panel.
+The reference also disables the extra surface apron mask. On the Docking Lab
+surface route, compare the approach, deck edges and landed view. The mask
+skips hidden fragments and does not add to the triangle rejection counter.
+Neither switch applies to Main. Check the hangar from both sides, the clinic
+threshold, lift doors and distant shadows. Compare in motion as well as at rest.
+
+Use a separate `?renderProfile=frame` run for `cpuMs.visibility` and `culling`.
+The latter reports bounds tested, actual omissions by reason, triangles avoided
+and entire draws removed. Partial ranges can save triangles while keeping a draw.
+Inspect one frame at a time when reconciling counts across groups or passes.
+Keep the panel, profiler and image capture off during scored trials.
+
+For [screen-space geometry](../benchmarks/rendering-13.11.3.md), inspect
+`culling.fullShell`, `coarseShell`, `fullDrum` and `coarseDrum` in a frame
+profile. Counts include complete retained runs. A drum can contain several
+connected rings. Both `shellSavings` and `drumSavings` are already included in
+`culling.triangles`. Add just those two savings to the frame's submissions
+to reconstruct the cost with visibility alone. Inspect Three-quarter on
+approach and retreat, then walk Arrivals in both directions. Check wing
+seams, window returns, floor markers and highlights without the overlay.
+A close view can legitimately keep all runs at full detail.
+
+For the [batching review](../benchmarks/rendering-13.11.4.md), select
+**13.11.4 · Batching** in Performance. Compare the total calls on the
+Overview with `groups.terrain` in the separate frame profiles. In a stationary
+view, terrain triangles should match and the shadow caster count should stay
+unchanged. Turn the camera across a patch edge, then reverse. Look for cracks
+during a split or merge and check the waterline in each direction. Run
+`lighting-lifetime` to compare program counts across ten resets and revisits.
+Use the Capital & Weather grid failure and recovery starts to check emergency
+guidance and damage. In Assets, isolate one Port Helios landing mark in
+Architecture Breakdown and restore it.
+
+For the [docking alignment review](../benchmarks/rendering-13.11.3-alignment.md),
+use the Solara exposure benchmark. Compare the entire `aligning/seated` stage
+and the intervals starting two to four seconds into the visit. This narrow
+window covers the camera entering the barrel. Keep the separate Port Helios
+surface landing alongside the two Arrivals minutes. A change to a shared
+shader can slow the pad approach even when the walk stays at 60 FPS.
+In Performance, choose **13.11.3 · Alignment** and open Screenshots to
+inspect the lining, windows, landing discs and lights.
+
 The built-in 512² player shadow has separate submission counts and sits
 inside the main GPU query. CPU submission includes nested passes and driver calls. Simulation is inside session advance. Worker
 callbacks and React updates can occur between renders. Avoid summing overlapping times,
