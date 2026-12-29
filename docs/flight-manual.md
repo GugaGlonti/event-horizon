@@ -401,7 +401,10 @@ Autopilot requests clearance and lands. The chart and flight warning use the sam
 City pads use the same landing limits, exclusive leases and services as orbital pads.
 Weather and winds derive from shared seeds and simulation time. Nearby non-firing couriers cross
 the local area and depart at its edge. Pelagos and the other inhabited worlds rotate through sunrise and sunset. Radio contacts use portraits. At selected ports you can also [meet crew on foot](#walking-at-a-port).
-[Story & Missions](milestones/milestone-14.md) describes the planned mission system.
+In the development [Story & Missions lab](playtesting/README.md#carrier-noise),
+Socket may hail you near Solara Orbital. **Accept activity** takes the job.
+**Decline** or keep flying to leave it for later. Find the signal again in
+manual Sublight flight and choose **Review signal**.
 City architecture is stylized, roads are selective, and weather/scattering are approximate. See the
 [expansion guide and explicit verification limits](galaxy-expansion.md). Guests remain in memory.
 

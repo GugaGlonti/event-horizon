@@ -53,6 +53,11 @@ markup by one percentage point up to nine. Choosing an affiliation does not gran
 | Cut the spear     | Sable / Foundry   | Requires a prior win and the killing blow on Halberd during a victory            | 3,200 |
 | Lifeboat run      | Patch / Survey    | One recovery assignment per victory, from carrier to permanent port              | 1,300 |
 
+The solo [Story & Missions lab](playtesting/README.md#carrier-noise) also offers
+one-time work by radio. Accepting **Carrier noise** occupies the same job slot
+as a contract. Use Story to abandon it or replay a completed transmission.
+Repeatable work stays in Contracts. Declining a signal leaves the slot free.
+
 Orbital and trading markets export logic cores, industry exports ore, research exports
 antivirals and surface ports export sungrain. An export is priced at 70% of base and
 a local need at 145% before spread. Commodities are per-hull cargo. A courier parcel or

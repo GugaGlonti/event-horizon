@@ -24,6 +24,7 @@ With a card focused, use Left/Right or Home/End to move between realms and Enter
 | Realm                          | Use it to test                                                                                         | Starting scenarios                                                                                  |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | Event Horizon — Main Universe  | Compatibility, full-distance travel, normal flight, landing and multiplayer                            | Existing ten-system galaxy, restored from the last visited system or started in Solara              |
+| Story & Missions Laboratory    | [Start a chapter or find a contact](#story-and-missions-laboratory), fly and inspect the journal       | Continue the tab's trial or start fresh at Manta Pad 01                                             |
 | Flight & Ship Laboratory       | Acceleration, throttle, brakes, cameras, ship detail and engine effects                                | Marked inertial course and Kestrel orbit-camera inspection                                          |
 | Assets Realm                   | Inspect architecture, characters, production models and usage                                          | Construction scenes, character stage, walking scenarios, 3D showroom and statistics                 |
 | Planetary Laboratory           | Entry and ascent, LOD transitions, terrain coverage, landing and seven world archetypes                | Eight Pelagos starts, a Lyra → Pelagos handoff, Concord, Cairn, Serein, Rime, Pyra and Nacre        |
@@ -195,6 +196,102 @@ The labs use the existing Kestrel, atmosphere/weather models, terrain/city seeds
 station recipes and production simulation. Scenario settings change start conditions. Weather follows
 its production clock and climate. Resource scheduling, frame timing and network arrivals can vary
 across runs. Compare those separately from deterministic starting conditions.
+
+## Story and Missions Laboratory
+
+Run the development server and choose **Story & Missions**. The direct link is
+`/?realm=story-lab&scenario=resume`. A new tab starts at Manta Pad 01 on Solara
+Orbital. **Fresh run** asks before replacing this tab's disposable trial. The explicit
+`scenario=fresh` launch also resets it. Once loaded, the URL returns to `resume`.
+
+1. Select **Start chapter**. Check that the ship gains one tonne. Abandon,
+   confirm and accept again to test a clean retry. Escape pauses the flight.
+2. Press Tab for takeoff. Once the pad releases the ship, hold W in Sublight to reach
+   10% throttle and at least 20 m/s. Socket calls while you keep flying. Stay on
+   the channel to hear the exchange with Juniper. The journal keeps the instruction
+   even if you miss the call.
+3. In manual flight, press Enter with no control focused or choose **Open transmitter**.
+   The solo flight holds while you reply. Use **Advance** or **Skip to choice**.
+   Press 1 to ask about the open channel, then **Confirm reply** to hear Pip.
+   Press 0 to reveal a subtitle, 7 to replay it or Esc to pause. **Leave** returns
+   control without choosing. In a conversation, Tab moves between controls.
+4. Refresh or use **Continue** and reopen the transmitter. The lab restores the
+   pending line at a safe flight start. Choose **Open broadcast** or **Station only**
+   and **Confirm reply**. Check the balance increases by 350 CR and the probe leaves
+   the ship. Reload to verify a single receipt.
+
+To see a decision change a later job, keep that same fleet. In Esc → Operations →
+Story, read the note under **Calibration run**. Use **Open chart**, plot the relevant
+contact at Port Helios, then walk to Arrivals. Starting a new lab scenario clears
+the decision.
+
+| Probe reply    | Contact              | What changes on the next launch                                           |
+| -------------- | -------------------- | ------------------------------------------------------------------------- |
+| Open broadcast | Pip · Wind shear     | The survey feed supplies part of the trace. Reach 5% throttle and 10 m/s. |
+| Station only   | Socket · Relay check | Socket shares a private uplink. Reach 6% throttle and 12 m/s.             |
+
+Check the opening line before skipping to the choice. Accept the job, then compare
+the active instruction and transcript. The other contact still needs 10% and 20 m/s.
+Use a fresh trial to compare the other reply.
+
+For a contact mission, use `/?realm=story-lab&scenario=approach` to fly in or
+`/?realm=story-lab&scenario=helios` to start at Pad 02. Each link starts a new
+disposable fleet in this tab. The lab includes Solara and Vesper.
+
+1. Press M and tab from search to the Contacts row. Compare Pip and Socket. Enter
+   expands a card. **Set course** plots Port Helios through the normal autopilot.
+   X clears the target and leaves any accepted job intact.
+2. On landing, Tab takes off immediately. For the meeting, press F instead.
+   Follow the walking minimap to Arrivals. If you started on the pad, choose
+   **Guide on foot** on the contact card or walk straight to the crew.
+3. Press E at the prompt and choose **Mission briefing**. Ask an optional question
+   or go straight to **Accept mission**, then **Confirm reply** to take the job.
+   Walk back and board with F. The flight objectives use the same controls as the chapter.
+4. Esc → Operations → Story shows the checkpoint, transcript, contacts and receipts.
+   Test both cancel and confirm on **Abandon**. From the seat, **Open chart** resumes
+   flight while the map holds keyboard focus.
+
+The trial saves in session storage. Closing the tab ends that test fleet. Main and
+multiplayer have no trial offer. The panel reports when storage is unavailable.
+Use `window.eventHorizonLab.status().story` for read-only inspection.
+
+Run `npm run story:report` to print the route and payout from validated content.
+For the browser replay, configure [Playwright](#run-browser-playtests) and run
+`npm run verify:story -- http://127.0.0.1:5173 test-results/story` with the dev
+server's actual URL. It saves radio, conversation and outcome screenshots plus `traces.json`.
+The two chapter runs use fresh browser contexts, normal controls, real flight and
+two reloads. Each checks that only its own consequence appears in the journal.
+The contact replay records the chart, both cameras, landing, walking
+guide, briefing and journal. The startup checks emulate a phone and tablet.
+The private route uses reduced motion and muted speech. On reload it blocks
+the happy portrait and voice manifest to check the text fallback.
+
+Use `npm run dialogue:check` to preview the mission lines. Run
+`MISSION_DRAFTS=1 npm run voices -- list` to include new fixed lines in the Voice Lab.
+The same prefix works with the [13.9 tools](../milestones/milestone-13.9.md).
+Dynamic names stay in captions and existing takes retain their original recording IDs.
+
+### Carrier noise
+
+Use **Story & Missions → Carrier noise · optional signal** or
+`/?realm=story-lab&scenario=carrier-noise` for a new disposable fleet. To keep the
+current trial, fly manually within 30 km of Solara Orbital instead. Clear any
+plotted contact with X and finish or abandon any current job first.
+
+1. Stay in clear Sublight flight for five seconds. Socket asks for a trace.
+   Ignore the offer for 15 seconds or choose **Decline**. Keep flying.
+2. Check Esc → Operations → Story for the range and contact. **Review signal**
+   brings back the offer in range. The call plays once per trial.
+3. Choose **Accept activity**, abandon the attempt, then review and accept again.
+   Hold W to reach 18% throttle and 40 m/s in Solara. Use **Continue** to test
+   the saved sample. Open the transmitter, choose **Send engine trace** and confirm.
+4. Refresh the resumed trial. Check the single 260 CR payment and replay the
+   transcript in Story. The chapter remains available at its berth.
+
+The [activity replay](../../scripts/playStoryActivities.mjs) runs inside
+`npm run verify:story`. It also accepts **Chart the relay** in Contracts, jumps
+to Vesper and claims the survey reward. Read-only lab status includes the nearby
+signal, whether the offer is open, and settled beat IDs.
 
 ## Character and interior testing
 
