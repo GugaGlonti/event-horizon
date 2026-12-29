@@ -9,6 +9,7 @@ import {
   type RealmId,
   realmAvailable,
   realmMetadata,
+  STORY_LAB_ID,
 } from './realmDirectory';
 import type { RealmDefinition, RealmScenario, ScenarioSetup } from './realmTypes';
 import { testWorld } from './testWorlds';
@@ -49,13 +50,25 @@ export function validateRealm(realm: RealmDefinition) {
   for (const scenario of realm.scenarios) {
     const system = realm.systems.find((entry) => entry.id === scenario.systemId);
     const characterLab =
-      realm.metadata.id === CHARACTER_LAB_ID || realm.metadata.id === 'structure-lab';
+      realm.metadata.id === CHARACTER_LAB_ID ||
+      realm.metadata.id === 'structure-lab' ||
+      realm.metadata.id === STORY_LAB_ID;
     const fleetLab = realm.metadata.id === FLEET_LAB_ID;
     if (
       scenario.parked &&
       (!characterLab || scenario.location.kind !== 'berth' || !scenario.location.port)
     )
       throw new Error('A parked start requires a named laboratory berth.');
+    if (
+      scenario.castStart !== undefined &&
+      (realm.metadata.id !== STORY_LAB_ID ||
+        !['pip', 'socket', 'juniper'].includes(scenario.castStart) ||
+        !scenario.parked ||
+        scenario.location.kind !== 'berth' ||
+        scenario.location.station !== 'pelagos-capital-0-spaceport' ||
+        scenario.walkingStart)
+    )
+      throw Error('Cast starts require a parked Port Helios trial.');
     const anchor = scenario.walkingStart;
     if (
       anchor &&

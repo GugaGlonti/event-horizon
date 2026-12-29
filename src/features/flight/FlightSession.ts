@@ -21,6 +21,19 @@ import { applyOwnedShip, checkpointShip, fleetContext } from '@/engine/fleet/fle
 import type { FleetCommand } from '@/engine/fleet/fleetTypes';
 import { type ServiceQuote, serviceQuote, validateService } from '@/engine/fleet/serviceQuote';
 import { activeShip, fitFor } from '@/engine/fleet/shipFit';
+import { crossingCamera } from '@/engine/fleet/story/cinematic';
+import { dialogue, type Line, personalize } from '@/engine/fleet/story/dialogue';
+import { availablePort, contacts, type Lead } from '@/engine/fleet/story/discovery';
+import { discoverySchedule } from '@/engine/fleet/story/labSchedule';
+import { productions } from '@/engine/fleet/story/productions';
+import {
+  type Action,
+  atSite,
+  objectiveAt,
+  offerBlocker,
+  type StoryRequest,
+} from '@/engine/fleet/story/progress';
+import { compileSchedule, type Mission } from '@/engine/fleet/story/schedule';
 import { FlightInputManager } from '@/engine/input/FlightInputManager';
 import { Quaternion as LogicalRotation, Vector3 as LogicalVector } from '@/engine/math/linear';
 import {
@@ -40,7 +53,7 @@ import {
 import { sameSite, walkSite } from '@/engine/network/SharedWalk';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import { planetaryTelemetry, skyAt } from '@/engine/planetary/telemetry';
-import { CHARACTER_LAB_ID, FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
+import { CHARACTER_LAB_ID, FLEET_LAB_ID, STORY_LAB_ID } from '@/engine/realms/realmDirectory';
 import type { RealmDefinition, RealmScenario } from '@/engine/realms/realmTypes';
 import { MAIN_REALM } from '@/engine/realms/realmWorlds';
 import { scenarioPose } from '@/engine/realms/scenarioPose';
@@ -73,7 +86,7 @@ import { type VoiceSpace, voiceRoom } from '@/features/characters/voiceAcoustics
 import { CombatSession } from '@/features/combat/CombatSession';
 import { ExplorationSession } from '@/features/exploration/ExplorationSession';
 import { galaxyChartRoute } from '@/features/exploration/hyperspaceLane';
-import { PilotFleet } from '@/features/fleet/PilotFleet';
+import { PilotFleet, recorderCheckpoint } from '@/features/fleet/PilotFleet';
 import { EngineAudio } from '@/features/flight/audio/EngineAudio';
 import {
   createEngineSoundInput,
@@ -93,6 +106,9 @@ import { HyperspaceFlight, JUMP_MOTION } from '@/features/flight/HyperspaceFligh
 import { LandingGear } from '@/features/flight/landingGear';
 import { RenderWorld } from '@/features/flight/RenderWorld';
 import { MultiplayerSession } from '@/features/multiplayer/MultiplayerSession';
+import { ActivitySignals } from '@/features/story/ActivitySignals';
+import { CinematicSession } from '@/features/story/CinematicSession';
+import { MissionRadio } from '@/features/story/MissionRadio';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { type ContextFeedback, useFlightStore } from '@/stores/flightStore';
@@ -394,6 +410,12 @@ export class FlightSession {
         this.viewerPosition.copy(this.groundPoint);
       }
     }
+    if (this.direction?.directing) {
+      this.viewerPosition
+        .copy(this.direction.view.eye)
+        .applyQuaternion(this.orientation)
+        .add(this.position);
+    }
     this.origin.update(this.viewerPosition);
     this.origin.toRender(this.viewerPosition, this.renderViewer);
     this.origin.toRender(this.position, this.renderPosition);
@@ -417,6 +439,13 @@ export class FlightSession {
   readonly journey = new HyperspaceFlight();
   readonly audioMix = new FlightAudioMix();
   readonly speech = new DialogueAudio(this.audioMix);
+  readonly activities = new ActivitySignals(this);
+  readonly missionRadio = new MissionRadio(this.speech, this.audioMix);
+  private conversation: {
+    beat: string;
+    focus: InteractionFocus | undefined;
+    paused: boolean;
+  } | null = null;
   readonly comms = new CommsAudio(this.audioMix, this.speech);
   private readonly alertAudio = new FlightAlertAudio(this.audioMix);
   private combatActivity = 0;
@@ -425,6 +454,114 @@ export class FlightSession {
   private readonly departureEngine = createEngineSoundInput();
   readonly combat: CombatSession;
   readonly fleet: PilotFleet;
+  readonly direction?: CinematicSession;
+  private crossing: ReturnType<typeof crossingCamera>;
+  get travelView() {
+    const track = this.crossing;
+    if (!track || !this.exploration.jump.busy) return undefined;
+    const run = this.fleet.story?.active;
+    return run?.attempt === track.attempt && run.beat === track.beat ? track.camera : undefined;
+  }
+  readonly storyMissions: readonly Mission[];
+  get storyMission() {
+    const story = this.fleet.story;
+    if (!story || !this.storyMissions.length) return undefined;
+    const beat = story.active?.beat ?? story.receipts.at(-1)?.beat;
+    return this.storyMissions.find((m) => m.beat === beat) ?? this.storyMissions[0];
+  }
+  private pin: Lead | null = null;
+  get storyPin() {
+    return this.pin;
+  }
+  private siteBusy = (site: Mission['site']) => {
+    const { player, stations } = this.combat.simulation;
+    return (
+      !!stations &&
+      site.system === this.exploration.world.definition.id &&
+      !availablePort(site, stations.occupancy, player.id)
+    );
+  };
+  storyContacts(speaking?: NonNullable<Lead['face']>) {
+    const { profile } = this.fleet.getSnapshot();
+    const progress = this.fleet.story;
+    return profile && progress && this.storyMissions.length
+      ? contacts(this.storyMissions, this.realm.systems, profile, progress, this.siteBusy, speaking)
+      : [];
+  }
+  atStorySite(site: Mission['site']) {
+    const { player, stations } = this.combat.simulation;
+    const state = stations?.state(player.id);
+    return (
+      state?.phase === 'landed' &&
+      this.radioBerth === `${site.station}/${state.portId}` &&
+      atSite(site, {
+        system: this.exploration.world.definition.id,
+        port: state.portId,
+        dock: this.fleetContext.dock,
+      })
+    );
+  }
+  chapterBlocker(m: Mission, continuing = false) {
+    if (m.entry?.kind !== 'chapter') return null;
+    const profile = this.fleet.getSnapshot().profile;
+    if (!profile || (m.entry.vessel && activeShip(profile).model !== m.entry.vessel))
+      return 'Chapter ship unavailable.';
+    if (this.siteBusy(m.recovery)) return 'Recovery berth occupied. Retry when clear.';
+    const story = this.fleet.story;
+    if (!story) return 'Story unavailable.';
+    if (continuing) {
+      if (story.active?.beat !== m.beat || story.active.ship !== profile.activeId)
+        return 'Checkpoint unavailable.';
+      return null;
+    }
+    const blocked = offerBlocker(m, profile, story);
+    if (blocked) return blocked;
+    if (!this.atStorySite(m.site)) {
+      const world = this.realm.systems.find((s) => s.id === m.site.system);
+      const station = world?.stations?.find((s) => s.id === m.site.station);
+      return `Start at ${station?.name} · ${m.site.port}.`;
+    }
+    return null;
+  }
+  continueStory() {
+    const m = this.storyMission;
+    if (
+      !m ||
+      !this.fleet.story?.active ||
+      !this.pilotActive ||
+      this.visit?.access.away ||
+      this.multiplayer.enabled ||
+      this.exploration.jump.busy ||
+      this.chapterBlocker(m, true)
+    )
+      return false;
+    this.checkpointFleet();
+    return this.fleet.storageAvailable;
+  }
+  openStoryMap() {
+    if (!this.exploration.openMap()) return;
+    if (useFlightStore.getState().pauseMenuOpen) this.togglePauseMenu();
+  }
+  plotLead(beat: string) {
+    if (!useExplorationStore.getState().overlay || this.multiplayer.enabled) return;
+    const lead = this.storyContacts().find((c) => c.beat === beat);
+    if (!lead || this.siteBusy(lead.site)) return;
+    if (this.atStorySite(lead.site)) {
+      this.pin = lead;
+      this.exploration.closeMap();
+      this.guideToLead();
+    } else if (!this.visit?.access.away) {
+      this.goToMapDestination(lead.site.system, lead.site.station);
+      if (!useExplorationStore.getState().overlay) this.pin = lead;
+    }
+  }
+  private guideToLead() {
+    const pin = this.storyPin;
+    const visit = this.visit;
+    if (!pin || !visit || !this.atStorySite(pin.site)) return;
+    const entry = this.storyMissions.find((m) => m.beat === pin.beat)?.entry;
+    if (entry?.kind === 'contact') this.guideTo(visit, pin.active ? 'ship' : entry.actor);
+  }
   private fleetClock = 0;
   private fleetRewardEvent = 0;
   private fleetLanded = false;
@@ -546,14 +683,83 @@ export class FlightSession {
       ['landed-p8', 'worn-p8', 'crowded-room'].includes(scenario.id)
         ? readVisit()
         : null;
+    const storyLab =
+      import.meta.env.DEV && this.developerTools && realm.metadata.id === STORY_LAB_ID;
+    const studio = storyLab && scenario?.id === 'studio';
+    const recorder =
+      storyLab &&
+      (scenario?.id === 'last-contact' ||
+        scenario?.id === 'last-contact-mule' ||
+        (scenario?.id === 'resume' && recorderCheckpoint()));
+    const missions = storyLab
+      ? compileSchedule(recorder ? productions.recorder.schedule : discoverySchedule, realm.systems)
+      : [];
+    this.storyMissions = missions;
+    // Provision the chapter's own hull in its disposable fleet, never in the Main save.
+    const opening = missions.find((m) => m.entry?.kind === 'chapter' && !m.requires.length)?.entry;
+    const vessel =
+      opening?.kind === 'chapter' && (scenario?.id === 'fresh' || scenario?.id === 'resume')
+        ? opening.vessel
+        : undefined;
     this.fleet = new PilotFleet(
       enableFleet,
       enableFleet && realm.metadata.category === 'MAIN',
-      scenario?.fleetModel,
+      vessel ?? scenario?.fleetModel,
       saved?.profile,
+      storyLab
+        ? {
+            missions,
+            castStart: recorder
+              ? 'recorder'
+              : studio || scenario?.id === 'direction'
+                ? 'relay'
+                : scenario?.castStart,
+            lab: studio ? 'preview' : scenario?.id === 'resume' ? 'resume' : 'fresh',
+          }
+        : undefined,
     );
     const local = this.fleet.getSnapshot().profile;
-    if (!saved && characterLab && scenario?.parked && scenario.location.kind === 'berth') {
+    if (
+      storyLab &&
+      (this.fleet.labCast === 'relay' || this.fleet.labCast === 'recorder') &&
+      !this.fleet.story?.active &&
+      !this.fleet.story?.pending &&
+      !this.fleet.story?.receipts.length
+    ) {
+      const production = productions[this.fleet.labCast];
+      const mission = missions.find((m) => m.beat === production.scene.beat);
+      if (!mission) throw Error('Missing relay briefing');
+      this.direction = new CinematicSession(this, mission, production, studio, () => {
+        if (studio) return false;
+        const profile = this.fleet.getSnapshot().profile;
+        const story = this.fleet.story;
+        const director = this.direction;
+        if (!profile || !story || !director?.speaker || !this.visit?.reachable(director.speaker))
+          return false;
+        return this.commitStory(
+          {
+            beat: mission.beat,
+            revision: profile.revision,
+            attempt: story.attempts,
+            step: null,
+            action: { kind: 'dialogue', node: director.scene.exit.node, command: 'advance' },
+          },
+          director.speaker.id,
+        );
+      });
+    }
+    // A transfer can leave a checkpoint outside the chapter's launch system.
+    const savedSystem =
+      storyLab && this.fleet.restored && local
+        ? (this.fleet.story?.active?.system ?? activeShip(local).site?.systemId)
+        : undefined;
+    const initialSystem = realm.systems.find((s) => s.id === savedSystem)?.id ?? startSystemId;
+    if (
+      !saved &&
+      (characterLab || (storyLab && !this.fleet.restored)) &&
+      scenario?.parked &&
+      scenario.location.kind === 'berth'
+    ) {
       const stationId = scenario.location.station;
       this.fleet.checkpoint((profile) => {
         activeShip(profile).site = { systemId: scenario.systemId, stationId };
@@ -607,6 +813,7 @@ export class FlightSession {
         brakingScale: () => this.controller.brakingScale,
         onPause: this.suspendFlight,
         onTargetChange: () => {
+          this.pin = null;
           this.trackedShip = null;
           this.disengageAutopilot();
         },
@@ -623,6 +830,12 @@ export class FlightSession {
             useFlightStore.setState({ pauseMenuOpen: false });
           this.unlockFlightAudio();
           this.combat.depart();
+          this.crossing = crossingCamera(
+            this.storyMission,
+            this.fleet.story?.active,
+            this.exploration.world.definition.id,
+            this.exploration.jump.destinationId,
+          );
           const destination = this.realm.systems.find(
             (system) => system.id === this.exploration.jump.destinationId,
           );
@@ -663,7 +876,11 @@ export class FlightSession {
           const snapshot = this.multiplayer?.network.latest;
           if (this.multiplayer?.enabled && snapshot)
             this.exploration.synchronizeTime(snapshot.time);
-          this.fleet.checkpoint((state) => visit(state.career, system.definition.id));
+          this.fleet.checkpoint(
+            (state) => visit(state.career, system.definition.id),
+            0,
+            system.definition.id,
+          );
           const arrival = snapshot?.ships.find((ship) => ship.id === snapshot.playerId);
           if (this.multiplayer?.enabled && arrival)
             this.journey.setArrival(arrival.flight.position, arrival.flight.orientation);
@@ -674,6 +891,7 @@ export class FlightSession {
           useFlightStore.getState().publishTelemetry(this.controller.getTelemetry());
         },
         onRestore: (contactId) => {
+          this.crossing = undefined;
           this.combat.setWorld(this.exploration.world);
           this.journey.finish(this.position, this.orientation);
           this.controller.relocate(
@@ -701,6 +919,7 @@ export class FlightSession {
           this.resumeFlight();
         },
         onError: (message) => {
+          this.crossing = undefined;
           this.networkArrival = null;
           if (this.multiplayer?.enabled) {
             this.multiplayer.network.cancelTravel();
@@ -734,7 +953,7 @@ export class FlightSession {
       },
       undefined,
       realm,
-      startSystemId,
+      initialSystem,
       scenarioTime,
     );
     this.presentation = new RenderWorld(this.exploration.world);
@@ -927,6 +1146,15 @@ export class FlightSession {
         suit: this.fleet.surfaceSuit,
       },
       this.interactionLog,
+      this.storyMissions.length
+        ? {
+            rehearsal:
+              this.fleet.labCast === 'relay' || this.fleet.labCast === 'recorder'
+                ? 'socket'
+                : this.fleet.labCast,
+            start: restore && (!this.fleet.restored || !!this.direction?.owns),
+          }
+        : undefined,
     );
   }
 
@@ -934,11 +1162,13 @@ export class FlightSession {
     const { profile, online } = this.fleet.getSnapshot();
     if (!profile || online) return;
     const player = this.combat.simulation.player;
-    applyOwnedShip(player, profile);
+    applyOwnedShip(player, profile, true, this.fleet.storyTonnes);
     const site = activeShip(profile).site;
     const berth =
       this.developerTools &&
-      (this.realm.metadata.id === CHARACTER_LAB_ID || this.realm.metadata.id === 'structure-lab') &&
+      (this.realm.metadata.id === CHARACTER_LAB_ID ||
+        this.realm.metadata.id === 'structure-lab' ||
+        !!this.storyMission) &&
       this.scenario?.location.kind === 'berth' &&
       this.scenario.location.station === site?.stationId
         ? this.scenario.location.port
@@ -1015,10 +1245,210 @@ export class FlightSession {
           updated.equipment.find((item) => item.id === fitted.slots[slot])?.condition !==
           prior[index],
       );
-      if (worn || player.config.fit?.cargo !== fitFor(updated, fitted).cargo) {
-        applyOwnedShip(player, updated, false);
+      if (
+        worn ||
+        player.config.fit?.cargo !== fitFor(updated, fitted, this.fleet.storyTonnes).cargo
+      ) {
+        applyOwnedShip(player, updated, false, this.fleet.storyTonnes);
         this.maneuverForecast = new ManeuverForecast(this.controller);
       }
+    }
+  }
+
+  get transmitterReady() {
+    return (
+      this.pilotActive &&
+      !this.exploration.jump.busy &&
+      !this.autopilotActive &&
+      !this.visit?.access.away &&
+      this.controller.surface.phase === 'flying' &&
+      !this.controller.flightLocked &&
+      this.combat.simulation.stations?.state('player').phase === 'none'
+    );
+  }
+  beginConversation(m: Mission, focus?: InteractionFocus) {
+    if (
+      this.conversation ||
+      !this.storyMissions.includes(m) ||
+      !m.dialogue ||
+      (focus ? !this.activeFocus(focus) : !this.transmitterReady)
+    )
+      return false;
+    this.missionRadio.stop(true);
+    this.releaseManualControls();
+    this.conversation = { beat: m.beat, focus, paused: false };
+    this.syncPilotKeys();
+    return true;
+  }
+  playConversation(line: Line) {
+    const focus = this.conversation?.focus;
+    if (!this.conversation || (focus && !this.activeFocus(focus))) return null;
+    this.speak(
+      line.speaker,
+      line,
+      [],
+      focus?.target.verb === 'talk' ? voiceRoom(this.visit?.station, focus.target) : 'radio',
+    );
+    return this.speech.current;
+  }
+  pauseConversation(paused: boolean) {
+    if (!this.conversation) return;
+    this.conversation.paused = paused;
+    this.speech.setPaused(paused || this.background);
+  }
+  endConversation() {
+    if (!this.conversation) return;
+    this.conversation = null;
+    this.speech.stop();
+    this.speech.setPaused(false);
+    this.syncPilotKeys();
+  }
+
+  storyAction(
+    request: StoryRequest & { action: Exclude<Action, { kind: 'drive' }> },
+    focus?: InteractionFocus,
+  ) {
+    if (
+      request.action.kind !== 'accept' &&
+      request.action.kind !== 'abandon' &&
+      request.action.kind !== 'choose' &&
+      request.action.kind !== 'dialogue'
+    )
+      return false;
+    const mission = this.storyMissions.find((m) => m.beat === request.beat);
+    if (!mission) return false;
+    const speaking = request.action.kind === 'dialogue';
+    if (
+      speaking &&
+      (this.conversation?.beat !== mission.beat ||
+        this.conversation.focus !== focus ||
+        this.conversation.paused ||
+        (!focus && !this.transmitterReady))
+    )
+      return false;
+    if (request.action.kind === 'accept' && mission.entry?.kind === 'activity')
+      return this.commitStory(request);
+    if (request.action.kind === 'accept' || (speaking && !this.fleet.story?.active)) {
+      if (!this.atStorySite(mission.site) || this.chapterBlocker(mission)) return false;
+      if (mission.entry?.kind === 'contact') {
+        const actor = mission.entry.actor;
+        if (
+          focus?.target.verb !== 'talk' ||
+          focus.target.id !== actor ||
+          this.visit?.crew[actor] !== 'ready' ||
+          this.visit.access.mode !== 'walking' ||
+          !this.activeFocus(focus)
+        )
+          return false;
+        const accepted = this.commitStory(request, actor);
+        if (accepted && this.fleet.story?.active && this.visit) {
+          this.dismissInteraction(focus);
+          this.guideTo(this.visit, 'ship');
+        }
+        return accepted;
+      }
+      if (this.visit?.access.away) return false;
+    }
+    return this.commitStory(request);
+  }
+
+  private commitStory(request: StoryRequest, actor?: NonNullable<Lead['face']>) {
+    if (
+      !this.storyMission ||
+      !this.developerTools ||
+      this.realm.metadata.id !== STORY_LAB_ID ||
+      (!this.pilotActive &&
+        !(request.action.kind === 'abandon' && useFlightStore.getState().pauseMenuOpen)) ||
+      this.multiplayer.enabled ||
+      this.exploration.jump.busy
+    )
+      return false;
+    const player = this.combat.simulation.player;
+    if (player.health.destroyed || player.transferring) return false;
+    this.checkpointFleet();
+    const profile = this.fleet.getSnapshot().profile;
+    if (!profile) return false;
+    const station = this.combat.simulation.stations?.state(player.id);
+    const ok = this.fleet.storyCommand(request, {
+      actor,
+      activityDistance:
+        request.action.kind === 'accept' ? this.activities.distanceFor(request.beat) : undefined,
+      terminal: !!this.conversation && !this.conversation.focus && this.transmitterReady,
+      system: this.exploration.world.definition.id,
+      ship: profile.activeId,
+      dock: this.fleetContext.dock,
+      port: station?.phase === 'landed' ? station.portId : null,
+      flying:
+        this.controller.surface.phase === 'flying' &&
+        !this.controller.flightLocked &&
+        station?.phase === 'none',
+    });
+    const updated = this.fleet.getSnapshot().profile;
+    if (ok && updated) {
+      this.activities.clear();
+      if (
+        request.action.kind === 'accept' ||
+        request.action.kind === 'abandon' ||
+        (actor && this.fleet.story?.active)
+      )
+        this.pin = null;
+      if (!this.fleet.story?.active) this.missionRadio.stop(true);
+      if (request.action.kind === 'dialogue' && this.fleet.story?.pending) return true;
+      applyOwnedShip(player, updated, false, this.fleet.storyTonnes);
+      this.maneuverForecast = new ManeuverForecast(this.controller);
+    }
+    return ok;
+  }
+
+  private observeDrive() {
+    const m = this.storyMission;
+    const story = this.fleet.story;
+    const active = story?.active;
+    const profile = this.fleet.getSnapshot().profile;
+    if (
+      !m ||
+      !profile ||
+      !active ||
+      !this.pilotActive ||
+      this.controller.flightLocked ||
+      this.exploration.world.definition.id !== active.site.system
+    )
+      return;
+    if (
+      m.entry?.kind === 'activity' &&
+      (!this.transmitterReady || this.controller.flightMode === 'combat')
+    )
+      return;
+    const step = objectiveAt(m, story, active.step);
+    if (
+      step?.kind !== 'drive' ||
+      this.controller.enginePower < step.throttle ||
+      this.controller.speed < step.speed ||
+      this.combat.simulation.stations?.state('player').phase !== 'none'
+    )
+      return;
+    const advanced = this.commitStory({
+      beat: m.beat,
+      revision: profile.revision,
+      attempt: active.attempt,
+      step: step.id,
+      action: {
+        kind: 'drive',
+        speed: this.controller.speed,
+        throttle: this.controller.enginePower,
+      },
+    });
+    if (
+      advanced &&
+      m.dialogue &&
+      m.card.steps.some((s) => s.id === this.fleet.story?.active?.step && s.kind === 'choose')
+    ) {
+      if (this.radioView) this.endSpeech(true);
+      for (const id of m.dialogue.hail)
+        this.missionRadio.enqueue(
+          active.attempt,
+          personalize(dialogue.radio(id), profile.career.name),
+        );
     }
   }
 
@@ -1037,7 +1467,8 @@ export class FlightSession {
     const current = this.fleet.getSnapshot();
     if (current.message) useFlightStore.getState().setNotice(current.message);
     if (!accepted || !current.profile) return current.pending;
-    applyOwnedShip(this.combat.simulation.player, current.profile);
+    if (current.profile.career.contract) this.activities.clear();
+    applyOwnedShip(this.combat.simulation.player, current.profile, true, this.fleet.storyTonnes);
     this.syncOfflineVisit();
     if (this.visit) {
       if (this.visit.access.shipId !== current.profile.activeId)
@@ -1212,6 +1643,7 @@ export class FlightSession {
       document.removeEventListener('visibilitychange', this.onVisibility);
       window.removeEventListener('pagehide', this.flushFleet);
       this.flushFleet();
+      this.direction?.reset();
       this.endSpeech(true);
       this.visit?.dismiss(true);
       this.visit?.listen(false);
@@ -1227,7 +1659,9 @@ export class FlightSession {
       this.engineAudio.dispose();
       this.combat.dispose();
       this.alertAudio.dispose();
+      this.activities.clear();
       this.comms.dispose();
+      this.missionRadio.stop(true);
       this.speech.dispose();
       this.audioMix.dispose();
       useFlightStore.getState().setRendererReady(false);
@@ -1238,7 +1672,7 @@ export class FlightSession {
   private flushFleet = () => this.checkpointFleet();
 
   private syncPilotKeys(map = !!useExplorationStore.getState().overlay) {
-    const blocked = this.background || map;
+    const blocked = this.background || map || !!this.conversation || !!this.direction?.owns;
     // Only the dedicated departure scene hands the lab keyboard to the ship.
     const inspecting =
       import.meta.env.DEV &&
@@ -1364,6 +1798,8 @@ export class FlightSession {
   }
 
   private endSpeech(cancelled: boolean) {
+    if (this.conversation || this.direction?.directing) return;
+    this.missionRadio.stop();
     this.speech.stop();
     this.crewRadio.close(cancelled);
   }
@@ -1386,7 +1822,7 @@ export class FlightSession {
       return true;
     }
     const shipId = this.radioShipId;
-    if (!shipId || !this.canUseRadio) return false;
+    if (this.conversation || this.missionRadio.active || !shipId || !this.canUseRadio) return false;
     return this.crewRadio.open({
       systemId: this.exploration.world.definition.id,
       berth: this.radioBerth,
@@ -1440,6 +1876,12 @@ export class FlightSession {
     if (opened) {
       this.endSpeech(true);
       if (visit.focus) this.replayCrew(visit.focus);
+      if (target.verb === 'talk' && this.storyMissions.length) {
+        const lead = this.storyContacts(target.id).find(
+          (c) => c.face === target.id && this.atStorySite(c.site),
+        );
+        if (lead) this.fleet.rememberSignal(lead.beat);
+      }
     }
     return opened;
   };
@@ -1650,6 +2092,7 @@ export class FlightSession {
       if (hadFocus && !visit.focus) this.syncPilotKeys();
     }
     if (mode !== visit.access.mode) {
+      if (visit.access.mode === 'walking') this.guideToLead();
       if (!visit.access.away) this.resetVersion++;
       this.syncPilotKeys();
       this.checkpointFleet();
@@ -1666,7 +2109,26 @@ export class FlightSession {
   }
 
   private onNavigationKey = (event: KeyboardEvent) => {
-    if (this.background || event.defaultPrevented || event.isComposing) return;
+    if (this.conversation || this.background || event.defaultPrevented || event.isComposing) return;
+    if (
+      this.direction?.owns &&
+      event.code !== 'Escape' &&
+      !useFlightStore.getState().pauseMenuOpen
+    ) {
+      if (
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        (this.direction.studio && this.direction.snapshot().phase === 'ready')
+      )
+        return;
+      event.preventDefault();
+      if (this.pilotActive) {
+        this.unlockFlightAudio();
+        this.direction.key(event.code, event.repeat);
+      }
+      return;
+    }
     const tag = (event.target as HTMLElement | null)?.tagName;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const overlay = useExplorationStore.getState().overlay;
@@ -1706,6 +2168,16 @@ export class FlightSession {
       !overlay &&
       (phase === 'flying' || jumping) &&
       !this.combat.simulation.player.health.destroyed;
+    if (
+      inFlight &&
+      event.code === 'Enter' &&
+      this.travelView &&
+      useFlightStore.getState().cameraMode === 'chase'
+    ) {
+      event.preventDefault();
+      if (!event.repeat) this.crossing = undefined;
+      return;
+    }
     if (inFlight && !jumping) {
       const view = this.radioView;
       const slot = ['Digit5', 'Digit6', 'Digit7', 'Digit8'].indexOf(event.code);
@@ -1806,6 +2278,7 @@ export class FlightSession {
       if (overlay) this.exploration.closeMap();
       else this.exploration.openMap();
     } else if (!overlay) {
+      this.pin = null;
       this.manualAutopilotOverride();
       this.trackedShip = null;
       this.exploration.cancelDeparture();
@@ -1833,7 +2306,11 @@ export class FlightSession {
     const background = this.windowBlurred || document.hidden;
     if (background === this.background) return;
     this.background = background;
-    if (background) {
+    if (this.direction?.owns)
+      this.direction.pause(background || useFlightStore.getState().pauseMenuOpen);
+    else if (this.conversation) this.speech.setPaused(background || this.conversation.paused);
+    else if (background) {
+      this.missionRadio.stop();
       this.speech.stop();
       this.visit?.dismiss(true);
     }
@@ -1958,7 +2435,7 @@ export class FlightSession {
     this.multiplayer.disconnect();
     this.fleet.disconnect();
     const local = this.fleet.getSnapshot().profile;
-    if (local) applyOwnedShip(this.combat.simulation.player, local);
+    if (local) applyOwnedShip(this.combat.simulation.player, local, true, this.fleet.storyTonnes);
     else this.combat.simulation.player.configure(PLAYER_SHIP);
     this.exploration.authorizeJump = null;
     this.resetFlight(false);
@@ -1994,7 +2471,14 @@ export class FlightSession {
     this.togglePauseMenu();
   };
 
-  reset = () => this.resetFlight(true);
+  reset = () => {
+    if (this.direction?.owns) {
+      this.direction.reset();
+      this.syncPilotKeys();
+      return;
+    }
+    this.resetFlight(true);
+  };
 
   private resetFlight(keepCurrentCondition: boolean) {
     if (this.visit?.access.away) return;
@@ -2107,6 +2591,27 @@ export class FlightSession {
     comms.criticalHull = health.hull <= health.config.hull * 0.25;
     comms.shieldsDown = health.config.shields > 0 && health.shields <= 0;
     comms.update(this.visit);
+    if (this.storyMissions.length) {
+      if (!this.canUseRadio || !this.transmitterReady) this.activities.clear();
+      if ((!this.fleet.story?.active && !this.activities.snapshot()?.open) || health.destroyed)
+        this.missionRadio.stop(true);
+      else
+        this.missionRadio.update(
+          delta,
+          !comms.enabled ||
+            comms.busy ||
+            !!this.conversation ||
+            comms.chime ||
+            comms.danger ||
+            comms.notice()?.kind === 'warning' ||
+            this.combatActivity > 0 ||
+            this.controller.flightMode === 'combat' ||
+            this.controller.flightLocked ||
+            this.controller.surface.phase !== 'flying' ||
+            this.combat.simulation.stations?.state('player').phase !== 'none',
+          comms.volume,
+        );
+    }
     this.audioMix.update(
       Math.max(this.combatActivity, this.alertAudio.activity, comms.activity),
       delta,
@@ -2609,7 +3114,10 @@ export class FlightSession {
       if (route.stage === 'Landing') this.manager?.releaseThrottle();
       if (route.phase === 'arrived') {
         this.disengageAutopilot();
+        // Clear the flight lock at touchdown, but keep the destination for the walk.
+        const pin = this.storyPin;
         this.exploration.selectTarget(null);
+        if (pin && this.atStorySite(pin.site)) this.pin = pin;
         this.showContextFeedback(route.stage, 'confirmed', true);
         this.publishPlanetary();
       }
@@ -2650,6 +3158,10 @@ export class FlightSession {
     const parked = this.visit?.access.away;
     const guidance = parked ? undefined : this.guideAutopilot(input);
     this.combat.step(guidance ?? input, !parked && !!this.manager?.firing, dt);
+    if (this.storyMissions.length) {
+      if (this.fleet.story?.active) this.observeDrive();
+      else this.activities.step();
+    }
     if (this.visit && !this.combat.simulation.player.health.destroyed) this.advanceVisit(dt);
     this.beginDestruction();
     this.controller.copyTransform(this.currentPosition, this.currentOrientation);
@@ -2657,6 +3169,21 @@ export class FlightSession {
 
   advance(delta: number, reducedMotion = false) {
     const perf = import.meta.env.DEV ? renderDiagnostics.profile : null;
+    if (this.direction) {
+      const owned = this.direction.owns;
+      if (this.direction.advance(delta, reducedMotion, this.pilotActive)) {
+        this.loop.reset();
+        this.updateOrigin();
+        this.audioMix.update(this.speech.current ? 1 : 0, delta);
+        return;
+      }
+      if (owned) {
+        this.releaseManualControls();
+        this.syncPilotKeys();
+        this.resetVersion++;
+        delta = 0;
+      }
+    }
     const wreck = this.wreck;
     this.beginDestruction();
     if (!this.multiplayer.enabled && this.fleet.getSnapshot().profile) {
@@ -2736,7 +3263,7 @@ export class FlightSession {
         this.resumePending = true;
         this.resumeFlight();
       }
-    } else if (flying) {
+    } else if (flying && (!this.conversation || this.conversation.focus)) {
       const start = perf ? performance.now() : 0;
       const alpha = this.loop.advance(delta, this.step);
       perf?.time('simulation', performance.now() - start);
@@ -2787,7 +3314,13 @@ export class FlightSession {
       this.manager?.firing ?? false,
     );
     if (this.radioView && !this.radioConnected(this.radioView)) this.endSpeech(true);
-    if (this.speech.current && !this.radioView?.call && this.visit?.focus?.target.verb !== 'talk')
+    if (
+      this.speech.current &&
+      !this.conversation &&
+      !this.missionRadio.active &&
+      !this.radioView?.call &&
+      this.visit?.focus?.target.verb !== 'talk'
+    )
       this.speech.stop();
     this.combatActivity = this.combat.audio.activity;
     if (this.exploration.jump.busy) this.presentation.sample(this.exploration.world.time);

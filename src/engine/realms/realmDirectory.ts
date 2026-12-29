@@ -1,6 +1,7 @@
 export const COMBAT_ARENA_ID = 'combat-arena';
 export const CHARACTER_LAB_ID = 'character-lab';
 export const FLEET_LAB_ID = 'fleet-lab';
+export const STORY_LAB_ID = 'story-lab';
 export const MAIN_REALM_ID = 'event-horizon';
 
 // This directory is safe to load before the game and its world catalogue.
@@ -38,6 +39,18 @@ export const REALMS = [
     type: 'Pilot fitting, stations and surface walks',
     multiplayer: false,
     hyperspace: false,
+    combat: false,
+    persistence: 'DISPOSABLE',
+  },
+  {
+    id: STORY_LAB_ID,
+    name: 'Story & Missions Laboratory',
+    category: 'TEST',
+    purpose:
+      'Start a chapter or meet the survey crew at Port Helios. Disposable fleet and journal.',
+    type: 'Solo mission and recovery lab',
+    multiplayer: false,
+    hyperspace: true,
     combat: false,
     persistence: 'DISPOSABLE',
   },

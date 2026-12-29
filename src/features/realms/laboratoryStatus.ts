@@ -22,6 +22,23 @@ function status(session: FlightSession, inspection?: SurfaceInspection | null) {
   return {
     realmId: session.realm.metadata.id,
     scenarioId: session.scenario?.id ?? null,
+    ...(session.storyMission
+      ? {
+          direction: session.direction?.status,
+          story: {
+            beat: session.storyMission.beat,
+            signal: session.activities.snapshot()?.mission.beat ?? null,
+            incoming: session.activities.snapshot()?.open ?? false,
+            receipts: session.fleet.story?.receipts.map((r) => r.beat) ?? [],
+            pinned: session.storyPin?.name ?? null,
+            autopilot: session.autopilotActive,
+            attempt: session.fleet.story?.attempts,
+            checkpoint: session.fleet.story?.active?.step ?? null,
+            cargo: combat.simulation.player.config.fit?.cargo ?? 0,
+            outcome: session.fleet.story?.receipts.at(-1)?.outcome ?? null,
+          },
+        }
+      : {}),
     trajectory: session.scenario?.trajectory ?? null,
     systemId: world.definition.id,
     worldSeconds: world.time,
@@ -44,7 +61,8 @@ function status(session: FlightSession, inspection?: SurfaceInspection | null) {
       guidance: surface?.guidance ?? null,
     },
     padStatus: session.stationReadout?.phase ?? 'none',
-    ...(session.realm.metadata.id === CHARACTER_LAB_ID ||
+    ...(session.storyMission ||
+    session.realm.metadata.id === CHARACTER_LAB_ID ||
     session.realm.metadata.id === 'structure-lab'
       ? {
           pilot: session.visit?.access.mode,
@@ -78,6 +96,18 @@ function status(session: FlightSession, inspection?: SurfaceInspection | null) {
           target: session.visit?.offer?.target.id ?? null,
           interaction: session.visit?.focus?.target.id ?? null,
           lastInteraction: session.interactions.latest ? { ...session.interactions.latest } : null,
+          cast: session.visit?.station?.cast
+            ? {
+                scale: session.visit.access.pilot.scale,
+                held: session.visit.station.cast.reserved ?? null,
+                actors: session.visit.station.cast.speakers.map((actor) => ({
+                  id: actor.id,
+                  x: actor.body.center.x,
+                  z: actor.body.center.z,
+                  mark: session.visit?.station?.cast?.approach(actor.id),
+                })),
+              }
+            : null,
           crew: session.visit ? { ...session.visit.crew } : null,
           credits: session.fleet.getSnapshot().profile?.credits,
           ledgerSequence: session.fleet.getSnapshot().profile?.career.ledger[0]?.sequence ?? 0,

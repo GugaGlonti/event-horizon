@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFleet } from '@/engine/fleet/fleetOperations';
 import { nearbyActivity } from '@/engine/fleet/story/activities';
 import { discoverySchedule } from '@/engine/fleet/story/labSchedule';
@@ -12,7 +12,11 @@ import {
   transition,
 } from '@/engine/fleet/story/progress';
 import { compileSchedule } from '@/engine/fleet/story/schedule';
+import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { SYSTEMS } from '@/engine/world/systems';
+import { FlightSession } from '@/features/flight/FlightSession';
+import { useExplorationStore } from '@/stores/explorationStore';
+import { useFlightStore } from '@/stores/flightStore';
 
 function need<T>(value: T | undefined | null) {
   if (value == null) throw Error('Missing fixture');
@@ -138,5 +142,106 @@ describe('optional signals', () => {
     expect(act(paid, take).ok).toBe(false);
     expect(eligible(chapter, paid.story)).toBe(true);
     expect(nearbyActivity(missions, paid.profile, paid.story, 'solara', () => 0)).toBeNull();
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  useFlightStore.setState(useFlightStore.getInitialState(), true);
+  useExplorationStore.setState(useExplorationStore.getInitialState(), true);
+});
+function lab() {
+  const data = new Map<string, string>();
+  vi.stubGlobal('sessionStorage', {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => data.set(k, v),
+  });
+  const realm = need(resolveRealm('story-lab', true));
+  const s = new FlightSession(
+    realm,
+    need(realm.scenarios.find((c) => c.id === job.beat)),
+    undefined,
+    undefined,
+    true,
+  );
+  useFlightStore.setState({
+    rendererReady: true,
+    phase: 'flying',
+    pauseMenuOpen: false,
+    flightMode: 'travel',
+  });
+  return s;
+}
+describe('nonblocking radio activity', () => {
+  it.each([30, 60, 144])('offers once during continuous free flight at %i FPS', (fps) => {
+    const s = lab();
+    const hail = vi.spyOn(s.missionRadio, 'enqueue');
+    function flyFor(seconds: number) {
+      for (let f = 0; f < seconds * fps; f++) s.advance(1 / fps);
+    }
+    flyFor(4);
+    expect(s.activities.snapshot()).toBeNull();
+    flyFor(2);
+    expect(s.activities.snapshot()?.open).toBe(true);
+    expect(s.activities.distanceFor(job.beat)).toBeLessThan(30000);
+    flyFor(16);
+    expect(s.activities.snapshot()?.open).toBe(false);
+    expect(s.activities.distanceFor(job.beat)).toBeUndefined();
+    const offer = need(s.activities.snapshot()).mission;
+    s.activities.setOpen(offer, true);
+    s.activities.setOpen(offer, false);
+    s.activities.clear();
+    flyFor(1);
+    expect(s.activities.snapshot()?.open).toBe(false);
+    expect(hail).toHaveBeenCalledTimes(1);
+    expect(s.fleet.story?.attempts).toBe(0);
+    expect(s.fleet.story?.receipts).toHaveLength(0);
+  });
+  it('withdraws during jumps, combat, approach and maps, rejecting stale acceptance', () => {
+    const s = lab();
+    const tick = () => {
+      for (let i = 0; i < 720; i++) s.activities.step();
+    };
+    tick();
+    const offer = need(s.activities.snapshot()).mission;
+    const request = {
+      beat: job.beat,
+      revision: need(s.fleet.getSnapshot().profile).revision,
+      attempt: 0,
+      step: null,
+      action: take,
+    };
+    s.exploration.jump.phase = 'ALIGNMENT';
+    expect(s.storyAction(request)).toBe(false);
+    tick();
+    expect(s.activities.snapshot()).toBeNull();
+    s.exploration.jump.phase = 'IDLE';
+    s.combat.encounter.mode = 'practice';
+    tick();
+    expect(s.activities.snapshot()).toBeNull();
+    s.combat.encounter.mode = 'dormant';
+    const leases = need(s.combat.simulation.stations).leases;
+    leases.set('player', {
+      stationId: job.site.station,
+      portId: job.site.port,
+      approach: 'final',
+      elapsed: 0,
+      offset: null,
+    });
+    tick();
+    expect(s.activities.snapshot()).toBeNull();
+    leases.delete('player');
+    useExplorationStore.setState({ overlay: 'local' });
+    tick();
+    expect(s.activities.snapshot()).toBeNull();
+    useExplorationStore.setState({ overlay: null });
+    tick();
+    expect(s.activities.snapshot()?.open).toBe(false);
+    s.activities.setOpen(offer, true);
+    useFlightStore.setState({ pauseMenuOpen: true });
+    expect(s.storyAction(request)).toBe(false);
+    tick();
+    expect(s.activities.snapshot()).toBeNull();
+    expect(s.fleet.story?.attempts).toBe(0);
   });
 });

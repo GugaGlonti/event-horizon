@@ -698,6 +698,103 @@ export function testWorld(id: Exclude<RealmId, 'event-horizon'>): {
       return planetaryLab();
     case 'capital-lab':
       return capitalLab();
+    case 'story-lab':
+      return {
+        systems: [source('solara'), source('vesper')],
+        startSystemId: 'solara',
+        scenarios: [
+          ...['resume', 'fresh'].map((id) => ({
+            id,
+            name:
+              id === 'fresh'
+                ? 'Calibration run · fresh fleet'
+                : 'Calibration run · continue or start',
+            systemId: 'solara',
+            time: 30,
+            location: { kind: 'berth' as const, station: 'solara-orbital', port: 'hangar-1' },
+            parked: true as const,
+            fleetModel: 'peregrine' as const,
+          })),
+          {
+            id: 'carrier-noise',
+            name: 'Carrier noise · optional signal',
+            systemId: 'solara',
+            time: 30,
+            location: {
+              kind: 'berth',
+              station: 'solara-orbital',
+              approach: [0, 1000, 3600],
+            },
+            fleetModel: 'peregrine',
+          },
+          ...(['last-contact', 'last-contact-mule', 'studio'] as const).map((id) => ({
+            id,
+            name:
+              id === 'studio'
+                ? 'Cinematic Laboratory · preview only'
+                : id === 'last-contact'
+                  ? 'Last Contact · Peregrine'
+                  : 'Last Contact · Mule',
+            systemId: 'solara',
+            time: 30,
+            location: {
+              kind: 'berth' as const,
+              station: 'pelagos-capital-0-spaceport',
+              port: 'pad-2',
+            },
+            parked: true as const,
+            fleetModel: id === 'last-contact-mule' ? ('mule' as const) : ('peregrine' as const),
+            castStart: 'socket' as const,
+          })),
+          {
+            id: 'direction',
+            name: 'Dead Air · directed relay test',
+            systemId: 'solara',
+            time: 30,
+            location: { kind: 'berth', station: 'pelagos-capital-0-spaceport', port: 'pad-2' },
+            parked: true,
+            fleetModel: 'peregrine',
+            castStart: 'socket',
+          },
+          ...(['pip', 'socket', 'juniper'] as const).map((id, i) => ({
+            id: `cast-${id}`,
+            name:
+              ['Pip · occupied mark', 'Socket · relocated mechanic', 'Juniper · relay perch'][i] ??
+              id,
+            systemId: 'solara',
+            time: 30,
+            location: {
+              kind: 'berth' as const,
+              station: 'pelagos-capital-0-spaceport',
+              port: `pad-${i + 1}`,
+            },
+            parked: true as const,
+            fleetModel: 'peregrine' as const,
+            castStart: id,
+          })),
+          {
+            id: 'helios',
+            name: 'Arrivals · walk-in briefing',
+            systemId: 'solara',
+            time: 30,
+            location: { kind: 'berth', station: 'pelagos-capital-0-spaceport', port: 'pad-2' },
+            parked: true,
+            fleetModel: 'peregrine',
+          },
+          {
+            id: 'approach',
+            name: 'Port Helios · inbound',
+            systemId: 'solara',
+            time: 30,
+            location: {
+              kind: 'berth',
+              station: 'pelagos-capital-0-spaceport',
+              approach: [0, 540, 1300],
+            },
+            fleetModel: 'peregrine',
+          },
+        ],
+      };
     case CHARACTER_LAB_ID:
       return {
         systems: [source('solara'), source('vesper'), source('nivalis'), source('kharon')],

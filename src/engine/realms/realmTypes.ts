@@ -1,4 +1,5 @@
 import type { DeckAnchor } from '@/engine/characters/peregrineBoarding';
+import type { CrewId } from '@/engine/characters/walkingTargets';
 import type { ShipModelId } from '@/engine/fleet/definitions';
 import type { Position3, StarSystemDefinition } from '@/engine/world/worldTypes';
 import type { RealmId, RealmMetadata } from './realmDirectory';
@@ -34,6 +35,7 @@ export interface RealmScenario {
   readonly orbitalShade?: number;
   /** Inspect a city tangent anchor rather than the berth concourse. */
   readonly streetStart?: true;
+  readonly castStart?: CrewId;
   readonly walkingStart?: Readonly<DeckAnchor>;
   /** Select the authored tread where two decks overlap at a lab start. */
   readonly walkingStartY?: number;

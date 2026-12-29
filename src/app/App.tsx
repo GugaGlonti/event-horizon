@@ -90,7 +90,9 @@ export function prepareFlightSession(
     realm.metadata.category === 'MAIN' ||
       realm.metadata.id === FLEET_LAB_ID ||
       (import.meta.env.DEV &&
-        (realm.metadata.id === CHARACTER_LAB_ID || realm.metadata.id === 'structure-lab')),
+        (realm.metadata.id === CHARACTER_LAB_ID ||
+          realm.metadata.id === 'structure-lab' ||
+          realm.metadata.id === 'story-lab')),
     resumeVisit,
   );
 }

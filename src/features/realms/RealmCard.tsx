@@ -34,6 +34,10 @@ export const cardCopy: Record<LauncherCard['id'], { title: string; description: 
     title: 'Characters',
     description: 'Customize a dog pilot, meet the hangar crew and walk on Pelagos.',
   },
+  'story-lab': {
+    title: 'Story & Missions',
+    description: 'Start a chapter or fly to Port Helios to meet contacts and take a job.',
+  },
   'fleet-lab': {
     title: 'Shipyard & Fleet',
     description: 'Test shipyards, trade and squadron orders with other pilots.',
@@ -139,7 +143,7 @@ export function RealmCard({
 }) {
   const main = realm.category === 'MAIN';
   const archive = realm.id === 'performance';
-  const artwork = archive ? 'asset-lab' : realm.id;
+  const artwork = archive ? 'asset-lab' : realm.id === 'story-lab' ? 'character-lab' : realm.id;
   const { title, description } = cardCopy[realm.id];
   const action = resume ? 'Resume' : 'Enter';
   return (

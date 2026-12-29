@@ -197,7 +197,12 @@ export function RealmLauncher() {
             onReady: () => {
               if (generation.current !== token) return;
               if (import.meta.env.DEV && realm.metadata.category === 'TEST' && scenario) {
-                writeTestLink({ realm: realm.metadata.id, scenario: scenario.id, ...setup }, true);
+                // A fresh story run is a one-shot reset. Reload the resulting checkpoint.
+                const linkScenario =
+                  realm.metadata.id === 'story-lab' && scenario.id !== 'studio'
+                    ? 'resume'
+                    : scenario.id;
+                writeTestLink({ realm: realm.metadata.id, scenario: linkScenario, ...setup }, true);
                 if (realm.metadata.id === CHARACTER_LAB_ID && scenario.parked)
                   history.replaceState({ ...history.state, parkedScenario: scenario.id }, '');
               }
