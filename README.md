@@ -305,7 +305,35 @@ Plans for species without a model are provisional. A present clip still needs vi
   docking. The new paired runs reached 58.97 and 53.66 FPS respectively.
   Frame pacing, scenery coverage and triangle budgets remain open. GPU
   duration remains unknown.
-- **Next** — [14 · Story & Missions](docs/milestones/milestone-14.md). The mission system is planned. See the [Chapter I opening storyboard](docs/story/mission-01/README.md).
+- **Integration pending** — [14 · Mission Framework & Real-Time Cinematics](docs/milestones/milestone-14.md).
+  Phases 14.0 through [14.7 · Open-world activities](docs/milestones/milestone-14.md#147--open-world-activities)
+  passed in the lab. [Shared simulation integration](docs/milestones/milestone-14.md#shared-simulation-integration)
+  is mandatory before final cinematic production and release. Missions direct live entities
+  through the same gameplay systems as free roam. In [Story & Missions](docs/playtesting/README.md#story-and-missions-laboratory),
+  play [Dead Air](docs/playtesting/README.md#dead-air) for a seven-shot scene rendered
+  live at Port Helios. Press Enter to start or skip, E to cut power and R to retry.
+  Edit and export live shots in the [Cinematic Laboratory](docs/playtesting/mission-production.md#cinematic-laboratory).
+  Fly [Last Contact](docs/playtesting/mission-production.md#last-contact) in a Peregrine
+  or a Mule and choose who receives the missing keeper’s position. Use
+  `npm run story:report` for current shot, subtitle and audio sheets.
+  Finish Calibration run and keep the same trial. Broadcast the readings to get
+  Pip’s help or keep them private to earn Socket’s trust. Visit them in Arrivals
+  for a different briefing and a shorter flight objective.
+  Try [Carrier noise](docs/playtesting/README.md#carrier-noise) near Solara Orbital.
+  Ignore Socket’s call, decline or take the job and send an engine trace for 260 CR.
+  The [cast rehearsal](docs/playtesting/README.md#cast-rehearsal) tests close-ups, a blocked
+  meeting point and the return to your ship. Listen to the
+  flight radio, then open the transmitter with Enter and confirm a reply. Open Esc →
+  Operations → Story for checkpoints, transcripts and receipts. Main has no campaign offer yet.
+- **Playable prototype** — [14.8 · Mission 01](docs/milestones/milestone-14.8.md).
+  Choose **Chapter I** in the desktop launcher for the offline story through blackout.
+  Use **E** to counter, **WASD** to move, **Space** to shoot and hold **Tab** for
+  aim or steering assistance. [Controls and lab starts](docs/playtesting/README.md#chapter-i)
+  cover retries, checkpoints and the emergency jump. Cast, sets, combat and sound are provisional.
+  The [Chapter I prototype](docs/story/mission-01/README.md) still runs a separate session.
+  [Replacing those shortcuts](docs/milestones/milestone-14.8.md#shared-simulation-integration)
+  comes next. Ground combat, moving-ship crew movement and independent gunnery must also work
+  outside the chapter.
 - **Later** — [15 · Expanded Interiors, EVA & Boarding and 16 · Ground Combat & Advanced NPC Behavior](docs/milestones/milestone-13.md#proposed-roadmap).
 
 <details>

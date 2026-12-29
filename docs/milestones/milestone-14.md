@@ -1,18 +1,59 @@
-# Milestone 14 — Story & Missions
+# Milestone 14 — Mission Framework & Real-Time Cinematics
 
-**Status — Planned. The opening cinematic is in draft.**
+**Laboratory phases 14.0–14.7 complete · Shared integration and Main release pending** · [Milestone index](README.md) · [Next milestone · Mission 01](milestone-14.8.md)
 
 ## Campaign
 
-The [story folder](../story/README.md) holds the screenplay, staging notes and
-[reference-only storyboards](../story/README.md#using-the-storyboards) for each mission.
-[Chapter I · Mission 01](../story/mission-01/README.md) opens in a snowbound
-forest where a search party is digging up graves. The [current draft](../story/mission-01/scripts/opening-06.md)
-and [21 reference sheets](../story/mission-01/README.md) cover a proposed escape on foot,
-a rear-cannon fight and a confession in hyperspace. In [The Descent](../story/mission-01/README.md#the-descent)
-the player takes the helm for the first time. The draft ends at blackout after the crash.
-See the [continuity notes](../story/mission-01/continuity.md)
-for character motives and open staging decisions.
+Give every mission the same way to start, stage a scene, return control, verify objectives
+and recover after interruption. **Render every cinematic in real time in the game engine.**
+Keep scripts and reference boards in the [story folder](../story/README.md). Runtime content
+uses validated data with stable keys. Changing a camera cut must never change a save.
+
+Prove the shared tools on a small disposable scenario using existing actors and a berth.
+Play a conversation, perform one timed interaction, follow a live objective, reload and
+finish once. Reuse those tools for [Mission 01](milestone-14.8.md), which owns the specific
+cast, shuttle configuration, encounter design, performances and scripted crash cues.
+
+### Handoff to Mission 01
+
+| Shared capability                    | Evidence needed before integration                                                                                                 |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 14.0–14.1 · Progress and guidance    | Start a chapter directly, show an objective, checkpoint a player handoff and resume it in an isolated realm.                       |
+| 14.2–14.3 · Speech, actors and sites | Bind an actor and prop to a location. Play a captioned line and keep the staging intact with audio muted.                          |
+| 14.4 · Direction                     | Watch, skip and retry a scene with a timed prompt. Return the same actor to walking or flight with one camera and one input owner. |
+| 14.5 · Authoring and verification    | Preview individual shots, validate a second scene from data and run the complete sample through the normal controls.               |
+
+The lab also demonstrates relationship consequences (14.6) and optional activities (14.7).
+All eight laboratory results stand. The following integration work is open.
+
+### Shared simulation integration
+
+**Required before final cinematic production and release.** Apply the
+[project rule](../../AGENTS.md#shared-gameplay-architecture)
+to every mission. Mission code chooses narrative beats, objectives, cast, choreography,
+encounter configuration and scripted events. It submits commands and reacts to verified
+world events. Free roam and missions share flight, walking, terrain, collision, physics,
+combat, weapons, damage, AI, boarding, travel and world state management. Extend the
+shared system first whenever an authored action needs a new mechanic.
+
+- [ ] Trace each action from player or director input to its authoritative system and
+  back to the objective. Confirm one owner steps each entity once per tick. Remove any
+  separate mission path that computes gameplay results. Sharing a controller class alone
+  leaves this check open if a mission still decides hits, health or travel independently.
+- [ ] Exercise ground combat, moving-ship crew movement and independent gunnery with
+  the story disabled, then repeat with a mission active. Match site, loadout, starting
+  state, seed and fixed-tick commands. Compare collisions, poses, weapon events, damage,
+  AI responses, occupancy and travel results. Identify intentional authored differences.
+- [ ] Direct the same live entities through normal playback, skip and checkpoint retry.
+  Record IDs, transforms, velocities, health, attachments, seat ownership, world location
+  and objective at each transfer. Verify one input owner and one camera writer, no duplicate
+  tick or event, no held fire and no jump in the first controllable frame. A skip must
+  stop before an unresolved action. Retry restores the checkpoint and invalidates late work.
+- [ ] Repeat in a disposable realm and offline Main. Verify save and receipt isolation,
+  exit to ordinary play and repeat the mechanic without the director. Archive both traces
+  and the [Chapter I replacement checks](milestone-14.8.md#shared-simulation-integration).
+
+The [release checklist](#release-criteria) remains open until this evidence is recorded.
 
 ## Technical scope
 
@@ -70,6 +111,33 @@ a real save before scaling up production. Keep development fixtures isolated fro
 **Deliverable.** Define a mission, run each outcome in a pure test, save at a checkpoint and
 finish exactly once. Add the Story & Missions Laboratory with a minimal test scenario.
 
+#### Foundation acceptance · 2026-12-28
+
+**Complete for the first objective types.** [Story & Missions Laboratory](../playtesting/README.md#story-and-missions-laboratory)
+runs a disposable calibration flight at Solara Orbital. Accept a one-tonne probe at
+Manta Pad 01, fly the departure objective and choose an open broadcast or delivery
+to the station alone. Both paths retire the load and pay 350 CR once. Each records
+a different fact. The public route also records a survey feed entitlement.
+
+- [Schedule](../../src/engine/fleet/story/labSchedule.ts) and [compiler](../../src/engine/fleet/story/schedule.ts)
+  check berth references, stable keys, objective order, declared facts and reachability.
+  Run `npm run story:report` for the derived route, load and payout.
+- [Progress](../../src/engine/fleet/story/progress.ts) and [PilotFleet](../../src/features/fleet/PilotFleet.ts)
+  validate the checkpoint and combine local settlement with fleet persistence.
+  Pre-story saves get empty progress. A newer or incompatible record stays untouched.
+- [Foundation tests](../../tests/story.test.ts) exercise both endings, stale evidence,
+  malformed saves, cargo limits, loss, detours, abandonment, the credit cap and duplicate
+  settlement after ledger eviction. Compare fixed-tick traces at 30 and 144 FPS.
+- [Browser replay](../../scripts/playtestStory.mjs) passed both routes in Chromium
+  at 1366×720 and 1060×720 respectively. Each run used pause, abandon, retry, live
+  takeoff, a reload before the decision and a reload after payment. The live fit
+  returned to its unloaded mass and Main's fleet and last-system keys remained absent.
+
+**Scope.** The trial uses a station-bound pickup, measured drive steps and a terminal
+choice. Its persistent checkpoint identifies the next objective. Resume uses a safe
+scenario pose. No campaign card is published to Main. The sections below also describe
+future card types, content revisions and release requirements. See [discovery and in-person briefings](#141--mission-discovery-and-journal). [Dead Air](#dead-air--2026-12-28) adds cinematic playback. Mission 01 production follows in 14.8.
+
 #### Ownership
 
 | Proposed change                                            | Responsibility                                                                                                                                                                             |
@@ -94,12 +162,12 @@ Keep authored data JSON-serializable and validate it with strict types and runti
 Generate a readable route and balance report from those files so the Markdown schedule can
 be refreshed without maintaining a second set of game rules.
 
-| Proposed content                      | Owns                                                                                                                                                           |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `chapters/<key>.ts`                   | Chapter key, revision, ordered schedule rows and completion requirement                                                                                        |
-| `sites.ts`                            | Aliases for existing catalogue IDs and authored spatial references, resolved in the selected realm                                                             |
-| `missions/<key>.ts`                   | One card per file with local steps, expected roles and outcomes. Discover available cards at build time by stable key. Only scheduled entries can offer a job. |
-| `activities.ts`                       | Optional offers, unlock conditions, placement and replay policy using the same card format                                                                     |
+| Proposed content    | Owns                                                                                                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chapters/<key>.ts` | Chapter key, revision, ordered schedule rows and completion requirement                                                                                        |
+| `sites.ts`          | Aliases for existing catalogue IDs and authored spatial references, resolved in the selected realm                                                             |
+| `missions/<key>.ts` | One card per file with local steps, expected roles and outcomes. Discover available cards at build time by stable key. Only scheduled entries can offer a job. |
+| `activities.ts`     | Optional offers, unlock conditions, placement and replay policy using the same card format                                                                     |
 
 **Copy this outline for a new mission card.** Use a unique key and a revision starting at 1.
 Keep chapter membership, prerequisites and world IDs in the schedule and site catalogue.
@@ -224,8 +292,46 @@ produces the same receipts given the same input facts at different render rates.
 
 ### 14.1 — Mission discovery and journal
 
-**Deliverable.** Navigate from any system to the correct character and start a briefing
-without opening the contracts board.
+**Deliverable.** Start a chapter directly or navigate to a contact for a briefing.
+
+#### Discovery acceptance · 2026-12-28
+
+The [laboratory walkthrough](../playtesting/README.md#story-and-missions-laboratory)
+covers the chapter, inbound approach and walk-in starts. The disposable chapter binds
+a Peregrine and a fixed cast to the calibration run. Its entry and recovery site is
+Manta Pad 01. Main's career, active job and fleet stay separate.
+
+- The [shared lead model](../../src/engine/fleet/story/discovery.ts) projects two
+  named leads and an unknown signal at Port Helios. All three pads reach the same
+  actors. Busy pads, an existing job and cargo capacity affect availability.
+- [Operations → Story](../../src/features/story/StoryJournal.tsx) retains text
+  transcripts and receipts. Accept physical offers only in the live E interaction.
+- [Discovery tests](../../tests/story.test.ts) cover wrong presenters and ports,
+  blocked berths, alternate pads, hidden leads, repeated initials and active priority.
+  [Exploration input](../../tests/explorationInput.test.ts) covers obstructed lanes,
+  cancellation and route continuity. [Reticle tests](../../tests/contactReticle.test.ts)
+  cover horizon occlusion after rebasing.
+- The [contact replay](../../scripts/playStoryContacts.mjs) passed in Chromium at
+  1060×720. Open the map from the journal, inspect Pip, plot Socket by keyboard,
+  check chase and cockpit, clear the target, replot, land, take off immediately and
+  return. The replay then walks to Socket, accepts, reads the transcript and tests
+  both cancelling and confirming abandonment.
+- The [chapter replay](../../scripts/playtestStory.mjs) checked both receipts and
+  verified that emulated phones and tablets received the desktop notice before
+  flight and story resources loaded. The separate travel replay passed the Solara
+  → Vesper → Aether → Solara circuit and failed-preparation recovery. Unavailable
+  berths, wrong actors and blocked departure lanes use automated fixtures.
+
+**Scope.** These cards are instrument tests. Dialogue playback follows in 14.2.
+Mission 01 and directed performances belong to later phases.
+
+#### Requirements
+
+For a chapter opening, validate the declared start and recovery site on an explicit
+Start or Continue action. Use the same attempt, objective and save rules as a contact
+mission. Allow a fixed cast and a mission-owned ship. Preserve the pilot's existing
+fleet and active jobs. Offer a safe return if entry is blocked. Contact-only checks
+such as speaking to a hiring NPC apply only to that entry type.
 
 - Build a shared contact read model for Galaxy, Local and Planet. Aggregate counts on distant
   systems, expand contacts at a body or station, and resolve co-located characters with a
@@ -261,6 +367,49 @@ desktop window. No story bundle may load ahead of the unsupported-device notice.
 before adding directed camera shots. Give local characters matching speech,
 gaze and reactions. Preserve captions and portraits if cinematic media fails.
 
+#### Dialogue trial · 2026-12-28
+
+Use the [Story & Missions Laboratory](../playtesting/README.md#story-and-missions-laboratory)
+for three local briefings, an incoming call and a shipboard decision. Pip, Socket
+and Juniper use their existing profiles, portraits and station rigs. On the first
+run, ask Pip about the open channel. After a public broadcast, another job offers
+a follow-up about the previous report. The optional question never gates either
+recipient. Every selected reply, skipped instruction and essential hail remains
+readable in Operations → Story.
+
+- [Mission dialogue](../../src/engine/characters/dialogue/missions.json) contains the
+  draft lines, conditions and recording references. Run `npm run dialogue:check`
+  and `MISSION_DRAFTS=1 npm run voices -- list` before auditioning a changed line.
+  The default production batches stay separate. The player validates recording
+  identity, text and mood and falls back to timed captions.
+- [Conversation tests](../../tests/story.test.ts) exercise stale commands, repeated
+  skips, ineligible questions, save recovery, physical presence and settlement.
+  [Radio tests](../../tests/missionDialogue.test.ts) cover priority, expiry, holds,
+  duplicate triggers, queue limits and long callsigns. [Audio tests](../../tests/dialogueAudio.test.ts)
+  check recorded cues, speech gain, score ducking and cancellation with simulated audio nodes.
+
+The [Chromium replay](../../scripts/playtestStory.mjs) exercised public and private
+outcomes at 1366×720 and 1060×720. The checks included the live two-speaker call,
+an interruption during the recorded reply, a synthetic blur and focus pair,
+Escape, replay, keyboard focus containment and restoration, reload before
+confirmation, muted speech and reduced motion.
+Blocking the manifest and Pip’s happy still on reload left the full line readable.
+The [Port Helios replay](../../scripts/playStoryContacts.mjs) flew to the port,
+walked to Socket, asked about the report, accepted and inspected the transcript.
+Together the runs exercised all five speech moods, laughter and a return to idle.
+The local replay used Socket. Pip and Juniper’s local routes were validated as data.
+
+**Credits and scope.** The disposable script and two-note radio figure were written
+for this trial. Portraits use the [existing roster](../../public/assets/characters/README.md).
+Juniper's 4.16 s reply reuses the temporary Qwen3-TTS base take `juniper.check`
+with word timing from the [voice manifest](../../public/assets/voices/manifest.json).
+Other new lines use captions. This reuses the [13.9 sample library](milestone-13.9.md)
+for development. No new actor approval, recording rights or release clearance is
+implied. Mission 01 owns its cast and original performances. Record performer,
+permission, permitted uses and final clip credits before publishing campaign takes.
+
+#### Requirements
+
 1. Extend the [13.9 dialogue files](milestone-13.9.md) with mission nodes, next steps,
    choices and availability conditions. Preserve line IDs, speakers, moods and optional audio cues.
    Keep effects behind validated mission transitions.
@@ -295,6 +444,44 @@ pause, blur and resume. A transcript alone conveys every mandatory instruction a
 and room kits before adding anything through the [asset pipeline](../asset-pipeline.md).
 Test a speaking close-up and an interaction before producing the remaining performances.
 
+#### Cast rehearsal · 2026-12-28
+
+The [Story & Missions Laboratory](../playtesting/README.md#cast-rehearsal) uses the existing
+Port Helios terminal, three roster rigs, their embedded performances and the port kit's
+Parts case. Review each live close-up beside its briefing portrait.
+
+- [Pip](../verification/milestone-14/pip-speech.png) sits in his courier harness. A delivery
+  occupies the usual meeting point. The guide finds a clear side with a sightline.
+- [Socket](../verification/milestone-14/socket-speech.png) works eight metres east of his
+  usual post in the rehearsal. His route pauses for his own conversation and resumes on release.
+- [Juniper](../verification/milestone-14/juniper-speech.png) perches above a relay case.
+  Her gaze drops to the listener while her talons stay on the support.
+
+The three dedicated starts exercise the standard pilot and a compact 82% fit of the same
+player rig. The compact fit is a lab test. Main keeps its existing body and wardrobe.
+No campaign character, portrait, recording or Mission 01 scene was added.
+
+Fixed-step tests walked from every Helios pad to all three contacts and back to the
+leased ship. Other checks covered blocked alternatives, a speaker from another visit, dismissal,
+the camera across berth offsets, stair contact, seated controls and independent jaw and
+foot motion on the loaded GLBs. At 1060 × 660 we checked the three close-ups and
+dismissal by keyboard. The Chromium replay reloaded each briefing and verified that
+the pilot fit, room setup, ship and pad survived while the speaker was free to approach
+again. It accepted each job separately, then walked back from Socket and boarded
+the original ship with its cargo and lease intact.
+
+[Frame samples](../verification/milestone-14/performance.json) on an Apple M2 Pro,
+headless Chromium with Metal, Vite development server, 1366 × 768 at DPR 1.
+Both views retained the pilot, three loaded actors, parked Peregrine and surrounding world.
+Each run sampled 180 animation frame intervals with capture off. Arrivals measured
+16.6 ms median and 21.3 ms p95. The busier briefing measured 16.5 ms median and
+21.2 ms p95, peaking at 148 draws, 517,134 triangles, 198 geometries, 33 textures
+and 135 terrain patches. The 24.9 MiB estimate covers tracked visual resources only.
+Objects outside the camera can be culled. These short runs establish a local comparison
+and do not measure total GPU memory or guarantee a sustained frame rate.
+
+#### Requirements
+
 - Match each actor to their portrait. Follow the [species anatomy rules](milestone-13.md#anatomy-and-silhouette-study)
   for every animal. Stage natural paw, beak or talon contact with props and controls.
   Verify independent facial motion, eyelines, body posture and seated or perched poses for
@@ -313,30 +500,103 @@ a return to the same ship.
 
 ### 14.4 — In-world cinematics
 
-**Deliverable.** Start a skippable scene by interacting in the world. Return control on foot
-at the same location with the same appearance, parked ship and berth.
+**Deliverable.** Direct a scene with the existing renderer and physical cast, pass through
+an interactive moment and release the player into live gameplay. Use the same scene data
+in the editor and the game. Precomputed 3D animation curves can drive models and debris.
+Every view, including destruction, renders from the live scene. No video cutscenes.
 
-- Author shot lists with room, actor and prop anchors, lens, framing, duration, animation cues,
-  subtitle nodes, sound and cut points. Use a presentation clock for performance. The mission
-  owns choices and completion. A camera cut, animation callback or video end cannot grant pay.
-- Use the existing renderer and physical cast. Reserve the interaction, clear held inputs,
-  blend from the walking camera and frame the actual player. For scripted movement, walk to
-  a checked mark before holding the solo simulation for staged shots. Use a closer angle if
-  blocked. Never teleport a pilot, duplicate a character or detach the ship from its berth.
-  Keep ordinary flight camera cycling separate. Never start a scene in a jump or on approach.
-- Give each load a cancellation generation. Continue at the same dialogue node with ordinary
-  in-world conversation, portraits and text on media failure. Skip to the next unresolved
-  choice or debrief. Offer static shots for reduced motion. Restore the walking camera, input,
-  simulation, audio and NPC schedules on all exits. Release only scene-owned resources.
+#### Direction and control
 
-**Exit gate.** Watch, skip, pause, reload, fail a load and leave the realm during each shot.
-The same decisions produce identical state with full scenes, stills or text. Check the first
-walking frame, then reboard and verify chase and cockpit views, focus and sound.
+| Mode              | Director controls                                                       | Player and simulation retain                                                                                         |
+| ----------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Fully directed    | Camera, actor blocking, performance, sound and staged effects           | Pause, skip and accessibility settings. Hold ordinary solo gameplay where the scene requires it.                     |
+| Interactive       | Choreography up to an explicit input window, then the selected reaction | The current prompt, its active time, success or miss and retry. Never press a key on the player's behalf.            |
+| Directed gameplay | Companion actions, encounter cues, communications and effects           | Movement, aim, selected view, firing and validated objective results. Wait for simulation evidence before moving on. |
+
+1. **Prepare.** Resolve the scene revision, roles, prop attachments, shot anchors, clips
+   and exit conditions. Preload the opening view and upcoming cuts. Reserve actors and
+   bring them to checked marks. Keep one physical presence per actor. Recheck the
+   attempt and scene generation after each asynchronous operation.
+2. **Enter.** At a simulation boundary, clear held inputs, select the input owner and
+   capture the camera, HUD, mix and actor controls to restore. Use one camera writer
+   across [flight](../../src/features/flight/components/FlightWorld.tsx), [walking](../../src/features/characters/BoardingScene.tsx)
+   and direction. Keep the ordinary cinematic flight camera selectable outside scenes.
+3. **Play.** Sample tracks at scene time. Use fixed simulation ticks for input windows,
+   physics and objectives. Wait explicitly for a player action or world event. Pause
+   all relevant clocks together, silence on blur and never consume an unseen prompt.
+   A dropped frame processes crossed cues once in order. A missing recording keeps
+   the authored duration and captions. Audio callbacks cannot advance the mission.
+4. **Transfer.** Define the exit pose, attachments, next objective, controls and allowed
+   skip destination. On skip, restore the authored state at the next unresolved player
+   action without simulating every frame. Verify live outcomes separately. Clear held
+   keys again, restore the correct lens and blend or cut to the first playable frame.
+5. **Leave.** On completion, interruption, reset or realm exit, cancel outstanding loads,
+   release scene resources and restore control, clocks, mix and NPC schedules. Reject late
+   callbacks. An unavailable essential rig or site returns to a safe checkpoint with a
+   retry option. Save only durable facts and a checkpoint, never a renderer snapshot.
+
+#### Authoring a scene
+
+Use versioned, serializable scene data with stable shot and cue IDs. Validate tracks
+against the cast, asset and site catalogues. Reject missing bones, conflicting owners,
+invalid durations and waits with no exit. Keep media and Three.js objects in presentation.
+Support a small set of track types, adding each with a working example.
+
+| Track             | Author controls                                                                                                                                                                           |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Camera and lens   | Cuts, blends, timed paths, actor or bone targets, field of view, focus pulls, exposure and shake. Support static reduced-motion framing.                                                  |
+| Performance       | Blocking, synchronized groups, blended action clips, head and eye targets, speech, expression and contact adjustments for hands or paws.                                                  |
+| Props and physics | Bone attachments, grip changes, release velocity, staged damage and transitions between authored motion and bounded physics.                                                              |
+| Environment       | Local weather, illumination, grading and timed effects. Restore baseline settings when the scene ends.                                                                                    |
+| Audio and text    | Positional effects, listener perspective, delayed reports, voices, intercom, score, silence, mixing, titles and subtitles. Extend the existing speech lifetime to include directed lines. |
+| Interaction       | Prompts, allowed input, timeout, retry, control changes and typed cues. The mission validates outcomes and owns settlement.                                                               |
+
+Resolve cameras relative to the location, moving deck, actor or celestial body. Let the
+active view drive render origin and visible-detail preparation without moving the pilot
+or changing collision queries. Prepare terrain, shaders, rigs and audio before a hard
+cut. Reset camera smoothing and temporal history on discontinuities. Bound preloading
+and retain shared resources through the handoff.
+
+**Travel boundary.** Ordinary contacts cannot interrupt an approach or jump. A mission
+can explicitly direct a travel sequence that it owns. Keep destination admission,
+world activation under full coverage and arrival readiness with the travel system.
+A skipped conversation cannot force a system change. Distinguish a staged failed
+departure from a successful journey.
+
+**Exit gate.** Compare normal, skipped, paused, muted, reduced-motion and reloaded
+runs at 30, 60 and 144 FPS. Require the same durable state for the same decisions.
+Test a missed prompt, a failed load, a distant camera cut, a moving deck, a held fire
+key and leaving the realm mid-shot. Check the first playable frame and restored sound.
+
+#### Dead Air · 2026-12-28
+
+[Run the rehearsal](../playtesting/README.md#dead-air) in Story & Missions.
+[Seven shots](../../src/engine/fleet/story/relayScene.ts) cut from a view more than
+a kilometre above Port Helios to the pilot and Socket in Arrivals. Socket carries a
+cell, pins it under a paw and reacts to a short. The player cuts power, the spent
+cell bounces away and Juniper answers over the PA. Everything renders from the
+current world. Socket's line uses timed captions while it lacks a published recording.
+
+| Acceptance check                                       | Result                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Clock and mission](../../tests/cinematic.test.ts)     | Simulated 30, 60 and 144 FPS. Watch, skip, pause, mute, reduced motion, reload and missed prompt with retry left the same pending question, with no acceptance or receipt. Tests also moved the deck frame and checked ordered cues, bounded prop motion, stale preparation and invalid data.    |
+| [Chromium replay](../../scripts/playtestDirection.mjs) | 1366×768 playback and 1060×660 reduced-motion skip. Checked audio playback, menu pause, blur, a held Space key, the rendered walking lens, release of the speaker, the same pilot and lease, and explicit acceptance at the next interaction. Aborted the Socket GLB, retried and left mid-shot. |
+| [Travel](../../tests/story.test.ts)                    | An optional Solara to Vesper crossing sampled the active job, held full coverage at commit and released direction after arrival readiness. An ordinary shot or skip cannot initiate a jump.                                                                                                      |
+
+[Socket](../verification/milestone-14/signal.png) ·
+[Breaker prompt](../verification/milestone-14/prompt.png) ·
+[Intercom](../verification/milestone-14/intercom.png)
+
+The browser checks used local headless Chromium with Metal. The frame-rate matrix
+exercises simulation input cadence and save equality. It makes no GPU frame-rate
+claim. The crossing test drove FlightSession with a readiness signal. The [authoring workspace and second scene](#145--mission-production) follow in 14.5. Mission 01 remains in 14.8.
 
 ### 14.5 — Mission production
 
-**Deliverable.** Turn the agreed story into playable missions. Verify each mission's entry,
-objectives, outcomes and recovery before building later missions that depend on it.
+**Deliverable.** Author, preview and ship a second disposable scenario using the same
+objective types without changing the interpreter. Provide a repeatable production
+checklist for every mission. The first campaign release has its own
+[implementation and acceptance plan](milestone-14.8.md).
 
 For every mission, deliver a definition, dialogue and subtitle sheet, shot list, audio cues,
 site validation, recovery table, automated success and failure cases, plus one continuous
@@ -352,6 +612,46 @@ Check collision and clearance for interactive props.
 **Exit gate.** Complete each supported path without developer actions. Confirm that skipping
 scenes or playing with audio muted preserves progress and that free flight resumes safely.
 
+#### Last Contact · 2026-12-28
+
+The [production checklist](../playtesting/mission-production.md) includes the
+recovery table, authored dialogue and shot timings. The [alternate schedule](../../src/engine/fleet/story/productions.ts)
+binds [five shots](../../src/engine/fleet/story/last-contact.json) to Socket at
+Port Helios. The pilot takes one tonne of mission cargo aboard and transmits the
+recovered position. Both choices pay 420 CR. Only the recipient fact changes.
+No encounter ships, permanent world edits or new objective type were needed.
+
+The [editor replay](../../scripts/playtestStudio.mjs) changed the lens, actor mark,
+line timing, velocity and revision. It captured a static shot, exported the draft,
+switched scenes and reopened the file. At tick 1233 the camera, lens, target and
+airborne cell agreed. An invalid station left the previous edit intact. The replay
+also checked the decoded waveform, audition, looping, half resolution, still framing,
+walking camera and a pre-existing lab save. [Full viewport](../verification/milestone-14/editor.png)
+and [compact comparison](../verification/milestone-14/compare.png) show different settings.
+
+[Continuous runs](../../scripts/playtestProduction.mjs) used local headless Chromium
+with Metal at 1366×768. Each run walked back via the gallery, boarded the original
+ship, departed via Tab, applied throttle, confirmed the recipient and accelerated
+again in free flight. The muted Peregrine run matched the watched run's receipt
+including transcript and facts. The Mule deliberately missed the four-second prompt
+and used R to retry. The [raw observations](../verification/milestone-14/production-runs.json)
+separate scene playback, travel, the flight check, dialogue UI and retry. Automation
+selects replies immediately. These intervals do not estimate human reading speed.
+The single walk is the longest leg. Both endings settle in flight without a second
+trip or a timer on travel.
+
+| Run                                | Scene incl. reaction |    Walk | Launch |  Drive | Dialogue UI |  Retry |
+| ---------------------------------- | -------------------: | ------: | -----: | -----: | ----------: | -----: |
+| Peregrine · watch · all ships      |              14.44 s | 41.04 s | 4.19 s | 1.24 s |      0.49 s |      — |
+| Mule · muted skip · rescue only    |               0.52 s | 41.30 s | 4.03 s | 0.91 s |      0.24 s | 4.07 s |
+| Peregrine · muted skip · all ships |               0.45 s | 40.10 s | 4.15 s | 0.89 s |      0.29 s |      — |
+
+[Mission tests](../../tests/story.test.ts) cover both outcomes, the wrong actor and
+pad, insufficient throttle or speed, early transmission, a closed terminal and
+duplicate submission. [Scene tests](../../tests/cinematic.test.ts) cover the cargo
+hull on reload, blocked ejection, invalid edits, looping and deterministic seeking.
+Mission 01 content, new locations and wider cast support remain separate work.
+
 ### 14.6 — Relationships and consequences
 
 **Deliverable.** Support lasting decisions that can affect later interactions and objectives.
@@ -364,6 +664,32 @@ scenes or playing with audio muted preserves progress and that free flight resum
 **Exit gate.** Compare saved careers with different outcomes. Complete unrelated contracts,
 rename the pilot, change ships and reload. Check that decisions persist and rewards stay unique.
 
+#### Calibration run · 2026-12-29
+
+In the [same lab career](../playtesting/README.md#story-and-missions-laboratory),
+the decision changes a later briefing and the departure required to transmit.
+Both endings pay 350 CR once. Neither changes faction reputation.
+
+| Saved decision                                                        | Contact response                                                 | Assisted target        |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------- |
+| [Open broadcast](../verification/milestone-14/public-consequence.png) | Pip uses the survey feed to prefill the recorder for Wind shear. | 5% throttle and 10 m/s |
+| [Station only](../verification/milestone-14/private-consequence.png)  | Socket shares a private uplink for Relay check.                  | 6% throttle and 12 m/s |
+
+The [browser replay](../../scripts/playtestStory.mjs) completed the two routes at
+1366×720 and 1060×720. After reload each journal showed only the earned consequence,
+the original transcript and a single payment. A separate walk-in run checked the
+ordinary Socket briefing and abandonment. Two additional Chromium checks used
+staged calibration receipts at the cast rehearsal starts. They opened both personal
+briefings in person and confirmed the assisted objectives after acceptance.
+
+[Career tests](../../tests/story.test.ts) settled 17 survey contracts per route
+with simulated visits, renamed the pilot, switched to a Mule and reloaded twice.
+Decisions, transcripts and access survived eviction from the 16-entry ledger
+and turnover of the 12-entry contract history. Tests also checked both flight
+thresholds, blocked replies, concealed contacts and a second beat offering an
+already earned entitlement. The trial stays in tab storage. Main and multiplayer
+have no campaign offers.
+
 ### 14.7 — Open-world activities
 
 **Deliverable.** Support optional offers outside the main story using the same mission rules.
@@ -375,6 +701,46 @@ Accepted activities use the authored job slot. Keep repeatable jobs available th
 
 **Exit gate.** Ignore, decline, accept, abandon and revisit optional offers. Verify uninterrupted
 travel, bounded radio traffic, fair restarts and no duplicate rewards or blocked story progress.
+
+#### Carrier noise · 2026-12-29
+
+[Carrier noise](../playtesting/README.md#carrier-noise) is a disposable solo
+activity. The [card](../../src/engine/fleet/story/activities.ts) defines the
+station, radio entry, flight sample, transmission and one-time payment. The
+compiler rejects a chapter that depends on its result. Repeatable work remains
+on the Contracts board.
+
+| Event                                                              | Result                                                                                                                                                                     |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fly manually within 30 km of Solara Orbital                        | After five clear seconds, Socket makes [one call](../verification/milestone-14/activity-signal.png). The nearest eligible station wins, with schedule order breaking ties. |
+| Ignore for 15 seconds or decline                                   | Flight continues. The job slot stays free. Review the signal in range without another hail.                                                                                |
+| Accept and abandon                                                 | No payment. The pilot can take a fresh sample on a new attempt.                                                                                                            |
+| Reach 18% throttle and 40 m/s in Solara, then confirm transmission | One [260 CR receipt](../verification/milestone-14/activity-receipt.png) and a replayable transcript.                                                                       |
+
+[Tests](../../tests/storyActivities.test.ts) at 30, 60 and 144 simulated FPS
+observed one unsolicited call. They also checked competing stations, final
+approach, active combat, maps, pauses, jump alignment, pending dialogue, job
+conflicts, invalid range, abandonment and duplicate settlement. A session
+allows at most one unsolicited call per minute. Saved discoveries prevent
+the same job from calling again on reload.
+
+The [activity replay](../../scripts/playStoryActivities.mjs) used local Chromium
+at 1060×720. It ignored the call, reviewed and declined, accepted and abandoned,
+then retried. It resumed the saved sample, transmitted and reloaded to verify
+the receipt. The same pilot then accepted Chart the relay, jumped to Vesper
+and claimed the ordinary contract. The story record stayed unchanged.
+In another browser run, the pilot plotted Solara Orbital while Socket was
+calling, landed in Hangar 1 and started Calibration run with no activity
+attempt or payment. The isolated two-player operations replay also completed
+the Daybreak contract and medical evacuation.
+
+The production build and 3,046 tests passed. Repository-wide lint still
+reports the same 18 formatting and import-order errors as the 14.6 baseline.
+The files changed for this phase passed scoped checks.
+
+All eight phases have laboratory examples. The release checklist below still
+covers broader campaign editing, offline Main playthroughs, profiling and
+first-time player observation. No campaign offer ships in Main yet.
 
 ## Story & Missions Laboratory
 
@@ -400,7 +766,25 @@ Build presets by replaying valid transitions or validated fixtures. Guard develo
 at the action boundary. Never ship a completion shortcut, mutation console or network fixture.
 Label fixture-assisted captures separately from continuous gameplay.
 
+### Cinematic Laboratory
+
+The [development workspace](../playtesting/mission-production.md#cinematic-laboratory)
+uses the live director's data format. [Last Contact](#last-contact--2026-12-28) verifies the editing round trip.
+
+- Open a shot in the live viewport, place a camera, capture its lens and target, position
+  actors and props, preview animation layers and compare framing with the reference board.
+- Edit, move and trim clips across synchronized tracks. Display markers, waveforms and
+  subtitle timing. Scrub, loop, step, audition audio and preview the gameplay handoff.
+  Rebuild physics from a known start when seeking. Suppress one-shot effects during
+  scrubbing and keep preview writes out of mission saves.
+- Validate and export versioned scene data, reopen it and reproduce the same key frames.
+  Report missing bindings, resource use, frame time and asset stalls per shot. Compare
+  lower graphics settings and reduced motion. Keep editor code out of the Main bundle.
+
 ## Release criteria
+
+- [ ] Pass [shared simulation integration](#shared-simulation-integration) and link the
+  paired mission and free-roam results. Laboratory phase completion alone cannot clear release.
 
 ### Automated and browser verification
 
@@ -416,11 +800,10 @@ Label fixture-assisted captures separately from continuous gameplay.
   `npm run assets:validate` and the relevant production asset benchmarks. Review regenerated
   manifests. Run [operations replays](../operations.md#verification-recipes) against a disposable
   server and database for crew, trade, freight, Daybreak and social compatibility.
-- [ ] Add a **new** `scripts/playtestStory.mjs` and `verify:story` npm entry using the existing
-  Playwright harness conventions. Document URL, output directory and suites for discovery,
-  choices, recovery, cinematics, campaign, activities and performance in the playtesting guide.
-  Use regular UI actions and keyboard input. Save screenshots, transcripts, objective traces
-  and timings without secrets. This command is planned and is unavailable today.
+- [ ] Extend the [foundation replay](../playtesting/README.md#story-and-missions-laboratory)
+  in `npm run verify:story` with discovery, cinematics, campaign, activities and performance
+  checks. Use regular UI actions and keyboard input. Save screenshots, transcripts, objective
+  traces and timings without secrets.
 - [ ] Cover the supported combinations of choices and mission order. Run continuous
   playthroughs for distinct outcomes in fresh offline Main browser contexts. Include
   mid-mission restarts, ship destruction, storage failure, occupied berths, jump cancellation,

@@ -1,7 +1,7 @@
 # Milestone 13.9 — NPC Voice & Dialogue Framework
 
 **Complete.** The [local voice lab](#local-voice-lab) follows [13.8](milestone-13.md#zero-gravity-practice) and precedes
-[14 · Story & Missions](milestone-14.md).
+[14 · Mission Framework & Real-Time Cinematics](milestone-14.md).
 
 **Goal.** Make a line easy to change. Rewrite a short reply from Pip, regenerate
 its audio and hear the new version in the hangar and over the radio. The interaction
