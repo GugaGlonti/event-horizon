@@ -679,6 +679,18 @@ through normal controls. Use `npm run test:integration` for real-socket assertio
 The test pilot selects **Vesper → Rime → Rime Survey** and presses **Enter**. The check waits
 for the ship to dock at the spaceport in the destination room.
 
+For the lighting comparison, run the following in separate terminals. This uses a
+temporary fleet database and a separate control pool in the same Test Realm.
+All three clients use the Hyperspace & Multiplayer Range. The replay turns the
+chase cameras toward the other ship, samples paint, lights and pose on both clients,
+then checks departure, transfer and docking. Keep WebGL readback out of timing runs.
+
+```sh
+SERVER_HOST=127.0.0.1 SERVER_PORT=43925 SERVER_TEST_REALMS=true SERVER_FLEET_DB="$(mktemp -d)/fleet.db" npm run server
+VITE_MULTIPLAYER_URL=ws://127.0.0.1:43925 npm run dev -- --host 127.0.0.1 --port 43923 --strictPort
+npm run verify:realms -- http://127.0.0.1:43923 lighting-network test-results/lighting-network
+```
+
 The autopilot browser check launches its own loopback QA authority. Start a development client
 for it.
 

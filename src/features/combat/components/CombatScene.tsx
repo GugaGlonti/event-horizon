@@ -12,7 +12,7 @@ import {
 import { capitalIds, isCapital } from '@/engine/combat/capital';
 import { COMBAT_ENTITY_LIMITS } from '@/engine/combat/config';
 import { leadTime } from '@/engine/combat/targeting';
-import { shipModel } from '@/engine/fleet/definitions';
+import { STARTER_MODEL, shipModel } from '@/engine/fleet/definitions';
 import type { ShipFit } from '@/engine/fleet/fleetTypes';
 import { sublightBoostFraction } from '@/engine/simulation/config';
 import { productionAsset } from '@/features/assets/assetCatalogue';
@@ -52,9 +52,15 @@ function EnemySlot({
   trail: EngineTrail;
 }) {
   const model = useRef<Group>(null);
-  const fitRef = useRef<ShipFit | undefined>(undefined);
-  const [fit, setFit] = useState<ShipFit>();
-  const entry = fit ? productionAsset(shipModel(fit.model).asset) : undefined;
+  // An unfitted guest flies the same starter hull as FlightWorld. Empty
+  // slots and NPCs must not acquire a production model.
+  type Appearance = ShipFit | 'starter' | undefined;
+  const published = useRef<Appearance>(undefined);
+  const [appearance, setAppearance] = useState<Appearance>();
+  const fit = appearance === 'starter' ? undefined : appearance;
+  const entry = appearance
+    ? productionAsset(shipModel(fit?.model ?? STARTER_MODEL).asset)
+    : undefined;
   const asset = useProductionAsset(entry);
   const production = asset.status === 'ready' ? asset.asset : undefined;
   const spacecraft = useMemo(
@@ -78,9 +84,10 @@ function EnemySlot({
     model.current.position.set(0, 0, 0);
     const id = slots[slot];
     const ship = id ? session.combat.simulation.ships.get(id) : undefined;
-    if (fitRef.current !== ship?.config.fit) {
-      fitRef.current = ship?.config.fit;
-      setFit(fitRef.current);
+    const next = ship?.config.fit ?? (ship?.team === 'player' ? 'starter' : undefined);
+    if (published.current !== next) {
+      published.current = next;
+      setAppearance(next);
     }
     if (ship && !isCapital(ship.id) && !session.exploration.jump.busy && !ship.health.destroyed) {
       session.presentShip(ship, scratch.position, scratch.orientation);

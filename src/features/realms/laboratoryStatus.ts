@@ -1,3 +1,4 @@
+import { STARTER_MODEL } from '@/engine/fleet/definitions';
 import { CHARACTER_LAB_ID, FLEET_LAB_ID } from '@/engine/realms/realmDirectory';
 import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
 import type { FlightSession } from '@/features/flight/FlightSession';
@@ -30,7 +31,7 @@ function status(session: FlightSession, inspection?: SurfaceInspection | null) {
     jumpPhase: jump.phase,
     position: [x, y, z] as const,
     speed: controller.speed,
-    model: combat.simulation.player.config.fit?.model ?? 'kestrel',
+    model: combat.simulation.player.config.fit?.model ?? STARTER_MODEL,
     camera: useFlightStore.getState().cameraMode,
     fieldOfView: session.labFlightFov,
     hull: combat.simulation.player.health.hull,
@@ -135,7 +136,7 @@ function status(session: FlightSession, inspection?: SurfaceInspection | null) {
         ? ships
             .filter((ship) => ship.team === 'player' && ship !== combat.simulation.player)
             .map(({ position, config }) => ({
-              model: config.fit?.model ?? 'kestrel',
+              model: config.fit?.model ?? STARTER_MODEL,
               position: [position.x, position.y, position.z],
             }))
         : [],

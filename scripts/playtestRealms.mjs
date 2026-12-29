@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import pip from '../src/engine/characters/dialogue/pip.json' with { type: 'json' };
-import { compareNetworkLighting, observeHullPrograms } from './compareNetworkLighting.mjs';
+import { compareNetworkLighting } from './compareNetworkLighting.mjs';
 import { engageDocking } from './engageDocking.mjs';
 import { playMainEndurance } from './mainRealmEndurance.mjs';
 import { measureExposure } from './measureExposure.mjs';
@@ -138,7 +138,6 @@ const loading = (page) => page.getByRole('region', { name: 'Realm loading' });
 
 async function openPage(settings = options) {
   const page = await browser.newPage(settings);
-  if (suite === 'lighting-network') await page.addInitScript(observeHullPrograms);
   page.setDefaultTimeout(20000);
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
