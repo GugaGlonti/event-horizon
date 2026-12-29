@@ -1,3 +1,10 @@
+import type { Scene, WebGLRenderer } from 'three';
+import type { RenderContext, RenderProfile } from './renderProfile';
+
+export function emptyRenderContext(): RenderContext {
+  return { id: 0, camera: '', system: '', pilot: '', pad: '', x: 0, y: 0, z: 0 };
+}
+
 type RenderEventKind =
   | 'terrain-request'
   | 'terrain-ready'
@@ -19,6 +26,8 @@ const events: RenderEvent[] = [];
 const LIMIT = 96;
 let subscribed: boolean | undefined;
 export const renderDiagnostics = {
+  context: emptyRenderContext(),
+  profile: null as RenderProfile | null,
   frame: {
     main: 0,
     shadow: 0,
@@ -69,9 +78,33 @@ export function setRenderTracing(enabled: boolean) {
 
 export function traceRendering(kind: RenderEventKind, resource: string) {
   if (!import.meta.env.DEV) return;
+  renderDiagnostics.profile?.event(`${kind}:${resource}`);
   subscribed ??=
     typeof location !== 'undefined' && new URLSearchParams(location.search).has('renderDebug');
   if (!subscribed) return;
   if (events.length === LIMIT) events.shift();
   events.push({ kind, resource, ms: performance.now() });
+}
+
+// Three clears info after its built-in shadow map, before drawing the world.
+// Capture just the delta for the tunnel's player light, excluding custom passes.
+export function trackPlayerShadow(
+  renderer: WebGLRenderer,
+  world: Scene,
+  counts: { calls: number; triangles: number },
+) {
+  const map = renderer.shadowMap;
+  const render = map.render;
+  map.render = function (lights, scene, camera) {
+    if (scene !== world) return render.call(this, lights, scene, camera);
+    const info = renderer.info.render;
+    const { calls, triangles } = info;
+    render.call(this, lights, scene, camera);
+    counts.calls = info.calls - calls;
+    counts.triangles = info.triangles - triangles;
+  };
+  return () => {
+    map.render = render;
+    counts.calls = counts.triangles = 0;
+  };
 }
