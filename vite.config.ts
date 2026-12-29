@@ -6,6 +6,7 @@ import { defineConfig } from 'vitest/config';
 const devPort = 43170;
 
 export default defineConfig(({ mode }) => ({
+  worker: { format: 'es' },
   plugins: [
     react(),
     tailwindcss(),

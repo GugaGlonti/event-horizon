@@ -12,6 +12,7 @@ import { areasFor } from '@/engine/realms/structureAreas';
 import { siteScenario, sites } from '@/engine/realms/structureSites';
 import { createSurfaceLight } from '@/engine/rendering/surfaceLighting';
 import { SYSTEMS } from '@/engine/world/systems';
+import { bakeStreetDetail, restoreStreetDetail } from '@/features/planets/rendering/streetDetail';
 import { streetFinish } from '@/features/planets/rendering/streetFinish';
 import { urbanGeometry } from '@/features/planets/rendering/urbanGeometry';
 
@@ -66,6 +67,31 @@ describe('Shared urban ground and architecture', () => {
               });
               expect(map.image.data?.length).toBe(256 * 256 * 4);
               expect(map.image.data?.some((v) => v > 0)).toBe(true);
+              const transfer: ArrayBuffer[] = [];
+              const worker = bakeStreetDetail(structuredClone(p), true, transfer);
+              const result = structuredClone(worker, { transfer });
+              expect(worker.mask.byteLength).toBe(0);
+              expect(result.mask.every((v, i) => v === map.image.data?.[i])).toBe(true);
+              const restored = restoreStreetDetail(result);
+              expect(restored).toHaveLength(meshes.length);
+              for (const [i, g] of restored.entries()) {
+                const expected = meshes[i];
+                if (!expected) throw Error('Missing reference batch');
+                expect(g.userData).toEqual(expected.userData);
+                expect(g.boundingSphere).toEqual(expected.boundingSphere);
+                expect(g.index?.array.constructor).toBe(expected.index?.array.constructor);
+                expect(g.index?.count).toBe(expected.index?.count);
+                expect(g.index?.array.every((v, k) => v === expected.index?.array[k])).toBe(true);
+                for (const key of Object.keys(expected.attributes)) {
+                  const attribute = g.getAttribute(key);
+                  const source = expected.getAttribute(key);
+                  expect(attribute.normalized).toBe(source.normalized);
+                  expect(attribute.array.constructor).toBe(source.array.constructor);
+                  expect(attribute.count).toBe(source.count);
+                  expect(attribute.array.every((v, k) => v === source.array[k])).toBe(true);
+                }
+                g.dispose();
+              }
               map.dispose();
             }
             for (const mesh of meshes) mesh.dispose();

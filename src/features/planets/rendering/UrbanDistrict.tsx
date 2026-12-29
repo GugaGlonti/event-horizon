@@ -10,9 +10,13 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { UrbanPlan } from '@/engine/planetary/urbanPlan';
+import { renderDiagnostics } from '@/engine/rendering/renderDiagnostics';
 import { focalPixels, projectedRadius } from '@/engine/rendering/renderLod';
 import { lightSurface } from '@/engine/rendering/surfaceLighting';
+import { useViewBatches } from '@/engine/rendering/useViewBatches';
 import type { GridLighting } from './CityLights';
+import type { PlanetGeneration } from './PlanetGeneration';
+import { restoreStreetDetail, type StreetDetail } from './streetDetail';
 import { streetFinish } from './streetFinish';
 import { urbanGeometry } from './urbanGeometry';
 import { reserveVisualBytes } from './visualBudget';
@@ -20,14 +24,51 @@ import { reserveVisualBytes } from './visualBudget';
 export function UrbanDistrict({
   plan,
   landmark,
+  generation,
   grid,
 }: {
   plan: UrbanPlan;
   landmark: boolean;
+  generation: PlanetGeneration;
   grid: GridLighting;
 }) {
   const ref = useRef<Group>(null);
   const [near, detail] = useState(false);
+  const [prepare, setPrepare] = useState(false);
+  const [resident, setResident] = useState<{
+    plan: UrbanPlan;
+    landmark: boolean;
+    data: StreetDetail;
+  } | null>(null);
+  useEffect(() => {
+    if (!prepare) {
+      setResident(null);
+      return;
+    }
+    let cancel: (() => void) | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const request = () => {
+      cancel = generation.request(
+        `street/${plan.id}/${plan.seed}/${plan.version}/${landmark}`,
+        2,
+        { kind: 'street', plan, landmark },
+        ({ result, ms }) => {
+          if (result.kind !== 'street') return;
+          if (import.meta.env.DEV)
+            renderDiagnostics.profile?.event(`street-ready:${plan.id}:${Math.round(ms)}`);
+          setResident({ plan, landmark, data: result.detail });
+        },
+        () => {
+          if (generation.failures < 4) retry = setTimeout(request, 500);
+        },
+      );
+    };
+    request();
+    return () => {
+      cancel?.();
+      clearTimeout(retry);
+    };
+  }, [plan, landmark, generation, prepare]);
   const pos = useMemo(() => new Vector3(), []);
   const [blockers] = useState<{ starCaster?: number; starProxy?: import('three').BufferGeometry }>(
     {},
@@ -111,11 +152,23 @@ export function UrbanDistrict({
     glass.onBeforeCompile = shell.onBeforeCompile;
     return [shell, light, glass, water] as const;
   }, [grid]);
-  const shapes = useMemo(() => urbanGeometry(plan, near, landmark), [plan, near, landmark]);
+  // Keep the coarse buffers for reversal. Only switch the material and mesh
+  // together, after the worker returns the exact lighting mask for this plan.
+  const coarse = useMemo(() => urbanGeometry(plan, false, landmark), [plan, landmark]);
+  const data = resident?.plan === plan && resident.landmark === landmark ? resident.data : null;
+  const fine = useMemo(() => data && restoreStreetDetail(data), [data]);
+  const shapes = near && fine ? fine : coarse;
+  const batches = useMemo(
+    () => Object.fromEntries(shapes.map((g, i) => [`${plan.id}/street/${i}`, g])),
+    [plan, shapes],
+  );
+  // Street furniture spans many blocks in one draw. Keep the bounds local
+  // to a few adjacent props without splitting the draw or its shadow proxy.
+  useViewBatches(ref, batches, 48);
   const firstSolid = shapes.find((g) => g.userData.urbanMaterial === 0);
   const sheen = useMemo(
-    () => (near ? streetFinish(plan, shapes, grid) : null),
-    [plan, near, shapes, grid],
+    () => (near && data ? streetFinish(plan, shapes, grid, data.mask) : null),
+    [plan, near, shapes, grid, data],
   );
   useEffect(() => () => sheen?.map.dispose(), [sheen]);
   const pavement = useMemo(() => {
@@ -126,12 +179,15 @@ export function UrbanDistrict({
     return p;
   }, [materials, sheen]);
   useEffect(() => () => pavement?.dispose(), [pavement]);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    if (import.meta.env.DEV) {
+      const triangles = shapes.reduce((n, g) => n + (g.index?.count ?? 0) / 3, 0);
+      renderDiagnostics.profile?.event(`street-mesh:${plan.id}:${triangles}`);
+    }
+    return () => {
       for (const g of shapes) g.dispose();
-    },
-    [shapes],
-  );
+    };
+  }, [plan, shapes]);
   useEffect(
     () => () => {
       for (const m of materials) m.dispose();
@@ -147,6 +203,9 @@ export function UrbanDistrict({
       Math.hypot(pos.x - x, pos.y - y, pos.z - z),
       focalPixels(size.height, camera.projectionMatrix.elements[5]),
     );
+    // Prefetch ahead of the existing 6/4 px crossing and bound residency
+    // on departure. Active terrain retains priority in the shared queue.
+    if (prepare ? pixels < 1.5 : pixels > 3) setPrepare(!prepare);
     if (near ? pixels < 4 : pixels > 6) detail(!near);
     const night = grid.night.value,
       power = grid.supply.value;

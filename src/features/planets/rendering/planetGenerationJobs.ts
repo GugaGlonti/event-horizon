@@ -4,9 +4,12 @@ import type { SettlementDefinition } from '@/engine/planetary/environmentTypes';
 import type { CanopyTile, SceneryInstance } from '@/engine/planetary/scenery';
 import type { SceneryCell, SceneryTile } from '@/engine/planetary/sceneryCells';
 import type { PatchMesh, TerrainPatch } from '@/engine/planetary/terrainLod';
+import type { UrbanPlan } from '@/engine/planetary/urbanPlan';
 import type { CelestialDefinition } from '@/engine/world/worldTypes';
 import type { RegionalLayer } from './regionalSurface';
+import type { StreetDetail } from './streetDetail';
 export type PlanetJob =
+  | { kind: 'street'; plan: UrbanPlan; landmark: boolean }
   | { kind: 'terrain'; body: CelestialDefinition; patch: TerrainPatch }
   | {
       kind: 'surface';
@@ -32,6 +35,7 @@ export type CityRenderLayout = Pick<CityLayout, 'buildings' | 'blocks' | 'roads'
   paving: ReturnType<typeof cityPaving>;
 };
 export type PlanetResult =
+  | { kind: 'street'; detail: StreetDetail }
   | { kind: 'terrain'; data: PatchMesh }
   | { kind: 'surface'; pixels: Uint8Array }
   | { kind: RegionalLayer; pixels: Uint8Array }

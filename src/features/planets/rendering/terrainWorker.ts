@@ -32,6 +32,23 @@ self.onmessage = (event: MessageEvent<PlanetWorkerRequest>) => {
   let result: PlanetResult;
   const transfer: ArrayBuffer[] = [];
   switch (job.kind) {
+    case 'street': {
+      // Keep the architecture and Three modules out of initial terrain startup.
+      // The slot stays occupied until the request has posted or failed.
+      import('./streetDetail')
+        .then(({ bakeStreetDetail }) => {
+          const detail = bakeStreetDetail(job.plan, job.landmark, transfer);
+          const result: PlanetResult = { kind: 'street', detail };
+          self.postMessage({ id, revision, result, ms: performance.now() - start }, { transfer });
+        })
+        .catch((error: unknown) => {
+          // Forward promise rejections to PlanetGeneration's worker error / retry path.
+          queueMicrotask(() => {
+            throw error;
+          });
+        });
+      return;
+    }
     case 'terrain': {
       const data = buildTerrainPatch(surface(job.body).definition, job.patch);
       transfer.push(

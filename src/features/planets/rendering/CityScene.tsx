@@ -890,7 +890,7 @@ function City({
       {structure && <primitive object={structure} dispose={null} />}
       {active && layout && urban && (
         <>
-          <UrbanDistrict plan={urban} landmark={loaded} grid={grid} />
+          <UrbanDistrict plan={urban} landmark={loaded} grid={grid} generation={generation} />
           <UrbanTransit city={city} session={session} />
         </>
       )}
