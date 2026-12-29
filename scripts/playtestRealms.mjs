@@ -897,7 +897,7 @@ try {
         await page.waitForFunction(() => window.eventHorizonLab.status().pilotAsset === 'ready');
       }
       await delay(1200);
-      const { geometries, textures } = (await from(page)).rendering;
+      const { geometries, textures, fixtures } = (await from(page)).rendering;
       const live = inspect && i === 0 ? await retainedCrew(client) : undefined;
       await leave(page);
       await enter(page, 'flight-range');
@@ -920,6 +920,7 @@ try {
         live,
         retained,
         cycle: i + 1,
+        programs: fixtures.programs,
         geometries,
         textures,
         workers: page.workers().length,

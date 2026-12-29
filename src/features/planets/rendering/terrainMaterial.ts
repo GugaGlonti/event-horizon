@@ -114,6 +114,7 @@ attribute vec3 aCoarse,aDirection;
 attribute vec4 aCover;
 attribute vec4 aClimate;
 attribute float aElevation,aEdgeLock,aWetness;
+uniform vec3 uPatchOrigins[4];
 uniform float uMorph,uRadius,uSeed,uClouds,uAerial;
 ${urbanIrradiance}
 uniform samplerCube uTerrainMap;
@@ -148,7 +149,12 @@ varying vec3 vTransmission;
 varying vec4 vSky;
 void main(){
   vec3 p=mix(aCoarse,position,max(uMorph,aEdgeLock));
-  vec4 world=modelMatrix*vec4(p,1.0);
+  mat4 patchModel=modelMatrix;
+  #ifdef WALKING_BANK
+  if (uInlay < .5)
+  #endif
+    patchModel[3].xyz=uPatchOrigins[gl_VertexID / PATCH_VERTICES];
+  vec4 world=patchModel*vec4(p,1.0);
   vPosition=world.xyz;vNormal=normalize(mat3(modelMatrix)*normal);
   vRadial=normalize(mat3(modelMatrix)*aDirection);vBody=aDirection*(uRadius+aElevation);
   #ifdef WALKING_BANK

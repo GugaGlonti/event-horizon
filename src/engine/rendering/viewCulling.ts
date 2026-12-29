@@ -306,6 +306,33 @@ function instances(
 }
 
 export class ViewCulling {
+  // Terrain ranges replace Three's per-mesh frustum test, including in
+  // reflected and reference views that bypass optional main-camera culling.
+  mergedTerrainDraws = 0;
+  readonly terrain = new Set<(frustum: Frustum) => Mesh | undefined>();
+  private hiddenCells: Mesh[] = [];
+  restoreTerrain() {
+    for (const mesh of this.hiddenCells) mesh.visible = true;
+    this.hiddenCells.length = 0;
+  }
+  prepareTerrain(camera: Camera) {
+    this.restoreTerrain();
+    this.mergedTerrainDraws = 0;
+    if (!this.terrain.size) return;
+    this.frustum.setFromProjectionMatrix(
+      this.clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      camera.coordinateSystem,
+      camera.reversedDepth,
+    );
+    for (const select of this.terrain) {
+      const hidden = select(this.frustum);
+      // Three uploads attributes even for an empty list of draw groups.
+      if (hidden) {
+        this.hiddenCells.push(hidden);
+        hidden.visible = false;
+      }
+    }
+  }
   readonly horizons = new Set<(camera: Camera, target: Sphere) => boolean>();
   private target = new Sphere();
   private entries = new Set<Batch>();

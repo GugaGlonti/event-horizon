@@ -186,6 +186,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     const overlay = import.meta.env.DEV && choice === 'explain' ? visibilityOverlay(view) : null;
     let applied = false;
     scene.onAfterRender = function (...args) {
+      view.restoreTerrain();
       if (applied && args[2] === camera && !args[0].getRenderTarget()) {
         view.restore();
         field.planetCover.update();
@@ -199,6 +200,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     scene.onBeforeRender = function (...args) {
       previous.apply(this, args);
       const [gl, , eye] = args;
+      view.prepareTerrain(eye);
       if (gl.getRenderTarget() || eye !== camera) return view.invalidate();
       const skip =
         session.exploration.jump.coverage >= 1
@@ -255,6 +257,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     };
     return () => {
       field.yieldToTerrain = null;
+      view.restoreTerrain();
       view.restore();
       view.invalidate();
       overlay?.dispose();
@@ -283,7 +286,9 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     // WebGLRenderer resets info on the main render after the weather and tunnel passes.
     const cloudDraw = Number(visualMetrics.cloudPixels > 0);
     const sceneDraws = state.gl.info.render.calls + cloudDraw + tunnelDraws.current.calls;
-    localShadows?.setSceneDraws(sceneDraws);
+    // Keep shadow admission tied to the same visible workload. Consolidating
+    // terrain calls removes no triangles and must not switch caster tiers.
+    localShadows?.setSceneDraws(sceneDraws + (field?.visibility.mergedTerrainDraws ?? 0));
     const frameCalls = sceneDraws + (localShadows?.stats.draws ?? 0) + playerShadow.current.calls;
     const frameTriangles =
       state.gl.info.render.triangles +

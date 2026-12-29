@@ -1,5 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import {
+  memo,
   type RefObject,
   useContext,
   useEffect,
@@ -13,6 +14,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   type CubeTexture,
+  type Frustum,
   type Group,
   Matrix4,
   type Mesh,
@@ -61,6 +63,7 @@ import { weatherBands } from './cloudPolicy';
 import type { PlanetGeneration } from './PlanetGeneration';
 import { surfacePatterns } from './regionalSurface';
 import { sampleStarlight, stellarUniforms } from './stellarLighting';
+import { type TerrainLeaf, terrainBatch, terrainCells } from './terrainBatch';
 import { beyondSeaHorizon, patchTangent } from './terrainHorizon';
 import {
   createTerrainDetail,
@@ -73,9 +76,7 @@ import { useTerrainBrush } from './useTerrainBrush';
 import { valleyMistUniforms } from './valleyMist';
 import { PLANET_VISUAL_BYTES, reserveVisualBytes, visualMetrics } from './visualBudget';
 
-interface CachedPatch {
-  patch: TerrainPatch;
-  geometry: BufferGeometry;
+interface CachedPatch extends TerrainLeaf {
   anchor: LogicalVector;
   positions: Float32Array<ArrayBuffer>;
   release: () => void;
@@ -86,35 +87,64 @@ interface CachedPatch {
 export const terrainMetrics = { patches: 0, cache: 0, generationMs: 0, maxGenerationMs: 0 };
 const MAX_CACHED_PATCHES = 384;
 
-function Patch({
-  entry,
+const TerrainCell = memo(function TerrainCell({
+  leaves,
   material,
   coverage,
   weight,
 }: {
-  entry: CachedPatch;
+  leaves: TerrainLeaf[];
   material: ShaderMaterial;
   coverage: TerrainCoverage;
   weight: RefObject<number>;
 }) {
+  const mesh = useRef<Mesh>(null);
+  const light = useContext(FlightLightingContext);
+  const [a, b, c, d] = leaves;
+  const batch = useMemo(
+    () => terrainBatch([a, b, c, d].filter((leaf) => leaf !== undefined)),
+    [a, b, c, d],
+  );
+  const materials = useMemo(() => [material], [material]);
+  useLayoutEffect(() => {
+    const node = mesh.current;
+    if (!light || !node) return;
+    const select = (frustum: Frustum) => {
+      if (!node.visible || !node.parent?.visible) return;
+      if (!batch.select(node.matrixWorld, frustum)) return node;
+      light.visibility.mergedTerrainDraws += batch.savings();
+    };
+    light.visibility.terrain.add(select);
+    return () => {
+      light.visibility.terrain.delete(select);
+      batch.geometry.dispose();
+    };
+  }, [batch, light]);
+  useLayoutEffect(() => {
+    batch.refresh();
+  });
   return (
     <mesh
+      ref={mesh}
       renderOrder={PLANET_SURFACE_ORDER}
-      position={entry.anchor.toArray()}
-      geometry={entry.geometry}
-      material={material}
+      geometry={batch.geometry}
+      frustumCulled={false}
+      material={materials}
       dispose={null}
       onBeforeRender={() => {
+        if (!a || !material.uniforms.uPatchOrigins) return;
+        material.uniforms.uPatchOrigins.value = batch.origins;
+        material.uniformsNeedUpdate = true;
         setTerrainDraw(
           material,
-          coverage.morph(entry.patch, performance.now()),
+          coverage.morph(a.patch, performance.now()),
           weight.current,
-          entry.patch.level,
+          a.patch.level,
         );
       }}
     />
   );
-}
+});
 
 /** Geometry is generated off-thread, cached with a hard cap, and atomically replaces its parent. */
 export function PlanetTerrain({
@@ -150,6 +180,7 @@ export function PlanetTerrain({
   const requestedAt = useRef(performance.now());
   const root = useRef<Group>(null);
   const [visible, setVisible] = useState<CachedPatch[]>([]);
+  const cells = useMemo(() => Array.from(terrainCells(visible)), [visible]);
   const displayed = useRef<ReadonlySet<string>>(new Set());
   useLayoutEffect(() => {
     displayed.current = new Set(visible.map(({ patch }) => patchKey(patch)));
@@ -174,6 +205,7 @@ export function PlanetTerrain({
   const field = useSyncExternalStore(session.fleet.subscribe, () =>
     session.visit?.outdoors?.body.id === body.id ? session.visit.outdoors : null,
   );
+  const width = (body.terrain?.patchResolution ?? 16) + 1;
   const material = useMemo(
     () =>
       new ShaderMaterial({
@@ -182,6 +214,7 @@ export function PlanetTerrain({
         // One active terrain program. Remove other archetypes' material work at compile time.
         defines: {
           ...(field ? { WALKING_BANK: 1 } : {}),
+          PATCH_VERTICES: width * (width + 4), // grid and four edge skirts
           TERRAIN_TYPE: surfacePatterns[body.surface.pattern].toFixed(1),
         },
         vertexShader: terrainVertex,
@@ -206,6 +239,7 @@ export function PlanetTerrain({
           uLandRelief: { value: body.terrain?.relief ?? 1 },
           uOceanRadius: { value: sea },
           uSeaLevel: { value: body.ocean?.level ?? -10000 },
+          uPatchOrigins: { value: [new Vector3(), new Vector3(), new Vector3(), new Vector3()] },
           uPatchDepth: { value: 0 },
           uTerrainWeight: { value: 1 },
           uEnvironmentDebug: {
@@ -248,6 +282,7 @@ export function PlanetTerrain({
       }),
     [
       body,
+      width,
       sea,
       field,
       viewerLight,
@@ -416,6 +451,8 @@ export function PlanetTerrain({
         patch,
         geometry,
         anchor,
+        center: new Vector3(anchor.x, anchor.y, anchor.z),
+        aboveHorizon: true,
         coarseTangent,
         positions: data.positions,
         release,
@@ -590,34 +627,34 @@ export function PlanetTerrain({
     const profile = import.meta.env.DEV ? renderDiagnostics.profile : null;
     const selectionStart = profile ? performance.now() : 0;
     group.visible = weight.current > 0;
-    for (const child of group.children) {
-      const geometry = (child as Mesh).geometry;
+    for (const child of visible) {
+      const geometry = child.geometry;
       const bounds = geometry.boundingSphere;
       const tangent: number | undefined = geometry.userData.tangent;
       if (sea) {
-        child.visible =
+        child.aboveHorizon =
           distance <= sea + 2 ||
           !bounds ||
           tangent === undefined ||
           (tangent > 0 &&
             !beyondSeaHorizon(
               eyeAxis,
-              child.position,
+              child.center,
               bounds.center,
               bounds.radius,
               tangent,
               innerHorizon,
               limb,
             ));
-        profile?.visibility(group.visible && child.visible);
+        profile?.visibility(group.visible && child.aboveHorizon);
         continue;
       }
       const bound = bounds?.radius ?? body.radius;
       const horizon =
         innerHorizon - Math.sqrt(Math.max(0, (surface + bound) ** 2 - inner ** 2)) * limb;
-      child.visible =
-        distance <= inner || scratch.localEye.dot(child.position) / distance + bound >= horizon;
-      profile?.visibility(group.visible && child.visible);
+      child.aboveHorizon =
+        distance <= inner || scratch.localEye.dot(child.center) / distance + bound >= horizon;
+      profile?.visibility(group.visible && child.aboveHorizon);
     }
     elapsed.current += dt;
     if (elapsed.current >= 0.15) {
@@ -722,10 +759,10 @@ export function PlanetTerrain({
   return (
     <group userData-profileGroup={import.meta.env.DEV && 'terrain'} ref={root}>
       {field && <BankSurface field={field} body={body} material={material} weight={weight} />}
-      {visible.map((entry) => (
-        <Patch
-          key={patchKey(entry.patch)}
-          entry={entry}
+      {cells.map(([key, leaves]) => (
+        <TerrainCell
+          key={key}
+          leaves={leaves}
           material={material}
           coverage={coverage}
           weight={weight}
