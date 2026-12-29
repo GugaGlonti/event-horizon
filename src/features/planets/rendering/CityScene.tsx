@@ -16,7 +16,7 @@ import {
   DataTexture,
   type Group,
   InstancedBufferAttribute,
-  type InstancedMesh,
+  InstancedMesh,
   Matrix4,
   type MeshStandardMaterial,
   PerspectiveCamera,
@@ -116,6 +116,7 @@ function BuildingBatch({
   const mesh = useRef<InstancedMesh>(null),
     material = useRef<MeshStandardMaterial>(null);
   const palette = ENVIRONMENT_ART[art];
+  const light = useContext(FlightLightingContext);
   const hangar = buildings[0]?.template === 'hangar';
   const site = geometry.hasAttribute('skin') ? urbanSite(city.id) : undefined;
   const observer = useContext(SurfaceInspectionContext);
@@ -186,7 +187,12 @@ function BuildingBatch({
     if (object.instanceColor) object.instanceColor.needsUpdate = true;
     object.count = buildings.length;
     object.computeBoundingSphere();
-  }, [buildings, city, palette, site]);
+    return light?.visibility.mount(
+      object,
+      `${city.id}/${buildings[0]?.template}/${representation}`,
+      district.texture,
+    );
+  }, [buildings, city, palette, site, light, representation, district]);
   useEffect(() => {
     const object = mesh.current,
       ownedMaterial = material.current;
@@ -554,6 +560,19 @@ function City({
         : null,
     [active, city, intact, inspectCity, surveyed, grid],
   );
+  useLayoutEffect(() => {
+    if (!structure || !viewer) return;
+    const remove: (() => void)[] = [];
+    for (const [i, node] of structure.children.entries()) {
+      if (!(node instanceof InstancedMesh)) continue;
+      const size = node.geometry.index?.count ?? node.geometry.getAttribute('position').count;
+      if (size * node.count >= 3 * 4096)
+        remove.push(viewer.visibility.mount(node, `${city.id}/construction/${i}`, 'placements'));
+    }
+    return () => {
+      for (const release of remove) release();
+    };
+  }, [structure, viewer, city]);
   useEffect(() => {
     if (!structure) return;
     const release = reserveVisualBytes(structure.userData.bytes ?? 0);

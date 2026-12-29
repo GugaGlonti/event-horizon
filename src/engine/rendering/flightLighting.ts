@@ -1,7 +1,9 @@
 import { createContext } from 'react';
 import { type MeshStandardMaterial, Vector2, Vector3, Vector4 } from 'three';
 import { FixtureField } from './fixtureLighting';
+import { PlanetCover } from './planetCover';
 import { createSurfaceLight, lightSurface } from './surfaceLighting';
+import { ViewCulling } from './viewCulling';
 
 /** One set per flight canvas. Values change in place without invalidating GLB batches. */
 export function createFlightLighting() {
@@ -9,6 +11,8 @@ export function createFlightLighting() {
   return {
     ...sample,
     fixtures: new FixtureField(sample),
+    visibility: new ViewCulling(),
+    planetCover: new PlanetCover(sample),
     bypassFixtures: { value: false },
     yieldToTerrain: null as null | ((root: boolean) => void),
     bypassShadows: { value: false },

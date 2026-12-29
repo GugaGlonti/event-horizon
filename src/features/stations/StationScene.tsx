@@ -201,6 +201,10 @@ function Station({ station, session }: { station: StationDefinition; session: Fl
       resources.markings?.geometry.dispose();
     };
   }, [station, resources, detail]);
+  useEffect(() => {
+    if (surface && hull.current && resources.boxes[0]?.role === 'hangar')
+      return viewer?.planetCover.mount(hull.current);
+  }, [resources, surface, viewer]);
   useFrame(({ camera, size }, dt) => {
     const object = group.current;
     if (!object || !(camera instanceof PerspectiveCamera)) return;

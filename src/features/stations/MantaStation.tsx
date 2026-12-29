@@ -1,9 +1,19 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
-import { BoxGeometry, DoubleSide, type InstancedMesh, Matrix4, type Mesh, Vector4 } from 'three';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  BoxGeometry,
+  DoubleSide,
+  type Group,
+  type InstancedMesh,
+  Matrix4,
+  type Mesh,
+  Vector4,
+} from 'three';
 import { surveyDeckY } from '@/engine/characters/deck';
 import { FixtureBank } from '@/engine/rendering/fixtureLighting';
+import { FlightLightingContext } from '@/engine/rendering/flightLighting';
 import { useFixtureBank } from '@/engine/rendering/useFixtureBank';
+import { useViewBatches } from '@/engine/rendering/useViewBatches';
 import { mantaBay, mantaPads } from '@/engine/stations/mantaHangar';
 import { discSegments, mantaPlatform } from '@/engine/stations/mantaPlatform';
 import { doorHalf } from '@/engine/stations/mantaPromenade';
@@ -13,7 +23,7 @@ import { doorPocket } from './elevatorDoor';
 import { stationElevatorFinish } from './elevatorFinish';
 import { mantaBayShadow, mantaInterior } from './mantaBay';
 import { counts, liftShadow, liftTransforms, type MovingPart, movingParts } from './mantaElevators';
-import { mantaHull, mantaLip } from './mantaHull';
+import { mantaHull, mantaLip, vaultAngle } from './mantaHull';
 import { bayPaint, galleryPaint, lipPaint, mantaPaint, thresholdPaint } from './mantaPaint';
 import { mantaPromenade } from './mantaPromenade';
 import { mantaSigns } from './mantaSigns';
@@ -82,6 +92,36 @@ export function MantaStation({ session }: { session: FlightSession }) {
     };
   }, [session]);
   useFixtureBank(bank, frame);
+  const viewer = useContext(FlightLightingContext);
+  useLayoutEffect(() => {
+    const deck = bank.solidDeck;
+    if (!viewer || !deck?.mesh) return;
+    const { radius, rear, throat } = mantaBay;
+    // The 256-sided liner lies within 7 mm of the cylinder. Inset a
+    // metre at the mezzanine openings and both ends of the barrel.
+    return viewer.planetCover.mountVault({
+      mesh: deck.mesh,
+      deck: deck.bounds,
+      lining: new Vector4(radius, radius * Math.cos(vaultAngle) + 1, rear + 1, throat - 1),
+    });
+  }, [bank, viewer]);
+  const root = useRef<Group>(null);
+  const viewBatches = useMemo(
+    () => ({
+      hull: parts.hull,
+      gallery: parts.gallery,
+      guide: parts.guide,
+      bay: parts.bay,
+      lamps: parts.lamps,
+      thresholds: parts.thresholds,
+      car: parts.car,
+      carLight: parts.carLight,
+      door: parts.door,
+      indicator: parts.indicator,
+    }),
+    [parts],
+  );
+  useViewBatches(root, viewBatches);
   const signs = useMemo(mantaSigns, []);
   useEffect(() => {
     const meshes = [...Object.values(parts), signs.geometry];
@@ -102,7 +142,7 @@ export function MantaStation({ session }: { session: FlightSession }) {
     };
   }, [parts, signs]);
   return (
-    <>
+    <group ref={root}>
       <mesh
         name="lab:ring"
         ref={frame}
@@ -254,6 +294,6 @@ export function MantaStation({ session }: { session: FlightSession }) {
           />
         </mesh>
       </group>
-    </>
+    </group>
   );
 }

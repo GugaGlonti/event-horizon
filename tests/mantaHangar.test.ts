@@ -16,7 +16,7 @@ import { portPose, stationPose, traceStation } from '@/engine/stations/stationGe
 import { SOLARA_STATION as mantaStation } from '@/engine/stations/stations';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { mantaInterior } from '@/features/stations/mantaBay';
-import { mantaHull, mantaLip } from '@/features/stations/mantaHull';
+import { mantaHull, mantaLip, radial, vaultAngle } from '@/features/stations/mantaHull';
 import { mantaPromenade } from '@/features/stations/mantaPromenade';
 
 const lab = resolveRealm('structure-lab', true);
@@ -208,6 +208,31 @@ it.each(mantaPads)(
   },
   15000,
 );
+
+it('backs the planet occluder with inward-facing triangles from both approaches', () => {
+  const { radius, rear, throat } = mantaBay;
+  const parts = mantaInterior();
+  const material = new MeshBasicMaterial();
+  const bay = new Mesh(parts.bay, material);
+  const limit = Math.acos((radius * Math.cos(vaultAngle) + 1) / radius);
+  const ray = new Raycaster();
+  try {
+    for (const sign of [-1, 1]) {
+      const eye = new ThreeVector(65 * sign, -42, sign * (throat + 1.99 * radius));
+      for (const z of [rear + 1, 0, throat - 1]) {
+        for (const angle of [-limit, -0.5, 0, 0.5, limit]) {
+          const direction = new ThreeVector(...radial(radius, angle, z)).sub(eye);
+          ray.far = direction.length() + 0.001;
+          ray.set(eye, direction.normalize());
+          expect(ray.intersectObject(bay).length).toBeGreaterThan(0);
+        }
+      }
+    }
+  } finally {
+    material.dispose();
+    for (const part of Object.values(parts)) part.dispose();
+  }
+});
 
 it('closes the gap between each curved side wall and its portal up to the gallery roof', () => {
   const parts = mantaPromenade();

@@ -17,6 +17,7 @@ import { FixtureBank } from '@/engine/rendering/fixtureLighting';
 import { focalPixels, projectedRadius } from '@/engine/rendering/renderLod';
 import { lightSurface } from '@/engine/rendering/surfaceLighting';
 import { useFixtureBank } from '@/engine/rendering/useFixtureBank';
+import { useViewBatches } from '@/engine/rendering/useViewBatches';
 import type { PelagosTerminal } from '@/engine/stations/pelagosTerminals';
 import { serviceDepth, serviceLocations, serviceWidth } from '@/engine/stations/portServices';
 import { suiteCeiling } from '@/features/characters/portParts';
@@ -193,6 +194,7 @@ export function TerminalScene({
   const root = useRef<Group>(null),
     gates = useRef<Group>(null);
   useFixtureBank(bank, root);
+  useViewBatches(root, batch);
   useEffect(() => {
     const meshes = [...Object.values(batch), signs.geometry];
     const bytes = meshes.reduce(

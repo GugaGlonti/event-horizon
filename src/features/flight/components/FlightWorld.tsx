@@ -61,6 +61,7 @@ import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { useRenderStatsStore } from '@/stores/renderStatsStore';
 import { useSceneStore } from '@/stores/sceneStore';
+import { visibilityOverlay } from '../visibilityOverlay';
 
 export function FlightWorld({ session, onReady }: { session: FlightSession; onReady: () => void }) {
   const firstFrame = useRef(false);
@@ -176,13 +177,29 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     const pass = localShadows;
     pass.configure(samples === 4 ? 3 : samples, reserveVisualBytes);
     const previous = scene.onBeforeRender;
+    const after = scene.onAfterRender;
+    const view = field.visibility;
+    const choice =
+      import.meta.env.DEV && session.developerTools
+        ? new URLSearchParams(location.search).get('viewCulling')
+        : null;
+    const overlay = import.meta.env.DEV && choice === 'explain' ? visibilityOverlay(view) : null;
+    let applied = false;
+    scene.onAfterRender = function (...args) {
+      if (applied && args[2] === camera && !args[0].getRenderTarget()) {
+        view.restore();
+        field.planetCover.update();
+        applied = false;
+      }
+      after.apply(this, args);
+    };
     // Three has propagated the current frame's matrices here, including moving doors
     // and inspection cameras. The dedicated depth scene never runs this hook.
     field.yieldToTerrain = (root) => pass.yieldToTerrain(reserveVisualBytes, root);
     scene.onBeforeRender = function (...args) {
       previous.apply(this, args);
       const [gl, , eye] = args;
-      if (gl.getRenderTarget() || eye !== camera) return;
+      if (gl.getRenderTarget() || eye !== camera) return view.invalidate();
       const skip =
         session.exploration.jump.coverage >= 1
           ? 'tunnel'
@@ -216,9 +233,32 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         Object.assign(renderDiagnostics.starShadow, pass.stats);
         renderDiagnostics.profile?.afterShadows();
       }
+      // Run only for the main camera, after all independent star casters.
+      if (
+        gl.getRenderTarget() ||
+        scene.overrideMaterial ||
+        choice === 'reference' ||
+        skip === 'tunnel' ||
+        !(eye instanceof PerspectiveCamera) ||
+        (overlay && !overlay.active())
+      ) {
+        field.planetCover.update();
+        return view.invalidate();
+      }
+      const profile = import.meta.env.DEV ? renderDiagnostics.profile : null;
+      const start = profile ? performance.now() : 0;
+      applied = true;
+      field.planetCover.update(eye);
+      view.begin(eye, field, gl.domElement.height);
+      profile?.culling(view.stats, performance.now() - start);
+      overlay?.publish();
     };
     return () => {
       field.yieldToTerrain = null;
+      view.restore();
+      view.invalidate();
+      overlay?.dispose();
+      scene.onAfterRender = after;
       scene.onBeforeRender = previous;
       field.fixtures.clear();
       pass.dispose();
