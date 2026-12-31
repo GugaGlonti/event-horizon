@@ -956,12 +956,15 @@ cooldowns. Selection survives pause and hyperspace; reset/respawn selects the de
 use the default gun. Reduced motion keeps the railgun coil stationary while retaining charge feedback
 and the tracer's fade.
 
-AI patrols, detects the player, pursues, leads its shots, attacks while aligned, breaks away at close
-range or when hit, retreats below 25% hull, avoids nearby obstacles, and returns home after
-disengaging. Decisions run every 0.15 s; ID-seeded aim error, aggression, preferred distance and
-steering response are configurable. The flight controller still bounds acceleration, speed and turns.
-Enemies use the same flight controller, collision solver, weapon and damage rules as the player. Strafe, brake and accelerate
-to spoil their aim. Destroyed enemies are removed immediately. Player destruction releases flight
+A fighter leads your path to catch you and aims its gun separately. A slow, straight
+run gives it time to settle behind you. Strafe or change speed to spoil the shot.
+A heavy hauler needs to start a break earlier than an agile interceptor. A fast
+crossing with room to spare can leave the opponent free to keep firing.
+Fighters react every 0.15 seconds, avoid nearby obstacles and retreat at 25% hull.
+To escape a patrol, open the range and keep going. Patrols leave room to brake
+before reaching 2.8 km from their posts.
+
+Destroyed enemies are removed immediately. Player destruction releases flight
 controls and frames the wreck for 2.3 seconds of visible playback. The **DESTROYED** screen then
 desaturates the wreck view and reveals **Respawn**. Reduced motion keeps the reveal static. Offline
 combat pauses on impact. Respawning at a safe arrival restores hull, shields and fuel with three

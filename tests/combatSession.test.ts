@@ -787,6 +787,7 @@ describe('system encounters and complete dogfights', () => {
   );
   it('can finish a moving five-ship dogfight using commands through the player controller', () => {
     const simulation = new CombatSimulation(PLAYER_SHIP, AI_CONFIG);
+    simulation.player.controller.setFlightMode('travel');
     const pilot = new ShipAi();
     for (let index = 0; index < 5; index++)
       simulation.spawn(
@@ -821,8 +822,6 @@ describe('system encounters and complete dogfights', () => {
         },
         dt,
       );
-      simulation.player.command.flight.strafe = Math.sin(simulation.time * 1.8);
-      simulation.player.command.flight.lift = Math.cos(simulation.time * 1.3) * 0.7;
       simulation.step(simulation.player.command, dt);
     }
     expect(simulation.player.health.destroyed).toBe(false);

@@ -41,8 +41,7 @@ function deploy(
         };
   if (sim.ships.size >= COMBAT_ENTITY_LIMITS.ships || !clear(sim, position, config.radius)) return;
   const ship = new CombatShip(id, enemy ? 'hostile' : 'player', config);
-  ship.controller.relocate(position, heading);
-  ship.controller.setFlightMode('combat');
+  ship.controller.relocate(position, heading, 0, isCapital(id) ? 'combat' : 'travel');
   ship.sync();
   ship.previous.copy(position);
   ship.previousOrientation.copy(heading);
@@ -289,18 +288,19 @@ export class FleetBattle {
     const anchor = sim.ships.get(wing ? id.slice(5) : raid(id) ? destroyer : carrier);
     if (!anchor || anchor.health.destroyed) {
       ship.command.fire = false;
+      ship.command.flight.guidedVelocity = ship.guidanceVelocity.set(0, 0, 0);
+      ship.targetId = null;
       return true;
     }
-    const retreat = ship.health.hull < ship.config.defense.hull * 0.25;
+    const retreat = ship.health.hull < ship.config.defense.hull * sim.aiConfig.retreatHull;
     const target = retreat ? undefined : objective(sim, ship, anchor);
-    ship.command.flight.guidedVelocity = undefined;
     ship.home.copy(anchor.position);
-    ship.targetId = target?.id ?? null;
     if (target) {
-      ship.controller.setFlightMode('combat');
-      this.ai.step(ship, target, sim.obstacles, sim.aiConfig, dt);
+      this.ai.step(ship, target, sim.obstacles, sim.aiConfig, dt, sim.ships);
     } else {
-      ship.controller.setFlightMode('travel');
+      ship.targetId = null;
+      ship.aiReaction = 0;
+      ship.aiState = retreat ? 'retreat' : 'patrol';
       ship.command.fire = false;
       const input = ship.command.flight;
       input.brake = false;
@@ -310,8 +310,8 @@ export class FleetBattle {
         .applyQuaternion(anchor.orientation)
         .add(anchor.position)
         .sub(ship.position);
-      ship.formationVelocity.copy(this.offset).multiplyScalar(0.7).add(anchor.velocity);
-      input.guidedVelocity = ship.formationVelocity;
+      ship.guidanceVelocity.copy(this.offset).multiplyScalar(0.7).add(anchor.velocity);
+      input.guidedVelocity = ship.guidanceVelocity;
       this.offset
         .set(0, 0, -1)
         .applyQuaternion(anchor.orientation)

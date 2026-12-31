@@ -131,7 +131,7 @@ export class CombatShip {
   wing: Career['wing'] = null;
   order: Career['order'] = 'escort';
   wingReady = 0;
-  readonly formationVelocity = new Vector3();
+  readonly guidanceVelocity = new Vector3();
   battleResult: 'strike' | 'lost' | 'won' | undefined;
 
   constructor(

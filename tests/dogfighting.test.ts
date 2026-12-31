@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { combatGuidance } from '@/engine/combat/combatGuidance';
 import { CombatShip } from '@/engine/combat/combatTypes';
-import { ENEMY_SHIP } from '@/engine/combat/config';
+import { AI_CONFIG, ENEMY_SHIP } from '@/engine/combat/config';
+import { ShipAi } from '@/engine/combat/ShipAi';
 import { WeaponSight } from '@/engine/combat/targeting';
 import { SHIP_MODELS, type ShipModelId } from '@/engine/fleet/definitions';
 import { createFleet } from '@/engine/fleet/fleetOperations';
@@ -192,6 +193,96 @@ describe('Combat speed guidance', () => {
     pilot.controller.flightLocked = false;
     pilot.controller.setFuel(0);
     expect(read()).toBeNull();
+  });
+});
+
+describe('Fighter decisions', () => {
+  const ai = new ShipAi();
+  function pair(fit: ShipFit = starter) {
+    const pilot = new CombatShip('pilot', 'hostile', deriveShip(fit), launch(fit, 0));
+    const target = new CombatShip('target', 'player', ENEMY_SHIP);
+    function react() {
+      pilot.aiReaction = 0;
+      ai.step(pilot, target, [], AI_CONFIG, dt);
+      return pilot.guidanceVelocity.length();
+    }
+    return { pilot, target, react };
+  }
+
+  it('leads a crossing intercept at the speed of its current fit and cargo', () => {
+    const { pilot, target, react } = pair();
+    target.position.set(0, 0, -1400);
+    target.velocity.set(60, 0, 0);
+    let previous = Infinity;
+    for (const fit of fits) {
+      pilot.configure(deriveShip(fit));
+      const speed = react();
+      expect(pilot.aiState).toBe('pursue');
+      expect(pilot.guidanceVelocity.x).toBeGreaterThan(0);
+      expect(speed).toBeLessThan(previous);
+      previous = speed;
+    }
+    const hull = deriveShip(starter);
+    pilot.configure({ ...hull, flight: { ...hull.flight, travelMaxSpeed: 70 } });
+    expect(react()).toBeCloseTo(70);
+    pilot.configure({ ...hull, sensorRange: 800 });
+    react();
+    expect(pilot.aiState).toBe('patrol');
+  });
+
+  it('breaks earlier in a hauler but lets a fast crossing pass clear', () => {
+    for (const fit of [tuned, factoryFit('mule')]) {
+      const { pilot, target, react } = pair(fit);
+      target.position.set(0, 0, -350);
+      target.velocity.set(0, 0, 300);
+      react();
+      expect(pilot.aiState).toBe(fit === tuned ? 'attack' : 'evade');
+      target.velocity.x = 250;
+      pilot.aiElapsed = AI_CONFIG.evadeDuration;
+      react();
+      expect(pilot.aiState).toBe('attack');
+    }
+  });
+
+  it('withholds fire beyond fitted reach, without an intercept or after target loss', () => {
+    const { pilot, target, react } = pair();
+    target.position.set(0, 0, -500);
+    const hull = pilot.config;
+    pilot.configure({ ...hull, laser: { ...hull.laser, range: 300 } });
+    react();
+    expect(pilot.command.fire).toBe(false);
+    pilot.configure(hull);
+    target.velocity.z = -hull.laser.speed * 2;
+    react();
+    expect(pilot.command.fire).toBe(false);
+    target.velocity.z = 0;
+    react();
+    expect(pilot.command.fire).toBe(true);
+    target.transferring = true;
+    ai.step(pilot, target, [], AI_CONFIG, dt);
+    expect(pilot.command.fire).toBe(false);
+  });
+
+  it('flies fitted intercepts in authoritative Main', () => {
+    function pursuit(id: ShipModelId) {
+      const world = new MultiplayerWorld('solara');
+      const { ship } = world.addPlayer('pilot', 'Pilot');
+      const origin = new Vector3(12_000_000, 10_000_000, 12_000_000);
+      ship.controller.relocate(origin, new Quaternion(), 0, 'travel');
+      ship.sync();
+      const fighter = world.simulation.spawn(
+        deriveShip(factoryFit(id)),
+        origin.clone().add(new Vector3(0, 0, -1300)),
+        new Quaternion(0, 1, 0, 0),
+      );
+      if (!fighter) throw Error('Missing fighter');
+      for (let i = 0; i < world.tickRate; i++) world.step();
+      expect(fighter.aiState).toBe('pursue');
+      expect(fighter.targetId).toBe(ship.id);
+      expect(fighter.velocity.z).toBeGreaterThan(0);
+      return fighter.guidanceVelocity.z;
+    }
+    expect(pursuit('swift')).toBeGreaterThan(pursuit('mule'));
   });
 });
 

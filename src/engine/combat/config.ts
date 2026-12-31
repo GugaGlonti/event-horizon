@@ -81,6 +81,19 @@ export const PRACTICE_TARGET: ShipConfig = {
   name: 'Practice drone',
   defense: { shields: 30, hull: 50, regeneration: 0, regenerationDelay: 6 },
 };
+// Speeds scale with the fitted turn speed. Distances are in metres and times in seconds.
+export const FIGHTER_TACTICS = {
+  pursuit: 2.8,
+  patrol: 0.55,
+  orbit: 0.35,
+  interceptSeconds: 2.5,
+  spacingSeconds: 1.6,
+  homeTolerance: 160,
+  separation: 80,
+  separationSeconds: 0.65,
+  matchVelocity: 0.8,
+} as const;
+
 export const AI_CONFIG: AiConfig = {
   detectionRange: 1800,
   disengageRange: 2800,

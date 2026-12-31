@@ -1,11 +1,14 @@
 import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { CombatSimulation } from '@/engine/combat/CombatSimulation';
+import { combatTurnSpeed } from '@/engine/combat/combatGuidance';
 import type { CombatShip, Obstacle, ShipConfig } from '@/engine/combat/combatTypes';
+import { FIGHTER_TACTICS } from '@/engine/combat/config';
 import { impactDamage, ShipHealth } from '@/engine/combat/damage';
 import { ShipAi } from '@/engine/combat/ShipAi';
 import { leadTime } from '@/engine/combat/targeting';
 import { collides, SphereSolver, sweepSphere } from '@/engine/physics/spheres';
+import { driveRate } from '@/engine/simulation/continuousDrive';
 import { FixedStepLoop } from '@/engine/simulation/FixedStepLoop';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
 import { AI_CONFIG, ENEMY_SHIP, PLAYER_SHIP, PRACTICE_TARGET } from '@/features/combat/config';
@@ -288,12 +291,15 @@ describe('AI commands and fixed-step replay', () => {
     ai.step(ship, simulation.player, [], AI_CONFIG, dt);
     expect(ship.aiState).toBe('retreat');
     expect(ship.command.fire).toBe(false);
-    expect(ship.command.flight.throttle).toBeGreaterThan(0);
+    expect(ship.command.flight.guidedVelocity).toBe(ship.guidanceVelocity);
+    expect(
+      ship.guidanceVelocity.dot(simulation.player.position.clone().sub(ship.position)),
+    ).toBeLessThan(0);
     simulation.damage(ship, 100);
     ai.step(ship, simulation.player, [], AI_CONFIG, dt);
     expect(ship.aiState).toBe('destroyed');
     expect(ship.command.fire).toBe(false);
-    expect(ship.command.flight.throttle).toBe(0);
+    expect(ship.command.flight.guidedVelocity).toBeUndefined();
   });
 
   it('uses seeded aim error and bounded acceleration/rotation through the shared flight controller', () => {
@@ -309,12 +315,14 @@ describe('AI commands and fixed-step replay', () => {
         expect(orientation.angleTo(ship.orientation)).toBeLessThanOrEqual(
           Math.hypot(...ENEMY_SHIP.flight.maxAngularSpeed) * dt + 1e-7,
         );
-        expect(ship.velocity.distanceTo(velocity)).toBeLessThanOrEqual(
-          (ENEMY_SHIP.flight.acceleration + ENEMY_SHIP.flight.lateralDamping * velocity.length()) *
-            dt +
-            1e-7,
+        const speed = velocity.length();
+        const limit = Math.max(
+          ship.controller.turnAcceleration(speed),
+          driveRate(speed, false) * ship.controller.accelerationScale,
+          driveRate(speed, true) * ship.controller.brakingScale,
         );
-        expect(ship.velocity.length()).toBeLessThanOrEqual(ENEMY_SHIP.flight.maxSpeed);
+        expect(ship.velocity.distanceTo(velocity)).toBeLessThanOrEqual(limit * dt + 1e-7);
+        expect(ship.velocity.length()).toBeLessThanOrEqual(ship.controller.travelMaxSpeed);
         commands.push([
           ship.command.flight.pitch,
           ship.command.flight.yaw,
@@ -392,7 +400,13 @@ describe('AI commands and fixed-step replay', () => {
       if (simulation.projectiles.length) fired = true;
       for (const ship of simulation.ships.values()) {
         expect(ship.position.toArray().every(Number.isFinite)).toBe(true);
-        if (ship.team === 'hostile') expect(ship.velocity.length()).toBeLessThanOrEqual(135.01);
+        if (ship.team === 'hostile') {
+          expect(ship.controller.transit).toBe(true);
+          expect(ship.velocity.length()).toBeLessThanOrEqual(ship.controller.travelMaxSpeed);
+          expect(ship.guidanceVelocity.length()).toBeLessThanOrEqual(
+            FIGHTER_TACTICS.pursuit * combatTurnSpeed(ship.controller) + 1e-7,
+          );
+        }
       }
     }
     expect(fired).toBe(true);

@@ -105,7 +105,7 @@ export class CombatSimulation {
     )
       return null;
     const ship = new CombatShip(id, 'hostile', config);
-    ship.controller.relocate(position, orientation);
+    ship.controller.relocate(position, orientation, 0, 'travel');
     ship.sync();
     ship.previous.copy(ship.position);
     ship.previousOrientation.copy(ship.orientation);
@@ -657,9 +657,14 @@ export class CombatSimulation {
             distance = next;
           }
         }
-        ship.targetId = distance < Infinity ? target.id : null;
-        this.ai.step(ship, target, this.obstacles, this.aiConfig, dt);
-        if (distance === Infinity) ship.command.fire = false;
+        this.ai.step(
+          ship,
+          distance < Infinity ? target : null,
+          this.obstacles,
+          this.aiConfig,
+          dt,
+          this.ships,
+        );
       } else if (!controlled && commands) {
         const next = commands.get(ship.id);
         if (next) {

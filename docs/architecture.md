@@ -834,15 +834,23 @@ coordinates. A constant-velocity intercept outside weapon range/lifetime or with
 solution suppresses the lead cue, including the linear-quadratic edge case. Both cameras only project
 these results and never choose a target or alter physics.
 
-`ShipAi` uses patrol, pursue, attack, evade, retreat, disengage and destroyed states. Decisions run
-on per-ship reaction timers while retained commands feed every fixed tick. Time and an ID-derived
-phase seed bounded aim error and weaving; no wall clock or global randomness is used. Reaction time,
-aim error, aggression, preferred engagement distance, steering response and critical hull threshold
-are shared combat configuration. AI predicts relative movement, steers in its local quaternion frame,
-avoids nearby spherical obstacles and fires only while aligned in attack. Critical hull triggers
-retreat without firing. Disengagement returns home before reacquiring. FlightController still owns
-actual acceleration, speed, inertia and turning constraints. This is steering, not pathfinding or
-strategic planning.
+The sight, fighter AI and primary aim assist share `projectileLead`. Use the selected
+weapon’s speed, range, lifetime and inherited velocity. Calculate muzzle offsets for
+actual shots. The MultiplayerSession reticle tracks the visible interpolated hull,
+while its sight estimates the target at the locally predicted input tick from the
+latest authoritative pose. Cap this projection at 150 ms and hide stale solutions.
+The server owns hits and damage. Reconciliation only replays flight.
+
+`ShipAi` chooses patrol, pursue, attack, evade, retreat and disengage on each
+fighter’s reaction timer. The ship retains its own world-space velocity command between
+decisions. Both patrols and Daybreak fighters use the continuous drive. The shared
+controller integrates acceleration, braking and orientation every fixed tick.
+The planner derives pursuit speed from the fighter’s own `combatTurnSpeed` and drive
+limit, constrains side and reverse orders, and budgets stopping distance with `routeStop`.
+The ship intercept and weapon lead are separate. A projected close pass and fitted
+lateral acceleration determine when to break. Nearby allies steer apart on predicted
+close approaches. Stable ship IDs seed the pass direction and aim error. The fleet
+still owns target assignments, formation, section damage and capital ship commands.
 
 In offline mode, Escape pauses the shared clock. Focus loss only pauses it when the pilot opts in.
 Maps clear fire and flight input

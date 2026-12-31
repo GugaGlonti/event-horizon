@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ENEMY_SHIP } from '@/engine/combat/config';
+import { WeaponSight } from '@/engine/combat/targeting';
 import { createFleet } from '@/engine/fleet/fleetOperations';
 import { nearbyActivity } from '@/engine/fleet/story/activities';
 import { discoverySchedule } from '@/engine/fleet/story/labSchedule';
@@ -15,6 +17,7 @@ import { compileSchedule } from '@/engine/fleet/story/schedule';
 import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { SYSTEMS } from '@/engine/world/systems';
 import { FlightSession } from '@/features/flight/FlightSession';
+import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 
@@ -250,7 +253,34 @@ describe('nonblocking radio activity', () => {
           samples.push([...state.velocity, ...state.orientation]);
         }
         expect(s.controller.speed).toBeGreaterThan(50);
-        return samples;
+        const { simulation } = s.combat;
+        const { player } = simulation;
+        const position = player.position
+          .clone()
+          .addScaledVector(player.velocity, 300 / player.velocity.length());
+        const contact = simulation.spawn(
+          ENEMY_SHIP,
+          position,
+          player.orientation,
+          false,
+          'pursuer',
+        );
+        if (!contact) throw Error('Missing contact');
+        simulation.targetId = contact.id;
+        s.combat.publish();
+        const lock = useCombatStore.getState().readout.target;
+        expect(lock?.turnBand).toBeTruthy();
+        expect(lock?.closingSpeed).toBeCloseTo(s.controller.speed);
+        s.advance(0.1);
+        expect(contact.aiState).toBe('evade');
+        const sight = new WeaponSight();
+        expect(sight.solve(player, contact)).toBe(true);
+        samples.push(sight.point.toArray());
+        samples.push([
+          ...contact.guidanceVelocity.toArray(),
+          ...contact.controller.snapshot().velocity,
+        ]);
+        return { samples, band: lock?.turnBand, rate: lock?.closingSpeed };
       } finally {
         detach();
       }
