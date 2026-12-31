@@ -188,7 +188,7 @@ through the glass gallery to the terminal.
   Spend your earnings on a new hull or equipment in the [shipyard](docs/milestones/milestone-9.md).
 - **Defend Daybreak.** Recruit a wing pilot and take the escort contract. The
   [mission walkthrough](docs/operations.md#a-flight-to-try) covers the fleet call, the
-  fight against Halberd and the recovery deck.
+  fight against Halberd and the medical evacuation contract.
 
 ## Multiplayer
 

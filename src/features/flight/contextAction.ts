@@ -1,4 +1,3 @@
-import { carrier } from '@/engine/combat/capital';
 import type { AutopilotRequest } from '@/engine/navigation/Autopilot';
 import type { LandingPhase } from '@/engine/planetary/planetTypes';
 import type { FlightMode } from '@/engine/simulation/flightTypes';
@@ -74,15 +73,6 @@ export function suggestContextAction(
 ): FlightPromptAction | null {
   const procedure = suggestLandingAction(context);
   if (procedure) return procedure;
-  if (
-    context.pad.stationId === carrier &&
-    context.pad.ports.some((p) => !p.occupant && p.approachDistance < DOCKING_CONFIG.requestRange)
-  )
-    return {
-      kind: 'ship',
-      label: 'Land on Daybreak',
-      action: { kind: 'request-pad', stationId: carrier },
-    };
   if (context.mode === 'combat') {
     const target = context.combatTarget;
     return target

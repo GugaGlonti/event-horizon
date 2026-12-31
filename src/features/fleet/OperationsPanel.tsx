@@ -1,6 +1,5 @@
 import { lazy, useState, useSyncExternalStore } from 'react';
 import { InstrumentButton as Button } from '@/components/ui/InstrumentButton';
-import { carrier } from '@/engine/combat/capital';
 import {
   affiliations,
   board,
@@ -23,7 +22,6 @@ import { useRadio } from '@/stores/radioStore';
 import { Insignia } from './Insignia';
 import { type Mood, moods, Portrait, PortraitName } from './Portrait';
 import { RadioPanel } from './RadioPanel';
-import { ServiceDesk } from './ServiceDesk';
 
 const OfflineFitting = lazy(async () => ({
   default: (await import('@/features/characters/OfflineFitting')).OfflineFitting,
@@ -183,7 +181,7 @@ function Contracts({ session, profile }: Props) {
   const [selected, select] = useState(active?.job ?? 'defense');
   const job = board[selected],
     npc = roster[job.provider];
-  const system = session.fleetContext.systemId ?? 'solara';
+  const { dock, inFlight, systemId: system = 'solara' } = session.fleetContext;
   const travel = selected === 'survey' || selected === 'courier' || selected === 'rescue';
   const goal =
     active?.job === selected
@@ -191,15 +189,13 @@ function Contracts({ session, profile }: Props) {
       : travel && selected !== 'rescue'
         ? destination(system)
         : system;
-  const dock = session.fleetContext.dock;
-  const berth = dock?.site.stationId;
   const delivery =
     active && active.progress >= board[active.job].goal
       ? deliveryRequirement(profile, dock)
       : undefined;
   const unavailable = travel && !session.exploration.systems.some((s) => s.id === goal);
-  const requiresPickup = selected === 'rescue' && (berth !== carrier || c.evacuation !== system);
-  const requiresPort = selected === 'courier' && (!berth || berth === carrier);
+  const requiresPickup = selected === 'rescue' && (!inFlight || c.evacuation !== system);
+  const requiresPort = selected === 'courier' && !dock;
   const storyJob = session.fleet.story?.active;
   const locked =
     !!storyJob || requiresPickup || requiresPort || (selected === 'assault' && !c.victories);
@@ -246,9 +242,11 @@ function Contracts({ session, profile }: Props) {
         <p className="text-sm">{job.brief}</p>
         {selected === 'rescue' && !active && (
           <p>
-            {c.evacuation === system
-              ? 'Assignment available aboard Daybreak.'
-              : 'First earn a fleet victory here.'}
+            {c.evacuation !== system
+              ? 'First earn a fleet victory here.'
+              : inFlight
+                ? 'Medical pod ready for transfer.'
+                : 'Return to flight to receive the medical pod.'}
           </p>
         )}
         {selected === 'defense' || selected === 'assault' ? (
@@ -279,7 +277,7 @@ function Contracts({ session, profile }: Props) {
             {storyJob && (
               <p className="text-instrument">Finish or abandon the active job in Story first.</p>
             )}
-            {requiresPort && <p>Land at a permanent port to collect vaccines.</p>}
+            {requiresPort && <p>Land at a port to collect vaccines.</p>}
             <Button
               primary
               disabled={locked}
@@ -306,59 +304,6 @@ function Exchange({ session, profile }: Props) {
     fit = fitFor(profile, ship),
     dock = session.fleetContext.dock;
   const [units, setUnits] = useState(1);
-  if (dock?.site.stationId === carrier) {
-    const medic = c.evacuation === dock.site.systemId;
-    const pending = session.fleet.getSnapshot().pending;
-    return (
-      <div className={grid}>
-        <div className="space-y-4">
-          <h3 className={heading}>CV 01 · Daybreak / Flight deck</h3>
-          <div className={row}>
-            <Portrait face="socket" mode="idle" size={88} />
-            <div>
-              <p className={heading}>Socket / Engineering</p>
-              <p>
-                {ship.name} · {Math.round(ship.hull * 100)}% hull
-              </p>
-              <p>
-                {Math.round(ship.fuel * 100)}% fuel · {ship.missiles} missiles
-              </p>
-            </div>
-          </div>
-          <ServiceDesk session={session} profile={profile} disabled={pending} />
-          <p>Trade and ship storage resume at permanent ports.</p>
-        </div>
-        <div className="space-y-4">
-          <h3 className={heading}>Medical bay / {medic ? 'Evacuation priority' : 'Standby'}</h3>
-          <div className="flex gap-4 items-center">
-            <Portrait face="patch" mode="talk" mood={medic ? 'stressed' : 'neutral'} size={112} />
-            <div>
-              <p className={heading}>Patch / Flight medic</p>
-              <p className="mt-2 text-sm">
-                {medic
-                  ? 'I have a pilot in stasis. Can you spare a tonne of hold space and get them to a permanent port in this system?'
-                  : c.contract?.job === 'rescue'
-                    ? 'Pod secure. Bring them home.'
-                    : 'No evacuation assigned to this flight.'}
-              </p>
-            </div>
-          </div>
-          {medic &&
-            (c.contract ? (
-              <p>Close your current assignment in Contracts first.</p>
-            ) : (
-              <Button
-                primary
-                disabled={pending}
-                onClick={() => session.fleetCommand({ kind: 'contract', job: 'rescue' })}
-              >
-                Take medical pod · {board.rescue.reward} CR
-              </Button>
-            ))}
-        </div>
-      </div>
-    );
-  }
   const trade = dock?.trade ?? 'orbital';
   const market = quote(trade, 'ore', c).market;
   const faction = factions[market.faction];
@@ -460,8 +405,8 @@ function TaskForce({ session, profile }: Props) {
         </p>
         <p>
           Launch beyond station and atmosphere limits with no hostiles nearby. Aim at Halberd, press
-          N to lock and hold Space to fire. After victory, Tab requests landing clearance. Depart
-          800 m before calling another force.
+          N to lock and hold Space to fire. After victory, claim your reward in Contracts. Move at
+          least 800 m from Daybreak before calling another force.
         </p>
         <label className="block">
           Enemy screen · {count} fighters

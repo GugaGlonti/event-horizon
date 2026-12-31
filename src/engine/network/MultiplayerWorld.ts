@@ -2,7 +2,6 @@ import type { WalkingInput } from '@/engine/characters/CharacterController';
 import { ServiceShutter } from '@/engine/characters/publicWing';
 import type { SuitId } from '@/engine/characters/surfacePilot';
 import { CombatSimulation } from '@/engine/combat/CombatSimulation';
-import { carrier } from '@/engine/combat/capital';
 import { CombatShip, type ShipCommand } from '@/engine/combat/combatTypes';
 import {
   AI_CONFIG,
@@ -586,7 +585,6 @@ export class MultiplayerWorld {
     const nearby = (position: Vector3) =>
       position.distanceToSquared(pilot.ship.position) <= relevance ** 2;
     const autopilot = pilot.autopilot.readout;
-    const recovery = this.simulation.stations?.facility(carrier);
     const ports = this.system.definition.stations ?? [];
     const gateClocks = orbitalTraffic && this.simulation.stations?.traffic.snapshot();
     return {
@@ -608,7 +606,7 @@ export class MultiplayerWorld {
       tickMs: 0,
       overruns: 0,
       roster: [...this.simulation.ships.keys()],
-      ports: (recovery ? [...ports, recovery] : ports).flatMap((station) =>
+      ports: ports.flatMap((station) =>
         station.ports.map((port) => ({
           stationId: station.id,
           portId: port.id,

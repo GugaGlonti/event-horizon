@@ -24,17 +24,16 @@ The controls below use a desktop browser. Open **Esc → Operations**. Game time
    After the exit, double-tap **S** to brake to a stop. In clear space use
    **Task force → Answer fleet call**. Choose 2–7 enemy fighters before calling.
    A system supports one battle. Existing hostiles, nearby facilities, atmosphere,
-   the entity cap or a leased recovery deck can prevent launch.
+   the entity cap or a nearby surviving flagship can prevent launch.
 5. Aim at Halberd, press **N** and fire with **Space**. Stay within 3 km of the initial
    carrier position. A successful defense requires participation and damage to a
    hostile. A spectator gets no victory. The fight ends on capital loss or after 110 seconds.
-   After victory, let Daybreak brake, then use Tab near it for one of two external decks.
-   Use Contracts to claim the reward. A surviving contributor can then take **Lifeboat run**
-   from Patch in Exchange. Leave the carrier and
-   deliver the patient at a permanent port in the same system.
+   After victory, claim the reward in **Contracts**. While still in flight, choose
+   **Lifeboat run** to receive a wounded pilot from Patch. Leave one tonne of cargo space
+   for the pod. Land at any port in that system and claim the delivery reward.
 6. Refit, replenish consumables or trade. A ship loss removes its freight and fails the
    active job. Insurance and the existing starter recovery remain available. Unload before
-   switching hulls. A temporary carrier cannot warehouse ships or sell commodities.
+   switching hulls.
 
 ### Contracts
 
@@ -45,13 +44,13 @@ markup by one percentage point up to nine. Choosing an affiliation does not gran
 
 | Job               | Sponsor           | Condition                                                                        |    CR |
 | ----------------- | ----------------- | -------------------------------------------------------------------------------- | ----: |
-| Cold chain        | Pip / Accord      | Load a sealed tonne, jump and deliver at a permanent port in the marked system   | 1,800 |
+| Cold chain        | Pip / Accord      | Load a sealed tonne, jump and deliver at a port in the marked system             | 1,800 |
 | Chart the relay   | Juniper / Survey  | Reach the marked system by hyperspace and claim from flight                      |   900 |
 | Clear the lane    | Latch / Accord    | Two attributed patrol or raid kills, excluding practice ships                    | 1,400 |
 | Reclaim the wreck | Crowbar / Foundry | A fresh kill recovers one tonne of ore if it fits. Surrender one tonne at a port |   850 |
 | Daybreak escort   | Voss / Accord     | Survive and contribute to a fleet victory                                        | 2,600 |
 | Cut the spear     | Sable / Foundry   | Requires a prior win and the killing blow on Halberd during a victory            | 3,200 |
-| Lifeboat run      | Patch / Survey    | One recovery assignment per victory, from carrier to permanent port              | 1,300 |
+| Lifeboat run      | Patch / Survey    | Accept in flight after victory and deliver one pod to a local port               | 1,300 |
 
 The solo realm [Story & Missions](playtesting/README.md#carrier-noise) also offers
 one-time work by radio. Accepting **Carrier noise** occupies the same job slot
@@ -98,7 +97,7 @@ one message per second. The last 40 lines are local to the live session.
   events, destination admission and actual berths feed progress. Loaded freight pins direct
   admission to its current system. Server-issued travel moves the freight with its owner.
 - Squadron mutations have their own revisions and rank checks. Presence, chat, input,
-  encounter state, projectiles and temporary decks are transient. SQLite supports one
+  encounter state and projectiles are transient. SQLite supports one
   authority process here. Independent servers do not synchronize their live directories.
 - Offline Main is browser-local and editable by its owner. No offline credits or inventory
   upload to multiplayer. Test fleets are disposable and use a separate loopback store.
@@ -205,7 +204,7 @@ about 42 seconds in, so that interval includes quieter flight. Frame samples in 
 use browser animation timestamps. They are distinct from the Arena's renderer telemetry.
 
 The final Pelagos runs used both revised hulls at 1920 × 1080 CSS and emulated scale 1.5.
-The escort replay took screenshots while fighting, won, recovered, claimed and undocked.
+The escort replay captured the fight, victory and reward claim.
 The stress replay withheld player fire and reached ten hostiles. Daybreak fell between
 the 44 and 47 second samples. Both windows include flight after combat. Draw and triangle
 peaks are sampled every 2.2 seconds. Neither run logged browser errors.
@@ -284,30 +283,27 @@ connected. This does not measure two human pilots independently maneuvering in c
   check uses the 140 CR base price, 70% export factor and 9% spread rounded up.
 - In Main, Argo docked at Solara Orbital, bought a logic core for 451 CR, sold it back for
   379, recruited Crosswind, issued intercept, accepted the escort contract and undocked.
-  The same flight jumped to Vesper, engaged Halberd, recovered on Daybreak and claimed
+  The same flight jumped to Vesper, engaged Halberd and claimed
   2,600 CR. Reload retained the active wing, discovery, victory and 14,378 CR balance.
   A separate survey flight ended with 13,400 CR and a Survey reputation point.
 - The Main freight flight carried one tonne of logic cores alongside sealed freight.
-  At Vesper the pilot saw the permanent port requirement with the claim button disabled.
+  At Vesper the pilot saw the destination port requirement with the claim button disabled.
   Autopilot flew the roughly 500 km approach to Vesper Outpost. Earlier attempts hit
   the replay's 125 second limit during normal cruise. The replay now allows six minutes
   for docking. The 451 CR purchase sold for 787 CR and the delivery paid 1,800 CR.
   Reload preserved the 14,636 CR balance and cleared freight assignment.
 - Online, Vega invited Argo, approved a promotion, shared a rally and sent squad radio.
-  Argo fought, docked, claimed the defense reward, collected a pod from Patch, undocked,
+  Argo fought, claimed the defense reward, collected a pod from Patch
   and used autopilot to Solara Orbital. Two paid jobs and 17,020 CR were confirmed in SQLite.
   The integration replay checked persistence through server restart, a real travel permit,
   same-ID reward replay and simultaneous observation of both capital ships.
-  A shared simulation test staged the anchored carrier, captured two pilots on distinct
-  decks, rejected a third request and confirmed one departure preserved the other lease.
-- Fixed issues found during verification. The carrier now anchors after a bounded
-  braking window even when orbital gravity prevents it from stopping. Target cycling and direct traces exclude
+- Fixed issues found during verification. Target cycling and direct traces exclude
   squadmates. A neutral launch after leaving Combat treats sub-1 m/s residual drift as
   stopped while respecting a deliberate slow approach. The server publishes a private
   profile on berth changes so the rescue claim updates immediately. Radio errors no longer
-  release a pending purchase. Courier jobs now require a permanent destination berth.
-  The claim button and authority use the same physical delivery rules, with a regression
-  check against claiming at a temporary carrier. The real server also rejected a reused squad tag in the
+  release a pending purchase. Courier jobs now require a destination berth.
+  The claim button and authority use the same physical delivery rules.
+  The real server also rejected a reused squad tag in the
   repeated local run. Replay tags now use a larger namespace.
 - The Asset Library loaded both final models at close, medium and distant LOD,
   exercised Studio and Ember light, then returned to Main and switched cameras. No browser
@@ -324,11 +320,11 @@ connected. This does not measure two human pilots independently maneuvering in c
 
 - Operations uses the supplied portrait library, original vector insignia and UI animation.
   [Milestone 13](milestones/milestone-13.md#stage-9-review) adds animated dogs and walking
-  at selected solo P-8 berths. Carrier crew counts remain descriptive. The carrier provides
-  interactive engineering and medical services. Pilots cannot fly the capital ships.
+  at selected solo P-8 berths. Carrier crew counts remain descriptive.
+  Pilots cannot fly the capital ships.
 - Two hull classes and one bounded encounter. Firing uses the existing combat effect and
   audio paths. There is no independent cinematic camera, articulated gun tracking, separate
-  lock per subsystem, persistent wreck field, mobile carrier docking or fully simulated
+  lock per subsystem, persistent wreck field or fully simulated
   strategic war. The next modeling work should reconcile hull collisions with the authored
   compound bounds and aim animated batteries from their validated sockets.
 - Factions sponsor jobs and shape market prices. There is no territorial simulation,

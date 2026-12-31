@@ -185,9 +185,7 @@ export class CombatSession {
       this.simulation.player.health.destroyed ||
       [...this.simulation.ships.values()].some((ship) => {
         if (ship.id === carrier)
-          return (
-            !ship.stationary || ship.position.distanceTo(this.simulation.player.position) < 800
-          );
+          return ship.position.distanceTo(this.simulation.player.position) < 800;
         return ship.id !== 'player' && !ship.id.startsWith('wing-');
       })
     )
@@ -232,7 +230,6 @@ export class CombatSession {
 
   private updateStatus(hostiles: number) {
     if (this.simulation.ships.has(destroyer)) this.status = 'Defend Daybreak / destroy Halberd';
-    else if (this.simulation.ships.has(carrier)) this.status = 'Daybreak / recovery decks';
     else if (this.encounter.mode === 'complete')
       this.status =
         this.plan?.kind === 'waves' && this.plan.sizes.length > 1

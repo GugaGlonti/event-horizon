@@ -1,4 +1,3 @@
-import { carrier } from '@/engine/combat/capital';
 import type { CombatShip } from '@/engine/combat/combatTypes';
 import type { StationSimulation } from '@/engine/stations/StationSimulation';
 import type {
@@ -44,6 +43,7 @@ export interface FleetContext {
   interstellar?: boolean;
   recovering?: boolean;
   canAllocate?: boolean;
+  inFlight?: boolean;
 }
 export function fleetContext(
   stations: StationSimulation | null,
@@ -55,6 +55,11 @@ export function fleetContext(
   const port = station?.ports.find((candidate) => candidate.id === state?.portId);
   return {
     interstellar,
+    inFlight:
+      state?.phase === 'none' &&
+      ship.controller.surface.phase === 'flying' &&
+      !ship.transferring &&
+      !ship.health.destroyed,
     ...(stations ? { systemId: stations.world.definition.id } : {}),
     dock:
       stations &&
@@ -224,15 +229,6 @@ export function applyFleetRequest(
     profile.revision++;
     return { ok: true as const, profile, message };
   };
-  if (
-    dock?.site.stationId === carrier &&
-    !['identity', 'order', 'settle', 'contract', 'abandon', 'power', 'service', 'wing'].includes(
-      command.kind,
-    )
-  )
-    return fail('Carrier recovery provides service and crew only.');
-  if (dock?.site.stationId === carrier && command.kind === 'contract' && command.job === 'courier')
-    return fail('Collect freight at a permanent port.');
   const result = operation(profile, command, context);
   if (result) return result.ok ? done(result.message) : fail(result.message);
   if (command.kind === 'recover') {
@@ -408,7 +404,7 @@ export function checkpointShip(profile: FleetProfile, craft: CombatShip, site: F
   current.fuel = craft.controller.fuelFraction;
   current.missiles = craft.missiles;
   current.flak = craft.flak;
-  current.site = site?.stationId === carrier ? null : site;
+  current.site = site;
   const task = profile.career.contract;
   if (task?.job === 'rescue' && current.site?.systemId === task.destination && current.parcel)
     task.progress = 1;

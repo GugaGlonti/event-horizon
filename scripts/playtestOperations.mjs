@@ -148,23 +148,15 @@ async function battle(p) {
     return;
   }
   await snap(p, 'outcome');
-  await p.getByText(/recovery decks open/i).waitFor({ timeout: 40000 });
-  await key(p, 'Tab');
-  await p.waitForFunction(
-    () => window.eventHorizonLab?.status().padStatus === 'landed',
-    undefined,
-    { timeout: 42000 },
-  );
-  await snap(p, 'recovery');
+  await p.locator('[data-engagement]').waitFor({ state: 'hidden', timeout: 40000 });
+  assert.equal((await status(p)).padStatus, 'none');
   await tab(p);
   await click(p, 'Contracts');
   await click(p, 'Claim reward');
   await result(p, /paid/);
   await snap(p, 'reward');
   await key(p, 'Escape');
-  await key(p, 'Tab');
-  await p.waitForFunction(() => window.eventHorizonLab?.status().padStatus === 'none');
-  report.recovery = await status(p);
+  assert.equal((await status(p)).padStatus, 'none');
 }
 try {
   if (high) await battle(await page());
@@ -297,7 +289,7 @@ try {
     if (mode === 'freight') {
       await tab(p);
       await click(p, 'Contracts');
-      await p.getByText('Bring the parcel to a permanent port in vesper.').waitFor();
+      await p.getByText('Bring the parcel to a port in vesper.').waitFor();
       assert.equal(await button(p, 'Claim reward').isEnabled(), false);
       await key(p, 'Escape');
       await engageDocking(p, 'Vesper Outpost');
@@ -336,10 +328,8 @@ try {
       await p.keyboard.down('Space');
       await p.waitForTimeout(5200);
       await snap(p, 'journey-fight');
-      await p.getByText(/recovery decks open/i).waitFor({ timeout: 62000 });
+      await p.locator('[data-engagement]').waitFor({ state: 'hidden', timeout: 62000 });
       await p.keyboard.up('Space');
-      await key(p, 'Tab');
-      await p.getByText(/^LANDED /).waitFor({ timeout: 42000 });
       await tab(p);
       await click(p, 'Contracts');
       await click(p, 'Claim reward');
@@ -403,25 +393,19 @@ try {
     await b.keyboard.down('Space');
     await b.waitForTimeout(3000);
     await snap(b, 'multiplayer-battle');
-    await b.getByText(/recovery decks open/i).waitFor({ timeout: 60000 });
+    await b.locator('[data-engagement]').waitFor({ state: 'hidden', timeout: 60000 });
     await b.keyboard.up('Space');
-    await key(b, 'Tab');
-    await b.getByText(/^LANDED /).waitFor({ timeout: 42000 });
-    await snap(b, 'multiplayer-deck');
     await tab(b);
     await click(b, 'Contracts');
     await click(b, 'Claim reward');
     await result(b, /paid/);
     await snap(b, 'multiplayer-paid');
-    report.samples.push('Daybreak recovered and paid');
-    await click(b, 'Exchange');
-    await snap(b, 'sickbay');
-    await b.getByRole('button', { name: /Take medical pod/ }).click();
+    report.samples.push('Daybreak defended and paid in flight');
+    await b.getByRole('button', { name: /Lifeboat run/ }).click();
+    await click(b, 'Accept contract');
     await result(b, /accepted/);
+    await snap(b, 'medevac-accepted');
     await key(b, 'Escape');
-    await key(b, 'Tab');
-    await b.getByText(/^LANDED /).waitFor({ state: 'hidden' });
-    await b.waitForTimeout(7400);
     await key(b, 'g');
     await b.waitForTimeout(1200);
     await engageDocking(b);

@@ -1,4 +1,3 @@
-import { carrier } from '@/engine/combat/capital';
 import type { CombatShip } from '@/engine/combat/combatTypes';
 import { portFits } from '@/engine/fleet/definitions';
 import { MathUtils, Vector3 } from '@/engine/math/linear';
@@ -58,29 +57,8 @@ export class StationSimulation {
     this.traffic = new OrbitalTrafficControl(world);
     this.environment = new PlanetaryEnvironment(world);
   }
-  /** Only a surviving, anchored carrier offers recovery. Never mutate the system catalogue. */
   facility(id: string | null | undefined): StationDefinition | undefined {
-    if (id !== carrier) return this.world.definition.stations?.find((s) => s.id === id);
-    const cv = this.ships.get(carrier);
-    if (!cv?.stationary || cv.health.destroyed) return;
-    return {
-      id: carrier,
-      name: 'Daybreak',
-      type: 'orbital',
-      position: cv.position.toArray(),
-      orientation: cv.orientation.toArray(),
-      services: ['repair', 'shields', 'fuel'],
-      boxes: [],
-      ports: [-1, 1].map((side) => ({
-        id: side < 0 ? 'port' : 'starboard',
-        name: side < 0 ? 'Port deck' : 'Starboard deck',
-        kind: 'external',
-        clearance: [24, 12, 32],
-        position: [side * 40, 21, 77],
-        orientation: [0, 0, 0, 1],
-        approach: [side * 40, 52, 191],
-      })),
-    };
+    return this.world.definition.stations?.find((station) => station.id === id);
   }
   state(id: string) {
     const lease = this.leases.get(id);

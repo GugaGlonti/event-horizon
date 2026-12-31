@@ -404,7 +404,7 @@ export const snapshotSchema: z.ZodType<WorldSnapshot> = z.strictObject({
     .optional(),
   ports: z
     .array(z.strictObject({ stationId: id, portId: id, occupant: id.nullable() }))
-    .max(MAX_SYSTEM_PORTS + 2),
+    .max(MAX_SYSTEM_PORTS),
   ships: z
     .array(
       z.strictObject({

@@ -1,5 +1,4 @@
 import type { CombatSimulation } from '@/engine/combat/CombatSimulation';
-import { carrier } from '@/engine/combat/capital';
 import { portFits } from '@/engine/fleet/definitions';
 import { Vector3, type VectorLike } from '@/engine/math/linear';
 import { DOCKING_CONFIG } from './config';
@@ -30,14 +29,12 @@ export function stationTelemetry(
     offset: null,
   };
   const model = ship?.config.fit?.model;
-  let station =
-    operations?.facility(state.stationId ?? targetId) ??
-    stationForTarget(operations?.world.definition.stations, state.stationId ?? targetId);
+  let station = stationForTarget(
+    operations?.world.definition.stations,
+    state.stationId ?? targetId,
+  );
   if (!station && ship && operations) {
-    station = operations.facility(carrier);
-    let nearest = station
-      ? stationPose(operations.world, station).position.distanceTo(ship.position)
-      : Infinity;
+    let nearest = Infinity;
     for (const candidate of operations.world.definition.stations ?? []) {
       const distance = stationPose(operations.world, candidate).position.distanceTo(ship.position);
       if (distance < nearest) {

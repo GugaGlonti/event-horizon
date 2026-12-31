@@ -90,7 +90,7 @@ export const board = {
     reward: 1300,
     goal: 1,
     brief:
-      'After a victory, board Daybreak and collect a wounded pilot in a one-tonne medical pod. Deliver to a permanent port in the same system.',
+      'After a victory, accept in flight to receive a wounded pilot in a one-tonne medical pod. Deliver to a port in the same system.',
   },
   assault: {
     title: 'Cut the spear',

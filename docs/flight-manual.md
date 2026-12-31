@@ -436,7 +436,7 @@ visual scenery; they do not add flight collisions. Buildings and terrain remain 
 ## Landing and takeoff
 
 The flight phases are **Flying → Landing → Landed → Taking off → Flying** on terrain,
-at city spaceports, in orbital hangars and on carrier decks. A port reserves one pad for
+at city spaceports, in orbital hangars and on external station pads. A port reserves one pad for
 your ship. Its services become available after you settle on that pad. Landing in the
 countryside or at a marked survey zone gives you no port services.
 
@@ -870,8 +870,8 @@ fleet pilot. Select another pilot to invite, save as a contact or send a direct 
 For a short sortie select **Shipyard & Fleet → Daybreak**, accept **Daybreak
 escort** under Contracts, then **Task force → Answer fleet call**. Resume, aim at
 Halberd, press **N** and hold **Space**. Stay near Daybreak, contribute fire and survive.
-Use **Tab** to request a free recovery deck once the carrier stops. Claim the reward in
-Contracts. See [operations, persistence and verification](operations.md).
+After victory, claim your reward in **Contracts**. You can then accept **Lifeboat run**
+in flight and deliver the medical pod to any port in that system. See [operations, persistence and verification](operations.md).
 
 ## Combat Arena
 

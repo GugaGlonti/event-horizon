@@ -1,4 +1,3 @@
-import { carrier } from '@/engine/combat/capital';
 import { board, type Career, type Faction, type Good, roster, weight } from './career';
 import type { FleetContext } from './fleetOperations';
 import type { FleetCommand, FleetProfile } from './fleetTypes';
@@ -118,8 +117,8 @@ export function deliveryRequirement(profile: FleetProfile, dock: FleetContext['d
   if (!task) return;
   const ship = activeShip(profile);
   if (task.job === 'courier' || task.job === 'rescue') {
-    if (!ship.parcel || dock?.site.systemId !== task.destination || dock.site.stationId === carrier)
-      return `Bring the ${task.job === 'courier' ? 'parcel' : 'medical pod'} to a permanent port in ${task.destination}.`;
+    if (!ship.parcel || dock?.site.systemId !== task.destination)
+      return `Bring the ${task.job === 'courier' ? 'parcel' : 'medical pod'} to a port in ${task.destination}.`;
   } else if (task.job === 'salvage' && (!dock || !ship.goods?.ore)) {
     return 'Return one tonne of ore to a port.';
   }
@@ -202,11 +201,10 @@ export function operation(
         return fail('This assignment requires interstellar flight.');
       if (job === 'courier' || job === 'rescue') {
         if (job === 'rescue') {
-          if (dock?.site.stationId !== carrier || c.evacuation !== system)
-            return fail('Earn a rescue assignment in this system and land on Daybreak.');
+          if (!context.inFlight || c.evacuation !== system)
+            return fail('Accept the rescue in flight in the system where you won the battle.');
           delete c.evacuation;
-        }
-        if (!dock) return fail('Pick up sealed freight at a port.');
+        } else if (!dock) return fail('Pick up sealed freight at a port.');
         current.parcel = true;
         const error = fitStats(fitFor(profile, current)).error;
         if (error) return fail(error);

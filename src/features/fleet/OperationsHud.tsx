@@ -39,17 +39,14 @@ export function OperationsHud({ session, career }: { session: FlightSession; car
   const invite = directory?.invites[0];
   const rally = directory?.squad?.system;
   if (docking && docking !== 'none') return null;
-  if (!ally && !enemy && !contract && !talking && !invite && !wing && !rally && !failed)
-    return null;
+  if (!enemy && !contract && !talking && !invite && !wing && !rally && !failed) return null;
   const face = talking
     ? last.face
     : enemy
       ? enemy.health.hull < 600
         ? 'silt'
         : 'voss'
-      : ally?.stationary
-        ? 'socket'
-        : (active?.provider ?? (failed ? board[failed.job].provider : wing) ?? 'fetch');
+      : (active?.provider ?? (failed ? board[failed.job].provider : wing) ?? 'fetch');
   return (
     <aside
       aria-label="Mission radio"
@@ -103,8 +100,6 @@ export function OperationsHud({ session, career }: { session: FlightSession; car
                   </p>
                 )}
               </div>
-            ) : ally?.stationary ? (
-              <p>Daybreak · recovery decks open / Tab</p>
             ) : (
               rally && <p>Rally / {directory?.squad?.station ?? rally}</p>
             )}

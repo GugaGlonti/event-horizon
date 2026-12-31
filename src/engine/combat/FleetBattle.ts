@@ -136,13 +136,7 @@ export class FleetBattle {
       return false;
     for (const other of sim.ships.values()) if (other.team === 'hostile') return false;
     const prior = sim.ships.get(carrier);
-    if (prior) {
-      if (
-        prior.position.distanceTo(pilot.position) < 800 ||
-        [...(sim.stations?.leases.values() ?? [])].some((s) => s.stationId === carrier)
-      )
-        return false;
-    }
+    if (prior && prior.position.distanceTo(pilot.position) < 800) return false;
     const at = (x: number, y: number, z: number) =>
       new Vector3(x, y, z).applyQuaternion(pilot.orientation).add(pilot.position);
     const reverse = pilot.orientation.clone().multiply(new Quaternion(0, 1, 0, 0));
@@ -211,16 +205,7 @@ export class FleetBattle {
       this.nextWing = sim.time + 0.5;
     }
     if (!this.active) {
-      const hull = sim.ships.get(carrier);
-      if (hull?.health.destroyed) sim.ships.delete(carrier);
-      else if (
-        hull &&
-        !hull.stationary &&
-        (hull.velocity.length() < 0.05 || sim.time >= this.cooldown - 10)
-      ) {
-        hull.stationary = true;
-        hull.controller.lockPose(hull.position, hull.orientation);
-      }
+      if (sim.ships.get(carrier)?.health.destroyed) sim.ships.delete(carrier);
       return;
     }
     this.elapsed += dt;
@@ -267,7 +252,7 @@ export class FleetBattle {
     const id = ship.id;
     if (isCapital(id)) {
       const section = ship.sections;
-      if (!section || ship.stationary) return true;
+      if (!section) return true;
       ship.aiState = this.active ? 'attack' : 'patrol';
       if (!this.active) {
         ship.command.flight.throttle = 0;

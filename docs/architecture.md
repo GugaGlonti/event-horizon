@@ -1933,7 +1933,7 @@ markings follow each port frame and only update signal colours on occupancy chan
 [port visuals and verification](ports.md).
 
 `FlightController.surface.phase` is the sole flight state for terrain, spaceports, hangars
-and carrier decks. The sequence is `flying → landing → landed → taking-off → flying`.
+and external station pads. The sequence is `flying → landing → landed → taking-off → flying`.
 `landing` starts at contact and includes the settling interval. Autopilot shows **Landing**
 during the approach. Terrain and pad guidance use `planetary/landing.ts` to remove lateral
 drift and set sink speed relative to the moving surface. Terrain sweeps check slope and
@@ -2253,6 +2253,5 @@ fields explicitly selected. Never serialize the profile table into chat or world
 
 CombatSimulation owns FleetBattle, which gives command inputs to fighters and allocates
 ordinary projectiles to batteries. Capital identities select fixed tuning, Blender assets
-and subsystem telemetry. StationSimulation resolves the surviving carrier as a temporary
-two-berth facility. It must remain outside static site storage, generation and route data.
-A single scenario per system keeps IDs, simulation costs and lease ownership bounded.
+and subsystem telemetry. A single scenario per system keeps IDs and simulation costs
+bounded. StationSimulation and multiplayer pad snapshots use the system station catalogue.

@@ -11,6 +11,7 @@ import {
   checkpointShip,
   createFleet,
   type FleetContext,
+  fleetContext,
 } from '@/engine/fleet/fleetOperations';
 import {
   type FleetCommand,
@@ -28,7 +29,8 @@ import {
   type SocialOperation,
 } from '@/engine/network/social';
 import { createFlightInput } from '@/engine/simulation/flightTypes';
-import { portPose } from '@/engine/stations/stationGeometry';
+import { performGameplayAction } from '@/engine/simulation/shipActions';
+import { stationTelemetry } from '@/engine/stations/telemetry';
 import { FleetRepository } from '../server/FleetRepository';
 
 const home: FleetContext = {
@@ -79,15 +81,7 @@ it('requires a real trip and destination berth, and burns the sealed load once',
   expect(execute(loaded, claim).ok).toBe(false);
   visit(loaded.career, 'vesper');
   expect(execute(loaded, claim).ok).toBe(false);
-  expect(
-    execute(loaded, claim, {
-      dock: {
-        port: 'external',
-        site: { systemId: 'vesper', stationId: carrier },
-        trade: 'orbital',
-      },
-    }).ok,
-  ).toBe(false);
+  expect(execute(loaded, claim, { dock: null, systemId: 'vesper' }).ok).toBe(false);
   const there: FleetContext = {
     dock: { port: 'hangar', trade: 'industrial', site: { systemId: 'vesper', stationId: 'depot' } },
   };
@@ -114,7 +108,7 @@ it('respects ore capacity and destroys contracts and inventory just once per los
   expect(p.career).toMatchObject({ losses: 1, contract: null, history: [{ result: 'lost' }] });
 });
 
-it('uses actual guns, command-driven wing pilots and a single victory before anchoring', () => {
+it('awards one victory with a wing pilot and keeps Daybreak in flight', () => {
   const sim = new CombatSimulation(PLAYER_SHIP, AI_CONFIG);
   const p = execute(createFleet(randomUUID), { kind: 'wing', pilot: 'miso' }).profile;
   applyOwnedShip(sim.player, p);
@@ -137,7 +131,7 @@ it('uses actual guns, command-driven wing pilots and a single victory before anc
   sim.player.battleResult = undefined;
   for (let i = 0; i < 120 * 5; i++) sim.step(command, 1 / 120);
   expect(sim.player.battleResult).toBeUndefined();
-  expect(sim.ships.get(carrier)?.stationary).toBe(true);
+  expect(sim.ships.get(carrier)?.controller.flightLocked).toBe(false);
 });
 it('hits the dorsal guns through depleted shields, then fails the defense on loss of the carrier', () => {
   const sim = new CombatSimulation(PLAYER_SHIP, AI_CONFIG);
@@ -156,37 +150,33 @@ it('hits the dorsal guns through depleted shields, then fails the defense on los
   expect(sim.player.battleResult).toBe('lost');
   expect(sim.ships.size).toBe(1);
 });
-it('recovers two pilots on separate decks and releases only the departing pilot’s berth', () => {
+it('keeps a stationary capital ship out of landing requests, restores, HUD and room ports', () => {
   const world = new MultiplayerWorld('solara');
-  const pilots = [world.addPlayer('a', 'Alpha'), world.addPlayer('b', 'Bravo')];
-  const waiting = world.addPlayer('c', 'Charlie');
+  const pilot = world.addPlayer('a', 'Alpha');
   const sim = world.simulation;
-  const station = sim.stations;
   const cv = new CombatShip(carrier, 'player', capitalConfig(carrier));
-  const position = waiting.ship.position.clone().add(new Vector3(700, 120, 0));
-  cv.controller.lockPose(position, waiting.ship.orientation);
+  cv.controller.lockPose(
+    pilot.ship.position.clone().add(new Vector3(700, 120, 0)),
+    pilot.ship.orientation,
+  );
   cv.sync();
-  sim.ships.set(cv.id, cv);
-  expect(station?.facility(carrier)).toBeUndefined();
   cv.stationary = true;
-  const facility = station?.facility(carrier);
-  if (!station || !facility) throw new Error('Missing recovery carrier');
-  for (const [index, pilot] of pilots.entries()) {
-    const port = facility.ports[index];
-    if (!port) throw new Error('Missing recovery deck');
-    const pose = portPose(world.system, facility, port);
-    pilot.ship.controller.relocate(pose.approach, pose.orientation);
-    pilot.ship.sync();
-    expect(station.request(pilot.id, carrier)).toBeNull();
-    expect(station.state(pilot.id).portId).toBe(port.id);
-  }
-  expect(station.request(waiting.id, carrier)).toMatch(/occupied/);
-  const command = { flight: createFlightInput(), fire: false };
-  for (let i = 0; i < 120 * 20; i++) sim.step(command, 1 / 120);
-  for (const pilot of pilots) expect(station.state(pilot.id).phase).toBe('landed');
-  world.removePlayer('a');
-  expect(station.occupancy.size).toBe(1);
-  expect(station.state('b').phase).toBe('landed');
+  sim.ships.set(cv.id, cv);
+  expect(stationTelemetry(sim, pilot.id, carrier).stationId).not.toBe(carrier);
+  expect(
+    performGameplayAction(sim, pilot.id, {
+      kind: 'request-pad',
+      stationId: carrier,
+      portId: 'port',
+    }),
+  ).toBe('Unknown station.');
+  expect(sim.stations?.restorePadLanding(pilot.id, carrier)).toBe(false);
+  expect(sim.stations?.leases.size).toBe(0);
+  const snapshot = world.snapshot(pilot.id, 5000);
+  expect(snapshot.roster).toContain(carrier);
+  expect(snapshot.ports.some((p) => p.stationId === carrier)).toBe(false);
+  expect(sim.stations?.restorePadLanding(pilot.id, 'solara-orbital')).toBe(true);
+  expect(fleetContext(sim.stations, pilot.ship).dock?.site.stationId).toBe('solara-orbital');
 });
 it('guards squad roles, invitation scope, private channels and stale revisions', () => {
   const db = new FleetRepository(':memory:');
@@ -238,31 +228,43 @@ it('guards squad roles, invitation scope, private channels and stale revisions',
   }
 });
 
-it('reserves one medical evacuation per victory, with a deck pickup and a permanent handoff', () => {
+it('accepts one medical pod in flight per victory and pays only at a local port', () => {
+  const world = new MultiplayerWorld('solara');
+  const { ship } = world.addPlayer('pilot', 'Alpha');
+  const stations = world.simulation.stations;
   const p = createFleet(randomUUID);
-  const deck: FleetContext = {
-    dock: { port: 'external', site: { systemId: 'solara', stationId: carrier }, trade: 'orbital' },
-  };
+  applyOwnedShip(ship, p);
   const offer = { kind: 'contract', job: 'rescue' } as const;
-  expect(execute(p, offer, deck).ok).toBe(false);
+  const airborne = fleetContext(stations, ship);
+  expect(execute(p, offer, airborne).ok).toBe(false);
   battleCredit(p, 0, 'won', 'solara');
   expect(execute(p, offer, home).ok).toBe(false);
-  const loaded = execute(p, offer, deck);
+  expect(execute(p, offer, { ...airborne, systemId: 'vesper' }).ok).toBe(false);
+  ship.controller.surface.phase = 'landed';
+  expect(execute(p, offer, fleetContext(stations, ship)).ok).toBe(false);
+  ship.controller.releaseSurface();
+  activeShip(p).cargo = 2;
+  expect(execute(p, offer, airborne).ok).toBe(false);
+  activeShip(p).cargo = 0;
+  const loaded = execute(p, offer, fleetContext(stations, ship));
   expect(loaded.ok).toBe(true);
   const aboard = loaded.profile;
   expect(fleetProfileSchema.safeParse(aboard).success).toBe(true);
-  const sim = new CombatSimulation(PLAYER_SHIP, AI_CONFIG);
-  applyOwnedShip(sim.player, aboard);
-  checkpointShip(aboard, sim.player, deck.dock?.site ?? null);
-  expect(activeShip(aboard).site).toBeNull();
+  expect(activeShip(aboard).parcel).toBe(true);
+  checkpointShip(aboard, ship, null);
   expect(aboard.career.contract?.progress).toBe(0);
-  checkpointShip(aboard, sim.player, home.dock?.site ?? null);
+  checkpointShip(aboard, ship, { systemId: 'vesper', stationId: 'depot' });
+  expect(aboard.career.contract?.progress).toBe(0);
+  expect(stations?.restorePadLanding(ship.id, 'solara-orbital')).toBe(true);
+  const landed = fleetContext(stations, ship);
+  checkpointShip(aboard, ship, landed.dock?.site ?? null);
   expect(aboard.career.contract?.progress).toBe(1);
-  expect(execute(aboard, { kind: 'settle' }, deck).ok).toBe(false);
-  const paid = execute(aboard, { kind: 'settle' });
+  expect(execute(aboard, { kind: 'settle' }, airborne).ok).toBe(false);
+  const paid = execute(aboard, { kind: 'settle' }, landed);
   expect(paid.ok).toBe(true);
+  expect(paid.profile.credits).toBe(p.credits + 1300);
   expect(activeShip(paid.profile).parcel).toBeUndefined();
-  expect(execute(paid.profile, offer, deck).ok).toBe(false);
+  expect(execute(paid.profile, offer, airborne).ok).toBe(false);
 });
 
 it('skips squadmates during a PvP lock and prevents direct friendly gun damage', () => {
