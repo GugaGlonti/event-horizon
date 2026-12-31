@@ -66,7 +66,7 @@ and the [13.9 dialogue framework](milestone-13.9.md#handoff-to-milestone-14) for
 portraits and captions. The capabilities below describe the proposed mission system.
 Choose which ones to use as the story takes shape.
 
-[Authoring](#editing-the-campaign) · [Implementation phases](#implementation-phases) · [Test Realm](#story--missions-laboratory) · [Release criteria](#release-criteria)
+[Authoring](#editing-the-campaign) · [Implementation phases](#implementation-phases) · [Test Realm](#story--missions) · [Release criteria](#release-criteria)
 
 ## Editing the campaign
 
@@ -109,11 +109,11 @@ a real save before scaling up production. Keep development fixtures isolated fro
 ### 14.0 — Mission foundation
 
 **Deliverable.** Define a mission, run each outcome in a pure test, save at a checkpoint and
-finish exactly once. Add the Story & Missions Laboratory with a minimal test scenario.
+finish exactly once. Add Story & Missions with a minimal test scenario.
 
 #### Foundation acceptance · 2026-12-28
 
-**Complete for the first objective types.** [Story & Missions Laboratory](../playtesting/README.md#story-and-missions-laboratory)
+**Complete for the first objective types.** [Story & Missions](../playtesting/README.md#story--missions)
 runs a disposable calibration flight at Solara Orbital. Accept a one-tonne probe at
 Manta Pad 01, fly the departure objective and choose an open broadcast or delivery
 to the station alone. Both paths retire the load and pay 350 CR once. Each records
@@ -296,7 +296,7 @@ produces the same receipts given the same input facts at different render rates.
 
 #### Discovery acceptance · 2026-12-28
 
-The [laboratory walkthrough](../playtesting/README.md#story-and-missions-laboratory)
+The [laboratory walkthrough](../playtesting/README.md#story--missions)
 covers the chapter, inbound approach and walk-in starts. The disposable chapter binds
 a Peregrine and a fixed cast to the calibration run. Its entry and recovery site is
 Manta Pad 01. Main's career, active job and fleet stay separate.
@@ -369,7 +369,7 @@ gaze and reactions. Preserve captions and portraits if cinematic media fails.
 
 #### Dialogue trial · 2026-12-28
 
-Use the [Story & Missions Laboratory](../playtesting/README.md#story-and-missions-laboratory)
+Use [Story & Missions](../playtesting/README.md#story--missions)
 for three local briefings, an incoming call and a shipboard decision. Pip, Socket
 and Juniper use their existing profiles, portraits and station rigs. On the first
 run, ask Pip about the open channel. After a public broadcast, another job offers
@@ -446,7 +446,7 @@ Test a speaking close-up and an interaction before producing the remaining perfo
 
 #### Cast rehearsal · 2026-12-28
 
-The [Story & Missions Laboratory](../playtesting/README.md#cast-rehearsal) uses the existing
+[Story & Missions](../playtesting/README.md#cast-rehearsal) uses the existing
 Port Helios terminal, three roster rigs, their embedded performances and the port kit's
 Parts case. Review each live close-up beside its briefing portrait.
 
@@ -666,7 +666,7 @@ rename the pilot, change ships and reload. Check that decisions persist and rewa
 
 #### Calibration run · 2026-12-29
 
-In the [same lab career](../playtesting/README.md#story-and-missions-laboratory),
+In the [same lab career](../playtesting/README.md#story--missions),
 the decision changes a later briefing and the departure required to transmit.
 Both endings pay 350 CR once. Neither changes faction reputation.
 
@@ -742,7 +742,7 @@ All eight phases have laboratory examples. The release checklist below still
 covers broader campaign editing, offline Main playthroughs, profiling and
 first-time player observation. No campaign offer ships in Main yet.
 
-## Story & Missions Laboratory
+## Story & Missions
 
 Follow the [Test Realm workflow](../playtesting/README.md). Add a development-only, disposable
 solo realm with the relevant production system definitions, stable targets and real travel
@@ -800,7 +800,7 @@ uses the live director's data format. [Last Contact](#last-contact--2026-12-28) 
   `npm run assets:validate` and the relevant production asset benchmarks. Review regenerated
   manifests. Run [operations replays](../operations.md#verification-recipes) against a disposable
   server and database for crew, trade, freight, Daybreak and social compatibility.
-- [ ] Extend the [foundation replay](../playtesting/README.md#story-and-missions-laboratory)
+- [ ] Extend the [foundation replay](../playtesting/README.md#story--missions)
   in `npm run verify:story` with discovery, cinematics, campaign, activities and performance
   checks. Use regular UI actions and keyboard input. Save screenshots, transcripts, objective
   traces and timings without secrets.

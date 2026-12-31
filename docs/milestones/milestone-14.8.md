@@ -156,7 +156,7 @@ and universal destruction remain outside this milestone.
   for the [six sequences](../story/mission-01/README.md#sequence-guide). Bind the snow
   clearing, shuttle, pursuit, destination planet, nearby moon and crash site to validated
   locations. Keep the player's ordinary fleet, accounts and contracts intact.
-- Review reuse opportunities in the [Assets Realm](../playtesting/README.md#assets-realm)
+- Review reuse opportunities in the [Asset Library](../playtesting/README.md#asset-library)
   before creating models. Check camera clearance, body scale and hand or paw contact
   against simple geometry before final rigging. Keep costume and color choices provisional.
 - Test three prototypes independently. Render the first 27 seconds through “Only bones.”

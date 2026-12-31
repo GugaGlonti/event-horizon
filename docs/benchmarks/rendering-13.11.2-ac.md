@@ -98,7 +98,7 @@ and shadow tests passed.
 ## Screenshots
 
 The five matched views use full-resolution RGB differences. The last two
-pairs show live Docking Lab flight with slightly different simulation times.
+pairs show live Landing & Docking flight with slightly different simulation times.
 No obvious loss of architecture is visible in the paired views. Solara
 exceeded the 0.25% channel flag. The before-only repeat had 0.7621% over 8,
 close to the 0.7641% cross-build value. This remains a visual review item.

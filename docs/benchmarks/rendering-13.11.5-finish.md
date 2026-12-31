@@ -1,6 +1,6 @@
 # Phase 13.11.5 · Docking, reboarding and hyperspace
 
-[Milestone and targets](../milestones/milestone-13.11.md#13115--frame-time-stability) · [Data and run provenance](rendering-13.11.5-finish.json) · [Performance Test Realm](../playtesting/README.md#performance)
+[Milestone and targets](../milestones/milestone-13.11.md#13115--frame-time-stability) · [Data and run provenance](rendering-13.11.5-finish.json) · [Performance](../playtesting/README.md#performance)
 
 **Keep the phase open.** All three revised Solara visits completed reboarding without a frame over 33.4 ms. Every revised jump and surface docking run still had long frames. Port Helios improved against the matched control but remains below 59.5 FPS and below the 54.74 FPS measured before the original stability work.
 
@@ -248,7 +248,7 @@ The motion clips place the control on the left and the final build on the right,
 
 ## Lifecycle and functionality
 
-Type checking, production bundling, 3,111 unit tests and 18 multiplayer integration tests passed. Repository lint still reports pre-existing findings in the story documents, Milestone 13.12, structure laboratory guide and eclipse dome code. The run log preserves an early type-check failure and a timed-out matched capture. Both passed on retry.
+Type checking, production bundling, 3,111 unit tests and 18 multiplayer integration tests passed. Repository lint still reports pre-existing findings in the story documents, Milestone 13.12, Asset Library guide and eclipse dome code. The run log preserves an early type-check failure and a timed-out matched capture. Both passed on retry.
 
 The 21 browser suites recorded 278 checks across both builds, including flight and focus, indoor and field walking, wings, repair, terrain, weather, the lighting phases, travel, context loss and production preview. Additional checks covered Medium and High, resize, reduced motion and the visibility overlay. Both builds reported an unavailable WEBGL_lose_context extension on some cleanup calls. The separate recovery replay passed.
 
@@ -267,7 +267,7 @@ A separate assisted cockpit replay injected a 1.25 s delay in the visual readine
 
 The isolated multiplayer replay used a loopback authority and disposable database. Two clients shared a Test Realm room, an isolated control retained one pilot, and the travelling pilot reached Vesper and landed with 100 hull. These are local functional results.
 
-### Performance Test Realm
+### Performance
 
 The read-only **13.11.5 · Stability review** loaded the seven route comparisons. All eight displayed metrics for both builds matched the report on each route. History opened all seven scenarios. Frame analysis loaded the five available local traces. Both sides of the three trajectory views loaded, and all 18 screenshot pairs decoded at full resolution. The dashboard reads local evidence. It does not launch a new benchmark. The remaining eight workloads, including hyperspace, appear in the full comparison above.
 

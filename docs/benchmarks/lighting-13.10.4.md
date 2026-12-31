@@ -4,12 +4,12 @@ Solara Orbital’s runway strips stand out against the darker vault and recessed
 The blue planet remains visible through the opening. At Port Helios, the Arrivals
 floor and the pilot pick up the warm light from the ceiling strips.
 
-| Assets Realm bookmark              | Before · artificial lighting                                                      | After · indirect lighting                                                                         |
+| Asset Library bookmark             | Before · artificial lighting                                                      | After · indirect lighting                                                                         |
 | ---------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Solara Orbital · Flight deck · Day | ![Flight deck before](../verification/milestone-13.10/solara-indirect-before.png) | ![Darker vault and illuminated runway](../verification/milestone-13.10/solara-indirect-after.png) |
 | Port Helios · Arrivals · Night     | ![Arrivals before](../verification/milestone-13.10/helios-indirect-before.png)    | ![Warm pools of light across Arrivals](../verification/milestone-13.10/helios-indirect-after.png) |
 
-These are separate launches of Assets → Architecture → Overview, High, 1280 × 720,
+These are separate launches of Asset Library → Architecture → Overview, High, 1280 × 720,
 DPR 1, inspector hidden. Each pair uses the same bookmark and lighting preset.
 The baseline is a saved copy of the working tree at `3eb2275` including local changes
 through Phase 13.10.3. The second launch includes the indirect lighting changes.
@@ -42,9 +42,9 @@ measured pixels, lab readings, positions and door states.
 npm run verify:realms -- "$url" indirect-lighting test-results/indirect-lighting
 ```
 
-All 13 checks passed with no console errors or warnings. The Planetary Laboratory
+All 13 checks passed with no console errors or warnings. Planets & Terrain
 reported zero atmospheric fill over Lyra at `aerial-crater` with reflector strength
-0.136. At Pelagos’s `alder-bend` the peak sky channel was 0.425. The Assets Realm
+0.136. At Pelagos’s `alder-bend` the peak sky channel was 0.425. The Asset Library
 showed separate Indirect and Local contributions at Pad 01 and Arrivals with exposure
 locked at 1×. Both sites and both planetary starts stayed within 32 MiB of estimated
 incremental visual memory.

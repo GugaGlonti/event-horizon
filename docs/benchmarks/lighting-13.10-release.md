@@ -11,7 +11,7 @@ The first pair of views starts with the [pre-13.10.1 working tree](lighting-13.1
 The final images use the release renderer. These views include the station artwork
 and signage changes made during the milestone. They show the combined result.
 
-| Day · Assets Realm             | Before 13.10                                                           | Release                                                                                 |
+| Day · Asset Library            | Before 13.10                                                           | Release                                                                                 |
 | ------------------------------ | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Solara Orbital · Three-quarter | ![Original station](../verification/milestone-13.10/solara-before.png) | ![Solara in directional light](../verification/milestone-13.10/solara-release.png)      |
 | Port Helios · Grand Capital    | ![Original port](../verification/milestone-13.10/helios-before.png)    | ![Port and city under the same sky](../verification/milestone-13.10/helios-release.png) |
@@ -20,11 +20,11 @@ and signage changes made during the milestone. They show the combined result.
 
 Here the station geometry and lighting presets match. These views should retain the
 same visible lighting across the optimization. Inspect the edges of the deck, the
-interior signs and the horizon through the windows. The Assets Realm uses High,
+interior signs and the horizon through the windows. The Asset Library uses High,
 1280 × 720, DPR 1 and a hidden inspector. Cloud drift, moving lifts, traffic and
 the timing of streamed detail can differ between launches.
 
-| Night · Assets Realm             | Phase 13.10.5                                                                              | Release                                                                                  |
+| Night · Asset Library            | Phase 13.10.5                                                                              | Release                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | Solara Orbital · Elevator arcade | ![Arcade before optimization](../verification/milestone-13.10/solara-release-before.png)   | ![Arcade after optimization](../verification/milestone-13.10/solara-release-after.png)   |
 | Port Helios · Arrivals           | ![Arrivals before optimization](../verification/milestone-13.10/helios-release-before.png) | ![Arrivals after optimization](../verification/milestone-13.10/helios-release-after.png) |
@@ -61,9 +61,9 @@ with no screenshots, GPU queries or other browser replays during collection.
 The [timing replay](../../scripts/measureExposure.mjs) opens a fresh browser for each
 pair, warms for nine seconds after readiness, then records two 60-second windows
 at fixed High, 1920 × 1080 CSS and DPR 1.5. All rows use three runs. Solara uses
-the Characters laboratory P-8 Hangar approach at time 30 s, then docks, walks,
+Characters & Interiors P-8 Hangar approach at time 30 s, then docks, walks,
 boards and takes off using normal inputs. The buffer was 2880 × 1620. Helios uses
-Assets → Architecture → Cities → Port Helios → Arrivals at Night with the inspector
+Asset Library → Architecture → Cities → Port Helios → Arrivals at Night with the inspector
 hidden. Hold, then walk with W from x = 19.8 m to about 77.5 m. The studio sidebar
 leaves a 2784 × 1620 buffer. The site timings describe distinct workloads.
 
@@ -162,7 +162,7 @@ run could still reveal slower growth.
 ## Multiplayer
 
 The [loopback replay](../playtesting/README.md#multiplayer-isolation) used a
-disposable fleet database and three Hyperspace & Multiplayer Range clients.
+disposable fleet database and three Hyperspace & Multiplayer clients.
 Two joined the verification pool, one joined the control pool and none joined
 Main. The pilots looked toward one another from consecutive arrival positions
 90 m apart. The [comparison](../../scripts/compareNetworkLighting.mjs) associates

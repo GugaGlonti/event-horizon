@@ -4,12 +4,12 @@ The amber rings at Solara Orbital now light the edge of each pad and the undersi
 the parked ship. At Port Helios, follow the warm strips along the gallery wall. The
 floor and pilot pick up their colour. The cyan guide has its own supply.
 
-| Assets Realm bookmark          | Before · dynamic shadows                                                               | After · artificial lighting                                                                    |
+| Asset Library bookmark         | Before · dynamic shadows                                                               | After · artificial lighting                                                                    |
 | ------------------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Solara Orbital · Pad 01        | ![Pad 01 before](../verification/milestone-13.10/solara-fixtures-before.png)           | ![Amber spill on the pads](../verification/milestone-13.10/solara-fixtures-after.png)          |
 | Port Helios · Boarding gallery | ![Boarding gallery before](../verification/milestone-13.10/helios-fixtures-before.png) | ![Warm rails and cool floor guides](../verification/milestone-13.10/helios-fixtures-after.png) |
 
-These are separate launches of Assets → Architecture at Night, High, 1280 × 720,
+These are separate launches of Asset Library → Architecture at Night, High, 1280 × 720,
 DPR 1, inspector hidden. The saved source tree includes the preceding uncommitted
 illumination and shadow phases on `3eb2275`. The updated build replaces the old Solara
 point light. Sky, traffic, streamed detail and idle poses can differ between launches.
@@ -66,7 +66,7 @@ The far-side red channel was 0/255 with the light off, shutter closed, shutter r
 one metre or the receiver behind a side wall. It reached 141/255 through the open
 door. The near side read 255, then 0 on power loss and 255 on recovery, using one program.
 
-In the Capital & Weather Laboratory the skyline display reading went from 85.4 to
+In Cities & Weather the skyline display reading went from 85.4 to
 67.8 at partial power, 36.9 at blackout and 90.6 after recovery. The **lighting**
 replay passed 32 checks. **dynamic-shadows** passed 14. In the Helios emergency
 **wings** route, only two safety sources were selected before the switch.
@@ -93,7 +93,7 @@ EXCURSION=helios-emergency npm run verify:realms -- "$url" wings "$out/wings"
 
 ## Timing
 
-One matched Assets Realm pass per build at Port Helios → Arrivals, Night,
+One matched Asset Library pass per build at Port Helios → Arrivals, Night,
 High, default Vite, 1920 × 1080 CSS, 2784 × 1620 canvas, DPR 1.5, Apple M2 Pro,
 macOS 26.6.2, Chrome 159, ANGLE Metal. After the city blocks appeared, hide
 the inspector, allow nine seconds for warm-up, hold for 60 s and walk forward

@@ -230,4 +230,4 @@ The control is on the left. Both views use separate 1366 × 768 browser runs sam
 | Blackout           |           [Blackout before](../verification/milestone-13.11/13.11.5-hitches/blackout-before.png) |           [Blackout after](../verification/milestone-13.11/13.11.5-hitches/blackout-after.png) |
 | Restored           |           [Restored before](../verification/milestone-13.11/13.11.5-hitches/restored-before.png) |           [Restored after](../verification/milestone-13.11/13.11.5-hitches/restored-after.png) |
 
-In the [Performance Test Realm](../playtesting/README.md#performance), select **13.11.5 · Hitch review** for the seven standard routes. History includes individual minutes. Local frame analysis and trajectories require the matching files under `test-results/13.11/stability-hitches/`.
+In [Performance](../playtesting/README.md#performance), select **13.11.5 · Hitch review** for the seven standard routes. History includes individual minutes. Local frame analysis and trajectories require the matching files under `test-results/13.11/stability-hitches/`.

@@ -2,7 +2,7 @@
 
 ## Flight comparisons
 
-Choose **Test Realms → Planetary Laboratory → Esc → Laboratory → Clouds and weather**.
+Choose **Test Realms → Planets & Terrain → Esc → Laboratory → Clouds and weather**.
 The ten starts use normal planets, climate queries, world times and flight controls.
 The images below come from the production chase camera with the HUD visible. Each
 pair starts at the same authored pose in separate runs. Simulation ticks can differ

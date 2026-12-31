@@ -7,7 +7,7 @@ approach lamps and powered windows remain readable. A beam or overhang still nee
 
 ## Matched views
 
-Assets Realm → Architecture, High, 1280 × 720, DPR 1, inspector hidden. The same
+Asset Library → Architecture, High, 1280 × 720, DPR 1, inspector hidden. The same
 bookmarks and Day or Night presets were used on both sides. These PNGs retain the
 normal exposure policy. The daytime exposure was 1×. Traffic, cloud animation and
 streamed vegetation can vary between launches.
@@ -51,12 +51,12 @@ The new replay recorded **43 checks** without browser warnings, errors or worker
 It checked that Main's realm profile stayed unchanged. Full per-shot times, rectangles,
 detail counters and lighting readings are in the [JSON](lighting-13.10.1.json).
 
-- **Planetary Laboratory.** From the authored `pelagos-eclipse` start, W + Shift flew
+- **Planets & Terrain.** From the authored `pelagos-eclipse` start, W + Shift flew
   across the shadow without a teleport or change to the orbit. Stellar visibility was
   97.20%, 0% and 97.28%. Incident strength went from 2.899 to 0 to 2.901. The reflector
   still contributed 0.019 at totality. Hull health stayed at 100. A separate unit test
   kept Solara lit while the viewer passed through totality.
-- **Assets Realm.** At fixed 1× exposure, the wing's isolated direct term fell from
+- **Asset Library.** At fixed 1× exposure, the wing's isolated direct term fell from
   0.8123 to 0.0330 under the 96% orbital shade fixture. The Helios roof went from
   0.3872 to zero during the planetary night. Both paint samples had zero emission.
   In a separate tower patch at (449, 222), 10 × 35, window emission rose from
@@ -106,7 +106,7 @@ frame intervals. Draw, triangle and allocation counters are sampled peaks.
 
 The capital exceeded the 350,000 triangle reference in both runs. The 60 FPS target
 was missed. No shadow pass, fixture slot, render target or additional draw is introduced
-by this phase. The station preview was already above 650,000 triangles, and the Assets
+by this phase. The station preview was already above 650,000 triangles, and the Asset Library
 views approached the 32 MiB tracked planetary limit. These counters exclude driver VRAM.
 The paired sample cannot establish the milestone's regression gate. Three paired runs
 on held and moving routes, station timing, preset coverage and lifecycle stress remain

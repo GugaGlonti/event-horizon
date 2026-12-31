@@ -317,7 +317,7 @@ scenery availability remains a milestone issue.
 - Lighting, dynamic shadows, artificial lighting, indirect lighting, exposure,
   terrain, public wings, travel, the hangar visit, excursions and controls
   passed their browser replays. The reference overlay was checked separately.
-- The [Performance Test Realm](../playtesting/README.md#performance)
+- [Performance](../playtesting/README.md#performance)
   opened the Alignment report. All nine pairs decoded at 2880 × 1620.
   All six local flight trajectories loaded. Surface positions include frame
   timings. Solara approach and takeoff have position-linked geometry counts

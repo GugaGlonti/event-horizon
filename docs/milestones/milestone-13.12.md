@@ -190,18 +190,18 @@ The first six rows are the decision routes. Keep holds, movement and interaction
 separate. Use [existing authored starts](milestone-13.11.md#test-realm-matrix)
 and record their revisions. Select the expanded location before running comparisons.
 
-| Location | Replay | What to verify |
-| --- | --- | --- |
-| Solara Orbital · approach | Hangar approach, 60 s hold | Hull silhouette, planet limb, windows, ring visibility and shadow coverage. |
-| Solara Orbital · visit | Dock, align, land, leave the seat, stand 1.5 s, reboard, take off and release the berth | First-use stalls, P-8 rim, markings, pilot contact, doors, prompts and lease transitions. |
-| Port Helios · surface | `docking-lab/surface`, authored landing | Report approach, alignment, landing wash, touchdown and landed hold separately. Inspect terrain, apron, ocean and skyline. |
-| Port Helios · Arrivals | Night, inspector hidden, 60 s hold | Lettering, fixtures, window views, exposure, floor detail and city residency. |
-| Port Helios · walk | Hold W for 60 s from the same start, reverse in a separate replay | Match foot positions, tile changes, shadow movement and streamed detail. |
-| Expanded world · busiest new route | Use the new playable start, include arrival, busiest interaction and departure | Match crowd or fleet counts, effects, loaded districts, interactions and outcomes. Compare the busiest interval as well as the full route. |
-| Pelagos and Serein | Capital flyover, power failure and recovery, active weather, dawn and night | District edges, traffic, emergency guides, weather, lighting and restored lots. |
-| Planetary Laboratory | Orbit, entry, low flight, forest boost and reversal, Lyra field walk | Horizon, waterline, canopy, terrain stitching, origin changes and surface return. |
-| Flight Range and Combat Arena | Empty course, hull inspection, debris and a five-hostile encounter | CPU floor, paint, cockpit, firing, damage, effects and actual hostile counts. |
-| Hyperspace Range | Solara → Vesper → Aether → Solara in chase and cockpit | Arrival under cover, stars, rings, tunnel lighting, restored exposure and cancelled travel. |
+| Location                           | Replay                                                                                  | What to verify                                                                                                                             |
+| ---------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Solara Orbital · approach          | Hangar approach, 60 s hold                                                              | Hull silhouette, planet limb, windows, ring visibility and shadow coverage.                                                                |
+| Solara Orbital · visit             | Dock, align, land, leave the seat, stand 1.5 s, reboard, take off and release the berth | First-use stalls, P-8 rim, markings, pilot contact, doors, prompts and lease transitions.                                                  |
+| Port Helios · surface              | `docking-lab/surface`, authored landing                                                 | Report approach, alignment, landing wash, touchdown and landed hold separately. Inspect terrain, apron, ocean and skyline.                 |
+| Port Helios · Arrivals             | Night, inspector hidden, 60 s hold                                                      | Lettering, fixtures, window views, exposure, floor detail and city residency.                                                              |
+| Port Helios · walk                 | Hold W for 60 s from the same start, reverse in a separate replay                       | Match foot positions, tile changes, shadow movement and streamed detail.                                                                   |
+| Expanded world · busiest new route | Use the new playable start, include arrival, busiest interaction and departure          | Match crowd or fleet counts, effects, loaded districts, interactions and outcomes. Compare the busiest interval as well as the full route. |
+| Pelagos and Serein                 | Capital flyover, power failure and recovery, active weather, dawn and night             | District edges, traffic, emergency guides, weather, lighting and restored lots.                                                            |
+| Planets & Terrain                  | Orbit, entry, low flight, forest boost and reversal, Lyra field walk                    | Horizon, waterline, canopy, terrain stitching, origin changes and surface return.                                                          |
+| Flight Range and Combat Arena      | Empty course, hull inspection, debris and a five-hostile encounter                      | CPU floor, paint, cockpit, firing, damage, effects and actual hostile counts.                                                              |
+| Hyperspace & Multiplayer           | Solara → Vesper → Aether → Solara in chase and cockpit                                  | Arrival under cover, stars, rings, tunnel lighting, restored exposure and cancelled travel.                                                |
 
 ## Measurement protocol
 

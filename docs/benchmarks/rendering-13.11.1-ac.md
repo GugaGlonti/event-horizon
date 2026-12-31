@@ -176,8 +176,8 @@ change. The single diagnostic runs do not establish a profiler speedup.
 ## Matched views
 
 The links open original 2880 × 1620 PNGs. The first four comparisons in the
-Assets Realm use the named camera and lighting preset, inspector hidden.
-The fifth uses Landed P-8 in the Characters tab, then F to disembark. The
+Asset Library use the named camera and lighting preset, inspector hidden.
+The fifth uses Landed P-8 in the Characters & Interiors tab, then F to disembark. The
 animation clock ran freely, so these captures are not synchronized to a tick.
 The table reports mean absolute RGB channel error on a 0–255 scale and the
 percentage of channels differing by more than eight. The last column compares
@@ -221,5 +221,5 @@ and 631,482 triangles. Solara's exterior varied by one draw and 12 triangles.
   passed the link, filter and saved-progress checks. Launcher smoke stopped
   at image decoding. The only failed image on both builds was the missing
   `/assets/realms/story-lab.webp`. Repository lint flagged 16 unrelated
-  issues in story files, the structure laboratory guide and `eclipseDome.ts`.
+  issues in story files, the Asset Library guide and `eclipseDome.ts`.
   Focused checks on the changed code and documentation passed.

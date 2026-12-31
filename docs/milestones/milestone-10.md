@@ -17,7 +17,7 @@ Open an image for a full-size comparison. The panorama passes through real cloud
 | Approach   | ![Old skyline](../verification/helios/before-capital-flyover.jpg)          | ![New skyline](../verification/helios/after-capital-flyover.jpg)                       |
 | Spaceport  | ![Old pads](../verification/helios/before-port-apron.jpg)                  | ![Marked approach](../verification/helios/after-port-apron.jpg)                        |
 
-In **Capital & Weather Laboratory**, compare the waterfront start with
+In **Cities & Weather**, compare the waterfront start with
 [Vesper occupation](../verification/helios/after-capital-recovery.jpg). The latter builds a
 disposable copy with the observatory and western civic buildings destroyed, ownership
 transferred and the port still usable. The burnt plots have no raised collision. Try
@@ -26,7 +26,7 @@ transferred and the port still usable. The burnt plots have no raised collision.
 A separate 1120 × 768 browser run used the normal keyboard and map in the working game.
 From **District streaming**, hold W for roughly one second and release. The
 [flight over the civic district](../verification/helios/flight.jpg) reached 735 m/s at about
-719 m altitude with 100 hull. From **Docking Laboratory → Pelagos · surface berth**, open
+719 m altitude with 100 hull. From **Landing & Docking → Pelagos · surface berth**, open
 M and click **Autopilot** beside Port Helios. The test recorded alignment, [Pad 1 capture](../verification/helios/docked.jpg),
 then Tab undocking with 100 hull. There were no browser warnings, exceptions or reported worker
 failures on the successful run. These are scenario-assisted flights with real controls.
@@ -54,7 +54,7 @@ They do not cover a continuous orbital descent or a multiplayer siege.
   `npm run assets:generate -- helios-observatory --blend` and run `npm run assets:validate`.
   Preserve the editable copy under `assets-source/editable/`. The generator and manifest
   are shared with other production assets. Its five physical sections match the glTF
-  manifest. A proxy covers loading. Asset Laboratory showed seven calls at each level,
+  manifest. A proxy covers loading. Asset Library showed seven calls at each level,
   with [17,328](../verification/helios/lab-0.jpg), [9,640](../verification/helios/lab-1.jpg)
   and [5,024](../verification/helios/lab-2.jpg) triangles. The GLB shrank from 3,523,224 to
   930,936 bytes. The local lab reported 70.3 ms decode and 0.167 MiB of textures.

@@ -404,7 +404,7 @@ The build, TypeScript, 3,105 unit tests and 18 integration tests passed.
 A first typecheck identified a test-only material disposal type error.
 The corrected test and subsequent project typecheck passed. Checks on
 changed files passed. Repository-wide lint still reports 16 unrelated
-issues in the story documents, the structure laboratory guide and the
+issues in the story documents, the Asset Library guide and the
 import order in `src/features/stations/eclipseDome.ts`.
 
 **Keep 13.11.5 in progress and 13.11 at four verified phases.** Retest
@@ -420,7 +420,7 @@ and choose **13.11.5 · Stability**. The seven standard route summaries
 and paired images ship with this review. Local frame analysis and flight
 recordings read `test-results/13.11/stability/` in this checkout.
 
-In a fresh browser the Performance Realm loaded all 15 image pairs and
+In a fresh browser Performance loaded all 15 image pairs and
 three recorded paths per build. The roadmap displayed four of five
 verified phases. Filters, the plan link, checkbox persistence and restore
 worked at 1440 × 900 and 1024 × 720. The replacement hangar captures

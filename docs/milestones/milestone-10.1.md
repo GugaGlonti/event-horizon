@@ -2,7 +2,7 @@
 
 ## Three flights to repeat
 
-Open **Capital & Weather Laboratory**. Press **Escape**, choose **Laboratory**, select a
+Open **Cities & Weather**. Press **Escape**, choose **Laboratory**, select a
 scenario and start it. The starts set the initial position, orientation and world time.
 Once the flight starts, only normal controls, flight physics and docking move the ship.
 
@@ -156,7 +156,7 @@ and landed manually at the survey base. The smaller 1120 × 768 window covered t
 and landing starts. At the same waterfront camera position, a central patch of hull
 measured 135.5 by day, 63.4 in twilight and 54.7 at night.
 
-The [Main Realm daytime approach](../verification/night/main-docked.jpg) used the normal
+The [Main Universe daytime approach](../verification/night/main-docked.jpg) used the normal
 1366 × 768 launch, map and autopilot without the laboratory API. Docking took 39.4
 seconds, followed by a successful undock. The travel suite recovered from a simulated
 preparation failure and completed Solara → Vesper → Aether → Solara. Neither run

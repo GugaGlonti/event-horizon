@@ -136,10 +136,10 @@ consume the checked-in assets and Browser WebGL decoders.
 
 ## Test routes
 
-The existing Planetary Laboratory groups terrain and atmospheric approaches, canopy, water
+Planets & Terrain groups terrain and atmospheric approaches, canopy, water
 and geology, and showcase views. Western Ridge Overlook, Silver Run, Barrier Islands and
-Glacial Headwall are new starts. The Capital & Weather Laboratory retains the day, dawn,
-dusk, night and weather comparisons. The Spacecraft & Shipyard Laboratory adds a Peregrine
+Glacial Headwall are new starts. Cities & Weather retains the day, dawn,
+dusk, night and weather comparisons. Shipyard & Fleet adds a Peregrine
 boost traverse and a Harrow run through the Port Helios streaming and ambient traffic workload.
 Each uses production scene composition and normal keyboard flight. The Laboratory can vary
 flight FOV and show terrain, biome, canopy and bounds overlays. The graphics panel supplies
@@ -195,7 +195,7 @@ existing clearance and hyperspace handoff when the ship reaches the clear depart
 - The production build and Biome checks for all files changed by the autopilot stage passed.
   The targeted flight suite passed 94 tests. The real-server integration suite passed 14 tests.
   Chrome verified the Navigation action, steering override and route display at 1366 × 768 and
-  1000 × 700. The Transition Range browser suite completed Solara → Vesper → Aether → Solara
+  1000 × 700. The Hyperspace & Multiplayer browser suite completed Solara → Vesper → Aether → Solara
   and exercised destination preparation failure. The autopilot waypoint integration test flew
   through arrival in Vesper without another confirmation. The fixture-assisted multiplayer
   browser check uses two Tab presses, samples the authority's waypoint route, and applies
@@ -451,7 +451,7 @@ traffic before making capacity decisions.
   zero packed crowns and 135 terrain patches at Silver Run. The two 22 km keyboard descents
   both reached Pelagos Survey Base with zero worker failures, including the scenario reset.
   A pad-level inspection still shows an abrupt engineered slope and a broad empty apron.
-- The Production Asset Laboratory quick sweep rendered all 34 entries at LOD0 and LOD2.
+- The Asset Library quick sweep rendered all 34 entries at LOD0 and LOD2.
   The fir dropped from 4,392 to 72 triangles, the alder from 6,958 to 272 and the fescue
   from 756 to 48. The laboratory console recorded no errors or warnings.
 - Main Universe completed a normal keyboard descent, attitude correction and touchdown

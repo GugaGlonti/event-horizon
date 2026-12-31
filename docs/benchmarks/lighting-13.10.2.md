@@ -4,12 +4,12 @@ At Solara Orbital, look below the two lift platforms. The supports and wall fall
 shadow, while the strips on the wall stay amber. At Port Helios, follow the trees across
 the pavement and look under the elevated walkway to the right of the tower.
 
-| Assets Realm bookmark            | Before · unified illumination                                                                | After · dynamic shadows                                                              |
+| Asset Library bookmark           | Before · unified illumination                                                                | After · dynamic shadows                                                              |
 | -------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | Solara Orbital · Elevator arcade | ![Wall under the platforms before](../verification/milestone-13.10/solara-shadow-before.png) | ![Shadow across the arcade](../verification/milestone-13.10/solara-shadow-after.png) |
 | Port Helios · Control tower      | ![Apron before](../verification/milestone-13.10/helios-shadow-before.png)                    | ![Tree and walkway shadows](../verification/milestone-13.10/helios-shadow-after.png) |
 
-These are game screenshots at the same Day bookmarks in Assets → Architecture, High,
+These are game screenshots at the same Day bookmarks in Asset Library → Architecture, High,
 1280 × 720, DPR 1, inspector hidden. The original working tree included the uncommitted
 [unified illumination changes](lighting-13.10.1.md) and station edits. The comparison
 uses a saved copy of that source and the updated tree on `3eb2275`. The two launches
@@ -42,7 +42,7 @@ A 16-bit depth texture and an R8 colour attachment cost 0.75 or 3 MiB. The map c
 terrain needs coverage. Low keeps contact shade and coarse enclosure volumes where
 authored. The simple boxes cannot resolve small openings or moving doors.
 
-## Pass cost in the Assets Realm
+## Pass cost in the Asset Library
 
 | Day view        | Effective map | Depth draws | Depth triangles | Total draws | Total triangles | Tracked MiB |
 | --------------- | ------------: | ----------: | --------------: | ----------: | --------------: | ----------: |
@@ -110,7 +110,7 @@ node scripts/playtestAerial.mjs "$url" "$out/timing" 60 capital-terminal
 
 ## Flight timing
 
-One 60-second run per build in Capital & Weather Laboratory at `capital-terminal`.
+One 60-second run per build in Cities & Weather at `capital-terminal`.
 This daylight approach start holds the controls neutral. Default Vite, High,
 1920 × 1080 CSS, 2880 × 1620 buffer, DPR 1.5, Apple M2 Pro, macOS 26.6.2,
 Chrome 159, ANGLE Metal. The harness waited 6.5 seconds after scenario readiness

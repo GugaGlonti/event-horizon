@@ -136,7 +136,7 @@ Apple M2 Pro, macOS 26.6.2, Chrome 159.0.8154.113 using ANGLE Metal at
 development Vite and the [Test Realm replay commands](../playtesting/README.md#profile-rendering-in-a-test-realm).
 Alternate fresh Chrome launches on AC. Warm the exposure sites for nine
 seconds, then measure the hold and movement for 60 seconds each. Warm
-Docking Lab, Capital and Flight Range for 12 seconds before a 60-second
+Landing & Docking, Cities & Weather and Flight Range for 12 seconds before a 60-second
 benchmark. Keep High, 1920 × 1080 CSS and DPR 1.5. Buffers were 2880 × 1620
 except Arrivals at 2784 × 1620. Capture images and run profiling separately.
 

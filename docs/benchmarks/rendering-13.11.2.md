@@ -140,7 +140,7 @@ All ten traces had continuous frame IDs and zero draw-accounting discrepancies.
 
 ## Matched captures
 
-Each link opens an original 2880 × 1620 PNG. The Assets Realm images use the
+Each link opens an original 2880 × 1620 PNG. The Asset Library images use the
 same authored camera, preset and lighting. P-8 uses the landed character start
 and the same disembark action. These full-width views differ from the timed
 Arrivals viewport. Differences are absolute 8-bit RGB channel values across the

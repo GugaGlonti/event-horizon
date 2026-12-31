@@ -286,14 +286,14 @@ draws, 35,956 shadow triangles and two safety fixtures.
 | Intact district        | [Before](../verification/milestone-13.11/13.11.4/intact-before.png)         | [After](../verification/milestone-13.11/13.11.4/intact-after.png)         |
 | Damaged district       | [Before](../verification/milestone-13.11/13.11.4/recovery-before.png)       | [After](../verification/milestone-13.11/13.11.4/recovery-after.png)       |
 
-The Assets Realm disables isolation while walking. The static Pad 01
+The Asset Library disables isolation while walking. The static Pad 01
 Approach allowed the same installation, kit and placement to be isolated
 on both builds. Both selected `portParts/Landing marks#pad-1`. The
 isolated subset covered 37 foreground pixels versus 102 for the kit, then
 4,458 after Locate. The images show the highlight in context before
 restoring the scene.
 
-The Capital & Weather Laboratory power drill started at 38,000 seconds.
+Cities & Weather power drill started at 38,000 seconds.
 At 7, 13 and 30 seconds the powered, dark and restored views went from
 161, 161 and 165 calls to 129, 129 and 131. The first two had identical
 triangle counts across builds. The restored frames differed by four
@@ -355,7 +355,7 @@ the rerun with four workers and the same timeout. This includes eight terrain
 batch cases covering all visibility masks, rebase and frustum equivalence,
 real grids at three resolutions, stitched positions and cell cleanup. All
 18 integration tests passed. Repository lint reported 16 issues outside
-this phase in the story documents, Structure Laboratory guide and the
+this phase in the story documents, Asset Library guide and the
 Eclipse Dome import order.
 
 ### Ten visits per build
@@ -420,7 +420,7 @@ Positions, stellar light and sky fill stayed within the replay tolerances.
 The transferred pilot arrived in Vesper and docked at Rime Survey. The
 five multiplayer checks passed without warnings or errors.
 
-The read-only Performance Realm opened the new report, History and all
+Performance opened the new report, History and all
 15 before-and-after image pairs. It loaded the two sets of surface,
 approach and takeoff recordings. The surface view pairs approximate
 positions with timing samples. The hangar paths show geometry and draw

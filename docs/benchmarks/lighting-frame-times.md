@@ -75,10 +75,10 @@ See the [milestone criteria](../milestones/milestone-13.10.md#measurement-and-re
   and terrain settings. Each site opens in a new browser and warms for nine seconds.
   Record two 60-second foreground windows. Keep screenshots, developer profiling
   and other browser replays outside the measured windows.
-- **Solara Orbital** uses Characters → Hangar approach at 2880 × 1620. Hold,
+- **Solara Orbital** uses Characters & Interiors → Hangar approach at 2880 × 1620. Hold,
   then select the station, engage automatic docking, leave the seat, stand on the
   pad for 1.5 seconds, reboard, take off and continue sampling through departure.
-- **Port Helios** uses Assets → Architecture → Cities → Port Helios → Arrivals
+- **Port Helios** uses Asset Library → Architecture → Cities → Port Helios → Arrivals
   at Night with the inspector hidden. The sidebar leaves a 2784 × 1620 buffer.
   Hold, then walk with W for the second minute. Each site compares the same
   workload with itself. These scenarios use assisted starts and normal inputs.
@@ -131,7 +131,7 @@ for Helios after this fix. The orbital route does not use planetary walking tile
 
 ## Matched views
 
-The Assets Realm uses the same fixed cameras, presets, viewport and DPR for each
+The Asset Library uses the same fixed cameras, presets, viewport and DPR for each
 pair. The walking view uses the Landed P-8 start after exiting the ship. All are
 lossless browser captures. Moving pilots, lifts, clouds and traffic can differ
 between launches. These views check visual continuity, independently of timing.

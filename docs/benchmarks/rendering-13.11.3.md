@@ -38,7 +38,7 @@ state are independent of these decisions.
 
 ### Selection and cost
 
-The Assets reuse review and batch inventory pointed to the existing shell,
+The Asset Library reuse review and batch inventory pointed to the existing shell,
 gallery and fittings. These are bounding rectangles of static geometry in the
 exterior bookmark projections, clipped to the viewport. They overlap and include
 hidden pixels. Distances are approximate vertex ranges in local metres. The
@@ -84,8 +84,8 @@ The JSON records source hashes because the frozen copies have no Git metadata.
 Power was sampled throughout each launch. Paired builds ran sequentially
 with alternating order, without profiling, overlays or photography. A
 9-second warm-up preceded two 60-second windows per primary launch.
-Solara used Characters and Interiors, Hangar approach, then docking, exit,
-walking, reboarding, takeoff and lease release. Helios used the Assets
+Solara used Characters & Interiors, Hangar approach, then docking, exit,
+walking, reboarding, takeoff and lease release. Helios used the Asset Library
 Arrivals bookmark at night with the inspector hidden, followed by W for a
 minute. The three controls used their authored or stationary routes with
 12 seconds of warm-up. These are assisted Test Realms.
@@ -217,7 +217,7 @@ there was no reduction. A change in the timing of the sampled frames can
 move the median of a stage, especially when boarding. The same-frame
 savings columns isolate the effect of this substitution.
 
-The [Performance Test Realm](../playtesting/README.md#performance)
+[Performance](../playtesting/README.md#performance)
 loads **13.11.3 · Geometry**. History uses the scored minutes. Frame analysis
 can use the local traces if present. Screenshots loads the five paired views.
 
@@ -229,7 +229,7 @@ control minutes above remain the ones from the initial revision.
 
 ## Screenshots and motion
 
-Unmasked PNGs from the Assets Realm and Landed P-8. Each primary pair
+Unmasked PNGs from the Asset Library and Landed P-8. Each primary pair
 kept its original camera, buffer, High lighting and scene settings. All
 four architectural pairs used 14 cloud samples and 1024² shadow maps.
 Mean absolute RGB error is in 8-bit levels. The last column is the share
@@ -287,13 +287,13 @@ reported missing tiles. The extra skyline pass is a coverage warning.
 - All 3,085 unit tests, including 25 continuity and visibility tests, and all
   18 integration tests passed. Typecheck and production build passed. Biome
   passed on the changed files. Repository lint still reports 16 unrelated
-  issues in the story documents, structure laboratory and `eclipseDome.ts`.
+  issues in the story documents, Asset Library and `eclipseDome.ts`.
 - The production preview passed four checks. The default development server
   passed 36 launcher and smoke checks, including the desktop gate. Medium
   and High, reduced motion, desktop resize from 1,366 to 1,100 pixels,
   the diagnostic overlay and reference toggle were checked separately.
   The roadmap retained two verified phases in fresh contexts at 1440 × 900
-  and 1024 × 720. The development Performance Realm decoded all ten primary
+  and 1024 × 720. Performance decoded all ten primary
   images at 2880 × 1620.
 - The baseline and revised game passed 29 lifecycle checks each. Ten exits
   per build accounted for 41 opened and 41 lost contexts through the last
@@ -308,13 +308,13 @@ reported missing tiles. The extra skyline pass is a coverage warning.
   38.35 to 42.70 MiB on the revision. The last two exits added 0.29 MiB
   on the revision. These runs cannot rule out sustained growth. Lifecycle
   and build checks on the live checkout also included the separately
-  developed Performance Realm and its launcher changes. Timed runs and
+  developed Performance view and its launcher changes. Timed runs and
   the paired images used the frozen game workspaces.
 - Isolated multiplayer lighting passed five checks on a loopback-only
   Test Realm server with a disposable database. Lighting, dynamic shadows,
   artificial lighting, indirect lighting, exposure, terrain, public wings,
   travel, hangar, excursions and controls ran separately from scoring.
   These smoke checks do not establish multiplayer capacity.
-- The Performance Realm loaded the six local 3D trajectories for this
+- Performance loaded the six local 3D trajectories for this
   report. The Port Helios surface samples expose frame timing. The Solara
   approach and takeoff samples expose triangles and calls only.

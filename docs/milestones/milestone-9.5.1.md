@@ -2,7 +2,7 @@
 
 ## Flight comparisons
 
-These are in-game chase-camera captures of reproducible Planetary Laboratory starts.
+These are in-game chase-camera captures of reproducible Planets & Terrain starts.
 The original screenshots identified Elysium and Boreal and their approximate altitudes.
 The laboratory uses fixed coordinates and times because the screenshots did not contain
 a complete flight pose. Both sides of each pair use the same authored start. The

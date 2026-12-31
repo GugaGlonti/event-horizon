@@ -16,13 +16,13 @@ look up at the hull. Walk past Socket's workbench to Pip, who has a question abo
 Run a maintenance check, climb back into the same ship and fly out. The player should be able
 to turn around at any point and recognize where they have just been.
 
-[First playable flight](#first-playable-flight) · [Implementation phases](#implementation-phases) · [Simulation and ownership](#simulation-and-ownership) · [Test Realm](#character--interior-laboratory) · [Release criteria](#release-criteria)
+[First playable flight](#first-playable-flight) · [Implementation phases](#implementation-phases) · [Simulation and ownership](#simulation-and-ownership) · [Test Realm](#characters--interiors) · [Release criteria](#release-criteria)
 
 See [running and jumping](#running-and-jumping), the [dogs and animation study](#stage-10-review) and the [earlier performance comparison](#stage-9-review).
 
 ## Stage 1 review
 
-Open [Characters & Interiors](../playtesting/README.md#character-and-interior-testing) in the
+Open [Characters & Interiors](../playtesting/README.md#characters--interiors) in the
 development build. The inspection stage and solo flight starts are separate fixtures.
 The first four-legged pilot now also appears during supported offline Main visits.
 
@@ -90,7 +90,7 @@ and [excursion profiles](#stage-5-frame-pacing) for later runs.
 
 Choose a dog in **Characters & Interiors** and enter **Collision course** or **Moving station**.
 Use **WASD** to walk, **Shift** to run, **Space** to jump, the arrow keys to orbit and pitch, **C** to recenter
-and **Esc** to pause or resume. [Replay instructions](../playtesting/README.md#character-and-interior-testing)
+and **Esc** to pause or resume. [Replay instructions](../playtesting/README.md#characters--interiors)
 
 ![Pilot approaching the stair lane, steep face and ramp](../verification/milestone-13/course.webp)
 
@@ -133,7 +133,7 @@ movement. There is no camera bob or speed-based zoom.
 Select **Landed P-8** in **Characters & Interiors**. Press **F** to leave the cockpit.
 The canopy opens and the pilot jumps down via the wing. Use **WASD** to walk, **Shift**
 to run, **Space** to jump, the arrows to orbit and **C** to recenter. Press **F** near
-the ship to return. **O** operates a test gate. [Replay instructions](../playtesting/README.md#character-and-interior-testing)
+the ship to return. **O** operates a test gate. [Replay instructions](../playtesting/README.md#characters--interiors)
 
 These earlier Stage 3 captures show the retired lift.
 
@@ -210,7 +210,7 @@ Survey Hangar 1 berth can be serviced from the workshop.
 
 ### Stage 4 verification and limits
 
-- The [hangar replay](../playtesting/README.md#character-and-interior-testing) exercised
+- The [hangar replay](../playtesting/README.md#characters--interiors) exercised
   Chrome at 1366 × 768 and 980 × 600, DPR 1. Starting with **Worn P-8**, the terminal
   quoted 694 CR for hull and fittings and 75 CR for fuel. Confirming repair raised the hull
   from 48% to 100%, left fuel at 40% and reduced credits from 250,000 to 249,306 with one
@@ -379,7 +379,7 @@ reversed, regained support and reset midair at 980 × 600. At this stage the tet
 
 ### Stage 6 frame pacing
 
-The [excursion replay](../playtesting/README.md#character-and-interior-testing) repeated
+The [excursion replay](../playtesting/README.md#characters--interiors) repeated
 the two Stage 5 routes on the same M2 Pro, Chrome 159 (headless, ANGLE Metal), High,
 1920 × 1080 CSS at DPR 1.5. Each sample spans 60 foreground seconds after a five-second
 settling period. No captures or GPU timers ran during measurement.
@@ -618,7 +618,7 @@ This repeat covered the highest draw count. The other rows above predate batchin
 
 ### Visit and lifetime checks
 
-- The [hangar replay](../playtesting/README.md#character-and-interior-testing)
+- The [hangar replay](../playtesting/README.md#characters--interiors)
   landed, reached [Pip](../verification/milestone-13/crew-worn-pip.webp),
   [Socket](../verification/milestone-13/crew-worn-socket.webp) and the terminal, then
   boarded and released the lease. The worn ship run restored one 694 CR transaction
@@ -663,7 +663,7 @@ The hind paws push off in sequence, followed by a stretch, forepaw contact and r
 **Space** launches a jump from a standstill, walk or run. On level ground, the pilot rises
 about 0.55 m and covers 2.8 m with a full running start. Speed, stride and jump height
 scale with each dog. Unsupported edges and water remain boundaries. Land before using
-a door, talking or boarding. The [course](../playtesting/README.md#character-and-interior-testing)
+a door, talking or boarding. The [course](../playtesting/README.md#characters--interiors)
 includes a 16 cm raised tread on the far right.
 
 The three models now have 18 clips each. **Run** replaces **Trot** and **Jump** adds
@@ -688,7 +688,7 @@ direction at about seven seconds. The camera follows the dog for comparison.
 Walk and run share a stride phase. The rig takes up to 120 ms to enter a stride
 and 160 ms to switch gaits. A turn reversal passes through neutral. The controller
 still owns collision, speed and jump timing. Boarding and interrupted dialogue
-blend from the last visible pose. In the character lab, switch clips during playback
+blend from the last visible pose. In Characters & Interiors, switch clips during playback
 to see the transition, or pause and scrub to inspect a pose directly.
 
 The [rig tests](../../tests/characterLab.test.ts) exercise all three dogs through
@@ -741,8 +741,7 @@ with Patch's level back and longer ribs. Morrow has a solid chest and low brush,
 Kite carries a tight curl over the back and Pip has a fine sickle tail. Look below
 Snooze's pendant ears for the folded throat and bowed forearms. Each image is
 framed separately. Use **Lineup** for scale. At 1280 × 800 in Chrome, each
-of these eight dogs took one draw in an isolated **Run** preview in the Production
-Asset Laboratory. Triangle counts ranged from 20,768 for Pip to 37,812 for Patch.
+of these eight dogs took one draw in an isolated **Run** preview in the Asset Library. Triangle counts ranged from 20,768 for Pip to 37,812 for Patch.
 The comparison covers model geometry and draw calls, without measuring frame pacing.
 
 [Compare the seven coat studies](../verification/milestone-13/crew-coats.jpg) in daylight
@@ -754,7 +753,7 @@ Corkscrew has a rounded jacket, curled ears and clipped legs with cuffs.
 Scrub **Sit** and **Stand** in profile to see the tail fold around each haunch.
 
 Each of the 14 additional dogs rendered in one draw in an individual running preview
-in the Production Asset Laboratory. The 25.5-second motion preview opens with Needle
+in the Asset Library. The 25.5-second motion preview opens with Needle
 in profile. It uses a controlled browser clock to show the transitions between idle,
 walk, run and jump before the bear study.
 
@@ -789,7 +788,7 @@ wardrobe, cockpit and hangar roles.
 | Gravel |     2.078 m |    38,946 | 1,197,392 |
 | Guile  |     1.425 m |    38,948 | 1,187,632 |
 
-The Production Asset Laboratory reported one draw per bear in separate running
+The Asset Library reported one draw per bear in separate running
 previews in Chrome at 1280 × 800. The video samples the lineup at 30 frames per
 second using the lab slider. It does not measure live frame rate.
 
@@ -798,7 +797,7 @@ second using the lab slider. It does not measure live frame rate.
 [Watch the 16.7-second motion study](../verification/milestone-13/canine-motion.mp4)
 or [compare the three dogs at the same scale](../verification/milestone-13/canine-lineup.webp).
 The silent reel uses 501 frames sampled in the browser at fixed points in the production
-clips. Walk and trot play slowly for inspection. Use the live [character lab](../playtesting/README.md#character-and-interior-testing)
+clips. Walk and trot play slowly for inspection. Use the live [Characters & Interiors](../playtesting/README.md#characters--interiors)
 to see the current walk and run at gameplay speed.
 
 ![Pip listening, the flight pilot and Socket in daylight](../verification/milestone-13/canine-faces.webp)
@@ -901,7 +900,7 @@ bones and exercise jaw motion in Talk and Laugh. The asset validator accepts the
 shared exporter’s non-root skinned mesh warning.
 
 On an Apple M2 Pro with 32 GiB of memory, Chrome 159 and a 1366 × 768 window, the
-Production Asset Laboratory loaded all 97 models one at a time with reduced motion
+Asset Library loaded all 97 models one at a time with reduced motion
 enabled. The first half-second readout per model at 1101 × 768 showed one draw,
 18,572–40,028 triangles and approximately 60 FPS. Local decode times ranged from
 2.1 to 11.1 ms with a median of 3.8 ms. These short samples do not measure sustained
@@ -1250,7 +1249,7 @@ laboratory. Shared exploration remains in Phase 4.
 
 All 12 player hulls support **F** to exit or board near the hull in solo and
 multiplayer Main. This works on safe, dry terrain and at
-Survey Hangar 1, Port Helios, Pelagos Haven and Rime Survey. The character lab
+Survey Hangar 1, Port Helios, Pelagos Haven and Rime Survey. Characters & Interiors
 keeps its authored P-8 starts.
 
 [Shared walks](../multiplayer.md#walking-together) support guests and persistent
@@ -1461,7 +1460,7 @@ vacuum exit in Main remains closed.
 
 **13.8 complete.** Open **Characters & Interiors → Sealed chamber** in development.
 Press **E** inside the blue ring to release. [Watch the demo](../verification/milestone-13/zero-gravity.mp4)
-or try the [station-keeping drill](../playtesting/README.md#character-and-interior-testing).
+or try the [station-keeping drill](../playtesting/README.md#characters--interiors).
 The chamber provides the force for **WASD** pushes, **R/V** elevation and **Q** or **Shift+Q**
 roll. Let go to coast or hold **Space** to brake and level relative to the deck.
 Stay within 0.85 m of the cyan hoop’s center at 0.22 m/s or less for one continuous
@@ -1473,7 +1472,7 @@ an upright pose, four supported paws, clear body volumes and low relative speed.
 #### Sealed chamber drills
 
 [Watch the safety drills](../verification/milestone-13/chamber-drills.mp4) or follow
-the [playtest instructions](../playtesting/README.md#character-and-interior-testing).
+the [playtest instructions](../playtesting/README.md#characters--interiors).
 
 - **Gravity.** From the blue ring, **G** cuts gravity without a launch impulse.
   **R** lifts you clear. Press **G** in drift to ramp back to deck gravity over
@@ -1558,7 +1557,7 @@ renderer types. Extend [existing boundaries](../architecture.md) at the followin
   selection and as needed for a supported site. Failure to load a rig or room must leave
   ordinary flight available with a clear retry path.
 
-## Character & Interior Laboratory
+## Characters & Interiors
 
 Add a development-only Test Realm following the [playtesting workflow](../playtesting/README.md).
 Keep the production Solara and Vesper systems, flight model, world time and P-8. Add other scoped systems

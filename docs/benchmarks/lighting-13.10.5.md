@@ -12,8 +12,8 @@ softens direct light on the buildings, the ship and the pilot. The HUD stays leg
 
 The baseline is the local source tree at `3eb2275` with existing work through
 13.10.4. The comparison uses the same working tree with 13.10.5 enabled. The
-first and third rows use Assets → Architecture → Overview at 1280 × 720, DPR 1,
-High, inspector hidden. The middle row uses the Capital & Weather Laboratory
+first and third rows use Asset Library → Architecture → Overview at 1280 × 720, DPR 1,
+High, inspector hidden. The middle row uses Cities & Weather
 `weather` start at 1366 × 768 with the flight HUD. Each pair uses the same camera
 and start. Streaming, traffic, clouds and idle poses can differ between launches.
 The PNGs are unedited browser captures.
@@ -49,7 +49,7 @@ measurements use the final image and include tone mapping.
 ## Continuous visits
 
 The [replay](../../scripts/playExposure.mjs) uses normal controls from the
-Characters → Hangar approach start, then repeats with the cockpit camera and
+Characters & Interiors → Hangar approach start, then repeats with the cockpit camera and
 reduced motion. It opens the map to select Solara, lands, disembarks, pauses on
 foot, resumes, boards and takes off. The test samples rendered exposure on each
 browser frame and checks Main storage before and after the disposable visits.
@@ -58,7 +58,7 @@ browser frame and checks Main storage before and after the disposable visits.
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | ![Landed at Solara](../verification/milestone-13.10/exposure-chase-pad.png) | ![On foot](../verification/milestone-13.10/exposure-chase-deck.png) | ![Departing in cockpit](../verification/milestone-13.10/exposure-cockpit-departure.png) |
 
-The Planetary Laboratory descent uses V to enter the Thalassa storm and R to
+Planets & Terrain descent uses V to enter the Thalassa storm and R to
 climb out. Altitudes are approximate. All three views come from one flight.
 
 | Descending through 3.1 km                                                  | Below the bank near 1.6 km                                                   | Climbing through 8.5 km                                                       |

@@ -168,7 +168,7 @@ The captures do not certify every transition in motion.
   hashes describe the final runner.
 - Warm for 9 seconds. Hold the Characters Hangar approach for 60 seconds at
   2880 × 1620, then dock, exit, stand 1.5 seconds, reboard, take off and release
-  the lease during the next 60 seconds. In Assets use Architecture → Cities →
+  the lease during the next 60 seconds. In Asset Library use Architecture → Cities →
   Port Helios → Arrivals at Night with the inspector hidden and 2784 × 1620
   drawing buffer. Hold for 60 seconds, then walk with W for 60 seconds from
   x = 19.8 to beyond x = 70. These are assisted starts followed by regular inputs.
@@ -192,8 +192,8 @@ The captures do not certify every transition in motion.
 These are the initial controls for future changes. Each row uses three valid
 unprofiled High minutes with a 12-second warm-up on AC, the same desktop and
 2880 × 1620 buffer. The flight recorder measures Fiber frame deltas. Compare
-within a route. The two docking lab starts differ from the Characters visit and
-the Assets walk. Missing is the peak count of missing requested scenery entries.
+within a route. The two Landing & Docking starts differ from the Characters visit and
+the Asset Library walk. Missing is the peak count of missing requested scenery entries.
 
 | Scenario           |   FPS | 1% low | p95 / p99 ms | >33.4 ms | Calls | Triangles | Missing |
 | ------------------ | ----: | -----: | -----------: | -------: | ----: | --------: | ------: |
@@ -217,7 +217,7 @@ run to nearly 60 FPS. The JSON keeps individual timings and peaks.
 
 ### Surface docking is a reproducible failure
 
-The Pad Landing Laboratory's separate `surface` replay landed in every attempt.
+Landing & Docking's separate `surface` replay landed in every attempt.
 The four after captures reached 381.8, 315.3, 333.8 and 313.0 ms. The original
 build reached 306.4 ms. All exceeded the 250 ms gap limit and are excluded from
 the valid table. Keep this failure visible until the route yields three valid
@@ -230,7 +230,7 @@ trace. The exact component and cause remain unknown.
 
 ### Controlled lighting checks
 
-With the Assets inspector hidden, the Lighting view on Final and no profiler,
+With the Asset Library inspector hidden, the Lighting view on Final and no profiler,
 sample six seconds per switch in on/off/off/on order. Allow 2.3 seconds after
 each change. These are exploratory frame-delivery estimates, outside the scores.
 

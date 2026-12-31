@@ -3,7 +3,7 @@
 [Watch both jumps side by side](../verification/tunnel/comparison.mp4) · [Before](../verification/tunnel/before.jpg) · [Chase](../verification/tunnel/chase.jpg) · [Cockpit](../verification/tunnel/cockpit.jpg) · [Clear view](../verification/tunnel/cinematic.jpg) · [Reduced motion](../verification/tunnel/reduced.jpg) · [Measurements](../verification/tunnel/performance.json)
 
 The comparison starts in chase view and switches to the cockpit at 12.4 seconds.
-Each half follows Solara → Vesper from the Transition Range jump start. The left side
+Each half follows Solara → Vesper from the jump start in Hyperspace & Multiplayer. The left side
 uses revision `8cfed5b`. The two sides are independent browser recordings aligned to
 the entry flash. They can drift by a few frames. Playwright captures silent 1600×900
 video at 25 FPS. Cropping the timeline, scaling, labels and side-by-side encoding were
@@ -29,7 +29,7 @@ tracking move.
 
 The separate **Cinematic camera** selected with **C** uses engine, side, frontal and wide
 arrival shots. The frontal view looks back along the completed portion of the charted course.
-Use **L** to hide the chart independently. To capture the sequence in the Transition Range,
+Use **L** to hide the chart independently. To capture the sequence in Hyperspace & Multiplayer,
 run `node scripts/playtestTunnel.mjs http://127.0.0.1:43170 test-results/tunnel stills cinematic`
 with the browser environment variables below. Use `reduced` in place of `stills` for static
 angles or `controls` to exercise the chart, pause, abort and reset.

@@ -64,8 +64,8 @@ TLS endpoint in hosted deployments.
 5. Register the gameplay definition in `src/engine/fleet/definitions.ts`. Check the default fit, slot
    sizes, derived mass and power, collision, camera and projectile coordinates against the manifest.
    The asset tests exercise this comparison for every hull.
-6. Use the Production Asset Laboratory to inspect the hull under different lighting, toggle wireframe,
-   sockets and collision, force each LOD and play gear. Fly it in the Spacecraft & Shipyard Laboratory
+6. Use the Asset Library to inspect the hull under different lighting, toggle wireframe,
+   sockets and collision, force each LOD and play gear. Fly it in Shipyard & Fleet
    and check fit and appearance through the actual Main and multiplayer paths.
 
 `engine/fleet` owns the shared contracts and pure transaction rules. `server/FleetRepository.ts`
@@ -76,11 +76,11 @@ owned hulls are prepared when selected for retrieval. The docked preview uses on
 
 ## Test realms and commands
 
-The Spacecraft & Shipyard Laboratory contains the shipyard approach, a worn-freighter service start, an emergency insurance start, two controlled touchdown
+Shipyard & Fleet contains the shipyard approach, a worn-freighter service start, an emergency insurance start, two controlled touchdown
 starts and a flight/weapons track and atmospheric approach for each hull. Its disposable local
 fleets start with test credits. Loopback multiplayer uses a separate memory ledger and expires
 disposable profiles on departure. Main progress and production endpoints stay isolated.
-The Production Asset Laboratory is the showroom, material comparison, LOD viewer and fleet
+The Asset Library is the showroom, material comparison, LOD viewer and fleet
 render stress scene. It shares the runtime asset renderer.
 
 ```sh
