@@ -83,9 +83,6 @@ def carrier(root, lod):
             box("Guidance strip",(s*3.6,y,z+2),(2.2,17,.4),"MarinePaint",root)
         for y in (-32,28):
             box("Barrier",(s*44,y,13),(30,5,1.3),"MarinePaint",root,.2)
-            if lod==0:
-                for j in range(4):
-                    box("Landing chequer",(s*(36+j*5),y,13.8),(2,5,.3),"Porcelain",root)
         if lod<2:
             for i in range(3):
                 y=-18-i*12
@@ -114,12 +111,6 @@ def carrier(root, lod):
                 for k in (-1, 1):
                     strut("Shield rib", (x_rail, y+k*8, 4), (x_rail-s*6, y+k*8, 11),
                           1.35, "MarinePaint", root)
-        box("Recovery pad", (x,-77,14), (26,36,2), "Composite",root,.45)
-        for k in (-1,1):
-            box("Deck edge", (x+k*12,-77,15.2), (1,35,.6), "Ion",root)
-            box("Touchdown", (x+k*5,-77,15.2), (1.3,15,.6), "Porcelain",root)
-        box("Pad crossbar", (x,-77,15.2), (10,1.3,.6), "Porcelain",root)
-        box("Approach marker",(x,64,7),(27,1.5,1.3),"Ion",root)
         for i in range(4):
             box("Keel armor",(s*11, -7+i*24,13-i*1.8),(19,22,6),"Porcelain",root,.7)
             if lod==0:
@@ -183,6 +174,5 @@ def module_rig(asset, root, mechanism):
         socket(root,"engine",side,(s*(8 if large else 5),-99 if large else -70,0))
         socket(root,"turret",side,(s*(11 if large else 19),18,21 if large else 16))
         if large:
-            socket(root,"dock","recovery-"+side,(s*40,-77,21))
             socket(root,"hangar",side,(s*42,63,0))
     socket(root,"dock","service",(0,-45,29 if large else 27))

@@ -135,10 +135,10 @@ npm run assets:validate
 
 | Vessel         | Overall metres X/Y/Z | LOD triangles           | Export bytes | Production bytes |
 | -------------- | -------------------- | ----------------------- | -----------: | ---------------: |
-| CV-72 Daybreak | 134 / 56 / 203       | 15,868 / 13,244 / 6,236 |    4,266,672 |        1,100,116 |
-| DD-19 Halberd  | 90 / 49 / 145        | 12,476 / 10,548 / 6,084 |    3,475,188 |          799,184 |
+| CV-72 Daybreak | 136 / 58.5 / 203     | 19,984 / 17,552 / 6,632 |    5,343,944 |        1,198,572 |
+| DD-19 Halberd  | 92 / 50.5 / 145      | 15,800 / 13,488 / 6,840 |    4,330,212 |        1,128,228 |
 
-The carrier has two recovery decks, a dorsal island and launch corridors. The destroyer has
+The carrier has a dorsal island and twin launch corridors. The destroyer has
 an armored spine and split bow. Combat uses central spheres for these long
 hulls, so extreme ends of the visual model extend past collision. Hull hits are classified
 in local space. Dorsal hits degrade batteries, stern hits degrade drive thrust and the

@@ -1288,7 +1288,7 @@
       "role": "Picket destroyer with a split bow and armored fire-control spine",
       "category": "capital",
       "source": "assets-source/capitals.py",
-      "sourceHash": "53bf3d3e88b876bc56180ea7d9d9d75ad1242dc2ff4c6aa02ab063fef7ba3326",
+      "sourceHash": "fe1d3fa6e3f0b3aa02744f95125b082fe2444f094102c8ad5bea1e5a2e1de540",
       "file": "cinder-halberd.c6065877b4b7.glb",
       "hash": "c6065877b4b74266f6deeb19ea32e6faded352f93bcbe94f837fb8a67feef55d",
       "license": "MIT",
@@ -13488,36 +13488,36 @@
       "role": "Fleet carrier with twin launch corridors and dorsal command island",
       "category": "capital",
       "source": "assets-source/capitals.py",
-      "sourceHash": "b8f97c5174da65c1e17b0b0b71a4b6a0ba2644751ea3778df35b9e1b90c98124",
-      "file": "meridian-daybreak.cc7d7fd66be5.glb",
-      "hash": "cc7d7fd66be53f943bd1bf06ead62482a443a1e8b9a3b70bbda26ece22f16d1f",
+      "sourceHash": "a22404e6a53d02977c89df148bf83bae91bd12320d5fc6756792b774163c6837",
+      "file": "meridian-daybreak.3912a0776e52.glb",
+      "hash": "3912a0776e525391e50ac618b820f171e0823bb65a2930cb814700d7bdadb62d",
       "license": "MIT",
       "seed": 943,
-      "dimensions": [136.00364, 58.49904, 203.14999],
+      "dimensions": [136.00364, 58.49904, 203.15],
       "lods": [
         {
           "node": "LOD0",
-          "triangles": 20536,
-          "vertices": 46934,
+          "triangles": 19984,
+          "vertices": 45727,
           "draws": 6,
           "minimum": [-68.00182, -18.99952, -104],
-          "maximum": [68.00182, 39.49952, 99.14999]
+          "maximum": [68.00182, 39.49952, 99.15]
         },
         {
           "node": "LOD1",
-          "triangles": 17912,
-          "vertices": 41968,
+          "triangles": 17552,
+          "vertices": 41204,
           "draws": 6,
           "minimum": [-68.00182, -18.99952, -104],
-          "maximum": [68.00182, 39.49952, 99.14999]
+          "maximum": [68.00182, 39.49952, 99.15]
         },
         {
           "node": "LOD2",
-          "triangles": 6992,
-          "vertices": 17024,
+          "triangles": 6632,
+          "vertices": 16222,
           "draws": 5,
           "minimum": [-68.00182, -18.99952, -104],
-          "maximum": [68.00182, 39.49952, 99.14999]
+          "maximum": [68.00182, 39.49952, 99.15]
         }
       ],
       "collision": [
@@ -13538,18 +13538,6 @@
         }
       ],
       "attachments": [
-        {
-          "name": "AP_dock_recovery-port",
-          "kind": "dock",
-          "translation": [-40, 21, 77],
-          "rotation": [0, 0, 0, 1]
-        },
-        {
-          "name": "AP_dock_recovery-starboard",
-          "kind": "dock",
-          "translation": [40, 21, 77],
-          "rotation": [0, 0, 0, 1]
-        },
         {
           "name": "AP_dock_service",
           "kind": "dock",
@@ -13662,8 +13650,8 @@
         "KHR_mesh_quantization",
         "KHR_texture_basisu"
       ],
-      "bytes": 1356952,
-      "rawBytes": 5505092
+      "bytes": 1198572,
+      "rawBytes": 5343944
     },
     {
       "id": "meridian-habitat",

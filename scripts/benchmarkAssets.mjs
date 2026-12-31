@@ -87,7 +87,7 @@ try {
   const subjects = capitals
     ? manifest.assets.filter((a) => a.category === 'capital')
     : manifest.assets;
-  if (capitals) assert(subjects.length >= 2, 'Expected recovery carrier and destroyer');
+  if (capitals) assert(subjects.length >= 2, 'Expected carrier and destroyer');
   for (const asset of subjects) {
     await select('Category', asset.category);
     await select('Asset', asset.id);

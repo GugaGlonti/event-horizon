@@ -36,9 +36,6 @@ describe('production asset contracts', () => {
         [-type.span, type.height, -18],
         [type.span, type.height, -18],
       ]);
-      expect(a.attachments.filter((s) => s.name.startsWith('AP_dock_recovery'))).toHaveLength(
-        type.bays,
-      );
     }
   });
 
