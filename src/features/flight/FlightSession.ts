@@ -64,7 +64,6 @@ import {
   type CollisionForecast,
   forecastCollision,
 } from '@/engine/simulation/collisionForecast';
-import { sublightBoostFraction } from '@/engine/simulation/config';
 import { FixedStepLoop } from '@/engine/simulation/FixedStepLoop';
 import { FlightController } from '@/engine/simulation/FlightController';
 import {
@@ -856,11 +855,6 @@ export class FlightSession {
             throttle: motion.throttle,
             requestedThrottle:
               motion.flightMode === 'travel' ? motion.selectedThrottle : motion.throttle,
-            boost: motion.boosting
-              ? motion.flightMode === 'travel'
-                ? sublightBoostFraction(motion.selectedThrottle)
-                : 1
-              : 0,
           });
           const alignment = planAlignment(
             this.exploration.world,
@@ -2548,12 +2542,8 @@ export class FlightSession {
         ? this.controller.throttleSetting
         : Math.max(0, this.input.throttleAdjust ?? this.input.throttle);
     input.speed = this.controller.speed;
-    input.boost = !this.controller.isBoosting
-      ? 0
-      : this.controller.flightMode === 'travel'
-        ? sublightBoostFraction(this.controller.throttleSetting)
-        : 1;
-    input.boostReserve = state.telemetry.fuel;
+    input.maxSpeed = this.controller.travelMaxSpeed;
+    input.driveEffort = this.controller.driveEffort;
     input.braking = this.controller.brakingEffort;
     input.translation = engineTranslationEffort(this.input);
     input.cockpit = state.cameraMode === 'cockpit';
@@ -2575,9 +2565,9 @@ export class FlightSession {
       const source = this.departureEngine;
       const load = jump.alignmentLoad;
       input.speed = this.journey.departureSpeed;
+      input.driveEffort = source.driveEffort + (1 - source.driveEffort) * load;
       input.throttle = source.throttle + (1 - source.throttle) * load;
       input.requestedThrottle = Math.max(source.requestedThrottle, load);
-      input.boost = source.boost;
       input.translation = source.translation * (1 - load);
       input.braking = source.braking * (1 - load);
       const level =

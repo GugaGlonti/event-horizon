@@ -1032,12 +1032,14 @@ pitch and pace. A level change replaces the current voice. Repeating cues run on
 A fuel shortfall sounds two lower pulses once. Collision cues take priority and suppress missed
 fuel chimes. Leaving active flight or muting alert audio releases the voice.
 
-`EngineSoundModel` consumes a reused scalar input. Engine power sets the turbine spool, active
-boost sets the pressure bed, and drive acceleration opposing motion sets braking jet intensity.
-It adds audio-only inertia, boost and release edges, and a smooth cabin blend. `EngineAudio`
-prefetches seven local samples and decodes once per context. The canopy loop follows atmospheric
-density and relative speed, and the cabin blend lowers its level and upper frequencies. Quiet
-shaft and winding tones cover sample loading or failure.
+`EngineSoundModel` smooths speed relative to the hull's limit, drive load and cabin acoustics
+independently of physics. `EngineAudio` plays Perihelion as continuous stereo loops. Ironclad
+supplies the mechanical pulse. Eclipse carries the pitch through braking and comes forward
+inside the cockpit. Caldera's low rumble and exhaust follow thrust, with more exhaust in chase
+view. Camera changes blend the running loops without changing pitch or restarting playback.
+The seven local samples include the retrojets, air-relative canopy wind and a separate turbine
+for nearby ships. They decode once per context. Quiet shaft and winding tones cover sample
+loading or failure.
 Pause invalidates async attachment and schedules short gain fades/source stops; ended callbacks
 disconnect owned nodes. Fading voices count toward a hard cap, even when a suspended context delays
 ended callbacks. Teardown aborts fetching and releases caches. Settings survive reset.

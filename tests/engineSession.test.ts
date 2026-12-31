@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HYPERSPACE_ENTRY, HYPERSPACE_TIMING } from '@/engine/navigation/HyperspaceController';
+import { MAIN_REALM_ID } from '@/engine/realms/realmDirectory';
+import { resolveRealm } from '@/engine/realms/realmWorlds';
 import { FlightSession } from '@/features/flight/FlightSession';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
@@ -9,8 +11,7 @@ import { ContextStub } from './helpers/audioStubs';
 let windowTarget: EventTarget;
 let documentTarget: EventTarget & { hidden: boolean; hasFocus: () => boolean };
 const cleanups: (() => void)[] = [];
-function setup(rendererFirst = false) {
-  const session = new FlightSession();
+function setup(rendererFirst = false, session = new FlightSession()) {
   const update = vi.spyOn(session.engineAudio, 'update').mockImplementation(() => {});
   const unlock = vi.spyOn(session.engineAudio, 'unlock').mockImplementation(() => {});
   const stop = vi.spyOn(session.engineAudio, 'stop');
@@ -51,7 +52,7 @@ describe('engine audio session boundaries', () => {
       const { focus, unlock } = setup(rendererFirst);
       expect(useFlightStore.getState()).toMatchObject({
         phase: 'flying',
-        flightMode: 'travel',
+        engineSound: true,
         pauseMenuOpen: false,
       });
       expect(focus).toHaveBeenCalledOnce();
@@ -98,42 +99,48 @@ describe('engine audio session boundaries', () => {
       expect(session.stationReadout.phase).toBe('none');
     },
   );
-  it('passes actual throttle/boost/brake and camera state without publishing frame-rate stores', () => {
-    const { session, update, unlock } = setup();
-    expect(unlock).not.toHaveBeenCalled();
-    key('keydown', 'KeyG');
-    expect(unlock).toHaveBeenCalledOnce();
-    key('keydown', 'KeyW');
-    key('keydown', 'ShiftLeft');
-    session.advance(0.1);
-    expect(update).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        requestedThrottle: 1,
-        throttle: session.controller.enginePower,
-        boost: 1,
-        braking: 0,
-      }),
-      0.1,
-      true,
-    );
-    for (let frame = 0; frame < 10; frame++) session.advance(0.1);
-    key('keyup', 'KeyW');
-    key('keyup', 'ShiftLeft');
-    key('keydown', 'KeyS');
-    useFlightStore.getState().toggleCamera();
-    for (let frame = 0; frame < 3; frame++) session.advance(0.1);
-    expect(update).toHaveBeenLastCalledWith(
-      expect.objectContaining({
+  it.each([MAIN_REALM_ID, 'flight-range'])(
+    'reports measured thrust, cruise and braking in %s',
+    (realmId) => {
+      const realm = resolveRealm(realmId, true);
+      const start = realm?.scenarios.find((scenario) => scenario.id === 'continuous');
+      if (!realm || (realmId === 'flight-range' && !start)) throw Error('Missing realm or start');
+      const { session, update, unlock } = setup(false, new FlightSession(realm, start));
+      expect(unlock).not.toHaveBeenCalled();
+      key('keydown', 'KeyW');
+      expect(unlock).toHaveBeenCalledOnce();
+      for (let frame = 0; frame < 10; frame++) session.advance(0.1);
+      const input = update.mock.lastCall?.[0];
+      expect(input).toMatchObject({
+        speed: session.controller.speed,
+        maxSpeed: session.controller.travelMaxSpeed,
         requestedThrottle: session.controller.throttleSetting,
-        boost: 0,
-        braking: session.controller.brakingEffort,
-        cockpit: true,
-      }),
-      0.1,
-      true,
-    );
-    expect(session.controller.brakingEffort).toBeGreaterThan(0);
-  });
+        throttle: session.controller.enginePower,
+        braking: 0,
+      });
+      expect(input?.driveEffort).toBeGreaterThan(0.8);
+      key('keyup', 'KeyW');
+      // Releasing W can leave the drive accelerating until it reaches the selected speed.
+      for (let frame = 0; frame < 120 && session.controller.driveEffort > 0.001; frame++) {
+        session.advance(0.1);
+      }
+      expect(input?.speed).toBeGreaterThan(0);
+      expect(input?.driveEffort).toBeCloseTo(0);
+      key('keydown', 'KeyS');
+      useFlightStore.getState().toggleCamera();
+      session.advance(0.1);
+      expect(session.controller.brakingEffort).toBeGreaterThan(0);
+      expect(update).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          driveEffort: 0,
+          braking: session.controller.brakingEffort,
+          cockpit: true,
+        }),
+        0.1,
+        true,
+      );
+    },
+  );
 
   it('stops on blur/visibility, mute, reset, renderer failure and teardown', () => {
     const { session, update, stop, dispose } = setup();

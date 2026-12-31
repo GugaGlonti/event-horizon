@@ -9,18 +9,28 @@ type Buffers = Record<EngineStem, AudioBuffer>;
 interface Voice {
   source: AudioScheduledSourceNode;
   gain: GainNode;
-  nodes: AudioNode[];
 }
 interface Loop {
   source: AudioBufferSourceNode;
   gain: GainNode;
+  tuned: boolean;
 }
 interface Machinery {
-  idle: Loop;
-  left: Loop;
-  right: Loop;
-  boost: Loop;
+  ironclad: Loop;
+  eclipse: Loop;
+  caldera: Loop;
+  simmer: Loop;
   jets: Loop;
+}
+
+function tune(loop: Loop, gain: number, rate: number, time: number) {
+  // Start at the intended note before fading up, avoiding a pitch slide from 1x.
+  if (!loop.tuned) {
+    loop.source.playbackRate.value = rate;
+    loop.tuned = true;
+  }
+  loop.gain.gain.setTargetAtTime(gain, time, 0.08);
+  loop.source.playbackRate.setTargetAtTime(rate, time, 0.1);
 }
 
 /** Player engine adapter. Gesture unlock, cached local samples, bounded voices and explicit fade-out. */
@@ -102,7 +112,7 @@ export class EngineAudio {
     }
   }
 
-  private own(source: AudioScheduledSourceNode, gain: GainNode, nodes: AudioNode[] = []) {
+  private own(source: AudioScheduledSourceNode, gain: GainNode) {
     // Bound fading voices too, even if a suspended context delays its ended callbacks.
     if (this.voices.size >= 24) {
       const oldest = this.voices.values().next().value;
@@ -115,7 +125,7 @@ export class EngineAudio {
         this.disconnect(oldest);
       }
     }
-    const voice = { source, gain, nodes };
+    const voice = { source, gain };
     this.voices.set(source, voice);
     source.onended = () => this.disconnect(voice);
     return voice;
@@ -125,7 +135,6 @@ export class EngineAudio {
     voice.source.onended = null;
     voice.source.disconnect();
     voice.gain.disconnect();
-    for (const node of voice.nodes) node.disconnect();
     this.voices.delete(voice.source);
   }
 
@@ -143,19 +152,17 @@ export class EngineAudio {
     return voice;
   }
 
-  private loop(buffer: AudioBuffer, pan = 0, offset = 0): Loop {
+  private loop(buffer: AudioBuffer): Loop {
     if (!this.context || !this.master) throw new Error('Engine context unavailable.');
     const source = this.context.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
     const gain = this.context.createGain();
-    const panner = this.context.createStereoPanner();
-    panner.pan.value = pan;
     gain.gain.value = 0;
-    source.connect(gain).connect(panner).connect(this.master);
-    this.own(source, gain, [panner]);
-    source.start(0, offset);
-    return { source, gain };
+    source.connect(gain).connect(this.master);
+    this.own(source, gain);
+    source.start();
+    return { source, gain, tuned: false };
   }
 
   private start() {
@@ -169,10 +176,10 @@ export class EngineAudio {
         if (!buffers || !this.active || generation !== this.generation) return;
         this.buffers = buffers;
         this.machinery = {
-          idle: this.loop(buffers.idle),
-          left: this.loop(buffers.turbine, -0.38),
-          right: this.loop(buffers.turbine, 0.38, 0.31),
-          boost: this.loop(buffers.boost),
+          ironclad: this.loop(buffers.ironclad),
+          eclipse: this.loop(buffers.eclipse),
+          caldera: this.loop(buffers.caldera),
+          simmer: this.loop(buffers.simmer),
           jets: this.loop(buffers.jets),
         };
       })
@@ -196,7 +203,8 @@ export class EngineAudio {
     try {
       if (!this.active) this.start();
       this.model.step(input, delta);
-      const { power, boost, jets, brake, cabin, strain, air } = this.model;
+      const { power, rpm, jets, cabin, air } = this.model;
+      const pitch = 0.91 * rpm + 0.09 * power;
       const time = this.context.currentTime;
       this.master.gain.setTargetAtTime(
         level * 0.55 * (1 - cabin * 0.15),
@@ -209,59 +217,32 @@ export class EngineAudio {
       this.wind?.source.playbackRate.setTargetAtTime(0.8 + air * 0.35, time, 0.2);
       this.reactor?.gain.gain.setTargetAtTime(0.004 + power * 0.006, time, 0.12);
       this.winding?.gain.gain.setTargetAtTime(
-        power * (this.machinery ? 0.0012 : 0.018) * (1 - cabin * 0.35),
+        this.machinery ? 0 : power * 0.018 * (1 - cabin * 0.35),
         time,
         0.08,
       );
       if (this.winding)
         (this.winding.source as OscillatorNode).frequency.setTargetAtTime(
-          113 + power * 91 + boost * 17,
+          96 + pitch * 124,
           time,
           0.1,
         );
       const machinery = this.machinery;
       if (machinery) {
-        machinery.idle.gain.gain.setTargetAtTime(0.095 + power * 0.018, time, 0.12);
-        machinery.idle.source.playbackRate.setTargetAtTime(0.97 + power * 0.026, time, 0.15);
-        const turbine = power * 0.28 * (1 - boost * 0.34);
-        machinery.left.gain.gain.setTargetAtTime(turbine, time, 0.08);
-        machinery.right.gain.gain.setTargetAtTime(turbine, time, 0.08);
-        machinery.left.source.playbackRate.setTargetAtTime(
-          0.66 + power * 0.34 + boost * 0.045,
-          time,
-          0.08,
-        );
-        machinery.right.source.playbackRate.setTargetAtTime(
-          0.672 + power * 0.34 + boost * 0.045,
-          time,
-          0.08,
-        );
-        machinery.boost.gain.gain.setTargetAtTime(boost * 0.57 * (1 - strain * 0.08), time, 0.025);
-        machinery.boost.source.playbackRate.setTargetAtTime(
-          0.91 + power * 0.09 - strain * 0.06,
-          time,
-          0.08,
-        );
-        machinery.jets.gain.gain.setTargetAtTime(jets * 0.4, time, 0.06);
-        machinery.jets.source.playbackRate.setTargetAtTime(0.84 + brake * 0.17, time, 0.08);
+        // Perihelion keeps the same rotors turning across views. Let the magnetic
+        // note carry speed through braking while the exhaust responds to drive load.
+        const pulse = 0.084 + power * (0.25 - 0.17 * rpm);
+        const resonance = (0.035 + 0.17 * rpm + 0.12 * power) * (1 + 0.8 * cabin);
+        const exhaust = power * (0.15 + 0.42 * rpm) * (1 - 0.67 * cabin);
+        tune(machinery.ironclad, pulse, 0.77 + pitch * 0.33, time);
+        tune(machinery.eclipse, resonance, 0.45 + pitch * 0.57, time);
+        tune(machinery.caldera, exhaust, 0.54 + pitch * 0.5, time);
+        tune(machinery.simmer, 0.045 + 0.07 * power, 0.94 + pitch * 0.42, time);
+        tune(machinery.jets, jets * 0.34 * (1 - cabin * 0.4), 0.7 + rpm * 0.55, time);
       }
-      if (maneuver) return; // A continuous handoff must not retrigger boost or release cues.
-      if (this.model.engage) this.impact('engage', 0.22);
-      if (this.model.release) this.impact('release', 0.21);
     } catch {
       this.stop(); // Browser audio failure must never interrupt the flight/render loop.
     }
-  }
-
-  private impact(stem: 'engage' | 'release', level: number) {
-    if (!this.context || !this.master || !this.buffers || this.voices.size >= 12) return;
-    const source = this.context.createBufferSource();
-    source.buffer = this.buffers[stem];
-    const gain = this.context.createGain();
-    gain.gain.value = level;
-    source.connect(gain).connect(this.master);
-    this.own(source, gain);
-    source.start();
   }
 
   stop() {

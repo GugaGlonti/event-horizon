@@ -1,11 +1,12 @@
 const urls = {
-  idle: new URL('./assets/idle.wav', import.meta.url).href,
+  ironclad: new URL('./assets/ironclad.wav', import.meta.url).href,
+  eclipse: new URL('./assets/eclipse.wav', import.meta.url).href,
+  caldera: new URL('./assets/caldera.wav', import.meta.url).href,
+  simmer: new URL('./assets/simmer.wav', import.meta.url).href,
+  // Nearby traffic keeps its separate turbine signature.
   turbine: new URL('./assets/turbine.wav', import.meta.url).href,
-  boost: new URL('./assets/boost.wav', import.meta.url).href,
   jets: new URL('./assets/jets.wav', import.meta.url).href,
   airflow: new URL('./assets/airflow.wav', import.meta.url).href,
-  engage: new URL('./assets/engage.wav', import.meta.url).href,
-  release: new URL('./assets/release.wav', import.meta.url).href,
 };
 
 export type EngineStem = keyof typeof urls;

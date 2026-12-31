@@ -887,11 +887,11 @@ Solid objects occlude the effects, and the small running-light glow stays readab
 
 ## Spacecraft audio
 
-**Engine audio on/off** in the flight menu controls machinery and airflow. The Foundry engine
-has a heavy mechanical throb that rises in pitch and level with engine power. The boost layer
-follows the ship’s active boost setting, and the braking jets track how hard the drive is slowing
-the ship. Canopy airflow responds to atmospheric density and air-relative speed. Cockpit view lowers
-the wind level and softens high frequencies.
+**Engine audio on/off** in the flight menu controls machinery and airflow. Hold W to hear
+Perihelion build from a low pulse to a full exhaust roar. Release W to cruise at a quieter
+level. Hold S and the engine note falls with your speed. Chase view emphasizes Caldera's
+exhaust. In the cockpit, Eclipse's hum comes forward and the canopy muffles the wind.
+Airflow responds to atmospheric density and air-relative speed.
 
 **Combat audio on/off** controls weapon cues and nearby ships. The Rivet gun has a short metallic
 report, and Fuse flak fires a rolling cluster of cracks. The Gravity railgun swells through the
