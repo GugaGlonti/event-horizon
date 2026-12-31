@@ -30,6 +30,7 @@ import {
   NavigationMarkers,
   type NavigationMarkerView,
 } from '@/features/exploration/components/NavigationMarkers';
+import { decks, flightDeck } from '@/features/flight/cockpit/deck';
 import { LocalHorizon } from '@/features/flight/cockpit/flightReference';
 import {
   CollisionGuidance,
@@ -40,7 +41,7 @@ import { ContextActionControl } from '@/features/flight/components/ContextAction
 import { FlightMenu } from '@/features/flight/components/FlightMenu';
 import { FpsCounter } from '@/features/flight/components/FpsCounter';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import { getFuelRange } from '@/features/flight/flightInstruments';
+import { formatBurnRate, getFuelRange } from '@/features/flight/flightInstruments';
 import { useCombatLighting } from '@/features/flight/useCombatLighting';
 import { useFlightCursor } from '@/features/flight/useFlightCursor';
 import { PlanetaryHud } from '@/features/planets/PlanetaryHud';
@@ -54,16 +55,12 @@ import { usePlanetaryStore } from '@/stores/planetaryStore';
 import { useSceneStore } from '@/stores/sceneStore';
 import { useStationStore } from '@/stores/stationStore';
 import { RenderingDiagnostics } from './RenderingDiagnostics';
+import { ShipSchematic } from './ShipSchematic';
 import { ThrottleGauge } from './ThrottleGauge';
 
 const compassTicks = Array.from({ length: 41 }, (_, tick) => tick).map((tick) => (
   <span key={tick} className={tick % 5 ? 'w-px h-1 bg-phosphor/40' : 'w-px h-2.5 bg-phosphor/80'} />
 ));
-function formatBurnRate(rate: number | null) {
-  if (rate === null) return '—';
-  return `${(rate * 100).toFixed(4)}%/s`;
-}
-
 function formatSpeed(speed: number) {
   return speed >= 1000 ? `${(speed / 1000).toFixed(1)} km/s` : `${Math.round(speed)} m/s`;
 }
@@ -90,7 +87,7 @@ const Orientation = memo(function Orientation({ heading }: { heading: number }) 
             <output
               aria-label="Heading"
               aria-live="off"
-              className="text-lg leading-tight text-copy"
+              className="border-x border-phosphor/70 bg-space/70 text-lg leading-tight text-phosphor"
               key={offset}
             >
               {angle}°
@@ -232,6 +229,7 @@ function FlightInstruments({
   );
   const deployed = fleet.profile ? activeShip(fleet.profile) : null;
   const deployedModel = session.currentModel;
+  const panelFamily = flightDeck(deployedModel);
   const directed = useDirection(session.direction);
   const hail = useSyncExternalStore(session.missionRadio.subscribe, session.missionRadio.snapshot);
   const message = useSyncExternalStore(session.comms.subscribe, session.comms.notice);
@@ -443,7 +441,8 @@ function FlightInstruments({
       : null;
 
   const { x, y, z, w } = session.orientation;
-  const horizon = cameraMode === 'cockpit' && fittedDeck && planet ? new LocalHorizon() : null;
+  // Switching cameras must not switch from local north to system north.
+  const horizon = panelFamily && planet ? new LocalHorizon() : null;
   const local = horizon?.update(session, planet, station);
   const heading =
     Math.round(
@@ -472,11 +471,13 @@ function FlightInstruments({
       style={{
         opacity:
           !busy && !combatLighting && planet && (planet.solarElevation ?? 90) < -6 ? 0.88 : 1,
+        ...(panelFamily && !combatLighting ? { '--color-phosphor': decks[panelFamily].ink } : {}),
         transition: reduced ? 'none' : 'opacity 1.4s',
       }}
       data-combat-lighting={combatLighting || undefined}
       data-parked={parked || undefined}
       data-flight-deck={deck ?? undefined}
+      data-scanlines={scanlines || undefined}
     >
       <div
         aria-hidden="true"
@@ -491,12 +492,15 @@ function FlightInstruments({
         className="absolute inset-x-[var(--inset)] top-6 grid grid-cols-[var(--wing)_1fr_var(--wing)] items-start gap-3 text-xs"
         inert={busy}
         style={{ opacity: busy ? (aligning && !reduced ? instrumentOpacity : 0) : 1 }}
-        data-scanlines={scanlines || undefined}
       >
         <section
           aria-label="Airframe configuration"
           className={
-            details || combatContact ? 'min-w-0' : 'min-w-0 max-w-[clamp(215px,22vw,320px)]'
+            onGlass
+              ? 'min-w-0'
+              : details || combatContact
+                ? 'flight-bank min-w-0'
+                : 'flight-bank min-w-0 max-w-[clamp(245px,23vw,328px)]'
           }
         >
           <h1 data-cockpit-tools="">
@@ -532,12 +536,19 @@ function FlightInstruments({
             </button>
           </h1>
           <section aria-label="Ship systems" className={onGlass ? 'sr-only' : 'mt-2 space-y-1'}>
-            {combatSystems && <Defenses />}
-            <SystemGauge
-              label={telemetry.fuel <= 0 ? 'Fuel empty' : 'Fuel'}
-              value={telemetry.fuel}
-              warning={!!fuelWarning || telemetry.fuel < 0.15}
-            />
+            <div className="flex items-center gap-1">
+              {!onGlass && (
+                <ShipSchematic className="w-[26%] shrink-0 stroke-[2.4] text-phosphor" />
+              )}
+              <div className="min-w-0 flex-1 space-y-1">
+                {combatSystems && <Defenses />}
+                <SystemGauge
+                  label={telemetry.fuel <= 0 ? 'Fuel empty' : 'Fuel'}
+                  value={telemetry.fuel}
+                  warning={!!fuelWarning || telemetry.fuel < 0.15}
+                />
+              </div>
+            </div>
             {combatSystems && defenseAlert && (
               <p className="text-right font-mono text-xs text-instrument">{defenseAlert}</p>
             )}
@@ -629,7 +640,7 @@ function FlightInstruments({
         </div>
         <div
           ref={rightInstruments}
-          className="col-start-3 flex max-h-[calc(100svh_-_var(--nav-clearance))] min-w-0 flex-col"
+          className={`col-start-3 flex max-h-[calc(100svh_-_var(--nav-clearance))] min-w-0 flex-col ${onGlass ? '' : 'flight-bank'}`}
         >
           {combatSystems && !parked && (
             <WeaponPanel session={session} details={details} recessed={onGlass} />

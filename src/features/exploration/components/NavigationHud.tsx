@@ -139,7 +139,7 @@ export function NavigationHud({
       {recessed ? <div className="sr-only">{radar}</div> : !radio && radar}
       <section
         aria-label="Navigation target"
-        className="col-end-[-1] min-w-0 w-full self-end justify-self-end text-right text-copy tabular-nums"
+        className={`col-end-[-1] min-w-0 w-full self-end justify-self-end text-right text-copy tabular-nums ${recessed ? '' : 'flight-bank'}`}
       >
         <div className={recessed ? 'sr-only' : 'flex items-center justify-between gap-1'}>
           {radio && !recessed && radar}

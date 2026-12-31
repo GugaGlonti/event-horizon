@@ -32,7 +32,7 @@ import { counter, faceplate, scopeFace } from './retroPanel';
 import { cargoPanel, liftPanel, sciencePanel, type WorkPanel } from './workPanels';
 
 const width = 1296;
-const white = '#edffff',
+const white = '#effff2',
   gold = '#ffc76b',
   red = '#ff7060';
 const dials = new Set(['attitude', 'velocity', 'radar', 'armor']);
@@ -50,7 +50,7 @@ function drawHorizon(c: CanvasRenderingContext2D) {
   c.fillStyle = ground;
   c.fillRect(-90, 0, 180, 210);
   c.fillStyle = white;
-  c.font = 'bold 11px Menlo, monospace';
+  c.font = 'bold 11px "Share Tech Mono", monospace';
   c.textAlign = 'center';
   for (let i = -9; i <= 9; i++) {
     if (!i) continue;
@@ -153,7 +153,7 @@ export function createInstrumentAtlas(interior: Object3D, deck: Deck) {
     max = 330,
   ) {
     c.fillStyle = color;
-    c.font = `bold ${size}px Menlo, monospace`;
+    c.font = `bold ${size}px "Share Tech Mono", monospace`;
     c.textAlign = align;
     c.fillText(s.toUpperCase(), x, y, max);
   }

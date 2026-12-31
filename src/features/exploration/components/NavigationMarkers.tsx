@@ -244,28 +244,27 @@ export const NavigationMarkers = memo(function NavigationMarkers({
         aria-hidden="true"
         className="group pointer-events-none absolute inset-0"
       >
-        {deck && (
-          <svg
-            aria-hidden="true"
-            data-aim=""
-            viewBox="-250 -200 500 400"
-            className="absolute top-1/2 left-1/2 h-[44.44%] max-w-[32%] -translate-1/2 text-phosphor [filter:drop-shadow(0_1px_2px_#000)]"
-            stroke="currentColor"
-            fill="none"
-            strokeWidth="1.7"
-          >
-            {(deck.startsWith('meridian-') || deck.startsWith('cinder-')) && (
-              <path
-                d="M-199 117V-90l42-46h314l42 46v207"
-                strokeOpacity=".36"
-                fill="currentColor"
-                fillOpacity=".028"
-              />
-            )}
-            <path d="M-92-64v-7h48m88 0h48v7M-92 64v7h48m88 0h48v-7" opacity=".8" />
-            {deck.startsWith('cinder-') && <circle r="30" strokeWidth="1.3" />}
-          </svg>
-        )}
+        <svg
+          aria-hidden="true"
+          data-aim=""
+          viewBox="-80 -80 160 160"
+          className="absolute top-1/2 left-1/2 size-[clamp(112px,17vh,164px)] -translate-1/2 text-phosphor drop-shadow-[0_1px_2px_#000]"
+          stroke="currentColor"
+          fill="none"
+        >
+          <g opacity=".8">
+            <path
+              d="M-46 -38A60 60 0 0 0 -46 38M46 -38A60 60 0 0 1 46 38"
+              strokeDasharray="1 3"
+              strokeWidth="4"
+            />
+            <path
+              d="M-68 0h14m108 0h14M-50 -40l5 4m90 0l5 -4M-50 40l5 -4m90 0l5 4"
+              strokeWidth="2"
+            />
+          </g>
+          <path d="M-5 -54l5 5 5 -5" stroke="var(--color-instrument)" strokeWidth="2" />
+        </svg>
         <svg aria-hidden="true" className="absolute inset-0 size-full text-phosphor/70">
           <path
             ref={dots}

@@ -1,3 +1,4 @@
+import type { AutomaticThrottle } from '@/engine/input/FlightInputManager';
 import {
   fuelBurnRate,
   MAX_SUBLIGHT_THROTTLE,
@@ -9,6 +10,26 @@ import type { PlanetBraking } from '@/engine/simulation/planetBraking';
 import type { Position3 } from '@/engine/world/worldTypes';
 
 export type SpeedTrend = 'accelerating' | 'decelerating' | 'steady';
+
+export function driveIndication(
+  trend: SpeedTrend,
+  active: boolean,
+  automatic: AutomaticThrottle | null,
+  fast: boolean,
+) {
+  const accelerating = automatic ? automatic === 'accelerate' : trend === 'accelerating';
+  const changing = active && (automatic !== null || trend !== 'steady');
+  const label = !active
+    ? 'Standby'
+    : changing
+      ? `${automatic ? 'Auto ' : ''}${accelerating ? 'Accel' : 'Brake'}`
+      : 'Steady';
+  return { accelerating, changing, label, faster: changing && fast };
+}
+
+export function formatBurnRate(rate: number | null) {
+  return rate === null ? '—' : `${(rate * 100).toFixed(4)}%/s`;
+}
 
 /** Metres remaining if speed and fuel use hold at their current values. */
 export function getFuelRange(speed: number, fuel: number, burnRate: number | null) {
@@ -63,6 +84,13 @@ export function throttleFraction(setting: number, maximum: number, reverse: numb
   const speed = setting * (maximum / MAX_SUBLIGHT_THROTTLE);
   const limit = setting < 0 ? reverse : maximum;
   return limit > 0 ? Math.min(1, Math.abs(speed) / limit) : 0;
+}
+
+export function throttleLabel(setting: number, fraction: number) {
+  const percent = fraction * 100;
+  const value =
+    percent > 0 && percent < 0.1 ? '<0.1' : percent.toFixed(percent < 10 && percent > 0 ? 1 : 0);
+  return `${setting < 0 ? 'REV' : 'THR'} ${value}%`;
 }
 
 /** Before brake application plot the latest start. Under load plot the projected stop. */

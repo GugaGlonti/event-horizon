@@ -67,11 +67,11 @@ export function faceplate(deck: Deck, name: string) {
   c.fillStyle = round ? '#161b1f' : decks[deck].paint;
   c.fillRect(0, 0, canvas.width, canvas.height);
   function well(x: number, y: number, w: number, h: number) {
-    c.fillStyle = '#849191';
+    c.fillStyle = `${decks[deck].ink}69`;
     c.fillRect(x - 1, y, w + 2, h + 2);
     c.fillStyle = '#05090a';
     c.fillRect(x - 1, y - 2, w + 2, h + 2);
-    c.fillStyle = '#0a1112';
+    c.fillStyle = '#030c0b';
     c.fillRect(x + 2, y + 2, w - 4, h - 4);
   }
   if (round) return canvas;
@@ -103,6 +103,12 @@ export function faceplate(deck: Deck, name: string) {
       well(x, 46, 178, 150);
     }
   }
+  // The phosphor grid sits behind the figures, so small legends stay sharp.
+  c.fillStyle = `${decks[deck].ink}0b`;
+  for (let y = 4; y < canvas.height; y += 4) c.fillRect(4, y, 352, 1);
+  c.fillStyle = decks[deck].ink;
+  c.fillRect(6, 6, 3, strip ? 46 : 28);
+  c.fillRect(351, 6, 3, strip ? 46 : 28);
   return canvas;
 }
 

@@ -1,9 +1,9 @@
 import type { ShipModel } from '@/engine/fleet/definitions';
 
-const meridian = { ink: '#69ffe9', paint: '#273e41' };
-const foundry = { ink: '#ffc762', paint: '#473e33' };
-const cinder = { ink: '#ff866e', paint: '#403336' };
-const aster = { ink: '#98e5ff', paint: '#44545e' };
+const meridian = { ink: '#71ffbf', paint: '#172e2c' };
+const foundry = { ink: '#ffb754', paint: '#382a1e' };
+const cinder = { ink: '#ff9276', paint: '#382324' };
+const aster = { ink: '#80ebff', paint: '#25363c' };
 
 export const decks = {
   'meridian-peregrine': meridian,

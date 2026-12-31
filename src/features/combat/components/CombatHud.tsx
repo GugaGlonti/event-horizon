@@ -51,6 +51,36 @@ export function CombatHud({ session }: { session: FlightSession }) {
   if (phase !== 'flying') return null;
   return (
     <>
+      {!rearView && readout.weapon === 3 && readout.weaponsEnabled && (
+        <svg
+          role="img"
+          aria-label={
+            readout.weaponCharge > 0
+              ? `Railgun charge ${Math.round(readout.weaponCharge * 100)}%`
+              : readout.weaponCooldown > 0
+                ? 'Railgun reloading'
+                : 'Hold Space to charge'
+          }
+          viewBox="-50 -50 100 100"
+          fill="none"
+          className="absolute top-1/2 left-1/2 size-24 -translate-1/2 text-instrument drop-shadow-[0_1px_2px_black]"
+        >
+          <circle r="42" stroke="currentColor" opacity=".5" strokeDasharray="1 4" />
+          <circle
+            r="42"
+            pathLength="1"
+            transform="rotate(-90)"
+            strokeWidth="3"
+            stroke="currentColor"
+            strokeDasharray={`${readout.weaponCharge} 1`}
+          />
+          {readout.weaponCharge === 0 && (
+            <text y="-29" textAnchor="middle" fill="currentColor" fontSize="10">
+              {readout.weaponCooldown > 0 ? 'RELOAD' : 'SPACE'}
+            </text>
+          )}
+        </svg>
+      )}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 border-4 border-instrument"
@@ -185,9 +215,9 @@ export function SystemGauge({
 }) {
   return (
     <div
-      className={`grid grid-cols-[5.5em_1fr_3em] items-center gap-2 text-[clamp(13px,1vw,15px)] ${warning ? 'text-instrument' : 'text-phosphor-dim'}`}
+      className={`uppercase font-mono grid grid-cols-[5.8em_1fr_3em] items-center gap-2 text-[clamp(13px,1vw,15px)] ${warning ? 'text-instrument' : 'text-phosphor-dim'}`}
     >
-      <span className="flex items-center gap-2">
+      <span className="flex items-center gap-1 whitespace-nowrap">
         {systemIcons[label] && (
           <svg
             aria-hidden="true"
@@ -207,7 +237,10 @@ export function SystemGauge({
         max={1}
         value={value}
       />
-      <div aria-hidden="true" className="h-1 bg-phosphor/15">
+      <div
+        aria-hidden="true"
+        className="h-1.5 overflow-hidden bg-phosphor/15 [mask-image:repeating-linear-gradient(90deg,black_0_4%,transparent_4%_5%)]"
+      >
         <div
           className={warning ? 'h-full bg-instrument' : 'h-full bg-phosphor'}
           style={{ width: `${value * 100}%` }}
@@ -316,7 +349,8 @@ export function WeaponPanel({
 
           {details || engaged ? (
             <span className="text-right text-phosphor-dim">
-              {readout.hostiles} hostile contacts · {readout.kills} kills
+              {readout.hostiles} hostile {readout.hostiles === 1 ? 'contact' : 'contacts'} ·{' '}
+              {readout.kills} {readout.kills === 1 ? 'kill' : 'kills'}
             </span>
           ) : systems && !showLoad ? (
             <span className="text-right text-phosphor-dim">Power · {systems.power}</span>

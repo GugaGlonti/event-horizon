@@ -197,6 +197,9 @@
 
 /* Slipstream keeps the sight clear while shading instruments over bright terrain. */
 .slipstream {
+  font-family: var(--font-mono);
+  --color-phosphor-dim: color-mix(in srgb, var(--color-phosphor) 40%, #c1ccca);
+  --color-line: color-mix(in srgb, var(--color-phosphor) 42%, #061010);
   --inset: clamp(16px, 3vw, 56px);
   --wing: clamp(245px, 26vw, 360px);
   --nav-clearance: clamp(235px, 32vh, 300px);
@@ -212,7 +215,10 @@
     radial-gradient(ellipse 40% 42% at 0% 12%, #020d18c7, transparent),
     radial-gradient(ellipse 40% 42% at 100% 12%, #020d18c7, transparent);
 }
-.slipstream[data-parked] [data-flight-reticle] {
+.slipstream [data-flight-reticle] {
+  filter: drop-shadow(0 1px 2px #000);
+}
+.slipstream[data-parked] :is([data-flight-reticle], [data-aim]) {
   visibility: hidden;
 }
 .slipstream .slipstream-alert {
@@ -266,23 +272,54 @@
 .slipstream[data-flight-deck] {
   --wing: clamp(222px, 21vw, 320px);
 }
-.slipstream[data-flight-deck^="foundry-"] {
-  --color-phosphor: #ffce77;
-  --color-phosphor-dim: #ffe4ab;
-}
-.slipstream[data-flight-deck^="aster-"] {
-  --color-phosphor: #a4e7ff;
-  --color-phosphor-dim: #c2eaff;
-}
-.slipstream[data-flight-deck^="cinder-"] {
-  --color-phosphor: #ff977e;
-  --color-phosphor-dim: #ffd1b6;
-}
-
 .slipstream[data-flight-deck]
   [aria-label="Test realm controls"]:has(button[aria-expanded="false"]) {
   translate: -19vw;
 }
 .slipstream[data-flight-deck] [data-flight-reticle] {
   filter: drop-shadow(0 1px 2px #000) drop-shadow(0 0 1px #000);
+}
+
+/* Short phosphor rails keep the sight line open. The etched scale never moves. */
+.flight-bank {
+  --rail: color-mix(in srgb, var(--color-phosphor) 52%, transparent);
+  padding: 10px 14px;
+  position: relative;
+  background:
+    linear-gradient(var(--color-phosphor), var(--color-phosphor)) top left / 28px 2px no-repeat,
+    linear-gradient(var(--color-phosphor), var(--color-phosphor)) bottom right / 28px 2px no-repeat,
+    linear-gradient(110deg, #020c0ef0, #061716b5);
+  border-block: 1px solid var(--rail);
+  text-transform: uppercase;
+  text-shadow:
+    0 0 7px color-mix(in srgb, var(--color-phosphor) 24%, transparent),
+    0 1px 2px black;
+}
+.slipstream[data-scanlines] .flight-bank::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(transparent 0 3px, #0002 3px 4px);
+}
+@media (max-width: 1180px) {
+  .flight-bank {
+    padding-inline: 8px;
+  }
+  .flight-bank [aria-label="Ship systems"] > div > svg {
+    display: none;
+  }
+}
+.flight-bank [aria-label="Choose navigation target"] {
+  border-block: 1px solid var(--color-line);
+  margin-top: 5px;
+  padding-block: 4px;
+}
+.flight-bank [aria-label="Choose navigation target"] > span:first-child {
+  text-transform: uppercase;
+  color: var(--color-instrument);
+  letter-spacing: 0.04em;
+}
+.slipstream kbd {
+  border-radius: 0;
 }

@@ -1,7 +1,8 @@
 import { memo } from 'react';
+import { SegmentReadout } from '@/components/ui/SegmentReadout';
 import type { AutomaticThrottle } from '@/engine/input/FlightInputManager';
 import { useFlightStore } from '@/stores/flightStore';
-import { throttleFraction } from '../flightInstruments';
+import { throttleFraction, throttleLabel } from '../flightInstruments';
 import { SpeedTrendIndicator } from './SpeedTrendIndicator';
 
 const arc = 'M-70.711 70.711A100 100 0 1 1 70.711 70.711';
@@ -33,7 +34,10 @@ const Dial = memo(function Dial({
       fill="none"
       stroke="currentColor"
     >
-      <path d={arc} opacity=".45" />
+      <circle r="99" fill="var(--color-console)" fillOpacity=".56" stroke="none" />
+      <path d={arc} opacity=".55" />
+      <path d={arc} transform="scale(1.055)" strokeDasharray="1 4" opacity=".65" />
+      <path d="M-50 77h100M-35 -49h70" opacity=".45" />
       <g className="stroke-phosphor-dim/55">{tickMarks}</g>
       <g>{tickMarks.slice(0, fraction > 0 ? Math.floor(fraction * 60) + 1 : 0)}</g>
       <g transform="scale(.77)">
@@ -106,8 +110,7 @@ export function ThrottleGauge({
   } = useFlightStore((state) => state.telemetry);
   const trend = useFlightStore((state) => state.speedTrend);
   const fraction = throttleFraction(selectedThrottle, maximum, reverse);
-  const percent = fraction * 100;
-  const km = speed >= 10000;
+  const reading = Math.round(speed).toString().padStart(3, '0');
   const acceleration = Math.round(drive?.acceleration ?? 0);
   return (
     <section
@@ -127,19 +130,14 @@ export function ThrottleGauge({
           <output aria-label="Speed" aria-live="off" className="sr-only">
             {Math.round(speed)}
           </output>
-          <p
-            aria-hidden="true"
-            className="my-[1cqw] text-[20cqw]/none font-semibold tracking-[-.055em] text-copy"
-          >
-            {km ? (speed / 1000).toFixed(1) : Math.round(speed)}
-          </p>
-          <p className="text-[max(11px,7cqw)]/none text-copy">{km ? 'km/s' : 'm/s'}</p>
-          <p className="mt-[5.5cqw] font-semibold font-mono text-[max(12px,8cqw)]/none">
-            {selectedThrottle < 0 ? 'REV' : 'THR'}{' '}
-            {percent > 0 && percent < 0.1
-              ? '<0.1'
-              : percent.toFixed(percent < 10 && percent > 0 ? 1 : 0)}
-            %
+          <SegmentReadout
+            label="Velocity in metres per second"
+            value={reading}
+            className="mx-auto my-[1.5cqw] flex h-[17cqw] w-[61cqw] justify-center text-phosphor"
+          />
+          <p className="text-[max(11px,6cqw)]/none text-copy">m/s</p>
+          <p className="mt-[3.5cqw] font-semibold font-mono text-[max(12px,8cqw)]/none">
+            {throttleLabel(selectedThrottle, fraction)}
           </p>
           <meter aria-label="Throttle" className="sr-only" min={0} max={1} value={fraction} />
           <SpeedTrendIndicator trend={trend} active={active} automatic={automatic} fast={fast} />

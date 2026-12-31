@@ -269,7 +269,7 @@ throttle, fuel and ship condition on physical instruments. On a reserved berth a
 | Aster | The Wayfarer reports visibility and Sun elevation. The Finch pairs a low reconnaissance console with a right-hand attitude dial and shows the distance to a nearby surface zone. The Parallax centers a large scope beside gravity, Sun angle and weather readings. |
 | Cinder | The Harrow centers weapon readiness and heat. The Bastion has a twin shield and hull dial beside its center flight display. The Rampart combines a large central scope with separate counters for hostiles and flak reserves. |
 
-All twelve ships use local pitch and heading near a planet. The attitude dials on the
+Chase and cockpit use the same local pitch and heading near a planet on all twelve ships. The attitude dials on the
 Peregrine, Osprey and Finch bank with the local horizon. In deep space and when docking
 at an orbital station, the instruments return to the system reference.
 
@@ -309,7 +309,7 @@ contextual view. Changing the display has no effect on flight or autopilot.
 
 - **Lower left** — The outer ticks show the selected percentage of fitted forward or reverse
   speed. The inner arc uses a logarithmic speed scale for fine adjustments near a dock.
-  The number in the centre is actual speed. Engine power can reach 100% before the ship
+  The segmented counter shows actual speed in m/s. Engine power can reach 100% before the ship
   reaches top speed. The chevrons below **THR** show **Accel** or **Brake** as
   speed changes, including in reverse. **Auto Accel** and **Auto Brake** identify
   automatic maneuvers. An amber **×1.5** marks the higher rate.

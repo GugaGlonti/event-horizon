@@ -1,5 +1,5 @@
 import type { AutomaticThrottle } from '@/engine/input/FlightInputManager';
-import type { SpeedTrend } from '@/features/flight/flightInstruments';
+import { driveIndication, type SpeedTrend } from '@/features/flight/flightInstruments';
 
 export function SpeedTrendIndicator({
   trend,
@@ -12,14 +12,7 @@ export function SpeedTrendIndicator({
   automatic: AutomaticThrottle | null;
   fast: boolean;
 }) {
-  const accelerating = automatic ? automatic === 'accelerate' : trend === 'accelerating';
-  const changing = active && (automatic !== null || trend !== 'steady');
-  const label = !active
-    ? 'Standby'
-    : changing
-      ? `${automatic ? 'Auto ' : ''}${accelerating ? 'Accel' : 'Brake'}`
-      : 'Steady';
-  const faster = changing && fast;
+  const { accelerating, changing, label, faster } = driveIndication(trend, active, automatic, fast);
   return (
     <div
       role="img"

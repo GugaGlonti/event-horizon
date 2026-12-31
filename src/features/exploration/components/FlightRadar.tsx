@@ -32,7 +32,7 @@ export const FlightRadar = memo(function FlightRadar({
         className={`drop-shadow-[0_1px_2px_#000] ${compact ? 'w-20' : 'w-[clamp(148px,min(21vw,29vh),270px)]'}`}
       >
         <g transform="scale(1 .55)">
-          <circle r="100" className="fill-space/60 stroke-phosphor/60" strokeWidth="1.5" />
+          <circle r="100" className="fill-space/85 stroke-phosphor/60" strokeWidth="1.5" />
           <path
             d="M0 0 -52 -85A100 100 0 0 1 52 -85Z"
             className="fill-phosphor/10 stroke-phosphor/45"
@@ -66,6 +66,13 @@ export const FlightRadar = memo(function FlightRadar({
             </g>
           );
         })}
+        <path
+          d="M-94 -24h188M-94 24h188M-45 -49v98M45 -49v98"
+          strokeWidth=".65"
+          strokeDasharray="2 4"
+          opacity=".45"
+        />
+        <path d="M-104 -11V11M104 -11V11M-15 -57H15M-15 57H15" strokeWidth="2" />
         <path d="M0 -7 6 6 0 3 -6 6Z" fill="var(--color-copy)" stroke="var(--color-space)" />
         {bearing && (
           <g
