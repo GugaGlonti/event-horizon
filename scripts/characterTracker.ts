@@ -58,7 +58,7 @@ const records = await Promise.all(
       lines: [exchange.greeting, ...exchange.replies],
     }));
     const drafts = missions.all.filter((line) => line.speaker === id);
-    if (drafts.length) dialogue.push({ location: 'Story & Missions Laboratory', lines: drafts });
+    if (drafts.length) dialogue.push({ location: 'Story & Missions', lines: drafts });
     const cast = new Map([
       ['whiteout', 'PALE DOG'],
       ['latch', 'DARK DOG'],
@@ -87,7 +87,7 @@ const records = await Promise.all(
       ...(id === 'socket' ? ['Dead Air · Relay test', 'Last Contact · Recorder recovery'] : []),
       ...(id === 'juniper' ? ['Dead Air · Intercom', 'Last Contact · Archived call'] : []),
       ...(id === 'pip' || id === 'socket' || id === 'juniper'
-        ? [`Story & Missions Laboratory · ${rehearsal[id]}`]
+        ? [`Story & Missions · ${rehearsal[id]}`]
         : []),
       ...Object.values(factions)
         .filter((f) => f.agent === id)

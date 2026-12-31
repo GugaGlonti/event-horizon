@@ -45,7 +45,7 @@ try {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.setDefaultTimeout(45000);
-    const lab = page.getByRole('region', { name: 'Story & Missions Laboratory' });
+    const lab = page.getByRole('region', { name: 'Story & Missions' });
     const button = (name) => lab.getByRole('button', { name, exact: true });
     const save = () =>
       page.evaluate(() =>

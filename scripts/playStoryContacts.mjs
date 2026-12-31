@@ -20,7 +20,7 @@ export async function playStoryContacts(browser, base, out) {
   const fly = async (id) => {
     await page.goto(new URL(`/?realm=story-lab&scenario=${id}`, base).href);
     await wait('flightPhase', 'flying');
-    await page.getByRole('region', { name: 'Story & Missions Laboratory' }).waitFor();
+    await page.getByRole('region', { name: 'Story & Missions' }).waitFor();
   };
   const walk = async (k, goal, run = false) => {
     if (run) await page.keyboard.down('Shift');

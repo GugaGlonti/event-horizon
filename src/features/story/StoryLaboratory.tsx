@@ -50,7 +50,7 @@ export function StoryLaboratory({ session, onScenario }: ScenarioProps) {
   };
   return (
     <section
-      aria-label="Story & Missions Laboratory"
+      aria-label={session.realm.metadata.name}
       className="pointer-events-auto absolute left-[2.4vw] top-[17%] z-30 w-[min(21rem,29vw)] normal-case max-h-[50svh] overflow-y-auto border border-line bg-console/95 px-4 py-3 font-mono text-xs leading-5 text-phosphor shadow-lg"
       onClickCapture={(event) => {
         if (event.detail && event.target instanceof HTMLElement && !event.target.closest('dialog'))

@@ -14,7 +14,7 @@ export async function playStoryActivities(browser, base, out) {
     page.evaluate(() =>
       JSON.parse(sessionStorage.getItem('event-horizon:story-lab:checkpoint:v1')),
     );
-  const lab = page.getByRole('region', { name: 'Story & Missions Laboratory' });
+  const lab = page.getByRole('region', { name: 'Story & Missions' });
   const press = (key) => page.keyboard.press(key);
   const button = (name) => page.getByRole('button', { name, exact: true });
   const shot = (point) => page.screenshot({ path: join(out, `activity-${point}.png`) });

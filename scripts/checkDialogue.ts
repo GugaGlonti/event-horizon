@@ -29,7 +29,7 @@ for (const contact of [
 previewVoice('resident', voiceFor('resident'));
 console.log(residentShift.id, residentShift.format({ starts: 18, meal: 5.5 }));
 
-console.log('Story & Missions Laboratory');
+console.log('Story & Missions');
 for (const line of dialogue.all) {
   const preview = personalize(line, 'Test Pilot');
   console.log(preview.id, preview.mood, preview.text, preview.audio ?? '');

@@ -5,6 +5,7 @@ import { InstrumentButton as Button } from '@/components/ui/InstrumentButton';
 import { starts } from '@/engine/fleet/story/chapterOne/bindings';
 import { Chapter, type Phase } from '@/engine/fleet/story/chapterOne/mission';
 import { prepareRoute } from '@/engine/fleet/story/chapterOne/route';
+import { STORY_LAB_NAME } from '@/engine/realms/realmDirectory';
 import { FixedStepLoop } from '@/engine/simulation/FixedStepLoop';
 import { productionAsset } from '@/features/assets/assetCatalogue';
 import { acquireProductionAsset } from '@/features/assets/useProductionAsset';
@@ -381,7 +382,7 @@ export function ChapterGame({
         <div className="absolute inset-0 flex items-center overflow-y-auto bg-gradient-to-r from-black via-black/65 to-transparent px-[8vw] py-5">
           <section className="my-auto max-w-xl">
             <p className="text-xs tracking-[.32em] text-amber-200 uppercase">
-              {lab ? 'Story laboratory' : 'Event Horizon   /   Solo'}
+              {lab ? STORY_LAB_NAME : 'Event Horizon   /   Solo'}
             </p>
             <h1 className="mt-4 mb-7 font-serif text-5xl tracking-[.15em] uppercase">Chapter I</h1>
             {status === 'ready' ? (
