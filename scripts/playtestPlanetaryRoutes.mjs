@@ -174,6 +174,12 @@ export async function playPlanetaryRoutes(
     if (id === 'ridge-interceptor') assert(flight.fastest > 2650, 'Expected a boosted Peregrine.');
     if (id === 'planetary-stress')
       assert(flight.traffic > 0, 'Expected nearby production couriers.');
+    // A destroyed ship has no Laboratory tab. Preserve the final sample and
+    // start the next route from the launcher, even if it uses the same realm.
+    if (end.hull <= 0) {
+      await leave(page);
+      active = undefined;
+    }
   }
   if (active) await leave(page);
 }
