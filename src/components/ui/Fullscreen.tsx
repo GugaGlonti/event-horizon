@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import { Icon } from './Icon';
 import { InstrumentButton } from './InstrumentButton';
 
 const FullscreenContext = createContext<{ active: boolean; toggle: () => void } | null>(null);
@@ -87,7 +88,7 @@ export function Fullscreen({ children }: { children: ReactNode }) {
   );
 }
 
-export function FullscreenButton() {
+export function FullscreenButton({ compact = false }: { compact?: boolean }) {
   const fullscreen = useContext(FullscreenContext);
   if (!fullscreen) return null;
   const unavailable = !fullscreen.active && !document.fullscreenEnabled;
@@ -98,13 +99,15 @@ export function FullscreenButton() {
       : 'Fullscreen';
   return (
     <InstrumentButton
+      variant={compact ? 'quiet' : 'panel'}
       aria-label={label}
       aria-keyshortcuts="Alt+Enter"
       disabled={unavailable}
       onClick={fullscreen.toggle}
     >
+      {compact && <Icon name="fullscreen" />}
       {label}
-      {!unavailable && <kbd className="text-instrument">Alt+Enter</kbd>}
+      {!unavailable && <kbd className="font-mono text-xs text-phosphor-dim">Alt+Enter</kbd>}
     </InstrumentButton>
   );
 }

@@ -9,30 +9,30 @@
 }
 
 @theme {
-  --font-sans: "Share Tech Mono", "Courier New", monospace;
+  --font-sans: Arial, Helvetica, sans-serif;
   --font-mono: "Share Tech Mono", "Courier New", monospace;
-  --color-space: #080b10;
-  --color-copy: #9cecb2;
-  --color-subtle: #6a9c7a;
-  --color-focus: #b9ffcc;
-  --color-phosphor: #71ff87;
-  --color-phosphor-dim: #8bbb94;
-  --color-instrument: #ffbd66;
+  --color-space: #040c14;
+  --color-copy: #f3faff;
+  --color-subtle: #92aeb8;
+  --color-focus: #cbfff4;
+  --color-phosphor: #68f4d0;
+  --color-phosphor-dim: #b4ced4;
+  --color-instrument: #ffc46b;
   /* sRGB equivalents of the exhaust body and blue core in shipEffects.ts. */
   --color-engine-blue: #2469ff;
   --color-engine-core: #a4d4ff;
   --color-engine-amber: #ff9e27;
   --color-engine-crimson: #fa1d4a;
   --color-traffic: #b7edf0;
-  --color-combat: #ff968a;
-  --color-marker-travel-ready: #aceaca;
-  --color-marker-travel-locked: #65e2ec;
-  --color-marker-autopilot: #d9fa86;
+  --color-combat: #ff847c;
+  --color-marker-travel-ready: #c6e4e6;
+  --color-marker-travel-locked: #68f4d0;
+  --color-marker-autopilot: #68f4d0;
   --color-marker-combat-ready: #ffd69b;
   --color-marker-combat-locked: #ff8065;
   --color-collision-critical: #ff5b61;
-  --color-console: #07100c;
-  --color-line: #396947;
+  --color-console: #07151b;
+  --color-line: #356259;
   --breakpoint-wide: 100rem;
   --background-image-vignette: linear-gradient(
     0deg,
@@ -47,7 +47,7 @@
 
 [data-combat-lighting="true"] {
   --color-phosphor: var(--color-combat);
-  --color-phosphor-dim: #e2aaa1;
+  --color-phosphor-dim: #ffd1c9;
   --color-copy: #ffe1d9;
   --color-line: #97524b;
 }
@@ -67,8 +67,8 @@
 
 @utility crt-grid {
   background-image:
-    linear-gradient(#73f59b0c 1px, transparent 1px),
-    linear-gradient(90deg, #73f59b0c 1px, transparent 1px);
+    linear-gradient(#68f4d00a 1px, transparent 1px),
+    linear-gradient(90deg, #68f4d00a 1px, transparent 1px);
   background-size: 28px 28px;
 }
 
@@ -161,12 +161,12 @@
   }
 
   ::selection {
-    background: #73f59b;
-    color: #07100c;
+    background: var(--color-phosphor);
+    color: var(--color-space);
   }
 
   * {
-    scrollbar-color: #30573d #07100c;
+    scrollbar-color: var(--color-line) var(--color-space);
     scrollbar-width: thin;
   }
 }
@@ -193,4 +193,8 @@
     background: var(--color-line);
     color: var(--color-focus);
   }
+}
+
+.deck-backdrop {
+  background: radial-gradient(ellipse at 82% 0%, #12313e, transparent 62%), var(--color-space);
 }
