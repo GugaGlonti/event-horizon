@@ -462,7 +462,7 @@ export class FlightSession {
   readonly origin = new RenderOrigin();
   readonly orientation = new Quaternion();
   readonly multiplayer: MultiplayerSession;
-  private wreck: CombatEffect | null = null;
+  private wreck: (CombatEffect & { shieldCollapsed: boolean }) | null = null;
   get destruction(): Readonly<CombatEffect> | null {
     return this.wreck;
   }
@@ -3022,6 +3022,14 @@ export class FlightSession {
     );
     // Keep the local blast on a presentation clock even when snapshots replace the effect list.
     this.wreck = {
+      // Several pellets can strip the field and destroy the ship in one tick.
+      shieldCollapsed: simulation.events.some(
+        (hit) =>
+          hit.kind === 'damage' &&
+          hit.shipId === id &&
+          hit.time === event?.time &&
+          hit.shieldCollapsed,
+      ),
       id: explosion?.id ?? event?.id ?? 0,
       kind: 'explosion',
       team: 'player',
@@ -3393,7 +3401,10 @@ export class FlightSession {
       else if (!this.background && wreck.age < wreck.lifetime) {
         const dt = Math.min(delta, GAME_CONFIG.maxFrameTime, wreck.lifetime - wreck.age);
         const sound = useCombatStore.getState().sound;
-        if (sound && wreck.age === 0 && dt > 0) this.combat.audio.playDestructionCue('explosion');
+        if (sound && wreck.age === 0 && dt > 0) {
+          if (wreck.shieldCollapsed) this.combat.audio.playDestructionCue('collapse');
+          this.combat.audio.playDestructionCue('explosion');
+        }
         wreck.age += dt;
         if (!this.multiplayer.enabled) this.combat.simulation.advanceVisuals(dt);
         if (wreck.age >= wreck.lifetime) {

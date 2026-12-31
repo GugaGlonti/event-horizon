@@ -12,13 +12,6 @@ export interface AudioShip {
   readonly health: { readonly destroyed: boolean };
   readonly controller: { readonly enginePower: number; readonly isBoosting: boolean };
 }
-export interface AudioEffect {
-  readonly id: number;
-  readonly kind: string;
-  readonly team: string;
-  readonly position: Readonly<Vector3>;
-  readonly age: number;
-}
 export interface CombatAudioFrame {
   readonly time: number;
   readonly player: AudioShip & {
@@ -30,13 +23,12 @@ export interface CombatAudioFrame {
       readonly surface: { readonly phase: string };
     };
     readonly config: {
-      readonly railgun: { readonly chargeTime: number };
+      readonly railgun: { readonly chargeTime: number; readonly range: number };
       readonly defense: { readonly shields: number };
     };
   };
   readonly ships: ReadonlyMap<string, AudioShip>;
   readonly projectiles: readonly AudioProjectile[];
-  readonly effects: readonly AudioEffect[];
   readonly events: readonly CombatEvent[];
 }
 

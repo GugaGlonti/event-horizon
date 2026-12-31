@@ -1,77 +1,150 @@
 {
   "format": "32000 Hz PCM16",
   "sources": {
-    "gunA.wav": "6037a63cb7522299202834ded9de364ab3c5b4756a69e80bb8930127b429c162",
-    "railC.wav": "2d36f0c08a8cbe8a54f0170eb32eb79d35331f3c2de2a67311e3f7bb10c6c7d5",
-    "flakC.wav": "3eb69f512286488b7c7e4118ba0c6ec3614c1adda58907db47b58c4fbb1fd683",
-    "missileB.wav": "48141104f2b3806ad0018bf0dc8db67aac78ded2dd1f9411704dd42077eafc86"
+    "Pulse.wav": "f85a3f53e5a175c2bbd24879df1e51509a70ec36a4f4be63b91ae7ee9c33ee59",
+    "Scatter.wav": "4731d2269b1dcfa6855f7e7382d514059569135c2eb614773e571cedbbbbeeec",
+    "Rail.wav": "8a81890e4bc755c70535af36e0635ca7283ba178ee44ce1616319421307a71b4",
+    "Missiles.wav": "48c9eb584b9b28ffb4425c7113d3dca98aab653d441492a061a4602cf1fb158c",
+    "Shield.wav": "b1613c3540e947d9bd0cb0d415570067562a9169e5f21fbf9e956b4a38e41ffc",
+    "Collapse.wav": "851a7dba74c27b4f3a20ae907f153765af85a4af617da055639443131430c7ef",
+    "Armor.wav": "467c403cd63bf26a1cd705c65ad08bec5e82849465fac08ceb9998f97b1ac809",
+    "Blast.wav": "9914094ebdf640810e55f20c7f88cfa1ecd5cc384db554b4a5b79d592dbdda80",
+    "Online.wav": "51110880a585230acefbf981051c11756b03e2a677befb3b6f163ccd78f33aea",
+    "Field.wav": "1cd11c7726df8372c88f842f2626759f5308421316b04e808bcd18339a950dd7",
+    "Full.wav": "fab98cebf49ba11c17232db02126299bdd59c47282f3f0fcee15a54265fa906b"
   },
   "files": [
     {
       "name": "gun",
-      "audition": "Rivet",
-      "sources": ["gunA.wav"],
-      "seconds": 0.14,
+      "audition": "Corona",
+      "sources": ["Pulse.wav"],
+      "seconds": 0.32,
       "channels": 2,
       "loop": false,
-      "peak": 0.6463,
-      "rms": 0.2149,
-      "sha256": "2d16233b87612c56912780c0b8e3b1cacd3d42eb15571e7d876a4518efaea30f"
-    },
-    {
-      "name": "railgun-charge",
-      "audition": "Gravity",
-      "sources": ["railC.wav"],
-      "seconds": 0.8,
-      "channels": 2,
-      "loop": false,
-      "peak": 0.49,
-      "rms": 0.0502,
-      "sha256": "40ae49b50c206d22d7ce7d3a1c38b8fc49abe3e34836a7d0e600ff5c32928383"
-    },
-    {
-      "name": "railgun-shot",
-      "audition": "Gravity",
-      "sources": ["railC.wav"],
-      "seconds": 1.543,
-      "channels": 2,
-      "loop": false,
-      "peak": 0.5429,
-      "rms": 0.153,
-      "sha256": "7fd06327f71a1479025c9bd4b42f4276295de64ae79915ef2ab5ecb0acf50264"
+      "peak": 0.61,
+      "rms": 0.1805,
+      "sha256": "6b52609ec0fdec82fd8d8841ecdca91fc5411fc2809a1443d8c248f776b1a177"
     },
     {
       "name": "flak",
-      "audition": "Fuse",
-      "sources": ["flakC.wav"],
-      "seconds": 0.6613125,
+      "audition": "Corona",
+      "sources": ["Scatter.wav"],
+      "seconds": 0.69,
       "channels": 2,
       "loop": false,
-      "peak": 0.5896,
-      "rms": 0.191,
-      "sha256": "d764dfe7802823818575ce4a3ca9474aa3d9321f655d60d87f09c7dba8a575fa"
+      "peak": 0.69,
+      "rms": 0.1602,
+      "sha256": "b69e0bf769008d897a9983bcb55c5063d80ec4120f9d1e5bdcca0407e706594f"
+    },
+    {
+      "name": "railgun-charge",
+      "audition": "Anvil",
+      "sources": ["Rail.wav"],
+      "seconds": 0.8,
+      "channels": 2,
+      "loop": false,
+      "peak": 0.46,
+      "rms": 0.1223,
+      "sha256": "3068a82af2fa346a8e2e83079e567d0ed9c28eac3ca23262d98b9eb4990f8910"
+    },
+    {
+      "name": "railgun-shot",
+      "audition": "Anvil",
+      "sources": ["Rail.wav", "Pulse.wav"],
+      "seconds": 2.07,
+      "channels": 2,
+      "loop": false,
+      "peak": 0.82,
+      "rms": 0.1458,
+      "sha256": "2723614eb511b2ad1f4019c1147ba2346aea0f95f8676a24f08a32d600b6022b"
     },
     {
       "name": "missile-launch",
-      "audition": "Whistler",
-      "sources": ["missileB.wav"],
-      "seconds": 0.48215625,
+      "audition": "Rift",
+      "sources": ["Missiles.wav"],
+      "seconds": 0.96,
       "channels": 2,
       "loop": false,
-      "peak": 0.6898,
-      "rms": 0.188,
-      "sha256": "c5924b9c79aa445fc4f0e9cc0cc7481c922b4b5be2235376c0ecd52b1ce55648"
+      "peak": 0.66,
+      "rms": 0.1627,
+      "sha256": "774025b8db5cb09a9066a9266a9090b5bf5f8c3d68c0194b86e570bd6611d27d"
     },
     {
       "name": "missile-flight",
-      "audition": "Whistler",
-      "sources": ["missileB.wav"],
-      "seconds": 0.8299375,
+      "audition": "Rift",
+      "sources": ["Missiles.wav"],
+      "seconds": 0.885,
       "channels": 1,
       "loop": true,
-      "peak": 0.4694,
-      "rms": 0.171,
-      "sha256": "93b3d23eeaefacfe42ab8bcfbceb9f5afad21661051e25b3f167e2958768caa6"
+      "peak": 0.41,
+      "rms": 0.1165,
+      "sha256": "1205f99c9281efb1248742632f33baa8f3772d0721e7ce8664d32be5a7933487"
+    },
+    {
+      "name": "shield",
+      "audition": "Quartz",
+      "sources": ["Shield.wav", "Collapse.wav"],
+      "seconds": 0.56,
+      "channels": 2,
+      "loop": false,
+      "peak": 0.68,
+      "rms": 0.1415,
+      "sha256": "1d1a460a1b8440dde19f64836b4fe1352e02a2cad51a3e3b7d83ee34f1ebc5cd"
+    },
+    {
+      "name": "collapse",
+      "audition": "Hammer",
+      "sources": ["Shield.wav", "Collapse.wav"],
+      "seconds": 1.41,
+      "channels": 2,
+      "loop": false,
+      "peak": 0.78,
+      "rms": 0.2236,
+      "sha256": "71d98c6f9a8742d39a7130fe286dd59f2116c273bd3ba89cf3d20c2d432ef427"
+    },
+    {
+      "name": "armor",
+      "audition": "Hammer",
+      "sources": ["Armor.wav"],
+      "seconds": 0.77,
+      "channels": 2,
+      "loop": false,
+      "peak": 0.76,
+      "rms": 0.2024,
+      "sha256": "8ff6142010fcee376cefb8a756390940678a583e1fb3d2950705e8a6beb347b3"
+    },
+    {
+      "name": "explosion",
+      "audition": "Abyss",
+      "sources": ["Blast.wav", "Armor.wav"],
+      "seconds": 4.41,
+      "channels": 2,
+      "loop": false,
+      "peak": 0.86,
+      "rms": 0.1911,
+      "sha256": "9984af7cfc1edd81e522bcdef4d6beb2bbbab3373849a23b852670764abe4725"
+    },
+    {
+      "name": "shield-online",
+      "audition": "Dynamo",
+      "sources": ["Online.wav", "Field.wav"],
+      "seconds": 1.96,
+      "channels": 2,
+      "loop": false,
+      "peak": 0.74,
+      "rms": 0.1451,
+      "sha256": "e10f05ef0ceb6dcf595348eeeceb5ee02d886d49799934d4dd6d53cc743f49cf"
+    },
+    {
+      "name": "shield-full",
+      "audition": "Tide",
+      "sources": ["Full.wav", "Online.wav", "Field.wav"],
+      "seconds": 1.49,
+      "channels": 2,
+      "loop": false,
+      "peak": 0.52,
+      "rms": 0.1138,
+      "sha256": "a0aa1c4937be73becac49c3fb61628c2569f7b94f8e45ededca9d39f98801ce7"
     }
   ]
 }

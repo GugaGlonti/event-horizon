@@ -74,12 +74,17 @@ source reels are kept outside the repository.
 - Redshift combines Gravity Well's pressure transients, Prism's resonances and Stormfront's
   turbulence. The isolated drive master omits the preview's Perihelion layer so the live
   ship can supply its own departure and arrival audio.
-- The approved combat recordings are Rivet for the gun, Whistler for the missile, Gravity for the
-  railgun and Fuse for flak. The gun is edited to 140 ms, the railgun has a separate 0.8-second
-  charge and discharge, and the missile pairs a stereo ignition with a mono motor loop for spatial
-  playback. The offline edits use filtering, transient shaping, resonances and crossfades.
-- Combat impacts, nearby-engine fallback and fallback weapon attacks use deterministic procedural
-  synthesis. The hyperdrive also has synthesized fallback beds and one-shots.
+- Corona supplies the pulse cannon's pitch dive and the flak scattergun's stereo fragment spray.
+  Anvil pairs a separate 0.8-second coil charge with a railgun discharge reinforced by a
+  pitched-down cannon transient. Rift pairs stereo missile ignition with a crossfaded mono
+  motor loop for spatial playback. The game applies cockpit filtering and stereo narrowing
+  to the pilot's weapon recordings as the camera changes.
+- Quartz supplies shield deflections. Hammer supplies the shield power-down and tearing armor.
+  Abyss combines reactor implosion with buckling metal for ship destruction.
+- Dynamo supplies the coil restart when the shield returns. Tide supplies the two sonar
+  pulses at full charge.
+- Scenery impacts, missile detonations, the wreck reveal and fallback combat sounds use
+  deterministic procedural synthesis. The hyperdrive also has synthesized fallback beds and one-shots.
 
 To remaster airflow and hyperdrive, pass the directory containing the approved `airflow.wav`
 and `Redshift-drive.wav` reels. Append `--hyperdrive-only` to process just Redshift.

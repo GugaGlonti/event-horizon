@@ -15,6 +15,7 @@ export const WEAPON_TIMBRES = [
   'impact',
   'detonation',
   'explosion',
+  'collapse',
 ] as const;
 export type WeaponTimbre = (typeof WEAPON_TIMBRES)[number];
 
@@ -58,6 +59,12 @@ const cues: Record<
     render: (t, n) =>
       (n.detail * 1.5 + n.body) * (burst(t, 0.002, 0.028) + burst(t - 0.021, 0.002, 0.018) * 0.55) +
       (ring(t, 311, 0.051) + ring(t, 482, 0.036) * 0.62) * 0.23,
+  },
+  collapse: {
+    seconds: 0.72,
+    render: (t, n) =>
+      (n.detail + n.body) * burst(t, 0.002, 0.08) +
+      Math.sin(2 * Math.PI * (86 * t + 112 * (1 - Math.exp(-6 * t)))) * burst(t, 0.01, 0.21),
   },
   impact: {
     seconds: 0.28,

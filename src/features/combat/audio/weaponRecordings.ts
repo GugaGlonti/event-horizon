@@ -5,6 +5,12 @@ const urls = {
   'railgun-charge': new URL('./assets/railgun-charge.wav', import.meta.url).href,
   'railgun-shot': new URL('./assets/railgun-shot.wav', import.meta.url).href,
   'flak-shot': new URL('./assets/flak.wav', import.meta.url).href,
+  shield: new URL('./assets/shield.wav', import.meta.url).href,
+  collapse: new URL('./assets/collapse.wav', import.meta.url).href,
+  'shield-online': new URL('./assets/shield-online.wav', import.meta.url).href,
+  'shield-full': new URL('./assets/shield-full.wav', import.meta.url).href,
+  armor: new URL('./assets/armor.wav', import.meta.url).href,
+  explosion: new URL('./assets/explosion.wav', import.meta.url).href,
 };
 
 type Recording = keyof typeof urls;

@@ -948,15 +948,29 @@ the tunnel currents sweeping past the ship. The cockpit softens the crossing imp
 brings out the hull vibration. On arrival, the engine note returns under the braking sound
 and continues as you regain control. The map has a separate hyperdrive sound setting.
 
-**Combat audio on/off** controls weapon cues and nearby ships. The Rivet gun has a short metallic
-report, and Fuse flak fires a rolling cluster of cracks. The Gravity railgun swells through the
-pilot's live 0.8-second charge before its low, concussive discharge. The buildup cuts off if the
-charge is interrupted. Whistler missiles ignite at launch. Their ion whistle follows the moving
-missile with directional panning, distance attenuation and
-bounded pitch shift until the projectile hits, expires or leaves audible range. Confirmed shots
-play even if their muzzle flash expires between multiplayer snapshots. Your weapon attacks play
-centered. Shield discharge, hull impact, missile detonation and ship destruction have separate
-sounds. The mix follows up to three nearby missiles and three moving ships.
+**Combat audio on/off** controls weapon cues and nearby ships. Corona gives the pulse cannon a
+quick descending zap and the flak scattergun a wide spray of brittle cracks. The Anvil railgun's
+coils wind up through the live 0.8-second charge. Release early to cut the buildup short. Rift
+missiles launch with a hollow thump. Their motor howl follows the projectile, changing direction,
+volume and pitch until it hits, expires or leaves audible range.
+
+Chase view keeps your weapons bright and wide. The cockpit softens the highs, narrows the stereo
+image and emphasizes recoil through the hull. Switch views during a charge or discharge to hear
+the change. Confirmed shots play even if their muzzle flash expires between multiplayer snapshots.
+
+Listen for a bright Quartz ripple when a shield catches a shot. The Hammer power-down plays
+once when the last shield energy goes. If the shot punches through, the sound of tearing armor
+follows immediately. Inside the cockpit, shield hits resonate around the canopy and armor hits
+carry through the hull. Chase view opens up the debris spray. Enemy damage comes from the
+struck ship, so you can hear when to follow up against exposed armor. The deep Abyss implosion
+marks ship destruction. Missile detonations remain distinct from that final blast.
+The mix tracks up to three nearby missiles and three moving ships.
+
+After a collapse, Dynamo's coils spin up as soon as your shield starts protecting you again.
+Tide's two softer pulses mean you've reached full charge. If you still had some shield left,
+you'll only hear Tide. A fresh hit fades either sound and delays the full-charge signal until
+you finish recharging. The cockpit brings the relay clicks forward. Chase view spreads the
+field sound around the ship.
 
 Flight and combat share a gesture-unlocked mix. Player fire and close hits briefly lower the
 continuous beds. Opening the map keeps flight audio at its normal level. Pausing, resetting and

@@ -33,6 +33,7 @@ await Promise.all([
     loadStem('combat', name),
   ),
   loadStem('combat', 'missile-flight', true),
+  ...['shield', 'collapse', 'armor', 'explosion'].map((name) => loadStem('combat', name)),
 ]);
 
 function sample(name, time, channel) {
@@ -51,12 +52,15 @@ const attacks = [
   [missileLaunchTime, 'missile-launch', 0.45],
   [9.1, 'railgun-charge', 0.53],
   [9.9, 'railgun-shot', 0.62],
+  [7.9, 'shield', 0.43],
+  [10.1, 'collapse', 0.42],
+  [10.155, 'armor', 0.48],
   [11.5, 'flak', 0.46],
+  [11.8, 'armor', 0.48],
+  [13.4, 'explosion', 0.58],
 ];
 const impacts = [
-  [7.9, 'shield', 0.43],
   [missileDetonationTime, 'detonation', 0.5],
-  [13.4, 'explosion', 0.58],
   [16.4, 'impact', 0.48],
 ].map(([time, kind, level]) => ({ time, level, samples: renderWeaponTimbre(kind, rate) }));
 const clamp = (value, low, high) => Math.max(low, Math.min(value, high));

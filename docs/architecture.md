@@ -830,12 +830,16 @@ advances visual effects during the offline hold and keeps the local blast indepe
 expiry in multiplayer. `FlightCamera` frames the wreck using terrain and facility collision queries.
 The blast renderer batches smoke, glows and ember streaks with logarithmic depth.
 Camera impact offsets are bounded, decay with simulation time and respect reduced motion.
-`CombatAudio` decodes local weapon stems after a gesture and consumes each effect ID once. The railgun
+`CombatAudio` decodes local weapon and damage stems after a gesture and consumes each event ID
+once. Visual contact sparks stay independent. A ship hit uses its damage event for shield,
+collapse and armor cues. Scenery contacts retain the generic impact. Missile contacts add a
+detonation, and each destroyed ship gets one reactor blast regardless of visual debris count.
+The local wreck clock plays the blast and reveal while flight is paused. The railgun
 charge follows the local pilot's simulation charge. Up to three missile motor voices follow live
 projectile IDs, positions and velocities from the same read model used offline and in multiplayer. Both
 share the ten-voice weapon budget with fire and impact cues. Pause, mute, departure and disposal
 stop the voices and release their nodes. Audio never gates simulation.
-After audio unlock, a short-lived worker renders the procedural impact and destruction cues.
+After audio unlock, a short-lived worker renders procedural fallbacks, impacts and the wreck reveal.
 The audio adapter owns the worker, transfers samples into its context and terminates the worker
 on completion, failure or disposal. An immediate hit uses the same synthesis locally.
 The destruction screen hides the instrument tree with React Activity so its effects and
@@ -1094,10 +1098,15 @@ Pause invalidates async attachment and schedules short gain fades/source stops; 
 disconnect owned nodes. Fading voices count toward a hard cap, even when a suspended context delays
 ended callbacks. Teardown aborts fetching and releases caches. Settings survive reset.
 
-`CombatAudio` consumes a read-only structural audio projection supplied at composition, not stores
-or DOM input. Eight original cues combine filtered pressure, mechanical transients and damped structural modes.
-Their buffers are generated once per context. Effect
-IDs are consumed while muted; stale cues are skipped. Up to ten transient voices prioritize player
+`CombatAudio` consumes a read-only projection of the simulation supplied at composition.
+Local shield hits use the stereo canopy filter. Shield recovery follows the local pilot's
+charge and fitted capacity in both solo and multiplayer. The first charge after depletion
+and the return to full each trigger a single cue. New damage fades the cue. Muting, landing,
+power loss and changes of pilot or capacity reset the comparison. The recovery path blends
+a centered relay with the stereo field before the canopy filter as the camera moves.
+Armor and weapons share the cockpit bass shelf
+and stereo narrowing. Confirmed enemy hits retain directional panning with gentler distance
+attenuation. Muted events are consumed and stale cues are skipped. Up to ten transient voices prioritize player
 hits/explosions over lower-priority distant fire. The three nearest moving engines are
 selected within 1.1 km with small retention hysteresis; culled voices fade. The player turbine buffer
 can be shared without transferring its ownership. The fallback models rotor and blade vibration.

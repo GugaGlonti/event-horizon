@@ -583,10 +583,10 @@ describe('integrated combat lifecycle', () => {
       advance(1.5);
       expect(wreck.age).toBeCloseTo(elapsed + 1.5);
       expect(useCombatStore.getState().respawnReady).toBe(false);
-      expect(cue.mock.calls).toEqual(sound ? [['explosion']] : []);
+      expect(cue.mock.calls).toEqual(sound ? [['collapse'], ['explosion']] : []);
       advance(1);
       expect(useCombatStore.getState().respawnReady).toBe(true);
-      const expectedCues = sound ? [['explosion'], ['reveal']] : [];
+      const expectedCues = sound ? [['collapse'], ['explosion'], ['reveal']] : [];
       expect(cue.mock.calls).toEqual(expectedCues);
       const stop = vi.spyOn(session.combat.audio, 'stop');
       target.dispatchEvent(new Event('blur'));
