@@ -87,7 +87,10 @@ function shortcuts(session: FlightSession): Binding[] {
         ];
       return [
         ['W / S', 'Accelerate or brake · release to hold speed'],
+        ['Shift + W/S', '1.5× acceleration or braking'],
+        ['W twice', 'Accelerate to top speed · S cancels'],
         ['S twice', 'Stop · hold S from rest to reverse'],
+        ['Shift', 'Toggle 1× / 1.5× during either automatic maneuver'],
         ['A / D · R / V', 'Strafe · lift or descend'],
         ['1–4 / Space', 'Select weapon and fire · N cycles targets'],
         ['C', 'Cycle cameras'],

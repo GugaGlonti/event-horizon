@@ -35,9 +35,9 @@ import { ContextActionControl } from '@/features/flight/components/ContextAction
 import { FlightMenu } from '@/features/flight/components/FlightMenu';
 import { FpsCounter } from '@/features/flight/components/FpsCounter';
 import { ShipSchematic } from '@/features/flight/components/ShipSchematic';
-import { SpeedTrendIndicator } from '@/features/flight/components/SpeedTrendIndicator';
+import { ThrottleGauge } from '@/features/flight/components/ThrottleGauge';
 import type { FlightSession } from '@/features/flight/FlightSession';
-import { getFuelRange, type SpeedTrend } from '@/features/flight/flightInstruments';
+import { getFuelRange } from '@/features/flight/flightInstruments';
 import { useCombatLighting } from '@/features/flight/useCombatLighting';
 import { useFlightCursor } from '@/features/flight/useFlightCursor';
 import { PlanetaryHud } from '@/features/planets/PlanetaryHud';
@@ -162,59 +162,6 @@ const Orientation = memo(function Orientation({
           <span className="text-phosphor">{pitch}°</span>
         </span>
       </div>
-    </section>
-  );
-});
-
-const Velocity = memo(function Velocity({
-  hidden,
-  readoutColor,
-  active,
-  displaySpeed,
-  speedMode,
-  speedTrend,
-  limit,
-  stop,
-}: {
-  hidden: boolean;
-  readoutColor: string;
-  active: boolean;
-  displaySpeed: string;
-  speedMode: string;
-  speedTrend: SpeedTrend;
-  limit: string | null;
-  stop: string;
-}) {
-  return (
-    <section hidden={hidden} aria-label="Flight telemetry" className="min-w-0">
-      <InstrumentHeading>Velocity</InstrumentHeading>
-      <div className="mb-3 flex h-16 items-end gap-3 [@media(max-height:650px)]:h-12">
-        <SegmentReadout
-          label="Speed"
-          value={displaySpeed}
-          groupThousands
-          className={`h-full ${readoutColor}`}
-        />
-        <SegmentReadout
-          label="Metres per second"
-          value="M/S"
-          className={`h-1/2 shrink-0 origin-left scale-x-90 ${readoutColor}`}
-        />
-      </div>
-      <p className="text-[10px] text-phosphor-dim">{speedMode}</p>
-      {limit && (
-        <dl className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] tabular-nums text-phosphor-dim">
-          <div className="flex gap-1">
-            <dt>Limit</dt>
-            <dd>{limit}</dd>
-          </div>
-          <div className="flex gap-1">
-            <dt>Stop</dt>
-            <dd>{stop}</dd>
-          </div>
-        </dl>
-      )}
-      <SpeedTrendIndicator trend={speedTrend} active={active} />
     </section>
   );
 });
@@ -413,7 +360,6 @@ function FlightInstruments({
   const telemetry = useFlightStore((state) => state.telemetry);
   const destinationFuel = useFlightStore((state) => state.destinationFuel);
   const fuelWarning = destinationFuel?.warning;
-  const speedTrend = useFlightStore((state) => state.speedTrend);
   const phase = useFlightStore((state) => state.phase);
   const notice = useFlightStore((state) => state.notice);
   const pauseMenuOpen = useFlightStore((state) => state.pauseMenuOpen);
@@ -769,22 +715,26 @@ function FlightInstruments({
                 {radio}
               </div>
             )}
-            <Velocity
-              hidden={!!radio}
-              readoutColor={readoutColor}
-              active={active}
-              displaySpeed={displaySpeed}
-              speedMode={speedMode}
-              speedTrend={speedTrend}
-              limit={sublight && !landed ? formatSpeed(telemetry.sublightLimit) : null}
-              stop={
-                drive
-                  ? `≈ ${formatDistance(telemetry.brakingDistance)} · ${drive.stopSeconds.toFixed(1)} s`
-                  : sublight
-                    ? formatDistance(telemetry.brakingDistance)
-                    : ''
-              }
-            />
+            {!radio && (
+              <ThrottleGauge
+                details
+                active={active}
+                speed={aligning ? session.journey.departureSpeed : speed}
+                speedMode={speedMode}
+                automatic={session.automaticThrottle}
+                fast={session.fastThrottle}
+                maximum={session.controller.travelMaxSpeed}
+                reverse={session.combat.simulation.player.config.flight.reverseMaxSpeed}
+                limit={sublight && !landed ? formatSpeed(telemetry.sublightLimit) : null}
+                stop={
+                  drive
+                    ? `≈ ${formatDistance(telemetry.brakingDistance)} · ${drive.stopSeconds.toFixed(1)} s`
+                    : sublight
+                      ? formatDistance(telemetry.brakingDistance)
+                      : ''
+                }
+              />
+            )}
             <Propulsion
               hidden={!!radio}
               active={active}

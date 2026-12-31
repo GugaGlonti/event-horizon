@@ -49,6 +49,13 @@ export function formatRouteTime(estimate: number | null) {
 
 export const BRAKE_NOW_SECONDS = 2;
 
+/** The dial spans the fitted speed range. Engine power saturates much earlier. */
+export function throttleFraction(setting: number, maximum: number, reverse: number) {
+  const speed = setting * (maximum / MAX_SUBLIGHT_THROTTLE);
+  const limit = setting < 0 ? reverse : maximum;
+  return limit > 0 ? Math.min(1, Math.abs(speed) / limit) : 0;
+}
+
 export function formatBrakeTime(seconds: number) {
   if (seconds < 0.1) return '<0.1 s';
   return seconds < 60 ? `${seconds.toFixed(1)} s` : formatRouteTime(seconds);

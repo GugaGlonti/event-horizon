@@ -31,7 +31,10 @@ const ShipyardPanel = lazy(async () => ({
 
 const controls = [
   ['W / S', 'Accelerate / brake. Release to hold speed. Hold S from rest to reverse.'],
+  ['Shift + W/S', '1.5× acceleration or braking. Top speed stays the same.'],
+  ['WW', 'Accelerate to top speed hands-free. Press S to cancel.'],
   ['SS', 'Brake to a stop. On autopilot, hold position until Tab or W.'],
+  ['Shift', 'During auto acceleration or braking, tap to switch between 1× and 1.5×.'],
   ['↑ / ↓', 'Nose down / up'],
   ['← / →', 'Roll left / right'],
   ['Q / E', 'Yaw left / right'],

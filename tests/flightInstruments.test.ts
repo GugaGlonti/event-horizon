@@ -10,8 +10,18 @@ import {
   getFuelRange,
   getSpeedTrend,
   remainingRouteDistance,
+  throttleFraction,
 } from '@/features/flight/flightInstruments';
 import { useFlightStore } from '@/stores/flightStore';
+
+describe('Slipstream instruments', () => {
+  it('distinguishes selected speed from saturated engine power in either direction', () => {
+    expect(throttleFraction(1, 100000, 50)).toBeCloseTo(0.05);
+    expect(throttleFraction(MAX_SUBLIGHT_THROTTLE, 120000, 50)).toBe(1);
+    expect(throttleFraction(-25 / 5000, 100000, 50)).toBeCloseTo(0.5);
+    expect(throttleFraction(0, 0, 0)).toBe(0);
+  });
+});
 
 describe('autopilot arrival estimate', () => {
   it('prices acceleration, turns and braking into the remaining flight time', () => {
