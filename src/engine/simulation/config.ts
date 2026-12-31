@@ -26,6 +26,10 @@ export const FUEL_CONFIG = Object.freeze({
   maxBoostBurn: 0.001,
 });
 
+export function responseBlend(dt: number, response: number) {
+  return -Math.expm1(-dt / response);
+}
+
 export const FLIGHT_RESPONSE = Object.freeze({
   combatSpool: 0.16,
   combatVelocity: 0.65,
@@ -42,6 +46,7 @@ export const FLIGHT_RESPONSE = Object.freeze({
 
 // Fractions of the fitted hull's available control authority during normal guidance.
 export const AUTOPILOT_HANDLING = Object.freeze({
+  planInterval: 0.2,
   steering: 0.42,
   roll: 0.36,
   bankLimit: Math.PI / 6,
@@ -52,16 +57,6 @@ export const AUTOPILOT_HANDLING = Object.freeze({
 export const SUBLIGHT_CONFIG = Object.freeze({
   maxSpeed: 5_000,
   boostMaxSpeed: 100_000,
-  boostSelectionLead: 400,
-  boostFineMultiplier: 0.4,
-  boostSelectionMultiplier: 43.6,
-  boostReductionMultiplier: 10,
-  acceleration: 280,
-  boostAcceleration: 2_800,
-  braking: 1_400,
-  boostBraking: 14_000,
-  turnAcceleration: 3_000,
-  boostTurnAcceleration: 60_000,
   steeringScale: 0.78,
   atmosphericHandlingScale: 1.25,
 });
@@ -70,13 +65,6 @@ export const MAX_SUBLIGHT_THROTTLE = SUBLIGHT_CONFIG.boostMaxSpeed / SUBLIGHT_CO
 
 export function sublightBoostFraction(throttle: number) {
   return Math.max(0, Math.min(1, (throttle - 1) / (MAX_SUBLIGHT_THROTTLE - 1)));
-}
-
-/** Steering follows actual speed, including while braking out of boost. */
-export function sublightTurnAcceleration(speed: number) {
-  const { maxSpeed, turnAcceleration, boostTurnAcceleration } = SUBLIGHT_CONFIG;
-  const fraction = sublightBoostFraction(speed / maxSpeed);
-  return turnAcceleration + (boostTurnAcceleration - turnAcceleration) * fraction;
 }
 
 /**
@@ -90,10 +78,10 @@ export function fuelBurnRate(
   jetPower: number,
   boostLevel = 0,
   forwardSpeed = MIN_FLIGHT_SPEED,
+  travelMaxSpeed: number = SUBLIGHT_CONFIG.boostMaxSpeed,
 ) {
   const normalBurn = mode === 'travel' ? FUEL_CONFIG.sublightBurn : FUEL_CONFIG.combatBurn;
-  const referenceSpeed =
-    mode === 'travel' ? SUBLIGHT_CONFIG.boostMaxSpeed : FUEL_CONFIG.combatBoostReferenceSpeed;
+  const referenceSpeed = mode === 'travel' ? travelMaxSpeed : FUEL_CONFIG.combatBoostReferenceSpeed;
   const speedFraction = Math.max(0, Math.min(1, forwardSpeed / referenceSpeed));
   const boostSurcharge = FUEL_CONFIG.maxBoostBurn - FUEL_CONFIG.sublightBurn;
   return (
@@ -107,7 +95,6 @@ export const FLIGHT_CONFIG: FlightConfig = Object.freeze({
   acceleration: 45,
   deceleration: 28,
   brakeDeceleration: 95,
-  throttleRate: 0.35,
   boostMaxSpeed: 260,
   boostAcceleration: 100,
   boostDeceleration: 32,
@@ -138,12 +125,14 @@ export function travelLimit(flight: FlightConfig) {
   return flight.travelMaxSpeed ?? SUBLIGHT_CONFIG.boostMaxSpeed;
 }
 
-// Experimental manual drive. Rates are interpolated against actual speed, in SI units.
+// Single-throttle drive. Rates are interpolated against actual speed, in SI units.
 export const CONTINUOUS_DRIVE = {
   spool: 0.1,
   response: 0.2,
   airResistance: 0.00015,
   steeringFalloff: 1_500,
+  turnSlope: 0.45,
+  orbitalFraction: 0.03,
   strafeFalloff: 750,
   // Speed, forward acceleration, braking acceleration.
   curve: [

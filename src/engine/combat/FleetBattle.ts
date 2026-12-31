@@ -230,8 +230,7 @@ export class FleetBattle {
       if (p.team !== 'player' || escort(p.id) || p.id.startsWith('traffic-')) continue;
       if (p.transferring || p.health.destroyed || p.position.distanceTo(this.center) > 3000)
         this.pilots.delete(p);
-      else if (p.controller.flightMode === 'combat' && enemy && ally && !ally.health.destroyed)
-        this.pilots.add(p);
+      else if (enemy && ally && !ally.health.destroyed) this.pilots.add(p);
     }
     if (ally && enemy && !ally.health.destroyed && this.elapsed < 110) {
       if (!this.wave && this.elapsed >= 14) {

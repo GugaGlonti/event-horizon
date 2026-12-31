@@ -6,11 +6,10 @@ import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import { PlanetaryEnvironment, SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
 import { surfaceHeight } from '@/engine/planetary/terrain';
-import { AUTOPILOT_HANDLING, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
+import { AUTOPILOT_HANDLING } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import { createFlightInput, type FlightInput } from '@/engine/simulation/flightTypes';
 import { performGameplayAction } from '@/engine/simulation/shipActions';
-import { safeSpeed, stoppingDistance } from '@/engine/simulation/sublightBraking';
 import { DOCKING_CONFIG } from '@/engine/stations/config';
 import {
   berthSelectionDistance,
@@ -29,6 +28,8 @@ import {
   FINAL_APPROACH,
   lateralSpeedLimit,
   routeSeconds,
+  routeSpeed,
+  routeStop,
   turnSpeed,
 } from './autopilotSpeed';
 import { CruiseSteering } from './autopilotSteering';
@@ -106,7 +107,14 @@ export class Autopilot {
   private goal: Vector3 | null = null;
   private brake = false;
   private hold: PositionHold | null = null;
-  private resumeThrottle = 0;
+  private cruiseLimit = 0;
+  private adjustingCruise = false;
+
+  get continuousCruise() {
+    return this.adjustingCruise || this.request?.hold || this.stage === 'Landing'
+      ? undefined
+      : this.cruiseLimit;
+  }
   private descent: LandingApproach | null = null;
   private landOnArrival = false;
   private retryAt = 0;
@@ -176,12 +184,6 @@ export class Autopilot {
       brakeIn: this.brakeIn,
       port: this.port,
     };
-  }
-
-  suspendCruise(ship: FlightController) {
-    // Neutral timeout input brakes to zero. Remember only normal cruise, never boost.
-    if (this.request && !this.resumeThrottle)
-      this.resumeThrottle = Math.min(1, ship.throttleSetting);
   }
 
   clear() {
@@ -257,7 +259,15 @@ export class Autopilot {
         this.request.id === request.id &&
         this.request.kind === request.kind &&
         !request.hold;
-      if (!resuming) this.resumeThrottle = 0;
+      const sameRoute =
+        this.world === world &&
+        this.request?.id === request.id &&
+        this.request.kind === request.kind;
+      if (!sameRoute || (!resuming && !request.hold)) {
+        const selected = ship.throttleSetting * ship.throttleSpeed;
+        this.cruiseLimit = selected >= 1 ? selected : ship.travelMaxSpeed;
+      }
+      this.adjustingCruise = false;
       this.steering.reset();
       this.request = request;
       this.world = world;
@@ -397,7 +407,7 @@ export class Autopilot {
       this.steer(ship, 0, true);
       return this.controls;
     }
-    const launch = starting || this.stage === 'Taking off' || this.waiting !== null;
+
     const departure = request.kind === 'departure';
     if (planning) {
       this.reason = null;
@@ -522,7 +532,7 @@ export class Autopilot {
     if (this.waiting) return this.holdPosition(this.waiting, world, ship);
     this.hold = null;
     if (!this.goal) return null;
-    const controls = this.follow(ship, input, this.goal, departure, launch, planning, world.time);
+    const controls = this.follow(ship, input, this.goal, departure, planning, world.time);
     if (this.stage === 'Holding' && this.landOnArrival) {
       this.descent = new LandingApproach();
       this.stage = 'Landing';
@@ -539,8 +549,6 @@ export class Autopilot {
   ) {
     if (!this.hold) {
       this.hold = new PositionHold();
-      // A release from hold should leave the ship stopped. Resume at most at normal cruise.
-      if (!this.resumeThrottle) this.resumeThrottle = Math.min(1, ship.throttleSetting);
     }
     this.stage = stage;
     this.controls.throttlePreset = 'min';
@@ -549,42 +557,32 @@ export class Autopilot {
     return this.controls;
   }
 
+  // The planner owns the route. W/S change its ceiling by flying the actual
+  // drive until release, never by queuing thrust beyond a corner or a stop.
+  private adjustCruise(ship: FlightController, input: Readonly<FlightInput>) {
+    if (input.brake || input.throttlePreset === 'min') {
+      this.cruiseLimit = 0;
+      this.adjustingCruise = false;
+    } else if (input.throttleAdjust) {
+      this.adjustingCruise = true;
+      return input.throttleAdjust > 0 ? ship.travelMaxSpeed : 0;
+    } else if (this.adjustingCruise) {
+      this.cruiseLimit = ship.speed < 0.1 ? 0 : Math.min(ship.speed, ship.travelMaxSpeed);
+      this.adjustingCruise = false;
+    }
+    this.cruiseLimit = Math.min(this.cruiseLimit, ship.travelMaxSpeed);
+    return this.cruiseLimit;
+  }
+
   private follow(
     ship: FlightController,
     input: Readonly<FlightInput>,
     goal: Vector3,
     departure: boolean,
-    starting: boolean,
     planning: boolean,
     time: number,
   ) {
-    const resume = this.resumeThrottle;
-    this.resumeThrottle = 0;
-    if (
-      starting &&
-      // A combat-to-Sublight handoff can preserve sub-metre orbital drift.
-      // Treat that as stopped only on explicit engagement with neutral throttle.
-      ship.throttleSetting * SUBLIGHT_CONFIG.maxSpeed < 1 &&
-      !input.throttleAdjust &&
-      !input.brake &&
-      input.throttlePreset === null
-    )
-      this.controls.throttlePreset = 'max';
-    let cruise =
-      this.controls.throttlePreset === 'max'
-        ? SUBLIGHT_CONFIG.maxSpeed
-        : this.controls.throttlePreset === 'min' || input.brake
-          ? 0
-          : ship.throttleSetting * SUBLIGHT_CONFIG.maxSpeed;
-    // Neutral input must retain the cruise setting on subsequent ticks.
-    this.controls.throttleAdjust ??= 0;
-
-    if (resume && !input.throttleAdjust && !input.brake && input.throttlePreset === null) {
-      this.controls.throttlePreset = null;
-      this.controls.throttleAdjust = null;
-      this.controls.throttle = resume;
-      cruise = resume * SUBLIGHT_CONFIG.maxSpeed;
-    }
+    let cruise = this.adjustCruise(ship, input);
 
     const via = this.detour[0];
     const arc = this.arc;
@@ -603,21 +601,19 @@ export class Autopilot {
     if (arc) {
       arc.steer(speed * elapsed, speed, this.direction);
       cruise = Math.min(cruise, arc.speedLimit);
-      // Boost ends at the pull-out. Reserve braking distance on the straight
-      // alone, not on the much longer path around the planet.
-      if (arc.radialDistance && cruise > SUBLIGHT_CONFIG.maxSpeed) {
+      // Reach orbital speed before the pull-out. Only the straight part
+      // of the approach is available to slow down before the bend.
+      if (!arc.radialDistance) cruise = Math.min(cruise, ship.orbitalSpeed);
+      if (arc.radialDistance && cruise > ship.orbitalSpeed) {
         brakingRange = Math.max(0, arc.radialDistance - speed * elapsed);
-        exit = SUBLIGHT_CONFIG.maxSpeed;
+        exit = ship.orbitalSpeed;
       }
     } else if (via && this.turn) {
       const turn = this.turn;
       brakingRange = turn.progress(this.position) < 0 ? this.position.distanceTo(turn.entry) : 0;
       exit = Math.min(
         turnSpeed(turn.radius, ship),
-        safeSpeed(
-          turn.exit.distanceTo(this.detour[1] ?? goal) * APPROACH_MARGIN,
-          ship.brakingScale,
-        ),
+        routeSpeed(ship, turn.exit.distanceTo(this.detour[1] ?? goal) * APPROACH_MARGIN),
       );
       turn.steer(this.position, speed, this.direction, this.outgoing);
     }
@@ -630,9 +626,7 @@ export class Autopilot {
     else if (!this.brake && via && this.turn) this.turn.preview(this.position, lead, this.preview);
     const angle = this.steer(ship, distance, holding, final, this.horizon.altitude);
     const envelope =
-      departure && !via
-        ? cruise
-        : safeSpeed(brakingRange * APPROACH_MARGIN, ship.brakingScale, exit);
+      departure && !via ? cruise : routeSpeed(ship, brakingRange * APPROACH_MARGIN, exit);
     const alignment = arc
       ? Math.max(0, Math.cos(angle))
       : MathUtils.clamp(1 - angle / (Math.PI / 2), 0, 1) ** 2;
@@ -656,26 +650,14 @@ export class Autopilot {
     this.desired.copy(this.direction).multiplyScalar(closing);
     if (!this.brake && final && (holding || cruise > 0)) {
       this.desired.add(this.goalVelocity);
-      // Matching a receding contact must never select more boost than the pilot did.
+      // Matching a receding contact must never select a higher speed than the pilot did.
       const match = this.goalVelocity.length() + (approach ? closing : 0);
-      this.desired.clampLength(0, Math.max(cruise, Math.min(SUBLIGHT_CONFIG.maxSpeed, match)));
+      this.desired.clampLength(0, Math.max(cruise, Math.min(ship.orbitalSpeed, match)));
     }
     if (holding && this.request?.kind !== 'ship') this.controls.throttlePreset = 'min';
-    // Leave the pilot a safe throttle if they take over during the final descent.
-    else if (
-      approach &&
-      this.request?.kind !== 'ship' &&
-      (input.throttleAdjust ?? 0) >= 0 &&
-      cruise > envelope &&
-      envelope < SUBLIGHT_CONFIG.maxSpeed
-    ) {
-      this.controls.throttleAdjust = null;
-      this.controls.throttlePreset = null;
-      this.controls.throttle = envelope / SUBLIGHT_CONFIG.maxSpeed;
-    }
     if (this.brake) this.stage = 'Braking';
     else if (holding) this.stage = 'Holding';
-    else if (!cruise) this.stage = 'Set throttle';
+    else if (!cruise) this.stage = speed > 1 ? 'Braking' : 'Set throttle';
     else if (approach) this.stage = 'Final approach';
     else if (angle > 0.6 && speed < 20) this.stage = 'Aligning';
     else if (relative > closing + 12) this.stage = 'Braking';
@@ -687,12 +669,7 @@ export class Autopilot {
         : Math.max(
             0,
             brakingRange -
-              Math.max(
-                0,
-                stoppingDistance(cruise, ship.brakingScale) -
-                  stoppingDistance(exit, ship.brakingScale),
-              ) /
-                APPROACH_MARGIN,
+              Math.max(0, routeStop(ship, cruise) - routeStop(ship, exit)) / APPROACH_MARGIN,
           );
     if (holding || !cruise) this.seconds = null;
     else if (planning || this.seconds === null)

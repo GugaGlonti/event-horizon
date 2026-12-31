@@ -1,11 +1,17 @@
 import { MathUtils, Vector3 } from '@/engine/math/linear';
-import {
-  AUTOPILOT_HANDLING,
-  SUBLIGHT_CONFIG,
-  sublightTurnAcceleration,
-} from '@/engine/simulation/config';
+import { AUTOPILOT_HANDLING, CONTINUOUS_DRIVE } from '@/engine/simulation/config';
+import { driveRate } from '@/engine/simulation/continuousDrive';
 import type { FlightController } from '@/engine/simulation/FlightController';
-import { stoppingDistance } from '@/engine/simulation/sublightBraking';
+
+import { plannedSpeed, plannedStop, ramp } from './continuousProfile';
+
+export function routeStop(ship: FlightController, speed: number) {
+  return plannedStop(speed, ship.brakingScale);
+}
+
+export function routeSpeed(ship: FlightController, distance: number, exit = 0) {
+  return Math.min(ship.travelMaxSpeed, plannedSpeed(distance, ship.brakingScale, exit));
+}
 
 // Leave room for attitude changes and response lag as the setpoint falls.
 export const APPROACH_MARGIN = 0.65;
@@ -15,7 +21,7 @@ export const FINAL_APPROACH = 1200;
  * lateral acceleration and enough time to slew the hull. */
 export function cornerSpeed(cosine: number, length: number, ship: FlightController) {
   const angle = Math.acos(MathUtils.clamp(cosine, -1, 1));
-  if (angle < 0.01) return SUBLIGHT_CONFIG.boostMaxSpeed;
+  if (angle < 0.01) return ship.travelMaxSpeed;
   const radius = Math.min(8000, length * 0.35) / Math.tan(angle / 2);
   return turnSpeed(radius, ship);
 }
@@ -30,31 +36,21 @@ export function turnSpeed(radius: number, ship: FlightController) {
 /** Solve v² = radius × a(v) at the planned turn, independent of the current speed. */
 export function lateralSpeedLimit(radius: number, ship: FlightController) {
   const scaledRadius = radius * ship.brakingScale;
-  const { maxSpeed, boostMaxSpeed } = SUBLIGHT_CONFIG;
-  const normal = scaledRadius * sublightTurnAcceleration(maxSpeed);
-  if (normal <= maxSpeed ** 2) return Math.sqrt(normal);
-  const boost = scaledRadius * sublightTurnAcceleration(boostMaxSpeed);
-  if (boost >= boostMaxSpeed ** 2) return boostMaxSpeed;
-  // Between cruise and full boost the acceleration is linear in speed.
-  const slope = (boost - normal) / (boostMaxSpeed - maxSpeed);
-  return slope / 2 + Math.sqrt((slope / 2) ** 2 + normal - slope * maxSpeed);
+  const base = ship.turnAcceleration(0);
+  const slope = scaledRadius * CONTINUOUS_DRIVE.turnSlope;
+  return Math.min(
+    ship.travelMaxSpeed,
+    slope / 2 + Math.sqrt((slope / 2) ** 2 + scaledRadius * base),
+  );
 }
 
 // Integrate each part of the ramp at the fitted acceleration for its speed band.
 function rampDistance(start: number, peak: number, ship: FlightController) {
-  const boundary = MathUtils.clamp(SUBLIGHT_CONFIG.maxSpeed, start, peak);
-  return (
-    (boundary ** 2 - start ** 2) / (2 * ship.sublightAcceleration) +
-    (peak ** 2 - boundary ** 2) / (2 * ship.sublightBoostAcceleration)
-  );
+  return ramp(start, peak, 'drive', ship.accelerationScale);
 }
 
 function rampTime(start: number, peak: number, ship: FlightController) {
-  const boundary = MathUtils.clamp(SUBLIGHT_CONFIG.maxSpeed, start, peak);
-  return (
-    (boundary - start) / ship.sublightAcceleration +
-    (peak - boundary) / ship.sublightBoostAcceleration
-  );
+  return ramp(start, peak, 'driveTime', ship.accelerationScale);
 }
 
 // Solve the accelerate / coast / brake profile for the available leg length.
@@ -66,24 +62,25 @@ function legTime(
   ship: FlightController,
 ): number {
   if (length <= 0) return 0;
-  const scale = ship.brakingScale;
-  const stop = (speed: number) => stoppingDistance(speed, scale) / APPROACH_MARGIN;
+  const stop = (speed: number) => routeStop(ship, speed) / APPROACH_MARGIN;
+  const brakingTime = (from: number, to: number) =>
+    ramp(to, from, 'brakeTime', ship.brakingScale) / APPROACH_MARGIN;
   if (start > limit) {
     const braking = stop(start) - stop(limit);
     if (braking >= length) return (2 * length) / (start + end);
-    return (2 * braking) / (start + limit) + legTime(length - braking, limit, end, limit, ship);
+    return brakingTime(start, limit) + legTime(length - braking, limit, end, limit, ship);
   }
   let low = Math.max(start, end),
     high = limit;
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 20; i++) {
     const peak = (low + high) / 2;
     if (rampDistance(start, peak, ship) + stop(peak) - stop(end) > length) high = peak;
     else low = peak;
   }
-  if (low <= 0) return 2 * Math.sqrt(length / ship.sublightAcceleration);
+  if (low <= 0) return 2 * Math.sqrt(length / (driveRate(0, false) * ship.accelerationScale));
   const brake = stop(low) - stop(end);
   const coast = Math.max(0, length - brake - rampDistance(start, low, ship));
-  return rampTime(start, low, ship) + coast / low + (2 * brake) / (low + end);
+  return rampTime(start, low, ship) + coast / low + brakingTime(low, end);
 }
 
 // Curve samples share one speed profile. They are not independent braking points.
@@ -95,7 +92,7 @@ export function arcSeconds(
   radialDistance: number | null,
 ) {
   const turn = alignment / (ship.steeringRate * AUTOPILOT_HANDLING.steering);
-  const normal = SUBLIGHT_CONFIG.maxSpeed;
+  const normal = ship.orbitalSpeed;
   if (radialDistance && cruise > normal)
     return (
       turn +
@@ -134,17 +131,15 @@ export function routeSeconds(
     }
     if (!after && departure) {
       const start = Math.min(speed, limit);
-      const boundary = MathUtils.clamp(SUBLIGHT_CONFIG.maxSpeed, start, limit);
-      const normal = Math.min(length, rampDistance(start, boundary, ship));
-      const peak = Math.min(
-        limit,
-        Math.sqrt(
-          start ** 2 +
-            2 *
-              (ship.sublightAcceleration * normal +
-                ship.sublightBoostAcceleration * (length - normal)),
-        ),
-      );
+      let peak = limit;
+      if (rampDistance(start, limit, ship) > length) {
+        let low = start;
+        for (let i = 0; i < 20; i++) {
+          const mid = (low + peak) / 2;
+          if (rampDistance(start, mid, ship) > length) peak = mid;
+          else low = mid;
+        }
+      }
       time +=
         rampTime(start, peak, ship) + Math.max(0, length - rampDistance(start, peak, ship)) / peak;
     } else {

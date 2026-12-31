@@ -20,6 +20,8 @@ import {
 } from '@/engine/fleet/fleetOperations';
 import type { OwnedShip, ShipAppearance, ShipFit } from '@/engine/fleet/fleetTypes';
 import { activeShip, deriveShip, factoryFit, fitFor, fitStats } from '@/engine/fleet/shipFit';
+import { travelLimit } from '@/engine/simulation/config';
+import { driveRate } from '@/engine/simulation/continuousDrive';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { useStationStore } from '@/stores/stationStore';
 import { Portrait } from './Portrait';
@@ -37,8 +39,11 @@ function comparison(fit: ShipFit) {
     ['Mass', `${stats.mass.toFixed(1)} t`],
     ['Power', `${stats.draw} / ${stats.capacity}`],
     ['Hull / shields', `${config.defense.hull} / ${config.defense.shields}`],
-    ['Combat speed', `${Math.round(config.flight.maxSpeed)} m/s`],
-    ['Thrust', `${config.flight.acceleration.toFixed(1)} m/s²`],
+    ['Top speed', `${Math.round(travelLimit(config.flight)).toLocaleString('en-US')} m/s`],
+    [
+      'Initial acceleration',
+      `${(driveRate(0, false) * (config.flight.travelAccelerationScale ?? 1)).toFixed(1)} m/s²`,
+    ],
     ['Pitch authority', `${config.flight.maxAngularSpeed[0].toFixed(2)} rad/s`],
     ['Primary cadence', `${(1 / config.laser.interval).toFixed(2)} / s`],
     ['Loaded / capacity', `${fit.cargo ?? 0} / ${stats.cargo} t`],

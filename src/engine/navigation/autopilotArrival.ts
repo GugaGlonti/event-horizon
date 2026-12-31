@@ -3,7 +3,7 @@ import { SURFACE_FLIGHT_CONFIG } from '@/engine/planetary/config';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import { landingVelocity } from '@/engine/planetary/landing';
 import { SurfaceSample } from '@/engine/planetary/PlanetaryEnvironment';
-import { FLIGHT_RESPONSE } from '@/engine/simulation/config';
+import { CONTINUOUS_DRIVE, FLIGHT_RESPONSE } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
 import { traceStation } from '@/engine/stations/stationGeometry';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
@@ -62,7 +62,7 @@ export class PositionHold {
     if (sample)
       desired.addScaledVector(
         sample.acceleration,
-        -(1 - ship.planetaryConfig.gravityCompensation) * FLIGHT_RESPONSE.sublightVelocity,
+        -(1 - ship.planetaryConfig.gravityCompensation) * CONTINUOUS_DRIVE.response,
       );
   }
 }

@@ -6,11 +6,11 @@ import {
   hyperspaceDuration,
 } from '@/engine/navigation/HyperspaceController';
 import { maximumTerrainHeight } from '@/engine/planetary/terrain';
-import { stoppingDistance } from '@/engine/simulation/sublightBraking';
 import { stationExtent, stationPose, traceStation } from '@/engine/stations/stationGeometry';
 import type { StationDefinition } from '@/engine/stations/stationTypes';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
 import type { CelestialDefinition, StarSystemDefinition } from '@/engine/world/worldTypes';
+import { plannedStop } from './continuousProfile';
 
 const ARRIVAL_CORRIDOR_EXIT_MARGIN = 1_000;
 const APPROACH_DISTANCE = 300_000;
@@ -196,6 +196,7 @@ export function routeArrival(
   horizon = HYPERSPACE_TIMING.EXITING + HYPERSPACE_TIMING.preparationTimeout,
   contactId?: string,
   brakingScale = 1,
+  resumeSpeed: number = HYPERSPACE_MOTION.resumeSpeedMps,
 ) {
   const anchor =
     contactId === undefined
@@ -211,7 +212,7 @@ export function routeArrival(
   const envelope = jumpBodyRadius(world, anchor, horizon);
   // End the cinematic upstream of the braking run. Keep the entire run clear even
   // on a manual flyby, including when a slower-braking fitted ship needs more room.
-  const braking = stoppingDistance(HYPERSPACE_MOTION.resumeSpeedMps, brakingScale);
+  const braking = plannedStop(resumeSpeed, brakingScale);
   const sweepDistance = coastDistance + braking + ARRIVAL_CORRIDOR_EXIT_MARGIN;
   const approach = contactId !== undefined;
   const holdingDistance =

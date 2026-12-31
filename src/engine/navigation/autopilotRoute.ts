@@ -3,10 +3,11 @@ import { sweepSphere } from '@/engine/physics/spheres';
 import { bodyRotation } from '@/engine/planetary/coordinates';
 import { PlanetaryEnvironment } from '@/engine/planetary/PlanetaryEnvironment';
 import { maximumTerrainHeight } from '@/engine/planetary/terrain';
+import { AUTOPILOT_HANDLING } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
-import { stoppingDistance } from '@/engine/simulation/sublightBraking';
 import { stationExtent, stationPose, traceStation } from '@/engine/stations/stationGeometry';
 import type { SystemRuntime } from '@/engine/world/SystemRuntime';
+import { routeStop } from './autopilotSpeed';
 import { AUTOPILOT_MAX_POINTS, RouteTurn, roundedRoute } from './autopilotTurns';
 import { PlanetaryArc } from './planetaryArc';
 
@@ -22,7 +23,7 @@ export type TrafficContact = {
   readonly radius: number;
 };
 
-export const PLAN_INTERVAL = 0.2;
+export const PLAN_INTERVAL: number = AUTOPILOT_HANDLING.planInterval;
 const DETOUR_AXES = [
   new Vector3(1, 0, 0),
   new Vector3(-1, 0, 0),
@@ -226,7 +227,7 @@ export function planRoute(
   const stationBlocked = (from: Vector3, to: Vector3, seconds = 0, extra = 0) =>
     traceStation(world, from, to, radius + 12 + extra, seconds, 'start');
   const speed = velocity.length();
-  const stoppingRange = stoppingDistance(speed, ship.brakingScale);
+  const stoppingRange = routeStop(ship, speed);
   // Only the distance the ship would actually cover under braking is relevant
   // for a solid beyond the planned stop. Keep the longer crossing-traffic horizon.
   const stopTime = stoppingRange / Math.max(speed, 1);

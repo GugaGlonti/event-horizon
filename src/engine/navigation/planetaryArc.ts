@@ -1,8 +1,7 @@
 import { MathUtils, Quaternion, Vector3 } from '@/engine/math/linear';
-import { AUTOPILOT_HANDLING, FLIGHT_RESPONSE, SUBLIGHT_CONFIG } from '@/engine/simulation/config';
+import { AUTOPILOT_HANDLING, FLIGHT_RESPONSE } from '@/engine/simulation/config';
 import type { FlightController } from '@/engine/simulation/FlightController';
-import { safeSpeed } from '@/engine/simulation/sublightBraking';
-import { APPROACH_MARGIN, turnSpeed } from './autopilotSpeed';
+import { APPROACH_MARGIN, routeSpeed, turnSpeed } from './autopilotSpeed';
 import { AUTOPILOT_MAX_POINTS } from './autopilotTurns';
 
 /** Cubic Hermite span with shared unit tangents, even when adjacent samples differ
@@ -194,7 +193,7 @@ export class PlanetaryArc {
       );
     };
     const levelRun = radialEntry
-      ? this.addRadialEntry(initial - cruise, cruise, run, lift, add)
+      ? this.addRadialEntry(ship, initial - cruise, cruise, run, lift, add)
       : run;
     // The bend already absorbs the height error. Otherwise blend back onto
     // the profile over the next 16 km, including the last part of the pull-out.
@@ -231,7 +230,7 @@ export class PlanetaryArc {
         const limit = turnSpeed(radius, ship);
         this.speedLimit = Math.min(
           this.speedLimit,
-          safeSpeed(this.length * APPROACH_MARGIN, ship.brakingScale, limit),
+          routeSpeed(ship, this.length * APPROACH_MARGIN, limit),
         );
       }
       const steps = Math.min(12, Math.max(1, Math.ceil(Math.sqrt(span.deviation / 60))));
@@ -248,6 +247,7 @@ export class PlanetaryArc {
   }
 
   private addRadialEntry(
+    ship: FlightController,
     height: number,
     cruise: number,
     run: number,
@@ -256,7 +256,7 @@ export class PlanetaryArc {
   ) {
     const straight = Math.max(0, height - ENTRY_BEND);
     this.radialDistance = straight;
-    if (!straight) this.speedLimit = SUBLIGHT_CONFIG.maxSpeed;
+    if (!straight) this.speedLimit = ship.orbitalSpeed;
     if (height <= 500 || run <= ENTRY_BEND + lift) return run;
     // Two collinear samples keep the long inbound Hermite span straight.
     if (straight > 6000) add(run, cruise + ENTRY_BEND + 5000);

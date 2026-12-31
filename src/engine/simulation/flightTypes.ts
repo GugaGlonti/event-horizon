@@ -1,6 +1,7 @@
 import type { VectorLike } from '@/engine/math/linear';
 
 /** Metres, seconds, radians. Local forward is -Z, up is +Y, right is +X. */
+/** Protocol labels. Pilots always use travel. AI can use direct combat thrust. */
 export type FlightMode = 'travel' | 'combat';
 /** Automatic handling state, never an additional player-selected flight mode. */
 export type TravelMode = 'normal' | 'transit' | 'surface';
@@ -14,9 +15,9 @@ export interface FlightInput {
   roll: number;
   /** Requested throttle, 0..1; stored engine power approaches it gradually. */
   throttle: number;
-  /** Signed W/S input for Sublight adjustment or Combat thrust/braking. Null uses direct commands. */
+  /** Signed W/S input. Null is reserved for direct AI commands or neutral timeout. */
   throttleAdjust: number | null;
-  /** One-shot selection of zero or full normal Sublight throttle. */
+  /** One-shot stop. The legacy 'max' wire value is ignored. */
   throttlePreset: SublightThrottlePreset | null;
   boost: boolean;
   /** Slows velocity and lowers stored throttle; yields to reverse at zero stored throttle. */
@@ -44,7 +45,6 @@ export interface FlightConfig extends FlightManeuvering {
   readonly acceleration: number;
   readonly deceleration: number;
   readonly brakeDeceleration: number;
-  readonly throttleRate: number;
   readonly boostMaxSpeed: number;
   readonly boostAcceleration: number;
   readonly boostDeceleration: number;
@@ -61,7 +61,7 @@ export interface FlightConfig extends FlightManeuvering {
 export interface FlightTelemetry {
   readonly speed: number;
   readonly throttle: number;
-  /** Sublight power selection. One is full normal power and boost settings exceed one. */
+  /** Signed selected speed divided by the fitted throttle unit. */
   readonly selectedThrottle: number;
   readonly fuel: number;
   /** Tank fraction used per simulation second. Null means no measurement is available. */

@@ -1,6 +1,7 @@
 import type { ShipConfig } from '@/engine/combat/combatTypes';
 import { PLAYER_SHIP } from '@/engine/combat/config';
 import { PLANETARY_FLIGHT_CONFIG } from '@/engine/planetary/config';
+import { SUBLIGHT_CONFIG } from '@/engine/simulation/config';
 import type { FlightManeuvering } from '@/engine/simulation/flightTypes';
 import { weight } from './career';
 import {
@@ -169,7 +170,7 @@ export function deriveShip(fit: ShipFit): ShipConfig {
       maxSpeed: flight.maxSpeed * speed,
       boostMaxSpeed: flight.boostMaxSpeed * speed,
       reverseMaxSpeed: flight.reverseMaxSpeed * steering,
-      throttleRate: flight.throttleRate * Math.sqrt(acceleration),
+      travelMaxSpeed: (flight.travelMaxSpeed ?? SUBLIGHT_CONFIG.boostMaxSpeed) * speed,
       travelAccelerationScale: acceleration,
       travelBrakingScale: steering,
       groundFootprint: [model.dimensions[0], GEAR_CLEARANCE, model.dimensions[2]],

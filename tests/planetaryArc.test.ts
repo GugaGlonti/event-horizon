@@ -11,7 +11,7 @@ import { FlightController } from '@/engine/simulation/FlightController';
 import { RouteLine } from '@/features/flight/camera/RouteLine';
 
 describe('planetary autopilot', () => {
-  it('brakes straight down from maximum boost before rounding onto the far side of Pelagos', () => {
+  it('brakes straight down from maximum speed before rounding onto the far side of Pelagos', () => {
     const room = new MultiplayerWorld('solara');
     const id = 'pelagos-capital-0';
     const { ship, inputs, autopilot } = room.addPlayer(
@@ -33,7 +33,7 @@ describe('planetary autopilot', () => {
       levelSeconds = 0,
       peakClimb = 0,
       maxPoints = 0;
-    for (let seq = 1; seq <= 220 * room.tickRate; seq++) {
+    for (let seq = 1; seq <= 340 * room.tickRate; seq++) {
       inputs.accept({
         ...neutralInput(seq),
         paused: false,

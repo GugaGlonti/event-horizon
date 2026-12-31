@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { plannedStop } from '@/engine/navigation/continuousProfile';
 import { HYPERSPACE_MOTION } from '@/engine/navigation/HyperspaceController';
 import {
   departureObstruction,
@@ -11,7 +12,6 @@ import {
   travelDirection,
   travelDistance,
 } from '@/engine/navigation/hyperspaceRoute';
-import { stoppingDistance } from '@/engine/simulation/sublightBraking';
 import { stationPose } from '@/engine/stations/stationGeometry';
 import { SystemRuntime } from '@/engine/world/SystemRuntime';
 import { validateCatalog, validateSystem } from '@/engine/world/validateSystem';
@@ -84,7 +84,7 @@ describe('galactic jump routes', () => {
 
   it('checks the incoming bearing and full exit sweep for every selected world', () => {
     const length = HYPERSPACE_MOTION.exitDistanceM;
-    const braking = stoppingDistance(HYPERSPACE_MOTION.resumeSpeedMps, 1);
+    const braking = plannedStop(HYPERSPACE_MOTION.resumeSpeedMps, 1);
     for (const destination of SYSTEMS) {
       const world = new SystemRuntime(destination, 130);
       for (const source of SYSTEMS) {
@@ -124,7 +124,7 @@ describe('galactic jump routes', () => {
     const { exitDistanceM, resumeSpeedMps } = HYPERSPACE_MOTION;
     const standard = routeArrival(world, direction, exitDistanceM, 30, 'pelagos-capital-0');
     const heavy = routeArrival(world, direction, exitDistanceM, 30, 'pelagos-capital-0', 0.6);
-    const extra = stoppingDistance(resumeSpeedMps, 0.6) - stoppingDistance(resumeSpeedMps, 1);
+    const extra = plannedStop(resumeSpeedMps, 0.6) - plannedStop(resumeSpeedMps, 1);
     expect(extra).toBeGreaterThan(0);
     expect(
       heavy.position.clone().addScaledVector(direction, extra).distanceTo(standard.position),
@@ -182,7 +182,7 @@ describe('galactic jump routes', () => {
     if (!anchor || !center) throw new Error('Missing anchor.');
     const flyby = long.position
       .clone()
-      .addScaledVector(direction, stoppingDistance(HYPERSPACE_MOTION.resumeSpeedMps, 1));
+      .addScaledVector(direction, plannedStop(HYPERSPACE_MOTION.resumeSpeedMps, 1));
     expect(flyby.distanceTo(center)).toBeLessThan(anchor.radius * 3);
   });
 

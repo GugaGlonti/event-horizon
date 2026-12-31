@@ -317,10 +317,17 @@ describe('Solo Main pilot', () => {
     const anchor = session.controller.surface.anchor;
     // Angle the camera slightly to pass between the two moraine fields.
     for (let i = 0; i < 7; i++)
-      visit.access.tick(1 / 120, { ...neutralWalk, orbit: (0.057 * 120) / (2.35 * 7) });
+      visit.access.tick(1 / 120, { ...neutralWalk, orbit: (-0.1 * 120) / (2.35 * 7) });
     const run = { ...neutralWalk, right: -1, forward: -1, run: true };
-    const travel = (access: typeof visit.access, reached: () => boolean) => {
-      for (let i = 0; i < 600 * 120; i++) {
+    const travel = (access: typeof visit.access, reached: () => boolean, home?: BankWalk) => {
+      for (let i = 0; i < 640 * 120; i++) {
+        // Correct for drift around rocks when the ship is nearby again.
+        const pose = access.walker?.pose;
+        if (home && pose && access.distance < 350) {
+          const angle = pose.orbit - home.exitBearing(pose.position);
+          run.right = Math.sin(angle);
+          run.forward = Math.cos(angle);
+        }
         access.tick(1 / 120, run);
         if (i % 12 === 0 && reached()) break;
       }
@@ -353,7 +360,7 @@ describe('Solo Main pilot', () => {
     expect(session.viewerPosition.distanceTo(session.position)).toBeGreaterThan(2000);
     run.right = 1;
     run.forward = 1;
-    travel(resumed.access, () => resumed.access.distance < 1);
+    travel(resumed.access, () => resumed.access.distance < 1, resumed.field);
     expect(resumed.access.inReach).toBe(true);
     expect(session.requestAccess()).toBe(true);
     advance(8);

@@ -631,7 +631,10 @@ export class CombatSimulation {
       ship.sync();
       ship.previous.copy(ship.position);
       ship.previousOrientation.copy(ship.orientation);
-      ship.health.step(dt, ship.controller.shieldsEnabled);
+      ship.health.step(
+        dt,
+        ship.controller.shieldsEnabled && ship.controller.surface.phase !== 'landed',
+      );
       ship.hitFlash = Math.max(0, ship.hitFlash - dt);
       ship.cooldown = Math.max(0, ship.cooldown - dt);
       ship.heat = Math.max(0, ship.heat - (ship.config.cooling ?? 0) * dt);

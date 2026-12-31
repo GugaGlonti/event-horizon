@@ -94,7 +94,7 @@ describe('descent tape', () => {
 });
 
 describe('Sublight planetary approach', () => {
-  it('holds full speed toward Pelagos terrain until an actual collision', () => {
+  it('allows a fast atmospheric impact despite drag', () => {
     const f = fixture(500);
     const towardGround = f.up.clone().negate();
     const orientation = new Quaternion().setFromUnitVectors(new Vector3(0, 0, -1), towardGround);
@@ -103,22 +103,23 @@ describe('Sublight planetary approach', () => {
     for (let tick = 0; tick < 120; tick++) {
       f.controller.step(command, 1 / 120);
       if (f.controller.impactSpeed) break;
-      expect(f.controller.speed).toBeGreaterThanOrEqual(SUBLIGHT_CONFIG.maxSpeed - 1);
-      expect(f.controller.getTelemetry().sublightLimit).toBe(SUBLIGHT_CONFIG.maxSpeed);
+      expect(f.controller.speed).toBeGreaterThanOrEqual(SUBLIGHT_CONFIG.maxSpeed * 0.9);
+      expect(f.controller.getTelemetry().sublightLimit).toBe(f.controller.travelMaxSpeed);
     }
-    expect(f.controller.impactSpeed).toBeGreaterThan(SUBLIGHT_CONFIG.maxSpeed - 100);
+    expect(f.controller.impactSpeed).toBeGreaterThan(SUBLIGHT_CONFIG.maxSpeed * 0.9);
     expect(f.controller.surface.phase).not.toBe('landed');
   });
 
-  it('accelerates to full speed in the atmosphere at low altitude', () => {
+  it('accelerates against drag at low altitude without switching limits', () => {
     const f = fixture(500);
     // The test route follows the open southern approach below Western Ridge.
     f.controller.relocate(f.point, tangentFrame(f.up, Math.PI));
     expect(planetaryTelemetry(f.controller).density).toBeGreaterThan(0.5);
     for (let i = 0; i < 25 * 120; i++)
-      f.controller.step({ ...createFlightInput(), throttle: 1 }, 1 / 120);
-    expect(f.controller.speed).toBeGreaterThan(SUBLIGHT_CONFIG.maxSpeed - 10);
-    expect(f.controller.getTelemetry().sublightLimit).toBe(SUBLIGHT_CONFIG.maxSpeed);
+      f.controller.step({ ...createFlightInput(), throttleAdjust: 1 }, 1 / 120);
+    expect(f.controller.speed).toBeGreaterThan(350);
+    expect(f.controller.speed).toBeLessThan(1000);
+    expect(f.controller.getTelemetry().sublightLimit).toBe(f.controller.travelMaxSpeed);
   });
 
   it('can change heading near the surface at full Sublight cruise', () => {
@@ -218,7 +219,7 @@ describe('stabilization and speed modes', () => {
     for (const stabilized of [false, true]) {
       f.controller.setAssistance(stabilized);
       for (let i = 0; i < 240; i++)
-        f.controller.step({ ...createFlightInput(), throttle: 1 }, 1 / 120);
+        f.controller.step({ ...createFlightInput(), throttleAdjust: 0 }, 1 / 120);
       expect(f.controller.speed).toBeCloseTo(SUBLIGHT_CONFIG.maxSpeed, 0);
       expect(f.controller.travelMode).toBe('transit');
     }
