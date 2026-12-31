@@ -117,7 +117,7 @@ export function NavigationHud({
     : ((action?.kind === 'release-autopilot' ? action.detail : null) ??
       (feedback?.message === action?.label ? null : feedback?.message));
   const showPlot = approach && (!recessed || cockpitBrakePlot(approach));
-  const showCourse = !recessed || waypoint || followed || ground;
+  const showCourse = !recessed || waypoint || followed;
   const radar = !parked && (
     <FlightRadar bearing={target || waypoint ? bearing : null} auto={!!status} compact={radio} />
   );

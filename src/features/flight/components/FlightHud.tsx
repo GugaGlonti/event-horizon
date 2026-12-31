@@ -50,7 +50,7 @@ import { DirectionHud, useDirection } from '@/features/story/DirectionHud';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
-import { useFlightStore } from '@/stores/flightStore';
+import { instrumentPages, useFlightStore } from '@/stores/flightStore';
 import { usePlanetaryStore } from '@/stores/planetaryStore';
 import { useSceneStore } from '@/stores/sceneStore';
 import { useStationStore } from '@/stores/stationStore';
@@ -202,6 +202,7 @@ function FlightInstruments({
   const phase = useFlightStore((state) => state.phase);
   const notice = useFlightStore((state) => state.notice);
   const pauseMenuOpen = useFlightStore((state) => state.pauseMenuOpen);
+  const page = useFlightStore((state) => state.instrumentPage);
   const fittedDeck = useFlightStore((state) => state.fittedDeck);
   const cameraMode = useFlightStore((state) => state.cameraMode);
   const toggleCamera = useFlightStore((state) => state.toggleCamera);
@@ -258,6 +259,11 @@ function FlightInstruments({
   );
   const deck = cameraMode === 'cockpit' && !details && !dead ? fittedDeck : null;
   const onGlass = !!deck;
+  const pageOpen = onGlass && page !== null;
+  const toggleDetails = () => {
+    if (onGlass) useFlightStore.setState({ instrumentPage: pageOpen ? null : 'Drive' });
+    else setDetails(!details);
+  };
   const radio =
     session.radioView && !pauseMenuOpen && !mapOpen && ready && !busy ? (
       <CrewRadioHud compact={onGlass} session={session} view={session.radioView} />
@@ -477,6 +483,7 @@ function FlightInstruments({
       data-combat-lighting={combatLighting || undefined}
       data-parked={parked || undefined}
       data-flight-deck={deck ?? undefined}
+      data-instrument-page={pageOpen ? page : undefined}
       data-scanlines={scanlines || undefined}
     >
       <div
@@ -503,14 +510,20 @@ function FlightInstruments({
                 : 'flight-bank min-w-0 max-w-[clamp(245px,23vw,328px)]'
           }
         >
-          <h1 data-cockpit-tools="">
+          <h1 data-cockpit-tools="" data-open={pageOpen || undefined}>
             <button
               type="button"
               aria-label="Instrument details"
-              aria-expanded={details}
-              title={details ? 'Return to contextual instruments' : 'Show all instrument details'}
+              aria-expanded={details || pageOpen}
+              title={
+                details || pageOpen
+                  ? 'Return to contextual instruments'
+                  : onGlass
+                    ? 'Select an instrument page'
+                    : 'Show all instrument details'
+              }
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => setDetails(!details)}
+              onClick={toggleDetails}
               className="pointer-events-auto flex w-full items-center gap-3 border-b border-phosphor/35 pb-2 font-mono text-base font-semibold uppercase tracking-widest text-copy hover:text-focus focus-visible:outline-2 focus-visible:outline-focus cursor-pointer"
             >
               <svg
@@ -522,11 +535,11 @@ function FlightInstruments({
               </svg>
               <span className="truncate">{deployed?.name || registration}</span>
               <span className="ml-auto flex items-center gap-1 text-xs tracking-wide text-phosphor-dim">
-                Details
+                {pageOpen ? 'Return' : 'Details'}
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 12 8"
-                  className={`w-3 stroke-phosphor ${details ? 'rotate-180' : ''}`}
+                  className={`w-3 stroke-phosphor ${details || pageOpen ? 'rotate-180' : ''}`}
                   fill="none"
                   strokeWidth="1.5"
                 >
@@ -535,6 +548,32 @@ function FlightInstruments({
               </span>
             </button>
           </h1>
+          {pageOpen && (
+            <nav
+              aria-label="Instrument pages"
+              className="pointer-events-auto grid grid-cols-4 gap-1 bg-space/90 p-1"
+            >
+              {instrumentPages.map((name) => (
+                <InstrumentButton
+                  key={name}
+                  aria-pressed={page === name}
+                  onClick={() => useFlightStore.setState({ instrumentPage: name })}
+                  className="min-h-7! px-0! py-1! text-[11px]!"
+                >
+                  {name}
+                </InstrumentButton>
+              ))}
+              <InstrumentButton
+                className="col-span-4 min-h-7! py-1!"
+                onClick={() => {
+                  useFlightStore.setState({ instrumentPage: null });
+                  setDetails(true);
+                }}
+              >
+                Full HUD
+              </InstrumentButton>
+            </nav>
+          )}
           <section aria-label="Ship systems" className={onGlass ? 'sr-only' : 'mt-2 space-y-1'}>
             <div className="flex items-center gap-1">
               {!onGlass && (
@@ -590,7 +629,14 @@ function FlightInstruments({
               ) : null}
             </div>
           )}
-          {combatSystems && <CombatTarget session={session} career={fleet.profile?.career} />}
+          {combatSystems && (
+            <CombatTarget
+              recessed={onGlass}
+              showOps={page === 'Ops'}
+              session={session}
+              career={fleet.profile?.career}
+            />
+          )}
         </section>
         <div
           className={
@@ -693,7 +739,7 @@ function FlightInstruments({
               recessed={onGlass}
               planet={surfaceGuidance}
               passing={passing}
-              station={nearbyStation}
+              station={onGlass ? null : nearbyStation}
               combatPriority={combatLighting && combatContact}
             />
           )}

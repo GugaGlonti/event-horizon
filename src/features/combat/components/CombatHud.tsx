@@ -10,6 +10,7 @@ import { type TargetReadout, useCombatStore } from '@/stores/combatStore';
 import { useExplorationStore } from '@/stores/explorationStore';
 import { useFlightStore } from '@/stores/flightStore';
 import { WEAPON_CHOICES } from '../config';
+import { weaponReadout } from '../weaponReadout';
 import { DestructionScreen } from './DestructionScreen';
 
 export function CombatHud({ session }: { session: FlightSession }) {
@@ -163,7 +164,11 @@ function TurnGuide({ target }: { target: TargetReadout }) {
 export function CombatTarget({
   session,
   career,
+  recessed = false,
+  showOps = false,
 }: {
+  recessed?: boolean;
+  showOps?: boolean;
   session: FlightSession;
   career: Career | undefined;
 }) {
@@ -172,7 +177,7 @@ export function CombatTarget({
   return (
     <section aria-label="Combat target and weapon status" className="mt-2 text-xs text-copy">
       {target && (
-        <div className="mb-1 space-y-1 bg-space/70 px-2 py-1">
+        <div className={recessed ? 'sr-only' : 'mb-1 space-y-1 bg-space/70 px-2 py-1'}>
           <div className="flex items-center justify-between gap-2">
             <p
               className="min-w-0 truncate font-semibold text-marker-combat-locked"
@@ -193,7 +198,9 @@ export function CombatTarget({
           <TurnGuide target={target} />
         </div>
       )}
-      {career && <OperationsHud session={session} career={career} />}
+      {career && (
+        <OperationsHud recessed={recessed && !showOps} session={session} career={career} />
+      )}
     </section>
   );
 }
@@ -262,12 +269,7 @@ export function WeaponPanel({
 }) {
   const readout = useCombatStore((state) => state.readout);
   const systems = readout.systems;
-  const weaponWarning = readout.systems?.ammunitionEmpty
-    ? 'Ammunition depleted'
-    : readout.systems?.heatLimited
-      ? 'Cooling down'
-      : null;
-
+  const { name, status, warning: weaponWarning } = weaponReadout(readout);
   const engaged =
     readout.hostiles > 0 ||
     !!readout.target ||
@@ -280,10 +282,6 @@ export function WeaponPanel({
     readout.weaponCooldown > 0 ||
     !!systems?.heat ||
     !!weaponWarning;
-  const name =
-    readout.weapon === 1 && systems
-      ? systems.primary
-      : WEAPON_CHOICES.find((choice) => choice.slot === readout.weapon)?.label;
   return (
     <section aria-label="Combat systems" className="text-xs leading-tight text-copy">
       <div data-cockpit-tools="">
@@ -297,12 +295,7 @@ export function WeaponPanel({
           <span
             className={`font-mono uppercase tracking-wider ${weaponWarning ? 'text-instrument' : 'text-phosphor'}`}
           >
-            {!readout.weaponsEnabled
-              ? 'Standby'
-              : (weaponWarning ??
-                (readout.weaponCooldown > 0
-                  ? `${(Math.ceil(readout.weaponCooldown * 10) / 10).toFixed(1)} s`
-                  : 'Ready'))}
+            {status}
           </span>
         </div>
         {systems && (
@@ -369,7 +362,7 @@ export function WeaponPanel({
       </div>
       {recessed && (
         <div className="text-right text-instrument" role="status">
-          {readout.hostiles > 0 && <p>Hostile contacts · {readout.hostiles}</p>}
+          {readout.hostiles > 0 && <p className="sr-only">Hostile contacts · {readout.hostiles}</p>}
           {weaponWarning && <p>{weaponWarning}</p>}
         </div>
       )}
@@ -379,7 +372,7 @@ export function WeaponPanel({
         </p>
       )}
       {readout.weapon === 3 && readout.weaponsEnabled && (
-        <div className="mt-1 text-[10px] text-instrument">
+        <div className={recessed ? 'sr-only' : 'mt-1 text-[10px] text-instrument'}>
           <p>
             {readout.weaponCharge > 0
               ? `CHARGING ${Math.round(readout.weaponCharge * 100)}%`

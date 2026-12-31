@@ -256,6 +256,7 @@
 .slipstream[data-flight-deck] [data-cockpit-tools] {
   opacity: 0;
 }
+.slipstream[data-flight-deck] [data-cockpit-tools][data-open],
 .flight-viewport[data-panel-intent] ~ .slipstream[data-flight-deck] [data-cockpit-tools],
 .slipstream[data-flight-deck] [data-cockpit-tools]:is(:hover, :focus-visible),
 .slipstream[data-flight-deck]

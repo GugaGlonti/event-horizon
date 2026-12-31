@@ -7,7 +7,15 @@ import { useRadio } from '@/stores/radioStore';
 import { useStationStore } from '@/stores/stationStore';
 import { Portrait, PortraitName } from './Portrait';
 
-export function OperationsHud({ session, career }: { session: FlightSession; career: Career }) {
+export function OperationsHud({
+  session,
+  career,
+  recessed = false,
+}: {
+  recessed?: boolean;
+  session: FlightSession;
+  career: Career;
+}) {
   const directory = useRadio((s) => s.directory),
     last = useRadio((s) => s.messages.at(-1));
   const [heard, listen] = useState('');
@@ -38,6 +46,7 @@ export function OperationsHud({ session, career }: { session: FlightSession; car
   const failed = incident && incident === loss && !contract ? career.history[0] : undefined;
   const invite = directory?.invites[0];
   const rally = directory?.squad?.system;
+  if (recessed && !talking && !invite && !failed && !enemy && !rally) return null;
   if (docking && docking !== 'none') return null;
   if (!enemy && !contract && !talking && !invite && !wing && !rally && !failed) return null;
   const face = talking

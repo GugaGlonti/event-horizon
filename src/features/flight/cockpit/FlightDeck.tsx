@@ -159,7 +159,7 @@ export function FlightDeck({
   useEffect(() => {
     useFlightStore.setState({ fittedDeck: deck });
     return () => {
-      useFlightStore.setState({ fittedDeck: null });
+      useFlightStore.setState({ fittedDeck: null, instrumentPage: null });
       displays.dispose();
     };
   }, [deck, displays]);

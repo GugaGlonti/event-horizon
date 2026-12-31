@@ -297,15 +297,25 @@ countdown at five seconds. A clear flyby leaves the plot off the glass.
 Move the pointer to the top edge to reveal the cockpit controls. Keyboard focus also
 reveals them. **M**, **Y** and **C** work while the controls are hidden.
 
-Select **Details** beside the ship name for engine power, acceleration, speed limit, fuel
-estimates, FPS, control hints and additional guidance. Select it again to return to the
-contextual view. Changing the display has no effect on flight or autopilot.
+In the cockpit, select **Details** beside the ship name to change the physical navigation
+display. Speed and throttle stay visible along its bottom edge.
+
+| Page | Readings |
+| --- | --- |
+| Drive | Stabilizer, engine power, acceleration, speed limit, fuel burn and estimated range |
+| Route | Destination range, ETA, stopping estimate and approach advice. A ground target adds bearing and elevation. |
+| Weapons | Weapon status, heat, missile and flak reserves, power distribution and component condition |
+| Ops | Contract, progress, destination and wing orders |
+
+Select **Return** for automatic flight and combat instruments. Use **Full HUD** for
+expanded diagnostics, FPS, control hints and additional guidance. In Chase, **Details**
+opens these directly. Select **Details** again to close them.
 
 - During combat the weapon area expands to show heat, ammunition and contacts.
 - During descent, altitude and vertical speed appear. Near the surface, ground speed
   and landing corrections help you line up. Select a nearby station to check free berths.
-- Once parked, takeoff and available services take priority. **Details** restores the
-  full flight instruments. Damage, low fuel and collision alerts appear automatically.
+- Once parked, takeoff and available services take priority. **Full HUD** restores the
+  expanded instruments in cockpit view. Damage, low fuel and collision alerts appear automatically.
 
 - **Lower left** — The outer ticks show the selected percentage of fitted forward or reverse
   speed. The inner arc uses a logarithmic speed scale for fine adjustments near a dock.
@@ -358,7 +368,7 @@ refresh at 20 Hz and the escape-path search runs at 10 Hz. The warning turns red
 During an evasive maneuver, the countdown changes to **Close pass** while the projected path is
 still within a 12 m clearance margin of the same hazard.
 Faint gates show the path if you hold your current inputs. A bracket marks where the best tested
-turn could put you at the encounter. **Details** compares your measured turn rate with
+turn could put you at the encounter. **Details** (cockpit **Full HUD**) compares your measured turn rate with
 the available rate and the held course's clearance with the best estimate. The **S Brake** cue
 appears when holding S opens a clear path with more room. Nearby traffic is checked along each path.
 In cockpit view, the gates and traffic marks stay inside the windshield. Off-screen impacts keep
@@ -903,7 +913,9 @@ Player respawn and reset restart the selected drill. Leaving cancels pending rei
 
 Tab locks the hostile ship marked inside the reticle within sensor range. N cycles nearby
 hostiles and X clears both targets.
-Target status appears below the ship gauges. **Closing** means the range is shrinking.
+In Chase, target status appears below the ship gauges. In a fitted cockpit the automatic
+navigation display shows target condition, range, closure and tight turn speeds.
+Railgun charge fills the amber arc around the sight. **Closing** means the range is shrinking.
 **Opening** means it is growing. At the closest point of a crossing pass you can see
 **Steady 0 m/s** even when both ships are moving fast.
 

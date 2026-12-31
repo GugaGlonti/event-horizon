@@ -3064,6 +3064,7 @@ try {
     await page.screenshot({ path: join(output, 'pelagos-main-touchdown.png') });
     await page.keyboard.press('Tab');
     await page.getByText('Takeoff in progress', { exact: true }).waitFor();
+    await button(page, 'Instrument details').click();
     await page.getByText('R / V · Raise / lower the ship', { exact: true }).waitFor();
     report.checks.push({ takeoff: true });
     await leave(page);
