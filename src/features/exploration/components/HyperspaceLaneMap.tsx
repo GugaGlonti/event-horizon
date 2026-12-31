@@ -10,6 +10,7 @@ import {
   traveledChartRoute,
 } from '@/features/exploration/hyperspaceLane';
 import { useExplorationStore } from '@/stores/explorationStore';
+import { useFlightStore } from '@/stores/flightStore';
 import { useSceneStore } from '@/stores/sceneStore';
 
 const fadeDurationMs = 420;
@@ -24,7 +25,9 @@ function activeLane({ jump }: ExplorationState) {
 
 export function HyperspaceLaneMap({ exploration }: { exploration: ExplorationSession }) {
   const display = useSceneStore((state) => state.jumpDisplay);
+  const fitted = useFlightStore((state) => state.cameraMode === 'cockpit' && !!state.fittedDeck);
   const expanded = display === 'expanded';
+  const recessed = fitted && !expanded;
   const cinematic = display === 'cinematic';
   const anchorX = expanded ? 0.64 : 0.5;
   const gridId = useId();
@@ -44,6 +47,7 @@ export function HyperspaceLaneMap({ exploration }: { exploration: ExplorationSes
   const arrived = jump?.phase === 'COOLDOWN';
   const moving =
     !cinematic &&
+    !recessed &&
     activeJump?.phase === 'HYPERSPACE' &&
     !activeJump.suspended &&
     !activeJump.waiting;
@@ -183,7 +187,7 @@ export function HyperspaceLaneMap({ exploration }: { exploration: ExplorationSes
             ? 'absolute inset-y-0 right-5 w-[min(56%,64rem)] max-[1000px]:right-3'
             : 'absolute top-5 right-6 h-[min(26vh,15rem)] w-[clamp(12rem,16vw,20rem)] opacity-80 [mask-image:radial-gradient(ellipse,black_42%,transparent_72%)]'
         }
-        style={{ visibility: cinematic ? 'hidden' : undefined }}
+        style={{ visibility: cinematic || recessed ? 'hidden' : undefined }}
       >
         <div
           aria-hidden="true"
@@ -310,8 +314,10 @@ export function HyperspaceLaneMap({ exploration }: { exploration: ExplorationSes
           )}
         </div>
       </div>
-      {activeJump && !expanded && (
-        <div className="absolute top-[min(26vh,15rem)] right-6 w-[clamp(12rem,16vw,20rem)] bg-radial-[ellipse_closest-side] from-console/95 via-console/75 via-50% to-transparent py-5 text-center text-sm tracking-widest [text-shadow:0_1px_3px_black]">
+      {activeJump && !expanded && (!recessed || held) && (
+        <div
+          className={`absolute ${recessed ? 'top-[12%] left-1/2 -translate-x-1/2' : 'top-[min(26vh,15rem)] right-6'} w-[clamp(12rem,16vw,20rem)] bg-radial-[ellipse_closest-side] from-console/95 via-console/75 via-50% to-transparent py-5 text-center text-sm tracking-widest [text-shadow:0_1px_3px_black]`}
+        >
           <span className="text-instrument">{destination.name}</span>
           <span className="ml-4 tabular-nums text-phosphor">{held ? 'HOLD' : eta}</span>
           <div className="mx-auto mt-2 h-px w-3/5 bg-phosphor/25">
