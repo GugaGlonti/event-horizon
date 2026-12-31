@@ -7,6 +7,8 @@ interface InputCallbacks {
   onFlightMode: () => void;
   onWeapon: (slot: WeaponSlot) => void;
   isSublight: () => boolean;
+  /** Present only for direct speed control. Reverse requires a fresh press at rest. */
+  canReverse?: (() => boolean) | undefined;
   onStop?: () => void;
   onResume?: () => boolean;
   onManualSteering?: () => void;
@@ -109,6 +111,8 @@ export class FlightInputManager {
       (element?.tagName === 'BUTTON' && event.code === 'Space')
     )
       return;
+    const continuous = this.callbacks.canReverse;
+    if (continuous && ['KeyG', 'ShiftLeft', 'ShiftRight'].includes(event.code)) return;
     event.preventDefault();
     if (event.repeat) return;
     if ((event.code === 'KeyW' || event.code === 'KeyS') && this.callbacks.isSublight()) {
@@ -117,7 +121,9 @@ export class FlightInputManager {
       // The first W after a hold restores cruise without adjusting the saved throttle.
       if (code === 'KeyW' && this.callbacks.onResume?.()) return;
       const opposite = code === 'KeyW' ? 'KeyS' : 'KeyW';
-      if (this.keys.has(opposite)) this.lastThrottleTap = null;
+      if (continuous)
+        this.input.reverse = code === 'KeyS' && !this.keys.has(opposite) && continuous();
+      if (this.keys.has(opposite) || (continuous && code === 'KeyW')) this.lastThrottleTap = null;
       else if (
         this.lastThrottleTap?.code === code &&
         timeStamp - this.lastThrottleTap.time <= THROTTLE_DOUBLE_TAP_MS
@@ -125,6 +131,10 @@ export class FlightInputManager {
         this.throttlePreset = code === 'KeyW' ? 'max' : 'min';
         if (code === 'KeyS') this.callbacks.onStop?.();
         this.lastThrottleTap = null;
+        if (continuous) {
+          this.input.reverse = false;
+          return;
+        }
       } else this.lastThrottleTap = { code, time: timeStamp };
     }
     this.keys.add(event.code);
@@ -139,6 +149,7 @@ export class FlightInputManager {
     if (FLIGHT_KEYS.has(event.code)) {
       event.preventDefault();
       this.keys.delete(event.code);
+      if (event.code === 'KeyS') this.input.reverse = false;
     }
   };
 
@@ -155,6 +166,7 @@ export class FlightInputManager {
   }
 
   releaseThrottle() {
+    this.input.reverse = false;
     this.keys.delete('KeyW');
     this.keys.delete('KeyS');
     this.keys.delete('ShiftLeft');

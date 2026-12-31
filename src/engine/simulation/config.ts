@@ -132,3 +132,25 @@ export const KESTREL_FLIGHT_CONFIG: FlightConfig = Object.freeze({
     strafeMaxSpeed: 120,
   }),
 });
+
+// Experimental manual drive. Rates are interpolated against actual speed, in SI units.
+export const CONTINUOUS_DRIVE = {
+  spool: 0.1,
+  response: 0.2,
+  airResistance: 0.00015,
+  steeringFalloff: 1_500,
+  strafeFalloff: 750,
+  // Speed, forward acceleration, braking acceleration.
+  curve: [
+    [0, 35, 60],
+    [100, 50, 90],
+    [300, 90, 160],
+    [1_000, 200, 400],
+    [3_000, 500, 1_000],
+    [5_000, 800, 1_600],
+    [10_000, 1_500, 3_000],
+    [30_000, 3_000, 6_000],
+    [60_000, 4_500, 9_000],
+    [SUBLIGHT_CONFIG.boostMaxSpeed, 5_000, 12_000],
+  ],
+} as const;

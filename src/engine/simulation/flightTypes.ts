@@ -37,6 +37,7 @@ export interface FlightManeuvering {
 }
 
 export interface FlightConfig extends FlightManeuvering {
+  readonly continuousThrottle?: true;
   readonly maxSpeed: number;
   readonly acceleration: number;
   readonly deceleration: number;
@@ -69,6 +70,11 @@ export interface FlightTelemetry {
   readonly pitch: number;
   readonly sublightLimit: number;
   readonly brakingDistance: number;
+  readonly continuousDrive?: {
+    readonly stopSeconds: number;
+    readonly acceleration: number;
+    readonly reversing: boolean;
+  };
   readonly brakingForCombat: boolean;
   readonly combatActive: boolean;
   readonly assistance: boolean;
