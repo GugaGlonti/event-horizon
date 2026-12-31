@@ -857,7 +857,7 @@ hostiles and X clears both targets.
 The combat HUD groups the target, weapon readiness and missile lock above the defense gauges.
 Secondary planetary readouts dim in combat with active contacts, and descent and terrain warnings
 stay visible. Tab still moves keyboard focus through buttons and map controls when those controls
-have focus. Coral chevrons follow the selected ship. Edge markers and **AFT / TURN** identify
+have focus. Coral brackets follow the selected ship. Edge markers and **AFT / TURN** identify
 off-screen or rear contacts. The gun's diamond is a constant-velocity lead cue:
 bring it toward the center gunsight. A small **2.3°** aim-assist cone helps shots toward the selected
 contact; it does not turn the ship or bypass obstacles. Gun bolts inherit ship velocity. Map

@@ -1,7 +1,7 @@
 const outlines = {
-  ready: 'M-25-14l12 14-12 14m50-28L13 0l12 14',
-  locked: 'M-27-15l13 15-13 15m54-30L14 0l13 15M-7-7H7V7H-7Z',
-  autopilot: 'M-27-15l12 15-12 15m54-30L15 0l12 15M-9-3l9-10 9 10M-9 7l9-10 9 10M0 10v12',
+  ready: 'M-12 -17H-20V-9M12 -17H20V-9M-20 9V17H-12M20 9V17H12',
+  locked: 'M-11 -18H-20V-9M11 -18H20V-9M-20 9V18H-11M20 9V18H11M0 -7L7 0 0 7 -7 0Z',
+  autopilot: 'M-9 -19H-20V-8M9 -19H20V-8M-20 8V19H-9M20 8V19H9M0 -10L8 7 0 3 -8 7Z',
 };
 
 export function ContactMarkerSymbol({

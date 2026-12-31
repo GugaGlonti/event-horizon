@@ -25,8 +25,8 @@ export interface CollisionGuidanceView {
   ): void;
 }
 
-const gateOutline = 'M-14 -14H-26L-34 -6V6L-26 14H-14 M14 -14H26L34 -6V6L26 14H14';
-const impactOutline = 'M-8 -14h-8l-5 5v18l5 5h8 M8 -14h8l5 5v18l-5 5h-8 M0 -8 8 0 0 8 -8 0Z';
+const gateOutline = 'M-14 -14H-29V-4M14 -14H29V-4M-29 4V14H-14M29 4V14H14';
+const impactOutline = 'M-8 -14H-18V-5M8 -14H18V-5M-18 5V14H-8M18 5V14H8M-6 -6L6 6M-6 6L6 -6';
 const braceOutline = 'M-34 -12v-11h11 M23 -23h11v11 M34 12v11H23 M-23 23h-11V12';
 const maneuverGate = 'M-16 3 -12 -3h6 M16 3 12 -3H6';
 const maneuverLimit = 'M-7 -10h6l6 6v8l-6 6h-6';
