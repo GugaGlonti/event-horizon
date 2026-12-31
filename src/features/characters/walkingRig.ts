@@ -1,6 +1,7 @@
 import {
   AnimationClip,
   AnimationMixer,
+  type Group,
   MeshStandardMaterial,
   type Object3D,
   Quaternion,
@@ -8,6 +9,7 @@ import {
   Vector3,
 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import type { BoardingJump } from '@/engine/characters/boardingJump';
 import { jumpImpulse, runWeight, type WalkingPose } from '@/engine/characters/CharacterController';
 import { type Deck, supportAt, treadHeight } from '@/engine/characters/deck';
 import type { AccessPose } from '@/engine/characters/peregrineBoarding';
@@ -74,24 +76,6 @@ function leg(scene: Object3D, fore: boolean, side: string) {
       for (let i = 0; i < joints.length; i++) {
         const joint = joints[i];
         if (joint) saved[i]?.copy(joint.quaternion);
-      }
-    },
-    reach(phase: number) {
-      // One paw reaches the lip first. Unfold the other elbow a fraction
-      // later and trail the hind legs through the push-off.
-      if (phase <= 0 || phase >= 1) return;
-      const u = clamp((phase - (lead ? 0.18 : 0.25)) / (lead ? 0.82 : 0.75));
-      const extend = Math.sin(Math.PI * u) ** 2;
-      if (fore) {
-        upper.rotateX(0.39 * extend);
-        lower.rotateX(-0.16 * extend);
-        ankle.rotateX(-0.2 * extend);
-        pad.rotateX(0.19 * extend);
-      } else {
-        const push = Math.sin(Math.PI * Math.min(1, phase * 1.65)) ** 2;
-        upper.rotateX(-0.27 * push);
-        lower.rotateX(0.17 * push);
-        ankle.rotateX(0.12 * push);
       }
     },
     plant(
@@ -293,7 +277,7 @@ export function walkingRig(
     leg(scene, false, 'R'),
   ];
   const materials = hangarFill ? lightCoat(scene, light) : [];
-  const motion = sit ? boardingMotion(scene) : null;
+  const motion = sit ? boardingMotion(scene, instanceScale) : null;
   const climb = sit ? action('Climb') : null;
   if (climb) climb.weight = 0;
   const strideScale = scale * instanceScale;
@@ -314,7 +298,8 @@ export function walkingRig(
   let time = 0;
   return {
     scene,
-    ride(pose: AccessPose, clock: number) {
+    ride(input: AccessPose, clock: number, route?: BoardingJump, hull?: Group) {
+      const pose = motion && route ? motion.sample(route, input.time, hull) : input;
       // Access time counts backwards when boarding and stops when paused.
       const dt = riding ? Math.abs(pose.time - rideTime) : 0;
       if (riding === false) handoff.start(0.16);
@@ -360,12 +345,10 @@ export function walkingRig(
       stopped = -1;
       time = pivot = turnWeight = stride = gallop = leap = flight = 0;
       mixer.update(0);
-      motion?.apply(pose);
-      for (const limb of legs) {
-        limb.capture();
-        limb.reach(pose.flight);
-      }
+      for (const limb of legs) limb.capture();
+      if (route) motion?.apply(input.time);
       handoff.apply(dt);
+      return pose;
     },
     update(
       pose: WalkingPose,

@@ -41,6 +41,12 @@ export function nearShip(layout: BoardingLayout, x: number, z: number) {
 // Build the route once in ship metres. Local and remote pilots sample the same arc.
 export class BoardingJump {
   private readonly beats: Beat[] = [];
+  // Read-only contact and timing data for the pilot rig. The sweep and
+  // multiplayer transfer still sample the original fixed-tick path.
+  get segments(): readonly Readonly<Beat>[] {
+    return this.beats;
+  }
+
   readonly side: number;
   readonly route: 'nose' | 'wing' | 'rear';
   readonly returning: boolean;

@@ -5,6 +5,10 @@ import type { BoardingLayout } from '@/engine/characters/boardingLayout';
 export function canopyPanel(ship: Group) {
   return ship.getObjectByName('LOD0Canopy') ?? ship.getObjectByName('LOD0Glass');
 }
+// A guest pilot may leave and re-enter visibility while the ship stays
+// mounted. Keep the original hinge and install the hull shader just once.
+const prepared = new WeakMap<Mesh, { panel: Mesh; open(amount: number): void }>();
+
 export function prepareCanopy(ship: Group, layout: BoardingLayout) {
   const panel = canopyPanel(ship);
   const body = ship.getObjectByName(`LOD0${layout.shell}`);
@@ -15,6 +19,8 @@ export function prepareCanopy(ship: Group, layout: BoardingLayout) {
     !(body.material instanceof MeshStandardMaterial)
   )
     return null;
+  const existing = prepared.get(panel);
+  if (existing) return existing;
   const glass = panel.material;
   glass.transparent = true;
   glass.opacity = 0.32;
@@ -22,6 +28,9 @@ export function prepareCanopy(ship: Group, layout: BoardingLayout) {
   glass.needsUpdate = true;
   const pivot = new Vector3(0, layout.hingeY, layout.hingeZ);
   const closed = panel.position.clone().sub(pivot);
+  // The glass is a closed mesh. Its bottom cap would cross the pilot as
+  // it swings. Open only the underside over the seat, retaining the roof.
+  cutSeatWell(panel, layout, true);
   cutSeatWell(body, layout);
   // Rampart's steel citadel sits over the composite deck.
   if (layout.model === 'rampart') {
@@ -30,7 +39,7 @@ export function prepareCanopy(ship: Group, layout: BoardingLayout) {
       return null;
     cutSeatWell(citadel, layout);
   }
-  return {
+  const canopy = {
     panel,
     open(amount: number) {
       // Darker glass keeps the raised canopy legible against a bright apron.
@@ -39,15 +48,21 @@ export function prepareCanopy(ship: Group, layout: BoardingLayout) {
       panel.position.copy(closed).applyQuaternion(panel.quaternion).add(pivot);
     },
   };
+  prepared.set(panel, canopy);
+  return canopy;
 }
 
-function cutSeatWell(body: Mesh, layout: BoardingLayout) {
+function cutSeatWell(body: Mesh, layout: BoardingLayout, glass = false) {
   if (!(body.material instanceof MeshStandardMaterial)) return;
   // Cut the seat well into the closed exhibition hull in model metres.
   const surface = body.material;
   const compile = surface.onBeforeCompile;
   const key = surface.customProgramCacheKey();
-  surface.customProgramCacheKey = () => `${key}/survey-well`;
+  surface.customProgramCacheKey = () => `${key}/survey-well/${glass}`;
+  const opening = glass
+    ? `float canopyNormalY = normalize(cross(dFdx(vWell), dFdy(vWell))).y;
+       bool cut = (gl_FrontFacing ? canopyNormalY : -canopyNormalY) < -0.3;`
+    : 'bool cut = vWell.y > uSeat.y;';
   body.updateMatrix();
   const local = body.matrix.clone();
   surface.onBeforeCompile = (shader, renderer) => {
@@ -66,7 +81,11 @@ function cutSeatWell(body: Mesh, layout: BoardingLayout) {
       'uniform vec3 uSeat; varying vec3 vWell;\n' +
       shader.fragmentShader.replace(
         '#include <clipping_planes_fragment>',
-        '#include <clipping_planes_fragment>\n if(vWell.y>uSeat.y && abs(vWell.x-uSeat.x)<0.42 && abs(vWell.z-uSeat.z)<0.597) discard;',
+        `#include <clipping_planes_fragment>
+         {
+         ${opening}
+         if(cut && abs(vWell.x-uSeat.x)<0.42 && abs(vWell.z-uSeat.z)<0.597) discard;
+         }`,
       );
   };
   surface.needsUpdate = true;

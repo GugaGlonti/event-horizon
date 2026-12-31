@@ -17,11 +17,12 @@ import {
 } from '@/features/assets/useProductionAsset';
 import type { FlightSession } from '@/features/flight/FlightSession';
 import { RemoteFrame } from '@/features/multiplayer/remoteFrame';
+import { canopyPanel, prepareCanopy } from './boardingCanopy';
 import { ConcourseScene } from './ConcourseScene';
 import { surfaceSuit } from './surfaceSuit';
 import { walkingRig } from './walkingRig';
 
-type Props = { session: FlightSession; reduced: boolean };
+type Props = { session: FlightSession; reduced: boolean; hulls: ReadonlyMap<string, Group> };
 export function RemoteWalkers(props: Props) {
   const { session } = props;
   const [visible, setVisible] = useState<ShipState[]>([]);
@@ -70,6 +71,7 @@ function Pilots({ ships, ...props }: Props & { ships: ShipState[] }) {
     : null;
 }
 function RemotePilot({
+  hulls,
   session,
   ship,
   asset,
@@ -97,6 +99,14 @@ function RemotePilot({
       ),
     [asset, site, layout],
   );
+  const canopy = useRef<ReturnType<typeof prepareCanopy>>(null);
+  useEffect(
+    () => () => {
+      canopy.current?.open(0);
+      canopy.current = null;
+    },
+    [],
+  );
   const suit = useRef<ReturnType<typeof surfaceSuit> | null>(null);
   useLayoutEffect(() => {
     const kit = surfaceSuit(rig.scene);
@@ -114,6 +124,7 @@ function RemotePilot({
     pose: new WalkingPose(),
     ride: new AccessPose(),
     last: undefined as WalkActor | undefined,
+    walking: false,
     t: 1,
   }));
   useFrame((_, dt) => {
@@ -123,14 +134,22 @@ function RemotePilot({
       pilot = actor.current;
     if (!group || !pilot) return;
     group.visible = false;
-    if (!walk || !sample || !view.frame.set(session.renderWorld, sample)) return;
+    if (!walk || !sample || !view.frame.set(session.renderWorld, sample)) {
+      canopy.current?.open(0);
+      return;
+    }
     group.visible = true;
     const { center, rotation } = view.frame;
     group.position.copy(center).sub(session.origin.position);
     group.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
     if (sample !== view.last) {
       const prior = view.last;
-      const smooth = prior && sample.rotation.every((v, i) => v === prior.rotation[i]);
+      const walking = walk.mode === 'walking';
+      const smooth =
+        prior &&
+        view.walking === walking &&
+        sample.rotation.every((v, i) => v === prior.rotation[i]);
+      view.walking = walking;
       view.from.interpolate(view.to, view.to, 0);
       readPose(view.to, sample.pose);
       view.t = smooth ? 0 : 1;
@@ -141,21 +160,32 @@ function RemotePilot({
     pilot.position.copy(p.position);
     pilot.rotation.set(p.incline, p.yaw, p.bank, 'YXZ');
     suit.current?.update(sample.rotating ? walk.suit : undefined);
-    if (walk.mode === 'walking') rig.update(p, pilot.quaternion, reduced);
-    else {
-      const ride = view.ride.sample(
-        walk.progress,
-        sample.anchor,
-        walk.returning,
-        surveyDeckY,
-        layout,
-      );
-      rig.ride(ride, reduced ? 0 : session.renderWorld.time);
+    if (walk.mode === 'walking') {
+      canopy.current?.open(0);
+      rig.update(p, pilot.quaternion, reduced);
+    } else {
+      // The server sends elapsed route seconds in the transfer pose. Use
+      // the same interpolated clock for the paws, actor and canopy.
+      const ride = view.ride;
+      const route = ride.jumpPath(sample.anchor, walk.returning, surveyDeckY, layout);
+      route.sample(ride, p.time);
+      const hull = hulls.get(ship.id);
+      if (canopy.current?.panel !== (hull && canopyPanel(hull))) {
+        canopy.current?.open(0);
+        canopy.current = hull ? prepareCanopy(hull, layout) : null;
+      }
+      const motion = rig.ride(ride, reduced ? 0 : session.renderWorld.time, route, hull);
+      pilot.position.copy(motion.position);
+      // The observer has no terrain patch. Preserve the authoritative
+      // offset from the nominal deck on the approach and landing.
+      if (ride.groundRun || ride.flight > 0) pilot.position.y += p.position.y - ride.position.y;
+      pilot.rotation.set(motion.incline, motion.yaw, motion.bank, 'YXZ');
+      canopy.current?.open(motion.canopy);
     }
     if (site) {
       site.door.setFraction(walk.door);
     }
-  }, -1.9);
+  }, -0.4);
   return (
     <group userData-profileGroup={import.meta.env.DEV && 'characters'} ref={root}>
       <group ref={actor} dispose={null}>

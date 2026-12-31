@@ -41,6 +41,7 @@ function EnemySlot({
   effectTimeRef,
   reducedMotion,
   trail,
+  guestHulls,
 }: {
   session: FlightSession;
   slots: ReadonlyArray<string | null>;
@@ -49,6 +50,7 @@ function EnemySlot({
   effectTimeRef: RefObject<number>;
   reducedMotion: boolean;
   trail: EngineTrail;
+  guestHulls?: Map<string, Group> | undefined;
 }) {
   const model = useRef<Group>(null);
   // An unfitted guest flies the same starter hull as FlightWorld. Empty
@@ -83,6 +85,11 @@ function EnemySlot({
     model.current.position.set(0, 0, 0);
     const id = slots[slot];
     const ship = id ? session.combat.simulation.ships.get(id) : undefined;
+    if (guestHulls && ship && id) {
+      if (production?.entry.id === shipModel(ship.config.fit?.model ?? STARTER_MODEL).asset)
+        guestHulls.set(id, model.current);
+      else guestHulls.delete(id);
+    }
     const next = ship?.config.fit ?? (ship?.team === 'player' ? 'starter' : undefined);
     if (published.current !== next) {
       published.current = next;
@@ -173,12 +180,14 @@ export const CombatScene = memo(function CombatScene({
   effectTimeRef,
   reducedMotion,
   trail,
+  guestHulls,
 }: {
   session: FlightSession;
   spacecraft: SpacecraftModels;
   effectTimeRef: RefObject<number>;
   reducedMotion: boolean;
   trail: EngineTrail;
+  guestHulls?: Map<string, Group> | undefined;
 }) {
   const enemySlots = useMemo<Array<string | null>>(
     () => Array(ENCOUNTER_CONFIG.maximumEnemies).fill(null),
@@ -190,7 +199,10 @@ export const CombatScene = memo(function CombatScene({
     syncEnemySlots(enemySlots, ships);
     for (let slot = 0; slot < pilotSlots.length; slot++) {
       const id = pilotSlots[slot];
-      if (id && (!ships.has(id) || ships.get(id)?.team !== 'player')) pilotSlots[slot] = null;
+      if (id && (!ships.has(id) || ships.get(id)?.team !== 'player')) {
+        guestHulls?.delete(id);
+        pilotSlots[slot] = null;
+      }
     }
     for (const [id, ship] of ships) {
       if (
@@ -282,6 +294,7 @@ export const CombatScene = memo(function CombatScene({
           key={`pilot-${slot}`}
           slot={slot}
           slots={pilotSlots}
+          guestHulls={guestHulls}
           session={session}
           hull={spacecraft.player}
           effectTimeRef={effectTimeRef}

@@ -97,6 +97,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
     workerFailures: 0,
   });
   const ship = useRef<Group>(null);
+  const guestHulls = useMemo(() => new Map<string, Group>(), []);
   const [maneuver] = useState(() => new ManeuverEffects());
   const engineAppearance = useRef({
     power: 0.25,
@@ -657,7 +658,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
           />
         </group>
       )}
-      <RemoteWalkers session={session} reduced={reducedMotion} />
+      <RemoteWalkers hulls={guestHulls} session={session} reduced={reducedMotion} />
       <Starfighter
         key={visit?.access.shipId ?? 'flight'}
         shadowDepth={shadowDepth}
@@ -700,6 +701,7 @@ export function FlightWorld({ session, onReady }: { session: FlightSession; onRe
         )}
       </CockpitFrame>
       <CombatScene
+        guestHulls={guestHulls}
         session={session}
         spacecraft={spacecraft}
         effectTimeRef={effectTime}

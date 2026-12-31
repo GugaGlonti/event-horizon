@@ -214,7 +214,18 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
           ? 'ready'
           : 'loading';
     const alpha = visit.shared ? visit.blend : session.combat.simulation.alpha;
-    const pose = access.sample(view.access, alpha);
+    const sample = access.sample(view.access, alpha);
+    const direction = session.direction;
+    direction?.view.rigs.pilot?.restore();
+    const pose =
+      pilot && access.mode !== 'walking'
+        ? pilot.ride(
+            sample,
+            reduced ? 0 : session.renderWorld.time,
+            access.traversing ? access.approach : undefined,
+            owner ?? undefined,
+          )
+        : sample;
     const actor = rig.current;
     if (visit.outdoors?.roaming) {
       const { frame } = visit.outdoors.current();
@@ -255,8 +266,6 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
       shade.current.position.y = (pose.groundRun ? p.position.y : approach.floorY) + 0.014;
       shade.current.rotation.set(0, p.yaw, 0);
     }
-    const direction = session.direction;
-    direction?.view.rigs.pilot?.restore();
     if (walker)
       pilot?.update(
         view.walk,
@@ -267,7 +276,6 @@ export function BoardingScene({ session, visit, ship, failed, reduced, attempt }
         false,
         direction?.directing ? direction.time / 120 : undefined,
       );
-    else pilot?.ride(pose, reduced ? 0 : session.renderWorld.time);
     if (!access.away) return;
     const { walkingCamera, point } = view;
     const { eye, target } = walkingCamera;

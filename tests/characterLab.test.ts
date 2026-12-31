@@ -724,7 +724,7 @@ describe('canine animation transitions', () => {
       if (!joint) throw new Error(name);
       return joint.getWorldPosition(new Vector3());
     };
-    const sample = (t: number) => rig.ride(path.sample(pose, t), 1);
+    const sample = (t: number) => rig.ride(path.sample(pose, t), 1, path);
     try {
       const launch = path.duration - 0.32 - 0.83;
       sample(path.duration);
@@ -1311,6 +1311,7 @@ it.each(Object.values(boardingLayouts))(
     const canopy = hatch.panel;
     const initial = canopy.position.clone();
     hatch.open(1);
+    expect(prepareCanopy(ship, layout)).toBe(hatch);
     expect(canopy.rotation.x).toBeGreaterThan(Math.PI / 2);
     hatch.open(0);
     expect(canopy.position.distanceTo(initial)).toBeLessThan(1e-6);
@@ -1353,5 +1354,73 @@ it.each(Object.values(boardingLayouts))(
     }
 
     expect(gap).toBeGreaterThan(0.02);
+  },
+);
+
+it.each(Object.values(boardingLayouts))(
+  'supports both front paws on the $name skin and finishes both transfers on the shared clock',
+  async (layout) => {
+    const [pilot, hull] = await Promise.all([
+      load('crew-pilot'),
+      load(SHIP_MODELS[layout.model].asset),
+    ]);
+    const rig = walkingRig(pilot, { ...serviceDeck, layout }, 1, false, standard);
+    const ship = hull.gltf.scene;
+    const lod = ship.getObjectByName('LOD0');
+    if (!lod) throw Error('Missing production hull');
+    const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
+    const input = new AccessPose();
+    const axis = new Vector3(0, 1, 0);
+    const anchor = {
+      x: layout.entryX,
+      z: layout.entryZ,
+      yaw: Math.atan2(layout.seatX - layout.entryX, layout.seatZ - layout.entryZ),
+      orbit: Math.PI,
+      pitch: 0.23,
+    };
+    try {
+      for (const returning of [false, true]) {
+        const path = input.jumpPath(anchor, returning, surveyDeckY, layout);
+        const sample = (t: number) => rig.ride(path.sample(input, t), t, path, ship);
+        const leaps = path.segments.filter((beat) => beat.arc);
+        const vault = returning ? leaps.at(-1) : leaps[0];
+        if (!vault) throw Error('Missing cockpit transfer');
+        const paws = (t: number) => {
+          const pose = sample(t);
+          return ['ForePawL', 'ForePawR'].map((name) => {
+            const joint = rig.scene.getObjectByName(name);
+            if (!joint) throw Error(name);
+            return joint
+              .getWorldPosition(new Vector3())
+              .applyAxisAngle(axis, pose.yaw)
+              .add(pose.position);
+          });
+        };
+        const before = paws(vault.start - 0.028);
+        const after = paws(vault.start);
+        for (const [i, point] of before.entries()) {
+          const next = after[i];
+          if (!next) throw Error('Missing paw');
+          expect(point.distanceTo(next)).toBeLessThan(0.005);
+          ray.ray.origin.set(point.x, 5, point.z);
+          const hit = ray.intersectObject(lod).find((h) => !/Canopy|Glass/.test(h.object.name));
+          if (!hit) throw Error('Paw missed hull');
+          expect(point.y - hit.point.y).toBeCloseTo(0.04, 2);
+        }
+        // Keep the entire path between the first and last hull contacts
+        // clear, including the low nose approaches under a long canopy.
+        const first = leaps[0];
+        const last = leaps.at(-1);
+        if (!first || !last) throw Error('Missing hull transfer');
+        for (let t = first.end; t <= last.start; t += 1 / 30) {
+          expect(sample(t).canopy).toBeCloseTo(1);
+        }
+        const end = sample(path.duration);
+        expect(end.position.distanceTo(input.position)).toBeLessThan(1e-6);
+        expect(end.canopy).toBeCloseTo(0);
+      }
+    } finally {
+      rig.dispose();
+    }
   },
 );
